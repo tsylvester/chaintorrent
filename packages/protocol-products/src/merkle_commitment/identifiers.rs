@@ -1,13 +1,16 @@
 //! Closed commitment-scheme, disclosure-mode, codec-kind, and object-role projections and overflow-free Bao
 //! binary-tree geometry calculators.
 
+use canonical_codec::field_frame::MERKLE_U64LE_BYTES;
+
 use super::interface::{
     BLAKE3_BAO_1K_LEAF_BYTES, BLAKE3_BAO_CHAINING_VALUE_BYTES, BLAKE3_BAO_PARENT_NODE_BYTES,
     CT_MERKLE_512_4K_LEAF_BYTES, CT_MERKLE_512_CHAINING_VALUE_BYTES,
     CT_MERKLE_512_PARENT_NODE_BYTES, CommitmentSchemeId, CommitmentSchemeIdAdmitReturn,
     LeafGeometryParams, MAX_CHALLENGE_PATH_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES,
-    MAX_SLICE_PROOF_BYTES, MerkleCodecKind, MerkleCodecKindAdmitReturn, MerkleCommitmentError,
-    MerkleObjectRole, OUTBOARD_HEADER_BYTE_LENGTH, PlaintextRootDisclosureMode,
+    MAX_SLICE_PROOF_BYTES, MerkleCodecKind, MerkleCodecKindAdmitReturn,
+    MerkleCommitmentEncodingVersion, MerkleCommitmentEncodingVersionAdmitReturn,
+    MerkleCommitmentError, MerkleObjectRole, PlaintextRootDisclosureMode,
     PlaintextRootDisclosureModeAdmitReturn, SliceGeometryParams,
 };
 
@@ -18,11 +21,11 @@ fn count_spanned_bao_parent_nodes(sub_leaves: u64, rel_first: u64, rel_last: u64
     if rel_first == 0 && rel_last.checked_add(1) == Some(sub_leaves) {
         return sub_leaves.checked_sub(1);
     }
-    let shift = 63_u32.checked_sub((sub_leaves - 1).leading_zeros())?;
+    let shift = 63_u32.checked_sub(sub_leaves.checked_sub(1)?.leading_zeros())?;
     let left_leaves = 1_u64.checked_shl(shift)?;
     let mut total: u64 = 1;
     if rel_first < left_leaves {
-        let left_end = rel_last.min(left_leaves - 1);
+        let left_end = rel_last.min(left_leaves.checked_sub(1)?);
         total = total.checked_add(count_spanned_bao_parent_nodes(
             left_leaves,
             rel_first,
@@ -30,9 +33,13 @@ fn count_spanned_bao_parent_nodes(sub_leaves: u64, rel_first: u64, rel_last: u64
         )?)?;
     }
     if rel_last >= left_leaves {
-        let right_leaves = sub_leaves - left_leaves;
-        let right_start = rel_first.saturating_sub(left_leaves);
-        let right_end = rel_last - left_leaves;
+        let right_leaves = sub_leaves.checked_sub(left_leaves)?;
+        let right_start = if rel_first >= left_leaves {
+            rel_first.checked_sub(left_leaves)?
+        } else {
+            0
+        };
+        let right_end = rel_last.checked_sub(left_leaves)?;
         total = total.checked_add(count_spanned_bao_parent_nodes(
             right_leaves,
             right_start,
@@ -126,14 +133,14 @@ impl CommitmentSchemeId {
         }
     }
 
-    /// Computes the exact pre-order Bao outboard byte length (`8 + (leaf_count - 1) * parent_node_bytes`) when within
+    /// Computes the exact pre-order Bao outboard byte length (`MERKLE_U64LE_BYTES + (leaf_count - 1) * parent_node_bytes`) when within
     /// [`MAX_OUTBOARD_PAYLOAD_BYTES`].
     #[must_use]
     pub fn expected_outboard_byte_length(self, total_byte_length: u64) -> Option<usize> {
         let leaf_count = self.total_leaf_count(total_byte_length);
         let parent_nodes = leaf_count.checked_sub(1)?;
         let parent_bytes = u64::try_from(self.parent_node_byte_length()).ok()?;
-        let header_bytes = u64::try_from(OUTBOARD_HEADER_BYTE_LENGTH).ok()?;
+        let header_bytes = u64::try_from(MERKLE_U64LE_BYTES).ok()?;
         let total_u64 = parent_nodes
             .checked_mul(parent_bytes)?
             .checked_add(header_bytes)?;
@@ -156,15 +163,20 @@ impl CommitmentSchemeId {
             return Some(0_u32);
         }
         let leaf_bytes_u64 = u64::try_from(self.leaf_byte_length()).ok()?;
-        let leaf_len = if params.leaf_index + 1 < total_leaves {
+        let next_leaf = params.leaf_index.checked_add(1)?;
+        let leaf_len = if next_leaf < total_leaves {
             leaf_bytes_u64
         } else {
-            ((params.total_byte_length - 1) % leaf_bytes_u64) + 1
+            params
+                .total_byte_length
+                .checked_sub(1)?
+                .checked_rem(leaf_bytes_u64)?
+                .checked_add(1)?
         };
         u32::try_from(leaf_len).ok()
     }
 
-    /// Computes the exact single-leaf root-to-leaf Bao path byte length (`8 + depth * parent_node_bytes`) along the
+    /// Computes the exact single-leaf root-to-leaf Bao path byte length (`MERKLE_U64LE_BYTES + depth * parent_node_bytes`) along the
     /// left-balanced binary split.
     #[must_use]
     pub fn expected_single_leaf_path_byte_length(
@@ -179,19 +191,19 @@ impl CommitmentSchemeId {
         let mut relative_index = params.leaf_index;
         let mut depth: usize = 0;
         while remaining_leaves > 1 {
-            let shift = 63_u32.checked_sub((remaining_leaves - 1).leading_zeros())?;
+            let shift = 63_u32.checked_sub(remaining_leaves.checked_sub(1)?.leading_zeros())?;
             let left_leaves = 1_u64.checked_shl(shift)?;
             depth = depth.checked_add(1)?;
             if relative_index < left_leaves {
                 remaining_leaves = left_leaves;
             } else {
-                relative_index -= left_leaves;
-                remaining_leaves -= left_leaves;
+                relative_index = relative_index.checked_sub(left_leaves)?;
+                remaining_leaves = remaining_leaves.checked_sub(left_leaves)?;
             }
         }
         let expected = depth
             .checked_mul(self.parent_node_byte_length())?
-            .checked_add(OUTBOARD_HEADER_BYTE_LENGTH)?;
+            .checked_add(MERKLE_U64LE_BYTES)?;
         if expected > MAX_CHALLENGE_PATH_BYTES {
             None
         } else {
@@ -215,7 +227,7 @@ impl CommitmentSchemeId {
             params.last_leaf_index,
         )?;
         let parent_bytes = u64::try_from(self.parent_node_byte_length()).ok()?;
-        let header_bytes = u64::try_from(OUTBOARD_HEADER_BYTE_LENGTH).ok()?;
+        let header_bytes = u64::try_from(MERKLE_U64LE_BYTES).ok()?;
         let total_u64 = parent_nodes
             .checked_mul(parent_bytes)?
             .checked_add(header_bytes)?;
@@ -401,5 +413,46 @@ impl MerkleObjectRole {
             Self::Sidecar => 3_u8,
             Self::ClaimSet => 4_u8,
         }
+    }
+}
+
+impl MerkleCommitmentEncodingVersion {
+    /// Complete ordered list of all closed [`MerkleCommitmentEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Returns the total canonical lowercase ASCII spelling for this encoding version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Returns the distinct nonzero `1`-byte wire tag (`1_u8`) for this encoding version.
+    #[must_use]
+    pub const fn wire_tag(self) -> u8 {
+        match self {
+            Self::V1 => 1_u8,
+        }
+    }
+
+    /// Admits a boundary `u8` wire tag into its owning [`MerkleCommitmentEncodingVersion`] by comparing against [`Self::ALL`].
+    pub fn try_from_wire_tag(wire_tag: u8) -> MerkleCommitmentEncodingVersionAdmitReturn {
+        for candidate in Self::ALL {
+            if candidate.wire_tag() == wire_tag {
+                return Ok(candidate);
+            }
+        }
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: wire_tag,
+        })
+    }
+}
+
+impl TryFrom<u8> for MerkleCommitmentEncodingVersion {
+    type Error = MerkleCommitmentError;
+
+    fn try_from(value: u8) -> MerkleCommitmentEncodingVersionAdmitReturn {
+        Self::try_from_wire_tag(value)
     }
 }

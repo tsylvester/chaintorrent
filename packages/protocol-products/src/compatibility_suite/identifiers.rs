@@ -5,9 +5,11 @@ use crate::delivery_statements::VerifierForm;
 use crate::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 
 use super::interface::{
-    CompatibilitySuiteDomain, CompatibilitySuiteDomainAdmissionReturn, InternalAdmissionReturn,
-    SuiteEnvelopeConstructionIdentifier, SuiteEnvelopeConstructionIdentifierAdmissionReturn,
-    SuiteKdfIdentifier, SuiteKdfIdentifierAdmissionReturn, SuiteKemConstructionIdentifier,
+    CompatibilitySuiteDomain, CompatibilitySuiteDomainAdmissionReturn,
+    CompatibilitySuiteEncodingVersion, CompatibilitySuiteEncodingVersionAdmissionReturn,
+    InternalAdmissionReturn, SuiteEnvelopeConstructionIdentifier,
+    SuiteEnvelopeConstructionIdentifierAdmissionReturn, SuiteKdfIdentifier,
+    SuiteKdfIdentifierAdmissionReturn, SuiteKemConstructionIdentifier,
     SuiteKemConstructionIdentifierAdmissionReturn, SuitePayloadCipherIdentifier,
     SuitePayloadCipherIdentifierAdmissionReturn, SuiteProofConstructionIdentifier,
     SuiteProofConstructionIdentifierAdmissionReturn,
@@ -45,10 +47,43 @@ pub(super) fn admit_by_u8_wire_code<T: Copy>(
     Err(CompatibilitySuiteError::UnknownU8WireCode { domain, wire_code })
 }
 
+macro_rules! impl_closed_u8_identifier_admissions {
+    ($ty:ty, $ret:ty, $domain:expr) => {
+        impl $ty {
+            /// Admits boundary text into its owning closed variant.
+            pub fn try_from_name(name: &str) -> $ret {
+                admit_by_name(&Self::ALL, Self::name, $domain, name)
+            }
+
+            /// Admits a boundary `u8` wire code into its owning closed variant.
+            pub fn try_from_wire_code(wire_code: u8) -> $ret {
+                admit_by_u8_wire_code(&Self::ALL, Self::wire_code, $domain, wire_code)
+            }
+        }
+
+        impl TryFrom<&str> for $ty {
+            type Error = CompatibilitySuiteError;
+            fn try_from(value: &str) -> $ret {
+                Self::try_from_name(value)
+            }
+        }
+
+        impl TryFrom<u8> for $ty {
+            type Error = CompatibilitySuiteError;
+            fn try_from(value: u8) -> $ret {
+                Self::try_from_wire_code(value)
+            }
+        }
+    };
+}
+
+pub(super) use impl_closed_u8_identifier_admissions;
+
 impl CompatibilitySuiteDomain {
-    /// Complete ordered array of all `17` closed [`CompatibilitySuiteDomain`] variants.
-    pub const ALL: [Self; 17] = [
+    /// Complete ordered array of all `18` closed [`CompatibilitySuiteDomain`] variants.
+    pub const ALL: [Self; 18] = [
         Self::Domain,
+        Self::EncodingVersion,
         Self::KemConstruction,
         Self::EnvelopeConstruction,
         Self::ProofConstruction,
@@ -72,6 +107,7 @@ impl CompatibilitySuiteDomain {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Domain => "domain",
+            Self::EncodingVersion => "encoding_version",
             Self::KemConstruction => "kem_construction",
             Self::EnvelopeConstruction => "envelope_construction",
             Self::ProofConstruction => "proof_construction",
@@ -91,54 +127,64 @@ impl CompatibilitySuiteDomain {
         }
     }
 
-    /// Admits boundary text into [`CompatibilitySuiteDomain`].
-    pub fn try_from_name(name: &str) -> CompatibilitySuiteDomainAdmissionReturn {
-        admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8..=17_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=18_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Domain => 1,
-            Self::KemConstruction => 2,
-            Self::EnvelopeConstruction => 3,
-            Self::ProofConstruction => 4,
-            Self::PayloadCipher => 5,
-            Self::SuiteKdf => 6,
-            Self::CanonicalCodec => 7,
-            Self::ChainForms => 8,
-            Self::HashToScalar => 9,
-            Self::TargetGroupEncoding => 10,
-            Self::AuthorityPosture => 11,
-            Self::UpstreamAttestationPresence => 12,
-            Self::AdvisoryBacklinkPresence => 13,
-            Self::CompatibilityStatementForm => 14,
-            Self::ReleaseCompatibilitySetForm => 15,
-            Self::DeploymentHashCardForm => 16,
-            Self::ExtentWireWidth => 17,
+            Self::EncodingVersion => 2,
+            Self::KemConstruction => 3,
+            Self::EnvelopeConstruction => 4,
+            Self::ProofConstruction => 5,
+            Self::PayloadCipher => 6,
+            Self::SuiteKdf => 7,
+            Self::CanonicalCodec => 8,
+            Self::ChainForms => 9,
+            Self::HashToScalar => 10,
+            Self::TargetGroupEncoding => 11,
+            Self::AuthorityPosture => 12,
+            Self::UpstreamAttestationPresence => 13,
+            Self::AdvisoryBacklinkPresence => 14,
+            Self::CompatibilityStatementForm => 15,
+            Self::ReleaseCompatibilitySetForm => 16,
+            Self::DeploymentHashCardForm => 17,
+            Self::ExtentWireWidth => 18,
+        }
+    }
+}
+
+impl_closed_u8_identifier_admissions!(
+    CompatibilitySuiteDomain,
+    CompatibilitySuiteDomainAdmissionReturn,
+    CompatibilitySuiteDomain::Domain
+);
+
+impl CompatibilitySuiteEncodingVersion {
+    /// Complete ordered array of all closed [`CompatibilitySuiteEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding version (`"v1"`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
         }
     }
 
-    /// Admits a boundary `u8` wire code into [`CompatibilitySuiteDomain`].
-    pub fn try_from_wire_code(wire_code: u8) -> CompatibilitySuiteDomainAdmissionReturn {
-        admit_by_u8_wire_code(&Self::ALL, Self::wire_code, Self::Domain, wire_code)
+    /// Distinct nonzero `u8` wire code (`1_u8`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
     }
 }
 
-impl TryFrom<&str> for CompatibilitySuiteDomain {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> CompatibilitySuiteDomainAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for CompatibilitySuiteDomain {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> CompatibilitySuiteDomainAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    CompatibilitySuiteEncodingVersion,
+    CompatibilitySuiteEncodingVersionAdmissionReturn,
+    CompatibilitySuiteDomain::EncodingVersion
+);
 
 impl SuiteKemConstructionIdentifier {
     /// Complete ordered array of all `3` closed [`SuiteKemConstructionIdentifier`] variants.
@@ -157,15 +203,6 @@ impl SuiteKemConstructionIdentifier {
         }
     }
 
-    pub fn try_from_name(name: &str) -> SuiteKemConstructionIdentifierAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::KemConstruction,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -175,49 +212,45 @@ impl SuiteKemConstructionIdentifier {
         }
     }
 
-    pub fn try_from_wire_code(wire_code: u8) -> SuiteKemConstructionIdentifierAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::KemConstruction,
-            wire_code,
-        )
-    }
-
-    /// Checks whether `credential_form` is compatible with this KEM construction (`IC-05`, `CR-06`).
+    /// Checks whether `credential_form` is compatible with this KEM construction (`IC-05@v2`, `CR-06@v2`).
     #[must_use]
     pub const fn admits_credential_form(self, credential_form: CredentialForm) -> bool {
-        matches!(
-            (self, credential_form),
-            (Self::C12Mp, CredentialForm::C12MpAsset)
-                | (
-                    Self::Bb1DepthOne,
-                    CredentialForm::BonehBoyenBls12_381Asset
-                        | CredentialForm::BonehBoyenBls12_381Entitlement
-                        | CredentialForm::BonehBoyenBn254Asset
-                        | CredentialForm::BonehBoyenBn254Entitlement
-                )
-                | (
-                    Self::AlternativeDDualC12MpBb1,
-                    CredentialForm::AlternativeDDualEntitlement
-                )
-        )
+        match self {
+            Self::C12Mp => match credential_form {
+                CredentialForm::C12MpCat5Asset | CredentialForm::C12MpCat3Asset => true,
+                CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement
+                | CredentialForm::AlternativeDDualEntitlement => false,
+            },
+            Self::Bb1DepthOne => match credential_form {
+                CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement => true,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::AlternativeDDualEntitlement => false,
+            },
+            Self::AlternativeDDualC12MpBb1 => match credential_form {
+                CredentialForm::AlternativeDDualEntitlement => true,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement => false,
+            },
+        }
     }
 }
 
-impl TryFrom<&str> for SuiteKemConstructionIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> SuiteKemConstructionIdentifierAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SuiteKemConstructionIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> SuiteKemConstructionIdentifierAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    SuiteKemConstructionIdentifier,
+    SuiteKemConstructionIdentifierAdmissionReturn,
+    CompatibilitySuiteDomain::KemConstruction
+);
 
 impl SuiteEnvelopeConstructionIdentifier {
     /// Complete ordered array of all `3` closed [`SuiteEnvelopeConstructionIdentifier`] variants.
@@ -236,15 +269,6 @@ impl SuiteEnvelopeConstructionIdentifier {
         }
     }
 
-    pub fn try_from_name(name: &str) -> SuiteEnvelopeConstructionIdentifierAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::EnvelopeConstruction,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -254,16 +278,7 @@ impl SuiteEnvelopeConstructionIdentifier {
         }
     }
 
-    pub fn try_from_wire_code(wire_code: u8) -> SuiteEnvelopeConstructionIdentifierAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::EnvelopeConstruction,
-            wire_code,
-        )
-    }
-
-    /// Checks whether `envelope_algebra` is a recipient delivery algebra compatible with this construction, refusing `Q17g` pairwise device-pairing algebras (`IC-05`, `CR-06`).
+    /// Checks whether `envelope_algebra` is a recipient delivery algebra compatible with this construction, refusing `Q17g` pairwise device-pairing algebras (`IC-05@v2`, `CR-06@v2`).
     #[must_use]
     pub const fn admits_envelope_algebra(
         self,
@@ -272,35 +287,43 @@ impl SuiteEnvelopeConstructionIdentifier {
         if !envelope_algebra.is_recipient_delivery_algebra() {
             return false;
         }
-        matches!(
-            (self, envelope_algebra),
-            (Self::MlweEnvelope, EnvelopeAlgebraIdentifier::ModuleLwe)
-                | (
-                    Self::PairingElGamal,
-                    EnvelopeAlgebraIdentifier::ElGamalBls12_381
-                        | EnvelopeAlgebraIdentifier::ElGamalBn254
-                )
-                | (
-                    Self::AlternativeDDualMlweElGamal,
-                    EnvelopeAlgebraIdentifier::DualModuleLweBls12_381
-                )
-        )
+        match self {
+            Self::MlweEnvelope => match envelope_algebra {
+                EnvelopeAlgebraIdentifier::ModuleLweCat5
+                | EnvelopeAlgebraIdentifier::ModuleLweCat3 => true,
+                EnvelopeAlgebraIdentifier::ElGamalBls12_381
+                | EnvelopeAlgebraIdentifier::ElGamalBn254
+                | EnvelopeAlgebraIdentifier::DualModuleLweBls12_381
+                | EnvelopeAlgebraIdentifier::MlKem1024Pairwise
+                | EnvelopeAlgebraIdentifier::MlKem1024P384Pairwise => false,
+            },
+            Self::PairingElGamal => match envelope_algebra {
+                EnvelopeAlgebraIdentifier::ElGamalBls12_381
+                | EnvelopeAlgebraIdentifier::ElGamalBn254 => true,
+                EnvelopeAlgebraIdentifier::ModuleLweCat5
+                | EnvelopeAlgebraIdentifier::ModuleLweCat3
+                | EnvelopeAlgebraIdentifier::DualModuleLweBls12_381
+                | EnvelopeAlgebraIdentifier::MlKem1024Pairwise
+                | EnvelopeAlgebraIdentifier::MlKem1024P384Pairwise => false,
+            },
+            Self::AlternativeDDualMlweElGamal => match envelope_algebra {
+                EnvelopeAlgebraIdentifier::DualModuleLweBls12_381 => true,
+                EnvelopeAlgebraIdentifier::ModuleLweCat5
+                | EnvelopeAlgebraIdentifier::ModuleLweCat3
+                | EnvelopeAlgebraIdentifier::ElGamalBls12_381
+                | EnvelopeAlgebraIdentifier::ElGamalBn254
+                | EnvelopeAlgebraIdentifier::MlKem1024Pairwise
+                | EnvelopeAlgebraIdentifier::MlKem1024P384Pairwise => false,
+            },
+        }
     }
 }
 
-impl TryFrom<&str> for SuiteEnvelopeConstructionIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> SuiteEnvelopeConstructionIdentifierAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SuiteEnvelopeConstructionIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> SuiteEnvelopeConstructionIdentifierAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    SuiteEnvelopeConstructionIdentifier,
+    SuiteEnvelopeConstructionIdentifierAdmissionReturn,
+    CompatibilitySuiteDomain::EnvelopeConstruction
+);
 
 impl SuiteProofConstructionIdentifier {
     /// Complete ordered array of all `3` closed [`SuiteProofConstructionIdentifier`] variants.
@@ -319,15 +342,6 @@ impl SuiteProofConstructionIdentifier {
         }
     }
 
-    pub fn try_from_name(name: &str) -> SuiteProofConstructionIdentifierAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::ProofConstruction,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -337,48 +351,48 @@ impl SuiteProofConstructionIdentifier {
         }
     }
 
-    pub fn try_from_wire_code(wire_code: u8) -> SuiteProofConstructionIdentifierAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::ProofConstruction,
-            wire_code,
-        )
-    }
-
-    /// Checks whether `verifier_form` is compatible with this proof construction (`IC-05`, `CR-06`).
+    /// Checks whether `verifier_form` is compatible with this proof construction (`IC-05@v2`, `CR-06@v2`).
     #[must_use]
     pub const fn admits_verifier_form(self, verifier_form: VerifierForm) -> bool {
-        matches!(
-            (self, verifier_form),
-            (
-                Self::Lnp22Ve,
-                VerifierForm::Lnp22VeRegimeB | VerifierForm::Lnp22VeRegimeA
-            ) | (
-                Self::SchnorrFs,
-                VerifierForm::SchnorrG2Direct | VerifierForm::SchnorrBn254G2FirstMessage
-            ) | (
-                Self::AlternativeDDualLnp22Schnorr,
+        match self {
+            Self::Lnp22Ve => match verifier_form {
+                VerifierForm::Lnp22VeCat5RegimeB
+                | VerifierForm::Lnp22VeCat5RegimeA
+                | VerifierForm::Lnp22VeCat3RegimeB
+                | VerifierForm::Lnp22VeCat3RegimeA => true,
+                VerifierForm::SchnorrG2Direct
+                | VerifierForm::SchnorrBn254G2FirstMessage
+                | VerifierForm::AlternativeDConjunctiveRegimeB
+                | VerifierForm::AlternativeDConjunctiveRegimeA => false,
+            },
+            Self::SchnorrFs => match verifier_form {
+                VerifierForm::SchnorrG2Direct | VerifierForm::SchnorrBn254G2FirstMessage => true,
+                VerifierForm::Lnp22VeCat5RegimeB
+                | VerifierForm::Lnp22VeCat5RegimeA
+                | VerifierForm::Lnp22VeCat3RegimeB
+                | VerifierForm::Lnp22VeCat3RegimeA
+                | VerifierForm::AlternativeDConjunctiveRegimeB
+                | VerifierForm::AlternativeDConjunctiveRegimeA => false,
+            },
+            Self::AlternativeDDualLnp22Schnorr => match verifier_form {
                 VerifierForm::AlternativeDConjunctiveRegimeB
-                    | VerifierForm::AlternativeDConjunctiveRegimeA
-            )
-        )
+                | VerifierForm::AlternativeDConjunctiveRegimeA => true,
+                VerifierForm::SchnorrG2Direct
+                | VerifierForm::SchnorrBn254G2FirstMessage
+                | VerifierForm::Lnp22VeCat5RegimeB
+                | VerifierForm::Lnp22VeCat5RegimeA
+                | VerifierForm::Lnp22VeCat3RegimeB
+                | VerifierForm::Lnp22VeCat3RegimeA => false,
+            },
+        }
     }
 }
 
-impl TryFrom<&str> for SuiteProofConstructionIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> SuiteProofConstructionIdentifierAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SuiteProofConstructionIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> SuiteProofConstructionIdentifierAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    SuiteProofConstructionIdentifier,
+    SuiteProofConstructionIdentifierAdmissionReturn,
+    CompatibilitySuiteDomain::ProofConstruction
+);
 
 impl SuitePayloadCipherIdentifier {
     /// Complete ordered array of all closed [`SuitePayloadCipherIdentifier`] variants.
@@ -391,45 +405,19 @@ impl SuitePayloadCipherIdentifier {
         }
     }
 
-    pub fn try_from_name(name: &str) -> SuitePayloadCipherIdentifierAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::PayloadCipher,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Aes256Ctr => 1,
         }
     }
-
-    pub fn try_from_wire_code(wire_code: u8) -> SuitePayloadCipherIdentifierAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::PayloadCipher,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for SuitePayloadCipherIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> SuitePayloadCipherIdentifierAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SuitePayloadCipherIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> SuitePayloadCipherIdentifierAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    SuitePayloadCipherIdentifier,
+    SuitePayloadCipherIdentifierAdmissionReturn,
+    CompatibilitySuiteDomain::PayloadCipher
+);
 
 impl SuiteKdfIdentifier {
     /// Complete ordered array of both closed [`SuiteKdfIdentifier`] variants.
@@ -443,15 +431,6 @@ impl SuiteKdfIdentifier {
         }
     }
 
-    pub fn try_from_name(name: &str) -> SuiteKdfIdentifierAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::SuiteKdf,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -460,22 +439,16 @@ impl SuiteKdfIdentifier {
         }
     }
 
-    pub fn try_from_wire_code(wire_code: u8) -> SuiteKdfIdentifierAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::SuiteKdf,
-            wire_code,
-        )
-    }
-
     /// Returns `true` solely for Option H1 post-quantum capable [`SuiteKdfIdentifier::Kmac256`].
     #[must_use]
     pub const fn is_option_h1_post_quantum_capable(self) -> bool {
-        matches!(self, Self::Kmac256)
+        match self {
+            Self::Kmac256 => true,
+            Self::Blake3Keyed => false,
+        }
     }
 
-    /// Confines [`SuiteKdfIdentifier::Blake3Keyed`] strictly to classical pairing suites (`IC-05`, `CR-06`).
+    /// Confines [`SuiteKdfIdentifier::Blake3Keyed`] strictly to classical pairing suites (`IC-05@v2`, `CR-06@v2`).
     #[must_use]
     pub const fn admits_capability_choice(
         self,
@@ -488,16 +461,8 @@ impl SuiteKdfIdentifier {
     }
 }
 
-impl TryFrom<&str> for SuiteKdfIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> SuiteKdfIdentifierAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SuiteKdfIdentifier {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> SuiteKdfIdentifierAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    SuiteKdfIdentifier,
+    SuiteKdfIdentifierAdmissionReturn,
+    CompatibilitySuiteDomain::SuiteKdf
+);

@@ -1,6 +1,6 @@
 //! Shrinking malformed-encoding `proptest` generator (`arb_malformed_wrap_coins_product`) for [`WrapCoinsProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 use boundary_wrappers::single_use_wrapper::{ReceiptInspectionParams, SingleUseScope};
@@ -9,7 +9,7 @@ use proptest::prelude::{Just, Strategy};
 use proptest::strategy::Union;
 
 use crate::credential_forms::{CredentialForm, PAIRING_SCALAR_BYTES};
-use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
+use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES};
 
 use super::interface::{
     FIPS203_ML_KEM_1024_HEDGED_COIN_M_BYTES, MIN_MLWE_WRAP_COINS_BYTES, P384_SECRET_SCALAR_BYTES,
@@ -19,8 +19,9 @@ use super::interface_envelope_and_error::WrapCoinsProduct;
 use super::interface_error::WrapCoinsProductStrategy;
 use super::mock_envelope::DEFAULT_TRANSCRIPT_DIGEST_BYTE;
 use super::mock_malformed::{
-    NON_ZERO_BYTES64, ZERO_BYTES64, encode_raw_evm_frame, mismatched_algebra_code,
-    non_empty_evm_wire_corruption_strategy, wrap_raw_single_use_bytes,
+    NON_ZERO_BYTES64, ZERO_BYTES64, encode_versioned_raw_evm_frame, mismatched_algebra_code,
+    unsupported_version_bytes_strategy, v1_prefixed_evm_wire_corruption_strategy,
+    wrap_raw_single_use_bytes,
 };
 use super::mock_wrap_coins_and_conformance::{
     DEFAULT_COIN_RHO_BYTE, DEFAULT_COIN_SIGMA_BYTE, DEFAULT_HEDGED_COIN_M_BYTE,
@@ -31,15 +32,21 @@ use super::mock_wrap_coins_and_conformance::{
 fn wrap_coins_valid_fields(form_descriptor: WrapCoinsFormDescriptor) -> Vec<FieldValue> {
     let alg_code = form_descriptor.envelope_algebra().wire_code();
     match form_descriptor {
-        WrapCoinsFormDescriptor::C12MpAssetMlwe => vec![
-            FieldValue::Uint8(alg_code),
-            FieldValue::Uint8(CredentialForm::C12MpAsset.wire_code()),
-            FieldValue::Bytes64(NON_ZERO_BYTES64),
-            FieldValue::Bytes(vec![
-                DEFAULT_LATTICE_WRAP_COINS_BYTE;
-                MIN_MLWE_WRAP_COINS_BYTES
-            ]),
-        ],
+        WrapCoinsFormDescriptor::C12MpCat5AssetMlwe
+        | WrapCoinsFormDescriptor::C12MpCat3AssetMlwe => {
+            let cf = form_descriptor
+                .credential_form()
+                .expect("Module-LWE wrap coins carry CredentialForm");
+            vec![
+                FieldValue::Uint8(alg_code),
+                FieldValue::Uint8(cf.wire_code()),
+                FieldValue::Bytes64(NON_ZERO_BYTES64),
+                FieldValue::Bytes(vec![
+                    DEFAULT_LATTICE_WRAP_COINS_BYTE;
+                    MIN_MLWE_WRAP_COINS_BYTES
+                ]),
+            ]
+        }
         WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal
         | WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
         | WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal
@@ -107,6 +114,8 @@ pub fn arb_malformed_wrap_coins_product(
         .expect("built WrapCoinsProduct wrapper inspects cleanly")
         .to_vec();
 
+    let canonical_abi_bytes = canonical_bytes[ENCODING_VERSION_TAG_BYTES..].to_vec();
+
     let expected_scope = form_descriptor.single_use_scope();
     let expected_kind = form_descriptor.secret_material_kind();
     let wrong_scope = match expected_scope {
@@ -122,9 +131,10 @@ pub fn arb_malformed_wrap_coins_product(
     wrong_alg[0] = FieldValue::Uint8(mismatched_algebra_code(form_descriptor.envelope_algebra()));
 
     let mut wire_arms: Vec<RawBytesStrategy> = vec![
-        non_empty_evm_wire_corruption_strategy(schema.clone(), canonical_bytes.clone()),
-        Just(encode_raw_evm_frame(&schema, unknown_alg)).boxed(),
-        Just(encode_raw_evm_frame(&schema, wrong_alg)).boxed(),
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(&schema, unknown_alg)).boxed(),
+        Just(encode_versioned_raw_evm_frame(&schema, wrong_alg)).boxed(),
     ];
 
     if form_descriptor
@@ -134,37 +144,43 @@ pub fn arb_malformed_wrap_coins_product(
         let mut zero_digest = base_fields.clone();
         zero_digest[2] = FieldValue::Bytes64(ZERO_BYTES64);
         let mut zero_coin = base_fields.clone();
-        match &mut zero_coin[3] {
-            FieldValue::Bytes32(arr) => arr.fill(0),
-            FieldValue::Bytes(vec) => vec.fill(0),
-            _ => {}
+        if let FieldValue::Bytes32(arr) = &mut zero_coin[3] {
+            arr.fill(0);
+        } else if let FieldValue::Bytes(vec) = &mut zero_coin[3] {
+            vec.fill(0);
         }
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_digest)).boxed());
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_coin)).boxed());
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_digest)).boxed());
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_coin)).boxed());
     } else {
         let mut zero_transcript = base_fields.clone();
         zero_transcript[1] = FieldValue::Bytes64(ZERO_BYTES64);
         let mut zero_m = base_fields.clone();
         zero_m[2] = FieldValue::Bytes32([0_u8; FIPS203_ML_KEM_1024_HEDGED_COIN_M_BYTES]);
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_transcript)).boxed());
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_m)).boxed());
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_transcript)).boxed());
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_m)).boxed());
     }
 
-    if matches!(
-        form_descriptor,
+    match form_descriptor {
         WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal
-            | WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
-            | WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal
-            | WrapCoinsFormDescriptor::BonehBoyenBn254EntitlementElGamal
-            | WrapCoinsFormDescriptor::AlternativeDDualEntitlement
-    ) {
-        let rho_idx = match form_descriptor {
-            WrapCoinsFormDescriptor::AlternativeDDualEntitlement => 4_usize,
-            _ => 3_usize,
-        };
-        let mut dup_coins = base_fields;
-        dup_coins[rho_idx + 1] = FieldValue::Bytes32([DEFAULT_COIN_RHO_BYTE; PAIRING_SCALAR_BYTES]);
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, dup_coins)).boxed());
+        | WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
+        | WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal
+        | WrapCoinsFormDescriptor::BonehBoyenBn254EntitlementElGamal
+        | WrapCoinsFormDescriptor::AlternativeDDualEntitlement => {
+            let rho_idx = if form_descriptor == WrapCoinsFormDescriptor::AlternativeDDualEntitlement
+            {
+                4_usize
+            } else {
+                3_usize
+            };
+            let mut dup_coins = base_fields;
+            dup_coins[rho_idx + 1] =
+                FieldValue::Bytes32([DEFAULT_COIN_RHO_BYTE; PAIRING_SCALAR_BYTES]);
+            wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, dup_coins)).boxed());
+        }
+        WrapCoinsFormDescriptor::C12MpCat5AssetMlwe
+        | WrapCoinsFormDescriptor::C12MpCat3AssetMlwe
+        | WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync
+        | WrapCoinsFormDescriptor::MlKem1024P384PairwiseSecretSync => {}
     }
 
     let wire_corrupted = Union::new(wire_arms)

@@ -90,27 +90,27 @@ pub struct ChainedSchnorrTransferStatementView {
     pub new_envelope: EnvelopeProduct,
 }
 
-/// Decoded `UnchainedLnp22` (`C12-MP` `AssetScope`, `Regime B` or `Regime A`) statement view admitting all four [`DeliveryPurpose`] variants.
+/// Decoded `UnchainedLnp22` (`C12-MP` Category 5 or Category 3 `IdentityScope::Asset`, `Regime B` or `Regime A`) statement view admitting all four [`DeliveryPurpose`] variants.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct UnchainedLnp22StatementView {
-    /// Admitted lattice [`VerifierForm`] (`Lnp22VeRegimeB` or `Lnp22VeRegimeA`).
+    /// Admitted lattice [`VerifierForm`] (`Lnp22VeCat5RegimeB`, `Lnp22VeCat5RegimeA`, `Lnp22VeCat3RegimeB`, or `Lnp22VeCat3RegimeA`).
     pub verifier_form: VerifierForm,
     /// Validated `22`-field common delivery-statement context.
     pub common: DeliveryStatementCommonContext,
-    /// Canonical `ModuleLweRecipient` [`EnvelopePublicKeyProduct`] bound to `common.suite_id`.
+    /// Canonical `ModuleLweCat5Recipient` or `ModuleLweCat3Recipient` [`EnvelopePublicKeyProduct`] bound to `common.suite_id`.
     pub recipient_envelope_public_key: EnvelopePublicKeyProduct,
-    /// Canonical `C12MpAssetMlwe` [`EnvelopeProduct`] bound to `common.parameter_set_digest`.
+    /// Canonical `C12MpCat5AssetMlwe` or `C12MpCat3AssetMlwe` [`EnvelopeProduct`] bound to `common.parameter_set_digest`.
     pub new_envelope: EnvelopeProduct,
 }
 
-/// Decoded `Alternative D` conjunctive hybrid mint or replacement statement view (`EntitlementScope`, `S32`).
+/// Decoded `Alternative D` conjunctive hybrid mint or replacement statement view (`IdentityScope::Entitlement`, `S32@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AlternativeDConjunctiveMintStatementView {
     /// Admitted conjunctive [`VerifierForm`] (`AlternativeDConjunctiveRegimeB` or `AlternativeDConjunctiveRegimeA`).
     pub verifier_form: VerifierForm,
     /// Validated `22`-field common delivery-statement context.
     pub common: DeliveryStatementCommonContext,
-    /// Non-zero `64`-byte shared `T3` settlement context digest binding both conjunctive legs (`S32`).
+    /// Non-zero `64`-byte shared `T3` settlement context digest binding both conjunctive legs (`S32@v2`).
     pub shared_t3_context_digest: [u8; BYTES64_IDENTIFIER_BYTES],
     /// Canonical `AlternativeDDualRecipient` [`EnvelopePublicKeyProduct`] bound to `common.suite_id`.
     pub recipient_envelope_public_key: EnvelopePublicKeyProduct,
@@ -118,20 +118,20 @@ pub struct AlternativeDConjunctiveMintStatementView {
     pub new_envelope: EnvelopeProduct,
 }
 
-/// Decoded `Alternative D` conjunctive hybrid resale transfer statement view (`EntitlementScope`, refusing `Grant` per `CD-08` and `S32`).
+/// Decoded `Alternative D` conjunctive hybrid resale transfer statement view (`IdentityScope::Entitlement`, refusing `Grant` per `CD-08@v2` and `S32@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AlternativeDConjunctiveTransferStatementView {
     /// Admitted conjunctive [`VerifierForm`] (`AlternativeDConjunctiveRegimeB` or `AlternativeDConjunctiveRegimeA`).
     pub verifier_form: VerifierForm,
     /// Validated `22`-field common delivery-statement context.
     pub common: DeliveryStatementCommonContext,
-    /// Non-zero `64`-byte shared `T3` settlement context digest binding both conjunctive legs (`S32`).
+    /// Non-zero `64`-byte shared `T3` settlement context digest binding both conjunctive legs (`S32@v2`).
     pub shared_t3_context_digest: [u8; BYTES64_IDENTIFIER_BYTES],
     /// Canonical author `AlternativeDDualRecipient` [`EnvelopePublicKeyProduct`] bound to `common.suite_id`.
     pub author_envelope_public_key: EnvelopePublicKeyProduct,
     /// Canonical recipient `AlternativeDDualRecipient` [`EnvelopePublicKeyProduct`] bound to `common.suite_id`.
     pub recipient_envelope_public_key: EnvelopePublicKeyProduct,
-    /// Non-zero `64`-byte stored digest of `previous_envelope` (`CD-02`).
+    /// Non-zero `64`-byte stored digest of `previous_envelope` (`CD-02@v2`).
     pub previous_envelope_digest: [u8; BYTES64_IDENTIFIER_BYTES],
     /// Canonical chained prior `AlternativeDDualEntitlement` [`EnvelopeProduct`] `E_o` (`!= new_envelope`).
     pub previous_envelope: EnvelopeProduct,
@@ -142,34 +142,38 @@ pub struct AlternativeDConjunctiveTransferStatementView {
 /// Closed decoded typed view for [`DeliveryStatementProduct`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum DeliveryStatementView {
-    /// `BLS12-381` `AssetScope` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint`]).
+    /// `BLS12-381` `IdentityScope::Asset` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint`]).
     ChainedSchnorrBls12_381AssetMint(ChainedSchnorrMintStatementView),
-    /// `BLS12-381` `AssetScope` chained transfer statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetTransfer`]).
+    /// `BLS12-381` `IdentityScope::Asset` chained transfer statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetTransfer`]).
     ChainedSchnorrBls12_381AssetTransfer(ChainedSchnorrTransferStatementView),
-    /// `BLS12-381` `EntitlementScope` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementMint`]).
+    /// `BLS12-381` `IdentityScope::Entitlement` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementMint`]).
     ChainedSchnorrBls12_381EntitlementMint(ChainedSchnorrMintStatementView),
-    /// `BLS12-381` `EntitlementScope` chained resale statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementTransfer`]).
+    /// `BLS12-381` `IdentityScope::Entitlement` chained resale statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementTransfer`]).
     ChainedSchnorrBls12_381EntitlementTransfer(ChainedSchnorrTransferStatementView),
-    /// `BN254` `AssetScope` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetMint`]).
+    /// `BN254` `IdentityScope::Asset` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetMint`]).
     ChainedSchnorrBn254AssetMint(ChainedSchnorrMintStatementView),
-    /// `BN254` `AssetScope` chained transfer statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetTransfer`]).
+    /// `BN254` `IdentityScope::Asset` chained transfer statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetTransfer`]).
     ChainedSchnorrBn254AssetTransfer(ChainedSchnorrTransferStatementView),
-    /// `BN254` `EntitlementScope` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementMint`]).
+    /// `BN254` `IdentityScope::Entitlement` mint/replacement statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementMint`]).
     ChainedSchnorrBn254EntitlementMint(ChainedSchnorrMintStatementView),
-    /// `BN254` `EntitlementScope` chained resale statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementTransfer`]).
+    /// `BN254` `IdentityScope::Entitlement` chained resale statement ([`DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementTransfer`]).
     ChainedSchnorrBn254EntitlementTransfer(ChainedSchnorrTransferStatementView),
-    /// `C12-MP` `AssetScope` unchained `LNP22` `Regime B` statement ([`DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset`]).
-    UnchainedLnp22RegimeBAsset(UnchainedLnp22StatementView),
-    /// `C12-MP` `AssetScope` unchained `LNP22` `Regime A` statement ([`DeliveryStatementFormDescriptor::UnchainedLnp22RegimeAAsset`]).
-    UnchainedLnp22RegimeAAsset(UnchainedLnp22StatementView),
-    /// `Alternative D` `EntitlementScope` `Regime B` mint/replacement statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBMint`]).
+    /// `C12-MP` Category 5 `IdentityScope::Asset` unchained `LNP22` `Regime B` statement ([`DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset`]).
+    UnchainedLnp22Cat5RegimeBAsset(UnchainedLnp22StatementView),
+    /// `C12-MP` Category 5 `IdentityScope::Asset` unchained `LNP22` `Regime A` statement ([`DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeAAsset`]).
+    UnchainedLnp22Cat5RegimeAAsset(UnchainedLnp22StatementView),
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime B` mint/replacement statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBMint`]).
     AlternativeDConjunctiveRegimeBMint(AlternativeDConjunctiveMintStatementView),
-    /// `Alternative D` `EntitlementScope` `Regime B` chained resale statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBTransfer`]).
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime B` chained resale statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBTransfer`]).
     AlternativeDConjunctiveRegimeBTransfer(AlternativeDConjunctiveTransferStatementView),
-    /// `Alternative D` `EntitlementScope` `Regime A` mint/replacement statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeAMint`]).
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime A` mint/replacement statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeAMint`]).
     AlternativeDConjunctiveRegimeAMint(AlternativeDConjunctiveMintStatementView),
-    /// `Alternative D` `EntitlementScope` `Regime A` chained resale statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeATransfer`]).
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime A` chained resale statement ([`DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeATransfer`]).
     AlternativeDConjunctiveRegimeATransfer(AlternativeDConjunctiveTransferStatementView),
+    /// `C12-MP` Category 3 `IdentityScope::Asset` unchained `LNP22` `Regime B` statement ([`DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeBAsset`]).
+    UnchainedLnp22Cat3RegimeBAsset(UnchainedLnp22StatementView),
+    /// `C12-MP` Category 3 `IdentityScope::Asset` unchained `LNP22` `Regime A` statement ([`DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeAAsset`]).
+    UnchainedLnp22Cat3RegimeAAsset(UnchainedLnp22StatementView),
 }
 
 /// Form-encoder input parameters for [`DeliveryStatementProduct::try_new`].
@@ -195,13 +199,13 @@ pub type DeliveryStatementTryNewReturn = Result<DeliveryStatementProduct, Delive
 pub type DeliveryStatementDecodeReceiptReturn =
     Result<DeliveryStatementView, DeliveryStatementsError>;
 
-/// Owned verifiable-delivery statement boundary product pairing [`DeliveryStatementFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned verifiable-delivery statement boundary product pairing [`DeliveryStatementFormDescriptor`] with a private `1`-byte-versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, XA-01, BRANCH-STATEMENT-ENCODE-VALID, BRANCH-STATEMENT-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// // Contract: DeliveryStatementProduct::try_new canonically ABI-encodes a validated BN254 AssetScope mint delivery statement, exposes form_descriptor, and round-trips via decode_receipt.
+/// // Covers: CD-01@v2, XA-01@v2, BRANCH-STATEMENT-ENCODE-VALID@v2, BRANCH-STATEMENT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// // Contract: DeliveryStatementProduct::try_new canonically V1+ABI-encodes a validated BN254 IdentityScope::Asset mint delivery statement, exposes form_descriptor, and round-trips via decode_receipt.
 /// // Arrange: matching BN254 CompatibilitySuiteId, ParameterSetDigest, EvmBytes20/EvmUint256 identities, MerkleRoot, InitialMlDsa87Anchor PqKeyCommitment, EnvelopePublicKeyProduct, and EnvelopeProduct.
 /// // Act: construct DeliveryStatementProduct via try_new, read form_descriptor, and decode via decode_receipt.
 /// // Assert: form_descriptor equals ChainedSchnorrBn254AssetMint and decoded DeliveryStatementView equals the arranged view.
@@ -382,10 +386,10 @@ pub struct SchnorrBn254G2FirstMessageTransferProofView {
     pub g2_first_messages: [[u8; BN254_EIP197_G2_BYTES]; BN254_G2_FIRST_MESSAGE_COUNT],
 }
 
-/// Decoded `LNP22` `ABDLOP` (`Regime B` or `Regime A`) verifiable-encryption delivery proof view.
+/// Decoded Category 5 or Category 3 `LNP22` `ABDLOP` (`Regime B` or `Regime A`) verifiable-encryption delivery proof view.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Lnp22VeProofView {
-    /// Admitted lattice [`VerifierForm`] (`Lnp22VeRegimeB` or `Lnp22VeRegimeA`).
+    /// Admitted lattice [`VerifierForm`] (`Lnp22VeCat5RegimeB`, `Lnp22VeCat5RegimeA`, `Lnp22VeCat3RegimeB`, or `Lnp22VeCat3RegimeA`).
     pub verifier_form: VerifierForm,
     /// Admitted [`DeliveryPurpose`] (`Mint`, `Resale`, `Grant`, or `Replacement`).
     pub purpose: DeliveryPurpose,
@@ -395,14 +399,14 @@ pub struct Lnp22VeProofView {
     pub abdlop_commitment_and_opening_bytes: Vec<u8>,
 }
 
-/// Decoded `Alternative D` conjunctive (`BLS12-381` + `LNP22`) mint or replacement proof view (`S32`).
+/// Decoded `Alternative D` conjunctive (`BLS12-381` + `LNP22`) mint or replacement proof view (`S32@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AlternativeDConjunctiveMintProofView {
     /// Admitted conjunctive [`VerifierForm`] (`AlternativeDConjunctiveRegimeB` or `AlternativeDConjunctiveRegimeA`).
     pub verifier_form: VerifierForm,
     /// Admitted [`DeliveryPurpose`] (`Mint` or `Replacement`).
     pub purpose: DeliveryPurpose,
-    /// Non-zero `64`-byte shared `T3` settlement context digest matching the companion statement (`S32`).
+    /// Non-zero `64`-byte shared `T3` settlement context digest matching the companion statement (`S32@v2`).
     pub shared_t3_context_digest: [u8; BYTES64_IDENTIFIER_BYTES],
     /// Non-zero `BLS12-381`-reduced `32`-byte Schnorr challenge and response scalars (`5` scalars).
     pub schnorr_scalars: [[u8; PAIRING_SCALAR_BYTES]; SCHNORR_MINT_SCALAR_COUNT],
@@ -412,14 +416,14 @@ pub struct AlternativeDConjunctiveMintProofView {
     pub abdlop_commitment_and_opening_bytes: Vec<u8>,
 }
 
-/// Decoded `Alternative D` conjunctive (`BLS12-381` + `LNP22`) resale transfer proof view (`S32`).
+/// Decoded `Alternative D` conjunctive (`BLS12-381` + `LNP22`) resale transfer proof view (`S32@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AlternativeDConjunctiveTransferProofView {
     /// Admitted conjunctive [`VerifierForm`] (`AlternativeDConjunctiveRegimeB` or `AlternativeDConjunctiveRegimeA`).
     pub verifier_form: VerifierForm,
     /// Admitted [`DeliveryPurpose`] (`Resale`).
     pub purpose: DeliveryPurpose,
-    /// Non-zero `64`-byte shared `T3` settlement context digest matching the companion statement (`S32`).
+    /// Non-zero `64`-byte shared `T3` settlement context digest matching the companion statement (`S32@v2`).
     pub shared_t3_context_digest: [u8; BYTES64_IDENTIFIER_BYTES],
     /// Non-zero `BLS12-381`-reduced `32`-byte Schnorr challenge and response scalars (`6` scalars).
     pub schnorr_scalars: [[u8; PAIRING_SCALAR_BYTES]; SCHNORR_TRANSFER_SCALAR_COUNT],
@@ -440,10 +444,10 @@ pub enum DeliveryProofView {
     SchnorrBn254G2FirstMessageMint(SchnorrBn254G2FirstMessageMintProofView),
     /// `BN254` `G2`-first-message transfer proof ([`DeliveryProofFormDescriptor::SchnorrBn254G2FirstMessageTransfer`]).
     SchnorrBn254G2FirstMessageTransfer(SchnorrBn254G2FirstMessageTransferProofView),
-    /// `LNP22` `ABDLOP` `Regime B` proof ([`DeliveryProofFormDescriptor::Lnp22VeRegimeB`]).
-    Lnp22VeRegimeB(Lnp22VeProofView),
-    /// `LNP22` `ABDLOP` `Regime A` proof ([`DeliveryProofFormDescriptor::Lnp22VeRegimeA`]).
-    Lnp22VeRegimeA(Lnp22VeProofView),
+    /// Category 5 `LNP22` `ABDLOP` `Regime B` proof ([`DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB`]).
+    Lnp22VeCat5RegimeB(Lnp22VeProofView),
+    /// Category 5 `LNP22` `ABDLOP` `Regime A` proof ([`DeliveryProofFormDescriptor::Lnp22VeCat5RegimeA`]).
+    Lnp22VeCat5RegimeA(Lnp22VeProofView),
     /// `Alternative D` conjunctive `Regime B` mint/replacement proof ([`DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBMint`]).
     AlternativeDConjunctiveRegimeBMint(AlternativeDConjunctiveMintProofView),
     /// `Alternative D` conjunctive `Regime B` resale proof ([`DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBTransfer`]).
@@ -452,6 +456,10 @@ pub enum DeliveryProofView {
     AlternativeDConjunctiveRegimeAMint(AlternativeDConjunctiveMintProofView),
     /// `Alternative D` conjunctive `Regime A` resale proof ([`DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeATransfer`]).
     AlternativeDConjunctiveRegimeATransfer(AlternativeDConjunctiveTransferProofView),
+    /// Category 3 `LNP22` `ABDLOP` `Regime B` proof ([`DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB`]).
+    Lnp22VeCat3RegimeB(Lnp22VeProofView),
+    /// Category 3 `LNP22` `ABDLOP` `Regime A` proof ([`DeliveryProofFormDescriptor::Lnp22VeCat3RegimeA`]).
+    Lnp22VeCat3RegimeA(Lnp22VeProofView),
 }
 
 /// Form-encoder input parameters for [`DeliveryProofProduct::try_new`].
@@ -478,13 +486,13 @@ pub type DeliveryProofTryNewReturn = Result<DeliveryProofProduct, DeliveryStatem
 /// Two-arm receipt-decoder return type for [`DeliveryProofProduct::decode_receipt`].
 pub type DeliveryProofDecodeReceiptReturn = Result<DeliveryProofView, DeliveryStatementsError>;
 
-/// Owned verifiable-delivery proof boundary product pairing [`DeliveryProofFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned verifiable-delivery proof boundary product pairing [`DeliveryProofFormDescriptor`] with a private `1`-byte-versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, XA-01, BRANCH-PROOF-ENCODE-VALID, BRANCH-PROOF-DECODE-VALID
-/// // Contract: DeliveryProofProduct::try_new encodes reduced non-zero BLS12-381 Schnorr scalars under SchnorrG2DirectMint and round-trips via decode_receipt.
+/// // Covers: CR-09@v2, XA-01@v2, BRANCH-PROOF-ENCODE-VALID@v2, BRANCH-PROOF-DECODE-VALID@v2
+/// // Contract: DeliveryProofProduct::try_new V1+ABI-encodes reduced non-zero BLS12-381 Schnorr scalars under SchnorrG2DirectMint and round-trips via decode_receipt.
 /// // Arrange: five non-zero BLS12-381-reduced 32-byte scalars under DeliveryPurpose::Mint and SchnorrG2DirectMint.
 /// // Act: construct DeliveryProofProduct via try_new and decode standalone via decode_receipt.
 /// // Assert: form_descriptor equals SchnorrG2DirectMint and decoded DeliveryProofView equals the input view.

@@ -290,10 +290,10 @@ pub fn build_deployment_hash_card_view(
         .expect("default or supplied compatibility_statement decodes cleanly");
     let counter_layout = overrides
         .counter_layout
-        .unwrap_or(CounterLayout::AesCtr64Iv64Block);
+        .unwrap_or(CounterLayout::SixtyFourIvSixtyFour);
     let iv_width = match counter_layout {
-        CounterLayout::AesCtr64Iv64Block => AES_CTR_64_IV_BYTES,
-        CounterLayout::AesCtr96Iv32Block => AES_CTR_96_IV_BYTES,
+        CounterLayout::SixtyFourIvSixtyFour => AES_CTR_64_IV_BYTES,
+        CounterLayout::NinetySixIvThirtyTwo => AES_CTR_96_IV_BYTES,
     };
     let initialization_vector = overrides.initialization_vector.unwrap_or_else(|| {
         build_payload_cipher_iv(PayloadCipherIvOverrides {
@@ -326,7 +326,7 @@ pub fn build_deployment_hash_card_view(
         build_piece_geometry_product(PieceGeometryProductOverrides {
             form: Some(PieceGeometryForm::EvmAbi {
                 counter_layout,
-                extent_width: ExtentWireWidth::Uint64,
+                extent_width: ExtentWireWidth::SixtyFour,
             }),
             view: Some(build_piece_geometry_view(PieceGeometryViewOverrides {
                 geometry: Some(geom),
@@ -346,7 +346,11 @@ pub fn build_deployment_hash_card_view(
         DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential => {
             PlaintextRootDisclosureMode::Keyed
         }
-        _ => PlaintextRootDisclosureMode::Public,
+        DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic
+        | DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder
+        | DeploymentHashCardFormDescriptor::ExplicitPublisherPublicProjectPackage => {
+            PlaintextRootDisclosureMode::Public
+        }
     };
     let plaintext_commitment = overrides.plaintext_commitment.unwrap_or_else(|| {
         build_plaintext_root_commitment(PlaintextRootCommitmentConstructorParamsOverrides {
@@ -355,10 +359,14 @@ pub fn build_deployment_hash_card_view(
             root_bytes: None,
         })
     });
-    let default_priced = !matches!(
-        hash_card_form,
-        DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic
-    ) && stmt_view.identity_scope() == IdentityScope::EntitlementScope;
+    let default_priced = match hash_card_form {
+        DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic => false,
+        DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder
+        | DeploymentHashCardFormDescriptor::ExplicitPublisherPublicProjectPackage
+        | DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential => {
+            stmt_view.identity_scope() == IdentityScope::Entitlement
+        }
+    };
     let is_priced = overrides.is_priced.unwrap_or(default_priced);
     let min_settlement_tier = overrides.min_settlement_tier.unwrap_or(if is_priced {
         SettlementTierIdentifier::Soft
@@ -388,14 +396,19 @@ pub fn build_deployment_hash_card_view(
     });
     let default_terms_form = match hash_card_form {
         DeploymentHashCardFormDescriptor::ExplicitPublisherPublicProjectPackage => {
-            ContentTermsFormDescriptor::ProjectPackageTerms
+            ContentTermsFormDescriptor::ProjectPackage
         }
-        DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential
-            if is_priced && !stmt_view.capability_choice().uses_lattice_algebra() =>
-        {
-            ContentTermsFormDescriptor::ProjectPackageTerms
+        DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential => {
+            if is_priced && !stmt_view.capability_choice().uses_lattice_algebra() {
+                ContentTermsFormDescriptor::ProjectPackage
+            } else {
+                ContentTermsFormDescriptor::RightsHolder
+            }
         }
-        _ => ContentTermsFormDescriptor::RightsHolderTerms,
+        DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic
+        | DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder => {
+            ContentTermsFormDescriptor::RightsHolder
+        }
     };
     let content_terms = overrides.content_terms.unwrap_or_else(|| {
         build_content_terms_product(ContentTermsProductConstructorParamsOverrides {
@@ -403,7 +416,7 @@ pub fn build_deployment_hash_card_view(
             view: Some(build_content_terms_view(ContentTermsViewOverrides {
                 policy: Some(default_terms_form.policy()),
                 obligates_entitlement_for_use: Some(
-                    default_terms_form == ContentTermsFormDescriptor::ProjectPackageTerms,
+                    default_terms_form == ContentTermsFormDescriptor::ProjectPackage,
                 ),
                 obligates_license_per_distributed_copy: Some(true),
                 ..ContentTermsViewOverrides::default()

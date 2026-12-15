@@ -1,7 +1,7 @@
 //! Unit tests for validated geometric value objects (`PieceSize`, `PieceGroupSize`, `AddressableExtent`,
 //! `PieceIndex`, `GroupIndex`, `PieceGeometry`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use super::{
     AES_CTR_64_64_MAX_ADDRESSABLE_BYTES, AES_CTR_96_32_MAX_ADDRESSABLE_BYTES, AES_CTR_BLOCK_BYTES,
@@ -18,7 +18,7 @@ use super::{
     build_piece_size, build_piece_size_constructor_params,
 };
 
-/// Covers: CR-01, CR-06, BRANCH-PIECE-SIZE-BELOW-MIN, BRANCH-PIECE-SIZE-NOT-POWER-OF-TWO, BRANCH-PIECE-SIZE-VALID
+/// Covers: CR-01@v2, CR-06@v2, BRANCH-PIECE-SIZE-BELOW-MIN, BRANCH-PIECE-SIZE-NOT-POWER-OF-TWO, BRANCH-PIECE-SIZE-VALID@v2
 /// Contract: PieceSize::try_new refuses sub-16 KiB and non-power-of-two byte widths and admits power-of-two sizes in 16 KiB..=2 GiB with exact 16-byte block counts.
 /// Arrange: table of 8 PieceSizeConstructorParams cases across sub-minimum (0, 8_192, 16_383), non-power-of-two (16_385, 24_576, u32::MAX), and valid power-of-two boundaries (16 KiB, 2 GiB).
 /// Act: invoke PieceSize::try_new on each case.
@@ -90,7 +90,7 @@ fn piece_size_try_new_enforces_minimum_power_of_two_and_block_count_bounds() {
                 actual_bytes: u32::MAX,
             }),
         ),
-        // BRANCH-PIECE-SIZE-VALID
+        // BRANCH-PIECE-SIZE-VALID@v2
         (
             "min_16kib",
             build_piece_size_constructor_params(PieceSizeConstructorParamsOverrides {
@@ -98,7 +98,7 @@ fn piece_size_try_new_enforces_minimum_power_of_two_and_block_count_bounds() {
             }),
             Ok((16_384_u32, 1_024_u32)),
         ),
-        // BRANCH-PIECE-SIZE-VALID
+        // BRANCH-PIECE-SIZE-VALID@v2
         (
             "max_2gib",
             build_piece_size_constructor_params(PieceSizeConstructorParamsOverrides {
@@ -118,7 +118,7 @@ fn piece_size_try_new_enforces_minimum_power_of_two_and_block_count_bounds() {
     }
 } // piece_size_try_new_enforces_minimum_power_of_two_and_block_count_bounds
 
-/// Covers: CR-01, CR-06, BRANCH-PIECE-GROUP-SIZE-BELOW-MIN, BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED, BRANCH-PIECE-GROUP-SIZE-VALID
+/// Covers: CR-01@v2, CR-06@v2, BRANCH-PIECE-GROUP-SIZE-BELOW-MIN, BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED@v2, BRANCH-PIECE-GROUP-SIZE-VALID@v2
 /// Contract: PieceGroupSize::try_new refuses sub-16 KiB and non-16-byte-aligned byte widths and admits 16-byte-aligned sizes >= 16 KiB including non-power-of-two multiples.
 /// Arrange: table of 8 PieceGroupSizeConstructorParams cases across sub-minimum (0, 16_368), unaligned (16_385, 16_399, u32::MAX), and valid aligned widths (16 KiB classical, 48 KiB non-power-of-two, 4 MiB PQ).
 /// Act: invoke PieceGroupSize::try_new on each case.
@@ -149,7 +149,7 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
                 actual_bytes: 16_368,
             }),
         ),
-        // BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED
+        // BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED@v2
         (
             "unaligned_16385",
             build_piece_group_size_constructor_params(PieceGroupSizeConstructorParamsOverrides {
@@ -160,7 +160,7 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
                 actual_bytes: 16_385,
             }),
         ),
-        // BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED
+        // BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED@v2
         (
             "unaligned_16399",
             build_piece_group_size_constructor_params(PieceGroupSizeConstructorParamsOverrides {
@@ -171,7 +171,7 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
                 actual_bytes: 16_399,
             }),
         ),
-        // BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED
+        // BRANCH-PIECE-GROUP-SIZE-NOT-BLOCK-ALIGNED@v2
         (
             "unaligned_u32_max",
             build_piece_group_size_constructor_params(PieceGroupSizeConstructorParamsOverrides {
@@ -182,7 +182,7 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
                 actual_bytes: u32::MAX,
             }),
         ),
-        // BRANCH-PIECE-GROUP-SIZE-VALID
+        // BRANCH-PIECE-GROUP-SIZE-VALID@v2
         (
             "classical_16kib",
             build_piece_group_size_constructor_params(PieceGroupSizeConstructorParamsOverrides {
@@ -190,7 +190,7 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
             }),
             Ok((16_384_u32, 1_024_u32)),
         ),
-        // BRANCH-PIECE-GROUP-SIZE-VALID
+        // BRANCH-PIECE-GROUP-SIZE-VALID@v2
         (
             "non_power_of_two_48kib",
             build_piece_group_size_constructor_params(PieceGroupSizeConstructorParamsOverrides {
@@ -198,7 +198,7 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
             }),
             Ok((49_152_u32, 3_072_u32)),
         ),
-        // BRANCH-PIECE-GROUP-SIZE-VALID
+        // BRANCH-PIECE-GROUP-SIZE-VALID@v2
         (
             "pq_4mib",
             build_piece_group_size_constructor_params(PieceGroupSizeConstructorParamsOverrides {
@@ -218,7 +218,7 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
     }
 } // piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment
 
-/// Covers: CR-06, BRANCH-EXTENT-EXCEEDS-MAX-ADDRESSABLE, BRANCH-EXTENT-EMPTY, BRANCH-EXTENT-NON-EMPTY-VALID
+/// Covers: CR-06@v2, BRANCH-EXTENT-EXCEEDS-MAX-ADDRESSABLE@v2, BRANCH-EXTENT-EMPTY, BRANCH-EXTENT-NON-EMPTY-VALID@v2
 /// Contract: AddressableExtent::try_new enforces CounterLayout byte ceilings (2^68 and 2^36) and computes non-wrapping block counts and lossless u64 highest_block_index bounds.
 /// Arrange: table of 8 AddressableExtentConstructorParams cases covering 0B empty extent, 1B, 16B, 17B, 2^36 ceiling and 2^36 + 1 refusal under 96/32, and 2^68 ceiling (highest_block_index == Some(u64::MAX)) and 2^68 + 1 refusal under 64/64.
 /// Act: invoke AddressableExtent::try_new on each case and project counter_layout, total_bytes, total_bytes_u64, total_blocks, and highest_block_index.
@@ -226,8 +226,8 @@ fn piece_group_size_try_new_enforces_minimum_and_sixteen_byte_block_alignment() 
 #[test]
 fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping_block_bounds() {
     // Arrange
-    let l64 = CounterLayout::AesCtr64Iv64Block;
-    let l96 = CounterLayout::AesCtr96Iv32Block;
+    let l64 = CounterLayout::SixtyFourIvSixtyFour;
+    let l96 = CounterLayout::NinetySixIvThirtyTwo;
     let cases = [
         // BRANCH-EXTENT-EMPTY
         (
@@ -240,7 +240,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
             ),
             Ok((l64, 0_u128, Some(0_u64), 0_u128, None)),
         ),
-        // BRANCH-EXTENT-NON-EMPTY-VALID
+        // BRANCH-EXTENT-NON-EMPTY-VALID@v2
         (
             "one_byte_96_32",
             build_addressable_extent_constructor_params(
@@ -251,7 +251,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
             ),
             Ok((l96, 1_u128, Some(1_u64), 1_u128, Some(0_u64))),
         ),
-        // BRANCH-EXTENT-NON-EMPTY-VALID
+        // BRANCH-EXTENT-NON-EMPTY-VALID@v2
         (
             "single_full_block_16b",
             build_addressable_extent_constructor_params(
@@ -262,7 +262,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
             ),
             Ok((l64, 16_u128, Some(16_u64), 1_u128, Some(0_u64))),
         ),
-        // BRANCH-EXTENT-NON-EMPTY-VALID
+        // BRANCH-EXTENT-NON-EMPTY-VALID@v2
         (
             "two_blocks_17b",
             build_addressable_extent_constructor_params(
@@ -273,7 +273,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
             ),
             Ok((l64, 17_u128, Some(17_u64), 2_u128, Some(1_u64))),
         ),
-        // BRANCH-EXTENT-NON-EMPTY-VALID
+        // BRANCH-EXTENT-NON-EMPTY-VALID@v2
         (
             "max_96_32_ceiling_64gib",
             build_addressable_extent_constructor_params(
@@ -290,7 +290,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
                 Some(4_294_967_295_u64),
             )),
         ),
-        // BRANCH-EXTENT-EXCEEDS-MAX-ADDRESSABLE
+        // BRANCH-EXTENT-EXCEEDS-MAX-ADDRESSABLE@v2
         (
             "exceeds_96_32_ceiling_by_1b",
             build_addressable_extent_constructor_params(
@@ -305,7 +305,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
                 actual_bytes: AES_CTR_96_32_MAX_ADDRESSABLE_BYTES + 1,
             }),
         ),
-        // BRANCH-EXTENT-NON-EMPTY-VALID
+        // BRANCH-EXTENT-NON-EMPTY-VALID@v2
         (
             "max_64_64_ceiling_256eib",
             build_addressable_extent_constructor_params(
@@ -316,7 +316,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
             ),
             Ok((l64, 1_u128 << 68, None, 1_u128 << 64, Some(u64::MAX))),
         ),
-        // BRANCH-EXTENT-EXCEEDS-MAX-ADDRESSABLE
+        // BRANCH-EXTENT-EXCEEDS-MAX-ADDRESSABLE@v2
         (
             "exceeds_64_64_ceiling_by_1b",
             build_addressable_extent_constructor_params(
@@ -350,7 +350,7 @@ fn addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping
     }
 } // addressable_extent_try_new_enforces_layout_ceilings_and_computes_non_wrapping_block_bounds
 
-/// Covers: CR-01, CR-06, BRANCH-PIECE-INDEX-EXCEEDS-CEILING, BRANCH-PIECE-INDEX-VALID, BRANCH-GROUP-INDEX-EXCEEDS-CEILING, BRANCH-GROUP-INDEX-VALID
+/// Covers: CR-01@v2, CR-06@v2, BRANCH-PIECE-INDEX-EXCEEDS-CEILING, BRANCH-PIECE-INDEX-VALID, BRANCH-GROUP-INDEX-EXCEEDS-CEILING, BRANCH-GROUP-INDEX-VALID
 /// Contract: PieceIndex::try_new and GroupIndex::try_new admit 0..=2^54 - 1 and refuse indices >= 2^54 whose 16 KiB byte offsets reach or exceed 2^68 bytes.
 /// Arrange: boundary piece and group indices 0, MAX_PIECE_INDEX / MAX_GROUP_INDEX, 2^54, and u64::MAX.
 /// Act: invoke PieceIndex::try_new and GroupIndex::try_new on each boundary candidate.
@@ -432,7 +432,7 @@ fn piece_index_and_group_index_try_new_enforce_addressable_index_ceilings() {
     );
 } // piece_index_and_group_index_try_new_enforce_addressable_index_ceilings
 
-/// Covers: CR-01, CR-06, BRANCH-GEOMETRY-GROUP-NOT-PIECE-MULTIPLE, BRANCH-GEOMETRY-VALID
+/// Covers: CR-01@v2, CR-06@v2, BRANCH-GEOMETRY-GROUP-NOT-PIECE-MULTIPLE@v2, BRANCH-GEOMETRY-VALID@v2
 /// Contract: PieceGeometry::try_new refuses piece-group sizes that are not exact multiples of piece_size and derives exact pieces_per_group, piece_count, and group_count for valid extents.
 /// Arrange: two misaligned pairs (32 KiB piece with 16 KiB and 48 KiB groups) and three valid configurations (0-byte empty, 48 KiB non-power-of-two group over 65_537 bytes, and 2^68-byte 16 KiB/4 MiB PQ extent).
 /// Act: invoke PieceGeometry::try_new on each configuration.
@@ -474,7 +474,7 @@ fn piece_geometry_try_new_enforces_group_multiple_and_derives_exact_counts() {
             piece_group_size: Some(group_48k),
             addressable_extent: Some(build_addressable_extent(
                 AddressableExtentConstructorParamsOverrides {
-                    counter_layout: Some(CounterLayout::AesCtr96Iv32Block),
+                    counter_layout: Some(CounterLayout::NinetySixIvThirtyTwo),
                     total_bytes: Some(0),
                 },
             )),
@@ -485,7 +485,7 @@ fn piece_geometry_try_new_enforces_group_multiple_and_derives_exact_counts() {
             piece_group_size: Some(group_48k),
             addressable_extent: Some(build_addressable_extent(
                 AddressableExtentConstructorParamsOverrides {
-                    counter_layout: Some(CounterLayout::AesCtr96Iv32Block),
+                    counter_layout: Some(CounterLayout::NinetySixIvThirtyTwo),
                     total_bytes: Some(65_537),
                 },
             )),
@@ -496,7 +496,7 @@ fn piece_geometry_try_new_enforces_group_multiple_and_derives_exact_counts() {
             piece_group_size: Some(group_pq),
             addressable_extent: Some(build_addressable_extent(
                 AddressableExtentConstructorParamsOverrides {
-                    counter_layout: Some(CounterLayout::AesCtr64Iv64Block),
+                    counter_layout: Some(CounterLayout::SixtyFourIvSixtyFour),
                     total_bytes: Some(AES_CTR_64_64_MAX_ADDRESSABLE_BYTES),
                 },
             )),
@@ -532,7 +532,7 @@ fn piece_geometry_try_new_enforces_group_multiple_and_derives_exact_counts() {
     assert_eq!(partial_geom.piece_group_size(), group_48k);
     assert_eq!(
         partial_geom.counter_layout(),
-        CounterLayout::AesCtr96Iv32Block
+        CounterLayout::NinetySixIvThirtyTwo
     );
     assert_eq!(partial_geom.pieces_per_group(), 3);
     assert_eq!(partial_geom.piece_count(), 5);

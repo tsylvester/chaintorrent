@@ -1,6 +1,6 @@
 //! Reusable `test-support` owned-object `Overrides` and `build_*` builders for public parameter-set and single-use issuance-secret views, constructor/receipt parameters, commit errors, and products.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParamsOverrides,
@@ -28,6 +28,7 @@ use super::interface_products::{
     ParameterSetProduct, ParameterSetProductConstructorParams, ParameterSetProductReceiptParams,
     ParameterSetView,
 };
+use super::interface_witness_and_error::CredentialFormsError;
 
 pub(super) const DEFAULT_MATRIX_A_BYTE: u8 = 0x21;
 pub(super) const DEFAULT_SYNDROME_U_BYTE: u8 = 0x32;
@@ -251,8 +252,13 @@ pub(super) fn default_parameter_set_view_for_form(
     form: ParameterSetFormDescriptor,
 ) -> ParameterSetView {
     match form {
-        ParameterSetFormDescriptor::C12MpAsset => {
-            ParameterSetView::C12MpAsset(build_c12_mp_parameter_set_material_view(
+        ParameterSetFormDescriptor::C12MpCat5Asset => {
+            ParameterSetView::C12MpCat5Asset(build_c12_mp_parameter_set_material_view(
+                C12MpParameterSetMaterialViewOverrides::default(),
+            ))
+        }
+        ParameterSetFormDescriptor::C12MpCat3Asset => {
+            ParameterSetView::C12MpCat3Asset(build_c12_mp_parameter_set_material_view(
                 C12MpParameterSetMaterialViewOverrides::default(),
             ))
         }
@@ -417,8 +423,13 @@ pub(super) fn default_issuance_secret_view_for_form(
     form: IssuanceSecretFormDescriptor,
 ) -> IssuanceSecretView {
     match form {
-        IssuanceSecretFormDescriptor::C12MpAsset => {
-            IssuanceSecretView::C12MpAsset(build_c12_mp_issuance_secret_material_view(
+        IssuanceSecretFormDescriptor::C12MpCat5Asset => {
+            IssuanceSecretView::C12MpCat5Asset(build_c12_mp_issuance_secret_material_view(
+                C12MpIssuanceSecretMaterialViewOverrides::default(),
+            ))
+        }
+        IssuanceSecretFormDescriptor::C12MpCat3Asset => {
+            IssuanceSecretView::C12MpCat3Asset(build_c12_mp_issuance_secret_material_view(
                 C12MpIssuanceSecretMaterialViewOverrides::default(),
             ))
         }
@@ -519,7 +530,7 @@ pub fn build_issuance_secret_product_receipt_params(
 /// Optional field overrides for [`build_issuance_secret_commit_error`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct IssuanceSecretCommitErrorOverrides {
-    pub reason: Option<SingleUseWrapperError>,
+    pub reason: Option<CredentialFormsError>,
     pub unconsumed: Option<IssuanceSecretProduct>,
 }
 
@@ -538,7 +549,12 @@ pub fn build_issuance_secret_commit_error(
             .form_descriptor()
             .identity_scope()
             .to_single_use_scope();
-        SingleUseWrapperError::HolderAssistedGrantRefusedForScope { scope }
+        CredentialFormsError::SingleUseWrapper(
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope { scope },
+        )
     });
-    IssuanceSecretCommitError { reason, unconsumed }
+    IssuanceSecretCommitError {
+        reason,
+        unconsumed: Box::new(unconsumed),
+    }
 }

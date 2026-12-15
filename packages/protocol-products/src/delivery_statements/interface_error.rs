@@ -37,6 +37,13 @@ pub enum DeliveryStatementsError {
     CredentialForms(CredentialFormsError),
     /// Underlying [`crate::envelope_and_pop_forms`] public-key or envelope refusal.
     EnvelopeForms(EnvelopeFormsError),
+    /// Product wrapper carried an empty `0`-byte buffer lacking the leading `1`-byte `DeliveryStatementsEncodingVersion` tag (`XA-01@v2`).
+    EmptyProductEncoding,
+    /// Product wrapper carried an unrecognized or unsupported leading `DeliveryStatementsEncodingVersion` wire byte (`XA-01@v2`).
+    UnsupportedEncodingVersion {
+        /// Unrecognized leading encoding-version wire byte.
+        wire_code: u8,
+    },
     /// Boundary text matched no closed variant in `domain`.
     UnknownIdentifierName {
         /// Closed identifier or form-descriptor domain rejecting `unrecognized_name`.
@@ -65,18 +72,25 @@ pub enum DeliveryStatementsError {
         /// Maximum permitted `context` byte length (`32_768`).
         max_bytes: usize,
     },
-    /// `DeliveryStatementFormDescriptor::resolve` received an incompatible `(verifier_form, credential_form)` pair (`CR-09`, `S32`).
+    /// Checked `u32::try_from` or `usize::checked_add` length framing overflowed while sizing a versioned encoding or keyed-digest transcript.
+    DigestTranscriptLengthOverflow {
+        /// Caller `context` byte length (`0` when sizing a versioned product or sub-frame encoding).
+        context_bytes: usize,
+        /// Product or sub-frame encoding byte length.
+        encoding_bytes: usize,
+    },
+    /// `DeliveryStatementFormDescriptor::resolve` received an incompatible `(verifier_form, credential_form)` pair (`CR-09@v2`, `S32@v2`).
     IncompatibleCredentialFormForVerifier {
         /// Requested [`VerifierForm`].
         verifier_form: VerifierForm,
         /// Incompatible [`CredentialForm`].
         credential_form: CredentialForm,
     },
-    /// `DeliveryPurpose::Grant` was attempted under [`IdentityScope::EntitlementScope`] (`CD-08`, `S32`).
+    /// `DeliveryPurpose::Grant` was attempted under [`IdentityScope::Entitlement`] (`CD-08@v2`, `S32@v2`).
     HolderAssistedGrantRefusedForEntitlementScope {
         /// Entitlement-scoped [`CredentialForm`].
         credential_form: CredentialForm,
-        /// Rejected [`IdentityScope`] (`IdentityScope::EntitlementScope`).
+        /// Rejected [`IdentityScope`] ([`IdentityScope::Entitlement`]).
         identity_scope: IdentityScope,
     },
     /// `DeliveryPurpose` is disallowed by the target statement or proof form's relation mode (`CD-01`, `CD-02`).

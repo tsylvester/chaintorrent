@@ -1,6 +1,6 @@
 //! Seeded `proptest` locator/sidecar strategies and admitted `(ReleaseCompatibilitySetProduct, DeploymentHashCardProduct)` pair generators for [`super`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use std::fmt::Write;
 
@@ -66,10 +66,13 @@ fn build_distinct_locator(
                     codec_kind,
                 }
             }
-            _ => SwarmLocatorForm::BitTorrentV1DeploymentSidecar {
-                scheme_id,
-                codec_kind,
-            },
+            SwarmLocatorTargetView::RootOnly { .. }
+            | SwarmLocatorTargetView::DeploymentSidecar { .. } => {
+                SwarmLocatorForm::BitTorrentV1DeploymentSidecar {
+                    scheme_id,
+                    codec_kind,
+                }
+            }
         };
         SwarmLocatorProduct::try_new(SwarmLocatorProductConstructorParams {
             form,
@@ -97,10 +100,13 @@ fn build_distinct_locator(
                     codec_kind,
                 }
             }
-            _ => SwarmLocatorForm::MerkleStreamDeploymentSidecar {
-                scheme_id,
-                codec_kind,
-            },
+            SwarmLocatorTargetView::RootOnly { .. }
+            | SwarmLocatorTargetView::DeploymentSidecar { .. } => {
+                SwarmLocatorForm::MerkleStreamDeploymentSidecar {
+                    scheme_id,
+                    codec_kind,
+                }
+            }
         };
         SwarmLocatorProduct::try_new(SwarmLocatorProductConstructorParams {
             form,
@@ -235,9 +241,9 @@ pub fn arb_admitted_release_and_hash_card_pair_for_form(
                     .form_descriptor()
                     .uses_lattice_algebra()
             {
-                ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease
+                ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly
             } else {
-                ReleaseCompatibilitySetFormDescriptor::DualStageRelease
+                ReleaseCompatibilitySetFormDescriptor::DualStage
             };
             let release_set = build_admitting_release_set_for_statement(
                 release_form,

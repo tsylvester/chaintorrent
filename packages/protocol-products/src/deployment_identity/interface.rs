@@ -1,20 +1,34 @@
 //! Public constants, closed domain and policy identifiers, closed bounded form descriptors, typed views, owned boundary product wrappers, return aliases, and secret-free error surface for [`super`].
 
-use boundary_wrappers::secret_wrapper::{KeyedDigest, SecretWrapper, SecretWrapperError};
-use canonical_codec::field_frame::{CanonicalCodecError, FieldFrame, FieldFrameSchema};
+use boundary_wrappers::secret_wrapper::{KeyedDigest, SecretWrapper};
+use canonical_codec::field_frame::{FieldFrame, FieldFrameSchema};
 
+pub use super::interface_single_use::{
+    DeploymentIdentityError, SingleUseDeploymentId, SingleUseDeploymentIdCommitError,
+    SingleUseDeploymentIdCommitOutcome, SingleUseDeploymentIdCommitReturn,
+    SingleUseDeploymentIdConstructorParams, SingleUseDeploymentIdTryNewReturn,
+};
+
+/// Single leading `u8` encoding-version wire discriminant byte prepended ahead of every `EvmAbiCodec` frame (`1`).
+pub const ENCODING_VERSION_TAG_BYTES: usize = 1;
 /// Canonical byte width of `bytes64` identifiers and digests (`64`).
 pub const BYTES64_IDENTIFIER_BYTES: usize = 64;
 /// Canonical byte width of an EVM `bytes20` principal address (`20`).
 pub const EVM_PRINCIPAL_ID_BYTES: usize = 20;
 /// Canonical byte width of an EVM `uint256` big-endian entitlement token identifier (`32`).
 pub const EVM_UINT256_ENTITLEMENT_ID_BYTES: usize = 32;
+/// Versioned encoded byte length of a single-word `32`-byte `EvmAbiCodec` product (`33`).
+pub const VERSIONED_SINGLE_WORD_PRODUCT_ENCODED_BYTES: usize = 33;
+/// Versioned encoded byte length of a two-word `64`-byte `EvmAbiCodec` `bytes64` product (`65`).
+pub const VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES: usize = 65;
 /// Inclusive minimum byte length of a `CAIP-19` asset-type string (`11`).
 pub const MIN_CAIP19_ASSET_TYPE_BYTES: usize = 11;
 /// Inclusive maximum byte length of a `CAIP-19` asset-type string (`179`).
 pub const MAX_CAIP19_ASSET_TYPE_BYTES: usize = 179;
-/// Maximum canonical `32`-byte-word EVM ABI encoded byte length of a `CAIP-19` [`PaymentAssetId`] frame (`352`).
-pub const MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES: usize = 352;
+/// Maximum canonical `32`-byte-word EVM ABI frame byte length of a `CAIP-19` [`PaymentAssetId`] (`352`).
+pub const MAX_CAIP19_PAYMENT_ASSET_ABI_BYTES: usize = 352;
+/// Maximum versioned encoded byte length of a `CAIP-19` [`PaymentAssetId`] (`353`).
+pub const MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES: usize = 353;
 /// Inclusive minimum byte length of a `ContentTermsView::spdx_or_license_id` identifier (`1`).
 pub const MIN_LICENSE_IDENTIFIER_BYTES: usize = 1;
 /// Inclusive maximum byte length of a `ContentTermsView::spdx_or_license_id` identifier (`128`).
@@ -23,14 +37,29 @@ pub const MAX_LICENSE_IDENTIFIER_BYTES: usize = 128;
 pub const MIN_CONTENT_TERMS_TEXT_BYTES: usize = 1;
 /// Inclusive maximum UTF-8 byte length of `ContentTermsView::terms_text` (`16_384`).
 pub const MAX_CONTENT_TERMS_TEXT_BYTES: usize = 16_384;
-/// Maximum canonical `32`-byte-word EVM ABI encoded byte length of a [`ContentTermsProduct`] frame (`16_832`).
-pub const MAX_CONTENT_TERMS_ENCODED_BYTES: usize = 16_832;
+/// Maximum canonical `32`-byte-word EVM ABI frame byte length of a [`ContentTermsProduct`] (`16_800`).
+pub const MAX_CONTENT_TERMS_ABI_BYTES: usize = 16_800;
+/// Maximum versioned encoded byte length of a [`ContentTermsProduct`] (`16_801`).
+pub const MAX_CONTENT_TERMS_ENCODED_BYTES: usize = 16_801;
+/// Header byte width `[product_kind_tag, form_descriptor.wire_code()]` in keyed-digest transcripts (`2`).
+pub const PRODUCT_DIGEST_HEADER_BYTES: usize = 2;
+/// Little-endian `u32` length-prefix byte width in keyed-digest transcripts (`4`).
+pub const PRODUCT_DIGEST_LENGTH_PREFIX_BYTES: usize = 4;
 /// Maximum caller-supplied `context` byte length accepted by `<Product>::keyed_digest` (`32_768`).
 pub const MAX_PRODUCT_DIGEST_CONTEXT_BYTES: usize = 32_768;
 /// Domain-separation `NIST SP 800-185` `KMAC256` customization string `S` passed to [`SecretWrapper::keyed_digest`].
 pub const DEPLOYMENT_IDENTITY_KEYED_DIGEST_CUSTOMIZATION: &[u8] =
     b"chaintorrent.deployment-identity.digest.v1";
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct CheckedTranscriptDimensions {
+    pub(super) context_len_u32: u32,
+    pub(super) encoding_len_u32: u32,
+    pub(super) capacity: usize,
+}
+
+pub(super) type InternalTranscriptDimensionsReturn =
+    Result<CheckedTranscriptDimensions, DeploymentIdentityError>;
 pub(super) type InternalAdmissionReturn<T> = Result<T, DeploymentIdentityError>;
 pub(super) type InternalBytesReturn = Result<Vec<u8>, DeploymentIdentityError>;
 pub(super) type InternalBytes20Return =
@@ -47,6 +76,7 @@ pub(super) type InternalStringReturn = Result<String, DeploymentIdentityError>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeploymentIdentityDomain {
     Domain,
+    EncodingVersion,
     SettlementTier,
     PaymentAssetKind,
     ContentTermsPolicy,
@@ -63,6 +93,17 @@ pub enum DeploymentIdentityDomain {
 /// Two-arm boundary admission return type for [`DeploymentIdentityDomain`].
 pub type DeploymentIdentityDomainAdmissionReturn =
     Result<DeploymentIdentityDomain, DeploymentIdentityError>;
+
+/// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DeploymentIdentityEncodingVersion {
+    /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
+    V1,
+}
+
+/// Two-arm boundary admission return type for [`DeploymentIdentityEncodingVersion`].
+pub type DeploymentIdentityEncodingVersionAdmissionReturn =
+    Result<DeploymentIdentityEncodingVersion, DeploymentIdentityError>;
 
 /// Closed ordered settlement finality tier (`Included < Soft < Hard < Settled`, `LC-04`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -91,11 +132,11 @@ pub enum PaymentAssetKindIdentifier {
 pub type PaymentAssetKindIdentifierAdmissionReturn =
     Result<PaymentAssetKindIdentifier, DeploymentIdentityError>;
 
-/// Closed content-terms policy identifier distinguishing rights-holder asset terms from project-package terms (`LI-01`).
+/// Closed content-terms policy identifier distinguishing rights-holder asset terms from project-package terms (`LI-01@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ContentTermsPolicyIdentifier {
-    RightsHolderTerms,
-    ProjectPackageTerms,
+    RightsHolder,
+    ProjectPackage,
 }
 
 /// Two-arm boundary admission return type for [`ContentTermsPolicyIdentifier`].
@@ -169,23 +210,23 @@ pub enum IntervalIndexFormDescriptor {
 pub type IntervalIndexFormDescriptorAdmissionReturn =
     Result<IntervalIndexFormDescriptor, DeploymentIdentityError>;
 
-/// Closed bounded form descriptor for [`PaymentAssetId`] (`LC-10`).
+/// Closed bounded form descriptor for [`PaymentAssetId`] (`LC-10@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PaymentAssetIdFormDescriptor {
-    DigestBytes64,
-    Caip19NativeBytes64,
-    Caip19ContractAssetBytes64,
+    Digest,
+    Caip19Native,
+    Caip19ContractAsset,
 }
 
 /// Two-arm boundary admission return type for [`PaymentAssetIdFormDescriptor`].
 pub type PaymentAssetIdFormDescriptorAdmissionReturn =
     Result<PaymentAssetIdFormDescriptor, DeploymentIdentityError>;
 
-/// Closed bounded form descriptor for [`ContentTermsProduct`] (`LI-01`).
+/// Closed bounded form descriptor for [`ContentTermsProduct`] (`LI-01@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ContentTermsFormDescriptor {
-    RightsHolderTerms,
-    ProjectPackageTerms,
+    RightsHolder,
+    ProjectPackage,
 }
 
 /// Two-arm boundary admission return type for [`ContentTermsFormDescriptor`].
@@ -431,7 +472,7 @@ pub struct DigestBytes64PaymentAssetView {
     pub asset_id: [u8; BYTES64_IDENTIFIER_BYTES],
 }
 
-/// Typed `CAIP-19`-bound payment-asset view carried by [`PaymentAssetIdView::Caip19NativeBytes64`] and [`PaymentAssetIdView::Caip19ContractAssetBytes64`].
+/// Typed `CAIP-19`-bound payment-asset view carried by [`PaymentAssetIdView::Caip19Native`] and [`PaymentAssetIdView::Caip19ContractAsset`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Caip19PaymentAssetView {
     pub asset_kind: PaymentAssetKindIdentifier,
@@ -442,12 +483,12 @@ pub struct Caip19PaymentAssetView {
 /// Decoded typed view for [`PaymentAssetId`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum PaymentAssetIdView {
-    /// Digest-only `64`-byte payment-asset form ([`PaymentAssetIdFormDescriptor::DigestBytes64`]).
-    DigestBytes64(DigestBytes64PaymentAssetView),
-    /// Native chain payment-asset `CAIP-19` form ([`PaymentAssetIdFormDescriptor::Caip19NativeBytes64`]).
-    Caip19NativeBytes64(Caip19PaymentAssetView),
-    /// Contract-token payment-asset `CAIP-19` form ([`PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64`]).
-    Caip19ContractAssetBytes64(Caip19PaymentAssetView),
+    /// Digest-only `64`-byte payment-asset form ([`PaymentAssetIdFormDescriptor::Digest`]).
+    Digest(DigestBytes64PaymentAssetView),
+    /// Native chain payment-asset `CAIP-19` form ([`PaymentAssetIdFormDescriptor::Caip19Native`]).
+    Caip19Native(Caip19PaymentAssetView),
+    /// Contract-token payment-asset `CAIP-19` form ([`PaymentAssetIdFormDescriptor::Caip19ContractAsset`]).
+    Caip19ContractAsset(Caip19PaymentAssetView),
 }
 
 /// Form-encoder input parameters for [`PaymentAssetId::try_new`].
@@ -509,82 +550,4 @@ pub type ContentTermsProductDecodeReceiptReturn = Result<ContentTermsView, Deplo
 pub struct ContentTermsProduct {
     pub(super) form_descriptor: ContentTermsFormDescriptor,
     pub(super) encoding: Vec<u8>,
-}
-
-/// Uniquely owned thread-safe secret-free error surface for [`super`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum DeploymentIdentityError {
-    CanonicalCodec(CanonicalCodecError),
-    SecretWrapper(SecretWrapperError),
-    UnknownIdentifierName {
-        domain: DeploymentIdentityDomain,
-        unrecognized_name: String,
-    },
-    UnknownWireCode {
-        domain: DeploymentIdentityDomain,
-        wire_code: u8,
-    },
-    PricedDeploymentRequiresSoftOrHigherTier {
-        attempted_tier: SettlementTierIdentifier,
-    },
-    DigestContextExceedsMaximum {
-        actual_bytes: usize,
-        max_bytes: usize,
-    },
-    ZeroDeploymentId,
-    ZeroCompatibilitySuiteId,
-    ZeroParameterSetDigest,
-    PrincipalIdFormMismatch {
-        expected_form: PrincipalIdFormDescriptor,
-        actual_form: PrincipalIdFormDescriptor,
-    },
-    ZeroPrincipalId {
-        form_descriptor: PrincipalIdFormDescriptor,
-    },
-    EntitlementIdFormMismatch {
-        expected_form: EntitlementIdFormDescriptor,
-        actual_form: EntitlementIdFormDescriptor,
-    },
-    ZeroEntitlementId {
-        form_descriptor: EntitlementIdFormDescriptor,
-    },
-    IntervalIndexFormMismatch {
-        expected_form: IntervalIndexFormDescriptor,
-        actual_form: IntervalIndexFormDescriptor,
-    },
-    NonZeroGenesisInterval {
-        actual_interval: u64,
-    },
-    ZeroPostGenesisInterval,
-    PaymentAssetIdFormMismatch {
-        expected_form: PaymentAssetIdFormDescriptor,
-        actual_form: PaymentAssetIdFormDescriptor,
-    },
-    PaymentAssetKindMismatch {
-        expected_kind: PaymentAssetKindIdentifier,
-        actual_kind: PaymentAssetKindIdentifier,
-    },
-    ZeroPaymentAssetId,
-    InvalidCaip19AssetType {
-        byte_length: usize,
-    },
-    ContentTermsFormMismatch {
-        expected_form: ContentTermsFormDescriptor,
-        actual_form: ContentTermsFormDescriptor,
-    },
-    ContentTermsPolicyMismatch {
-        expected_policy: ContentTermsPolicyIdentifier,
-        actual_policy: ContentTermsPolicyIdentifier,
-    },
-    InvalidLicenseIdentifier {
-        byte_length: usize,
-    },
-    ZeroContentTermsDigest,
-    InvalidContentTermsText {
-        byte_length: usize,
-    },
-    ProjectContentTermsMissingObligations {
-        obligates_entitlement_for_use: bool,
-        obligates_license_per_distributed_copy: bool,
-    },
 }

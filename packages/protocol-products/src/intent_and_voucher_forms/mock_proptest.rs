@@ -260,7 +260,7 @@ fn arb_distinct_bytes20_pair() -> DistinctBytes20PairStrategy {
                 claimant_identity[0] = if registry_contract[0] == u8::MAX {
                     1
                 } else {
-                    registry_contract[0] + 1
+                    registry_contract[0].saturating_add(1)
                 };
             }
             DistinctBytes20Pair {
@@ -275,7 +275,11 @@ fn arb_distinct_bytes64_pair() -> DistinctBytes64PairStrategy {
     (arb_non_zero_bytes64(), arb_non_zero_bytes64())
         .prop_map(|(first, mut second)| {
             if second == first {
-                second[0] = if first[0] == u8::MAX { 1 } else { first[0] + 1 };
+                second[0] = if first[0] == u8::MAX {
+                    1
+                } else {
+                    first[0].saturating_add(1)
+                };
             }
             DistinctBytes64Pair { first, second }
         })
@@ -295,7 +299,7 @@ fn arb_validity_window() -> VoucherValidityWindowStrategy {
         (1_u64..(u64::MAX / 2), 1_u64..86_400_u64).prop_map(|(issued, delta)| {
             VoucherValidityWindowSample {
                 issued_at_unix_seconds: issued,
-                expires_at_unix_seconds: issued + delta,
+                expires_at_unix_seconds: issued.saturating_add(delta),
             }
         }),
     ]

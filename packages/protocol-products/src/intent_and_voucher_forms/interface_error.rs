@@ -1,6 +1,5 @@
-//! Secret-free uniquely owned [`IntentAndVoucherFormsError`] surface and `test-support` strategy/conformance types for [`super`].
+//! Secret-free uniquely owned [`IntentAndVoucherFormsError`] surface and `test-support` strategy/conformance/fuzz-regression types for [`super`].
 
-use boundary_wrappers::secret_wrapper::SecretWrapperError;
 use boundary_wrappers::single_use_wrapper::SingleUseWrapperError;
 use canonical_codec::field_frame::CanonicalCodecError;
 #[cfg(any(test, feature = "test-support"))]
@@ -11,7 +10,8 @@ use crate::key_commitment::{KeyCommitmentError, ReplayKeyingModeIdentifier, Sign
 use crate::merkle_commitment::{CommitmentSchemeId, MerkleCommitmentError};
 
 use super::interface::{
-    ClaimVoucherFormDescriptor, IntentAndVoucherDomain, SignedIntentFormDescriptor,
+    Caip2ChainNamespace, ClaimVoucherFormDescriptor, IntentAndVoucherDomain,
+    SignedIntentFormDescriptor,
 };
 #[cfg(any(test, feature = "test-support"))]
 use super::interface_products::{
@@ -23,7 +23,7 @@ use super::interface_products::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// // Covers: XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
 /// // Contract: Display on IntentAndVoucherFormsError renders canonical scheme spellings and byte bounds with zero raw secret or signature bytes.
 /// // Arrange: IntentAndVoucherFormsError::SignatureLengthOutOfBounds for Ed25519 (64..=64, actual 63).
 /// // Act: format the error via std::fmt::Display.
@@ -51,8 +51,6 @@ use super::interface_products::{
 pub enum IntentAndVoucherFormsError {
     /// Underlying canonical `FieldFrameSchema`, `FieldFrame`, or `EvmAbiCodec` error carried unchanged.
     CanonicalCodec(CanonicalCodecError),
-    /// Underlying [`boundary_wrappers::secret_wrapper::SecretWrapper`] error carried unchanged.
-    SecretWrapper(SecretWrapperError),
     /// Underlying [`boundary_wrappers::single_use_wrapper::SingleUseWrapper`] error carried unchanged.
     SingleUseWrapper(SingleUseWrapperError),
     /// Underlying [`crate::deployment_identity::DeploymentIdentityError`] carried unchanged.
@@ -61,6 +59,13 @@ pub enum IntentAndVoucherFormsError {
     MerkleCommitment(MerkleCommitmentError),
     /// Underlying [`crate::key_commitment::KeyCommitmentError`] carried unchanged.
     KeyCommitment(KeyCommitmentError),
+    /// Product wrapper carried zero encoded bytes or a `1`-byte `V1` version header with zero ABI payload bytes (`XA-01@v2`).
+    EmptyProductEncoding,
+    /// Product wrapper carried an unrecognized or unsupported leading encoding-version wire code (`XA-01@v2`).
+    UnsupportedEncodingVersion {
+        /// Unrecognized `u8` encoding-version wire code.
+        wire_code: u8,
+    },
     /// Unrecognized identifier or form-descriptor boundary spelling.
     UnknownIdentifierName {
         /// Closed domain owning the target identifier set.
@@ -75,12 +80,38 @@ pub enum IntentAndVoucherFormsError {
         /// Unrecognized `u8` wire code.
         wire_code: u8,
     },
+    /// Boundary `CAIP-2` chain-ID text violated `5..=41`-byte `<namespace>:<reference>` ASCII grammar (`BS32`, `XA-01@v2`).
+    InvalidCaip2ChainIdSyntax {
+        /// Actual UTF-8 byte length of the rejected string.
+        byte_length: usize,
+    },
+    /// Boundary `CAIP-2` `<reference>` violated canonical decimal `u64` encoding (`BS32`, `XA-01@v2`).
+    InvalidCaip2ChainReference {
+        /// Admitted `CAIP-2` chain namespace preceding `':'`.
+        namespace: Caip2ChainNamespace,
+        /// Actual byte length of the rejected `<reference>` segment.
+        byte_length: usize,
+    },
+    /// Admitted `CAIP-2` chain namespace disagreed with [`SignedIntentFormDescriptor::caip2_namespace`] (`BS32`).
+    Caip2NamespaceMismatch {
+        /// Target signed-intent form descriptor.
+        form_descriptor: SignedIntentFormDescriptor,
+        /// Expected `CAIP-2` chain namespace for `form_descriptor`.
+        expected_namespace: Caip2ChainNamespace,
+        /// Actual `CAIP-2` chain namespace parsed from input.
+        actual_namespace: Caip2ChainNamespace,
+    },
     /// Caller-supplied `keyed_digest` context exceeded [`crate::deployment_identity::MAX_PRODUCT_DIGEST_CONTEXT_BYTES`].
     DigestContextExceedsMaximum {
         /// Actual byte length supplied.
         actual_bytes: usize,
         /// Maximum permitted context byte length (`32_768`).
         max_bytes: usize,
+    },
+    /// Checked `u32::try_from` or `usize::checked_add` digest-context transcript framing overflowed (`XA-01@v2`).
+    DigestTranscriptLengthOverflow {
+        /// Caller context byte length that overflowed transcript framing.
+        context_bytes: usize,
     },
     /// Non-`IntentCounter` replay-keying mode supplied to [`super::IntentNonce::try_new`] (`X33`).
     InvalidIntentReplayKeyingMode {
@@ -256,6 +287,14 @@ pub struct IntentVoucherRegressionCase {
     pub check: IntentVoucherConformanceCheck,
     /// Cloneable product sample replayed against `check`.
     pub sample: IntentVoucherProductSample,
+}
+
+/// Reduced fuzz-persisted regression input replayed against untrusted [`super`] boundary intakes.
+#[cfg(any(test, feature = "test-support"))]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct IntentAndVoucherFormsRegressionCase {
+    /// Reduced raw fuzz input byte vector replayed by the unit tests.
+    pub raw_input: Vec<u8>,
 }
 
 /// Stateless collaborator dependencies slot for [`super::run_intent_and_voucher_form_conformance`].

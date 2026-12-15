@@ -23,6 +23,46 @@ fn digest_eq_choice(left: &ParameterSetDigest, right: &ParameterSetDigest) -> Ch
     Choice::from(u8::from(left == right))
 }
 
+macro_rules! impl_ct_partial_eq {
+    ($($ty:ty),* $(,)?) => {
+        $(
+            impl PartialEq for $ty {
+                fn eq(&self, other: &Self) -> bool {
+                    bool::from(self.ct_eq(other))
+                }
+            }
+
+            impl Eq for $ty {}
+        )*
+    };
+}
+
+impl_ct_partial_eq!(
+    IssuanceSecretProduct,
+    CredentialProduct,
+    SingleUseCredentialProduct,
+    ReissueWitnessProduct,
+    IssuanceSecretCommitError,
+    SingleUseCredentialCommitError,
+    ReissueWitnessCommitError,
+    C12MpIssuanceSecretMaterialView,
+    BonehBoyenIssuanceSecretMaterialView,
+    AlternativeDIssuanceSecretMaterialView,
+    IssuanceSecretView,
+    C12MpCredentialMaterialView,
+    BonehBoyenBls12_381CredentialMaterialView,
+    BonehBoyenBn254CredentialMaterialView,
+    AlternativeDCredentialMaterialView,
+    CredentialView,
+    C12MpMintWitnessMaterialView,
+    C12MpTransferWitnessMaterialView,
+    BonehBoyenMintWitnessMaterialView,
+    BonehBoyenTransferWitnessMaterialView,
+    AlternativeDMintWitnessMaterialView,
+    AlternativeDTransferWitnessMaterialView,
+    ReissueWitnessView,
+);
+
 impl ConstantTimeEq for IssuanceSecretProduct {
     fn ct_eq(&self, other: &Self) -> Choice {
         let form_choice = self
@@ -33,14 +73,6 @@ impl ConstantTimeEq for IssuanceSecretProduct {
         form_choice & encoding_choice
     }
 }
-
-impl PartialEq for IssuanceSecretProduct {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for IssuanceSecretProduct {}
 
 impl ConstantTimeEq for CredentialProduct {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -53,14 +85,6 @@ impl ConstantTimeEq for CredentialProduct {
     }
 }
 
-impl PartialEq for CredentialProduct {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for CredentialProduct {}
-
 impl ConstantTimeEq for SingleUseCredentialProduct {
     fn ct_eq(&self, other: &Self) -> Choice {
         let form_choice = self
@@ -71,14 +95,6 @@ impl ConstantTimeEq for SingleUseCredentialProduct {
         form_choice & encoding_choice
     }
 }
-
-impl PartialEq for SingleUseCredentialProduct {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for SingleUseCredentialProduct {}
 
 impl ConstantTimeEq for ReissueWitnessProduct {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -91,61 +107,29 @@ impl ConstantTimeEq for ReissueWitnessProduct {
     }
 }
 
-impl PartialEq for ReissueWitnessProduct {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for ReissueWitnessProduct {}
-
 impl ConstantTimeEq for IssuanceSecretCommitError {
     fn ct_eq(&self, other: &Self) -> Choice {
         let reason_choice = Choice::from(u8::from(self.reason == other.reason));
-        let unconsumed_choice = self.unconsumed.ct_eq(&other.unconsumed);
+        let unconsumed_choice = self.unconsumed.as_ref().ct_eq(other.unconsumed.as_ref());
         reason_choice & unconsumed_choice
     }
 }
-
-impl PartialEq for IssuanceSecretCommitError {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for IssuanceSecretCommitError {}
 
 impl ConstantTimeEq for SingleUseCredentialCommitError {
     fn ct_eq(&self, other: &Self) -> Choice {
         let reason_choice = Choice::from(u8::from(self.reason == other.reason));
-        let unconsumed_choice = self.unconsumed.ct_eq(&other.unconsumed);
+        let unconsumed_choice = self.unconsumed.as_ref().ct_eq(other.unconsumed.as_ref());
         reason_choice & unconsumed_choice
     }
 }
-
-impl PartialEq for SingleUseCredentialCommitError {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for SingleUseCredentialCommitError {}
 
 impl ConstantTimeEq for ReissueWitnessCommitError {
     fn ct_eq(&self, other: &Self) -> Choice {
         let reason_choice = Choice::from(u8::from(self.reason == other.reason));
-        let unconsumed_choice = self.unconsumed.ct_eq(&other.unconsumed);
+        let unconsumed_choice = self.unconsumed.as_ref().ct_eq(other.unconsumed.as_ref());
         reason_choice & unconsumed_choice
     }
 }
-
-impl PartialEq for ReissueWitnessCommitError {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for ReissueWitnessCommitError {}
 
 impl ConstantTimeEq for C12MpIssuanceSecretMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -154,28 +138,12 @@ impl ConstantTimeEq for C12MpIssuanceSecretMaterialView {
     }
 }
 
-impl PartialEq for C12MpIssuanceSecretMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for C12MpIssuanceSecretMaterialView {}
-
 impl ConstantTimeEq for BonehBoyenIssuanceSecretMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
         digest_eq_choice(&self.parameter_set_digest, &other.parameter_set_digest)
             & self.master_scalar_alpha.ct_eq(&other.master_scalar_alpha)
     }
 }
-
-impl PartialEq for BonehBoyenIssuanceSecretMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for BonehBoyenIssuanceSecretMaterialView {}
 
 impl ConstantTimeEq for AlternativeDIssuanceSecretMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -185,47 +153,45 @@ impl ConstantTimeEq for AlternativeDIssuanceSecretMaterialView {
     }
 }
 
-impl PartialEq for AlternativeDIssuanceSecretMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for AlternativeDIssuanceSecretMaterialView {}
-
 impl ConstantTimeEq for IssuanceSecretView {
     fn ct_eq(&self, other: &Self) -> Choice {
         let form_choice = self
             .form_descriptor()
             .wire_code()
             .ct_eq(&other.form_descriptor().wire_code());
-        match (self, other) {
-            (Self::C12MpAsset(a), Self::C12MpAsset(b)) => form_choice & a.ct_eq(b),
-            (
-                Self::BonehBoyenBls12_381Asset(a)
-                | Self::BonehBoyenBls12_381Entitlement(a)
-                | Self::BonehBoyenBn254Asset(a)
-                | Self::BonehBoyenBn254Entitlement(a),
+        match self {
+            Self::C12MpCat5Asset(a) | Self::C12MpCat3Asset(a) => match other {
+                Self::C12MpCat5Asset(b) | Self::C12MpCat3Asset(b) => form_choice & a.ct_eq(b),
+                Self::BonehBoyenBls12_381Asset(_)
+                | Self::BonehBoyenBls12_381Entitlement(_)
+                | Self::BonehBoyenBn254Asset(_)
+                | Self::BonehBoyenBn254Entitlement(_)
+                | Self::AlternativeDDualEntitlement(_) => Choice::from(0_u8),
+            },
+            Self::BonehBoyenBls12_381Asset(a)
+            | Self::BonehBoyenBls12_381Entitlement(a)
+            | Self::BonehBoyenBn254Asset(a)
+            | Self::BonehBoyenBn254Entitlement(a) => match other {
                 Self::BonehBoyenBls12_381Asset(b)
                 | Self::BonehBoyenBls12_381Entitlement(b)
                 | Self::BonehBoyenBn254Asset(b)
-                | Self::BonehBoyenBn254Entitlement(b),
-            ) => form_choice & a.ct_eq(b),
-            (Self::AlternativeDDualEntitlement(a), Self::AlternativeDDualEntitlement(b)) => {
-                form_choice & a.ct_eq(b)
-            }
-            _ => Choice::from(0_u8),
+                | Self::BonehBoyenBn254Entitlement(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5Asset(_)
+                | Self::C12MpCat3Asset(_)
+                | Self::AlternativeDDualEntitlement(_) => Choice::from(0_u8),
+            },
+            Self::AlternativeDDualEntitlement(a) => match other {
+                Self::AlternativeDDualEntitlement(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5Asset(_)
+                | Self::C12MpCat3Asset(_)
+                | Self::BonehBoyenBls12_381Asset(_)
+                | Self::BonehBoyenBls12_381Entitlement(_)
+                | Self::BonehBoyenBn254Asset(_)
+                | Self::BonehBoyenBn254Entitlement(_) => Choice::from(0_u8),
+            },
         }
     }
 }
-
-impl PartialEq for IssuanceSecretView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for IssuanceSecretView {}
 
 impl ConstantTimeEq for C12MpCredentialMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -233,14 +199,6 @@ impl ConstantTimeEq for C12MpCredentialMaterialView {
             & self.e_rest.ct_eq(&other.e_rest)
     }
 }
-
-impl PartialEq for C12MpCredentialMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for C12MpCredentialMaterialView {}
 
 impl ConstantTimeEq for BonehBoyenBls12_381CredentialMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -250,14 +208,6 @@ impl ConstantTimeEq for BonehBoyenBls12_381CredentialMaterialView {
     }
 }
 
-impl PartialEq for BonehBoyenBls12_381CredentialMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for BonehBoyenBls12_381CredentialMaterialView {}
-
 impl ConstantTimeEq for BonehBoyenBn254CredentialMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
         digest_eq_choice(&self.parameter_set_digest, &other.parameter_set_digest)
@@ -265,14 +215,6 @@ impl ConstantTimeEq for BonehBoyenBn254CredentialMaterialView {
             & self.point_b_g2.ct_eq(&other.point_b_g2)
     }
 }
-
-impl PartialEq for BonehBoyenBn254CredentialMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for BonehBoyenBn254CredentialMaterialView {}
 
 impl ConstantTimeEq for AlternativeDCredentialMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -283,45 +225,55 @@ impl ConstantTimeEq for AlternativeDCredentialMaterialView {
     }
 }
 
-impl PartialEq for AlternativeDCredentialMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for AlternativeDCredentialMaterialView {}
-
 impl ConstantTimeEq for CredentialView {
     fn ct_eq(&self, other: &Self) -> Choice {
         let form_choice = self
             .form_descriptor()
             .wire_code()
             .ct_eq(&other.form_descriptor().wire_code());
-        match (self, other) {
-            (Self::C12MpAsset(a), Self::C12MpAsset(b)) => form_choice & a.ct_eq(b),
-            (
-                Self::BonehBoyenBls12_381Asset(a) | Self::BonehBoyenBls12_381Entitlement(a),
-                Self::BonehBoyenBls12_381Asset(b) | Self::BonehBoyenBls12_381Entitlement(b),
-            ) => form_choice & a.ct_eq(b),
-            (
-                Self::BonehBoyenBn254Asset(a) | Self::BonehBoyenBn254Entitlement(a),
-                Self::BonehBoyenBn254Asset(b) | Self::BonehBoyenBn254Entitlement(b),
-            ) => form_choice & a.ct_eq(b),
-            (Self::AlternativeDDualEntitlement(a), Self::AlternativeDDualEntitlement(b)) => {
-                form_choice & a.ct_eq(b)
+        match self {
+            Self::C12MpCat5Asset(a) | Self::C12MpCat3Asset(a) => match other {
+                Self::C12MpCat5Asset(b) | Self::C12MpCat3Asset(b) => form_choice & a.ct_eq(b),
+                Self::BonehBoyenBls12_381Asset(_)
+                | Self::BonehBoyenBls12_381Entitlement(_)
+                | Self::BonehBoyenBn254Asset(_)
+                | Self::BonehBoyenBn254Entitlement(_)
+                | Self::AlternativeDDualEntitlement(_) => Choice::from(0_u8),
+            },
+            Self::BonehBoyenBls12_381Asset(a) | Self::BonehBoyenBls12_381Entitlement(a) => {
+                match other {
+                    Self::BonehBoyenBls12_381Asset(b) | Self::BonehBoyenBls12_381Entitlement(b) => {
+                        form_choice & a.ct_eq(b)
+                    }
+                    Self::C12MpCat5Asset(_)
+                    | Self::C12MpCat3Asset(_)
+                    | Self::BonehBoyenBn254Asset(_)
+                    | Self::BonehBoyenBn254Entitlement(_)
+                    | Self::AlternativeDDualEntitlement(_) => Choice::from(0_u8),
+                }
             }
-            _ => Choice::from(0_u8),
+            Self::BonehBoyenBn254Asset(a) | Self::BonehBoyenBn254Entitlement(a) => match other {
+                Self::BonehBoyenBn254Asset(b) | Self::BonehBoyenBn254Entitlement(b) => {
+                    form_choice & a.ct_eq(b)
+                }
+                Self::C12MpCat5Asset(_)
+                | Self::C12MpCat3Asset(_)
+                | Self::BonehBoyenBls12_381Asset(_)
+                | Self::BonehBoyenBls12_381Entitlement(_)
+                | Self::AlternativeDDualEntitlement(_) => Choice::from(0_u8),
+            },
+            Self::AlternativeDDualEntitlement(a) => match other {
+                Self::AlternativeDDualEntitlement(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5Asset(_)
+                | Self::C12MpCat3Asset(_)
+                | Self::BonehBoyenBls12_381Asset(_)
+                | Self::BonehBoyenBls12_381Entitlement(_)
+                | Self::BonehBoyenBn254Asset(_)
+                | Self::BonehBoyenBn254Entitlement(_) => Choice::from(0_u8),
+            },
         }
     }
 }
-
-impl PartialEq for CredentialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for CredentialView {}
 
 impl ConstantTimeEq for C12MpMintWitnessMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -329,14 +281,6 @@ impl ConstantTimeEq for C12MpMintWitnessMaterialView {
             & self.credential_e_rest.ct_eq(&other.credential_e_rest)
     }
 }
-
-impl PartialEq for C12MpMintWitnessMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for C12MpMintWitnessMaterialView {}
 
 impl ConstantTimeEq for C12MpTransferWitnessMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -346,14 +290,6 @@ impl ConstantTimeEq for C12MpTransferWitnessMaterialView {
     }
 }
 
-impl PartialEq for C12MpTransferWitnessMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for C12MpTransferWitnessMaterialView {}
-
 impl ConstantTimeEq for BonehBoyenMintWitnessMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
         digest_eq_choice(&self.parameter_set_digest, &other.parameter_set_digest)
@@ -361,14 +297,6 @@ impl ConstantTimeEq for BonehBoyenMintWitnessMaterialView {
             & self.issuance_scalar_r.ct_eq(&other.issuance_scalar_r)
     }
 }
-
-impl PartialEq for BonehBoyenMintWitnessMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for BonehBoyenMintWitnessMaterialView {}
 
 impl ConstantTimeEq for BonehBoyenTransferWitnessMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -379,14 +307,6 @@ impl ConstantTimeEq for BonehBoyenTransferWitnessMaterialView {
     }
 }
 
-impl PartialEq for BonehBoyenTransferWitnessMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for BonehBoyenTransferWitnessMaterialView {}
-
 impl ConstantTimeEq for AlternativeDMintWitnessMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
         digest_eq_choice(&self.parameter_set_digest, &other.parameter_set_digest)
@@ -395,14 +315,6 @@ impl ConstantTimeEq for AlternativeDMintWitnessMaterialView {
             & self.issuance_scalar_r.ct_eq(&other.issuance_scalar_r)
     }
 }
-
-impl PartialEq for AlternativeDMintWitnessMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for AlternativeDMintWitnessMaterialView {}
 
 impl ConstantTimeEq for AlternativeDTransferWitnessMaterialView {
     fn ct_eq(&self, other: &Self) -> Choice {
@@ -415,60 +327,117 @@ impl ConstantTimeEq for AlternativeDTransferWitnessMaterialView {
     }
 }
 
-impl PartialEq for AlternativeDTransferWitnessMaterialView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for AlternativeDTransferWitnessMaterialView {}
-
 impl ConstantTimeEq for ReissueWitnessView {
     fn ct_eq(&self, other: &Self) -> Choice {
         let form_choice = self
             .form_descriptor()
             .wire_code()
             .ct_eq(&other.form_descriptor().wire_code());
-        match (self, other) {
-            (Self::C12MpAssetMint(a), Self::C12MpAssetMint(b)) => form_choice & a.ct_eq(b),
-            (Self::C12MpAssetTransfer(a), Self::C12MpAssetTransfer(b)) => form_choice & a.ct_eq(b),
-            (
-                Self::BonehBoyenBls12_381AssetMint(a)
-                | Self::BonehBoyenBls12_381EntitlementMint(a)
-                | Self::BonehBoyenBn254AssetMint(a)
-                | Self::BonehBoyenBn254EntitlementMint(a),
+        match self {
+            Self::C12MpCat5AssetMint(a) | Self::C12MpCat3AssetMint(a) => match other {
+                Self::C12MpCat5AssetMint(b) | Self::C12MpCat3AssetMint(b) => {
+                    form_choice & a.ct_eq(b)
+                }
+                Self::C12MpCat5AssetTransfer(_)
+                | Self::C12MpCat3AssetTransfer(_)
+                | Self::BonehBoyenBls12_381AssetMint(_)
+                | Self::BonehBoyenBls12_381AssetTransfer(_)
+                | Self::BonehBoyenBls12_381EntitlementMint(_)
+                | Self::BonehBoyenBls12_381EntitlementTransfer(_)
+                | Self::BonehBoyenBn254AssetMint(_)
+                | Self::BonehBoyenBn254AssetTransfer(_)
+                | Self::BonehBoyenBn254EntitlementMint(_)
+                | Self::BonehBoyenBn254EntitlementTransfer(_)
+                | Self::AlternativeDDualEntitlementMint(_)
+                | Self::AlternativeDDualEntitlementTransfer(_) => Choice::from(0_u8),
+            },
+            Self::C12MpCat5AssetTransfer(a) | Self::C12MpCat3AssetTransfer(a) => match other {
+                Self::C12MpCat5AssetTransfer(b) | Self::C12MpCat3AssetTransfer(b) => {
+                    form_choice & a.ct_eq(b)
+                }
+                Self::C12MpCat5AssetMint(_)
+                | Self::C12MpCat3AssetMint(_)
+                | Self::BonehBoyenBls12_381AssetMint(_)
+                | Self::BonehBoyenBls12_381AssetTransfer(_)
+                | Self::BonehBoyenBls12_381EntitlementMint(_)
+                | Self::BonehBoyenBls12_381EntitlementTransfer(_)
+                | Self::BonehBoyenBn254AssetMint(_)
+                | Self::BonehBoyenBn254AssetTransfer(_)
+                | Self::BonehBoyenBn254EntitlementMint(_)
+                | Self::BonehBoyenBn254EntitlementTransfer(_)
+                | Self::AlternativeDDualEntitlementMint(_)
+                | Self::AlternativeDDualEntitlementTransfer(_) => Choice::from(0_u8),
+            },
+            Self::BonehBoyenBls12_381AssetMint(a)
+            | Self::BonehBoyenBls12_381EntitlementMint(a)
+            | Self::BonehBoyenBn254AssetMint(a)
+            | Self::BonehBoyenBn254EntitlementMint(a) => match other {
                 Self::BonehBoyenBls12_381AssetMint(b)
                 | Self::BonehBoyenBls12_381EntitlementMint(b)
                 | Self::BonehBoyenBn254AssetMint(b)
-                | Self::BonehBoyenBn254EntitlementMint(b),
-            ) => form_choice & a.ct_eq(b),
-            (
-                Self::BonehBoyenBls12_381AssetTransfer(a)
-                | Self::BonehBoyenBls12_381EntitlementTransfer(a)
-                | Self::BonehBoyenBn254AssetTransfer(a)
-                | Self::BonehBoyenBn254EntitlementTransfer(a),
+                | Self::BonehBoyenBn254EntitlementMint(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMint(_)
+                | Self::C12MpCat5AssetTransfer(_)
+                | Self::C12MpCat3AssetMint(_)
+                | Self::C12MpCat3AssetTransfer(_)
+                | Self::BonehBoyenBls12_381AssetTransfer(_)
+                | Self::BonehBoyenBls12_381EntitlementTransfer(_)
+                | Self::BonehBoyenBn254AssetTransfer(_)
+                | Self::BonehBoyenBn254EntitlementTransfer(_)
+                | Self::AlternativeDDualEntitlementMint(_)
+                | Self::AlternativeDDualEntitlementTransfer(_) => Choice::from(0_u8),
+            },
+            Self::BonehBoyenBls12_381AssetTransfer(a)
+            | Self::BonehBoyenBls12_381EntitlementTransfer(a)
+            | Self::BonehBoyenBn254AssetTransfer(a)
+            | Self::BonehBoyenBn254EntitlementTransfer(a) => match other {
                 Self::BonehBoyenBls12_381AssetTransfer(b)
                 | Self::BonehBoyenBls12_381EntitlementTransfer(b)
                 | Self::BonehBoyenBn254AssetTransfer(b)
-                | Self::BonehBoyenBn254EntitlementTransfer(b),
-            ) => form_choice & a.ct_eq(b),
-            (
-                Self::AlternativeDDualEntitlementMint(a),
-                Self::AlternativeDDualEntitlementMint(b),
-            ) => form_choice & a.ct_eq(b),
-            (
-                Self::AlternativeDDualEntitlementTransfer(a),
-                Self::AlternativeDDualEntitlementTransfer(b),
-            ) => form_choice & a.ct_eq(b),
-            _ => Choice::from(0_u8),
+                | Self::BonehBoyenBn254EntitlementTransfer(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMint(_)
+                | Self::C12MpCat5AssetTransfer(_)
+                | Self::C12MpCat3AssetMint(_)
+                | Self::C12MpCat3AssetTransfer(_)
+                | Self::BonehBoyenBls12_381AssetMint(_)
+                | Self::BonehBoyenBls12_381EntitlementMint(_)
+                | Self::BonehBoyenBn254AssetMint(_)
+                | Self::BonehBoyenBn254EntitlementMint(_)
+                | Self::AlternativeDDualEntitlementMint(_)
+                | Self::AlternativeDDualEntitlementTransfer(_) => Choice::from(0_u8),
+            },
+            Self::AlternativeDDualEntitlementMint(a) => match other {
+                Self::AlternativeDDualEntitlementMint(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMint(_)
+                | Self::C12MpCat5AssetTransfer(_)
+                | Self::C12MpCat3AssetMint(_)
+                | Self::C12MpCat3AssetTransfer(_)
+                | Self::BonehBoyenBls12_381AssetMint(_)
+                | Self::BonehBoyenBls12_381AssetTransfer(_)
+                | Self::BonehBoyenBls12_381EntitlementMint(_)
+                | Self::BonehBoyenBls12_381EntitlementTransfer(_)
+                | Self::BonehBoyenBn254AssetMint(_)
+                | Self::BonehBoyenBn254AssetTransfer(_)
+                | Self::BonehBoyenBn254EntitlementMint(_)
+                | Self::BonehBoyenBn254EntitlementTransfer(_)
+                | Self::AlternativeDDualEntitlementTransfer(_) => Choice::from(0_u8),
+            },
+            Self::AlternativeDDualEntitlementTransfer(a) => match other {
+                Self::AlternativeDDualEntitlementTransfer(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMint(_)
+                | Self::C12MpCat5AssetTransfer(_)
+                | Self::C12MpCat3AssetMint(_)
+                | Self::C12MpCat3AssetTransfer(_)
+                | Self::BonehBoyenBls12_381AssetMint(_)
+                | Self::BonehBoyenBls12_381AssetTransfer(_)
+                | Self::BonehBoyenBls12_381EntitlementMint(_)
+                | Self::BonehBoyenBls12_381EntitlementTransfer(_)
+                | Self::BonehBoyenBn254AssetMint(_)
+                | Self::BonehBoyenBn254AssetTransfer(_)
+                | Self::BonehBoyenBn254EntitlementMint(_)
+                | Self::BonehBoyenBn254EntitlementTransfer(_)
+                | Self::AlternativeDDualEntitlementMint(_) => Choice::from(0_u8),
+            },
         }
     }
 }
-
-impl PartialEq for ReissueWitnessView {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(self.ct_eq(other))
-    }
-}
-
-impl Eq for ReissueWitnessView {}

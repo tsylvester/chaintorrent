@@ -1,9 +1,7 @@
 //! Typed material views, constructor/receipt/digest parameter structs, return aliases, and owned boundary product wrappers for public parameter sets, single-use issuance secrets, and secret/single-use credentials.
 
 use boundary_wrappers::secret_wrapper::{KeyedDigest, SecretWrapper};
-use boundary_wrappers::single_use_wrapper::{
-    SingleUseCommitReceipt, SingleUseWrapper, SingleUseWrapperError,
-};
+use boundary_wrappers::single_use_wrapper::{SingleUseCommitReceipt, SingleUseWrapper};
 
 use crate::deployment_identity::ParameterSetDigest;
 
@@ -114,8 +112,10 @@ pub struct AlternativeDParameterSetMaterialView {
 /// Closed decoded typed view for [`ParameterSetProduct`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ParameterSetView {
-    /// Asset-scoped `C12-MP` parameter-set material ([`ParameterSetFormDescriptor::C12MpAsset`]).
-    C12MpAsset(C12MpParameterSetMaterialView),
+    /// Asset-scoped `C12-MP` Category 5 parameter-set material ([`ParameterSetFormDescriptor::C12MpCat5Asset`]).
+    C12MpCat5Asset(C12MpParameterSetMaterialView),
+    /// Asset-scoped `C12-MP` Category 3 parameter-set material ([`ParameterSetFormDescriptor::C12MpCat3Asset`]).
+    C12MpCat3Asset(C12MpParameterSetMaterialView),
     /// Asset-scoped `BLS12-381` `BonehBoyen` parameter-set material ([`ParameterSetFormDescriptor::BonehBoyenBls12_381Asset`]).
     BonehBoyenBls12_381Asset(BonehBoyenBls12_381ParameterSetMaterialView),
     /// Entitlement-scoped `BLS12-381` `BonehBoyen` parameter-set material ([`ParameterSetFormDescriptor::BonehBoyenBls12_381Entitlement`]).
@@ -149,13 +149,13 @@ pub type ParameterSetProductTryNewReturn = Result<ParameterSetProduct, Credentia
 /// Two-arm receipt-decoder return type for [`ParameterSetProduct::decode_receipt`].
 pub type ParameterSetProductDecodeReceiptReturn = Result<ParameterSetView, CredentialFormsError>;
 
-/// Owned public parameter-set boundary product pairing [`ParameterSetFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned public parameter-set boundary product pairing [`ParameterSetFormDescriptor`] with a private `1`-byte versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, XA-01, BRANCH-PARAMETER-SET-ENCODE-VALID, BRANCH-PARAMETER-SET-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// // Contract: ParameterSetProduct::try_new encodes canonical EIP-2537 BLS12-381 public parameter-set material and round-trips through decode_receipt.
+/// // Covers: CR-08@v2, XA-01@v2, BRANCH-PARAMETER-SET-ENCODE-VALID@v2, BRANCH-PARAMETER-SET-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// // Contract: ParameterSetProduct::try_new encodes V1-prefixed canonical EIP-2537 BLS12-381 public parameter-set material and round-trips through decode_receipt.
 /// // Arrange: canonical non-zero ParameterSetDigest and EIP-2537 BLS12-381 G1/G2 group elements under BonehBoyenBls12_381Asset.
 /// // Act: encode ParameterSetProduct via try_new, read form_descriptor, and decode via decode_receipt.
 /// // Assert: form_descriptor equals BonehBoyenBls12_381Asset and decoded view equals the input ParameterSetView.
@@ -246,8 +246,10 @@ pub struct AlternativeDIssuanceSecretMaterialView {
 /// Closed decoded typed view for [`IssuanceSecretProduct`].
 #[derive(Clone, Debug)]
 pub enum IssuanceSecretView {
-    /// Asset-scoped `C12-MP` issuance-secret material ([`IssuanceSecretFormDescriptor::C12MpAsset`]).
-    C12MpAsset(C12MpIssuanceSecretMaterialView),
+    /// Asset-scoped `C12-MP` Category 5 issuance-secret material ([`IssuanceSecretFormDescriptor::C12MpCat5Asset`]).
+    C12MpCat5Asset(C12MpIssuanceSecretMaterialView),
+    /// Asset-scoped `C12-MP` Category 3 issuance-secret material ([`IssuanceSecretFormDescriptor::C12MpCat3Asset`]).
+    C12MpCat3Asset(C12MpIssuanceSecretMaterialView),
     /// Asset-scoped `BLS12-381` `BonehBoyen` issuance-secret material ([`IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset`]).
     BonehBoyenBls12_381Asset(BonehBoyenIssuanceSecretMaterialView),
     /// Entitlement-scoped `BLS12-381` `BonehBoyen` issuance-secret material ([`IssuanceSecretFormDescriptor::BonehBoyenBls12_381Entitlement`]).
@@ -290,17 +292,18 @@ pub type IssuanceSecretCommitReturn = Result<SingleUseCommitReceipt, IssuanceSec
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CR-08, BRANCH-ISSUANCE-SECRET-ENCODE-VALID, BRANCH-ISSUANCE-SECRET-EXPOSE-FOR-CUSTODY-ADMITTED, BRANCH-ISSUANCE-SECRET-COMMIT-SUCCESS
+/// // Covers: CR-07@v2, CR-08@v2, BRANCH-ISSUANCE-SECRET-ENCODE-VALID@v2, BRANCH-ISSUANCE-SECRET-EXPOSE-FOR-CUSTODY-ADMITTED@v2, BRANCH-ISSUANCE-SECRET-COMMIT-SUCCESS@v2
 /// // Contract: IssuanceSecretProduct admits encrypted custody exposure without consuming self and commits once under DurableStoreCustody.
 /// // Arrange: non-zero 32-byte Boneh-Boyen master_scalar_alpha SecretWrapper and ParameterSetDigest under BonehBoyenBls12_381Asset.
 /// // Act: encode IssuanceSecretProduct, borrow custody bytes via expose_for_custody, and consume via commit(DurableStoreCustody).
-/// // Assert: custody bytes are non-empty and commit returns SingleUseCommitReceipt for DurableStoreCustody.
+/// // Assert: custody byte length equals BONEH_BOYEN_ISSUANCE_SECRET_ENCODED_BYTES (161) and commit returns SingleUseCommitReceipt for DurableStoreCustody.
 /// use boundary_wrappers::secret_wrapper::{
 ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 /// };
 /// use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
 /// use protocol_products::credential_forms::{
-///     BonehBoyenIssuanceSecretMaterialView, IssuanceSecretFormDescriptor, IssuanceSecretProduct,
+///     BONEH_BOYEN_ISSUANCE_SECRET_ENCODED_BYTES, BonehBoyenIssuanceSecretMaterialView,
+///     IssuanceSecretFormDescriptor, IssuanceSecretProduct,
 ///     IssuanceSecretProductConstructorParams, IssuanceSecretView, PAIRING_SCALAR_BYTES,
 /// };
 /// use protocol_products::deployment_identity::{
@@ -334,7 +337,7 @@ pub type IssuanceSecretCommitReturn = Result<SingleUseCommitReceipt, IssuanceSec
 /// })?;
 ///
 /// // Assert
-/// assert_eq!(custody_len, 160);
+/// assert_eq!(custody_len, BONEH_BOYEN_ISSUANCE_SECRET_ENCODED_BYTES);
 /// assert_eq!(receipt.commit_mode, SingleUseCommitMode::DurableStoreCustody);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -343,12 +346,10 @@ pub struct IssuanceSecretProduct {
     pub(super) encoding: SingleUseWrapper,
 }
 
-/// Move-only pre-effect commit refusal pairing a secret-free [`SingleUseWrapperError`] reason with the intact unconsumed [`IssuanceSecretProduct`].
+/// Move-only pre-effect commit refusal pairing a secret-free [`CredentialFormsError`] reason with the intact unconsumed [`IssuanceSecretProduct`] (privately boxed to bound `IssuanceSecretCommitReturn`'s stack size).
 pub struct IssuanceSecretCommitError {
-    /// Secret-free typed refusal reason explaining why [`IssuanceSecretProduct::commit`] refused consumption.
-    pub reason: SingleUseWrapperError,
-    /// Unconsumed move-only [`IssuanceSecretProduct`] preserved intact for pre-effect error recovery.
-    pub unconsumed: IssuanceSecretProduct,
+    pub(super) reason: CredentialFormsError,
+    pub(super) unconsumed: Box<IssuanceSecretProduct>,
 }
 
 /// Decoded `C12-MP` secret credential material view (`SecretMaterialKind::DecryptedCredential`, `MemoryOnly`).
@@ -398,8 +399,10 @@ pub struct AlternativeDCredentialMaterialView {
 /// Closed decoded typed view for [`CredentialProduct`] and [`SingleUseCredentialProduct`].
 #[derive(Clone, Debug)]
 pub enum CredentialView {
-    /// Asset-scoped `C12-MP` credential material ([`CredentialProductFormDescriptor::C12MpAsset`]).
-    C12MpAsset(C12MpCredentialMaterialView),
+    /// Asset-scoped `C12-MP` Category 5 credential material ([`CredentialProductFormDescriptor::C12MpCat5Asset`]).
+    C12MpCat5Asset(C12MpCredentialMaterialView),
+    /// Asset-scoped `C12-MP` Category 3 credential material ([`CredentialProductFormDescriptor::C12MpCat3Asset`]).
+    C12MpCat3Asset(C12MpCredentialMaterialView),
     /// Asset-scoped `BLS12-381` `BonehBoyen` credential material ([`CredentialProductFormDescriptor::BonehBoyenBls12_381Asset`]).
     BonehBoyenBls12_381Asset(BonehBoyenBls12_381CredentialMaterialView),
     /// Entitlement-scoped `BLS12-381` `BonehBoyen` credential material ([`CredentialProductFormDescriptor::BonehBoyenBls12_381Entitlement`]).
@@ -477,10 +480,8 @@ pub struct SingleUseCredentialProduct {
     pub(super) encoding: SingleUseWrapper,
 }
 
-/// Move-only pre-effect commit refusal pairing a secret-free [`SingleUseWrapperError`] reason with the intact unconsumed [`SingleUseCredentialProduct`].
+/// Move-only pre-effect commit refusal pairing a secret-free [`CredentialFormsError`] reason with the intact unconsumed [`SingleUseCredentialProduct`] (privately boxed to bound `SingleUseCredentialCommitReturn`'s stack size).
 pub struct SingleUseCredentialCommitError {
-    /// Secret-free typed refusal reason explaining why [`SingleUseCredentialProduct::commit`] refused consumption.
-    pub reason: SingleUseWrapperError,
-    /// Unconsumed move-only [`SingleUseCredentialProduct`] preserved intact for pre-effect error recovery.
-    pub unconsumed: SingleUseCredentialProduct,
+    pub(super) reason: CredentialFormsError,
+    pub(super) unconsumed: Box<SingleUseCredentialProduct>,
 }

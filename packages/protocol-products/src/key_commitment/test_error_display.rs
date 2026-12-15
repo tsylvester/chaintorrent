@@ -15,14 +15,17 @@ use super::{
     TlsKeyExchangeGroupIdentifier, TlsPeerAuthenticationMode, TlsProfileDescriptorFormDescriptor,
 };
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-ERROR-DISPLAY-SECRET-FREE
-/// Contract: every KeyCommitmentError variant formats a non-empty secret-free diagnostic message via Display without rendering raw unrecognized_name or payload bytes, and std::error::Error::source exposes CanonicalCodecError and SecretWrapperError by reference while returning None on domain variants.
-/// Arrange: all 42 KeyCommitmentError variants including UnknownIdentifierName holding sentinel text "RAW_SECRET_PAYLOAD_CANARY".
-/// Act: format all 42 variants via Display::to_string and query Error::source on CanonicalCodec, SecretWrapper, and domain variants.
-/// Assert: every formatted message is non-empty, zero messages contain "RAW_SECRET_PAYLOAD_CANARY", and Error::source downcasts CanonicalCodecError and SecretWrapperError accurately.
+fn assert_send_sync_static_error<T: Error + Send + Sync + 'static>() {}
+
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Contract: every KeyCommitmentError variant is Send + Sync + 'static, formats a non-empty secret-free diagnostic message via Display without rendering raw unrecognized_name or payload bytes, and std::error::Error::source exposes CanonicalCodecError and SecretWrapperError by reference while returning None on all 45 local variants.
+/// Arrange: all 47 KeyCommitmentError variants including UnknownIdentifierName holding sentinel text "RAW_SECRET_PAYLOAD_CANARY".
+/// Act: assert Send + Sync + 'static, format all 47 variants via Display::to_string, and query Error::source across all 47 variants.
+/// Assert: every formatted message is non-empty, zero messages contain "RAW_SECRET_PAYLOAD_CANARY", Error::source downcasts CanonicalCodecError and SecretWrapperError accurately, and all 45 local variants return None from Error::source.
 #[test]
 fn key_commitment_error_display_is_secret_free_and_exposes_opaque_callee_sources() {
     // Arrange
+    assert_send_sync_static_error::<KeyCommitmentError>();
     let secret_canary = "RAW_SECRET_PAYLOAD_CANARY";
     let codec_inner = CanonicalCodecError::TruncatedHeader {
         needed_bytes: 96,
@@ -32,6 +35,8 @@ fn key_commitment_error_display_is_secret_free_and_exposes_opaque_callee_sources
     let all_variants = [
         KeyCommitmentError::CanonicalCodec(codec_inner.clone()),
         KeyCommitmentError::SecretWrapper(secret_inner),
+        KeyCommitmentError::EmptyProductEncoding,
+        KeyCommitmentError::UnsupportedEncodingVersion { wire_code: 7 },
         KeyCommitmentError::UnknownIdentifierName {
             domain: KeyCommitmentDomain::SignatureScheme,
             unrecognized_name: secret_canary.to_owned(),
@@ -47,6 +52,13 @@ fn key_commitment_error_display_is_secret_free_and_exposes_opaque_callee_sources
         KeyCommitmentError::DigestContextExceedsMaximum {
             actual_bytes: 40_000,
             max_bytes: 32_768,
+        },
+        KeyCommitmentError::DigestTranscriptLengthOverflow {
+            context_bytes: 16,
+            encoding_bytes: usize::MAX,
+        },
+        KeyCommitmentError::PreimageFrameLengthOverflow {
+            public_key_bytes: usize::MAX,
         },
         KeyCommitmentError::PublicKeyLengthOutOfBounds {
             scheme_id: SignatureSchemeId::MlDsa87,
@@ -129,6 +141,7 @@ fn key_commitment_error_display_is_secret_free_and_exposes_opaque_callee_sources
         KeyCommitmentError::KyberDraftEnabled,
         KeyCommitmentError::Fips203EkValidationDisabled,
         KeyCommitmentError::HedgedEncapsulationRngDisabled,
+        KeyCommitmentError::ZeroRttEarlyDataEnabled,
         KeyCommitmentError::NonMlDsa87PinnedTlsPeerScheme {
             actual_scheme: SignatureSchemeId::MlDsa65,
         },
@@ -143,15 +156,15 @@ fn key_commitment_error_display_is_secret_free_and_exposes_opaque_callee_sources
     let recovered_secret = all_variants[1]
         .source()
         .and_then(|src| src.downcast_ref::<SecretWrapperError>());
-    let domain_source_is_none = all_variants[2].source().is_none();
+    let all_local_sources_none = all_variants[2..].iter().all(|err| err.source().is_none());
 
     // Assert
-    assert_eq!(rendered.len(), 42);
+    assert_eq!(rendered.len(), 47);
     for msg in &rendered {
         assert!(!msg.is_empty());
         assert!(!msg.contains(secret_canary));
     }
     assert_eq!(recovered_codec, Some(&codec_inner));
     assert_eq!(recovered_secret, Some(&secret_inner));
-    assert!(domain_source_is_none);
+    assert!(all_local_sources_none);
 } // key_commitment_error_display_is_secret_free_and_exposes_opaque_callee_sources

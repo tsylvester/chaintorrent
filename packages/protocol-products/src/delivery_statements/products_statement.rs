@@ -8,9 +8,9 @@ use crate::merkle_commitment::{MerkleRoot, MerkleRootConstructorParams};
 
 use super::common_and_digest::{
     PRODUCT_TAG_DELIVERY_STATEMENT, are_addressing_widths_compatible, compute_public_keyed_digest,
-    encode_evm_frame, extract_entitlement_bytes, extract_initial_pq_anchor, extract_interval_u64,
-    extract_param_digest_bytes, extract_principal_bytes, extract_suite_id_bytes,
-    validate_purpose_transitions,
+    encode_versioned_evm_frame, extract_entitlement_bytes, extract_initial_pq_anchor,
+    extract_interval_u64, extract_param_digest_bytes, extract_principal_bytes,
+    extract_suite_id_bytes, validate_purpose_transitions,
 };
 use super::interface::{
     DeliveryPurpose, DeliveryStatementFormDescriptor, InternalFieldsReturn, InternalUnitReturn,
@@ -20,7 +20,9 @@ use super::interface_products::{
     DeliveryKeyedDigestReturn, DeliveryStatementCommonContext, DeliveryStatementConstructorParams,
     DeliveryStatementProduct, DeliveryStatementTryNewReturn, DeliveryStatementView,
 };
-use super::subframes::{encode_validated_envelope_subframe, encode_validated_public_key_subframe};
+use super::subframes_encode::{
+    encode_validated_envelope_subframe, encode_validated_public_key_subframe,
+};
 
 fn validate_inner_view_metadata(
     form: DeliveryStatementFormDescriptor,
@@ -63,8 +65,10 @@ fn validate_inner_view_metadata(
                 });
             }
         }
-        DeliveryStatementView::UnchainedLnp22RegimeBAsset(m)
-        | DeliveryStatementView::UnchainedLnp22RegimeAAsset(m) => {
+        DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(m)
+        | DeliveryStatementView::UnchainedLnp22Cat5RegimeAAsset(m)
+        | DeliveryStatementView::UnchainedLnp22Cat3RegimeBAsset(m)
+        | DeliveryStatementView::UnchainedLnp22Cat3RegimeAAsset(m) => {
             if m.verifier_form != expected_vf {
                 return Err(DeliveryStatementsError::VerifierFormMismatch {
                     expected_verifier_form: expected_vf,
@@ -108,7 +112,16 @@ fn previous_envelope_digest_of(
         | DeliveryStatementView::AlternativeDConjunctiveRegimeATransfer(m) => {
             Some(m.previous_envelope_digest)
         }
-        _ => None,
+        DeliveryStatementView::ChainedSchnorrBls12_381AssetMint(_)
+        | DeliveryStatementView::ChainedSchnorrBls12_381EntitlementMint(_)
+        | DeliveryStatementView::ChainedSchnorrBn254AssetMint(_)
+        | DeliveryStatementView::ChainedSchnorrBn254EntitlementMint(_)
+        | DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(_)
+        | DeliveryStatementView::UnchainedLnp22Cat5RegimeAAsset(_)
+        | DeliveryStatementView::UnchainedLnp22Cat3RegimeBAsset(_)
+        | DeliveryStatementView::UnchainedLnp22Cat3RegimeAAsset(_)
+        | DeliveryStatementView::AlternativeDConjunctiveRegimeBMint(_)
+        | DeliveryStatementView::AlternativeDConjunctiveRegimeAMint(_) => None,
     }
 }
 
@@ -215,12 +228,12 @@ impl DeliveryStatementProduct {
         let purpose = params.view.purpose();
         if !params.form_descriptor.admits_purpose(purpose) {
             if purpose == DeliveryPurpose::Grant
-                && params.form_descriptor.identity_scope() == IdentityScope::EntitlementScope
+                && params.form_descriptor.identity_scope() == IdentityScope::Entitlement
             {
                 return Err(
                     DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                         credential_form: params.form_descriptor.credential_form(),
-                        identity_scope: IdentityScope::EntitlementScope,
+                        identity_scope: IdentityScope::Entitlement,
                     },
                 );
             }
@@ -297,8 +310,10 @@ impl DeliveryStatementProduct {
                 fields.push(FieldValue::Bytes(prev_env_bytes));
                 fields.push(FieldValue::Bytes(new_env_bytes));
             }
-            DeliveryStatementView::UnchainedLnp22RegimeBAsset(m)
-            | DeliveryStatementView::UnchainedLnp22RegimeAAsset(m) => {
+            DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(m)
+            | DeliveryStatementView::UnchainedLnp22Cat5RegimeAAsset(m)
+            | DeliveryStatementView::UnchainedLnp22Cat3RegimeBAsset(m)
+            | DeliveryStatementView::UnchainedLnp22Cat3RegimeAAsset(m) => {
                 let recipient_pk_bytes = encode_validated_public_key_subframe(
                     pk_form,
                     &m.common.suite_id,
@@ -362,7 +377,7 @@ impl DeliveryStatementProduct {
             }
         }
 
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,

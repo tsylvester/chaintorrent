@@ -1,13 +1,15 @@
-//! Unit tests for all five `*FormDescriptor` types and all five `*View` types: canonical spellings, `u8` wire codes, boundary admissions/refusals, and algebra/custody/scope projections (`CR-04`, `IW-05`, `LC-08`, `S32`, `XA-01`).
+//! Unit tests for all five `*FormDescriptor` types and all five `*View` types: canonical spellings, `u8` wire codes, boundary admissions/refusals, and algebra/custody/scope projections (`CR-04@v2`, `IW-05@v2`, `LC-08@v2`, `S32@v2`, `XA-01@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 
-use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
-use boundary_wrappers::single_use_wrapper::SingleUseScope;
+use boundary_wrappers::secret_wrapper::{
+    SecretCustodyClass, SecretFormDescriptor, SecretMaterialKind,
+};
+use boundary_wrappers::single_use_wrapper::{SingleUseFormDescriptor, SingleUseScope};
 
-use crate::credential_forms::{CredentialForm, IdentityScope};
+use crate::credential_forms::{CredentialForm, IdentityScope, PAIRING_SCALAR_BYTES};
 
 use super::{
     EnvelopeAlgebraIdentifier, EnvelopeFormsDomain, EnvelopeFormsError,
@@ -22,11 +24,11 @@ use super::{
     build_pop_statement_product_constructor_params, build_wrap_coins_product_constructor_params,
 };
 
-/// Covers: CR-04, IW-05, LC-08, S32, XA-01, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN
-/// Contract: all 34 closed variants across EnvelopePublicKeyFormDescriptor (6), EnvelopeSecretKeyFormDescriptor (6), PopStatementFormDescriptor (6), EnvelopeProductFormDescriptor (8), and WrapCoinsFormDescriptor (8), plus their 5 *View enums, expose distinct canonical spellings and nonzero u8 wire codes, round-trip via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, refuse unknown spellings and wire codes, and project exact algebra, custody, CredentialForm, IdentityScope, and SingleUseScope metadata.
-/// Arrange: ALL variant arrays across all five *FormDescriptor types, all 6 EnvelopeAlgebraIdentifier and 6 CredentialForm values, built *View instances for every variant, and unknown spellings/wire codes for all five domains.
-/// Act: evaluate name(), wire_code(), try_from_name(), TryFrom<&str>, try_from_wire_code(), TryFrom<u8>, envelope_algebra(), from_algebra(), secret_material_kind(), custody_class(), from_credential_form(), credential_form(), identity_scope(), from_envelope_form(), envelope_form(), single_use_scope(), and *View projections across every variant, plus unknown inputs.
-/// Assert: every descriptor family has distinct spellings with its declared prefix and distinct nonzero wire codes, every TryFrom/try_from_* admission succeeds on valid inputs and returns exact UnknownIdentifierName/UnknownWireCode on invalid inputs, and every descriptor and *View projection agrees across all 34 forms.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN@v2
+/// Contract: all 39 closed variants across EnvelopePublicKeyFormDescriptor (7), EnvelopeSecretKeyFormDescriptor (7), PopStatementFormDescriptor (7), EnvelopeProductFormDescriptor (9), and WrapCoinsFormDescriptor (9), plus their 5 *View enums, expose distinct canonical spellings and nonzero u8 wire codes, round-trip via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, refuse unknown and categoryless lattice spellings and wire codes, and project exact algebra, custody, CredentialForm, IdentityScope, SingleUseScope, and SingleUseFormDescriptor metadata.
+/// Arrange: ALL variant arrays across all five *FormDescriptor types, all 7 EnvelopeAlgebraIdentifier and 7 CredentialForm values, built *View instances for every variant, and unknown/categoryless spellings/wire codes for all five domains.
+/// Act: evaluate name(), wire_code(), try_from_name(), TryFrom<&str>, try_from_wire_code(), TryFrom<u8>, envelope_algebra(), from_algebra(), secret_material_kind(), custody_class(), from_credential_form(), credential_form(), identity_scope(), from_envelope_form(), envelope_form(), single_use_scope(), single_use_form_descriptor(), and *View projections across every variant, plus unknown inputs.
+/// Assert: every descriptor family has distinct spellings with its declared prefix and distinct nonzero wire codes (1..=7 or 1..=9), every TryFrom/try_from_* admission succeeds on valid inputs and returns exact UnknownIdentifierName/UnknownWireCode on invalid inputs, and every descriptor and *View projection agrees across all 39 forms.
 #[test]
 fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metadata() {
     // Arrange
@@ -35,18 +37,24 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
     let pop_forms = PopStatementFormDescriptor::ALL;
     let env_forms = EnvelopeProductFormDescriptor::ALL;
     let coin_forms = WrapCoinsFormDescriptor::ALL;
+    let witness_secret_form = SecretFormDescriptor::ProtocolWitness {
+        declared_byte_length: PAIRING_SCALAR_BYTES,
+    };
 
     // Act
-    let bad_pk_name = EnvelopePublicKeyFormDescriptor::try_from_name("unknown_pk");
+    let bad_pk_name =
+        EnvelopePublicKeyFormDescriptor::try_from_name("envelope_public_key_module_lwe_recipient");
     let bad_pk_code = EnvelopePublicKeyFormDescriptor::try_from_wire_code(0);
-    let bad_sk_name = EnvelopeSecretKeyFormDescriptor::try_from("unknown_sk");
-    let bad_sk_code = EnvelopeSecretKeyFormDescriptor::try_from(7_u8);
-    let bad_pop_name = PopStatementFormDescriptor::try_from_name("unknown_pop");
+    let bad_sk_name =
+        EnvelopeSecretKeyFormDescriptor::try_from("envelope_secret_key_module_lwe_recipient");
+    let bad_sk_code = EnvelopeSecretKeyFormDescriptor::try_from(8_u8);
+    let bad_pop_name =
+        PopStatementFormDescriptor::try_from_name("pop_statement_mlwe_t1_short_key_pop");
     let bad_pop_code = PopStatementFormDescriptor::try_from_wire_code(99);
-    let bad_env_name = EnvelopeProductFormDescriptor::try_from("unknown_env");
+    let bad_env_name = EnvelopeProductFormDescriptor::try_from("envelope_c12_mp_asset_mlwe");
     let bad_env_code = EnvelopeProductFormDescriptor::try_from(0_u8);
-    let bad_coin_name = WrapCoinsFormDescriptor::try_from_name("unknown_coins");
-    let bad_coin_code = WrapCoinsFormDescriptor::try_from_wire_code(9);
+    let bad_coin_name = WrapCoinsFormDescriptor::try_from_name("wrap_coins_c12_mp_asset_mlwe");
+    let bad_coin_code = WrapCoinsFormDescriptor::try_from_wire_code(10);
 
     // Assert
     let pk_names: HashSet<_> = pk_forms
@@ -57,8 +65,8 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         .into_iter()
         .map(EnvelopePublicKeyFormDescriptor::wire_code)
         .collect();
-    assert_eq!(pk_names.len(), 6);
-    assert_eq!(pk_codes.len(), 6);
+    assert_eq!(pk_names.len(), 7);
+    assert_eq!(pk_codes.len(), 7);
     for form in pk_forms {
         assert!(form.name().starts_with("envelope_public_key_"));
         assert_ne!(form.wire_code(), 0);
@@ -100,8 +108,8 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         .into_iter()
         .map(EnvelopeSecretKeyFormDescriptor::wire_code)
         .collect();
-    assert_eq!(sk_names.len(), 6);
-    assert_eq!(sk_codes.len(), 6);
+    assert_eq!(sk_names.len(), 7);
+    assert_eq!(sk_codes.len(), 7);
     for form in sk_forms {
         assert!(form.name().starts_with("envelope_secret_key_"));
         assert_ne!(form.wire_code(), 0);
@@ -156,8 +164,8 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         .into_iter()
         .map(PopStatementFormDescriptor::wire_code)
         .collect();
-    assert_eq!(pop_names.len(), 6);
-    assert_eq!(pop_codes.len(), 6);
+    assert_eq!(pop_names.len(), 7);
+    assert_eq!(pop_codes.len(), 7);
     for form in pop_forms {
         assert!(form.name().starts_with("pop_statement_"));
         assert_ne!(form.wire_code(), 0);
@@ -196,8 +204,8 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         .into_iter()
         .map(EnvelopeProductFormDescriptor::wire_code)
         .collect();
-    assert_eq!(env_names.len(), 8);
-    assert_eq!(env_codes.len(), 8);
+    assert_eq!(env_names.len(), 9);
+    assert_eq!(env_codes.len(), 9);
     for cf in CredentialForm::ALL {
         let mapped = EnvelopeProductFormDescriptor::from_credential_form(cf);
         assert_eq!(mapped.credential_form(), Some(cf));
@@ -249,8 +257,8 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         .into_iter()
         .map(WrapCoinsFormDescriptor::wire_code)
         .collect();
-    assert_eq!(coin_names.len(), 8);
-    assert_eq!(coin_codes.len(), 8);
+    assert_eq!(coin_names.len(), 9);
+    assert_eq!(coin_codes.len(), 9);
     for form in coin_forms {
         assert!(form.name().starts_with("wrap_coins_"));
         assert_ne!(form.wire_code(), 0);
@@ -277,15 +285,27 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         );
         assert_eq!(form.identity_scope(), form.envelope_form().identity_scope());
         match form.identity_scope() {
-            Some(IdentityScope::AssetScope) => {
+            Some(IdentityScope::Asset) => {
                 assert_eq!(form.single_use_scope(), SingleUseScope::AssetScope);
+                assert_eq!(
+                    form.single_use_form_descriptor(witness_secret_form),
+                    SingleUseFormDescriptor::AssetScoped {
+                        secret_form: witness_secret_form,
+                    }
+                );
                 assert_eq!(
                     form.secret_material_kind(),
                     SecretMaterialKind::ProtocolWitness
                 );
             }
-            Some(IdentityScope::EntitlementScope) => {
+            Some(IdentityScope::Entitlement) => {
                 assert_eq!(form.single_use_scope(), SingleUseScope::EntitlementScope);
+                assert_eq!(
+                    form.single_use_form_descriptor(witness_secret_form),
+                    SingleUseFormDescriptor::EntitlementScoped {
+                        secret_form: witness_secret_form,
+                    }
+                );
                 assert_eq!(
                     form.secret_material_kind(),
                     SecretMaterialKind::ProtocolWitness
@@ -293,6 +313,12 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
             }
             None => {
                 assert_eq!(form.single_use_scope(), SingleUseScope::Unscoped);
+                assert_eq!(
+                    form.single_use_form_descriptor(witness_secret_form),
+                    SingleUseFormDescriptor::Unscoped {
+                        secret_form: witness_secret_form,
+                    }
+                );
                 assert_eq!(
                     form.secret_material_kind(),
                     SecretMaterialKind::EphemeralPairingSecret
@@ -315,7 +341,7 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         bad_pk_name,
         Err(EnvelopeFormsError::UnknownIdentifierName {
             domain: EnvelopeFormsDomain::EnvelopePublicKeyForm,
-            unrecognized_name: "unknown_pk".to_owned(),
+            unrecognized_name: "envelope_public_key_module_lwe_recipient".to_owned(),
         })
     );
     assert_eq!(
@@ -329,21 +355,21 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         bad_sk_name,
         Err(EnvelopeFormsError::UnknownIdentifierName {
             domain: EnvelopeFormsDomain::EnvelopeSecretKeyForm,
-            unrecognized_name: "unknown_sk".to_owned(),
+            unrecognized_name: "envelope_secret_key_module_lwe_recipient".to_owned(),
         })
     );
     assert_eq!(
         bad_sk_code,
         Err(EnvelopeFormsError::UnknownWireCode {
             domain: EnvelopeFormsDomain::EnvelopeSecretKeyForm,
-            wire_code: 7,
+            wire_code: 8,
         })
     );
     assert_eq!(
         bad_pop_name,
         Err(EnvelopeFormsError::UnknownIdentifierName {
             domain: EnvelopeFormsDomain::PopStatementForm,
-            unrecognized_name: "unknown_pop".to_owned(),
+            unrecognized_name: "pop_statement_mlwe_t1_short_key_pop".to_owned(),
         })
     );
     assert_eq!(
@@ -357,7 +383,7 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         bad_env_name,
         Err(EnvelopeFormsError::UnknownIdentifierName {
             domain: EnvelopeFormsDomain::EnvelopeProductForm,
-            unrecognized_name: "unknown_env".to_owned(),
+            unrecognized_name: "envelope_c12_mp_asset_mlwe".to_owned(),
         })
     );
     assert_eq!(
@@ -371,14 +397,14 @@ fn all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metad
         bad_coin_name,
         Err(EnvelopeFormsError::UnknownIdentifierName {
             domain: EnvelopeFormsDomain::WrapCoinsForm,
-            unrecognized_name: "unknown_coins".to_owned(),
+            unrecognized_name: "wrap_coins_c12_mp_asset_mlwe".to_owned(),
         })
     );
     assert_eq!(
         bad_coin_code,
         Err(EnvelopeFormsError::UnknownWireCode {
             domain: EnvelopeFormsDomain::WrapCoinsForm,
-            wire_code: 9,
+            wire_code: 10,
         })
     );
 } // all_five_form_descriptor_and_view_families_round_trip_and_project_exact_metadata

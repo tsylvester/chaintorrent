@@ -47,12 +47,12 @@ pub type HandshakeKeyCommitmentTryNewReturn = Result<HandshakeKeyCommitment, Key
 pub type HandshakeKeyCommitmentDecodeReceiptReturn =
     Result<HandshakeKeyCommitmentView, KeyCommitmentError>;
 
-/// Owned scheme-tagged handshake or signer key-commitment boundary product pairing [`HandshakeKeyCommitmentFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned scheme-tagged handshake or signer key-commitment boundary product pairing [`HandshakeKeyCommitmentFormDescriptor`] with a private versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: S42, XA-01, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-VALID, BRANCH-HANDSHAKE-COMMITMENT-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// // Covers: S42@v2, XA-01@v2, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-VALID@v2, BRANCH-HANDSHAKE-COMMITMENT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
 /// // Contract: HandshakeKeyCommitment::try_new encodes an admitted non-zero scheme-tagged commitment, exposes form_descriptor, and round-trips via decode_receipt.
 /// // Arrange: non-zero MlDsa87 HandshakeKeyCommitmentConstructorParams under PostQuantumOrHybridHandshake.
 /// // Act: construct HandshakeKeyCommitment via try_new, read form_descriptor, and decode via decode_receipt.
@@ -149,12 +149,12 @@ pub type PqKeyCommitmentTryNewReturn = Result<PqKeyCommitment, KeyCommitmentErro
 /// Two-arm receipt-decoder return type for [`PqKeyCommitment::decode_receipt`].
 pub type PqKeyCommitmentDecodeReceiptReturn = Result<PqKeyCommitmentView, KeyCommitmentError>;
 
-/// Owned post-quantum `ML-DSA-87` anchor boundary product pairing [`PqKeyCommitmentFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned post-quantum `ML-DSA-87` anchor boundary product pairing [`PqKeyCommitmentFormDescriptor`] with a private versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-03, S42, X33, BRANCH-PQ-COMMITMENT-ENCODE-VALID, BRANCH-PQ-COMMITMENT-DECODE-VALID
+/// // Covers: IW-03@v2, S42@v2, X33@v2, BRANCH-PQ-COMMITMENT-ENCODE-VALID@v2, BRANCH-PQ-COMMITMENT-DECODE-VALID@v2
 /// // Contract: PqKeyCommitment::try_new encodes an initial pure ML-DSA-87 post-quantum anchor and round-trips via decode_receipt.
 /// // Arrange: InitialPqKeyCommitmentView with SignatureSchemeId::MlDsa87 and non-zero 64-byte anchor commitment.
 /// // Act: construct PqKeyCommitment via try_new and decode via decode_receipt.
@@ -266,12 +266,12 @@ pub type DidDocumentAnchorTryNewReturn = Result<DidDocumentAnchor, KeyCommitment
 /// Two-arm receipt-decoder return type for [`DidDocumentAnchor::decode_receipt`].
 pub type DidDocumentAnchorDecodeReceiptReturn = Result<DidDocumentAnchorView, KeyCommitmentError>;
 
-/// Owned RFC 8785 JCS DID-document anchor boundary product pairing [`DidDocumentAnchorFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned RFC 8785 JCS DID-document anchor boundary product pairing [`DidDocumentAnchorFormDescriptor`] with a private versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-03, S42, XA-01, BRANCH-DID-ANCHOR-ENCODE-VALID, BRANCH-DID-ANCHOR-DECODE-VALID
+/// // Covers: IW-03@v2, S42@v2, XA-01@v2, BRANCH-DID-ANCHOR-ENCODE-VALID@v2, BRANCH-DID-ANCHOR-DECODE-VALID@v2
 /// // Contract: DidDocumentAnchor::try_new encodes a non-zero OnChainJcsDigest anchor and round-trips via decode_receipt.
 /// // Arrange: OnChainDidDocumentAnchorView with non-zero 64-byte RFC 8785 JCS anchor digest.
 /// // Act: construct DidDocumentAnchor via try_new and decode via decode_receipt.
@@ -308,7 +308,7 @@ pub struct DidDocumentAnchor {
     pub(super) encoding: Vec<u8>,
 }
 
-/// Pinned pure `ML-DSA-87` daemon/relayer TLS 1.3 profile view variant of [`TlsProfileDescriptorView`] (`XA-11`).
+/// Pinned pure `ML-DSA-87` daemon/relayer TLS 1.3 profile view variant of [`TlsProfileDescriptorView`] (`XA-11@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PinnedTlsProfileView {
     /// Primary post-quantum hybrid key-exchange group (`SecP384r1MlKem1024`, `0x11ED`).
@@ -327,13 +327,15 @@ pub struct PinnedTlsProfileView {
     pub fips203_ek_validation_required: bool,
     /// Whether `RFC 10024` hedged encapsulation randomness is required (must be `true`).
     pub hedged_encapsulation_rng_required: bool,
+    /// Whether replayable TLS 1.3 `0-RTT` early data is enabled (must be `false`, `XA-11@v2`, `X33@v2`).
+    pub zero_rtt_early_data_enabled: bool,
     /// Pinned peer signature scheme (`SignatureSchemeId::MlDsa87`).
     pub pinned_peer_scheme: SignatureSchemeId,
     /// Non-zero `64`-byte pinned pure `ML-DSA-87` peer key commitment.
     pub pinned_mldsa87_key_commitment: [u8; BYTES64_IDENTIFIER_BYTES],
 }
 
-/// WebPKI browser-endpoint TLS 1.3 profile view variant of [`TlsProfileDescriptorView`] (`XA-11`).
+/// WebPKI browser-endpoint TLS 1.3 profile view variant of [`TlsProfileDescriptorView`] (`XA-11@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WebPkiTlsProfileView {
     /// Primary post-quantum hybrid key-exchange group (`SecP384r1MlKem1024`, `0x11ED`).
@@ -352,6 +354,8 @@ pub struct WebPkiTlsProfileView {
     pub fips203_ek_validation_required: bool,
     /// Whether `RFC 10024` hedged encapsulation randomness is required (must be `true`).
     pub hedged_encapsulation_rng_required: bool,
+    /// Whether replayable TLS 1.3 `0-RTT` early data is enabled (must be `false`, `XA-11@v2`, `X33@v2`).
+    pub zero_rtt_early_data_enabled: bool,
 }
 
 /// Decoded typed view for [`TlsProfileDescriptor`].
@@ -386,14 +390,14 @@ pub type TlsProfileDescriptorTryNewReturn = Result<TlsProfileDescriptor, KeyComm
 pub type TlsProfileDescriptorDecodeReceiptReturn =
     Result<TlsProfileDescriptorView, KeyCommitmentError>;
 
-/// Owned vendor-free `XA-11` TLS 1.3 transport-profile boundary product pairing [`TlsProfileDescriptorFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned vendor-free `XA-11@v2` TLS 1.3 transport-profile boundary product pairing [`TlsProfileDescriptorFormDescriptor`] with a private versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-11, X33, BRANCH-TLS-PROFILE-ENCODE-VALID, BRANCH-TLS-PROFILE-DECODE-VALID
-/// // Contract: TlsProfileDescriptor::try_new encodes an XA-11 compliant WebPkiBrowserEndpoint TLS 1.3 profile and round-trips via decode_receipt.
-/// // Arrange: WebPkiTlsProfileView with 0x11ED primary group, 0x11EC fallback floor, 0x1302 cipher suite, disabled classical/draft groups, FIPS 203 ek validation, and hedged RNG.
+/// // Covers: XA-11@v2, X33@v2, BRANCH-TLS-PROFILE-ENCODE-VALID@v2, BRANCH-TLS-PROFILE-DECODE-VALID@v2
+/// // Contract: TlsProfileDescriptor::try_new encodes an XA-11@v2 compliant WebPkiBrowserEndpoint TLS 1.3 profile and round-trips via decode_receipt.
+/// // Arrange: WebPkiTlsProfileView with 0x11ED primary group, 0x11EC fallback floor, 0x1302 cipher suite, disabled classical/draft groups, FIPS 203 ek validation, hedged RNG, and disabled 0-RTT early data.
 /// // Act: construct TlsProfileDescriptor via try_new and decode via decode_receipt.
 /// // Assert: decoded TlsProfileDescriptorView equals WebPkiBrowserEndpoint(expected_view).
 /// use protocol_products::key_commitment::{
@@ -413,6 +417,7 @@ pub type TlsProfileDescriptorDecodeReceiptReturn =
 ///     kyber_draft_enabled: false,
 ///     fips203_ek_validation_required: true,
 ///     hedged_encapsulation_rng_required: true,
+///     zero_rtt_early_data_enabled: false,
 /// };
 /// let params = TlsProfileDescriptorConstructorParams {
 ///     form_descriptor: TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,

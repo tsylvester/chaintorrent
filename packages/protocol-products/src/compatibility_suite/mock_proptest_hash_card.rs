@@ -96,24 +96,24 @@ fn arb_counter_layout_and_iv() -> LayoutAndIvStrategy {
         collection::vec(1_u8..=u8::MAX, AES_CTR_64_IV_BYTES).prop_map(|bytes| {
             let initialization_vector =
                 PayloadCipherIv::try_new(PayloadCipherIvConstructorParams {
-                    counter_layout: CounterLayout::AesCtr64Iv64Block,
+                    counter_layout: CounterLayout::SixtyFourIvSixtyFour,
                     bytes: &bytes,
                 })
                 .expect("8B non-zero IV builds");
             LayoutAndIvSample {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
+                counter_layout: CounterLayout::SixtyFourIvSixtyFour,
                 initialization_vector,
             }
         }),
         collection::vec(1_u8..=u8::MAX, AES_CTR_96_IV_BYTES).prop_map(|bytes| {
             let initialization_vector =
                 PayloadCipherIv::try_new(PayloadCipherIvConstructorParams {
-                    counter_layout: CounterLayout::AesCtr96Iv32Block,
+                    counter_layout: CounterLayout::NinetySixIvThirtyTwo,
                     bytes: &bytes,
                 })
                 .expect("12B non-zero IV builds");
             LayoutAndIvSample {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
+                counter_layout: CounterLayout::NinetySixIvThirtyTwo,
                 initialization_vector,
             }
         }),
@@ -142,8 +142,8 @@ fn arb_geometry_for_layout(
         1_u128..=16_777_216_u128,
     ];
     let width_strategy = prop_oneof![
-        Just(ExtentWireWidth::Uint64),
-        Just(ExtentWireWidth::Uint256),
+        Just(ExtentWireWidth::SixtyFour),
+        Just(ExtentWireWidth::TwoFiftySix),
     ];
     (
         group_strategy,
@@ -236,16 +236,20 @@ fn arb_plaintext_commitment_for_form(
             ),
         ]
         .boxed(),
-        _ => arb_non_zero_bytes64()
-            .prop_map(move |root_bytes| {
-                PlaintextRootCommitment::try_new(PlaintextRootCommitmentConstructorParams {
-                    disclosure_mode: PlaintextRootDisclosureMode::Public,
-                    deployment_scheme_id,
-                    root_bytes,
+        DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic
+        | DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder
+        | DeploymentHashCardFormDescriptor::ExplicitPublisherPublicProjectPackage => {
+            arb_non_zero_bytes64()
+                .prop_map(move |root_bytes| {
+                    PlaintextRootCommitment::try_new(PlaintextRootCommitmentConstructorParams {
+                        disclosure_mode: PlaintextRootDisclosureMode::Public,
+                        deployment_scheme_id,
+                        root_bytes,
+                    })
+                    .expect("Public Option C1 CtMerkle512_4kV1 commitment valid")
                 })
-                .expect("Public Option C1 CtMerkle512_4kV1 commitment valid")
-            })
-            .boxed(),
+                .boxed()
+        }
     }
 }
 
@@ -360,27 +364,23 @@ pub fn arb_deployment_hash_card_product_for_form(
                 let terms_strategy = match form_descriptor {
                     DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic
                     | DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder => {
-                        arb_content_terms_product_for_form(
-                            ContentTermsFormDescriptor::RightsHolderTerms,
-                        )
+                        arb_content_terms_product_for_form(ContentTermsFormDescriptor::RightsHolder)
                     }
                     DeploymentHashCardFormDescriptor::ExplicitPublisherPublicProjectPackage => {
                         arb_content_terms_product_for_form(
-                            ContentTermsFormDescriptor::ProjectPackageTerms,
+                            ContentTermsFormDescriptor::ProjectPackage,
                         )
                     }
                     DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential => prop_oneof![
                         arb_content_terms_product_for_form(
-                            ContentTermsFormDescriptor::RightsHolderTerms,
+                            ContentTermsFormDescriptor::RightsHolder,
                         ),
                         Just(build_content_terms_product(
                             ContentTermsProductConstructorParamsOverrides {
-                                form_descriptor: Some(
-                                    ContentTermsFormDescriptor::ProjectPackageTerms,
-                                ),
+                                form_descriptor: Some(ContentTermsFormDescriptor::ProjectPackage),
                                 view: Some(build_content_terms_view(ContentTermsViewOverrides {
                                     policy: Some(
-                                        ContentTermsFormDescriptor::ProjectPackageTerms.policy(),
+                                        ContentTermsFormDescriptor::ProjectPackage.policy(),
                                     ),
                                     obligates_entitlement_for_use: Some(true),
                                     obligates_license_per_distributed_copy: Some(true),

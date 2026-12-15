@@ -9,12 +9,11 @@ use crate::piece_geometry::CounterLayout;
 use super::descriptors::{build_schema, capsule_material_descriptors};
 use super::identifiers::{admit_by_name, admit_by_wire_code};
 use super::interface::{
-    BLS12_381_SIDECAR_ENTRY_ENCODED_BYTES, BN254_SIDECAR_ENTRY_ENCODED_BYTES,
-    CapsuleAndKeyFormsDomain, CapsuleFormDescriptor, FormDescriptorSchemaReturn,
-    MAX_ALTERNATIVE_D_SIDECAR_ENTRY_ENCODED_BYTES, MAX_C12_MP_SIDECAR_ENTRY_ENCODED_BYTES,
-    PieceGroupKeyFormDescriptor, SidecarEntryFormDescriptor,
+    BLS12_381_SIDECAR_ENTRY_ABI_BYTES, BN254_SIDECAR_ENTRY_ABI_BYTES, CapsuleAndKeyFormsDomain,
+    CapsuleFormDescriptor, FormDescriptorSchemaReturn, MAX_ALTERNATIVE_D_SIDECAR_ENTRY_ABI_BYTES,
+    MAX_C12_MP_SIDECAR_ENTRY_ABI_BYTES, PieceGroupKeyFormDescriptor, SidecarEntryFormDescriptor,
     SidecarEntryFormDescriptorAdmissionReturn, SidecarEntryFormResolveReturn,
-    SidecarWrapSuiteIdentifier, WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES,
+    SidecarWrapSuiteIdentifier, WRAPPED_PIECE_GROUP_KEY_ABI_BYTES,
     WrappedPieceGroupKeyFormDescriptor, WrappedPieceGroupKeyFormDescriptorAdmissionReturn,
 };
 use super::interface_error::CapsuleAndKeyFormsError;
@@ -26,26 +25,26 @@ use super::interface_products::{CapsuleView, EncapsulatedKeyView};
 impl WrappedPieceGroupKeyFormDescriptor {
     /// Complete ordered array of all four closed [`WrappedPieceGroupKeyFormDescriptor`] variants.
     pub const ALL: [Self; 4] = [
-        Self::Kmac256Aes256Ctr64Iv64Block,
-        Self::Kmac256Aes256Ctr96Iv32Block,
-        Self::Blake3KeyedAes256Ctr64Iv64Block,
-        Self::Blake3KeyedAes256Ctr96Iv32Block,
+        Self::Kmac256SixtyFourIvSixtyFour,
+        Self::Kmac256NinetySixIvThirtyTwo,
+        Self::Blake3KeyedSixtyFourIvSixtyFour,
+        Self::Blake3KeyedNinetySixIvThirtyTwo,
     ];
 
     /// Total canonical lowercase snake-case spelling (`"wrapped_piece_group_key_*"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Kmac256Aes256Ctr64Iv64Block => {
+            Self::Kmac256SixtyFourIvSixtyFour => {
                 "wrapped_piece_group_key_kmac256_aes256_ctr_64_iv_64_block"
             }
-            Self::Kmac256Aes256Ctr96Iv32Block => {
+            Self::Kmac256NinetySixIvThirtyTwo => {
                 "wrapped_piece_group_key_kmac256_aes256_ctr_96_iv_32_block"
             }
-            Self::Blake3KeyedAes256Ctr64Iv64Block => {
+            Self::Blake3KeyedSixtyFourIvSixtyFour => {
                 "wrapped_piece_group_key_blake3_keyed_aes256_ctr_64_iv_64_block"
             }
-            Self::Blake3KeyedAes256Ctr96Iv32Block => {
+            Self::Blake3KeyedNinetySixIvThirtyTwo => {
                 "wrapped_piece_group_key_blake3_keyed_aes256_ctr_96_iv_32_block"
             }
         }
@@ -65,10 +64,10 @@ impl WrappedPieceGroupKeyFormDescriptor {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::Kmac256Aes256Ctr64Iv64Block => 1,
-            Self::Kmac256Aes256Ctr96Iv32Block => 2,
-            Self::Blake3KeyedAes256Ctr64Iv64Block => 3,
-            Self::Blake3KeyedAes256Ctr96Iv32Block => 4,
+            Self::Kmac256SixtyFourIvSixtyFour => 1,
+            Self::Kmac256NinetySixIvThirtyTwo => 2,
+            Self::Blake3KeyedSixtyFourIvSixtyFour => 3,
+            Self::Blake3KeyedNinetySixIvThirtyTwo => 4,
         }
     }
 
@@ -90,12 +89,12 @@ impl WrappedPieceGroupKeyFormDescriptor {
     ) -> Self {
         match wrap_suite {
             SidecarWrapSuiteIdentifier::Kmac256OptionH1 => match counter_layout {
-                CounterLayout::AesCtr64Iv64Block => Self::Kmac256Aes256Ctr64Iv64Block,
-                CounterLayout::AesCtr96Iv32Block => Self::Kmac256Aes256Ctr96Iv32Block,
+                CounterLayout::SixtyFourIvSixtyFour => Self::Kmac256SixtyFourIvSixtyFour,
+                CounterLayout::NinetySixIvThirtyTwo => Self::Kmac256NinetySixIvThirtyTwo,
             },
             SidecarWrapSuiteIdentifier::Blake3KeyedClassical => match counter_layout {
-                CounterLayout::AesCtr64Iv64Block => Self::Blake3KeyedAes256Ctr64Iv64Block,
-                CounterLayout::AesCtr96Iv32Block => Self::Blake3KeyedAes256Ctr96Iv32Block,
+                CounterLayout::SixtyFourIvSixtyFour => Self::Blake3KeyedSixtyFourIvSixtyFour,
+                CounterLayout::NinetySixIvThirtyTwo => Self::Blake3KeyedNinetySixIvThirtyTwo,
             },
         }
     }
@@ -104,10 +103,10 @@ impl WrappedPieceGroupKeyFormDescriptor {
     #[must_use]
     pub const fn wrap_suite(self) -> SidecarWrapSuiteIdentifier {
         match self {
-            Self::Kmac256Aes256Ctr64Iv64Block | Self::Kmac256Aes256Ctr96Iv32Block => {
+            Self::Kmac256SixtyFourIvSixtyFour | Self::Kmac256NinetySixIvThirtyTwo => {
                 SidecarWrapSuiteIdentifier::Kmac256OptionH1
             }
-            Self::Blake3KeyedAes256Ctr64Iv64Block | Self::Blake3KeyedAes256Ctr96Iv32Block => {
+            Self::Blake3KeyedSixtyFourIvSixtyFour | Self::Blake3KeyedNinetySixIvThirtyTwo => {
                 SidecarWrapSuiteIdentifier::Blake3KeyedClassical
             }
         }
@@ -117,11 +116,11 @@ impl WrappedPieceGroupKeyFormDescriptor {
     #[must_use]
     pub const fn counter_layout(self) -> CounterLayout {
         match self {
-            Self::Kmac256Aes256Ctr64Iv64Block | Self::Blake3KeyedAes256Ctr64Iv64Block => {
-                CounterLayout::AesCtr64Iv64Block
+            Self::Kmac256SixtyFourIvSixtyFour | Self::Blake3KeyedSixtyFourIvSixtyFour => {
+                CounterLayout::SixtyFourIvSixtyFour
             }
-            Self::Kmac256Aes256Ctr96Iv32Block | Self::Blake3KeyedAes256Ctr96Iv32Block => {
-                CounterLayout::AesCtr96Iv32Block
+            Self::Kmac256NinetySixIvThirtyTwo | Self::Blake3KeyedNinetySixIvThirtyTwo => {
+                CounterLayout::NinetySixIvThirtyTwo
             }
         }
     }
@@ -137,7 +136,7 @@ impl WrappedPieceGroupKeyFormDescriptor {
                 FieldDescriptor::Uint64,
                 FieldDescriptor::Bytes32,
             ],
-            WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES,
+            WRAPPED_PIECE_GROUP_KEY_ABI_BYTES,
         )
     }
 }
@@ -159,9 +158,9 @@ impl TryFrom<u8> for WrappedPieceGroupKeyFormDescriptor {
 }
 
 impl SidecarEntryFormDescriptor {
-    /// Complete ordered array of all ten closed [`SidecarEntryFormDescriptor`] variants.
-    pub const ALL: [Self; 10] = [
-        Self::C12MpAssetKmac256,
+    /// Complete ordered array of all eleven closed [`SidecarEntryFormDescriptor`] variants.
+    pub const ALL: [Self; 11] = [
+        Self::C12MpCat5AssetKmac256,
         Self::BonehBoyenBls12_381AssetKmac256,
         Self::BonehBoyenBls12_381AssetBlake3Keyed,
         Self::BonehBoyenBls12_381EntitlementKmac256,
@@ -171,13 +170,14 @@ impl SidecarEntryFormDescriptor {
         Self::BonehBoyenBn254EntitlementKmac256,
         Self::BonehBoyenBn254EntitlementBlake3Keyed,
         Self::AlternativeDDualEntitlementKmac256,
+        Self::C12MpCat3AssetKmac256,
     ];
 
     /// Total canonical lowercase snake-case spelling (`"sidecar_entry_*"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::C12MpAssetKmac256 => "sidecar_entry_c12_mp_asset_kmac256",
+            Self::C12MpCat5AssetKmac256 => "sidecar_entry_c12_mp_cat5_asset_kmac256",
             Self::BonehBoyenBls12_381AssetKmac256 => {
                 "sidecar_entry_boneh_boyen_bls12_381_asset_kmac256"
             }
@@ -203,6 +203,7 @@ impl SidecarEntryFormDescriptor {
             Self::AlternativeDDualEntitlementKmac256 => {
                 "sidecar_entry_alternative_d_dual_entitlement_kmac256"
             }
+            Self::C12MpCat3AssetKmac256 => "sidecar_entry_c12_mp_cat3_asset_kmac256",
         }
     }
 
@@ -216,11 +217,11 @@ impl SidecarEntryFormDescriptor {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=10_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=11_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::C12MpAssetKmac256 => 1,
+            Self::C12MpCat5AssetKmac256 => 1,
             Self::BonehBoyenBls12_381AssetKmac256 => 2,
             Self::BonehBoyenBls12_381AssetBlake3Keyed => 3,
             Self::BonehBoyenBls12_381EntitlementKmac256 => 4,
@@ -230,6 +231,7 @@ impl SidecarEntryFormDescriptor {
             Self::BonehBoyenBn254EntitlementKmac256 => 8,
             Self::BonehBoyenBn254EntitlementBlake3Keyed => 9,
             Self::AlternativeDDualEntitlementKmac256 => 10,
+            Self::C12MpCat3AssetKmac256 => 11,
         }
     }
 
@@ -258,7 +260,7 @@ impl SidecarEntryFormDescriptor {
         }
         match wrap_suite {
             SidecarWrapSuiteIdentifier::Kmac256OptionH1 => match credential_form {
-                CredentialForm::C12MpAsset => Ok(Self::C12MpAssetKmac256),
+                CredentialForm::C12MpCat5Asset => Ok(Self::C12MpCat5AssetKmac256),
                 CredentialForm::BonehBoyenBls12_381Asset => {
                     Ok(Self::BonehBoyenBls12_381AssetKmac256)
                 }
@@ -272,6 +274,7 @@ impl SidecarEntryFormDescriptor {
                 CredentialForm::AlternativeDDualEntitlement => {
                     Ok(Self::AlternativeDDualEntitlementKmac256)
                 }
+                CredentialForm::C12MpCat3Asset => Ok(Self::C12MpCat3AssetKmac256),
             },
             SidecarWrapSuiteIdentifier::Blake3KeyedClassical => match credential_form {
                 CredentialForm::BonehBoyenBls12_381Asset => {
@@ -284,7 +287,9 @@ impl SidecarEntryFormDescriptor {
                 CredentialForm::BonehBoyenBn254Entitlement => {
                     Ok(Self::BonehBoyenBn254EntitlementBlake3Keyed)
                 }
-                CredentialForm::C12MpAsset | CredentialForm::AlternativeDDualEntitlement => Err(
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::AlternativeDDualEntitlement => Err(
                     CapsuleAndKeyFormsError::UnsupportedCredentialWrapSuiteCombination {
                         credential_form,
                         wrap_suite,
@@ -298,7 +303,7 @@ impl SidecarEntryFormDescriptor {
     #[must_use]
     pub const fn credential_form(self) -> CredentialForm {
         match self {
-            Self::C12MpAssetKmac256 => CredentialForm::C12MpAsset,
+            Self::C12MpCat5AssetKmac256 => CredentialForm::C12MpCat5Asset,
             Self::BonehBoyenBls12_381AssetKmac256 | Self::BonehBoyenBls12_381AssetBlake3Keyed => {
                 CredentialForm::BonehBoyenBls12_381Asset
             }
@@ -314,6 +319,7 @@ impl SidecarEntryFormDescriptor {
                 CredentialForm::BonehBoyenBn254Entitlement
             }
             Self::AlternativeDDualEntitlementKmac256 => CredentialForm::AlternativeDDualEntitlement,
+            Self::C12MpCat3AssetKmac256 => CredentialForm::C12MpCat3Asset,
         }
     }
 
@@ -333,7 +339,8 @@ impl SidecarEntryFormDescriptor {
     #[must_use]
     pub const fn wrap_suite(self) -> SidecarWrapSuiteIdentifier {
         match self {
-            Self::C12MpAssetKmac256
+            Self::C12MpCat5AssetKmac256
+            | Self::C12MpCat3AssetKmac256
             | Self::BonehBoyenBls12_381AssetKmac256
             | Self::BonehBoyenBls12_381EntitlementKmac256
             | Self::BonehBoyenBn254AssetKmac256
@@ -370,20 +377,18 @@ impl SidecarEntryFormDescriptor {
         ];
         descriptors.extend(capsule_material_descriptors(self.capsule_form()));
         let max_encoded_bytes = match self {
-            Self::C12MpAssetKmac256 => MAX_C12_MP_SIDECAR_ENTRY_ENCODED_BYTES,
+            Self::C12MpCat5AssetKmac256 | Self::C12MpCat3AssetKmac256 => {
+                MAX_C12_MP_SIDECAR_ENTRY_ABI_BYTES
+            }
             Self::BonehBoyenBls12_381AssetKmac256
             | Self::BonehBoyenBls12_381AssetBlake3Keyed
             | Self::BonehBoyenBls12_381EntitlementKmac256
-            | Self::BonehBoyenBls12_381EntitlementBlake3Keyed => {
-                BLS12_381_SIDECAR_ENTRY_ENCODED_BYTES
-            }
+            | Self::BonehBoyenBls12_381EntitlementBlake3Keyed => BLS12_381_SIDECAR_ENTRY_ABI_BYTES,
             Self::BonehBoyenBn254AssetKmac256
             | Self::BonehBoyenBn254AssetBlake3Keyed
             | Self::BonehBoyenBn254EntitlementKmac256
-            | Self::BonehBoyenBn254EntitlementBlake3Keyed => BN254_SIDECAR_ENTRY_ENCODED_BYTES,
-            Self::AlternativeDDualEntitlementKmac256 => {
-                MAX_ALTERNATIVE_D_SIDECAR_ENTRY_ENCODED_BYTES
-            }
+            | Self::BonehBoyenBn254EntitlementBlake3Keyed => BN254_SIDECAR_ENTRY_ABI_BYTES,
+            Self::AlternativeDDualEntitlementKmac256 => MAX_ALTERNATIVE_D_SIDECAR_ENTRY_ABI_BYTES,
         };
         build_schema(descriptors, max_encoded_bytes)
     }
@@ -410,7 +415,8 @@ impl CapsuleView {
     #[must_use]
     pub const fn form_descriptor(&self) -> CapsuleFormDescriptor {
         match self {
-            Self::C12MpAsset(_) => CapsuleFormDescriptor::C12MpAsset,
+            Self::C12MpCat5Asset(_) => CapsuleFormDescriptor::C12MpCat5Asset,
+            Self::C12MpCat3Asset(_) => CapsuleFormDescriptor::C12MpCat3Asset,
             Self::BonehBoyenBls12_381Asset(_) => CapsuleFormDescriptor::BonehBoyenBls12_381Asset,
             Self::BonehBoyenBls12_381Entitlement(_) => {
                 CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement
@@ -447,7 +453,7 @@ impl CapsuleView {
     #[must_use]
     pub const fn parameter_set_digest(&self) -> &ParameterSetDigest {
         match self {
-            Self::C12MpAsset(m) => &m.parameter_set_digest,
+            Self::C12MpCat5Asset(m) | Self::C12MpCat3Asset(m) => &m.parameter_set_digest,
             Self::BonehBoyenBls12_381Asset(m) | Self::BonehBoyenBls12_381Entitlement(m) => {
                 &m.parameter_set_digest
             }

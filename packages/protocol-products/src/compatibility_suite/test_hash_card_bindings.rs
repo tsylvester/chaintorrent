@@ -1,6 +1,6 @@
 //! Unit tests for [`DeploymentHashCardProduct::try_new`] principal-width, `InitialMlDsa87Anchor`, upstream-attestation, advisory-backlink, ciphertext-locator, and live-sidecar refusals.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use crate::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, EvmBytes20PrincipalViewOverrides,
@@ -32,7 +32,7 @@ use super::{
     build_hash_card_sidecar_binding_view, build_signed_upstream_attestation_view,
 };
 
-/// Covers: CR-06, LI-01, XA-01, BRANCH-HASH-CARD-ENCODE-CHAIN-ANCHOR-TERMS-OR-ATTESTATION-REFUSAL, BRANCH-HASH-CARD-ENCODE-LOCATOR-OR-SIDECAR-REFUSAL
+/// Covers: CR-06@v2, LI-01@v2, XA-01@v2, BRANCH-HASH-CARD-ENCODE-CHAIN-ANCHOR-TERMS-OR-ATTESTATION-REFUSAL@v2, BRANCH-HASH-CARD-ENCODE-LOCATOR-OR-SIDECAR-REFUSAL@v2
 /// Contract: DeploymentHashCardProduct::try_new refuses mismatched principal widths, rotated PqKeyCommitment anchors, zero/malformed upstream attestations, zero anchored advisory roots, empty/over-ceiling/duplicate/target-mismatched ciphertext locators, and empty/over-ceiling/duplicate/target-mismatched live sidecars.
 /// Arrange: valid DeploymentHashCardView fixtures mutated individually across principal form, rotated PQ anchor, upstream attestation fields, anchored advisory root, ciphertext locators, and live sidecar bindings.
 /// Act: invoke DeploymentHashCardProduct::try_new on each violating fixture.

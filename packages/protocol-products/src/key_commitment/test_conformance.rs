@@ -15,15 +15,17 @@ use crate::deployment_identity::{
     build_product_keyed_digest_params,
 };
 
+use super::mock_malformed::prepend_v1_tag;
+use super::products_commitments::checked_transcript_dimensions;
 use super::{
     DidDocumentAnchorConstructorParamsOverrides, DidDocumentAnchorFormDescriptor,
-    DidDocumentAnchorReceiptParamsOverrides, HandshakeKeyCommitment,
-    HandshakeKeyCommitmentConstructorParamsOverrides, HandshakeKeyCommitmentFormDescriptor,
-    HandshakeKeyCommitmentReceiptParamsOverrides, HandshakeKeyCommitmentViewOverrides,
-    InitialPqKeyCommitmentViewOverrides, KeyCommitmentConformanceCheck,
-    KeyCommitmentConformanceDepsOverrides, KeyCommitmentConformanceError,
-    KeyCommitmentConformanceFn, KeyCommitmentConformanceParamsOverrides,
-    KeyCommitmentConformancePayloadOverrides, KeyCommitmentConformanceSuccessReturn,
+    DidDocumentAnchorReceiptParamsOverrides, HANDSHAKE_KEY_COMMITMENT_ABI_BYTES,
+    HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParamsOverrides,
+    HandshakeKeyCommitmentFormDescriptor, HandshakeKeyCommitmentReceiptParamsOverrides,
+    HandshakeKeyCommitmentViewOverrides, InitialPqKeyCommitmentViewOverrides,
+    KeyCommitmentConformanceCheck, KeyCommitmentConformanceDepsOverrides,
+    KeyCommitmentConformanceError, KeyCommitmentConformanceFn,
+    KeyCommitmentConformanceParamsOverrides, KeyCommitmentConformancePayloadOverrides,
     KeyCommitmentConformanceSuccessReturnOverrides, KeyCommitmentError, KeyCommitmentProductSample,
     KeyCommitmentRegressionCaseOverrides, PqKeyCommitmentConstructorParamsOverrides,
     PqKeyCommitmentFormDescriptor, PqKeyCommitmentReceiptParamsOverrides, PqKeyCommitmentView,
@@ -45,11 +47,11 @@ use super::{
 
 const CONFORMANCE_TEST_SEED: [u8; 32] = [0x6E_u8; 32];
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
-/// Contract: keyed_digest across all four boundary product wrappers rejects context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, propagates SecretWrapperError key-bound refusals unchanged, and emits deterministic 64-byte KMAC256 digests domain-separated by product tag (1..=4) and form_descriptor.wire_code().
-/// Arrange: built SecretWrapper, identical 96-byte ABI payloads on HandshakeKeyCommitment (PostQuantumOrHybridHandshake and LaunchStageHandshake) and PqKeyCommitment (InitialMlDsa87Anchor), plus DidDocumentAnchor and TlsProfileDescriptor, exact 32768B and oversized 32769B contexts, and empty/1025B digest keys.
-/// Act: invoke keyed_digest across all four products under valid, oversized-context, and invalid-key parameters.
-/// Assert: 32769B context returns DigestContextExceedsMaximum, empty/1025B keys return SecretWrapper(EmptyDigestKey / DigestKeyExceedsMaximum), 32768B context returns a 64-byte KeyedDigest, PostQuantumOrHybridHandshake and LaunchStageHandshake digests differ by form wire_code, and all four products produce mutually distinct digests.
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL@v2, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS@v2
+/// Contract: keyed_digest across all four boundary product wrappers rejects context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, refuses overflowing transcript dimensions via checked u32::try_from and usize::checked_add, propagates SecretWrapperError key-bound refusals unchanged, and emits deterministic 64-byte KMAC256 digests domain-separated by product tag (1..=4) and form_descriptor.wire_code().
+/// Arrange: built SecretWrapper, identical 97-byte V1 payloads on HandshakeKeyCommitment (PostQuantumOrHybridHandshake and LaunchStageHandshake) and PqKeyCommitment (InitialMlDsa87Anchor), plus DidDocumentAnchor and TlsProfileDescriptor, exact 32768B and oversized 32769B contexts, overflowing transcript dimensions, and empty/1025B digest keys.
+/// Act: invoke checked_transcript_dimensions on overflowing dimensions and keyed_digest across all four products under valid, oversized-context, and invalid-key parameters.
+/// Assert: 32769B context returns DigestContextExceedsMaximum, overflowing dimensions return DigestTranscriptLengthOverflow, empty/1025B keys return SecretWrapper(EmptyDigestKey / DigestKeyExceedsMaximum), 32768B context returns a 64-byte KeyedDigest, PostQuantumOrHybridHandshake and LaunchStageHandshake digests differ by form wire_code, and all four products produce mutually distinct digests.
 #[test]
 fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_and_form_tags() {
     // Arrange
@@ -90,9 +92,11 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_an
 
     let valid_key = b"key-commitment-kmac-key";
     let valid_ctx = b"stage-fingerprint-ctx";
+    let over_ctx_len = MAX_PRODUCT_DIGEST_CONTEXT_BYTES.saturating_add(1);
+    let over_key_len = MAX_DIGEST_KEY_BYTE_LENGTH.saturating_add(1);
     let max_ctx = vec![0xAB_u8; MAX_PRODUCT_DIGEST_CONTEXT_BYTES];
-    let over_ctx = vec![0xAB_u8; MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1];
-    let over_key = vec![0xCD_u8; MAX_DIGEST_KEY_BYTE_LENGTH + 1];
+    let over_ctx = vec![0xAB_u8; over_ctx_len];
+    let over_key = vec![0xCD_u8; over_key_len];
 
     // Act
     let over_ctx_err = hs_pq.keyed_digest(build_product_keyed_digest_params(
@@ -101,6 +105,7 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_an
         &over_ctx,
         ProductKeyedDigestParamsOverrides,
     ));
+    let transcript_overflow_err = checked_transcript_dimensions(16, usize::MAX);
     let empty_key_err = pq_init.keyed_digest(build_product_keyed_digest_params(
         &secret,
         b"",
@@ -139,8 +144,15 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_an
     assert_eq!(
         over_ctx_err,
         Err(KeyCommitmentError::DigestContextExceedsMaximum {
-            actual_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1,
+            actual_bytes: over_ctx_len,
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
+        })
+    );
+    assert_eq!(
+        transcript_overflow_err,
+        Err(KeyCommitmentError::DigestTranscriptLengthOverflow {
+            context_bytes: 16,
+            encoding_bytes: usize::MAX,
         })
     );
     assert_eq!(
@@ -153,7 +165,7 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_an
         over_key_err,
         Err(KeyCommitmentError::SecretWrapper(
             SecretWrapperError::DigestKeyExceedsMaximum {
-                actual_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH + 1,
+                actual_byte_length: over_key_len,
                 max_byte_length: MAX_DIGEST_KEY_BYTE_LENGTH,
             }
         ))
@@ -165,7 +177,7 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_an
     assert_eq!(distinct.len(), 4);
 } // product_keyed_digest_enforces_context_and_key_bounds_and_separates_product_and_form_tags
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-PROPTEST-VALID-FORM-BUILDERS
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
 /// Contract: every multi-sample seeded arb_* form builder across all four product wrappers emits instances whose private encoding passes decode_receipt under its own form_descriptor.
 /// Arrange: four seeded proptest TestRunner instances (24 cases each) and arb_handshake_key_commitment, arb_pq_key_commitment, arb_did_document_anchor, and arb_tls_profile_descriptor.
 /// Act: draw 24 samples from each valid form strategy and invoke decode_receipt under each sample's form_descriptor.
@@ -240,7 +252,7 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_four_p
     assert_eq!(r_tls, Ok(()));
 } // arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_four_products
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
 /// Contract: every shrinking arb_malformed_* generator across all ten closed *FormDescriptor variants emits malformed product instances carrying the target valid form_descriptor that always fail decode_receipt.
 /// Arrange: seeded proptest Config (24 cases per form descriptor) over all ten closed *FormDescriptor variants across all four products.
 /// Act: draw 24 malformed instances per form variant and pass each to decode_receipt under that exact accepted_form.
@@ -345,11 +357,11 @@ fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_ten_f
     assert_eq!(tls_runs, [Ok(()), Ok(())]);
 } // arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_ten_forms
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-FORM-CONFORMANCE-VIOLATION, BRANCH-FORM-CONFORMANCE-SUCCESS
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
 /// Contract: run_key_commitment_form_conformance satisfies KeyCommitmentConformanceFn, replays persisted regressions, verifies all ten closed form descriptors across boundary and seeded proptest cases on valid inputs, and halts with Err(KeyCommitmentConformanceError) naming the violated KeyCommitmentConformanceCheck when a valid sample fails decode or a malformed sample is accepted.
-/// Arrange: default conformance deps/params/payload (20 persisted regressions, proptest_cases 16) plus two defective regression payloads (zero-byte HandshakeKeyCommitment under HandshakeKeyCommitmentValidRoundTrip and valid HandshakeKeyCommitment under HandshakeKeyCommitmentMalformedRefusal) and mock_run_key_commitment_form_conformance.
+/// Arrange: default conformance deps/params/payload (24 persisted regressions, proptest_cases 16) plus two defective regression payloads (zero-word V1 HandshakeKeyCommitment under HandshakeKeyCommitmentValidRoundTrip and valid HandshakeKeyCommitment under HandshakeKeyCommitmentMalformedRefusal) and mock_run_key_commitment_form_conformance.
 /// Act: invoke run_key_commitment_form_conformance and mock_run_key_commitment_form_conformance, and inspect KeyCommitmentConformanceCheck::ALL spellings.
-/// Assert: check spellings are 8 distinct names, default run and mock_fn return Ok(cases_verified: 350), and defective payloads return exact ValidSampleDecodeFailed and MalformedSampleAccepted errors.
+/// Assert: check spellings are 8 distinct names, default run and mock_fn return Ok(cases_verified: 354), and defective payloads return exact ValidSampleDecodeFailed and MalformedSampleAccepted errors.
 #[test]
 fn run_key_commitment_form_conformance_verifies_all_forms_and_detects_contract_violations() {
     // Arrange
@@ -366,7 +378,7 @@ fn run_key_commitment_form_conformance_verifies_all_forms_and_detects_contract_v
 
     let zero_hs = HandshakeKeyCommitment {
         form_descriptor: HandshakeKeyCommitmentFormDescriptor::AnySchemeSigner,
-        encoding: vec![0_u8; 96],
+        encoding: prepend_v1_tag(vec![0_u8; HANDSHAKE_KEY_COMMITMENT_ABI_BYTES]),
     };
     let bad_valid_case =
         build_key_commitment_regression_case(KeyCommitmentRegressionCaseOverrides {
@@ -407,20 +419,13 @@ fn run_key_commitment_form_conformance_verifies_all_forms_and_detects_contract_v
 
     // Assert
     assert_eq!(check_names.len(), 8);
-    assert_eq!(
-        success_outcome,
-        Ok(build_key_commitment_conformance_success_return(
-            KeyCommitmentConformanceSuccessReturnOverrides {
-                cases_verified: Some(350),
-            }
-        ))
+    let expected_success = build_key_commitment_conformance_success_return(
+        KeyCommitmentConformanceSuccessReturnOverrides {
+            cases_verified: Some(354),
+        },
     );
-    assert_eq!(
-        mock_outcome,
-        Ok(KeyCommitmentConformanceSuccessReturn {
-            cases_verified: 350,
-        })
-    );
+    assert_eq!(success_outcome, Ok(expected_success));
+    assert_eq!(mock_outcome, Ok(expected_success));
     assert_eq!(
         valid_fail_outcome,
         Err(KeyCommitmentConformanceError::ValidSampleDecodeFailed {

@@ -1,0 +1,99 @@
+[package]
+name = "protocol-products-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.98"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+boundary-wrappers = { path = "../../boundary-wrappers", features = ["test-support"] }
+canonical-codec = { path = "../../canonical-codec", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+protocol-products = { path = "..", features = ["test-support"] }
+
+[[bin]]
+name = "deployment_identity"
+path = "fuzz_targets/deployment_identity.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "piece_geometry"
+path = "fuzz_targets/piece_geometry.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "merkle_commitment"
+path = "fuzz_targets/merkle_commitment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "key_commitment"
+path = "fuzz_targets/key_commitment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "swarm_locators"
+path = "fuzz_targets/swarm_locators.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "credential_forms"
+path = "fuzz_targets/credential_forms.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "capsule_and_key_forms"
+path = "fuzz_targets/capsule_and_key_forms.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "envelope_and_pop_forms"
+path = "fuzz_targets/envelope_and_pop_forms.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "intent_and_voucher_forms"
+path = "fuzz_targets/intent_and_voucher_forms.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "delivery_statements"
+path = "fuzz_targets/delivery_statements.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "compatibility_suite"
+path = "fuzz_targets/compatibility_suite.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
+
+[patch.crates-io]
+halo2curves = { git = "https://github.com/tsylvester/halo2curves", branch = "gt-accessor" }

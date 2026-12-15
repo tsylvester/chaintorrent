@@ -4,16 +4,16 @@ use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretMaterialKind, SecretWrapper, SecretWrapperConstructorParams,
 };
 use boundary_wrappers::single_use_wrapper::{
-    ReceiptInspectionParams, SingleUseCommitParams, SingleUseFormDescriptor, SingleUseWrapper,
+    ReceiptInspectionParams, SingleUseCommitParams, SingleUseMaterial, SingleUseWrapper,
     SingleUseWrapperConstructorParams,
 };
-use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
+use canonical_codec::field_frame::{CanonicalCodecError, FieldFrame, FieldValue};
 use zeroize::Zeroize;
 
 use super::interface::{
-    IdentityScope, InternalSecretWrapperReturn, InternalSingleUseWrapperReturn, InternalUnitReturn,
-    IssuanceSecretFormDescriptor, MAX_C12_MP_TRAPDOOR_T0_BYTES, MIN_C12_MP_TRAPDOOR_T0_BYTES,
-    PAIRING_SCALAR_BYTES,
+    CredentialForm, IdentityScope, InternalAdmissionReturn, InternalSecretWrapperReturn,
+    InternalSingleUseWrapperReturn, InternalUnitReturn, IssuanceSecretFormDescriptor,
+    MAX_C12_MP_TRAPDOOR_T0_BYTES, MIN_C12_MP_TRAPDOOR_T0_BYTES, PAIRING_SCALAR_BYTES,
 };
 use super::interface_products::{
     AlternativeDIssuanceSecretMaterialView, BonehBoyenIssuanceSecretMaterialView,
@@ -26,21 +26,9 @@ use super::interface_products::{
 use super::interface_witness_and_error::CredentialFormsError;
 use super::products_parameter_set::{
     PRODUCT_TAG_ISSUANCE_SECRET, compute_single_use_wrapper_keyed_digest, copy_fixed_array,
-    decode_digest_product, decode_evm_frame, encode_evm_frame, extract_digest_bytes,
-    is_non_empty_all_zero, validate_two_tag_wire_header,
+    decode_digest_product, decode_versioned_evm_frame, encode_versioned_evm_frame,
+    extract_digest_bytes, is_non_empty_all_zero, validate_two_tag_wire_header,
 };
-
-pub(super) const fn single_use_form_for_scope(
-    identity_scope: IdentityScope,
-    secret_form: SecretFormDescriptor,
-) -> SingleUseFormDescriptor {
-    match identity_scope {
-        IdentityScope::AssetScope => SingleUseFormDescriptor::AssetScoped { secret_form },
-        IdentityScope::EntitlementScope => {
-            SingleUseFormDescriptor::EntitlementScoped { secret_form }
-        }
-    }
-}
 
 pub(super) fn wrap_secret_component(
     form_descriptor: SecretFormDescriptor,
@@ -60,8 +48,8 @@ pub(super) fn wrap_single_use_encoding(
 ) -> InternalSingleUseWrapperReturn {
     let secret = wrap_secret_component(secret_form, encoded_bytes)?;
     SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-        form_descriptor: single_use_form_for_scope(identity_scope, secret_form),
-        secret,
+        form_descriptor: identity_scope.to_single_use_form_descriptor(secret_form),
+        material: SingleUseMaterial::Secret(secret),
     })
     .map_err(CredentialFormsError::SingleUseWrapper)
 }
@@ -92,6 +80,103 @@ fn validate_issuance_secret_component(
     Ok(())
 }
 
+fn decode_c12_mp_issuance_secret_material(
+    frame: &FieldFrame,
+    expected_cf: CredentialForm,
+    expected_scope: IdentityScope,
+) -> InternalAdmissionReturn<C12MpIssuanceSecretMaterialView> {
+    let [
+        FieldValue::Uint8(raw_cf),
+        FieldValue::Uint8(raw_scope),
+        FieldValue::Bytes64(digest_bytes),
+        FieldValue::Bytes(trapdoor_bytes),
+    ] = frame.fields()
+    else {
+        return Err(CredentialFormsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 4,
+                actual_fields: frame.field_count(),
+            },
+        ));
+    };
+    let mut staged_trapdoor = trapdoor_bytes.clone();
+    if let Err(err) = validate_two_tag_wire_header(*raw_cf, *raw_scope, expected_cf, expected_scope)
+    {
+        staged_trapdoor.zeroize();
+        return Err(err);
+    }
+    let parameter_set_digest = match decode_digest_product(*digest_bytes) {
+        Ok(digest) => digest,
+        Err(err) => {
+            staged_trapdoor.zeroize();
+            return Err(err);
+        }
+    };
+    if is_non_empty_all_zero(&staged_trapdoor) {
+        staged_trapdoor.zeroize();
+        return Err(CredentialFormsError::ZeroIssuanceSecretComponent);
+    }
+    let trapdoor_len = staged_trapdoor.len();
+    let trapdoor_t0 = wrap_secret_component(
+        SecretFormDescriptor::IssuanceSecret {
+            declared_byte_length: trapdoor_len,
+        },
+        staged_trapdoor,
+    )?;
+    Ok(C12MpIssuanceSecretMaterialView {
+        parameter_set_digest,
+        trapdoor_t0,
+    })
+}
+
+fn decode_boneh_boyen_issuance_secret_material(
+    frame: &FieldFrame,
+    expected_cf: CredentialForm,
+    expected_scope: IdentityScope,
+) -> InternalAdmissionReturn<BonehBoyenIssuanceSecretMaterialView> {
+    let [
+        FieldValue::Uint8(raw_cf),
+        FieldValue::Uint8(raw_scope),
+        FieldValue::Bytes64(digest_bytes),
+        FieldValue::Bytes32(alpha_bytes),
+    ] = frame.fields()
+    else {
+        return Err(CredentialFormsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 4,
+                actual_fields: frame.field_count(),
+            },
+        ));
+    };
+    let mut staged_alpha = alpha_bytes.to_vec();
+    if let Err(err) = validate_two_tag_wire_header(*raw_cf, *raw_scope, expected_cf, expected_scope)
+    {
+        staged_alpha.zeroize();
+        return Err(err);
+    }
+    let parameter_set_digest = match decode_digest_product(*digest_bytes) {
+        Ok(digest) => digest,
+        Err(err) => {
+            staged_alpha.zeroize();
+            return Err(err);
+        }
+    };
+    if is_non_empty_all_zero(&staged_alpha) {
+        staged_alpha.zeroize();
+        return Err(CredentialFormsError::ZeroIssuanceSecretComponent);
+    }
+    let master_scalar_alpha = wrap_secret_component(
+        SecretFormDescriptor::IssuanceSecret {
+            declared_byte_length: PAIRING_SCALAR_BYTES,
+        },
+        staged_alpha,
+    )?;
+    Ok(BonehBoyenIssuanceSecretMaterialView {
+        parameter_set_digest,
+        master_scalar_alpha,
+    })
+}
+
 impl IssuanceSecretProduct {
     /// Validates and canonically ABI-encodes single-use custody-protected issuance-secret material.
     pub fn try_new(
@@ -110,7 +195,7 @@ impl IssuanceSecretProduct {
         let schema = params.form_descriptor.schema()?;
 
         let fields = match params.view {
-            IssuanceSecretView::C12MpAsset(m) => {
+            IssuanceSecretView::C12MpCat5Asset(m) | IssuanceSecretView::C12MpCat3Asset(m) => {
                 validate_issuance_secret_component(
                     &m.trapdoor_t0,
                     MIN_C12_MP_TRAPDOOR_T0_BYTES,
@@ -175,7 +260,7 @@ impl IssuanceSecretProduct {
             }
         };
 
-        let encoded_bytes = encode_evm_frame(schema, fields)?;
+        let encoded_bytes = encode_versioned_evm_frame(schema, fields)?;
         let secret_form = SecretFormDescriptor::IssuanceSecret {
             declared_byte_length: encoded_bytes.len(),
         };
@@ -210,120 +295,56 @@ impl IssuanceSecretProduct {
         let wire_bytes = self
             .encoding
             .inspect_for_receipt(ReceiptInspectionParams {
-                accepted_form: single_use_form_for_scope(expected_scope, expected_secret_form),
+                accepted_form: expected_scope.to_single_use_form_descriptor(expected_secret_form),
             })
             .map_err(CredentialFormsError::SingleUseWrapper)?;
 
         let schema = params.accepted_form.schema()?;
-        let frame = decode_evm_frame(schema, wire_bytes)?;
+        let frame = decode_versioned_evm_frame(schema, wire_bytes)?;
         let expected_cf = params.accepted_form.credential_form();
 
         match params.accepted_form {
-            IssuanceSecretFormDescriptor::C12MpAsset => {
-                let [
-                    FieldValue::Uint8(raw_cf),
-                    FieldValue::Uint8(raw_scope),
-                    FieldValue::Bytes64(digest_bytes),
-                    FieldValue::Bytes(trapdoor_bytes),
-                ] = frame.fields()
-                else {
-                    return Err(CredentialFormsError::CanonicalCodec(
-                        CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 4,
-                            actual_fields: frame.field_count(),
-                        },
-                    ));
-                };
-                let mut staged_trapdoor = trapdoor_bytes.clone();
-                if let Err(err) =
-                    validate_two_tag_wire_header(*raw_cf, *raw_scope, expected_cf, expected_scope)
-                {
-                    staged_trapdoor.zeroize();
-                    return Err(err);
-                }
-                let parameter_set_digest = match decode_digest_product(*digest_bytes) {
-                    Ok(digest) => digest,
-                    Err(err) => {
-                        staged_trapdoor.zeroize();
-                        return Err(err);
-                    }
-                };
-                if is_non_empty_all_zero(&staged_trapdoor) {
-                    staged_trapdoor.zeroize();
-                    return Err(CredentialFormsError::ZeroIssuanceSecretComponent);
-                }
-                let trapdoor_len = staged_trapdoor.len();
-                let trapdoor_t0 = wrap_secret_component(
-                    SecretFormDescriptor::IssuanceSecret {
-                        declared_byte_length: trapdoor_len,
-                    },
-                    staged_trapdoor,
-                )?;
-                Ok(IssuanceSecretView::C12MpAsset(
-                    C12MpIssuanceSecretMaterialView {
-                        parameter_set_digest,
-                        trapdoor_t0,
-                    },
+            IssuanceSecretFormDescriptor::C12MpCat5Asset => Ok(IssuanceSecretView::C12MpCat5Asset(
+                decode_c12_mp_issuance_secret_material(&frame, expected_cf, expected_scope)?,
+            )),
+            IssuanceSecretFormDescriptor::C12MpCat3Asset => Ok(IssuanceSecretView::C12MpCat3Asset(
+                decode_c12_mp_issuance_secret_material(&frame, expected_cf, expected_scope)?,
+            )),
+            IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset => {
+                Ok(IssuanceSecretView::BonehBoyenBls12_381Asset(
+                    decode_boneh_boyen_issuance_secret_material(
+                        &frame,
+                        expected_cf,
+                        expected_scope,
+                    )?,
                 ))
             }
-            IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset
-            | IssuanceSecretFormDescriptor::BonehBoyenBls12_381Entitlement
-            | IssuanceSecretFormDescriptor::BonehBoyenBn254Asset
-            | IssuanceSecretFormDescriptor::BonehBoyenBn254Entitlement => {
-                let [
-                    FieldValue::Uint8(raw_cf),
-                    FieldValue::Uint8(raw_scope),
-                    FieldValue::Bytes64(digest_bytes),
-                    FieldValue::Bytes32(alpha_bytes),
-                ] = frame.fields()
-                else {
-                    return Err(CredentialFormsError::CanonicalCodec(
-                        CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 4,
-                            actual_fields: frame.field_count(),
-                        },
-                    ));
-                };
-                let mut staged_alpha = alpha_bytes.to_vec();
-                if let Err(err) =
-                    validate_two_tag_wire_header(*raw_cf, *raw_scope, expected_cf, expected_scope)
-                {
-                    staged_alpha.zeroize();
-                    return Err(err);
-                }
-                let parameter_set_digest = match decode_digest_product(*digest_bytes) {
-                    Ok(digest) => digest,
-                    Err(err) => {
-                        staged_alpha.zeroize();
-                        return Err(err);
-                    }
-                };
-                if is_non_empty_all_zero(&staged_alpha) {
-                    staged_alpha.zeroize();
-                    return Err(CredentialFormsError::ZeroIssuanceSecretComponent);
-                }
-                let master_scalar_alpha = wrap_secret_component(
-                    SecretFormDescriptor::IssuanceSecret {
-                        declared_byte_length: PAIRING_SCALAR_BYTES,
-                    },
-                    staged_alpha,
-                )?;
-                let material = BonehBoyenIssuanceSecretMaterialView {
-                    parameter_set_digest,
-                    master_scalar_alpha,
-                };
-                match params.accepted_form {
-                    IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset => {
-                        Ok(IssuanceSecretView::BonehBoyenBls12_381Asset(material))
-                    }
-                    IssuanceSecretFormDescriptor::BonehBoyenBls12_381Entitlement => {
-                        Ok(IssuanceSecretView::BonehBoyenBls12_381Entitlement(material))
-                    }
-                    IssuanceSecretFormDescriptor::BonehBoyenBn254Asset => {
-                        Ok(IssuanceSecretView::BonehBoyenBn254Asset(material))
-                    }
-                    _ => Ok(IssuanceSecretView::BonehBoyenBn254Entitlement(material)),
-                }
+            IssuanceSecretFormDescriptor::BonehBoyenBls12_381Entitlement => {
+                Ok(IssuanceSecretView::BonehBoyenBls12_381Entitlement(
+                    decode_boneh_boyen_issuance_secret_material(
+                        &frame,
+                        expected_cf,
+                        expected_scope,
+                    )?,
+                ))
+            }
+            IssuanceSecretFormDescriptor::BonehBoyenBn254Asset => {
+                Ok(IssuanceSecretView::BonehBoyenBn254Asset(
+                    decode_boneh_boyen_issuance_secret_material(
+                        &frame,
+                        expected_cf,
+                        expected_scope,
+                    )?,
+                ))
+            }
+            IssuanceSecretFormDescriptor::BonehBoyenBn254Entitlement => {
+                Ok(IssuanceSecretView::BonehBoyenBn254Entitlement(
+                    decode_boneh_boyen_issuance_secret_material(
+                        &frame,
+                        expected_cf,
+                        expected_scope,
+                    )?,
+                ))
             }
             IssuanceSecretFormDescriptor::AlternativeDDualEntitlement => {
                 let [
@@ -419,14 +440,14 @@ impl IssuanceSecretProduct {
         match self.encoding.commit(params) {
             Ok(receipt) => Ok(receipt),
             Err(commit_err) => {
-                let reason = commit_err.reason;
+                let reason = CredentialFormsError::SingleUseWrapper(commit_err.reason);
                 let unconsumed_wrapper = commit_err.into_unconsumed();
                 Err(IssuanceSecretCommitError {
                     reason,
-                    unconsumed: Self {
+                    unconsumed: Box::new(Self {
                         form_descriptor,
                         encoding: unconsumed_wrapper,
-                    },
+                    }),
                 })
             }
         }
@@ -434,9 +455,15 @@ impl IssuanceSecretProduct {
 }
 
 impl IssuanceSecretCommitError {
+    /// Borrows the secret-free [`CredentialFormsError`] explaining why [`IssuanceSecretProduct::commit`] refused consumption.
+    #[must_use]
+    pub const fn reason(&self) -> &CredentialFormsError {
+        &self.reason
+    }
+
     /// Consumes this error by value and extracts the unconsumed [`IssuanceSecretProduct`] by move.
     #[must_use]
     pub fn into_unconsumed(self) -> IssuanceSecretProduct {
-        self.unconsumed
+        *self.unconsumed
     }
 }

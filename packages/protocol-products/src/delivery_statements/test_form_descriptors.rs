@@ -19,11 +19,11 @@ use super::{
     build_delivery_statement_product, build_delivery_statement_receipt_params,
 };
 
-/// Covers: CD-01, CD-02, CR-09, S32, XA-01, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-PURPOSE-ADMITTED, BRANCH-FORM-DESCRIPTOR-PURPOSE-REFUSED, BRANCH-STATEMENT-FORM-RESOLVE-INCOMPATIBLE-CREDENTIAL, BRANCH-STATEMENT-FORM-RESOLVE-GRANT-ENTITLEMENT-SCOPE-REFUSAL, BRANCH-STATEMENT-FORM-RESOLVE-ADMITTED, BRANCH-PROOF-FORM-RESOLVE-GRANT-CONJUNCTIVE-REFUSAL, BRANCH-PROOF-FORM-RESOLVE-ADMITTED, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN
-/// Contract: DeliveryStatementFormDescriptor (14 variants) and DeliveryProofFormDescriptor (10 variants) round-trip spellings and wire codes, refuse unknown inputs, project consistent metadata across descriptors and decoded views, enforce admits_purpose, and resolve valid combinations while refusing incompatible credentials and EntitlementScope holder-assisted grants.
-/// Arrange: ALL variants of DeliveryStatementFormDescriptor and DeliveryProofFormDescriptor, built products decoded for all 14 statement forms and 10 proof forms, incompatible (SchnorrG2Direct, C12MpAsset) pair, and EntitlementScope Grant inputs.
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS@v2, BRANCH-FORM-DESCRIPTOR-PURPOSE-ADMITTED@v2, BRANCH-FORM-DESCRIPTOR-PURPOSE-REFUSED@v2, BRANCH-STATEMENT-FORM-RESOLVE-INCOMPATIBLE-CREDENTIAL@v2, BRANCH-STATEMENT-FORM-RESOLVE-GRANT-ENTITLEMENT-SCOPE-REFUSAL@v2, BRANCH-STATEMENT-FORM-RESOLVE-ADMITTED@v2, BRANCH-PROOF-FORM-RESOLVE-GRANT-CONJUNCTIVE-REFUSAL@v2, BRANCH-PROOF-FORM-RESOLVE-ADMITTED@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN@v2
+/// Contract: DeliveryStatementFormDescriptor (16 variants) and DeliveryProofFormDescriptor (12 variants) round-trip spellings and wire codes, refuse unknown or legacy unsplit inputs, project consistent metadata across descriptors and decoded views, enforce admits_purpose, and resolve valid combinations while refusing incompatible or cross-category credentials and IdentityScope::Entitlement holder-assisted grants.
+/// Arrange: ALL variants of DeliveryStatementFormDescriptor and DeliveryProofFormDescriptor, built products decoded for all 16 statement forms and 12 proof forms, cross-algebra (SchnorrG2Direct, C12MpCat5Asset) and cross-category (Lnp22VeCat5RegimeB, C12MpCat3Asset) pairs, and IdentityScope::Entitlement Grant inputs.
 /// Act: evaluate name, wire_code, try_from_name/TryFrom<&str>, try_from_wire_code/TryFrom<u8>, projections, admits_purpose, and resolve across statement and proof descriptors and decoded views.
-/// Assert: all 14 statement and 10 proof spellings and wire codes round-trip, unknown names/codes fail with exact UnknownIdentifierName/UnknownU8WireCode errors, decoded view projections match descriptor projections, admits_purpose admits and refuses exact expected purposes, and resolve returns exact descriptors or IncompatibleCredentialFormForVerifier / HolderAssistedGrantRefusedForEntitlementScope errors.
+/// Assert: all 16 statement and 12 proof spellings and wire codes round-trip, unknown/legacy names and codes fail with exact UnknownIdentifierName/UnknownU8WireCode errors, decoded view projections (including capability_choice) match descriptor projections, admits_purpose admits and refuses exact expected purposes, and resolve returns exact descriptors or IncompatibleCredentialFormForVerifier / HolderAssistedGrantRefusedForEntitlementScope errors.
 #[test]
 fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_and_resolve_forms() {
     // Arrange
@@ -70,15 +70,22 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
         .collect();
     let proof_codes = proof_forms.map(DeliveryProofFormDescriptor::wire_code);
 
-    let stmt_bad_name =
-        DeliveryStatementFormDescriptor::try_from_name("delivery_statement_unknown");
-    let stmt_bad_code = DeliveryStatementFormDescriptor::try_from_wire_code(15);
-    let proof_bad_name = DeliveryProofFormDescriptor::try_from("delivery_proof_unknown");
-    let proof_bad_code = DeliveryProofFormDescriptor::try_from(0_u8);
+    let stmt_bad_name = DeliveryStatementFormDescriptor::try_from_name(
+        "delivery_statement_unchained_lnp22_regime_b_asset",
+    );
+    let stmt_bad_code = DeliveryStatementFormDescriptor::try_from_wire_code(17);
+    let proof_bad_name = DeliveryProofFormDescriptor::try_from("delivery_proof_lnp22_ve_regime_b");
+    let proof_bad_code = DeliveryProofFormDescriptor::try_from(13_u8);
+    let proof_zero_code = DeliveryProofFormDescriptor::try_from(0_u8);
 
     let incompatible_resolve = DeliveryStatementFormDescriptor::resolve(
         VerifierForm::SchnorrG2Direct,
-        CredentialForm::C12MpAsset,
+        CredentialForm::C12MpCat5Asset,
+        DeliveryPurpose::Mint,
+    );
+    let cross_cat_resolve = DeliveryStatementFormDescriptor::resolve(
+        VerifierForm::Lnp22VeCat5RegimeB,
+        CredentialForm::C12MpCat3Asset,
         DeliveryPurpose::Mint,
     );
     let entitlement_grant_stmt_resolve = DeliveryStatementFormDescriptor::resolve(
@@ -92,10 +99,13 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
     );
 
     // Assert
-    assert_eq!(stmt_names.len(), 14);
-    assert_eq!(stmt_codes, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
-    assert_eq!(proof_names.len(), 10);
-    assert_eq!(proof_codes, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert_eq!(stmt_names.len(), 16);
+    assert_eq!(
+        stmt_codes,
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    );
+    assert_eq!(proof_names.len(), 12);
+    assert_eq!(proof_codes, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
     for (idx, form) in stmt_forms.into_iter().enumerate() {
         assert!(form.name().starts_with("delivery_statement_"));
@@ -145,6 +155,7 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
         assert_eq!(view.statement_version(), form.statement_version());
         assert_eq!(view.verifier_form(), form.verifier_form());
         assert_eq!(view.credential_form(), form.credential_form());
+        assert_eq!(view.capability_choice(), form.capability_choice());
         assert_eq!(view.identity_scope(), form.identity_scope());
         assert_eq!(view.purpose(), view.common().purpose);
         assert!(form.admits_purpose(view.purpose()));
@@ -233,34 +244,46 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
             .admits_purpose(DeliveryPurpose::Grant)
     );
     assert!(
-        DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset
+        DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset
             .admits_purpose(DeliveryPurpose::Grant)
     );
-    assert!(DeliveryProofFormDescriptor::Lnp22VeRegimeA.admits_purpose(DeliveryPurpose::Grant));
+    assert!(
+        DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeAAsset
+            .admits_purpose(DeliveryPurpose::Grant)
+    );
+    assert!(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeA.admits_purpose(DeliveryPurpose::Grant));
+    assert!(DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB.admits_purpose(DeliveryPurpose::Grant));
 
     assert_eq!(
         stmt_bad_name,
         Err(DeliveryStatementsError::UnknownIdentifierName {
             domain: DeliveryStatementsDomain::DeliveryStatementForm,
-            unrecognized_name: "delivery_statement_unknown".to_owned(),
+            unrecognized_name: "delivery_statement_unchained_lnp22_regime_b_asset".to_owned(),
         })
     );
     assert_eq!(
         stmt_bad_code,
         Err(DeliveryStatementsError::UnknownU8WireCode {
             domain: DeliveryStatementsDomain::DeliveryStatementForm,
-            wire_code: 15,
+            wire_code: 17,
         })
     );
     assert_eq!(
         proof_bad_name,
         Err(DeliveryStatementsError::UnknownIdentifierName {
             domain: DeliveryStatementsDomain::DeliveryProofForm,
-            unrecognized_name: "delivery_proof_unknown".to_owned(),
+            unrecognized_name: "delivery_proof_lnp22_ve_regime_b".to_owned(),
         })
     );
     assert_eq!(
         proof_bad_code,
+        Err(DeliveryStatementsError::UnknownU8WireCode {
+            domain: DeliveryStatementsDomain::DeliveryProofForm,
+            wire_code: 13,
+        })
+    );
+    assert_eq!(
+        proof_zero_code,
         Err(DeliveryStatementsError::UnknownU8WireCode {
             domain: DeliveryStatementsDomain::DeliveryProofForm,
             wire_code: 0,
@@ -271,7 +294,16 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
         Err(
             DeliveryStatementsError::IncompatibleCredentialFormForVerifier {
                 verifier_form: VerifierForm::SchnorrG2Direct,
-                credential_form: CredentialForm::C12MpAsset,
+                credential_form: CredentialForm::C12MpCat5Asset,
+            }
+        )
+    );
+    assert_eq!(
+        cross_cat_resolve,
+        Err(
+            DeliveryStatementsError::IncompatibleCredentialFormForVerifier {
+                verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
+                credential_form: CredentialForm::C12MpCat3Asset,
             }
         )
     );
@@ -280,7 +312,7 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
         Err(
             DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                 credential_form: CredentialForm::BonehBoyenBn254Entitlement,
-                identity_scope: IdentityScope::EntitlementScope,
+                identity_scope: IdentityScope::Entitlement,
             }
         )
     );
@@ -289,7 +321,7 @@ fn statement_and_proof_form_descriptors_and_views_project_metadata_admit_known_a
         Err(
             DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                 credential_form: CredentialForm::AlternativeDDualEntitlement,
-                identity_scope: IdentityScope::EntitlementScope,
+                identity_scope: IdentityScope::Entitlement,
             }
         )
     );

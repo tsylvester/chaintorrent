@@ -1,6 +1,6 @@
 //! Multi-sample seeded `proptest` form builders (`arb_wrap_coins_product_for_form`, `arb_wrap_coins_product`) for [`WrapCoinsProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::prelude::Strategy;
 use proptest::strategy::Union;
@@ -35,62 +35,95 @@ pub fn arb_wrap_coins_product_for_form(
     form_descriptor: WrapCoinsFormDescriptor,
 ) -> WrapCoinsProductStrategy {
     match form_descriptor {
-        WrapCoinsFormDescriptor::C12MpAssetMlwe => (
+        WrapCoinsFormDescriptor::C12MpCat5AssetMlwe
+        | WrapCoinsFormDescriptor::C12MpCat3AssetMlwe => (
             arb_parameter_set_digest(),
             arb_protocol_witness_wrapper(MIN_MLWE_WRAP_COINS_BYTES, MAX_MLWE_WRAP_COINS_BYTES),
         )
             .prop_map(move |(parameter_set_digest, lattice_wrap_coins)| {
+                let inner = MlweWrapCoinsView {
+                    parameter_set_digest,
+                    lattice_wrap_coins,
+                };
+                let view = if form_descriptor == WrapCoinsFormDescriptor::C12MpCat5AssetMlwe {
+                    WrapCoinsView::C12MpCat5AssetMlwe(inner)
+                } else {
+                    WrapCoinsView::C12MpCat3AssetMlwe(inner)
+                };
                 WrapCoinsProduct::try_new(WrapCoinsProductConstructorParams {
                     form_descriptor,
-                    view: WrapCoinsView::C12MpAssetMlwe(MlweWrapCoinsView {
-                        parameter_set_digest,
-                        lattice_wrap_coins,
-                    }),
+                    view,
                 })
-                .expect("seeded C12MpAssetMlwe wrap coins encode validly")
+                .expect("seeded C12-MP Module-LWE wrap coins encode validly")
             })
             .boxed(),
-        WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal
-        | WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
-        | WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal
-        | WrapCoinsFormDescriptor::BonehBoyenBn254EntitlementElGamal => {
-            let credential_form = match form_descriptor {
-                WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                    CredentialForm::BonehBoyenBls12_381Asset
-                }
-                WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
-                    CredentialForm::BonehBoyenBls12_381Entitlement
-                }
-                WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                    CredentialForm::BonehBoyenBn254Asset
-                }
-                _ => CredentialForm::BonehBoyenBn254Entitlement,
-            };
+        WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
             (arb_parameter_set_digest(), arb_distinct_scalar_pair())
                 .prop_map(move |(parameter_set_digest, pair)| {
-                    let inner = ElGamalWrapCoinsView {
-                        credential_form,
-                        parameter_set_digest,
-                        coin_rho: wrap_protocol_witness_secret(pair.first.to_vec()),
-                        coin_sigma: wrap_protocol_witness_secret(pair.second.to_vec()),
-                    };
-                    let view = match form_descriptor {
-                        WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                            WrapCoinsView::BonehBoyenBls12_381AssetElGamal(inner)
-                        }
-                        WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
-                            WrapCoinsView::BonehBoyenBls12_381EntitlementElGamal(inner)
-                        }
-                        WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                            WrapCoinsView::BonehBoyenBn254AssetElGamal(inner)
-                        }
-                        _ => WrapCoinsView::BonehBoyenBn254EntitlementElGamal(inner),
-                    };
                     WrapCoinsProduct::try_new(WrapCoinsProductConstructorParams {
                         form_descriptor,
-                        view,
+                        view: WrapCoinsView::BonehBoyenBls12_381AssetElGamal(
+                            ElGamalWrapCoinsView {
+                                credential_form: CredentialForm::BonehBoyenBls12_381Asset,
+                                parameter_set_digest,
+                                coin_rho: wrap_protocol_witness_secret(pair.first.to_vec()),
+                                coin_sigma: wrap_protocol_witness_secret(pair.second.to_vec()),
+                            },
+                        ),
                     })
-                    .expect("seeded ElGamal wrap coins encode validly")
+                    .expect("seeded BLS12-381 Asset ElGamal wrap coins encode validly")
+                })
+                .boxed()
+        }
+        WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
+            (arb_parameter_set_digest(), arb_distinct_scalar_pair())
+                .prop_map(move |(parameter_set_digest, pair)| {
+                    WrapCoinsProduct::try_new(WrapCoinsProductConstructorParams {
+                        form_descriptor,
+                        view: WrapCoinsView::BonehBoyenBls12_381EntitlementElGamal(
+                            ElGamalWrapCoinsView {
+                                credential_form: CredentialForm::BonehBoyenBls12_381Entitlement,
+                                parameter_set_digest,
+                                coin_rho: wrap_protocol_witness_secret(pair.first.to_vec()),
+                                coin_sigma: wrap_protocol_witness_secret(pair.second.to_vec()),
+                            },
+                        ),
+                    })
+                    .expect("seeded BLS12-381 Entitlement ElGamal wrap coins encode validly")
+                })
+                .boxed()
+        }
+        WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal => {
+            (arb_parameter_set_digest(), arb_distinct_scalar_pair())
+                .prop_map(move |(parameter_set_digest, pair)| {
+                    WrapCoinsProduct::try_new(WrapCoinsProductConstructorParams {
+                        form_descriptor,
+                        view: WrapCoinsView::BonehBoyenBn254AssetElGamal(ElGamalWrapCoinsView {
+                            credential_form: CredentialForm::BonehBoyenBn254Asset,
+                            parameter_set_digest,
+                            coin_rho: wrap_protocol_witness_secret(pair.first.to_vec()),
+                            coin_sigma: wrap_protocol_witness_secret(pair.second.to_vec()),
+                        }),
+                    })
+                    .expect("seeded BN254 Asset ElGamal wrap coins encode validly")
+                })
+                .boxed()
+        }
+        WrapCoinsFormDescriptor::BonehBoyenBn254EntitlementElGamal => {
+            (arb_parameter_set_digest(), arb_distinct_scalar_pair())
+                .prop_map(move |(parameter_set_digest, pair)| {
+                    WrapCoinsProduct::try_new(WrapCoinsProductConstructorParams {
+                        form_descriptor,
+                        view: WrapCoinsView::BonehBoyenBn254EntitlementElGamal(
+                            ElGamalWrapCoinsView {
+                                credential_form: CredentialForm::BonehBoyenBn254Entitlement,
+                                parameter_set_digest,
+                                coin_rho: wrap_protocol_witness_secret(pair.first.to_vec()),
+                                coin_sigma: wrap_protocol_witness_secret(pair.second.to_vec()),
+                            },
+                        ),
+                    })
+                    .expect("seeded BN254 Entitlement ElGamal wrap coins encode validly")
                 })
                 .boxed()
         }

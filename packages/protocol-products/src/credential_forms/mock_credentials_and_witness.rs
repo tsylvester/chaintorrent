@@ -1,6 +1,6 @@
 //! Reusable `test-support` owned-object `Overrides` and `build_*` builders for credential views/products and keyed-digest parameters.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::SecretWrapper;
 use boundary_wrappers::single_use_wrapper::SingleUseWrapperError;
@@ -21,6 +21,7 @@ use super::interface_products::{
     SingleUseCredentialCommitError, SingleUseCredentialProduct,
     SingleUseCredentialProductConstructorParams, SingleUseCredentialProductReceiptParams,
 };
+use super::interface_witness_and_error::CredentialFormsError;
 use super::mock::{
     DEFAULT_BLS_G1_BYTE, DEFAULT_BLS_G2_BYTE, DEFAULT_BN_G1_BYTE, DEFAULT_BN_G2_BYTE,
     DEFAULT_CREDENTIAL_E_REST_BYTE, canonical_eip2537_g1_bytes, canonical_eip2537_g2_bytes,
@@ -145,7 +146,10 @@ pub(super) fn default_credential_view_for_form(
     form: CredentialProductFormDescriptor,
 ) -> CredentialView {
     match form {
-        CredentialProductFormDescriptor::C12MpAsset => CredentialView::C12MpAsset(
+        CredentialProductFormDescriptor::C12MpCat5Asset => CredentialView::C12MpCat5Asset(
+            build_c12_mp_credential_material_view(C12MpCredentialMaterialViewOverrides::default()),
+        ),
+        CredentialProductFormDescriptor::C12MpCat3Asset => CredentialView::C12MpCat3Asset(
             build_c12_mp_credential_material_view(C12MpCredentialMaterialViewOverrides::default()),
         ),
         CredentialProductFormDescriptor::BonehBoyenBls12_381Asset => {
@@ -293,7 +297,7 @@ pub fn build_single_use_credential_product_receipt_params(
 /// Optional field overrides for [`build_single_use_credential_commit_error`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SingleUseCredentialCommitErrorOverrides {
-    pub reason: Option<SingleUseWrapperError>,
+    pub reason: Option<CredentialFormsError>,
     pub unconsumed: Option<SingleUseCredentialProduct>,
 }
 
@@ -312,9 +316,14 @@ pub fn build_single_use_credential_commit_error(
             .form_descriptor()
             .identity_scope()
             .to_single_use_scope();
-        SingleUseWrapperError::HolderAssistedGrantRefusedForScope { scope }
+        CredentialFormsError::SingleUseWrapper(
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope { scope },
+        )
     });
-    SingleUseCredentialCommitError { reason, unconsumed }
+    SingleUseCredentialCommitError {
+        reason,
+        unconsumed: Box::new(unconsumed),
+    }
 }
 
 /// Unit overrides struct for [`build_credential_public_keyed_digest_params`].

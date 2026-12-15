@@ -1,9 +1,8 @@
 //! Move-only [`WrapCoinsProduct`] form encoder (`try_new`), form-descriptor reader (`form_descriptor`), memory-only custody refusal (`expose_for_custody`), holder-assisted grant gating (`admit_holder_assisted_grant`), `KMAC256` keyed digest (`keyed_digest`), and consuming single-use `commit` / `into_unconsumed` recovery.
 
-use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind, SecretWrapper};
+use boundary_wrappers::secret_wrapper::{SecretMaterialKind, SecretWrapper};
 use boundary_wrappers::single_use_wrapper::{
-    SingleUseCommitParams, SingleUseFormDescriptor, SingleUseScope, SingleUseWrapper,
-    SingleUseWrapperConstructorParams,
+    SingleUseCommitParams, SingleUseMaterial, SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
 use canonical_codec::field_frame::FieldValue;
 use zeroize::Zeroize;
@@ -26,33 +25,20 @@ use super::interface_error::EnvelopeFormsError;
 use super::interface_keys_and_pop::{EnvelopeCustodyBytesReturn, EnvelopeKeyedDigestReturn};
 use super::products_public_key::{
     PRODUCT_TAG_WRAP_COINS, compute_single_use_wrapper_keyed_digest, copy_fixed_array, ct_bytes_eq,
-    ct_is_non_empty_all_zero, encode_evm_frame, extract_param_digest_bytes,
+    ct_is_non_empty_all_zero, encode_versioned_evm_frame, extract_param_digest_bytes,
 };
 use super::products_secret_key::{wrap_secret_bytes, zeroize_field_values};
 
-pub(super) const fn single_use_form_for_scope(
-    scope: SingleUseScope,
-    secret_form: SecretFormDescriptor,
-) -> SingleUseFormDescriptor {
-    match scope {
-        SingleUseScope::Unscoped => SingleUseFormDescriptor::Unscoped { secret_form },
-        SingleUseScope::AssetScope => SingleUseFormDescriptor::AssetScoped { secret_form },
-        SingleUseScope::EntitlementScope => {
-            SingleUseFormDescriptor::EntitlementScoped { secret_form }
-        }
-    }
-}
-
 fn wrap_single_use_bytes(
-    scope: SingleUseScope,
+    form_descriptor: WrapCoinsFormDescriptor,
     material_kind: SecretMaterialKind,
     encoded_bytes: Vec<u8>,
 ) -> InternalSingleUseWrapperReturn {
     let secret = wrap_secret_bytes(material_kind, encoded_bytes)?;
     let secret_form = secret.form_descriptor();
     SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-        form_descriptor: single_use_form_for_scope(scope, secret_form),
-        secret,
+        form_descriptor: form_descriptor.single_use_form_descriptor(secret_form),
+        material: SingleUseMaterial::Secret(secret),
     })
     .map_err(EnvelopeFormsError::SingleUseWrapper)
 }
@@ -96,7 +82,7 @@ fn encode_wrap_coin_bytes32(
 }
 
 impl WrapCoinsProduct {
-    /// Validates and canonically ABI-encodes single-use memory-only wrap randomness (`ProtocolWitness` on recipient forms; `Unscoped` `EphemeralPairingSecret` on `Q17g` pairwise forms per `IW-05`).
+    /// Validates and canonically ABI-encodes single-use memory-only wrap randomness (`ProtocolWitness` on recipient forms; `Unscoped` `EphemeralPairingSecret` on `Q17g` pairwise forms per `IW-05@v2`).
     pub fn try_new(params: WrapCoinsProductConstructorParams) -> WrapCoinsProductTryNewReturn {
         let actual_form = params.view.form_descriptor();
         if params.form_descriptor != actual_form {
@@ -106,12 +92,17 @@ impl WrapCoinsProduct {
             });
         }
         let expected_kind = params.form_descriptor.secret_material_kind();
-        let single_use_scope = params.form_descriptor.single_use_scope();
         let alg_code = params.form_descriptor.envelope_algebra().wire_code();
         let schema = params.form_descriptor.schema()?;
 
         let mut fields = match params.view {
-            WrapCoinsView::C12MpAssetMlwe(m) => {
+            WrapCoinsView::C12MpCat5AssetMlwe(m) | WrapCoinsView::C12MpCat3AssetMlwe(m) => {
+                let expected_cf =
+                    if params.form_descriptor == WrapCoinsFormDescriptor::C12MpCat5AssetMlwe {
+                        CredentialForm::C12MpCat5Asset
+                    } else {
+                        CredentialForm::C12MpCat3Asset
+                    };
                 validate_wrap_coin_component(
                     &m.lattice_wrap_coins,
                     expected_kind,
@@ -121,7 +112,7 @@ impl WrapCoinsProduct {
                 let digest_bytes = extract_param_digest_bytes(&m.parameter_set_digest)?;
                 vec![
                     FieldValue::Uint8(alg_code),
-                    FieldValue::Uint8(CredentialForm::C12MpAsset.wire_code()),
+                    FieldValue::Uint8(expected_cf.wire_code()),
                     FieldValue::Bytes64(digest_bytes),
                     FieldValue::Bytes(m.lattice_wrap_coins.expose_secret_bytes().to_vec()),
                 ]
@@ -130,17 +121,11 @@ impl WrapCoinsProduct {
             | WrapCoinsView::BonehBoyenBls12_381EntitlementElGamal(m)
             | WrapCoinsView::BonehBoyenBn254AssetElGamal(m)
             | WrapCoinsView::BonehBoyenBn254EntitlementElGamal(m) => {
-                let expected_cf = match params.form_descriptor {
-                    WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                        CredentialForm::BonehBoyenBls12_381Asset
-                    }
-                    WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
-                        CredentialForm::BonehBoyenBls12_381Entitlement
-                    }
-                    WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                        CredentialForm::BonehBoyenBn254Asset
-                    }
-                    _ => CredentialForm::BonehBoyenBn254Entitlement,
+                let Some(expected_cf) = params.form_descriptor.credential_form() else {
+                    return Err(EnvelopeFormsError::WrapCoinsFormMismatch {
+                        expected_form: params.form_descriptor,
+                        actual_form,
+                    });
                 };
                 if m.credential_form != expected_cf {
                     return Err(EnvelopeFormsError::CredentialFormMismatch {
@@ -257,10 +242,10 @@ impl WrapCoinsProduct {
             }
         };
 
-        let encode_outcome = encode_evm_frame(schema, fields.clone());
+        let encode_outcome = encode_versioned_evm_frame(schema, fields.clone());
         zeroize_field_values(&mut fields);
         let encoded_bytes = encode_outcome?;
-        let encoding = wrap_single_use_bytes(single_use_scope, expected_kind, encoded_bytes)?;
+        let encoding = wrap_single_use_bytes(params.form_descriptor, expected_kind, encoded_bytes)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,
@@ -307,14 +292,14 @@ impl WrapCoinsProduct {
         match self.encoding.commit(params) {
             Ok(receipt) => Ok(receipt),
             Err(commit_err) => {
-                let reason = commit_err.reason;
+                let reason = EnvelopeFormsError::SingleUseWrapper(commit_err.reason);
                 let unconsumed_wrapper = commit_err.into_unconsumed();
                 Err(WrapCoinsCommitError {
                     reason,
-                    unconsumed: Self {
+                    unconsumed: Box::new(Self {
                         form_descriptor,
                         encoding: unconsumed_wrapper,
-                    },
+                    }),
                 })
             }
         }
@@ -322,9 +307,15 @@ impl WrapCoinsProduct {
 }
 
 impl WrapCoinsCommitError {
+    /// Borrows the secret-free [`EnvelopeFormsError`] explaining why [`WrapCoinsProduct::commit`] refused consumption.
+    #[must_use]
+    pub const fn reason(&self) -> &EnvelopeFormsError {
+        &self.reason
+    }
+
     /// Consumes this refusal error by value and recovers the intact unconsumed [`WrapCoinsProduct`].
     #[must_use]
     pub fn into_unconsumed(self) -> WrapCoinsProduct {
-        self.unconsumed
+        *self.unconsumed
     }
 }

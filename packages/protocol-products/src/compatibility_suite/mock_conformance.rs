@@ -1,25 +1,12 @@
-//! Reusable four-slot product-form and `IC-09` release-admission conformance runner [`run_compatibility_suite_conformance`] replaying persisted regression fixtures and `FileFailurePersistence::SourceParallel("proptest-regressions")` ahead of seeded `proptest` execution.
-
-#![allow(clippy::expect_used)]
+//! Conformance check identifiers, [`CompatibilitySuiteConformanceError`] `Display`/`Error` implementations, and per-sample regression verification for [`super::run_compatibility_suite_conformance`].
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
-use proptest::prelude::BoxedStrategy;
-use proptest::test_runner::{
-    Config, FileFailurePersistence, RngAlgorithm, TestCaseError, TestError, TestRng, TestRunner,
-};
-
-use super::interface::{
-    CompatibilityStatementFormDescriptor, DeploymentHashCardFormDescriptor,
-    ReleaseCompatibilitySetFormDescriptor,
-};
 use super::interface_error::{
-    CompatibilitySuiteConformanceCheck, CompatibilitySuiteConformanceDeps,
-    CompatibilitySuiteConformanceError, CompatibilitySuiteConformanceParams,
-    CompatibilitySuiteConformancePayload, CompatibilitySuiteConformanceReturn,
-    CompatibilitySuiteConformanceSuccessReturn, CompatibilitySuiteProductSample,
-    CompatibilitySuiteRegressionCase,
+    CompatibilitySuiteConformanceCheck, CompatibilitySuiteConformanceError,
+    CompatibilitySuiteConformanceReturn, CompatibilitySuiteConformanceSuccessReturn,
+    CompatibilitySuiteError, CompatibilitySuiteProductSample, CompatibilitySuiteRegressionCase,
 };
 use super::interface_hash_card::{
     DeploymentHashCardConstructorParams, DeploymentHashCardProduct, DeploymentHashCardReceiptParams,
@@ -30,65 +17,36 @@ use super::interface_products::{
     ReleaseCompatibilitySetConstructorParams, ReleaseCompatibilitySetProduct,
     ReleaseCompatibilitySetReceiptParams,
 };
-use super::mock::{
-    CompatibilityStatementConstructorParamsOverrides, build_compatibility_statement_product,
-};
-use super::mock_hash_card::{
-    DeploymentHashCardConstructorParamsOverrides, build_deployment_hash_card_product,
-};
-use super::mock_malformed::{
-    arb_malformed_compatibility_statement_product, arb_malformed_release_compatibility_set_product,
-};
-use super::mock_malformed_hash_card::{
-    arb_malformed_deployment_hash_card_product, arb_unadmitted_release_and_hash_card_pair,
-};
-use super::mock_proptest::{
-    arb_compatibility_statement_product_for_form, arb_release_compatibility_set_product_for_form,
-};
-use super::mock_proptest_hash_card::arb_deployment_hash_card_product_for_form;
-use super::mock_proptest_pairs::arb_admitted_release_and_hash_card_pair_for_form;
-use super::mock_release_and_conformance::{
-    RelatedReleaseAndHashCardPairOverrides, ReleaseCompatibilitySetConstructorParamsOverrides,
-    build_related_release_and_hash_card_pair, build_release_compatibility_set_product,
-};
 
 impl CompatibilitySuiteConformanceCheck {
-    /// Complete ordered array of all eight closed [`CompatibilitySuiteConformanceCheck`] variants.
-    pub const ALL: [Self; 8] = [
-        Self::CompatibilityStatementValidRoundTrip,
-        Self::CompatibilityStatementMalformedRefusal,
-        Self::ReleaseCompatibilitySetValidRoundTrip,
-        Self::ReleaseCompatibilitySetMalformedRefusal,
-        Self::DeploymentHashCardValidRoundTrip,
-        Self::DeploymentHashCardMalformedRefusal,
-        Self::AdmittedReleaseAndHashCardPairValid,
-        Self::UnadmittedReleaseAndHashCardPairRefusal,
+    /// Complete ordered array of all ten closed [`CompatibilitySuiteConformanceCheck`] variants.
+    pub const ALL: [Self; 10] = [
+        Self::StatementValidRoundTrip,
+        Self::StatementMalformedRefusal,
+        Self::ReleaseSetValidRoundTrip,
+        Self::ReleaseSetMalformedRefusal,
+        Self::HashCardValidRoundTrip,
+        Self::HashCardMalformedRefusal,
+        Self::EmptyEncodingRefused,
+        Self::UnsupportedVersionRefused,
+        Self::AdmittedReleasePairValid,
+        Self::UnadmittedReleasePairRefused,
     ];
 
     /// Total canonical lowercase snake-case spelling for this conformance check.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::CompatibilityStatementValidRoundTrip => {
-                "compatibility_statement_valid_round_trip"
-            }
-            Self::CompatibilityStatementMalformedRefusal => {
-                "compatibility_statement_malformed_refusal"
-            }
-            Self::ReleaseCompatibilitySetValidRoundTrip => {
-                "release_compatibility_set_valid_round_trip"
-            }
-            Self::ReleaseCompatibilitySetMalformedRefusal => {
-                "release_compatibility_set_malformed_refusal"
-            }
-            Self::DeploymentHashCardValidRoundTrip => "deployment_hash_card_valid_round_trip",
-            Self::DeploymentHashCardMalformedRefusal => "deployment_hash_card_malformed_refusal",
-            Self::AdmittedReleaseAndHashCardPairValid => {
-                "admitted_release_and_hash_card_pair_valid"
-            }
-            Self::UnadmittedReleaseAndHashCardPairRefusal => {
-                "unadmitted_release_and_hash_card_pair_refusal"
-            }
+            Self::StatementValidRoundTrip => "statement_valid_round_trip",
+            Self::StatementMalformedRefusal => "statement_malformed_refusal",
+            Self::ReleaseSetValidRoundTrip => "release_set_valid_round_trip",
+            Self::ReleaseSetMalformedRefusal => "release_set_malformed_refusal",
+            Self::HashCardValidRoundTrip => "hash_card_valid_round_trip",
+            Self::HashCardMalformedRefusal => "hash_card_malformed_refusal",
+            Self::EmptyEncodingRefused => "empty_encoding_refused",
+            Self::UnsupportedVersionRefused => "unsupported_version_refused",
+            Self::AdmittedReleasePairValid => "admitted_release_pair_valid",
+            Self::UnadmittedReleasePairRefused => "unadmitted_release_pair_refused",
         }
     }
 }
@@ -111,6 +69,11 @@ impl Display for CompatibilitySuiteConformanceError {
                 "conformance check {} non-deterministic re-encode ({first_byte_length}B vs {second_byte_length}B)",
                 check.name()
             ),
+            Self::EmptyOrUnsupportedVersionAccepted { check, .. } => write!(
+                f,
+                "conformance check {} failed empty or unsupported encoding-version refusal",
+                check.name()
+            ),
             Self::MalformedOrUnadmittedSampleAccepted { check, .. } => write!(
                 f,
                 "conformance check {} accepted malformed or unadmitted sample",
@@ -120,196 +83,201 @@ impl Display for CompatibilitySuiteConformanceError {
     }
 }
 
-impl Error for CompatibilitySuiteConformanceError {}
-
-fn verify_statement_round_trip(
-    regression: &CompatibilitySuiteRegressionCase,
-    product: &CompatibilityStatementProduct,
-) -> CompatibilitySuiteConformanceReturn {
-    let check = regression.check;
-    let form = product.form_descriptor();
-    let decoded = product
-        .decode_receipt(CompatibilityStatementReceiptParams {
-            accepted_form: form,
-        })
-        .map_err(
-            |error| CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
-                check,
-                minimized_regression: Box::new(regression.clone()),
-                error,
-            },
-        )?;
-    let reencoded =
-        CompatibilityStatementProduct::try_new(CompatibilityStatementConstructorParams {
-            form_descriptor: form,
-            view: decoded,
-        })
-        .map_err(
-            |error| CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
-                check,
-                minimized_regression: Box::new(regression.clone()),
-                error,
-            },
-        )?;
-    if reencoded.encoding != product.encoding {
-        return Err(
-            CompatibilitySuiteConformanceError::NonDeterministicReencode {
-                check,
-                minimized_regression: Box::new(regression.clone()),
-                first_byte_length: product.encoding.len(),
-                second_byte_length: reencoded.encoding.len(),
-            },
-        );
+impl Error for CompatibilitySuiteConformanceError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::ValidSampleDecodeFailed { error, .. } => Some(error),
+            Self::NonDeterministicReencode { .. }
+            | Self::EmptyOrUnsupportedVersionAccepted { .. }
+            | Self::MalformedOrUnadmittedSampleAccepted { .. } => None,
+        }
     }
-    Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 })
 }
 
-fn verify_release_set_round_trip(
+fn verify_product_round_trip<V>(
     regression: &CompatibilitySuiteRegressionCase,
-    product: &ReleaseCompatibilitySetProduct,
+    original_bytes: &[u8],
+    decode_outcome: Result<V, CompatibilitySuiteError>,
+    reencode_fn: impl FnOnce(V) -> Result<Vec<u8>, CompatibilitySuiteError>,
 ) -> CompatibilitySuiteConformanceReturn {
     let check = regression.check;
-    let form = product.form_descriptor();
-    let decoded = product
-        .decode_receipt(ReleaseCompatibilitySetReceiptParams {
-            accepted_form: form,
-        })
-        .map_err(
-            |error| CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
-                check,
-                minimized_regression: Box::new(regression.clone()),
-                error,
-            },
-        )?;
-    let reencoded =
-        ReleaseCompatibilitySetProduct::try_new(ReleaseCompatibilitySetConstructorParams {
-            form_descriptor: form,
-            view: decoded,
-        })
-        .map_err(
-            |error| CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
-                check,
-                minimized_regression: Box::new(regression.clone()),
-                error,
-            },
-        )?;
-    if reencoded.encoding != product.encoding {
-        return Err(
-            CompatibilitySuiteConformanceError::NonDeterministicReencode {
-                check,
-                minimized_regression: Box::new(regression.clone()),
-                first_byte_length: product.encoding.len(),
-                second_byte_length: reencoded.encoding.len(),
-            },
-        );
-    }
-    Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 })
-}
-
-fn verify_hash_card_round_trip(
-    regression: &CompatibilitySuiteRegressionCase,
-    product: &DeploymentHashCardProduct,
-) -> CompatibilitySuiteConformanceReturn {
-    let check = regression.check;
-    let form = product.form_descriptor();
-    let decoded = product
-        .decode_receipt(DeploymentHashCardReceiptParams {
-            accepted_form: form,
-            admitted_release_set: None,
-        })
-        .map_err(
-            |error| CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
-                check,
-                minimized_regression: Box::new(regression.clone()),
-                error,
-            },
-        )?;
-    let reencoded = DeploymentHashCardProduct::try_new(DeploymentHashCardConstructorParams {
-        form_descriptor: form,
-        view: decoded,
-    })
-    .map_err(
-        |error| CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
+    let decoded = decode_outcome.map_err(|error| {
+        CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
             check,
             minimized_regression: Box::new(regression.clone()),
             error,
-        },
-    )?;
-    if reencoded.encoding != product.encoding {
+        }
+    })?;
+    let reencoded_bytes = reencode_fn(decoded).map_err(|error| {
+        CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
+            check,
+            minimized_regression: Box::new(regression.clone()),
+            error,
+        }
+    })?;
+    if reencoded_bytes.as_slice() != original_bytes {
         return Err(
             CompatibilitySuiteConformanceError::NonDeterministicReencode {
                 check,
                 minimized_regression: Box::new(regression.clone()),
-                first_byte_length: product.encoding.len(),
-                second_byte_length: reencoded.encoding.len(),
+                first_byte_length: original_bytes.len(),
+                second_byte_length: reencoded_bytes.len(),
             },
         );
     }
     Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 })
 }
 
-fn verify_regression_case(
+fn decode_sample_error(
+    sample: &CompatibilitySuiteProductSample,
+) -> Option<CompatibilitySuiteError> {
+    match sample {
+        CompatibilitySuiteProductSample::Statement(product) => product
+            .decode_receipt(CompatibilityStatementReceiptParams {
+                accepted_form: product.form_descriptor(),
+            })
+            .err(),
+        CompatibilitySuiteProductSample::ReleaseSet(product) => product
+            .decode_receipt(ReleaseCompatibilitySetReceiptParams {
+                accepted_form: product.form_descriptor(),
+            })
+            .err(),
+        CompatibilitySuiteProductSample::HashCard(product) => product
+            .decode_receipt(DeploymentHashCardReceiptParams {
+                accepted_form: product.form_descriptor(),
+                admitted_release_set: None,
+            })
+            .err(),
+        CompatibilitySuiteProductSample::ReleaseAndHashCardPair(_) => None,
+    }
+}
+
+fn verify_malformed_refusal(
+    regression: &CompatibilitySuiteRegressionCase,
+    sample: &CompatibilitySuiteProductSample,
+) -> CompatibilitySuiteConformanceReturn {
+    if decode_sample_error(sample).is_some() {
+        Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 })
+    } else {
+        Err(
+            CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
+                check: regression.check,
+                minimized_regression: Box::new(regression.clone()),
+            },
+        )
+    }
+}
+
+pub(super) fn verify_regression_case(
     regression: &CompatibilitySuiteRegressionCase,
 ) -> CompatibilitySuiteConformanceReturn {
     let check = regression.check;
     match (&regression.check, &regression.sample) {
         (
-            CompatibilitySuiteConformanceCheck::CompatibilityStatementValidRoundTrip,
-            CompatibilitySuiteProductSample::CompatibilityStatement(product),
-        ) => verify_statement_round_trip(regression, product),
-        (
-            CompatibilitySuiteConformanceCheck::CompatibilityStatementMalformedRefusal,
-            CompatibilitySuiteProductSample::CompatibilityStatement(product),
-        ) => match product.decode_receipt(CompatibilityStatementReceiptParams {
-            accepted_form: product.form_descriptor(),
-        }) {
-            Err(_) => Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 }),
-            Ok(_) => Err(
-                CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
-                    check,
-                    minimized_regression: Box::new(regression.clone()),
+            CompatibilitySuiteConformanceCheck::StatementValidRoundTrip,
+            CompatibilitySuiteProductSample::Statement(product),
+        ) => {
+            let form = product.form_descriptor();
+            verify_product_round_trip(
+                regression,
+                &product.encoding,
+                product.decode_receipt(CompatibilityStatementReceiptParams {
+                    accepted_form: form,
+                }),
+                |view| {
+                    CompatibilityStatementProduct::try_new(
+                        CompatibilityStatementConstructorParams {
+                            form_descriptor: form,
+                            view,
+                        },
+                    )
+                    .map(|p| p.encoding)
                 },
-            ),
-        },
+            )
+        }
         (
-            CompatibilitySuiteConformanceCheck::ReleaseCompatibilitySetValidRoundTrip,
-            CompatibilitySuiteProductSample::ReleaseCompatibilitySet(product),
-        ) => verify_release_set_round_trip(regression, product),
+            CompatibilitySuiteConformanceCheck::StatementMalformedRefusal,
+            sample @ CompatibilitySuiteProductSample::Statement(_),
+        ) => verify_malformed_refusal(regression, sample),
         (
-            CompatibilitySuiteConformanceCheck::ReleaseCompatibilitySetMalformedRefusal,
-            CompatibilitySuiteProductSample::ReleaseCompatibilitySet(product),
-        ) => match product.decode_receipt(ReleaseCompatibilitySetReceiptParams {
-            accepted_form: product.form_descriptor(),
-        }) {
-            Err(_) => Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 }),
-            Ok(_) => Err(
-                CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
-                    check,
-                    minimized_regression: Box::new(regression.clone()),
+            CompatibilitySuiteConformanceCheck::ReleaseSetValidRoundTrip,
+            CompatibilitySuiteProductSample::ReleaseSet(product),
+        ) => {
+            let form = product.form_descriptor();
+            verify_product_round_trip(
+                regression,
+                &product.encoding,
+                product.decode_receipt(ReleaseCompatibilitySetReceiptParams {
+                    accepted_form: form,
+                }),
+                |view| {
+                    ReleaseCompatibilitySetProduct::try_new(
+                        ReleaseCompatibilitySetConstructorParams {
+                            form_descriptor: form,
+                            view,
+                        },
+                    )
+                    .map(|p| p.encoding)
                 },
-            ),
-        },
+            )
+        }
         (
-            CompatibilitySuiteConformanceCheck::DeploymentHashCardValidRoundTrip,
-            CompatibilitySuiteProductSample::DeploymentHashCard(product),
-        ) => verify_hash_card_round_trip(regression, product),
+            CompatibilitySuiteConformanceCheck::ReleaseSetMalformedRefusal,
+            sample @ CompatibilitySuiteProductSample::ReleaseSet(_),
+        ) => verify_malformed_refusal(regression, sample),
         (
-            CompatibilitySuiteConformanceCheck::DeploymentHashCardMalformedRefusal,
-            CompatibilitySuiteProductSample::DeploymentHashCard(product),
-        ) => match product.decode_receipt(DeploymentHashCardReceiptParams {
-            accepted_form: product.form_descriptor(),
-            admitted_release_set: None,
-        }) {
-            Err(_) => Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 }),
-            Ok(_) => Err(
-                CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
-                    check,
-                    minimized_regression: Box::new(regression.clone()),
+            CompatibilitySuiteConformanceCheck::HashCardValidRoundTrip,
+            CompatibilitySuiteProductSample::HashCard(product),
+        ) => {
+            let form = product.form_descriptor();
+            verify_product_round_trip(
+                regression,
+                &product.encoding,
+                product.decode_receipt(DeploymentHashCardReceiptParams {
+                    accepted_form: form,
+                    admitted_release_set: None,
+                }),
+                |view| {
+                    DeploymentHashCardProduct::try_new(DeploymentHashCardConstructorParams {
+                        form_descriptor: form,
+                        view,
+                    })
+                    .map(|p| p.encoding)
                 },
-            ),
-        },
+            )
+        }
         (
-            CompatibilitySuiteConformanceCheck::AdmittedReleaseAndHashCardPairValid,
+            CompatibilitySuiteConformanceCheck::HashCardMalformedRefusal,
+            sample @ CompatibilitySuiteProductSample::HashCard(_),
+        ) => verify_malformed_refusal(regression, sample),
+        (CompatibilitySuiteConformanceCheck::EmptyEncodingRefused, sample) => {
+            if decode_sample_error(sample) == Some(CompatibilitySuiteError::EmptyProductEncoding) {
+                Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 })
+            } else {
+                Err(
+                    CompatibilitySuiteConformanceError::EmptyOrUnsupportedVersionAccepted {
+                        check,
+                        minimized_regression: Box::new(regression.clone()),
+                    },
+                )
+            }
+        }
+        (CompatibilitySuiteConformanceCheck::UnsupportedVersionRefused, sample) => {
+            if let Some(CompatibilitySuiteError::UnsupportedEncodingVersion { .. }) =
+                decode_sample_error(sample)
+            {
+                Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 })
+            } else {
+                Err(
+                    CompatibilitySuiteConformanceError::EmptyOrUnsupportedVersionAccepted {
+                        check,
+                        minimized_regression: Box::new(regression.clone()),
+                    },
+                )
+            }
+        }
+        (
+            CompatibilitySuiteConformanceCheck::AdmittedReleasePairValid,
             CompatibilitySuiteProductSample::ReleaseAndHashCardPair(pair),
         ) => {
             let hc_form = pair.hash_card.form_descriptor();
@@ -352,7 +320,7 @@ fn verify_regression_case(
             Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified: 1 })
         }
         (
-            CompatibilitySuiteConformanceCheck::UnadmittedReleaseAndHashCardPairRefusal,
+            CompatibilitySuiteConformanceCheck::UnadmittedReleasePairRefused,
             CompatibilitySuiteProductSample::ReleaseAndHashCardPair(pair),
         ) => {
             let hc_form = pair.hash_card.form_descriptor();
@@ -379,198 +347,38 @@ fn verify_regression_case(
                 )
             }
         }
-        _ => Err(
+        (
+            CompatibilitySuiteConformanceCheck::StatementValidRoundTrip
+            | CompatibilitySuiteConformanceCheck::StatementMalformedRefusal,
+            CompatibilitySuiteProductSample::ReleaseSet(_)
+            | CompatibilitySuiteProductSample::HashCard(_)
+            | CompatibilitySuiteProductSample::ReleaseAndHashCardPair(_),
+        )
+        | (
+            CompatibilitySuiteConformanceCheck::ReleaseSetValidRoundTrip
+            | CompatibilitySuiteConformanceCheck::ReleaseSetMalformedRefusal,
+            CompatibilitySuiteProductSample::Statement(_)
+            | CompatibilitySuiteProductSample::HashCard(_)
+            | CompatibilitySuiteProductSample::ReleaseAndHashCardPair(_),
+        )
+        | (
+            CompatibilitySuiteConformanceCheck::HashCardValidRoundTrip
+            | CompatibilitySuiteConformanceCheck::HashCardMalformedRefusal,
+            CompatibilitySuiteProductSample::Statement(_)
+            | CompatibilitySuiteProductSample::ReleaseSet(_)
+            | CompatibilitySuiteProductSample::ReleaseAndHashCardPair(_),
+        )
+        | (
+            CompatibilitySuiteConformanceCheck::AdmittedReleasePairValid
+            | CompatibilitySuiteConformanceCheck::UnadmittedReleasePairRefused,
+            CompatibilitySuiteProductSample::Statement(_)
+            | CompatibilitySuiteProductSample::ReleaseSet(_)
+            | CompatibilitySuiteProductSample::HashCard(_),
+        ) => Err(
             CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
                 check,
                 minimized_regression: Box::new(regression.clone()),
             },
         ),
     }
-}
-
-fn in_folder_boundary_cases() -> Vec<CompatibilitySuiteRegressionCase> {
-    let mut cases = Vec::new();
-    for form in CompatibilityStatementFormDescriptor::ALL {
-        let stmt = build_compatibility_statement_product(
-            CompatibilityStatementConstructorParamsOverrides {
-                form_descriptor: Some(form),
-                view: None,
-            },
-        );
-        cases.push(CompatibilitySuiteRegressionCase {
-            check: CompatibilitySuiteConformanceCheck::CompatibilityStatementValidRoundTrip,
-            sample: CompatibilitySuiteProductSample::CompatibilityStatement(stmt),
-        });
-    }
-    for form in ReleaseCompatibilitySetFormDescriptor::ALL {
-        let rel = build_release_compatibility_set_product(
-            ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(form),
-                view: None,
-            },
-        );
-        cases.push(CompatibilitySuiteRegressionCase {
-            check: CompatibilitySuiteConformanceCheck::ReleaseCompatibilitySetValidRoundTrip,
-            sample: CompatibilitySuiteProductSample::ReleaseCompatibilitySet(rel),
-        });
-    }
-    for form in DeploymentHashCardFormDescriptor::ALL {
-        let hc = build_deployment_hash_card_product(DeploymentHashCardConstructorParamsOverrides {
-            form_descriptor: Some(form),
-            view: None,
-        });
-        cases.push(CompatibilitySuiteRegressionCase {
-            check: CompatibilitySuiteConformanceCheck::DeploymentHashCardValidRoundTrip,
-            sample: CompatibilitySuiteProductSample::DeploymentHashCard(hc.clone()),
-        });
-        cases.push(CompatibilitySuiteRegressionCase {
-            check: CompatibilitySuiteConformanceCheck::AdmittedReleaseAndHashCardPairValid,
-            sample: CompatibilitySuiteProductSample::ReleaseAndHashCardPair(
-                build_related_release_and_hash_card_pair(RelatedReleaseAndHashCardPairOverrides {
-                    release_set: None,
-                    hash_card: Some(hc),
-                }),
-            ),
-        });
-    }
-    cases
-}
-
-fn run_seeded_strategy<T: Clone + std::fmt::Debug + 'static>(
-    params: CompatibilitySuiteConformanceParams,
-    check: CompatibilitySuiteConformanceCheck,
-    strategy: BoxedStrategy<T>,
-    wrap_sample: fn(T) -> CompatibilitySuiteProductSample,
-) -> CompatibilitySuiteConformanceReturn {
-    let cases_count =
-        usize::try_from(params.proptest_cases).expect("u32 proptest_cases fits in usize");
-    let config = Config {
-        cases: params.proptest_cases,
-        failure_persistence: Some(Box::new(FileFailurePersistence::SourceParallel(
-            "proptest-regressions",
-        ))),
-        source_file: Some(file!()),
-        ..Config::default()
-    };
-    let rng = TestRng::from_seed(RngAlgorithm::ChaCha, &params.seed);
-    let mut runner = TestRunner::new_with_rng(config, rng);
-    let run_result = runner.run(&strategy, |item| {
-        let candidate = CompatibilitySuiteRegressionCase {
-            check,
-            sample: wrap_sample(item),
-        };
-        verify_regression_case(&candidate).map_err(|err| TestCaseError::fail(err.to_string()))?;
-        Ok(())
-    });
-    match run_result {
-        Ok(()) => Ok(CompatibilitySuiteConformanceSuccessReturn {
-            cases_verified: cases_count,
-        }),
-        Err(TestError::Fail(_reason, shrunk_item)) => {
-            let shrunk_case = CompatibilitySuiteRegressionCase {
-                check,
-                sample: wrap_sample(shrunk_item),
-            };
-            verify_regression_case(&shrunk_case)
-        }
-        Err(TestError::Abort(_reason)) => {
-            let fallback = CompatibilitySuiteRegressionCase {
-                check,
-                sample: CompatibilitySuiteProductSample::CompatibilityStatement(
-                    build_compatibility_statement_product(
-                        CompatibilityStatementConstructorParamsOverrides::default(),
-                    ),
-                ),
-            };
-            Err(
-                CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
-                    check,
-                    minimized_regression: Box::new(fallback),
-                },
-            )
-        }
-    }
-}
-
-/// Reusable four-slot product-form and `IC-09` release-admission conformance runner replaying persisted regression cases and `FileFailurePersistence::SourceParallel("proptest-regressions")` fixtures ahead of seeded `proptest` samples across all statement, release-set, and hash-card forms.
-pub fn run_compatibility_suite_conformance(
-    _deps: &CompatibilitySuiteConformanceDeps,
-    params: CompatibilitySuiteConformanceParams,
-    payload: CompatibilitySuiteConformancePayload,
-) -> CompatibilitySuiteConformanceReturn {
-    let mut cases_verified: usize = 0;
-
-    for regression in &payload.regression_cases {
-        cases_verified += verify_regression_case(regression)?.cases_verified;
-    }
-    for boundary_case in &in_folder_boundary_cases() {
-        cases_verified += verify_regression_case(boundary_case)?.cases_verified;
-    }
-
-    for form in CompatibilityStatementFormDescriptor::ALL {
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::CompatibilityStatementValidRoundTrip,
-            arb_compatibility_statement_product_for_form(form),
-            CompatibilitySuiteProductSample::CompatibilityStatement,
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::CompatibilityStatementMalformedRefusal,
-            arb_malformed_compatibility_statement_product(form),
-            CompatibilitySuiteProductSample::CompatibilityStatement,
-        )?
-        .cases_verified;
-    }
-
-    for form in ReleaseCompatibilitySetFormDescriptor::ALL {
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::ReleaseCompatibilitySetValidRoundTrip,
-            arb_release_compatibility_set_product_for_form(form),
-            CompatibilitySuiteProductSample::ReleaseCompatibilitySet,
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::ReleaseCompatibilitySetMalformedRefusal,
-            arb_malformed_release_compatibility_set_product(form),
-            CompatibilitySuiteProductSample::ReleaseCompatibilitySet,
-        )?
-        .cases_verified;
-    }
-
-    for form in DeploymentHashCardFormDescriptor::ALL {
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::DeploymentHashCardValidRoundTrip,
-            arb_deployment_hash_card_product_for_form(form),
-            CompatibilitySuiteProductSample::DeploymentHashCard,
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::DeploymentHashCardMalformedRefusal,
-            arb_malformed_deployment_hash_card_product(form),
-            CompatibilitySuiteProductSample::DeploymentHashCard,
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::AdmittedReleaseAndHashCardPairValid,
-            arb_admitted_release_and_hash_card_pair_for_form(form),
-            CompatibilitySuiteProductSample::ReleaseAndHashCardPair,
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_strategy(
-            params,
-            CompatibilitySuiteConformanceCheck::UnadmittedReleaseAndHashCardPairRefusal,
-            arb_unadmitted_release_and_hash_card_pair(form),
-            CompatibilitySuiteProductSample::ReleaseAndHashCardPair,
-        )?
-        .cases_verified;
-    }
-
-    Ok(CompatibilitySuiteConformanceSuccessReturn { cases_verified })
 }

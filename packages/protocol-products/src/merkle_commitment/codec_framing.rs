@@ -6,12 +6,13 @@ use std::fmt::{Display, Formatter};
 
 use canonical_codec::evm_abi::{EvmAbiCodec, EvmAbiCodecConstructorParams};
 use canonical_codec::field_frame::{
-    ByteLengthBounds, DecodeFrameParams, DecodeFramePayload, DecodeFrameReturn, EncodeFrameParams,
-    EncodeFramePayload, EncodeFrameReturn, FieldDescriptor, FieldFrame, FieldFrameCodec,
-    FieldFrameCodecConstructorParams, FieldFrameConstructorParams, FieldFrameSchema,
-    FieldFrameSchemaConstructorParams, FieldFrameSchemaTryNewReturn, FieldValue,
-    ICanonicalWordCodec,
+    ByteLengthBounds, CanonicalCodecError, DecodeFrameParams, DecodeFramePayload,
+    DecodeFrameReturn, EncodeFrameParams, EncodeFramePayload, EncodeFrameReturn, FieldDescriptor,
+    FieldFrame, FieldFrameCodec, FieldFrameCodecConstructorParams, FieldFrameConstructorParams,
+    FieldFrameSchema, FieldFrameSchemaConstructorParams, FieldFrameSchemaTryNewReturn, FieldValue,
+    ICanonicalWordCodec, MAX_FIELD_FRAME_BYTES,
 };
+use zeroize::Zeroize;
 
 use super::interface::{
     MAX_CHALLENGE_LEAF_BYTES, MAX_CHALLENGE_PATH_BYTES,
@@ -19,13 +20,20 @@ use super::interface::{
     MAX_MERKLE_OUTBOARD_ENCODED_BYTES, MAX_MERKLE_ROOT_ENCODED_BYTES,
     MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES,
     MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES, MerkleCodecKind,
-    MerkleCommitmentError,
+    MerkleCommitmentEncodingVersion, MerkleCommitmentError,
 };
 
 fn build_product_schema(
     descriptors: Vec<FieldDescriptor>,
-    max_encoded_bytes: usize,
+    outer_max_encoded_bytes: usize,
 ) -> Result<FieldFrameSchema, MerkleCommitmentError> {
+    let max_encoded_bytes = outer_max_encoded_bytes.checked_sub(1_usize).ok_or(
+        MerkleCommitmentError::CanonicalCodec(CanonicalCodecError::SchemaByteLimitOutOfBounds {
+            min_bytes: 1,
+            max_bytes: MAX_FIELD_FRAME_BYTES,
+            actual_bytes: 0,
+        }),
+    )?;
     let outcome: FieldFrameSchemaTryNewReturn =
         FieldFrameSchema::try_new(FieldFrameSchemaConstructorParams {
             descriptors,
@@ -149,9 +157,15 @@ pub(super) fn encode_canonical_frame(
             EvmAbiCodec::new(EvmAbiCodecConstructorParams).encode_frame(params, payload)
         }
     };
-    encoded
+    let mut inner = encoded
         .map(|ok| ok.bytes)
-        .map_err(MerkleCommitmentError::CanonicalCodec)
+        .map_err(MerkleCommitmentError::CanonicalCodec)?;
+    let cap = 1_usize.checked_add(inner.len()).unwrap_or(inner.len());
+    let mut versioned = Vec::with_capacity(cap);
+    versioned.push(MerkleCommitmentEncodingVersion::V1.wire_tag());
+    versioned.extend_from_slice(&inner);
+    inner.zeroize();
+    Ok(versioned)
 }
 
 pub(super) fn decode_canonical_frame(
@@ -159,8 +173,13 @@ pub(super) fn decode_canonical_frame(
     schema: FieldFrameSchema,
     bytes: &[u8],
 ) -> Result<FieldFrame, MerkleCommitmentError> {
+    let Some((&wire_tag, inner_bytes)) = bytes.split_first() else {
+        return Err(MerkleCommitmentError::EmptyCanonicalEncoding);
+    };
+    let MerkleCommitmentEncodingVersion::V1 =
+        MerkleCommitmentEncodingVersion::try_from_wire_tag(wire_tag)?;
     let params = DecodeFrameParams { schema };
-    let payload = DecodeFramePayload { bytes };
+    let payload = DecodeFramePayload { bytes: inner_bytes };
     let decoded: DecodeFrameReturn = match codec_kind {
         MerkleCodecKind::FieldFrame => {
             FieldFrameCodec::new(FieldFrameCodecConstructorParams).decode_frame(params, payload)
@@ -178,7 +197,20 @@ impl Display for MerkleCommitmentError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::SecretWrapper(err) => write!(f, "secret wrapper error: {err}"),
+            Self::EndianBoundary(err) => write!(f, "merkle u64le endian boundary error: {err}"),
             Self::CanonicalCodec(err) => write!(f, "canonical codec error: {err}"),
+            Self::EmptyCanonicalEncoding => {
+                write!(
+                    f,
+                    "empty 0-byte canonical encoding lacks leading version tag"
+                )
+            }
+            Self::UnsupportedEncodingVersion {
+                unsupported_wire_tag,
+            } => write!(
+                f,
+                "unsupported merkle commitment encoding version wire tag {unsupported_wire_tag}"
+            ),
             Self::UnknownCommitmentSchemeName { unrecognized_name } => {
                 write!(f, "unknown commitment scheme name '{unrecognized_name}'")
             }
@@ -367,8 +399,41 @@ impl Error for MerkleCommitmentError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::SecretWrapper(err) => Some(err),
+            Self::EndianBoundary(err) => Some(err),
             Self::CanonicalCodec(err) => Some(err),
-            _ => None,
+            Self::EmptyCanonicalEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownCommitmentSchemeName { .. }
+            | Self::UnknownCommitmentSchemeWireCode { .. }
+            | Self::UnknownDisclosureModeName { .. }
+            | Self::UnknownDisclosureModeWireCode { .. }
+            | Self::UnknownCodecKindName { .. }
+            | Self::UnknownCodecKindWireCode { .. }
+            | Self::UnexpectedRootFieldKind { .. }
+            | Self::AllZeroMerkleRoot { .. }
+            | Self::NonCanonicalBlake3RootPadding
+            | Self::PublicPlaintextRequiresCtMerkle512 { .. }
+            | Self::AbsentPlaintextCarriesNonZeroRoot
+            | Self::FormDescriptorMismatch
+            | Self::ViewDoesNotMatchForm
+            | Self::EncodedHeaderTagMismatch
+            | Self::NonCanonicalReencoding
+            | Self::InvalidVerificationSecretDescriptor { .. }
+            | Self::AllZeroVerificationSecret
+            | Self::OutboardLengthPrefixMismatch { .. }
+            | Self::OutboardExceedsMaxPayloadBytes { .. }
+            | Self::OutboardByteLengthMismatch { .. }
+            | Self::SliceRangeOutOfBounds { .. }
+            | Self::SliceLeafGeometryMismatch { .. }
+            | Self::SliceFinalLeafLengthMismatch { .. }
+            | Self::SliceProofLengthPrefixMismatch { .. }
+            | Self::SliceProofByteLengthMismatch { .. }
+            | Self::AllZeroChallengeNonce
+            | Self::ChallengeLeafIndexOutOfBounds { .. }
+            | Self::ChallengeLeafByteLengthMismatch { .. }
+            | Self::ChallengePathLengthPrefixMismatch { .. }
+            | Self::ChallengePathByteLengthMismatch { .. }
+            | Self::CustodyChallengeRelationMismatch => None,
         }
     }
 }

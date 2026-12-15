@@ -1,6 +1,6 @@
-//! Unit tests for closed domain, verifier-form, statement-version, and delivery-purpose identifiers and semantic projections.
+//! Unit tests for closed domain, encoding-version, verifier-form, statement-version, and delivery-purpose identifiers and semantic projections.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 
@@ -8,21 +8,25 @@ use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm, Witness
 use crate::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 
 use super::{
-    DeliveryPurpose, DeliveryStatementVersion, DeliveryStatementsDomain, DeliveryStatementsError,
-    VerifierForm,
+    DeliveryPurpose, DeliveryStatementVersion, DeliveryStatementsDomain,
+    DeliveryStatementsEncodingVersion, DeliveryStatementsError, VerifierForm,
 };
 
-/// Covers: CD-01, CD-02, CR-09, S32, XA-01, BRANCH-DOMAIN-IDENTIFIER-SPELLING, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN, BRANCH-U16-WIRE-CODE-ADMIT-KNOWN, BRANCH-U16-WIRE-CODE-REFUSE-UNKNOWN
-/// Contract: DeliveryStatementsDomain, VerifierForm, DeliveryStatementVersion, and DeliveryPurpose expose distinct lowercase snake-case spellings and nonzero wire codes, round-trip via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8|u16>, and fail closed with typed errors on unrecognized spellings or zero/out-of-range wire codes.
-/// Arrange: ALL slices of DeliveryStatementsDomain, VerifierForm, DeliveryStatementVersion, and DeliveryPurpose, plus unrecognized spellings and 0 / out-of-range u8 and u16 wire codes.
-/// Act: project name() and wire_code() across all four closed enums and evaluate try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8|u16> on valid and invalid inputs.
-/// Assert: every enum's spellings are distinct, wire codes equal 1..=6, 1..=6, 0x0001..=0x0003, and 1..=4, every valid spelling and wire code round-trips to its exact variant, and every invalid spelling or wire code returns the exact whole DeliveryStatementsError (with non-empty Display text on the domain-name refusal).
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN@v2, BRANCH-U16-WIRE-CODE-ADMIT-KNOWN, BRANCH-U16-WIRE-CODE-REFUSE-UNKNOWN
+/// Contract: DeliveryStatementsDomain, DeliveryStatementsEncodingVersion, VerifierForm, DeliveryStatementVersion, and DeliveryPurpose expose distinct lowercase snake-case spellings and nonzero wire codes, round-trip via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8|u16>, and fail closed with typed errors on unrecognized spellings (including unsplit Lnp22Ve names) or zero/out-of-range wire codes.
+/// Arrange: ALL slices of DeliveryStatementsDomain, DeliveryStatementsEncodingVersion, VerifierForm, DeliveryStatementVersion, and DeliveryPurpose, plus unrecognized spellings ("unrecognized_identifier", "v2", "lnp22_ve_regime_b") and 0 / out-of-range u8 and u16 wire codes.
+/// Act: project name() and wire_code() across all five closed enums and evaluate try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8|u16> on valid and invalid inputs.
+/// Assert: every enum's spellings are distinct, wire codes equal 1..=7, [1], 1..=8, 0x0001..=0x0003, and 1..=4, every valid spelling and wire code round-trips to its exact variant, and every invalid spelling or wire code returns the exact whole DeliveryStatementsError (with non-empty Display text on the domain-name refusal).
 #[test]
 fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail_closed() {
     // Arrange
     let bad_name = "unrecognized_identifier";
+    let bad_ver_name = "v2";
+    let unsplit_verifier_name = "lnp22_ve_regime_b";
     let zero_u8 = 0_u8;
-    let high_u8 = 7_u8;
+    let high_ver_u8 = 2_u8;
+    let high_domain_u8 = 8_u8;
+    let high_verifier_u8 = 9_u8;
     let zero_u16 = 0_u16;
     let high_version_u16 = 4_u16;
     let high_purpose_u16 = 5_u16;
@@ -33,6 +37,10 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
         .map(DeliveryStatementsDomain::name)
         .collect();
     let domain_codes = DeliveryStatementsDomain::ALL.map(DeliveryStatementsDomain::wire_code);
+    let enc_ver_names =
+        DeliveryStatementsEncodingVersion::ALL.map(DeliveryStatementsEncodingVersion::name);
+    let enc_ver_codes =
+        DeliveryStatementsEncodingVersion::ALL.map(DeliveryStatementsEncodingVersion::wire_code);
     let verifier_names: HashSet<&'static str> = VerifierForm::ALL
         .into_iter()
         .map(VerifierForm::name)
@@ -47,22 +55,28 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
     let purpose_codes = DeliveryPurpose::ALL.map(DeliveryPurpose::wire_code);
 
     let domain_bad_name = DeliveryStatementsDomain::try_from_name(bad_name);
-    let verifier_bad_name = VerifierForm::try_from(bad_name);
+    let enc_ver_bad_name = DeliveryStatementsEncodingVersion::try_from(bad_ver_name);
+    let verifier_bad_name = VerifierForm::try_from(unsplit_verifier_name);
     let version_bad_name = DeliveryStatementVersion::try_from_name(bad_name);
     let purpose_bad_name = DeliveryPurpose::try_from(bad_name);
 
     let domain_zero_code = DeliveryStatementsDomain::try_from_wire_code(zero_u8);
-    let verifier_high_code = VerifierForm::try_from(high_u8);
+    let domain_high_code = DeliveryStatementsDomain::try_from(high_domain_u8);
+    let enc_ver_zero_code = DeliveryStatementsEncodingVersion::try_from_wire_code(zero_u8);
+    let enc_ver_high_code = DeliveryStatementsEncodingVersion::try_from(high_ver_u8);
+    let verifier_high_code = VerifierForm::try_from(high_verifier_u8);
     let version_zero_code = DeliveryStatementVersion::try_from_wire_code(zero_u16);
     let version_high_code = DeliveryStatementVersion::try_from(high_version_u16);
     let purpose_zero_code = DeliveryPurpose::try_from_wire_code(zero_u16);
     let purpose_high_code = DeliveryPurpose::try_from(high_purpose_u16);
 
     // Assert
-    assert_eq!(domain_names.len(), 6);
-    assert_eq!(domain_codes, [1, 2, 3, 4, 5, 6]);
-    assert_eq!(verifier_names.len(), 6);
-    assert_eq!(verifier_codes, [1, 2, 3, 4, 5, 6]);
+    assert_eq!(domain_names.len(), 7);
+    assert_eq!(domain_codes, [1, 2, 3, 4, 5, 6, 7]);
+    assert_eq!(enc_ver_names, ["v1"]);
+    assert_eq!(enc_ver_codes, [1]);
+    assert_eq!(verifier_names.len(), 8);
+    assert_eq!(verifier_codes, [1, 2, 3, 4, 5, 6, 7, 8]);
     assert_eq!(version_names.len(), 3);
     assert_eq!(version_codes, [0x0001, 0x0002, 0x0003]);
     assert_eq!(purpose_names, ["mint", "resale", "grant", "replacement"]);
@@ -83,6 +97,24 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
         );
         assert_eq!(
             DeliveryStatementsDomain::try_from(variant.wire_code()),
+            Ok(variant)
+        );
+    }
+    for variant in DeliveryStatementsEncodingVersion::ALL {
+        assert_eq!(
+            DeliveryStatementsEncodingVersion::try_from_name(variant.name()),
+            Ok(variant)
+        );
+        assert_eq!(
+            DeliveryStatementsEncodingVersion::try_from(variant.name()),
+            Ok(variant)
+        );
+        assert_eq!(
+            DeliveryStatementsEncodingVersion::try_from_wire_code(variant.wire_code()),
+            Ok(variant)
+        );
+        assert_eq!(
+            DeliveryStatementsEncodingVersion::try_from(variant.wire_code()),
             Ok(variant)
         );
     }
@@ -131,10 +163,17 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
     assert!(!expected_domain_name_err.to_string().is_empty());
 
     assert_eq!(
+        enc_ver_bad_name,
+        Err(DeliveryStatementsError::UnknownIdentifierName {
+            domain: DeliveryStatementsDomain::EncodingVersion,
+            unrecognized_name: bad_ver_name.to_owned(),
+        })
+    );
+    assert_eq!(
         verifier_bad_name,
         Err(DeliveryStatementsError::UnknownIdentifierName {
             domain: DeliveryStatementsDomain::VerifierForm,
-            unrecognized_name: bad_name.to_owned(),
+            unrecognized_name: unsplit_verifier_name.to_owned(),
         })
     );
     assert_eq!(
@@ -159,10 +198,31 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
         })
     );
     assert_eq!(
+        domain_high_code,
+        Err(DeliveryStatementsError::UnknownU8WireCode {
+            domain: DeliveryStatementsDomain::Domain,
+            wire_code: 8,
+        })
+    );
+    assert_eq!(
+        enc_ver_zero_code,
+        Err(DeliveryStatementsError::UnknownU8WireCode {
+            domain: DeliveryStatementsDomain::EncodingVersion,
+            wire_code: 0,
+        })
+    );
+    assert_eq!(
+        enc_ver_high_code,
+        Err(DeliveryStatementsError::UnknownU8WireCode {
+            domain: DeliveryStatementsDomain::EncodingVersion,
+            wire_code: 2,
+        })
+    );
+    assert_eq!(
         verifier_high_code,
         Err(DeliveryStatementsError::UnknownU8WireCode {
             domain: DeliveryStatementsDomain::VerifierForm,
-            wire_code: 7,
+            wire_code: 9,
         })
     );
     assert_eq!(
@@ -195,11 +255,11 @@ fn domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail
     );
 } // domain_and_identifier_spellings_wire_codes_and_admissions_round_trip_and_fail_closed
 
-/// Covers: CD-01, CD-02, CR-09, S32, BRANCH-VERIFIER-FORM-ALGEBRA-AND-REGIME-PROJECTIONS, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-ADMITTED, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-REFUSED, BRANCH-VERSION-AND-PURPOSE-SEMANTIC-PROJECTIONS
-/// Contract: VerifierForm projects exact statement_version, capability_choice, envelope_algebra, lattice/pairing/conjunctive/G2/Regime A flags, and credential-form compatibility across all 36 (VerifierForm, CredentialForm) pairs, while DeliveryStatementVersion and DeliveryPurpose project exact T3 context, E_o chaining, WitnessOrigin, AssetScope, entitlement, principal, and genesis-interval invariants.
-/// Arrange: ALL variants of VerifierForm, CredentialForm, DeliveryStatementVersion, and DeliveryPurpose.
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, BRANCH-VERIFIER-FORM-ALGEBRA-AND-REGIME-PROJECTIONS@v2, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-ADMITTED@v2, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-REFUSED@v2, BRANCH-VERSION-AND-PURPOSE-SEMANTIC-PROJECTIONS
+/// Contract: VerifierForm projects exact statement_version, capability_choice, envelope_algebra, lattice/pairing/conjunctive/G2/Regime A flags, and NIST category-isolated credential-form compatibility across all 56 (VerifierForm, CredentialForm) pairs, while DeliveryStatementVersion and DeliveryPurpose project exact T3 context, E_o chaining, WitnessOrigin, IdentityScope::Asset, entitlement, principal, and genesis-interval invariants.
+/// Arrange: ALL variants of VerifierForm (8), CredentialForm (7), DeliveryStatementVersion (3), and DeliveryPurpose (4).
 /// Act: evaluate every projection predicate across all closed variants of VerifierForm, DeliveryStatementVersion, and DeliveryPurpose.
-/// Assert: every projection matches its exact specification value and admits_credential_form returns true on the 8 compatible pairs and false on the 28 cross-algebra pairs.
+/// Assert: every projection matches its exact specification value and admits_credential_form returns true on the 10 compatible pairs and false on the 46 cross-category/cross-algebra pairs.
 #[test]
 fn verifier_form_version_and_purpose_projections_enforce_algebra_regime_and_transition_rules() {
     // Arrange
@@ -229,8 +289,8 @@ fn verifier_form_version_and_purpose_projections_enforce_algebra_regime_and_tran
     let purpose_genesis_new = purposes.map(DeliveryPurpose::records_genesis_new_interval);
 
     // Assert
-    assert_eq!(admitted_pairs_count, 8);
-    assert_eq!(refused_pairs_count, 28);
+    assert_eq!(admitted_pairs_count, 10);
+    assert_eq!(refused_pairs_count, 46);
 
     assert_eq!(
         VerifierForm::SchnorrG2Direct.statement_version(),
@@ -276,22 +336,50 @@ fn verifier_form_version_and_purpose_projections_enforce_algebra_regime_and_tran
     );
 
     assert_eq!(
-        VerifierForm::Lnp22VeRegimeB.statement_version(),
+        VerifierForm::Lnp22VeCat5RegimeB.statement_version(),
         DeliveryStatementVersion::UnchainedLnp22
     );
     assert_eq!(
-        VerifierForm::Lnp22VeRegimeB.capability_choice(),
+        VerifierForm::Lnp22VeCat5RegimeB.capability_choice(),
         AlgebraicCapabilityChoice::ModuleLweCat5
     );
     assert_eq!(
-        VerifierForm::Lnp22VeRegimeB.envelope_algebra(),
-        EnvelopeAlgebraIdentifier::ModuleLwe
+        VerifierForm::Lnp22VeCat5RegimeB.envelope_algebra(),
+        EnvelopeAlgebraIdentifier::ModuleLweCat5
     );
-    assert!(VerifierForm::Lnp22VeRegimeB.uses_lattice_verifier());
-    assert!(!VerifierForm::Lnp22VeRegimeB.uses_pairing_verifier());
-    assert!(!VerifierForm::Lnp22VeRegimeB.is_statistically_binding_regime_a());
-    assert!(VerifierForm::Lnp22VeRegimeA.is_statistically_binding_regime_a());
-    assert!(VerifierForm::Lnp22VeRegimeA.admits_credential_form(CredentialForm::C12MpAsset));
+    assert!(VerifierForm::Lnp22VeCat5RegimeB.uses_lattice_verifier());
+    assert!(!VerifierForm::Lnp22VeCat5RegimeB.uses_pairing_verifier());
+    assert!(!VerifierForm::Lnp22VeCat5RegimeB.is_statistically_binding_regime_a());
+    assert!(VerifierForm::Lnp22VeCat5RegimeA.is_statistically_binding_regime_a());
+    assert!(
+        VerifierForm::Lnp22VeCat5RegimeA.admits_credential_form(CredentialForm::C12MpCat5Asset)
+    );
+    assert!(
+        !VerifierForm::Lnp22VeCat5RegimeA.admits_credential_form(CredentialForm::C12MpCat3Asset)
+    );
+
+    assert_eq!(
+        VerifierForm::Lnp22VeCat3RegimeB.statement_version(),
+        DeliveryStatementVersion::UnchainedLnp22
+    );
+    assert_eq!(
+        VerifierForm::Lnp22VeCat3RegimeB.capability_choice(),
+        AlgebraicCapabilityChoice::ModuleLweCat3
+    );
+    assert_eq!(
+        VerifierForm::Lnp22VeCat3RegimeB.envelope_algebra(),
+        EnvelopeAlgebraIdentifier::ModuleLweCat3
+    );
+    assert!(VerifierForm::Lnp22VeCat3RegimeB.uses_lattice_verifier());
+    assert!(!VerifierForm::Lnp22VeCat3RegimeB.uses_pairing_verifier());
+    assert!(!VerifierForm::Lnp22VeCat3RegimeB.is_statistically_binding_regime_a());
+    assert!(VerifierForm::Lnp22VeCat3RegimeA.is_statistically_binding_regime_a());
+    assert!(
+        VerifierForm::Lnp22VeCat3RegimeB.admits_credential_form(CredentialForm::C12MpCat3Asset)
+    );
+    assert!(
+        !VerifierForm::Lnp22VeCat3RegimeB.admits_credential_form(CredentialForm::C12MpCat5Asset)
+    );
 
     assert_eq!(
         VerifierForm::AlternativeDConjunctiveRegimeB.statement_version(),

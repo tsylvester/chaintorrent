@@ -1,7 +1,9 @@
 //! Form encoders and receipt-decoder conformance checks for [`MerkleOutboardProduct`] and
 //! [`MerkleVerifiedSliceProduct`].
 
-use canonical_codec::field_frame::FieldValue;
+use canonical_codec::field_frame::{
+    FieldValue, MERKLE_U64LE_BYTES, MerkleU64LeLength, MerkleU64LeLengthConstructorParams,
+};
 
 use super::codec_framing::{
     decode_canonical_frame, encode_canonical_frame, outboard_frame_schema, slice_frame_schema,
@@ -11,7 +13,7 @@ use super::interface::{
     LeafGeometryParams, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES,
     MAX_VERIFIED_SLICE_BYTES, MerkleCommitmentError, MerkleOutboardProductTryNewReturn, MerkleRoot,
     MerkleRootConstructorParams, MerkleVerifiedSliceProductTryNewReturn,
-    OUTBOARD_HEADER_BYTE_LENGTH, PlaintextRootDisclosureMode, SliceGeometryParams,
+    PlaintextRootDisclosureMode, SliceGeometryParams,
 };
 use super::interface_products::{
     DecodeMerkleOutboardParams, DecodeMerkleOutboardSuccessReturn, DecodeMerkleVerifiedSliceParams,
@@ -21,19 +23,26 @@ use super::interface_products::{
     MerkleVerifiedSliceView,
 };
 
-pub(super) fn read_u64le_prefix(bytes: &[u8]) -> Option<u64> {
-    let prefix: [u8; OUTBOARD_HEADER_BYTE_LENGTH] =
-        bytes.get(..OUTBOARD_HEADER_BYTE_LENGTH)?.try_into().ok()?;
-    Some(u64::from_le_bytes(prefix))
+pub(super) fn parse_merkle_u64le_prefix(bytes: &[u8]) -> Result<u64, MerkleCommitmentError> {
+    let prefix_slice = bytes.get(..MERKLE_U64LE_BYTES).unwrap_or(bytes);
+    MerkleU64LeLength::try_new(MerkleU64LeLengthConstructorParams {
+        little_endian_bytes: prefix_slice.to_vec(),
+    })
+    .map(|parsed| parsed.value())
+    .map_err(MerkleCommitmentError::EndianBoundary)
 }
 
-fn required_outboard_payload_u64(scheme_id: CommitmentSchemeId, total_byte_length: u64) -> u64 {
+fn required_outboard_payload_u64(
+    scheme_id: CommitmentSchemeId,
+    total_byte_length: u64,
+) -> Option<u64> {
     let leaf_count = scheme_id.total_leaf_count(total_byte_length);
-    let parent_nodes = leaf_count.saturating_sub(1);
-    let parent_bytes = u64::try_from(scheme_id.parent_node_byte_length()).unwrap_or(u64::MAX);
+    let parent_nodes = leaf_count.checked_sub(1)?;
+    let parent_bytes = u64::try_from(scheme_id.parent_node_byte_length()).ok()?;
+    let header_bytes = u64::try_from(MERKLE_U64LE_BYTES).ok()?;
     parent_nodes
-        .saturating_mul(parent_bytes)
-        .saturating_add(8_u64)
+        .checked_mul(parent_bytes)?
+        .checked_add(header_bytes)
 }
 
 fn validate_outboard_view(
@@ -58,30 +67,30 @@ fn validate_outboard_view(
     {
         return Err(MerkleCommitmentError::ViewDoesNotMatchForm);
     }
-    let Some(expected_bytes) = view
-        .scheme_id
-        .expected_outboard_byte_length(view.total_byte_length)
-    else {
-        return Err(MerkleCommitmentError::OutboardExceedsMaxPayloadBytes {
-            max_payload_bytes: MAX_OUTBOARD_PAYLOAD_BYTES,
-            required_payload_bytes: required_outboard_payload_u64(
-                view.scheme_id,
-                view.total_byte_length,
-            ),
-        });
-    };
-    let Some(prefix_total_bytes) = read_u64le_prefix(&view.outboard_bytes) else {
-        return Err(MerkleCommitmentError::OutboardByteLengthMismatch {
-            expected_bytes,
-            actual_bytes: view.outboard_bytes.len(),
-        });
-    };
+    let prefix_total_bytes = parse_merkle_u64le_prefix(&view.outboard_bytes)?;
     if prefix_total_bytes != view.total_byte_length {
         return Err(MerkleCommitmentError::OutboardLengthPrefixMismatch {
             declared_total_bytes: view.total_byte_length,
             prefix_total_bytes,
         });
     }
+    let Some(expected_bytes) = view
+        .scheme_id
+        .expected_outboard_byte_length(view.total_byte_length)
+    else {
+        let Some(required_payload_bytes) =
+            required_outboard_payload_u64(view.scheme_id, view.total_byte_length)
+        else {
+            return Err(MerkleCommitmentError::OutboardExceedsMaxPayloadBytes {
+                max_payload_bytes: MAX_OUTBOARD_PAYLOAD_BYTES,
+                required_payload_bytes: u64::MAX,
+            });
+        };
+        return Err(MerkleCommitmentError::OutboardExceedsMaxPayloadBytes {
+            max_payload_bytes: MAX_OUTBOARD_PAYLOAD_BYTES,
+            required_payload_bytes,
+        });
+    };
     if view.outboard_bytes.len() != expected_bytes {
         return Err(MerkleCommitmentError::OutboardByteLengthMismatch {
             expected_bytes,
@@ -229,9 +238,20 @@ fn validate_slice_view(
             return Err(range_err());
         }
         let leaf_bytes_u64 = u64::try_from(view.scheme_id.leaf_byte_length()).unwrap_or(1_u64);
-        let first = view.slice_start / leaf_bytes_u64;
-        let last = (slice_end - 1) / leaf_bytes_u64;
-        let spanned = u32::try_from(last - first + 1).unwrap_or(u32::MAX);
+        let Some(first) = view.slice_start.checked_div(leaf_bytes_u64) else {
+            return Err(range_err());
+        };
+        let Some(last_byte) = slice_end.checked_sub(1_u64) else {
+            return Err(range_err());
+        };
+        let Some(last) = last_byte.checked_div(leaf_bytes_u64) else {
+            return Err(range_err());
+        };
+        let spanned = last
+            .checked_sub(first)
+            .and_then(|diff| diff.checked_add(1_u64))
+            .and_then(|cnt| u32::try_from(cnt).ok())
+            .unwrap_or(u32::MAX);
         (first, last, spanned)
     };
 
@@ -256,6 +276,13 @@ fn validate_slice_view(
             actual_final_leaf_bytes: view.final_leaf_byte_length,
         });
     }
+    let prefix_total_bytes = parse_merkle_u64le_prefix(&view.proof_bytes)?;
+    if prefix_total_bytes != view.total_byte_length {
+        return Err(MerkleCommitmentError::SliceProofLengthPrefixMismatch {
+            declared_total_bytes: view.total_byte_length,
+            prefix_total_bytes,
+        });
+    }
     let Some(expected_proof_bytes) =
         view.scheme_id
             .expected_slice_proof_byte_length(SliceGeometryParams {
@@ -269,18 +296,6 @@ fn validate_slice_view(
             actual_proof_bytes: view.proof_bytes.len(),
         });
     };
-    let Some(prefix_total_bytes) = read_u64le_prefix(&view.proof_bytes) else {
-        return Err(MerkleCommitmentError::SliceProofByteLengthMismatch {
-            expected_proof_bytes,
-            actual_proof_bytes: view.proof_bytes.len(),
-        });
-    };
-    if prefix_total_bytes != view.total_byte_length {
-        return Err(MerkleCommitmentError::SliceProofLengthPrefixMismatch {
-            declared_total_bytes: view.total_byte_length,
-            prefix_total_bytes,
-        });
-    }
     if view.proof_bytes.len() != expected_proof_bytes {
         return Err(MerkleCommitmentError::SliceProofByteLengthMismatch {
             expected_proof_bytes,

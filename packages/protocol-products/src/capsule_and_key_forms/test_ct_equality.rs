@@ -1,4 +1,4 @@
-//! Unit tests for `test-support` constant-time equality (`ct_eq` and `==`) across all secret views, secret/single-use products, and `*CommitError` types (`CR-07`).
+//! Unit tests for `test-support` constant-time equality (`ct_eq` and `==`) across all secret views, secret/single-use products, and `*CommitError` types (`CR-07@v2`).
 
 #![allow(clippy::expect_used, clippy::panic)]
 
@@ -17,10 +17,11 @@ use crate::piece_geometry::{
 
 use super::mock::{wrap_derived_key_bytes, wrap_piece_group_key_bytes};
 use super::{
-    AES_256_PIECE_GROUP_KEY_BYTES, C12_MP_ENCAPSULATED_KEY_BYTES, EncapsulatedKeyFormDescriptor,
-    EncapsulatedKeyProductConstructorParamsOverrides, EncapsulatedKeyViewOverrides,
-    PieceGroupKeyFormDescriptor, PieceGroupKeyProductConstructorParamsOverrides,
-    PieceGroupKeyViewOverrides, SingleUseEncapsulatedKeyCommitErrorOverrides,
+    AES_256_PIECE_GROUP_KEY_BYTES, C12_MP_ENCAPSULATED_KEY_BYTES, CapsuleAndKeyFormsError,
+    EncapsulatedKeyFormDescriptor, EncapsulatedKeyProductConstructorParamsOverrides,
+    EncapsulatedKeyViewOverrides, PieceGroupKeyFormDescriptor,
+    PieceGroupKeyProductConstructorParamsOverrides, PieceGroupKeyViewOverrides,
+    SingleUseEncapsulatedKeyCommitErrorOverrides,
     SingleUseEncapsulatedKeyProductConstructorParamsOverrides,
     SingleUsePieceGroupKeyCommitErrorOverrides,
     SingleUsePieceGroupKeyProductConstructorParamsOverrides, build_encapsulated_key_product,
@@ -29,7 +30,7 @@ use super::{
     build_single_use_piece_group_key_commit_error, build_single_use_piece_group_key_product,
 };
 
-/// Covers: CR-07, BRANCH-TEST-CT-EQ-MATCH, BRANCH-TEST-CT-EQ-MISMATCH
+/// Covers: CR-07@v2, BRANCH-TEST-CT-EQ-MATCH, BRANCH-TEST-CT-EQ-MISMATCH
 /// Contract: under test-support, ConstantTimeEq (ct_eq) and PartialEq (==) return Choice(1)/true for matching secret views, secret/single-use products, and *CommitError values, and Choice(0)/false when form descriptors, non-secret metadata (ParameterSetDigest, DeploymentId, GroupIndex, CounterLayout, or reason), or secret bytes alone differ.
 /// Arrange: matching pairs, metadata/form/reason differing pairs, and secret-byte-only differing pairs across EncapsulatedKeyView, PieceGroupKeyView, EncapsulatedKeyProduct, SingleUseEncapsulatedKeyProduct, PieceGroupKeyProduct, SingleUsePieceGroupKeyProduct, SingleUseEncapsulatedKeyCommitError, and SingleUsePieceGroupKeyCommitError.
 /// Act: evaluate ct_eq and == across every matching pair, every form/metadata/reason difference, and every secret-byte-only difference across all 8 secret-bearing types.
@@ -57,11 +58,11 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     let alt_pgk_secret = wrap_piece_group_key_bytes(vec![0x28_u8; AES_256_PIECE_GROUP_KEY_BYTES]);
 
     let ek_view_1 = build_encapsulated_key_view(EncapsulatedKeyViewOverrides {
-        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
         ..EncapsulatedKeyViewOverrides::default()
     });
     let ek_view_2 = build_encapsulated_key_view(EncapsulatedKeyViewOverrides {
-        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
         ..EncapsulatedKeyViewOverrides::default()
     });
     let ek_view_diff_form = build_encapsulated_key_view(EncapsulatedKeyViewOverrides {
@@ -69,12 +70,12 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
         ..EncapsulatedKeyViewOverrides::default()
     });
     let ek_view_diff_digest = build_encapsulated_key_view(EncapsulatedKeyViewOverrides {
-        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
         parameter_set_digest: Some(alt_digest),
         key_material: None,
     });
     let ek_view_diff_secret = build_encapsulated_key_view(EncapsulatedKeyViewOverrides {
-        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
         parameter_set_digest: None,
         key_material: Some(alt_ek_secret.clone()),
     });
@@ -82,7 +83,7 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     let pgk_view_1 = build_piece_group_key_view(PieceGroupKeyViewOverrides::default());
     let pgk_view_2 = build_piece_group_key_view(PieceGroupKeyViewOverrides::default());
     let pgk_view_diff_layout = build_piece_group_key_view(PieceGroupKeyViewOverrides {
-        counter_layout: Some(CounterLayout::AesCtr96Iv32Block),
+        counter_layout: Some(CounterLayout::NinetySixIvThirtyTwo),
         ..PieceGroupKeyViewOverrides::default()
     });
     let pgk_view_diff_dep = build_piece_group_key_view(PieceGroupKeyViewOverrides {
@@ -99,7 +100,7 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     });
 
     let ek_1 = build_encapsulated_key_product(EncapsulatedKeyProductConstructorParamsOverrides {
-        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+        form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
         view: None,
     });
     let ek_2 = ek_1.clone();
@@ -110,19 +111,19 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
         });
     let ek_diff_secret =
         build_encapsulated_key_product(EncapsulatedKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
             view: Some(ek_view_diff_secret.clone()),
         });
 
     let su_ek_1 = build_single_use_encapsulated_key_product(
         SingleUseEncapsulatedKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
             view: None,
         },
     );
     let su_ek_2 = build_single_use_encapsulated_key_product(
         SingleUseEncapsulatedKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
             view: None,
         },
     );
@@ -134,7 +135,7 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     );
     let su_ek_diff_secret = build_single_use_encapsulated_key_product(
         SingleUseEncapsulatedKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
             view: Some(ek_view_diff_secret.clone()),
         },
     );
@@ -144,12 +145,12 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     let pgk_2 = pgk_1.clone();
     let pgk_diff_form =
         build_piece_group_key_product(PieceGroupKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block),
+            form_descriptor: Some(PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo),
             view: None,
         });
     let pgk_diff_secret =
         build_piece_group_key_product(PieceGroupKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+            form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
             view: Some(pgk_view_diff_secret.clone()),
         });
 
@@ -161,13 +162,13 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     );
     let su_pgk_diff_form = build_single_use_piece_group_key_product(
         SingleUsePieceGroupKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block),
+            form_descriptor: Some(PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo),
             view: None,
         },
     );
     let su_pgk_diff_secret = build_single_use_piece_group_key_product(
         SingleUsePieceGroupKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+            form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
             view: Some(pgk_view_diff_secret.clone()),
         },
     );
@@ -200,9 +201,11 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     );
     let ek_err_diff_reason = build_single_use_encapsulated_key_commit_error(
         SingleUseEncapsulatedKeyCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                scope: SingleUseScope::EntitlementScope,
-            }),
+            reason: Some(CapsuleAndKeyFormsError::SingleUseWrapper(
+                SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                    scope: SingleUseScope::EntitlementScope,
+                },
+            )),
             unconsumed: Some(build_single_use_encapsulated_key_product(
                 SingleUseEncapsulatedKeyProductConstructorParamsOverrides {
                     form_descriptor: Some(
@@ -241,9 +244,11 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
     );
     let pgk_err_diff_reason =
         build_single_use_piece_group_key_commit_error(SingleUsePieceGroupKeyCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                scope: SingleUseScope::Unscoped,
-            }),
+            reason: Some(CapsuleAndKeyFormsError::SingleUseWrapper(
+                SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                    scope: SingleUseScope::Unscoped,
+                },
+            )),
             unconsumed: None,
         });
     let pgk_err_diff_secret =
@@ -251,7 +256,7 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_metadata_an
             reason: None,
             unconsumed: Some(build_single_use_piece_group_key_product(
                 SingleUsePieceGroupKeyProductConstructorParamsOverrides {
-                    form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+                    form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
                     view: Some(build_piece_group_key_view(PieceGroupKeyViewOverrides {
                         key_material: Some(alt_pgk_secret),
                         ..PieceGroupKeyViewOverrides::default()

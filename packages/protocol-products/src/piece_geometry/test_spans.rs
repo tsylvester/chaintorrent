@@ -1,6 +1,6 @@
 //! Unit tests for `PieceGeometry::resolve_piece` and `PieceGeometry::resolve_group` span and block-counter resolution.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use super::{
     AES_CTR_64_64_MAX_ADDRESSABLE_BYTES, AddressableExtentConstructorParamsOverrides,
@@ -13,7 +13,7 @@ use super::{
     build_resolve_group_span_params, build_resolve_piece_span_params,
 };
 
-/// Covers: CR-01, CR-06, BRANCH-RESOLVE-PIECE-OUT-OF-RANGE, BRANCH-RESOLVE-PIECE-VALID
+/// Covers: CR-01@v2, CR-06@v2, BRANCH-RESOLVE-PIECE-OUT-OF-RANGE, BRANCH-RESOLVE-PIECE-VALID@v2
 /// Contract: PieceGeometry::resolve_piece refuses indices >= piece_count and resolves exact group membership, byte windows, and non-wrapping 64-bit block-counter bounds up to u64::MAX.
 /// Arrange: 0-byte empty geometry, 65_537-byte (16 KiB piece / 48 KiB group) geometry, and 2^68-byte (16 KiB piece / 16 KiB group) max-ceiling geometry.
 /// Act: resolve piece 0 on empty, piece 5 (out of range), piece 2 (full), and piece 4 (1-byte tail) on partial geometry, and piece MAX_PIECE_INDEX on 2^68-byte geometry.
@@ -52,7 +52,7 @@ fn piece_geometry_resolve_piece_computes_exact_spans_and_refuses_out_of_range_in
         )),
         addressable_extent: Some(build_addressable_extent(
             AddressableExtentConstructorParamsOverrides {
-                counter_layout: Some(CounterLayout::AesCtr64Iv64Block),
+                counter_layout: Some(CounterLayout::SixtyFourIvSixtyFour),
                 total_bytes: Some(AES_CTR_64_64_MAX_ADDRESSABLE_BYTES),
             },
         )),
@@ -160,7 +160,7 @@ fn piece_geometry_resolve_piece_computes_exact_spans_and_refuses_out_of_range_in
     );
 } // piece_geometry_resolve_piece_computes_exact_spans_and_refuses_out_of_range_indices
 
-/// Covers: CR-01, CR-06, BRANCH-RESOLVE-GROUP-OUT-OF-RANGE, BRANCH-RESOLVE-GROUP-VALID
+/// Covers: CR-01@v2, CR-06@v2, BRANCH-RESOLVE-GROUP-OUT-OF-RANGE, BRANCH-RESOLVE-GROUP-VALID@v2
 /// Contract: PieceGeometry::resolve_group refuses indices >= group_count and resolves exact piece windows, byte windows, and non-wrapping 64-bit block-counter bounds up to u64::MAX.
 /// Arrange: 0-byte empty geometry, 65_537-byte (16 KiB piece / 48 KiB group) geometry, and 2^68-byte (16 KiB piece / 16 KiB group) max-ceiling geometry.
 /// Act: resolve group 0 on empty, group 2 (out of range), group 0 (full), and group 1 (2-piece partial tail) on partial geometry, and group MAX_GROUP_INDEX on 2^68-byte geometry.
@@ -199,7 +199,7 @@ fn piece_geometry_resolve_group_computes_exact_spans_and_refuses_out_of_range_in
         )),
         addressable_extent: Some(build_addressable_extent(
             AddressableExtentConstructorParamsOverrides {
-                counter_layout: Some(CounterLayout::AesCtr64Iv64Block),
+                counter_layout: Some(CounterLayout::SixtyFourIvSixtyFour),
                 total_bytes: Some(AES_CTR_64_64_MAX_ADDRESSABLE_BYTES),
             },
         )),

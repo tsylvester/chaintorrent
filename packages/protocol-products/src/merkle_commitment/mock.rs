@@ -1,7 +1,7 @@
 //! Reusable `test-support` builders for geometry parameters, [`MerkleRoot`], [`PlaintextRootCommitment`],
 //! [`MerkleRootProduct`], and [`MerkleVerificationSecretProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParamsOverrides,

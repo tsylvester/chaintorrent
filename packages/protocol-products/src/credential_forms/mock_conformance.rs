@@ -1,6 +1,6 @@
 //! Reusable four-slot product-form conformance runner `run_credential_forms_conformance` with persisted regression replay across all five boundary products.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
@@ -225,7 +225,46 @@ fn verify_regression_case(
                 }),
             }),
         },
-        (_, mismatched_sample) => Err(CredentialFormsConformanceError::MalformedSampleAccepted {
+        (
+            CredentialFormsConformanceCheck::ParameterSetValidRoundTrip
+            | CredentialFormsConformanceCheck::ParameterSetMalformedRefusal,
+            mismatched_sample @ (CredentialFormsProductSample::IssuanceSecret(_)
+            | CredentialFormsProductSample::Credential(_)
+            | CredentialFormsProductSample::SingleUseCredential(_)
+            | CredentialFormsProductSample::ReissueWitness(_)),
+        )
+        | (
+            CredentialFormsConformanceCheck::IssuanceSecretValidRoundTrip
+            | CredentialFormsConformanceCheck::IssuanceSecretMalformedRefusal,
+            mismatched_sample @ (CredentialFormsProductSample::ParameterSet(_)
+            | CredentialFormsProductSample::Credential(_)
+            | CredentialFormsProductSample::SingleUseCredential(_)
+            | CredentialFormsProductSample::ReissueWitness(_)),
+        )
+        | (
+            CredentialFormsConformanceCheck::CredentialValidRoundTrip
+            | CredentialFormsConformanceCheck::CredentialMalformedRefusal,
+            mismatched_sample @ (CredentialFormsProductSample::ParameterSet(_)
+            | CredentialFormsProductSample::IssuanceSecret(_)
+            | CredentialFormsProductSample::SingleUseCredential(_)
+            | CredentialFormsProductSample::ReissueWitness(_)),
+        )
+        | (
+            CredentialFormsConformanceCheck::SingleUseCredentialValidRoundTrip
+            | CredentialFormsConformanceCheck::SingleUseCredentialMalformedRefusal,
+            mismatched_sample @ (CredentialFormsProductSample::ParameterSet(_)
+            | CredentialFormsProductSample::IssuanceSecret(_)
+            | CredentialFormsProductSample::Credential(_)
+            | CredentialFormsProductSample::ReissueWitness(_)),
+        )
+        | (
+            CredentialFormsConformanceCheck::ReissueWitnessValidRoundTrip
+            | CredentialFormsConformanceCheck::ReissueWitnessMalformedRefusal,
+            mismatched_sample @ (CredentialFormsProductSample::ParameterSet(_)
+            | CredentialFormsProductSample::IssuanceSecret(_)
+            | CredentialFormsProductSample::Credential(_)
+            | CredentialFormsProductSample::SingleUseCredential(_)),
+        ) => Err(CredentialFormsConformanceError::MalformedSampleAccepted {
             check,
             minimized_regression: Box::new(CredentialFormsRegressionCase {
                 check,

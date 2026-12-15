@@ -1,6 +1,6 @@
-//! Unit tests for [`EnvelopeSecretKeyProduct`] encoding (`try_new`), `form_descriptor`, borrow-decoding receipt conformance (`decode_receipt`), and `IW-05` custody-class persistence gating (`expose_for_custody`) across all six forms (`CR-04`, `IW-05`, `LC-08`, `S32`, `XA-01`).
+//! Unit tests for [`EnvelopeSecretKeyProduct`] encoding (`try_new`), `form_descriptor`, borrow-decoding receipt conformance (`decode_receipt`), and `IW-05@v2` custody-class persistence gating (`expose_for_custody`) across all seven forms (`CR-04@v2`, `IW-05@v2`, `LC-08@v2`, `S32@v2`, `XA-01@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{SecretMaterialKind, SecretWrapperError};
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
@@ -13,7 +13,8 @@ use crate::key_commitment::{
 };
 
 use super::mock_malformed::{
-    NON_ZERO_BYTES64, ZERO_BYTES64, encode_raw_evm_frame, wrap_raw_secret_bytes,
+    NON_ZERO_BYTES64, ZERO_BYTES64, encode_versioned_raw_evm_frame, prepend_v1_tag,
+    wrap_raw_secret_bytes,
 };
 use super::mock_secret_key::{wrap_ephemeral_pairing_secret, wrap_recipient_envelope_secret};
 use super::{
@@ -30,13 +31,14 @@ use super::{
     build_mlwe_envelope_secret_key_view,
 };
 
-/// Covers: CR-04, IW-05, LC-08, S32, XA-01, BRANCH-SECRET-KEY-ENCODE-VALID, BRANCH-SECRET-KEY-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-ADMITTED-RECIPIENT, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-REFUSED-PAIRWISE-MEMORY-ONLY
-/// Contract: EnvelopeSecretKeyProduct::try_new encodes all six closed EnvelopeSecretKeyFormDescriptor variants, round-trips through borrow-decoding decode_receipt, admits expose_for_custody with exact canonical byte equality on all 4 CustodyProtected recipient forms, and refuses expose_for_custody with MemoryOnlySecretPersistenceRefused(EphemeralPairingSecret) on both Q17g pairwise forms.
-/// Arrange: valid EnvelopeSecretKeyProductConstructorParams across all six EnvelopeSecretKeyFormDescriptor::ALL variants.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-SECRET-KEY-ENCODE-VALID@v2, BRANCH-SECRET-KEY-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-ADMITTED-RECIPIENT@v2, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-REFUSED-PAIRWISE-MEMORY-ONLY
+/// Contract: EnvelopeSecretKeyProduct::try_new encodes all seven closed EnvelopeSecretKeyFormDescriptor variants (including Category 5 and Category 3 Module-LWE) with V1 framing, round-trips through borrow-decoding decode_receipt, admits expose_for_custody with exact canonical byte equality on all 5 CustodyProtected recipient forms, and refuses expose_for_custody with MemoryOnlySecretPersistenceRefused(EphemeralPairingSecret) on both Q17g pairwise forms.
+/// Arrange: valid EnvelopeSecretKeyProductConstructorParams across all seven EnvelopeSecretKeyFormDescriptor::ALL variants.
 /// Act: construct each EnvelopeSecretKeyProduct via try_new, inspect form_descriptor(), invoke decode_receipt(), and invoke expose_for_custody().
-/// Assert: every product preserves form_descriptor() and round-trips its exact EnvelopeSecretKeyView; all 4 recipient products return Ok(exact_encoded_bytes) from expose_for_custody(), and both Q17g pairwise products return Err(SecretWrapper(MemoryOnlySecretPersistenceRefused { material_kind: EphemeralPairingSecret })).
+/// Assert: every product preserves form_descriptor() and round-trips its exact EnvelopeSecretKeyView; all 5 recipient products return Ok(exact_encoded_bytes) from expose_for_custody(), and both Q17g pairwise products return Err(SecretWrapper(MemoryOnlySecretPersistenceRefused { material_kind: EphemeralPairingSecret })).
 #[test]
-fn secret_key_product_round_trips_all_six_forms_and_gates_custody_by_recipient_vs_pairwise_role() {
+fn secret_key_product_round_trips_all_seven_forms_and_gates_custody_by_recipient_vs_pairwise_role()
+{
     // Arrange
     let params_list = EnvelopeSecretKeyFormDescriptor::ALL.map(|form| {
         build_envelope_secret_key_product_constructor_params(
@@ -81,11 +83,11 @@ fn secret_key_product_round_trips_all_six_forms_and_gates_custody_by_recipient_v
             );
         }
     }
-} // secret_key_product_round_trips_all_six_forms_and_gates_custody_by_recipient_vs_pairwise_role
+} // secret_key_product_round_trips_all_seven_forms_and_gates_custody_by_recipient_vs_pairwise_role
 
-/// Covers: CR-04, IW-05, LC-08, BRANCH-SECRET-KEY-ENCODE-FORM-MISMATCH, BRANCH-SECRET-KEY-ENCODE-NON-INITIAL-PQ-ANCHOR, BRANCH-SECRET-KEY-ENCODE-MATERIAL-KIND-MISMATCH, BRANCH-SECRET-KEY-ENCODE-LENGTH-OUT-OF-BOUNDS, BRANCH-SECRET-KEY-ENCODE-ZERO-OR-DUPLICATE-SCALARS
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, BRANCH-SECRET-KEY-ENCODE-FORM-MISMATCH@v2, BRANCH-SECRET-KEY-ENCODE-NON-INITIAL-PQ-ANCHOR, BRANCH-SECRET-KEY-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-SECRET-KEY-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-SECRET-KEY-ENCODE-ZERO-OR-DUPLICATE-SCALARS@v2
 /// Contract: EnvelopeSecretKeyProduct::try_new refuses descriptor/view mismatches, rotated PQ anchors on pairwise forms, misclassified SecretMaterialKind wrappers, out-of-bounds secret byte widths, all-zero secret components, and shared ElGamal scalars (scalar_x == scalar_y).
-/// Arrange: mismatched constructor params, rotated-anchor pairwise params, EphemeralPairingSecret-wrapped recipient params, 255-byte undersized Module-LWE secret params, 31-byte ElGamal scalar params, all-zero ElGamal scalar params, and duplicate scalar_x == scalar_y ElGamal params.
+/// Arrange: mismatched constructor params (ModuleLweCat5Recipient vs ModuleLweCat3Recipient), rotated-anchor pairwise params, EphemeralPairingSecret-wrapped recipient params, 255-byte undersized Module-LWE secret params, 31-byte ElGamal scalar params, all-zero ElGamal scalar params, and duplicate scalar_x == scalar_y ElGamal params.
 /// Act: invoke EnvelopeSecretKeyProduct::try_new on each invalid input.
 /// Assert: each call fails with its exact whole expected EnvelopeFormsError variant.
 #[test]
@@ -93,12 +95,12 @@ fn secret_key_try_new_refuses_mismatch_non_initial_material_length_zero_and_dupl
     // Arrange
     let mismatch = build_envelope_secret_key_product_constructor_params(
         EnvelopeSecretKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient),
+            form_descriptor: Some(EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient),
             view: Some(
                 build_envelope_secret_key_product_constructor_params(
                     EnvelopeSecretKeyProductConstructorParamsOverrides {
                         form_descriptor: Some(
-                            EnvelopeSecretKeyFormDescriptor::ElGamalBn254Recipient,
+                            EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient,
                         ),
                         view: None,
                     },
@@ -127,7 +129,7 @@ fn secret_key_try_new_refuses_mismatch_non_initial_material_length_zero_and_dupl
     let bad_material = build_envelope_secret_key_product_constructor_params(
         EnvelopeSecretKeyProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(EnvelopeSecretKeyView::ModuleLweRecipient(
+            view: Some(EnvelopeSecretKeyView::ModuleLweCat5Recipient(
                 build_mlwe_envelope_secret_key_view(MlweEnvelopeSecretKeyViewOverrides {
                     short_secret_s_b: Some(wrap_ephemeral_pairing_secret(vec![
                         0x31_u8;
@@ -141,7 +143,7 @@ fn secret_key_try_new_refuses_mismatch_non_initial_material_length_zero_and_dupl
     let bad_mlwe_len = build_envelope_secret_key_product_constructor_params(
         EnvelopeSecretKeyProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(EnvelopeSecretKeyView::ModuleLweRecipient(
+            view: Some(EnvelopeSecretKeyView::ModuleLweCat3Recipient(
                 build_mlwe_envelope_secret_key_view(MlweEnvelopeSecretKeyViewOverrides {
                     short_secret_s_b: Some(wrap_recipient_envelope_secret(vec![
                         0x31_u8;
@@ -210,8 +212,8 @@ fn secret_key_try_new_refuses_mismatch_non_initial_material_length_zero_and_dupl
     assert_eq!(
         r_mismatch,
         Err(EnvelopeFormsError::EnvelopeSecretKeyFormMismatch {
-            expected_form: EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient,
-            actual_form: EnvelopeSecretKeyFormDescriptor::ElGamalBn254Recipient,
+            expected_form: EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient,
+            actual_form: EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient,
         })
     );
     assert_eq!(
@@ -253,13 +255,13 @@ fn secret_key_try_new_refuses_mismatch_non_initial_material_length_zero_and_dupl
     );
 } // secret_key_try_new_refuses_mismatch_non_initial_material_length_zero_and_duplicate_scalars
 
-/// Covers: CR-04, IW-05, XA-01, BRANCH-SECRET-KEY-DECODE-FORM-MISMATCH, BRANCH-SECRET-KEY-DECODE-WRAPPER-MATERIAL-REFUSAL, BRANCH-SECRET-KEY-DECODE-CODEC-REFUSAL, BRANCH-SECRET-KEY-DECODE-HEADER-OR-INVARIANT-REFUSAL
-/// Contract: EnvelopeSecretKeyProduct::decode_receipt refuses descriptor mismatches, outer SecretWrapper material-kind mismatches, truncated 16-byte wire frames inside SecretWrapper, unknown or mismatched algebra wire tags, zero suite/anchor commitments, all-zero decoded secret slices, and equal ElGamal scalars.
-/// Arrange: valid ElGamalBls12_381Recipient product decoded under ElGamalBn254Recipient, EphemeralPairingSecret-wrapped recipient bytes, 16-byte truncated SecretWrapper product, and raw ABI frames carrying unknown algebra code 0, mismatched algebra code 3, zero suite_id, zero PQ anchor, zero scalar_x, and duplicate scalar_x == scalar_y.
+/// Covers: CR-04@v2, IW-05@v2, XA-01@v2, BRANCH-SECRET-KEY-DECODE-FORM-MISMATCH@v2, BRANCH-SECRET-KEY-DECODE-WRAPPER-MATERIAL-REFUSAL@v2, BRANCH-SECRET-KEY-DECODE-UNSUPPORTED-VERSION, BRANCH-SECRET-KEY-DECODE-CODEC-REFUSAL@v2, BRANCH-SECRET-KEY-DECODE-HEADER-OR-INVARIANT-REFUSAL@v2
+/// Contract: EnvelopeSecretKeyProduct::decode_receipt refuses descriptor mismatches, outer SecretWrapper material-kind mismatches, unsupported leading encoding-version wire bytes, truncated V1-prefixed wire frames inside SecretWrapper, unknown or mismatched algebra wire tags, zero suite/anchor commitments, all-zero decoded secret slices, and equal ElGamal scalars.
+/// Arrange: valid ElGamalBls12_381Recipient product decoded under ElGamalBn254Recipient, EphemeralPairingSecret-wrapped recipient bytes, unsupported version-2 SecretWrapper product, V1-prefixed 16-byte truncated SecretWrapper product, and V1-prefixed raw ABI frames carrying unknown algebra code 0, mismatched algebra code 3, zero suite_id, zero PQ anchor, zero scalar_x, and duplicate scalar_x == scalar_y.
 /// Act: invoke decode_receipt on each malformed EnvelopeSecretKeyProduct.
-/// Assert: each call fails with its exact whole expected EnvelopeFormsError variant (including TruncatedField on the non-empty 16-byte SecretWrapper slice).
+/// Assert: each call fails with its exact whole expected EnvelopeFormsError variant (including UnsupportedEncodingVersion and TruncatedField).
 #[test]
-fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_violations() {
+fn secret_key_decode_receipt_refuses_form_wrapper_version_codec_header_and_invariant_violations() {
     // Arrange
     let bls_form = EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient;
     let bls_schema = bls_form.schema().expect("schema");
@@ -276,18 +278,25 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
             vec![0x11_u8; ELGAMAL_SECRET_KEY_ENCODED_BYTES],
         ),
     };
+    let unsupported_ver = EnvelopeSecretKeyProduct {
+        form_descriptor: bls_form,
+        encoding: wrap_raw_secret_bytes(
+            SecretMaterialKind::RecipientEnvelopeSecret,
+            vec![2_u8; ELGAMAL_SECRET_KEY_ENCODED_BYTES],
+        ),
+    };
     let truncated_16 = EnvelopeSecretKeyProduct {
         form_descriptor: bls_form,
         encoding: wrap_raw_secret_bytes(
             SecretMaterialKind::RecipientEnvelopeSecret,
-            vec![0xAA_u8; 16],
+            prepend_v1_tag(vec![0xAA_u8; 16]),
         ),
     };
     let unknown_alg = EnvelopeSecretKeyProduct {
         form_descriptor: bls_form,
         encoding: wrap_raw_secret_bytes(
             SecretMaterialKind::RecipientEnvelopeSecret,
-            encode_raw_evm_frame(
+            encode_versioned_raw_evm_frame(
                 &bls_schema,
                 vec![
                     FieldValue::Uint8(0),
@@ -302,7 +311,7 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         form_descriptor: bls_form,
         encoding: wrap_raw_secret_bytes(
             SecretMaterialKind::RecipientEnvelopeSecret,
-            encode_raw_evm_frame(
+            encode_versioned_raw_evm_frame(
                 &bls_schema,
                 vec![
                     FieldValue::Uint8(EnvelopeAlgebraIdentifier::ElGamalBn254.wire_code()),
@@ -317,7 +326,7 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         form_descriptor: bls_form,
         encoding: wrap_raw_secret_bytes(
             SecretMaterialKind::RecipientEnvelopeSecret,
-            encode_raw_evm_frame(
+            encode_versioned_raw_evm_frame(
                 &bls_schema,
                 vec![
                     FieldValue::Uint8(bls_form.envelope_algebra().wire_code()),
@@ -332,7 +341,7 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         form_descriptor: pw_form,
         encoding: wrap_raw_secret_bytes(
             SecretMaterialKind::EphemeralPairingSecret,
-            encode_raw_evm_frame(
+            encode_versioned_raw_evm_frame(
                 &pw_schema,
                 vec![
                     FieldValue::Uint8(pw_form.envelope_algebra().wire_code()),
@@ -347,7 +356,7 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         form_descriptor: bls_form,
         encoding: wrap_raw_secret_bytes(
             SecretMaterialKind::RecipientEnvelopeSecret,
-            encode_raw_evm_frame(
+            encode_versioned_raw_evm_frame(
                 &bls_schema,
                 vec![
                     FieldValue::Uint8(bls_form.envelope_algebra().wire_code()),
@@ -362,7 +371,7 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         form_descriptor: bls_form,
         encoding: wrap_raw_secret_bytes(
             SecretMaterialKind::RecipientEnvelopeSecret,
-            encode_raw_evm_frame(
+            encode_versioned_raw_evm_frame(
                 &bls_schema,
                 vec![
                     FieldValue::Uint8(bls_form.envelope_algebra().wire_code()),
@@ -391,6 +400,7 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         },
     );
     let r_wrap = wrong_wrapper_kind.decode_receipt(bls_receipt);
+    let r_ver = unsupported_ver.decode_receipt(bls_receipt);
     let r_trunc = truncated_16.decode_receipt(bls_receipt);
     let r_unk = unknown_alg.decode_receipt(bls_receipt);
     let r_alg = wrong_alg.decode_receipt(bls_receipt);
@@ -413,6 +423,10 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
             expected_kind: SecretMaterialKind::RecipientEnvelopeSecret,
             actual_kind: SecretMaterialKind::EphemeralPairingSecret,
         })
+    );
+    assert_eq!(
+        r_ver,
+        Err(EnvelopeFormsError::UnsupportedEncodingVersion { wire_code: 2 })
     );
     assert_eq!(
         r_trunc,
@@ -458,4 +472,4 @@ fn secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         r_dup,
         Err(EnvelopeFormsError::DuplicateElGamalSecretScalars)
     );
-} // secret_key_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_violations
+} // secret_key_decode_receipt_refuses_form_wrapper_version_codec_header_and_invariant_violations

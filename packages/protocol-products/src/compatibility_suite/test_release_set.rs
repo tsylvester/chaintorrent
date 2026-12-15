@@ -1,6 +1,6 @@
-//! Unit tests for [`ReleaseCompatibilitySetProduct`] form encoder, descriptor reader, receipt-decoder conformance check, and `IC-09` release-admission methods.
+//! Unit tests for [`ReleaseCompatibilitySetProduct`] form encoder, descriptor reader, receipt-decoder conformance check, and `IC-09@v2` release-admission methods.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 
@@ -8,12 +8,14 @@ use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 
 use super::mock::{default_statement_view_for_form_and_chain, make_suite_id_with_fill};
 use super::mock_malformed::{
-    decode_raw_evm_fields, encode_raw_evm_fields, pack_raw_release_bundle, pack_raw_release_entry,
+    decode_v1_raw_evm_fields, encode_v1_raw_evm_fields, pack_raw_release_bundle,
+    pack_raw_release_entry, prepend_encoding_version,
 };
 use super::{
     AdmitCompatibilityStatementParamsOverrides, AdmitDeploymentHashCardParamsOverrides,
     CompatibilityStatementCommonContextOverrides, CompatibilityStatementConstructorParamsOverrides,
-    CompatibilityStatementFormDescriptor, CompatibilityStatementView, CompatibilitySuiteError,
+    CompatibilityStatementFormDescriptor, CompatibilityStatementView,
+    CompatibilitySuiteEncodingVersion, CompatibilitySuiteError,
     DeploymentHashCardConstructorParamsOverrides, DeploymentHashCardFormDescriptor,
     DeploymentHashCardViewOverrides, MAX_RELEASE_ADMITTED_SUITES,
     PurePostQuantumCompatibilityStatementViewOverrides,
@@ -28,11 +30,11 @@ use super::{
     build_release_compatibility_set_receipt_params, build_release_compatibility_set_view,
 };
 
-/// Covers: IC-09, XA-01, BRANCH-RELEASE-SET-ENCODE-FORM-OR-ZERO-DIGEST-REFUSAL, BRANCH-RELEASE-SET-ENCODE-COUNT-ORDER-OR-STAGE-COVERAGE-REFUSAL, BRANCH-RELEASE-SET-ENCODE-VALID, BRANCH-RELEASE-SET-DECODE-FORM-OR-CODEC-REFUSAL, BRANCH-RELEASE-SET-DECODE-INVARIANT-OR-SUBFRAME-REFUSAL, BRANCH-RELEASE-SET-DECODE-VALID, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-REFUSED, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-ADMITTED
-/// Contract: ReleaseCompatibilitySetProduct enforces form, non-zero digest, 1..=64 ascending unique suite_ids, stage coverage, and canonical entry sub-frames across try_new and decode_receipt, and enforces exact IC-09 admission on admit_statement and admit_hash_card.
-/// Arrange: DualStageRelease and PostQuantumOnlyRelease sets, malformed/duplicate/unsorted/stage-incomplete/subframe-padded release candidates, and admitted, unadmitted, and suite_id-colliding statements and hash cards.
+/// Covers: IC-09@v2, XA-01@v2, BRANCH-RELEASE-SET-ENCODE-FORM-OR-ZERO-DIGEST-REFUSAL@v2, BRANCH-RELEASE-SET-ENCODE-COUNT-ORDER-OR-STAGE-COVERAGE-REFUSAL@v2, BRANCH-RELEASE-SET-ENCODE-VALID@v2, BRANCH-RELEASE-SET-DECODE-EMPTY-ENCODING, BRANCH-RELEASE-SET-DECODE-UNSUPPORTED-VERSION, BRANCH-RELEASE-SET-DECODE-FORM-OR-CODEC-REFUSAL@v2, BRANCH-RELEASE-SET-DECODE-INVARIANT-OR-SUBFRAME-REFUSAL@v2, BRANCH-RELEASE-SET-DECODE-VALID@v2, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-REFUSED@v2, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-ADMITTED@v2
+/// Contract: ReleaseCompatibilitySetProduct enforces form, non-zero digest, 1..=64 ascending unique suite_ids, stage coverage, V1 leading encoding version, and canonical V1-versioned entry sub-frames across try_new and decode_receipt, and enforces exact IC-09@v2 admission on admit_statement and admit_hash_card.
+/// Arrange: DualStage and PostQuantumOnly sets, empty/unsupported-version/empty-ABI/duplicate/unsorted/stage-incomplete/subframe-corrupted release candidates, and admitted, unadmitted, and suite_id-colliding statements and hash cards.
 /// Act: invoke try_new, decode_receipt, admit_statement, and admit_hash_card across valid and violating inputs.
-/// Assert: valid DualStageRelease and PostQuantumOnlyRelease round-trip, every encode/decode violation returns its exact CompatibilitySuiteError variant, admitted statement/hash-card calls succeed, and unadmitted vs colliding suite_ids fail with StatementNotAdmittedByRelease vs ReleaseSetSuiteIdCollision.
+/// Assert: valid DualStage and PostQuantumOnly round-trip, every encode/decode violation returns its exact CompatibilitySuiteError variant, admitted statement/hash-card calls succeed, and unadmitted vs colliding suite_ids fail with StatementNotAdmittedByRelease vs ReleaseSetSuiteIdCollision.
 #[test]
 fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invariants() {
     // Arrange
@@ -84,10 +86,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
 
     let valid_dual_params = build_release_compatibility_set_constructor_params(
         ReleaseCompatibilitySetConstructorParamsOverrides {
-            form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+            form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
             view: Some(build_release_compatibility_set_view(
                 ReleaseCompatibilitySetViewOverrides {
-                    release_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+                    release_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
                     release_set_digest: Some([0x77_u8; BYTES64_IDENTIFIER_BYTES]),
                     admitted_statements: Some(vec![pq_11.clone(), classical_22.clone()]),
                 },
@@ -97,21 +99,45 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let dual_set =
         ReleaseCompatibilitySetProduct::try_new(valid_dual_params.clone()).expect("dual set");
 
-    let rel_schema = ReleaseCompatibilitySetFormDescriptor::DualStageRelease
+    let rel_schema = ReleaseCompatibilitySetFormDescriptor::DualStage
         .schema()
         .expect("rel schema");
-    let mut dirty_subframe_fields = decode_raw_evm_fields(&rel_schema, &dual_set.encoding);
+    let base_fields = decode_v1_raw_evm_fields(&rel_schema, &dual_set.encoding);
+
+    let mut dirty_subframe_fields = base_fields.clone();
     let mut dirty_entry = pack_raw_release_entry(&pq_11);
     dirty_entry.extend_from_slice(&[0_u8; 32]);
     dirty_subframe_fields[2] = FieldValue::Uint16(1);
     dirty_subframe_fields[3] = FieldValue::Bytes(pack_raw_release_bundle(vec![dirty_entry]));
     let dirty_subframe_set = ReleaseCompatibilitySetProduct {
-        form_descriptor: ReleaseCompatibilitySetFormDescriptor::DualStageRelease,
-        encoding: encode_raw_evm_fields(&rel_schema, dirty_subframe_fields),
+        form_descriptor: ReleaseCompatibilitySetFormDescriptor::DualStage,
+        encoding: encode_v1_raw_evm_fields(&rel_schema, dirty_subframe_fields),
     };
+
+    let mut bad_entry_ver_fields = base_fields;
+    let mut bad_ver_stmt = pq_11.clone();
+    bad_ver_stmt.encoding[0] = 2_u8;
+    bad_entry_ver_fields[2] = FieldValue::Uint16(1);
+    bad_entry_ver_fields[3] =
+        FieldValue::Bytes(pack_raw_release_bundle(vec![pack_raw_release_entry(
+            &bad_ver_stmt,
+        )]));
+    let bad_entry_ver_set = ReleaseCompatibilitySetProduct {
+        form_descriptor: ReleaseCompatibilitySetFormDescriptor::DualStage,
+        encoding: encode_v1_raw_evm_fields(&rel_schema, bad_entry_ver_fields),
+    };
+
     let empty_set = ReleaseCompatibilitySetProduct {
-        form_descriptor: ReleaseCompatibilitySetFormDescriptor::DualStageRelease,
+        form_descriptor: ReleaseCompatibilitySetFormDescriptor::DualStage,
         encoding: Vec::new(),
+    };
+    let bad_ver_set = ReleaseCompatibilitySetProduct {
+        form_descriptor: ReleaseCompatibilitySetFormDescriptor::DualStage,
+        encoding: prepend_encoding_version(0_u8, dual_set.encoding[1..].to_vec()),
+    };
+    let empty_abi_set = ReleaseCompatibilitySetProduct {
+        form_descriptor: ReleaseCompatibilitySetFormDescriptor::DualStage,
+        encoding: vec![CompatibilitySuiteEncodingVersion::V1.wire_code()],
     };
 
     let admitted_hc_view = build_deployment_hash_card_view(DeploymentHashCardViewOverrides {
@@ -151,9 +177,7 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let r_form_err = ReleaseCompatibilitySetProduct::try_new(
         build_release_compatibility_set_constructor_params(
             ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(
-                    ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                ),
+                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                 view: Some(valid_dual_params.view.clone()),
             },
         ),
@@ -161,14 +185,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let r_zero_digest = ReleaseCompatibilitySetProduct::try_new(
         build_release_compatibility_set_constructor_params(
             ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(
-                    ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                ),
+                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                 view: Some(build_release_compatibility_set_view(
                     ReleaseCompatibilitySetViewOverrides {
-                        release_form: Some(
-                            ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                        ),
+                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                         release_set_digest: Some([0_u8; BYTES64_IDENTIFIER_BYTES]),
                         admitted_statements: Some(vec![pq_11.clone()]),
                     },
@@ -179,14 +199,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let r_empty_suites = ReleaseCompatibilitySetProduct::try_new(
         build_release_compatibility_set_constructor_params(
             ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(
-                    ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                ),
+                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                 view: Some(build_release_compatibility_set_view(
                     ReleaseCompatibilitySetViewOverrides {
-                        release_form: Some(
-                            ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                        ),
+                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                         admitted_statements: Some(Vec::new()),
                         ..ReleaseCompatibilitySetViewOverrides::default()
                     },
@@ -197,14 +213,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let r_dup = ReleaseCompatibilitySetProduct::try_new(
         build_release_compatibility_set_constructor_params(
             ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(
-                    ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                ),
+                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                 view: Some(build_release_compatibility_set_view(
                     ReleaseCompatibilitySetViewOverrides {
-                        release_form: Some(
-                            ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                        ),
+                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                         admitted_statements: Some(vec![pq_11.clone(), pq_11.clone()]),
                         ..ReleaseCompatibilitySetViewOverrides::default()
                     },
@@ -215,10 +227,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let r_unsorted = ReleaseCompatibilitySetProduct::try_new(
         build_release_compatibility_set_constructor_params(
             ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
                 view: Some(build_release_compatibility_set_view(
                     ReleaseCompatibilitySetViewOverrides {
-                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
                         admitted_statements: Some(vec![classical_22.clone(), pq_11.clone()]),
                         ..ReleaseCompatibilitySetViewOverrides::default()
                     },
@@ -229,14 +241,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let r_classical_in_pq = ReleaseCompatibilitySetProduct::try_new(
         build_release_compatibility_set_constructor_params(
             ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(
-                    ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                ),
+                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                 view: Some(build_release_compatibility_set_view(
                     ReleaseCompatibilitySetViewOverrides {
-                        release_form: Some(
-                            ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                        ),
+                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
                         admitted_statements: Some(vec![classical_22]),
                         ..ReleaseCompatibilitySetViewOverrides::default()
                     },
@@ -247,10 +255,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     let r_missing_stage = ReleaseCompatibilitySetProduct::try_new(
         build_release_compatibility_set_constructor_params(
             ReleaseCompatibilitySetConstructorParamsOverrides {
-                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+                form_descriptor: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
                 view: Some(build_release_compatibility_set_view(
                     ReleaseCompatibilitySetViewOverrides {
-                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+                        release_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
                         admitted_statements: Some(vec![pq_11.clone()]),
                         ..ReleaseCompatibilitySetViewOverrides::default()
                     },
@@ -261,20 +269,32 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
 
     let dual_decoded = dual_set.decode_receipt(build_release_compatibility_set_receipt_params(
         ReleaseCompatibilitySetReceiptParamsOverrides {
-            accepted_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+            accepted_form: Some(ReleaseCompatibilitySetFormDescriptor::DualStage),
         },
     ));
     let decode_form_err = dual_set.decode_receipt(build_release_compatibility_set_receipt_params(
         ReleaseCompatibilitySetReceiptParamsOverrides {
-            accepted_form: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease),
+            accepted_form: Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly),
         },
     ));
-    let decode_codec_err =
+    let decode_empty_err =
         empty_set.decode_receipt(build_release_compatibility_set_receipt_params(
+            ReleaseCompatibilitySetReceiptParamsOverrides::default(),
+        ));
+    let decode_ver_err =
+        bad_ver_set.decode_receipt(build_release_compatibility_set_receipt_params(
+            ReleaseCompatibilitySetReceiptParamsOverrides::default(),
+        ));
+    let decode_codec_err =
+        empty_abi_set.decode_receipt(build_release_compatibility_set_receipt_params(
             ReleaseCompatibilitySetReceiptParamsOverrides::default(),
         ));
     let decode_subframe_err =
         dirty_subframe_set.decode_receipt(build_release_compatibility_set_receipt_params(
+            ReleaseCompatibilitySetReceiptParamsOverrides::default(),
+        ));
+    let decode_entry_ver_err =
+        bad_entry_ver_set.decode_receipt(build_release_compatibility_set_receipt_params(
             ReleaseCompatibilitySetReceiptParamsOverrides::default(),
         ));
 
@@ -308,15 +328,15 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     // Assert
     assert_eq!(
         dual_set.form_descriptor(),
-        ReleaseCompatibilitySetFormDescriptor::DualStageRelease
+        ReleaseCompatibilitySetFormDescriptor::DualStage
     );
     assert_eq!(dual_decoded, Ok(valid_dual_params.view));
     assert_eq!(
         r_form_err,
         Err(
             CompatibilitySuiteError::ReleaseCompatibilitySetFormMismatch {
-                expected_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                actual_form: ReleaseCompatibilitySetFormDescriptor::DualStageRelease,
+                expected_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+                actual_form: ReleaseCompatibilitySetFormDescriptor::DualStage,
             }
         )
     );
@@ -354,7 +374,7 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
         r_missing_stage,
         Err(
             CompatibilitySuiteError::ReleaseSetMissingRequiredStageCoverage {
-                release_form: ReleaseCompatibilitySetFormDescriptor::DualStageRelease,
+                release_form: ReleaseCompatibilitySetFormDescriptor::DualStage,
             }
         )
     );
@@ -362,10 +382,18 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
         decode_form_err,
         Err(
             CompatibilitySuiteError::ReleaseCompatibilitySetFormMismatch {
-                expected_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
-                actual_form: ReleaseCompatibilitySetFormDescriptor::DualStageRelease,
+                expected_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+                actual_form: ReleaseCompatibilitySetFormDescriptor::DualStage,
             }
         )
+    );
+    assert_eq!(
+        decode_empty_err,
+        Err(CompatibilitySuiteError::EmptyProductEncoding)
+    );
+    assert_eq!(
+        decode_ver_err,
+        Err(CompatibilitySuiteError::UnsupportedEncodingVersion { wire_code: 0 })
     );
     assert_eq!(
         decode_codec_err,
@@ -379,6 +407,10 @@ fn release_compatibility_set_encode_decode_and_ic09_admission_enforce_all_invari
     assert_eq!(
         decode_subframe_err,
         Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe)
+    );
+    assert_eq!(
+        decode_entry_ver_err,
+        Err(CompatibilitySuiteError::UnsupportedEncodingVersion { wire_code: 2 })
     );
     assert_eq!(admit_stmt_ok, Ok(pq_11_view));
     assert_eq!(

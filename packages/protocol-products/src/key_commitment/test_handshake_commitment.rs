@@ -6,21 +6,21 @@ use canonical_codec::field_frame::{CanonicalCodecError, FieldKind, FieldValue};
 
 use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 
-use super::mock_malformed::encode_raw_evm_frame;
+use super::mock_malformed::{encode_versioned_raw_evm_frame, prepend_v1_tag};
 use super::{
-    HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES, HandshakeKeyCommitment,
-    HandshakeKeyCommitmentConstructorParamsOverrides, HandshakeKeyCommitmentFormDescriptor,
-    HandshakeKeyCommitmentReceiptParamsOverrides, HandshakeKeyCommitmentViewOverrides,
-    KeyCommitmentDomain, KeyCommitmentError, SignatureSchemeId,
-    build_handshake_key_commitment_constructor_params,
+    HANDSHAKE_KEY_COMMITMENT_ABI_BYTES, HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES,
+    HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParamsOverrides,
+    HandshakeKeyCommitmentFormDescriptor, HandshakeKeyCommitmentReceiptParamsOverrides,
+    HandshakeKeyCommitmentViewOverrides, KeyCommitmentDomain, KeyCommitmentEncodingVersion,
+    KeyCommitmentError, SignatureSchemeId, build_handshake_key_commitment_constructor_params,
     build_handshake_key_commitment_receipt_params, build_handshake_key_commitment_view,
 };
 
-/// Covers: S42, XA-01, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-DISALLOWED-SCHEME, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-ZERO-REFUSAL, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-VALID, BRANCH-HANDSHAKE-COMMITMENT-DECODE-FORM-MISMATCH, BRANCH-HANDSHAKE-COMMITMENT-DECODE-CODEC-REFUSAL, BRANCH-HANDSHAKE-COMMITMENT-DECODE-UNKNOWN-SCHEME-WIRE-CODE, BRANCH-HANDSHAKE-COMMITMENT-DECODE-DISALLOWED-SCHEME, BRANCH-HANDSHAKE-COMMITMENT-DECODE-ZERO-REFUSAL, BRANCH-HANDSHAKE-COMMITMENT-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: HandshakeKeyCommitment enforces per-form signature-scheme admission and non-zero 64-byte commitments on encode and decode, refuses form mismatches and non-canonical EVM ABI words, and round-trips canonical 96-byte frames across all three forms.
-/// Arrange: disallowed-scheme and zero-commitment constructor params, valid PQ/LaunchStage/AnyScheme views, dirty Uint16 padding and truncated wire encodings, and raw ABI frames carrying unknown scheme code 0x0009, disallowed Ed25519 under PostQuantumOrHybridHandshake, and all-zero commitment.
+/// Covers: S42@v2, XA-01@v2, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-DISALLOWED-SCHEME, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-ZERO-REFUSAL, BRANCH-HANDSHAKE-COMMITMENT-ENCODE-VALID@v2, BRANCH-HANDSHAKE-COMMITMENT-DECODE-FORM-MISMATCH, BRANCH-HANDSHAKE-COMMITMENT-DECODE-EMPTY-ENCODING, BRANCH-HANDSHAKE-COMMITMENT-DECODE-UNSUPPORTED-VERSION, BRANCH-HANDSHAKE-COMMITMENT-DECODE-CODEC-REFUSAL@v2, BRANCH-HANDSHAKE-COMMITMENT-DECODE-UNKNOWN-SCHEME-WIRE-CODE@v2, BRANCH-HANDSHAKE-COMMITMENT-DECODE-DISALLOWED-SCHEME@v2, BRANCH-HANDSHAKE-COMMITMENT-DECODE-ZERO-REFUSAL@v2, BRANCH-HANDSHAKE-COMMITMENT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: HandshakeKeyCommitment enforces per-form signature-scheme admission and non-zero 64-byte commitments on encode and decode, refuses form mismatches, empty encodings, unsupported encoding-version tags, and non-canonical EVM ABI words, and round-trips V1-prefixed 97-byte frames across all three forms.
+/// Arrange: disallowed-scheme and zero-commitment constructor params, valid PQ/LaunchStage/AnyScheme views, empty and unsupported-version wire encodings, V1-prefixed dirty Uint16 padding, and V1-prefixed raw ABI frames carrying unknown scheme code 0x0009, disallowed Ed25519 under PostQuantumOrHybridHandshake, and all-zero commitment.
 /// Act: invoke HandshakeKeyCommitment::try_new, form_descriptor, and decode_receipt across all branches.
-/// Assert: every refusal matches its exact KeyCommitmentError variant via assert_eq!, and valid frames encode to 96 bytes and round-trip cleanly.
+/// Assert: every refusal matches its exact KeyCommitmentError variant via assert_eq!, and valid frames encode to 97 bytes with V1 leading tag and round-trip cleanly.
 #[test]
 fn handshake_key_commitment_enforces_scheme_admission_nonzero_bytes_and_wire_conformance() {
     // Arrange
@@ -78,17 +78,29 @@ fn handshake_key_commitment_enforces_scheme_admission_nonzero_bytes_and_wire_con
     let schema = HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake
         .schema()
         .expect("handshake schema");
-    let mut dirty_uint16 = vec![0_u8; HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES];
+    let raw_empty = HandshakeKeyCommitment {
+        form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+        encoding: Vec::new(),
+    };
+    let raw_bad_version_zero = HandshakeKeyCommitment {
+        form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+        encoding: vec![0_u8; HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES],
+    };
+    let raw_bad_version_two = HandshakeKeyCommitment {
+        form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+        encoding: vec![2_u8; HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES],
+    };
+    let mut dirty_uint16 = vec![0_u8; HANDSHAKE_KEY_COMMITMENT_ABI_BYTES];
     dirty_uint16[0] = 1_u8;
     dirty_uint16[31] = 1_u8;
     dirty_uint16[32..96].copy_from_slice(&[0x7A_u8; 64]);
     let raw_dirty_codec = HandshakeKeyCommitment {
         form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
-        encoding: dirty_uint16,
+        encoding: prepend_v1_tag(dirty_uint16),
     };
     let raw_unknown_scheme = HandshakeKeyCommitment {
         form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint16(9),
@@ -98,7 +110,7 @@ fn handshake_key_commitment_enforces_scheme_admission_nonzero_bytes_and_wire_con
     };
     let raw_disallowed_scheme = HandshakeKeyCommitment {
         form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint16(SignatureSchemeId::Ed25519.wire_code()),
@@ -108,7 +120,7 @@ fn handshake_key_commitment_enforces_scheme_admission_nonzero_bytes_and_wire_con
     };
     let raw_zero_commitment = HandshakeKeyCommitment {
         form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
@@ -195,11 +207,27 @@ fn handshake_key_commitment_enforces_scheme_admission_nonzero_bytes_and_wire_con
         HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES
     );
     assert_eq!(
+        pq_product.encoding[0],
+        KeyCommitmentEncodingVersion::V1.wire_code()
+    );
+    assert_eq!(
         pq_product.decode_receipt(launch_receipt),
         Err(KeyCommitmentError::HandshakeKeyCommitmentFormMismatch {
             expected_form: HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
             actual_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
         })
+    );
+    assert_eq!(
+        raw_empty.decode_receipt(pq_receipt),
+        Err(KeyCommitmentError::EmptyProductEncoding)
+    );
+    assert_eq!(
+        raw_bad_version_zero.decode_receipt(pq_receipt),
+        Err(KeyCommitmentError::UnsupportedEncodingVersion { wire_code: 0 })
+    );
+    assert_eq!(
+        raw_bad_version_two.decode_receipt(pq_receipt),
+        Err(KeyCommitmentError::UnsupportedEncodingVersion { wire_code: 2 })
     );
     assert_eq!(
         raw_dirty_codec.decode_receipt(pq_receipt),

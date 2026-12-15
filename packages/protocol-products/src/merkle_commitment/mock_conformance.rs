@@ -1,13 +1,14 @@
 //! Four-slot product-form conformance runner `run_merkle_commitment_form_conformance` with persisted regression replay
 //! and `FileFailurePersistence::SourceParallel("proptest-regressions")`.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
 use super::interface::{
-    CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId, MerkleCodecKind, MerkleCommitmentError,
+    CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId, MerkleCodecKind,
+    MerkleCommitmentEncodingVersion, MerkleCommitmentError,
 };
 use super::interface_products::{
     MerkleCustodyChallengeForm, MerkleCustodyChallengeProduct, MerkleCustodyChallengeView,
@@ -36,66 +37,36 @@ const DEFAULT_CONFORMANCE_SEED: [u8; 32] = [0x6D_u8; 32];
 /// Closed check identifier naming each product-form conformance obligation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MerkleFormConformanceCheck {
-    /// Valid [`MerkleRootProduct`] round-trip check.
-    RootValidRoundTrip,
-    /// Malformed [`MerkleRootProduct`] refusal check.
-    RootMalformedRefusal,
-    /// Valid [`MerkleVerificationSecretProduct`] round-trip check.
-    VerificationSecretValidRoundTrip,
-    /// Malformed [`MerkleVerificationSecretProduct`] refusal check.
-    VerificationSecretMalformedRefusal,
-    /// Valid [`MerkleOutboardProduct`] round-trip check.
-    OutboardValidRoundTrip,
-    /// Malformed [`MerkleOutboardProduct`] refusal check.
-    OutboardMalformedRefusal,
-    /// Valid [`MerkleVerifiedSliceProduct`] round-trip check.
-    VerifiedSliceValidRoundTrip,
-    /// Malformed [`MerkleVerifiedSliceProduct`] refusal check.
-    VerifiedSliceMalformedRefusal,
-    /// Valid standalone [`MerkleCustodyChallengeProduct`] round-trip check.
-    CustodyChallengeValidRoundTrip,
-    /// Malformed standalone [`MerkleCustodyChallengeProduct`] refusal check.
-    CustodyChallengeMalformedRefusal,
-    /// Valid relational `(Request, AuditPacket)` custody-challenge check.
-    CustodyChallengeRelatedPairValid,
-    /// Mismatched relational `(Request, AuditPacket)` refusal check.
-    CustodyChallengeMismatchedPairRefusal,
+    /// Valid product-form round-trip and deterministic re-encoding equality check.
+    ValidFormRoundTrip,
+    /// Empty `0`-byte canonical encoding value-refusal check (`EmptyCanonicalEncoding`).
+    EmptyEncodingRefused,
+    /// Unrecognized or zero `MerkleCommitmentEncodingVersion` wire-tag value-refusal check (`UnsupportedEncodingVersion`).
+    UnsupportedVersionRejected,
+    /// Shrinking malformed wire and domain encoding refusal check.
+    MalformedPayloadDenied,
+    /// Mismatched relational `(Request, AuditPacket)` custody-challenge refusal check.
+    ChallengeRelationMismatch,
 }
 
 impl MerkleFormConformanceCheck {
-    /// Complete ordered list of all twelve closed [`MerkleFormConformanceCheck`] variants.
-    pub const ALL: [Self; 12] = [
-        Self::RootValidRoundTrip,
-        Self::RootMalformedRefusal,
-        Self::VerificationSecretValidRoundTrip,
-        Self::VerificationSecretMalformedRefusal,
-        Self::OutboardValidRoundTrip,
-        Self::OutboardMalformedRefusal,
-        Self::VerifiedSliceValidRoundTrip,
-        Self::VerifiedSliceMalformedRefusal,
-        Self::CustodyChallengeValidRoundTrip,
-        Self::CustodyChallengeMalformedRefusal,
-        Self::CustodyChallengeRelatedPairValid,
-        Self::CustodyChallengeMismatchedPairRefusal,
+    /// Complete ordered list of all five closed [`MerkleFormConformanceCheck`] variants.
+    pub const ALL: [Self; 5] = [
+        Self::ValidFormRoundTrip,
+        Self::EmptyEncodingRefused,
+        Self::UnsupportedVersionRejected,
+        Self::MalformedPayloadDenied,
+        Self::ChallengeRelationMismatch,
     ];
 
     /// Total canonical lowercase ASCII spelling for this conformance check.
     pub const fn name(self) -> &'static str {
         match self {
-            Self::RootValidRoundTrip => "root_valid_round_trip",
-            Self::RootMalformedRefusal => "root_malformed_refusal",
-            Self::VerificationSecretValidRoundTrip => "verification_secret_valid_round_trip",
-            Self::VerificationSecretMalformedRefusal => "verification_secret_malformed_refusal",
-            Self::OutboardValidRoundTrip => "outboard_valid_round_trip",
-            Self::OutboardMalformedRefusal => "outboard_malformed_refusal",
-            Self::VerifiedSliceValidRoundTrip => "verified_slice_valid_round_trip",
-            Self::VerifiedSliceMalformedRefusal => "verified_slice_malformed_refusal",
-            Self::CustodyChallengeValidRoundTrip => "custody_challenge_valid_round_trip",
-            Self::CustodyChallengeMalformedRefusal => "custody_challenge_malformed_refusal",
-            Self::CustodyChallengeRelatedPairValid => "custody_challenge_related_pair_valid",
-            Self::CustodyChallengeMismatchedPairRefusal => {
-                "custody_challenge_mismatched_pair_refusal"
-            }
+            Self::ValidFormRoundTrip => "valid_form_round_trip",
+            Self::EmptyEncodingRefused => "empty_encoding_refused",
+            Self::UnsupportedVersionRejected => "unsupported_version_rejected",
+            Self::MalformedPayloadDenied => "malformed_payload_denied",
+            Self::ChallengeRelationMismatch => "challenge_relation_mismatch",
         }
     }
 }
@@ -335,7 +306,7 @@ pub fn build_merkle_form_conformance_error(
     MerkleFormConformanceError {
         check: overrides
             .check
-            .unwrap_or(MerkleFormConformanceCheck::RootValidRoundTrip),
+            .unwrap_or(MerkleFormConformanceCheck::ValidFormRoundTrip),
         detail: overrides
             .detail
             .unwrap_or_else(|| String::from("conformance_violation")),
@@ -365,6 +336,79 @@ pub fn mock_run_merkle_commitment_form_conformance(
     Ok(build_merkle_form_conformance_success_return(
         Default::default(),
     ))
+}
+
+pub(super) fn classify_refusal_check(raw_bytes: &[u8]) -> MerkleFormConformanceCheck {
+    match raw_bytes.first().copied() {
+        None => MerkleFormConformanceCheck::EmptyEncodingRefused,
+        Some(tag) if MerkleCommitmentEncodingVersion::try_from_wire_tag(tag).is_err() => {
+            MerkleFormConformanceCheck::UnsupportedVersionRejected
+        }
+        Some(_) => MerkleFormConformanceCheck::MalformedPayloadDenied,
+    }
+}
+
+pub(super) fn verify_product_round_trip<P, V>(
+    product: &P,
+    expect_valid: bool,
+    malformed_check: MerkleFormConformanceCheck,
+    label: &str,
+    decode: impl FnOnce() -> Result<V, MerkleCommitmentError>,
+    reencode: impl FnOnce(V) -> Result<P, MerkleCommitmentError>,
+) -> Result<(), MerkleFormConformanceError>
+where
+    P: PartialEq,
+{
+    match (expect_valid, decode()) {
+        (true, Ok(view)) => {
+            let reencoded = reencode(view).map_err(|err| MerkleFormConformanceError {
+                check: MerkleFormConformanceCheck::ValidFormRoundTrip,
+                detail: label.to_owned(),
+                decode_error: Some(err),
+            })?;
+            if &reencoded == product {
+                Ok(())
+            } else {
+                Err(MerkleFormConformanceError {
+                    check: MerkleFormConformanceCheck::ValidFormRoundTrip,
+                    detail: format!("{label}: re-encoded product mismatch"),
+                    decode_error: None,
+                })
+            }
+        }
+        (true, Err(err)) => Err(MerkleFormConformanceError {
+            check: MerkleFormConformanceCheck::ValidFormRoundTrip,
+            detail: label.to_owned(),
+            decode_error: Some(err),
+        }),
+        (false, Err(_)) => Ok(()),
+        (false, Ok(_)) => Err(MerkleFormConformanceError {
+            check: malformed_check,
+            detail: label.to_owned(),
+            decode_error: None,
+        }),
+    }
+}
+
+pub(super) fn verify_expected_refusal<V>(
+    check: MerkleFormConformanceCheck,
+    expected: MerkleCommitmentError,
+    label: &str,
+    outcome: Result<V, MerkleCommitmentError>,
+) -> Result<(), MerkleFormConformanceError> {
+    match outcome {
+        Err(err) if err == expected => Ok(()),
+        Err(err) => Err(MerkleFormConformanceError {
+            check,
+            detail: format!("{label}: unexpected refusal {err}"),
+            decode_error: Some(err),
+        }),
+        Ok(_) => Err(MerkleFormConformanceError {
+            check,
+            detail: format!("{label}: expected refusal {expected}"),
+            decode_error: None,
+        }),
+    }
 }
 
 fn default_persisted_regression_cases() -> Vec<MerkleFormConformanceRegressionCase> {
@@ -428,6 +472,28 @@ fn default_persisted_regression_cases() -> Vec<MerkleFormConformanceRegressionCa
                     form: Some(root_form),
                     view: None,
                 }),
+            },
+        },
+        MerkleFormConformanceRegressionCase {
+            case_label: String::from("persisted_root_empty_encoding_refusal"),
+            expect_valid: false,
+            subject: MerkleFormConformanceCaseSubject::Root {
+                accepted_form: root_form,
+                product: MerkleRootProduct {
+                    form: root_form,
+                    canonical_bytes: Vec::new(),
+                },
+            },
+        },
+        MerkleFormConformanceRegressionCase {
+            case_label: String::from("persisted_root_unsupported_version_refusal"),
+            expect_valid: false,
+            subject: MerkleFormConformanceCaseSubject::Root {
+                accepted_form: root_form,
+                product: MerkleRootProduct {
+                    form: root_form,
+                    canonical_bytes: vec![0_u8, 0xAA_u8],
+                },
             },
         },
         MerkleFormConformanceRegressionCase {

@@ -1,4 +1,4 @@
-//! [`EnvelopeProduct::decode_receipt`] receipt-decoder conformance check across all eight recipient credential-delivery and `Q17g` pairwise secret-sync forms.
+//! [`EnvelopeProduct::decode_receipt`] receipt-decoder conformance check across all nine recipient credential-delivery and `Q17g` pairwise secret-sync forms.
 
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 
@@ -21,8 +21,9 @@ use super::interface_envelope_and_error::{
 use super::interface_error::EnvelopeFormsError;
 use super::products_envelope::validate_bls_envelope_points;
 use super::products_public_key::{
-    copy_fixed_array, decode_evm_frame, decode_initial_pq_anchor, decode_param_digest_product,
-    is_non_empty_all_zero, validate_p384_uncompressed_sec1, validate_wire_algebra_tag,
+    copy_fixed_array, decode_initial_pq_anchor, decode_param_digest_product,
+    decode_versioned_evm_frame, is_non_empty_all_zero, validate_p384_uncompressed_sec1,
+    validate_wire_algebra_tag,
 };
 
 fn validate_recipient_envelope_header(
@@ -67,11 +68,18 @@ impl EnvelopeProduct {
                 actual_form: self.form_descriptor,
             });
         }
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         let expected_algebra = params.accepted_form.envelope_algebra();
 
         match params.accepted_form {
-            EnvelopeProductFormDescriptor::C12MpAssetMlwe => {
+            EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe
+            | EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe => {
+                let expected_cf =
+                    if params.accepted_form == EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe {
+                        CredentialForm::C12MpCat5Asset
+                    } else {
+                        CredentialForm::C12MpCat3Asset
+                    };
                 let [
                     FieldValue::Uint8(raw_alg),
                     FieldValue::Uint8(raw_cf),
@@ -92,7 +100,7 @@ impl EnvelopeProduct {
                     *raw_alg,
                     *raw_cf,
                     expected_algebra,
-                    CredentialForm::C12MpAsset,
+                    expected_cf,
                 )?;
                 let parameter_set_digest = decode_param_digest_product(*digest_bytes)?;
                 if *rec_pk_digest == [0_u8; BYTES64_IDENTIFIER_BYTES]
@@ -101,20 +109,26 @@ impl EnvelopeProduct {
                 {
                     return Err(EnvelopeFormsError::ZeroEnvelopeComponent);
                 }
-                Ok(EnvelopeView::C12MpAssetMlwe(MlweCredentialEnvelopeView {
+                let inner = MlweCredentialEnvelopeView {
                     parameter_set_digest,
                     recipient_public_key_digest: *rec_pk_digest,
                     kem_ciphertext_ct_kem: ct_kem.clone(),
                     payload_stream_ct_pay: ct_pay.clone(),
-                }))
+                };
+                if params.accepted_form == EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe {
+                    Ok(EnvelopeView::C12MpCat5AssetMlwe(inner))
+                } else {
+                    Ok(EnvelopeView::C12MpCat3AssetMlwe(inner))
+                }
             }
             EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
             | EnvelopeProductFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
-                let expected_cf = match params.accepted_form {
-                    EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                        CredentialForm::BonehBoyenBls12_381Asset
-                    }
-                    _ => CredentialForm::BonehBoyenBls12_381Entitlement,
+                let expected_cf = if params.accepted_form
+                    == EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
+                {
+                    CredentialForm::BonehBoyenBls12_381Asset
+                } else {
+                    CredentialForm::BonehBoyenBls12_381Entitlement
                 };
                 let [
                     FieldValue::Uint8(raw_alg),
@@ -154,20 +168,22 @@ impl EnvelopeProduct {
                     d1_g2: copy_fixed_array::<BLS12_381_EIP2537_G2_BYTES>(d1_raw, 6)?,
                     d2_g2: copy_fixed_array::<BLS12_381_EIP2537_G2_BYTES>(d2_raw, 7)?,
                 };
-                match params.accepted_form {
-                    EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                        Ok(EnvelopeView::BonehBoyenBls12_381AssetElGamal(inner))
-                    }
-                    _ => Ok(EnvelopeView::BonehBoyenBls12_381EntitlementElGamal(inner)),
+                if params.accepted_form
+                    == EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
+                {
+                    Ok(EnvelopeView::BonehBoyenBls12_381AssetElGamal(inner))
+                } else {
+                    Ok(EnvelopeView::BonehBoyenBls12_381EntitlementElGamal(inner))
                 }
             }
             EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal
             | EnvelopeProductFormDescriptor::BonehBoyenBn254EntitlementElGamal => {
-                let expected_cf = match params.accepted_form {
-                    EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                        CredentialForm::BonehBoyenBn254Asset
-                    }
-                    _ => CredentialForm::BonehBoyenBn254Entitlement,
+                let expected_cf = if params.accepted_form
+                    == EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal
+                {
+                    CredentialForm::BonehBoyenBn254Asset
+                } else {
+                    CredentialForm::BonehBoyenBn254Entitlement
                 };
                 let [
                     FieldValue::Uint8(raw_alg),
@@ -211,11 +227,12 @@ impl EnvelopeProduct {
                     d1_g2: copy_fixed_array::<BN254_EIP197_G2_BYTES>(d1_raw, 6)?,
                     d2_g2: copy_fixed_array::<BN254_EIP197_G2_BYTES>(d2_raw, 7)?,
                 };
-                match params.accepted_form {
-                    EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                        Ok(EnvelopeView::BonehBoyenBn254AssetElGamal(inner))
-                    }
-                    _ => Ok(EnvelopeView::BonehBoyenBn254EntitlementElGamal(inner)),
+                if params.accepted_form
+                    == EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal
+                {
+                    Ok(EnvelopeView::BonehBoyenBn254AssetElGamal(inner))
+                } else {
+                    Ok(EnvelopeView::BonehBoyenBn254EntitlementElGamal(inner))
                 }
             }
             EnvelopeProductFormDescriptor::AlternativeDDualEntitlement => {

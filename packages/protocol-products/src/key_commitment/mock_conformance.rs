@@ -20,13 +20,17 @@ use super::interface_error::{
     KeyCommitmentConformanceReturn, KeyCommitmentConformanceSuccessReturn,
     KeyCommitmentProductSample, KeyCommitmentRegressionCase,
 };
+use super::interface_products::{
+    DidDocumentAnchor, DidDocumentAnchorConstructorParams, DidDocumentAnchorReceiptParams,
+    HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParams,
+    HandshakeKeyCommitmentReceiptParams, PqKeyCommitment, PqKeyCommitmentConstructorParams,
+    PqKeyCommitmentReceiptParams, TlsProfileDescriptor, TlsProfileDescriptorConstructorParams,
+    TlsProfileDescriptorReceiptParams,
+};
 use super::mock::{
     HandshakeKeyCommitmentConstructorParamsOverrides, build_handshake_key_commitment,
 };
-use super::mock_conformance_fixtures::{
-    in_folder_boundary_cases, round_trip_did_document_anchor, round_trip_handshake_commitment,
-    round_trip_pq_commitment, round_trip_tls_profile,
-};
+use super::mock_conformance_fixtures::in_folder_boundary_cases;
 use super::mock_malformed::{
     arb_malformed_handshake_key_commitment, arb_malformed_pq_key_commitment,
 };
@@ -106,6 +110,56 @@ impl Display for KeyCommitmentConformanceError {
 
 impl Error for KeyCommitmentConformanceError {}
 
+fn round_trip_handshake_commitment(product: &HandshakeKeyCommitment) -> InternalBytesReturn {
+    let view = product.decode_receipt(HandshakeKeyCommitmentReceiptParams {
+        accepted_form: product.form_descriptor(),
+    })?;
+    Ok(
+        HandshakeKeyCommitment::try_new(HandshakeKeyCommitmentConstructorParams {
+            form_descriptor: product.form_descriptor(),
+            view,
+        })?
+        .encoding,
+    )
+}
+
+fn round_trip_pq_commitment(product: &PqKeyCommitment) -> InternalBytesReturn {
+    let view = product.decode_receipt(PqKeyCommitmentReceiptParams {
+        accepted_form: product.form_descriptor(),
+    })?;
+    Ok(PqKeyCommitment::try_new(PqKeyCommitmentConstructorParams {
+        form_descriptor: product.form_descriptor(),
+        view,
+    })?
+    .encoding)
+}
+
+fn round_trip_did_document_anchor(product: &DidDocumentAnchor) -> InternalBytesReturn {
+    let view = product.decode_receipt(DidDocumentAnchorReceiptParams {
+        accepted_form: product.form_descriptor(),
+    })?;
+    Ok(
+        DidDocumentAnchor::try_new(DidDocumentAnchorConstructorParams {
+            form_descriptor: product.form_descriptor(),
+            view,
+        })?
+        .encoding,
+    )
+}
+
+fn round_trip_tls_profile(product: &TlsProfileDescriptor) -> InternalBytesReturn {
+    let view = product.decode_receipt(TlsProfileDescriptorReceiptParams {
+        accepted_form: product.form_descriptor(),
+    })?;
+    Ok(
+        TlsProfileDescriptor::try_new(TlsProfileDescriptorConstructorParams {
+            form_descriptor: product.form_descriptor(),
+            view,
+        })?
+        .encoding,
+    )
+}
+
 fn verify_round_trip_bytes(
     regression: &KeyCommitmentRegressionCase,
     first_bytes: &[u8],
@@ -164,7 +218,11 @@ fn verify_regression_case(
                     &p.encoding,
                     round_trip_handshake_commitment(p),
                 ),
-                _ => mismatched_sample_error(regression),
+                KeyCommitmentProductSample::PqKeyCommitment(_)
+                | KeyCommitmentProductSample::DidDocumentAnchor(_)
+                | KeyCommitmentProductSample::TlsProfileDescriptor(_) => {
+                    mismatched_sample_error(regression)
+                }
             }
         }
         KeyCommitmentConformanceCheck::HandshakeKeyCommitmentMalformedRefusal => {
@@ -172,21 +230,33 @@ fn verify_regression_case(
                 KeyCommitmentProductSample::HandshakeKeyCommitment(p) => {
                     verify_refusal_outcome(regression, round_trip_handshake_commitment(p))
                 }
-                _ => mismatched_sample_error(regression),
+                KeyCommitmentProductSample::PqKeyCommitment(_)
+                | KeyCommitmentProductSample::DidDocumentAnchor(_)
+                | KeyCommitmentProductSample::TlsProfileDescriptor(_) => {
+                    mismatched_sample_error(regression)
+                }
             }
         }
         KeyCommitmentConformanceCheck::PqKeyCommitmentValidRoundTrip => match &regression.sample {
             KeyCommitmentProductSample::PqKeyCommitment(p) => {
                 verify_round_trip_bytes(regression, &p.encoding, round_trip_pq_commitment(p))
             }
-            _ => mismatched_sample_error(regression),
+            KeyCommitmentProductSample::HandshakeKeyCommitment(_)
+            | KeyCommitmentProductSample::DidDocumentAnchor(_)
+            | KeyCommitmentProductSample::TlsProfileDescriptor(_) => {
+                mismatched_sample_error(regression)
+            }
         },
         KeyCommitmentConformanceCheck::PqKeyCommitmentMalformedRefusal => {
             match &regression.sample {
                 KeyCommitmentProductSample::PqKeyCommitment(p) => {
                     verify_refusal_outcome(regression, round_trip_pq_commitment(p))
                 }
-                _ => mismatched_sample_error(regression),
+                KeyCommitmentProductSample::HandshakeKeyCommitment(_)
+                | KeyCommitmentProductSample::DidDocumentAnchor(_)
+                | KeyCommitmentProductSample::TlsProfileDescriptor(_) => {
+                    mismatched_sample_error(regression)
+                }
             }
         }
         KeyCommitmentConformanceCheck::DidDocumentAnchorValidRoundTrip => {
@@ -196,7 +266,11 @@ fn verify_regression_case(
                     &p.encoding,
                     round_trip_did_document_anchor(p),
                 ),
-                _ => mismatched_sample_error(regression),
+                KeyCommitmentProductSample::HandshakeKeyCommitment(_)
+                | KeyCommitmentProductSample::PqKeyCommitment(_)
+                | KeyCommitmentProductSample::TlsProfileDescriptor(_) => {
+                    mismatched_sample_error(regression)
+                }
             }
         }
         KeyCommitmentConformanceCheck::DidDocumentAnchorMalformedRefusal => {
@@ -204,7 +278,11 @@ fn verify_regression_case(
                 KeyCommitmentProductSample::DidDocumentAnchor(p) => {
                     verify_refusal_outcome(regression, round_trip_did_document_anchor(p))
                 }
-                _ => mismatched_sample_error(regression),
+                KeyCommitmentProductSample::HandshakeKeyCommitment(_)
+                | KeyCommitmentProductSample::PqKeyCommitment(_)
+                | KeyCommitmentProductSample::TlsProfileDescriptor(_) => {
+                    mismatched_sample_error(regression)
+                }
             }
         }
         KeyCommitmentConformanceCheck::TlsProfileDescriptorValidRoundTrip => {
@@ -212,7 +290,11 @@ fn verify_regression_case(
                 KeyCommitmentProductSample::TlsProfileDescriptor(p) => {
                     verify_round_trip_bytes(regression, &p.encoding, round_trip_tls_profile(p))
                 }
-                _ => mismatched_sample_error(regression),
+                KeyCommitmentProductSample::HandshakeKeyCommitment(_)
+                | KeyCommitmentProductSample::PqKeyCommitment(_)
+                | KeyCommitmentProductSample::DidDocumentAnchor(_) => {
+                    mismatched_sample_error(regression)
+                }
             }
         }
         KeyCommitmentConformanceCheck::TlsProfileDescriptorMalformedRefusal => {
@@ -220,7 +302,11 @@ fn verify_regression_case(
                 KeyCommitmentProductSample::TlsProfileDescriptor(p) => {
                     verify_refusal_outcome(regression, round_trip_tls_profile(p))
                 }
-                _ => mismatched_sample_error(regression),
+                KeyCommitmentProductSample::HandshakeKeyCommitment(_)
+                | KeyCommitmentProductSample::PqKeyCommitment(_)
+                | KeyCommitmentProductSample::DidDocumentAnchor(_) => {
+                    mismatched_sample_error(regression)
+                }
             }
         }
     }
@@ -304,7 +390,7 @@ fn run_form_pair<T: Clone + std::fmt::Debug + 'static>(
     )?
     .cases_verified;
     Ok(KeyCommitmentConformanceSuccessReturn {
-        cases_verified: valid_count + malformed_count,
+        cases_verified: valid_count.saturating_add(malformed_count),
     })
 }
 
@@ -316,64 +402,76 @@ pub fn run_key_commitment_form_conformance(
 ) -> KeyCommitmentConformanceReturn {
     let mut cases_verified: usize = 0;
     for regression in &payload.regression_cases {
-        cases_verified += verify_regression_case(regression)?.cases_verified;
+        cases_verified =
+            cases_verified.saturating_add(verify_regression_case(regression)?.cases_verified);
     }
     for boundary_case in &in_folder_boundary_cases() {
-        cases_verified += verify_regression_case(boundary_case)?.cases_verified;
+        cases_verified =
+            cases_verified.saturating_add(verify_regression_case(boundary_case)?.cases_verified);
     }
     for form in HandshakeKeyCommitmentFormDescriptor::ALL {
-        cases_verified += run_form_pair(
-            params,
-            FormStrategyPair {
-                valid_check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentValidRoundTrip,
-                malformed_check:
-                    KeyCommitmentConformanceCheck::HandshakeKeyCommitmentMalformedRefusal,
-                valid_strategy: arb_handshake_key_commitment_for_form(form),
-                malformed_strategy: arb_malformed_handshake_key_commitment(form),
-                wrap_sample: KeyCommitmentProductSample::HandshakeKeyCommitment,
-            },
-        )?
-        .cases_verified;
+        cases_verified = cases_verified.saturating_add(
+            run_form_pair(
+                params,
+                FormStrategyPair {
+                    valid_check:
+                        KeyCommitmentConformanceCheck::HandshakeKeyCommitmentValidRoundTrip,
+                    malformed_check:
+                        KeyCommitmentConformanceCheck::HandshakeKeyCommitmentMalformedRefusal,
+                    valid_strategy: arb_handshake_key_commitment_for_form(form),
+                    malformed_strategy: arb_malformed_handshake_key_commitment(form),
+                    wrap_sample: KeyCommitmentProductSample::HandshakeKeyCommitment,
+                },
+            )?
+            .cases_verified,
+        );
     }
     for form in PqKeyCommitmentFormDescriptor::ALL {
-        cases_verified += run_form_pair(
-            params,
-            FormStrategyPair {
-                valid_check: KeyCommitmentConformanceCheck::PqKeyCommitmentValidRoundTrip,
-                malformed_check: KeyCommitmentConformanceCheck::PqKeyCommitmentMalformedRefusal,
-                valid_strategy: arb_pq_key_commitment_for_form(form),
-                malformed_strategy: arb_malformed_pq_key_commitment(form),
-                wrap_sample: KeyCommitmentProductSample::PqKeyCommitment,
-            },
-        )?
-        .cases_verified;
+        cases_verified = cases_verified.saturating_add(
+            run_form_pair(
+                params,
+                FormStrategyPair {
+                    valid_check: KeyCommitmentConformanceCheck::PqKeyCommitmentValidRoundTrip,
+                    malformed_check: KeyCommitmentConformanceCheck::PqKeyCommitmentMalformedRefusal,
+                    valid_strategy: arb_pq_key_commitment_for_form(form),
+                    malformed_strategy: arb_malformed_pq_key_commitment(form),
+                    wrap_sample: KeyCommitmentProductSample::PqKeyCommitment,
+                },
+            )?
+            .cases_verified,
+        );
     }
     for form in DidDocumentAnchorFormDescriptor::ALL {
-        cases_verified += run_form_pair(
-            params,
-            FormStrategyPair {
-                valid_check: KeyCommitmentConformanceCheck::DidDocumentAnchorValidRoundTrip,
-                malformed_check: KeyCommitmentConformanceCheck::DidDocumentAnchorMalformedRefusal,
-                valid_strategy: arb_did_document_anchor_for_form(form),
-                malformed_strategy: arb_malformed_did_document_anchor(form),
-                wrap_sample: KeyCommitmentProductSample::DidDocumentAnchor,
-            },
-        )?
-        .cases_verified;
+        cases_verified = cases_verified.saturating_add(
+            run_form_pair(
+                params,
+                FormStrategyPair {
+                    valid_check: KeyCommitmentConformanceCheck::DidDocumentAnchorValidRoundTrip,
+                    malformed_check:
+                        KeyCommitmentConformanceCheck::DidDocumentAnchorMalformedRefusal,
+                    valid_strategy: arb_did_document_anchor_for_form(form),
+                    malformed_strategy: arb_malformed_did_document_anchor(form),
+                    wrap_sample: KeyCommitmentProductSample::DidDocumentAnchor,
+                },
+            )?
+            .cases_verified,
+        );
     }
     for form in TlsProfileDescriptorFormDescriptor::ALL {
-        cases_verified += run_form_pair(
-            params,
-            FormStrategyPair {
-                valid_check: KeyCommitmentConformanceCheck::TlsProfileDescriptorValidRoundTrip,
-                malformed_check:
-                    KeyCommitmentConformanceCheck::TlsProfileDescriptorMalformedRefusal,
-                valid_strategy: arb_tls_profile_descriptor_for_form(form),
-                malformed_strategy: arb_malformed_tls_profile_descriptor(form),
-                wrap_sample: KeyCommitmentProductSample::TlsProfileDescriptor,
-            },
-        )?
-        .cases_verified;
+        cases_verified = cases_verified.saturating_add(
+            run_form_pair(
+                params,
+                FormStrategyPair {
+                    valid_check: KeyCommitmentConformanceCheck::TlsProfileDescriptorValidRoundTrip,
+                    malformed_check:
+                        KeyCommitmentConformanceCheck::TlsProfileDescriptorMalformedRefusal,
+                    valid_strategy: arb_tls_profile_descriptor_for_form(form),
+                    malformed_strategy: arb_malformed_tls_profile_descriptor(form),
+                    wrap_sample: KeyCommitmentProductSample::TlsProfileDescriptor,
+                },
+            )?
+            .cases_verified,
+        );
     }
     Ok(KeyCommitmentConformanceSuccessReturn { cases_verified })
 }

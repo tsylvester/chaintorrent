@@ -24,11 +24,11 @@ use super::{
     build_schnorr_bn254_g2_first_message_mint_proof_view, build_schnorr_g2_direct_mint_proof_view,
 };
 
-/// Covers: CD-01, CD-02, CR-09, S32, XA-01, BRANCH-PROOF-ENCODE-FORM-OR-PURPOSE-MISMATCH, BRANCH-PROOF-ENCODE-ZERO-SHARED-CONTEXT-DIGEST, BRANCH-PROOF-ENCODE-SCHNORR-SCALAR-OR-G2-REFUSAL, BRANCH-PROOF-ENCODE-LNP22-ROUND-OR-COMMITMENT-REFUSAL, BRANCH-PROOF-ENCODE-CODEC-REFUSAL, BRANCH-PROOF-ENCODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: DeliveryProofProduct::try_new refuses form/verifier/purpose mismatches (including Grant on AlternativeDConjunctive*), zero shared_t3_context_digest, zero or unreduced BLS12-381/BN254 Schnorr scalars, zero or unreduced BN254 G2 coordinates, zero or duplicate E84 round digests, all-zero ABDLOP bytes, and out-of-bounds ABDLOP byte lengths, while encoding valid proofs and exposing form_descriptor().
-/// Arrange: fourteen negative DeliveryProofConstructorParams fixtures covering every proof encode refusal branch plus valid AlternativeDConjunctiveRegimeAMint proof constructor parameters.
-/// Act: invoke DeliveryProofProduct::try_new on all fourteen negative fixtures and on the valid AlternativeDConjunctiveRegimeAMint fixture, and inspect form_descriptor() on the encoded proof.
-/// Assert: each negative fixture returns its exact whole DeliveryStatementsError variant and the valid proof encodes cleanly with form_descriptor() equal to AlternativeDConjunctiveRegimeAMint.
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-PROOF-ENCODE-FORM-OR-PURPOSE-MISMATCH@v2, BRANCH-PROOF-ENCODE-ZERO-SHARED-CONTEXT-DIGEST, BRANCH-PROOF-ENCODE-SCHNORR-SCALAR-OR-G2-REFUSAL, BRANCH-PROOF-ENCODE-LNP22-ROUND-OR-COMMITMENT-REFUSAL@v2, BRANCH-PROOF-ENCODE-CODEC-REFUSAL@v2, BRANCH-PROOF-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// Contract: DeliveryProofProduct::try_new refuses form/verifier/purpose mismatches (including Cat5 vs Cat3 and Grant on AlternativeDConjunctive*), zero shared_t3_context_digest, zero or unreduced BLS12-381/BN254 Schnorr scalars, zero or unreduced BN254 G2 coordinates, zero or duplicate E84 round digests, all-zero ABDLOP bytes, and out-of-bounds ABDLOP byte lengths, while V1+ABI-encoding valid proofs and exposing form_descriptor().
+/// Arrange: fourteen negative DeliveryProofConstructorParams fixtures covering every proof encode refusal branch plus valid AlternativeDConjunctiveRegimeAMint and Lnp22VeCat3RegimeB proof constructor parameters.
+/// Act: invoke DeliveryProofProduct::try_new on all fourteen negative fixtures and on both valid fixtures, and inspect form_descriptor() and leading V1 version byte on the encoded proofs.
+/// Assert: each negative fixture returns its exact whole DeliveryStatementsError variant and both valid proofs encode cleanly with DeliveryStatementsEncodingVersion::V1 wire prefix and exact form_descriptor().
 #[test]
 fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_encodes_valid_proofs()
  {
@@ -44,10 +44,10 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
         });
     let inner_verifier_mismatch =
         build_delivery_proof_constructor_params(DeliveryProofConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeRegimeB),
-            view: Some(DeliveryProofView::Lnp22VeRegimeB(
+            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB),
+            view: Some(DeliveryProofView::Lnp22VeCat5RegimeB(
                 build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
-                    verifier_form: Some(VerifierForm::Lnp22VeRegimeA),
+                    verifier_form: Some(VerifierForm::Lnp22VeCat3RegimeB),
                     ..Lnp22VeProofViewOverrides::default()
                 }),
             )),
@@ -162,8 +162,8 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
     zero_round[3] = [0_u8; BYTES64_IDENTIFIER_BYTES];
     let zero_round_params =
         build_delivery_proof_constructor_params(DeliveryProofConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeRegimeB),
-            view: Some(DeliveryProofView::Lnp22VeRegimeB(
+            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB),
+            view: Some(DeliveryProofView::Lnp22VeCat5RegimeB(
                 build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
                     round_challenge_digests: Some(zero_round),
                     ..Lnp22VeProofViewOverrides::default()
@@ -175,8 +175,8 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
     dup_round[3] = dup_round[1];
     let dup_round_params =
         build_delivery_proof_constructor_params(DeliveryProofConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeRegimeB),
-            view: Some(DeliveryProofView::Lnp22VeRegimeB(
+            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB),
+            view: Some(DeliveryProofView::Lnp22VeCat5RegimeB(
                 build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
                     round_challenge_digests: Some(dup_round),
                     ..Lnp22VeProofViewOverrides::default()
@@ -186,8 +186,8 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
 
     let zero_abdlop_params =
         build_delivery_proof_constructor_params(DeliveryProofConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeRegimeB),
-            view: Some(DeliveryProofView::Lnp22VeRegimeB(
+            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB),
+            view: Some(DeliveryProofView::Lnp22VeCat5RegimeB(
                 build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
                     abdlop_commitment_and_opening_bytes: Some(vec![
                         0_u8;
@@ -200,8 +200,8 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
 
     let short_abdlop_params =
         build_delivery_proof_constructor_params(DeliveryProofConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeRegimeB),
-            view: Some(DeliveryProofView::Lnp22VeRegimeB(
+            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB),
+            view: Some(DeliveryProofView::Lnp22VeCat5RegimeB(
                 build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
                     abdlop_commitment_and_opening_bytes: Some(vec![0x55_u8; 1_024]),
                     ..Lnp22VeProofViewOverrides::default()
@@ -227,6 +227,11 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
             form_descriptor: Some(DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeAMint),
             view: Some(valid_alt_d_view),
         });
+    let valid_cat3_params =
+        build_delivery_proof_constructor_params(DeliveryProofConstructorParamsOverrides {
+            form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB),
+            view: None,
+        });
 
     // Act
     let r_outer = DeliveryProofProduct::try_new(outer_mismatch);
@@ -245,6 +250,8 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
     let r_short_abdlop = DeliveryProofProduct::try_new(short_abdlop_params);
     let valid_proof =
         DeliveryProofProduct::try_new(valid_alt_d_params).expect("valid Alt-D Regime A proof");
+    let valid_cat3_proof =
+        DeliveryProofProduct::try_new(valid_cat3_params).expect("valid Lnp22VeCat3RegimeB proof");
 
     // Assert
     assert_eq!(
@@ -257,8 +264,8 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
     assert_eq!(
         r_vf,
         Err(DeliveryStatementsError::VerifierFormMismatch {
-            expected_verifier_form: VerifierForm::Lnp22VeRegimeB,
-            actual_verifier_form: VerifierForm::Lnp22VeRegimeA,
+            expected_verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
+            actual_verifier_form: VerifierForm::Lnp22VeCat3RegimeB,
         })
     );
     assert_eq!(
@@ -266,7 +273,7 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
         Err(
             DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                 credential_form: CredentialForm::AlternativeDDualEntitlement,
-                identity_scope: IdentityScope::EntitlementScope,
+                identity_scope: IdentityScope::Entitlement,
             }
         )
     );
@@ -333,7 +340,19 @@ fn proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_
         ))
     );
     assert_eq!(
+        valid_proof.encoding.first().copied(),
+        Some(super::DeliveryStatementsEncodingVersion::V1.wire_code())
+    );
+    assert_eq!(
+        valid_cat3_proof.encoding.first().copied(),
+        Some(super::DeliveryStatementsEncodingVersion::V1.wire_code())
+    );
+    assert_eq!(
         valid_proof.form_descriptor(),
         DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeAMint
+    );
+    assert_eq!(
+        valid_cat3_proof.form_descriptor(),
+        DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB
     );
 } // proof_try_new_enforces_form_purpose_t3_schnorr_g2_lnp22_and_codec_bounds_and_encodes_valid_proofs

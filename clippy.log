@@ -1,4 +1,7 @@
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-adapter\packages\boundary-wrappers)
-    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-adapter\packages\entropy-port)
-    Checking adapter-entropy-os v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-aeo-adapter\packages\adapter-entropy-os)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.03s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pp-deployment_identity\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pp-deployment_identity\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\pp-deployment_identity\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.39s

@@ -37,6 +37,13 @@ pub enum EnvelopeFormsError {
     KeyCommitment(KeyCommitmentError),
     /// Underlying [`crate::credential_forms`] identifier refusal.
     CredentialForms(CredentialFormsError),
+    /// Product encoding buffer was empty and lacked the leading `1`-byte [`super::EnvelopeFormsEncodingVersion`] wire tag (`XA-01@v2`).
+    EmptyProductEncoding,
+    /// Product encoding carried an unrecognized or unsupported leading [`super::EnvelopeFormsEncodingVersion`] wire byte (`XA-01@v2`).
+    UnsupportedEncodingVersion {
+        /// Unrecognized or unsupported leading encoding-version `u8` wire code.
+        wire_code: u8,
+    },
     /// Boundary text matched no closed variant in `domain`.
     UnknownIdentifierName {
         /// Closed identifier or form-descriptor domain that rejected `unrecognized_name`.
@@ -57,6 +64,13 @@ pub enum EnvelopeFormsError {
         actual_bytes: usize,
         /// Maximum permitted `context` byte length (`32_768`).
         max_bytes: usize,
+    },
+    /// Checked `u32::try_from` conversion or `usize::checked_add` transcript/chunk sizing overflowed `u32` or `usize`.
+    DigestTranscriptLengthOverflow {
+        /// Caller `context` byte length evaluated during checked sizing.
+        context_bytes: usize,
+        /// Product `encoding` byte length evaluated during checked sizing.
+        encoding_bytes: usize,
     },
     /// Public-key form descriptor disagreed with the view or accepted receipt form.
     EnvelopePublicKeyFormMismatch {

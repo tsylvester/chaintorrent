@@ -59,14 +59,14 @@ pub(super) fn in_folder_boundary_cases() -> Vec<CapsuleAndKeyFormsRegressionCase
         check: CapsuleAndKeyFormsConformanceCheck::CapsuleValidRoundTrip,
         sample: CapsuleAndKeyFormsProductSample::Capsule(build_capsule_product(
             CapsuleProductConstructorParamsOverrides {
-                form_descriptor: Some(CapsuleFormDescriptor::C12MpAsset),
-                view: Some(CapsuleView::C12MpAsset(build_c12_mp_capsule_material_view(
-                    C12MpCapsuleMaterialViewOverrides {
+                form_descriptor: Some(CapsuleFormDescriptor::C12MpCat5Asset),
+                view: Some(CapsuleView::C12MpCat5Asset(
+                    build_c12_mp_capsule_material_view(C12MpCapsuleMaterialViewOverrides {
                         parameter_set_digest: None,
                         c_a_bytes: Some(vec![DEFAULT_C12_C_A_BYTE; MAX_C12_MP_CAPSULE_C_A_BYTES]),
                         c_u_bytes: Some(vec![DEFAULT_C12_C_U_BYTE; MAX_C12_MP_CAPSULE_C_U_BYTES]),
-                    },
-                ))),
+                    }),
+                )),
             },
         )),
     });
@@ -118,7 +118,7 @@ pub(super) fn in_folder_boundary_cases() -> Vec<CapsuleAndKeyFormsRegressionCase
         check: CapsuleAndKeyFormsConformanceCheck::PieceGroupKeyValidRoundTrip,
         sample: CapsuleAndKeyFormsProductSample::PieceGroupKey(build_piece_group_key_product(
             PieceGroupKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+                form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
                 view: Some(build_piece_group_key_view(PieceGroupKeyViewOverrides {
                     group_index: Some(build_group_index(GroupIndexConstructorParamsOverrides {
                         index: Some(MAX_GROUP_INDEX),
@@ -376,8 +376,8 @@ pub(super) fn verify_single_use_encapsulated_key_valid(
         );
     }
     let ready_to_commit = match form_descriptor.identity_scope() {
-        IdentityScope::AssetScope => recovered,
-        IdentityScope::EntitlementScope => match recovered.commit(SingleUseCommitParams {
+        IdentityScope::Asset => recovered,
+        IdentityScope::Entitlement => match recovered.commit(SingleUseCommitParams {
             mode: SingleUseCommitMode::HolderAssistedGrantEmission,
         }) {
             Err(grant_err) => grant_err.into_unconsumed(),

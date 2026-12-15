@@ -1,7 +1,7 @@
 //! Shrinking malformed-encoding `proptest` generators for [`MerkleVerifiedSliceProduct`],
 //! [`MerkleCustodyChallengeProduct`], and mismatched `(Request, AuditPacket)` custody-challenge pairs.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use canonical_codec::field_frame::FieldValue;
 use proptest::prelude::{BoxedStrategy, Just, Strategy};
@@ -124,6 +124,23 @@ pub fn arb_malformed_merkle_verified_slice_product(
             FieldValue::Uint32(1),
             FieldValue::Uint32(leaf_u32),
             FieldValue::Bytes(bad_proof_prefix_bytes),
+            FieldValue::Bytes(valid_slice.clone()),
+        ],
+    );
+    let short_proof_header = encode_for_codec(
+        codec_kind,
+        &schema,
+        vec![
+            FieldValue::Uint8(role_code),
+            FieldValue::Uint8(scheme_code),
+            FieldValue::Uint8(disc_code),
+            FieldValue::Bytes64(root_bytes),
+            FieldValue::Uint64(total),
+            FieldValue::Uint64(0),
+            FieldValue::Uint64(0),
+            FieldValue::Uint32(1),
+            FieldValue::Uint32(leaf_u32),
+            FieldValue::Bytes(vec![0x33_u8; 3]),
             FieldValue::Bytes(valid_slice),
         ],
     );
@@ -134,6 +151,7 @@ pub fn arb_malformed_merkle_verified_slice_product(
         Just(bad_leaf_geom),
         Just(bad_final_leaf),
         Just(bad_proof_prefix),
+        Just(short_proof_header),
     ]
     .prop_map(move |canonical_bytes| MerkleVerifiedSliceProduct {
         form,
@@ -264,11 +282,26 @@ pub fn arb_malformed_merkle_custody_challenge_product(
                     FieldValue::Bytes(total.to_le_bytes().to_vec()),
                 ],
             );
+            let short_path_header = encode_for_codec(
+                codec_kind,
+                &schema,
+                vec![
+                    FieldValue::Uint8(2_u8),
+                    FieldValue::Uint8(scheme_code),
+                    FieldValue::Bytes32(nonce),
+                    FieldValue::Bytes64(root_bytes),
+                    FieldValue::Uint64(total),
+                    FieldValue::Uint64(0),
+                    FieldValue::Bytes(vec![0x11_u8; leaf_bytes]),
+                    FieldValue::Bytes(vec![0x33_u8; 3]),
+                ],
+            );
             prop_oneof![
                 wire_arm,
                 Just(zero_nonce),
                 Just(bad_leaf_len),
-                Just(bad_path_len)
+                Just(bad_path_len),
+                Just(short_path_header),
             ]
             .prop_map(move |canonical_bytes| MerkleCustodyChallengeProduct {
                 form,

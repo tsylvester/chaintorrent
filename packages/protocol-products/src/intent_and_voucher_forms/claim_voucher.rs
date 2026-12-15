@@ -1,11 +1,8 @@
-//! `CT-CLAIM-VOUCHER-V1` unsigned preimage framing, form encoder (`ClaimVoucherProduct::try_new`), and borrow-only receipt-decoder conformance check (`ClaimVoucherProduct::decode_receipt`) (`PC-03`, `X33`, `XA-01`).
+//! `CT-CLAIM-VOUCHER-V1` unsigned preimage framing, form encoder (`ClaimVoucherProduct::try_new`), and borrow-only receipt-decoder conformance check (`ClaimVoucherProduct::decode_receipt`) (`PC-03@v2`, `X33@v2`, `XA-01@v2`).
 
-use boundary_wrappers::secret_wrapper::{
-    SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
-};
 use boundary_wrappers::single_use_wrapper::{
-    ReceiptInspectionParams, SingleUseFormDescriptor, SingleUseWrapper,
-    SingleUseWrapperConstructorParams,
+    PublicSingleUseMaterialKind, ReceiptInspectionParams, SingleUseFormDescriptor,
+    SingleUseMaterial, SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
 use canonical_codec::field_frame::{
     ByteLengthBounds, FieldDescriptor, FieldFrameSchema, FieldFrameSchemaConstructorParams,
@@ -35,9 +32,9 @@ use super::interface_products::{
     ClaimVoucherReceiptParams, ClaimVoucherView, PqClaimVoucherView, UnsignedFrameEncodeReturn,
 };
 use super::signed_intent::{
-    decode_evm_abi_frame, encode_evm_abi_frame, extract_bytes, extract_bytes20, extract_bytes64,
-    extract_u8, extract_u16, extract_u64, validate_evm_principal, validate_protocol_principal,
-    validate_signature_for_scheme,
+    decode_versioned_evm_abi_frame, encode_evm_abi_frame, encode_versioned_evm_abi_frame,
+    extract_bytes, extract_bytes20, extract_bytes64, extract_u8, extract_u16, extract_u64,
+    validate_evm_principal, validate_protocol_principal, validate_signature_for_scheme,
 };
 
 struct SharedUnsignedVoucherRefs<'a> {
@@ -359,19 +356,15 @@ impl ClaimVoucherProduct {
             }
         }
         let schema = params.form_descriptor.schema()?;
-        let canonical_bytes =
-            encode_evm_abi_frame(schema, claim_voucher_view_to_fields(&params.view))?;
-        let secret_form = SecretFormDescriptor::PostQuantumAnchorKey {
-            declared_byte_length: canonical_bytes.len(),
-        };
-        let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
-            form_descriptor: secret_form,
-            secret_bytes: canonical_bytes,
-        })
-        .map_err(IntentAndVoucherFormsError::SecretWrapper)?;
+        let versioned_bytes =
+            encode_versioned_evm_abi_frame(schema, claim_voucher_view_to_fields(&params.view))?;
+        let declared_byte_length = versioned_bytes.len();
         let custody = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-            form_descriptor: SingleUseFormDescriptor::Unscoped { secret_form },
-            secret,
+            form_descriptor: SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+                declared_byte_length,
+            },
+            material: SingleUseMaterial::Public(versioned_bytes),
         })
         .map_err(IntentAndVoucherFormsError::SingleUseWrapper)?;
         Ok(Self {
@@ -380,7 +373,7 @@ impl ClaimVoucherProduct {
         })
     }
 
-    /// Non-consuming borrow-only receipt-decoder conformance check validating `params.accepted_form`, canonical `EvmAbiCodec` framing, closed wire codes, `CT-CLAIM-VOUCHER-V1` domain invariants, and deterministic re-encoding.
+    /// Non-consuming borrow-only receipt-decoder conformance check validating `params.accepted_form`, `PublicUnscoped` wrapper custody, `V1` encoding version, canonical `EvmAbiCodec` framing, closed wire codes, `CT-CLAIM-VOUCHER-V1` domain invariants, and deterministic `V1`-prefixed re-encoding.
     pub fn decode_receipt(
         &self,
         params: ClaimVoucherReceiptParams,
@@ -391,19 +384,18 @@ impl ClaimVoucherProduct {
                 actual_form: self.form_descriptor,
             });
         }
-        let expected_single_use = SingleUseFormDescriptor::Unscoped {
-            secret_form: SecretFormDescriptor::PostQuantumAnchorKey {
-                declared_byte_length: self.custody.form_descriptor().declared_byte_length(),
-            },
+        let expected_single_use = SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+            declared_byte_length: self.custody.form_descriptor().declared_byte_length(),
         };
-        let borrowed_bytes = self
+        let versioned_bytes = self
             .custody
             .inspect_for_receipt(ReceiptInspectionParams {
                 accepted_form: expected_single_use,
             })
             .map_err(IntentAndVoucherFormsError::SingleUseWrapper)?;
         let schema = params.accepted_form.schema()?;
-        let frame = decode_evm_abi_frame(schema.clone(), borrowed_bytes)?;
+        let frame = decode_versioned_evm_abi_frame(schema.clone(), versioned_bytes)?;
         let fields = frame.fields();
 
         let view = match params.accepted_form {
@@ -495,8 +487,9 @@ impl ClaimVoucherProduct {
             }
         };
 
-        let reencoded = encode_evm_abi_frame(schema, claim_voucher_view_to_fields(&view))?;
-        if reencoded.as_slice() != borrowed_bytes {
+        let reencoded =
+            encode_versioned_evm_abi_frame(schema, claim_voucher_view_to_fields(&view))?;
+        if reencoded.as_slice() != versioned_bytes {
             return Err(IntentAndVoucherFormsError::NonCanonicalReencoding);
         }
         Ok(view)

@@ -324,7 +324,10 @@ pub fn build_ml_kem_1024_p384_pairwise_envelope_view(
 
 pub(super) fn default_envelope_view_for_form(form: EnvelopeProductFormDescriptor) -> EnvelopeView {
     match form {
-        EnvelopeProductFormDescriptor::C12MpAssetMlwe => EnvelopeView::C12MpAssetMlwe(
+        EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe => EnvelopeView::C12MpCat5AssetMlwe(
+            build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides::default()),
+        ),
+        EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe => EnvelopeView::C12MpCat3AssetMlwe(
             build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides::default()),
         ),
         EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal => {

@@ -6,25 +6,25 @@ use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor};
 
 use super::{
     AkpDidDocumentAnchorViewOverrides, DidDocumentAnchorFormDescriptor, DidDocumentAnchorView,
-    DidVerificationMethodEncoding, HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES,
+    DidVerificationMethodEncoding, HANDSHAKE_KEY_COMMITMENT_ABI_BYTES,
     HandshakeKeyCommitmentFormDescriptor, InitialPqKeyCommitmentViewOverrides, KeyCommitmentDomain,
-    KeyCommitmentError, MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, MAX_DID_DOCUMENT_JCS_BYTES,
-    MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, MIN_DID_DOCUMENT_JCS_BYTES,
+    KeyCommitmentError, MAX_AKP_DID_DOCUMENT_ANCHOR_ABI_BYTES, MAX_DID_DOCUMENT_JCS_BYTES,
+    MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ABI_BYTES, MIN_DID_DOCUMENT_JCS_BYTES,
     ML_DSA_87_PUBLIC_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTES, MultikeyDidDocumentAnchorViewOverrides,
-    ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, OnChainDidDocumentAnchorViewOverrides,
-    PINNED_TLS_PROFILE_ENCODED_BYTES, PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES,
-    PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES, PinnedTlsProfileViewOverrides,
+    ON_CHAIN_DID_DOCUMENT_ANCHOR_ABI_BYTES, OnChainDidDocumentAnchorViewOverrides,
+    PINNED_TLS_PROFILE_ABI_BYTES, PQ_KEY_COMMITMENT_INITIAL_ABI_BYTES,
+    PQ_KEY_COMMITMENT_ROTATED_ABI_BYTES, PinnedTlsProfileViewOverrides,
     PqKeyCommitmentFormDescriptor, PqKeyCommitmentView,
     RotationGuardedPqKeyCommitmentViewOverrides, SignatureSchemeId, TlsPeerAuthenticationMode,
-    TlsProfileDescriptorFormDescriptor, TlsProfileDescriptorView, WEBPKI_TLS_PROFILE_ENCODED_BYTES,
+    TlsProfileDescriptorFormDescriptor, TlsProfileDescriptorView, WEBPKI_TLS_PROFILE_ABI_BYTES,
     WebPkiTlsProfileViewOverrides, build_akp_did_document_anchor_view,
     build_initial_pq_key_commitment_view, build_multikey_did_document_anchor_view,
     build_on_chain_did_document_anchor_view, build_pinned_tls_profile_view,
     build_rotation_guarded_pq_key_commitment_view, build_webpki_tls_profile_view,
 };
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-FORM-DESCRIPTOR-SPELLING-CODE-AND-PROJECTION, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-FORM-DESCRIPTOR-SCHEMA
-/// Contract: all four *FormDescriptor types expose distinct spellings, nonzero u8 wire codes, projections (admits_scheme, verification_method_encoding, peer_authentication_mode, *View::form_descriptor), boundary admissions, typed domain refusals, and exact validated FieldFrameSchema layouts.
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-CODE-AND-PROJECTION, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-FORM-DESCRIPTOR-SCHEMA@v2
+/// Contract: all four *FormDescriptor types expose distinct spellings, nonzero u8 wire codes, projections (admits_scheme, verification_method_encoding, peer_authentication_mode, *View::form_descriptor), boundary admissions, typed domain refusals, and exact validated FieldFrameSchema layouts matching *_ABI_BYTES ceilings.
 /// Arrange: ALL slices of HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor, DidDocumentAnchorFormDescriptor, and TlsProfileDescriptorFormDescriptor plus built multi-variant views and invalid names/codes.
 /// Act: query name, wire_code, try_from_name, try_from_wire_code, projections, and schema() across all ten closed form variants.
 /// Assert: every spelling, wire code, projection, boundary admission, refusal error, and FieldFrameSchema descriptor sequence + max_encoded_bytes matches the module contract.
@@ -329,7 +329,7 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
     );
     assert_eq!(
         hs_schema.max_encoded_bytes(),
-        HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES
+        HANDSHAKE_KEY_COMMITMENT_ABI_BYTES
     );
     assert_eq!(
         pq_init_schema.descriptors(),
@@ -337,7 +337,7 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
     );
     assert_eq!(
         pq_init_schema.max_encoded_bytes(),
-        PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES
+        PQ_KEY_COMMITMENT_INITIAL_ABI_BYTES
     );
     assert_eq!(
         pq_rot_schema.descriptors(),
@@ -358,12 +358,12 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
     );
     assert_eq!(
         pq_rot_schema.max_encoded_bytes(),
-        PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES
+        PQ_KEY_COMMITMENT_ROTATED_ABI_BYTES
     );
     assert_eq!(did_digest_schema.descriptors(), &[FieldDescriptor::Bytes64]);
     assert_eq!(
         did_digest_schema.max_encoded_bytes(),
-        ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES
+        ON_CHAIN_DID_DOCUMENT_ANCHOR_ABI_BYTES
     );
     assert_eq!(
         did_akp_schema.descriptors(),
@@ -381,7 +381,7 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
     );
     assert_eq!(
         did_akp_schema.max_encoded_bytes(),
-        MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES
+        MAX_AKP_DID_DOCUMENT_ANCHOR_ABI_BYTES
     );
     assert_eq!(
         did_multi_schema.descriptors(),
@@ -399,7 +399,7 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
     );
     assert_eq!(
         did_multi_schema.max_encoded_bytes(),
-        MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES
+        MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ABI_BYTES
     );
     assert_eq!(
         tls_pinned_schema.descriptors(),
@@ -412,13 +412,14 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
             FieldDescriptor::Bool,
             FieldDescriptor::Bool,
             FieldDescriptor::Bool,
+            FieldDescriptor::Bool,
             FieldDescriptor::Uint16,
             FieldDescriptor::Bytes64,
         ]
     );
     assert_eq!(
         tls_pinned_schema.max_encoded_bytes(),
-        PINNED_TLS_PROFILE_ENCODED_BYTES
+        PINNED_TLS_PROFILE_ABI_BYTES
     );
     assert_eq!(
         tls_webpki_schema.descriptors(),
@@ -431,10 +432,11 @@ fn form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_
             FieldDescriptor::Bool,
             FieldDescriptor::Bool,
             FieldDescriptor::Bool,
+            FieldDescriptor::Bool,
         ]
     );
     assert_eq!(
         tls_webpki_schema.max_encoded_bytes(),
-        WEBPKI_TLS_PROFILE_ENCODED_BYTES
+        WEBPKI_TLS_PROFILE_ABI_BYTES
     );
 } // form_descriptors_expose_spellings_wire_codes_projections_admissions_refusals_and_schemas

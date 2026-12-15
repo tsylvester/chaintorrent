@@ -10,7 +10,7 @@ use super::{
     build_overlay_relay_peer_endpoint,
 };
 
-/// Covers: SW-02, BRANCH-ENDPOINT-KIND-PROJECTION, BRANCH-ENDPOINT-POLICY-OBSERVED-UNFILTERED, BRANCH-ENDPOINT-POLICY-SOCKET-ZERO-PORT-REFUSED, BRANCH-ENDPOINT-POLICY-DISALLOWED-IP-REACHABILITY, BRANCH-ENDPOINT-POLICY-OVERLAY-ALL-ZERO-ID-REFUSED, BRANCH-ENDPOINT-POLICY-OVERLAY-INVALID-URI-REFUSED, BRANCH-ENDPOINT-POLICY-ADMITTED
+/// Covers: SW-02@v2, BRANCH-ENDPOINT-KIND-PROJECTION, BRANCH-ENDPOINT-POLICY-OBSERVED-UNFILTERED, BRANCH-ENDPOINT-POLICY-SOCKET-ZERO-PORT-REFUSED, BRANCH-ENDPOINT-POLICY-DISALLOWED-IP-REACHABILITY, BRANCH-ENDPOINT-POLICY-OVERLAY-ALL-ZERO-ID-REFUSED, BRANCH-ENDPOINT-POLICY-OVERLAY-INVALID-URI-REFUSED, BRANCH-ENDPOINT-POLICY-ADMITTED
 /// Contract: CandidatePeerEndpoint projects kind() and enforces ObservedUnfiltered, LocalNetworkAdmitted, and GlobalUnicastAdmitted across socket ports, IP reachability, non-zero overlay endpoint_id, and overlay URI authority/port/length rules.
 /// Arrange: direct builder fixtures for zero-port/bogon/private/loopback/global IPv4 & IPv6 endpoints and short/overlong/zero-id/malformed/local/global OverlayRelay endpoints.
 /// Act: evaluate kind() and satisfies_policy across ObservedUnfiltered, LocalNetworkAdmitted, and GlobalUnicastAdmitted.
@@ -55,7 +55,8 @@ fn candidate_peer_endpoint_projects_kind_and_enforces_observed_local_and_global_
             ..Default::default()
         },
     ));
-    let overlong_uri = "x".repeat(MAX_RELAY_HINT_URI_BYTES + 1);
+    let overlong_len = MAX_RELAY_HINT_URI_BYTES.saturating_add(1);
+    let overlong_uri = "x".repeat(overlong_len);
     let overlong_overlay = CandidatePeerEndpoint::OverlayRelay(build_overlay_relay_peer_endpoint(
         OverlayRelayPeerEndpointOverrides {
             relay_uri: Some(overlong_uri),
@@ -172,7 +173,7 @@ fn candidate_peer_endpoint_projects_kind_and_enforces_observed_local_and_global_
     assert_eq!(
         obs_overlong,
         Err(SwarmLocatorsError::InvalidOverlayRelayUri {
-            byte_length: MAX_RELAY_HINT_URI_BYTES + 1,
+            byte_length: overlong_len,
         })
     );
 

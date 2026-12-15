@@ -1,8 +1,7 @@
 //! Shrinking malformed-encoding `proptest` generators (`arb_malformed_*`) for [`PopStatementProduct`] and [`EnvelopeProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
-use canonical_codec::evm_abi::{MalformedEvmAbiStrategyParams, arb_malformed_evm_abi_bytes};
 use canonical_codec::field_frame::FieldValue;
 use proptest::prelude::{Just, Strategy};
 use proptest::strategy::Union;
@@ -11,7 +10,8 @@ use crate::credential_forms::{
     BN254_EIP196_G1_BYTES, BN254_EIP197_G2_BYTES, CredentialForm, PAIRING_SCALAR_BYTES,
 };
 use crate::deployment_identity::{
-    BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES, PrincipalIdFormDescriptor,
+    BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES,
+    PrincipalIdFormDescriptor,
 };
 use crate::key_commitment::{
     HandshakeKeyCommitmentFormDescriptor, ML_DSA_87_SIGNATURE_BYTES, SignatureSchemeId,
@@ -38,8 +38,9 @@ use super::mock_envelope::{
     EnvelopeProductConstructorParamsOverrides, build_envelope_product,
 };
 use super::mock_malformed::{
-    NON_ZERO_BYTES64, ZERO_BYTES64, encode_raw_evm_frame, malformed_p384_sec1_strategy,
-    mismatched_algebra_code, non_canonical_eip2537_vec,
+    NON_ZERO_BYTES64, ZERO_BYTES64, encode_versioned_raw_evm_frame, malformed_p384_sec1_strategy,
+    mismatched_algebra_code, non_canonical_eip2537_vec, unsupported_version_bytes_strategy,
+    v1_prefixed_evm_wire_corruption_strategy,
 };
 use super::mock_pop::{
     DEFAULT_EPHEMERAL_PK_DIGEST_BYTE, DEFAULT_PAIRWISE_SIG_BYTE, DEFAULT_PUBLIC_KEY_DIGEST_BYTE,
@@ -76,7 +77,8 @@ fn pop_valid_fields(form_descriptor: PopStatementFormDescriptor) -> Vec<FieldVal
         FieldValue::Bytes64([DEFAULT_PUBLIC_KEY_DIGEST_BYTE; BYTES64_IDENTIFIER_BYTES]),
     ];
     match form_descriptor {
-        PopStatementFormDescriptor::MlweT1ShortKeyPop => {
+        PopStatementFormDescriptor::MlweCat5T1ShortKeyPop
+        | PopStatementFormDescriptor::MlweCat3T1ShortKeyPop => {
             fields.push(FieldValue::Bytes(vec![
                 DEFAULT_T1_POP_PROOF_BYTE;
                 MIN_MLWE_T1_POP_PROOF_BYTES
@@ -130,7 +132,8 @@ fn pop_valid_fields(form_descriptor: PopStatementFormDescriptor) -> Vec<FieldVal
                 [DEFAULT_SCHNORR_S2_BYTE; PAIRING_SCALAR_BYTES],
             ));
         }
-        _ => {}
+        PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding
+        | PopStatementFormDescriptor::MlKem1024P384PairwiseDeviceBinding => {}
     }
     fields
 }
@@ -146,6 +149,7 @@ pub fn arb_malformed_pop_statement_product(
         form_descriptor: Some(form_descriptor),
         view: None,
     });
+    let canonical_abi_bytes = seed.encoding[ENCODING_VERSION_TAG_BYTES..].to_vec();
     let base_fields = pop_valid_fields(form_descriptor);
     let mut unknown_alg = base_fields.clone();
     unknown_alg[0] = FieldValue::Uint8(0_u8);
@@ -153,12 +157,11 @@ pub fn arb_malformed_pop_statement_product(
     wrong_alg[0] = FieldValue::Uint8(mismatched_algebra_code(form_descriptor.envelope_algebra()));
 
     let mut arms: Vec<RawBytesStrategy> = vec![
-        arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
-            schema: schema.clone(),
-            canonical_bytes: seed.encoding,
-        }),
-        Just(encode_raw_evm_frame(&schema, unknown_alg)).boxed(),
-        Just(encode_raw_evm_frame(&schema, wrong_alg)).boxed(),
+        Just(Vec::new()).boxed(),
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(&schema, unknown_alg)).boxed(),
+        Just(encode_versioned_raw_evm_frame(&schema, wrong_alg)).boxed(),
     ];
 
     if form_descriptor
@@ -167,7 +170,7 @@ pub fn arb_malformed_pop_statement_product(
     {
         let mut zero_pk_digest = base_fields.clone();
         zero_pk_digest[7] = FieldValue::Bytes64(ZERO_BYTES64);
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_pk_digest)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_pk_digest)).boxed());
 
         let schema_prin = schema.clone();
         let fields_prin = base_fields.clone();
@@ -176,7 +179,7 @@ pub fn arb_malformed_pop_statement_product(
                 .prop_map(move |bad_width| {
                     let mut f = fields_prin.clone();
                     f[3] = FieldValue::Bytes(vec![0x44_u8; bad_width]);
-                    encode_raw_evm_frame(&schema_prin, f)
+                    encode_versioned_raw_evm_frame(&schema_prin, f)
                 })
                 .boxed(),
         );
@@ -187,30 +190,37 @@ pub fn arb_malformed_pop_statement_product(
         if let FieldValue::Bytes(sig) = &mut zero_sig[5] {
             sig.fill(0);
         }
-        arms.push(Just(encode_raw_evm_frame(&schema, bad_scheme)).boxed());
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_sig)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, bad_scheme)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_sig)).boxed());
     }
 
-    if matches!(
-        form_descriptor,
+    match form_descriptor {
         PopStatementFormDescriptor::SchnorrBls12_381Pop
-            | PopStatementFormDescriptor::AlternativeDDualPop
-    ) {
-        let r1_idx = match form_descriptor {
-            PopStatementFormDescriptor::SchnorrBls12_381Pop => 8_usize,
-            _ => 9_usize,
-        };
-        let schema_pad = schema;
-        let fields_pad = base_fields;
-        arms.push(
-            non_canonical_eip2537_vec(canonical_eip2537_g1_bytes(DEFAULT_SCHNORR_R1_BYTE).to_vec())
+        | PopStatementFormDescriptor::AlternativeDDualPop => {
+            let r1_idx = if form_descriptor == PopStatementFormDescriptor::SchnorrBls12_381Pop {
+                8_usize
+            } else {
+                9_usize
+            };
+            let schema_pad = schema;
+            let fields_pad = base_fields;
+            arms.push(
+                non_canonical_eip2537_vec(
+                    canonical_eip2537_g1_bytes(DEFAULT_SCHNORR_R1_BYTE).to_vec(),
+                )
                 .prop_map(move |dirty_r1| {
                     let mut f = fields_pad.clone();
                     f[r1_idx] = FieldValue::Bytes(dirty_r1);
-                    encode_raw_evm_frame(&schema_pad, f)
+                    encode_versioned_raw_evm_frame(&schema_pad, f)
                 })
                 .boxed(),
-        );
+            );
+        }
+        PopStatementFormDescriptor::MlweCat5T1ShortKeyPop
+        | PopStatementFormDescriptor::MlweCat3T1ShortKeyPop
+        | PopStatementFormDescriptor::SchnorrBn254Pop
+        | PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding
+        | PopStatementFormDescriptor::MlKem1024P384PairwiseDeviceBinding => {}
     }
 
     Union::new(arms)
@@ -224,20 +234,26 @@ pub fn arb_malformed_pop_statement_product(
 fn envelope_valid_fields(form_descriptor: EnvelopeProductFormDescriptor) -> Vec<FieldValue> {
     let alg_code = form_descriptor.envelope_algebra().wire_code();
     match form_descriptor {
-        EnvelopeProductFormDescriptor::C12MpAssetMlwe => vec![
-            FieldValue::Uint8(alg_code),
-            FieldValue::Uint8(CredentialForm::C12MpAsset.wire_code()),
-            FieldValue::Bytes64(NON_ZERO_BYTES64),
-            FieldValue::Bytes64([DEFAULT_RECIPIENT_PK_DIGEST_BYTE; BYTES64_IDENTIFIER_BYTES]),
-            FieldValue::Bytes(vec![
-                DEFAULT_MLWE_CT_KEM_BYTE;
-                MIN_MLWE_ENVELOPE_CT_KEM_BYTES
-            ]),
-            FieldValue::Bytes(vec![
-                DEFAULT_MLWE_CT_PAY_BYTE;
-                MIN_MLWE_ENVELOPE_CT_PAY_BYTES
-            ]),
-        ],
+        EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe
+        | EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe => {
+            let cf = form_descriptor
+                .credential_form()
+                .expect("Module-LWE envelope carries CredentialForm");
+            vec![
+                FieldValue::Uint8(alg_code),
+                FieldValue::Uint8(cf.wire_code()),
+                FieldValue::Bytes64(NON_ZERO_BYTES64),
+                FieldValue::Bytes64([DEFAULT_RECIPIENT_PK_DIGEST_BYTE; BYTES64_IDENTIFIER_BYTES]),
+                FieldValue::Bytes(vec![
+                    DEFAULT_MLWE_CT_KEM_BYTE;
+                    MIN_MLWE_ENVELOPE_CT_KEM_BYTES
+                ]),
+                FieldValue::Bytes(vec![
+                    DEFAULT_MLWE_CT_PAY_BYTE;
+                    MIN_MLWE_ENVELOPE_CT_PAY_BYTES
+                ]),
+            ]
+        }
         EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
         | EnvelopeProductFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
             let cf = form_descriptor
@@ -340,6 +356,7 @@ pub fn arb_malformed_envelope_product(
         form_descriptor: Some(form_descriptor),
         view: None,
     });
+    let canonical_abi_bytes = seed.encoding[ENCODING_VERSION_TAG_BYTES..].to_vec();
     let base_fields = envelope_valid_fields(form_descriptor);
     let mut unknown_alg = base_fields.clone();
     unknown_alg[0] = FieldValue::Uint8(0_u8);
@@ -347,18 +364,22 @@ pub fn arb_malformed_envelope_product(
     wrong_alg[0] = FieldValue::Uint8(mismatched_algebra_code(form_descriptor.envelope_algebra()));
 
     let mut arms: Vec<RawBytesStrategy> = vec![
-        arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
-            schema: schema.clone(),
-            canonical_bytes: seed.encoding,
-        }),
-        Just(encode_raw_evm_frame(&schema, unknown_alg)).boxed(),
-        Just(encode_raw_evm_frame(&schema, wrong_alg)).boxed(),
+        Just(Vec::new()).boxed(),
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(&schema, unknown_alg)).boxed(),
+        Just(encode_versioned_raw_evm_frame(&schema, wrong_alg)).boxed(),
     ];
 
     if let Some(expected_cf) = form_descriptor.credential_form() {
         let incompatible_cf = match expected_cf {
-            CredentialForm::C12MpAsset => CredentialForm::BonehBoyenBls12_381Asset,
-            _ => CredentialForm::C12MpAsset,
+            CredentialForm::C12MpCat5Asset => CredentialForm::C12MpCat3Asset,
+            CredentialForm::C12MpCat3Asset => CredentialForm::C12MpCat5Asset,
+            CredentialForm::BonehBoyenBls12_381Asset
+            | CredentialForm::BonehBoyenBls12_381Entitlement
+            | CredentialForm::BonehBoyenBn254Asset
+            | CredentialForm::BonehBoyenBn254Entitlement
+            | CredentialForm::AlternativeDDualEntitlement => CredentialForm::C12MpCat5Asset,
         };
         let mut incomp = base_fields.clone();
         incomp[1] = FieldValue::Uint8(incompatible_cf.wire_code());
@@ -369,40 +390,53 @@ pub fn arb_malformed_envelope_product(
         if let FieldValue::Bytes(ct) = &mut zero_ct[4] {
             ct.fill(0);
         }
-        arms.push(Just(encode_raw_evm_frame(&schema, incomp)).boxed());
-        arms.push(Just(encode_raw_evm_frame(&schema, pairwise_alg_on_cred)).boxed());
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_ct)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, incomp)).boxed());
+        arms.push(
+            Just(encode_versioned_raw_evm_frame(
+                &schema,
+                pairwise_alg_on_cred,
+            ))
+            .boxed(),
+        );
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_ct)).boxed());
     } else {
         let mut self_paired = base_fields.clone();
         self_paired[4] =
             FieldValue::Bytes64([DEFAULT_ROOT_PQ_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES]);
         let mut zero_transcript = base_fields.clone();
         zero_transcript[5] = FieldValue::Bytes64(ZERO_BYTES64);
-        arms.push(Just(encode_raw_evm_frame(&schema, self_paired)).boxed());
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_transcript)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, self_paired)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_transcript)).boxed());
     }
 
-    if matches!(
-        form_descriptor,
+    match form_descriptor {
         EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
-            | EnvelopeProductFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
-            | EnvelopeProductFormDescriptor::AlternativeDDualEntitlement
-    ) {
-        let c1_idx = match form_descriptor {
-            EnvelopeProductFormDescriptor::AlternativeDDualEntitlement => 6_usize,
-            _ => 4_usize,
-        };
-        let schema_pad = schema.clone();
-        let fields_pad = base_fields.clone();
-        arms.push(
-            non_canonical_eip2537_vec(canonical_eip2537_g1_bytes(DEFAULT_ENV_C1_BYTE).to_vec())
-                .prop_map(move |dirty_c1| {
-                    let mut f = fields_pad.clone();
-                    f[c1_idx] = FieldValue::Bytes(dirty_c1);
-                    encode_raw_evm_frame(&schema_pad, f)
-                })
-                .boxed(),
-        );
+        | EnvelopeProductFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
+        | EnvelopeProductFormDescriptor::AlternativeDDualEntitlement => {
+            let c1_idx =
+                if form_descriptor == EnvelopeProductFormDescriptor::AlternativeDDualEntitlement {
+                    6_usize
+                } else {
+                    4_usize
+                };
+            let schema_pad = schema.clone();
+            let fields_pad = base_fields.clone();
+            arms.push(
+                non_canonical_eip2537_vec(canonical_eip2537_g1_bytes(DEFAULT_ENV_C1_BYTE).to_vec())
+                    .prop_map(move |dirty_c1| {
+                        let mut f = fields_pad.clone();
+                        f[c1_idx] = FieldValue::Bytes(dirty_c1);
+                        encode_versioned_raw_evm_frame(&schema_pad, f)
+                    })
+                    .boxed(),
+            );
+        }
+        EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe
+        | EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe
+        | EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal
+        | EnvelopeProductFormDescriptor::BonehBoyenBn254EntitlementElGamal
+        | EnvelopeProductFormDescriptor::MlKem1024PairwiseSecretSync
+        | EnvelopeProductFormDescriptor::MlKem1024P384PairwiseSecretSync => {}
     }
 
     if form_descriptor == EnvelopeProductFormDescriptor::MlKem1024P384PairwiseSecretSync {
@@ -413,7 +447,7 @@ pub fn arb_malformed_envelope_product(
                 .prop_map(move |bad_p384| {
                     let mut f = fields_p384.clone();
                     f[7] = FieldValue::Bytes(bad_p384);
-                    encode_raw_evm_frame(&schema_p384, f)
+                    encode_versioned_raw_evm_frame(&schema_p384, f)
                 })
                 .boxed(),
         );

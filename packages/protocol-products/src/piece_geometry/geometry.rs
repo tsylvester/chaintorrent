@@ -6,13 +6,31 @@ use super::interface::{
     AES_CTR_96_32_MAX_ADDRESSABLE_BYTES, AES_CTR_96_32_MAX_BLOCKS, AES_CTR_BLOCK_BYTES,
     AddressableExtent, AddressableExtentConstructorParams, AddressableExtentTryNewReturn,
     CounterLayout, CounterLayoutTryFromNameReturn, CounterLayoutTryFromWireCodeReturn, GroupIndex,
-    GroupIndexConstructorParams, GroupIndexTryNewReturn, GroupSpan, MAX_GROUP_INDEX,
-    MAX_PIECE_INDEX, MIN_PIECE_SIZE_BYTES, PieceGeometry, PieceGeometryConstructorParams,
-    PieceGeometryError, PieceGeometryTryNewReturn, PieceGroupSize, PieceGroupSizeConstructorParams,
+    GroupIndexConstructorParams, GroupIndexTryNewReturn, MAX_GROUP_INDEX, MAX_PIECE_INDEX,
+    MIN_PIECE_SIZE_BYTES, PieceGeometry, PieceGeometryConstructorParams, PieceGeometryError,
+    PieceGeometryTryNewReturn, PieceGroupSize, PieceGroupSizeConstructorParams,
     PieceGroupSizeTryNewReturn, PieceIndex, PieceIndexConstructorParams, PieceIndexTryNewReturn,
-    PieceSize, PieceSizeConstructorParams, PieceSizeTryNewReturn, PieceSpan,
-    ResolveGroupSpanParams, ResolveGroupSpanReturn, ResolvePieceSpanParams, ResolvePieceSpanReturn,
+    PieceSize, PieceSizeConstructorParams, PieceSizeTryNewReturn,
 };
+
+pub(super) fn checked_ceil_div_u128(
+    dividend: u128,
+    divisor: u128,
+) -> Result<u128, PieceGeometryError> {
+    let quotient = dividend
+        .checked_div(divisor)
+        .ok_or(PieceGeometryError::ArithmeticOverflow)?;
+    let remainder = dividend
+        .checked_rem(divisor)
+        .ok_or(PieceGeometryError::ArithmeticOverflow)?;
+    if remainder == 0 {
+        Ok(quotient)
+    } else {
+        quotient
+            .checked_add(1_u128)
+            .ok_or(PieceGeometryError::ArithmeticOverflow)
+    }
+}
 
 impl CounterLayout {
     /// Returns the unique canonical lowercase ASCII spelling for this closed `CounterLayout`.
@@ -20,18 +38,18 @@ impl CounterLayout {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-06, XA-01, BRANCH-COUNTER-LAYOUT-METADATA, BRANCH-COUNTER-LAYOUT-ADMIT-NAME-KNOWN, BRANCH-COUNTER-LAYOUT-ADMIT-WIRE-CODE-KNOWN
+    /// // Covers: CR-06@v2, XA-01@v2, BRANCH-COUNTER-LAYOUT-METADATA@v2, BRANCH-COUNTER-LAYOUT-ADMIT-NAME-KNOWN@v2, BRANCH-COUNTER-LAYOUT-ADMIT-WIRE-CODE-KNOWN@v2
     /// // Contract: CounterLayout exposes IV/counter widths, wire codes, and non-wrapping byte ceilings and admits canonical names and wire codes.
-    /// // Arrange: select CounterLayout::AesCtr64Iv64Block and boundary inputs "aes_ctr_96_iv_32_block" and wire code 1_u8.
+    /// // Arrange: select CounterLayout::SixtyFourIvSixtyFour and boundary inputs "aes_ctr_96_iv_32_block" and wire code 1_u8.
     /// // Act: query layout projections and invoke try_from_name and try_from_wire_code.
-    /// // Assert: 64/64 layout reports 2^68 max bytes and wire code 1, and boundary admissions yield the matching CounterLayout variants.
+    /// // Assert: 64/64 layout reports canonical name "aes_ctr_64_iv_64_block", wire code 1, 64-bit IV, 64-bit counter, 16-byte blocks, 2^64 max blocks, and 2^68 max bytes, and boundary name and wire-code admissions yield NinetySixIvThirtyTwo and SixtyFourIvSixtyFour.
     /// use protocol_products::piece_geometry::{
     ///     AES_CTR_64_64_MAX_ADDRESSABLE_BYTES, AES_CTR_64_64_MAX_BLOCKS, AES_CTR_BLOCK_BYTES,
     ///     CounterLayout,
     /// };
     ///
     /// // Arrange
-    /// let layout_64 = CounterLayout::AesCtr64Iv64Block;
+    /// let layout_64 = CounterLayout::SixtyFourIvSixtyFour;
     ///
     /// // Act
     /// let by_name = CounterLayout::try_from_name("aes_ctr_96_iv_32_block")?;
@@ -45,61 +63,61 @@ impl CounterLayout {
     /// assert_eq!(layout_64.block_bytes(), AES_CTR_BLOCK_BYTES);
     /// assert_eq!(layout_64.max_blocks(), AES_CTR_64_64_MAX_BLOCKS);
     /// assert_eq!(layout_64.max_addressable_bytes(), AES_CTR_64_64_MAX_ADDRESSABLE_BYTES);
-    /// assert_eq!(by_name, CounterLayout::AesCtr96Iv32Block);
-    /// assert_eq!(by_code, CounterLayout::AesCtr64Iv64Block);
+    /// assert_eq!(by_name, CounterLayout::NinetySixIvThirtyTwo);
+    /// assert_eq!(by_code, CounterLayout::SixtyFourIvSixtyFour);
     /// # Ok::<(), protocol_products::piece_geometry::PieceGeometryError>(())
     /// ```
     pub const fn name(self) -> &'static str {
         match self {
-            Self::AesCtr64Iv64Block => "aes_ctr_64_iv_64_block",
-            Self::AesCtr96Iv32Block => "aes_ctr_96_iv_32_block",
+            Self::SixtyFourIvSixtyFour => "aes_ctr_64_iv_64_block",
+            Self::NinetySixIvThirtyTwo => "aes_ctr_96_iv_32_block",
         }
     }
 
     /// Returns the canonical `1`-byte wire code (`1` for `64/64`, `2` for `96/32`).
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::AesCtr64Iv64Block => 1_u8,
-            Self::AesCtr96Iv32Block => 2_u8,
+            Self::SixtyFourIvSixtyFour => 1_u8,
+            Self::NinetySixIvThirtyTwo => 2_u8,
         }
     }
 
     /// Returns the AES-CTR initialization-vector bit width (`64` or `96`).
     pub const fn iv_bits(self) -> u8 {
         match self {
-            Self::AesCtr64Iv64Block => 64_u8,
-            Self::AesCtr96Iv32Block => 96_u8,
+            Self::SixtyFourIvSixtyFour => 64_u8,
+            Self::NinetySixIvThirtyTwo => 96_u8,
         }
     }
 
     /// Returns the AES-CTR block-counter bit width (`64` or `32`).
     pub const fn counter_bits(self) -> u8 {
         match self {
-            Self::AesCtr64Iv64Block => 64_u8,
-            Self::AesCtr96Iv32Block => 32_u8,
+            Self::SixtyFourIvSixtyFour => 64_u8,
+            Self::NinetySixIvThirtyTwo => 32_u8,
         }
     }
 
     /// Returns the cipher block width in bytes (`AES_CTR_BLOCK_BYTES`).
     pub const fn block_bytes(self) -> u32 {
         match self {
-            Self::AesCtr64Iv64Block | Self::AesCtr96Iv32Block => AES_CTR_BLOCK_BYTES,
+            Self::SixtyFourIvSixtyFour | Self::NinetySixIvThirtyTwo => AES_CTR_BLOCK_BYTES,
         }
     }
 
     /// Returns the maximum non-wrapping addressable `16`-byte cipher block count (`2^64` or `2^32`).
     pub const fn max_blocks(self) -> u128 {
         match self {
-            Self::AesCtr64Iv64Block => AES_CTR_64_64_MAX_BLOCKS,
-            Self::AesCtr96Iv32Block => AES_CTR_96_32_MAX_BLOCKS,
+            Self::SixtyFourIvSixtyFour => AES_CTR_64_64_MAX_BLOCKS,
+            Self::NinetySixIvThirtyTwo => AES_CTR_96_32_MAX_BLOCKS,
         }
     }
 
     /// Returns the maximum non-wrapping addressable deployment byte extent (`2^68` or `2^36`).
     pub const fn max_addressable_bytes(self) -> u128 {
         match self {
-            Self::AesCtr64Iv64Block => AES_CTR_64_64_MAX_ADDRESSABLE_BYTES,
-            Self::AesCtr96Iv32Block => AES_CTR_96_32_MAX_ADDRESSABLE_BYTES,
+            Self::SixtyFourIvSixtyFour => AES_CTR_64_64_MAX_ADDRESSABLE_BYTES,
+            Self::NinetySixIvThirtyTwo => AES_CTR_96_32_MAX_ADDRESSABLE_BYTES,
         }
     }
 
@@ -156,8 +174,15 @@ impl PieceSize {
                 actual_bytes: params.bytes,
             });
         }
+        let Some(0) = params.bytes.checked_rem(AES_CTR_BLOCK_BYTES) else {
+            return Err(PieceGeometryError::ArithmeticOverflow);
+        };
+        let Some(blocks_per_piece) = params.bytes.checked_div(AES_CTR_BLOCK_BYTES) else {
+            return Err(PieceGeometryError::ArithmeticOverflow);
+        };
         Ok(Self {
             bytes: params.bytes,
+            blocks_per_piece,
         })
     }
 
@@ -168,7 +193,7 @@ impl PieceSize {
 
     /// Returns the exact number of `16`-byte AES-CTR cipher blocks per full piece (`bytes / 16`).
     pub const fn blocks_per_piece(&self) -> u32 {
-        self.bytes / AES_CTR_BLOCK_BYTES
+        self.blocks_per_piece
     }
 }
 
@@ -181,14 +206,22 @@ impl PieceGroupSize {
                 actual_bytes: params.bytes,
             });
         }
-        if !params.bytes.is_multiple_of(AES_CTR_BLOCK_BYTES) {
-            return Err(PieceGeometryError::PieceGroupSizeNotBlockAligned {
-                block_bytes: AES_CTR_BLOCK_BYTES,
-                actual_bytes: params.bytes,
-            });
+        match params.bytes.checked_rem(AES_CTR_BLOCK_BYTES) {
+            None => return Err(PieceGeometryError::ArithmeticOverflow),
+            Some(rem) if rem != 0 => {
+                return Err(PieceGeometryError::PieceGroupSizeNotBlockAligned {
+                    block_bytes: AES_CTR_BLOCK_BYTES,
+                    actual_bytes: params.bytes,
+                });
+            }
+            Some(_) => {}
         }
+        let Some(blocks_per_group) = params.bytes.checked_div(AES_CTR_BLOCK_BYTES) else {
+            return Err(PieceGeometryError::ArithmeticOverflow);
+        };
         Ok(Self {
             bytes: params.bytes,
+            blocks_per_group,
         })
     }
 
@@ -199,7 +232,7 @@ impl PieceGroupSize {
 
     /// Returns the exact number of `16`-byte AES-CTR cipher blocks per full piece group (`bytes / 16`).
     pub const fn blocks_per_group(&self) -> u32 {
-        self.bytes / AES_CTR_BLOCK_BYTES
+        self.blocks_per_group
     }
 }
 
@@ -218,27 +251,22 @@ impl AddressableExtent {
             return Ok(Self {
                 counter_layout: params.counter_layout,
                 total_bytes: 0,
+                total_blocks: 0,
+                highest_block_index: None,
             });
         }
         let block_width = u128::from(params.counter_layout.block_bytes());
-        let total_blocks = params.total_bytes.div_ceil(block_width);
-        let Some(highest_u128) = total_blocks.checked_sub(1) else {
-            return Err(PieceGeometryError::ExtentExceedsMaxAddressableBytes {
-                counter_layout: params.counter_layout,
-                max_addressable_bytes,
-                actual_bytes: params.total_bytes,
-            });
-        };
-        if u64::try_from(highest_u128).is_err() {
-            return Err(PieceGeometryError::ExtentExceedsMaxAddressableBytes {
-                counter_layout: params.counter_layout,
-                max_addressable_bytes,
-                actual_bytes: params.total_bytes,
-            });
-        }
+        let total_blocks = checked_ceil_div_u128(params.total_bytes, block_width)?;
+        let highest_u128 = total_blocks
+            .checked_sub(1_u128)
+            .ok_or(PieceGeometryError::ArithmeticOverflow)?;
+        let highest_u64 =
+            u64::try_from(highest_u128).map_err(|_| PieceGeometryError::ArithmeticOverflow)?;
         Ok(Self {
             counter_layout: params.counter_layout,
             total_bytes: params.total_bytes,
+            total_blocks,
+            highest_block_index: Some(highest_u64),
         })
     }
 
@@ -258,19 +286,13 @@ impl AddressableExtent {
     }
 
     /// Returns the total number of `16`-byte AES-CTR cipher blocks (`0..=counter_layout.max_blocks()`).
-    pub fn total_blocks(&self) -> u128 {
-        if self.total_bytes == 0 {
-            0
-        } else {
-            self.total_bytes
-                .div_ceil(u128::from(self.counter_layout.block_bytes()))
-        }
+    pub const fn total_blocks(&self) -> u128 {
+        self.total_blocks
     }
 
     /// Returns the inclusive zero-based highest `16`-byte cipher block index, or `None` when `total_bytes == 0`.
-    pub fn highest_block_index(&self) -> Option<u64> {
-        let highest = self.total_blocks().checked_sub(1)?;
-        u64::try_from(highest).ok()
+    pub const fn highest_block_index(&self) -> Option<u64> {
+        self.highest_block_index
     }
 }
 
@@ -320,11 +342,11 @@ impl PieceGeometry {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-01, CR-06, BRANCH-PIECE-SIZE-VALID, BRANCH-PIECE-GROUP-SIZE-VALID, BRANCH-EXTENT-NON-EMPTY-VALID, BRANCH-PIECE-INDEX-VALID, BRANCH-GROUP-INDEX-VALID, BRANCH-GEOMETRY-VALID, BRANCH-RESOLVE-PIECE-VALID, BRANCH-RESOLVE-GROUP-VALID
+    /// // Covers: CR-01@v2, CR-06@v2, BRANCH-PIECE-SIZE-VALID@v2, BRANCH-PIECE-GROUP-SIZE-VALID@v2, BRANCH-EXTENT-NON-EMPTY-VALID@v2, BRANCH-PIECE-INDEX-VALID, BRANCH-GROUP-INDEX-VALID, BRANCH-GEOMETRY-VALID@v2, BRANCH-RESOLVE-PIECE-VALID@v2, BRANCH-RESOLVE-GROUP-VALID@v2
     /// // Contract: PieceGeometry validates non-power-of-two k * piece_size groups and resolves trailing piece and group byte/block spans without counter wrap.
-    /// // Arrange: 16 KiB PieceSize, 48 KiB (3 * 16 KiB) PieceGroupSize, and 50_000-byte AesCtr64Iv64Block AddressableExtent.
+    /// // Arrange: 16 KiB PieceSize, 48 KiB (3 * 16 KiB) PieceGroupSize, and 50_000-byte SixtyFourIvSixtyFour AddressableExtent.
     /// // Act: construct PieceGeometry and resolve trailing PieceIndex(3) and GroupIndex(1).
-    /// // Assert: geometry has 4 pieces, 2 groups, 3_125 blocks, highest_block_index Some(3_124), and trailing spans report 848 bytes (53 blocks, 3_072..=3_124).
+    /// // Assert: geometry reports 3 pieces_per_group, 4 pieces, 2 groups, 3_125 blocks, and highest_block_index Some(3_124); trailing piece_span reports group 1, piece offset 0, byte offset 49_152, 848 bytes, and 53 blocks (3_072..=3_124); trailing group_span reports first piece 3, 1 piece, and 848 bytes.
     /// use protocol_products::piece_geometry::{
     ///     AddressableExtent, AddressableExtentConstructorParams, CounterLayout, GroupIndex,
     ///     GroupIndexConstructorParams, GroupSpan, MIN_PIECE_SIZE_BYTES, PieceGeometry,
@@ -339,7 +361,7 @@ impl PieceGeometry {
     ///     bytes: MIN_PIECE_SIZE_BYTES * 3,
     /// })?;
     /// let addressable_extent = AddressableExtent::try_new(AddressableExtentConstructorParams {
-    ///     counter_layout: CounterLayout::AesCtr64Iv64Block,
+    ///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
     ///     total_bytes: 50_000,
     /// })?;
     /// let piece_three = PieceIndex::try_new(PieceIndexConstructorParams { index: 3 })?;
@@ -375,37 +397,32 @@ impl PieceGeometry {
     pub fn try_new(params: PieceGeometryConstructorParams) -> PieceGeometryTryNewReturn {
         let piece_bytes = params.piece_size.bytes();
         let group_bytes = params.piece_group_size.bytes();
-        if !group_bytes.is_multiple_of(piece_bytes) {
-            return Err(PieceGeometryError::PieceGroupNotPieceMultiple {
-                piece_size_bytes: piece_bytes,
-                piece_group_size_bytes: group_bytes,
-            });
+        match group_bytes.checked_rem(piece_bytes) {
+            None => return Err(PieceGeometryError::ArithmeticOverflow),
+            Some(rem) if rem != 0 => {
+                return Err(PieceGeometryError::PieceGroupNotPieceMultiple {
+                    piece_size_bytes: piece_bytes,
+                    piece_group_size_bytes: group_bytes,
+                });
+            }
+            Some(_) => {}
         }
-        let pieces_per_group = group_bytes.checked_div(piece_bytes).ok_or(
-            PieceGeometryError::PieceSizeBelowMinimum {
-                min_bytes: MIN_PIECE_SIZE_BYTES,
-                actual_bytes: piece_bytes,
-            },
-        )?;
+        let pieces_per_group = group_bytes
+            .checked_div(piece_bytes)
+            .ok_or(PieceGeometryError::ArithmeticOverflow)?;
         let total_bytes = params.addressable_extent.total_bytes();
-        let layout = params.addressable_extent.counter_layout();
-        let max_addressable_bytes = layout.max_addressable_bytes();
-        let piece_count =
-            u64::try_from(total_bytes.div_ceil(u128::from(piece_bytes))).map_err(|_| {
-                PieceGeometryError::ExtentExceedsMaxAddressableBytes {
-                    counter_layout: layout,
-                    max_addressable_bytes,
-                    actual_bytes: total_bytes,
-                }
-            })?;
-        let group_count =
-            u64::try_from(total_bytes.div_ceil(u128::from(group_bytes))).map_err(|_| {
-                PieceGeometryError::ExtentExceedsMaxAddressableBytes {
-                    counter_layout: layout,
-                    max_addressable_bytes,
-                    actual_bytes: total_bytes,
-                }
-            })?;
+        let piece_count = if total_bytes == 0 {
+            0_u64
+        } else {
+            let count_u128 = checked_ceil_div_u128(total_bytes, u128::from(piece_bytes))?;
+            u64::try_from(count_u128).map_err(|_| PieceGeometryError::ArithmeticOverflow)?
+        };
+        let group_count = if total_bytes == 0 {
+            0_u64
+        } else {
+            let count_u128 = checked_ceil_div_u128(total_bytes, u128::from(group_bytes))?;
+            u64::try_from(count_u128).map_err(|_| PieceGeometryError::ArithmeticOverflow)?
+        };
         Ok(Self {
             piece_size: params.piece_size,
             piece_group_size: params.piece_group_size,
@@ -452,129 +469,12 @@ impl PieceGeometry {
     }
 
     /// Returns the total number of `16`-byte AES-CTR cipher blocks in `addressable_extent`.
-    pub fn total_blocks(&self) -> u128 {
+    pub const fn total_blocks(&self) -> u128 {
         self.addressable_extent.total_blocks()
     }
 
     /// Returns the inclusive zero-based highest `16`-byte AES-CTR cipher block index, or `None` when empty.
-    pub fn highest_block_index(&self) -> Option<u64> {
+    pub const fn highest_block_index(&self) -> Option<u64> {
         self.addressable_extent.highest_block_index()
-    }
-
-    /// Resolves group membership, byte window, and non-wrapping `64`-bit AES-CTR block-counter bounds for one piece.
-    pub fn resolve_piece(&self, params: ResolvePieceSpanParams) -> ResolvePieceSpanReturn {
-        let raw_index = params.piece_index.index();
-        if raw_index >= self.piece_count {
-            return Err(PieceGeometryError::PieceIndexOutOfRange {
-                index: raw_index,
-                piece_count: self.piece_count,
-            });
-        }
-        let ppg_u64 = u64::from(self.pieces_per_group);
-        let raw_group_index =
-            raw_index
-                .checked_div(ppg_u64)
-                .ok_or(PieceGeometryError::PieceIndexOutOfRange {
-                    index: raw_index,
-                    piece_count: self.piece_count,
-                })?;
-        let containing_group_index = GroupIndex::try_new(GroupIndexConstructorParams {
-            index: raw_group_index,
-        })?;
-        let rem_u64 =
-            raw_index
-                .checked_rem(ppg_u64)
-                .ok_or(PieceGeometryError::PieceIndexOutOfRange {
-                    index: raw_index,
-                    piece_count: self.piece_count,
-                })?;
-        let piece_offset_in_group =
-            u32::try_from(rem_u64).map_err(|_| PieceGeometryError::PieceIndexOutOfRange {
-                index: raw_index,
-                piece_count: self.piece_count,
-            })?;
-        let piece_bytes_u128 = u128::from(self.piece_size.bytes());
-        let byte_offset = u128::from(raw_index).saturating_mul(piece_bytes_u128);
-        let remaining_bytes = self
-            .addressable_extent
-            .total_bytes()
-            .saturating_sub(byte_offset);
-        let byte_length = u32::try_from(piece_bytes_u128.min(remaining_bytes)).map_err(|_| {
-            PieceGeometryError::PieceIndexOutOfRange {
-                index: raw_index,
-                piece_count: self.piece_count,
-            }
-        })?;
-        let starting_block_index = u64::try_from(byte_offset / u128::from(AES_CTR_BLOCK_BYTES))
-            .map_err(|_| PieceGeometryError::PieceIndexOutOfRange {
-                index: raw_index,
-                piece_count: self.piece_count,
-            })?;
-        let block_count = byte_length.div_ceil(AES_CTR_BLOCK_BYTES);
-        let ending_block_index =
-            starting_block_index.saturating_add(u64::from(block_count.saturating_sub(1)));
-        Ok(PieceSpan {
-            piece_index: params.piece_index,
-            containing_group_index,
-            piece_offset_in_group,
-            byte_offset,
-            byte_length,
-            starting_block_index,
-            block_count,
-            ending_block_index,
-        })
-    }
-
-    /// Resolves piece window, byte window, and non-wrapping `64`-bit AES-CTR block-counter bounds for one piece group.
-    pub fn resolve_group(&self, params: ResolveGroupSpanParams) -> ResolveGroupSpanReturn {
-        let raw_group = params.group_index.index();
-        if raw_group >= self.group_count {
-            return Err(PieceGeometryError::GroupIndexOutOfRange {
-                index: raw_group,
-                group_count: self.group_count,
-            });
-        }
-        let ppg_u64 = u64::from(self.pieces_per_group);
-        let raw_first_piece = raw_group.saturating_mul(ppg_u64);
-        let first_piece_index = PieceIndex::try_new(PieceIndexConstructorParams {
-            index: raw_first_piece,
-        })?;
-        let remaining_pieces = self.piece_count.saturating_sub(raw_first_piece);
-        let piece_count_in_group = u32::try_from(ppg_u64.min(remaining_pieces)).map_err(|_| {
-            PieceGeometryError::GroupIndexOutOfRange {
-                index: raw_group,
-                group_count: self.group_count,
-            }
-        })?;
-        let group_bytes_u128 = u128::from(self.piece_group_size.bytes());
-        let byte_offset = u128::from(raw_group).saturating_mul(group_bytes_u128);
-        let remaining_bytes = self
-            .addressable_extent
-            .total_bytes()
-            .saturating_sub(byte_offset);
-        let byte_length = u32::try_from(group_bytes_u128.min(remaining_bytes)).map_err(|_| {
-            PieceGeometryError::GroupIndexOutOfRange {
-                index: raw_group,
-                group_count: self.group_count,
-            }
-        })?;
-        let starting_block_index = u64::try_from(byte_offset / u128::from(AES_CTR_BLOCK_BYTES))
-            .map_err(|_| PieceGeometryError::GroupIndexOutOfRange {
-                index: raw_group,
-                group_count: self.group_count,
-            })?;
-        let block_count = byte_length.div_ceil(AES_CTR_BLOCK_BYTES);
-        let ending_block_index =
-            starting_block_index.saturating_add(u64::from(block_count.saturating_sub(1)));
-        Ok(GroupSpan {
-            group_index: params.group_index,
-            first_piece_index,
-            piece_count_in_group,
-            byte_offset,
-            byte_length,
-            starting_block_index,
-            block_count,
-            ending_block_index,
-        })
     }
 }

@@ -1,9 +1,7 @@
 //! Typed piece-group key, wrapped piece-group key, and header-sidecar entry views and boundary product wrappers for [`super`].
 
 use boundary_wrappers::secret_wrapper::SecretWrapper;
-use boundary_wrappers::single_use_wrapper::{
-    SingleUseCommitReceipt, SingleUseWrapper, SingleUseWrapperError,
-};
+use boundary_wrappers::single_use_wrapper::{SingleUseCommitReceipt, SingleUseWrapper};
 
 use crate::deployment_identity::{DeploymentId, ParameterSetDigest};
 use crate::piece_geometry::{CounterLayout, GroupIndex};
@@ -82,12 +80,10 @@ pub type SingleUsePieceGroupKeyProductTryNewReturn =
 pub type SingleUsePieceGroupKeyProductDecodeReceiptReturn =
     Result<PieceGroupKeyView, CapsuleAndKeyFormsError>;
 
-/// Move-only pre-effect commit refusal pairing a secret-free [`SingleUseWrapperError`] reason with the intact unconsumed [`SingleUsePieceGroupKeyProduct`].
+/// Move-only pre-effect commit refusal pairing a secret-free [`CapsuleAndKeyFormsError`] reason with the intact unconsumed [`SingleUsePieceGroupKeyProduct`].
 pub struct SingleUsePieceGroupKeyCommitError {
-    /// Secret-free typed refusal reason explaining why [`SingleUsePieceGroupKeyProduct::commit`] refused consumption.
-    pub reason: SingleUseWrapperError,
-    /// Unconsumed move-only [`SingleUsePieceGroupKeyProduct`] preserved intact for pre-effect error recovery.
-    pub unconsumed: SingleUsePieceGroupKeyProduct,
+    pub(super) reason: CapsuleAndKeyFormsError,
+    pub(super) unconsumed: Box<SingleUsePieceGroupKeyProduct>,
 }
 
 /// Two-arm consuming commit return type for [`SingleUsePieceGroupKeyProduct::commit`].
@@ -99,9 +95,9 @@ pub type SingleUsePieceGroupKeyCommitReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, CR-07, BRANCH-PIECE-GROUP-KEY-ENCODE-VALID, BRANCH-PIECE-GROUP-KEY-INTO-SINGLE-USE, BRANCH-PIECE-GROUP-KEY-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-SUCCESS
-/// // Contract: PieceGroupKeyProduct transitions into move-only SingleUsePieceGroupKeyProduct refusing persistent custody exposure and committing once under OutputEmission.
-/// // Arrange: non-zero DeploymentId, GroupIndex(0), CounterLayout::AesCtr64Iv64Block, and 32-byte PieceGroupKey SecretWrapper.
+/// // Covers: CR-06@v2, CR-07@v2, BRANCH-PIECE-GROUP-KEY-ENCODE-VALID@v2, BRANCH-PIECE-GROUP-KEY-INTO-SINGLE-USE@v2, BRANCH-PIECE-GROUP-KEY-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-SUCCESS@v2
+/// // Contract: PieceGroupKeyProduct fallibly transitions into move-only SingleUsePieceGroupKeyProduct refusing persistent custody exposure and committing once under OutputEmission.
+/// // Arrange: non-zero DeploymentId, GroupIndex(0), CounterLayout::SixtyFourIvSixtyFour, and 32-byte PieceGroupKey SecretWrapper.
 /// // Act: encode PieceGroupKeyProduct, transition via into_single_use, check expose_for_custody, and consume via commit(OutputEmission).
 /// // Assert: expose_for_custody fails with MemoryOnlySecretPersistenceRefused for PieceGroupKey and commit returns OutputEmission receipt.
 /// use boundary_wrappers::secret_wrapper::{
@@ -136,21 +132,21 @@ pub type SingleUsePieceGroupKeyCommitReturn =
 ///     secret_bytes: vec![0x77_u8; AES_256_PIECE_GROUP_KEY_BYTES],
 /// })?;
 /// let multi_use = PieceGroupKeyProduct::try_new(PieceGroupKeyProductConstructorParams {
-///     form_descriptor: PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block,
+///     form_descriptor: PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour,
 ///     view: PieceGroupKeyView {
 ///         deployment_id,
 ///         group_index,
-///         counter_layout: CounterLayout::AesCtr64Iv64Block,
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///         key_material,
 ///     },
 /// })?;
 ///
 /// // Act
-/// let single_use = multi_use.into_single_use();
+/// let single_use = multi_use.into_single_use()?;
 /// let custody_refusal = single_use.expose_for_custody().map(<[u8]>::to_vec);
 /// let receipt = single_use
 ///     .commit(SingleUseCommitParams { mode: SingleUseCommitMode::OutputEmission })
-///     .map_err(|err| err.reason)?;
+///     .map_err(|err| err.reason().clone())?;
 ///
 /// // Assert
 /// assert_eq!(
@@ -256,14 +252,14 @@ pub type SidecarEntryProductTryNewReturn = Result<SidecarEntryProduct, CapsuleAn
 /// Two-arm receipt-decoder return type for [`SidecarEntryProduct::decode_receipt`].
 pub type SidecarEntryProductDecodeReceiptReturn = Result<SidecarEntryView, CapsuleAndKeyFormsError>;
 
-/// Owned public header-sidecar entry boundary product pairing [`SidecarEntryFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned public header-sidecar entry boundary product pairing [`SidecarEntryFormDescriptor`] with a private `1`-byte-versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, XA-01, BRANCH-SIDECAR-ENTRY-ENCODE-VALID, BRANCH-SIDECAR-ENTRY-DECODE-VALID, BRANCH-SIDECAR-ENTRY-EXTRACT-COMPONENTS
-/// // Contract: SidecarEntryProduct::try_new encodes a header-sidecar entry and decode_receipt yields a SidecarEntryView extracting standalone CapsuleProduct and WrappedPieceGroupKeyProduct instances.
-/// // Arrange: BN254 BonehBoyen capsule material, Kmac256OptionH1, AesCtr96Iv32Block, DeploymentId, GroupIndex(3), and non-zero 32-byte wrapped key.
+/// // Covers: CR-06@v2, R01, XA-01@v2, BRANCH-SIDECAR-ENTRY-ENCODE-VALID@v2, BRANCH-SIDECAR-ENTRY-DECODE-VALID@v2, BRANCH-SIDECAR-ENTRY-EXTRACT-COMPONENTS@v2
+/// // Contract: SidecarEntryProduct::try_new encodes an O(1) header-sidecar entry and decode_receipt yields a SidecarEntryView extracting standalone CapsuleProduct and WrappedPieceGroupKeyProduct instances.
+/// // Arrange: BN254 BonehBoyen capsule material, Kmac256OptionH1, NinetySixIvThirtyTwo, DeploymentId, GroupIndex(3), and non-zero 32-byte wrapped key.
 /// // Act: encode SidecarEntryProduct, decode SidecarEntryView, and extract standalone CapsuleProduct and WrappedPieceGroupKeyProduct.
 /// // Assert: decoded view equals the input SidecarEntryView and extracted components carry the projected CapsuleFormDescriptor and WrappedPieceGroupKeyFormDescriptor.
 /// use protocol_products::capsule_and_key_forms::{
@@ -301,7 +297,7 @@ pub type SidecarEntryProductDecodeReceiptReturn = Result<SidecarEntryView, Capsu
 /// });
 /// let expected_view = SidecarEntryView {
 ///     wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
-///     counter_layout: CounterLayout::AesCtr96Iv32Block,
+///     counter_layout: CounterLayout::NinetySixIvThirtyTwo,
 ///     deployment_id,
 ///     group_index,
 ///     capsule,
@@ -324,7 +320,7 @@ pub type SidecarEntryProductDecodeReceiptReturn = Result<SidecarEntryView, Capsu
 /// assert_eq!(extracted_capsule.form_descriptor(), CapsuleFormDescriptor::BonehBoyenBn254Asset);
 /// assert_eq!(
 ///     extracted_wrapped.form_descriptor(),
-///     WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr96Iv32Block
+///     WrappedPieceGroupKeyFormDescriptor::Kmac256NinetySixIvThirtyTwo
 /// );
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```

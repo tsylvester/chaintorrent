@@ -1,12 +1,9 @@
-//! `PieceGroupKeyProduct`, `SingleUsePieceGroupKeyProduct`, and `SingleUsePieceGroupKeyCommitError` form encoders, borrow-decoding receipt decoders, single-use transition, `CR-07` memory-only custody refusal, `KMAC256` keyed digest, and consuming commit/recovery.
+//! `PieceGroupKeyProduct`, `SingleUsePieceGroupKeyProduct`, and `SingleUsePieceGroupKeyCommitError` form encoders, borrow-decoding receipt decoders, fallible single-use transition, `CR-07@v2` memory-only custody refusal, `KMAC256` keyed digest, and consuming commit/recovery.
 
-use boundary_wrappers::secret_wrapper::{
-    MIN_SECRET_BYTE_LENGTH, SecretFormDescriptor, SecretMaterialKind, SecretWrapper,
-    SecretWrapperConstructorParams,
-};
+use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind};
 use boundary_wrappers::single_use_wrapper::{
-    ReceiptInspectionParams, SingleUseCommitParams, SingleUseFormDescriptor, SingleUseWrapper,
-    SingleUseWrapperConstructorParams,
+    ReceiptInspectionParams, SingleUseCommitParams, SingleUseFormDescriptor, SingleUseMaterial,
+    SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 use zeroize::Zeroize;
@@ -34,8 +31,9 @@ use super::keyed_digest::{
     compute_secret_wrapper_keyed_digest, compute_single_use_wrapper_keyed_digest,
 };
 use super::products_capsule::{
-    copy_fixed_array, decode_deployment_id_product, decode_evm_frame, decode_group_index_value,
-    encode_evm_frame, extract_deployment_id_bytes, is_non_empty_all_zero,
+    copy_fixed_array, decode_deployment_id_product, decode_group_index_value,
+    decode_versioned_evm_frame, encode_versioned_evm_frame, extract_deployment_id_bytes,
+    is_non_empty_all_zero,
 };
 use super::products_encapsulated_key::wrap_secret_component;
 
@@ -75,7 +73,7 @@ fn encode_piece_group_key_to_secret_wrapper(
     let field_key = FieldValue::Bytes32(key_arr);
     key_arr.zeroize();
 
-    let encoded_bytes = encode_evm_frame(
+    let encoded_bytes = encode_versioned_evm_frame(
         schema,
         vec![
             FieldValue::Uint8(view.counter_layout.wire_code()),
@@ -98,7 +96,7 @@ fn decode_piece_group_key_wire_bytes(
     wire_bytes: &[u8],
 ) -> PieceGroupKeyProductDecodeReceiptReturn {
     let schema = accepted_form.schema()?;
-    let frame = decode_evm_frame(schema, wire_bytes)?;
+    let frame = decode_versioned_evm_frame(schema, wire_bytes)?;
     let [
         FieldValue::Uint8(raw_layout),
         FieldValue::Bytes64(dep_bytes),
@@ -163,7 +161,7 @@ fn decode_piece_group_key_wire_bytes(
 }
 
 impl PieceGroupKeyProduct {
-    /// Validates and canonically ABI-encodes memory-only symmetric piece-group key material (`SecretMaterialKind::PieceGroupKey`).
+    /// Validates and canonically version-frames and ABI-encodes memory-only symmetric piece-group key material (`SecretMaterialKind::PieceGroupKey`).
     pub fn try_new(
         params: PieceGroupKeyProductConstructorParams,
     ) -> PieceGroupKeyProductTryNewReturn {
@@ -202,7 +200,7 @@ impl PieceGroupKeyProduct {
         decode_piece_group_key_wire_bytes(params.accepted_form, self.encoding.expose_secret_bytes())
     }
 
-    /// Delegates persistent custody exposure to [`SecretWrapper::expose_for_custody`], refusing memory-only `PieceGroupKey` persistence (`CR-07`).
+    /// Delegates persistent custody exposure to [`boundary_wrappers::secret_wrapper::SecretWrapper::expose_for_custody`], refusing memory-only `PieceGroupKey` persistence (`CR-07@v2`).
     pub fn expose_for_custody(&self) -> CapsuleCustodyBytesReturn<'_> {
         self.encoding
             .expose_for_custody()
@@ -222,46 +220,29 @@ impl PieceGroupKeyProduct {
         )
     }
 
-    /// Moves this product's private [`SecretWrapper`] directly into move-only [`SingleUsePieceGroupKeyProduct`] custody (`SingleUseScope::Unscoped`) without copying secret bytes.
-    #[must_use]
-    pub fn into_single_use(self) -> SingleUsePieceGroupKeyProduct {
+    /// Fallibly moves this product's private [`boundary_wrappers::secret_wrapper::SecretWrapper`] directly into move-only [`SingleUsePieceGroupKeyProduct`] custody (`SingleUseScope::Unscoped`) without copying secret bytes (`CR-07@v2`).
+    pub fn into_single_use(self) -> SingleUsePieceGroupKeyProductTryNewReturn {
         let form_descriptor = self.form_descriptor;
-        let secret_form = self.encoding.form_descriptor();
-        if let Ok(encoding) = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-            form_descriptor: SingleUseFormDescriptor::Unscoped { secret_form },
-            secret: self.encoding,
-        }) {
-            return SingleUsePieceGroupKeyProduct {
-                form_descriptor,
-                encoding,
-            };
-        }
-        loop {
-            let fallback_form = SecretFormDescriptor::PieceGroupKey {
-                declared_byte_length: MIN_SECRET_BYTE_LENGTH,
-            };
-            if let Ok(secret) = SecretWrapper::try_new(SecretWrapperConstructorParams {
-                form_descriptor: fallback_form,
-                secret_bytes: vec![1_u8; MIN_SECRET_BYTE_LENGTH],
-            }) && let Ok(encoding) =
-                SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-                    form_descriptor: SingleUseFormDescriptor::Unscoped {
-                        secret_form: fallback_form,
-                    },
-                    secret,
-                })
-            {
-                return SingleUsePieceGroupKeyProduct {
-                    form_descriptor,
-                    encoding,
-                };
-            }
-        }
+        let declared_byte_length = self.encoding.form_descriptor().declared_byte_length();
+        let expected_secret_form = SecretFormDescriptor::PieceGroupKey {
+            declared_byte_length,
+        };
+        let encoding = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+            form_descriptor: SingleUseFormDescriptor::Unscoped {
+                secret_form: expected_secret_form,
+            },
+            material: SingleUseMaterial::Secret(self.encoding),
+        })
+        .map_err(CapsuleAndKeyFormsError::SingleUseWrapper)?;
+        Ok(SingleUsePieceGroupKeyProduct {
+            form_descriptor,
+            encoding,
+        })
     }
 }
 
 impl SingleUsePieceGroupKeyProduct {
-    /// Validates and canonically ABI-encodes move-only single-use memory-only symmetric piece-group key material.
+    /// Validates and canonically version-frames and ABI-encodes move-only single-use memory-only symmetric piece-group key material.
     pub fn try_new(
         params: SingleUsePieceGroupKeyProductConstructorParams,
     ) -> SingleUsePieceGroupKeyProductTryNewReturn {
@@ -269,7 +250,7 @@ impl SingleUsePieceGroupKeyProduct {
         let secret_form = secret.form_descriptor();
         let encoding = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
             form_descriptor: SingleUseFormDescriptor::Unscoped { secret_form },
-            secret,
+            material: SingleUseMaterial::Secret(secret),
         })
         .map_err(CapsuleAndKeyFormsError::SingleUseWrapper)?;
         Ok(Self {
@@ -278,10 +259,11 @@ impl SingleUsePieceGroupKeyProduct {
         })
     }
 
-    /// Moves an owned [`PieceGroupKeyProduct`] into move-only single-use custody without copying secret bytes.
-    #[must_use]
-    pub fn from_piece_group_key(product: PieceGroupKeyProduct) -> Self {
-        product.into_single_use()
+    /// Fallibly moves an owned [`PieceGroupKeyProduct`] into move-only single-use custody without copying secret bytes (`CR-07@v2`).
+    pub fn from_piece_group_key(
+        piece_group_key: PieceGroupKeyProduct,
+    ) -> SingleUsePieceGroupKeyProductTryNewReturn {
+        piece_group_key.into_single_use()
     }
 
     /// Reads this product's closed [`PieceGroupKeyFormDescriptor`] without exposing secret bytes or consuming `self`.
@@ -315,7 +297,7 @@ impl SingleUsePieceGroupKeyProduct {
         decode_piece_group_key_wire_bytes(params.accepted_form, wire_bytes)
     }
 
-    /// Delegates persistent custody exposure to [`SingleUseWrapper::expose_for_custody`], refusing memory-only `PieceGroupKey` persistence (`CR-07`) without consuming `self`.
+    /// Delegates persistent custody exposure to [`SingleUseWrapper::expose_for_custody`], refusing memory-only `PieceGroupKey` persistence (`CR-07@v2`) without consuming `self`.
     pub fn expose_for_custody(&self) -> CapsuleCustodyBytesReturn<'_> {
         self.encoding
             .expose_for_custody()
@@ -341,14 +323,14 @@ impl SingleUsePieceGroupKeyProduct {
         match self.encoding.commit(params) {
             Ok(receipt) => Ok(receipt),
             Err(err) => {
-                let reason = err.reason;
+                let reason = CapsuleAndKeyFormsError::SingleUseWrapper(err.reason);
                 let unconsumed_wrapper = err.into_unconsumed();
                 Err(SingleUsePieceGroupKeyCommitError {
                     reason,
-                    unconsumed: Self {
+                    unconsumed: Box::new(Self {
                         form_descriptor,
                         encoding: unconsumed_wrapper,
-                    },
+                    }),
                 })
             }
         }
@@ -356,9 +338,15 @@ impl SingleUsePieceGroupKeyProduct {
 }
 
 impl SingleUsePieceGroupKeyCommitError {
+    /// Borrows the secret-free [`CapsuleAndKeyFormsError`] explaining why [`SingleUsePieceGroupKeyProduct::commit`] refused consumption.
+    #[must_use]
+    pub const fn reason(&self) -> &CapsuleAndKeyFormsError {
+        &self.reason
+    }
+
     /// Consumes this error by value and returns the unconsumed [`SingleUsePieceGroupKeyProduct`] by move.
     #[must_use]
     pub fn into_unconsumed(self) -> SingleUsePieceGroupKeyProduct {
-        self.unconsumed
+        *self.unconsumed
     }
 }

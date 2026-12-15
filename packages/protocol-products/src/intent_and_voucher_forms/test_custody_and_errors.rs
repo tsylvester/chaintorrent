@@ -7,35 +7,39 @@ use std::error::Error;
 
 use boundary_wrappers::secret_wrapper::{
     KEYED_DIGEST_BYTE_LENGTH, KeyedDigestParamsOverrides, MAX_DIGEST_KEY_BYTE_LENGTH,
-    SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, SecretWrapperError,
-    build_keyed_digest_params, build_secret_wrapper,
+    SecretFormDescriptor, SecretMaterialKind, SecretWrapperConstructorParamsOverrides,
+    SecretWrapperError, build_keyed_digest_params, build_secret_wrapper,
 };
 use boundary_wrappers::single_use_wrapper::{
-    SingleUseCommitMode, SingleUseCommitParamsOverrides, SingleUseCommitReceiptOverrides,
-    SingleUseFormDescriptor, SingleUseScope, SingleUseWrapperConstructorParamsOverrides,
-    SingleUseWrapperError, build_single_use_commit_params, build_single_use_commit_receipt,
-    build_single_use_wrapper,
+    PublicSingleUseMaterialKind, SingleUseCommitMode, SingleUseCommitParamsOverrides,
+    SingleUseCommitReceiptOverrides, SingleUseFormDescriptor, SingleUseMaterial, SingleUseScope,
+    SingleUseWrapperConstructorParamsOverrides, SingleUseWrapperError,
+    build_public_single_use_wrapper, build_single_use_commit_params,
+    build_single_use_commit_receipt, build_single_use_wrapper,
 };
 
 use crate::deployment_identity::MAX_PRODUCT_DIGEST_CONTEXT_BYTES;
 
 use super::mock_malformed::{wrap_malformed_claim_voucher, wrap_malformed_signed_intent};
+use super::products_custody::checked_digest_context_dimensions;
 use super::{
     ClaimVoucherCommitErrorOverrides, ClaimVoucherConstructorParamsOverrides,
-    ClaimVoucherFormDescriptor, EvmSignedIntentViewOverrides,
+    ClaimVoucherFormDescriptor, ClaimVoucherProductOverrides, EvmSignedIntentViewOverrides,
     INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION, IntentAndVoucherFormsError,
     IntentVoucherKeyedDigestParamsOverrides, SignedIntentCommitErrorOverrides,
-    SignedIntentConstructorParamsOverrides, SignedIntentFormDescriptor, SignedIntentView,
-    build_claim_voucher_commit_error, build_claim_voucher_product, build_evm_signed_intent_view,
-    build_intent_voucher_keyed_digest_params, build_signed_intent_commit_error,
-    build_signed_intent_product,
+    SignedIntentConstructorParamsOverrides, SignedIntentFormDescriptor,
+    SignedIntentProductOverrides, SignedIntentView, build_claim_voucher_commit_error,
+    build_claim_voucher_product, build_claim_voucher_product_from_custody,
+    build_evm_signed_intent_view, build_intent_voucher_keyed_digest_params,
+    build_signed_intent_commit_error, build_signed_intent_product,
+    build_signed_intent_product_from_custody,
 };
 
-/// Covers: LC-13, PC-03, X33, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-PRODUCT-EXPOSE-FOR-CUSTODY, BRANCH-PRODUCT-COMMIT-ADMITTED, BRANCH-PRODUCT-COMMIT-REFUSED-WITH-RECOVERY, BRANCH-PRODUCT-COMMIT-ERROR-INTO-UNCONSUMED-AND-DIAGNOSTICS
-/// Contract: SignedIntentProduct and ClaimVoucherProduct inspect form_descriptor and expose_for_custody by shared reference, refuse HolderAssistedGrantEmission with whole commit-error equality, downcastable Error::source(), secret-free diagnostics, and constant-time-equal into_unconsumed move recovery, and commit under DurableStoreCustody and OutputEmission with exact SingleUseCommitReceipt values.
-/// Arrange: built SignedIntentProduct carrying ASCII call-payload marker "SECRET_CALL_MARKER" and built ClaimVoucherProduct, alongside expected unconsumed baselines, commit errors, and SingleUseCommitReceipt values.
-/// Act: read form_descriptor and expose_for_custody, attempt HolderAssistedGrantEmission commit, format commit-error Debug/Display and downcast Error::source(), recover via into_unconsumed, and commit under DurableStoreCustody and OutputEmission.
-/// Assert: form_descriptor returns EvmEip712 and BaseDualSigned, custody byte lengths match canonical encodings (608 and 5568), refused commit errors equal whole expected SignedIntentCommitError and ClaimVoucherCommitError with downcasted Error::source() equal to expected reason and exact secret-free Debug and Display strings, recovered products equal expected unconsumed baselines in constant time, and final commit receipts equal whole expected SingleUseCommitReceipt values.
+/// Covers: LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-PRODUCT-EXPOSE-FOR-CUSTODY@v2, BRANCH-PRODUCT-EXPOSE-FOR-CUSTODY-REFUSED, BRANCH-PRODUCT-COMMIT-ADMITTED@v2, BRANCH-PRODUCT-COMMIT-REFUSED-WITH-RECOVERY@v2, BRANCH-PRODUCT-COMMIT-ERROR-INTO-UNCONSUMED, BRANCH-PRODUCT-COMMIT-ERROR-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY, BRANCH-PRODUCT-COMMIT-ERROR-SOURCE
+/// Contract: SignedIntentProduct and ClaimVoucherProduct inspect form_descriptor and expose_for_custody by shared reference, refuse persistent custody exposure on MemoryOnly secret wrappers, refuse HolderAssistedGrantEmission with whole commit-error equality, reason() borrow, downcastable Error::source(), secret-free diagnostics, and constant-time-equal into_unconsumed move recovery, and commit under DurableStoreCustody and OutputEmission with exact SingleUseCommitReceipt values.
+/// Arrange: built PublicUnscoped SignedIntentProduct carrying ASCII call-payload marker "SECRET_CALL_MARKER" and built ClaimVoucherProduct, MemoryOnly DecryptedCredential-wrapped SignedIntentProduct and ClaimVoucherProduct instances, alongside expected unconsumed baselines, commit errors, and SingleUseCommitReceipt values.
+/// Act: read form_descriptor and expose_for_custody across PublicUnscoped and MemoryOnly products, attempt HolderAssistedGrantEmission commit, inspect reason(), format commit-error Debug/Display and downcast Error::source(), recover via into_unconsumed, and commit under DurableStoreCustody and OutputEmission.
+/// Assert: form_descriptor returns EvmEip712 and BaseDualSigned, custody byte lengths match V1-prefixed canonical encodings (609 and 5569), MemoryOnly custody refuses expose_for_custody with MemoryOnlySecretPersistenceRefused, refused commit errors equal whole expected SignedIntentCommitError and ClaimVoucherCommitError with reason() and downcasted Error::source() equal to expected reason and exact secret-free Debug and Display strings, recovered products equal expected unconsumed baselines in constant time, and final commit receipts equal whole expected SingleUseCommitReceipt values.
 #[test]
 fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and_commit_once() {
     // Arrange
@@ -45,6 +49,47 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
             scope: SingleUseScope::Unscoped,
         },
     );
+    let mem_only_secret_form = SecretFormDescriptor::DecryptedCredential {
+        declared_byte_length: 16,
+    };
+    let mem_only_intent = build_signed_intent_product_from_custody(SignedIntentProductOverrides {
+        form_descriptor: Some(SignedIntentFormDescriptor::EvmEip712),
+        custody: Some(build_single_use_wrapper(
+            SingleUseWrapperConstructorParamsOverrides {
+                form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
+                    secret_form: mem_only_secret_form,
+                }),
+                material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                    SecretWrapperConstructorParamsOverrides {
+                        form_descriptor: Some(mem_only_secret_form),
+                        secret_bytes: Some(vec![0xAA_u8; 16]),
+                    },
+                ))),
+            },
+        )),
+    });
+    let mem_only_voucher = build_claim_voucher_product_from_custody(ClaimVoucherProductOverrides {
+        form_descriptor: Some(ClaimVoucherFormDescriptor::BaseDualSigned),
+        custody: Some(build_single_use_wrapper(
+            SingleUseWrapperConstructorParamsOverrides {
+                form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
+                    secret_form: mem_only_secret_form,
+                }),
+                material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                    SecretWrapperConstructorParamsOverrides {
+                        form_descriptor: Some(mem_only_secret_form),
+                        secret_bytes: Some(vec![0xBB_u8; 16]),
+                    },
+                ))),
+            },
+        )),
+    });
+    let expected_mem_only_err =
+        IntentAndVoucherFormsError::SingleUseWrapper(SingleUseWrapperError::SecretWrapper(
+            SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+                material_kind: SecretMaterialKind::DecryptedCredential,
+            },
+        ));
     let intent = build_signed_intent_product(SignedIntentConstructorParamsOverrides {
         form_descriptor: Some(SignedIntentFormDescriptor::EvmEip712),
         view: Some(SignedIntentView::EvmEip712(build_evm_signed_intent_view(
@@ -86,19 +131,17 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
         build_claim_voucher_commit_error(ClaimVoucherCommitErrorOverrides::default());
     let expected_intent_receipt =
         build_single_use_commit_receipt(SingleUseCommitReceiptOverrides {
-            form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
-                secret_form: SecretFormDescriptor::IdentitySigningKey {
-                    declared_byte_length: 608,
-                },
+            form_descriptor: Some(SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                declared_byte_length: 609,
             }),
             commit_mode: Some(SingleUseCommitMode::DurableStoreCustody),
         });
     let expected_voucher_receipt =
         build_single_use_commit_receipt(SingleUseCommitReceiptOverrides {
-            form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
-                secret_form: SecretFormDescriptor::PostQuantumAnchorKey {
-                    declared_byte_length: 5_568,
-                },
+            form_descriptor: Some(SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+                declared_byte_length: 5_569,
             }),
             commit_mode: Some(SingleUseCommitMode::OutputEmission),
         });
@@ -108,6 +151,8 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
     let voucher_form = voucher.form_descriptor();
     let intent_custody_len = intent.expose_for_custody().expect("intent custody").len();
     let voucher_custody_len = voucher.expose_for_custody().expect("voucher custody").len();
+    let mem_only_intent_custody = mem_only_intent.expose_for_custody();
+    let mem_only_voucher_custody = mem_only_voucher.expose_for_custody();
 
     let intent_refusal = intent
         .commit(build_single_use_commit_params(
@@ -116,6 +161,7 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
             },
         ))
         .expect_err("unscoped signed intent refuses holder-assisted grant emission");
+    let intent_reason_borrow = intent_refusal.reason().clone();
     let intent_err_debug = format!("{intent_refusal:?}");
     let intent_err_display = format!("{intent_refusal}");
     let intent_downcast_source = intent_refusal
@@ -130,6 +176,7 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
             },
         ))
         .expect_err("unscoped claim voucher refuses holder-assisted grant emission");
+    let voucher_reason_borrow = voucher_refusal.reason().clone();
     let voucher_err_debug = format!("{voucher_refusal:?}");
     let voucher_err_display = format!("{voucher_refusal}");
     let voucher_downcast_source = voucher_refusal
@@ -140,10 +187,14 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
     // Assert
     assert_eq!(intent_form, SignedIntentFormDescriptor::EvmEip712);
     assert_eq!(voucher_form, ClaimVoucherFormDescriptor::BaseDualSigned);
-    assert_eq!(intent_custody_len, 608);
-    assert_eq!(voucher_custody_len, 5_568);
+    assert_eq!(intent_custody_len, 609);
+    assert_eq!(voucher_custody_len, 5_569);
+    assert_eq!(mem_only_intent_custody, Err(expected_mem_only_err.clone()));
+    assert_eq!(mem_only_voucher_custody, Err(expected_mem_only_err));
     assert_eq!(intent_refusal, expected_intent_refusal);
     assert_eq!(voucher_refusal, expected_voucher_refusal);
+    assert_eq!(intent_reason_borrow, expected_refusal_reason);
+    assert_eq!(voucher_reason_borrow, expected_refusal_reason);
     assert_eq!(
         intent_downcast_source.as_ref(),
         Some(&expected_refusal_reason)
@@ -154,7 +205,7 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
     );
     assert_eq!(
         intent_err_debug,
-        "SignedIntentCommitError { reason: SingleUseWrapper(HolderAssistedGrantRefusedForScope { scope: Unscoped }), unconsumed: SignedIntentProduct { form_descriptor: EvmEip712, custody: SingleUseWrapper { form_descriptor: Unscoped { secret_form: IdentitySigningKey { declared_byte_length: 608 } } } } }"
+        "SignedIntentCommitError { reason: SingleUseWrapper(HolderAssistedGrantRefusedForScope { scope: Unscoped }), unconsumed: SignedIntentProduct { form_descriptor: EvmEip712, custody: SingleUseWrapper { form_descriptor: PublicUnscoped { material_kind: SignedIntent, declared_byte_length: 609 } } } }"
     );
     assert_eq!(
         intent_err_display,
@@ -162,7 +213,7 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
     );
     assert_eq!(
         voucher_err_debug,
-        "ClaimVoucherCommitError { reason: SingleUseWrapper(HolderAssistedGrantRefusedForScope { scope: Unscoped }), unconsumed: ClaimVoucherProduct { form_descriptor: BaseDualSigned, custody: SingleUseWrapper { form_descriptor: Unscoped { secret_form: PostQuantumAnchorKey { declared_byte_length: 5568 } } } } }"
+        "ClaimVoucherCommitError { reason: SingleUseWrapper(HolderAssistedGrantRefusedForScope { scope: Unscoped }), unconsumed: ClaimVoucherProduct { form_descriptor: BaseDualSigned, custody: SingleUseWrapper { form_descriptor: PublicUnscoped { material_kind: ClaimVoucher, declared_byte_length: 5569 } } } }"
     );
     assert_eq!(
         voucher_err_display,
@@ -192,11 +243,11 @@ fn single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and
     assert_eq!(voucher_receipt, expected_voucher_receipt);
 } // single_use_products_expose_custody_refuse_grant_commit_with_move_recovery_and_commit_once
 
-/// Covers: LC-13, PC-03, X33, XA-01, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
-/// Contract: keyed_digest on SignedIntentProduct and ClaimVoucherProduct rejects context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, surfaces SingleUseWrapperError key-bound refusals unchanged, and produces deterministic 64-byte KMAC256 digests framing [product_kind_tag, form_descriptor.wire_code()] under INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION.
-/// Arrange: built EvmEip712 and PqNativeMlDsa87 SignedIntentProduct instances, BaseDualSigned and PqPureMlDsa87 ClaimVoucherProduct instances, shared_raw_bytes ([0x5A; 64]) wrapped across all four forms alongside reference SingleUseWrapper instances with [1, 1]- and [2, 1]-prefixed contexts, valid digest key and context, 32768B and 32769B contexts, and empty/1025B digest keys.
-/// Act: invoke keyed_digest across oversized-context, invalid-key, 32768B max-context, repeated EvmEip712, all four built product/form pairs, and all four identical-payload wrapped forms plus their reference SingleUseWrapper baselines.
-/// Assert: 32769B context returns DigestContextExceedsMaximum, empty/1025B keys return EmptyDigestKey and DigestKeyExceedsMaximum inside SingleUseWrapper(SecretWrapper(...)), 32768B context emits a 64-byte digest, repeated EvmEip712 calls return equal digests, all four built product/form combinations yield 4 distinct digests, d_same_evm equals expected_same_evm and differs from d_same_pq, and d_same_dual equals expected_same_dual and differs from d_same_pq_v.
+/// Covers: LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-WRAPPER-REFUSAL@v2, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS@v2
+/// Contract: keyed_digest on SignedIntentProduct and ClaimVoucherProduct rejects context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, refuses overflowing transcript dimensions via checked u32::try_from and usize::checked_add, surfaces SingleUseWrapperError key-bound refusals unchanged, and produces deterministic 64-byte KMAC256 digests framing [product_kind_tag, form_descriptor.wire_code()] || context_len_u32.to_le_bytes() || context under INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION.
+/// Arrange: built EvmEip712 and PqNativeMlDsa87 SignedIntentProduct instances, BaseDualSigned and PqPureMlDsa87 ClaimVoucherProduct instances, shared_raw_bytes ([0x5A; 64]) wrapped across all four forms alongside reference PublicUnscoped SingleUseWrapper instances with [1, 1] || len_le- and [2, 1] || len_le-prefixed contexts, valid digest key and context, 32768B and 32769B contexts, usize::MAX overflow context dimension, and empty/1025B digest keys.
+/// Act: invoke checked_digest_context_dimensions(usize::MAX) and keyed_digest across oversized-context, invalid-key, 32768B max-context, repeated EvmEip712, all four built product/form pairs, and all four identical-payload wrapped forms plus their reference SingleUseWrapper baselines.
+/// Assert: usize::MAX context returns DigestTranscriptLengthOverflow, 32769B context returns DigestContextExceedsMaximum, empty/1025B keys return EmptyDigestKey and DigestKeyExceedsMaximum inside SingleUseWrapper(SecretWrapper(...)), 32768B context emits a 64-byte digest, repeated EvmEip712 calls return equal digests, all four built product/form combinations yield 4 distinct digests, d_same_evm equals expected_same_evm and differs from d_same_pq, and d_same_dual equals expected_same_dual and differs from d_same_pq_v.
 #[test]
 fn product_keyed_digest_enforces_context_and_key_bounds_and_domain_separates_products_and_forms() {
     // Arrange
@@ -240,41 +291,34 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_domain_separates_pro
         ClaimVoucherFormDescriptor::PqPureMlDsa87,
         shared_raw_bytes.clone(),
     );
-    let intent_secret_form = SecretFormDescriptor::IdentitySigningKey {
-        declared_byte_length: shared_raw_bytes.len(),
-    };
-    let ref_intent_wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-        form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
-            secret_form: intent_secret_form,
-        }),
-        secret: Some(build_secret_wrapper(
-            SecretWrapperConstructorParamsOverrides {
-                form_descriptor: Some(intent_secret_form),
-                secret_bytes: Some(shared_raw_bytes.clone()),
-            },
-        )),
-    });
-    let voucher_secret_form = SecretFormDescriptor::PostQuantumAnchorKey {
-        declared_byte_length: shared_raw_bytes.len(),
-    };
-    let ref_voucher_wrapper =
-        build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-            form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
-                secret_form: voucher_secret_form,
+    let ref_intent_wrapper =
+        build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                declared_byte_length: shared_raw_bytes.len(),
             }),
-            secret: Some(build_secret_wrapper(
-                SecretWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(voucher_secret_form),
-                    secret_bytes: Some(shared_raw_bytes),
-                },
-            )),
+            material: Some(SingleUseMaterial::Public(shared_raw_bytes.clone())),
         });
+    let ref_voucher_wrapper =
+        build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+                declared_byte_length: shared_raw_bytes.len(),
+            }),
+            material: Some(SingleUseMaterial::Public(shared_raw_bytes)),
+        });
+    let ctx_len_le = u32::try_from(valid_ctx.len())
+        .expect("valid_ctx fits u32")
+        .to_le_bytes();
     let mut expected_intent_ctx = vec![1_u8, 1_u8];
+    expected_intent_ctx.extend_from_slice(&ctx_len_le);
     expected_intent_ctx.extend_from_slice(valid_ctx);
     let mut expected_voucher_ctx = vec![2_u8, 1_u8];
+    expected_voucher_ctx.extend_from_slice(&ctx_len_le);
     expected_voucher_ctx.extend_from_slice(valid_ctx);
 
     // Act
+    let overflow_dims_err = checked_digest_context_dimensions(usize::MAX);
     let over_ctx_err = evm_intent.keyed_digest(build_intent_voucher_keyed_digest_params(
         valid_key,
         &over_ctx,
@@ -337,6 +381,12 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_domain_separates_pro
         .expect("reference voucher wrapper digest");
 
     // Assert
+    assert_eq!(
+        overflow_dims_err,
+        Err(IntentAndVoucherFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: usize::MAX,
+        })
+    );
     assert_eq!(
         over_ctx_err,
         Err(IntentAndVoucherFormsError::DigestContextExceedsMaximum {

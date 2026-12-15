@@ -1,6 +1,6 @@
 //! Reusable `test-support` byte-fixture helpers, `Overrides`, and `build_*` builders for [`EnvelopePublicKeyProduct`] and its six typed views.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretMaterialKind, SecretWrapper,
@@ -100,28 +100,65 @@ pub(super) fn default_initial_pq_anchor(commitment_byte: u8) -> PqKeyCommitment 
     })
 }
 
-pub(super) fn secret_form_for_material_kind(
+pub(super) const fn secret_form_for_material_kind(
     material_kind: SecretMaterialKind,
     declared_byte_length: usize,
 ) -> SecretFormDescriptor {
     match material_kind {
+        SecretMaterialKind::IdentitySigningKey => SecretFormDescriptor::IdentitySigningKey {
+            declared_byte_length,
+        },
+        SecretMaterialKind::PostQuantumAnchorKey => SecretFormDescriptor::PostQuantumAnchorKey {
+            declared_byte_length,
+        },
         SecretMaterialKind::RecipientEnvelopeSecret => {
             SecretFormDescriptor::RecipientEnvelopeSecret {
                 declared_byte_length,
             }
         }
+        SecretMaterialKind::IssuanceSecret => SecretFormDescriptor::IssuanceSecret {
+            declared_byte_length,
+        },
+        SecretMaterialKind::HolderSeed => SecretFormDescriptor::HolderSeed {
+            declared_byte_length,
+        },
+        SecretMaterialKind::PublisherDerivationSeed => {
+            SecretFormDescriptor::PublisherDerivationSeed {
+                declared_byte_length,
+            }
+        }
+        SecretMaterialKind::WrappingKey => SecretFormDescriptor::WrappingKey {
+            declared_byte_length,
+        },
+        SecretMaterialKind::DecryptedCredential => SecretFormDescriptor::DecryptedCredential {
+            declared_byte_length,
+        },
+        SecretMaterialKind::PieceGroupKey => SecretFormDescriptor::PieceGroupKey {
+            declared_byte_length,
+        },
+        SecretMaterialKind::VerificationSecret => SecretFormDescriptor::VerificationSecret {
+            declared_byte_length,
+        },
+        SecretMaterialKind::CipherState => SecretFormDescriptor::CipherState {
+            declared_byte_length,
+        },
         SecretMaterialKind::EphemeralPairingSecret => {
             SecretFormDescriptor::EphemeralPairingSecret {
+                declared_byte_length,
+            }
+        }
+        SecretMaterialKind::TrapdoorSetupIntermediate => {
+            SecretFormDescriptor::TrapdoorSetupIntermediate {
                 declared_byte_length,
             }
         }
         SecretMaterialKind::ProtocolWitness => SecretFormDescriptor::ProtocolWitness {
             declared_byte_length,
         },
-        SecretMaterialKind::WrappingKey => SecretFormDescriptor::WrappingKey {
+        SecretMaterialKind::DerivedKeyMaterial => SecretFormDescriptor::DerivedKeyMaterial {
             declared_byte_length,
         },
-        _ => SecretFormDescriptor::EntropyDraw {
+        SecretMaterialKind::EntropyDraw => SecretFormDescriptor::EntropyDraw {
             declared_byte_length,
         },
     }
@@ -321,8 +358,13 @@ pub(super) fn default_public_key_view_for_form(
     form: EnvelopePublicKeyFormDescriptor,
 ) -> EnvelopePublicKeyView {
     match form {
-        EnvelopePublicKeyFormDescriptor::ModuleLweRecipient => {
-            EnvelopePublicKeyView::ModuleLweRecipient(build_mlwe_envelope_public_key_view(
+        EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient => {
+            EnvelopePublicKeyView::ModuleLweCat5Recipient(build_mlwe_envelope_public_key_view(
+                MlweEnvelopePublicKeyViewOverrides::default(),
+            ))
+        }
+        EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient => {
+            EnvelopePublicKeyView::ModuleLweCat3Recipient(build_mlwe_envelope_public_key_view(
                 MlweEnvelopePublicKeyViewOverrides::default(),
             ))
         }

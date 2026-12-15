@@ -10,21 +10,21 @@ use crate::merkle_commitment::{
     MerkleRootConstructorParamsOverrides, build_merkle_root,
 };
 
-use super::mock_malformed::encode_raw_frame_for_codec;
+use super::mock_malformed::{encode_v1_raw_frame_for_codec, prepend_v1_version_byte};
 use super::{
     CandidatePeerDeduplicationKeyOverrides, CandidatePeerEndpoint, CandidatePeerEndpointKind,
     CandidatePeerForm, CandidatePeerPolicy, CandidatePeerProduct,
     CandidatePeerProductConstructorParamsOverrides, CandidatePeerViewOverrides,
     DecodeCandidatePeerParamsOverrides, DiscoverySourceId, Ipv4PeerEndpointOverrides,
-    Ipv6PeerEndpointOverrides, OVERLAY_ENDPOINT_ID_BYTES, OverlayRelayPeerEndpointOverrides,
-    PeerIpReachability, SwarmCodecKind, SwarmLocatorDomain, SwarmLocatorsError,
-    build_candidate_peer_deduplication_key, build_candidate_peer_product,
-    build_candidate_peer_product_constructor_params, build_candidate_peer_view,
-    build_decode_candidate_peer_params, build_ipv4_peer_endpoint, build_ipv6_peer_endpoint,
-    build_overlay_relay_peer_endpoint,
+    Ipv6PeerEndpointOverrides, MAX_CANDIDATE_PEER_ENCODED_BYTES, OVERLAY_ENDPOINT_ID_BYTES,
+    OverlayRelayPeerEndpointOverrides, PeerIpReachability, SwarmCodecKind, SwarmLocatorDomain,
+    SwarmLocatorEncodingVersion, SwarmLocatorsError, build_candidate_peer_deduplication_key,
+    build_candidate_peer_product, build_candidate_peer_product_constructor_params,
+    build_candidate_peer_view, build_decode_candidate_peer_params, build_ipv4_peer_endpoint,
+    build_ipv6_peer_endpoint, build_overlay_relay_peer_endpoint,
 };
 
-/// Covers: SW-02, BRANCH-CANDIDATE-PEER-DEDUPLICATION-KEY
+/// Covers: SW-02@v2, BRANCH-CANDIDATE-PEER-DEDUPLICATION-KEY
 /// Contract: CandidatePeerView::deduplication_key pairs (object_root, endpoint) while omitting DiscoverySourceId so identical peers across concurrent discovery sources collapse to one key.
 /// Arrange: CandidatePeerView fixtures sharing (object_root, endpoint) across all five DiscoverySourceId tags plus two counterfactual views varying object_root and endpoint.
 /// Act: compute deduplication_key() on every view.
@@ -89,11 +89,11 @@ fn candidate_peer_view_deduplication_key_collapses_sources_and_separates_roots_a
     assert_ne!(diff_endpoint_key, expected_key);
 } // candidate_peer_view_deduplication_key_collapses_sources_and_separates_roots_and_endpoints
 
-/// Covers: SW-02, XA-01, BRANCH-CANDIDATE-PEER-ENCODE-SCHEME-MISMATCH, BRANCH-CANDIDATE-PEER-ENCODE-POLICY-REFUSAL, BRANCH-CANDIDATE-PEER-ENCODE-SUCCESS, BRANCH-CANDIDATE-PEER-DECODE-SUCCESS, BRANCH-CANDIDATE-PEER-DECODE-FORM-MISMATCH, BRANCH-CANDIDATE-PEER-DECODE-CODEC-REFUSAL
-/// Contract: CandidatePeerProduct refuses scheme and policy mismatches on try_new, round-trips Ipv4/Ipv6/OverlayRelay across all 12 closed forms, and refuses mismatched accepted_form and truncated wire payloads on decode_receipt.
-/// Arrange: scheme-mismatched and policy-violating constructor params, valid Ipv4/Ipv6/OverlayRelay views across all 12 CandidatePeerForm::ALL variants, and form-mismatched and truncated decode fixtures.
+/// Covers: SW-02@v2, XA-01@v2, BRANCH-CANDIDATE-PEER-ENCODE-SCHEME-MISMATCH, BRANCH-CANDIDATE-PEER-ENCODE-POLICY-REFUSAL, BRANCH-CANDIDATE-PEER-ENCODE-SUCCESS@v2, BRANCH-CANDIDATE-PEER-DECODE-SUCCESS@v2, BRANCH-CANDIDATE-PEER-DECODE-FORM-MISMATCH, BRANCH-CANDIDATE-PEER-DECODE-EMPTY-ENCODING, BRANCH-CANDIDATE-PEER-DECODE-UNSUPPORTED-VERSION, BRANCH-CANDIDATE-PEER-DECODE-CODEC-REFUSAL@v2
+/// Contract: CandidatePeerProduct refuses scheme and policy mismatches on try_new, round-trips Ipv4/Ipv6/OverlayRelay across all 12 closed forms under V1-prefixed framing, and refuses mismatched accepted_form, empty encodings, unsupported encoding versions, and V1-prefixed truncated wire payloads on decode_receipt.
+/// Arrange: scheme-mismatched and policy-violating constructor params, valid Ipv4/Ipv6/OverlayRelay views across all 12 CandidatePeerForm::ALL variants, and form-mismatched, empty, bad-version, and V1-truncated decode fixtures.
 /// Act: invoke try_new and decode_receipt across valid and invalid fixtures.
-/// Assert: scheme mismatch returns CandidatePeerSchemeMismatch, policy violation returns DisallowedPeerIpReachability and ZeroPeerPort, all 12 forms round-trip Ipv4/Ipv6/OverlayRelay views, form mismatch returns CandidatePeerFormMismatch, and truncated wire returns CanonicalCodec.
+/// Assert: scheme mismatch returns CandidatePeerSchemeMismatch, policy violation returns DisallowedPeerIpReachability and ZeroPeerPort, all 12 forms emit leading V1 wire code 1 within MAX_CANDIDATE_PEER_ENCODED_BYTES and round-trip Ipv4/Ipv6/OverlayRelay views, form mismatch returns CandidatePeerFormMismatch, empty bytes return EmptyCanonicalEncoding, bad versions return UnsupportedEncodingVersion, and truncated V1 wire returns CanonicalCodec.
 #[test]
 fn candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_forms() {
     // Arrange
@@ -149,9 +149,21 @@ fn candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_form
     let forms = CandidatePeerForm::ALL;
     let first_form = forms[0];
     let second_form = forms[1];
+    let empty_peer = CandidatePeerProduct {
+        form: first_form,
+        canonical_bytes: Vec::new(),
+    };
+    let zero_ver_peer = CandidatePeerProduct {
+        form: first_form,
+        canonical_bytes: vec![0_u8],
+    };
+    let future_ver_peer = CandidatePeerProduct {
+        form: first_form,
+        canonical_bytes: vec![2_u8, 0xBB_u8],
+    };
     let truncated_peer = CandidatePeerProduct {
         form: first_form,
-        canonical_bytes: vec![0x00_u8],
+        canonical_bytes: prepend_v1_version_byte(vec![0x00_u8]),
     };
 
     // Act
@@ -196,10 +208,19 @@ fn candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_form
                 ))
                 .expect("valid candidate peer decodes");
             assert_eq!(product.form(), form);
+            assert_eq!(
+                product.canonical_bytes.first().copied(),
+                Some(SwarmLocatorEncodingVersion::V1.wire_code())
+            );
+            assert!(product.canonical_bytes.len() <= MAX_CANDIDATE_PEER_ENCODED_BYTES);
             assert_eq!(decoded.view, params.view);
         }
     }
 
+    let first_decode_params =
+        build_decode_candidate_peer_params(DecodeCandidatePeerParamsOverrides {
+            accepted_form: Some(first_form),
+        });
     let r_form_mismatch =
         build_candidate_peer_product(CandidatePeerProductConstructorParamsOverrides {
             form: Some(first_form),
@@ -210,11 +231,10 @@ fn candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_form
                 accepted_form: Some(second_form),
             },
         ));
-    let r_truncated = truncated_peer.decode_receipt(build_decode_candidate_peer_params(
-        DecodeCandidatePeerParamsOverrides {
-            accepted_form: Some(first_form),
-        },
-    ));
+    let r_empty = empty_peer.decode_receipt(first_decode_params);
+    let r_zero_ver = zero_ver_peer.decode_receipt(first_decode_params);
+    let r_future_ver = future_ver_peer.decode_receipt(first_decode_params);
+    let r_truncated = truncated_peer.decode_receipt(first_decode_params);
 
     // Assert
     assert_eq!(
@@ -239,6 +259,15 @@ fn candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_form
             actual_form: first_form,
         })
     );
+    assert_eq!(r_empty, Err(SwarmLocatorsError::EmptyCanonicalEncoding));
+    assert_eq!(
+        r_zero_ver,
+        Err(SwarmLocatorsError::UnsupportedEncodingVersion { wire_code: 0_u8 })
+    );
+    assert_eq!(
+        r_future_ver,
+        Err(SwarmLocatorsError::UnsupportedEncodingVersion { wire_code: 2_u8 })
+    );
     assert_eq!(
         r_truncated,
         Err(SwarmLocatorsError::CanonicalCodec(
@@ -250,11 +279,11 @@ fn candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_form
     );
 } // candidate_peer_product_enforces_scheme_and_policy_and_round_trips_all_12_forms
 
-/// Covers: SW-02, XA-01, BRANCH-CANDIDATE-PEER-DECODE-HEADER-ENDPOINT-OR-POLICY-REFUSAL
-/// Contract: CandidatePeerProduct::decode_receipt refuses unknown/mismatched wire codes, zero MerkleRoot, non-zero OverlayRelay port, wrong endpoint byte widths, invalid UTF-8 OverlayRelay URIs, and out-of-policy endpoints.
-/// Arrange: schema-conforming corrupted FieldFrame/EvmAbi CandidatePeerProduct wrappers targeting each header, root, port-sentinel, payload-width, UTF-8, and policy refusal.
+/// Covers: SW-02@v2, XA-01@v2, BRANCH-CANDIDATE-PEER-DECODE-HEADER-ENDPOINT-OR-POLICY-REFUSAL@v2
+/// Contract: CandidatePeerProduct::decode_receipt refuses unknown/mismatched wire codes (delegating scheme_id wire-code admission to CommitmentSchemeId::try_from_wire_code), zero MerkleRoot, non-zero OverlayRelay port, wrong endpoint byte widths, invalid UTF-8 OverlayRelay URIs, and out-of-policy endpoints.
+/// Arrange: V1-prefixed schema-conforming corrupted FieldFrame CandidatePeerProduct wrappers targeting each header, scheme_id, root, port-sentinel, payload-width, UTF-8, and policy refusal.
 /// Act: invoke decode_receipt against each wrapper's declared accepted_form.
-/// Assert: returns exact UnknownWireCode, EncodedHeaderTagMismatch, MerkleCommitment(AllZeroMerkleRoot), NonZeroOverlayRelayPort, InvalidEndpointPayloadLength, InvalidOverlayRelayUri, and DisallowedPeerIpReachability errors.
+/// Assert: returns exact UnknownWireCode, MerkleCommitment(UnknownCommitmentSchemeWireCode), EncodedHeaderTagMismatch, MerkleCommitment(AllZeroMerkleRoot), NonZeroOverlayRelayPort, InvalidEndpointPayloadLength, InvalidOverlayRelayUri, and DisallowedPeerIpReachability errors.
 #[test]
 fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths_overlay_ports_and_policies()
  {
@@ -271,7 +300,7 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
 
     let unknown_source = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -285,9 +314,25 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
             ],
         ),
     };
+    let unknown_scheme = CandidatePeerProduct {
+        form,
+        canonical_bytes: encode_v1_raw_frame_for_codec(
+            SwarmCodecKind::FieldFrame,
+            &schema,
+            vec![
+                FieldValue::Uint8(p_code),
+                FieldValue::Uint8(99_u8),
+                FieldValue::Uint8(src_code),
+                FieldValue::Bytes64(root_bytes),
+                FieldValue::Uint8(CandidatePeerEndpointKind::Ipv4.wire_code()),
+                FieldValue::Uint16(6_881),
+                FieldValue::Bytes(vec![1, 1, 1, 1]),
+            ],
+        ),
+    };
     let mismatched_header = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -303,7 +348,7 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
     };
     let zero_root = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -321,7 +366,7 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
     valid_ov_payload.extend_from_slice(b"iroh://a.b");
     let non_zero_ov_port = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -337,7 +382,7 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
     };
     let bad_ipv4_len = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -353,7 +398,7 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
     };
     let bad_ipv6_len = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -367,11 +412,27 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
             ],
         ),
     };
+    let bad_overlay_len = CandidatePeerProduct {
+        form,
+        canonical_bytes: encode_v1_raw_frame_for_codec(
+            SwarmCodecKind::FieldFrame,
+            &schema,
+            vec![
+                FieldValue::Uint8(p_code),
+                FieldValue::Uint8(s_code),
+                FieldValue::Uint8(src_code),
+                FieldValue::Bytes64(root_bytes),
+                FieldValue::Uint8(CandidatePeerEndpointKind::OverlayRelay.wire_code()),
+                FieldValue::Uint16(0),
+                FieldValue::Bytes(vec![0x42_u8; OVERLAY_ENDPOINT_ID_BYTES]),
+            ],
+        ),
+    };
     let mut bad_utf8_ov_payload = vec![0x42_u8; OVERLAY_ENDPOINT_ID_BYTES];
     bad_utf8_ov_payload.extend_from_slice(&[0xFF_u8; 10]);
     let bad_utf8_ov = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -387,7 +448,7 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
     };
     let private_ip_under_global = CandidatePeerProduct {
         form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &schema,
             vec![
@@ -407,11 +468,13 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
 
     // Act
     let r_unknown_src = unknown_source.decode_receipt(decode_params);
+    let r_unknown_scheme = unknown_scheme.decode_receipt(decode_params);
     let r_header = mismatched_header.decode_receipt(decode_params);
     let r_zero_root = zero_root.decode_receipt(decode_params);
     let r_ov_port = non_zero_ov_port.decode_receipt(decode_params);
     let r_v4_len = bad_ipv4_len.decode_receipt(decode_params);
     let r_v6_len = bad_ipv6_len.decode_receipt(decode_params);
+    let r_ov_len = bad_overlay_len.decode_receipt(decode_params);
     let r_ov_utf8 = bad_utf8_ov.decode_receipt(decode_params);
     let r_policy = private_ip_under_global.decode_receipt(decode_params);
 
@@ -422,6 +485,14 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
             domain: SwarmLocatorDomain::DiscoverySource,
             wire_code: 0_u8,
         })
+    );
+    assert_eq!(
+        r_unknown_scheme,
+        Err(SwarmLocatorsError::MerkleCommitment(
+            MerkleCommitmentError::UnknownCommitmentSchemeWireCode {
+                unrecognized_wire_code: 99_u8,
+            }
+        ))
     );
     assert_eq!(r_header, Err(SwarmLocatorsError::EncodedHeaderTagMismatch));
     assert_eq!(
@@ -448,6 +519,13 @@ fn candidate_peer_product_decode_receipt_refuses_corrupt_headers_endpoint_widths
         Err(SwarmLocatorsError::InvalidEndpointPayloadLength {
             endpoint_kind: CandidatePeerEndpointKind::Ipv6,
             actual_bytes: 4,
+        })
+    );
+    assert_eq!(
+        r_ov_len,
+        Err(SwarmLocatorsError::InvalidEndpointPayloadLength {
+            endpoint_kind: CandidatePeerEndpointKind::OverlayRelay,
+            actual_bytes: OVERLAY_ENDPOINT_ID_BYTES,
         })
     );
     assert_eq!(

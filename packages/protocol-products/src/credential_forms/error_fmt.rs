@@ -75,7 +75,7 @@ impl Debug for IssuanceSecretCommitError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("IssuanceSecretCommitError")
             .field("reason", &self.reason)
-            .field("unconsumed", &self.unconsumed)
+            .field("unconsumed", self.unconsumed.as_ref())
             .finish()
     }
 }
@@ -101,7 +101,7 @@ impl Debug for SingleUseCredentialCommitError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SingleUseCredentialCommitError")
             .field("reason", &self.reason)
-            .field("unconsumed", &self.unconsumed)
+            .field("unconsumed", self.unconsumed.as_ref())
             .finish()
     }
 }
@@ -127,7 +127,7 @@ impl Debug for ReissueWitnessCommitError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ReissueWitnessCommitError")
             .field("reason", &self.reason)
-            .field("unconsumed", &self.unconsumed)
+            .field("unconsumed", self.unconsumed.as_ref())
             .finish()
     }
 }
@@ -156,6 +156,15 @@ impl Display for CredentialFormsError {
             Self::SecretWrapper(err) => write!(f, "secret wrapper refusal: {err}"),
             Self::SingleUseWrapper(err) => write!(f, "single-use wrapper refusal: {err}"),
             Self::DeploymentIdentity(err) => write!(f, "deployment identity refusal: {err}"),
+            Self::EmptyProductEncoding => {
+                write!(f, "product encoding buffer is empty and lacks version tag")
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => {
+                write!(
+                    f,
+                    "unsupported product encoding-version wire code {wire_code}"
+                )
+            }
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -189,6 +198,13 @@ impl Display for CredentialFormsError {
             } => write!(
                 f,
                 "digest context length {actual_bytes} exceeds maximum {max_bytes}"
+            ),
+            Self::DigestTranscriptLengthOverflow {
+                context_bytes,
+                encoding_bytes,
+            } => write!(
+                f,
+                "digest transcript length overflow (context {context_bytes}B, encoding {encoding_bytes}B)"
             ),
             Self::ParameterSetFormMismatch {
                 expected_form,
@@ -333,7 +349,32 @@ impl Error for CredentialFormsError {
             Self::SecretWrapper(err) => Some(err),
             Self::SingleUseWrapper(err) => Some(err),
             Self::DeploymentIdentity(err) => Some(err),
-            _ => None,
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
+            | Self::UnknownWireCode { .. }
+            | Self::UnscopedSingleUseScopeNotAdmitted
+            | Self::UnsupportedCapabilityScopeCombination { .. }
+            | Self::DigestContextExceedsMaximum { .. }
+            | Self::DigestTranscriptLengthOverflow { .. }
+            | Self::ParameterSetFormMismatch { .. }
+            | Self::IssuanceSecretFormMismatch { .. }
+            | Self::CredentialProductFormMismatch { .. }
+            | Self::ReissueWitnessFormMismatch { .. }
+            | Self::CredentialFormMismatch { .. }
+            | Self::IdentityScopeMismatch { .. }
+            | Self::WitnessOriginMismatch { .. }
+            | Self::ZeroParameterSetComponent
+            | Self::NonCanonicalEip2537CoordinatePadding
+            | Self::IssuanceSecretMaterialMismatch { .. }
+            | Self::IssuanceSecretByteLengthOutOfBounds { .. }
+            | Self::ZeroIssuanceSecretComponent
+            | Self::CredentialMaterialMismatch { .. }
+            | Self::CredentialByteLengthOutOfBounds { .. }
+            | Self::ZeroCredentialComponent
+            | Self::ReissueWitnessMaterialMismatch { .. }
+            | Self::ReissueWitnessByteLengthOutOfBounds { .. }
+            | Self::ZeroReissueWitnessComponent => None,
         }
     }
 }

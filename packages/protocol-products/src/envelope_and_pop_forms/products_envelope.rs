@@ -14,9 +14,9 @@ use super::interface_envelope_and_error::{
 use super::interface_error::EnvelopeFormsError;
 use super::interface_keys_and_pop::EnvelopeKeyedDigestReturn;
 use super::products_public_key::{
-    PRODUCT_TAG_ENVELOPE, compute_public_keyed_digest, encode_evm_frame, extract_initial_pq_anchor,
-    extract_param_digest_bytes, is_non_empty_all_zero, validate_eip2537_coordinate_padding,
-    validate_p384_uncompressed_sec1,
+    PRODUCT_TAG_ENVELOPE, compute_public_keyed_digest, encode_versioned_evm_frame,
+    extract_initial_pq_anchor, extract_param_digest_bytes, is_non_empty_all_zero,
+    validate_eip2537_coordinate_padding, validate_p384_uncompressed_sec1,
 };
 
 pub(super) fn validate_bls_envelope_points(
@@ -53,7 +53,14 @@ impl EnvelopeProduct {
         let schema = params.form_descriptor.schema()?;
 
         let fields = match params.view {
-            EnvelopeView::C12MpAssetMlwe(m) => {
+            EnvelopeView::C12MpCat5AssetMlwe(m) | EnvelopeView::C12MpCat3AssetMlwe(m) => {
+                let expected_cf = if params.form_descriptor
+                    == EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe
+                {
+                    CredentialForm::C12MpCat5Asset
+                } else {
+                    CredentialForm::C12MpCat3Asset
+                };
                 if m.recipient_public_key_digest == [0_u8; BYTES64_IDENTIFIER_BYTES]
                     || is_non_empty_all_zero(&m.kem_ciphertext_ct_kem)
                     || is_non_empty_all_zero(&m.payload_stream_ct_pay)
@@ -63,7 +70,7 @@ impl EnvelopeProduct {
                 let digest_bytes = extract_param_digest_bytes(&m.parameter_set_digest)?;
                 vec![
                     FieldValue::Uint8(alg_code),
-                    FieldValue::Uint8(CredentialForm::C12MpAsset.wire_code()),
+                    FieldValue::Uint8(expected_cf.wire_code()),
                     FieldValue::Bytes64(digest_bytes),
                     FieldValue::Bytes64(m.recipient_public_key_digest),
                     FieldValue::Bytes(m.kem_ciphertext_ct_kem),
@@ -72,11 +79,12 @@ impl EnvelopeProduct {
             }
             EnvelopeView::BonehBoyenBls12_381AssetElGamal(m)
             | EnvelopeView::BonehBoyenBls12_381EntitlementElGamal(m) => {
-                let expected_cf = match params.form_descriptor {
-                    EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                        CredentialForm::BonehBoyenBls12_381Asset
-                    }
-                    _ => CredentialForm::BonehBoyenBls12_381Entitlement,
+                let expected_cf = if params.form_descriptor
+                    == EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
+                {
+                    CredentialForm::BonehBoyenBls12_381Asset
+                } else {
+                    CredentialForm::BonehBoyenBls12_381Entitlement
                 };
                 if m.credential_form != expected_cf {
                     return Err(EnvelopeFormsError::CredentialFormMismatch {
@@ -102,11 +110,12 @@ impl EnvelopeProduct {
             }
             EnvelopeView::BonehBoyenBn254AssetElGamal(m)
             | EnvelopeView::BonehBoyenBn254EntitlementElGamal(m) => {
-                let expected_cf = match params.form_descriptor {
-                    EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                        CredentialForm::BonehBoyenBn254Asset
-                    }
-                    _ => CredentialForm::BonehBoyenBn254Entitlement,
+                let expected_cf = if params.form_descriptor
+                    == EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal
+                {
+                    CredentialForm::BonehBoyenBn254Asset
+                } else {
+                    CredentialForm::BonehBoyenBn254Entitlement
                 };
                 if m.credential_form != expected_cf {
                     return Err(EnvelopeFormsError::CredentialFormMismatch {
@@ -214,7 +223,7 @@ impl EnvelopeProduct {
             }
         };
 
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,

@@ -1,10 +1,11 @@
-//! Closed domain and sidecar-wrapping-suite identifier implementations for [`super`].
+//! Closed domain, encoding-version, and sidecar-wrapping-suite identifier implementations for [`super`].
 
 use crate::credential_forms::CredentialForm;
 
 use super::interface::{
-    CapsuleAndKeyFormsDomain, CapsuleAndKeyFormsDomainAdmissionReturn, InternalAdmissionReturn,
-    SidecarWrapSuiteIdentifier, SidecarWrapSuiteIdentifierAdmissionReturn,
+    CapsuleAndKeyFormsDomain, CapsuleAndKeyFormsDomainAdmissionReturn,
+    CapsuleAndKeyFormsEncodingVersion, CapsuleAndKeyFormsEncodingVersionAdmissionReturn,
+    InternalAdmissionReturn, SidecarWrapSuiteIdentifier, SidecarWrapSuiteIdentifierAdmissionReturn,
 };
 use super::interface_error::CapsuleAndKeyFormsError;
 
@@ -43,9 +44,10 @@ pub(super) fn admit_by_wire_code<T: Copy>(
 }
 
 impl CapsuleAndKeyFormsDomain {
-    /// Complete ordered array of all seven closed [`CapsuleAndKeyFormsDomain`] variants.
-    pub const ALL: [Self; 7] = [
+    /// Complete ordered array of all eight closed [`CapsuleAndKeyFormsDomain`] variants.
+    pub const ALL: [Self; 8] = [
         Self::Domain,
+        Self::EncodingVersion,
         Self::SidecarWrapSuite,
         Self::CapsuleForm,
         Self::EncapsulatedKeyForm,
@@ -59,6 +61,7 @@ impl CapsuleAndKeyFormsDomain {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Domain => "domain",
+            Self::EncodingVersion => "encoding_version",
             Self::SidecarWrapSuite => "sidecar_wrap_suite",
             Self::CapsuleForm => "capsule_form",
             Self::EncapsulatedKeyForm => "encapsulated_key_form",
@@ -73,17 +76,18 @@ impl CapsuleAndKeyFormsDomain {
         admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=7_u8`) for this domain identifier.
+    /// Distinct nonzero `u8` wire code (`1_u8..=8_u8`) for this domain identifier.
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Domain => 1,
-            Self::SidecarWrapSuite => 2,
-            Self::CapsuleForm => 3,
-            Self::EncapsulatedKeyForm => 4,
-            Self::PieceGroupKeyForm => 5,
-            Self::WrappedPieceGroupKeyForm => 6,
-            Self::SidecarEntryForm => 7,
+            Self::EncodingVersion => 2,
+            Self::SidecarWrapSuite => 3,
+            Self::CapsuleForm => 4,
+            Self::EncapsulatedKeyForm => 5,
+            Self::PieceGroupKeyForm => 6,
+            Self::WrappedPieceGroupKeyForm => 7,
+            Self::SidecarEntryForm => 8,
         }
     }
 
@@ -105,6 +109,63 @@ impl TryFrom<u8> for CapsuleAndKeyFormsDomain {
     type Error = CapsuleAndKeyFormsError;
 
     fn try_from(value: u8) -> CapsuleAndKeyFormsDomainAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl CapsuleAndKeyFormsEncodingVersion {
+    /// Complete ordered array of all closed [`CapsuleAndKeyFormsEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Admits boundary text into its owning [`CapsuleAndKeyFormsEncodingVersion`] variant.
+    pub fn try_from_name(name: &str) -> CapsuleAndKeyFormsEncodingVersionAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            CapsuleAndKeyFormsDomain::EncodingVersion,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8`) for this encoding version.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning [`CapsuleAndKeyFormsEncodingVersion`] variant.
+    pub fn try_from_wire_code(wire_code: u8) -> CapsuleAndKeyFormsEncodingVersionAdmissionReturn {
+        admit_by_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            CapsuleAndKeyFormsDomain::EncodingVersion,
+            wire_code,
+        )
+    }
+}
+
+impl TryFrom<&str> for CapsuleAndKeyFormsEncodingVersion {
+    type Error = CapsuleAndKeyFormsError;
+
+    fn try_from(value: &str) -> CapsuleAndKeyFormsEncodingVersionAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for CapsuleAndKeyFormsEncodingVersion {
+    type Error = CapsuleAndKeyFormsError;
+
+    fn try_from(value: u8) -> CapsuleAndKeyFormsEncodingVersionAdmissionReturn {
         Self::try_from_wire_code(value)
     }
 }

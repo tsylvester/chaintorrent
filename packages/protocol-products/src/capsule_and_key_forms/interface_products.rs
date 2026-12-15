@@ -1,9 +1,7 @@
 //! Typed capsule and encapsulated-key material views, constructor/receipt/digest parameter structs, return aliases, and owned boundary product wrappers (`CapsuleProduct`, `EncapsulatedKeyProduct`, and `SingleUseEncapsulatedKeyProduct`).
 
 use boundary_wrappers::secret_wrapper::{KeyedDigest, SecretWrapper};
-use boundary_wrappers::single_use_wrapper::{
-    SingleUseCommitReceipt, SingleUseWrapper, SingleUseWrapperError,
-};
+use boundary_wrappers::single_use_wrapper::{SingleUseCommitReceipt, SingleUseWrapper};
 
 use crate::credential_forms::{
     BLS12_381_EIP2537_G1_BYTES, BLS12_381_EIP2537_G2_BYTES, BN254_EIP196_G1_BYTES,
@@ -98,8 +96,10 @@ pub struct AlternativeDCapsuleMaterialView {
 /// Closed decoded typed view for [`CapsuleProduct`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum CapsuleView {
-    /// Asset-scoped `C12-MP` capsule material ([`CapsuleFormDescriptor::C12MpAsset`]).
-    C12MpAsset(C12MpCapsuleMaterialView),
+    /// Asset-scoped `C12-MP` Category 5 capsule material ([`CapsuleFormDescriptor::C12MpCat5Asset`]).
+    C12MpCat5Asset(C12MpCapsuleMaterialView),
+    /// Asset-scoped `C12-MP` Category 3 capsule material ([`CapsuleFormDescriptor::C12MpCat3Asset`]).
+    C12MpCat3Asset(C12MpCapsuleMaterialView),
     /// Asset-scoped `BLS12-381` `BonehBoyen` capsule material ([`CapsuleFormDescriptor::BonehBoyenBls12_381Asset`]).
     BonehBoyenBls12_381Asset(BonehBoyenBls12_381CapsuleMaterialView),
     /// Entitlement-scoped `BLS12-381` `BonehBoyen` capsule material ([`CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement`]).
@@ -133,13 +133,13 @@ pub type CapsuleProductTryNewReturn = Result<CapsuleProduct, CapsuleAndKeyFormsE
 /// Two-arm receipt-decoder return type for [`CapsuleProduct::decode_receipt`].
 pub type CapsuleProductDecodeReceiptReturn = Result<CapsuleView, CapsuleAndKeyFormsError>;
 
-/// Owned public capsule boundary product pairing [`CapsuleFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned public capsule boundary product pairing [`CapsuleFormDescriptor`] with a private `1`-byte-versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, CR-08, XA-01, BRANCH-CAPSULE-ENCODE-VALID, BRANCH-CAPSULE-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// // Contract: CapsuleProduct::try_new canonically ABI-encodes EIP-2537 BLS12-381 capsule material and round-trips through decode_receipt.
+/// // Covers: CR-06@v2, CR-08@v2, R01, XA-01@v2, BRANCH-CAPSULE-ENCODE-VALID@v2, BRANCH-CAPSULE-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// // Contract: CapsuleProduct::try_new canonically version-frames and ABI-encodes EIP-2537 BLS12-381 capsule material and round-trips through decode_receipt.
 /// // Arrange: non-zero ParameterSetDigest and canonical EIP-2537 BLS12-381 G2/G1 points under BonehBoyenBls12_381Asset.
 /// // Act: encode CapsuleProduct via try_new, inspect form_descriptor, and decode via decode_receipt.
 /// // Assert: form_descriptor equals BonehBoyenBls12_381Asset and decoded view equals the input CapsuleView.
@@ -265,12 +265,10 @@ pub type SingleUseEncapsulatedKeyProductTryNewReturn =
 pub type SingleUseEncapsulatedKeyProductDecodeReceiptReturn =
     Result<EncapsulatedKeyView, CapsuleAndKeyFormsError>;
 
-/// Move-only pre-effect commit refusal pairing a secret-free [`SingleUseWrapperError`] reason with the intact unconsumed [`SingleUseEncapsulatedKeyProduct`].
+/// Move-only pre-effect commit refusal pairing a secret-free [`CapsuleAndKeyFormsError`] reason with the intact unconsumed [`SingleUseEncapsulatedKeyProduct`].
 pub struct SingleUseEncapsulatedKeyCommitError {
-    /// Secret-free typed refusal reason explaining why [`SingleUseEncapsulatedKeyProduct::commit`] refused consumption.
-    pub reason: SingleUseWrapperError,
-    /// Unconsumed move-only [`SingleUseEncapsulatedKeyProduct`] preserved intact for pre-effect error recovery.
-    pub unconsumed: SingleUseEncapsulatedKeyProduct,
+    pub(super) reason: CapsuleAndKeyFormsError,
+    pub(super) unconsumed: Box<SingleUseEncapsulatedKeyProduct>,
 }
 
 /// Two-arm consuming commit return type for [`SingleUseEncapsulatedKeyProduct::commit`].
@@ -282,10 +280,10 @@ pub type SingleUseEncapsulatedKeyCommitReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CR-08, BRANCH-ENCAPSULATED-KEY-ENCODE-VALID, BRANCH-ENCAPSULATED-KEY-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-ENCAPSULATED-KEY-COMMIT-REFUSED, BRANCH-SINGLE-USE-ENCAPSULATED-KEY-COMMIT-ERROR-INTO-UNCONSUMED, BRANCH-SINGLE-USE-ENCAPSULATED-KEY-COMMIT-SUCCESS
+/// // Covers: CR-07@v2, CR-08@v2, BRANCH-ENCAPSULATED-KEY-ENCODE-VALID@v2, BRANCH-ENCAPSULATED-KEY-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-ENCAPSULATED-KEY-COMMIT-REFUSED@v2, BRANCH-SINGLE-USE-ENCAPSULATED-KEY-COMMIT-ERROR-INTO-UNCONSUMED, BRANCH-SINGLE-USE-ENCAPSULATED-KEY-COMMIT-SUCCESS@v2
 /// // Contract: SingleUseEncapsulatedKeyProduct refuses persistent custody exposure and DurableStoreCustody commits while preserving the unconsumed product for OutputEmission consumption.
-/// // Arrange: 64-byte DerivedKeyMaterial SecretWrapper and ParameterSetDigest under C12MpAsset.
-/// // Act: encode SingleUseEncapsulatedKeyProduct, check expose_for_custody, attempt commit(DurableStoreCustody), recover via into_unconsumed, and commit(OutputEmission).
+/// // Arrange: 64-byte DerivedKeyMaterial SecretWrapper and ParameterSetDigest under C12MpCat5Asset.
+/// // Act: encode SingleUseEncapsulatedKeyProduct, check expose_for_custody, attempt commit(DurableStoreCustody), inspect reason() and recover via into_unconsumed, and commit(OutputEmission).
 /// // Assert: expose_for_custody and DurableStoreCustody refuse MemoryOnly DerivedKeyMaterial, and recovered product commits under OutputEmission.
 /// use boundary_wrappers::secret_wrapper::{
 ///     SecretFormDescriptor, SecretMaterialKind, SecretWrapper, SecretWrapperConstructorParams,
@@ -317,9 +315,9 @@ pub type SingleUseEncapsulatedKeyCommitReturn =
 /// })?;
 /// let product = SingleUseEncapsulatedKeyProduct::try_new(
 ///     SingleUseEncapsulatedKeyProductConstructorParams {
-///         form_descriptor: EncapsulatedKeyFormDescriptor::C12MpAsset,
+///         form_descriptor: EncapsulatedKeyFormDescriptor::C12MpCat5Asset,
 ///         view: EncapsulatedKeyView {
-///             form_descriptor: EncapsulatedKeyFormDescriptor::C12MpAsset,
+///             form_descriptor: EncapsulatedKeyFormDescriptor::C12MpCat5Asset,
 ///             parameter_set_digest: digest,
 ///             key_material,
 ///         },
@@ -331,11 +329,11 @@ pub type SingleUseEncapsulatedKeyCommitReturn =
 /// let refused_commit = product
 ///     .commit(SingleUseCommitParams { mode: SingleUseCommitMode::DurableStoreCustody })
 ///     .expect_err("MemoryOnly DerivedKeyMaterial refuses DurableStoreCustody");
-/// let refusal_reason = refused_commit.reason;
+/// let refusal_reason = refused_commit.reason().clone();
 /// let recovered = refused_commit.into_unconsumed();
 /// let receipt = recovered
 ///     .commit(SingleUseCommitParams { mode: SingleUseCommitMode::OutputEmission })
-///     .map_err(|err| err.reason)?;
+///     .map_err(|err| err.reason().clone())?;
 ///
 /// // Assert
 /// assert_eq!(
@@ -350,10 +348,12 @@ pub type SingleUseEncapsulatedKeyCommitReturn =
 /// );
 /// assert_eq!(
 ///     refusal_reason,
-///     SingleUseWrapperError::SecretWrapper(
-///         SecretWrapperError::MemoryOnlySecretPersistenceRefused {
-///             material_kind: SecretMaterialKind::DerivedKeyMaterial,
-///         }
+///     CapsuleAndKeyFormsError::SingleUseWrapper(
+///         SingleUseWrapperError::SecretWrapper(
+///             SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+///                 material_kind: SecretMaterialKind::DerivedKeyMaterial,
+///             }
+///         )
 ///     )
 /// );
 /// assert_eq!(receipt.commit_mode, SingleUseCommitMode::OutputEmission);

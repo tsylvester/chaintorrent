@@ -8,7 +8,7 @@ use crate::credential_forms::{
 use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, ProductKeyedDigestParams};
 
 use super::common_and_digest::{
-    PRODUCT_TAG_DELIVERY_PROOF, compute_public_keyed_digest, encode_evm_frame,
+    PRODUCT_TAG_DELIVERY_PROOF, compute_public_keyed_digest, encode_versioned_evm_frame,
     is_non_empty_all_zero,
 };
 use super::interface::{
@@ -26,10 +26,15 @@ pub(super) fn validate_schnorr_scalars(
     scalars: &[[u8; PAIRING_SCALAR_BYTES]],
     verifier_form: VerifierForm,
 ) -> InternalUnitReturn {
-    let modulus = if verifier_form == VerifierForm::SchnorrBn254G2FirstMessage {
-        BN254_SCALAR_MODULUS_BE
-    } else {
-        BLS12_381_SCALAR_MODULUS_BE
+    let modulus = match verifier_form {
+        VerifierForm::SchnorrBn254G2FirstMessage => BN254_SCALAR_MODULUS_BE,
+        VerifierForm::SchnorrG2Direct
+        | VerifierForm::AlternativeDConjunctiveRegimeB
+        | VerifierForm::AlternativeDConjunctiveRegimeA
+        | VerifierForm::Lnp22VeCat5RegimeB
+        | VerifierForm::Lnp22VeCat5RegimeA
+        | VerifierForm::Lnp22VeCat3RegimeB
+        | VerifierForm::Lnp22VeCat3RegimeA => BLS12_381_SCALAR_MODULUS_BE,
     };
     for scalar in scalars {
         if *scalar == [0_u8; PAIRING_SCALAR_BYTES] {
@@ -70,7 +75,10 @@ pub(super) fn validate_lnp22_rounds_and_commitment(
         }
     }
     for first_round in 0..LNP22_FIAT_SHAMIR_ROUND_COUNT {
-        for second_round in (first_round + 1)..LNP22_FIAT_SHAMIR_ROUND_COUNT {
+        let Some(next_round) = first_round.checked_add(1) else {
+            break;
+        };
+        for second_round in next_round..LNP22_FIAT_SHAMIR_ROUND_COUNT {
             if round_challenge_digests[first_round] == round_challenge_digests[second_round] {
                 return Err(
                     DeliveryStatementsError::DuplicateLnp22RoundChallengeDigest {
@@ -93,14 +101,18 @@ fn validate_inner_proof_verifier(
 ) -> InternalUnitReturn {
     let expected_vf = form.verifier_form();
     let actual_opt = match view {
-        DeliveryProofView::Lnp22VeRegimeB(m) | DeliveryProofView::Lnp22VeRegimeA(m) => {
-            Some(m.verifier_form)
-        }
+        DeliveryProofView::Lnp22VeCat5RegimeB(m)
+        | DeliveryProofView::Lnp22VeCat5RegimeA(m)
+        | DeliveryProofView::Lnp22VeCat3RegimeB(m)
+        | DeliveryProofView::Lnp22VeCat3RegimeA(m) => Some(m.verifier_form),
         DeliveryProofView::AlternativeDConjunctiveRegimeBMint(m)
         | DeliveryProofView::AlternativeDConjunctiveRegimeAMint(m) => Some(m.verifier_form),
         DeliveryProofView::AlternativeDConjunctiveRegimeBTransfer(m)
         | DeliveryProofView::AlternativeDConjunctiveRegimeATransfer(m) => Some(m.verifier_form),
-        _ => None,
+        DeliveryProofView::SchnorrG2DirectMint(_)
+        | DeliveryProofView::SchnorrG2DirectTransfer(_)
+        | DeliveryProofView::SchnorrBn254G2FirstMessageMint(_)
+        | DeliveryProofView::SchnorrBn254G2FirstMessageTransfer(_) => None,
     };
     if let Some(actual_vf) = actual_opt
         && actual_vf != expected_vf
@@ -114,7 +126,7 @@ fn validate_inner_proof_verifier(
 }
 
 impl DeliveryProofProduct {
-    /// Validates and canonically ABI-encodes a [`DeliveryProofView`] under `params.form_descriptor`.
+    /// Validates and canonically V1+ABI-encodes a [`DeliveryProofView`] under `params.form_descriptor`.
     pub fn try_new(params: DeliveryProofConstructorParams) -> DeliveryProofTryNewReturn {
         let actual_form = params.view.form_descriptor();
         if params.form_descriptor != actual_form {
@@ -132,7 +144,7 @@ impl DeliveryProofProduct {
                 return Err(
                     DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                         credential_form: CredentialForm::AlternativeDDualEntitlement,
-                        identity_scope: IdentityScope::EntitlementScope,
+                        identity_scope: IdentityScope::Entitlement,
                     },
                 );
             }
@@ -184,7 +196,10 @@ impl DeliveryProofProduct {
                     fields.push(FieldValue::Bytes(msg.to_vec()));
                 }
             }
-            DeliveryProofView::Lnp22VeRegimeB(m) | DeliveryProofView::Lnp22VeRegimeA(m) => {
+            DeliveryProofView::Lnp22VeCat5RegimeB(m)
+            | DeliveryProofView::Lnp22VeCat5RegimeA(m)
+            | DeliveryProofView::Lnp22VeCat3RegimeB(m)
+            | DeliveryProofView::Lnp22VeCat3RegimeA(m) => {
                 validate_lnp22_rounds_and_commitment(
                     &m.round_challenge_digests,
                     &m.abdlop_commitment_and_opening_bytes,
@@ -228,7 +243,7 @@ impl DeliveryProofProduct {
             }
         }
 
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,

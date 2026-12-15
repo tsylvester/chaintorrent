@@ -1,4 +1,4 @@
-//! [`WrapCoinsProduct::decode_receipt`] non-consuming borrow-decoding receipt-decoder conformance check across all eight recipient and `Q17g` pairwise forms.
+//! [`WrapCoinsProduct::decode_receipt`] non-consuming borrow-decoding receipt-decoder conformance check across all nine recipient and `Q17g` pairwise forms.
 
 use boundary_wrappers::single_use_wrapper::ReceiptInspectionParams;
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
@@ -15,11 +15,10 @@ use super::interface_envelope_and_error::{
 };
 use super::interface_error::EnvelopeFormsError;
 use super::products_public_key::{
-    ct_bytes_eq, ct_is_non_empty_all_zero, decode_evm_frame, decode_param_digest_product,
+    ct_bytes_eq, ct_is_non_empty_all_zero, decode_param_digest_product, decode_versioned_evm_frame,
     validate_wire_algebra_tag,
 };
 use super::products_secret_key::{secret_descriptor_for_kind, wrap_secret_bytes};
-use super::products_wrap_coins::single_use_form_for_scope;
 
 fn validate_recipient_wrap_coins_header(
     raw_algebra: u8,
@@ -51,7 +50,6 @@ impl WrapCoinsProduct {
                 actual_form: self.form_descriptor,
             });
         }
-        let expected_scope = params.accepted_form.single_use_scope();
         let expected_kind = params.accepted_form.secret_material_kind();
         let expected_secret_form = secret_descriptor_for_kind(
             expected_kind,
@@ -60,15 +58,24 @@ impl WrapCoinsProduct {
         let wire_bytes = self
             .encoding
             .inspect_for_receipt(ReceiptInspectionParams {
-                accepted_form: single_use_form_for_scope(expected_scope, expected_secret_form),
+                accepted_form: params
+                    .accepted_form
+                    .single_use_form_descriptor(expected_secret_form),
             })
             .map_err(EnvelopeFormsError::SingleUseWrapper)?;
 
-        let frame = decode_evm_frame(params.accepted_form.schema()?, wire_bytes)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, wire_bytes)?;
         let expected_algebra = params.accepted_form.envelope_algebra();
 
         match params.accepted_form {
-            WrapCoinsFormDescriptor::C12MpAssetMlwe => {
+            WrapCoinsFormDescriptor::C12MpCat5AssetMlwe
+            | WrapCoinsFormDescriptor::C12MpCat3AssetMlwe => {
+                let expected_cf =
+                    if params.accepted_form == WrapCoinsFormDescriptor::C12MpCat5AssetMlwe {
+                        CredentialForm::C12MpCat5Asset
+                    } else {
+                        CredentialForm::C12MpCat3Asset
+                    };
                 let [
                     FieldValue::Uint8(raw_alg),
                     FieldValue::Uint8(raw_cf),
@@ -88,7 +95,7 @@ impl WrapCoinsProduct {
                     *raw_alg,
                     *raw_cf,
                     expected_algebra,
-                    CredentialForm::C12MpAsset,
+                    expected_cf,
                 ) {
                     staged.zeroize();
                     return Err(err);
@@ -104,26 +111,25 @@ impl WrapCoinsProduct {
                     staged.zeroize();
                     return Err(EnvelopeFormsError::ZeroWrapCoinsComponent);
                 }
-                Ok(WrapCoinsView::C12MpAssetMlwe(MlweWrapCoinsView {
+                let inner = MlweWrapCoinsView {
                     parameter_set_digest,
                     lattice_wrap_coins: wrap_secret_bytes(expected_kind, staged)?,
-                }))
+                };
+                if params.accepted_form == WrapCoinsFormDescriptor::C12MpCat5AssetMlwe {
+                    Ok(WrapCoinsView::C12MpCat5AssetMlwe(inner))
+                } else {
+                    Ok(WrapCoinsView::C12MpCat3AssetMlwe(inner))
+                }
             }
             WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal
             | WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
             | WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal
             | WrapCoinsFormDescriptor::BonehBoyenBn254EntitlementElGamal => {
-                let expected_cf = match params.accepted_form {
-                    WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                        CredentialForm::BonehBoyenBls12_381Asset
-                    }
-                    WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
-                        CredentialForm::BonehBoyenBls12_381Entitlement
-                    }
-                    WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                        CredentialForm::BonehBoyenBn254Asset
-                    }
-                    _ => CredentialForm::BonehBoyenBn254Entitlement,
+                let Some(expected_cf) = params.accepted_form.credential_form() else {
+                    return Err(EnvelopeFormsError::WrapCoinsFormMismatch {
+                        expected_form: params.accepted_form,
+                        actual_form: self.form_descriptor,
+                    });
                 };
                 let [
                     FieldValue::Uint8(raw_alg),
@@ -177,17 +183,19 @@ impl WrapCoinsProduct {
                     coin_rho: wrap_secret_bytes(expected_kind, staged_rho)?,
                     coin_sigma: wrap_secret_bytes(expected_kind, staged_sigma)?,
                 };
-                match params.accepted_form {
-                    WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                        Ok(WrapCoinsView::BonehBoyenBls12_381AssetElGamal(inner))
-                    }
-                    WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
-                        Ok(WrapCoinsView::BonehBoyenBls12_381EntitlementElGamal(inner))
-                    }
-                    WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                        Ok(WrapCoinsView::BonehBoyenBn254AssetElGamal(inner))
-                    }
-                    _ => Ok(WrapCoinsView::BonehBoyenBn254EntitlementElGamal(inner)),
+                if params.accepted_form == WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal
+                {
+                    Ok(WrapCoinsView::BonehBoyenBls12_381AssetElGamal(inner))
+                } else if params.accepted_form
+                    == WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal
+                {
+                    Ok(WrapCoinsView::BonehBoyenBls12_381EntitlementElGamal(inner))
+                } else if params.accepted_form
+                    == WrapCoinsFormDescriptor::BonehBoyenBn254AssetElGamal
+                {
+                    Ok(WrapCoinsView::BonehBoyenBn254AssetElGamal(inner))
+                } else {
+                    Ok(WrapCoinsView::BonehBoyenBn254EntitlementElGamal(inner))
                 }
             }
             WrapCoinsFormDescriptor::AlternativeDDualEntitlement => {

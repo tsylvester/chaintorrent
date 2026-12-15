@@ -9,9 +9,9 @@ use super::interface_products::CompatibilityStatementView;
 #[cfg(any(test, feature = "test-support"))]
 use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 
-/// Canonical byte width of a `64`-bit `AES-256-CTR` initialization vector under [`crate::piece_geometry::CounterLayout::AesCtr64Iv64Block`] (`8`).
+/// Canonical byte width of a `64`-bit `AES-256-CTR` initialization vector under [`crate::piece_geometry::CounterLayout::SixtyFourIvSixtyFour`] (`8`).
 pub const AES_CTR_64_IV_BYTES: usize = 8;
-/// Canonical byte width of a `96`-bit `AES-256-CTR` initialization vector under [`crate::piece_geometry::CounterLayout::AesCtr96Iv32Block`] (`12`).
+/// Canonical byte width of a `96`-bit `AES-256-CTR` initialization vector under [`crate::piece_geometry::CounterLayout::NinetySixIvThirtyTwo`] (`12`).
 pub const AES_CTR_96_IV_BYTES: usize = 12;
 /// Canonical big-endian byte width of a `BLS12-381` (`CFRG` / `EIP-2537`) `Fp12` target-group element (`576`).
 pub const BLS12_381_FP12_TARGET_GROUP_BYTES: usize = 576;
@@ -37,20 +37,28 @@ pub const ML_DSA_65_SIGNATURE_BYTES: usize = 3_309;
 pub const MAX_UPSTREAM_SIGNATURE_BYTES: usize = 4_731;
 
 /// Exact canonical `32`-byte-word `EvmAbiCodec` frame length for [`CompatibilityStatementFormDescriptor::PurePostQuantumLattice`] (`544`).
-pub const PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES: usize = 544;
+pub const PURE_PQ_COMPATIBILITY_STATEMENT_ABI_BYTES: usize = 544;
+/// Exact `1`-byte-version-prefixed product byte length for [`CompatibilityStatementFormDescriptor::PurePostQuantumLattice`] (`545`).
+pub const PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES: usize = 545;
 /// Exact canonical `32`-byte-word `EvmAbiCodec` frame length for [`CompatibilityStatementFormDescriptor::HybridDualCombiner`] and [`CompatibilityStatementFormDescriptor::ClassicalPairingLaunch`] (`608`).
-pub const PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES: usize = 608;
-/// Minimum canonical `32`-byte-word `EvmAbiCodec` byte length of a `2`-field release statement entry sub-frame (`640`).
-pub const MIN_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES: usize = 640;
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` byte length of a `2`-field release statement entry sub-frame (`704`).
-pub const MAX_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES: usize = 704;
-/// Minimum canonical `32`-byte-word `EvmAbiCodec` byte length of a packed release statements bundle (`704`).
-pub const MIN_RELEASE_STATEMENTS_BUNDLE_BYTES: usize = 704;
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` byte length of a packed release statements bundle (`49_152`).
-pub const MAX_RELEASE_STATEMENTS_BUNDLE_BYTES: usize = 49_152;
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for [`super::ReleaseCompatibilitySetProduct`] (`49_344`).
-pub const MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES: usize = 49_344;
+pub const PAIRING_COMPATIBILITY_STATEMENT_ABI_BYTES: usize = 608;
+/// Exact `1`-byte-version-prefixed product byte length for [`CompatibilityStatementFormDescriptor::HybridDualCombiner`] and [`CompatibilityStatementFormDescriptor::ClassicalPairingLaunch`] (`609`).
+pub const PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES: usize = 609;
+/// Minimum canonical `32`-byte-word `EvmAbiCodec` byte length of a `2`-field release statement entry sub-frame (`672`).
+pub const MIN_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES: usize = 672;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` byte length of a `2`-field release statement entry sub-frame (`736`).
+pub const MAX_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES: usize = 736;
+/// Minimum canonical `32`-byte-word `EvmAbiCodec` byte length of a packed release statements bundle (`736`).
+pub const MIN_RELEASE_STATEMENTS_BUNDLE_BYTES: usize = 736;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` byte length of a packed release statements bundle (`51_200`).
+pub const MAX_RELEASE_STATEMENTS_BUNDLE_BYTES: usize = 51_200;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for [`super::ReleaseCompatibilitySetProduct`] (`51_392`).
+pub const MAX_RELEASE_COMPATIBILITY_SET_ABI_BYTES: usize = 51_392;
+/// Maximum `1`-byte-version-prefixed product ceiling for [`super::ReleaseCompatibilitySetProduct`] (`51_393`).
+pub const MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES: usize = 51_393;
 
+/// Minimum `1`-byte-versioned `EvmAbiCodec` byte length of a hash-card content-terms sub-frame (`353`, `1`-byte `DeploymentIdentityEncodingVersion::V1` tag plus `352`-byte minimal `ContentTermsProduct` frame).
+pub const MIN_CONTENT_TERMS_SUBFRAME_ENCODED_BYTES: usize = 353;
 /// Minimum canonical `32`-byte-word `EvmAbiCodec` byte length of a hash-card swarm-locator sub-frame (`192`).
 pub const MIN_LOCATOR_SUBFRAME_ENCODED_BYTES: usize = 192;
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` byte length of a hash-card swarm-locator sub-frame (`4_480`).
@@ -72,7 +80,9 @@ pub const MIN_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES: usize = 32;
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` byte length of an upstream attestation sub-frame (`9_120`).
 pub const MAX_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES: usize = 9_120;
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for [`super::DeploymentHashCardProduct`] (`1_245_184`).
-pub const MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES: usize = 1_245_184;
+pub const MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES: usize = 1_245_184;
+/// Maximum `1`-byte-version-prefixed product ceiling for [`super::DeploymentHashCardProduct`] (`1_245_185`).
+pub const MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES: usize = 1_245_185;
 
 pub(super) const MIN_EXTENSIONS_AND_BINDINGS_BUNDLE_ENCODED_BYTES: usize = 32;
 pub(super) const MAX_EXTENSIONS_AND_BINDINGS_BUNDLE_ENCODED_BYTES: usize = 1_236_992;
@@ -125,42 +135,44 @@ pub(super) type SwarmLocatorVecStrategy =
 pub(super) type SidecarBindingVecStrategy =
     BoxedStrategy<Vec<super::interface_products::HashCardSidecarBindingView>>;
 
-/// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals (`1_u8..=17_u8`).
+/// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals (`1_u8..=18_u8`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CompatibilitySuiteDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
-    /// KEM construction identifier set (`"kem_construction"`, wire code `2`).
+    /// Additive private canonical encoding-version identifier set (`"encoding_version"`, wire code `2`).
+    EncodingVersion,
+    /// KEM construction identifier set (`"kem_construction"`, wire code `3`).
     KemConstruction,
-    /// Envelope construction identifier set (`"envelope_construction"`, wire code `3`).
+    /// Envelope construction identifier set (`"envelope_construction"`, wire code `4`).
     EnvelopeConstruction,
-    /// Proof construction identifier set (`"proof_construction"`, wire code `4`).
+    /// Proof construction identifier set (`"proof_construction"`, wire code `5`).
     ProofConstruction,
-    /// Payload cipher identifier set (`"payload_cipher"`, wire code `5`).
+    /// Payload cipher identifier set (`"payload_cipher"`, wire code `6`).
     PayloadCipher,
-    /// Suite KDF identifier set (`"suite_kdf"`, wire code `6`).
+    /// Suite KDF identifier set (`"suite_kdf"`, wire code `7`).
     SuiteKdf,
-    /// Canonical wire-codec identifier set (`"canonical_codec"`, wire code `7`).
+    /// Canonical wire-codec identifier set (`"canonical_codec"`, wire code `8`).
     CanonicalCodec,
-    /// Chain-forms profile identifier set (`"chain_forms"`, wire code `8`).
+    /// Chain-forms profile identifier set (`"chain_forms"`, wire code `9`).
     ChainForms,
-    /// Hash-to-scalar collaborator identifier set (`"hash_to_scalar"`, wire code `9`).
+    /// Hash-to-scalar collaborator identifier set (`"hash_to_scalar"`, wire code `10`).
     HashToScalar,
-    /// Target-group `Fp12` encoding identifier set (`"target_group_encoding"`, wire code `10`).
+    /// Target-group `Fp12` encoding identifier set (`"target_group_encoding"`, wire code `11`).
     TargetGroupEncoding,
-    /// Deployment authority posture identifier set (`"authority_posture"`, wire code `11`).
+    /// Deployment authority posture identifier set (`"authority_posture"`, wire code `12`).
     AuthorityPosture,
-    /// Upstream attestation presence identifier set (`"upstream_attestation_presence"`, wire code `12`).
+    /// Upstream attestation presence identifier set (`"upstream_attestation_presence"`, wire code `13`).
     UpstreamAttestationPresence,
-    /// Advisory backlink presence identifier set (`"advisory_backlink_presence"`, wire code `13`).
+    /// Advisory backlink presence identifier set (`"advisory_backlink_presence"`, wire code `14`).
     AdvisoryBacklinkPresence,
-    /// Compatibility-statement form-descriptor set (`"compatibility_statement_form"`, wire code `14`).
+    /// Compatibility-statement form-descriptor set (`"compatibility_statement_form"`, wire code `15`).
     CompatibilityStatementForm,
-    /// Release compatibility-set form-descriptor set (`"release_compatibility_set_form"`, wire code `15`).
+    /// Release compatibility-set form-descriptor set (`"release_compatibility_set_form"`, wire code `16`).
     ReleaseCompatibilitySetForm,
-    /// Deployment hash-card form-descriptor set (`"deployment_hash_card_form"`, wire code `16`).
+    /// Deployment hash-card form-descriptor set (`"deployment_hash_card_form"`, wire code `17`).
     DeploymentHashCardForm,
-    /// Geometry extent wire-width identifier set (`"extent_wire_width"`, wire code `17`).
+    /// Geometry extent wire-width identifier set (`"extent_wire_width"`, wire code `18`).
     ExtentWireWidth,
 }
 
@@ -168,16 +180,27 @@ pub enum CompatibilitySuiteDomain {
 pub type CompatibilitySuiteDomainAdmissionReturn =
     Result<CompatibilitySuiteDomain, CompatibilitySuiteError>;
 
-/// Closed credential-KEM construction family identifier (`IC-05`, `CR-06`).
+/// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CompatibilitySuiteEncodingVersion {
+    /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
+    V1,
+}
+
+/// Two-arm boundary admission return type for [`CompatibilitySuiteEncodingVersion`].
+pub type CompatibilitySuiteEncodingVersionAdmissionReturn =
+    Result<CompatibilitySuiteEncodingVersion, CompatibilitySuiteError>;
+
+/// Closed credential-KEM construction family identifier (`IC-05@v2`, `CR-06@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, CR-06, BRANCH-DOMAIN-IDENTIFIER-SPELLING, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-SUITE-CONSTRUCTION-COMPATIBILITY-ADMITTED, BRANCH-SUITE-CONSTRUCTION-COMPATIBILITY-REFUSED
-/// // Contract: SuiteKemConstructionIdentifier maps C12Mp, Bb1DepthOne, and AlternativeDDualC12MpBb1 to distinct spellings and admits only algebra-aligned CredentialForm variants.
-/// // Arrange: SuiteKemConstructionIdentifier::C12Mp, CredentialForm::C12MpAsset, and CredentialForm::BonehBoyenBls12_381Asset.
-/// // Act: inspect spelling, round-trip try_from_name, and evaluate admits_credential_form on both credential forms.
-/// // Assert: spelling is "c12_mp", admission returns Ok(C12Mp), C12MpAsset is admitted, and BonehBoyenBls12_381Asset is refused.
+/// // Covers: IC-05@v2, CR-06@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-SUITE-CONSTRUCTION-COMPATIBILITY-ADMITTED@v2, BRANCH-SUITE-CONSTRUCTION-COMPATIBILITY-REFUSED@v2
+/// // Contract: SuiteKemConstructionIdentifier maps C12Mp, Bb1DepthOne, and AlternativeDDualC12MpBb1 to distinct spellings and admits only algebra-aligned CredentialForm variants across NIST Category 5 and Category 3.
+/// // Arrange: SuiteKemConstructionIdentifier::C12Mp, CredentialForm::C12MpCat5Asset, CredentialForm::C12MpCat3Asset, and CredentialForm::BonehBoyenBls12_381Asset.
+/// // Act: inspect spelling, round-trip try_from_name, and evaluate admits_credential_form on all three credential forms.
+/// // Assert: spelling is "c12_mp", admission returns Ok(C12Mp), C12MpCat5Asset and C12MpCat3Asset are admitted, and BonehBoyenBls12_381Asset is refused.
 /// use protocol_products::compatibility_suite::{
 ///     CompatibilitySuiteError, SuiteKemConstructionIdentifier,
 /// };
@@ -188,13 +211,15 @@ pub type CompatibilitySuiteDomainAdmissionReturn =
 ///
 /// // Act
 /// let admitted = SuiteKemConstructionIdentifier::try_from_name(kem.name())?;
-/// let admits_lattice = kem.admits_credential_form(CredentialForm::C12MpAsset);
+/// let admits_cat5 = kem.admits_credential_form(CredentialForm::C12MpCat5Asset);
+/// let admits_cat3 = kem.admits_credential_form(CredentialForm::C12MpCat3Asset);
 /// let admits_pairing = kem.admits_credential_form(CredentialForm::BonehBoyenBls12_381Asset);
 ///
 /// // Assert
 /// assert_eq!(kem.name(), "c12_mp");
 /// assert_eq!(admitted, SuiteKemConstructionIdentifier::C12Mp);
-/// assert!(admits_lattice);
+/// assert!(admits_cat5);
+/// assert!(admits_cat3);
 /// assert!(!admits_pairing);
 /// # Ok::<(), CompatibilitySuiteError>(())
 /// ```
@@ -278,25 +303,25 @@ pub enum SuiteCanonicalCodecIdentifier {
 pub type SuiteCanonicalCodecIdentifierAdmissionReturn =
     Result<SuiteCanonicalCodecIdentifier, CompatibilitySuiteError>;
 
-/// Closed piece-geometry extent wire-width identifier (`CR-06`, `XA-01`).
+/// Closed piece-geometry extent wire-width identifier (`CR-06@v2`, `XA-01@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SuiteExtentWireWidthIdentifier {
     /// `64`-bit unsigned extent slot (`"uint64"`, wire code `1`).
-    Uint64,
+    SixtyFour,
     /// `256`-bit big-endian unsigned extent slot (`"uint256"`, wire code `2`).
-    Uint256,
+    TwoFiftySix,
 }
 
 /// Two-arm boundary admission return type for [`SuiteExtentWireWidthIdentifier`].
 pub type SuiteExtentWireWidthIdentifierAdmissionReturn =
     Result<SuiteExtentWireWidthIdentifier, CompatibilitySuiteError>;
 
-/// Closed settlement chain-forms profile identifier (`IC-05`, `IC-09`, `XA-01`).
+/// Closed settlement chain-forms profile identifier (`IC-05@v2`, `IC-09@v2`, `XA-01@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, IC-09, XA-01, BRANCH-SUITE-CODEC-CHAIN-AND-TARGET-GROUP-PROJECTIONS, BRANCH-SUITE-CONSTRUCTION-COMPATIBILITY-REFUSED
+/// // Covers: IC-05@v2, IC-09@v2, XA-01@v2, BRANCH-SUITE-CODEC-CHAIN-AND-TARGET-GROUP-PROJECTIONS@v2, BRANCH-SUITE-CONSTRUCTION-COMPATIBILITY-REFUSED@v2
 /// // Contract: SuiteChainFormsIdentifier projects EVM (20B/32B) and ChainPq (64B/64B) identity forms and refuses purely classical suites on ChainPq.
 /// // Arrange: SuiteChainFormsIdentifier::Evm and SuiteChainFormsIdentifier::ChainPq alongside AlgebraicCapabilityChoice::Bls12_381 and ModuleLweCat5.
 /// // Act: query spellings, principal_form, entitlement_form, and admits_capability_choice.
@@ -337,24 +362,26 @@ pub enum SuiteChainFormsIdentifier {
 pub type SuiteChainFormsIdentifierAdmissionReturn =
     Result<SuiteChainFormsIdentifier, CompatibilitySuiteError>;
 
-/// Subset-only pairing hash-to-scalar collaborator identifier (`IC-05`).
+/// Subset-only pairing hash-to-scalar collaborator identifier (`IC-05@v2`, `CR-06@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SuiteHashToScalarIdentifier {
-    /// `Keccak-256` hash-to-scalar reduction (`"keccak256"`, wire code `1`).
+    /// `Keccak-256` hash-to-scalar reduction confined to classical `Bls12_381` and `Bn254` launch suites (`"keccak256"`, wire code `1`).
     Keccak256,
+    /// Option H1 post-quantum capable `cSHAKE256-512` wide scalar reduction required on `Alternative D` `HybridDualCombiner` suites (`"cshake256_wide"`, wire code `2`).
+    CShake256Wide,
 }
 
 /// Two-arm boundary admission return type for [`SuiteHashToScalarIdentifier`].
 pub type SuiteHashToScalarIdentifierAdmissionReturn =
     Result<SuiteHashToScalarIdentifier, CompatibilitySuiteError>;
 
-/// Subset-only pairing `Fp12` target-group element encoding collaborator identifier (`IC-05`, `CR-06`).
+/// Subset-only pairing `Fp12` target-group element encoding collaborator identifier (`IC-05@v2`, `CR-06@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SuiteTargetGroupEncodingIdentifier {
     /// `BLS12-381` `CFRG` / `EIP-2537` big-endian `576`-byte `Fp12` encoding (`"bls12_381_cfrg_eip2537_fp12_be"`, wire code `1`).
-    Bls12_381CfrgEip2537Fp12Be,
+    Bls12_381CfrgEip2537,
     /// `BN254` `EIP-197` big-endian `384`-byte `Fp12` encoding (`"bn254_eip197_fp12_be"`, wire code `2`).
-    Bn254Eip197Fp12Be,
+    Bn254Eip197,
 }
 
 /// Two-arm boundary admission return type for [`SuiteTargetGroupEncodingIdentifier`].
@@ -418,32 +445,32 @@ pub enum CompatibilityStatementFormDescriptor {
 pub type CompatibilityStatementFormDescriptorAdmissionReturn =
     Result<CompatibilityStatementFormDescriptor, CompatibilitySuiteError>;
 
-/// Closed bounded form descriptor for [`super::ReleaseCompatibilitySetProduct`] (`IC-09`).
+/// Closed bounded form descriptor for [`super::ReleaseCompatibilitySetProduct`] (`IC-09@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ReleaseCompatibilitySetFormDescriptor {
     /// Dual-stage release requiring both classical `Evm` and post-quantum `ChainPq` stage coverage (`"release_compatibility_set_dual_stage"`, wire code `1`).
-    DualStageRelease,
+    DualStage,
     /// Post-quantum cutover release admitting solely lattice/hybrid suites (`"release_compatibility_set_pq_only"`, wire code `2`).
-    PostQuantumOnlyRelease,
+    PostQuantumOnly,
 }
 
 /// Two-arm boundary admission return type for [`ReleaseCompatibilitySetFormDescriptor`].
 pub type ReleaseCompatibilitySetFormDescriptorAdmissionReturn =
     Result<ReleaseCompatibilitySetFormDescriptor, CompatibilitySuiteError>;
 
-/// Closed bounded form descriptor for [`super::DeploymentHashCardProduct`] (`CR-06`, `LI-01`, `XA-01`).
+/// Closed bounded form descriptor for [`super::DeploymentHashCardProduct`] (`CR-06@v2`, `LI-01@v2`, `XA-01@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, LI-01, XA-01, BRANCH-HASH-CARD-FORM-RESOLVE-ADMITTED, BRANCH-HASH-CARD-FORM-RESOLVE-REFUSED, BRANCH-FORM-DESCRIPTOR-SCHEMA
-/// // Contract: DeploymentHashCardFormDescriptor::resolve selects the unique hash-card form for valid posture/disclosure/terms triples, refuses confidential or ProjectPackageTerms First Finder escrow, and builds a 24-field EvmAbiCodec schema.
-/// // Arrange: (FirstFinderEscrow, Public, RightsHolderTerms), (FirstFinderEscrow, Keyed, RightsHolderTerms), and (FirstFinderEscrow, Public, ProjectPackageTerms).
+/// // Covers: CR-06@v2, LI-01@v2, XA-01@v2, BRANCH-HASH-CARD-FORM-RESOLVE-ADMITTED@v2, BRANCH-HASH-CARD-FORM-RESOLVE-REFUSED@v2, BRANCH-FORM-DESCRIPTOR-SCHEMA@v2
+/// // Contract: DeploymentHashCardFormDescriptor::resolve selects the unique hash-card form for valid posture/disclosure/terms triples, refuses confidential or ProjectPackage First Finder escrow, and builds a 24-field EvmAbiCodec schema.
+/// // Arrange: (FirstFinderEscrow, Public, RightsHolder), (FirstFinderEscrow, Keyed, RightsHolder), and (FirstFinderEscrow, Public, ProjectPackage).
 /// // Act: call DeploymentHashCardFormDescriptor::resolve on all three triples and build schema() on FirstFinderEscrowPublic.
-/// // Assert: valid triple resolves to FirstFinderEscrowPublic with a 24-field 1,245,184B-ceiling schema, Keyed fails with DisclosureModeDisallowedForHashCardForm, and ProjectPackageTerms fails with ContentTermsFormDisallowedForHashCardForm.
+/// // Assert: valid triple resolves to FirstFinderEscrowPublic with a 24-field 1,245,184B-ceiling ABI schema, Keyed fails with DisclosureModeDisallowedForHashCardForm, and ProjectPackage fails with ContentTermsFormDisallowedForHashCardForm.
 /// use protocol_products::compatibility_suite::{
 ///     CompatibilitySuiteError, DeploymentAuthorityPosture, DeploymentHashCardFormDescriptor,
-///     MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES,
+///     MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES,
 /// };
 /// use protocol_products::deployment_identity::ContentTermsFormDescriptor;
 /// use protocol_products::merkle_commitment::PlaintextRootDisclosureMode;
@@ -455,24 +482,24 @@ pub type ReleaseCompatibilitySetFormDescriptorAdmissionReturn =
 /// let resolved = DeploymentHashCardFormDescriptor::resolve(
 ///     posture,
 ///     PlaintextRootDisclosureMode::Public,
-///     ContentTermsFormDescriptor::RightsHolderTerms,
+///     ContentTermsFormDescriptor::RightsHolder,
 /// )?;
 /// let schema = resolved.schema()?;
 /// let key_refused = DeploymentHashCardFormDescriptor::resolve(
 ///     posture,
 ///     PlaintextRootDisclosureMode::Keyed,
-///     ContentTermsFormDescriptor::RightsHolderTerms,
+///     ContentTermsFormDescriptor::RightsHolder,
 /// );
 /// let terms_refused = DeploymentHashCardFormDescriptor::resolve(
 ///     posture,
 ///     PlaintextRootDisclosureMode::Public,
-///     ContentTermsFormDescriptor::ProjectPackageTerms,
+///     ContentTermsFormDescriptor::ProjectPackage,
 /// );
 ///
 /// // Assert
 /// assert_eq!(resolved, DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic);
 /// assert_eq!(schema.field_count(), 24);
-/// assert_eq!(schema.max_encoded_bytes(), MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES);
+/// assert_eq!(schema.max_encoded_bytes(), MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES);
 /// assert_eq!(
 ///     key_refused,
 ///     Err(CompatibilitySuiteError::DisclosureModeDisallowedForHashCardForm {
@@ -484,18 +511,18 @@ pub type ReleaseCompatibilitySetFormDescriptorAdmissionReturn =
 ///     terms_refused,
 ///     Err(CompatibilitySuiteError::ContentTermsFormDisallowedForHashCardForm {
 ///         hash_card_form: DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic,
-///         content_terms_form: ContentTermsFormDescriptor::ProjectPackageTerms,
+///         content_terms_form: ContentTermsFormDescriptor::ProjectPackage,
 ///     })
 /// );
 /// # Ok::<(), CompatibilitySuiteError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeploymentHashCardFormDescriptor {
-    /// Zero-price public `AssetScope` `RightsHolderTerms` First Finder escrow hash-card form (`"deployment_hash_card_first_finder_escrow_public"`, wire code `1`).
+    /// Zero-price public `IdentityScope::Asset` `ContentTermsFormDescriptor::RightsHolder` First Finder escrow hash-card form (`"deployment_hash_card_first_finder_escrow_public"`, wire code `1`).
     FirstFinderEscrowPublic,
-    /// Explicit publisher public `RightsHolderTerms` hash-card form (`"deployment_hash_card_explicit_publisher_public_rights_holder"`, wire code `2`).
+    /// Explicit publisher public `ContentTermsFormDescriptor::RightsHolder` hash-card form (`"deployment_hash_card_explicit_publisher_public_rights_holder"`, wire code `2`).
     ExplicitPublisherPublicRightsHolder,
-    /// Explicit publisher public `ProjectPackageTerms` hash-card form (`"deployment_hash_card_explicit_publisher_public_project_package"`, wire code `3`).
+    /// Explicit publisher public `ContentTermsFormDescriptor::ProjectPackage` hash-card form (`"deployment_hash_card_explicit_publisher_public_project_package"`, wire code `3`).
     ExplicitPublisherPublicProjectPackage,
     /// Explicit publisher confidential (`Keyed` or `Absent`) post-quantum `ChainPq` lattice hash-card form (`"deployment_hash_card_explicit_publisher_confidential"`, wire code `4`).
     ExplicitPublisherConfidential,

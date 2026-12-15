@@ -1,6 +1,6 @@
 //! Multi-sample seeded `proptest` form builders (`arb_*`) for [`super`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::collection;
 use proptest::prelude::{BoxedStrategy, Just, Strategy, any};
@@ -23,7 +23,7 @@ use super::interface::{
     PaymentAssetIdConstructorParams, PaymentAssetIdFormDescriptor, PaymentAssetIdView,
     PaymentAssetKindIdentifier, PrincipalId, PrincipalIdConstructorParams,
     PrincipalIdFormDescriptor, PrincipalIdView, ProtocolBytes64EntitlementView,
-    ProtocolBytes64PrincipalView,
+    ProtocolBytes64PrincipalView, SingleUseDeploymentId, SingleUseDeploymentIdConstructorParams,
 };
 
 const CAIP_NAMESPACE_ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789-";
@@ -159,6 +159,19 @@ pub fn arb_deployment_id() -> BoxedStrategy<DeploymentId> {
                 view: DeploymentIdView { bytes },
             })
             .expect("non-zero 64-byte DeploymentId encodes validly")
+        })
+        .boxed()
+}
+
+/// Multi-sample seeded `proptest` form builder for move-only [`SingleUseDeploymentId`] (`FF-04`).
+pub fn arb_single_use_deployment_id() -> BoxedStrategy<SingleUseDeploymentId> {
+    arb_non_zero_fixed_bytes::<BYTES64_IDENTIFIER_BYTES>()
+        .prop_map(|bytes| {
+            SingleUseDeploymentId::try_new(SingleUseDeploymentIdConstructorParams {
+                form_descriptor: DeploymentIdFormDescriptor::CanonicalBytes64,
+                view: DeploymentIdView { bytes },
+            })
+            .expect("non-zero 64-byte SingleUseDeploymentId encodes validly")
         })
         .boxed()
 }
@@ -305,25 +318,27 @@ pub fn arb_payment_asset_id_for_form(
     form_descriptor: PaymentAssetIdFormDescriptor,
 ) -> BoxedStrategy<PaymentAssetId> {
     match form_descriptor {
-        PaymentAssetIdFormDescriptor::DigestBytes64 => arb_non_zero_fixed_bytes::<
-            BYTES64_IDENTIFIER_BYTES,
-        >()
-        .prop_map(|asset_id| {
-            PaymentAssetId::try_new(PaymentAssetIdConstructorParams {
-                form_descriptor: PaymentAssetIdFormDescriptor::DigestBytes64,
-                view: PaymentAssetIdView::DigestBytes64(DigestBytes64PaymentAssetView { asset_id }),
-            })
-            .expect("non-zero 64-byte DigestBytes64 PaymentAssetId encodes validly")
-        })
-        .boxed(),
-        PaymentAssetIdFormDescriptor::Caip19NativeBytes64 => (
+        PaymentAssetIdFormDescriptor::Digest => {
+            arb_non_zero_fixed_bytes::<BYTES64_IDENTIFIER_BYTES>()
+                .prop_map(|asset_id| {
+                    PaymentAssetId::try_new(PaymentAssetIdConstructorParams {
+                        form_descriptor: PaymentAssetIdFormDescriptor::Digest,
+                        view: PaymentAssetIdView::Digest(DigestBytes64PaymentAssetView {
+                            asset_id,
+                        }),
+                    })
+                    .expect("non-zero 64-byte Digest PaymentAssetId encodes validly")
+                })
+                .boxed()
+        }
+        PaymentAssetIdFormDescriptor::Caip19Native => (
             arb_non_zero_fixed_bytes::<BYTES64_IDENTIFIER_BYTES>(),
             arb_valid_caip19_string(),
         )
             .prop_map(|(asset_id, caip19_asset_type)| {
                 PaymentAssetId::try_new(PaymentAssetIdConstructorParams {
-                    form_descriptor: PaymentAssetIdFormDescriptor::Caip19NativeBytes64,
-                    view: PaymentAssetIdView::Caip19NativeBytes64(Caip19PaymentAssetView {
+                    form_descriptor: PaymentAssetIdFormDescriptor::Caip19Native,
+                    view: PaymentAssetIdView::Caip19Native(Caip19PaymentAssetView {
                         asset_kind: PaymentAssetKindIdentifier::Native,
                         asset_id,
                         caip19_asset_type,
@@ -332,14 +347,14 @@ pub fn arb_payment_asset_id_for_form(
                 .expect("valid CAIP-19 Native PaymentAssetId encodes validly")
             })
             .boxed(),
-        PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64 => (
+        PaymentAssetIdFormDescriptor::Caip19ContractAsset => (
             arb_non_zero_fixed_bytes::<BYTES64_IDENTIFIER_BYTES>(),
             arb_valid_caip19_string(),
         )
             .prop_map(|(asset_id, caip19_asset_type)| {
                 PaymentAssetId::try_new(PaymentAssetIdConstructorParams {
-                    form_descriptor: PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64,
-                    view: PaymentAssetIdView::Caip19ContractAssetBytes64(Caip19PaymentAssetView {
+                    form_descriptor: PaymentAssetIdFormDescriptor::Caip19ContractAsset,
+                    view: PaymentAssetIdView::Caip19ContractAsset(Caip19PaymentAssetView {
                         asset_kind: PaymentAssetKindIdentifier::ContractAsset,
                         asset_id,
                         caip19_asset_type,
@@ -365,14 +380,14 @@ pub fn arb_content_terms_product_for_form(
     form_descriptor: ContentTermsFormDescriptor,
 ) -> BoxedStrategy<ContentTermsProduct> {
     let obligations_strategy: BoxedStrategy<[bool; 2]> = match form_descriptor {
-        ContentTermsFormDescriptor::RightsHolderTerms => prop_oneof![
+        ContentTermsFormDescriptor::RightsHolder => prop_oneof![
             Just([false, false]),
             Just([true, false]),
             Just([false, true]),
             Just([true, true]),
         ]
         .boxed(),
-        ContentTermsFormDescriptor::ProjectPackageTerms => Just([true, true]).boxed(),
+        ContentTermsFormDescriptor::ProjectPackage => Just([true, true]).boxed(),
     };
     let policy: ContentTermsPolicyIdentifier = form_descriptor.policy();
     (

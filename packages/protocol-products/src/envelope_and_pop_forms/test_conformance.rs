@@ -1,12 +1,11 @@
 //! Unit and product-form conformance tests for `arb_*` valid form builders, `arb_malformed_*` shrinking generators, [`run_envelope_forms_conformance`], and [`mock_run_envelope_forms_conformance`].
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 
 use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 use boundary_wrappers::single_use_wrapper::SingleUseScope;
-use canonical_codec::field_frame::CanonicalCodecError;
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
 use super::mock_malformed::{wrap_raw_secret_bytes, wrap_raw_single_use_bytes};
@@ -42,8 +41,8 @@ use super::{
 
 const CONFORMANCE_SEED: [u8; 32] = [0x6B_u8; 32];
 
-/// Covers: CR-04, IW-05, LC-08, S32, XA-01, BRANCH-PROPTEST-VALID-FORM-BUILDERS, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS
-/// Contract: every multi-sample seeded arb_* form builder across all five boundary products emits samples passing borrow-decoding decode_receipt, and every shrinking arb_malformed_* generator emits samples refused by decode_receipt.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Contract: every multi-sample seeded arb_* form builder across all five boundary products (including Category 5 and Category 3 Module-LWE) emits V1-framed samples passing borrow-decoding decode_receipt, and every shrinking arb_malformed_* generator emits samples refused by decode_receipt.
 /// Arrange: seeded proptest TestRunner instances (16 cases per strategy) over arb_* and arb_malformed_* across EnvelopePublicKeyProduct, EnvelopeSecretKeyProduct, PopStatementProduct, EnvelopeProduct, and WrapCoinsProduct.
 /// Act: execute TestRunner::run over all five valid form strategies and malformed strategies across representative Module-LWE, BLS12-381, Alternative D, and Q17g pairwise form descriptors.
 /// Assert: every valid strategy sample passes decode_receipt and every malformed strategy sample fails decode_receipt.
@@ -219,11 +218,11 @@ fn arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_
     assert!(bad_coins.is_ok());
 } // arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_all_five_products
 
-/// Covers: CR-04, IW-05, LC-08, S32, XA-01, BRANCH-FORM-CONFORMANCE-SUCCESS, BRANCH-FORM-CONFORMANCE-VIOLATION
-/// Contract: run_envelope_forms_conformance verifies persisted regressions, deterministic boundary extremes, and seeded proptest round-trip/refusal pairs across all 34 form variants of the five products, and returns typed EnvelopeFormsConformanceError on decode failure, recipient or pairwise custody-class violation, grant-scope violation, or malformed sample acceptance.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2
+/// Contract: run_envelope_forms_conformance verifies persisted regressions, deterministic boundary extremes, and seeded proptest round-trip/refusal pairs across all 39 form variants of the five products, and returns typed EnvelopeFormsConformanceError on decode failure, recipient or pairwise custody-class violation, grant-scope violation, or malformed sample acceptance.
 /// Arrange: conformance deps/params (2 cases per form), 5 valid persisted regressions across all five products, and 5 violating regressions (empty EnvelopePublicKeyProduct, MemoryOnly-wrapped recipient EnvelopeSecretKeyProduct, CustodyProtected-wrapped pairwise EnvelopeSecretKeyProduct, AssetScoped-wrapped EntitlementScope WrapCoinsProduct, and valid EnvelopeProduct replayed under EnvelopeMalformedRefusal), plus mock_run_envelope_forms_conformance typed as EnvelopeFormsConformanceFn.
 /// Act: execute run_envelope_forms_conformance over valid regressions and over each violating regression payload, and invoke mock_run_envelope_forms_conformance.
-/// Assert: EnvelopeFormsConformanceCheck::ALL exposes 10 distinct spellings, valid conformance succeeds with exact expected cases_verified count (5 + 40 + 34 * 2 * 2 = 181), each violating regression returns its exact whole EnvelopeFormsConformanceError variant with non-empty Display text, and mock_run_envelope_forms_conformance returns built default success.
+/// Assert: EnvelopeFormsConformanceCheck::ALL exposes 10 distinct spellings, valid conformance succeeds with exact expected cases_verified count (5 + 50 + 39 * 2 * 2 = 211), each violating regression returns its exact whole EnvelopeFormsConformanceError variant with non-empty Display text, and mock_run_envelope_forms_conformance returns built default success.
 #[test]
 fn run_envelope_forms_conformance_replays_regressions_and_detects_decode_custody_grant_and_malformed_violations()
  {
@@ -387,7 +386,7 @@ fn run_envelope_forms_conformance_replays_regressions_and_detects_decode_custody
     assert_eq!(
         ok_outcome,
         Ok(EnvelopeFormsConformanceSuccessReturn {
-            cases_verified: 181,
+            cases_verified: 211,
         })
     );
     assert_eq!(
@@ -406,10 +405,7 @@ fn run_envelope_forms_conformance_replays_regressions_and_detects_decode_custody
                     )),
                 }
             )),
-            error: EnvelopeFormsError::CanonicalCodec(CanonicalCodecError::TruncatedHeader {
-                needed_bytes: 160,
-                actual_bytes: 0,
-            }),
+            error: EnvelopeFormsError::EmptyProductEncoding,
         })
     );
     assert_eq!(

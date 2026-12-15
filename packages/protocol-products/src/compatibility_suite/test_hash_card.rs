@@ -1,6 +1,6 @@
-//! Unit tests for [`DeploymentHashCardProduct::try_new`] posture, First Finder escrow, confidentiality, pricing/tier/`LI-01`, counter-layout/IV, commitment-scheme, and freshness-window refusals.
+//! Unit tests for [`DeploymentHashCardProduct::try_new`] posture, First Finder escrow, confidentiality, pricing/tier/`LI-01@v2`, counter-layout/IV, commitment-scheme, and freshness-window refusals.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use crate::credential_forms::{AlgebraicCapabilityChoice, IdentityScope};
 use crate::deployment_identity::{
@@ -24,8 +24,8 @@ use super::{
     build_deployment_hash_card_view, build_payload_cipher_iv,
 };
 
-/// Covers: CR-06, IC-05, LI-01, XA-01, BRANCH-HASH-CARD-ENCODE-FORM-OR-POSTURE-MISMATCH, BRANCH-HASH-CARD-ENCODE-ESCROW-CONFIDENTIALITY-OR-PRICING-REFUSAL, BRANCH-HASH-CARD-ENCODE-GEOMETRY-OPTION-C1-OR-FRESHNESS-REFUSAL
-/// Contract: DeploymentHashCardProduct::try_new refuses form/posture/disclosure/terms mismatches, EntitlementScope or priced FirstFinderEscrow, confidential disclosure on Evm/classical suites, priced classical Base without ProjectPackageTerms, priced Included settlement tier, IV/geometry counter-layout or commitment-scheme mismatches, and 0 or over-86_400s freshness windows.
+/// Covers: CR-06@v2, IC-05@v2, LI-01@v2, XA-01@v2, BRANCH-HASH-CARD-ENCODE-FORM-OR-POSTURE-MISMATCH@v2, BRANCH-HASH-CARD-ENCODE-ESCROW-CONFIDENTIALITY-OR-PRICING-REFUSAL@v2, BRANCH-HASH-CARD-ENCODE-GEOMETRY-OPTION-C1-OR-FRESHNESS-REFUSAL@v2
+/// Contract: DeploymentHashCardProduct::try_new refuses form/posture/disclosure/terms mismatches, IdentityScope::Entitlement or priced FirstFinderEscrow, confidential disclosure on Evm/classical suites, priced classical Base without ContentTermsFormDescriptor::ProjectPackage, priced Included settlement tier, IV/geometry counter-layout or commitment-scheme mismatches, and 0 or over-86_400s freshness windows.
 /// Arrange: valid DeploymentHashCardView fixtures selectively mutated for each posture, escrow, confidentiality, pricing, tier, counter-layout, commitment-scheme, and freshness-window violation.
 /// Act: invoke DeploymentHashCardProduct::try_new on each violating constructor parameter struct.
 /// Assert: each call fails closed with the exact whole CompatibilitySuiteError variant.
@@ -101,9 +101,7 @@ fn deployment_hash_card_try_new_refuses_posture_escrow_confidentiality_pricing_a
                     DeploymentHashCardViewOverrides {
                         content_terms: Some(build_content_terms_product(
                             ContentTermsProductConstructorParamsOverrides {
-                                form_descriptor: Some(
-                                    ContentTermsFormDescriptor::ProjectPackageTerms,
-                                ),
+                                form_descriptor: Some(ContentTermsFormDescriptor::ProjectPackage),
                                 view: None,
                             },
                         )),
@@ -199,7 +197,7 @@ fn deployment_hash_card_try_new_refuses_posture_escrow_confidentiality_pricing_a
                     DeploymentHashCardViewOverrides {
                         initialization_vector: Some(build_payload_cipher_iv(
                             PayloadCipherIvOverrides {
-                                counter_layout: Some(CounterLayout::AesCtr96Iv32Block),
+                                counter_layout: Some(CounterLayout::NinetySixIvThirtyTwo),
                                 bytes: Some(vec![0x55_u8; AES_CTR_96_IV_BYTES]),
                             },
                         )),
@@ -274,7 +272,7 @@ fn deployment_hash_card_try_new_refuses_posture_escrow_confidentiality_pricing_a
         Err(
             CompatibilitySuiteError::ContentTermsFormDisallowedForHashCardForm {
                 hash_card_form: DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic,
-                content_terms_form: ContentTermsFormDescriptor::ProjectPackageTerms,
+                content_terms_form: ContentTermsFormDescriptor::ProjectPackage,
             }
         )
     );
@@ -282,7 +280,7 @@ fn deployment_hash_card_try_new_refuses_posture_escrow_confidentiality_pricing_a
         r_escrow_scope,
         Err(
             CompatibilitySuiteError::FirstFinderEscrowRequiresAssetScope {
-                actual_scope: IdentityScope::EntitlementScope,
+                actual_scope: IdentityScope::Entitlement,
             }
         )
     );
@@ -304,7 +302,7 @@ fn deployment_hash_card_try_new_refuses_posture_escrow_confidentiality_pricing_a
         r_classical_priced_rh,
         Err(
             CompatibilitySuiteError::ClassicalBasePricedDeploymentRequiresProjectTerms {
-                content_terms_form: ContentTermsFormDescriptor::RightsHolderTerms,
+                content_terms_form: ContentTermsFormDescriptor::RightsHolder,
             }
         )
     );
@@ -319,8 +317,8 @@ fn deployment_hash_card_try_new_refuses_posture_escrow_confidentiality_pricing_a
     assert_eq!(
         r_iv_layout,
         Err(CompatibilitySuiteError::CounterLayoutMismatch {
-            expected_layout: CounterLayout::AesCtr64Iv64Block,
-            actual_layout: CounterLayout::AesCtr96Iv32Block,
+            expected_layout: CounterLayout::SixtyFourIvSixtyFour,
+            actual_layout: CounterLayout::NinetySixIvThirtyTwo,
         })
     );
     assert_eq!(

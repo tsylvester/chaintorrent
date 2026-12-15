@@ -5,8 +5,9 @@ use super::interface::{
     CandidatePeerPolicyAdmissionReturn, DiscoverySourceId, DiscoverySourceIdAdmissionReturn,
     InternalAdmissionReturn, PeerIpReachability, PeerIpReachabilityAdmissionReturn, SwarmCodecKind,
     SwarmCodecKindAdmissionReturn, SwarmLocatorDomain, SwarmLocatorDomainAdmissionReturn,
-    SwarmLocatorKind, SwarmLocatorKindAdmissionReturn, SwarmLocatorScope,
-    SwarmLocatorScopeAdmissionReturn, SwarmLocatorsError,
+    SwarmLocatorEncodingVersion, SwarmLocatorEncodingVersionAdmissionReturn, SwarmLocatorKind,
+    SwarmLocatorKindAdmissionReturn, SwarmLocatorScope, SwarmLocatorScopeAdmissionReturn,
+    SwarmLocatorsError,
 };
 
 fn admit_by_name<T: Copy>(
@@ -40,10 +41,43 @@ fn admit_by_wire_code<T: Copy>(
     Err(SwarmLocatorsError::UnknownWireCode { domain, wire_code })
 }
 
+macro_rules! impl_closed_identifier_admissions {
+    ($ty:ty, $ret:ty, $domain:expr) => {
+        impl $ty {
+            /// Admits boundary text into its owning closed variant.
+            pub fn try_from_name(name: &str) -> $ret {
+                admit_by_name(&Self::ALL, Self::name, $domain, name)
+            }
+
+            /// Admits a boundary `u8` wire code into its owning closed variant.
+            pub fn try_from_wire_code(wire_code: u8) -> $ret {
+                admit_by_wire_code(&Self::ALL, Self::wire_code, $domain, wire_code)
+            }
+        }
+
+        impl TryFrom<&str> for $ty {
+            type Error = SwarmLocatorsError;
+
+            fn try_from(value: &str) -> $ret {
+                Self::try_from_name(value)
+            }
+        }
+
+        impl TryFrom<u8> for $ty {
+            type Error = SwarmLocatorsError;
+
+            fn try_from(value: u8) -> $ret {
+                Self::try_from_wire_code(value)
+            }
+        }
+    };
+}
+
 impl SwarmLocatorDomain {
-    /// Complete ordered array of all eight closed [`SwarmLocatorDomain`] variants.
-    pub const ALL: [Self; 8] = [
+    /// Complete ordered array of all nine closed [`SwarmLocatorDomain`] variants.
+    pub const ALL: [Self; 9] = [
         Self::Domain,
+        Self::EncodingVersion,
         Self::CodecKind,
         Self::LocatorKind,
         Self::LocatorScope,
@@ -58,6 +92,7 @@ impl SwarmLocatorDomain {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Domain => "domain",
+            Self::EncodingVersion => "encoding_version",
             Self::CodecKind => "codec_kind",
             Self::LocatorKind => "locator_kind",
             Self::LocatorScope => "locator_scope",
@@ -68,47 +103,55 @@ impl SwarmLocatorDomain {
         }
     }
 
-    /// Admits boundary text into its owning [`SwarmLocatorDomain`] variant.
-    pub fn try_from_name(name: &str) -> SwarmLocatorDomainAdmissionReturn {
-        admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8..=8_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=9_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Domain => 1_u8,
-            Self::CodecKind => 2_u8,
-            Self::LocatorKind => 3_u8,
-            Self::LocatorScope => 4_u8,
-            Self::DiscoverySource => 5_u8,
-            Self::CandidatePeerPolicy => 6_u8,
-            Self::CandidatePeerEndpointKind => 7_u8,
-            Self::PeerIpReachability => 8_u8,
+            Self::EncodingVersion => 2_u8,
+            Self::CodecKind => 3_u8,
+            Self::LocatorKind => 4_u8,
+            Self::LocatorScope => 5_u8,
+            Self::DiscoverySource => 6_u8,
+            Self::CandidatePeerPolicy => 7_u8,
+            Self::CandidatePeerEndpointKind => 8_u8,
+            Self::PeerIpReachability => 9_u8,
+        }
+    }
+}
+
+impl_closed_identifier_admissions!(
+    SwarmLocatorDomain,
+    SwarmLocatorDomainAdmissionReturn,
+    SwarmLocatorDomain::Domain
+);
+
+impl SwarmLocatorEncodingVersion {
+    /// Complete ordered array of all closed [`SwarmLocatorEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
         }
     }
 
-    /// Admits a boundary `u8` wire code into its owning [`SwarmLocatorDomain`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> SwarmLocatorDomainAdmissionReturn {
-        admit_by_wire_code(&Self::ALL, Self::wire_code, Self::Domain, wire_code)
+    /// Distinct nonzero `u8` wire code (`1_u8`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1_u8,
+        }
     }
 }
 
-impl TryFrom<&str> for SwarmLocatorDomain {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> SwarmLocatorDomainAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SwarmLocatorDomain {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> SwarmLocatorDomainAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    SwarmLocatorEncodingVersion,
+    SwarmLocatorEncodingVersionAdmissionReturn,
+    SwarmLocatorDomain::EncodingVersion
+);
 
 impl SwarmCodecKind {
     /// Complete ordered array of all two closed [`SwarmCodecKind`] variants.
@@ -123,11 +166,6 @@ impl SwarmCodecKind {
         }
     }
 
-    /// Admits boundary text into its owning [`SwarmCodecKind`] variant.
-    pub fn try_from_name(name: &str) -> SwarmCodecKindAdmissionReturn {
-        admit_by_name(&Self::ALL, Self::name, SwarmLocatorDomain::CodecKind, name)
-    }
-
     /// Distinct nonzero `u8` wire code (`1_u8` or `2_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
@@ -136,33 +174,13 @@ impl SwarmCodecKind {
             Self::EvmAbi => 2_u8,
         }
     }
-
-    /// Admits a boundary `u8` wire code into its owning [`SwarmCodecKind`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> SwarmCodecKindAdmissionReturn {
-        admit_by_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            SwarmLocatorDomain::CodecKind,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for SwarmCodecKind {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> SwarmCodecKindAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SwarmCodecKind {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> SwarmCodecKindAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    SwarmCodecKind,
+    SwarmCodecKindAdmissionReturn,
+    SwarmLocatorDomain::CodecKind
+);
 
 impl SwarmLocatorKind {
     /// Complete ordered array of all two closed [`SwarmLocatorKind`] variants.
@@ -177,16 +195,6 @@ impl SwarmLocatorKind {
         }
     }
 
-    /// Admits boundary text into its owning [`SwarmLocatorKind`] variant.
-    pub fn try_from_name(name: &str) -> SwarmLocatorKindAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            SwarmLocatorDomain::LocatorKind,
-            name,
-        )
-    }
-
     /// Distinct nonzero `u8` wire code (`1_u8` or `2_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
@@ -195,33 +203,13 @@ impl SwarmLocatorKind {
             Self::MerkleStreamNative => 2_u8,
         }
     }
-
-    /// Admits a boundary `u8` wire code into its owning [`SwarmLocatorKind`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> SwarmLocatorKindAdmissionReturn {
-        admit_by_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            SwarmLocatorDomain::LocatorKind,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for SwarmLocatorKind {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> SwarmLocatorKindAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SwarmLocatorKind {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> SwarmLocatorKindAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    SwarmLocatorKind,
+    SwarmLocatorKindAdmissionReturn,
+    SwarmLocatorDomain::LocatorKind
+);
 
 impl SwarmLocatorScope {
     /// Complete ordered array of all three closed [`SwarmLocatorScope`] variants.
@@ -241,16 +229,6 @@ impl SwarmLocatorScope {
         }
     }
 
-    /// Admits boundary text into its owning [`SwarmLocatorScope`] variant.
-    pub fn try_from_name(name: &str) -> SwarmLocatorScopeAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            SwarmLocatorDomain::LocatorScope,
-            name,
-        )
-    }
-
     /// Distinct nonzero `u8` wire code (`1_u8..=3_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
@@ -260,33 +238,13 @@ impl SwarmLocatorScope {
             Self::DeploymentSidecar => 3_u8,
         }
     }
-
-    /// Admits a boundary `u8` wire code into its owning [`SwarmLocatorScope`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> SwarmLocatorScopeAdmissionReturn {
-        admit_by_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            SwarmLocatorDomain::LocatorScope,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for SwarmLocatorScope {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> SwarmLocatorScopeAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SwarmLocatorScope {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> SwarmLocatorScopeAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    SwarmLocatorScope,
+    SwarmLocatorScopeAdmissionReturn,
+    SwarmLocatorDomain::LocatorScope
+);
 
 impl DiscoverySourceId {
     /// Complete ordered array of all five closed [`DiscoverySourceId`] variants.
@@ -310,16 +268,6 @@ impl DiscoverySourceId {
         }
     }
 
-    /// Admits boundary text into its owning [`DiscoverySourceId`] variant.
-    pub fn try_from_name(name: &str) -> DiscoverySourceIdAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            SwarmLocatorDomain::DiscoverySource,
-            name,
-        )
-    }
-
     /// Distinct nonzero `u8` wire code (`1_u8..=5_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
@@ -331,33 +279,13 @@ impl DiscoverySourceId {
             Self::SeederMap => 5_u8,
         }
     }
-
-    /// Admits a boundary `u8` wire code into its owning [`DiscoverySourceId`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> DiscoverySourceIdAdmissionReturn {
-        admit_by_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            SwarmLocatorDomain::DiscoverySource,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for DiscoverySourceId {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> DiscoverySourceIdAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for DiscoverySourceId {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> DiscoverySourceIdAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    DiscoverySourceId,
+    DiscoverySourceIdAdmissionReturn,
+    SwarmLocatorDomain::DiscoverySource
+);
 
 impl CandidatePeerPolicy {
     /// Complete ordered array of all three closed [`CandidatePeerPolicy`] variants.
@@ -377,16 +305,6 @@ impl CandidatePeerPolicy {
         }
     }
 
-    /// Admits boundary text into its owning [`CandidatePeerPolicy`] variant.
-    pub fn try_from_name(name: &str) -> CandidatePeerPolicyAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            SwarmLocatorDomain::CandidatePeerPolicy,
-            name,
-        )
-    }
-
     /// Distinct nonzero `u8` wire code (`1_u8..=3_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
@@ -396,33 +314,13 @@ impl CandidatePeerPolicy {
             Self::GlobalUnicastAdmitted => 3_u8,
         }
     }
-
-    /// Admits a boundary `u8` wire code into its owning [`CandidatePeerPolicy`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> CandidatePeerPolicyAdmissionReturn {
-        admit_by_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            SwarmLocatorDomain::CandidatePeerPolicy,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for CandidatePeerPolicy {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> CandidatePeerPolicyAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for CandidatePeerPolicy {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> CandidatePeerPolicyAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    CandidatePeerPolicy,
+    CandidatePeerPolicyAdmissionReturn,
+    SwarmLocatorDomain::CandidatePeerPolicy
+);
 
 impl CandidatePeerEndpointKind {
     /// Complete ordered array of all three closed [`CandidatePeerEndpointKind`] variants.
@@ -438,16 +336,6 @@ impl CandidatePeerEndpointKind {
         }
     }
 
-    /// Admits boundary text into its owning [`CandidatePeerEndpointKind`] variant.
-    pub fn try_from_name(name: &str) -> CandidatePeerEndpointKindAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            SwarmLocatorDomain::CandidatePeerEndpointKind,
-            name,
-        )
-    }
-
     /// Distinct nonzero `u8` wire code (`1_u8..=3_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
@@ -457,33 +345,13 @@ impl CandidatePeerEndpointKind {
             Self::OverlayRelay => 3_u8,
         }
     }
-
-    /// Admits a boundary `u8` wire code into its owning [`CandidatePeerEndpointKind`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> CandidatePeerEndpointKindAdmissionReturn {
-        admit_by_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            SwarmLocatorDomain::CandidatePeerEndpointKind,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for CandidatePeerEndpointKind {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> CandidatePeerEndpointKindAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for CandidatePeerEndpointKind {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> CandidatePeerEndpointKindAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    CandidatePeerEndpointKind,
+    CandidatePeerEndpointKindAdmissionReturn,
+    SwarmLocatorDomain::CandidatePeerEndpointKind
+);
 
 impl PeerIpReachability {
     /// Complete ordered array of all four closed [`PeerIpReachability`] variants.
@@ -505,16 +373,6 @@ impl PeerIpReachability {
         }
     }
 
-    /// Admits boundary text into its owning [`PeerIpReachability`] variant.
-    pub fn try_from_name(name: &str) -> PeerIpReachabilityAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            SwarmLocatorDomain::PeerIpReachability,
-            name,
-        )
-    }
-
     /// Distinct nonzero `u8` wire code (`1_u8..=4_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
@@ -525,30 +383,10 @@ impl PeerIpReachability {
             Self::Bogon => 4_u8,
         }
     }
-
-    /// Admits a boundary `u8` wire code into its owning [`PeerIpReachability`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> PeerIpReachabilityAdmissionReturn {
-        admit_by_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            SwarmLocatorDomain::PeerIpReachability,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for PeerIpReachability {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: &str) -> PeerIpReachabilityAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for PeerIpReachability {
-    type Error = SwarmLocatorsError;
-
-    fn try_from(value: u8) -> PeerIpReachabilityAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_identifier_admissions!(
+    PeerIpReachability,
+    PeerIpReachabilityAdmissionReturn,
+    SwarmLocatorDomain::PeerIpReachability
+);

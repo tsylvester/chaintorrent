@@ -21,7 +21,7 @@ use super::interface_error::{
     CapsuleAndKeyFormsConformanceCheck, CapsuleAndKeyFormsConformanceDeps,
     CapsuleAndKeyFormsConformanceParams, CapsuleAndKeyFormsConformancePayload,
     CapsuleAndKeyFormsConformanceReturn, CapsuleAndKeyFormsConformanceSuccessReturn,
-    CapsuleAndKeyFormsProductSample, CapsuleAndKeyFormsRegressionCase,
+    CapsuleAndKeyFormsError, CapsuleAndKeyFormsProductSample, CapsuleAndKeyFormsRegressionCase,
 };
 use super::interface_keys_and_error::{
     PieceGroupKeyProduct, PieceGroupKeyProductConstructorParams, PieceGroupKeyProductReceiptParams,
@@ -59,7 +59,7 @@ pub fn build_piece_group_key_view(overrides: PieceGroupKeyViewOverrides) -> Piec
             .unwrap_or_else(|| build_group_index(GroupIndexConstructorParamsOverrides::default())),
         counter_layout: overrides
             .counter_layout
-            .unwrap_or(CounterLayout::AesCtr64Iv64Block),
+            .unwrap_or(CounterLayout::SixtyFourIvSixtyFour),
         key_material: overrides.key_material.unwrap_or_else(|| {
             wrap_piece_group_key_bytes(vec![
                 DEFAULT_PIECE_GROUP_KEY_BYTE;
@@ -96,7 +96,7 @@ pub fn build_piece_group_key_product_constructor_params(
                 view: explicit_view,
             },
             None => {
-                let default_form = PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block;
+                let default_form = PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour;
                 PieceGroupKeyProductConstructorParams {
                     form_descriptor: default_form,
                     view: build_piece_group_key_view(PieceGroupKeyViewOverrides {
@@ -132,7 +132,7 @@ pub fn build_piece_group_key_product_receipt_params(
     PieceGroupKeyProductReceiptParams {
         accepted_form: overrides
             .accepted_form
-            .unwrap_or(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+            .unwrap_or(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
     }
 }
 
@@ -182,14 +182,14 @@ pub fn build_single_use_piece_group_key_product_receipt_params(
     SingleUsePieceGroupKeyProductReceiptParams {
         accepted_form: overrides
             .accepted_form
-            .unwrap_or(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+            .unwrap_or(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
     }
 }
 
 /// Optional field overrides for [`build_single_use_piece_group_key_commit_error`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SingleUsePieceGroupKeyCommitErrorOverrides {
-    pub reason: Option<SingleUseWrapperError>,
+    pub reason: Option<CapsuleAndKeyFormsError>,
     pub unconsumed: Option<SingleUsePieceGroupKeyProduct>,
 }
 
@@ -204,12 +204,17 @@ pub fn build_single_use_piece_group_key_commit_error(
     });
     let reason = overrides
         .reason
-        .unwrap_or(SingleUseWrapperError::SecretWrapper(
-            SecretWrapperError::MemoryOnlySecretPersistenceRefused {
-                material_kind: SecretMaterialKind::PieceGroupKey,
-            },
+        .unwrap_or(CapsuleAndKeyFormsError::SingleUseWrapper(
+            SingleUseWrapperError::SecretWrapper(
+                SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+                    material_kind: SecretMaterialKind::PieceGroupKey,
+                },
+            ),
         ));
-    SingleUsePieceGroupKeyCommitError { reason, unconsumed }
+    SingleUsePieceGroupKeyCommitError {
+        reason,
+        unconsumed: Box::new(unconsumed),
+    }
 }
 
 /// Optional field overrides for [`build_wrapped_piece_group_key_view`].
@@ -233,7 +238,7 @@ pub fn build_wrapped_piece_group_key_view(
             .unwrap_or(SidecarWrapSuiteIdentifier::Kmac256OptionH1),
         counter_layout: overrides
             .counter_layout
-            .unwrap_or(CounterLayout::AesCtr64Iv64Block),
+            .unwrap_or(CounterLayout::SixtyFourIvSixtyFour),
         deployment_id: overrides.deployment_id.unwrap_or_else(|| {
             build_deployment_id(DeploymentIdConstructorParamsOverrides::default())
         }),
@@ -277,7 +282,7 @@ pub fn build_wrapped_piece_group_key_product_constructor_params(
                 view: explicit_view,
             },
             None => {
-                let default_form = WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr64Iv64Block;
+                let default_form = WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour;
                 WrappedPieceGroupKeyProductConstructorParams {
                     form_descriptor: default_form,
                     view: build_wrapped_piece_group_key_view(WrappedPieceGroupKeyViewOverrides {
@@ -314,7 +319,7 @@ pub fn build_wrapped_piece_group_key_product_receipt_params(
     WrappedPieceGroupKeyProductReceiptParams {
         accepted_form: overrides
             .accepted_form
-            .unwrap_or(WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr64Iv64Block),
+            .unwrap_or(WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour),
     }
 }
 
@@ -341,7 +346,7 @@ pub fn build_sidecar_entry_view(overrides: SidecarEntryViewOverrides) -> Sidecar
         wrap_suite,
         counter_layout: overrides
             .counter_layout
-            .unwrap_or(CounterLayout::AesCtr64Iv64Block),
+            .unwrap_or(CounterLayout::SixtyFourIvSixtyFour),
         deployment_id: overrides.deployment_id.unwrap_or_else(|| {
             build_deployment_id(DeploymentIdConstructorParamsOverrides::default())
         }),

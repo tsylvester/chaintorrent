@@ -1,6 +1,6 @@
 //! Boundary fixtures and per-product round-trip, custody-class, and holder-assisted grant-scope conformance verifiers for [`super::run_envelope_forms_conformance`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::SecretCustodyClass;
 use boundary_wrappers::single_use_wrapper::{ReceiptInspectionParams, SingleUseScope};
@@ -72,23 +72,40 @@ pub(super) fn in_folder_boundary_cases() -> Vec<EnvelopeFormsRegressionCase> {
             ),
         });
     }
-    cases.push(EnvelopeFormsRegressionCase {
-        check: EnvelopeFormsConformanceCheck::EnvelopePublicKeyValidRoundTrip,
-        sample: EnvelopeFormsProductSample::EnvelopePublicKey(build_envelope_public_key_product(
-            EnvelopePublicKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(EnvelopePublicKeyFormDescriptor::ModuleLweRecipient),
-                view: Some(EnvelopePublicKeyView::ModuleLweRecipient(
-                    build_mlwe_envelope_public_key_view(MlweEnvelopePublicKeyViewOverrides {
-                        public_vector_t_b: Some(vec![
-                            DEFAULT_PUBLIC_VECTOR_TB_BYTE;
-                            MAX_MLWE_PUBLIC_VECTOR_TB_BYTES
-                        ]),
-                        ..MlweEnvelopePublicKeyViewOverrides::default()
-                    }),
-                )),
-            },
-        )),
-    });
+    let mk_cat5_view: fn(super::MlweEnvelopePublicKeyView) -> EnvelopePublicKeyView =
+        EnvelopePublicKeyView::ModuleLweCat5Recipient;
+    let mk_cat3_view: fn(super::MlweEnvelopePublicKeyView) -> EnvelopePublicKeyView =
+        EnvelopePublicKeyView::ModuleLweCat3Recipient;
+    for (form, mk_view) in [
+        (
+            EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+            mk_cat5_view,
+        ),
+        (
+            EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient,
+            mk_cat3_view,
+        ),
+    ] {
+        cases.push(EnvelopeFormsRegressionCase {
+            check: EnvelopeFormsConformanceCheck::EnvelopePublicKeyValidRoundTrip,
+            sample: EnvelopeFormsProductSample::EnvelopePublicKey(
+                build_envelope_public_key_product(
+                    EnvelopePublicKeyProductConstructorParamsOverrides {
+                        form_descriptor: Some(form),
+                        view: Some(mk_view(build_mlwe_envelope_public_key_view(
+                            MlweEnvelopePublicKeyViewOverrides {
+                                public_vector_t_b: Some(vec![
+                                    DEFAULT_PUBLIC_VECTOR_TB_BYTE;
+                                    MAX_MLWE_PUBLIC_VECTOR_TB_BYTES
+                                ]),
+                                ..MlweEnvelopePublicKeyViewOverrides::default()
+                            },
+                        ))),
+                    },
+                ),
+            ),
+        });
+    }
 
     for form in EnvelopeSecretKeyFormDescriptor::ALL {
         cases.push(EnvelopeFormsRegressionCase {
@@ -103,23 +120,34 @@ pub(super) fn in_folder_boundary_cases() -> Vec<EnvelopeFormsRegressionCase> {
             ),
         });
     }
-    cases.push(EnvelopeFormsRegressionCase {
-        check: EnvelopeFormsConformanceCheck::EnvelopeSecretKeyValidRoundTrip,
-        sample: EnvelopeFormsProductSample::EnvelopeSecretKey(build_envelope_secret_key_product(
-            EnvelopeSecretKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient),
-                view: Some(EnvelopeSecretKeyView::ModuleLweRecipient(
-                    build_mlwe_envelope_secret_key_view(MlweEnvelopeSecretKeyViewOverrides {
-                        short_secret_s_b: Some(wrap_recipient_envelope_secret(vec![
-                            DEFAULT_MLWE_SHORT_SECRET_BYTE;
-                            MAX_MLWE_SECRET_KEY_BYTES
-                        ])),
-                        ..MlweEnvelopeSecretKeyViewOverrides::default()
-                    }),
-                )),
-            },
-        )),
-    });
+    for form in [
+        EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient,
+        EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient,
+    ] {
+        let inner = build_mlwe_envelope_secret_key_view(MlweEnvelopeSecretKeyViewOverrides {
+            short_secret_s_b: Some(wrap_recipient_envelope_secret(vec![
+                DEFAULT_MLWE_SHORT_SECRET_BYTE;
+                MAX_MLWE_SECRET_KEY_BYTES
+            ])),
+            ..MlweEnvelopeSecretKeyViewOverrides::default()
+        });
+        let view = if form == EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient {
+            EnvelopeSecretKeyView::ModuleLweCat5Recipient(inner)
+        } else {
+            EnvelopeSecretKeyView::ModuleLweCat3Recipient(inner)
+        };
+        cases.push(EnvelopeFormsRegressionCase {
+            check: EnvelopeFormsConformanceCheck::EnvelopeSecretKeyValidRoundTrip,
+            sample: EnvelopeFormsProductSample::EnvelopeSecretKey(
+                build_envelope_secret_key_product(
+                    EnvelopeSecretKeyProductConstructorParamsOverrides {
+                        form_descriptor: Some(form),
+                        view: Some(view),
+                    },
+                ),
+            ),
+        });
+    }
 
     for form in PopStatementFormDescriptor::ALL {
         cases.push(EnvelopeFormsRegressionCase {
@@ -132,23 +160,29 @@ pub(super) fn in_folder_boundary_cases() -> Vec<EnvelopeFormsRegressionCase> {
             )),
         });
     }
-    cases.push(EnvelopeFormsRegressionCase {
-        check: EnvelopeFormsConformanceCheck::PopStatementValidRoundTrip,
-        sample: EnvelopeFormsProductSample::PopStatement(build_pop_statement_product(
-            PopStatementProductConstructorParamsOverrides {
-                form_descriptor: Some(PopStatementFormDescriptor::MlweT1ShortKeyPop),
-                view: Some(PopStatementView::MlweT1ShortKeyPop(
-                    build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
-                        t1_pop_proof_bytes: Some(vec![
-                            DEFAULT_T1_POP_PROOF_BYTE;
-                            MAX_MLWE_T1_POP_PROOF_BYTES
-                        ]),
-                        ..MlweT1PopStatementViewOverrides::default()
-                    }),
-                )),
-            },
-        )),
-    });
+    for form in [
+        PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+        PopStatementFormDescriptor::MlweCat3T1ShortKeyPop,
+    ] {
+        let inner = build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
+            t1_pop_proof_bytes: Some(vec![DEFAULT_T1_POP_PROOF_BYTE; MAX_MLWE_T1_POP_PROOF_BYTES]),
+            ..MlweT1PopStatementViewOverrides::default()
+        });
+        let view = if form == PopStatementFormDescriptor::MlweCat5T1ShortKeyPop {
+            PopStatementView::MlweCat5T1ShortKeyPop(inner)
+        } else {
+            PopStatementView::MlweCat3T1ShortKeyPop(inner)
+        };
+        cases.push(EnvelopeFormsRegressionCase {
+            check: EnvelopeFormsConformanceCheck::PopStatementValidRoundTrip,
+            sample: EnvelopeFormsProductSample::PopStatement(build_pop_statement_product(
+                PopStatementProductConstructorParamsOverrides {
+                    form_descriptor: Some(form),
+                    view: Some(view),
+                },
+            )),
+        });
+    }
 
     for form in EnvelopeProductFormDescriptor::ALL {
         cases.push(EnvelopeFormsRegressionCase {
@@ -161,27 +195,36 @@ pub(super) fn in_folder_boundary_cases() -> Vec<EnvelopeFormsRegressionCase> {
             )),
         });
     }
-    cases.push(EnvelopeFormsRegressionCase {
-        check: EnvelopeFormsConformanceCheck::EnvelopeValidRoundTrip,
-        sample: EnvelopeFormsProductSample::Envelope(build_envelope_product(
-            EnvelopeProductConstructorParamsOverrides {
-                form_descriptor: Some(EnvelopeProductFormDescriptor::C12MpAssetMlwe),
-                view: Some(EnvelopeView::C12MpAssetMlwe(
-                    build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides {
-                        kem_ciphertext_ct_kem: Some(vec![
-                            DEFAULT_MLWE_CT_KEM_BYTE;
-                            MAX_MLWE_ENVELOPE_CT_KEM_BYTES
-                        ]),
-                        payload_stream_ct_pay: Some(vec![
-                            DEFAULT_MLWE_CT_PAY_BYTE;
-                            MAX_MLWE_ENVELOPE_CT_PAY_BYTES
-                        ]),
-                        ..MlweCredentialEnvelopeViewOverrides::default()
-                    }),
-                )),
-            },
-        )),
-    });
+    for form in [
+        EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe,
+        EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe,
+    ] {
+        let inner = build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides {
+            kem_ciphertext_ct_kem: Some(vec![
+                DEFAULT_MLWE_CT_KEM_BYTE;
+                MAX_MLWE_ENVELOPE_CT_KEM_BYTES
+            ]),
+            payload_stream_ct_pay: Some(vec![
+                DEFAULT_MLWE_CT_PAY_BYTE;
+                MAX_MLWE_ENVELOPE_CT_PAY_BYTES
+            ]),
+            ..MlweCredentialEnvelopeViewOverrides::default()
+        });
+        let view = if form == EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe {
+            EnvelopeView::C12MpCat5AssetMlwe(inner)
+        } else {
+            EnvelopeView::C12MpCat3AssetMlwe(inner)
+        };
+        cases.push(EnvelopeFormsRegressionCase {
+            check: EnvelopeFormsConformanceCheck::EnvelopeValidRoundTrip,
+            sample: EnvelopeFormsProductSample::Envelope(build_envelope_product(
+                EnvelopeProductConstructorParamsOverrides {
+                    form_descriptor: Some(form),
+                    view: Some(view),
+                },
+            )),
+        });
+    }
     cases.push(EnvelopeFormsRegressionCase {
         check: EnvelopeFormsConformanceCheck::EnvelopeValidRoundTrip,
         sample: EnvelopeFormsProductSample::Envelope(build_envelope_product(
@@ -213,23 +256,32 @@ pub(super) fn in_folder_boundary_cases() -> Vec<EnvelopeFormsRegressionCase> {
             )),
         });
     }
-    cases.push(EnvelopeFormsRegressionCase {
-        check: EnvelopeFormsConformanceCheck::WrapCoinsValidRoundTrip,
-        sample: EnvelopeFormsProductSample::WrapCoins(build_wrap_coins_product(
-            WrapCoinsProductConstructorParamsOverrides {
-                form_descriptor: Some(WrapCoinsFormDescriptor::C12MpAssetMlwe),
-                view: Some(WrapCoinsView::C12MpAssetMlwe(build_mlwe_wrap_coins_view(
-                    MlweWrapCoinsViewOverrides {
-                        lattice_wrap_coins: Some(wrap_protocol_witness_secret(vec![
-                            DEFAULT_LATTICE_WRAP_COINS_BYTE;
-                            MAX_MLWE_WRAP_COINS_BYTES
-                        ])),
-                        ..MlweWrapCoinsViewOverrides::default()
-                    },
-                ))),
-            },
-        )),
-    });
+    for form in [
+        WrapCoinsFormDescriptor::C12MpCat5AssetMlwe,
+        WrapCoinsFormDescriptor::C12MpCat3AssetMlwe,
+    ] {
+        let inner = build_mlwe_wrap_coins_view(MlweWrapCoinsViewOverrides {
+            lattice_wrap_coins: Some(wrap_protocol_witness_secret(vec![
+                DEFAULT_LATTICE_WRAP_COINS_BYTE;
+                MAX_MLWE_WRAP_COINS_BYTES
+            ])),
+            ..MlweWrapCoinsViewOverrides::default()
+        });
+        let view = if form == WrapCoinsFormDescriptor::C12MpCat5AssetMlwe {
+            WrapCoinsView::C12MpCat5AssetMlwe(inner)
+        } else {
+            WrapCoinsView::C12MpCat3AssetMlwe(inner)
+        };
+        cases.push(EnvelopeFormsRegressionCase {
+            check: EnvelopeFormsConformanceCheck::WrapCoinsValidRoundTrip,
+            sample: EnvelopeFormsProductSample::WrapCoins(build_wrap_coins_product(
+                WrapCoinsProductConstructorParamsOverrides {
+                    form_descriptor: Some(form),
+                    view: Some(view),
+                },
+            )),
+        });
+    }
 
     cases
 }

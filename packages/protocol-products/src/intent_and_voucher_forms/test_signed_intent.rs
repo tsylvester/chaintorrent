@@ -2,6 +2,10 @@
 
 #![allow(clippy::expect_used)]
 
+use boundary_wrappers::single_use_wrapper::{
+    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
+    SingleUseWrapperConstructorParams, SingleUseWrapperError,
+};
 use canonical_codec::field_frame::{CanonicalCodecError, FieldKind, FieldValue};
 
 use crate::deployment_identity::{
@@ -12,23 +16,27 @@ use crate::key_commitment::{
     KeyCommitmentDomain, KeyCommitmentError, ML_DSA_87_SIGNATURE_BYTES, SignatureSchemeId,
 };
 
-use super::mock_malformed::{encode_domain_corrupted_evm_abi, wrap_malformed_signed_intent};
+use super::mock_malformed::{
+    encode_versioned_domain_corrupted_evm_abi, prepend_version_tag, wrap_malformed_signed_intent,
+};
 use super::{
     ED25519_SIGNATURE_BYTES, EIP712_HASH_BYTES, EvmSignedIntentViewOverrides, IntentActionKind,
-    IntentAndVoucherDomain, IntentAndVoucherFormsError, IntentNonceConstructorParamsOverrides,
-    MAX_INTENT_CALL_PAYLOAD_BYTES, MAX_SECP256K1_SIGNATURE_BYTES, MIN_INTENT_CALL_PAYLOAD_BYTES,
-    PqSignedIntentViewOverrides, SIGNED_INTENT_DOMAIN_TAG, SignedIntentConstructorParamsOverrides,
-    SignedIntentFormDescriptor, SignedIntentProduct, SignedIntentReceiptParamsOverrides,
+    IntentAndVoucherDomain, IntentAndVoucherEncodingVersion, IntentAndVoucherFormsError,
+    IntentNonceConstructorParamsOverrides, MAX_INTENT_CALL_PAYLOAD_BYTES,
+    MAX_SECP256K1_SIGNATURE_BYTES, MIN_INTENT_CALL_PAYLOAD_BYTES, PqSignedIntentViewOverrides,
+    SIGNED_INTENT_DOMAIN_TAG, SignedIntentConstructorParamsOverrides, SignedIntentFormDescriptor,
+    SignedIntentProduct, SignedIntentProductOverrides, SignedIntentReceiptParamsOverrides,
     SignedIntentView, build_evm_signed_intent_view, build_intent_nonce,
     build_pq_signed_intent_view, build_signed_intent_constructor_params,
-    build_signed_intent_product, build_signed_intent_receipt_params,
+    build_signed_intent_product, build_signed_intent_product_from_custody,
+    build_signed_intent_receipt_params,
 };
 
-/// Covers: LC-13, X33, XA-01, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-INVALID-VIEW, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-VALID
-/// Contract: SignedIntentView::encode_unsigned_frame rejects malformed unsigned fields and produces a domain-tagged EvmAbiCodec transcript frame binding unsigned fields while remaining invariant under signer_scheme, signer_key_commitment, and signature_bytes mutations.
+/// Covers: BS32, LC-13@v2, X33@v2, XA-01@v2, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-INVALID-VIEW@v2, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-VALID@v2
+/// Contract: SignedIntentView::encode_unsigned_frame rejects malformed unsigned fields and produces a CAIP-2-namespace-bound domain-tagged EvmAbiCodec transcript frame binding unsigned fields while remaining invariant under signer_scheme, signer_key_commitment, and signature_bytes mutations.
 /// Arrange: valid EvmEip712 and PqNativeMlDsa87 views (counter 0), signature-mutated twins, nonce-advanced counterfactuals (counter 1), and malformed unsigned views (zero chain_id, zero target_contract, zero expiry, zero EIP-712 domain/struct hashes, zero PQ unsigned digest, empty call_payload).
 /// Act: invoke encode_unsigned_frame across valid, signature-mutated, nonce-advanced, and malformed views.
-/// Assert: valid views emit exact 480B and 544B frames carrying SIGNED_INTENT_DOMAIN_TAG at offsets 384 and 448, match their signature-mutated twins, differ from their nonce-advanced counterfactuals and across forms, and every malformed view returns its exact typed error.
+/// Assert: valid views emit exact 512B and 576B frames carrying SIGNED_INTENT_DOMAIN_TAG at offsets 416 and 480 and CAIP-2 namespace wire codes 1_u8 and 2_u8 at offset 95, match their signature-mutated twins, differ from their nonce-advanced counterfactuals and across forms, and every malformed view returns its exact typed error.
 #[test]
 fn signed_intent_encode_unsigned_frame_validates_unsigned_invariants_and_excludes_signatures() {
     // Arrange
@@ -127,14 +135,16 @@ fn signed_intent_encode_unsigned_frame_validates_unsigned_invariants_and_exclude
         .expect("next nonce pq unsigned frame");
 
     // Assert
-    assert_eq!(evm_frame.len(), 480);
-    assert_eq!(pq_frame.len(), 544);
+    assert_eq!(evm_frame.len(), 512);
+    assert_eq!(pq_frame.len(), 576);
+    assert_eq!(evm_frame[95], 1_u8);
+    assert_eq!(pq_frame[95], 2_u8);
     assert_eq!(
-        &evm_frame[384..384 + SIGNED_INTENT_DOMAIN_TAG.len()],
+        &evm_frame[416..416 + SIGNED_INTENT_DOMAIN_TAG.len()],
         SIGNED_INTENT_DOMAIN_TAG
     );
     assert_eq!(
-        &pq_frame[448..448 + SIGNED_INTENT_DOMAIN_TAG.len()],
+        &pq_frame[480..480 + SIGNED_INTENT_DOMAIN_TAG.len()],
         SIGNED_INTENT_DOMAIN_TAG
     );
     assert_eq!(evm_frame, evm_mutated_frame);
@@ -182,7 +192,7 @@ fn signed_intent_encode_unsigned_frame_validates_unsigned_invariants_and_exclude
     );
 } // signed_intent_encode_unsigned_frame_validates_unsigned_invariants_and_excludes_signatures
 
-/// Covers: LC-13, X33, XA-01, BRANCH-SIGNED-INTENT-ENCODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-SIGNED-INTENT-ENCODE-SIGNER-OR-SIGNATURE-REFUSAL
+/// Covers: BS32, LC-13@v2, X33@v2, XA-01@v2, BRANCH-SIGNED-INTENT-ENCODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-SIGNED-INTENT-ENCODE-SIGNER-OR-SIGNATURE-REFUSAL
 /// Contract: SignedIntentProduct::try_new refuses mismatched descriptor/view pairs, zero or out-of-bounds unsigned fields, non-ML-DSA-87 PQ signers, zero signer_key_commitment, out-of-bounds signature lengths, and all-zero signature bytes.
 /// Arrange: mismatched SignedIntentConstructorParams plus targeted invalid unsigned and signer/signature parameter cases.
 /// Act: invoke SignedIntentProduct::try_new on each defective parameter set.
@@ -321,11 +331,11 @@ fn signed_intent_try_new_refuses_form_mismatch_unsigned_violations_and_invalid_s
     );
 } // signed_intent_try_new_refuses_form_mismatch_unsigned_violations_and_invalid_signers
 
-/// Covers: LC-13, X33, XA-01, BRANCH-SIGNED-INTENT-ENCODE-VALID, BRANCH-SIGNED-INTENT-DECODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-DECODE-CODEC-REFUSAL, BRANCH-SIGNED-INTENT-DECODE-UNKNOWN-WIRE-CODE, BRANCH-SIGNED-INTENT-DECODE-INVARIANT-OR-CANONICAL-REFUSAL, BRANCH-SIGNED-INTENT-DECODE-VALID
-/// Contract: SignedIntentProduct::try_new and decode_receipt round-trip valid EvmEip712 and PqNativeMlDsa87 views without consuming self, while decode_receipt refuses form mismatches, ABI wire corruptions, unknown action/scheme wire codes, and domain-invariant violations without consuming self.
-/// Arrange: built and try_new EvmEip712 and PqNativeMlDsa87 products, non-canonical trailing-padded Bytes20 static word, unknown action_kind (99_u8), unknown signer_scheme (0_u16), and domain-corrupted non-ML-DSA-87 PQ signer encoding wrapped under valid form descriptors.
+/// Covers: BS32, LC-13@v2, X33@v2, XA-01@v2, BRANCH-SIGNED-INTENT-ENCODE-VALID@v2, BRANCH-SIGNED-INTENT-DECODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-DECODE-WRAPPER-REFUSAL, BRANCH-SIGNED-INTENT-DECODE-EMPTY-ENCODING, BRANCH-SIGNED-INTENT-DECODE-UNSUPPORTED-VERSION, BRANCH-SIGNED-INTENT-DECODE-CODEC-REFUSAL@v2, BRANCH-SIGNED-INTENT-DECODE-UNKNOWN-WIRE-CODE@v2, BRANCH-SIGNED-INTENT-DECODE-INVARIANT-OR-CANONICAL-REFUSAL@v2, BRANCH-SIGNED-INTENT-DECODE-VALID@v2
+/// Contract: SignedIntentProduct::try_new and decode_receipt round-trip valid V1-versioned EvmEip712 and PqNativeMlDsa87 views without consuming self, while decode_receipt refuses form mismatches, SingleUseWrapper descriptor mismatches, empty V1 encodings, unsupported encoding versions, ABI wire corruptions, unknown action/scheme wire codes, and domain-invariant violations without consuming self.
+/// Arrange: built and try_new EvmEip712 and PqNativeMlDsa87 products, wrapper-mismatched ClaimVoucher custody, empty 1B V1 product, unsupported 0_u8 and 2_u8 version products, non-canonical trailing-padded Bytes20 static word, unknown action_kind (99_u8), unknown signer_scheme (0_u16), and domain-corrupted non-ML-DSA-87 PQ signer encoding wrapped under valid form descriptors.
 /// Act: invoke decode_receipt across valid and corrupted products (including twice on the EvmEip712 product to prove non-consuming borrow semantics).
-/// Assert: built EvmEip712 product equals try_new output, EvmEip712 decodes twice and PqNativeMlDsa87 decodes to their exact views, and every corrupted or mismatched receipt returns its exact typed error.
+/// Assert: built and from-custody default EvmEip712 products equal try_new output, EvmEip712 decodes twice and PqNativeMlDsa87 decodes to their exact views, and every corrupted or mismatched receipt returns its exact typed error.
 #[test]
 fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_domain_corruptions()
 {
@@ -343,11 +353,37 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
     let evm_product = SignedIntentProduct::try_new(evm_params.clone()).expect("valid evm product");
     let pq_product = SignedIntentProduct::try_new(pq_params.clone()).expect("valid pq product");
 
+    let wrong_wrapper_custody = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+        form_descriptor: SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+            declared_byte_length: 8,
+        },
+        material: SingleUseMaterial::Public(vec![1_u8; 8]),
+    })
+    .expect("valid ClaimVoucher PublicUnscoped wrapper");
+    let wrapper_mismatch_product =
+        build_signed_intent_product_from_custody(SignedIntentProductOverrides {
+            form_descriptor: Some(SignedIntentFormDescriptor::EvmEip712),
+            custody: Some(wrong_wrapper_custody),
+        });
+    let empty_v1_product = wrap_malformed_signed_intent(
+        SignedIntentFormDescriptor::EvmEip712,
+        vec![IntentAndVoucherEncodingVersion::V1.wire_code()],
+    );
+    let zero_ver_product = wrap_malformed_signed_intent(
+        SignedIntentFormDescriptor::EvmEip712,
+        prepend_version_tag(0_u8, &[0xAA_u8; 32]),
+    );
+    let unsupported_v2_product = wrap_malformed_signed_intent(
+        SignedIntentFormDescriptor::EvmEip712,
+        prepend_version_tag(2_u8, &[0xAA_u8; 32]),
+    );
+
     let mut dirty_abi_bytes = evm_product
         .expose_for_custody()
         .expect("custody bytes")
         .to_vec();
-    dirty_abi_bytes[63] = 0x01;
+    dirty_abi_bytes[64] = 0x01;
     let dirty_abi_product =
         wrap_malformed_signed_intent(SignedIntentFormDescriptor::EvmEip712, dirty_abi_bytes);
 
@@ -360,7 +396,7 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
 
     let unknown_action_product = wrap_malformed_signed_intent(
         SignedIntentFormDescriptor::EvmEip712,
-        encode_domain_corrupted_evm_abi(
+        encode_versioned_domain_corrupted_evm_abi(
             &evm_schema,
             vec![
                 FieldValue::Uint64(8_453),
@@ -380,7 +416,7 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
     );
     let unknown_scheme_product = wrap_malformed_signed_intent(
         SignedIntentFormDescriptor::EvmEip712,
-        encode_domain_corrupted_evm_abi(
+        encode_versioned_domain_corrupted_evm_abi(
             &evm_schema,
             vec![
                 FieldValue::Uint64(8_453),
@@ -400,7 +436,7 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
     );
     let non_mldsa87_pq_wire = wrap_malformed_signed_intent(
         SignedIntentFormDescriptor::PqNativeMlDsa87,
-        encode_domain_corrupted_evm_abi(
+        encode_versioned_domain_corrupted_evm_abi(
             &pq_schema,
             vec![
                 FieldValue::Uint64(8_453),
@@ -418,6 +454,8 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
         ),
     );
     let also_built = build_signed_intent_product(SignedIntentConstructorParamsOverrides::default());
+    let default_from_custody =
+        build_signed_intent_product_from_custody(SignedIntentProductOverrides::default());
 
     // Act
     let mismatch_err = evm_product.decode_receipt(build_signed_intent_receipt_params(
@@ -425,6 +463,18 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
             accepted_form: Some(SignedIntentFormDescriptor::PqNativeMlDsa87),
         },
     ));
+    let wrapper_err = wrapper_mismatch_product.decode_receipt(build_signed_intent_receipt_params(
+        SignedIntentReceiptParamsOverrides::default(),
+    ));
+    let empty_err = empty_v1_product.decode_receipt(build_signed_intent_receipt_params(
+        SignedIntentReceiptParamsOverrides::default(),
+    ));
+    let zero_ver_err = zero_ver_product.decode_receipt(build_signed_intent_receipt_params(
+        SignedIntentReceiptParamsOverrides::default(),
+    ));
+    let unsupported_v2_err = unsupported_v2_product.decode_receipt(
+        build_signed_intent_receipt_params(SignedIntentReceiptParamsOverrides::default()),
+    );
     let evm_decoded_first = evm_product
         .decode_receipt(build_signed_intent_receipt_params(
             SignedIntentReceiptParamsOverrides {
@@ -463,6 +513,7 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
 
     // Assert
     assert_eq!(also_built, evm_product);
+    assert_eq!(default_from_custody, evm_product);
     assert_eq!(evm_decoded_first, evm_params.view);
     assert_eq!(evm_decoded_second, evm_params.view);
     assert_eq!(pq_decoded, pq_params.view);
@@ -472,6 +523,33 @@ fn signed_intent_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
             expected_form: SignedIntentFormDescriptor::PqNativeMlDsa87,
             actual_form: SignedIntentFormDescriptor::EvmEip712,
         })
+    );
+    assert_eq!(
+        wrapper_err,
+        Err(IntentAndVoucherFormsError::SingleUseWrapper(
+            SingleUseWrapperError::ReceiptFormMismatch {
+                expected_form: SingleUseFormDescriptor::PublicUnscoped {
+                    material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                    declared_byte_length: 8,
+                },
+                actual_form: SingleUseFormDescriptor::PublicUnscoped {
+                    material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+                    declared_byte_length: 8,
+                },
+            }
+        ))
+    );
+    assert_eq!(
+        empty_err,
+        Err(IntentAndVoucherFormsError::EmptyProductEncoding)
+    );
+    assert_eq!(
+        zero_ver_err,
+        Err(IntentAndVoucherFormsError::UnsupportedEncodingVersion { wire_code: 0 })
+    );
+    assert_eq!(
+        unsupported_v2_err,
+        Err(IntentAndVoucherFormsError::UnsupportedEncodingVersion { wire_code: 2 })
     );
     assert_eq!(
         codec_err,

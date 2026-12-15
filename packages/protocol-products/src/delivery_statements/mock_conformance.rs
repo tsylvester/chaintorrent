@@ -1,4 +1,4 @@
-//! Reusable four-slot product-form conformance runner [`run_delivery_statements_conformance`] replaying persisted regression cases and `FileFailurePersistence::SourceParallel("proptest-regressions")` fixtures ahead of seeded `proptest` samples across all `14` statement forms, `10` proof forms, and relational `(statement, proof)` pairs.
+//! Reusable four-slot product-form conformance runner [`run_delivery_statements_conformance`] replaying persisted regression cases and `FileFailurePersistence::SourceParallel("proptest-regressions")` fixtures ahead of seeded `proptest` samples across all `16` statement forms, `12` proof forms, and relational `(statement, proof)` pairs.
 
 #![allow(clippy::expect_used)]
 
@@ -20,16 +20,17 @@ use super::interface_error::{
     DeliveryStatementsConformanceCheck, DeliveryStatementsConformanceDeps,
     DeliveryStatementsConformanceError, DeliveryStatementsConformanceParams,
     DeliveryStatementsConformancePayload, DeliveryStatementsConformanceReturn,
-    DeliveryStatementsConformanceSuccessReturn, DeliveryStatementsError,
-    DeliveryStatementsProductSample, DeliveryStatementsRegressionCase,
+    DeliveryStatementsConformanceSuccessReturn, DeliveryStatementsProductSample,
+    DeliveryStatementsRegressionCase,
 };
 use super::interface_products::{
     DeliveryProofConstructorParams, DeliveryProofProduct, DeliveryProofReceiptParams,
     DeliveryStatementConstructorParams, DeliveryStatementProduct, DeliveryStatementReceiptParams,
 };
 use super::mock::{DeliveryStatementConstructorParamsOverrides, build_delivery_statement_product};
+use super::mock_conformance_fixtures::is_holder_assisted_grant_refusal;
 use super::mock_malformed::{
-    arb_malformed_delivery_statement_product, decode_raw_evm_fields, encode_raw_evm_fields,
+    arb_malformed_delivery_statement_product, decode_raw_v1_evm_fields, encode_raw_v1_evm_fields,
 };
 use super::mock_malformed_proofs::{
     arb_malformed_delivery_proof_product, arb_mismatched_delivery_statement_proof_pair,
@@ -104,7 +105,16 @@ impl Display for DeliveryStatementsConformanceError {
     }
 }
 
-impl Error for DeliveryStatementsConformanceError {}
+impl Error for DeliveryStatementsConformanceError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::ValidSampleDecodeFailed { error, .. } => Some(error),
+            Self::NonDeterministicReencode { .. }
+            | Self::EntitlementScopeGrantViolation { .. }
+            | Self::MalformedOrMismatchedSampleAccepted { .. } => None,
+        }
+    }
+}
 
 fn verify_statement_valid(
     regression: &DeliveryStatementsRegressionCase,
@@ -123,17 +133,14 @@ fn verify_statement_valid(
                 error,
             },
         )?;
-    if form.identity_scope() == IdentityScope::EntitlementScope
+    if form.identity_scope() == IdentityScope::Entitlement
         && (form.admits_purpose(DeliveryPurpose::Grant)
             || decoded_view.purpose() == DeliveryPurpose::Grant
-            || !matches!(
-                DeliveryStatementFormDescriptor::resolve(
-                    form.verifier_form(),
-                    form.credential_form(),
-                    DeliveryPurpose::Grant,
-                ),
-                Err(DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope { .. })
-            ))
+            || !is_holder_assisted_grant_refusal(DeliveryStatementFormDescriptor::resolve(
+                form.verifier_form(),
+                form.credential_form(),
+                DeliveryPurpose::Grant,
+            )))
     {
         return Err(
             DeliveryStatementsConformanceError::EntitlementScopeGrantViolation {
@@ -187,10 +194,10 @@ fn verify_proof_valid(
     if form.verifier_form().is_conjunctive_hybrid()
         && (form.admits_purpose(DeliveryPurpose::Grant)
             || decoded_view.purpose() == DeliveryPurpose::Grant
-            || !matches!(
-                DeliveryProofFormDescriptor::resolve(form.verifier_form(), DeliveryPurpose::Grant),
-                Err(DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope { .. })
-            ))
+            || !is_holder_assisted_grant_refusal(DeliveryProofFormDescriptor::resolve(
+                form.verifier_form(),
+                DeliveryPurpose::Grant,
+            )))
     {
         return Err(
             DeliveryStatementsConformanceError::EntitlementScopeGrantViolation {
@@ -300,7 +307,7 @@ fn verify_regression_case(
             DeliveryStatementsConformanceCheck::EntitlementScopeGrantRefusal,
             DeliveryStatementsProductSample::DeliveryStatement(product),
         ) => {
-            if product.form_descriptor().identity_scope() != IdentityScope::EntitlementScope {
+            if product.form_descriptor().identity_scope() != IdentityScope::Entitlement {
                 return Err(
                     DeliveryStatementsConformanceError::EntitlementScopeGrantViolation {
                         check,
@@ -308,18 +315,19 @@ fn verify_regression_case(
                     },
                 );
             }
-            match product.decode_receipt(DeliveryStatementReceiptParams {
-                accepted_form: product.form_descriptor(),
-            }) {
-                Err(DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
-                    ..
-                }) => Ok(DeliveryStatementsConformanceSuccessReturn { cases_verified: 1 }),
-                _ => Err(
+            if is_holder_assisted_grant_refusal(product.decode_receipt(
+                DeliveryStatementReceiptParams {
+                    accepted_form: product.form_descriptor(),
+                },
+            )) {
+                Ok(DeliveryStatementsConformanceSuccessReturn { cases_verified: 1 })
+            } else {
+                Err(
                     DeliveryStatementsConformanceError::EntitlementScopeGrantViolation {
                         check,
                         minimized_regression: Box::new(regression.clone()),
                     },
-                ),
+                )
             }
         }
         (
@@ -338,22 +346,44 @@ fn verify_regression_case(
                     },
                 );
             }
-            match product.decode_receipt(DeliveryProofReceiptParams {
-                accepted_form: product.form_descriptor(),
-                expected_statement: None,
-            }) {
-                Err(DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
-                    ..
-                }) => Ok(DeliveryStatementsConformanceSuccessReturn { cases_verified: 1 }),
-                _ => Err(
+            if is_holder_assisted_grant_refusal(product.decode_receipt(
+                DeliveryProofReceiptParams {
+                    accepted_form: product.form_descriptor(),
+                    expected_statement: None,
+                },
+            )) {
+                Ok(DeliveryStatementsConformanceSuccessReturn { cases_verified: 1 })
+            } else {
+                Err(
                     DeliveryStatementsConformanceError::EntitlementScopeGrantViolation {
                         check,
                         minimized_regression: Box::new(regression.clone()),
                     },
-                ),
+                )
             }
         }
-        _ => Err(
+        (
+            DeliveryStatementsConformanceCheck::DeliveryStatementValidRoundTrip
+            | DeliveryStatementsConformanceCheck::DeliveryStatementMalformedRefusal,
+            DeliveryStatementsProductSample::DeliveryProof(_)
+            | DeliveryStatementsProductSample::StatementProofPair(_),
+        )
+        | (
+            DeliveryStatementsConformanceCheck::DeliveryProofValidRoundTrip
+            | DeliveryStatementsConformanceCheck::DeliveryProofMalformedRefusal,
+            DeliveryStatementsProductSample::DeliveryStatement(_)
+            | DeliveryStatementsProductSample::StatementProofPair(_),
+        )
+        | (
+            DeliveryStatementsConformanceCheck::RelatedStatementProofPairValid
+            | DeliveryStatementsConformanceCheck::MismatchedStatementProofPairRefusal,
+            DeliveryStatementsProductSample::DeliveryStatement(_)
+            | DeliveryStatementsProductSample::DeliveryProof(_),
+        )
+        | (
+            DeliveryStatementsConformanceCheck::EntitlementScopeGrantRefusal,
+            DeliveryStatementsProductSample::StatementProofPair(_),
+        ) => Err(
             DeliveryStatementsConformanceError::MalformedOrMismatchedSampleAccepted {
                 check,
                 minimized_regression: Box::new(regression.clone()),
@@ -384,16 +414,16 @@ fn in_folder_boundary_cases() -> Vec<DeliveryStatementsRegressionCase> {
                 ),
             ),
         });
-        if form.identity_scope() == IdentityScope::EntitlementScope {
+        if form.identity_scope() == IdentityScope::Entitlement {
             let schema = form.schema().expect("statement schema succeeds");
-            let mut fields = decode_raw_evm_fields(&schema, &stmt.encoding);
+            let mut fields = decode_raw_v1_evm_fields(&schema, &stmt.encoding);
             fields[4] = FieldValue::Uint16(DeliveryPurpose::Grant.wire_code());
             cases.push(DeliveryStatementsRegressionCase {
                 check: DeliveryStatementsConformanceCheck::EntitlementScopeGrantRefusal,
                 sample: DeliveryStatementsProductSample::DeliveryStatement(
                     DeliveryStatementProduct {
                         form_descriptor: form,
-                        encoding: encode_raw_evm_fields(&schema, fields),
+                        encoding: encode_raw_v1_evm_fields(&schema, fields),
                     },
                 ),
             });
@@ -410,13 +440,13 @@ fn in_folder_boundary_cases() -> Vec<DeliveryStatementsRegressionCase> {
         });
         if form.verifier_form().is_conjunctive_hybrid() {
             let schema = form.schema().expect("proof schema succeeds");
-            let mut fields = decode_raw_evm_fields(&schema, &proof.encoding);
+            let mut fields = decode_raw_v1_evm_fields(&schema, &proof.encoding);
             fields[2] = FieldValue::Uint16(DeliveryPurpose::Grant.wire_code());
             cases.push(DeliveryStatementsRegressionCase {
                 check: DeliveryStatementsConformanceCheck::EntitlementScopeGrantRefusal,
                 sample: DeliveryStatementsProductSample::DeliveryProof(DeliveryProofProduct {
                     form_descriptor: form,
-                    encoding: encode_raw_evm_fields(&schema, fields),
+                    encoding: encode_raw_v1_evm_fields(&schema, fields),
                 }),
             });
         }
@@ -477,7 +507,7 @@ fn run_seeded_strategy<T: Clone + std::fmt::Debug + 'static>(
     }
 }
 
-/// Executes persisted regression replay, boundary fixtures, `CD-08` `EntitlementScope` grant-refusal checks, and seeded `proptest` round-trip/refusal verification across all `14` [`DeliveryStatementFormDescriptor`] variants, `10` [`DeliveryProofFormDescriptor`] variants, and relational `(DeliveryStatementProduct, DeliveryProofProduct)` pairs.
+/// Executes persisted regression replay, boundary fixtures, `CD-08@v2` `IdentityScope::Entitlement` grant-refusal checks, and seeded `proptest` round-trip/refusal verification across all `16` [`DeliveryStatementFormDescriptor`] variants, `12` [`DeliveryProofFormDescriptor`] variants, and relational `(DeliveryStatementProduct, DeliveryProofProduct)` pairs.
 pub fn run_delivery_statements_conformance(
     _deps: &DeliveryStatementsConformanceDeps,
     params: DeliveryStatementsConformanceParams,

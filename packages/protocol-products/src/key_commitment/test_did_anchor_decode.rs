@@ -7,22 +7,23 @@ use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 
 use super::mock_did_and_tls::{canonical_akp_did_jcs, canonical_multikey_did_jcs};
-use super::mock_malformed::encode_raw_evm_frame;
+use super::mock_malformed::encode_versioned_raw_evm_frame;
 use super::{
     AkpDidDocumentAnchorViewOverrides, DidDocumentAnchor,
     DidDocumentAnchorConstructorParamsOverrides, DidDocumentAnchorFormDescriptor,
     DidDocumentAnchorReceiptParamsOverrides, DidDocumentAnchorView, DidKeyAgreementSuiteIdentifier,
-    DidVerificationMethodEncoding, KeyCommitmentDomain, KeyCommitmentError,
-    MULTICODEC_MLDSA87_PUB_CODE, MULTICODEC_MLKEM1024_PUB_CODE,
-    MultikeyDidDocumentAnchorViewOverrides, OnChainDidDocumentAnchorViewOverrides,
-    RFC9964_AKP_THUMBPRINT_BYTES, SignatureSchemeId, build_akp_did_document_anchor_view,
-    build_did_document_anchor_constructor_params, build_did_document_anchor_receipt_params,
-    build_multikey_did_document_anchor_view, build_on_chain_did_document_anchor_view,
+    DidVerificationMethodEncoding, KeyCommitmentDomain, KeyCommitmentEncodingVersion,
+    KeyCommitmentError, MULTICODEC_MLDSA87_PUB_CODE, MULTICODEC_MLKEM1024_PUB_CODE,
+    MultikeyDidDocumentAnchorViewOverrides, ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
+    OnChainDidDocumentAnchorViewOverrides, RFC9964_AKP_THUMBPRINT_BYTES, SignatureSchemeId,
+    build_akp_did_document_anchor_view, build_did_document_anchor_constructor_params,
+    build_did_document_anchor_receipt_params, build_multikey_did_document_anchor_view,
+    build_on_chain_did_document_anchor_view,
 };
 
-/// Covers: IW-03, S42, XA-01, BRANCH-DID-ANCHOR-DECODE-FORM-MISMATCH, BRANCH-DID-ANCHOR-DECODE-CODEC-REFUSAL, BRANCH-DID-ANCHOR-DECODE-UNKNOWN-WIRE-CODE, BRANCH-DID-ANCHOR-DECODE-DIGEST-SCHEME-OR-ENCODING-REFUSAL, BRANCH-DID-ANCHOR-DECODE-THUMBPRINT-PREFIX-OR-SUITE-REFUSAL, BRANCH-DID-ANCHOR-DECODE-JCS-CONFORMANCE-REFUSAL, BRANCH-DID-ANCHOR-DECODE-VALID
-/// Contract: DidDocumentAnchor::decode_receipt refuses form mismatches, EVM ABI framing violations, unknown wire codes, zero digests, non-ML-DSA schemes, encoding mismatches, zero AKP thumbprints, mismatched Multikey prefixes, unsupported suites, invalid UTF-8 JCS, non-canonical JCS, "priv" leaks, mixed representations, and missing claims, and round-trips all three valid forms.
-/// Arrange: valid OnChain/AKP/Multikey DidDocumentAnchor products, truncated wire wrapper, and raw ABI frames exercising every decode refusal branch.
+/// Covers: IW-03@v2, S42@v2, XA-01@v2, BRANCH-DID-ANCHOR-DECODE-FORM-MISMATCH, BRANCH-DID-ANCHOR-DECODE-EMPTY-ENCODING, BRANCH-DID-ANCHOR-DECODE-UNSUPPORTED-VERSION, BRANCH-DID-ANCHOR-DECODE-CODEC-REFUSAL@v2, BRANCH-DID-ANCHOR-DECODE-UNKNOWN-WIRE-CODE@v2, BRANCH-DID-ANCHOR-DECODE-DIGEST-SCHEME-OR-ENCODING-REFUSAL@v2, BRANCH-DID-ANCHOR-DECODE-THUMBPRINT-PREFIX-OR-SUITE-REFUSAL@v2, BRANCH-DID-ANCHOR-DECODE-JCS-CONFORMANCE-REFUSAL@v2, BRANCH-DID-ANCHOR-DECODE-VALID@v2
+/// Contract: DidDocumentAnchor::decode_receipt refuses form mismatches, empty encodings, unsupported encoding-version tags, EVM ABI framing violations, unknown wire codes, zero digests, non-ML-DSA schemes, encoding mismatches, zero AKP thumbprints, mismatched Multikey prefixes, unsupported suites, invalid UTF-8 JCS, non-canonical JCS, "priv" leaks, mixed representations, and missing claims, and round-trips all three valid forms.
+/// Arrange: valid OnChain/AKP/Multikey DidDocumentAnchor products, empty and unsupported-version wire wrappers, V1-only truncated wire wrapper, and V1-prefixed raw ABI frames exercising every decode refusal branch.
 /// Act: invoke DidDocumentAnchor::decode_receipt across all branches.
 /// Assert: every refusal matches its exact KeyCommitmentError variant via assert_eq! and all three valid products decode to their arranged views.
 #[test]
@@ -75,13 +76,21 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     let valid_akp_bytes = canonical_akp_did_jcs(SignatureSchemeId::MlDsa87, "Pub").into_bytes();
     let valid_multi_bytes = canonical_multikey_did_jcs("zKey").into_bytes();
 
-    let raw_truncated = DidDocumentAnchor {
+    let raw_empty = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
         encoding: Vec::new(),
     };
+    let raw_bad_version = DidDocumentAnchor {
+        form_descriptor: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+        encoding: vec![0_u8; ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES],
+    };
+    let raw_truncated = DidDocumentAnchor {
+        form_descriptor: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+        encoding: vec![KeyCommitmentEncodingVersion::V1.wire_code()],
+    };
     let raw_unknown_scheme = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -95,7 +104,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_unknown_suite = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -109,7 +118,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_zero_digest = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(zero64),
@@ -123,7 +132,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_bad_scheme = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -137,7 +146,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_enc_mismatch = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -151,7 +160,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_zero_thumb = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -165,7 +174,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_bad_prefix = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &multi_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -179,7 +188,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_bad_suite = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &multi_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -193,7 +202,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_invalid_utf8 = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -207,7 +216,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_non_canonical = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -221,7 +230,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_priv = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -235,7 +244,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_mixed = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &multi_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -249,7 +258,7 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
     };
     let raw_missing_claims = DidDocumentAnchor {
         form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &akp_schema,
             vec![
                 FieldValue::Bytes64(digest),
@@ -277,6 +286,8 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
 
     // Act
     let mismatch_err = on_chain_product.decode_receipt(akp_receipt);
+    let empty_err = raw_empty.decode_receipt(on_chain_receipt);
+    let bad_ver_err = raw_bad_version.decode_receipt(on_chain_receipt);
     let codec_err = raw_truncated.decode_receipt(on_chain_receipt);
     let unknown_scheme_err = raw_unknown_scheme.decode_receipt(akp_receipt);
     let unknown_suite_err = raw_unknown_suite.decode_receipt(akp_receipt);
@@ -299,6 +310,11 @@ fn did_document_anchor_decode_receipt_enforces_wire_codes_utf8_and_jcs_profile_i
             expected_form: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
             actual_form: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
         })
+    );
+    assert_eq!(empty_err, Err(KeyCommitmentError::EmptyProductEncoding));
+    assert_eq!(
+        bad_ver_err,
+        Err(KeyCommitmentError::UnsupportedEncodingVersion { wire_code: 0 })
     );
     assert_eq!(
         codec_err,

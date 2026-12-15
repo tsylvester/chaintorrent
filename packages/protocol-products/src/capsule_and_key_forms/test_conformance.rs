@@ -4,14 +4,15 @@
 
 use std::collections::HashSet;
 
-use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind};
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::{
     SingleUseFormDescriptor, SingleUseScope, SingleUseWrapperError,
 };
-use canonical_codec::field_frame::CanonicalCodecError;
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
-use super::mock_malformed::{wrap_raw_secret_bytes, wrap_raw_single_use_bytes};
+use super::mock_malformed::{
+    make_derived_key_form, make_wrapping_key_form, wrap_raw_secret_bytes, wrap_raw_single_use_bytes,
+};
 use super::{
     BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES, CapsuleAndKeyFormsConformanceCheck,
     CapsuleAndKeyFormsConformanceDepsOverrides, CapsuleAndKeyFormsConformanceError,
@@ -49,9 +50,9 @@ use super::{
 
 const CONFORMANCE_SEED: [u8; 32] = [0x6B_u8; 32];
 
-/// Covers: CR-06, CR-07, CR-08, XA-01, BRANCH-PROPTEST-VALID-FORM-BUILDERS, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS
-/// Contract: every multi-sample seeded arb_* form builder across all seven product wrappers emits samples passing borrow-decoding decode_receipt, and every shrinking arb_malformed_* generator emits samples refused by decode_receipt.
-/// Arrange: seeded proptest TestRunner instances (16 cases per strategy) over all seven valid arb_* strategies and all seven arb_malformed_* generators across lattice, BLS12-381, BN254, AlternativeD, piece-group key, wrapped key, and sidecar entry forms.
+/// Covers: CR-06@v2, CR-07@v2, CR-08@v2, R01, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Contract: every multi-sample seeded arb_* form builder across all seven product wrappers (including Category 5 and Category 3 C12-MP variants) emits samples passing borrow-decoding decode_receipt, and every shrinking arb_malformed_* generator emits samples refused by decode_receipt.
+/// Arrange: seeded proptest TestRunner instances (16 cases per strategy) over all seven valid arb_* strategies and all seven arb_malformed_* generators across Category 5/3 lattice, BLS12-381, BN254, AlternativeD, piece-group key, wrapped key, and sidecar entry forms.
 /// Act: execute TestRunner::run over all seven valid form strategies and all seven malformed strategies.
 /// Assert: all seven valid strategies succeed on every sample and all seven malformed strategies refuse every sample under decode_receipt.
 #[test]
@@ -195,7 +196,7 @@ fn arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_
     )
     .run(
         &arb_malformed_single_use_encapsulated_key_product(
-            EncapsulatedKeyFormDescriptor::C12MpAsset,
+            EncapsulatedKeyFormDescriptor::C12MpCat3Asset,
         ),
         |p| match p.decode_receipt(build_single_use_encapsulated_key_product_receipt_params(
             SingleUseEncapsulatedKeyProductReceiptParamsOverrides {
@@ -213,7 +214,7 @@ fn arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_
         TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
     )
     .run(
-        &arb_malformed_piece_group_key_product(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+        &arb_malformed_piece_group_key_product(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
         |p| match p.decode_receipt(build_piece_group_key_product_receipt_params(
             PieceGroupKeyProductReceiptParamsOverrides {
                 accepted_form: Some(p.form_descriptor()),
@@ -229,7 +230,7 @@ fn arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_
     )
     .run(
         &arb_malformed_single_use_piece_group_key_product(
-            PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block,
+            PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo,
         ),
         |p| match p.decode_receipt(build_single_use_piece_group_key_product_receipt_params(
             SingleUsePieceGroupKeyProductReceiptParamsOverrides {
@@ -248,7 +249,7 @@ fn arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_
     )
     .run(
         &arb_malformed_wrapped_piece_group_key_product(
-            WrappedPieceGroupKeyFormDescriptor::Blake3KeyedAes256Ctr96Iv32Block,
+            WrappedPieceGroupKeyFormDescriptor::Blake3KeyedNinetySixIvThirtyTwo,
         ),
         |p| match p.decode_receipt(build_wrapped_piece_group_key_product_receipt_params(
             WrappedPieceGroupKeyProductReceiptParamsOverrides {
@@ -294,11 +295,11 @@ fn arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_
     assert!(bad_sidecar.is_ok());
 } // arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_all_seven_products
 
-/// Covers: CR-06, CR-07, CR-08, XA-01, BRANCH-FORM-CONFORMANCE-SUCCESS, BRANCH-FORM-CONFORMANCE-VIOLATION
-/// Contract: run_capsule_and_key_forms_conformance verifies persisted regressions, boundary extremes, and seeded proptest round-trip/refusal pairs across all 28 form variants of the seven products, and returns typed CapsuleAndKeyFormsConformanceError on decode failure, CR-07 custody-class violation, single-use scope-mismatch decode failure, or malformed sample acceptance.
-/// Arrange: conformance deps/params (2 cases per form), valid persisted regressions, four violating regressions (empty-wire CapsuleProduct, CustodyProtected-wrapped EncapsulatedKeyProduct, AssetScoped-wrapped EntitlementScope SingleUseEncapsulatedKeyProduct, and valid CapsuleProduct replayed under CapsuleMalformedRefusal), and mock_run_capsule_and_key_forms_conformance typed as CapsuleAndKeyFormsConformanceFn.
+/// Covers: CR-06@v2, CR-07@v2, CR-08@v2, R01, XA-01@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2
+/// Contract: run_capsule_and_key_forms_conformance verifies persisted regressions, boundary extremes, and seeded proptest round-trip/refusal pairs across all 31 form variants of the seven products, and returns typed CapsuleAndKeyFormsConformanceError on decode failure, CR-07 custody-class violation, single-use scope-mismatch decode failure, or malformed sample acceptance.
+/// Arrange: conformance deps/params (2 cases per form), valid persisted regressions, four violating regressions (empty-wire CapsuleProduct, CustodyProtected-wrapped EncapsulatedKeyProduct, AssetScoped-wrapped Entitlement SingleUseEncapsulatedKeyProduct, and valid CapsuleProduct replayed under CapsuleMalformedRefusal), and mock_run_capsule_and_key_forms_conformance typed as CapsuleAndKeyFormsConformanceFn.
 /// Act: execute run_capsule_and_key_forms_conformance over valid regressions and over each of the four violating regression payloads, and invoke mock_run_capsule_and_key_forms_conformance.
-/// Assert: CapsuleAndKeyFormsConformanceCheck::ALL exposes 14 distinct spellings, valid conformance succeeds with exact expected cases_verified count (2 + 38 + (6 + 12 + 4 + 4 + 10) * 2 * 2 = 184), each of the four violating regressions equals its whole expected CapsuleAndKeyFormsConformanceError, and mock_run_capsule_and_key_forms_conformance returns built default success.
+/// Assert: CapsuleAndKeyFormsConformanceCheck::ALL exposes 14 distinct spellings, valid conformance succeeds with exact expected cases_verified count (2 + 42 + (7 + 14 + 4 + 4 + 11) * 2 * 2 = 204), each of the four violating regressions equals its whole expected CapsuleAndKeyFormsConformanceError, and mock_run_capsule_and_key_forms_conformance returns built default success.
 #[test]
 fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_custody_and_malformed_violations()
  {
@@ -351,8 +352,11 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
     );
 
     let custody_violating_ek = EncapsulatedKeyProduct {
-        form_descriptor: EncapsulatedKeyFormDescriptor::C12MpAsset,
-        encoding: wrap_raw_secret_bytes(SecretMaterialKind::WrappingKey, vec![0x77_u8; 192]),
+        form_descriptor: EncapsulatedKeyFormDescriptor::C12MpCat5Asset,
+        encoding: wrap_raw_secret_bytes(
+            make_wrapping_key_form,
+            vec![0x77_u8; BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES],
+        ),
     };
     let custody_fail_payload = build_capsule_and_key_forms_conformance_payload(
         CapsuleAndKeyFormsConformancePayloadOverrides {
@@ -369,7 +373,7 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
 
     let valid_ek_c12 =
         build_encapsulated_key_product(EncapsulatedKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpAsset),
+            form_descriptor: Some(EncapsulatedKeyFormDescriptor::C12MpCat5Asset),
             view: None,
         });
     let canonical_c12 = valid_ek_c12.encoding.expose_secret_bytes().to_vec();
@@ -378,7 +382,7 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
         form_descriptor: EncapsulatedKeyFormDescriptor::AlternativeDDualEntitlement,
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
-            SecretMaterialKind::DerivedKeyMaterial,
+            make_derived_key_form,
             canonical_c12,
         ),
     };
@@ -386,7 +390,7 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
         form_descriptor: EncapsulatedKeyFormDescriptor::AlternativeDDualEntitlement,
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
-            SecretMaterialKind::DerivedKeyMaterial,
+            make_derived_key_form,
             canonical_c12_copy,
         ),
     };
@@ -451,7 +455,7 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
         valid_outcome,
         Ok(build_capsule_and_key_forms_conformance_success_return(
             CapsuleAndKeyFormsConformanceSuccessReturnOverrides {
-                cases_verified: Some(184),
+                cases_verified: Some(204),
             },
         ))
     );
@@ -466,12 +470,7 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
                         sample: Some(CapsuleAndKeyFormsProductSample::Capsule(broken_capsule)),
                     },
                 )),
-                error: CapsuleAndKeyFormsError::CanonicalCodec(
-                    CanonicalCodecError::TruncatedHeader {
-                        needed_bytes: 224,
-                        actual_bytes: 0,
-                    }
-                ),
+                error: CapsuleAndKeyFormsError::EmptyProductEncoding,
             }
         )
     );
@@ -489,7 +488,7 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
             )),
         })
     );
-    let secret_form_192 = SecretFormDescriptor::DerivedKeyMaterial {
+    let secret_form_193 = SecretFormDescriptor::DerivedKeyMaterial {
         declared_byte_length: BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES,
     };
     assert_eq!(
@@ -509,10 +508,10 @@ fn run_capsule_and_key_forms_conformance_replays_regressions_and_detects_decode_
             error: CapsuleAndKeyFormsError::SingleUseWrapper(
                 SingleUseWrapperError::ReceiptFormMismatch {
                     expected_form: SingleUseFormDescriptor::EntitlementScoped {
-                        secret_form: secret_form_192,
+                        secret_form: secret_form_193,
                     },
                     actual_form: SingleUseFormDescriptor::AssetScoped {
-                        secret_form: secret_form_192,
+                        secret_form: secret_form_193,
                     },
                 },
             ),

@@ -1,6 +1,6 @@
-//! Unit tests for `<Product>::keyed_digest`, form-descriptor-only `Debug`/`Display` rendering with embedded ASCII secret sentinels, and secret-free `EnvelopeFormsError`/`WrapCoinsCommitError` `Display` and typed `Error::source()` downcasting.
+//! Unit tests for `<Product>::keyed_digest`, checked transcript-overflow protection, form-descriptor-only `Debug`/`Display` rendering with embedded ASCII secret sentinels, and secret-free `EnvelopeFormsError`/`WrapCoinsCommitError`/`EnvelopeFormsConformanceError` `Display` and typed `Error::source()` downcasting.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 use std::error::Error;
@@ -24,9 +24,14 @@ use crate::key_commitment::{KeyCommitmentError, PqKeyCommitmentFormDescriptor};
 
 use super::mock_secret_key::{wrap_ephemeral_pairing_secret, wrap_recipient_envelope_secret};
 use super::mock_wrap_coins_and_conformance::wrap_protocol_witness_secret;
+use super::products_public_key::{
+    checked_public_chunk_dimensions, checked_public_transcript_dimensions,
+    checked_secret_transcript_dimensions,
+};
 use super::{
     ElGamalRecipientSecretKeyViewOverrides, ElGamalWrapCoinsViewOverrides,
-    EnvelopeAlgebraIdentifier, EnvelopeFormsDomain, EnvelopeFormsError,
+    EnvelopeAlgebraIdentifier, EnvelopeFormsConformanceCheck, EnvelopeFormsConformanceError,
+    EnvelopeFormsDomain, EnvelopeFormsError, EnvelopeFormsRegressionCaseOverrides,
     EnvelopeProductConstructorParamsOverrides, EnvelopeProductFormDescriptor,
     EnvelopePublicKeyFormDescriptor, EnvelopePublicKeyProductConstructorParamsOverrides,
     EnvelopeSecretKeyFormDescriptor, EnvelopeSecretKeyProductConstructorParamsOverrides,
@@ -35,20 +40,22 @@ use super::{
     MlweT1PopStatementViewOverrides, PopStatementFormDescriptor,
     PopStatementProductConstructorParamsOverrides, PopStatementView, WrapCoinsCommitErrorOverrides,
     WrapCoinsFormDescriptor, WrapCoinsProductConstructorParamsOverrides, WrapCoinsView,
-    build_elgamal_recipient_secret_key_view, build_elgamal_wrap_coins_view, build_envelope_product,
+    build_elgamal_recipient_secret_key_view, build_elgamal_wrap_coins_view,
+    build_envelope_forms_regression_case, build_envelope_product,
     build_envelope_public_key_product, build_envelope_secret_key_product,
     build_ml_kem_1024_pairwise_secret_key_view, build_mlwe_credential_envelope_view,
     build_mlwe_t1_pop_statement_view, build_pop_statement_product, build_wrap_coins_commit_error,
     build_wrap_coins_product,
 };
 
-/// Covers: CR-04, IW-05, XA-01, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
-/// Contract: keyed_digest across all five product wrappers refuses context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, propagates SecretWrapper/SingleUseWrapper key-bound refusals, folds multi-chunk public encodings > 32_768 B deterministically with chunk-2 byte sensitivity, and produces five mutually distinct 64-byte KMAC256 digests.
-/// Arrange: built SecretWrapper, EnvelopePublicKeyProduct, EnvelopeSecretKeyProduct, PopStatementProduct (default and 70_000B multi-chunk T1 proof), EnvelopeProduct (default and 70_000B multi-chunk C12MpAssetMlwe), and WrapCoinsProduct, plus exact 32_768B and oversized 32_769B contexts and empty/1025B digest keys.
-/// Act: invoke keyed_digest across all five wrappers under oversized context, empty/oversized keys, and valid key/context inputs.
-/// Assert: 32_769B context returns DigestContextExceedsMaximum across public and secret wrappers, empty/1025B keys return SecretWrapper/SingleUseWrapper errors unchanged, 70_000B multi-chunk PopStatementProduct and EnvelopeProduct fold deterministically and differ when a byte in chunk 2 changes, and all five product wrappers emit 5 distinct 64-byte digests.
+/// Covers: CR-04@v2, IW-05@v2, XA-01@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-WRAPPER-REFUSAL@v2, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS@v2
+/// Contract: keyed_digest across all five product wrappers refuses context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, refuses overflowing transcript or chunk dimensions via checked u32::try_from and usize::checked_add, propagates SecretWrapper/SingleUseWrapper key-bound refusals, folds multi-chunk public encodings > 32_768 B deterministically with chunk-2 byte sensitivity, and produces five mutually distinct 64-byte KMAC256 digests.
+/// Arrange: built SecretWrapper, EnvelopePublicKeyProduct, EnvelopeSecretKeyProduct, PopStatementProduct (default and 70_000B multi-chunk T1 proof), EnvelopeProduct (default and 70_000B multi-chunk C12MpCat5AssetMlwe), and WrapCoinsProduct, overflowing transcript/chunk dimensions, plus exact 32_768B and oversized 32_769B contexts and empty/1025B digest keys.
+/// Act: evaluate checked transcript/chunk dimension helpers on overflowing lengths and invoke keyed_digest across all five wrappers under oversized context, empty/oversized keys, and valid key/context inputs.
+/// Assert: overflowing dimensions return DigestTranscriptLengthOverflow, 32_769B context returns DigestContextExceedsMaximum across public and secret wrappers, empty/1025B keys return SecretWrapper/SingleUseWrapper errors unchanged, 70_000B multi-chunk PopStatementProduct and EnvelopeProduct fold deterministically and differ when a byte in chunk 2 changes, and all five product wrappers emit 5 distinct 64-byte digests.
 #[test]
-fn product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separates_products() {
+fn product_keyed_digest_enforces_bounds_overflow_folds_multi_chunk_encodings_and_separates_products()
+ {
     // Arrange
     let secret = build_secret_wrapper(SecretWrapperConstructorParamsOverrides::default());
     let pk = build_envelope_public_key_product(
@@ -59,8 +66,8 @@ fn product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separate
     );
     let pop = build_pop_statement_product(PopStatementProductConstructorParamsOverrides::default());
     let pop_large_a = build_pop_statement_product(PopStatementProductConstructorParamsOverrides {
-        form_descriptor: Some(PopStatementFormDescriptor::MlweT1ShortKeyPop),
-        view: Some(PopStatementView::MlweT1ShortKeyPop(
+        form_descriptor: Some(PopStatementFormDescriptor::MlweCat5T1ShortKeyPop),
+        view: Some(PopStatementView::MlweCat5T1ShortKeyPop(
             build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
                 t1_pop_proof_bytes: Some(vec![0x3A_u8; 70_000]),
                 ..MlweT1PopStatementViewOverrides::default()
@@ -70,8 +77,8 @@ fn product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separate
     let mut altered_t1 = vec![0x3A_u8; 70_000];
     altered_t1[69_999] = 0x3B;
     let pop_large_b = build_pop_statement_product(PopStatementProductConstructorParamsOverrides {
-        form_descriptor: Some(PopStatementFormDescriptor::MlweT1ShortKeyPop),
-        view: Some(PopStatementView::MlweT1ShortKeyPop(
+        form_descriptor: Some(PopStatementFormDescriptor::MlweCat5T1ShortKeyPop),
+        view: Some(PopStatementView::MlweCat5T1ShortKeyPop(
             build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
                 t1_pop_proof_bytes: Some(altered_t1),
                 ..MlweT1PopStatementViewOverrides::default()
@@ -80,8 +87,8 @@ fn product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separate
     });
     let env = build_envelope_product(EnvelopeProductConstructorParamsOverrides::default());
     let env_large = build_envelope_product(EnvelopeProductConstructorParamsOverrides {
-        form_descriptor: Some(EnvelopeProductFormDescriptor::C12MpAssetMlwe),
-        view: Some(EnvelopeView::C12MpAssetMlwe(
+        form_descriptor: Some(EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe),
+        view: Some(EnvelopeView::C12MpCat5AssetMlwe(
             build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides {
                 payload_stream_ct_pay: Some(vec![0x5E_u8; 70_000]),
                 ..MlweCredentialEnvelopeViewOverrides::default()
@@ -97,6 +104,9 @@ fn product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separate
     let over_key = vec![0xCD_u8; MAX_DIGEST_KEY_BYTE_LENGTH + 1];
 
     // Act
+    let secret_overflow_err = checked_secret_transcript_dimensions(16, usize::MAX);
+    let public_overflow_err = checked_public_transcript_dimensions(usize::MAX, 64);
+    let chunk_overflow_err = checked_public_chunk_dimensions(16, 128, usize::MAX, 32);
     let pub_over_ctx = pk.keyed_digest(build_product_keyed_digest_params(
         &secret,
         valid_key,
@@ -162,6 +172,27 @@ fn product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separate
     let d_env_large = env_large.keyed_digest(pub_params).expect("env large");
 
     // Assert
+    assert_eq!(
+        secret_overflow_err,
+        Err(EnvelopeFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: 16,
+            encoding_bytes: usize::MAX,
+        })
+    );
+    assert_eq!(
+        public_overflow_err,
+        Err(EnvelopeFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: usize::MAX,
+            encoding_bytes: 64,
+        })
+    );
+    assert_eq!(
+        chunk_overflow_err,
+        Err(EnvelopeFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: 16,
+            encoding_bytes: 128,
+        })
+    );
     let expected_over = Err(EnvelopeFormsError::DigestContextExceedsMaximum {
         actual_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1,
         max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
@@ -197,13 +228,13 @@ fn product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separate
 
     let all_five: HashSet<_> = [d_pk, d_sk, d_pop, d_env, d_coins].into_iter().collect();
     assert_eq!(all_five.len(), 5);
-} // product_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separates_products
+} // product_keyed_digest_enforces_bounds_overflow_folds_multi_chunk_encodings_and_separates_products
 
-/// Covers: CR-04, IW-05, BRANCH-SECRET-PRODUCT-DEBUG-AND-DISPLAY-FORM-DESCRIPTOR-ONLY, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
-/// Contract: Debug and Display across EnvelopeSecretKeyProduct (both recipient and pairwise), WrapCoinsProduct, and WrapCoinsCommitError render closed form descriptors and non-secret reasons alone without leaking embedded ASCII sentinel secret bytes, and EnvelopeFormsError/WrapCoinsCommitError expose typed callee errors via Error::source() downcasting and None for all 30 direct variants.
-/// Arrange: b"SENTINEL_ENVELOPE_SECRET_32_BYTE" embedded inside recipient and pairwise EnvelopeSecretKeyProduct, WrapCoinsProduct, and WrapCoinsCommitError::unconsumed, plus all 36 EnvelopeFormsError variants (6 callee-error variants and 30 direct variants).
-/// Act: format each secret product and WrapCoinsCommitError via Debug and Display, format every EnvelopeFormsError via Display, and downcast Error::source() across WrapCoinsCommitError and all 36 EnvelopeFormsError variants.
-/// Assert: every Debug/Display string omits "SENTINEL_ENVELOPE_SECRET" and renders expected descriptor-only diagnostics, Error::source() downcasts via downcast_ref equal the whole expected inner error on WrapCoinsCommitError and all 6 callee-error variants, and all 30 direct EnvelopeFormsError variants return None with non-empty secret-free Display text.
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-SECRET-PRODUCT-DEBUG-AND-DISPLAY-FORM-DESCRIPTOR-ONLY, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Contract: Debug and Display across EnvelopeSecretKeyProduct (both recipient and pairwise), WrapCoinsProduct, and WrapCoinsCommitError render closed form descriptors and non-secret reasons alone without leaking embedded ASCII sentinel secret bytes, and EnvelopeFormsError, WrapCoinsCommitError, and EnvelopeFormsConformanceError expose typed callee errors via Error::source() downcasting and None for all direct variants.
+/// Arrange: b"SENTINEL_ENVELOPE_SECRET_32_BYTE" embedded inside recipient and pairwise EnvelopeSecretKeyProduct, WrapCoinsProduct, and WrapCoinsCommitError::unconsumed, plus all 39 EnvelopeFormsError variants (6 callee-error variants and 33 direct variants) and all 5 EnvelopeFormsConformanceError variants (ValidSampleDecodeFailed and 4 direct variants).
+/// Act: format each secret product and WrapCoinsCommitError via Debug and Display, format every EnvelopeFormsError and EnvelopeFormsConformanceError via Display, and downcast Error::source() across WrapCoinsCommitError, EnvelopeFormsConformanceError, and all 39 EnvelopeFormsError variants.
+/// Assert: every Debug/Display string omits "SENTINEL_ENVELOPE_SECRET" and renders expected descriptor-only diagnostics, Error::source() downcasts via downcast_ref equal the whole expected inner error on WrapCoinsCommitError, EnvelopeFormsConformanceError::ValidSampleDecodeFailed, and all 6 callee-error variants, and all 33 direct EnvelopeFormsError variants plus 4 direct EnvelopeFormsConformanceError variants return None with non-empty secret-free Display text.
 #[test]
 fn secret_products_and_errors_render_without_secret_sentinels_and_downcast_all_callee_sources() {
     // Arrange
@@ -244,11 +275,13 @@ fn secret_products_and_errors_render_without_secret_sentinels_and_downcast_all_c
             }),
         )),
     });
-    let commit_err_reason = SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-        scope: SingleUseScope::EntitlementScope,
-    };
+    let commit_err_reason = EnvelopeFormsError::SingleUseWrapper(
+        SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+            scope: SingleUseScope::EntitlementScope,
+        },
+    );
     let commit_err = build_wrap_coins_commit_error(WrapCoinsCommitErrorOverrides {
-        reason: Some(commit_err_reason),
+        reason: Some(commit_err_reason.clone()),
         unconsumed: Some(build_wrap_coins_product(
             WrapCoinsProductConstructorParamsOverrides {
                 form_descriptor: Some(WrapCoinsFormDescriptor::BonehBoyenBn254EntitlementElGamal),
@@ -283,6 +316,8 @@ fn secret_products_and_errors_render_without_secret_sentinels_and_downcast_all_c
     let e_cred = EnvelopeFormsError::CredentialForms(inner_cred.clone());
 
     let direct_errors = [
+        EnvelopeFormsError::EmptyProductEncoding,
+        EnvelopeFormsError::UnsupportedEncodingVersion { wire_code: 99 },
         EnvelopeFormsError::UnknownIdentifierName {
             domain: EnvelopeFormsDomain::EnvelopeAlgebra,
             unrecognized_name: "SENTINEL_ENVELOPE_SECRET".to_owned(),
@@ -295,37 +330,41 @@ fn secret_products_and_errors_render_without_secret_sentinels_and_downcast_all_c
             actual_bytes: 32_769,
             max_bytes: 32_768,
         },
+        EnvelopeFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: 16,
+            encoding_bytes: usize::MAX,
+        },
         EnvelopeFormsError::EnvelopePublicKeyFormMismatch {
-            expected_form: EnvelopePublicKeyFormDescriptor::ModuleLweRecipient,
-            actual_form: EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient,
+            expected_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+            actual_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient,
         },
         EnvelopeFormsError::EnvelopeSecretKeyFormMismatch {
-            expected_form: EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient,
+            expected_form: EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient,
             actual_form: EnvelopeSecretKeyFormDescriptor::MlKem1024PairwiseEphemeral,
         },
         EnvelopeFormsError::PopStatementFormMismatch {
-            expected_form: PopStatementFormDescriptor::MlweT1ShortKeyPop,
+            expected_form: PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
             actual_form: PopStatementFormDescriptor::SchnorrBn254Pop,
         },
         EnvelopeFormsError::EnvelopeProductFormMismatch {
-            expected_form: EnvelopeProductFormDescriptor::C12MpAssetMlwe,
+            expected_form: EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe,
             actual_form: EnvelopeProductFormDescriptor::MlKem1024PairwiseSecretSync,
         },
         EnvelopeFormsError::WrapCoinsFormMismatch {
-            expected_form: WrapCoinsFormDescriptor::C12MpAssetMlwe,
+            expected_form: WrapCoinsFormDescriptor::C12MpCat5AssetMlwe,
             actual_form: WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
         },
         EnvelopeFormsError::EnvelopeAlgebraMismatch {
-            expected_algebra: EnvelopeAlgebraIdentifier::ModuleLwe,
+            expected_algebra: EnvelopeAlgebraIdentifier::ModuleLweCat5,
             actual_algebra: EnvelopeAlgebraIdentifier::ElGamalBn254,
         },
         EnvelopeFormsError::CredentialFormMismatch {
-            expected_form: CredentialForm::C12MpAsset,
+            expected_form: CredentialForm::C12MpCat5Asset,
             actual_form: CredentialForm::AlternativeDDualEntitlement,
         },
         EnvelopeFormsError::IncompatibleCredentialFormForAlgebra {
-            envelope_algebra: EnvelopeAlgebraIdentifier::MlKem1024Pairwise,
-            credential_form: CredentialForm::C12MpAsset,
+            envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLweCat5,
+            credential_form: CredentialForm::C12MpCat3Asset,
         },
         EnvelopeFormsError::NonInitialPqAnchorForm {
             actual_form: PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
@@ -376,6 +415,42 @@ fn secret_products_and_errors_render_without_secret_sentinels_and_downcast_all_c
         EnvelopeFormsError::DuplicateElGamalWrapCoins,
     ];
 
+    let conformance_delegate = EnvelopeFormsConformanceError::ValidSampleDecodeFailed {
+        check: EnvelopeFormsConformanceCheck::EnvelopePublicKeyValidRoundTrip,
+        minimized_regression: Box::new(build_envelope_forms_regression_case(
+            EnvelopeFormsRegressionCaseOverrides::default(),
+        )),
+        error: EnvelopeFormsError::EmptyProductEncoding,
+    };
+    let direct_conformance_errors = [
+        EnvelopeFormsConformanceError::NonDeterministicReencode {
+            check: EnvelopeFormsConformanceCheck::EnvelopePublicKeyValidRoundTrip,
+            minimized_regression: Box::new(build_envelope_forms_regression_case(
+                EnvelopeFormsRegressionCaseOverrides::default(),
+            )),
+            first_byte_length: 609,
+            second_byte_length: 641,
+        },
+        EnvelopeFormsConformanceError::CustodyClassViolation {
+            check: EnvelopeFormsConformanceCheck::EnvelopeSecretKeyValidRoundTrip,
+            minimized_regression: Box::new(build_envelope_forms_regression_case(
+                EnvelopeFormsRegressionCaseOverrides::default(),
+            )),
+        },
+        EnvelopeFormsConformanceError::GrantScopeViolation {
+            check: EnvelopeFormsConformanceCheck::WrapCoinsValidRoundTrip,
+            minimized_regression: Box::new(build_envelope_forms_regression_case(
+                EnvelopeFormsRegressionCaseOverrides::default(),
+            )),
+        },
+        EnvelopeFormsConformanceError::MalformedSampleAccepted {
+            check: EnvelopeFormsConformanceCheck::EnvelopeMalformedRefusal,
+            minimized_regression: Box::new(build_envelope_forms_regression_case(
+                EnvelopeFormsRegressionCaseOverrides::default(),
+            )),
+        },
+    ];
+
     // Act
     let sk_rec_dbg = format!("{recipient_sk:?}");
     let sk_rec_dsp = format!("{recipient_sk}");
@@ -416,9 +491,20 @@ fn secret_products_and_errors_render_without_secret_sentinels_and_downcast_all_c
     assert_eq!(
         commit_err
             .source()
-            .and_then(|src| src.downcast_ref::<SingleUseWrapperError>()),
+            .and_then(|src| src.downcast_ref::<EnvelopeFormsError>()),
         Some(&commit_err_reason)
     );
+    assert_eq!(
+        conformance_delegate
+            .source()
+            .and_then(|src| src.downcast_ref::<EnvelopeFormsError>()),
+        Some(&EnvelopeFormsError::EmptyProductEncoding)
+    );
+    assert!(!conformance_delegate.to_string().is_empty());
+    for err in &direct_conformance_errors {
+        assert!(err.source().is_none());
+        assert!(!err.to_string().is_empty());
+    }
     assert_eq!(
         e_codec
             .source()
@@ -458,7 +544,7 @@ fn secret_products_and_errors_render_without_secret_sentinels_and_downcast_all_c
         assert!(!err.to_string().is_empty());
     }
 
-    assert_eq!(direct_errors.len(), 30);
+    assert_eq!(direct_errors.len(), 33);
     for err in &direct_errors {
         assert!(err.source().is_none());
         let text = err.to_string();

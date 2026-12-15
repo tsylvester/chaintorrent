@@ -1,12 +1,13 @@
 //! Closed domain, verifier-form, statement-version, and delivery-purpose identifier implementations and boundary admissions for [`super`].
 
-use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm, WitnessOrigin};
+use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm};
 use crate::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 
 use super::interface::{
     DeliveryPurpose, DeliveryPurposeAdmissionReturn, DeliveryStatementVersion,
     DeliveryStatementVersionAdmissionReturn, DeliveryStatementsDomain,
-    DeliveryStatementsDomainAdmissionReturn, InternalAdmissionReturn, VerifierForm,
+    DeliveryStatementsDomainAdmissionReturn, DeliveryStatementsEncodingVersion,
+    DeliveryStatementsEncodingVersionAdmissionReturn, InternalAdmissionReturn, VerifierForm,
     VerifierFormAdmissionReturn,
 };
 use super::interface_error::DeliveryStatementsError;
@@ -57,9 +58,10 @@ pub(super) fn admit_by_u16_wire_code<T: Copy>(
 }
 
 impl DeliveryStatementsDomain {
-    /// Complete ordered array of all six closed [`DeliveryStatementsDomain`] variants.
-    pub const ALL: [Self; 6] = [
+    /// Complete ordered array of all seven closed [`DeliveryStatementsDomain`] variants.
+    pub const ALL: [Self; 7] = [
         Self::Domain,
+        Self::EncodingVersion,
         Self::VerifierForm,
         Self::DeliveryStatementVersion,
         Self::DeliveryPurpose,
@@ -72,6 +74,7 @@ impl DeliveryStatementsDomain {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Domain => "domain",
+            Self::EncodingVersion => "encoding_version",
             Self::VerifierForm => "verifier_form",
             Self::DeliveryStatementVersion => "delivery_statement_version",
             Self::DeliveryPurpose => "delivery_purpose",
@@ -85,16 +88,17 @@ impl DeliveryStatementsDomain {
         admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=6_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=7_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Domain => 1,
-            Self::VerifierForm => 2,
-            Self::DeliveryStatementVersion => 3,
-            Self::DeliveryPurpose => 4,
-            Self::DeliveryStatementForm => 5,
-            Self::DeliveryProofForm => 6,
+            Self::EncodingVersion => 2,
+            Self::VerifierForm => 3,
+            Self::DeliveryStatementVersion => 4,
+            Self::DeliveryPurpose => 5,
+            Self::DeliveryStatementForm => 6,
+            Self::DeliveryProofForm => 7,
         }
     }
 
@@ -120,15 +124,74 @@ impl TryFrom<u8> for DeliveryStatementsDomain {
     }
 }
 
+impl DeliveryStatementsEncodingVersion {
+    /// Complete ordered array of all closed [`DeliveryStatementsEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Admits boundary text into [`DeliveryStatementsEncodingVersion`].
+    pub fn try_from_name(name: &str) -> DeliveryStatementsEncodingVersionAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            DeliveryStatementsDomain::EncodingVersion,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into [`DeliveryStatementsEncodingVersion`].
+    pub fn try_from_wire_code(wire_code: u8) -> DeliveryStatementsEncodingVersionAdmissionReturn {
+        admit_by_u8_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            DeliveryStatementsDomain::EncodingVersion,
+            wire_code,
+        )
+    }
+}
+
+impl TryFrom<&str> for DeliveryStatementsEncodingVersion {
+    type Error = DeliveryStatementsError;
+
+    fn try_from(value: &str) -> DeliveryStatementsEncodingVersionAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for DeliveryStatementsEncodingVersion {
+    type Error = DeliveryStatementsError;
+
+    fn try_from(value: u8) -> DeliveryStatementsEncodingVersionAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
 impl VerifierForm {
-    /// Complete ordered array of all six closed [`VerifierForm`] variants.
-    pub const ALL: [Self; 6] = [
+    /// Complete ordered array of all eight closed [`VerifierForm`] variants.
+    pub const ALL: [Self; 8] = [
         Self::SchnorrG2Direct,
         Self::SchnorrBn254G2FirstMessage,
-        Self::Lnp22VeRegimeB,
-        Self::Lnp22VeRegimeA,
+        Self::Lnp22VeCat5RegimeB,
+        Self::Lnp22VeCat5RegimeA,
         Self::AlternativeDConjunctiveRegimeB,
         Self::AlternativeDConjunctiveRegimeA,
+        Self::Lnp22VeCat3RegimeB,
+        Self::Lnp22VeCat3RegimeA,
     ];
 
     /// Total canonical lowercase snake-case spelling for this verifier form.
@@ -137,10 +200,12 @@ impl VerifierForm {
         match self {
             Self::SchnorrG2Direct => "schnorr_g2_direct",
             Self::SchnorrBn254G2FirstMessage => "schnorr_bn254_g2_first_message",
-            Self::Lnp22VeRegimeB => "lnp22_ve_regime_b",
-            Self::Lnp22VeRegimeA => "lnp22_ve_regime_a",
+            Self::Lnp22VeCat5RegimeB => "lnp22_ve_cat5_regime_b",
+            Self::Lnp22VeCat5RegimeA => "lnp22_ve_cat5_regime_a",
             Self::AlternativeDConjunctiveRegimeB => "alternative_d_conjunctive_regime_b",
             Self::AlternativeDConjunctiveRegimeA => "alternative_d_conjunctive_regime_a",
+            Self::Lnp22VeCat3RegimeB => "lnp22_ve_cat3_regime_b",
+            Self::Lnp22VeCat3RegimeA => "lnp22_ve_cat3_regime_a",
         }
     }
 
@@ -154,16 +219,18 @@ impl VerifierForm {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=6_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=8_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::SchnorrG2Direct => 1,
             Self::SchnorrBn254G2FirstMessage => 2,
-            Self::Lnp22VeRegimeB => 3,
-            Self::Lnp22VeRegimeA => 4,
+            Self::Lnp22VeCat5RegimeB => 3,
+            Self::Lnp22VeCat5RegimeA => 4,
             Self::AlternativeDConjunctiveRegimeB => 5,
             Self::AlternativeDConjunctiveRegimeA => 6,
+            Self::Lnp22VeCat3RegimeB => 7,
+            Self::Lnp22VeCat3RegimeA => 8,
         }
     }
 
@@ -184,7 +251,10 @@ impl VerifierForm {
             Self::SchnorrG2Direct | Self::SchnorrBn254G2FirstMessage => {
                 DeliveryStatementVersion::ChainedSchnorr
             }
-            Self::Lnp22VeRegimeB | Self::Lnp22VeRegimeA => DeliveryStatementVersion::UnchainedLnp22,
+            Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeB
+            | Self::Lnp22VeCat3RegimeA => DeliveryStatementVersion::UnchainedLnp22,
             Self::AlternativeDConjunctiveRegimeB | Self::AlternativeDConjunctiveRegimeA => {
                 DeliveryStatementVersion::AlternativeDConjunctive
             }
@@ -197,7 +267,12 @@ impl VerifierForm {
         match self {
             Self::SchnorrG2Direct => AlgebraicCapabilityChoice::Bls12_381,
             Self::SchnorrBn254G2FirstMessage => AlgebraicCapabilityChoice::Bn254,
-            Self::Lnp22VeRegimeB | Self::Lnp22VeRegimeA => AlgebraicCapabilityChoice::ModuleLweCat5,
+            Self::Lnp22VeCat5RegimeB | Self::Lnp22VeCat5RegimeA => {
+                AlgebraicCapabilityChoice::ModuleLweCat5
+            }
+            Self::Lnp22VeCat3RegimeB | Self::Lnp22VeCat3RegimeA => {
+                AlgebraicCapabilityChoice::ModuleLweCat3
+            }
             Self::AlternativeDConjunctiveRegimeB | Self::AlternativeDConjunctiveRegimeA => {
                 AlgebraicCapabilityChoice::DualModuleLweBls12_381
             }
@@ -210,81 +285,143 @@ impl VerifierForm {
         match self {
             Self::SchnorrG2Direct => EnvelopeAlgebraIdentifier::ElGamalBls12_381,
             Self::SchnorrBn254G2FirstMessage => EnvelopeAlgebraIdentifier::ElGamalBn254,
-            Self::Lnp22VeRegimeB | Self::Lnp22VeRegimeA => EnvelopeAlgebraIdentifier::ModuleLwe,
+            Self::Lnp22VeCat5RegimeB | Self::Lnp22VeCat5RegimeA => {
+                EnvelopeAlgebraIdentifier::ModuleLweCat5
+            }
+            Self::Lnp22VeCat3RegimeB | Self::Lnp22VeCat3RegimeA => {
+                EnvelopeAlgebraIdentifier::ModuleLweCat3
+            }
             Self::AlternativeDConjunctiveRegimeB | Self::AlternativeDConjunctiveRegimeA => {
                 EnvelopeAlgebraIdentifier::DualModuleLweBls12_381
             }
         }
     }
 
-    /// Checks whether `credential_form` is compatible with this verifier form (`CR-09`, `S32`).
+    /// Checks whether `credential_form` is compatible with this verifier form (`CR-09@v2`, `S32@v2`).
     #[must_use]
     pub const fn admits_credential_form(self, credential_form: CredentialForm) -> bool {
-        matches!(
-            (self, credential_form),
-            (
-                Self::SchnorrG2Direct,
+        match self {
+            Self::SchnorrG2Direct => match credential_form {
                 CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement => true,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement
+                | CredentialForm::AlternativeDDualEntitlement => false,
+            },
+            Self::SchnorrBn254G2FirstMessage => match credential_form {
+                CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement => true,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::AlternativeDDualEntitlement => false,
+            },
+            Self::Lnp22VeCat5RegimeB | Self::Lnp22VeCat5RegimeA => match credential_form {
+                CredentialForm::C12MpCat5Asset => true,
+                CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement
+                | CredentialForm::AlternativeDDualEntitlement => false,
+            },
+            Self::Lnp22VeCat3RegimeB | Self::Lnp22VeCat3RegimeA => match credential_form {
+                CredentialForm::C12MpCat3Asset => true,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement
+                | CredentialForm::AlternativeDDualEntitlement => false,
+            },
+            Self::AlternativeDConjunctiveRegimeB | Self::AlternativeDConjunctiveRegimeA => {
+                match credential_form {
+                    CredentialForm::AlternativeDDualEntitlement => true,
+                    CredentialForm::C12MpCat5Asset
+                    | CredentialForm::C12MpCat3Asset
+                    | CredentialForm::BonehBoyenBls12_381Asset
                     | CredentialForm::BonehBoyenBls12_381Entitlement
-            ) | (
-                Self::SchnorrBn254G2FirstMessage,
-                CredentialForm::BonehBoyenBn254Asset | CredentialForm::BonehBoyenBn254Entitlement
-            ) | (
-                Self::Lnp22VeRegimeB | Self::Lnp22VeRegimeA,
-                CredentialForm::C12MpAsset
-            ) | (
-                Self::AlternativeDConjunctiveRegimeB | Self::AlternativeDConjunctiveRegimeA,
-                CredentialForm::AlternativeDDualEntitlement
-            )
-        )
+                    | CredentialForm::BonehBoyenBn254Asset
+                    | CredentialForm::BonehBoyenBn254Entitlement => false,
+                }
+            }
+        }
     }
 
     /// Returns `true` when this verifier executes an `LNP22` `ABDLOP` lattice verification leg.
     #[must_use]
     pub const fn uses_lattice_verifier(self) -> bool {
-        matches!(
-            self,
-            Self::Lnp22VeRegimeB
-                | Self::Lnp22VeRegimeA
-                | Self::AlternativeDConjunctiveRegimeB
-                | Self::AlternativeDConjunctiveRegimeA
-        )
+        match self {
+            Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeB
+            | Self::Lnp22VeCat3RegimeA
+            | Self::AlternativeDConjunctiveRegimeB
+            | Self::AlternativeDConjunctiveRegimeA => true,
+            Self::SchnorrG2Direct | Self::SchnorrBn254G2FirstMessage => false,
+        }
     }
 
     /// Returns `true` when this verifier executes a pairing Schnorr verification leg.
     #[must_use]
     pub const fn uses_pairing_verifier(self) -> bool {
-        matches!(
-            self,
+        match self {
             Self::SchnorrG2Direct
-                | Self::SchnorrBn254G2FirstMessage
-                | Self::AlternativeDConjunctiveRegimeB
-                | Self::AlternativeDConjunctiveRegimeA
-        )
+            | Self::SchnorrBn254G2FirstMessage
+            | Self::AlternativeDConjunctiveRegimeB
+            | Self::AlternativeDConjunctiveRegimeA => true,
+            Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeB
+            | Self::Lnp22VeCat3RegimeA => false,
+        }
     }
 
-    /// Returns `true` when this verifier is an `Alternative D` conjunctive (`BLS12-381` + `LNP22`) hybrid (`S32`).
+    /// Returns `true` when this verifier is an `Alternative D` conjunctive (`BLS12-381` + `LNP22`) hybrid (`S32@v2`).
     #[must_use]
     pub const fn is_conjunctive_hybrid(self) -> bool {
-        matches!(
-            self,
-            Self::AlternativeDConjunctiveRegimeB | Self::AlternativeDConjunctiveRegimeA
-        )
+        match self {
+            Self::AlternativeDConjunctiveRegimeB | Self::AlternativeDConjunctiveRegimeA => true,
+            Self::SchnorrG2Direct
+            | Self::SchnorrBn254G2FirstMessage
+            | Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeB
+            | Self::Lnp22VeCat3RegimeA => false,
+        }
     }
 
     /// Returns `true` solely for [`VerifierForm::SchnorrBn254G2FirstMessage`], which carries three `EIP-197` `G2` first messages.
     #[must_use]
     pub const fn requires_g2_first_messages(self) -> bool {
-        matches!(self, Self::SchnorrBn254G2FirstMessage)
+        match self {
+            Self::SchnorrBn254G2FirstMessage => true,
+            Self::SchnorrG2Direct
+            | Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeB
+            | Self::Lnp22VeCat3RegimeA
+            | Self::AlternativeDConjunctiveRegimeB
+            | Self::AlternativeDConjunctiveRegimeA => false,
+        }
     }
 
     /// Returns `true` for statistically binding `Regime A` lattice and conjunctive verifiers.
     #[must_use]
     pub const fn is_statistically_binding_regime_a(self) -> bool {
-        matches!(
-            self,
-            Self::Lnp22VeRegimeA | Self::AlternativeDConjunctiveRegimeA
-        )
+        match self {
+            Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeA
+            | Self::AlternativeDConjunctiveRegimeA => true,
+            Self::SchnorrG2Direct
+            | Self::SchnorrBn254G2FirstMessage
+            | Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat3RegimeB
+            | Self::AlternativeDConjunctiveRegimeB => false,
+        }
     }
 }
 
@@ -355,7 +492,10 @@ impl DeliveryStatementVersion {
     /// Returns `true` solely on [`DeliveryStatementVersion::AlternativeDConjunctive`] (`S32`).
     #[must_use]
     pub const fn carries_shared_t3_context_digest(self) -> bool {
-        matches!(self, Self::AlternativeDConjunctive)
+        match self {
+            Self::AlternativeDConjunctive => true,
+            Self::ChainedSchnorr | Self::UnchainedLnp22 => false,
+        }
     }
 
     /// Returns `true` when this statement version chains a stored prior envelope `E_o` for `purpose`.
@@ -430,45 +570,6 @@ impl DeliveryPurpose {
             DeliveryStatementsDomain::DeliveryPurpose,
             wire_code,
         )
-    }
-
-    /// Projects the required [`WitnessOrigin`] (`MintIssuance` for `Mint`/`Replacement`; `TransferReissue` for `Resale`/`Grant`).
-    #[must_use]
-    pub const fn witness_origin(self) -> WitnessOrigin {
-        match self {
-            Self::Mint | Self::Replacement => WitnessOrigin::MintIssuance,
-            Self::Resale | Self::Grant => WitnessOrigin::TransferReissue,
-        }
-    }
-
-    /// Returns `true` when pairing/conjunctive statements chain a prior envelope `E_o` (`Resale` and `Grant`).
-    #[must_use]
-    pub const fn chains_previous_envelope_in_schnorr(self) -> bool {
-        matches!(self, Self::Resale | Self::Grant)
-    }
-
-    /// Returns `true` solely for [`DeliveryPurpose::Grant`], which requires `IdentityScope::AssetScope` (`CD-08`).
-    #[must_use]
-    pub const fn requires_asset_identity_scope(self) -> bool {
-        matches!(self, Self::Grant)
-    }
-
-    /// Returns `true` solely for [`DeliveryPurpose::Grant`], which requires `source_entitlement != target_entitlement`.
-    #[must_use]
-    pub const fn requires_distinct_entitlements(self) -> bool {
-        matches!(self, Self::Grant)
-    }
-
-    /// Returns `true` for `Resale` and `Grant`, which require `author_principal != recipient_principal`.
-    #[must_use]
-    pub const fn requires_distinct_principals(self) -> bool {
-        matches!(self, Self::Resale | Self::Grant)
-    }
-
-    /// Returns `true` for `Mint` and `Grant`, which record `new_interval == 0`.
-    #[must_use]
-    pub const fn records_genesis_new_interval(self) -> bool {
-        matches!(self, Self::Mint | Self::Grant)
     }
 }
 

@@ -2,7 +2,9 @@
 
 #![allow(clippy::expect_used)]
 
-use boundary_wrappers::single_use_wrapper::{SingleUseScope, SingleUseWrapperError};
+use boundary_wrappers::single_use_wrapper::{
+    SingleUseScope, SingleUseWrapper, SingleUseWrapperError,
+};
 use canonical_codec::field_frame::{
     ByteLengthBounds, ByteLengthBoundsOverrides, build_byte_length_bounds,
 };
@@ -14,9 +16,10 @@ use crate::key_commitment::{
 
 use super::identifiers::signature_byte_bounds_for_scheme;
 use super::interface::{
-    ED25519_SIGNATURE_BYTES, EIP712_HASH_BYTES, IntentActionKind, IntentNonce,
-    IntentNonceConstructorParams, MAX_SECP256K1_SIGNATURE_BYTES, SignedIntentFormDescriptor,
-    VoucherNonce, VoucherNonceConstructorParams,
+    Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, ED25519_SIGNATURE_BYTES,
+    EIP712_HASH_BYTES, IntentActionKind, IntentNonce, IntentNonceConstructorParams,
+    MAX_SECP256K1_SIGNATURE_BYTES, SignedIntentFormDescriptor, VoucherNonce,
+    VoucherNonceConstructorParams,
 };
 use super::interface_error::IntentAndVoucherFormsError;
 use super::interface_products::{
@@ -27,6 +30,31 @@ use super::interface_products::{
 
 pub(super) const DEFAULT_CHAIN_ID: u64 = 8_453;
 pub(super) const DEFAULT_EXPIRES_AT_UNIX_SECONDS: u64 = 1_900_000_600;
+
+/// Optional field overrides for [`build_caip2_chain_id_constructor_params`] and [`build_caip2_chain_id`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Caip2ChainIdConstructorParamsOverrides {
+    /// Optional replacement [`Caip2ChainNamespace`].
+    pub namespace: Option<Caip2ChainNamespace>,
+    /// Optional replacement non-zero numeric `chain_id`.
+    pub chain_id: Option<u64>,
+}
+
+/// Builds a valid [`Caip2ChainIdConstructorParams`] defaulting to `(Eip155, 8_453)`.
+pub fn build_caip2_chain_id_constructor_params(
+    overrides: Caip2ChainIdConstructorParamsOverrides,
+) -> Caip2ChainIdConstructorParams {
+    Caip2ChainIdConstructorParams {
+        namespace: overrides.namespace.unwrap_or(Caip2ChainNamespace::Eip155),
+        chain_id: overrides.chain_id.unwrap_or(DEFAULT_CHAIN_ID),
+    }
+}
+
+/// Builds a valid real [`Caip2ChainId`] instance via [`Caip2ChainId::try_new`].
+pub fn build_caip2_chain_id(overrides: Caip2ChainIdConstructorParamsOverrides) -> Caip2ChainId {
+    Caip2ChainId::try_new(build_caip2_chain_id_constructor_params(overrides))
+        .expect("built Caip2ChainIdConstructorParams carry non-zero chain_id")
+}
 
 /// Optional field overrides for [`build_intent_nonce_constructor_params`] and [`build_intent_nonce`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -266,6 +294,34 @@ pub fn build_signed_intent_product(
         .expect("built SignedIntentConstructorParams satisfy SignedIntentProduct::try_new")
 }
 
+/// Optional field overrides for [`build_signed_intent_product_from_custody`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct SignedIntentProductOverrides {
+    /// Optional replacement [`SignedIntentFormDescriptor`].
+    pub form_descriptor: Option<SignedIntentFormDescriptor>,
+    /// Optional replacement move-only [`SingleUseWrapper`] custody.
+    pub custody: Option<SingleUseWrapper>,
+}
+
+/// Builds a [`SignedIntentProduct`] directly from `form_descriptor` and `custody` overrides (defaulting to a valid built `EvmEip712` product when `custody` is omitted).
+pub fn build_signed_intent_product_from_custody(
+    overrides: SignedIntentProductOverrides,
+) -> SignedIntentProduct {
+    let form_descriptor = overrides
+        .form_descriptor
+        .unwrap_or(SignedIntentFormDescriptor::EvmEip712);
+    match overrides.custody {
+        Some(custody) => SignedIntentProduct {
+            form_descriptor,
+            custody,
+        },
+        None => build_signed_intent_product(SignedIntentConstructorParamsOverrides {
+            form_descriptor: Some(form_descriptor),
+            view: None,
+        }),
+    }
+}
+
 /// Optional field overrides for [`build_signed_intent_receipt_params`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct SignedIntentReceiptParamsOverrides {
@@ -305,9 +361,9 @@ pub fn build_signed_intent_commit_error(
                     scope: SingleUseScope::Unscoped,
                 },
             )),
-        unconsumed: overrides.unconsumed.unwrap_or_else(|| {
+        unconsumed: Box::new(overrides.unconsumed.unwrap_or_else(|| {
             build_signed_intent_product(SignedIntentConstructorParamsOverrides::default())
-        }),
+        })),
     }
 }
 

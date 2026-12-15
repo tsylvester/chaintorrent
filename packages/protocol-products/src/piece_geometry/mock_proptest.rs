@@ -1,7 +1,7 @@
 //! Test-support `proptest` multi-sample seeded form builders, persisted minimal regression fixtures, and shrinking
 //! malformed-encoding generators for `PieceGeometryProduct`.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use canonical_codec::evm_abi::{MalformedEvmAbiStrategyParams, arb_malformed_evm_abi_bytes};
 use canonical_codec::field_frame::{
@@ -18,23 +18,27 @@ use super::interface::{
     CLASSICAL_DEFAULT_PIECE_GROUP_SIZE_BYTES, CounterLayout, EncodePieceGeometryParams,
     ExtentWireWidth, MAX_PIECE_SIZE_BYTES, MIN_PIECE_SIZE_BYTES, PIECE_GEOMETRY_MAX_ENCODED_BYTES,
     PQ_DEFAULT_PIECE_GROUP_SIZE_BYTES, PieceGeometry, PieceGeometryConstructorParams,
-    PieceGeometryForm, PieceGeometryProduct, PieceGeometryView, PieceGeometryWireEncoding,
-    PieceGroupSize, PieceGroupSizeConstructorParams, PieceSize, PieceSizeConstructorParams,
+    PieceGeometryEncodingVersion, PieceGeometryForm, PieceGeometryProduct, PieceGeometryView,
+    PieceGeometryWireEncoding, PieceGroupSize, PieceGroupSizeConstructorParams, PieceSize,
+    PieceSizeConstructorParams,
 };
-use super::mock_proptest_group::{encode_raw_frame, piece_geometry_schema};
+use super::mock_proptest_group::{
+    encode_raw_frame, encode_versioned_raw_frame, piece_geometry_schema, prepend_v1_tag,
+    prepend_wire_tag,
+};
 
 const fn opposite_counter_layout(layout: CounterLayout) -> CounterLayout {
     match layout {
-        CounterLayout::AesCtr64Iv64Block => CounterLayout::AesCtr96Iv32Block,
-        CounterLayout::AesCtr96Iv32Block => CounterLayout::AesCtr64Iv64Block,
+        CounterLayout::SixtyFourIvSixtyFour => CounterLayout::NinetySixIvThirtyTwo,
+        CounterLayout::NinetySixIvThirtyTwo => CounterLayout::SixtyFourIvSixtyFour,
     }
 }
 
 fn form_max_encodable_bytes(form: PieceGeometryForm) -> u128 {
     match (form.counter_layout(), form.extent_width()) {
-        (CounterLayout::AesCtr96Iv32Block, _) => AES_CTR_96_32_MAX_ADDRESSABLE_BYTES,
-        (CounterLayout::AesCtr64Iv64Block, ExtentWireWidth::Uint64) => u128::from(u64::MAX),
-        (CounterLayout::AesCtr64Iv64Block, ExtentWireWidth::Uint256) => {
+        (CounterLayout::NinetySixIvThirtyTwo, _) => AES_CTR_96_32_MAX_ADDRESSABLE_BYTES,
+        (CounterLayout::SixtyFourIvSixtyFour, ExtentWireWidth::SixtyFour) => u128::from(u64::MAX),
+        (CounterLayout::SixtyFourIvSixtyFour, ExtentWireWidth::TwoFiftySix) => {
             AES_CTR_64_64_MAX_ADDRESSABLE_BYTES
         }
     }
@@ -48,10 +52,10 @@ fn u128_to_uint256_be(value: u128) -> [u8; 32] {
 
 fn extent_field_for_width(extent_width: ExtentWireWidth, total_bytes: u128) -> FieldValue {
     match extent_width {
-        ExtentWireWidth::Uint64 => FieldValue::Uint64(
+        ExtentWireWidth::SixtyFour => FieldValue::Uint64(
             u64::try_from(total_bytes).expect("total_bytes fits in Uint64 wire slot"),
         ),
-        ExtentWireWidth::Uint256 => FieldValue::Uint256(u128_to_uint256_be(total_bytes)),
+        ExtentWireWidth::TwoFiftySix => FieldValue::Uint256(u128_to_uint256_be(total_bytes)),
     }
 }
 
@@ -165,31 +169,37 @@ pub fn malformed_piece_geometry_regression_fixtures(
         ],
     );
 
-    let mut raw_encodings: Vec<Vec<u8>> =
-        vec![Vec::new(), vec![0_u8; PIECE_GEOMETRY_MAX_ENCODED_BYTES + 1]];
+    let mut raw_encodings: Vec<Vec<u8>> = vec![
+        Vec::new(),
+        prepend_wire_tag(0_u8, &canonical_valid),
+        prepend_wire_tag(2_u8, &canonical_valid),
+        prepend_wire_tag(u8::MAX, &canonical_valid),
+        vec![PieceGeometryEncodingVersion::V1.wire_tag()],
+        vec![PieceGeometryEncodingVersion::V1.wire_tag(); PIECE_GEOMETRY_MAX_ENCODED_BYTES + 1],
+    ];
     match wire_encoding {
         PieceGeometryWireEncoding::FieldFrame => {
-            raw_encodings.push(vec![0x00]);
-            raw_encodings.push(canonical_valid[..16].to_vec());
+            raw_encodings.push(prepend_v1_tag(vec![0x00]));
+            raw_encodings.push(prepend_v1_tag(canonical_valid[..16].to_vec()));
             let mut wrong_count = canonical_valid.clone();
             wrong_count[1] = 0x05;
-            raw_encodings.push(wrong_count);
+            raw_encodings.push(prepend_v1_tag(wrong_count));
             let mut bad_tag = canonical_valid.clone();
             bad_tag[2] = 0xFF;
-            raw_encodings.push(bad_tag);
+            raw_encodings.push(prepend_v1_tag(bad_tag));
             let mut trailing = canonical_valid;
             trailing.push(0x00);
-            raw_encodings.push(trailing);
+            raw_encodings.push(prepend_v1_tag(trailing));
         }
         PieceGeometryWireEncoding::EvmAbi => {
-            raw_encodings.push(vec![0_u8; 64]);
-            raw_encodings.push(vec![0_u8; 191]);
+            raw_encodings.push(prepend_v1_tag(vec![0_u8; 64]));
+            raw_encodings.push(prepend_v1_tag(vec![0_u8; 191]));
             let mut dirty_slot0_pad = canonical_valid.clone();
             dirty_slot0_pad[30] = 0x01;
-            raw_encodings.push(dirty_slot0_pad);
+            raw_encodings.push(prepend_v1_tag(dirty_slot0_pad));
             let mut dirty_slot1_pad = canonical_valid;
             dirty_slot1_pad[32] = 0x01;
-            raw_encodings.push(dirty_slot1_pad);
+            raw_encodings.push(prepend_v1_tag(dirty_slot1_pad));
         }
     }
 
@@ -199,7 +209,7 @@ pub fn malformed_piece_geometry_regression_fixtures(
                              extent_field: FieldValue,
                              piece_count: u64,
                              group_count: u64| {
-        encode_raw_frame(
+        encode_versioned_raw_frame(
             wire_encoding,
             schema.clone(),
             vec![
@@ -242,7 +252,7 @@ pub fn malformed_piece_geometry_regression_fixtures(
 
     // Extent domain violations depending on wire width and counter layout.
     match (layout, extent_width) {
-        (_, ExtentWireWidth::Uint256) => {
+        (_, ExtentWireWidth::TwoFiftySix) => {
             let mut upper_overflow = [0_u8; 32];
             upper_overflow[15] = 0x01;
             raw_encodings.push(make_domain_frame(
@@ -263,7 +273,7 @@ pub fn malformed_piece_geometry_regression_fixtures(
                 (1_u64 << 54) + 1,
             ));
         }
-        (CounterLayout::AesCtr96Iv32Block, ExtentWireWidth::Uint64) => {
+        (CounterLayout::NinetySixIvThirtyTwo, ExtentWireWidth::SixtyFour) => {
             let over_96_32 = (1_u64 << 36) + 1;
             raw_encodings.push(make_domain_frame(
                 layout.wire_code(),
@@ -274,7 +284,7 @@ pub fn malformed_piece_geometry_regression_fixtures(
                 (1_u64 << 22) + 1,
             ));
         }
-        (CounterLayout::AesCtr64Iv64Block, ExtentWireWidth::Uint64) => {}
+        (CounterLayout::SixtyFourIvSixtyFour, ExtentWireWidth::SixtyFour) => {}
     }
 
     // Mismatched piece_count and mismatched group_count.
@@ -329,6 +339,15 @@ pub fn arb_malformed_piece_geometry_product(
 
     let mut arms: Vec<BoxedStrategy<PieceGeometryProduct>> = Vec::new();
     arms.push(select(malformed_piece_geometry_regression_fixtures(form)).boxed());
+    let seed_for_bad_ver = canonical_seed.clone();
+    arms.push(
+        prop_oneof![Just(0_u8), 2_u8..=u8::MAX]
+            .prop_map(move |bad_tag| PieceGeometryProduct {
+                form,
+                encoding: prepend_wire_tag(bad_tag, &seed_for_bad_ver),
+            })
+            .boxed(),
+    );
 
     let wire_arm = match wire_encoding {
         PieceGeometryWireEncoding::FieldFrame => {
@@ -344,7 +363,10 @@ pub fn arb_malformed_piece_geometry_product(
             })
         }
     }
-    .prop_map(move |encoding| PieceGeometryProduct { form, encoding })
+    .prop_map(move |inner_encoding| PieceGeometryProduct {
+        form,
+        encoding: prepend_v1_tag(inner_encoding),
+    })
     .boxed();
     arms.push(wire_arm);
 
@@ -355,7 +377,7 @@ pub fn arb_malformed_piece_geometry_product(
                                     extent_field: FieldValue,
                                     piece_count: u64,
                                     group_count: u64| {
-        let encoding = encode_raw_frame(
+        let encoding = encode_versioned_raw_frame(
             wire_encoding,
             piece_geometry_schema(extent_width),
             vec![
@@ -371,34 +393,22 @@ pub fn arb_malformed_piece_geometry_product(
     };
 
     arms.push(
-        prop_oneof![Just(0_u8), 3_u8..=u8::MAX]
-            .prop_map(move |bad_wire_code| {
-                make_domain_product(
-                    bad_wire_code,
-                    MIN_PIECE_SIZE_BYTES,
-                    MIN_PIECE_SIZE_BYTES,
-                    extent_field_for_width(extent_width, 0),
-                    0,
-                    0,
-                )
-            })
-            .boxed(),
-    );
-
-    // 2. Form-mismatched counter_layout wire code.
-    arms.push(
-        Just(opposite_counter_layout(layout).wire_code())
-            .prop_map(move |wrong_code| {
-                make_domain_product(
-                    wrong_code,
-                    MIN_PIECE_SIZE_BYTES,
-                    MIN_PIECE_SIZE_BYTES,
-                    extent_field_for_width(extent_width, 0),
-                    0,
-                    0,
-                )
-            })
-            .boxed(),
+        prop_oneof![
+            Just(0_u8),
+            Just(opposite_counter_layout(layout).wire_code()),
+            3_u8..=u8::MAX,
+        ]
+        .prop_map(move |bad_wire_code| {
+            make_domain_product(
+                bad_wire_code,
+                MIN_PIECE_SIZE_BYTES,
+                MIN_PIECE_SIZE_BYTES,
+                extent_field_for_width(extent_width, 0),
+                0,
+                0,
+            )
+        })
+        .boxed(),
     );
 
     // 3. Sub-16 KiB piece_size.
@@ -482,9 +492,9 @@ pub fn arb_malformed_piece_geometry_product(
             .boxed(),
     );
 
-    // 8. Uint256 upper-128-bit overflow and max_addressable_bytes overflow.
+    // 8. TwoFiftySix upper-128-bit overflow and max_addressable_bytes overflow.
     match (layout, extent_width) {
-        (_, ExtentWireWidth::Uint256) => {
+        (_, ExtentWireWidth::TwoFiftySix) => {
             arms.push(
                 (0_usize..16_usize, 1_u8..=u8::MAX, 0_u128..=u128::MAX)
                     .prop_map(move |(upper_idx, non_zero, lower)| {
@@ -517,7 +527,7 @@ pub fn arb_malformed_piece_geometry_product(
                     .boxed(),
             );
         }
-        (CounterLayout::AesCtr96Iv32Block, ExtentWireWidth::Uint64) => {
+        (CounterLayout::NinetySixIvThirtyTwo, ExtentWireWidth::SixtyFour) => {
             let over_start = (1_u64 << 36) + 1;
             arms.push(
                 (over_start..=u64::MAX)
@@ -534,47 +544,36 @@ pub fn arb_malformed_piece_geometry_product(
                     .boxed(),
             );
         }
-        (CounterLayout::AesCtr64Iv64Block, ExtentWireWidth::Uint64) => {}
+        (CounterLayout::SixtyFourIvSixtyFour, ExtentWireWidth::SixtyFour) => {}
     }
 
     // 9. Mismatched piece_count and mismatched group_count.
     let max_sample_extent = form_max_encodable_bytes(form).min(1_073_741_824);
     arms.push(
-        (0_u128..=max_sample_extent, 1_u64..=1_024_u64)
-            .prop_map(move |(total_bytes, delta)| {
+        (
+            0_u128..=max_sample_extent,
+            1_u64..=1_024_u64,
+            prop_oneof![Just(false), Just(true)],
+        )
+            .prop_map(move |(total_bytes, delta, corrupt_group)| {
                 let piece_u128 = u128::from(MIN_PIECE_SIZE_BYTES);
                 let group_u128 = u128::from(MIN_PIECE_SIZE_BYTES * 2);
                 let expected_pieces =
                     u64::try_from(total_bytes.div_ceil(piece_u128)).expect("fits u64");
                 let expected_groups =
                     u64::try_from(total_bytes.div_ceil(group_u128)).expect("fits u64");
+                let (pieces, groups) = if corrupt_group {
+                    (expected_pieces, expected_groups.wrapping_add(delta))
+                } else {
+                    (expected_pieces.wrapping_add(delta), expected_groups)
+                };
                 make_domain_product(
                     layout.wire_code(),
                     MIN_PIECE_SIZE_BYTES,
                     MIN_PIECE_SIZE_BYTES * 2,
                     extent_field_for_width(extent_width, total_bytes),
-                    expected_pieces.wrapping_add(delta),
-                    expected_groups,
-                )
-            })
-            .boxed(),
-    );
-    arms.push(
-        (0_u128..=max_sample_extent, 1_u64..=1_024_u64)
-            .prop_map(move |(total_bytes, delta)| {
-                let piece_u128 = u128::from(MIN_PIECE_SIZE_BYTES);
-                let group_u128 = u128::from(MIN_PIECE_SIZE_BYTES * 2);
-                let expected_pieces =
-                    u64::try_from(total_bytes.div_ceil(piece_u128)).expect("fits u64");
-                let expected_groups =
-                    u64::try_from(total_bytes.div_ceil(group_u128)).expect("fits u64");
-                make_domain_product(
-                    layout.wire_code(),
-                    MIN_PIECE_SIZE_BYTES,
-                    MIN_PIECE_SIZE_BYTES * 2,
-                    extent_field_for_width(extent_width, total_bytes),
-                    expected_pieces,
-                    expected_groups.wrapping_add(delta),
+                    pieces,
+                    groups,
                 )
             })
             .boxed(),

@@ -1,6 +1,6 @@
 //! Reusable `test-support` owned-object `Overrides`, `build_*` builders, and `mock_run_credential_forms_conformance` for reissue-witness views/products and form-conformance runner types.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::SecretWrapper;
 use boundary_wrappers::single_use_wrapper::SingleUseWrapperError;
@@ -20,8 +20,8 @@ use super::interface_witness_and_error::{
     CredentialFormsConformanceCheck, CredentialFormsConformanceDeps,
     CredentialFormsConformanceParams, CredentialFormsConformancePayload,
     CredentialFormsConformanceReturn, CredentialFormsConformanceSuccessReturn,
-    CredentialFormsProductSample, CredentialFormsRegressionCase, ReissueWitnessCommitError,
-    ReissueWitnessProduct, ReissueWitnessProductConstructorParams,
+    CredentialFormsError, CredentialFormsProductSample, CredentialFormsRegressionCase,
+    ReissueWitnessCommitError, ReissueWitnessProduct, ReissueWitnessProductConstructorParams,
     ReissueWitnessProductReceiptParams, ReissueWitnessView,
 };
 use super::mock::{
@@ -203,13 +203,23 @@ pub(super) fn default_reissue_witness_view_for_form(
     form: ReissueWitnessFormDescriptor,
 ) -> ReissueWitnessView {
     match form {
-        ReissueWitnessFormDescriptor::C12MpAssetMint => {
-            ReissueWitnessView::C12MpAssetMint(build_c12_mp_mint_witness_material_view(
+        ReissueWitnessFormDescriptor::C12MpCat5AssetMint => {
+            ReissueWitnessView::C12MpCat5AssetMint(build_c12_mp_mint_witness_material_view(
                 C12MpMintWitnessMaterialViewOverrides::default(),
             ))
         }
-        ReissueWitnessFormDescriptor::C12MpAssetTransfer => {
-            ReissueWitnessView::C12MpAssetTransfer(build_c12_mp_transfer_witness_material_view(
+        ReissueWitnessFormDescriptor::C12MpCat5AssetTransfer => {
+            ReissueWitnessView::C12MpCat5AssetTransfer(build_c12_mp_transfer_witness_material_view(
+                C12MpTransferWitnessMaterialViewOverrides::default(),
+            ))
+        }
+        ReissueWitnessFormDescriptor::C12MpCat3AssetMint => {
+            ReissueWitnessView::C12MpCat3AssetMint(build_c12_mp_mint_witness_material_view(
+                C12MpMintWitnessMaterialViewOverrides::default(),
+            ))
+        }
+        ReissueWitnessFormDescriptor::C12MpCat3AssetTransfer => {
+            ReissueWitnessView::C12MpCat3AssetTransfer(build_c12_mp_transfer_witness_material_view(
                 C12MpTransferWitnessMaterialViewOverrides::default(),
             ))
         }
@@ -345,7 +355,7 @@ pub fn build_reissue_witness_product_receipt_params(
 /// Optional field overrides for [`build_reissue_witness_commit_error`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ReissueWitnessCommitErrorOverrides {
-    pub reason: Option<SingleUseWrapperError>,
+    pub reason: Option<CredentialFormsError>,
     pub unconsumed: Option<ReissueWitnessProduct>,
 }
 
@@ -366,9 +376,14 @@ pub fn build_reissue_witness_commit_error(
             .form_descriptor()
             .identity_scope()
             .to_single_use_scope();
-        SingleUseWrapperError::HolderAssistedGrantRefusedForScope { scope }
+        CredentialFormsError::SingleUseWrapper(
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope { scope },
+        )
     });
-    ReissueWitnessCommitError { reason, unconsumed }
+    ReissueWitnessCommitError {
+        reason,
+        unconsumed: Box::new(unconsumed),
+    }
 }
 
 /// Unit overrides struct for [`build_credential_forms_conformance_deps`].

@@ -50,7 +50,7 @@ pub(super) fn default_admitted_statements_for_release_form(
     release_form: ReleaseCompatibilitySetFormDescriptor,
 ) -> Vec<CompatibilityStatementProduct> {
     match release_form {
-        ReleaseCompatibilitySetFormDescriptor::DualStageRelease => vec![
+        ReleaseCompatibilitySetFormDescriptor::DualStage => vec![
             CompatibilityStatementProduct::try_new(CompatibilityStatementConstructorParams {
                 form_descriptor: CompatibilityStatementFormDescriptor::ClassicalPairingLaunch,
                 view: default_statement_view_for_form_and_chain(
@@ -70,7 +70,7 @@ pub(super) fn default_admitted_statements_for_release_form(
             })
             .expect("pure PQ ChainPq statement builds"),
         ],
-        ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease => vec![
+        ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly => vec![
             CompatibilityStatementProduct::try_new(CompatibilityStatementConstructorParams {
                 form_descriptor: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
                 view: default_statement_view_for_form_and_chain(
@@ -90,7 +90,7 @@ pub fn build_release_compatibility_set_view(
 ) -> ReleaseCompatibilitySetView {
     let release_form = overrides
         .release_form
-        .unwrap_or(ReleaseCompatibilitySetFormDescriptor::DualStageRelease);
+        .unwrap_or(ReleaseCompatibilitySetFormDescriptor::DualStage);
     ReleaseCompatibilitySetView {
         release_form,
         release_set_digest: overrides
@@ -132,7 +132,7 @@ pub fn build_release_compatibility_set_constructor_params(
             view,
         },
         (None, None) => {
-            let form_descriptor = ReleaseCompatibilitySetFormDescriptor::DualStageRelease;
+            let form_descriptor = ReleaseCompatibilitySetFormDescriptor::DualStage;
             ReleaseCompatibilitySetConstructorParams {
                 form_descriptor,
                 view: build_release_compatibility_set_view(
@@ -167,7 +167,7 @@ pub fn build_release_compatibility_set_receipt_params(
     ReleaseCompatibilitySetReceiptParams {
         accepted_form: overrides
             .accepted_form
-            .unwrap_or(ReleaseCompatibilitySetFormDescriptor::DualStageRelease),
+            .unwrap_or(ReleaseCompatibilitySetFormDescriptor::DualStage),
     }
 }
 
@@ -312,9 +312,9 @@ pub fn build_related_release_and_hash_card_pair(
                 .form_descriptor()
                 .uses_lattice_algebra()
             {
-                ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease
+                ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly
             } else {
-                ReleaseCompatibilitySetFormDescriptor::DualStageRelease
+                ReleaseCompatibilitySetFormDescriptor::DualStage
             };
             let release_set = build_admitting_release_set_for_statement(
                 release_form,
@@ -342,7 +342,7 @@ pub fn build_related_release_and_hash_card_pair(
                     accepted_form: first_stmt.form_descriptor(),
                 })
                 .expect("admitted statement decodes cleanly");
-            let hc_form = if stmt_view.identity_scope() == IdentityScope::AssetScope {
+            let hc_form = if stmt_view.identity_scope() == IdentityScope::Asset {
                 DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic
             } else {
                 DeploymentHashCardFormDescriptor::ExplicitPublisherPublicProjectPackage
@@ -374,7 +374,7 @@ pub fn build_related_release_and_hash_card_pair(
                 })
                 .expect("default hash_card decodes cleanly");
             let release_set = build_admitting_release_set_for_statement(
-                ReleaseCompatibilitySetFormDescriptor::DualStageRelease,
+                ReleaseCompatibilitySetFormDescriptor::DualStage,
                 &hc_view.compatibility_statement,
                 0xD1,
             );
@@ -431,13 +431,11 @@ pub fn build_compatibility_suite_regression_case(
 ) -> CompatibilitySuiteRegressionCase {
     let check = overrides
         .check
-        .unwrap_or(CompatibilitySuiteConformanceCheck::CompatibilityStatementValidRoundTrip);
+        .unwrap_or(CompatibilitySuiteConformanceCheck::StatementValidRoundTrip);
     let sample = overrides.sample.unwrap_or_else(|| {
-        CompatibilitySuiteProductSample::CompatibilityStatement(
-            build_compatibility_statement_product(
-                CompatibilityStatementConstructorParamsOverrides::default(),
-            ),
-        )
+        CompatibilitySuiteProductSample::Statement(build_compatibility_statement_product(
+            CompatibilityStatementConstructorParamsOverrides::default(),
+        ))
     });
     CompatibilitySuiteRegressionCase { check, sample }
 }

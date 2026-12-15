@@ -293,7 +293,9 @@ pub fn build_candidate_peer_form_samples(
     v6_mapped[11] = 0xFF;
     v6_mapped[12..16].copy_from_slice(&[192, 0, 2, 1]);
     let mut min_overlay_id = [0_u8; OVERLAY_ENDPOINT_ID_BYTES];
-    min_overlay_id[OVERLAY_ENDPOINT_ID_BYTES - 1] = 1_u8;
+    if let Some(last) = min_overlay_id.last_mut() {
+        *last = 1_u8;
+    }
 
     let boundary_endpoints: Vec<CandidatePeerEndpoint> = match form.policy() {
         CandidatePeerPolicy::ObservedUnfiltered => vec![
@@ -373,7 +375,7 @@ pub fn build_candidate_peer_form_samples(
         .into_iter()
         .enumerate()
         .map(|(idx, endpoint)| {
-            let source_id = sources[idx % sources.len()];
+            let source_id = sources[idx.checked_rem(sources.len()).unwrap_or(0)];
             CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
                 form,
                 view: CandidatePeerView {

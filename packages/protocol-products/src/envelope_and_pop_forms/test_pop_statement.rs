@@ -1,6 +1,6 @@
-//! Unit tests for [`PopStatementProduct`] encoding (`try_new`), `form_descriptor`, and receipt-decoder conformance (`decode_receipt`) across all six recipient registration and `Q17g` pairwise device-binding forms (`CR-04`, `IW-05`, `LC-08`, `S32`, `XA-01`).
+//! Unit tests for [`PopStatementProduct`] encoding (`try_new`), `form_descriptor`, and receipt-decoder conformance (`decode_receipt`) across all seven recipient registration and `Q17g` pairwise device-binding forms (`CR-04@v2`, `IW-05@v2`, `LC-08@v2`, `S32@v2`, `XA-01@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 
@@ -18,30 +18,31 @@ use crate::key_commitment::{
 };
 
 use super::mock::{canonical_eip2537_g1_bytes, canonical_eip2537_g2_bytes};
-use super::mock_malformed::{NON_ZERO_BYTES64, ZERO_BYTES64, encode_raw_evm_frame};
+use super::mock_malformed::{NON_ZERO_BYTES64, ZERO_BYTES64, encode_versioned_raw_evm_frame};
 use super::mock_pop::{
     DEFAULT_EPHEMERAL_PK_DIGEST_BYTE, DEFAULT_PUBLIC_KEY_DIGEST_BYTE, DEFAULT_SCHNORR_R1_BYTE,
     DEFAULT_SCHNORR_R2_BYTE, DEFAULT_SCHNORR_S1_BYTE, DEFAULT_SCHNORR_S2_BYTE,
     DEFAULT_SESSION_DIGEST_BYTE,
 };
 use super::{
-    EnvelopeAlgebraIdentifier, EnvelopeFormsDomain, EnvelopeFormsError,
-    MAX_MLWE_T1_POP_PROOF_BYTES, MIN_MLWE_T1_POP_PROOF_BYTES, MlweT1PopStatementViewOverrides,
-    PairwiseDeviceBindingPopViewOverrides, PopStatementFormDescriptor, PopStatementProduct,
-    PopStatementProductConstructorParamsOverrides, PopStatementProductReceiptParamsOverrides,
-    PopStatementView, SchnorrBls12_381PopStatementViewOverrides, build_mlwe_t1_pop_statement_view,
+    EnvelopeAlgebraIdentifier, EnvelopeFormsDomain, EnvelopeFormsEncodingVersion,
+    EnvelopeFormsError, MAX_MLWE_T1_POP_PROOF_BYTES, MIN_MLWE_T1_POP_PROOF_BYTES,
+    MlweT1PopStatementViewOverrides, PairwiseDeviceBindingPopViewOverrides,
+    PopStatementFormDescriptor, PopStatementProduct, PopStatementProductConstructorParamsOverrides,
+    PopStatementProductReceiptParamsOverrides, PopStatementView,
+    SchnorrBls12_381PopStatementViewOverrides, build_mlwe_t1_pop_statement_view,
     build_pairwise_device_binding_pop_view, build_pop_statement_product,
     build_pop_statement_product_constructor_params, build_pop_statement_product_receipt_params,
     build_schnorr_bls12_381_pop_statement_view,
 };
 
-/// Covers: CR-04, IW-05, LC-08, S32, XA-01, BRANCH-POP-ENCODE-VALID, BRANCH-POP-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: PopStatementProduct::try_new encodes all six closed PopStatementFormDescriptor variants (including both EvmBytes20 and ProtocolBytes64 recipient principals), exposes form_descriptor(), and round-trips identically through decode_receipt.
-/// Arrange: valid PopStatementProductConstructorParams across all six PopStatementFormDescriptor::ALL variants plus a ProtocolBytes64 MlweT1ShortKeyPop variant.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-POP-ENCODE-VALID@v2, BRANCH-POP-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: PopStatementProduct::try_new encodes all seven closed PopStatementFormDescriptor variants (including Category 5 and Category 3 Module-LWE and both EvmBytes20 and ProtocolBytes64 recipient principals) with V1 framing, exposes form_descriptor(), and round-trips identically through decode_receipt.
+/// Arrange: valid PopStatementProductConstructorParams across all seven PopStatementFormDescriptor::ALL variants plus a ProtocolBytes64 MlweCat3T1ShortKeyPop variant.
 /// Act: construct each PopStatementProduct via try_new, inspect form_descriptor(), and decode via decode_receipt().
 /// Assert: every product preserves form_descriptor() and round-trips its exact arranged PopStatementView.
 #[test]
-fn pop_statement_product_encodes_and_round_trips_all_six_forms_and_principal_widths() {
+fn pop_statement_product_encodes_and_round_trips_all_seven_forms_and_principal_widths() {
     // Arrange
     let params_list = PopStatementFormDescriptor::ALL.map(|form| {
         build_pop_statement_product_constructor_params(
@@ -60,7 +61,7 @@ fn pop_statement_product_encodes_and_round_trips_all_six_forms_and_principal_wid
     let proto_params = build_pop_statement_product_constructor_params(
         PopStatementProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(PopStatementView::MlweT1ShortKeyPop(
+            view: Some(PopStatementView::MlweCat3T1ShortKeyPop(
                 build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
                     recipient_principal: Some(proto_principal),
                     ..MlweT1PopStatementViewOverrides::default()
@@ -92,18 +93,18 @@ fn pop_statement_product_encodes_and_round_trips_all_six_forms_and_principal_wid
     let decoded_proto = proto_pop
         .decode_receipt(build_pop_statement_product_receipt_params(
             PopStatementProductReceiptParamsOverrides {
-                accepted_form: Some(PopStatementFormDescriptor::MlweT1ShortKeyPop),
+                accepted_form: Some(PopStatementFormDescriptor::MlweCat3T1ShortKeyPop),
             },
         ))
         .expect("64B principal PoP decodes");
     assert_eq!(
         proto_pop.form_descriptor(),
-        PopStatementFormDescriptor::MlweT1ShortKeyPop
+        PopStatementFormDescriptor::MlweCat3T1ShortKeyPop
     );
     assert_eq!(decoded_proto, expected_proto_view);
-} // pop_statement_product_encodes_and_round_trips_all_six_forms_and_principal_widths
+} // pop_statement_product_encodes_and_round_trips_all_seven_forms_and_principal_widths
 
-/// Covers: CR-04, IW-05, LC-08, S32, XA-01, BRANCH-POP-ENCODE-FORM-MISMATCH, BRANCH-POP-ENCODE-NON-INITIAL-PQ-ANCHOR, BRANCH-POP-ENCODE-ZERO-OR-SIGNATURE-WIDTH-REFUSAL, BRANCH-POP-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-POP-ENCODE-CODEC-REFUSAL
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-POP-ENCODE-FORM-MISMATCH@v2, BRANCH-POP-ENCODE-NON-INITIAL-PQ-ANCHOR, BRANCH-POP-ENCODE-ZERO-OR-SIGNATURE-WIDTH-REFUSAL@v2, BRANCH-POP-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-POP-ENCODE-CODEC-REFUSAL@v2
 /// Contract: PopStatementProduct::try_new refuses descriptor/view mismatches, rotated PQ anchors on pairwise forms, zero PoP digests/commitments/responses/signatures, wrong-width pairwise ML-DSA-87 signatures, dirty EIP-2537 top-16 padding, and out-of-bounds T1 proof byte lengths.
 /// Arrange: mismatched constructor params, rotated-anchor pairwise params, zero public_key_digest params, zero pairwise signature params, 100-byte pairwise signature params, dirty EIP-2537 R_1 Schnorr params, and 1023-byte T1 proof params.
 /// Act: invoke PopStatementProduct::try_new on each invalid input.
@@ -113,11 +114,11 @@ fn pop_statement_try_new_refuses_mismatched_non_initial_zero_width_padding_and_c
     // Arrange
     let mismatch = build_pop_statement_product_constructor_params(
         PopStatementProductConstructorParamsOverrides {
-            form_descriptor: Some(PopStatementFormDescriptor::MlweT1ShortKeyPop),
+            form_descriptor: Some(PopStatementFormDescriptor::MlweCat5T1ShortKeyPop),
             view: Some(
                 build_pop_statement_product_constructor_params(
                     PopStatementProductConstructorParamsOverrides {
-                        form_descriptor: Some(PopStatementFormDescriptor::SchnorrBn254Pop),
+                        form_descriptor: Some(PopStatementFormDescriptor::MlweCat3T1ShortKeyPop),
                         view: None,
                     },
                 )
@@ -143,7 +144,7 @@ fn pop_statement_try_new_refuses_mismatched_non_initial_zero_width_padding_and_c
     let zero_digest = build_pop_statement_product_constructor_params(
         PopStatementProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(PopStatementView::MlweT1ShortKeyPop(
+            view: Some(PopStatementView::MlweCat5T1ShortKeyPop(
                 build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
                     public_key_digest: Some(ZERO_BYTES64),
                     ..MlweT1PopStatementViewOverrides::default()
@@ -191,7 +192,7 @@ fn pop_statement_try_new_refuses_mismatched_non_initial_zero_width_padding_and_c
     let bad_t1_len = build_pop_statement_product_constructor_params(
         PopStatementProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(PopStatementView::MlweT1ShortKeyPop(
+            view: Some(PopStatementView::MlweCat5T1ShortKeyPop(
                 build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides {
                     t1_pop_proof_bytes: Some(vec![0x3A_u8; MIN_MLWE_T1_POP_PROOF_BYTES - 1]),
                     ..MlweT1PopStatementViewOverrides::default()
@@ -213,8 +214,8 @@ fn pop_statement_try_new_refuses_mismatched_non_initial_zero_width_padding_and_c
     assert_eq!(
         r_mismatch,
         Err(EnvelopeFormsError::PopStatementFormMismatch {
-            expected_form: PopStatementFormDescriptor::MlweT1ShortKeyPop,
-            actual_form: PopStatementFormDescriptor::SchnorrBn254Pop,
+            expected_form: PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+            actual_form: PopStatementFormDescriptor::MlweCat3T1ShortKeyPop,
         })
     );
     assert_eq!(
@@ -257,13 +258,14 @@ fn pop_statement_try_new_refuses_mismatched_non_initial_zero_width_padding_and_c
     );
 } // pop_statement_try_new_refuses_mismatched_non_initial_zero_width_padding_and_codec_violations
 
-/// Covers: CR-04, IW-05, LC-08, XA-01, BRANCH-POP-DECODE-FORM-MISMATCH, BRANCH-POP-DECODE-CODEC-REFUSAL, BRANCH-POP-DECODE-HEADER-OR-COMMITMENT-REFUSAL, BRANCH-POP-DECODE-ZERO-OR-PADDING-REFUSAL
-/// Contract: PopStatementProduct::decode_receipt refuses descriptor mismatches, empty/corrupt wire encodings, unknown or mismatched algebra codes, interior 21..=63-byte principal slices, zero suite/principal/signer commitments, all-zero PoP digests/proofs, and dirty EIP-2537 Schnorr point padding.
-/// Arrange: built SchnorrBls12_381Pop product decoded under SchnorrBn254Pop, empty 0-byte product, and raw ABI frames under SchnorrBls12_381Pop and MlKem1024PairwiseDeviceBinding carrying unknown algebra code 0, mismatched algebra code 3, 32-byte interior principal slice under EvmBytes20, zero suite_id, disallowed Secp256k1 scheme under PostQuantumOrHybridHandshake, zero response_s2, dirty EIP-2537 R_2 padding, and zero pairwise ML-DSA-87 signature.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-POP-DECODE-FORM-MISMATCH@v2, BRANCH-POP-DECODE-EMPTY-ENCODING, BRANCH-POP-DECODE-UNSUPPORTED-VERSION, BRANCH-POP-DECODE-CODEC-REFUSAL@v2, BRANCH-POP-DECODE-HEADER-OR-COMMITMENT-REFUSAL@v2, BRANCH-POP-DECODE-ZERO-OR-PADDING-REFUSAL@v2
+/// Contract: PopStatementProduct::decode_receipt refuses descriptor mismatches, empty 0-byte encodings, unsupported leading encoding-version bytes, empty/corrupt V1 ABI wire encodings, unknown or mismatched algebra codes, interior 21..=63-byte principal slices, zero suite/principal/signer commitments, all-zero PoP digests/proofs, and dirty EIP-2537 Schnorr point padding.
+/// Arrange: built SchnorrBls12_381Pop product decoded under SchnorrBn254Pop, empty 0-byte product, unsupported version-9 product, 1-byte [1_u8] V1 empty-ABI product, and V1-prefixed raw ABI frames under SchnorrBls12_381Pop and MlKem1024PairwiseDeviceBinding carrying unknown algebra code 0, mismatched algebra code 3, 32-byte interior principal slice under EvmBytes20, zero suite_id, disallowed Secp256k1 scheme under PostQuantumOrHybridHandshake, zero response_s2, dirty EIP-2537 R_2 padding, and zero pairwise ML-DSA-87 signature.
 /// Act: invoke decode_receipt on each malformed PopStatementProduct.
 /// Assert: each call fails with its exact whole expected EnvelopeFormsError variant.
 #[test]
-fn pop_statement_decode_receipt_refuses_form_codec_header_principal_width_and_payload_violations() {
+fn pop_statement_decode_receipt_refuses_form_version_codec_header_principal_width_and_payload_violations()
+ {
     // Arrange
     let bls_form = PopStatementFormDescriptor::SchnorrBls12_381Pop;
     let bls_schema = bls_form.schema().expect("schema");
@@ -291,6 +293,14 @@ fn pop_statement_decode_receipt_refuses_form_codec_header_principal_width_and_pa
         form_descriptor: PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding,
         encoding: Vec::new(),
     };
+    let bad_ver = PopStatementProduct {
+        form_descriptor: PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding,
+        encoding: vec![9_u8],
+    };
+    let v1_empty_abi = PopStatementProduct {
+        form_descriptor: PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding,
+        encoding: vec![EnvelopeFormsEncodingVersion::V1.wire_code()],
+    };
     let mut f_unk = base_fields.clone();
     f_unk[0] = FieldValue::Uint8(0);
     let mut f_alg = base_fields.clone();
@@ -310,7 +320,7 @@ fn pop_statement_decode_receipt_refuses_form_codec_header_principal_width_and_pa
 
     let pw_zero_sig = PopStatementProduct {
         form_descriptor: PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding
                 .schema()
                 .expect("pw schema"),
@@ -341,39 +351,41 @@ fn pop_statement_decode_receipt_refuses_form_codec_header_principal_width_and_pa
         },
     ));
     let r_empty = empty_wire.decode_receipt(pw_receipt);
+    let r_ver = bad_ver.decode_receipt(pw_receipt);
+    let r_v1_empty = v1_empty_abi.decode_receipt(pw_receipt);
     let r_unk = (PopStatementProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(&bls_schema, f_unk),
+        encoding: encode_versioned_raw_evm_frame(&bls_schema, f_unk),
     })
     .decode_receipt(bls_receipt);
     let r_alg = (PopStatementProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(&bls_schema, f_alg),
+        encoding: encode_versioned_raw_evm_frame(&bls_schema, f_alg),
     })
     .decode_receipt(bls_receipt);
     let r_prin = (PopStatementProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(&bls_schema, f_prin_32),
+        encoding: encode_versioned_raw_evm_frame(&bls_schema, f_prin_32),
     })
     .decode_receipt(bls_receipt);
     let r_suite = (PopStatementProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(&bls_schema, f_zero_suite),
+        encoding: encode_versioned_raw_evm_frame(&bls_schema, f_zero_suite),
     })
     .decode_receipt(bls_receipt);
     let r_signer = (PopStatementProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(&bls_schema, f_bad_signer),
+        encoding: encode_versioned_raw_evm_frame(&bls_schema, f_bad_signer),
     })
     .decode_receipt(bls_receipt);
     let r_zero_s2 = (PopStatementProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(&bls_schema, f_zero_s2),
+        encoding: encode_versioned_raw_evm_frame(&bls_schema, f_zero_s2),
     })
     .decode_receipt(bls_receipt);
     let r_pad = (PopStatementProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(&bls_schema, f_dirty_pad),
+        encoding: encode_versioned_raw_evm_frame(&bls_schema, f_dirty_pad),
     })
     .decode_receipt(bls_receipt);
     let r_pw_zero = pw_zero_sig.decode_receipt(pw_receipt);
@@ -386,8 +398,13 @@ fn pop_statement_decode_receipt_refuses_form_codec_header_principal_width_and_pa
             actual_form: bls_form,
         })
     );
+    assert_eq!(r_empty, Err(EnvelopeFormsError::EmptyProductEncoding));
     assert_eq!(
-        r_empty,
+        r_ver,
+        Err(EnvelopeFormsError::UnsupportedEncodingVersion { wire_code: 9 })
+    );
+    assert_eq!(
+        r_v1_empty,
         Err(EnvelopeFormsError::CanonicalCodec(
             CanonicalCodecError::TruncatedHeader {
                 needed_bytes: 288,
@@ -443,4 +460,4 @@ fn pop_statement_decode_receipt_refuses_form_codec_header_principal_width_and_pa
         r_pw_zero,
         Err(EnvelopeFormsError::ZeroPopStatementComponent)
     );
-} // pop_statement_decode_receipt_refuses_form_codec_header_principal_width_and_payload_violations
+} // pop_statement_decode_receipt_refuses_form_version_codec_header_principal_width_and_payload_violations

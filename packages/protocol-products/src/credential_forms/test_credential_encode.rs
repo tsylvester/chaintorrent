@@ -1,6 +1,6 @@
-//! Unit tests for `CredentialProduct` and `SingleUseCredentialProduct` form encoders (`CR-07`, `CR-08`, `XA-01`).
+//! Unit tests for `CredentialProduct` and `SingleUseCredentialProduct` form encoders (`CR-07@v2`, `CR-08@v2`, `XA-01@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretMaterialKind, SecretWrapperConstructorParamsOverrides,
@@ -9,10 +9,11 @@ use boundary_wrappers::secret_wrapper::{
 
 use super::mock::{
     DEFAULT_BLS_G1_BYTE, DEFAULT_BLS_G2_BYTE, DEFAULT_CREDENTIAL_E_REST_BYTE,
-    canonical_eip2537_g1_bytes, wrap_decrypted_credential_bytes,
+    canonical_eip2537_g1_bytes,
 };
 use super::{
-    AlternativeDCredentialMaterialViewOverrides, BLS12_381_EIP2537_G2_BYTES, BN254_EIP196_G1_BYTES,
+    AlternativeDCredentialMaterialViewOverrides, BLS12_381_EIP2537_G1_BYTES,
+    BLS12_381_EIP2537_G2_BYTES, BN254_EIP196_G1_BYTES,
     BonehBoyenBls12_381CredentialMaterialViewOverrides,
     BonehBoyenBn254CredentialMaterialViewOverrides, C12MpCredentialMaterialViewOverrides,
     CredentialFormsError, CredentialProduct, CredentialProductConstructorParamsOverrides,
@@ -26,17 +27,17 @@ use super::{
     build_single_use_credential_product_constructor_params,
 };
 
-/// Covers: CR-07, CR-08, XA-01, BRANCH-CREDENTIAL-ENCODE-FORM-MISMATCH, BRANCH-CREDENTIAL-ENCODE-MATERIAL-KIND-MISMATCH, BRANCH-CREDENTIAL-ENCODE-LENGTH-OUT-OF-BOUNDS, BRANCH-CREDENTIAL-ENCODE-ZERO-COMPONENT, BRANCH-CREDENTIAL-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-CREDENTIAL-ENCODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: CredentialProduct::try_new and SingleUseCredentialProduct::try_new refuse form mismatches, non-DecryptedCredential material kinds, out-of-bounds e_rest/point widths, all-zero credential components, and non-canonical EIP-2537 BLS12-381 padding, and encode all six valid credential forms.
-/// Arrange: form-mismatched params, IssuanceSecret-wrapped credential point params, under-min/over-max e_rest and wrong-width BN254/BLS12-381 point params, all-zero e_rest and point params, dirty EIP-2537 point_a_g1/point_b_g2 params, and valid views across all six forms.
+/// Covers: CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-CREDENTIAL-ENCODE-FORM-MISMATCH@v2, BRANCH-CREDENTIAL-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-CREDENTIAL-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-CREDENTIAL-ENCODE-ZERO-COMPONENT@v2, BRANCH-CREDENTIAL-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-CREDENTIAL-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: CredentialProduct::try_new and SingleUseCredentialProduct::try_new refuse form mismatches, non-DecryptedCredential material kinds, out-of-bounds e_rest/point widths, all-zero credential components, and non-canonical EIP-2537 BLS12-381 padding, and encode all seven valid credential forms with V1 prefix.
+/// Arrange: form-mismatched params, IssuanceSecret-wrapped credential point params, under-min/over-max e_rest and wrong-width BN254/BLS12-381 point params, all-zero point params, dirty EIP-2537 point_a_g1 params, and valid views across all seven forms.
 /// Act: invoke CredentialProduct::try_new and SingleUseCredentialProduct::try_new across every refusal and valid input.
-/// Assert: each invalid input returns its exact typed CredentialFormsError variant and all six valid forms succeed on both CredentialProduct and SingleUseCredentialProduct with matching form_descriptor().
+/// Assert: each invalid input returns its exact typed CredentialFormsError variant and all seven valid forms succeed on both CredentialProduct and SingleUseCredentialProduct with matching form_descriptor().
 #[test]
 fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_and_padding() {
     // Arrange
     let mismatch_cred =
         build_credential_product_constructor_params(CredentialProductConstructorParamsOverrides {
-            form_descriptor: Some(CredentialProductFormDescriptor::C12MpAsset),
+            form_descriptor: Some(CredentialProductFormDescriptor::C12MpCat5Asset),
             view: Some(CredentialView::BonehBoyenBn254Asset(
                 build_boneh_boyen_bn254_credential_material_view(
                     BonehBoyenBn254CredentialMaterialViewOverrides::default(),
@@ -62,44 +63,64 @@ fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_
             )),
         },
     );
+    let short_erest_len = MIN_C12_MP_CREDENTIAL_E_REST_BYTES - 1;
     let short_erest_cred =
         build_credential_product_constructor_params(CredentialProductConstructorParamsOverrides {
-            form_descriptor: Some(CredentialProductFormDescriptor::C12MpAsset),
-            view: Some(CredentialView::C12MpAsset(
+            form_descriptor: Some(CredentialProductFormDescriptor::C12MpCat3Asset),
+            view: Some(CredentialView::C12MpCat3Asset(
                 build_c12_mp_credential_material_view(C12MpCredentialMaterialViewOverrides {
-                    e_rest: Some(wrap_decrypted_credential_bytes(vec![
-                        DEFAULT_CREDENTIAL_E_REST_BYTE;
-                        MIN_C12_MP_CREDENTIAL_E_REST_BYTES - 1
-                    ])),
+                    e_rest: Some(build_secret_wrapper(
+                        SecretWrapperConstructorParamsOverrides {
+                            form_descriptor: Some(SecretFormDescriptor::DecryptedCredential {
+                                declared_byte_length: short_erest_len,
+                            }),
+                            secret_bytes: Some(vec![
+                                DEFAULT_CREDENTIAL_E_REST_BYTE;
+                                short_erest_len
+                            ]),
+                        },
+                    )),
                     ..C12MpCredentialMaterialViewOverrides::default()
                 }),
             )),
         });
+    let long_erest_len = MAX_C12_MP_CREDENTIAL_E_REST_BYTES + 1;
     let long_erest_su = build_single_use_credential_product_constructor_params(
         SingleUseCredentialProductConstructorParamsOverrides {
-            form_descriptor: Some(CredentialProductFormDescriptor::C12MpAsset),
-            view: Some(CredentialView::C12MpAsset(
+            form_descriptor: Some(CredentialProductFormDescriptor::C12MpCat5Asset),
+            view: Some(CredentialView::C12MpCat5Asset(
                 build_c12_mp_credential_material_view(C12MpCredentialMaterialViewOverrides {
-                    e_rest: Some(wrap_decrypted_credential_bytes(vec![
-                        DEFAULT_CREDENTIAL_E_REST_BYTE;
-                        MAX_C12_MP_CREDENTIAL_E_REST_BYTES + 1
-                    ])),
+                    e_rest: Some(build_secret_wrapper(
+                        SecretWrapperConstructorParamsOverrides {
+                            form_descriptor: Some(SecretFormDescriptor::DecryptedCredential {
+                                declared_byte_length: long_erest_len,
+                            }),
+                            secret_bytes: Some(vec![
+                                DEFAULT_CREDENTIAL_E_REST_BYTE;
+                                long_erest_len
+                            ]),
+                        },
+                    )),
                     ..C12MpCredentialMaterialViewOverrides::default()
                 }),
             )),
         },
     );
+    let short_g2_len = BLS12_381_EIP2537_G2_BYTES - 1;
     let wrong_bls_g2_cred =
         build_credential_product_constructor_params(CredentialProductConstructorParamsOverrides {
             form_descriptor: Some(CredentialProductFormDescriptor::BonehBoyenBls12_381Asset),
             view: Some(CredentialView::BonehBoyenBls12_381Asset(
                 build_boneh_boyen_bls12_381_credential_material_view(
                     BonehBoyenBls12_381CredentialMaterialViewOverrides {
-                        point_b_g2: Some(wrap_decrypted_credential_bytes(vec![
-                            DEFAULT_BLS_G2_BYTE;
-                            BLS12_381_EIP2537_G2_BYTES
-                                - 1
-                        ])),
+                        point_b_g2: Some(build_secret_wrapper(
+                            SecretWrapperConstructorParamsOverrides {
+                                form_descriptor: Some(SecretFormDescriptor::DecryptedCredential {
+                                    declared_byte_length: short_g2_len,
+                                }),
+                                secret_bytes: Some(vec![DEFAULT_BLS_G2_BYTE; short_g2_len]),
+                            },
+                        )),
                         ..BonehBoyenBls12_381CredentialMaterialViewOverrides::default()
                     },
                 ),
@@ -111,10 +132,14 @@ fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_
             view: Some(CredentialView::BonehBoyenBn254Entitlement(
                 build_boneh_boyen_bn254_credential_material_view(
                     BonehBoyenBn254CredentialMaterialViewOverrides {
-                        point_a_g1: Some(wrap_decrypted_credential_bytes(vec![
-                            0_u8;
-                            BN254_EIP196_G1_BYTES
-                        ])),
+                        point_a_g1: Some(build_secret_wrapper(
+                            SecretWrapperConstructorParamsOverrides {
+                                form_descriptor: Some(SecretFormDescriptor::DecryptedCredential {
+                                    declared_byte_length: BN254_EIP196_G1_BYTES,
+                                }),
+                                secret_bytes: Some(vec![0_u8; BN254_EIP196_G1_BYTES]),
+                            },
+                        )),
                         ..BonehBoyenBn254CredentialMaterialViewOverrides::default()
                     },
                 ),
@@ -128,7 +153,14 @@ fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_
             view: Some(CredentialView::AlternativeDDualEntitlement(
                 build_alternative_d_credential_material_view(
                     AlternativeDCredentialMaterialViewOverrides {
-                        point_a_g1: Some(wrap_decrypted_credential_bytes(dirty_bls_g1.to_vec())),
+                        point_a_g1: Some(build_secret_wrapper(
+                            SecretWrapperConstructorParamsOverrides {
+                                form_descriptor: Some(SecretFormDescriptor::DecryptedCredential {
+                                    declared_byte_length: BLS12_381_EIP2537_G1_BYTES,
+                                }),
+                                secret_bytes: Some(dirty_bls_g1.to_vec()),
+                            },
+                        )),
                         ..AlternativeDCredentialMaterialViewOverrides::default()
                     },
                 ),
@@ -167,7 +199,7 @@ fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_
     assert_eq!(
         mismatch_err,
         Err(CredentialFormsError::CredentialProductFormMismatch {
-            expected_form: CredentialProductFormDescriptor::C12MpAsset,
+            expected_form: CredentialProductFormDescriptor::C12MpCat5Asset,
             actual_form: CredentialProductFormDescriptor::BonehBoyenBn254Asset,
         })
     );
@@ -183,7 +215,7 @@ fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_
         Err(CredentialFormsError::CredentialByteLengthOutOfBounds {
             min_bytes: MIN_C12_MP_CREDENTIAL_E_REST_BYTES,
             max_bytes: MAX_C12_MP_CREDENTIAL_E_REST_BYTES,
-            actual_bytes: MIN_C12_MP_CREDENTIAL_E_REST_BYTES - 1,
+            actual_bytes: short_erest_len,
         })
     );
     assert_eq!(
@@ -191,7 +223,7 @@ fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_
         Err(CredentialFormsError::CredentialByteLengthOutOfBounds {
             min_bytes: MIN_C12_MP_CREDENTIAL_E_REST_BYTES,
             max_bytes: MAX_C12_MP_CREDENTIAL_E_REST_BYTES,
-            actual_bytes: MAX_C12_MP_CREDENTIAL_E_REST_BYTES + 1,
+            actual_bytes: long_erest_len,
         })
     );
     assert_eq!(
@@ -199,7 +231,7 @@ fn credential_and_single_use_credential_try_new_enforce_material_bounds_nonzero_
         Err(CredentialFormsError::CredentialByteLengthOutOfBounds {
             min_bytes: BLS12_381_EIP2537_G2_BYTES,
             max_bytes: BLS12_381_EIP2537_G2_BYTES,
-            actual_bytes: BLS12_381_EIP2537_G2_BYTES - 1,
+            actual_bytes: short_g2_len,
         })
     );
     assert_eq!(

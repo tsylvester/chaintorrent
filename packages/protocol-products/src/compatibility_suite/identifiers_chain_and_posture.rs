@@ -5,7 +5,9 @@ use crate::deployment_identity::{EntitlementIdFormDescriptor, PrincipalIdFormDes
 use crate::piece_geometry::{ExtentWireWidth, PieceGeometryWireEncoding};
 use crate::swarm_locators::SwarmCodecKind;
 
-use super::identifiers::{admit_by_name, admit_by_u8_wire_code};
+use super::identifiers::{
+    admit_by_name, admit_by_u8_wire_code, impl_closed_u8_identifier_admissions,
+};
 use super::interface::{
     AdvisoryBacklinkPresence, AdvisoryBacklinkPresenceAdmissionReturn,
     BLS12_381_FP12_TARGET_GROUP_BYTES, BN254_FP12_TARGET_GROUP_BYTES, CompatibilitySuiteDomain,
@@ -101,13 +103,13 @@ impl TryFrom<u8> for SuiteCanonicalCodecIdentifier {
 
 impl SuiteExtentWireWidthIdentifier {
     /// Complete ordered array of both closed [`SuiteExtentWireWidthIdentifier`] variants.
-    pub const ALL: [Self; 2] = [Self::Uint64, Self::Uint256];
+    pub const ALL: [Self; 2] = [Self::SixtyFour, Self::TwoFiftySix];
 
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Uint64 => "uint64",
-            Self::Uint256 => "uint256",
+            Self::SixtyFour => "uint64",
+            Self::TwoFiftySix => "uint256",
         }
     }
 
@@ -123,8 +125,8 @@ impl SuiteExtentWireWidthIdentifier {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::Uint64 => 1,
-            Self::Uint256 => 2,
+            Self::SixtyFour => 1,
+            Self::TwoFiftySix => 2,
         }
     }
 
@@ -141,8 +143,8 @@ impl SuiteExtentWireWidthIdentifier {
     #[must_use]
     pub const fn to_extent_wire_width(self) -> ExtentWireWidth {
         match self {
-            Self::Uint64 => ExtentWireWidth::Uint64,
-            Self::Uint256 => ExtentWireWidth::Uint256,
+            Self::SixtyFour => ExtentWireWidth::SixtyFour,
+            Self::TwoFiftySix => ExtentWireWidth::TwoFiftySix,
         }
     }
 
@@ -150,8 +152,8 @@ impl SuiteExtentWireWidthIdentifier {
     #[must_use]
     pub const fn from_extent_wire_width(width: ExtentWireWidth) -> Self {
         match width {
-            ExtentWireWidth::Uint64 => Self::Uint64,
-            ExtentWireWidth::Uint256 => Self::Uint256,
+            ExtentWireWidth::SixtyFour => Self::SixtyFour,
+            ExtentWireWidth::TwoFiftySix => Self::TwoFiftySix,
         }
     }
 }
@@ -254,13 +256,14 @@ impl TryFrom<u8> for SuiteChainFormsIdentifier {
 }
 
 impl SuiteHashToScalarIdentifier {
-    /// Complete ordered array of all closed [`SuiteHashToScalarIdentifier`] variants.
-    pub const ALL: [Self; 1] = [Self::Keccak256];
+    /// Complete ordered array of both closed [`SuiteHashToScalarIdentifier`] variants.
+    pub const ALL: [Self; 2] = [Self::Keccak256, Self::CShake256Wide];
 
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::Keccak256 => "keccak256",
+            Self::CShake256Wide => "cshake256_wide",
         }
     }
 
@@ -277,6 +280,7 @@ impl SuiteHashToScalarIdentifier {
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Keccak256 => 1,
+            Self::CShake256Wide => 2,
         }
     }
 
@@ -287,6 +291,33 @@ impl SuiteHashToScalarIdentifier {
             CompatibilitySuiteDomain::HashToScalar,
             wire_code,
         )
+    }
+
+    /// Returns `true` solely for Option H1 post-quantum capable [`SuiteHashToScalarIdentifier::CShake256Wide`].
+    #[must_use]
+    pub const fn is_option_h1_post_quantum_capable(self) -> bool {
+        match self {
+            Self::Keccak256 => false,
+            Self::CShake256Wide => true,
+        }
+    }
+
+    /// Confines [`SuiteHashToScalarIdentifier::Keccak256`] strictly to classical `Bls12_381` and `Bn254` launch suites and requires [`SuiteHashToScalarIdentifier::CShake256Wide`] on `Alternative D` `DualModuleLweBls12_381` hybrid suites (`IC-05@v2`, `CR-06@v2`).
+    #[must_use]
+    pub const fn admits_capability_choice(
+        self,
+        capability_choice: AlgebraicCapabilityChoice,
+    ) -> bool {
+        match self {
+            Self::Keccak256 => !capability_choice.uses_lattice_algebra(),
+            Self::CShake256Wide => match capability_choice {
+                AlgebraicCapabilityChoice::DualModuleLweBls12_381 => true,
+                AlgebraicCapabilityChoice::ModuleLweCat5
+                | AlgebraicCapabilityChoice::ModuleLweCat3
+                | AlgebraicCapabilityChoice::Bls12_381
+                | AlgebraicCapabilityChoice::Bn254 => false,
+            },
+        }
     }
 }
 
@@ -306,13 +337,13 @@ impl TryFrom<u8> for SuiteHashToScalarIdentifier {
 
 impl SuiteTargetGroupEncodingIdentifier {
     /// Complete ordered array of both closed [`SuiteTargetGroupEncodingIdentifier`] variants.
-    pub const ALL: [Self; 2] = [Self::Bls12_381CfrgEip2537Fp12Be, Self::Bn254Eip197Fp12Be];
+    pub const ALL: [Self; 2] = [Self::Bls12_381CfrgEip2537, Self::Bn254Eip197];
 
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Bls12_381CfrgEip2537Fp12Be => "bls12_381_cfrg_eip2537_fp12_be",
-            Self::Bn254Eip197Fp12Be => "bn254_eip197_fp12_be",
+            Self::Bls12_381CfrgEip2537 => "bls12_381_cfrg_eip2537_fp12_be",
+            Self::Bn254Eip197 => "bn254_eip197_fp12_be",
         }
     }
 
@@ -328,8 +359,8 @@ impl SuiteTargetGroupEncodingIdentifier {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::Bls12_381CfrgEip2537Fp12Be => 1,
-            Self::Bn254Eip197Fp12Be => 2,
+            Self::Bls12_381CfrgEip2537 => 1,
+            Self::Bn254Eip197 => 2,
         }
     }
 
@@ -346,8 +377,8 @@ impl SuiteTargetGroupEncodingIdentifier {
     #[must_use]
     pub const fn capability_choice(self) -> AlgebraicCapabilityChoice {
         match self {
-            Self::Bls12_381CfrgEip2537Fp12Be => AlgebraicCapabilityChoice::Bls12_381,
-            Self::Bn254Eip197Fp12Be => AlgebraicCapabilityChoice::Bn254,
+            Self::Bls12_381CfrgEip2537 => AlgebraicCapabilityChoice::Bls12_381,
+            Self::Bn254Eip197 => AlgebraicCapabilityChoice::Bn254,
         }
     }
 
@@ -355,8 +386,8 @@ impl SuiteTargetGroupEncodingIdentifier {
     #[must_use]
     pub const fn encoded_element_bytes(self) -> usize {
         match self {
-            Self::Bls12_381CfrgEip2537Fp12Be => BLS12_381_FP12_TARGET_GROUP_BYTES,
-            Self::Bn254Eip197Fp12Be => BN254_FP12_TARGET_GROUP_BYTES,
+            Self::Bls12_381CfrgEip2537 => BLS12_381_FP12_TARGET_GROUP_BYTES,
+            Self::Bn254Eip197 => BN254_FP12_TARGET_GROUP_BYTES,
         }
     }
 }
@@ -387,15 +418,6 @@ impl DeploymentAuthorityPosture {
         }
     }
 
-    pub fn try_from_name(name: &str) -> DeploymentAuthorityPostureAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::AuthorityPosture,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -403,30 +425,13 @@ impl DeploymentAuthorityPosture {
             Self::ExplicitPublisher => 2,
         }
     }
-
-    pub fn try_from_wire_code(wire_code: u8) -> DeploymentAuthorityPostureAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::AuthorityPosture,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for DeploymentAuthorityPosture {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> DeploymentAuthorityPostureAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for DeploymentAuthorityPosture {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> DeploymentAuthorityPostureAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    DeploymentAuthorityPosture,
+    DeploymentAuthorityPostureAdmissionReturn,
+    CompatibilitySuiteDomain::AuthorityPosture
+);
 
 impl UpstreamAttestationPresence {
     /// Complete ordered array of both closed [`UpstreamAttestationPresence`] variants.
@@ -440,15 +445,6 @@ impl UpstreamAttestationPresence {
         }
     }
 
-    pub fn try_from_name(name: &str) -> UpstreamAttestationPresenceAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::UpstreamAttestationPresence,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -456,30 +452,13 @@ impl UpstreamAttestationPresence {
             Self::SignedSourceStatement => 2,
         }
     }
-
-    pub fn try_from_wire_code(wire_code: u8) -> UpstreamAttestationPresenceAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::UpstreamAttestationPresence,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for UpstreamAttestationPresence {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> UpstreamAttestationPresenceAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for UpstreamAttestationPresence {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> UpstreamAttestationPresenceAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    UpstreamAttestationPresence,
+    UpstreamAttestationPresenceAdmissionReturn,
+    CompatibilitySuiteDomain::UpstreamAttestationPresence
+);
 
 impl AdvisoryBacklinkPresence {
     /// Complete ordered array of both closed [`AdvisoryBacklinkPresence`] variants.
@@ -493,15 +472,6 @@ impl AdvisoryBacklinkPresence {
         }
     }
 
-    pub fn try_from_name(name: &str) -> AdvisoryBacklinkPresenceAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            CompatibilitySuiteDomain::AdvisoryBacklinkPresence,
-            name,
-        )
-    }
-
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -509,27 +479,10 @@ impl AdvisoryBacklinkPresence {
             Self::Anchored => 2,
         }
     }
-
-    pub fn try_from_wire_code(wire_code: u8) -> AdvisoryBacklinkPresenceAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            CompatibilitySuiteDomain::AdvisoryBacklinkPresence,
-            wire_code,
-        )
-    }
 }
 
-impl TryFrom<&str> for AdvisoryBacklinkPresence {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: &str) -> AdvisoryBacklinkPresenceAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for AdvisoryBacklinkPresence {
-    type Error = CompatibilitySuiteError;
-    fn try_from(value: u8) -> AdvisoryBacklinkPresenceAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_closed_u8_identifier_admissions!(
+    AdvisoryBacklinkPresence,
+    AdvisoryBacklinkPresenceAdmissionReturn,
+    CompatibilitySuiteDomain::AdvisoryBacklinkPresence
+);

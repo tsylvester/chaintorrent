@@ -1,9 +1,7 @@
 //! Typed views, constructor/receipt parameters, return aliases, and owned boundary product wrappers for wrapped-credential/pairwise-sync envelopes and single-use wrap coins.
 
 use boundary_wrappers::secret_wrapper::SecretWrapper;
-use boundary_wrappers::single_use_wrapper::{
-    SingleUseCommitReceipt, SingleUseWrapper, SingleUseWrapperError,
-};
+use boundary_wrappers::single_use_wrapper::{SingleUseCommitReceipt, SingleUseWrapper};
 
 use crate::credential_forms::{
     BLS12_381_EIP2537_G1_BYTES, BLS12_381_EIP2537_G2_BYTES, BN254_EIP196_G1_BYTES,
@@ -128,8 +126,10 @@ pub struct MlKem1024P384PairwiseEnvelopeView {
 /// Closed decoded typed view for [`EnvelopeProduct`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum EnvelopeView {
-    /// `C12-MP` asset-scoped `Module-LWE` envelope ([`EnvelopeProductFormDescriptor::C12MpAssetMlwe`]).
-    C12MpAssetMlwe(MlweCredentialEnvelopeView),
+    /// `C12-MP` Category 5 asset-scoped `Module-LWE` envelope ([`EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe`]).
+    C12MpCat5AssetMlwe(MlweCredentialEnvelopeView),
+    /// `C12-MP` Category 3 asset-scoped `Module-LWE` envelope ([`EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe`]).
+    C12MpCat3AssetMlwe(MlweCredentialEnvelopeView),
     /// `BonehBoyen` `BLS12-381` asset-scoped `ElGamal` envelope ([`EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal`]).
     BonehBoyenBls12_381AssetElGamal(ElGamalBls12_381EnvelopeView),
     /// `BonehBoyen` `BLS12-381` entitlement-scoped `ElGamal` envelope ([`EnvelopeProductFormDescriptor::BonehBoyenBls12_381EntitlementElGamal`]).
@@ -172,8 +172,8 @@ pub type EnvelopeProductDecodeReceiptReturn = Result<EnvelopeView, EnvelopeForms
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, XA-01, BRANCH-ENVELOPE-ENCODE-VALID, BRANCH-ENVELOPE-DECODE-VALID
-/// // Contract: EnvelopeProduct::try_new encodes canonical BN254 ElGamal wrapped-credential material and round-trips via decode_receipt.
+/// // Covers: CR-04@v2, XA-01@v2, BRANCH-ENVELOPE-ENCODE-VALID@v2, BRANCH-ENVELOPE-DECODE-VALID@v2
+/// // Contract: EnvelopeProduct::try_new encodes canonical BN254 ElGamal wrapped-credential material with V1 framing and round-trips via decode_receipt.
 /// // Arrange: ParameterSetDigest and non-zero BN254 G1/G2 ciphertext points under BonehBoyenBn254AssetElGamal.
 /// // Act: encode EnvelopeProduct via try_new and decode via decode_receipt.
 /// // Assert: decoded EnvelopeView equals the arranged BonehBoyenBn254AssetElGamal view.
@@ -281,8 +281,10 @@ pub struct MlKem1024P384PairwiseWrapCoinsView {
 /// Closed decoded typed view for [`WrapCoinsProduct`].
 #[derive(Clone, Debug)]
 pub enum WrapCoinsView {
-    /// `C12-MP` asset-scoped `Module-LWE` wrap coins ([`WrapCoinsFormDescriptor::C12MpAssetMlwe`]).
-    C12MpAssetMlwe(MlweWrapCoinsView),
+    /// `C12-MP` Category 5 asset-scoped `Module-LWE` wrap coins ([`WrapCoinsFormDescriptor::C12MpCat5AssetMlwe`]).
+    C12MpCat5AssetMlwe(MlweWrapCoinsView),
+    /// `C12-MP` Category 3 asset-scoped `Module-LWE` wrap coins ([`WrapCoinsFormDescriptor::C12MpCat3AssetMlwe`]).
+    C12MpCat3AssetMlwe(MlweWrapCoinsView),
     /// `BonehBoyen` `BLS12-381` asset-scoped `ElGamal` wrap coins ([`WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal`]).
     BonehBoyenBls12_381AssetElGamal(ElGamalWrapCoinsView),
     /// `BonehBoyen` `BLS12-381` entitlement-scoped `ElGamal` wrap coins ([`WrapCoinsFormDescriptor::BonehBoyenBls12_381EntitlementElGamal`]).
@@ -325,12 +327,12 @@ pub type WrapCoinsGrantAdmissionReturn = Result<WrapCoinsFormDescriptor, Envelop
 /// Two-arm consuming commit return type for [`WrapCoinsProduct::commit`].
 pub type WrapCoinsCommitReturn = Result<SingleUseCommitReceipt, WrapCoinsCommitError>;
 
-/// Move-only `!Clone` single-use memory-only wrap-coins boundary product (`ProtocolWitness` on recipient delivery forms; `Unscoped` `EphemeralPairingSecret` on `Q17g` pairwise forms per `IW-05`).
+/// Move-only `!Clone` single-use memory-only wrap-coins boundary product (`ProtocolWitness` on recipient delivery forms; `Unscoped` `EphemeralPairingSecret` on `Q17g` pairwise forms per `IW-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, IW-05, BRANCH-WRAP-COINS-ENCODE-VALID, BRANCH-WRAP-COINS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-WRAP-COINS-GRANT-REFUSED-NON-ASSET-SCOPE, BRANCH-WRAP-COINS-COMMIT-SUCCESS
+/// // Covers: CR-04@v2, IW-05@v2, BRANCH-WRAP-COINS-ENCODE-VALID@v2, BRANCH-WRAP-COINS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-WRAP-COINS-GRANT-REFUSED-NON-ASSET-SCOPE, BRANCH-WRAP-COINS-COMMIT-SUCCESS
 /// // Contract: Q17g pairwise WrapCoinsProduct refuses persistent custody and holder-assisted grant admission without consuming self, and commits once under OutputEmission.
 /// // Arrange: MlKem1024PairwiseWrapCoinsView with non-zero 64-byte transcript digest and 32-byte EphemeralPairingSecret hedged coin m.
 /// // Act: evaluate expose_for_custody and admit_holder_assisted_grant by shared reference, then consume via commit(OutputEmission).
@@ -398,10 +400,8 @@ pub struct WrapCoinsProduct {
     pub(super) encoding: SingleUseWrapper,
 }
 
-/// Move-only pre-effect commit refusal pairing a secret-free [`SingleUseWrapperError`] reason with the intact unconsumed [`WrapCoinsProduct`].
+/// Move-only pre-effect commit refusal pairing a secret-free [`EnvelopeFormsError`] reason with the intact unconsumed [`WrapCoinsProduct`].
 pub struct WrapCoinsCommitError {
-    /// Secret-free typed refusal reason explaining why [`WrapCoinsProduct::commit`] refused consumption.
-    pub reason: SingleUseWrapperError,
-    /// Unconsumed move-only [`WrapCoinsProduct`] preserved intact for pre-effect error recovery.
-    pub unconsumed: WrapCoinsProduct,
+    pub(super) reason: EnvelopeFormsError,
+    pub(super) unconsumed: Box<WrapCoinsProduct>,
 }

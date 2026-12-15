@@ -92,8 +92,10 @@ pub struct MlKem1024P384PairwisePublicKeyView {
 /// Closed decoded typed view for [`EnvelopePublicKeyProduct`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum EnvelopePublicKeyView {
-    /// `Module-LWE` recipient public key ([`EnvelopePublicKeyFormDescriptor::ModuleLweRecipient`]).
-    ModuleLweRecipient(MlweEnvelopePublicKeyView),
+    /// Category 5 `Module-LWE` recipient public key ([`EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient`]).
+    ModuleLweCat5Recipient(MlweEnvelopePublicKeyView),
+    /// Category 3 `Module-LWE` recipient public key ([`EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient`]).
+    ModuleLweCat3Recipient(MlweEnvelopePublicKeyView),
     /// `BLS12-381` `ElGamal` recipient public key ([`EnvelopePublicKeyFormDescriptor::ElGamalBls12_381Recipient`]).
     ElGamalBls12_381Recipient(ElGamalBls12_381PublicKeyView),
     /// `BN254` `ElGamal` recipient public key ([`EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient`]).
@@ -129,13 +131,13 @@ pub type EnvelopePublicKeyProductTryNewReturn =
 pub type EnvelopePublicKeyProductDecodeReceiptReturn =
     Result<EnvelopePublicKeyView, EnvelopeFormsError>;
 
-/// Owned recipient or pairwise envelope public-key boundary product pairing [`EnvelopePublicKeyFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned recipient or pairwise envelope public-key boundary product pairing [`EnvelopePublicKeyFormDescriptor`] with a private additive-versioned canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, LC-08, XA-01, BRANCH-PUBLIC-KEY-ENCODE-VALID, BRANCH-PUBLIC-KEY-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// // Contract: EnvelopePublicKeyProduct::try_new encodes canonical BN254 ElGamal recipient public-key material and round-trips via decode_receipt.
+/// // Covers: CR-04@v2, LC-08@v2, XA-01@v2, BRANCH-PUBLIC-KEY-ENCODE-VALID@v2, BRANCH-PUBLIC-KEY-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// // Contract: EnvelopePublicKeyProduct::try_new encodes canonical BN254 ElGamal recipient public-key material with V1 framing and round-trips via decode_receipt.
 /// // Arrange: non-zero CompatibilitySuiteId and BN254 G1/G2 public-key arrays under ElGamalBn254Recipient.
 /// // Act: encode EnvelopePublicKeyProduct via try_new, read form_descriptor, and decode via decode_receipt.
 /// // Assert: form_descriptor equals ElGamalBn254Recipient and decoded view equals the input EnvelopePublicKeyView.
@@ -238,8 +240,10 @@ pub struct MlKem1024P384PairwiseSecretKeyView {
 /// Closed decoded typed view for [`EnvelopeSecretKeyProduct`].
 #[derive(Clone, Debug)]
 pub enum EnvelopeSecretKeyView {
-    /// `Module-LWE` recipient secret key ([`EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient`]).
-    ModuleLweRecipient(MlweEnvelopeSecretKeyView),
+    /// Category 5 `Module-LWE` recipient secret key ([`EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient`]).
+    ModuleLweCat5Recipient(MlweEnvelopeSecretKeyView),
+    /// Category 3 `Module-LWE` recipient secret key ([`EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient`]).
+    ModuleLweCat3Recipient(MlweEnvelopeSecretKeyView),
     /// `BLS12-381` `ElGamal` recipient secret key ([`EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient`]).
     ElGamalBls12_381Recipient(ElGamalRecipientSecretKeyView),
     /// `BN254` `ElGamal` recipient secret key ([`EnvelopeSecretKeyFormDescriptor::ElGamalBn254Recipient`]).
@@ -276,16 +280,16 @@ pub type EnvelopeSecretKeyProductTryNewReturn =
 pub type EnvelopeSecretKeyProductDecodeReceiptReturn =
     Result<EnvelopeSecretKeyView, EnvelopeFormsError>;
 
-/// Owned secret-wrapped recipient (`CustodyProtected`) or `Q17g` pairwise (`MemoryOnly` `dk_pair` per `IW-05`) envelope secret-key boundary product.
+/// Owned secret-wrapped recipient (`CustodyProtected`) or `Q17g` pairwise (`MemoryOnly` `dk_pair` per `IW-05@v2`) envelope secret-key boundary product.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, IW-05, BRANCH-SECRET-KEY-ENCODE-VALID, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-ADMITTED-RECIPIENT, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-REFUSED-PAIRWISE-MEMORY-ONLY
+/// // Covers: CR-04@v2, IW-05@v2, BRANCH-SECRET-KEY-ENCODE-VALID@v2, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-ADMITTED-RECIPIENT@v2, BRANCH-SECRET-KEY-EXPOSE-FOR-CUSTODY-REFUSED-PAIRWISE-MEMORY-ONLY
 /// // Contract: EnvelopeSecretKeyProduct admits expose_for_custody on CustodyProtected recipient keys and refuses at-rest custody on MemoryOnly Q17g pairwise dk_pair keys.
 /// // Arrange: one ElGamalBn254Recipient EnvelopeSecretKeyProduct and one MlKem1024PairwiseEphemeral EnvelopeSecretKeyProduct.
 /// // Act: invoke expose_for_custody on both secret-key products.
-/// // Assert: recipient key returns Ok with 160 canonical encoded bytes and pairwise key fails with MemoryOnlySecretPersistenceRefused(EphemeralPairingSecret).
+/// // Assert: recipient key returns Ok with 161 V1-prefixed canonical encoded bytes and pairwise key fails with MemoryOnlySecretPersistenceRefused(EphemeralPairingSecret).
 /// use boundary_wrappers::secret_wrapper::{
 ///     SecretFormDescriptor, SecretMaterialKind, SecretWrapper, SecretWrapperConstructorParams,
 ///     SecretWrapperError,
@@ -466,8 +470,10 @@ pub struct PairwiseDeviceBindingPopView {
 /// Closed decoded typed view for [`PopStatementProduct`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum PopStatementView {
-    /// `Module-LWE` `T1` short-key PoP ([`PopStatementFormDescriptor::MlweT1ShortKeyPop`]).
-    MlweT1ShortKeyPop(MlweT1PopStatementView),
+    /// Category 5 `Module-LWE` `T1` short-key PoP ([`PopStatementFormDescriptor::MlweCat5T1ShortKeyPop`]).
+    MlweCat5T1ShortKeyPop(MlweT1PopStatementView),
+    /// Category 3 `Module-LWE` `T1` short-key PoP ([`PopStatementFormDescriptor::MlweCat3T1ShortKeyPop`]).
+    MlweCat3T1ShortKeyPop(MlweT1PopStatementView),
     /// `BLS12-381` Schnorr PoP ([`PopStatementFormDescriptor::SchnorrBls12_381Pop`]).
     SchnorrBls12_381Pop(SchnorrBls12_381PopStatementView),
     /// `BN254` Schnorr PoP ([`PopStatementFormDescriptor::SchnorrBn254Pop`]).
@@ -506,8 +512,8 @@ pub type PopStatementProductDecodeReceiptReturn = Result<PopStatementView, Envel
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-05, LC-08, XA-01, BRANCH-POP-ENCODE-VALID, BRANCH-POP-DECODE-VALID
-/// // Contract: PopStatementProduct::try_new encodes a Q17g ML-DSA-87 pairwise device-binding statement and round-trips via decode_receipt.
+/// // Covers: IW-05@v2, LC-08@v2, XA-01@v2, BRANCH-POP-ENCODE-VALID@v2, BRANCH-POP-DECODE-VALID@v2
+/// // Contract: PopStatementProduct::try_new encodes a Q17g ML-DSA-87 pairwise device-binding statement with V1 framing and round-trips via decode_receipt.
 /// // Arrange: InitialMlDsa87Anchor PqKeyCommitment, non-zero ephemeral key and session digests, and a 4,627-byte ML-DSA-87 signature.
 /// // Act: encode PopStatementProduct via try_new and decode via decode_receipt.
 /// // Assert: decoded PopStatementView equals MlKem1024PairwiseDeviceBinding(expected_view).

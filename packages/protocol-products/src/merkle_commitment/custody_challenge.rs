@@ -17,7 +17,7 @@ use super::interface_products::{
     MerkleCustodyChallengeProduct, MerkleCustodyChallengeProductConstructorParams,
     MerkleCustodyChallengeRequestView, MerkleCustodyChallengeView,
 };
-use super::streaming_products::read_u64le_prefix;
+use super::streaming_products::parse_merkle_u64le_prefix;
 
 const CHALLENGE_REQUEST_PHASE_WIRE_CODE: u8 = 1_u8;
 const CHALLENGE_AUDIT_PACKET_PHASE_WIRE_CODE: u8 = 2_u8;
@@ -84,24 +84,19 @@ fn validate_audit_packet_view(
             actual_leaf_bytes,
         });
     }
-    let expected_path_bytes = expected_scheme
-        .expected_single_leaf_path_byte_length(LeafGeometryParams {
-            total_byte_length: pkt.total_byte_length,
-            leaf_index: pkt.challenged_leaf_index,
-        })
-        .unwrap_or(MAX_CHALLENGE_PATH_BYTES);
-    let Some(prefix_total_bytes) = read_u64le_prefix(&pkt.merkle_path_bytes) else {
-        return Err(MerkleCommitmentError::ChallengePathByteLengthMismatch {
-            expected_path_bytes,
-            actual_path_bytes: pkt.merkle_path_bytes.len(),
-        });
-    };
+    let prefix_total_bytes = parse_merkle_u64le_prefix(&pkt.merkle_path_bytes)?;
     if prefix_total_bytes != pkt.total_byte_length {
         return Err(MerkleCommitmentError::ChallengePathLengthPrefixMismatch {
             declared_total_bytes: pkt.total_byte_length,
             prefix_total_bytes,
         });
     }
+    let expected_path_bytes = expected_scheme
+        .expected_single_leaf_path_byte_length(LeafGeometryParams {
+            total_byte_length: pkt.total_byte_length,
+            leaf_index: pkt.challenged_leaf_index,
+        })
+        .unwrap_or(MAX_CHALLENGE_PATH_BYTES);
     if pkt.merkle_path_bytes.len() != expected_path_bytes {
         return Err(MerkleCommitmentError::ChallengePathByteLengthMismatch {
             expected_path_bytes,
@@ -165,7 +160,14 @@ impl MerkleCustodyChallengeProduct {
                 let schema = challenge_audit_frame_schema()?;
                 encode_canonical_frame(codec_kind, schema, build_audit_packet_fields(pkt))?
             }
-            _ => return Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+            (
+                MerkleCustodyChallengeForm::Request { .. },
+                MerkleCustodyChallengeView::AuditPacket(_),
+            )
+            | (
+                MerkleCustodyChallengeForm::AuditPacket { .. },
+                MerkleCustodyChallengeView::Request(_),
+            ) => return Err(MerkleCommitmentError::ViewDoesNotMatchForm),
         };
         Ok(Self {
             form: params.form,

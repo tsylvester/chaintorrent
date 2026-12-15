@@ -2,7 +2,9 @@
 
 #![allow(clippy::expect_used)]
 
-use boundary_wrappers::single_use_wrapper::{SingleUseScope, SingleUseWrapperError};
+use boundary_wrappers::single_use_wrapper::{
+    SingleUseScope, SingleUseWrapper, SingleUseWrapperError,
+};
 
 use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES};
 use crate::key_commitment::{ML_DSA_87_SIGNATURE_BYTES, SignatureSchemeId};
@@ -264,6 +266,34 @@ pub fn build_claim_voucher_product(
         .expect("built ClaimVoucherConstructorParams satisfy ClaimVoucherProduct::try_new")
 }
 
+/// Optional field overrides for [`build_claim_voucher_product_from_custody`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct ClaimVoucherProductOverrides {
+    /// Optional replacement [`ClaimVoucherFormDescriptor`].
+    pub form_descriptor: Option<ClaimVoucherFormDescriptor>,
+    /// Optional replacement move-only [`SingleUseWrapper`] custody.
+    pub custody: Option<SingleUseWrapper>,
+}
+
+/// Builds a [`ClaimVoucherProduct`] directly from `form_descriptor` and `custody` overrides (defaulting to a valid built `BaseDualSigned` product when `custody` is omitted).
+pub fn build_claim_voucher_product_from_custody(
+    overrides: ClaimVoucherProductOverrides,
+) -> ClaimVoucherProduct {
+    let form_descriptor = overrides
+        .form_descriptor
+        .unwrap_or(ClaimVoucherFormDescriptor::BaseDualSigned);
+    match overrides.custody {
+        Some(custody) => ClaimVoucherProduct {
+            form_descriptor,
+            custody,
+        },
+        None => build_claim_voucher_product(ClaimVoucherConstructorParamsOverrides {
+            form_descriptor: Some(form_descriptor),
+            view: None,
+        }),
+    }
+}
+
 /// Optional field overrides for [`build_claim_voucher_receipt_params`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct ClaimVoucherReceiptParamsOverrides {
@@ -303,8 +333,8 @@ pub fn build_claim_voucher_commit_error(
                     scope: SingleUseScope::Unscoped,
                 },
             )),
-        unconsumed: overrides.unconsumed.unwrap_or_else(|| {
+        unconsumed: Box::new(overrides.unconsumed.unwrap_or_else(|| {
             build_claim_voucher_product(ClaimVoucherConstructorParamsOverrides::default())
-        }),
+        })),
     }
 }

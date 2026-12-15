@@ -9,11 +9,18 @@ impl Display for IntentAndVoucherFormsError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::CanonicalCodec(inner) => write!(f, "{inner}"),
-            Self::SecretWrapper(inner) => write!(f, "{inner}"),
             Self::SingleUseWrapper(inner) => write!(f, "{inner}"),
             Self::DeploymentIdentity(inner) => write!(f, "{inner}"),
             Self::MerkleCommitment(inner) => write!(f, "{inner}"),
             Self::KeyCommitment(inner) => write!(f, "{inner}"),
+            Self::EmptyProductEncoding => write!(
+                f,
+                "intent-and-voucher product encoding cannot be empty or carry zero ABI payload bytes"
+            ),
+            Self::UnsupportedEncodingVersion { wire_code } => write!(
+                f,
+                "unsupported intent-and-voucher encoding version wire code: {wire_code}"
+            ),
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -27,12 +34,39 @@ impl Display for IntentAndVoucherFormsError {
                 "unrecognized {} u8 wire code: {wire_code}",
                 domain.name()
             ),
+            Self::InvalidCaip2ChainIdSyntax { byte_length } => write!(
+                f,
+                "invalid CAIP-2 chain identifier syntax ({byte_length} bytes)"
+            ),
+            Self::InvalidCaip2ChainReference {
+                namespace,
+                byte_length,
+            } => write!(
+                f,
+                "invalid CAIP-2 {} decimal chain reference ({byte_length} bytes)",
+                namespace.name()
+            ),
+            Self::Caip2NamespaceMismatch {
+                form_descriptor,
+                expected_namespace,
+                actual_namespace,
+            } => write!(
+                f,
+                "signed-intent form {} requires CAIP-2 namespace {}, got {}",
+                form_descriptor.name(),
+                expected_namespace.name(),
+                actual_namespace.name()
+            ),
             Self::DigestContextExceedsMaximum {
                 actual_bytes,
                 max_bytes,
             } => write!(
                 f,
                 "intent-and-voucher keyed digest context byte length {actual_bytes} exceeds maximum {max_bytes}"
+            ),
+            Self::DigestTranscriptLengthOverflow { context_bytes } => write!(
+                f,
+                "intent-and-voucher keyed digest transcript length overflowed for context_bytes={context_bytes}"
             ),
             Self::InvalidIntentReplayKeyingMode { actual_mode } => write!(
                 f,
@@ -172,14 +206,19 @@ impl Error for IntentAndVoucherFormsError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::CanonicalCodec(inner) => Some(inner),
-            Self::SecretWrapper(inner) => Some(inner),
             Self::SingleUseWrapper(inner) => Some(inner),
             Self::DeploymentIdentity(inner) => Some(inner),
             Self::MerkleCommitment(inner) => Some(inner),
             Self::KeyCommitment(inner) => Some(inner),
-            Self::UnknownIdentifierName { .. }
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
             | Self::UnknownU8WireCode { .. }
+            | Self::InvalidCaip2ChainIdSyntax { .. }
+            | Self::InvalidCaip2ChainReference { .. }
+            | Self::Caip2NamespaceMismatch { .. }
             | Self::DigestContextExceedsMaximum { .. }
+            | Self::DigestTranscriptLengthOverflow { .. }
             | Self::InvalidIntentReplayKeyingMode { .. }
             | Self::IntentNonceOverflow
             | Self::InvalidVoucherReplayKeyingMode { .. }

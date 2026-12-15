@@ -1,6 +1,6 @@
-//! Unit tests for [`EnvelopePublicKeyProduct`] encoding (`try_new`), `form_descriptor`, and receipt-decoder conformance (`decode_receipt`) across all six recipient and `Q17g` pairwise forms (`CR-04`, `IW-05`, `LC-08`, `S32`, `XA-01`).
+//! Unit tests for [`EnvelopePublicKeyProduct`] encoding (`try_new`), `form_descriptor`, and receipt-decoder conformance (`decode_receipt`) across all seven recipient and `Q17g` pairwise forms (`CR-04@v2`, `IW-05@v2`, `LC-08@v2`, `S32@v2`, `XA-01@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 
@@ -18,11 +18,11 @@ use super::mock::{
     canonical_eip2537_g1_bytes, canonical_eip2537_g2_bytes, canonical_fips203_ek_bytes,
     canonical_p384_sec1_uncompressed_bytes, pack_fips203_coeff_pair,
 };
-use super::mock_malformed::{NON_ZERO_BYTES64, ZERO_BYTES64, encode_raw_evm_frame};
+use super::mock_malformed::{NON_ZERO_BYTES64, ZERO_BYTES64, encode_versioned_raw_evm_frame};
 use super::{
     ElGamalBls12_381PublicKeyViewOverrides, EnvelopeAlgebraIdentifier, EnvelopeFormsDomain,
-    EnvelopeFormsError, EnvelopePublicKeyFormDescriptor, EnvelopePublicKeyProduct,
-    EnvelopePublicKeyProductConstructorParamsOverrides,
+    EnvelopeFormsEncodingVersion, EnvelopeFormsError, EnvelopePublicKeyFormDescriptor,
+    EnvelopePublicKeyProduct, EnvelopePublicKeyProductConstructorParamsOverrides,
     EnvelopePublicKeyProductReceiptParamsOverrides, EnvelopePublicKeyView,
     FIPS203_ML_KEM_1024_ENCAPSULATION_KEY_BYTES, FIPS203_ML_KEM_1024_POLY_VECTOR_BYTES,
     FIPS203_ML_KEM_FIELD_MODULUS_Q, MAX_MLWE_PUBLIC_VECTOR_TB_BYTES,
@@ -35,13 +35,13 @@ use super::{
     build_mlwe_envelope_public_key_view,
 };
 
-/// Covers: CR-04, IW-05, LC-08, S32, XA-01, BRANCH-PUBLIC-KEY-ENCODE-VALID, BRANCH-PUBLIC-KEY-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: EnvelopePublicKeyProduct::try_new encodes valid views across all six closed EnvelopePublicKeyFormDescriptor variants, exposes form_descriptor without exposing raw bytes, and round-trips identically through decode_receipt.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, S32@v2, XA-01@v2, BRANCH-PUBLIC-KEY-ENCODE-VALID@v2, BRANCH-PUBLIC-KEY-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: EnvelopePublicKeyProduct::try_new encodes valid views across all seven closed EnvelopePublicKeyFormDescriptor variants (including Category 5 and Category 3 Module-LWE) with V1 framing, exposes form_descriptor without exposing raw bytes, and round-trips identically through decode_receipt.
 /// Arrange: valid EnvelopePublicKeyProductConstructorParams built for every variant in EnvelopePublicKeyFormDescriptor::ALL.
-/// Act: invoke try_new, form_descriptor(), and decode_receipt() for all six form descriptors.
+/// Act: invoke try_new, form_descriptor(), and decode_receipt() for all seven form descriptors.
 /// Assert: every try_new succeeds, form_descriptor() equals the arranged descriptor, and decode_receipt() returns the exact original EnvelopePublicKeyView.
 #[test]
-fn public_key_product_encodes_and_round_trips_all_six_form_variants() {
+fn public_key_product_encodes_and_round_trips_all_seven_form_variants() {
     // Arrange
     let params_list = EnvelopePublicKeyFormDescriptor::ALL.map(|form| {
         build_envelope_public_key_product_constructor_params(
@@ -69,12 +69,12 @@ fn public_key_product_encodes_and_round_trips_all_six_form_variants() {
     });
 
     // Assert
-    assert_eq!(round_trips, [true; 6]);
-} // public_key_product_encodes_and_round_trips_all_six_form_variants
+    assert_eq!(round_trips, [true; 7]);
+} // public_key_product_encodes_and_round_trips_all_seven_form_variants
 
-/// Covers: CR-04, IW-05, LC-08, XA-01, BRANCH-PUBLIC-KEY-ENCODE-FORM-MISMATCH, BRANCH-PUBLIC-KEY-ENCODE-NON-INITIAL-PQ-ANCHOR, BRANCH-PUBLIC-KEY-ENCODE-ZERO-COMPONENT, BRANCH-PUBLIC-KEY-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-PUBLIC-KEY-ENCODE-FIPS203-OR-P384-REFUSAL, BRANCH-PUBLIC-KEY-ENCODE-CODEC-REFUSAL
-/// Contract: EnvelopePublicKeyProduct::try_new refuses descriptor/view mismatches, rotated PQ anchors on Q17g pairwise forms, all-zero seeds/vectors/points/FIPS203 rho seeds, dirty EIP-2537 top-16 padding, wrong-length or >=3329 FIPS 203 ek payloads, malformed SEC1 P-384 public keys, and out-of-bounds Module-LWE t_B slices.
-/// Arrange: mismatched constructor params, rotated PqKeyCommitment pairwise params, zero-seed ModuleLwe params, zero-rho FIPS 203 params, dirty-padding BLS12-381 params, wrong-length and >=3329 coefficient FIPS 203 params, bad-tag and zero-Y P-384 params, and 1023-byte undersized t_B ModuleLwe params.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, XA-01@v2, BRANCH-PUBLIC-KEY-ENCODE-FORM-MISMATCH@v2, BRANCH-PUBLIC-KEY-ENCODE-NON-INITIAL-PQ-ANCHOR, BRANCH-PUBLIC-KEY-ENCODE-ZERO-COMPONENT@v2, BRANCH-PUBLIC-KEY-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-PUBLIC-KEY-ENCODE-FIPS203-OR-P384-REFUSAL@v2, BRANCH-PUBLIC-KEY-ENCODE-CODEC-REFUSAL@v2
+/// Contract: EnvelopePublicKeyProduct::try_new refuses descriptor/view mismatches (including Category 5 vs Category 3 Module-LWE), rotated PQ anchors on Q17g pairwise forms, all-zero seeds/vectors/points/FIPS203 rho seeds, dirty EIP-2537 top-16 padding, wrong-length or >=3329 FIPS 203 ek payloads, malformed SEC1 P-384 public keys, and out-of-bounds Module-LWE t_B slices.
+/// Arrange: mismatched constructor params (ModuleLweCat5Recipient vs ModuleLweCat3Recipient), rotated PqKeyCommitment pairwise params, zero-seed ModuleLweCat5 params, zero-rho FIPS 203 params, dirty-padding BLS12-381 params, wrong-length and >=3329 coefficient FIPS 203 params, bad-tag and zero-Y P-384 params, and 1023-byte undersized t_B ModuleLweCat3 params.
 /// Act: invoke EnvelopePublicKeyProduct::try_new on each invalid input.
 /// Assert: each call fails with its exact whole EnvelopeFormsError variant.
 #[test]
@@ -82,12 +82,12 @@ fn public_key_try_new_refuses_mismatched_non_initial_zero_non_canonical_and_out_
     // Arrange
     let mismatched = build_envelope_public_key_product_constructor_params(
         EnvelopePublicKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(EnvelopePublicKeyFormDescriptor::ModuleLweRecipient),
+            form_descriptor: Some(EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient),
             view: Some(
                 build_envelope_public_key_product_constructor_params(
                     EnvelopePublicKeyProductConstructorParamsOverrides {
                         form_descriptor: Some(
-                            EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient,
+                            EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient,
                         ),
                         view: None,
                     },
@@ -116,7 +116,7 @@ fn public_key_try_new_refuses_mismatched_non_initial_zero_non_canonical_and_out_
     let zero_seed = build_envelope_public_key_product_constructor_params(
         EnvelopePublicKeyProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(EnvelopePublicKeyView::ModuleLweRecipient(
+            view: Some(EnvelopePublicKeyView::ModuleLweCat5Recipient(
                 build_mlwe_envelope_public_key_view(MlweEnvelopePublicKeyViewOverrides {
                     matrix_seed_b: Some([0_u8; MLWE_MATRIX_SEED_B_BYTES]),
                     ..MlweEnvelopePublicKeyViewOverrides::default()
@@ -222,7 +222,7 @@ fn public_key_try_new_refuses_mismatched_non_initial_zero_non_canonical_and_out_
     let undersized_tb = build_envelope_public_key_product_constructor_params(
         EnvelopePublicKeyProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(EnvelopePublicKeyView::ModuleLweRecipient(
+            view: Some(EnvelopePublicKeyView::ModuleLweCat3Recipient(
                 build_mlwe_envelope_public_key_view(MlweEnvelopePublicKeyViewOverrides {
                     public_vector_t_b: Some(vec![0x24_u8; MIN_MLWE_PUBLIC_VECTOR_TB_BYTES - 1]),
                     ..MlweEnvelopePublicKeyViewOverrides::default()
@@ -247,8 +247,8 @@ fn public_key_try_new_refuses_mismatched_non_initial_zero_non_canonical_and_out_
     assert_eq!(
         r_mismatch,
         Err(EnvelopeFormsError::EnvelopePublicKeyFormMismatch {
-            expected_form: EnvelopePublicKeyFormDescriptor::ModuleLweRecipient,
-            actual_form: EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient,
+            expected_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+            actual_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient,
         })
     );
     assert_eq!(
@@ -304,13 +304,13 @@ fn public_key_try_new_refuses_mismatched_non_initial_zero_non_canonical_and_out_
     );
 } // public_key_try_new_refuses_mismatched_non_initial_zero_non_canonical_and_out_of_bounds_inputs
 
-/// Covers: CR-04, IW-05, LC-08, XA-01, BRANCH-PUBLIC-KEY-DECODE-FORM-MISMATCH, BRANCH-PUBLIC-KEY-DECODE-CODEC-REFUSAL, BRANCH-PUBLIC-KEY-DECODE-HEADER-OR-IDENTITY-REFUSAL, BRANCH-PUBLIC-KEY-DECODE-DOMAIN-INVARIANT-REFUSAL
-/// Contract: EnvelopePublicKeyProduct::decode_receipt refuses form-descriptor mismatches, truncated/corrupt ABI wire encodings, unknown or mismatched algebra wire codes, zero suite/anchor commitments or non-ML-DSA-87 pairwise anchors, and all-zero, non-canonical EIP-2537, >=3329 FIPS 203, or malformed P-384 payloads.
-/// Arrange: valid BLS12-381 product decoded under BN254 accepted_form, empty 0-byte product, and raw ABI-encoded frames under BLS12-381 and MlKem1024P384PairwiseEphemeral carrying unknown algebra code 0, mismatched algebra code 3, zero suite_id, non-ML-DSA-87 scheme code, zero pk1_g1, dirty EIP-2537 padding, >=3329 FIPS 203 ek coefficient, and zero-X P-384 SEC1 key.
+/// Covers: CR-04@v2, IW-05@v2, LC-08@v2, XA-01@v2, BRANCH-PUBLIC-KEY-DECODE-FORM-MISMATCH@v2, BRANCH-PUBLIC-KEY-DECODE-EMPTY-ENCODING, BRANCH-PUBLIC-KEY-DECODE-UNSUPPORTED-VERSION, BRANCH-PUBLIC-KEY-DECODE-CODEC-REFUSAL@v2, BRANCH-PUBLIC-KEY-DECODE-HEADER-OR-IDENTITY-REFUSAL@v2, BRANCH-PUBLIC-KEY-DECODE-DOMAIN-INVARIANT-REFUSAL@v2
+/// Contract: EnvelopePublicKeyProduct::decode_receipt refuses form-descriptor mismatches, empty 0-byte encodings, unsupported leading encoding-version bytes, empty/truncated/corrupt V1 ABI wire encodings, unknown or mismatched algebra wire codes, zero suite/anchor commitments or non-ML-DSA-87 pairwise anchors, and all-zero, non-canonical EIP-2537, >=3329 FIPS 203, or malformed P-384 payloads.
+/// Arrange: valid BLS12-381 product decoded under BN254 accepted_form, empty 0-byte product, unsupported version 0 and 2 products, 1-byte [1_u8] V1 empty-ABI product, and V1-prefixed raw ABI-encoded frames under BLS12-381 and MlKem1024P384PairwiseEphemeral carrying unknown algebra code 0, mismatched algebra code 3, zero suite_id, non-ML-DSA-87 scheme code, zero pk1_g1, dirty EIP-2537 padding, >=3329 FIPS 203 ek coefficient, and zero-X P-384 SEC1 key.
 /// Act: invoke decode_receipt on each malformed EnvelopePublicKeyProduct.
 /// Assert: each call fails with its exact whole expected EnvelopeFormsError variant.
 #[test]
-fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_violations() {
+fn public_key_decode_receipt_refuses_form_version_codec_header_identity_and_domain_violations() {
     // Arrange
     let valid_bls = build_envelope_public_key_product(
         EnvelopePublicKeyProductConstructorParamsOverrides::default(),
@@ -324,9 +324,21 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
         form_descriptor: bls_form,
         encoding: Vec::new(),
     };
+    let bad_ver_zero = EnvelopePublicKeyProduct {
+        form_descriptor: bls_form,
+        encoding: vec![0_u8],
+    };
+    let bad_ver_two = EnvelopePublicKeyProduct {
+        form_descriptor: bls_form,
+        encoding: vec![2_u8, 0xAA],
+    };
+    let v1_empty_abi = EnvelopePublicKeyProduct {
+        form_descriptor: bls_form,
+        encoding: vec![EnvelopeFormsEncodingVersion::V1.wire_code()],
+    };
     let unknown_alg = EnvelopePublicKeyProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &bls_schema,
             vec![
                 FieldValue::Uint8(0),
@@ -338,7 +350,7 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
     };
     let wrong_alg = EnvelopePublicKeyProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &bls_schema,
             vec![
                 FieldValue::Uint8(EnvelopeAlgebraIdentifier::ElGamalBn254.wire_code()),
@@ -350,7 +362,7 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
     };
     let zero_suite = EnvelopePublicKeyProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &bls_schema,
             vec![
                 FieldValue::Uint8(bls_form.envelope_algebra().wire_code()),
@@ -362,7 +374,7 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
     };
     let bad_pq_scheme = EnvelopePublicKeyProduct {
         form_descriptor: pw_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &pw_schema,
             vec![
                 FieldValue::Uint8(pw_form.envelope_algebra().wire_code()),
@@ -381,7 +393,7 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
     };
     let zero_pk1 = EnvelopePublicKeyProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &bls_schema,
             vec![
                 FieldValue::Uint8(bls_form.envelope_algebra().wire_code()),
@@ -395,7 +407,7 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
     dirty_g1[15] = 0x80;
     let dirty_pad = EnvelopePublicKeyProduct {
         form_descriptor: bls_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &bls_schema,
             vec![
                 FieldValue::Uint8(bls_form.envelope_algebra().wire_code()),
@@ -410,7 +422,7 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
     bad_ek[0..3].copy_from_slice(&pack_fips203_coeff_pair(4_095, DEFAULT_FIPS203_COEFF));
     let bad_fips = EnvelopePublicKeyProduct {
         form_descriptor: pw_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &pw_schema,
             vec![
                 FieldValue::Uint8(pw_form.envelope_algebra().wire_code()),
@@ -431,7 +443,7 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
     zero_x_p384[1..49].fill(0);
     let bad_p384 = EnvelopePublicKeyProduct {
         form_descriptor: pw_form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &pw_schema,
             vec![
                 FieldValue::Uint8(pw_form.envelope_algebra().wire_code()),
@@ -463,6 +475,9 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
         },
     );
     let r_empty = empty_wire.decode_receipt(bls_receipt);
+    let r_ver_zero = bad_ver_zero.decode_receipt(bls_receipt);
+    let r_ver_two = bad_ver_two.decode_receipt(bls_receipt);
+    let r_v1_empty = v1_empty_abi.decode_receipt(bls_receipt);
     let r_unk = unknown_alg.decode_receipt(bls_receipt);
     let r_alg = wrong_alg.decode_receipt(bls_receipt);
     let r_suite = zero_suite.decode_receipt(bls_receipt);
@@ -480,8 +495,17 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
             actual_form: bls_form,
         })
     );
+    assert_eq!(r_empty, Err(EnvelopeFormsError::EmptyProductEncoding));
     assert_eq!(
-        r_empty,
+        r_ver_zero,
+        Err(EnvelopeFormsError::UnsupportedEncodingVersion { wire_code: 0 })
+    );
+    assert_eq!(
+        r_ver_two,
+        Err(EnvelopeFormsError::UnsupportedEncodingVersion { wire_code: 2 })
+    );
+    assert_eq!(
+        r_v1_empty,
         Err(EnvelopeFormsError::CanonicalCodec(
             CanonicalCodecError::TruncatedHeader {
                 needed_bytes: 160,
@@ -537,4 +561,4 @@ fn public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_viola
             actual_bytes: ECDSA_P384_UNCOMPRESSED_PUBLIC_KEY_BYTES,
         })
     );
-} // public_key_decode_receipt_refuses_form_codec_header_identity_and_domain_violations
+} // public_key_decode_receipt_refuses_form_version_codec_header_identity_and_domain_violations

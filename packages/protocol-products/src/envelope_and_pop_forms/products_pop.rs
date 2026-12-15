@@ -31,10 +31,10 @@ use super::interface_keys_and_pop::{
     SchnorrBn254PopStatementView,
 };
 use super::products_public_key::{
-    PRODUCT_TAG_POP_STATEMENT, compute_public_keyed_digest, copy_fixed_array, decode_evm_frame,
-    decode_initial_pq_anchor, decode_suite_id_product, encode_evm_frame, extract_initial_pq_anchor,
-    extract_suite_id_bytes, is_non_empty_all_zero, validate_eip2537_coordinate_padding,
-    validate_wire_algebra_tag,
+    PRODUCT_TAG_POP_STATEMENT, compute_public_keyed_digest, copy_fixed_array,
+    decode_initial_pq_anchor, decode_suite_id_product, decode_versioned_evm_frame,
+    encode_versioned_evm_frame, extract_initial_pq_anchor, extract_suite_id_bytes,
+    is_non_empty_all_zero, validate_eip2537_coordinate_padding, validate_wire_algebra_tag,
 };
 
 fn extract_principal_wire(principal: &PrincipalId) -> InternalExtractedPrincipalReturn {
@@ -152,7 +152,8 @@ impl PopStatementProduct {
         let schema = params.form_descriptor.schema()?;
 
         let fields = match params.view {
-            PopStatementView::MlweT1ShortKeyPop(m) => {
+            PopStatementView::MlweCat5T1ShortKeyPop(m)
+            | PopStatementView::MlweCat3T1ShortKeyPop(m) => {
                 if m.public_key_digest == [0_u8; BYTES64_IDENTIFIER_BYTES]
                     || is_non_empty_all_zero(&m.t1_pop_proof_bytes)
                 {
@@ -286,7 +287,7 @@ impl PopStatementProduct {
             }
         };
 
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,
@@ -310,11 +311,12 @@ impl PopStatementProduct {
                 actual_form: self.form_descriptor,
             });
         }
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         let expected_algebra = params.accepted_form.envelope_algebra();
 
         match params.accepted_form {
-            PopStatementFormDescriptor::MlweT1ShortKeyPop => {
+            PopStatementFormDescriptor::MlweCat5T1ShortKeyPop
+            | PopStatementFormDescriptor::MlweCat3T1ShortKeyPop => {
                 let [
                     FieldValue::Uint8(raw_alg),
                     FieldValue::Bytes64(suite_bytes),
@@ -342,15 +344,18 @@ impl PopStatementProduct {
                 {
                     return Err(EnvelopeFormsError::ZeroPopStatementComponent);
                 }
-                Ok(PopStatementView::MlweT1ShortKeyPop(
-                    MlweT1PopStatementView {
-                        suite_id,
-                        recipient_principal,
-                        signer_key_commitment,
-                        public_key_digest: *pk_digest,
-                        t1_pop_proof_bytes: t1_bytes.clone(),
-                    },
-                ))
+                let inner = MlweT1PopStatementView {
+                    suite_id,
+                    recipient_principal,
+                    signer_key_commitment,
+                    public_key_digest: *pk_digest,
+                    t1_pop_proof_bytes: t1_bytes.clone(),
+                };
+                if params.accepted_form == PopStatementFormDescriptor::MlweCat5T1ShortKeyPop {
+                    Ok(PopStatementView::MlweCat5T1ShortKeyPop(inner))
+                } else {
+                    Ok(PopStatementView::MlweCat3T1ShortKeyPop(inner))
+                }
             }
             PopStatementFormDescriptor::SchnorrBls12_381Pop => {
                 let [
@@ -544,11 +549,12 @@ impl PopStatementProduct {
                     session_commitment_digest: *session_digest,
                     reader_mldsa87_signature: sig_bytes.clone(),
                 };
-                match params.accepted_form {
-                    PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding => {
-                        Ok(PopStatementView::MlKem1024PairwiseDeviceBinding(inner))
-                    }
-                    _ => Ok(PopStatementView::MlKem1024P384PairwiseDeviceBinding(inner)),
+                if params.accepted_form
+                    == PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding
+                {
+                    Ok(PopStatementView::MlKem1024PairwiseDeviceBinding(inner))
+                } else {
+                    Ok(PopStatementView::MlKem1024P384PairwiseDeviceBinding(inner))
                 }
             }
         }

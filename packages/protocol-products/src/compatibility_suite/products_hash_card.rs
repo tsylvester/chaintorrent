@@ -33,8 +33,8 @@ use super::hash_card_subframes::{
 use super::interface::{
     CompatibilityStatementFormDescriptor, DeploymentAuthorityPosture,
     DeploymentHashCardFormDescriptor, InternalAdmissionReturn,
-    MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS, SuiteCanonicalCodecIdentifier, SuiteChainFormsIdentifier,
-    SuiteExtentWireWidthIdentifier,
+    MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS, MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES,
+    SuiteCanonicalCodecIdentifier, SuiteChainFormsIdentifier, SuiteExtentWireWidthIdentifier,
 };
 use super::interface_error::CompatibilitySuiteError;
 use super::interface_hash_card::{
@@ -46,7 +46,9 @@ use super::interface_products::{
     AdmitCompatibilityStatementParams, CompatibilityStatementReceiptParams,
     CompatibilityStatementView, PayloadCipherIv, PayloadCipherIvConstructorParams,
 };
-use super::products_statement_and_release::{decode_evm_frame, encode_evm_frame};
+use super::products_statement_and_release::{
+    decode_evm_frame, encode_versioned_evm_frame, extract_v1_abi_slice,
+};
 
 fn validate_hash_card_posture_pricing_and_freshness(
     expected_form: DeploymentHashCardFormDescriptor,
@@ -91,7 +93,7 @@ fn validate_hash_card_posture_pricing_and_freshness(
             })?;
 
     if expected_form == DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic {
-        if stmt_view.identity_scope() != IdentityScope::AssetScope {
+        if stmt_view.identity_scope() != IdentityScope::Asset {
             return Err(
                 CompatibilitySuiteError::FirstFinderEscrowRequiresAssetScope {
                     actual_scope: stmt_view.identity_scope(),
@@ -103,11 +105,13 @@ fn validate_hash_card_posture_pricing_and_freshness(
         }
     }
 
-    if matches!(
-        disclosure_mode,
-        PlaintextRootDisclosureMode::Keyed | PlaintextRootDisclosureMode::Absent
-    ) && (stmt_view.chain_forms() != SuiteChainFormsIdentifier::ChainPq
-        || !stmt_view.capability_choice().uses_lattice_algebra())
+    let is_confidential = match disclosure_mode {
+        PlaintextRootDisclosureMode::Keyed | PlaintextRootDisclosureMode::Absent => true,
+        PlaintextRootDisclosureMode::Public => false,
+    };
+    if is_confidential
+        && (stmt_view.chain_forms() != SuiteChainFormsIdentifier::ChainPq
+            || !stmt_view.capability_choice().uses_lattice_algebra())
     {
         return Err(
             CompatibilitySuiteError::ConfidentialDisclosureRequiresPostQuantumChainAndLattice {
@@ -120,7 +124,7 @@ fn validate_hash_card_posture_pricing_and_freshness(
 
     if !stmt_view.capability_choice().uses_lattice_algebra()
         && view.is_priced
-        && terms_form != ContentTermsFormDescriptor::ProjectPackageTerms
+        && terms_form != ContentTermsFormDescriptor::ProjectPackage
     {
         return Err(
             CompatibilitySuiteError::ClassicalBasePricedDeploymentRequiresProjectTerms {
@@ -227,8 +231,9 @@ impl DeploymentHashCardProduct {
             SuiteExtentWireWidthIdentifier::from_extent_wire_width(geom_form.extent_width());
 
         let outer_schema = params.form_descriptor.schema()?;
-        let encoding = encode_evm_frame(
+        let encoding = encode_versioned_evm_frame(
             outer_schema,
+            MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES,
             vec![
                 FieldValue::Uint8(params.form_descriptor.wire_code()),
                 FieldValue::Uint8(view.authority_posture.wire_code()),
@@ -280,8 +285,9 @@ impl DeploymentHashCardProduct {
                 actual_form: self.form_descriptor,
             });
         }
+        let outer_abi = extract_v1_abi_slice(&self.encoding)?;
         let outer_schema = params.accepted_form.schema()?;
-        let frame = decode_evm_frame(outer_schema, &self.encoding)?;
+        let frame = decode_evm_frame(outer_schema, outer_abi)?;
         let [
             FieldValue::Uint8(raw_hc_form),
             FieldValue::Uint8(raw_posture),

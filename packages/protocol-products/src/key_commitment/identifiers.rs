@@ -6,11 +6,13 @@ use super::interface::{
     COMPOSITE_MLDSA65_P384_PUBLIC_KEY_BYTES, COMPOSITE_MLDSA87_P384_PUBLIC_KEY_BYTES,
     ECDSA_P256_COMPRESSED_PUBLIC_KEY_BYTES, ECDSA_P256_UNCOMPRESSED_PUBLIC_KEY_BYTES,
     ECDSA_P384_COMPRESSED_PUBLIC_KEY_BYTES, ECDSA_P384_UNCOMPRESSED_PUBLIC_KEY_BYTES,
-    ED25519_PUBLIC_KEY_BYTES, InternalAdmissionReturn, KEY_COMMITMENT_DOMAIN_TAG,
-    KeyCommitmentDomain, KeyCommitmentDomainAdmissionReturn, KeyCommitmentPreimageReturn,
-    ML_DSA_65_PUBLIC_KEY_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES, SECP256K1_COMPRESSED_PUBLIC_KEY_BYTES,
-    SECP256K1_RAW_PUBLIC_KEY_BYTES, SECP256K1_UNCOMPRESSED_PUBLIC_KEY_BYTES, SignatureSchemeId,
-    SignatureSchemeIdAdmissionReturn,
+    ED25519_PUBLIC_KEY_BYTES, InternalAdmissionReturn, InternalPreimageDimensionsReturn,
+    KEY_COMMITMENT_DOMAIN_TAG, KEY_COMMITMENT_PREIMAGE_LENGTH_BYTES,
+    KEY_COMMITMENT_PREIMAGE_SCHEME_BYTES, KeyCommitmentDomain, KeyCommitmentDomainAdmissionReturn,
+    KeyCommitmentEncodingVersion, KeyCommitmentEncodingVersionAdmissionReturn,
+    KeyCommitmentPreimageReturn, ML_DSA_65_PUBLIC_KEY_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES,
+    PreimageDimensions, SECP256K1_COMPRESSED_PUBLIC_KEY_BYTES, SECP256K1_RAW_PUBLIC_KEY_BYTES,
+    SECP256K1_UNCOMPRESSED_PUBLIC_KEY_BYTES, SignatureSchemeId, SignatureSchemeIdAdmissionReturn,
 };
 use super::interface_error::KeyCommitmentError;
 
@@ -60,9 +62,10 @@ pub(super) fn admit_by_u16_wire_code<T: Copy>(
 }
 
 impl KeyCommitmentDomain {
-    /// Complete ordered array of all twelve closed [`KeyCommitmentDomain`] variants.
-    pub const ALL: [Self; 12] = [
+    /// Complete ordered array of all thirteen closed [`KeyCommitmentDomain`] variants.
+    pub const ALL: [Self; 13] = [
         Self::Domain,
+        Self::EncodingVersion,
         Self::SignatureScheme,
         Self::ReplayKeyingMode,
         Self::DidVerificationMethodEncoding,
@@ -81,6 +84,7 @@ impl KeyCommitmentDomain {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Domain => "domain",
+            Self::EncodingVersion => "encoding_version",
             Self::SignatureScheme => "signature_scheme",
             Self::ReplayKeyingMode => "replay_keying_mode",
             Self::DidVerificationMethodEncoding => "did_verification_method_encoding",
@@ -100,22 +104,23 @@ impl KeyCommitmentDomain {
         admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=12_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=13_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Domain => 1,
-            Self::SignatureScheme => 2,
-            Self::ReplayKeyingMode => 3,
-            Self::DidVerificationMethodEncoding => 4,
-            Self::DidKeyAgreementSuite => 5,
-            Self::TlsKeyExchangeGroup => 6,
-            Self::TlsCipherSuite => 7,
-            Self::TlsPeerAuthenticationMode => 8,
-            Self::HandshakeKeyCommitmentForm => 9,
-            Self::PqKeyCommitmentForm => 10,
-            Self::DidDocumentAnchorForm => 11,
-            Self::TlsProfileDescriptorForm => 12,
+            Self::EncodingVersion => 2,
+            Self::SignatureScheme => 3,
+            Self::ReplayKeyingMode => 4,
+            Self::DidVerificationMethodEncoding => 5,
+            Self::DidKeyAgreementSuite => 6,
+            Self::TlsKeyExchangeGroup => 7,
+            Self::TlsCipherSuite => 8,
+            Self::TlsPeerAuthenticationMode => 9,
+            Self::HandshakeKeyCommitmentForm => 10,
+            Self::PqKeyCommitmentForm => 11,
+            Self::DidDocumentAnchorForm => 12,
+            Self::TlsProfileDescriptorForm => 13,
         }
     }
 
@@ -139,6 +144,80 @@ impl TryFrom<u8> for KeyCommitmentDomain {
     fn try_from(value: u8) -> KeyCommitmentDomainAdmissionReturn {
         Self::try_from_wire_code(value)
     }
+}
+
+impl KeyCommitmentEncodingVersion {
+    /// Complete ordered array of all closed [`KeyCommitmentEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding-version identifier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Admits boundary text into its owning [`KeyCommitmentEncodingVersion`] variant.
+    pub fn try_from_name(name: &str) -> KeyCommitmentEncodingVersionAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            KeyCommitmentDomain::EncodingVersion,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning [`KeyCommitmentEncodingVersion`] variant.
+    pub fn try_from_wire_code(wire_code: u8) -> KeyCommitmentEncodingVersionAdmissionReturn {
+        admit_by_u8_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            KeyCommitmentDomain::EncodingVersion,
+            wire_code,
+        )
+    }
+}
+
+impl TryFrom<&str> for KeyCommitmentEncodingVersion {
+    type Error = KeyCommitmentError;
+
+    fn try_from(value: &str) -> KeyCommitmentEncodingVersionAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for KeyCommitmentEncodingVersion {
+    type Error = KeyCommitmentError;
+
+    fn try_from(value: u8) -> KeyCommitmentEncodingVersionAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+pub(super) fn checked_preimage_dimensions(
+    public_key_bytes: usize,
+) -> InternalPreimageDimensionsReturn {
+    let overflow = || KeyCommitmentError::PreimageFrameLengthOverflow { public_key_bytes };
+    let pk_len_u32 = u32::try_from(public_key_bytes).map_err(|_| overflow())?;
+    let capacity = KEY_COMMITMENT_DOMAIN_TAG
+        .len()
+        .checked_add(KEY_COMMITMENT_PREIMAGE_SCHEME_BYTES)
+        .and_then(|n| n.checked_add(KEY_COMMITMENT_PREIMAGE_LENGTH_BYTES))
+        .and_then(|n| n.checked_add(public_key_bytes))
+        .ok_or_else(overflow)?;
+    Ok(PreimageDimensions {
+        pk_len_u32,
+        capacity,
+    })
 }
 
 impl SignatureSchemeId {
@@ -336,18 +415,11 @@ impl SignatureSchemeId {
                 actual_bytes,
             });
         }
-        let pk_len_u32 = u32::try_from(actual_bytes).map_err(|_| {
-            KeyCommitmentError::PublicKeyLengthOutOfBounds {
-                scheme_id: self,
-                min_bytes: bounds.min_bytes,
-                max_bytes: bounds.max_bytes,
-                actual_bytes,
-            }
-        })?;
-        let mut preimage = Vec::with_capacity(KEY_COMMITMENT_DOMAIN_TAG.len() + 6 + actual_bytes);
+        let dims = checked_preimage_dimensions(actual_bytes)?;
+        let mut preimage = Vec::with_capacity(dims.capacity);
         preimage.extend_from_slice(KEY_COMMITMENT_DOMAIN_TAG);
         preimage.extend_from_slice(&self.wire_code().to_be_bytes());
-        preimage.extend_from_slice(&pk_len_u32.to_be_bytes());
+        preimage.extend_from_slice(&dims.pk_len_u32.to_be_bytes());
         preimage.extend_from_slice(public_key_bytes);
         Ok(preimage)
     }

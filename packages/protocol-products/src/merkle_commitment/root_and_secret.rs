@@ -2,13 +2,13 @@
 //! constant-time equality for [`MerkleRootProduct`] and [`MerkleVerificationSecretProduct`].
 
 use std::fmt::{Debug, Display, Formatter};
-use std::hint::black_box;
 
 use boundary_wrappers::secret_wrapper::{
     KeyedDigestParams, SecretFormDescriptor, SecretMaterialKind, SecretWrapper,
     SecretWrapperConstructorParams,
 };
 use canonical_codec::field_frame::FieldValue;
+use zeroize::Zeroize;
 
 use super::codec_framing::{
     decode_canonical_frame, encode_canonical_frame, root_frame_schema, secret_frame_schema,
@@ -28,69 +28,98 @@ use super::interface_products::{
     MerkleVerificationSecretView,
 };
 
-fn scrub_secret_slice(buffer: &mut [u8]) {
-    buffer.fill(0_u8);
-    black_box(buffer);
-}
-
 fn validate_root_view_for_form(
     form: MerkleRootForm,
     view: MerkleRootView,
 ) -> Result<[u8; MERKLE_ROOT_BYTE_LENGTH], MerkleCommitmentError> {
-    match (form, view) {
-        (MerkleRootForm::PlaintextPublic { .. }, MerkleRootView::PlaintextPublic { root }) => {
-            if root.scheme_id() != CommitmentSchemeId::CtMerkle512_4kV1 {
-                return Err(MerkleCommitmentError::PublicPlaintextRequiresCtMerkle512 {
-                    actual_scheme_id: root.scheme_id(),
-                });
+    match form {
+        MerkleRootForm::PlaintextPublic { .. } => match view {
+            MerkleRootView::PlaintextPublic { root } => {
+                if root.scheme_id() != CommitmentSchemeId::CtMerkle512_4kV1 {
+                    return Err(MerkleCommitmentError::PublicPlaintextRequiresCtMerkle512 {
+                        actual_scheme_id: root.scheme_id(),
+                    });
+                }
+                Ok(root.to_bytes())
             }
-            Ok(root.to_bytes())
-        }
-        (
-            MerkleRootForm::PlaintextKeyed {
-                scheme_id: form_scheme,
-                ..
-            },
+            MerkleRootView::PlaintextKeyed { .. }
+            | MerkleRootView::PlaintextAbsent
+            | MerkleRootView::Ciphertext { .. }
+            | MerkleRootView::Sidecar { .. }
+            | MerkleRootView::ClaimSet { .. } => Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+        },
+        MerkleRootForm::PlaintextKeyed {
+            scheme_id: form_scheme,
+            ..
+        } => match view {
             MerkleRootView::PlaintextKeyed {
                 scheme_id: view_scheme,
                 root,
-            },
-        )
-        | (
-            MerkleRootForm::Ciphertext {
-                scheme_id: form_scheme,
-                ..
-            },
+            } if form_scheme == view_scheme && root.scheme_id() == form_scheme => {
+                Ok(root.to_bytes())
+            }
+            MerkleRootView::PlaintextPublic { .. }
+            | MerkleRootView::PlaintextKeyed { .. }
+            | MerkleRootView::PlaintextAbsent
+            | MerkleRootView::Ciphertext { .. }
+            | MerkleRootView::Sidecar { .. }
+            | MerkleRootView::ClaimSet { .. } => Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+        },
+        MerkleRootForm::PlaintextAbsent { .. } => match view {
+            MerkleRootView::PlaintextAbsent => Ok([0_u8; MERKLE_ROOT_BYTE_LENGTH]),
+            MerkleRootView::PlaintextPublic { .. }
+            | MerkleRootView::PlaintextKeyed { .. }
+            | MerkleRootView::Ciphertext { .. }
+            | MerkleRootView::Sidecar { .. }
+            | MerkleRootView::ClaimSet { .. } => Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+        },
+        MerkleRootForm::Ciphertext {
+            scheme_id: form_scheme,
+            ..
+        } => match view {
             MerkleRootView::Ciphertext {
                 scheme_id: view_scheme,
                 root,
-            },
-        )
-        | (
-            MerkleRootForm::Sidecar {
-                scheme_id: form_scheme,
-                ..
-            },
+            } if form_scheme == view_scheme && root.scheme_id() == form_scheme => {
+                Ok(root.to_bytes())
+            }
+            MerkleRootView::PlaintextPublic { .. }
+            | MerkleRootView::PlaintextKeyed { .. }
+            | MerkleRootView::PlaintextAbsent
+            | MerkleRootView::Ciphertext { .. }
+            | MerkleRootView::Sidecar { .. }
+            | MerkleRootView::ClaimSet { .. } => Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+        },
+        MerkleRootForm::Sidecar {
+            scheme_id: form_scheme,
+            ..
+        } => match view {
             MerkleRootView::Sidecar {
                 scheme_id: view_scheme,
                 root,
-            },
-        ) => {
-            if form_scheme != view_scheme || root.scheme_id() != form_scheme {
-                return Err(MerkleCommitmentError::ViewDoesNotMatchForm);
+            } if form_scheme == view_scheme && root.scheme_id() == form_scheme => {
+                Ok(root.to_bytes())
             }
-            Ok(root.to_bytes())
-        }
-        (MerkleRootForm::PlaintextAbsent { .. }, MerkleRootView::PlaintextAbsent) => {
-            Ok([0_u8; MERKLE_ROOT_BYTE_LENGTH])
-        }
-        (MerkleRootForm::ClaimSet { .. }, MerkleRootView::ClaimSet { root }) => {
-            if root.scheme_id() != CommitmentSchemeId::CtMerkle512_4kV1 {
-                return Err(MerkleCommitmentError::ViewDoesNotMatchForm);
+            MerkleRootView::PlaintextPublic { .. }
+            | MerkleRootView::PlaintextKeyed { .. }
+            | MerkleRootView::PlaintextAbsent
+            | MerkleRootView::Ciphertext { .. }
+            | MerkleRootView::Sidecar { .. }
+            | MerkleRootView::ClaimSet { .. } => Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+        },
+        MerkleRootForm::ClaimSet { .. } => match view {
+            MerkleRootView::ClaimSet { root }
+                if root.scheme_id() == CommitmentSchemeId::CtMerkle512_4kV1 =>
+            {
+                Ok(root.to_bytes())
             }
-            Ok(root.to_bytes())
-        }
-        _ => Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+            MerkleRootView::PlaintextPublic { .. }
+            | MerkleRootView::PlaintextKeyed { .. }
+            | MerkleRootView::PlaintextAbsent
+            | MerkleRootView::Ciphertext { .. }
+            | MerkleRootView::Sidecar { .. }
+            | MerkleRootView::ClaimSet { .. } => Err(MerkleCommitmentError::ViewDoesNotMatchForm),
+        },
     }
 }
 
@@ -245,13 +274,13 @@ impl MerkleVerificationSecretProduct {
             });
         };
         if key_arr == [0_u8; VERIFICATION_SECRET_BYTE_LENGTH] {
-            scrub_secret_slice(&mut key_arr);
+            key_arr.zeroize();
             return Err(MerkleCommitmentError::AllZeroVerificationSecret);
         }
         let schema = match secret_frame_schema() {
             Ok(schema) => schema,
             Err(err) => {
-                scrub_secret_slice(&mut key_arr);
+                key_arr.zeroize();
                 return Err(err);
             }
         };
@@ -263,7 +292,7 @@ impl MerkleVerificationSecretProduct {
                 FieldValue::Bytes32(key_arr),
             ],
         );
-        scrub_secret_slice(&mut key_arr);
+        key_arr.zeroize();
         let canonical_bytes = encoded_result?;
         let declared_byte_length = canonical_bytes.len();
         let encoded_secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
@@ -327,11 +356,11 @@ impl MerkleVerificationSecretProduct {
         drop(frame);
 
         if observed_scheme_code != accepted.scheme_id.wire_code() {
-            scrub_secret_slice(&mut decoded_key);
+            decoded_key.zeroize();
             return Err(MerkleCommitmentError::EncodedHeaderTagMismatch);
         }
         if decoded_key == [0_u8; VERIFICATION_SECRET_BYTE_LENGTH] {
-            scrub_secret_slice(&mut decoded_key);
+            decoded_key.zeroize();
             return Err(MerkleCommitmentError::AllZeroVerificationSecret);
         }
 
@@ -345,19 +374,19 @@ impl MerkleVerificationSecretProduct {
         ) {
             Ok(bytes) => bytes,
             Err(err) => {
-                scrub_secret_slice(&mut decoded_key);
+                decoded_key.zeroize();
                 return Err(err);
             }
         };
         if reencoded.as_slice() != self.encoded_secret.expose_secret_bytes() {
-            scrub_secret_slice(&mut reencoded);
-            scrub_secret_slice(&mut decoded_key);
+            reencoded.zeroize();
+            decoded_key.zeroize();
             return Err(MerkleCommitmentError::NonCanonicalReencoding);
         }
-        scrub_secret_slice(&mut reencoded);
+        reencoded.zeroize();
 
         let secret_vec = decoded_key.to_vec();
-        scrub_secret_slice(&mut decoded_key);
+        decoded_key.zeroize();
         let verification_secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
             form_descriptor: SecretFormDescriptor::VerificationSecret {
                 declared_byte_length: VERIFICATION_SECRET_BYTE_LENGTH,

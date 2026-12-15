@@ -1,7 +1,7 @@
 //! Multi-sample deterministic seeded `proptest` product-form builders and boundary+interior sample-batch emitters
 //! for [`MerkleVerifiedSliceProduct`] and [`MerkleCustodyChallengeProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::prelude::{BoxedStrategy, Just, Strategy, any};
 use proptest::prop_oneof;

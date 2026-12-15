@@ -1,6 +1,8 @@
-//! Unit tests for move-only [`WrapCoinsProduct`] encoding (`try_new`), `form_descriptor`, borrow-decoding receipt conformance (`decode_receipt`), memory-only custody refusal (`expose_for_custody`), holder-assisted grant gating (`admit_holder_assisted_grant`), and consuming `commit` / `into_unconsumed` recovery across all eight forms (`CR-04`, `IW-05`, `S32`, `XA-01`).
+//! Unit tests for move-only [`WrapCoinsProduct`] encoding (`try_new`), `form_descriptor`, borrow-decoding receipt conformance (`decode_receipt`), memory-only custody refusal (`expose_for_custody`), holder-assisted grant gating (`admit_holder_assisted_grant`), and consuming `commit` / `into_unconsumed` recovery across all nine forms (`CR-04@v2`, `IW-05@v2`, `S32@v2`, `XA-01@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
+
+use std::error::Error;
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretMaterialKind, SecretWrapperError,
@@ -17,26 +19,27 @@ use crate::credential_forms::{
 use crate::deployment_identity::DeploymentIdentityError;
 
 use super::mock_malformed::{
-    NON_ZERO_BYTES64, ZERO_BYTES64, encode_raw_evm_frame, wrap_raw_single_use_bytes,
+    NON_ZERO_BYTES64, ZERO_BYTES64, encode_versioned_raw_evm_frame, prepend_v1_tag,
+    wrap_raw_single_use_bytes,
 };
 use super::mock_secret_key::wrap_ephemeral_pairing_secret;
 use super::mock_wrap_coins_and_conformance::wrap_protocol_witness_secret;
 use super::{
     ELGAMAL_WRAP_COINS_ENCODED_BYTES, ElGamalWrapCoinsViewOverrides, EnvelopeAlgebraIdentifier,
     EnvelopeFormsDomain, EnvelopeFormsError, MAX_MLWE_WRAP_COINS_BYTES, MIN_MLWE_WRAP_COINS_BYTES,
-    MlKem1024PairwiseWrapCoinsViewOverrides, MlweWrapCoinsViewOverrides, WrapCoinsCommitError,
-    WrapCoinsFormDescriptor, WrapCoinsProduct, WrapCoinsProductConstructorParamsOverrides,
-    WrapCoinsProductReceiptParamsOverrides, WrapCoinsView, build_elgamal_wrap_coins_view,
-    build_ml_kem_1024_pairwise_wrap_coins_view, build_mlwe_wrap_coins_view,
-    build_wrap_coins_product, build_wrap_coins_product_constructor_params,
-    build_wrap_coins_product_receipt_params,
+    MlKem1024PairwiseWrapCoinsViewOverrides, MlweWrapCoinsViewOverrides,
+    WrapCoinsCommitErrorOverrides, WrapCoinsFormDescriptor, WrapCoinsProduct,
+    WrapCoinsProductConstructorParamsOverrides, WrapCoinsProductReceiptParamsOverrides,
+    WrapCoinsView, build_elgamal_wrap_coins_view, build_ml_kem_1024_pairwise_wrap_coins_view,
+    build_mlwe_wrap_coins_view, build_wrap_coins_commit_error, build_wrap_coins_product,
+    build_wrap_coins_product_constructor_params, build_wrap_coins_product_receipt_params,
 };
 
-/// Covers: CR-04, IW-05, S32, XA-01, BRANCH-WRAP-COINS-ENCODE-VALID, BRANCH-WRAP-COINS-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-WRAP-COINS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-WRAP-COINS-GRANT-ADMITTED-ASSET-SCOPE, BRANCH-WRAP-COINS-GRANT-REFUSED-NON-ASSET-SCOPE, BRANCH-WRAP-COINS-COMMIT-REFUSED, BRANCH-WRAP-COINS-COMMIT-ERROR-INTO-UNCONSUMED, BRANCH-WRAP-COINS-COMMIT-SUCCESS
-/// Contract: WrapCoinsProduct::try_new encodes all eight closed WrapCoinsFormDescriptor variants, round-trips through non-consuming decode_receipt, always refuses expose_for_custody with MemoryOnlySecretPersistenceRefused, admits admit_holder_assisted_grant only on AssetScope forms, preserves self intact inside WrapCoinsCommitError with constant-time into_unconsumed() equality on every refused commit mode, and emits exact SingleUseCommitReceipt on OutputEmission and AssetScope HolderAssistedGrantEmission.
-/// Arrange: valid WrapCoinsProductConstructorParams across all eight WrapCoinsFormDescriptor::ALL variants, plus matching baseline WrapCoinsProduct instances for constant-time into_unconsumed() equality checks.
-/// Act: construct each WrapCoinsProduct via try_new, inspect form_descriptor(), decode via decode_receipt(), invoke expose_for_custody() and admit_holder_assisted_grant(), test refused DurableStoreCustody and non-AssetScope HolderAssistedGrantEmission commits recovering via into_unconsumed(), and consume via valid commit modes.
-/// Assert: every product round-trips its exact WrapCoinsView, refuses persistent custody with exact MemoryOnlySecretPersistenceRefused, matches expected AssetScope vs EntitlementScope/Unscoped grant admission, matches whole WrapCoinsCommitError and constant-time recovered product equality on every refusal branch, and matches whole SingleUseCommitReceipt equality on commit success.
+/// Covers: CR-04@v2, IW-05@v2, S32@v2, XA-01@v2, BRANCH-WRAP-COINS-ENCODE-VALID@v2, BRANCH-WRAP-COINS-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-WRAP-COINS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-WRAP-COINS-GRANT-ADMITTED-ASSET-SCOPE@v2, BRANCH-WRAP-COINS-GRANT-REFUSED-NON-ASSET-SCOPE, BRANCH-WRAP-COINS-COMMIT-REFUSED@v2, BRANCH-WRAP-COINS-COMMIT-ERROR-INTO-UNCONSUMED@v2, BRANCH-WRAP-COINS-COMMIT-ERROR-SOURCE, BRANCH-WRAP-COINS-COMMIT-SUCCESS
+/// Contract: WrapCoinsProduct::try_new encodes all nine closed WrapCoinsFormDescriptor variants (including Category 5 and Category 3 Module-LWE) with V1 framing, round-trips through non-consuming decode_receipt, always refuses expose_for_custody with MemoryOnlySecretPersistenceRefused, admits admit_holder_assisted_grant only on AssetScope forms, preserves self intact inside WrapCoinsCommitError exposing reason() and Error::source() with constant-time into_unconsumed() equality on every refused commit mode, and emits exact SingleUseCommitReceipt on OutputEmission and AssetScope HolderAssistedGrantEmission.
+/// Arrange: valid WrapCoinsProductConstructorParams across all nine WrapCoinsFormDescriptor::ALL variants, plus matching baseline WrapCoinsProduct instances for constant-time into_unconsumed() equality checks.
+/// Act: construct each WrapCoinsProduct via try_new, inspect form_descriptor(), decode via decode_receipt(), invoke expose_for_custody() and admit_holder_assisted_grant(), test refused DurableStoreCustody and non-AssetScope HolderAssistedGrantEmission commits inspecting reason() and source() and recovering via into_unconsumed(), and consume via valid commit modes.
+/// Assert: every product round-trips its exact WrapCoinsView, refuses persistent custody with exact MemoryOnlySecretPersistenceRefused, matches expected AssetScope vs EntitlementScope/Unscoped grant admission, matches whole WrapCoinsCommitError, reason(), source(), and constant-time recovered product equality on every refusal branch, and matches whole SingleUseCommitReceipt equality on commit success.
 #[test]
 fn wrap_coins_product_round_trips_gates_custody_and_grant_scope_and_recovers_or_commits_cleanly() {
     // Arrange
@@ -76,30 +79,32 @@ fn wrap_coins_product_round_trips_gates_custody_and_grant_scope_and_recovers_or_
                 },
             ))
             .expect_err("memory-only wrap coins refuse durable store custody");
-        let expected_durable_err = WrapCoinsCommitError {
-            reason: SingleUseWrapperError::SecretWrapper(
+        let expected_durable_reason =
+            EnvelopeFormsError::SingleUseWrapper(SingleUseWrapperError::SecretWrapper(
                 SecretWrapperError::MemoryOnlySecretPersistenceRefused {
                     material_kind: form.secret_material_kind(),
                 },
-            ),
-            unconsumed: build_wrap_coins_product(WrapCoinsProductConstructorParamsOverrides {
-                form_descriptor: Some(form),
-                view: None,
-            }),
-        };
+            ));
+        let expected_durable_err = build_wrap_coins_commit_error(WrapCoinsCommitErrorOverrides {
+            reason: Some(expected_durable_reason.clone()),
+            unconsumed: Some(build_wrap_coins_product(
+                WrapCoinsProductConstructorParamsOverrides {
+                    form_descriptor: Some(form),
+                    view: None,
+                },
+            )),
+        });
 
         // Assert
         assert_eq!(observed_form, form);
         assert_eq!(decoded, expected_view);
+        assert_eq!(custody_refusal, Err(expected_durable_reason.clone()));
+        assert_eq!(durable_err.reason(), &expected_durable_reason);
         assert_eq!(
-            custody_refusal,
-            Err(EnvelopeFormsError::SingleUseWrapper(
-                SingleUseWrapperError::SecretWrapper(
-                    SecretWrapperError::MemoryOnlySecretPersistenceRefused {
-                        material_kind: form.secret_material_kind(),
-                    }
-                )
-            ))
+            durable_err
+                .source()
+                .and_then(|src| src.downcast_ref::<EnvelopeFormsError>()),
+            Some(&expected_durable_reason)
         );
         assert_eq!(durable_err, expected_durable_err);
         let recovered = durable_err.into_unconsumed();
@@ -123,14 +128,12 @@ fn wrap_coins_product_round_trips_gates_custody_and_grant_scope_and_recovers_or_
             );
         } else {
             let expected_scope = form.single_use_scope();
-            assert_eq!(
-                grant_check,
-                Err(EnvelopeFormsError::SingleUseWrapper(
-                    SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                        scope: expected_scope,
-                    }
-                ))
+            let expected_grant_reason = EnvelopeFormsError::SingleUseWrapper(
+                SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                    scope: expected_scope,
+                },
             );
+            assert_eq!(grant_check, Err(expected_grant_reason.clone()));
             let grant_commit_err = recovered
                 .commit(build_single_use_commit_params(
                     SingleUseCommitParamsOverrides {
@@ -138,15 +141,22 @@ fn wrap_coins_product_round_trips_gates_custody_and_grant_scope_and_recovers_or_
                     },
                 ))
                 .expect_err("non-asset wrap coins refuse HolderAssistedGrantEmission");
-            let expected_grant_err = WrapCoinsCommitError {
-                reason: SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                    scope: expected_scope,
-                },
-                unconsumed: build_wrap_coins_product(WrapCoinsProductConstructorParamsOverrides {
-                    form_descriptor: Some(form),
-                    view: None,
-                }),
-            };
+            let expected_grant_err = build_wrap_coins_commit_error(WrapCoinsCommitErrorOverrides {
+                reason: Some(expected_grant_reason.clone()),
+                unconsumed: Some(build_wrap_coins_product(
+                    WrapCoinsProductConstructorParamsOverrides {
+                        form_descriptor: Some(form),
+                        view: None,
+                    },
+                )),
+            });
+            assert_eq!(grant_commit_err.reason(), &expected_grant_reason);
+            assert_eq!(
+                grant_commit_err
+                    .source()
+                    .and_then(|src| src.downcast_ref::<EnvelopeFormsError>()),
+                Some(&expected_grant_reason)
+            );
             assert_eq!(grant_commit_err, expected_grant_err);
             let recovered_again = grant_commit_err.into_unconsumed();
             assert_eq!(recovered_again, expected_unconsumed);
@@ -168,9 +178,9 @@ fn wrap_coins_product_round_trips_gates_custody_and_grant_scope_and_recovers_or_
     }
 } // wrap_coins_product_round_trips_gates_custody_and_grant_scope_and_recovers_or_commits_cleanly
 
-/// Covers: CR-04, IW-05, S32, BRANCH-WRAP-COINS-ENCODE-FORM-MISMATCH, BRANCH-WRAP-COINS-ENCODE-MATERIAL-OR-LENGTH-REFUSAL, BRANCH-WRAP-COINS-ENCODE-ZERO-OR-DUPLICATE-REFUSAL
+/// Covers: CR-04@v2, IW-05@v2, S32@v2, BRANCH-WRAP-COINS-ENCODE-FORM-MISMATCH@v2, BRANCH-WRAP-COINS-ENCODE-MATERIAL-OR-LENGTH-REFUSAL@v2, BRANCH-WRAP-COINS-ENCODE-ZERO-OR-DUPLICATE-REFUSAL@v2
 /// Contract: WrapCoinsProduct::try_new refuses outer descriptor/view mismatches, inner ElGamal CredentialForm mismatches, misclassified SecretMaterialKind wrappers, out-of-bounds wrap-coin byte widths, zero transcript digests or zero coins, and shared ElGamal coins (coin_rho == coin_sigma).
-/// Arrange: outer-form mismatch params, inner CredentialForm mismatch params, EphemeralPairingSecret-wrapped recipient params, 255-byte lattice wrap-coins params, zero pairwise transcript_digest params, zero ElGamal coin_rho params, and duplicate coin_rho == coin_sigma ElGamal params.
+/// Arrange: outer-form mismatch params (C12MpCat5AssetMlwe vs C12MpCat3AssetMlwe), inner CredentialForm mismatch params, EphemeralPairingSecret-wrapped recipient params, 255-byte lattice wrap-coins params, zero pairwise transcript_digest params, zero ElGamal coin_rho params, and duplicate coin_rho == coin_sigma ElGamal params.
 /// Act: invoke WrapCoinsProduct::try_new on each invalid input.
 /// Assert: each call fails with its exact whole expected EnvelopeFormsError variant.
 #[test]
@@ -178,11 +188,11 @@ fn wrap_coins_try_new_refuses_mismatch_material_length_zero_and_duplicate_coin_v
     // Arrange
     let outer_mismatch =
         build_wrap_coins_product_constructor_params(WrapCoinsProductConstructorParamsOverrides {
-            form_descriptor: Some(WrapCoinsFormDescriptor::C12MpAssetMlwe),
+            form_descriptor: Some(WrapCoinsFormDescriptor::C12MpCat5AssetMlwe),
             view: Some(
                 build_wrap_coins_product_constructor_params(
                     WrapCoinsProductConstructorParamsOverrides {
-                        form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
+                        form_descriptor: Some(WrapCoinsFormDescriptor::C12MpCat3AssetMlwe),
                         view: None,
                     },
                 )
@@ -202,29 +212,29 @@ fn wrap_coins_try_new_refuses_mismatch_material_length_zero_and_duplicate_coin_v
     let bad_material =
         build_wrap_coins_product_constructor_params(WrapCoinsProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(WrapCoinsView::C12MpAssetMlwe(build_mlwe_wrap_coins_view(
-                MlweWrapCoinsViewOverrides {
+            view: Some(WrapCoinsView::C12MpCat5AssetMlwe(
+                build_mlwe_wrap_coins_view(MlweWrapCoinsViewOverrides {
                     lattice_wrap_coins: Some(wrap_ephemeral_pairing_secret(vec![
                         0x47_u8;
                         MIN_MLWE_WRAP_COINS_BYTES
                     ])),
                     ..MlweWrapCoinsViewOverrides::default()
-                },
-            ))),
+                }),
+            )),
         });
     let bad_len =
         build_wrap_coins_product_constructor_params(WrapCoinsProductConstructorParamsOverrides {
             form_descriptor: None,
-            view: Some(WrapCoinsView::C12MpAssetMlwe(build_mlwe_wrap_coins_view(
-                MlweWrapCoinsViewOverrides {
+            view: Some(WrapCoinsView::C12MpCat3AssetMlwe(
+                build_mlwe_wrap_coins_view(MlweWrapCoinsViewOverrides {
                     lattice_wrap_coins: Some(wrap_protocol_witness_secret(vec![
                         0x47_u8;
                         MIN_MLWE_WRAP_COINS_BYTES
                             - 1
                     ])),
                     ..MlweWrapCoinsViewOverrides::default()
-                },
-            ))),
+                }),
+            )),
         });
     let zero_transcript =
         build_wrap_coins_product_constructor_params(WrapCoinsProductConstructorParamsOverrides {
@@ -282,8 +292,8 @@ fn wrap_coins_try_new_refuses_mismatch_material_length_zero_and_duplicate_coin_v
     assert_eq!(
         r_outer,
         Err(EnvelopeFormsError::WrapCoinsFormMismatch {
-            expected_form: WrapCoinsFormDescriptor::C12MpAssetMlwe,
-            actual_form: WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+            expected_form: WrapCoinsFormDescriptor::C12MpCat5AssetMlwe,
+            actual_form: WrapCoinsFormDescriptor::C12MpCat3AssetMlwe,
         })
     );
     assert_eq!(
@@ -313,13 +323,13 @@ fn wrap_coins_try_new_refuses_mismatch_material_length_zero_and_duplicate_coin_v
     assert_eq!(r_dup, Err(EnvelopeFormsError::DuplicateElGamalWrapCoins));
 } // wrap_coins_try_new_refuses_mismatch_material_length_zero_and_duplicate_coin_violations
 
-/// Covers: CR-04, IW-05, S32, XA-01, BRANCH-WRAP-COINS-DECODE-FORM-OR-WRAPPER-REFUSAL, BRANCH-WRAP-COINS-DECODE-CODEC-REFUSAL, BRANCH-WRAP-COINS-DECODE-HEADER-OR-INVARIANT-REFUSAL
-/// Contract: WrapCoinsProduct::decode_receipt refuses descriptor mismatches, SingleUseWrapper scope/material mismatches, truncated 16-byte wire frames inside SingleUseWrapper, unknown or mismatched algebra and CredentialForm wire codes, zero digests/transcripts, all-zero secret coins, and duplicate ElGamal coins without consuming self.
-/// Arrange: valid BLS12-381 Asset wrap-coins product decoded under BN254 Asset, EntitlementScoped-wrapped Asset bytes, 16-byte truncated SingleUseWrapper product, and raw ABI frames carrying unknown algebra 0, mismatched algebra 3, unknown CredentialForm 0, mismatched CredentialForm 3, zero ParameterSetDigest, zero coin_sigma, and duplicate coin_rho == coin_sigma.
+/// Covers: CR-04@v2, IW-05@v2, S32@v2, XA-01@v2, BRANCH-WRAP-COINS-DECODE-FORM-OR-WRAPPER-REFUSAL@v2, BRANCH-WRAP-COINS-DECODE-UNSUPPORTED-VERSION, BRANCH-WRAP-COINS-DECODE-CODEC-REFUSAL@v2, BRANCH-WRAP-COINS-DECODE-HEADER-OR-INVARIANT-REFUSAL@v2
+/// Contract: WrapCoinsProduct::decode_receipt refuses descriptor mismatches, SingleUseWrapper scope/material mismatches, unsupported leading encoding-version wire bytes, truncated V1-prefixed wire frames inside SingleUseWrapper, unknown or mismatched algebra and CredentialForm wire codes, zero digests/transcripts, all-zero secret coins, and duplicate ElGamal coins without consuming self.
+/// Arrange: valid BLS12-381 Asset wrap-coins product decoded under BN254 Asset, EntitlementScoped-wrapped Asset bytes, unsupported version-7 SingleUseWrapper product, V1-prefixed 16-byte truncated SingleUseWrapper product, and V1-prefixed raw ABI frames carrying unknown algebra 0, mismatched algebra 3, unknown CredentialForm 0, mismatched CredentialForm 3, zero ParameterSetDigest, zero coin_sigma, and duplicate coin_rho == coin_sigma.
 /// Act: invoke decode_receipt on each malformed WrapCoinsProduct.
 /// Assert: each call fails with its exact whole expected EnvelopeFormsError variant.
 #[test]
-fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_violations() {
+fn wrap_coins_decode_receipt_refuses_form_wrapper_version_codec_header_and_invariant_violations() {
     // Arrange
     let bls_form = WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal;
     let bls_schema = bls_form.schema().expect("schema");
@@ -333,12 +343,20 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
             vec![0x11_u8; ELGAMAL_WRAP_COINS_ENCODED_BYTES],
         ),
     };
+    let unsupported_ver = WrapCoinsProduct {
+        form_descriptor: bls_form,
+        encoding: wrap_raw_single_use_bytes(
+            SingleUseScope::AssetScope,
+            SecretMaterialKind::ProtocolWitness,
+            vec![7_u8; ELGAMAL_WRAP_COINS_ENCODED_BYTES],
+        ),
+    };
     let truncated_16 = WrapCoinsProduct {
         form_descriptor: bls_form,
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            vec![0xBB_u8; 16],
+            prepend_v1_tag(vec![0xBB_u8; 16]),
         ),
     };
 
@@ -376,13 +394,14 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         },
     ));
     let r_wrap = wrong_scope_wrapper.decode_receipt(bls_receipt);
+    let r_ver = unsupported_ver.decode_receipt(bls_receipt);
     let r_trunc = truncated_16.decode_receipt(bls_receipt);
     let r_unk_alg = (WrapCoinsProduct {
         form_descriptor: bls_form,
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            encode_raw_evm_frame(&bls_schema, f_unk_alg),
+            encode_versioned_raw_evm_frame(&bls_schema, f_unk_alg),
         ),
     })
     .decode_receipt(bls_receipt);
@@ -391,7 +410,7 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            encode_raw_evm_frame(&bls_schema, f_wrong_alg),
+            encode_versioned_raw_evm_frame(&bls_schema, f_wrong_alg),
         ),
     })
     .decode_receipt(bls_receipt);
@@ -400,7 +419,7 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            encode_raw_evm_frame(&bls_schema, f_unk_cf),
+            encode_versioned_raw_evm_frame(&bls_schema, f_unk_cf),
         ),
     })
     .decode_receipt(bls_receipt);
@@ -409,7 +428,7 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            encode_raw_evm_frame(&bls_schema, f_wrong_cf),
+            encode_versioned_raw_evm_frame(&bls_schema, f_wrong_cf),
         ),
     })
     .decode_receipt(bls_receipt);
@@ -418,7 +437,7 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            encode_raw_evm_frame(&bls_schema, f_zero_dig),
+            encode_versioned_raw_evm_frame(&bls_schema, f_zero_dig),
         ),
     })
     .decode_receipt(bls_receipt);
@@ -427,7 +446,7 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            encode_raw_evm_frame(&bls_schema, f_zero_coin),
+            encode_versioned_raw_evm_frame(&bls_schema, f_zero_coin),
         ),
     })
     .decode_receipt(bls_receipt);
@@ -436,7 +455,7 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
             SecretMaterialKind::ProtocolWitness,
-            encode_raw_evm_frame(&bls_schema, f_dup),
+            encode_versioned_raw_evm_frame(&bls_schema, f_dup),
         ),
     })
     .decode_receipt(bls_receipt);
@@ -464,6 +483,10 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
                 },
             }
         ))
+    );
+    assert_eq!(
+        r_ver,
+        Err(EnvelopeFormsError::UnsupportedEncodingVersion { wire_code: 7 })
     );
     assert_eq!(
         r_trunc,
@@ -513,4 +536,4 @@ fn wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_vio
     );
     assert_eq!(r_zero_coin, Err(EnvelopeFormsError::ZeroWrapCoinsComponent));
     assert_eq!(r_dup, Err(EnvelopeFormsError::DuplicateElGamalWrapCoins));
-} // wrap_coins_decode_receipt_refuses_form_wrapper_codec_header_and_invariant_violations
+} // wrap_coins_decode_receipt_refuses_form_wrapper_version_codec_header_and_invariant_violations

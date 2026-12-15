@@ -10,6 +10,16 @@ impl Display for DeploymentIdentityError {
         match self {
             Self::CanonicalCodec(err) => write!(f, "canonical codec refusal: {err}"),
             Self::SecretWrapper(err) => write!(f, "secret wrapper refusal: {err}"),
+            Self::SingleUseWrapper(err) => write!(f, "single-use wrapper refusal: {err}"),
+            Self::EmptyProductEncoding => {
+                write!(f, "empty product encoding lacks leading version wire byte")
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => {
+                write!(
+                    f,
+                    "unsupported deployment-identity encoding version {wire_code}"
+                )
+            }
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -33,6 +43,13 @@ impl Display for DeploymentIdentityError {
             } => write!(
                 f,
                 "digest context length {actual_bytes} exceeds maximum {max_bytes}"
+            ),
+            Self::DigestTranscriptLengthOverflow {
+                context_bytes,
+                encoding_bytes,
+            } => write!(
+                f,
+                "digest transcript length overflow (context {context_bytes}B, encoding {encoding_bytes}B)"
             ),
             Self::ZeroDeploymentId => write!(f, "all-zero bytes64 deployment identifier refused"),
             Self::ZeroCompatibilitySuiteId => {
@@ -150,7 +167,34 @@ impl Error for DeploymentIdentityError {
         match self {
             Self::CanonicalCodec(err) => Some(err),
             Self::SecretWrapper(err) => Some(err),
-            _ => None,
+            Self::SingleUseWrapper(err) => Some(err),
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
+            | Self::UnknownWireCode { .. }
+            | Self::PricedDeploymentRequiresSoftOrHigherTier { .. }
+            | Self::DigestContextExceedsMaximum { .. }
+            | Self::DigestTranscriptLengthOverflow { .. }
+            | Self::ZeroDeploymentId
+            | Self::ZeroCompatibilitySuiteId
+            | Self::ZeroParameterSetDigest
+            | Self::PrincipalIdFormMismatch { .. }
+            | Self::ZeroPrincipalId { .. }
+            | Self::EntitlementIdFormMismatch { .. }
+            | Self::ZeroEntitlementId { .. }
+            | Self::IntervalIndexFormMismatch { .. }
+            | Self::NonZeroGenesisInterval { .. }
+            | Self::ZeroPostGenesisInterval
+            | Self::PaymentAssetIdFormMismatch { .. }
+            | Self::PaymentAssetKindMismatch { .. }
+            | Self::ZeroPaymentAssetId
+            | Self::InvalidCaip19AssetType { .. }
+            | Self::ContentTermsFormMismatch { .. }
+            | Self::ContentTermsPolicyMismatch { .. }
+            | Self::InvalidLicenseIdentifier { .. }
+            | Self::ZeroContentTermsDigest
+            | Self::InvalidContentTermsText { .. }
+            | Self::ProjectContentTermsMissingObligations { .. } => None,
         }
     }
 }

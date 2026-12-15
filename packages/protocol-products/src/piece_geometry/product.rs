@@ -14,141 +14,20 @@ use super::interface::{
     DecodePieceGeometryReceiptReturn, EncodeGroupIndexParams, EncodeGroupIndexReturn,
     EncodePieceGeometryParams, EncodePieceGeometryReturn, ExtentWireWidth,
     GROUP_INDEX_MAX_ENCODED_BYTES, GroupIndex, GroupIndexConstructorParams, GroupIndexForm,
-    GroupIndexFormTryFromNameReturn, GroupIndexProduct, GroupIndexView,
-    PIECE_GEOMETRY_MAX_ENCODED_BYTES, PieceGeometry, PieceGeometryConstructorParams,
-    PieceGeometryError, PieceGeometryForm, PieceGeometryFormTryFromNameReturn,
-    PieceGeometryProduct, PieceGeometryView, PieceGeometryWireEncoding, PieceGroupSize,
-    PieceGroupSizeConstructorParams, PieceSize, PieceSizeConstructorParams, Uint256BeWords,
+    GroupIndexProduct, GroupIndexView, PIECE_GEOMETRY_MAX_ENCODED_BYTES, PieceGeometry,
+    PieceGeometryConstructorParams, PieceGeometryEncodingVersion, PieceGeometryError,
+    PieceGeometryForm, PieceGeometryProduct, PieceGeometryView, PieceGeometryWireEncoding,
+    PieceGroupSize, PieceGroupSizeConstructorParams, PieceSize, PieceSizeConstructorParams,
+    Uint256BeWords,
 };
 
-impl GroupIndexForm {
-    /// Returns the unique canonical lowercase ASCII spelling for this closed `GroupIndexForm`.
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::FieldFrame => "group_index_field_frame",
-            Self::EvmAbi => "group_index_evm_abi",
-        }
-    }
-
-    /// Projects this form descriptor onto its closed `PieceGeometryWireEncoding`.
-    pub const fn wire_encoding(self) -> PieceGeometryWireEncoding {
-        match self {
-            Self::FieldFrame => PieceGeometryWireEncoding::FieldFrame,
-            Self::EvmAbi => PieceGeometryWireEncoding::EvmAbi,
-        }
-    }
-
-    /// Admits boundary text into its owning `GroupIndexForm` by comparing against `GroupIndexForm::ALL`.
-    pub fn try_from_name(name: &str) -> GroupIndexFormTryFromNameReturn {
-        for candidate in Self::ALL {
-            if candidate.name() == name {
-                return Ok(candidate);
-            }
-        }
-        Err(PieceGeometryError::UnknownGroupIndexFormName {
-            unrecognized_name: String::from(name),
-        })
-    }
-}
-
-impl TryFrom<&str> for GroupIndexForm {
-    type Error = PieceGeometryError;
-
-    fn try_from(value: &str) -> GroupIndexFormTryFromNameReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl PieceGeometryForm {
-    /// Returns the unique canonical lowercase ASCII spelling for this closed `PieceGeometryForm`.
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::FieldFrame {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint64,
-            } => "piece_geometry_field_frame_aes_ctr_64_iv_64_block_uint64",
-            Self::FieldFrame {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint256,
-            } => "piece_geometry_field_frame_aes_ctr_64_iv_64_block_uint256",
-            Self::FieldFrame {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint64,
-            } => "piece_geometry_field_frame_aes_ctr_96_iv_32_block_uint64",
-            Self::FieldFrame {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint256,
-            } => "piece_geometry_field_frame_aes_ctr_96_iv_32_block_uint256",
-            Self::EvmAbi {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint64,
-            } => "piece_geometry_evm_abi_aes_ctr_64_iv_64_block_uint64",
-            Self::EvmAbi {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint256,
-            } => "piece_geometry_evm_abi_aes_ctr_64_iv_64_block_uint256",
-            Self::EvmAbi {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint64,
-            } => "piece_geometry_evm_abi_aes_ctr_96_iv_32_block_uint64",
-            Self::EvmAbi {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint256,
-            } => "piece_geometry_evm_abi_aes_ctr_96_iv_32_block_uint256",
-        }
-    }
-
-    /// Projects this form descriptor onto its closed `PieceGeometryWireEncoding`.
-    pub const fn wire_encoding(self) -> PieceGeometryWireEncoding {
-        match self {
-            Self::FieldFrame { .. } => PieceGeometryWireEncoding::FieldFrame,
-            Self::EvmAbi { .. } => PieceGeometryWireEncoding::EvmAbi,
-        }
-    }
-
-    /// Returns the declared `CounterLayout` fixed by this form descriptor.
-    pub const fn counter_layout(self) -> CounterLayout {
-        match self {
-            Self::FieldFrame { counter_layout, .. } | Self::EvmAbi { counter_layout, .. } => {
-                counter_layout
-            }
-        }
-    }
-
-    /// Returns the declared `ExtentWireWidth` fixed by this form descriptor.
-    pub const fn extent_width(self) -> ExtentWireWidth {
-        match self {
-            Self::FieldFrame { extent_width, .. } | Self::EvmAbi { extent_width, .. } => {
-                extent_width
-            }
-        }
-    }
-
-    /// Admits boundary text into its owning `PieceGeometryForm` by comparing against `PieceGeometryForm::ALL`.
-    pub fn try_from_name(name: &str) -> PieceGeometryFormTryFromNameReturn {
-        for candidate in Self::ALL {
-            if candidate.name() == name {
-                return Ok(candidate);
-            }
-        }
-        Err(PieceGeometryError::UnknownPieceGeometryFormName {
-            unrecognized_name: String::from(name),
-        })
-    }
-}
-
-impl TryFrom<&str> for PieceGeometryForm {
-    type Error = PieceGeometryError;
-
-    fn try_from(value: &str) -> PieceGeometryFormTryFromNameReturn {
-        Self::try_from_name(value)
-    }
-}
-
 fn build_group_index_schema() -> Result<FieldFrameSchema, PieceGeometryError> {
+    let inner_ceiling = GROUP_INDEX_MAX_ENCODED_BYTES
+        .checked_sub(1_usize)
+        .ok_or(PieceGeometryError::ArithmeticOverflow)?;
     FieldFrameSchema::try_new(FieldFrameSchemaConstructorParams {
         descriptors: vec![FieldDescriptor::Uint64],
-        max_encoded_bytes: GROUP_INDEX_MAX_ENCODED_BYTES,
+        max_encoded_bytes: inner_ceiling,
     })
     .map_err(PieceGeometryError::CanonicalCodec)
 }
@@ -156,9 +35,12 @@ fn build_group_index_schema() -> Result<FieldFrameSchema, PieceGeometryError> {
 fn build_piece_geometry_schema(
     extent_width: ExtentWireWidth,
 ) -> Result<FieldFrameSchema, PieceGeometryError> {
+    let inner_ceiling = PIECE_GEOMETRY_MAX_ENCODED_BYTES
+        .checked_sub(1_usize)
+        .ok_or(PieceGeometryError::ArithmeticOverflow)?;
     let extent_descriptor = match extent_width {
-        ExtentWireWidth::Uint64 => FieldDescriptor::Uint64,
-        ExtentWireWidth::Uint256 => FieldDescriptor::Uint256,
+        ExtentWireWidth::SixtyFour => FieldDescriptor::Uint64,
+        ExtentWireWidth::TwoFiftySix => FieldDescriptor::Uint256,
     };
     FieldFrameSchema::try_new(FieldFrameSchemaConstructorParams {
         descriptors: vec![
@@ -169,13 +51,14 @@ fn build_piece_geometry_schema(
             FieldDescriptor::Uint64,
             FieldDescriptor::Uint64,
         ],
-        max_encoded_bytes: PIECE_GEOMETRY_MAX_ENCODED_BYTES,
+        max_encoded_bytes: inner_ceiling,
     })
     .map_err(PieceGeometryError::CanonicalCodec)
 }
 
-fn encode_frame_for_wire(
+fn encode_versioned_frame_for_wire(
     wire_encoding: PieceGeometryWireEncoding,
+    outer_ceiling: usize,
     schema: FieldFrameSchema,
     frame: &FieldFrame,
 ) -> Result<Vec<u8>, PieceGeometryError> {
@@ -190,26 +73,44 @@ fn encode_frame_for_wire(
         }
     }
     .map_err(PieceGeometryError::CanonicalCodec)?;
-    Ok(encoded.bytes)
+    let total_len = 1_usize
+        .checked_add(encoded.bytes.len())
+        .ok_or(PieceGeometryError::ArithmeticOverflow)?;
+    if total_len > outer_ceiling {
+        return Err(PieceGeometryError::ArithmeticOverflow);
+    }
+    let mut versioned = Vec::with_capacity(total_len);
+    versioned.push(PieceGeometryEncodingVersion::V1.wire_tag());
+    versioned.extend_from_slice(&encoded.bytes);
+    Ok(versioned)
 }
 
-fn decode_frame_for_wire(
+fn decode_versioned_frame_for_wire(
     wire_encoding: PieceGeometryWireEncoding,
     schema: FieldFrameSchema,
     bytes: &[u8],
 ) -> Result<FieldFrame, PieceGeometryError> {
-    let params = DecodeFrameParams { schema };
-    let payload = DecodeFramePayload { bytes };
-    let decoded = match wire_encoding {
-        PieceGeometryWireEncoding::FieldFrame => {
-            FieldFrameCodec::new(FieldFrameCodecConstructorParams).decode_frame(params, payload)
-        }
-        PieceGeometryWireEncoding::EvmAbi => {
-            EvmAbiCodec::new(EvmAbiCodecConstructorParams).decode_frame(params, payload)
+    let Some((&wire_tag, inner_bytes)) = bytes.split_first() else {
+        return Err(PieceGeometryError::EmptyProductEncoding);
+    };
+    let version = PieceGeometryEncodingVersion::try_from_wire_tag(wire_tag)?;
+    match version {
+        PieceGeometryEncodingVersion::V1 => {
+            let params = DecodeFrameParams { schema };
+            let payload = DecodeFramePayload { bytes: inner_bytes };
+            let decoded = match wire_encoding {
+                PieceGeometryWireEncoding::FieldFrame => {
+                    FieldFrameCodec::new(FieldFrameCodecConstructorParams)
+                        .decode_frame(params, payload)
+                }
+                PieceGeometryWireEncoding::EvmAbi => {
+                    EvmAbiCodec::new(EvmAbiCodecConstructorParams).decode_frame(params, payload)
+                }
+            }
+            .map_err(PieceGeometryError::CanonicalCodec)?;
+            Ok(decoded.frame)
         }
     }
-    .map_err(PieceGeometryError::CanonicalCodec)?;
-    Ok(decoded.frame)
 }
 
 impl GroupIndexProduct {
@@ -223,8 +124,8 @@ impl GroupIndexProduct {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-01, XA-01, BRANCH-GROUP-INDEX-FORM-NAME, BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME, BRANCH-DECODE-GROUP-INDEX-VALID
-    /// // Contract: GroupIndexProduct encodes a validated GroupIndex into a private FieldFrame encoding and decodes its receipt under the accepted form.
+    /// // Covers: CR-01@v2, XA-01@v2, BRANCH-GROUP-INDEX-FORM-NAME, BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME@v2, BRANCH-DECODE-GROUP-INDEX-VALID@v2
+    /// // Contract: GroupIndexProduct encodes a validated GroupIndex into a private V1-prefixed FieldFrame encoding and decodes its receipt under the accepted form.
     /// // Arrange: GroupIndex at MAX_GROUP_INDEX and GroupIndexForm::FieldFrame.
     /// // Act: encode GroupIndexView into GroupIndexProduct and invoke decode_receipt with GroupIndexForm::FieldFrame.
     /// // Assert: form spelling is "group_index_field_frame" and decoded GroupIndexView equals the input view.
@@ -254,7 +155,12 @@ impl GroupIndexProduct {
             fields: vec![FieldValue::Uint64(params.view.group_index.index())],
         })
         .map_err(PieceGeometryError::CanonicalCodec)?;
-        let encoding = encode_frame_for_wire(params.form.wire_encoding(), schema, &frame)?;
+        let encoding = encode_versioned_frame_for_wire(
+            params.form.wire_encoding(),
+            GROUP_INDEX_MAX_ENCODED_BYTES,
+            schema,
+            &frame,
+        )?;
         Ok(Self {
             form: params.form,
             encoding,
@@ -273,8 +179,11 @@ impl GroupIndexProduct {
             });
         }
         let schema = build_group_index_schema()?;
-        let frame =
-            decode_frame_for_wire(params.accepted_form.wire_encoding(), schema, &self.encoding)?;
+        let frame = decode_versioned_frame_for_wire(
+            params.accepted_form.wire_encoding(),
+            schema,
+            &self.encoding,
+        )?;
         let [FieldValue::Uint64(raw_index)] = frame.fields() else {
             return Err(PieceGeometryError::CanonicalCodec(
                 CanonicalCodecError::FieldCountMismatch {
@@ -369,11 +278,11 @@ impl PieceGeometryProduct {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-01, CR-06, XA-01, BRANCH-PIECE-GEOMETRY-FORM-NAME, BRANCH-ENCODE-GEOMETRY-EVM-ABI, BRANCH-DECODE-GEOMETRY-VALID
-    /// // Contract: PieceGeometryProduct encodes a 2^68-byte 64/64 PieceGeometry into private 192-byte EVM ABI words and decodes its receipt losslessly.
-    /// // Arrange: 16 KiB piece, 4 MiB PQ group, 2^68-byte AesCtr64Iv64Block extent, and EvmAbi Uint256 PieceGeometryForm.
+    /// // Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-PIECE-GEOMETRY-FORM-NAME@v2, BRANCH-ENCODE-GEOMETRY-EVM-ABI@v2, BRANCH-DECODE-GEOMETRY-VALID@v2
+    /// // Contract: PieceGeometryProduct encodes a 2^68-byte 64/64 PieceGeometry into private 193-byte V1 EVM ABI words and decodes its receipt losslessly.
+    /// // Arrange: 16 KiB piece, 4 MiB PQ group, 2^68-byte SixtyFourIvSixtyFour extent, and EvmAbi TwoFiftySix PieceGeometryForm.
     /// // Act: encode PieceGeometryView into PieceGeometryProduct and invoke decode_receipt with the accepted form.
-    /// // Assert: form name matches canonical EVM ABI Uint256 spelling, highest_block_index is Some(u64::MAX), and decoded view equals input.
+    /// // Assert: form name matches canonical EVM ABI TwoFiftySix spelling, highest_block_index is Some(u64::MAX), and decoded view equals input.
     /// use protocol_products::piece_geometry::{
     ///     AES_CTR_64_64_MAX_ADDRESSABLE_BYTES, AddressableExtent,
     ///     AddressableExtentConstructorParams, CounterLayout, DecodePieceGeometryReceiptParams,
@@ -390,13 +299,13 @@ impl PieceGeometryProduct {
     ///         bytes: PQ_DEFAULT_PIECE_GROUP_SIZE_BYTES,
     ///     })?,
     ///     addressable_extent: AddressableExtent::try_new(AddressableExtentConstructorParams {
-    ///         counter_layout: CounterLayout::AesCtr64Iv64Block,
+    ///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
     ///         total_bytes: AES_CTR_64_64_MAX_ADDRESSABLE_BYTES,
     ///     })?,
     /// })?;
     /// let form = PieceGeometryForm::EvmAbi {
-    ///     counter_layout: CounterLayout::AesCtr64Iv64Block,
-    ///     extent_width: ExtentWireWidth::Uint256,
+    ///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+    ///     extent_width: ExtentWireWidth::TwoFiftySix,
     /// };
     /// let view = PieceGeometryView { geometry };
     ///
@@ -424,7 +333,7 @@ impl PieceGeometryProduct {
         }
         let extent = params.view.geometry.addressable_extent();
         let extent_field = match params.form.extent_width() {
-            ExtentWireWidth::Uint64 => {
+            ExtentWireWidth::SixtyFour => {
                 let Some(total_u64) = extent.total_bytes_u64() else {
                     return Err(PieceGeometryError::ExtentExceedsUint64WireWidth {
                         total_bytes: extent.total_bytes(),
@@ -432,7 +341,7 @@ impl PieceGeometryProduct {
                 };
                 FieldValue::Uint64(total_u64)
             }
-            ExtentWireWidth::Uint256 => {
+            ExtentWireWidth::TwoFiftySix => {
                 FieldValue::Uint256(u128_to_be_uint256(extent.total_bytes()))
             }
         };
@@ -448,7 +357,12 @@ impl PieceGeometryProduct {
             ],
         })
         .map_err(PieceGeometryError::CanonicalCodec)?;
-        let encoding = encode_frame_for_wire(params.form.wire_encoding(), schema, &frame)?;
+        let encoding = encode_versioned_frame_for_wire(
+            params.form.wire_encoding(),
+            PIECE_GEOMETRY_MAX_ENCODED_BYTES,
+            schema,
+            &frame,
+        )?;
         Ok(Self {
             form: params.form,
             encoding,
@@ -468,8 +382,11 @@ impl PieceGeometryProduct {
             });
         }
         let schema = build_piece_geometry_schema(params.accepted_form.extent_width())?;
-        let frame =
-            decode_frame_for_wire(params.accepted_form.wire_encoding(), schema, &self.encoding)?;
+        let frame = decode_versioned_frame_for_wire(
+            params.accepted_form.wire_encoding(),
+            schema,
+            &self.encoding,
+        )?;
         let [
             FieldValue::Uint8(wire_code),
             FieldValue::Uint32(raw_piece_size),
@@ -524,15 +441,22 @@ impl PieceGeometryProduct {
                 }
                 u128::from_be_bytes(words.lower_be_bytes)
             }
-            other => {
+            FieldValue::Bool(_)
+            | FieldValue::Uint8(_)
+            | FieldValue::Uint16(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Bytes20(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes64(_)
+            | FieldValue::Bytes(_) => {
                 return Err(PieceGeometryError::CanonicalCodec(
                     CanonicalCodecError::FieldKindMismatch {
                         index: 3,
                         expected_kind: match params.accepted_form.extent_width() {
-                            ExtentWireWidth::Uint64 => FieldKind::Uint64,
-                            ExtentWireWidth::Uint256 => FieldKind::Uint256,
+                            ExtentWireWidth::SixtyFour => FieldKind::Uint64,
+                            ExtentWireWidth::TwoFiftySix => FieldKind::Uint256,
                         },
-                        actual_kind: other.kind(),
+                        actual_kind: extent_slot.kind(),
                     },
                 ));
             }

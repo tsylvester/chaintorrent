@@ -16,8 +16,8 @@ use super::interface_products::{
     WebPkiTlsProfileView,
 };
 use super::products_commitments::{
-    PRODUCT_TAG_TLS_PROFILE_DESCRIPTOR, compute_product_keyed_digest, decode_evm_frame,
-    encode_evm_frame,
+    PRODUCT_TAG_TLS_PROFILE_DESCRIPTOR, compute_product_keyed_digest, decode_versioned_evm_frame,
+    encode_versioned_evm_frame,
 };
 
 struct TlsCommonHygieneInput {
@@ -28,6 +28,7 @@ struct TlsCommonHygieneInput {
     kyber_draft_enabled: bool,
     fips203_ek_validation_required: bool,
     hedged_encapsulation_rng_required: bool,
+    zero_rtt_early_data_enabled: bool,
 }
 
 fn validate_tls_common_hygiene(input: TlsCommonHygieneInput) -> InternalUnitReturn {
@@ -54,11 +55,14 @@ fn validate_tls_common_hygiene(input: TlsCommonHygieneInput) -> InternalUnitRetu
     if !input.hedged_encapsulation_rng_required {
         return Err(KeyCommitmentError::HedgedEncapsulationRngDisabled);
     }
+    if input.zero_rtt_early_data_enabled {
+        return Err(KeyCommitmentError::ZeroRttEarlyDataEnabled);
+    }
     Ok(())
 }
 
 impl TlsProfileDescriptor {
-    /// Validates and canonically ABI-encodes an `XA-11` [`TlsProfileDescriptorView`].
+    /// Validates and canonically ABI-encodes an `XA-11@v2` [`TlsProfileDescriptorView`].
     pub fn try_new(
         params: TlsProfileDescriptorConstructorParams,
     ) -> TlsProfileDescriptorTryNewReturn {
@@ -81,6 +85,7 @@ impl TlsProfileDescriptor {
                     kyber_draft_enabled: pinned.kyber_draft_enabled,
                     fips203_ek_validation_required: pinned.fips203_ek_validation_required,
                     hedged_encapsulation_rng_required: pinned.hedged_encapsulation_rng_required,
+                    zero_rtt_early_data_enabled: pinned.zero_rtt_early_data_enabled,
                 })?;
                 if !pinned
                     .pinned_peer_scheme
@@ -93,7 +98,7 @@ impl TlsProfileDescriptor {
                 if pinned.pinned_mldsa87_key_commitment == [0_u8; BYTES64_IDENTIFIER_BYTES] {
                     return Err(KeyCommitmentError::ZeroPinnedTlsPeerKeyCommitment);
                 }
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![
                         FieldValue::Uint16(pinned.primary_group.wire_code()),
@@ -104,6 +109,7 @@ impl TlsProfileDescriptor {
                         FieldValue::Bool(pinned.kyber_draft_enabled),
                         FieldValue::Bool(pinned.fips203_ek_validation_required),
                         FieldValue::Bool(pinned.hedged_encapsulation_rng_required),
+                        FieldValue::Bool(pinned.zero_rtt_early_data_enabled),
                         FieldValue::Uint16(pinned.pinned_peer_scheme.wire_code()),
                         FieldValue::Bytes64(pinned.pinned_mldsa87_key_commitment),
                     ],
@@ -118,8 +124,9 @@ impl TlsProfileDescriptor {
                     kyber_draft_enabled: webpki.kyber_draft_enabled,
                     fips203_ek_validation_required: webpki.fips203_ek_validation_required,
                     hedged_encapsulation_rng_required: webpki.hedged_encapsulation_rng_required,
+                    zero_rtt_early_data_enabled: webpki.zero_rtt_early_data_enabled,
                 })?;
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![
                         FieldValue::Uint16(webpki.primary_group.wire_code()),
@@ -130,6 +137,7 @@ impl TlsProfileDescriptor {
                         FieldValue::Bool(webpki.kyber_draft_enabled),
                         FieldValue::Bool(webpki.fips203_ek_validation_required),
                         FieldValue::Bool(webpki.hedged_encapsulation_rng_required),
+                        FieldValue::Bool(webpki.zero_rtt_early_data_enabled),
                     ],
                 )?
             }
@@ -158,7 +166,7 @@ impl TlsProfileDescriptor {
             });
         }
         let expected_mode = params.accepted_form.peer_authentication_mode();
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         match params.accepted_form {
             TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel => {
                 let [
@@ -170,13 +178,14 @@ impl TlsProfileDescriptor {
                     FieldValue::Bool(kyber_draft_enabled),
                     FieldValue::Bool(fips203_ek_validation_required),
                     FieldValue::Bool(hedged_encapsulation_rng_required),
+                    FieldValue::Bool(zero_rtt_early_data_enabled),
                     FieldValue::Uint16(peer_scheme_code),
                     FieldValue::Bytes64(pinned_mldsa87_key_commitment),
                 ] = frame.fields()
                 else {
                     return Err(KeyCommitmentError::CanonicalCodec(
                         CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 10,
+                            expected_fields: 11,
                             actual_fields: frame.field_count(),
                         },
                     ));
@@ -197,6 +206,7 @@ impl TlsProfileDescriptor {
                     kyber_draft_enabled: *kyber_draft_enabled,
                     fips203_ek_validation_required: *fips203_ek_validation_required,
                     hedged_encapsulation_rng_required: *hedged_encapsulation_rng_required,
+                    zero_rtt_early_data_enabled: *zero_rtt_early_data_enabled,
                 })?;
                 if !pinned_peer_scheme.has_pq_rotation_and_migration_authority() {
                     return Err(KeyCommitmentError::NonMlDsa87PinnedTlsPeerScheme {
@@ -216,6 +226,7 @@ impl TlsProfileDescriptor {
                         kyber_draft_enabled: *kyber_draft_enabled,
                         fips203_ek_validation_required: *fips203_ek_validation_required,
                         hedged_encapsulation_rng_required: *hedged_encapsulation_rng_required,
+                        zero_rtt_early_data_enabled: *zero_rtt_early_data_enabled,
                         pinned_peer_scheme,
                         pinned_mldsa87_key_commitment: *pinned_mldsa87_key_commitment,
                     },
@@ -231,11 +242,12 @@ impl TlsProfileDescriptor {
                     FieldValue::Bool(kyber_draft_enabled),
                     FieldValue::Bool(fips203_ek_validation_required),
                     FieldValue::Bool(hedged_encapsulation_rng_required),
+                    FieldValue::Bool(zero_rtt_early_data_enabled),
                 ] = frame.fields()
                 else {
                     return Err(KeyCommitmentError::CanonicalCodec(
                         CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 8,
+                            expected_fields: 9,
                             actual_fields: frame.field_count(),
                         },
                     ));
@@ -255,6 +267,7 @@ impl TlsProfileDescriptor {
                     kyber_draft_enabled: *kyber_draft_enabled,
                     fips203_ek_validation_required: *fips203_ek_validation_required,
                     hedged_encapsulation_rng_required: *hedged_encapsulation_rng_required,
+                    zero_rtt_early_data_enabled: *zero_rtt_early_data_enabled,
                 })?;
                 Ok(TlsProfileDescriptorView::WebPkiBrowserEndpoint(
                     WebPkiTlsProfileView {
@@ -266,6 +279,7 @@ impl TlsProfileDescriptor {
                         kyber_draft_enabled: *kyber_draft_enabled,
                         fips203_ek_validation_required: *fips203_ek_validation_required,
                         hedged_encapsulation_rng_required: *hedged_encapsulation_rng_required,
+                        zero_rtt_early_data_enabled: *zero_rtt_early_data_enabled,
                     },
                 ))
             }

@@ -11,12 +11,13 @@ use canonical_codec::field_frame::{
 use crate::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteId, CompatibilitySuiteIdConstructorParams,
     CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdReceiptParams,
-    CompatibilitySuiteIdView, EVM_PRINCIPAL_ID_BYTES, EVM_UINT256_ENTITLEMENT_ID_BYTES,
-    EntitlementId, EntitlementIdConstructorParams, EntitlementIdFormDescriptor,
-    EntitlementIdReceiptParams, EntitlementIdView, EvmBytes20PrincipalView,
-    EvmUint256EntitlementView, IntervalIndex, IntervalIndexConstructorParams,
-    IntervalIndexFormDescriptor, IntervalIndexReceiptParams, IntervalIndexView,
-    MAX_PRODUCT_DIGEST_CONTEXT_BYTES, ParameterSetDigest, ParameterSetDigestConstructorParams,
+    CompatibilitySuiteIdView, ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES,
+    EVM_UINT256_ENTITLEMENT_ID_BYTES, EntitlementId, EntitlementIdConstructorParams,
+    EntitlementIdFormDescriptor, EntitlementIdReceiptParams, EntitlementIdView,
+    EvmBytes20PrincipalView, EvmUint256EntitlementView, IntervalIndex,
+    IntervalIndexConstructorParams, IntervalIndexFormDescriptor, IntervalIndexReceiptParams,
+    IntervalIndexView, MAX_PRODUCT_DIGEST_CONTEXT_BYTES, PRODUCT_DIGEST_HEADER_BYTES,
+    PRODUCT_DIGEST_LENGTH_PREFIX_BYTES, ParameterSetDigest, ParameterSetDigestConstructorParams,
     ParameterSetDigestFormDescriptor, ParameterSetDigestReceiptParams, ParameterSetDigestView,
     PrincipalId, PrincipalIdConstructorParams, PrincipalIdFormDescriptor, PrincipalIdReceiptParams,
     PrincipalIdView, ProductKeyedDigestParams, ProtocolBytes64EntitlementView,
@@ -31,12 +32,14 @@ use crate::merkle_commitment::{CommitmentSchemeId, MerkleRoot, MerkleRootConstru
 
 use super::interface::{
     DELIVERY_STATEMENTS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION,
-    DELIVERY_STATEMENTS_KEYED_DIGEST_CUSTOMIZATION, DeliveryPurpose, ExtractedInitialPqAnchorWire,
-    InternalBytes64Return, InternalBytesReturn, InternalEntitlementIdReturn,
-    InternalExtractedPqAnchorReturn, InternalFixedBytesReturn, InternalFrameReturn,
-    InternalIntervalIndexReturn, InternalMerkleRootReturn, InternalParamDigestReturn,
-    InternalPqCommitmentReturn, InternalPrincipalIdReturn, InternalSuiteIdReturn,
-    InternalU64Return, InternalUnitReturn, MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES,
+    DELIVERY_STATEMENTS_KEYED_DIGEST_CUSTOMIZATION, DeliveryPurpose,
+    DeliveryStatementsEncodingVersion, ExtractedInitialPqAnchorWire, InternalBytes64Return,
+    InternalBytesReturn, InternalEntitlementIdReturn, InternalExtractedPqAnchorReturn,
+    InternalFixedBytesReturn, InternalFrameReturn, InternalIntervalIndexReturn,
+    InternalMerkleRootReturn, InternalParamDigestReturn, InternalPqCommitmentReturn,
+    InternalPrincipalIdReturn, InternalPublicChunkDimensionsReturn,
+    InternalPublicTranscriptDimensionsReturn, InternalSuiteIdReturn, InternalU64Return,
+    InternalUnitReturn, PublicDigestChunkDimensions, PublicDigestTranscriptDimensions,
 };
 use super::interface_error::DeliveryStatementsError;
 use super::interface_products::DeliveryKeyedDigestReturn;
@@ -68,6 +71,41 @@ pub(super) fn decode_evm_frame(schema: FieldFrameSchema, bytes: &[u8]) -> Intern
         .map_err(DeliveryStatementsError::CanonicalCodec)
 }
 
+pub(super) fn encode_versioned_evm_frame(
+    schema: FieldFrameSchema,
+    fields: Vec<FieldValue>,
+) -> InternalBytesReturn {
+    let abi_bytes = encode_evm_frame(schema, fields)?;
+    let total_len = ENCODING_VERSION_TAG_BYTES
+        .checked_add(abi_bytes.len())
+        .ok_or(DeliveryStatementsError::DigestTranscriptLengthOverflow {
+            context_bytes: 0,
+            encoding_bytes: abi_bytes.len(),
+        })?;
+    let mut versioned = Vec::with_capacity(total_len);
+    versioned.push(DeliveryStatementsEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&abi_bytes);
+    Ok(versioned)
+}
+
+pub(super) fn decode_versioned_evm_frame(
+    schema: FieldFrameSchema,
+    bytes: &[u8],
+) -> InternalFrameReturn {
+    let Some((&leading_byte, abi_bytes)) = bytes.split_first() else {
+        return Err(DeliveryStatementsError::EmptyProductEncoding);
+    };
+    let version =
+        DeliveryStatementsEncodingVersion::try_from_wire_code(leading_byte).map_err(|_| {
+            DeliveryStatementsError::UnsupportedEncodingVersion {
+                wire_code: leading_byte,
+            }
+        })?;
+    match version {
+        DeliveryStatementsEncodingVersion::V1 => decode_evm_frame(schema, abi_bytes),
+    }
+}
+
 pub(super) fn is_non_empty_all_zero(slice: &[u8]) -> bool {
     !slice.is_empty() && slice.iter().all(|&byte| byte == 0)
 }
@@ -90,16 +128,17 @@ pub(super) const fn are_addressing_widths_compatible(
     principal_form: PrincipalIdFormDescriptor,
     entitlement_form: EntitlementIdFormDescriptor,
 ) -> bool {
-    matches!(
-        (principal_form, entitlement_form),
-        (
-            PrincipalIdFormDescriptor::EvmBytes20,
-            EntitlementIdFormDescriptor::EvmUint256
-        ) | (
+    match (principal_form, entitlement_form) {
+        (PrincipalIdFormDescriptor::EvmBytes20, EntitlementIdFormDescriptor::EvmUint256)
+        | (
             PrincipalIdFormDescriptor::ProtocolBytes64,
-            EntitlementIdFormDescriptor::ProtocolBytes64
-        )
-    )
+            EntitlementIdFormDescriptor::ProtocolBytes64,
+        ) => true,
+        (PrincipalIdFormDescriptor::EvmBytes20, EntitlementIdFormDescriptor::ProtocolBytes64)
+        | (PrincipalIdFormDescriptor::ProtocolBytes64, EntitlementIdFormDescriptor::EvmUint256) => {
+            false
+        }
+    }
 }
 
 pub(super) fn extract_suite_id_bytes(suite_id: &CompatibilitySuiteId) -> InternalBytes64Return {
@@ -267,8 +306,11 @@ pub(super) fn extract_initial_pq_anchor(
     anchor: &PqKeyCommitment,
 ) -> InternalExtractedPqAnchorReturn {
     let actual_form = anchor.form_descriptor();
-    if actual_form != PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor {
-        return Err(DeliveryStatementsError::NonInitialPqAnchorForm { actual_form });
+    match actual_form {
+        PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor => {}
+        PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87 => {
+            return Err(DeliveryStatementsError::NonInitialPqAnchorForm { actual_form });
+        }
     }
     let decoded = anchor
         .decode_receipt(PqKeyCommitmentReceiptParams {
@@ -339,49 +381,81 @@ pub(super) fn validate_purpose_transitions(
     Ok(())
 }
 
+pub(super) fn checked_public_transcript_dimensions(
+    context_bytes: usize,
+    encoding_bytes: usize,
+) -> InternalPublicTranscriptDimensionsReturn {
+    let overflow = || DeliveryStatementsError::DigestTranscriptLengthOverflow {
+        context_bytes,
+        encoding_bytes,
+    };
+    let context_len_u32 = u32::try_from(context_bytes).map_err(|_| overflow())?;
+    let encoding_len_u32 = u32::try_from(encoding_bytes).map_err(|_| overflow())?;
+    let outer_transcript_capacity = PRODUCT_DIGEST_HEADER_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(context_bytes))
+        .and_then(|n| n.checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES))
+        .and_then(|n| n.checked_add(KEYED_DIGEST_BYTE_LENGTH))
+        .ok_or_else(overflow)?;
+    Ok(PublicDigestTranscriptDimensions {
+        context_len_u32,
+        encoding_len_u32,
+        outer_transcript_capacity,
+    })
+}
+
+pub(super) fn checked_public_chunk_dimensions(
+    context_bytes: usize,
+    encoding_bytes: usize,
+    chunk_index: usize,
+    chunk_bytes: usize,
+) -> InternalPublicChunkDimensionsReturn {
+    let overflow = || DeliveryStatementsError::DigestTranscriptLengthOverflow {
+        context_bytes,
+        encoding_bytes,
+    };
+    let chunk_index_u32 = u32::try_from(chunk_index).map_err(|_| overflow())?;
+    let chunk_capacity = PRODUCT_DIGEST_LENGTH_PREFIX_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(KEYED_DIGEST_BYTE_LENGTH))
+        .and_then(|n| n.checked_add(chunk_bytes))
+        .ok_or_else(overflow)?;
+    Ok(PublicDigestChunkDimensions {
+        chunk_index_u32,
+        chunk_capacity,
+    })
+}
+
 pub(super) fn compute_public_keyed_digest(
     product_kind_tag: u8,
     form_wire_code: u8,
     encoding: &[u8],
     params: ProductKeyedDigestParams<'_>,
 ) -> DeliveryKeyedDigestReturn {
-    if params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES {
+    let context_bytes = params.context.len();
+    if context_bytes > MAX_PRODUCT_DIGEST_CONTEXT_BYTES {
         return Err(DeliveryStatementsError::DigestContextExceedsMaximum {
-            actual_bytes: params.context.len(),
+            actual_bytes: context_bytes,
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
         });
     }
-    let context_len_u32 = u32::try_from(params.context.len()).map_err(|_| {
-        DeliveryStatementsError::DigestContextExceedsMaximum {
-            actual_bytes: params.context.len(),
-            max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
-        }
-    })?;
-    let encoding_len_u32 = u32::try_from(encoding.len()).map_err(|_| {
-        DeliveryStatementsError::CanonicalCodec(CanonicalCodecError::EncodedFrameExceedsLimit {
-            max_encoded_bytes: MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES,
-            actual_bytes: encoding.len(),
-        })
-    })?;
+    let encoding_bytes = encoding.len();
+    let dims = checked_public_transcript_dimensions(context_bytes, encoding_bytes)?;
 
     let mut prev_digest = [0_u8; KEYED_DIGEST_BYTE_LENGTH];
     for (chunk_index, chunk) in encoding
         .chunks(MAX_PRODUCT_DIGEST_CONTEXT_BYTES)
         .enumerate()
     {
-        let chunk_idx_u32 = u32::try_from(chunk_index).map_err(|_| {
-            DeliveryStatementsError::CanonicalCodec(CanonicalCodecError::EncodedFrameExceedsLimit {
-                max_encoded_bytes: MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES,
-                actual_bytes: encoding.len(),
-            })
-        })?;
-        let mut chunk_ctx = Vec::with_capacity(
-            8_usize
-                .saturating_add(KEYED_DIGEST_BYTE_LENGTH)
-                .saturating_add(chunk.len()),
-        );
-        chunk_ctx.extend_from_slice(&encoding_len_u32.to_le_bytes());
-        chunk_ctx.extend_from_slice(&chunk_idx_u32.to_le_bytes());
+        let chunk_dims = checked_public_chunk_dimensions(
+            context_bytes,
+            encoding_bytes,
+            chunk_index,
+            chunk.len(),
+        )?;
+        let mut chunk_ctx = Vec::with_capacity(chunk_dims.chunk_capacity);
+        chunk_ctx.extend_from_slice(&dims.encoding_len_u32.to_le_bytes());
+        chunk_ctx.extend_from_slice(&chunk_dims.chunk_index_u32.to_le_bytes());
         chunk_ctx.extend_from_slice(&prev_digest);
         chunk_ctx.extend_from_slice(chunk);
         let chunk_digest = params
@@ -395,16 +469,12 @@ pub(super) fn compute_public_keyed_digest(
         prev_digest = chunk_digest.bytes;
     }
 
-    let mut transcript = Vec::with_capacity(
-        10_usize
-            .saturating_add(params.context.len())
-            .saturating_add(KEYED_DIGEST_BYTE_LENGTH),
-    );
+    let mut transcript = Vec::with_capacity(dims.outer_transcript_capacity);
     transcript.push(product_kind_tag);
     transcript.push(form_wire_code);
-    transcript.extend_from_slice(&context_len_u32.to_le_bytes());
+    transcript.extend_from_slice(&dims.context_len_u32.to_le_bytes());
     transcript.extend_from_slice(params.context);
-    transcript.extend_from_slice(&encoding_len_u32.to_le_bytes());
+    transcript.extend_from_slice(&dims.encoding_len_u32.to_le_bytes());
     transcript.extend_from_slice(&prev_digest);
 
     params

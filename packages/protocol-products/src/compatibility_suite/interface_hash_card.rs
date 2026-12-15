@@ -56,7 +56,7 @@ pub struct DeploymentHashCardView {
     pub authority_principal: PrincipalId,
     /// Compact initial `ML-DSA-87` post-quantum authority key commitment (`InitialMlDsa87Anchor`).
     pub authority_pq_key_commitment: PqKeyCommitment,
-    /// Authenticated `LI-01` content-terms boundary product (`RightsHolderTerms` vs `ProjectPackageTerms`).
+    /// Authenticated `LI-01@v2` content-terms boundary product (`RightsHolder` vs `ProjectPackage`).
     pub content_terms: ContentTermsProduct,
     /// Upstream source-attestation presence or signed source statement.
     pub upstream_attestation: HashCardUpstreamAttestationView,
@@ -136,14 +136,14 @@ pub type DeploymentHashCardTryNewReturn =
 pub type DeploymentHashCardDecodeReceiptReturn =
     Result<DeploymentHashCardView, CompatibilitySuiteError>;
 
-/// Owned authenticated deployment hash-card boundary product (`CR-06`, `LI-01`, `XA-01`) pairing [`DeploymentHashCardFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned authenticated deployment hash-card boundary product (`CR-06@v2`, `LI-01@v2`, `XA-01@v2`) pairing [`DeploymentHashCardFormDescriptor`] with a private `1`-byte-version-prefixed canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, IC-05, IC-09, LI-01, XA-01, BRANCH-HASH-CARD-ENCODE-VALID, BRANCH-HASH-CARD-DECODE-VALID
-/// // Contract: DeploymentHashCardProduct::try_new encodes a zero-price FirstFinderEscrowPublic hash card and decode_receipt validates standalone and IC-09 release-admitted conformance.
-/// // Arrange: pure post-quantum FirstFinderEscrowPublic DeploymentHashCardView and an admitting PostQuantumOnlyRelease ReleaseCompatibilitySetProduct constructed via public try_new/encode constructors.
+/// // Covers: CR-06@v2, IC-05@v2, IC-09@v2, LI-01@v2, XA-01@v2, BRANCH-HASH-CARD-ENCODE-VALID@v2, BRANCH-HASH-CARD-DECODE-VALID@v2
+/// // Contract: DeploymentHashCardProduct::try_new encodes a zero-price FirstFinderEscrowPublic hash card and decode_receipt validates standalone and IC-09@v2 release-admitted conformance.
+/// // Arrange: pure post-quantum FirstFinderEscrowPublic DeploymentHashCardView and an admitting PostQuantumOnly ReleaseCompatibilitySetProduct constructed via public try_new/encode constructors.
 /// // Act: encode DeploymentHashCardProduct via try_new and decode via decode_receipt with admitted_release_set Some(&release_set).
 /// // Assert: hash_card.form_descriptor() is FirstFinderEscrowPublic and decoded DeploymentHashCardView equals the input view.
 /// use protocol_products::compatibility_suite::{
@@ -211,14 +211,14 @@ pub type DeploymentHashCardDecodeReceiptReturn =
 ///                 common: CompatibilityStatementCommonContext {
 ///                     suite_id,
 ///                     kem_construction: SuiteKemConstructionIdentifier::C12Mp,
-///                     credential_form: CredentialForm::C12MpAsset,
-///                     identity_scope: IdentityScope::AssetScope,
+///                     credential_form: CredentialForm::C12MpCat5Asset,
+///                     identity_scope: IdentityScope::Asset,
 ///                     capability_choice: AlgebraicCapabilityChoice::ModuleLweCat5,
 ///                     envelope_construction: SuiteEnvelopeConstructionIdentifier::MlweEnvelope,
-///                     envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLwe,
+///                     envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLweCat5,
 ///                     proof_construction: SuiteProofConstructionIdentifier::Lnp22Ve,
 ///                     statement_version: DeliveryStatementVersion::UnchainedLnp22,
-///                     verifier_form: VerifierForm::Lnp22VeRegimeB,
+///                     verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
 ///                     payload_cipher: SuitePayloadCipherIdentifier::Aes256Ctr,
 ///                     kdf: SuiteKdfIdentifier::Kmac256,
 ///                     commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
@@ -231,9 +231,9 @@ pub type DeploymentHashCardDecodeReceiptReturn =
 /// )?;
 /// let release_set = ReleaseCompatibilitySetProduct::try_new(
 ///     ReleaseCompatibilitySetConstructorParams {
-///         form_descriptor: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
+///         form_descriptor: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
 ///         view: ReleaseCompatibilitySetView {
-///             release_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
+///             release_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
 ///             release_set_digest: [0xA1_u8; BYTES64_IDENTIFIER_BYTES],
 ///             admitted_statements: vec![statement.clone()],
 ///         },
@@ -244,7 +244,7 @@ pub type DeploymentHashCardDecodeReceiptReturn =
 ///     view: DeploymentIdView { bytes: [0x34_u8; BYTES64_IDENTIFIER_BYTES] },
 /// }).map_err(CompatibilitySuiteError::DeploymentIdentity)?;
 /// let iv = PayloadCipherIv::try_new(PayloadCipherIvConstructorParams {
-///     counter_layout: CounterLayout::AesCtr64Iv64Block,
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///     bytes: &[0x77_u8; AES_CTR_64_IV_BYTES],
 /// })?;
 /// let geometry = PieceGeometry::try_new(PieceGeometryConstructorParams {
@@ -254,14 +254,14 @@ pub type DeploymentHashCardDecodeReceiptReturn =
 ///         bytes: PQ_DEFAULT_PIECE_GROUP_SIZE_BYTES,
 ///     }).map_err(CompatibilitySuiteError::PieceGeometry)?,
 ///     addressable_extent: AddressableExtent::try_new(AddressableExtentConstructorParams {
-///         counter_layout: CounterLayout::AesCtr64Iv64Block,
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///         total_bytes: 4_194_304,
 ///     }).map_err(CompatibilitySuiteError::PieceGeometry)?,
 /// }).map_err(CompatibilitySuiteError::PieceGeometry)?;
 /// let piece_geometry = PieceGeometryProduct::encode(EncodePieceGeometryParams {
 ///     form: PieceGeometryForm::EvmAbi {
-///         counter_layout: CounterLayout::AesCtr64Iv64Block,
-///         extent_width: ExtentWireWidth::Uint64,
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///         extent_width: ExtentWireWidth::SixtyFour,
 ///     },
 ///     view: PieceGeometryView { geometry },
 /// }).map_err(CompatibilitySuiteError::PieceGeometry)?;
@@ -292,9 +292,9 @@ pub type DeploymentHashCardDecodeReceiptReturn =
 ///     }),
 /// }).map_err(CompatibilitySuiteError::KeyCommitment)?;
 /// let content_terms = ContentTermsProduct::try_new(ContentTermsProductConstructorParams {
-///     form_descriptor: ContentTermsFormDescriptor::RightsHolderTerms,
+///     form_descriptor: ContentTermsFormDescriptor::RightsHolder,
 ///     view: ContentTermsView {
-///         policy: ContentTermsPolicyIdentifier::RightsHolderTerms,
+///         policy: ContentTermsPolicyIdentifier::RightsHolder,
 ///         spdx_or_license_id: "CC-BY-4.0".to_owned(),
 ///         terms_digest: [0x99_u8; BYTES64_IDENTIFIER_BYTES],
 ///         terms_text: "Public rights-holder escrow terms.".to_owned(),
@@ -346,7 +346,7 @@ pub type DeploymentHashCardDecodeReceiptReturn =
 ///     authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
 ///     deployment_id,
 ///     compatibility_statement: statement,
-///     counter_layout: CounterLayout::AesCtr64Iv64Block,
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///     initialization_vector: iv,
 ///     piece_geometry,
 ///     deployment_commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,

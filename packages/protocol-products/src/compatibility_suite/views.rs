@@ -20,9 +20,16 @@ use super::interface_products::{
 };
 
 impl PayloadCipherIv {
-    /// Validates non-zero `8`-byte (`AesCtr64Iv64Block`) or `12`-byte (`AesCtr96Iv32Block`) initialization vector width and content (`CR-06`, `XA-01`).
+    /// Validates non-zero `8`-byte (`SixtyFourIvSixtyFour`) or `12`-byte (`NinetySixIvThirtyTwo`) initialization vector width and content (`CR-06@v2`, `XA-01@v2`).
     pub fn try_new(params: PayloadCipherIvConstructorParams<'_>) -> PayloadCipherIvTryNewReturn {
-        let expected_bytes = usize::from(params.counter_layout.iv_bits()) / 8;
+        let expected_bytes = match params.counter_layout {
+            CounterLayout::SixtyFourIvSixtyFour => usize::from(params.counter_layout.iv_bits())
+                .checked_div(8)
+                .unwrap_or(AES_CTR_64_IV_BYTES),
+            CounterLayout::NinetySixIvThirtyTwo => usize::from(params.counter_layout.iv_bits())
+                .checked_div(8)
+                .unwrap_or(AES_CTR_96_IV_BYTES),
+        };
         if params.bytes.len() != expected_bytes {
             return Err(CompatibilitySuiteError::InvalidInitializationVectorLength {
                 counter_layout: params.counter_layout,
@@ -34,12 +41,12 @@ impl PayloadCipherIv {
             return Err(CompatibilitySuiteError::ZeroInitializationVector);
         }
         let repr = match params.counter_layout {
-            CounterLayout::AesCtr64Iv64Block => {
+            CounterLayout::SixtyFourIvSixtyFour => {
                 let mut arr = [0_u8; AES_CTR_64_IV_BYTES];
                 arr.copy_from_slice(params.bytes);
                 PayloadCipherIvRepr::AesCtr64(arr)
             }
-            CounterLayout::AesCtr96Iv32Block => {
+            CounterLayout::NinetySixIvThirtyTwo => {
                 let mut arr = [0_u8; AES_CTR_96_IV_BYTES];
                 arr.copy_from_slice(params.bytes);
                 PayloadCipherIvRepr::AesCtr96(arr)
@@ -52,8 +59,8 @@ impl PayloadCipherIv {
     #[must_use]
     pub const fn counter_layout(&self) -> CounterLayout {
         match self.repr {
-            PayloadCipherIvRepr::AesCtr64(_) => CounterLayout::AesCtr64Iv64Block,
-            PayloadCipherIvRepr::AesCtr96(_) => CounterLayout::AesCtr96Iv32Block,
+            PayloadCipherIvRepr::AesCtr64(_) => CounterLayout::SixtyFourIvSixtyFour,
+            PayloadCipherIvRepr::AesCtr96(_) => CounterLayout::NinetySixIvThirtyTwo,
         }
     }
 

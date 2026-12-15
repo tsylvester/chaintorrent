@@ -4,7 +4,6 @@
 
 use std::collections::HashSet;
 
-use canonical_codec::field_frame::CanonicalCodecError;
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
 use super::{
@@ -31,11 +30,11 @@ use super::{
 
 const CONFORMANCE_SEED: [u8; 32] = [0x5B_u8; 32];
 
-/// Covers: CD-01, CD-02, CR-09, S32, XA-01, BRANCH-PROPTEST-VALID-FORM-AND-RELATION-BUILDERS, BRANCH-PROPTEST-MALFORMED-AND-MISMATCHED-GENERATORS
-/// Contract: arb_delivery_statement_product, arb_delivery_proof_product, and arb_related_delivery_statement_proof_pair emit samples that always pass decode_receipt, while arb_malformed_delivery_statement_product, arb_malformed_delivery_proof_product, and arb_mismatched_delivery_statement_proof_pair emit samples that always fail decode_receipt.
-/// Arrange: seeded proptest Config (12 cases for aggregate valid strategies; 4 cases per form across all 14 statement forms and 10 proof forms for malformed and mismatched strategies).
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-AND-RELATION-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-AND-MISMATCHED-GENERATORS@v2
+/// Contract: arb_delivery_statement_product, arb_delivery_proof_product, and arb_related_delivery_statement_proof_pair emit V1-framed samples that always pass decode_receipt, while arb_malformed_delivery_statement_product, arb_malformed_delivery_proof_product, and arb_mismatched_delivery_statement_proof_pair emit samples that always fail decode_receipt.
+/// Arrange: seeded proptest Config (12 cases for aggregate valid strategies; 4 cases per form across all 16 statement forms and 12 proof forms for malformed and mismatched strategies).
 /// Act: execute TestRunner::run over all valid form/relation builders and all malformed/mismatched generators.
-/// Assert: every valid strategy run completes Ok(()) and every malformed and mismatched strategy run across all 14 statement forms and 10 proof forms completes Ok(()).
+/// Assert: every valid strategy run completes Ok(()) and every malformed and mismatched strategy run across all 16 statement forms and 12 proof forms completes Ok(()).
 #[test]
 fn arb_valid_and_malformed_statement_proof_and_relation_strategies_satisfy_decode_receipt_contracts()
  {
@@ -183,11 +182,11 @@ fn arb_valid_and_malformed_statement_proof_and_relation_strategies_satisfy_decod
     }
 } // arb_valid_and_malformed_statement_proof_and_relation_strategies_satisfy_decode_receipt_contracts
 
-/// Covers: CD-01, CD-02, CR-09, S32, XA-01, BRANCH-FORM-CONFORMANCE-SUCCESS, BRANCH-FORM-CONFORMANCE-VIOLATION
-/// Contract: run_delivery_statements_conformance satisfies DeliveryStatementsConformanceFn, replays persisted regressions and boundary/CD-08 fixtures ahead of seeded proptest cases across all 14 statement forms and 10 proof forms, and returns exact DeliveryStatementsConformanceError variants with non-empty Display text on decode failure, EntitlementScope grant-refusal violation, or malformed/mismatched acceptance.
-/// Arrange: conformance deps/params (proptest_cases: 2), valid 3-case regression payload (statement, proof, related pair), three violating regression payloads (empty statement under DeliveryStatementValidRoundTrip, valid Mint EntitlementScope statement under EntitlementScopeGrantRefusal, and valid proof under DeliveryProofMalformedRefusal), synthetic NonDeterministicReencode error value, and mock_run_delivery_statements_conformance.
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2
+/// Contract: run_delivery_statements_conformance satisfies DeliveryStatementsConformanceFn, replays persisted regressions and boundary/CD-08@v2 fixtures ahead of seeded proptest cases across all 16 statement forms and 12 proof forms, and returns exact DeliveryStatementsConformanceError variants with non-empty Display text on decode failure, IdentityScope::Entitlement grant-refusal violation, or malformed/mismatched acceptance.
+/// Arrange: conformance deps/params (proptest_cases: 2), valid 3-case regression payload (statement, proof, related pair), three violating regression payloads (empty statement under DeliveryStatementValidRoundTrip, valid Mint IdentityScope::Entitlement statement under EntitlementScopeGrantRefusal, and valid proof under DeliveryProofMalformedRefusal), synthetic NonDeterministicReencode error value, and mock_run_delivery_statements_conformance.
 /// Act: execute run_delivery_statements_conformance over valid and violating payloads, invoke mock_run_delivery_statements_conformance, and inspect DeliveryStatementsConformanceCheck::ALL and all four DeliveryStatementsConformanceError variants.
-/// Assert: DeliveryStatementsConformanceCheck::ALL exposes 7 distinct spellings, valid run returns exact cases_verified (3 + 50 + (14 * 4 + 10 * 2) * 2 = 205), mock function returns built default success, violating runs return exact whole ValidSampleDecodeFailed, EntitlementScopeGrantViolation, and MalformedOrMismatchedSampleAccepted errors, and all 4 conformance error variants compare equal and format non-empty Display text.
+/// Assert: DeliveryStatementsConformanceCheck::ALL exposes 7 distinct spellings, valid run returns exact cases_verified (3 + 56 + (16 * 4 + 12 * 2) * 2 = 235), mock function returns built default success, violating runs return exact whole ValidSampleDecodeFailed, EntitlementScopeGrantViolation, and MalformedOrMismatchedSampleAccepted errors, and all 4 conformance error variants compare equal and format non-empty Display text.
 #[test]
 fn run_delivery_statements_conformance_verifies_all_forms_and_detects_contract_violations() {
     // Arrange
@@ -317,7 +316,7 @@ fn run_delivery_statements_conformance_verifies_all_forms_and_detects_contract_v
         success_outcome,
         Ok(build_delivery_statements_conformance_success_return(
             DeliveryStatementsConformanceSuccessReturnOverrides {
-                cases_verified: Some(205),
+                cases_verified: Some(235),
             }
         ))
     );
@@ -331,10 +330,7 @@ fn run_delivery_statements_conformance_verifies_all_forms_and_detects_contract_v
     let expected_decode_err = DeliveryStatementsConformanceError::ValidSampleDecodeFailed {
         check: DeliveryStatementsConformanceCheck::DeliveryStatementValidRoundTrip,
         minimized_regression: Box::new(bad_valid_case),
-        error: DeliveryStatementsError::CanonicalCodec(CanonicalCodecError::TruncatedHeader {
-            needed_bytes: 896,
-            actual_bytes: 0,
-        }),
+        error: DeliveryStatementsError::EmptyProductEncoding,
     };
     let expected_grant_err = DeliveryStatementsConformanceError::EntitlementScopeGrantViolation {
         check: DeliveryStatementsConformanceCheck::EntitlementScopeGrantRefusal,

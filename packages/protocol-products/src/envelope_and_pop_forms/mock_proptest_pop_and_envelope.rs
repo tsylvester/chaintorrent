@@ -1,6 +1,6 @@
 //! Multi-sample seeded `proptest` form builders (`arb_pop_statement_product_for_form`, `arb_pop_statement_product`) for [`PopStatementProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::prelude::Strategy;
 use proptest::strategy::Union;
@@ -30,7 +30,8 @@ pub fn arb_pop_statement_product_for_form(
     form_descriptor: PopStatementFormDescriptor,
 ) -> PopStatementProductStrategy {
     match form_descriptor {
-        PopStatementFormDescriptor::MlweT1ShortKeyPop => (
+        PopStatementFormDescriptor::MlweCat5T1ShortKeyPop
+        | PopStatementFormDescriptor::MlweCat3T1ShortKeyPop => (
             arb_compatibility_suite_id(),
             arb_principal_id(),
             arb_handshake_key_commitment(),
@@ -45,17 +46,24 @@ pub fn arb_pop_statement_product_for_form(
                     public_key_digest,
                     t1_pop_proof_bytes,
                 )| {
+                    let inner = MlweT1PopStatementView {
+                        suite_id,
+                        recipient_principal,
+                        signer_key_commitment,
+                        public_key_digest,
+                        t1_pop_proof_bytes,
+                    };
+                    let view =
+                        if form_descriptor == PopStatementFormDescriptor::MlweCat5T1ShortKeyPop {
+                            PopStatementView::MlweCat5T1ShortKeyPop(inner)
+                        } else {
+                            PopStatementView::MlweCat3T1ShortKeyPop(inner)
+                        };
                     PopStatementProduct::try_new(PopStatementProductConstructorParams {
                         form_descriptor,
-                        view: PopStatementView::MlweT1ShortKeyPop(MlweT1PopStatementView {
-                            suite_id,
-                            recipient_principal,
-                            signer_key_commitment,
-                            public_key_digest,
-                            t1_pop_proof_bytes,
-                        }),
+                        view,
                     })
-                    .expect("seeded MlweT1ShortKeyPop encodes validly")
+                    .expect("seeded Module-LWE T1 PoP encodes validly")
                 },
             )
             .boxed(),
@@ -200,11 +208,12 @@ pub fn arb_pop_statement_product_for_form(
                         session_commitment_digest,
                         reader_mldsa87_signature,
                     };
-                    let view = match form_descriptor {
-                        PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding => {
-                            PopStatementView::MlKem1024PairwiseDeviceBinding(inner)
-                        }
-                        _ => PopStatementView::MlKem1024P384PairwiseDeviceBinding(inner),
+                    let view = if form_descriptor
+                        == PopStatementFormDescriptor::MlKem1024PairwiseDeviceBinding
+                    {
+                        PopStatementView::MlKem1024PairwiseDeviceBinding(inner)
+                    } else {
+                        PopStatementView::MlKem1024P384PairwiseDeviceBinding(inner)
                     };
                     PopStatementProduct::try_new(PopStatementProductConstructorParams {
                         form_descriptor,

@@ -1,4 +1,4 @@
-//! Unit tests for `WrappedPieceGroupKeyProduct::try_new`, `WrappedPieceGroupKeyProduct::form_descriptor`, and `WrappedPieceGroupKeyProduct::decode_receipt` (`CR-06`, `XA-01`).
+//! Unit tests for `WrappedPieceGroupKeyProduct::try_new`, `WrappedPieceGroupKeyProduct::form_descriptor`, and `WrappedPieceGroupKeyProduct::decode_receipt` (`CR-06@v2`, `XA-01@v2`).
 
 #![allow(clippy::expect_used, clippy::panic)]
 
@@ -8,11 +8,13 @@ use crate::deployment_identity::DeploymentIdentityError;
 use crate::piece_geometry::{CounterLayout, MAX_GROUP_INDEX, PieceGeometryError};
 
 use super::mock_malformed::{
-    NON_ZERO_DEPLOYMENT_BYTES, NON_ZERO_DIGEST_BYTES, ZERO_BYTES64, encode_raw_evm_frame,
+    NON_ZERO_DEPLOYMENT_BYTES, NON_ZERO_DIGEST_BYTES, ZERO_BYTES64, encode_versioned_raw_evm_frame,
+    prepend_version_tag, strip_version_tag,
 };
 use super::{
-    AES_256_PIECE_GROUP_KEY_BYTES, CapsuleAndKeyFormsDomain, CapsuleAndKeyFormsError,
-    SidecarWrapSuiteIdentifier, WrappedPieceGroupKeyFormDescriptor, WrappedPieceGroupKeyProduct,
+    AES_256_PIECE_GROUP_KEY_BYTES, CapsuleAndKeyFormsDomain, CapsuleAndKeyFormsEncodingVersion,
+    CapsuleAndKeyFormsError, SidecarWrapSuiteIdentifier, WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES,
+    WrappedPieceGroupKeyFormDescriptor, WrappedPieceGroupKeyProduct,
     WrappedPieceGroupKeyProductConstructorParamsOverrides,
     WrappedPieceGroupKeyProductReceiptParamsOverrides, WrappedPieceGroupKeyViewOverrides,
     build_wrapped_piece_group_key_product,
@@ -20,17 +22,17 @@ use super::{
     build_wrapped_piece_group_key_product_receipt_params, build_wrapped_piece_group_key_view,
 };
 
-/// Covers: CR-06, XA-01, BRANCH-WRAPPED-KEY-ENCODE-FORM-MISMATCH, BRANCH-WRAPPED-KEY-ENCODE-ZERO-KEY, BRANCH-WRAPPED-KEY-ENCODE-VALID, BRANCH-WRAPPED-KEY-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: WrappedPieceGroupKeyProduct::try_new refuses descriptor/view suite-or-layout mismatch and all-zero wrapped_key_bytes, and canonically encodes all 4 WrappedPieceGroupKeyFormDescriptor variants round-tripping through decode_receipt.
+/// Covers: CR-06@v2, XA-01@v2, BRANCH-WRAPPED-KEY-ENCODE-FORM-MISMATCH@v2, BRANCH-WRAPPED-KEY-ENCODE-ZERO-KEY@v2, BRANCH-WRAPPED-KEY-ENCODE-VALID@v2, BRANCH-WRAPPED-KEY-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: WrappedPieceGroupKeyProduct::try_new refuses descriptor/view suite-or-layout mismatch and all-zero wrapped_key_bytes, and canonically V1-version-encodes all 4 WrappedPieceGroupKeyFormDescriptor variants (257 bytes) round-tripping through decode_receipt.
 /// Arrange: mismatched wrap_suite view, all-zero 32-byte wrapped_key_bytes view, and valid views across all 4 WrappedPieceGroupKeyFormDescriptor variants.
 /// Act: invoke WrappedPieceGroupKeyProduct::try_new on invalid inputs and encode/inspect/decode across all 4 valid forms.
-/// Assert: mismatched form returns WrappedPieceGroupKeyFormMismatch, zero wrapped key returns ZeroWrappedPieceGroupKey, and all 4 valid forms round-trip with exact form_descriptor() and WrappedPieceGroupKeyView equality.
+/// Assert: mismatched form returns WrappedPieceGroupKeyFormMismatch, zero wrapped key returns ZeroWrappedPieceGroupKey, and all 4 valid forms encode to 257-byte V1-prefixed buffers round-tripping with exact form_descriptor() and WrappedPieceGroupKeyView equality.
 #[test]
 fn wrapped_piece_group_key_try_new_enforces_form_and_nonzero_key_and_round_trips_all_four_forms() {
     // Arrange
     let mismatch_params = build_wrapped_piece_group_key_product_constructor_params(
         WrappedPieceGroupKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr64Iv64Block),
+            form_descriptor: Some(WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour),
             view: Some(build_wrapped_piece_group_key_view(
                 WrappedPieceGroupKeyViewOverrides {
                     wrap_suite: Some(SidecarWrapSuiteIdentifier::Blake3KeyedClassical),
@@ -41,7 +43,7 @@ fn wrapped_piece_group_key_try_new_enforces_form_and_nonzero_key_and_round_trips
     );
     let zero_key_params = build_wrapped_piece_group_key_product_constructor_params(
         WrappedPieceGroupKeyProductConstructorParamsOverrides {
-            form_descriptor: Some(WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr64Iv64Block),
+            form_descriptor: Some(WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour),
             view: Some(build_wrapped_piece_group_key_view(
                 WrappedPieceGroupKeyViewOverrides {
                     wrapped_key_bytes: Some([0_u8; AES_256_PIECE_GROUP_KEY_BYTES]),
@@ -59,8 +61,8 @@ fn wrapped_piece_group_key_try_new_enforces_form_and_nonzero_key_and_round_trips
     assert_eq!(
         mismatch_err,
         Err(CapsuleAndKeyFormsError::WrappedPieceGroupKeyFormMismatch {
-            expected_form: WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr64Iv64Block,
-            actual_form: WrappedPieceGroupKeyFormDescriptor::Blake3KeyedAes256Ctr64Iv64Block,
+            expected_form: WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour,
+            actual_form: WrappedPieceGroupKeyFormDescriptor::Blake3KeyedSixtyFourIvSixtyFour,
         })
     );
     assert_eq!(
@@ -78,6 +80,14 @@ fn wrapped_piece_group_key_try_new_enforces_form_and_nonzero_key_and_round_trips
         let expected_view = params.view.clone();
         let product = WrappedPieceGroupKeyProduct::try_new(params).expect("valid wrapped key");
         assert_eq!(product.form_descriptor(), form);
+        assert_eq!(
+            product.encoding.len(),
+            WRAPPED_PIECE_GROUP_KEY_ENCODED_BYTES
+        );
+        assert_eq!(
+            product.encoding.first().copied(),
+            Some(CapsuleAndKeyFormsEncodingVersion::V1.wire_code())
+        );
         let decoded = product
             .decode_receipt(build_wrapped_piece_group_key_product_receipt_params(
                 WrappedPieceGroupKeyProductReceiptParamsOverrides {
@@ -89,17 +99,18 @@ fn wrapped_piece_group_key_try_new_enforces_form_and_nonzero_key_and_round_trips
     }
 } // wrapped_piece_group_key_try_new_enforces_form_and_nonzero_key_and_round_trips_all_four_forms
 
-/// Covers: CR-06, XA-01, BRANCH-WRAPPED-KEY-DECODE-FORM-MISMATCH, BRANCH-WRAPPED-KEY-DECODE-CODEC-REFUSAL, BRANCH-WRAPPED-KEY-DECODE-HEADER-OR-GEOMETRY-REFUSAL, BRANCH-WRAPPED-KEY-DECODE-ZERO-KEY
-/// Contract: WrappedPieceGroupKeyProduct::decode_receipt refuses form mismatch, empty 0-byte wire slices, unknown or mismatched wrap_suite and counter_layout wire codes, zero deployment_id or parameter_set_digest, group_index > MAX_GROUP_INDEX, and all-zero wrapped_key_bytes.
-/// Arrange: valid Kmac256Aes256Ctr64Iv64Block WrappedPieceGroupKeyProduct alongside empty-wire, unknown-suite, mismatched-suite, unknown-layout, mismatched-layout, zero-deployment, zero-digest, overflow-group, and zero-key instances.
-/// Act: invoke decode_receipt across the mismatched accepted_form and all nine corrupted instances.
+/// Covers: CR-06@v2, XA-01@v2, BRANCH-WRAPPED-KEY-DECODE-FORM-MISMATCH@v2, BRANCH-WRAPPED-KEY-DECODE-EMPTY-ENCODING, BRANCH-WRAPPED-KEY-DECODE-UNSUPPORTED-VERSION, BRANCH-WRAPPED-KEY-DECODE-CODEC-REFUSAL@v2, BRANCH-WRAPPED-KEY-DECODE-HEADER-OR-GEOMETRY-REFUSAL@v2, BRANCH-WRAPPED-KEY-DECODE-ZERO-KEY@v2
+/// Contract: WrappedPieceGroupKeyProduct::decode_receipt refuses form mismatch, empty 0-byte product buffers, unsupported encoding-version wire bytes, V1-prefixed empty ABI bodies, unknown or mismatched wrap_suite and counter_layout wire codes, zero deployment_id or parameter_set_digest, group_index > MAX_GROUP_INDEX, and all-zero wrapped_key_bytes.
+/// Arrange: valid Kmac256SixtyFourIvSixtyFour WrappedPieceGroupKeyProduct alongside empty-wire, bad-version, empty-V1-ABI, unknown-suite, mismatched-suite, unknown-layout, mismatched-layout, zero-deployment, zero-digest, overflow-group, and zero-key instances.
+/// Act: invoke decode_receipt across the mismatched accepted_form and all eleven corrupted instances.
 /// Assert: each decode_receipt call returns the exact expected CapsuleAndKeyFormsError variant.
 #[test]
-fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identity_geometry_and_zero_key_corruptions()
+fn wrapped_piece_group_key_decode_receipt_refuses_form_empty_version_wire_suite_layout_identity_geometry_and_zero_key_corruptions()
  {
     // Arrange
-    let form = WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr64Iv64Block;
+    let form = WrappedPieceGroupKeyFormDescriptor::Kmac256SixtyFourIvSixtyFour;
     let schema = form.schema().expect("wrapped key schema");
+    let over_max_group = MAX_GROUP_INDEX.saturating_add(1);
     let receipt_params = build_wrapped_piece_group_key_product_receipt_params(
         WrappedPieceGroupKeyProductReceiptParamsOverrides {
             accepted_form: Some(form),
@@ -111,17 +122,26 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
             view: None,
         },
     );
+    let canonical_abi = strip_version_tag(&valid_product.encoding);
     let valid_key = [0x91_u8; AES_256_PIECE_GROUP_KEY_BYTES];
     let suite_code = SidecarWrapSuiteIdentifier::Kmac256OptionH1.wire_code();
-    let layout_code = CounterLayout::AesCtr64Iv64Block.wire_code();
+    let layout_code = CounterLayout::SixtyFourIvSixtyFour.wire_code();
 
     let empty_wire = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
         encoding: Vec::new(),
     };
+    let bad_version = WrappedPieceGroupKeyProduct {
+        form_descriptor: form,
+        encoding: prepend_version_tag(0_u8, &canonical_abi),
+    };
+    let empty_v1_abi = WrappedPieceGroupKeyProduct {
+        form_descriptor: form,
+        encoding: vec![CapsuleAndKeyFormsEncodingVersion::V1.wire_code()],
+    };
     let unknown_suite = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(0_u8),
@@ -135,7 +155,7 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     };
     let mismatched_suite = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(SidecarWrapSuiteIdentifier::Blake3KeyedClassical.wire_code()),
@@ -149,7 +169,7 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     };
     let unknown_layout = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite_code),
@@ -163,11 +183,11 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     };
     let mismatched_layout = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite_code),
-                FieldValue::Uint8(CounterLayout::AesCtr96Iv32Block.wire_code()),
+                FieldValue::Uint8(CounterLayout::NinetySixIvThirtyTwo.wire_code()),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
                 FieldValue::Bytes64(NON_ZERO_DIGEST_BYTES),
                 FieldValue::Uint64(0),
@@ -177,7 +197,7 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     };
     let zero_dep = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite_code),
@@ -191,7 +211,7 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     };
     let zero_digest = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite_code),
@@ -205,21 +225,21 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     };
     let overflow_group = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite_code),
                 FieldValue::Uint8(layout_code),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
                 FieldValue::Bytes64(NON_ZERO_DIGEST_BYTES),
-                FieldValue::Uint64(MAX_GROUP_INDEX + 1),
+                FieldValue::Uint64(over_max_group),
                 FieldValue::Bytes32(valid_key),
             ],
         ),
     };
     let zero_key = WrappedPieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite_code),
@@ -237,11 +257,13 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
         valid_product.decode_receipt(build_wrapped_piece_group_key_product_receipt_params(
             WrappedPieceGroupKeyProductReceiptParamsOverrides {
                 accepted_form: Some(
-                    WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr96Iv32Block,
+                    WrappedPieceGroupKeyFormDescriptor::Kmac256NinetySixIvThirtyTwo,
                 ),
             },
         ));
     let empty_err = empty_wire.decode_receipt(receipt_params);
+    let bad_ver_err = bad_version.decode_receipt(receipt_params);
+    let empty_v1_abi_err = empty_v1_abi.decode_receipt(receipt_params);
     let unknown_suite_err = unknown_suite.decode_receipt(receipt_params);
     let mismatched_suite_err = mismatched_suite.decode_receipt(receipt_params);
     let unknown_layout_err = unknown_layout.decode_receipt(receipt_params);
@@ -255,12 +277,20 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     assert_eq!(
         form_mismatch,
         Err(CapsuleAndKeyFormsError::WrappedPieceGroupKeyFormMismatch {
-            expected_form: WrappedPieceGroupKeyFormDescriptor::Kmac256Aes256Ctr96Iv32Block,
+            expected_form: WrappedPieceGroupKeyFormDescriptor::Kmac256NinetySixIvThirtyTwo,
             actual_form: form,
         })
     );
     assert_eq!(
         empty_err,
+        Err(CapsuleAndKeyFormsError::EmptyProductEncoding)
+    );
+    assert_eq!(
+        bad_ver_err,
+        Err(CapsuleAndKeyFormsError::UnsupportedEncodingVersion { wire_code: 0 })
+    );
+    assert_eq!(
+        empty_v1_abi_err,
         Err(CapsuleAndKeyFormsError::CanonicalCodec(
             CanonicalCodecError::TruncatedHeader {
                 needed_bytes: 256,
@@ -291,8 +321,8 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
     assert_eq!(
         mismatched_layout_err,
         Err(CapsuleAndKeyFormsError::CounterLayoutMismatch {
-            expected_layout: CounterLayout::AesCtr64Iv64Block,
-            actual_layout: CounterLayout::AesCtr96Iv32Block,
+            expected_layout: CounterLayout::SixtyFourIvSixtyFour,
+            actual_layout: CounterLayout::NinetySixIvThirtyTwo,
         })
     );
     assert_eq!(
@@ -312,7 +342,7 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
         Err(CapsuleAndKeyFormsError::PieceGeometry(
             PieceGeometryError::GroupIndexExceedsAddressableCeiling {
                 max_index: MAX_GROUP_INDEX,
-                actual_index: MAX_GROUP_INDEX + 1,
+                actual_index: over_max_group,
             }
         ))
     );
@@ -320,4 +350,4 @@ fn wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identit
         zero_key_err,
         Err(CapsuleAndKeyFormsError::ZeroWrappedPieceGroupKey)
     );
-} // wrapped_piece_group_key_decode_receipt_refuses_form_wire_suite_layout_identity_geometry_and_zero_key_corruptions
+} // wrapped_piece_group_key_decode_receipt_refuses_form_empty_version_wire_suite_layout_identity_geometry_and_zero_key_corruptions

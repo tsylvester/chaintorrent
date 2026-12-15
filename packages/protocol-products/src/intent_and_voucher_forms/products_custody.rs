@@ -7,10 +7,14 @@ use boundary_wrappers::secret_wrapper::KeyedDigestParams;
 use boundary_wrappers::single_use_wrapper::SingleUseCommitParams;
 use zeroize::ZeroizeOnDrop;
 
-use crate::deployment_identity::MAX_PRODUCT_DIGEST_CONTEXT_BYTES;
+use crate::deployment_identity::{
+    MAX_PRODUCT_DIGEST_CONTEXT_BYTES, PRODUCT_DIGEST_HEADER_BYTES,
+    PRODUCT_DIGEST_LENGTH_PREFIX_BYTES,
+};
 
 use super::interface::{
-    ClaimVoucherFormDescriptor, INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION,
+    ClaimVoucherFormDescriptor, DigestContextDimensions,
+    INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION, InternalDigestContextDimensionsReturn,
     SignedIntentFormDescriptor,
 };
 use super::interface_error::IntentAndVoucherFormsError;
@@ -24,6 +28,21 @@ use super::interface_products::{
 const SIGNED_INTENT_PRODUCT_DIGEST_TAG: u8 = 1;
 const CLAIM_VOUCHER_PRODUCT_DIGEST_TAG: u8 = 2;
 
+pub(super) fn checked_digest_context_dimensions(
+    context_bytes: usize,
+) -> InternalDigestContextDimensionsReturn {
+    let overflow = || IntentAndVoucherFormsError::DigestTranscriptLengthOverflow { context_bytes };
+    let context_len_u32 = u32::try_from(context_bytes).map_err(|_| overflow())?;
+    let framed_capacity = PRODUCT_DIGEST_HEADER_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(context_bytes))
+        .ok_or_else(overflow)?;
+    Ok(DigestContextDimensions {
+        context_len_u32,
+        framed_capacity,
+    })
+}
+
 fn compute_product_keyed_digest(
     product_tag: u8,
     form_wire_code: u8,
@@ -36,9 +55,11 @@ fn compute_product_keyed_digest(
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
         });
     }
-    let mut framed_context = Vec::with_capacity(params.context.len().saturating_add(2));
+    let dims = checked_digest_context_dimensions(params.context.len())?;
+    let mut framed_context = Vec::with_capacity(dims.framed_capacity);
     framed_context.push(product_tag);
     framed_context.push(form_wire_code);
+    framed_context.extend_from_slice(&dims.context_len_u32.to_le_bytes());
     framed_context.extend_from_slice(params.context);
     custody
         .keyed_digest(KeyedDigestParams {
@@ -76,10 +97,10 @@ impl SignedIntentProduct {
                 let unconsumed_custody = commit_error.into_unconsumed();
                 Err(SignedIntentCommitError {
                     reason,
-                    unconsumed: Self {
+                    unconsumed: Box::new(Self {
                         form_descriptor,
                         custody: unconsumed_custody,
-                    },
+                    }),
                 })
             }
         }
@@ -148,10 +169,10 @@ impl ClaimVoucherProduct {
                 let unconsumed_custody = commit_error.into_unconsumed();
                 Err(ClaimVoucherCommitError {
                     reason,
-                    unconsumed: Self {
+                    unconsumed: Box::new(Self {
                         form_descriptor,
                         custody: unconsumed_custody,
-                    },
+                    }),
                 })
             }
         }
@@ -194,10 +215,16 @@ impl Display for ClaimVoucherProduct {
 impl ZeroizeOnDrop for ClaimVoucherProduct {}
 
 impl SignedIntentCommitError {
+    /// Borrows the secret-free [`IntentAndVoucherFormsError`] reason explaining why [`SignedIntentProduct::commit`] refused consumption.
+    #[must_use]
+    pub const fn reason(&self) -> &IntentAndVoucherFormsError {
+        &self.reason
+    }
+
     /// Consumes this pre-effect refusal error and returns the intact unconsumed [`SignedIntentProduct`] by move.
     #[must_use]
     pub fn into_unconsumed(self) -> SignedIntentProduct {
-        self.unconsumed
+        *self.unconsumed
     }
 }
 
@@ -228,10 +255,16 @@ impl Error for SignedIntentCommitError {
 }
 
 impl ClaimVoucherCommitError {
+    /// Borrows the secret-free [`IntentAndVoucherFormsError`] reason explaining why [`ClaimVoucherProduct::commit`] refused consumption.
+    #[must_use]
+    pub const fn reason(&self) -> &IntentAndVoucherFormsError {
+        &self.reason
+    }
+
     /// Consumes this pre-effect refusal error and returns the intact unconsumed [`ClaimVoucherProduct`] by move.
     #[must_use]
     pub fn into_unconsumed(self) -> ClaimVoucherProduct {
-        self.unconsumed
+        *self.unconsumed
     }
 }
 

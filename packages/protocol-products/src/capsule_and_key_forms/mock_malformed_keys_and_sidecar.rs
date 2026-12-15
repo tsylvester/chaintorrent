@@ -2,9 +2,7 @@
 
 #![allow(clippy::expect_used)]
 
-use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 use boundary_wrappers::single_use_wrapper::SingleUseScope;
-use canonical_codec::evm_abi::{MalformedEvmAbiStrategyParams, arb_malformed_evm_abi_bytes};
 use canonical_codec::field_frame::FieldValue;
 use proptest::prelude::{BoxedStrategy, Just, Strategy};
 use proptest::strategy::Union;
@@ -30,9 +28,12 @@ use super::mock_keys_and_sidecar::{
 };
 use super::mock_malformed::{
     NON_ZERO_DEPLOYMENT_BYTES, NON_ZERO_DIGEST_BYTES, ZERO_BYTES64, capsule_valid_tail_fields,
-    encode_raw_evm_frame, mismatched_counter_layout_code, mismatched_credential_form_code,
+    encode_versioned_raw_evm_frame, make_derived_key_form, make_piece_group_key_form,
+    mismatched_counter_layout_code, mismatched_credential_form_code,
     mismatched_identity_scope_code, mismatched_wrap_suite_code, non_canonical_eip2537_vec,
-    non_empty_evm_wire_corruption_strategy, wrap_raw_secret_bytes, wrap_raw_single_use_bytes,
+    strip_version_tag, unsupported_version_bytes_strategy,
+    v1_prefixed_evm_wire_corruption_strategy, wrap_public_single_use_bytes, wrap_raw_secret_bytes,
+    wrap_raw_single_use_bytes,
 };
 
 struct CorruptSecretWireArms {
@@ -52,13 +53,16 @@ fn piece_group_key_corrupt_wire_arms(
             view: None,
         });
     let canonical_bytes = seed_product.encoding.expose_secret_bytes().to_vec();
+    let canonical_abi_bytes = strip_version_tag(&canonical_bytes);
     let layout = form_descriptor.counter_layout();
     let valid_key = [DEFAULT_PIECE_GROUP_KEY_BYTE; AES_256_PIECE_GROUP_KEY_BYTES];
     let zero_key = [0_u8; AES_256_PIECE_GROUP_KEY_BYTES];
+    let over_max_group = MAX_GROUP_INDEX.saturating_add(1);
 
     let wire_arms = vec![
-        non_empty_evm_wire_corruption_strategy(schema.clone(), canonical_bytes.clone()),
-        Just(encode_raw_evm_frame(
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(0_u8),
@@ -68,7 +72,7 @@ fn piece_group_key_corrupt_wire_arms(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(mismatched_counter_layout_code(layout)),
@@ -78,7 +82,7 @@ fn piece_group_key_corrupt_wire_arms(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(layout.wire_code()),
@@ -88,17 +92,17 @@ fn piece_group_key_corrupt_wire_arms(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(layout.wire_code()),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
-                FieldValue::Uint64(MAX_GROUP_INDEX + 1),
+                FieldValue::Uint64(over_max_group),
                 FieldValue::Bytes32(valid_key),
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(layout.wire_code()),
@@ -122,16 +126,13 @@ pub fn arb_malformed_piece_group_key_product(
     let built = piece_group_key_corrupt_wire_arms(form_descriptor);
     let wrong_material_arm = Just(PieceGroupKeyProduct {
         form_descriptor,
-        encoding: wrap_raw_secret_bytes(
-            SecretMaterialKind::DerivedKeyMaterial,
-            built.canonical_bytes,
-        ),
+        encoding: wrap_raw_secret_bytes(make_derived_key_form, built.canonical_bytes),
     })
     .boxed();
     let corrupt_wire_products = Union::new(built.wire_arms)
         .prop_map(move |wire| PieceGroupKeyProduct {
             form_descriptor,
-            encoding: wrap_raw_secret_bytes(SecretMaterialKind::PieceGroupKey, wire),
+            encoding: wrap_raw_secret_bytes(make_piece_group_key_form, wire),
         })
         .boxed();
     Union::new(vec![wrong_material_arm, corrupt_wire_products]).boxed()
@@ -143,12 +144,13 @@ pub fn arb_malformed_single_use_piece_group_key_product(
 ) -> BoxedStrategy<SingleUsePieceGroupKeyProduct> {
     let built = piece_group_key_corrupt_wire_arms(form_descriptor);
     let canonical_for_kind = built.canonical_bytes.clone();
+    let canonical_for_public = built.canonical_bytes.clone();
     let wrong_material_arm = Just(canonical_for_kind)
         .prop_map(move |bytes| SingleUsePieceGroupKeyProduct {
             form_descriptor,
             encoding: wrap_raw_single_use_bytes(
                 SingleUseScope::Unscoped,
-                SecretMaterialKind::DerivedKeyMaterial,
+                make_derived_key_form,
                 bytes,
             ),
         })
@@ -158,9 +160,15 @@ pub fn arb_malformed_single_use_piece_group_key_product(
             form_descriptor,
             encoding: wrap_raw_single_use_bytes(
                 SingleUseScope::AssetScope,
-                SecretMaterialKind::PieceGroupKey,
+                make_piece_group_key_form,
                 bytes,
             ),
+        })
+        .boxed();
+    let wrong_payload_arm = Just(canonical_for_public)
+        .prop_map(move |bytes| SingleUsePieceGroupKeyProduct {
+            form_descriptor,
+            encoding: wrap_public_single_use_bytes(bytes),
         })
         .boxed();
     let corrupt_wire_products = Union::new(built.wire_arms)
@@ -168,7 +176,7 @@ pub fn arb_malformed_single_use_piece_group_key_product(
             form_descriptor,
             encoding: wrap_raw_single_use_bytes(
                 SingleUseScope::Unscoped,
-                SecretMaterialKind::PieceGroupKey,
+                make_piece_group_key_form,
                 wire,
             ),
         })
@@ -176,6 +184,7 @@ pub fn arb_malformed_single_use_piece_group_key_product(
     Union::new(vec![
         wrong_material_arm,
         wrong_scope_arm,
+        wrong_payload_arm,
         corrupt_wire_products,
     ])
     .boxed()
@@ -194,17 +203,18 @@ pub fn arb_malformed_wrapped_piece_group_key_product(
             view: None,
         },
     );
+    let canonical_abi_bytes = strip_version_tag(&seed_product.encoding);
     let suite = form_descriptor.wrap_suite();
     let layout = form_descriptor.counter_layout();
     let valid_key = [DEFAULT_WRAPPED_KEY_BYTE; AES_256_PIECE_GROUP_KEY_BYTES];
     let zero_key = [0_u8; AES_256_PIECE_GROUP_KEY_BYTES];
+    let over_max_group = MAX_GROUP_INDEX.saturating_add(1);
 
     let arms: Vec<BoxedStrategy<Vec<u8>>> = vec![
-        arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
-            schema: schema.clone(),
-            canonical_bytes: seed_product.encoding,
-        }),
-        Just(encode_raw_evm_frame(
+        Just(Vec::new()).boxed(),
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(0_u8),
@@ -216,7 +226,7 @@ pub fn arb_malformed_wrapped_piece_group_key_product(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(mismatched_wrap_suite_code(suite)),
@@ -228,7 +238,7 @@ pub fn arb_malformed_wrapped_piece_group_key_product(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite.wire_code()),
@@ -240,7 +250,7 @@ pub fn arb_malformed_wrapped_piece_group_key_product(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite.wire_code()),
@@ -252,7 +262,7 @@ pub fn arb_malformed_wrapped_piece_group_key_product(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite.wire_code()),
@@ -264,7 +274,7 @@ pub fn arb_malformed_wrapped_piece_group_key_product(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite.wire_code()),
@@ -276,19 +286,19 @@ pub fn arb_malformed_wrapped_piece_group_key_product(
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite.wire_code()),
                 FieldValue::Uint8(layout.wire_code()),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
                 FieldValue::Bytes64(NON_ZERO_DIGEST_BYTES),
-                FieldValue::Uint64(MAX_GROUP_INDEX + 1),
+                FieldValue::Uint64(over_max_group),
                 FieldValue::Bytes32(valid_key),
             ],
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(suite.wire_code()),
@@ -325,7 +335,7 @@ pub(super) fn build_sidecar_fields(
     header: SidecarHeaderSeed,
     tail: Vec<FieldValue>,
 ) -> Vec<FieldValue> {
-    let mut fields = Vec::with_capacity(8 + tail.len());
+    let mut fields = Vec::with_capacity(8_usize.saturating_add(tail.len()));
     fields.push(FieldValue::Uint8(header.cf_code));
     fields.push(FieldValue::Uint8(header.scope_code));
     fields.push(FieldValue::Uint8(header.suite_code));
@@ -349,14 +359,16 @@ pub fn arb_malformed_sidecar_entry_product(
         form_descriptor: Some(form_descriptor),
         view: None,
     });
+    let canonical_abi_bytes = strip_version_tag(&seed_product.encoding);
     let cf = form_descriptor.credential_form();
     let scope = form_descriptor.identity_scope();
     let suite = form_descriptor.wrap_suite();
-    let layout_code = CounterLayout::AesCtr64Iv64Block.wire_code();
+    let layout_code = CounterLayout::SixtyFourIvSixtyFour.wire_code();
     let valid_key = [DEFAULT_WRAPPED_KEY_BYTE; AES_256_PIECE_GROUP_KEY_BYTES];
     let zero_key = [0_u8; AES_256_PIECE_GROUP_KEY_BYTES];
     let capsule_form = form_descriptor.capsule_form();
     let valid_tail = capsule_valid_tail_fields(capsule_form);
+    let over_max_group = MAX_GROUP_INDEX.saturating_add(1);
 
     let mut zero_tail = valid_tail.clone();
     if let Some(FieldValue::Bytes(first)) = zero_tail.first_mut() {
@@ -375,148 +387,82 @@ pub fn arb_malformed_sidecar_entry_product(
     };
 
     let mut arms: Vec<BoxedStrategy<Vec<u8>>> = vec![
-        arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
-            schema: schema.clone(),
-            canonical_bytes: seed_product.encoding,
-        }),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    cf_code: 0_u8,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    cf_code: mismatched_credential_form_code(cf),
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    scope_code: 0_u8,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    scope_code: mismatched_identity_scope_code(scope),
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    suite_code: 0_u8,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    suite_code: mismatched_wrap_suite_code(suite),
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    layout_code: 0_u8,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    deployment_bytes: ZERO_BYTES64,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    digest_bytes: ZERO_BYTES64,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    group_index: MAX_GROUP_INDEX + 1,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
-            &schema,
-            build_sidecar_fields(
-                SidecarHeaderSeed {
-                    wrapped_key_bytes: zero_key,
-                    ..valid_header()
-                },
-                valid_tail.clone(),
-            ),
-        ))
-        .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(Vec::new()).boxed(),
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+    ];
+    for corrupt_header in [
+        SidecarHeaderSeed {
+            cf_code: 0_u8,
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            cf_code: mismatched_credential_form_code(cf),
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            scope_code: 0_u8,
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            scope_code: mismatched_identity_scope_code(scope),
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            suite_code: 0_u8,
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            suite_code: mismatched_wrap_suite_code(suite),
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            layout_code: 0_u8,
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            deployment_bytes: ZERO_BYTES64,
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            digest_bytes: ZERO_BYTES64,
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            group_index: over_max_group,
+            ..valid_header()
+        },
+        SidecarHeaderSeed {
+            wrapped_key_bytes: zero_key,
+            ..valid_header()
+        },
+    ] {
+        arms.push(
+            Just(encode_versioned_raw_evm_frame(
+                &schema,
+                build_sidecar_fields(corrupt_header, valid_tail.clone()),
+            ))
+            .boxed(),
+        );
+    }
+    arms.push(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_sidecar_fields(valid_header(), zero_tail),
         ))
         .boxed(),
-    ];
+    );
 
-    if matches!(
-        capsule_form,
+    let maybe_g2_slot_idx = match capsule_form {
         CapsuleFormDescriptor::BonehBoyenBls12_381Asset
-            | CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement
-            | CapsuleFormDescriptor::AlternativeDDualEntitlement
-    ) {
-        let g2_slot_idx = match capsule_form {
-            CapsuleFormDescriptor::AlternativeDDualEntitlement => 2_usize,
-            _ => 0_usize,
-        };
+        | CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement => Some(0_usize),
+        CapsuleFormDescriptor::AlternativeDDualEntitlement => Some(2_usize),
+        CapsuleFormDescriptor::C12MpCat5Asset
+        | CapsuleFormDescriptor::C12MpCat3Asset
+        | CapsuleFormDescriptor::BonehBoyenBn254Asset
+        | CapsuleFormDescriptor::BonehBoyenBn254Entitlement => None,
+    };
+    if let Some(g2_slot_idx) = maybe_g2_slot_idx {
         let schema_for_pad = schema;
         let tail_for_pad = valid_tail;
         arms.push(
@@ -524,7 +470,7 @@ pub fn arb_malformed_sidecar_entry_product(
                 .prop_map(move |dirty_g2| {
                     let mut mutated_tail = tail_for_pad.clone();
                     mutated_tail[g2_slot_idx] = FieldValue::Bytes(dirty_g2);
-                    encode_raw_evm_frame(
+                    encode_versioned_raw_evm_frame(
                         &schema_for_pad,
                         build_sidecar_fields(
                             SidecarHeaderSeed {

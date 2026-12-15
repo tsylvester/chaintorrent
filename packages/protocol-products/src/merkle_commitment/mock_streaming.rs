@@ -1,11 +1,13 @@
 //! Reusable `test-support` builders for [`MerkleOutboardProduct`], [`MerkleVerifiedSliceProduct`], and
 //! [`MerkleCustodyChallengeProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
+
+use canonical_codec::field_frame::MERKLE_U64LE_BYTES;
 
 use super::interface::{
     CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId, LeafGeometryParams, MerkleCodecKind,
-    MerkleRoot, OUTBOARD_HEADER_BYTE_LENGTH, PlaintextRootDisclosureMode, SliceGeometryParams,
+    MerkleRoot, PlaintextRootDisclosureMode, SliceGeometryParams,
 };
 use super::interface_products::{
     DecodeMerkleCustodyChallengeParams, DecodeMerkleCustodyChallengeSuccessReturn,
@@ -32,9 +34,9 @@ pub(super) fn synthesize_outboard_bytes(
 ) -> Vec<u8> {
     let expected = scheme_id
         .expected_outboard_byte_length(total_byte_length)
-        .unwrap_or(OUTBOARD_HEADER_BYTE_LENGTH);
+        .unwrap_or(MERKLE_U64LE_BYTES);
     let mut bytes = vec![fill_byte; expected];
-    bytes[..OUTBOARD_HEADER_BYTE_LENGTH].copy_from_slice(&total_byte_length.to_le_bytes());
+    bytes[..MERKLE_U64LE_BYTES].copy_from_slice(&total_byte_length.to_le_bytes());
     bytes
 }
 
@@ -51,9 +53,9 @@ pub(super) fn synthesize_slice_proof_bytes(
             first_leaf_index,
             last_leaf_index,
         })
-        .unwrap_or(OUTBOARD_HEADER_BYTE_LENGTH);
+        .unwrap_or(MERKLE_U64LE_BYTES);
     let mut bytes = vec![fill_byte; expected];
-    bytes[..OUTBOARD_HEADER_BYTE_LENGTH].copy_from_slice(&total_byte_length.to_le_bytes());
+    bytes[..MERKLE_U64LE_BYTES].copy_from_slice(&total_byte_length.to_le_bytes());
     bytes
 }
 
@@ -68,9 +70,9 @@ pub(super) fn synthesize_single_leaf_path_bytes(
             total_byte_length,
             leaf_index,
         })
-        .unwrap_or(OUTBOARD_HEADER_BYTE_LENGTH);
+        .unwrap_or(MERKLE_U64LE_BYTES);
     let mut bytes = vec![fill_byte; expected];
-    bytes[..OUTBOARD_HEADER_BYTE_LENGTH].copy_from_slice(&total_byte_length.to_le_bytes());
+    bytes[..MERKLE_U64LE_BYTES].copy_from_slice(&total_byte_length.to_le_bytes());
     bytes
 }
 

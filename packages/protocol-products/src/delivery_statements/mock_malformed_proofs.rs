@@ -1,6 +1,6 @@
 //! Shrinking malformed-encoding and mismatched-relation `proptest` generators [`arb_malformed_delivery_proof_product`] and [`arb_mismatched_delivery_statement_proof_pair`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use canonical_codec::evm_abi::{
     MalformedEvmAbiStrategyParamsOverrides, arb_malformed_evm_abi_bytes,
@@ -11,13 +11,13 @@ use proptest::prelude::{Just, Strategy};
 use proptest::strategy::Union;
 
 use crate::credential_forms::{BN254_EIP197_G2_BYTES, PAIRING_SCALAR_BYTES};
-use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
+use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES};
 
 use super::interface::{
     BLS12_381_SCALAR_MODULUS_BE, BN254_BASE_FIELD_MODULUS_BE, BN254_SCALAR_MODULUS_BE,
     DeliveryProofFormDescriptor, DeliveryPurpose, DeliveryStatementFormDescriptor,
-    DeliveryStatementVersion, LNP22_FIAT_SHAMIR_ROUND_COUNT, MIN_LNP22_REGIME_A_PROOF_BYTES,
-    MIN_LNP22_REGIME_B_PROOF_BYTES, RawBytesStrategy, VerifierForm,
+    DeliveryStatementVersion, DeliveryStatementsEncodingVersion, LNP22_FIAT_SHAMIR_ROUND_COUNT,
+    MIN_LNP22_REGIME_A_PROOF_BYTES, MIN_LNP22_REGIME_B_PROOF_BYTES, RawBytesStrategy, VerifierForm,
 };
 use super::interface_error::{
     DeliveryProofProductStrategy, RelatedDeliveryStatementProofPair,
@@ -25,7 +25,8 @@ use super::interface_error::{
 };
 use super::interface_products::DeliveryProofProduct;
 use super::mock_malformed::{
-    arb_malformed_delivery_statement_product, decode_raw_evm_fields, encode_raw_evm_fields,
+    arb_malformed_delivery_statement_product, decode_raw_v1_evm_fields, encode_raw_v1_evm_fields,
+    prepend_v1_tag, prepend_wire_version,
 };
 use super::mock_proofs::{
     DeliveryProofConstructorParamsOverrides, build_delivery_proof_product,
@@ -48,24 +49,48 @@ pub fn arb_malformed_delivery_proof_product(
         form_descriptor: Some(form_descriptor),
         view: None,
     });
-    let base_fields = decode_raw_evm_fields(&schema, &seed_product.encoding);
+    let base_fields = decode_raw_v1_evm_fields(&schema, &seed_product.encoding);
+    let seed_abi = seed_product.encoding[ENCODING_VERSION_TAG_BYTES..].to_vec();
+    let seed_abi_for_high_ver = seed_abi.clone();
     let vf = form_descriptor.verifier_form();
 
-    let mut arms: Vec<RawBytesStrategy> = Vec::new();
-    arms.push(arb_malformed_evm_abi_bytes(
-        build_malformed_evm_abi_strategy_params(MalformedEvmAbiStrategyParamsOverrides {
-            schema: Some(schema.clone()),
-            canonical_bytes: Some(seed_product.encoding),
-        }),
-    ));
+    let mut arms: Vec<RawBytesStrategy> = vec![
+        Just(Vec::new()).boxed(),
+        Just(prepend_wire_version(0_u8, &seed_abi)).boxed(),
+        (2_u8..=u8::MAX)
+            .prop_map(move |bad_ver| prepend_wire_version(bad_ver, &seed_abi_for_high_ver))
+            .boxed(),
+        Just(vec![DeliveryStatementsEncodingVersion::V1.wire_code()]).boxed(),
+        arb_malformed_evm_abi_bytes(build_malformed_evm_abi_strategy_params(
+            MalformedEvmAbiStrategyParamsOverrides {
+                schema: Some(schema.clone()),
+                canonical_bytes: Some(seed_abi),
+            },
+        ))
+        .prop_map(prepend_v1_tag)
+        .boxed(),
+    ];
 
     let wrong_version = match form_descriptor.statement_version() {
         DeliveryStatementVersion::ChainedSchnorr => DeliveryStatementVersion::UnchainedLnp22,
-        _ => DeliveryStatementVersion::ChainedSchnorr,
+        DeliveryStatementVersion::UnchainedLnp22
+        | DeliveryStatementVersion::AlternativeDConjunctive => {
+            DeliveryStatementVersion::ChainedSchnorr
+        }
     };
     let wrong_verifier = match vf {
         VerifierForm::SchnorrG2Direct => VerifierForm::SchnorrBn254G2FirstMessage,
-        _ => VerifierForm::SchnorrG2Direct,
+        VerifierForm::SchnorrBn254G2FirstMessage => VerifierForm::SchnorrG2Direct,
+        VerifierForm::Lnp22VeCat5RegimeB => VerifierForm::Lnp22VeCat3RegimeB,
+        VerifierForm::Lnp22VeCat5RegimeA => VerifierForm::Lnp22VeCat3RegimeA,
+        VerifierForm::Lnp22VeCat3RegimeB => VerifierForm::Lnp22VeCat5RegimeB,
+        VerifierForm::Lnp22VeCat3RegimeA => VerifierForm::Lnp22VeCat5RegimeA,
+        VerifierForm::AlternativeDConjunctiveRegimeB => {
+            VerifierForm::AlternativeDConjunctiveRegimeA
+        }
+        VerifierForm::AlternativeDConjunctiveRegimeA => {
+            VerifierForm::AlternativeDConjunctiveRegimeB
+        }
     };
 
     struct HeaderMutation {
@@ -101,21 +126,21 @@ pub fn arb_malformed_delivery_proof_product(
     ] {
         let mut mutated = base_fields.clone();
         mutated[mutation.index] = mutation.value;
-        arms.push(Just(encode_raw_evm_fields(&schema, mutated)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, mutated)).boxed());
     }
 
     for purpose in DeliveryPurpose::ALL {
         if !form_descriptor.admits_purpose(purpose) {
             let mut mutated = base_fields.clone();
             mutated[2] = FieldValue::Uint16(purpose.wire_code());
-            arms.push(Just(encode_raw_evm_fields(&schema, mutated)).boxed());
+            arms.push(Just(encode_raw_v1_evm_fields(&schema, mutated)).boxed());
         }
     }
 
     if form_descriptor.carries_shared_t3_context_digest() {
         let mut zero_t3 = base_fields.clone();
         zero_t3[3] = FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES]);
-        arms.push(Just(encode_raw_evm_fields(&schema, zero_t3)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, zero_t3)).boxed());
     }
 
     if vf.uses_pairing_verifier() {
@@ -124,36 +149,41 @@ pub fn arb_malformed_delivery_proof_product(
         } else {
             3
         };
-        let scalar_modulus = if vf == VerifierForm::SchnorrBn254G2FirstMessage {
-            BN254_SCALAR_MODULUS_BE
-        } else {
-            BLS12_381_SCALAR_MODULUS_BE
+        let scalar_modulus = match vf {
+            VerifierForm::SchnorrBn254G2FirstMessage => BN254_SCALAR_MODULUS_BE,
+            VerifierForm::SchnorrG2Direct
+            | VerifierForm::AlternativeDConjunctiveRegimeB
+            | VerifierForm::AlternativeDConjunctiveRegimeA
+            | VerifierForm::Lnp22VeCat5RegimeB
+            | VerifierForm::Lnp22VeCat5RegimeA
+            | VerifierForm::Lnp22VeCat3RegimeB
+            | VerifierForm::Lnp22VeCat3RegimeA => BLS12_381_SCALAR_MODULUS_BE,
         };
 
         let mut zero_scalar = base_fields.clone();
         zero_scalar[first_scalar_idx] = FieldValue::Bytes32([0_u8; PAIRING_SCALAR_BYTES]);
-        arms.push(Just(encode_raw_evm_fields(&schema, zero_scalar)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, zero_scalar)).boxed());
 
         let mut mod_scalar = base_fields.clone();
         mod_scalar[first_scalar_idx] = FieldValue::Bytes32(scalar_modulus);
-        arms.push(Just(encode_raw_evm_fields(&schema, mod_scalar)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, mod_scalar)).boxed());
 
         let mut max_scalar = base_fields.clone();
         max_scalar[first_scalar_idx] = FieldValue::Bytes32([u8::MAX; PAIRING_SCALAR_BYTES]);
-        arms.push(Just(encode_raw_evm_fields(&schema, max_scalar)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, max_scalar)).boxed());
     }
 
     if vf.requires_g2_first_messages() {
         let first_g2_idx = base_fields.len() - 3;
         let mut zero_g2 = base_fields.clone();
         zero_g2[first_g2_idx] = FieldValue::Bytes(vec![0_u8; BN254_EIP197_G2_BYTES]);
-        arms.push(Just(encode_raw_evm_fields(&schema, zero_g2)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, zero_g2)).boxed());
 
         let mut bad_coord_bytes = [0x01_u8; BN254_EIP197_G2_BYTES];
         bad_coord_bytes[..PAIRING_SCALAR_BYTES].copy_from_slice(&BN254_BASE_FIELD_MODULUS_BE);
         let mut bad_coord = base_fields.clone();
         bad_coord[first_g2_idx] = FieldValue::Bytes(bad_coord_bytes.to_vec());
-        arms.push(Just(encode_raw_evm_fields(&schema, bad_coord)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, bad_coord)).boxed());
     }
 
     if vf.uses_lattice_verifier() {
@@ -162,11 +192,11 @@ pub fn arb_malformed_delivery_proof_product(
 
         let mut zero_round = base_fields.clone();
         zero_round[round_start_idx] = FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES]);
-        arms.push(Just(encode_raw_evm_fields(&schema, zero_round)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, zero_round)).boxed());
 
         let mut dup_round = base_fields.clone();
         dup_round[round_start_idx + 2] = dup_round[round_start_idx].clone();
-        arms.push(Just(encode_raw_evm_fields(&schema, dup_round)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, dup_round)).boxed());
 
         let zero_abdlop_len = if vf.is_statistically_binding_regime_a() {
             MIN_LNP22_REGIME_A_PROOF_BYTES
@@ -175,7 +205,7 @@ pub fn arb_malformed_delivery_proof_product(
         };
         let mut zero_abdlop = base_fields;
         zero_abdlop[abdlop_idx] = FieldValue::Bytes(vec![0_u8; zero_abdlop_len]);
-        arms.push(Just(encode_raw_evm_fields(&schema, zero_abdlop)).boxed());
+        arms.push(Just(encode_raw_v1_evm_fields(&schema, zero_abdlop)).boxed());
     }
 
     Union::new(arms)
@@ -195,7 +225,39 @@ pub fn arb_mismatched_delivery_statement_proof_pair(
         DeliveryProofFormDescriptor::SchnorrG2DirectMint => {
             DeliveryProofFormDescriptor::SchnorrG2DirectTransfer
         }
-        _ => DeliveryProofFormDescriptor::SchnorrG2DirectMint,
+        DeliveryProofFormDescriptor::SchnorrG2DirectTransfer => {
+            DeliveryProofFormDescriptor::SchnorrG2DirectMint
+        }
+        DeliveryProofFormDescriptor::SchnorrBn254G2FirstMessageMint => {
+            DeliveryProofFormDescriptor::SchnorrBn254G2FirstMessageTransfer
+        }
+        DeliveryProofFormDescriptor::SchnorrBn254G2FirstMessageTransfer => {
+            DeliveryProofFormDescriptor::SchnorrBn254G2FirstMessageMint
+        }
+        DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB => {
+            DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB
+        }
+        DeliveryProofFormDescriptor::Lnp22VeCat5RegimeA => {
+            DeliveryProofFormDescriptor::Lnp22VeCat3RegimeA
+        }
+        DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB => {
+            DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB
+        }
+        DeliveryProofFormDescriptor::Lnp22VeCat3RegimeA => {
+            DeliveryProofFormDescriptor::Lnp22VeCat5RegimeA
+        }
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBMint => {
+            DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBTransfer
+        }
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBTransfer => {
+            DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBMint
+        }
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeAMint => {
+            DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeATransfer
+        }
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeATransfer => {
+            DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeAMint
+        }
     };
 
     let mut arms: Vec<RelatedDeliveryStatementProofPairStrategy> = Vec::new();

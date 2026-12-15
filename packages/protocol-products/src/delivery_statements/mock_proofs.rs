@@ -1,6 +1,6 @@
 //! Test-support owned-object `Overrides` and `build_*` builders for [`DeliveryProofProduct`] and [`RelatedDeliveryStatementProofPair`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use crate::credential_forms::{BN254_EIP197_G2_BYTES, PAIRING_SCALAR_BYTES};
 use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
@@ -195,7 +195,7 @@ pub struct Lnp22VeProofViewOverrides {
 pub fn build_lnp22_ve_proof_view(overrides: Lnp22VeProofViewOverrides) -> Lnp22VeProofView {
     let verifier_form = overrides
         .verifier_form
-        .unwrap_or(VerifierForm::Lnp22VeRegimeB);
+        .unwrap_or(VerifierForm::Lnp22VeCat5RegimeB);
     Lnp22VeProofView {
         verifier_form,
         purpose: overrides.purpose.unwrap_or(DeliveryPurpose::Mint),
@@ -335,14 +335,28 @@ pub(super) fn proof_view_for_form_and_binding(
                 ),
             )
         }
-        DeliveryProofFormDescriptor::Lnp22VeRegimeB => DeliveryProofView::Lnp22VeRegimeB(
+        DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB => DeliveryProofView::Lnp22VeCat5RegimeB(
             build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
                 verifier_form: Some(vf),
                 purpose: purpose_override,
                 ..Lnp22VeProofViewOverrides::default()
             }),
         ),
-        DeliveryProofFormDescriptor::Lnp22VeRegimeA => DeliveryProofView::Lnp22VeRegimeA(
+        DeliveryProofFormDescriptor::Lnp22VeCat5RegimeA => DeliveryProofView::Lnp22VeCat5RegimeA(
+            build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
+                verifier_form: Some(vf),
+                purpose: purpose_override,
+                ..Lnp22VeProofViewOverrides::default()
+            }),
+        ),
+        DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB => DeliveryProofView::Lnp22VeCat3RegimeB(
+            build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
+                verifier_form: Some(vf),
+                purpose: purpose_override,
+                ..Lnp22VeProofViewOverrides::default()
+            }),
+        ),
+        DeliveryProofFormDescriptor::Lnp22VeCat3RegimeA => DeliveryProofView::Lnp22VeCat3RegimeA(
             build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
                 verifier_form: Some(vf),
                 purpose: purpose_override,

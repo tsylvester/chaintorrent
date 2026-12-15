@@ -24,9 +24,9 @@ use super::{
     build_delivery_statement_constructor_params, build_unchained_lnp22_statement_view,
 };
 
-/// Covers: CD-01, CD-02, S32, XA-01, BRANCH-STATEMENT-ENCODE-FORM-OR-PURPOSE-MISMATCH, BRANCH-STATEMENT-ENCODE-ZERO-CHAIN-EXPIRY-OR-CONTEXT-DIGEST
-/// Contract: DeliveryStatementProduct::try_new refuses mismatched form_descriptor, inner verifier_form or credential_form, disallowed DeliveryPurpose (including Grant under EntitlementScope), zero chain_id, zero expiry_unix_seconds, zero shared_t3_context_digest, and zero previous_envelope_digest.
-/// Arrange: nine built DeliveryStatementConstructorParams fixtures covering outer form mismatch, inner VerifierFormMismatch, inner CredentialFormMismatch, EntitlementScope Grant refusal, AssetMint Resale refusal, zero chain_id, zero expiry_unix_seconds, zero shared_t3_context_digest, and zero previous_envelope_digest.
+/// Covers: CD-01@v2, CD-02@v2, S32@v2, XA-01@v2, BRANCH-STATEMENT-ENCODE-FORM-OR-PURPOSE-MISMATCH@v2, BRANCH-STATEMENT-ENCODE-ZERO-CHAIN-EXPIRY-OR-CONTEXT-DIGEST
+/// Contract: DeliveryStatementProduct::try_new refuses mismatched form_descriptor, inner verifier_form (including Cat5 vs Cat3) or credential_form, disallowed DeliveryPurpose (including Grant under IdentityScope::Entitlement), zero chain_id, zero expiry_unix_seconds, zero shared_t3_context_digest, and zero previous_envelope_digest.
+/// Arrange: nine built DeliveryStatementConstructorParams fixtures covering outer form mismatch, inner Cat5/Cat3 VerifierFormMismatch, inner CredentialFormMismatch, IdentityScope::Entitlement Grant refusal, AssetMint Resale refusal, zero chain_id, zero expiry_unix_seconds, zero shared_t3_context_digest, and zero previous_envelope_digest.
 /// Act: invoke DeliveryStatementProduct::try_new on each of the nine arranged constructor-parameter fixtures.
 /// Assert: each call returns the exact whole expected DeliveryStatementsError variant.
 #[test]
@@ -45,10 +45,10 @@ fn statement_try_new_refuses_form_purpose_and_zero_scalar_or_digest_violations()
         });
     let inner_verifier_mismatch =
         build_delivery_statement_constructor_params(DeliveryStatementConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset),
-            view: Some(DeliveryStatementView::UnchainedLnp22RegimeBAsset(
+            form_descriptor: Some(DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset),
+            view: Some(DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(
                 build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
-                    verifier_form: Some(VerifierForm::Lnp22VeRegimeA),
+                    verifier_form: Some(VerifierForm::Lnp22VeCat3RegimeB),
                     ..UnchainedLnp22StatementViewOverrides::default()
                 }),
             )),
@@ -199,8 +199,8 @@ fn statement_try_new_refuses_form_purpose_and_zero_scalar_or_digest_violations()
     assert_eq!(
         r_vf,
         Err(DeliveryStatementsError::VerifierFormMismatch {
-            expected_verifier_form: VerifierForm::Lnp22VeRegimeB,
-            actual_verifier_form: VerifierForm::Lnp22VeRegimeA,
+            expected_verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
+            actual_verifier_form: VerifierForm::Lnp22VeCat3RegimeB,
         })
     );
     assert_eq!(
@@ -215,7 +215,7 @@ fn statement_try_new_refuses_form_purpose_and_zero_scalar_or_digest_violations()
         Err(
             DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                 credential_form: CredentialForm::BonehBoyenBls12_381Entitlement,
-                identity_scope: IdentityScope::EntitlementScope,
+                identity_scope: IdentityScope::Entitlement,
             }
         )
     );
@@ -237,7 +237,7 @@ fn statement_try_new_refuses_form_purpose_and_zero_scalar_or_digest_violations()
     );
 } // statement_try_new_refuses_form_purpose_and_zero_scalar_or_digest_violations
 
-/// Covers: CR-09, XA-01, BRANCH-STATEMENT-ENCODE-WIDTH-OR-PQ-ANCHOR-REFUSAL
+/// Covers: CR-09@v2, XA-01@v2, BRANCH-STATEMENT-ENCODE-WIDTH-OR-PQ-ANCHOR-REFUSAL
 /// Contract: DeliveryStatementProduct::try_new enforces uniform chain-addressing widths across contract, author/recipient principals, and source/target entitlements and requires compact InitialMlDsa87Anchor form on recipient_pq_key_commitment.
 /// Arrange: five negative DeliveryStatementConstructorParams fixtures (author PrincipalFormMismatch, recipient PrincipalFormMismatch, EntitlementFormMismatch, IncompatiblePrincipalAndEntitlementWidths, and RotationGuardedMlDsa87 NonInitialPqAnchorForm).
 /// Act: invoke DeliveryStatementProduct::try_new on each of the five arranged fixtures.

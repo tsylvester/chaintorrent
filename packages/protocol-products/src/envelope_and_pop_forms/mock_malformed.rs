@@ -1,12 +1,12 @@
 //! Shrinking malformed-encoding `proptest` generators (`arb_malformed_*`) for [`EnvelopePublicKeyProduct`] and [`EnvelopeSecretKeyProduct`], plus shared wire and domain-invariant corruption helpers.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
-    MIN_SECRET_BYTE_LENGTH, SecretMaterialKind, SecretWrapper,
+    MAX_SECRET_BYTE_LENGTH, SecretMaterialKind, SecretWrapper,
 };
 use boundary_wrappers::single_use_wrapper::{
-    SingleUseFormDescriptor, SingleUseScope, SingleUseWrapper,
+    SingleUseFormDescriptor, SingleUseMaterial, SingleUseScope, SingleUseWrapper,
     SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
 };
 use canonical_codec::evm_abi::{
@@ -25,15 +25,15 @@ use crate::credential_forms::{
     BN254_EIP196_G1_BYTES, BN254_EIP197_G2_BYTES, EIP2537_FP_WORD_BYTES, EIP2537_FP_ZERO_PAD_BYTES,
     PAIRING_SCALAR_BYTES,
 };
-use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
+use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES};
 use crate::key_commitment::{ECDSA_P384_UNCOMPRESSED_PUBLIC_KEY_BYTES, SignatureSchemeId};
 
 use super::interface::{
-    EnvelopeAlgebraIdentifier, EnvelopePublicKeyFormDescriptor, EnvelopeSecretKeyFormDescriptor,
-    FIPS203_ML_KEM_1024_DECAPSULATION_KEY_BYTES, FIPS203_ML_KEM_1024_POLY_VECTOR_BYTES,
-    FIPS203_ML_KEM_FIELD_MODULUS_Q, MIN_MLWE_PUBLIC_VECTOR_TB_BYTES, MIN_MLWE_SECRET_KEY_BYTES,
-    MLWE_MATRIX_SEED_B_BYTES, P384_SECRET_SCALAR_BYTES, RawBytesStrategy,
-    SEC1_UNCOMPRESSED_POINT_TAG,
+    EnvelopeAlgebraIdentifier, EnvelopeFormsEncodingVersion, EnvelopePublicKeyFormDescriptor,
+    EnvelopeSecretKeyFormDescriptor, FIPS203_ML_KEM_1024_DECAPSULATION_KEY_BYTES,
+    FIPS203_ML_KEM_1024_POLY_VECTOR_BYTES, FIPS203_ML_KEM_FIELD_MODULUS_Q,
+    MIN_MLWE_PUBLIC_VECTOR_TB_BYTES, MIN_MLWE_SECRET_KEY_BYTES, MLWE_MATRIX_SEED_B_BYTES,
+    P384_SECRET_SCALAR_BYTES, RawBytesStrategy, SEC1_UNCOMPRESSED_POINT_TAG,
 };
 use super::interface_error::{EnvelopePublicKeyProductStrategy, EnvelopeSecretKeyProductStrategy};
 use super::interface_keys_and_pop::{EnvelopePublicKeyProduct, EnvelopeSecretKeyProduct};
@@ -56,6 +56,17 @@ pub(super) const NON_ZERO_BYTES64: [u8; BYTES64_IDENTIFIER_BYTES] =
     [0x33_u8; BYTES64_IDENTIFIER_BYTES];
 pub(super) const ZERO_BYTES64: [u8; BYTES64_IDENTIFIER_BYTES] = [0_u8; BYTES64_IDENTIFIER_BYTES];
 
+pub(super) fn prepend_version_tag(version_code: u8, abi_bytes: &[u8]) -> Vec<u8> {
+    let mut versioned = Vec::with_capacity(ENCODING_VERSION_TAG_BYTES + abi_bytes.len());
+    versioned.push(version_code);
+    versioned.extend_from_slice(abi_bytes);
+    versioned
+}
+
+pub(super) fn prepend_v1_tag(abi_bytes: Vec<u8>) -> Vec<u8> {
+    prepend_version_tag(EnvelopeFormsEncodingVersion::V1.wire_code(), &abi_bytes)
+}
+
 pub(super) fn encode_raw_evm_frame(schema: &FieldFrameSchema, fields: Vec<FieldValue>) -> Vec<u8> {
     let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
     let frame = build_field_frame(FieldFrameConstructorParamsOverrides {
@@ -70,6 +81,13 @@ pub(super) fn encode_raw_evm_frame(schema: &FieldFrameSchema, fields: Vec<FieldV
         )
         .expect("domain-corruption FieldFrame encodes canonically within schema bounds")
         .bytes
+}
+
+pub(super) fn encode_versioned_raw_evm_frame(
+    schema: &FieldFrameSchema,
+    fields: Vec<FieldValue>,
+) -> Vec<u8> {
+    prepend_v1_tag(encode_raw_evm_frame(schema, fields))
 }
 
 pub(super) fn wrap_raw_secret_bytes(
@@ -95,23 +113,33 @@ pub(super) fn wrap_raw_single_use_bytes(
     };
     build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
         form_descriptor: Some(form_descriptor),
-        secret: Some(secret),
+        material: Some(SingleUseMaterial::Secret(secret)),
     })
 }
 
-pub(super) fn non_empty_evm_wire_corruption_strategy(
+pub(super) fn unsupported_version_bytes_strategy(canonical_abi_bytes: Vec<u8>) -> RawBytesStrategy {
+    prop_oneof![Just(0_u8), 2_u8..=u8::MAX]
+        .prop_map(move |bad_ver| prepend_version_tag(bad_ver, &canonical_abi_bytes))
+        .boxed()
+}
+
+pub(super) fn v1_prefixed_evm_wire_corruption_strategy(
     schema: FieldFrameSchema,
-    canonical_bytes: Vec<u8>,
+    canonical_abi_bytes: Vec<u8>,
 ) -> RawBytesStrategy {
     arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
         schema,
-        canonical_bytes,
+        canonical_bytes: canonical_abi_bytes,
     })
-    .prop_map(|bytes| {
-        if bytes.len() < MIN_SECRET_BYTE_LENGTH {
-            vec![0_u8; MIN_SECRET_BYTE_LENGTH]
+    .prop_map(|abi_bytes| {
+        let max_abi = MAX_SECRET_BYTE_LENGTH - ENCODING_VERSION_TAG_BYTES;
+        if abi_bytes.len() > max_abi {
+            prepend_version_tag(
+                EnvelopeFormsEncodingVersion::V1.wire_code(),
+                &abi_bytes[..max_abi],
+            )
         } else {
-            bytes
+            prepend_v1_tag(abi_bytes)
         }
     })
     .boxed()
@@ -178,17 +206,33 @@ pub(super) fn malformed_p384_sec1_strategy() -> RawBytesStrategy {
 
 pub(super) const fn mismatched_algebra_code(expected: EnvelopeAlgebraIdentifier) -> u8 {
     match expected {
-        EnvelopeAlgebraIdentifier::ModuleLwe => {
-            EnvelopeAlgebraIdentifier::ElGamalBls12_381.wire_code()
+        EnvelopeAlgebraIdentifier::ModuleLweCat5 => {
+            EnvelopeAlgebraIdentifier::ModuleLweCat3.wire_code()
         }
-        _ => EnvelopeAlgebraIdentifier::ModuleLwe.wire_code(),
+        EnvelopeAlgebraIdentifier::ElGamalBls12_381
+        | EnvelopeAlgebraIdentifier::ElGamalBn254
+        | EnvelopeAlgebraIdentifier::DualModuleLweBls12_381
+        | EnvelopeAlgebraIdentifier::MlKem1024Pairwise
+        | EnvelopeAlgebraIdentifier::MlKem1024P384Pairwise
+        | EnvelopeAlgebraIdentifier::ModuleLweCat3 => {
+            EnvelopeAlgebraIdentifier::ModuleLweCat5.wire_code()
+        }
+    }
+}
+
+fn zero_out_field_bytes(field: &mut FieldValue) {
+    if let FieldValue::Bytes32(arr) = field {
+        arr.fill(0);
+    } else if let FieldValue::Bytes(vec) = field {
+        vec.fill(0);
     }
 }
 
 fn public_key_valid_fields(form_descriptor: EnvelopePublicKeyFormDescriptor) -> Vec<FieldValue> {
     let alg_code = form_descriptor.envelope_algebra().wire_code();
     match form_descriptor {
-        EnvelopePublicKeyFormDescriptor::ModuleLweRecipient => vec![
+        EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient
+        | EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient => vec![
             FieldValue::Uint8(alg_code),
             FieldValue::Bytes64(NON_ZERO_BYTES64),
             FieldValue::Bytes32([DEFAULT_MATRIX_SEED_B_BYTE; MLWE_MATRIX_SEED_B_BYTES]),
@@ -257,6 +301,7 @@ pub fn arb_malformed_envelope_public_key_product(
             form_descriptor: Some(form_descriptor),
             view: None,
         });
+    let canonical_abi_bytes = seed.encoding[ENCODING_VERSION_TAG_BYTES..].to_vec();
     let base_fields = public_key_valid_fields(form_descriptor);
     let mut unknown_alg = base_fields.clone();
     unknown_alg[0] = FieldValue::Uint8(0_u8);
@@ -264,12 +309,11 @@ pub fn arb_malformed_envelope_public_key_product(
     wrong_alg[0] = FieldValue::Uint8(mismatched_algebra_code(form_descriptor.envelope_algebra()));
 
     let mut arms: Vec<RawBytesStrategy> = vec![
-        arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
-            schema: schema.clone(),
-            canonical_bytes: seed.encoding,
-        }),
-        Just(encode_raw_evm_frame(&schema, unknown_alg)).boxed(),
-        Just(encode_raw_evm_frame(&schema, wrong_alg)).boxed(),
+        Just(Vec::new()).boxed(),
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(&schema, unknown_alg)).boxed(),
+        Just(encode_versioned_raw_evm_frame(&schema, wrong_alg)).boxed(),
     ];
 
     if form_descriptor
@@ -279,13 +323,9 @@ pub fn arb_malformed_envelope_public_key_product(
         let mut zero_suite = base_fields.clone();
         zero_suite[1] = FieldValue::Bytes64(ZERO_BYTES64);
         let mut zero_comp = base_fields.clone();
-        match &mut zero_comp[2] {
-            FieldValue::Bytes32(arr) => arr.fill(0),
-            FieldValue::Bytes(vec) => vec.fill(0),
-            _ => {}
-        }
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_suite)).boxed());
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_comp)).boxed());
+        zero_out_field_bytes(&mut zero_comp[2]);
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_suite)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_comp)).boxed());
     } else {
         let mut bad_scheme = base_fields.clone();
         bad_scheme[1] = FieldValue::Uint16(SignatureSchemeId::Ed25519.wire_code());
@@ -295,9 +335,9 @@ pub fn arb_malformed_envelope_public_key_product(
         if let FieldValue::Bytes(ek) = &mut zero_rho[3] {
             ek[FIPS203_ML_KEM_1024_POLY_VECTOR_BYTES..].fill(0);
         }
-        arms.push(Just(encode_raw_evm_frame(&schema, bad_scheme)).boxed());
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_anchor)).boxed());
-        arms.push(Just(encode_raw_evm_frame(&schema, zero_rho)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, bad_scheme)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_anchor)).boxed());
+        arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_rho)).boxed());
         let schema_ek = schema.clone();
         let fields_ek = base_fields.clone();
         arms.push(
@@ -305,43 +345,51 @@ pub fn arb_malformed_envelope_public_key_product(
                 .prop_map(move |bad_ek| {
                     let mut f = fields_ek.clone();
                     f[3] = FieldValue::Bytes(bad_ek);
-                    encode_raw_evm_frame(&schema_ek, f)
+                    encode_versioned_raw_evm_frame(&schema_ek, f)
                 })
                 .boxed(),
         );
     }
 
-    if matches!(
-        form_descriptor,
+    match form_descriptor {
         EnvelopePublicKeyFormDescriptor::ElGamalBls12_381Recipient
-            | EnvelopePublicKeyFormDescriptor::AlternativeDDualRecipient
-    ) {
-        let pk1_idx = match form_descriptor {
-            EnvelopePublicKeyFormDescriptor::ElGamalBls12_381Recipient => 2_usize,
-            _ => 4_usize,
-        };
-        let schema_pad = schema.clone();
-        let fields_pad = base_fields.clone();
-        arms.push(
-            non_canonical_eip2537_vec(canonical_eip2537_g1_bytes(DEFAULT_BLS_PK1_G1_BYTE).to_vec())
+        | EnvelopePublicKeyFormDescriptor::AlternativeDDualRecipient => {
+            let pk1_idx =
+                if form_descriptor == EnvelopePublicKeyFormDescriptor::ElGamalBls12_381Recipient {
+                    2_usize
+                } else {
+                    4_usize
+                };
+            let schema_pad = schema.clone();
+            let fields_pad = base_fields.clone();
+            arms.push(
+                non_canonical_eip2537_vec(
+                    canonical_eip2537_g1_bytes(DEFAULT_BLS_PK1_G1_BYTE).to_vec(),
+                )
                 .prop_map(move |dirty_g1| {
                     let mut f = fields_pad.clone();
                     f[pk1_idx] = FieldValue::Bytes(dirty_g1);
-                    encode_raw_evm_frame(&schema_pad, f)
+                    encode_versioned_raw_evm_frame(&schema_pad, f)
                 })
                 .boxed(),
-        );
+            );
+        }
+        EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient
+        | EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient
+        | EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient
+        | EnvelopePublicKeyFormDescriptor::MlKem1024PairwiseEphemeral
+        | EnvelopePublicKeyFormDescriptor::MlKem1024P384PairwiseEphemeral => {}
     }
 
     if form_descriptor == EnvelopePublicKeyFormDescriptor::MlKem1024P384PairwiseEphemeral {
-        let schema_p384 = schema.clone();
+        let schema_p384 = schema;
         let fields_p384 = base_fields;
         arms.push(
             malformed_p384_sec1_strategy()
                 .prop_map(move |bad_p384| {
                     let mut f = fields_p384.clone();
                     f[4] = FieldValue::Bytes(bad_p384);
-                    encode_raw_evm_frame(&schema_p384, f)
+                    encode_versioned_raw_evm_frame(&schema_p384, f)
                 })
                 .boxed(),
         );
@@ -358,7 +406,8 @@ pub fn arb_malformed_envelope_public_key_product(
 fn secret_key_valid_fields(form_descriptor: EnvelopeSecretKeyFormDescriptor) -> Vec<FieldValue> {
     let alg_code = form_descriptor.envelope_algebra().wire_code();
     match form_descriptor {
-        EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient => vec![
+        EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient
+        | EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient => vec![
             FieldValue::Uint8(alg_code),
             FieldValue::Bytes64(NON_ZERO_BYTES64),
             FieldValue::Bytes(vec![
@@ -418,10 +467,12 @@ pub fn arb_malformed_envelope_secret_key_product(
             view: None,
         });
     let canonical_bytes = seed.encoding.expose_secret_bytes().to_vec();
+    let canonical_abi_bytes = canonical_bytes[ENCODING_VERSION_TAG_BYTES..].to_vec();
     let expected_kind = form_descriptor.secret_material_kind();
-    let wrong_kind = match expected_kind {
-        SecretMaterialKind::RecipientEnvelopeSecret => SecretMaterialKind::EphemeralPairingSecret,
-        _ => SecretMaterialKind::RecipientEnvelopeSecret,
+    let wrong_kind = if expected_kind == SecretMaterialKind::RecipientEnvelopeSecret {
+        SecretMaterialKind::EphemeralPairingSecret
+    } else {
+        SecretMaterialKind::RecipientEnvelopeSecret
     };
 
     let base_fields = secret_key_valid_fields(form_descriptor);
@@ -431,9 +482,10 @@ pub fn arb_malformed_envelope_secret_key_product(
     wrong_alg[0] = FieldValue::Uint8(mismatched_algebra_code(form_descriptor.envelope_algebra()));
 
     let mut wire_arms: Vec<RawBytesStrategy> = vec![
-        non_empty_evm_wire_corruption_strategy(schema.clone(), canonical_bytes.clone()),
-        Just(encode_raw_evm_frame(&schema, unknown_alg)).boxed(),
-        Just(encode_raw_evm_frame(&schema, wrong_alg)).boxed(),
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(&schema, unknown_alg)).boxed(),
+        Just(encode_versioned_raw_evm_frame(&schema, wrong_alg)).boxed(),
     ];
 
     if form_descriptor
@@ -443,13 +495,9 @@ pub fn arb_malformed_envelope_secret_key_product(
         let mut zero_suite = base_fields.clone();
         zero_suite[1] = FieldValue::Bytes64(ZERO_BYTES64);
         let mut zero_secret = base_fields.clone();
-        match &mut zero_secret[2] {
-            FieldValue::Bytes32(arr) => arr.fill(0),
-            FieldValue::Bytes(vec) => vec.fill(0),
-            _ => {}
-        }
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_suite)).boxed());
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_secret)).boxed());
+        zero_out_field_bytes(&mut zero_secret[2]);
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_suite)).boxed());
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_secret)).boxed());
     } else {
         let mut zero_anchor = base_fields.clone();
         zero_anchor[2] = FieldValue::Bytes64(ZERO_BYTES64);
@@ -457,24 +505,29 @@ pub fn arb_malformed_envelope_secret_key_product(
         if let FieldValue::Bytes(dk) = &mut zero_dk[3] {
             dk.fill(0);
         }
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_anchor)).boxed());
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, zero_dk)).boxed());
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_anchor)).boxed());
+        wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, zero_dk)).boxed());
     }
 
-    if matches!(
-        form_descriptor,
+    match form_descriptor {
         EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient
-            | EnvelopeSecretKeyFormDescriptor::ElGamalBn254Recipient
-            | EnvelopeSecretKeyFormDescriptor::AlternativeDDualRecipient
-    ) {
-        let x_idx = match form_descriptor {
-            EnvelopeSecretKeyFormDescriptor::AlternativeDDualRecipient => 3_usize,
-            _ => 2_usize,
-        };
-        let mut dup_scalars = base_fields;
-        dup_scalars[x_idx + 1] =
-            FieldValue::Bytes32([DEFAULT_ELGAMAL_SCALAR_X_BYTE; PAIRING_SCALAR_BYTES]);
-        wire_arms.push(Just(encode_raw_evm_frame(&schema, dup_scalars)).boxed());
+        | EnvelopeSecretKeyFormDescriptor::ElGamalBn254Recipient
+        | EnvelopeSecretKeyFormDescriptor::AlternativeDDualRecipient => {
+            let x_idx =
+                if form_descriptor == EnvelopeSecretKeyFormDescriptor::AlternativeDDualRecipient {
+                    3_usize
+                } else {
+                    2_usize
+                };
+            let mut dup_scalars = base_fields;
+            dup_scalars[x_idx + 1] =
+                FieldValue::Bytes32([DEFAULT_ELGAMAL_SCALAR_X_BYTE; PAIRING_SCALAR_BYTES]);
+            wire_arms.push(Just(encode_versioned_raw_evm_frame(&schema, dup_scalars)).boxed());
+        }
+        EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient
+        | EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient
+        | EnvelopeSecretKeyFormDescriptor::MlKem1024PairwiseEphemeral
+        | EnvelopeSecretKeyFormDescriptor::MlKem1024P384PairwiseEphemeral => {}
     }
 
     let wire_corrupted = Union::new(wire_arms)

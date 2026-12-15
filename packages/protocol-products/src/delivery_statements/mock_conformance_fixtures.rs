@@ -6,7 +6,7 @@ use super::interface_error::{
     DeliveryStatementsConformanceCheck, DeliveryStatementsConformanceDeps,
     DeliveryStatementsConformanceParams, DeliveryStatementsConformancePayload,
     DeliveryStatementsConformanceReturn, DeliveryStatementsConformanceSuccessReturn,
-    DeliveryStatementsProductSample, DeliveryStatementsRegressionCase,
+    DeliveryStatementsError, DeliveryStatementsProductSample, DeliveryStatementsRegressionCase,
 };
 use super::mock::{DeliveryStatementConstructorParamsOverrides, build_delivery_statement_product};
 use super::mock_proofs::{
@@ -115,6 +115,64 @@ pub fn build_delivery_statements_conformance_success_return(
 ) -> DeliveryStatementsConformanceSuccessReturn {
     DeliveryStatementsConformanceSuccessReturn {
         cases_verified: overrides.cases_verified.unwrap_or(1),
+    }
+}
+
+pub(super) fn is_holder_assisted_grant_refusal<T>(
+    outcome: Result<T, DeliveryStatementsError>,
+) -> bool {
+    match outcome {
+        Err(error) => match error {
+            DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope { .. } => true,
+            DeliveryStatementsError::CanonicalCodec(_)
+            | DeliveryStatementsError::SecretWrapper(_)
+            | DeliveryStatementsError::DeploymentIdentity(_)
+            | DeliveryStatementsError::MerkleCommitment(_)
+            | DeliveryStatementsError::KeyCommitment(_)
+            | DeliveryStatementsError::CredentialForms(_)
+            | DeliveryStatementsError::EnvelopeForms(_)
+            | DeliveryStatementsError::EmptyProductEncoding
+            | DeliveryStatementsError::UnsupportedEncodingVersion { .. }
+            | DeliveryStatementsError::UnknownIdentifierName { .. }
+            | DeliveryStatementsError::UnknownU8WireCode { .. }
+            | DeliveryStatementsError::UnknownU16WireCode { .. }
+            | DeliveryStatementsError::DigestContextExceedsMaximum { .. }
+            | DeliveryStatementsError::DigestTranscriptLengthOverflow { .. }
+            | DeliveryStatementsError::IncompatibleCredentialFormForVerifier { .. }
+            | DeliveryStatementsError::PurposeDisallowedForForm { .. }
+            | DeliveryStatementsError::DeliveryStatementFormMismatch { .. }
+            | DeliveryStatementsError::DeliveryProofFormMismatch { .. }
+            | DeliveryStatementsError::DeliveryStatementVersionMismatch { .. }
+            | DeliveryStatementsError::VerifierFormMismatch { .. }
+            | DeliveryStatementsError::CredentialFormMismatch { .. }
+            | DeliveryStatementsError::IdentityScopeMismatch { .. }
+            | DeliveryStatementsError::ZeroChainId
+            | DeliveryStatementsError::ZeroSettlementExpiry
+            | DeliveryStatementsError::PrincipalFormMismatch { .. }
+            | DeliveryStatementsError::InvalidPrincipalByteWidth { .. }
+            | DeliveryStatementsError::EntitlementFormMismatch { .. }
+            | DeliveryStatementsError::IncompatiblePrincipalAndEntitlementWidths { .. }
+            | DeliveryStatementsError::InvalidEntitlementByteWidth { .. }
+            | DeliveryStatementsError::NonInitialPqAnchorForm { .. }
+            | DeliveryStatementsError::EntitlementRelationViolation { .. }
+            | DeliveryStatementsError::IntervalTransitionViolation { .. }
+            | DeliveryStatementsError::SelfTransferPrincipalRefused { .. }
+            | DeliveryStatementsError::ZeroSharedT3ContextDigest
+            | DeliveryStatementsError::ZeroPreviousEnvelopeDigest
+            | DeliveryStatementsError::PublicKeySuiteMismatch
+            | DeliveryStatementsError::EnvelopeParameterSetDigestMismatch
+            | DeliveryStatementsError::UnchangedChainedEnvelope
+            | DeliveryStatementsError::NonCanonicalEmbeddedSubframe
+            | DeliveryStatementsError::ZeroSchnorrScalar
+            | DeliveryStatementsError::NonCanonicalSchnorrScalarModulus { .. }
+            | DeliveryStatementsError::ZeroBn254G2FirstMessage
+            | DeliveryStatementsError::NonCanonicalBn254G2Coordinate
+            | DeliveryStatementsError::ZeroLnp22RoundChallengeDigest { .. }
+            | DeliveryStatementsError::DuplicateLnp22RoundChallengeDigest { .. }
+            | DeliveryStatementsError::ZeroLnp22CommitmentAndOpeningBytes
+            | DeliveryStatementsError::StatementProofRelationMismatch => false,
+        },
+        Ok(_) => false,
     }
 }
 

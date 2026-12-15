@@ -1,15 +1,17 @@
-//! Closed domain, intent-action, and claim-proof-class identifiers and per-scheme signature byte bounds (`LC-13`, `PC-03`, `X33`, `XA-01`).
+//! Closed domain, encoding-version, `CAIP-2` namespace, intent-action, and claim-proof-class identifiers and per-scheme signature byte bounds (`BS32`, `LC-13@v2`, `PC-03@v2`, `X33@v2`, `XA-01@v2`).
 
 use canonical_codec::field_frame::ByteLengthBounds;
 
 use crate::key_commitment::{ML_DSA_87_SIGNATURE_BYTES, SignatureSchemeId};
 
 use super::interface::{
-    ClaimProofClassIdentifier, ClaimProofClassIdentifierAdmissionReturn, ED25519_SIGNATURE_BYTES,
-    IntentActionKind, IntentActionKindAdmissionReturn, IntentAndVoucherDomain,
-    IntentAndVoucherDomainAdmissionReturn, InternalAdmissionReturn,
-    MAX_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES, MAX_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES,
-    MAX_ECDSA_P256_SIGNATURE_BYTES, MAX_ECDSA_P384_SIGNATURE_BYTES, MAX_SECP256K1_SIGNATURE_BYTES,
+    Caip2ChainNamespace, Caip2ChainNamespaceAdmissionReturn, ClaimProofClassIdentifier,
+    ClaimProofClassIdentifierAdmissionReturn, ED25519_SIGNATURE_BYTES, IntentActionKind,
+    IntentActionKindAdmissionReturn, IntentAndVoucherDomain, IntentAndVoucherDomainAdmissionReturn,
+    IntentAndVoucherEncodingVersion, IntentAndVoucherEncodingVersionAdmissionReturn,
+    InternalAdmissionReturn, MAX_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES,
+    MAX_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES, MAX_ECDSA_P256_SIGNATURE_BYTES,
+    MAX_ECDSA_P384_SIGNATURE_BYTES, MAX_SECP256K1_SIGNATURE_BYTES,
     MIN_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES, MIN_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES,
     MIN_ECDSA_P256_SIGNATURE_BYTES, MIN_ECDSA_P384_SIGNATURE_BYTES, MIN_SECP256K1_SIGNATURE_BYTES,
     ML_DSA_65_SIGNATURE_BYTES,
@@ -48,9 +50,11 @@ pub(super) fn admit_by_u8_wire_code<T: Copy>(
 }
 
 impl IntentAndVoucherDomain {
-    /// Complete ordered array of all five closed [`IntentAndVoucherDomain`] variants.
-    pub const ALL: [Self; 5] = [
+    /// Complete ordered array of all seven closed [`IntentAndVoucherDomain`] variants.
+    pub const ALL: [Self; 7] = [
         Self::Domain,
+        Self::EncodingVersion,
+        Self::Caip2ChainNamespace,
         Self::IntentAction,
         Self::ClaimProofClass,
         Self::SignedIntentForm,
@@ -62,6 +66,8 @@ impl IntentAndVoucherDomain {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Domain => "domain",
+            Self::EncodingVersion => "encoding_version",
+            Self::Caip2ChainNamespace => "caip2_chain_namespace",
             Self::IntentAction => "intent_action",
             Self::ClaimProofClass => "claim_proof_class",
             Self::SignedIntentForm => "signed_intent_form",
@@ -74,15 +80,17 @@ impl IntentAndVoucherDomain {
         admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=5_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=7_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Domain => 1,
-            Self::IntentAction => 2,
-            Self::ClaimProofClass => 3,
-            Self::SignedIntentForm => 4,
-            Self::ClaimVoucherForm => 5,
+            Self::EncodingVersion => 2,
+            Self::Caip2ChainNamespace => 3,
+            Self::IntentAction => 4,
+            Self::ClaimProofClass => 5,
+            Self::SignedIntentForm => 6,
+            Self::ClaimVoucherForm => 7,
         }
     }
 
@@ -104,6 +112,122 @@ impl TryFrom<u8> for IntentAndVoucherDomain {
     type Error = IntentAndVoucherFormsError;
 
     fn try_from(value: u8) -> IntentAndVoucherDomainAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl IntentAndVoucherEncodingVersion {
+    /// Complete ordered array of all closed [`IntentAndVoucherEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Admits boundary text into its owning [`IntentAndVoucherEncodingVersion`] variant.
+    pub fn try_from_name(name: &str) -> IntentAndVoucherEncodingVersionAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            IntentAndVoucherDomain::EncodingVersion,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning [`IntentAndVoucherEncodingVersion`] variant.
+    pub fn try_from_wire_code(wire_code: u8) -> IntentAndVoucherEncodingVersionAdmissionReturn {
+        admit_by_u8_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            IntentAndVoucherDomain::EncodingVersion,
+            wire_code,
+        )
+    }
+}
+
+impl TryFrom<&str> for IntentAndVoucherEncodingVersion {
+    type Error = IntentAndVoucherFormsError;
+
+    fn try_from(value: &str) -> IntentAndVoucherEncodingVersionAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for IntentAndVoucherEncodingVersion {
+    type Error = IntentAndVoucherFormsError;
+
+    fn try_from(value: u8) -> IntentAndVoucherEncodingVersionAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl Caip2ChainNamespace {
+    /// Complete ordered array of both closed [`Caip2ChainNamespace`] variants.
+    pub const ALL: [Self; 2] = [Self::Eip155, Self::ChainPq];
+
+    /// Total canonical lowercase snake-case spelling for this `CAIP-2` chain namespace.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Eip155 => "eip155",
+            Self::ChainPq => "chainpq",
+        }
+    }
+
+    /// Admits boundary text into its owning [`Caip2ChainNamespace`] variant.
+    pub fn try_from_name(name: &str) -> Caip2ChainNamespaceAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            IntentAndVoucherDomain::Caip2ChainNamespace,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8` or `2_u8`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Eip155 => 1,
+            Self::ChainPq => 2,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning [`Caip2ChainNamespace`] variant.
+    pub fn try_from_wire_code(wire_code: u8) -> Caip2ChainNamespaceAdmissionReturn {
+        admit_by_u8_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            IntentAndVoucherDomain::Caip2ChainNamespace,
+            wire_code,
+        )
+    }
+}
+
+impl TryFrom<&str> for Caip2ChainNamespace {
+    type Error = IntentAndVoucherFormsError;
+
+    fn try_from(value: &str) -> Caip2ChainNamespaceAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for Caip2ChainNamespace {
+    type Error = IntentAndVoucherFormsError;
+
+    fn try_from(value: u8) -> Caip2ChainNamespaceAdmissionReturn {
         Self::try_from_wire_code(value)
     }
 }

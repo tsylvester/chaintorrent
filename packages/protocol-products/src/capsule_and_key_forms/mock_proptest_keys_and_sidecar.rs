@@ -31,7 +31,7 @@ fn arb_group_index_value() -> BoxedStrategy<GroupIndex> {
         Just(0_u64),
         Just(1_u64),
         Just(u64::from(u32::MAX)),
-        Just(MAX_GROUP_INDEX - 1),
+        Just(MAX_GROUP_INDEX.saturating_sub(1)),
         Just(MAX_GROUP_INDEX),
         0_u64..=MAX_GROUP_INDEX,
     ];
@@ -45,8 +45,8 @@ fn arb_group_index_value() -> BoxedStrategy<GroupIndex> {
 
 fn arb_counter_layout() -> BoxedStrategy<CounterLayout> {
     prop_oneof![
-        Just(CounterLayout::AesCtr64Iv64Block),
-        Just(CounterLayout::AesCtr96Iv32Block),
+        Just(CounterLayout::SixtyFourIvSixtyFour),
+        Just(CounterLayout::NinetySixIvThirtyTwo),
     ]
     .boxed()
 }
@@ -198,7 +198,7 @@ pub fn arb_sidecar_entry_product_for_form(
         .boxed()
 }
 
-/// Multi-sample seeded `proptest` form builder spanning all ten closed [`SidecarEntryFormDescriptor`] variants.
+/// Multi-sample seeded `proptest` form builder spanning all eleven closed [`SidecarEntryFormDescriptor`] variants.
 pub fn arb_sidecar_entry_product() -> BoxedStrategy<SidecarEntryProduct> {
     Union::new(
         SidecarEntryFormDescriptor::ALL

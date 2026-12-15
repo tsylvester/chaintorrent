@@ -1,6 +1,6 @@
 //! Unit tests for `ParameterSetProduct` form encoder (`try_new`), descriptor reader (`form_descriptor`), and receipt-decoder conformance check (`decode_receipt`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use canonical_codec::evm_abi::EVM_ABI_WORD_BYTES;
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
@@ -11,7 +11,7 @@ use super::mock::{
     DEFAULT_BLS_G1_BYTE, DEFAULT_BLS_G2_BYTE, DEFAULT_MATRIX_A_BYTE, canonical_eip2537_g1_bytes,
     canonical_eip2537_g2_bytes,
 };
-use super::mock_malformed::encode_raw_evm_frame;
+use super::mock_malformed::{encode_versioned_raw_evm_frame, prepend_v1_tag};
 use super::{
     AlternativeDParameterSetMaterialViewOverrides, BLS12_381_EIP2537_G1_BYTES,
     BN254_EIP196_G1_BYTES, BonehBoyenBls12_381ParameterSetMaterialViewOverrides,
@@ -27,17 +27,17 @@ use super::{
     build_parameter_set_product_receipt_params,
 };
 
-/// Covers: CD-08, CR-08, XA-01, BRANCH-PARAMETER-SET-ENCODE-FORM-MISMATCH, BRANCH-PARAMETER-SET-ENCODE-ZERO-COMPONENT, BRANCH-PARAMETER-SET-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-PARAMETER-SET-ENCODE-CODEC-REFUSAL, BRANCH-PARAMETER-SET-ENCODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: ParameterSetProduct::try_new refuses form/view mismatches, all-zero C12-MP or BonehBoyen components, non-canonical EIP-2537 BLS12-381 top-16-byte padding, and out-of-bounds C12-MP slice lengths, and canonically encodes valid forms while preserving form_descriptor.
-/// Arrange: form-mismatched constructor params, all-zero matrix_a and BN254 g1 views, dirty-padding BLS12-381 u0 and AlternativeD hpub views, under-min and over-max C12-MP matrix_a views, and valid views across all six ParameterSetFormDescriptor variants.
+/// Covers: CD-08@v2, CR-08@v2, XA-01@v2, BRANCH-PARAMETER-SET-ENCODE-FORM-MISMATCH@v2, BRANCH-PARAMETER-SET-ENCODE-ZERO-COMPONENT@v2, BRANCH-PARAMETER-SET-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-PARAMETER-SET-ENCODE-CODEC-REFUSAL@v2, BRANCH-PARAMETER-SET-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: ParameterSetProduct::try_new refuses form/view mismatches, all-zero C12-MP or BonehBoyen components, non-canonical EIP-2537 BLS12-381 top-16-byte padding, and out-of-bounds C12-MP slice lengths, and canonically encodes all seven valid forms with V1 prefix while preserving form_descriptor.
+/// Arrange: form-mismatched constructor params, all-zero C12MpCat5Asset matrix_a and BN254 g1 views, dirty-padding BLS12-381 u0 and AlternativeD hpub views, under-min C12MpCat3Asset and over-max C12MpCat5Asset matrix_a views, and valid views across all seven ParameterSetFormDescriptor variants.
 /// Act: invoke ParameterSetProduct::try_new across every refusal and valid input and query form_descriptor().
-/// Assert: each refusal returns its exact typed CredentialFormsError variant and all six valid parameter-set forms succeed with matching form_descriptor().
+/// Assert: each refusal returns its exact typed CredentialFormsError variant and all seven valid parameter-set forms succeed with matching form_descriptor().
 #[test]
 fn parameter_set_try_new_enforces_form_nonzero_eip2537_padding_and_codec_bounds() {
     // Arrange
     let mismatch_params = build_parameter_set_product_constructor_params(
         ParameterSetProductConstructorParamsOverrides {
-            form_descriptor: Some(ParameterSetFormDescriptor::C12MpAsset),
+            form_descriptor: Some(ParameterSetFormDescriptor::C12MpCat5Asset),
             view: Some(ParameterSetView::BonehBoyenBls12_381Asset(
                 build_boneh_boyen_bls12_381_parameter_set_material_view(
                     BonehBoyenBls12_381ParameterSetMaterialViewOverrides::default(),
@@ -47,8 +47,8 @@ fn parameter_set_try_new_enforces_form_nonzero_eip2537_padding_and_codec_bounds(
     );
     let zero_c12_params = build_parameter_set_product_constructor_params(
         ParameterSetProductConstructorParamsOverrides {
-            form_descriptor: Some(ParameterSetFormDescriptor::C12MpAsset),
-            view: Some(ParameterSetView::C12MpAsset(
+            form_descriptor: Some(ParameterSetFormDescriptor::C12MpCat5Asset),
+            view: Some(ParameterSetView::C12MpCat5Asset(
                 build_c12_mp_parameter_set_material_view(C12MpParameterSetMaterialViewOverrides {
                     matrix_a_bytes: Some(vec![0_u8; MIN_C12_MP_MATRIX_A_BYTES]),
                     ..C12MpParameterSetMaterialViewOverrides::default()
@@ -101,8 +101,8 @@ fn parameter_set_try_new_enforces_form_nonzero_eip2537_padding_and_codec_bounds(
     );
     let under_min_c12_params = build_parameter_set_product_constructor_params(
         ParameterSetProductConstructorParamsOverrides {
-            form_descriptor: Some(ParameterSetFormDescriptor::C12MpAsset),
-            view: Some(ParameterSetView::C12MpAsset(
+            form_descriptor: Some(ParameterSetFormDescriptor::C12MpCat3Asset),
+            view: Some(ParameterSetView::C12MpCat3Asset(
                 build_c12_mp_parameter_set_material_view(C12MpParameterSetMaterialViewOverrides {
                     matrix_a_bytes: Some(vec![
                         DEFAULT_MATRIX_A_BYTE;
@@ -115,8 +115,8 @@ fn parameter_set_try_new_enforces_form_nonzero_eip2537_padding_and_codec_bounds(
     );
     let over_max_c12_params = build_parameter_set_product_constructor_params(
         ParameterSetProductConstructorParamsOverrides {
-            form_descriptor: Some(ParameterSetFormDescriptor::C12MpAsset),
-            view: Some(ParameterSetView::C12MpAsset(
+            form_descriptor: Some(ParameterSetFormDescriptor::C12MpCat5Asset),
+            view: Some(ParameterSetView::C12MpCat5Asset(
                 build_c12_mp_parameter_set_material_view(C12MpParameterSetMaterialViewOverrides {
                     matrix_a_bytes: Some(vec![
                         DEFAULT_MATRIX_A_BYTE;
@@ -152,7 +152,7 @@ fn parameter_set_try_new_enforces_form_nonzero_eip2537_padding_and_codec_bounds(
     assert_eq!(
         mismatch_err,
         Err(CredentialFormsError::ParameterSetFormMismatch {
-            expected_form: ParameterSetFormDescriptor::C12MpAsset,
+            expected_form: ParameterSetFormDescriptor::C12MpCat5Asset,
             actual_form: ParameterSetFormDescriptor::BonehBoyenBls12_381Asset,
         })
     );
@@ -200,13 +200,14 @@ fn parameter_set_try_new_enforces_form_nonzero_eip2537_padding_and_codec_bounds(
     }
 } // parameter_set_try_new_enforces_form_nonzero_eip2537_padding_and_codec_bounds
 
-/// Covers: CD-08, CR-08, XA-01, BRANCH-PARAMETER-SET-DECODE-FORM-MISMATCH, BRANCH-PARAMETER-SET-DECODE-CODEC-REFUSAL, BRANCH-PARAMETER-SET-DECODE-WIRE-HEADER-REFUSAL, BRANCH-PARAMETER-SET-DECODE-ZERO-DIGEST-REFUSAL, BRANCH-PARAMETER-SET-DECODE-ZERO-COMPONENT, BRANCH-PARAMETER-SET-DECODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-PARAMETER-SET-DECODE-VALID
-/// Contract: ParameterSetProduct::decode_receipt refuses accepted_form mismatches, corrupted ABI wire frames, unknown/mismatched header wire codes, all-zero parameter_set_digest, all-zero public components, and non-canonical EIP-2537 BLS12-381 padding, and round-trips all six valid ParameterSetFormDescriptor variants.
-/// Arrange: valid built ParameterSetProduct instances across all six forms alongside raw ParameterSetProduct instances carrying truncated wire bytes, unknown/mismatched credential_form and identity_scope header codes, zero digest, zero g1, and dirty EIP-2537 top-16-byte padding.
-/// Act: invoke decode_receipt across every refusal fixture and all six valid parameter-set products.
+/// Covers: CD-08@v2, CR-08@v2, XA-01@v2, BRANCH-PARAMETER-SET-DECODE-FORM-MISMATCH@v2, BRANCH-PARAMETER-SET-DECODE-EMPTY-ENCODING, BRANCH-PARAMETER-SET-DECODE-UNSUPPORTED-VERSION, BRANCH-PARAMETER-SET-DECODE-CODEC-REFUSAL@v2, BRANCH-PARAMETER-SET-DECODE-WIRE-HEADER-REFUSAL@v2, BRANCH-PARAMETER-SET-DECODE-ZERO-DIGEST-REFUSAL@v2, BRANCH-PARAMETER-SET-DECODE-ZERO-COMPONENT@v2, BRANCH-PARAMETER-SET-DECODE-NON-CANONICAL-EIP2537-PADDING@v2, BRANCH-PARAMETER-SET-DECODE-VALID@v2
+/// Contract: ParameterSetProduct::decode_receipt refuses accepted_form mismatches, empty product buffers, unsupported encoding-version tags, corrupted V1 ABI wire frames, unknown/mismatched header wire codes, all-zero parameter_set_digest, all-zero public components, and non-canonical EIP-2537 BLS12-381 padding, and round-trips all seven valid ParameterSetFormDescriptor variants.
+/// Arrange: valid built ParameterSetProduct instances across all seven forms alongside raw ParameterSetProduct instances carrying empty bytes, 0_u8 and 2_u8 version bytes, V1-prefixed truncated wire bytes, unknown/mismatched credential_form and identity_scope header codes, zero digest, zero g1, and dirty EIP-2537 top-16-byte padding.
+/// Act: invoke decode_receipt across every refusal fixture and all seven valid parameter-set products.
 /// Assert: each refusal returns its exact typed CredentialFormsError variant and every valid product decodes back to its exact ParameterSetView.
 #[test]
-fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_round_trip() {
+fn parameter_set_decode_receipt_enforces_version_wire_header_digest_nonzero_padding_and_round_trip()
+{
     // Arrange
     let form = ParameterSetFormDescriptor::BonehBoyenBls12_381Asset;
     let schema = form.schema().expect("BLS12-381 parameter set schema");
@@ -217,7 +218,7 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
         });
     let mismatch_receipt =
         build_parameter_set_product_receipt_params(ParameterSetProductReceiptParamsOverrides {
-            accepted_form: Some(ParameterSetFormDescriptor::C12MpAsset),
+            accepted_form: Some(ParameterSetFormDescriptor::C12MpCat5Asset),
         });
     let matching_receipt =
         build_parameter_set_product_receipt_params(ParameterSetProductReceiptParamsOverrides {
@@ -228,17 +229,29 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     let g2_vec = canonical_eip2537_g2_bytes(DEFAULT_BLS_G2_BYTE).to_vec();
     let digest_bytes = [0x33_u8; BYTES64_IDENTIFIER_BYTES];
 
+    let raw_empty = ParameterSetProduct {
+        form_descriptor: form,
+        encoding: Vec::new(),
+    };
+    let raw_zero_version = ParameterSetProduct {
+        form_descriptor: form,
+        encoding: vec![0_u8],
+    };
+    let raw_future_version = ParameterSetProduct {
+        form_descriptor: form,
+        encoding: vec![2_u8, 0_u8],
+    };
     let raw_truncated = ParameterSetProduct {
         form_descriptor: form,
-        encoding: vec![0_u8; EVM_ABI_WORD_BYTES],
+        encoding: prepend_v1_tag(vec![0_u8; EVM_ABI_WORD_BYTES]),
     };
     let raw_unknown_cf = ParameterSetProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(0),
-                FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
+                FieldValue::Uint8(IdentityScope::Asset.wire_code()),
                 FieldValue::Bytes64(digest_bytes),
                 FieldValue::Bytes(g1_vec.clone()),
                 FieldValue::Bytes(g1_vec.clone()),
@@ -250,11 +263,11 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     };
     let raw_mismatch_cf = ParameterSetProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Entitlement.wire_code()),
-                FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
+                FieldValue::Uint8(IdentityScope::Asset.wire_code()),
                 FieldValue::Bytes64(digest_bytes),
                 FieldValue::Bytes(g1_vec.clone()),
                 FieldValue::Bytes(g1_vec.clone()),
@@ -266,7 +279,7 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     };
     let raw_unknown_scope = ParameterSetProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
@@ -282,11 +295,11 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     };
     let raw_mismatch_scope = ParameterSetProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
-                FieldValue::Uint8(IdentityScope::EntitlementScope.wire_code()),
+                FieldValue::Uint8(IdentityScope::Entitlement.wire_code()),
                 FieldValue::Bytes64(digest_bytes),
                 FieldValue::Bytes(g1_vec.clone()),
                 FieldValue::Bytes(g1_vec.clone()),
@@ -298,11 +311,11 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     };
     let raw_zero_digest = ParameterSetProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
-                FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
+                FieldValue::Uint8(IdentityScope::Asset.wire_code()),
                 FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES]),
                 FieldValue::Bytes(g1_vec.clone()),
                 FieldValue::Bytes(g1_vec.clone()),
@@ -314,11 +327,11 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     };
     let raw_zero_component = ParameterSetProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
-                FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
+                FieldValue::Uint8(IdentityScope::Asset.wire_code()),
                 FieldValue::Bytes64(digest_bytes),
                 FieldValue::Bytes(vec![0_u8; BLS12_381_EIP2537_G1_BYTES]),
                 FieldValue::Bytes(g1_vec.clone()),
@@ -332,11 +345,11 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     dirty_g1_vec[0] = 0x04;
     let raw_dirty_padding = ParameterSetProduct {
         form_descriptor: form,
-        encoding: encode_raw_evm_frame(
+        encoding: encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
-                FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
+                FieldValue::Uint8(IdentityScope::Asset.wire_code()),
                 FieldValue::Bytes64(digest_bytes),
                 FieldValue::Bytes(dirty_g1_vec),
                 FieldValue::Bytes(g1_vec.clone()),
@@ -349,6 +362,9 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
 
     // Act
     let mismatch_err = valid_product.decode_receipt(mismatch_receipt);
+    let empty_err = raw_empty.decode_receipt(matching_receipt);
+    let zero_ver_err = raw_zero_version.decode_receipt(matching_receipt);
+    let future_ver_err = raw_future_version.decode_receipt(matching_receipt);
     let truncated_err = raw_truncated.decode_receipt(matching_receipt);
     let unknown_cf_err = raw_unknown_cf.decode_receipt(matching_receipt);
     let mismatch_cf_err = raw_mismatch_cf.decode_receipt(matching_receipt);
@@ -379,9 +395,18 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     assert_eq!(
         mismatch_err,
         Err(CredentialFormsError::ParameterSetFormMismatch {
-            expected_form: ParameterSetFormDescriptor::C12MpAsset,
+            expected_form: ParameterSetFormDescriptor::C12MpCat5Asset,
             actual_form: form,
         })
+    );
+    assert_eq!(empty_err, Err(CredentialFormsError::EmptyProductEncoding));
+    assert_eq!(
+        zero_ver_err,
+        Err(CredentialFormsError::UnsupportedEncodingVersion { wire_code: 0 })
+    );
+    assert_eq!(
+        future_ver_err,
+        Err(CredentialFormsError::UnsupportedEncodingVersion { wire_code: 2 })
     );
     assert_eq!(
         truncated_err,
@@ -417,8 +442,8 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     assert_eq!(
         mismatch_scope_err,
         Err(CredentialFormsError::IdentityScopeMismatch {
-            expected_scope: IdentityScope::AssetScope,
-            actual_scope: IdentityScope::EntitlementScope,
+            expected_scope: IdentityScope::Asset,
+            actual_scope: IdentityScope::Entitlement,
         })
     );
     assert_eq!(
@@ -438,4 +463,4 @@ fn parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_
     for (expected_view, decoded) in round_trips {
         assert_eq!(decoded, Ok(expected_view));
     }
-} // parameter_set_decode_receipt_enforces_wire_header_digest_nonzero_padding_and_round_trip
+} // parameter_set_decode_receipt_enforces_version_wire_header_digest_nonzero_padding_and_round_trip

@@ -136,6 +136,15 @@ impl Display for CapsuleAndKeyFormsError {
             Self::DeploymentIdentity(err) => write!(f, "deployment identity refusal: {err}"),
             Self::PieceGeometry(err) => write!(f, "piece geometry refusal: {err}"),
             Self::CredentialForms(err) => write!(f, "credential forms refusal: {err}"),
+            Self::EmptyProductEncoding => {
+                write!(f, "product encoding buffer is empty and lacks version tag")
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => {
+                write!(
+                    f,
+                    "unsupported product encoding-version wire code {wire_code}"
+                )
+            }
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -163,6 +172,13 @@ impl Display for CapsuleAndKeyFormsError {
             } => write!(
                 f,
                 "digest context length {actual_bytes} exceeds maximum {max_bytes}"
+            ),
+            Self::DigestTranscriptLengthOverflow {
+                context_bytes,
+                encoding_bytes,
+            } => write!(
+                f,
+                "digest transcript dimension overflow (context {context_bytes} bytes, encoding {encoding_bytes} bytes)"
             ),
             Self::CapsuleFormMismatch {
                 expected_form,
@@ -302,10 +318,13 @@ impl Error for CapsuleAndKeyFormsError {
             Self::DeploymentIdentity(err) => Some(err),
             Self::PieceGeometry(err) => Some(err),
             Self::CredentialForms(err) => Some(err),
-            Self::UnknownIdentifierName { .. }
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
             | Self::UnknownWireCode { .. }
             | Self::UnsupportedCredentialWrapSuiteCombination { .. }
             | Self::DigestContextExceedsMaximum { .. }
+            | Self::DigestTranscriptLengthOverflow { .. }
             | Self::CapsuleFormMismatch { .. }
             | Self::EncapsulatedKeyFormMismatch { .. }
             | Self::PieceGroupKeyFormMismatch { .. }

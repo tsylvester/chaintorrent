@@ -23,16 +23,18 @@ use super::interface::{
     MAX_LOCATOR_SET_BUNDLE_ENCODED_BYTES, MAX_LOCATOR_SUBFRAME_ENCODED_BYTES,
     MAX_LOCATORS_AND_SIDECARS_BUNDLE_ENCODED_BYTES, MAX_LOCATORS_PER_SWARM_OBJECT,
     MAX_SIDECAR_BINDING_SUBFRAME_ENCODED_BYTES, MAX_SIDECAR_SET_BUNDLE_ENCODED_BYTES,
-    MAX_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES, MIN_LOCATOR_SET_BUNDLE_ENCODED_BYTES,
-    MIN_LOCATOR_SUBFRAME_ENCODED_BYTES, MIN_LOCATORS_AND_SIDECARS_BUNDLE_ENCODED_BYTES,
-    MIN_SIDECAR_BINDING_SUBFRAME_ENCODED_BYTES, MIN_SIDECAR_SET_BUNDLE_ENCODED_BYTES,
-    MIN_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES,
+    MAX_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES, MIN_CONTENT_TERMS_SUBFRAME_ENCODED_BYTES,
+    MIN_LOCATOR_SET_BUNDLE_ENCODED_BYTES, MIN_LOCATOR_SUBFRAME_ENCODED_BYTES,
+    MIN_LOCATORS_AND_SIDECARS_BUNDLE_ENCODED_BYTES, MIN_SIDECAR_BINDING_SUBFRAME_ENCODED_BYTES,
+    MIN_SIDECAR_SET_BUNDLE_ENCODED_BYTES, MIN_UPSTREAM_ATTESTATION_SUBFRAME_ENCODED_BYTES,
 };
 use super::interface_error::CompatibilitySuiteError;
 use super::interface_products::{
     HashCardAdvisoryBacklinkView, HashCardSidecarBindingView, HashCardUpstreamAttestationView,
 };
-use super::products_statement_and_release::{decode_subframe_strict, encode_evm_frame};
+use super::products_statement_and_release::{
+    decode_subframe_strict, encode_evm_frame, expect_bytes_field,
+};
 
 pub(super) struct DecodedExtensionsBundle {
     pub(super) content_terms: ContentTermsProduct,
@@ -107,7 +109,7 @@ fn extensions_and_bindings_bundle_schema() -> CompatibilitySuiteSchemaReturn {
         vec![
             FieldDescriptor::Uint8,
             FieldDescriptor::Bytes(ByteLengthBounds {
-                min_bytes: 32,
+                min_bytes: MIN_CONTENT_TERMS_SUBFRAME_ENCODED_BYTES,
                 max_bytes: MAX_CONTENT_TERMS_ENCODED_BYTES,
             }),
             FieldDescriptor::Bytes(ByteLengthBounds {
@@ -149,9 +151,7 @@ fn decode_locator_set_bundle(
     let frame = decode_subframe_strict(schema, raw_bundle)?;
     let mut out = Vec::with_capacity(expected_count);
     for field in frame.fields() {
-        let FieldValue::Bytes(raw_loc) = field else {
-            return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
-        };
+        let raw_loc = expect_bytes_field(field)?;
         out.push(decode_locator_subframe(raw_loc)?);
     }
     Ok(out)
@@ -330,9 +330,7 @@ pub(super) fn decode_extensions_and_bindings_bundle(
     )?;
     let mut live_sidecars = Vec::with_capacity(sidecar_count);
     for field in sidecar_bundle_frame.fields() {
-        let FieldValue::Bytes(raw_sidecar) = field else {
-            return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
-        };
+        let raw_sidecar = expect_bytes_field(field)?;
         live_sidecars.push(decode_sidecar_binding_subframe(raw_sidecar)?);
     }
 

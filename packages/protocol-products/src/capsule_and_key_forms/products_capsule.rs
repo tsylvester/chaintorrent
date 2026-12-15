@@ -1,4 +1,4 @@
-//! Shared `EvmAbiCodec` framing, identity/geometry wire helpers, `EIP-2537` coordinate-padding verification, and `CapsuleProduct` form encoder and receipt decoder.
+//! Shared `1`-byte versioned `EvmAbiCodec` framing, identity/geometry wire helpers, `EIP-2537` coordinate-padding verification, and `CapsuleProduct` form encoder and receipt decoder.
 
 use canonical_codec::evm_abi::{EvmAbiCodec, EvmAbiCodecConstructorParams};
 use canonical_codec::field_frame::{
@@ -6,6 +6,7 @@ use canonical_codec::field_frame::{
     EncodeFramePayload, FieldFrame, FieldFrameConstructorParams, FieldFrameSchema, FieldValue,
     ICanonicalWordCodec,
 };
+use zeroize::Zeroize;
 
 use crate::credential_forms::{
     BLS12_381_EIP2537_G1_BYTES, BLS12_381_EIP2537_G2_BYTES, BN254_EIP196_G1_BYTES,
@@ -21,9 +22,11 @@ use crate::deployment_identity::{
 use crate::piece_geometry::{GroupIndex, GroupIndexConstructorParams};
 
 use super::interface::{
-    CapsuleFormDescriptor, InternalBytes64Return, InternalBytesReturn, InternalCapsuleTailReturn,
+    CapsuleAndKeyFormsEncodingVersion, CapsuleFormDescriptor, ENCODING_VERSION_TAG_BYTES,
+    InternalBytes64Return, InternalBytesReturn, InternalCapsuleTailReturn,
     InternalDeploymentIdReturn, InternalDigestReturn, InternalFixedBytesReturn,
-    InternalFrameReturn, InternalGroupIndexReturn, InternalUnitReturn, SerializedCapsuleTail,
+    InternalFrameReturn, InternalGroupIndexReturn, InternalIndexReturn, InternalUnitReturn,
+    SerializedCapsuleTail,
 };
 use super::interface_error::CapsuleAndKeyFormsError;
 use super::interface_products::{
@@ -35,28 +38,67 @@ use super::interface_products::{
 };
 use super::keyed_digest::{PRODUCT_TAG_CAPSULE, compute_public_keyed_digest};
 
-pub(super) fn encode_evm_frame(
+pub(super) fn checked_field_sum(lhs: usize, rhs: usize) -> InternalIndexReturn {
+    lhs.checked_add(rhs)
+        .ok_or(CapsuleAndKeyFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: lhs,
+            encoding_bytes: rhs,
+        })
+}
+
+pub(super) fn encode_versioned_evm_frame(
     schema: FieldFrameSchema,
     fields: Vec<FieldValue>,
 ) -> InternalBytesReturn {
     let frame = FieldFrame::try_new(FieldFrameConstructorParams { fields })
         .map_err(CapsuleAndKeyFormsError::CanonicalCodec)?;
     let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
+    let mut encoded = codec
         .encode_frame(
             EncodeFrameParams { schema },
             EncodeFramePayload { frame: &frame },
         )
-        .map(|encoded| encoded.bytes)
-        .map_err(CapsuleAndKeyFormsError::CanonicalCodec)
+        .map_err(CapsuleAndKeyFormsError::CanonicalCodec)?;
+    let Some(total_len) = ENCODING_VERSION_TAG_BYTES.checked_add(encoded.bytes.len()) else {
+        let encoding_bytes = encoded.bytes.len();
+        encoded.bytes.zeroize();
+        return Err(CapsuleAndKeyFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: 0,
+            encoding_bytes,
+        });
+    };
+    let mut versioned = Vec::with_capacity(total_len);
+    versioned.push(CapsuleAndKeyFormsEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&encoded.bytes);
+    encoded.bytes.zeroize();
+    Ok(versioned)
 }
 
-pub(super) fn decode_evm_frame(schema: FieldFrameSchema, bytes: &[u8]) -> InternalFrameReturn {
-    let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
-        .decode_frame(DecodeFrameParams { schema }, DecodeFramePayload { bytes })
-        .map(|decoded| decoded.frame)
-        .map_err(CapsuleAndKeyFormsError::CanonicalCodec)
+pub(super) fn decode_versioned_evm_frame(
+    schema: FieldFrameSchema,
+    bytes: &[u8],
+) -> InternalFrameReturn {
+    let Some((&leading_byte, abi_bytes)) = bytes.split_first() else {
+        return Err(CapsuleAndKeyFormsError::EmptyProductEncoding);
+    };
+    let version =
+        CapsuleAndKeyFormsEncodingVersion::try_from_wire_code(leading_byte).map_err(|_| {
+            CapsuleAndKeyFormsError::UnsupportedEncodingVersion {
+                wire_code: leading_byte,
+            }
+        })?;
+    match version {
+        CapsuleAndKeyFormsEncodingVersion::V1 => {
+            let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
+            codec
+                .decode_frame(
+                    DecodeFrameParams { schema },
+                    DecodeFramePayload { bytes: abi_bytes },
+                )
+                .map(|decoded| decoded.frame)
+                .map_err(CapsuleAndKeyFormsError::CanonicalCodec)
+        }
+    }
 }
 
 pub(super) fn extract_deployment_id_bytes(deployment_id: &DeploymentId) -> InternalBytes64Return {
@@ -176,7 +218,7 @@ fn validate_bls12_381_capsule_points(
 
 pub(super) fn validate_and_serialize_capsule_tail(view: CapsuleView) -> InternalCapsuleTailReturn {
     match view {
-        CapsuleView::C12MpAsset(m) => {
+        CapsuleView::C12MpCat5Asset(m) | CapsuleView::C12MpCat3Asset(m) => {
             if m.c_a_bytes.is_empty()
                 || m.c_u_bytes.is_empty()
                 || is_non_empty_all_zero(&m.c_a_bytes)
@@ -247,6 +289,100 @@ pub(super) fn validate_and_serialize_capsule_tail(view: CapsuleView) -> Internal
     }
 }
 
+fn decode_c12_mp_capsule_material(
+    parameter_set_digest: ParameterSetDigest,
+    tail_fields: &[FieldValue],
+    base_index: usize,
+) -> Result<C12MpCapsuleMaterialView, CapsuleAndKeyFormsError> {
+    let [FieldValue::Bytes(c_a), FieldValue::Bytes(c_u)] = tail_fields else {
+        return Err(CapsuleAndKeyFormsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: checked_field_sum(base_index, 2)?,
+                actual_fields: checked_field_sum(base_index, tail_fields.len())?,
+            },
+        ));
+    };
+    if is_non_empty_all_zero(c_a) || is_non_empty_all_zero(c_u) {
+        return Err(CapsuleAndKeyFormsError::ZeroCapsuleComponent);
+    }
+    Ok(C12MpCapsuleMaterialView {
+        parameter_set_digest,
+        c_a_bytes: c_a.clone(),
+        c_u_bytes: c_u.clone(),
+    })
+}
+
+fn decode_bls12_381_capsule_material(
+    parameter_set_digest: ParameterSetDigest,
+    tail_fields: &[FieldValue],
+    base_index: usize,
+) -> Result<BonehBoyenBls12_381CapsuleMaterialView, CapsuleAndKeyFormsError> {
+    let [
+        FieldValue::Bytes(u_bytes),
+        FieldValue::Bytes(v_bytes),
+        FieldValue::Bytes(w_bytes),
+    ] = tail_fields
+    else {
+        return Err(CapsuleAndKeyFormsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: checked_field_sum(base_index, 3)?,
+                actual_fields: checked_field_sum(base_index, tail_fields.len())?,
+            },
+        ));
+    };
+    validate_bls12_381_capsule_points(u_bytes, v_bytes, w_bytes)?;
+    Ok(BonehBoyenBls12_381CapsuleMaterialView {
+        parameter_set_digest,
+        point_u_g2: copy_fixed_array::<BLS12_381_EIP2537_G2_BYTES>(u_bytes, base_index)?,
+        point_v_g1: copy_fixed_array::<BLS12_381_EIP2537_G1_BYTES>(
+            v_bytes,
+            checked_field_sum(base_index, 1)?,
+        )?,
+        point_w_g1: copy_fixed_array::<BLS12_381_EIP2537_G1_BYTES>(
+            w_bytes,
+            checked_field_sum(base_index, 2)?,
+        )?,
+    })
+}
+
+fn decode_bn254_capsule_material(
+    parameter_set_digest: ParameterSetDigest,
+    tail_fields: &[FieldValue],
+    base_index: usize,
+) -> Result<BonehBoyenBn254CapsuleMaterialView, CapsuleAndKeyFormsError> {
+    let [
+        FieldValue::Bytes(u_bytes),
+        FieldValue::Bytes(v_bytes),
+        FieldValue::Bytes(w_bytes),
+    ] = tail_fields
+    else {
+        return Err(CapsuleAndKeyFormsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: checked_field_sum(base_index, 3)?,
+                actual_fields: checked_field_sum(base_index, tail_fields.len())?,
+            },
+        ));
+    };
+    if is_non_empty_all_zero(u_bytes)
+        || is_non_empty_all_zero(v_bytes)
+        || is_non_empty_all_zero(w_bytes)
+    {
+        return Err(CapsuleAndKeyFormsError::ZeroCapsuleComponent);
+    }
+    Ok(BonehBoyenBn254CapsuleMaterialView {
+        parameter_set_digest,
+        point_u_g2: copy_fixed_array::<BN254_EIP197_G2_BYTES>(u_bytes, base_index)?,
+        point_v_g1: copy_fixed_array::<BN254_EIP196_G1_BYTES>(
+            v_bytes,
+            checked_field_sum(base_index, 1)?,
+        )?,
+        point_w_g1: copy_fixed_array::<BN254_EIP196_G1_BYTES>(
+            w_bytes,
+            checked_field_sum(base_index, 2)?,
+        )?,
+    })
+}
+
 pub(super) fn decode_capsule_from_tail(
     accepted_form: CapsuleFormDescriptor,
     parameter_set_digest: ParameterSetDigest,
@@ -254,92 +390,29 @@ pub(super) fn decode_capsule_from_tail(
     base_index: usize,
 ) -> CapsuleProductDecodeReceiptReturn {
     match accepted_form {
-        CapsuleFormDescriptor::C12MpAsset => {
-            let [FieldValue::Bytes(c_a), FieldValue::Bytes(c_u)] = tail_fields else {
-                return Err(CapsuleAndKeyFormsError::CanonicalCodec(
-                    CanonicalCodecError::FieldCountMismatch {
-                        expected_fields: base_index + 2,
-                        actual_fields: base_index + tail_fields.len(),
-                    },
-                ));
-            };
-            if is_non_empty_all_zero(c_a) || is_non_empty_all_zero(c_u) {
-                return Err(CapsuleAndKeyFormsError::ZeroCapsuleComponent);
-            }
-            Ok(CapsuleView::C12MpAsset(C12MpCapsuleMaterialView {
-                parameter_set_digest,
-                c_a_bytes: c_a.clone(),
-                c_u_bytes: c_u.clone(),
-            }))
+        CapsuleFormDescriptor::C12MpCat5Asset => Ok(CapsuleView::C12MpCat5Asset(
+            decode_c12_mp_capsule_material(parameter_set_digest, tail_fields, base_index)?,
+        )),
+        CapsuleFormDescriptor::C12MpCat3Asset => Ok(CapsuleView::C12MpCat3Asset(
+            decode_c12_mp_capsule_material(parameter_set_digest, tail_fields, base_index)?,
+        )),
+        CapsuleFormDescriptor::BonehBoyenBls12_381Asset => {
+            Ok(CapsuleView::BonehBoyenBls12_381Asset(
+                decode_bls12_381_capsule_material(parameter_set_digest, tail_fields, base_index)?,
+            ))
         }
-        CapsuleFormDescriptor::BonehBoyenBls12_381Asset
-        | CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement => {
-            let [
-                FieldValue::Bytes(u_bytes),
-                FieldValue::Bytes(v_bytes),
-                FieldValue::Bytes(w_bytes),
-            ] = tail_fields
-            else {
-                return Err(CapsuleAndKeyFormsError::CanonicalCodec(
-                    CanonicalCodecError::FieldCountMismatch {
-                        expected_fields: base_index + 3,
-                        actual_fields: base_index + tail_fields.len(),
-                    },
-                ));
-            };
-            validate_bls12_381_capsule_points(u_bytes, v_bytes, w_bytes)?;
-            let material = BonehBoyenBls12_381CapsuleMaterialView {
-                parameter_set_digest,
-                point_u_g2: copy_fixed_array::<BLS12_381_EIP2537_G2_BYTES>(u_bytes, base_index)?,
-                point_v_g1: copy_fixed_array::<BLS12_381_EIP2537_G1_BYTES>(
-                    v_bytes,
-                    base_index + 1,
-                )?,
-                point_w_g1: copy_fixed_array::<BLS12_381_EIP2537_G1_BYTES>(
-                    w_bytes,
-                    base_index + 2,
-                )?,
-            };
-            match accepted_form {
-                CapsuleFormDescriptor::BonehBoyenBls12_381Asset => {
-                    Ok(CapsuleView::BonehBoyenBls12_381Asset(material))
-                }
-                _ => Ok(CapsuleView::BonehBoyenBls12_381Entitlement(material)),
-            }
+        CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement => {
+            Ok(CapsuleView::BonehBoyenBls12_381Entitlement(
+                decode_bls12_381_capsule_material(parameter_set_digest, tail_fields, base_index)?,
+            ))
         }
-        CapsuleFormDescriptor::BonehBoyenBn254Asset
-        | CapsuleFormDescriptor::BonehBoyenBn254Entitlement => {
-            let [
-                FieldValue::Bytes(u_bytes),
-                FieldValue::Bytes(v_bytes),
-                FieldValue::Bytes(w_bytes),
-            ] = tail_fields
-            else {
-                return Err(CapsuleAndKeyFormsError::CanonicalCodec(
-                    CanonicalCodecError::FieldCountMismatch {
-                        expected_fields: base_index + 3,
-                        actual_fields: base_index + tail_fields.len(),
-                    },
-                ));
-            };
-            if is_non_empty_all_zero(u_bytes)
-                || is_non_empty_all_zero(v_bytes)
-                || is_non_empty_all_zero(w_bytes)
-            {
-                return Err(CapsuleAndKeyFormsError::ZeroCapsuleComponent);
-            }
-            let material = BonehBoyenBn254CapsuleMaterialView {
-                parameter_set_digest,
-                point_u_g2: copy_fixed_array::<BN254_EIP197_G2_BYTES>(u_bytes, base_index)?,
-                point_v_g1: copy_fixed_array::<BN254_EIP196_G1_BYTES>(v_bytes, base_index + 1)?,
-                point_w_g1: copy_fixed_array::<BN254_EIP196_G1_BYTES>(w_bytes, base_index + 2)?,
-            };
-            match accepted_form {
-                CapsuleFormDescriptor::BonehBoyenBn254Asset => {
-                    Ok(CapsuleView::BonehBoyenBn254Asset(material))
-                }
-                _ => Ok(CapsuleView::BonehBoyenBn254Entitlement(material)),
-            }
+        CapsuleFormDescriptor::BonehBoyenBn254Asset => Ok(CapsuleView::BonehBoyenBn254Asset(
+            decode_bn254_capsule_material(parameter_set_digest, tail_fields, base_index)?,
+        )),
+        CapsuleFormDescriptor::BonehBoyenBn254Entitlement => {
+            Ok(CapsuleView::BonehBoyenBn254Entitlement(
+                decode_bn254_capsule_material(parameter_set_digest, tail_fields, base_index)?,
+            ))
         }
         CapsuleFormDescriptor::AlternativeDDualEntitlement => {
             let [
@@ -352,8 +425,8 @@ pub(super) fn decode_capsule_from_tail(
             else {
                 return Err(CapsuleAndKeyFormsError::CanonicalCodec(
                     CanonicalCodecError::FieldCountMismatch {
-                        expected_fields: base_index + 5,
-                        actual_fields: base_index + tail_fields.len(),
+                        expected_fields: checked_field_sum(base_index, 5)?,
+                        actual_fields: checked_field_sum(base_index, tail_fields.len())?,
                     },
                 ));
             };
@@ -368,15 +441,15 @@ pub(super) fn decode_capsule_from_tail(
                     c_u_bytes: c_u.clone(),
                     point_u_g2: copy_fixed_array::<BLS12_381_EIP2537_G2_BYTES>(
                         u_bytes,
-                        base_index + 2,
+                        checked_field_sum(base_index, 2)?,
                     )?,
                     point_v_g1: copy_fixed_array::<BLS12_381_EIP2537_G1_BYTES>(
                         v_bytes,
-                        base_index + 3,
+                        checked_field_sum(base_index, 3)?,
                     )?,
                     point_w_g1: copy_fixed_array::<BLS12_381_EIP2537_G1_BYTES>(
                         w_bytes,
-                        base_index + 4,
+                        checked_field_sum(base_index, 4)?,
                     )?,
                 },
             ))
@@ -385,7 +458,7 @@ pub(super) fn decode_capsule_from_tail(
 }
 
 impl CapsuleProduct {
-    /// Validates and canonically ABI-encodes public capsule material under `params.form_descriptor`.
+    /// Validates and canonically version-frames and ABI-encodes public capsule material under `params.form_descriptor`.
     pub fn try_new(params: CapsuleProductConstructorParams) -> CapsuleProductTryNewReturn {
         let actual_form = params.view.form_descriptor();
         if params.form_descriptor != actual_form {
@@ -396,7 +469,8 @@ impl CapsuleProduct {
         }
         let schema = params.form_descriptor.schema()?;
         let serialized = validate_and_serialize_capsule_tail(params.view)?;
-        let mut fields = Vec::with_capacity(3 + serialized.tail_fields.len());
+        let mut fields =
+            Vec::with_capacity(checked_field_sum(3_usize, serialized.tail_fields.len())?);
         fields.push(FieldValue::Uint8(
             params.form_descriptor.credential_form().wire_code(),
         ));
@@ -405,7 +479,7 @@ impl CapsuleProduct {
         ));
         fields.push(FieldValue::Bytes64(serialized.digest_bytes));
         fields.extend(serialized.tail_fields);
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,
@@ -430,7 +504,7 @@ impl CapsuleProduct {
             });
         }
         let schema = params.accepted_form.schema()?;
-        let frame = decode_evm_frame(schema, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(schema, &self.encoding)?;
         let [
             FieldValue::Uint8(raw_cf),
             FieldValue::Uint8(raw_scope),

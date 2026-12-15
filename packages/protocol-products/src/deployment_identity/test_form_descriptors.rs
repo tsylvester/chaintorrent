@@ -1,32 +1,35 @@
 //! Unit tests for closed bounded `*FormDescriptor` spellings, wire codes, projections, boundary admissions/refusals, and EVM ABI `FieldFrameSchema` definitions.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 
+use boundary_wrappers::single_use_wrapper::{PublicSingleUseMaterialKind, SingleUseFormDescriptor};
 use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor};
 
 use super::{
     BYTES64_IDENTIFIER_BYTES, Caip19PaymentAssetViewOverrides, CompatibilitySuiteIdFormDescriptor,
     ContentTermsFormDescriptor, ContentTermsPolicyIdentifier, DeploymentIdFormDescriptor,
     DeploymentIdentityDomain, DeploymentIdentityError, DigestBytes64PaymentAssetViewOverrides,
-    EntitlementIdFormDescriptor, EntitlementIdView, EvmBytes20PrincipalViewOverrides,
-    EvmUint256EntitlementViewOverrides, IntervalIndexFormDescriptor, MAX_CAIP19_ASSET_TYPE_BYTES,
-    MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES, MAX_CONTENT_TERMS_ENCODED_BYTES,
-    MAX_CONTENT_TERMS_TEXT_BYTES, MAX_LICENSE_IDENTIFIER_BYTES, MIN_CAIP19_ASSET_TYPE_BYTES,
-    MIN_CONTENT_TERMS_TEXT_BYTES, MIN_LICENSE_IDENTIFIER_BYTES, ParameterSetDigestFormDescriptor,
-    PaymentAssetIdFormDescriptor, PaymentAssetIdView, PaymentAssetKindIdentifier,
-    PrincipalIdFormDescriptor, PrincipalIdView, ProtocolBytes64EntitlementViewOverrides,
-    ProtocolBytes64PrincipalViewOverrides, build_caip19_payment_asset_view,
-    build_digest_bytes64_payment_asset_view, build_evm_bytes20_principal_view,
-    build_evm_uint256_entitlement_view, build_protocol_bytes64_entitlement_view,
-    build_protocol_bytes64_principal_view,
+    ENCODING_VERSION_TAG_BYTES, EntitlementIdFormDescriptor, EntitlementIdView,
+    EvmBytes20PrincipalViewOverrides, EvmUint256EntitlementViewOverrides,
+    IntervalIndexFormDescriptor, MAX_CAIP19_ASSET_TYPE_BYTES, MAX_CAIP19_PAYMENT_ASSET_ABI_BYTES,
+    MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES, MAX_CONTENT_TERMS_ABI_BYTES,
+    MAX_CONTENT_TERMS_ENCODED_BYTES, MAX_CONTENT_TERMS_TEXT_BYTES, MAX_LICENSE_IDENTIFIER_BYTES,
+    MIN_CAIP19_ASSET_TYPE_BYTES, MIN_CONTENT_TERMS_TEXT_BYTES, MIN_LICENSE_IDENTIFIER_BYTES,
+    ParameterSetDigestFormDescriptor, PaymentAssetIdFormDescriptor, PaymentAssetIdView,
+    PaymentAssetKindIdentifier, PrincipalIdFormDescriptor, PrincipalIdView,
+    ProtocolBytes64EntitlementViewOverrides, ProtocolBytes64PrincipalViewOverrides,
+    VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES, VERSIONED_SINGLE_WORD_PRODUCT_ENCODED_BYTES,
+    build_caip19_payment_asset_view, build_digest_bytes64_payment_asset_view,
+    build_evm_bytes20_principal_view, build_evm_uint256_entitlement_view,
+    build_protocol_bytes64_entitlement_view, build_protocol_bytes64_principal_view,
 };
 
-/// Covers: IC-05, IC-09, LC-10, LI-01, XA-01, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-WIRE-CODE, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-FORM-DESCRIPTOR-SCHEMA
-/// Contract: all eight closed *FormDescriptor sets expose distinct canonical spellings, nonzero wire codes, view/policy/asset_kind projections, exact boundary admission/refusal, and validated EVM ABI FieldFrameSchemas across all fifteen variants.
+/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-WIRE-CODE@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-FORM-DESCRIPTOR-SCHEMA@v2
+/// Contract: all eight closed *FormDescriptor sets expose distinct canonical spellings, nonzero wire codes, single_use_form_descriptor, view/policy/asset_kind projections, exact boundary admission/refusal, and validated EVM ABI FieldFrameSchemas across all fifteen variants.
 /// Arrange: ALL slices of all eight *FormDescriptor types, multi-variant PrincipalIdView, EntitlementIdView, and PaymentAssetIdView instances, and unrecognized spellings and wire codes for each descriptor domain.
-/// Act: evaluate view.form_descriptor(), asset_kind(), policy(), ALL.map(name), ALL.map(wire_code), try_from_name, TryFrom<&str>, try_from_wire_code, TryFrom<u8>, unknown-name/wire-code refusals, and ALL.map(schema) across all fifteen closed descriptor variants.
+/// Act: evaluate single_use_form_descriptor(), view.form_descriptor(), asset_kind(), policy(), ALL.map(name), ALL.map(wire_code), try_from_name, TryFrom<&str>, try_from_wire_code, TryFrom<u8>, unknown-name/wire-code refusals, and ALL.map(schema) across all fifteen closed descriptor variants.
 /// Assert: projections match, all fifteen spellings are distinct and match exact canonical names and nonzero wire codes, every spelling and wire code round-trips via try_from_* and TryFrom, every unknown spelling and wire code fails closed with exact DeploymentIdentityDomain, and all fifteen schemas match their declared FieldDescriptor sequence and max_encoded_bytes ceiling.
 #[test]
 fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_admissions_and_schemas()
@@ -44,13 +47,13 @@ fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_adm
     let proto_ent_view = EntitlementIdView::ProtocolBytes64(
         build_protocol_bytes64_entitlement_view(ProtocolBytes64EntitlementViewOverrides::default()),
     );
-    let digest_asset_view = PaymentAssetIdView::DigestBytes64(
-        build_digest_bytes64_payment_asset_view(DigestBytes64PaymentAssetViewOverrides::default()),
-    );
-    let native_asset_view = PaymentAssetIdView::Caip19NativeBytes64(
-        build_caip19_payment_asset_view(Caip19PaymentAssetViewOverrides::default()),
-    );
-    let contract_asset_view = PaymentAssetIdView::Caip19ContractAssetBytes64(
+    let digest_asset_view = PaymentAssetIdView::Digest(build_digest_bytes64_payment_asset_view(
+        DigestBytes64PaymentAssetViewOverrides::default(),
+    ));
+    let native_asset_view = PaymentAssetIdView::Caip19Native(build_caip19_payment_asset_view(
+        Caip19PaymentAssetViewOverrides::default(),
+    ));
+    let contract_asset_view = PaymentAssetIdView::Caip19ContractAsset(
         build_caip19_payment_asset_view(Caip19PaymentAssetViewOverrides {
             asset_kind: Some(PaymentAssetKindIdentifier::ContractAsset),
             ..Caip19PaymentAssetViewOverrides::default()
@@ -212,6 +215,20 @@ fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_adm
     let terms_schemas = ContentTermsFormDescriptor::ALL.map(|d| d.schema().expect("terms schema"));
 
     // Assert
+    assert_eq!(ENCODING_VERSION_TAG_BYTES, 1);
+    assert_eq!(VERSIONED_SINGLE_WORD_PRODUCT_ENCODED_BYTES, 33);
+    assert_eq!(VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES, 65);
+    assert_eq!(MAX_CAIP19_PAYMENT_ASSET_ABI_BYTES, 352);
+    assert_eq!(MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES, 353);
+    assert_eq!(MAX_CONTENT_TERMS_ABI_BYTES, 16_800);
+    assert_eq!(MAX_CONTENT_TERMS_ENCODED_BYTES, 16_801);
+    assert_eq!(
+        DeploymentIdFormDescriptor::CanonicalBytes64.single_use_form_descriptor(),
+        SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::DeploymentId,
+            declared_byte_length: VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+        }
+    );
     assert_eq!(evm_principal_form, PrincipalIdFormDescriptor::EvmBytes20);
     assert_eq!(
         proto_principal_form,
@@ -219,17 +236,14 @@ fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_adm
     );
     assert_eq!(evm_ent_form, EntitlementIdFormDescriptor::EvmUint256);
     assert_eq!(proto_ent_form, EntitlementIdFormDescriptor::ProtocolBytes64);
-    assert_eq!(
-        digest_asset_form,
-        PaymentAssetIdFormDescriptor::DigestBytes64
-    );
+    assert_eq!(digest_asset_form, PaymentAssetIdFormDescriptor::Digest);
     assert_eq!(
         native_asset_form,
-        PaymentAssetIdFormDescriptor::Caip19NativeBytes64
+        PaymentAssetIdFormDescriptor::Caip19Native
     );
     assert_eq!(
         contract_asset_form,
-        PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64
+        PaymentAssetIdFormDescriptor::Caip19ContractAsset
     );
     assert_eq!(
         payment_asset_kinds,
@@ -242,8 +256,8 @@ fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_adm
     assert_eq!(
         content_terms_policies,
         [
-            ContentTermsPolicyIdentifier::RightsHolderTerms,
-            ContentTermsPolicyIdentifier::ProjectPackageTerms,
+            ContentTermsPolicyIdentifier::RightsHolder,
+            ContentTermsPolicyIdentifier::ProjectPackage,
         ]
     );
 
@@ -518,7 +532,7 @@ fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_adm
         assert_eq!(schema.descriptors(), &expected_caip_descriptors);
         assert_eq!(
             schema.max_encoded_bytes(),
-            MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES
+            MAX_CAIP19_PAYMENT_ASSET_ABI_BYTES
         );
     }
     let expected_terms_descriptors = [
@@ -537,6 +551,6 @@ fn closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_adm
     ];
     for schema in &terms_schemas {
         assert_eq!(schema.descriptors(), &expected_terms_descriptors);
-        assert_eq!(schema.max_encoded_bytes(), MAX_CONTENT_TERMS_ENCODED_BYTES);
+        assert_eq!(schema.max_encoded_bytes(), MAX_CONTENT_TERMS_ABI_BYTES);
     }
 } // closed_form_descriptors_expose_canonical_spellings_wire_codes_projections_admissions_and_schemas

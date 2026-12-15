@@ -1,11 +1,11 @@
-//! Form-encoder constructors (`try_new`), form projections (`form`), and receipt-decoder conformance checks
-//! (`decode_receipt`) for [`SwarmLocatorProduct`] and [`CandidatePeerProduct`].
+//! Form-encoder constructors (`try_new`), form projections (`form`), receipt-decoder conformance checks
+//! (`decode_receipt`), and shared canonical codec framing helpers for [`SwarmLocatorProduct`].
 
 use canonical_codec::evm_abi::{EvmAbiCodec, EvmAbiCodecConstructorParams};
 use canonical_codec::field_frame::{
-    DecodeFrameParams, DecodeFramePayload, EncodeFrameParams, EncodeFramePayload, FieldFrame,
-    FieldFrameCodec, FieldFrameCodecConstructorParams, FieldFrameConstructorParams,
-    FieldFrameSchema, FieldValue, ICanonicalWordCodec,
+    CanonicalCodecError, DecodeFrameParams, DecodeFramePayload, EncodeFrameParams,
+    EncodeFramePayload, FieldFrame, FieldFrameCodec, FieldFrameCodecConstructorParams,
+    FieldFrameConstructorParams, FieldFrameSchema, FieldValue, ICanonicalWordCodec,
 };
 
 use crate::deployment_identity::{
@@ -17,20 +17,14 @@ use crate::deployment_identity::{
 use crate::merkle_commitment::{CommitmentSchemeId, MerkleRoot, MerkleRootConstructorParams};
 
 use super::interface::{
-    BTIH_V1_BYTE_LENGTH, CandidatePeerEndpoint, CandidatePeerEndpointKind, CandidatePeerPolicy,
-    DiscoverySourceId, EncodedCandidateEndpointFields, IPV4_OCTET_LENGTH, IPV6_OCTET_LENGTH,
-    InternalBoolReturn, InternalBtihReturn, InternalBytes64Return, InternalBytesReturn,
-    InternalFrameReturn, InternalU8Return, InternalU16Return, Ipv4PeerEndpoint, Ipv6PeerEndpoint,
-    MAX_RELAY_HINT_URI_BYTES, MIN_RELAY_HINT_URI_BYTES, OVERLAY_ENDPOINT_ID_BYTES,
-    OverlayRelayPeerEndpoint, SwarmCodecKind, SwarmLocatorKind, SwarmLocatorScope,
-    SwarmLocatorsError,
+    BTIH_V1_BYTE_LENGTH, ENCODING_VERSION_TAG_BYTES, InternalBoolReturn, InternalBtihReturn,
+    InternalBytes64Return, InternalBytesReturn, InternalFrameReturn, InternalU8Return,
+    InternalU16Return, MAX_SWARM_LOCATOR_ENCODED_BYTES, SwarmCodecKind,
+    SwarmLocatorEncodingVersion, SwarmLocatorKind, SwarmLocatorScope, SwarmLocatorsError,
 };
 use super::interface_products::{
-    BitTorrentV1LocatorView, CandidatePeerForm, CandidatePeerProduct,
-    CandidatePeerProductConstructorParams, CandidatePeerProductTryNewReturn, CandidatePeerView,
-    DecodeCandidatePeerParams, DecodeCandidatePeerReturn, DecodeCandidatePeerSuccessReturn,
-    DecodeSwarmLocatorParams, DecodeSwarmLocatorReturn, DecodeSwarmLocatorSuccessReturn,
-    DecodedLocatorTargetWithNextIndex, InternalCandidateEndpointReturn,
+    BitTorrentV1LocatorView, DecodeSwarmLocatorParams, DecodeSwarmLocatorReturn,
+    DecodeSwarmLocatorSuccessReturn, DecodedLocatorTargetWithNextIndex,
     InternalDecodedTargetReturn, InternalPayloadViewReturn, MerkleStreamLocatorView,
     SwarmLocatorForm, SwarmLocatorPayloadView, SwarmLocatorProduct,
     SwarmLocatorProductConstructorParams, SwarmLocatorProductTryNewReturn, SwarmLocatorTargetView,
@@ -40,9 +34,10 @@ use super::reachability_and_uris::{
     validate_bittorrent_v1_magnet, validate_merkle_stream_relay_hint,
 };
 
-fn encode_frame_with_codec(
+pub(super) fn encode_versioned_frame_with_codec(
     codec_kind: SwarmCodecKind,
     schema: FieldFrameSchema,
+    max_outer_bytes: usize,
     fields: Vec<FieldValue>,
 ) -> InternalBytesReturn {
     let frame = FieldFrame::try_new(FieldFrameConstructorParams { fields })
@@ -58,10 +53,29 @@ fn encode_frame_with_codec(
         }
     }
     .map_err(SwarmLocatorsError::CanonicalCodec)?;
-    Ok(encoded.bytes)
+    let Some(versioned_len) = ENCODING_VERSION_TAG_BYTES.checked_add(encoded.bytes.len()) else {
+        return Err(SwarmLocatorsError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: max_outer_bytes,
+                actual_bytes: usize::MAX,
+            },
+        ));
+    };
+    if versioned_len > max_outer_bytes {
+        return Err(SwarmLocatorsError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: max_outer_bytes,
+                actual_bytes: versioned_len,
+            },
+        ));
+    }
+    let mut versioned = Vec::with_capacity(versioned_len);
+    versioned.push(SwarmLocatorEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&encoded.bytes);
+    Ok(versioned)
 }
 
-fn decode_frame_with_codec(
+pub(super) fn decode_frame_with_codec(
     codec_kind: SwarmCodecKind,
     schema: FieldFrameSchema,
     bytes: &[u8],
@@ -80,45 +94,111 @@ fn decode_frame_with_codec(
     Ok(decoded.frame)
 }
 
-fn extract_u8_field(fields: &[FieldValue], index: usize) -> InternalU8Return {
+pub(super) fn extract_u8_field(fields: &[FieldValue], index: usize) -> InternalU8Return {
     match fields.get(index) {
         Some(FieldValue::Uint8(val)) => Ok(*val),
-        _ => Err(SwarmLocatorsError::NonCanonicalReencoding),
+        None
+        | Some(
+            FieldValue::Bool(_)
+            | FieldValue::Uint16(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Uint64(_)
+            | FieldValue::Uint256(_)
+            | FieldValue::Bytes20(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes64(_)
+            | FieldValue::Bytes(_),
+        ) => Err(SwarmLocatorsError::NonCanonicalReencoding),
     }
 }
 
-fn extract_u16_field(fields: &[FieldValue], index: usize) -> InternalU16Return {
+pub(super) fn extract_u16_field(fields: &[FieldValue], index: usize) -> InternalU16Return {
     match fields.get(index) {
         Some(FieldValue::Uint16(val)) => Ok(*val),
-        _ => Err(SwarmLocatorsError::NonCanonicalReencoding),
+        None
+        | Some(
+            FieldValue::Bool(_)
+            | FieldValue::Uint8(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Uint64(_)
+            | FieldValue::Uint256(_)
+            | FieldValue::Bytes20(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes64(_)
+            | FieldValue::Bytes(_),
+        ) => Err(SwarmLocatorsError::NonCanonicalReencoding),
     }
 }
 
 fn extract_bool_field(fields: &[FieldValue], index: usize) -> InternalBoolReturn {
     match fields.get(index) {
         Some(FieldValue::Bool(val)) => Ok(*val),
-        _ => Err(SwarmLocatorsError::NonCanonicalReencoding),
+        None
+        | Some(
+            FieldValue::Uint8(_)
+            | FieldValue::Uint16(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Uint64(_)
+            | FieldValue::Uint256(_)
+            | FieldValue::Bytes20(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes64(_)
+            | FieldValue::Bytes(_),
+        ) => Err(SwarmLocatorsError::NonCanonicalReencoding),
     }
 }
 
 fn extract_bytes20_field(fields: &[FieldValue], index: usize) -> InternalBtihReturn {
     match fields.get(index) {
         Some(FieldValue::Bytes20(arr)) => Ok(*arr),
-        _ => Err(SwarmLocatorsError::NonCanonicalReencoding),
+        None
+        | Some(
+            FieldValue::Bool(_)
+            | FieldValue::Uint8(_)
+            | FieldValue::Uint16(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Uint64(_)
+            | FieldValue::Uint256(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes64(_)
+            | FieldValue::Bytes(_),
+        ) => Err(SwarmLocatorsError::NonCanonicalReencoding),
     }
 }
 
-fn extract_bytes64_field(fields: &[FieldValue], index: usize) -> InternalBytes64Return {
+pub(super) fn extract_bytes64_field(fields: &[FieldValue], index: usize) -> InternalBytes64Return {
     match fields.get(index) {
         Some(FieldValue::Bytes64(arr)) => Ok(*arr),
-        _ => Err(SwarmLocatorsError::NonCanonicalReencoding),
+        None
+        | Some(
+            FieldValue::Bool(_)
+            | FieldValue::Uint8(_)
+            | FieldValue::Uint16(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Uint64(_)
+            | FieldValue::Uint256(_)
+            | FieldValue::Bytes20(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes(_),
+        ) => Err(SwarmLocatorsError::NonCanonicalReencoding),
     }
 }
 
-fn extract_bytes_field(fields: &[FieldValue], index: usize) -> InternalBytesReturn {
+pub(super) fn extract_bytes_field(fields: &[FieldValue], index: usize) -> InternalBytesReturn {
     match fields.get(index) {
         Some(FieldValue::Bytes(vec)) => Ok(vec.clone()),
-        _ => Err(SwarmLocatorsError::NonCanonicalReencoding),
+        None
+        | Some(
+            FieldValue::Bool(_)
+            | FieldValue::Uint8(_)
+            | FieldValue::Uint16(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Uint64(_)
+            | FieldValue::Uint256(_)
+            | FieldValue::Bytes20(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes64(_),
+        ) => Err(SwarmLocatorsError::NonCanonicalReencoding),
     }
 }
 
@@ -193,7 +273,12 @@ fn serialize_locator_view(form: SwarmLocatorForm, view: &SwarmLocatorView) -> In
     }
 
     let schema = form.schema()?;
-    encode_frame_with_codec(form.codec_kind(), schema, fields)
+    encode_versioned_frame_with_codec(
+        form.codec_kind(),
+        schema,
+        MAX_SWARM_LOCATOR_ENCODED_BYTES,
+        fields,
+    )
 }
 
 fn decode_locator_target(
@@ -272,10 +357,13 @@ fn decode_locator_addressing(
     fields: &[FieldValue],
     start_index: usize,
 ) -> InternalPayloadViewReturn {
+    let second_index = start_index
+        .checked_add(1_usize)
+        .ok_or(SwarmLocatorsError::NonCanonicalReencoding)?;
     match locator_kind {
         SwarmLocatorKind::BitTorrentV1 => {
             let btih = extract_bytes20_field(fields, start_index)?;
-            let magnet_bytes = extract_bytes_field(fields, start_index + 1)?;
+            let magnet_bytes = extract_bytes_field(fields, second_index)?;
             if btih == [0_u8; BTIH_V1_BYTE_LENGTH] {
                 return Err(SwarmLocatorsError::AllZeroBtih);
             }
@@ -294,7 +382,7 @@ fn decode_locator_addressing(
         }
         SwarmLocatorKind::MerkleStreamNative => {
             let has_hint = extract_bool_field(fields, start_index)?;
-            let hint_bytes = extract_bytes_field(fields, start_index + 1)?;
+            let hint_bytes = extract_bytes_field(fields, second_index)?;
             if !has_hint {
                 if !hint_bytes.is_empty() {
                     return Err(SwarmLocatorsError::NonCanonicalEmptyRelayHint {
@@ -349,8 +437,19 @@ impl SwarmLocatorProduct {
                 actual_form: self.form,
             });
         }
+        let Some((&version_wire_code, inner_frame_bytes)) = self.canonical_bytes.split_first()
+        else {
+            return Err(SwarmLocatorsError::EmptyCanonicalEncoding);
+        };
+        let Ok(SwarmLocatorEncodingVersion::V1) =
+            SwarmLocatorEncodingVersion::try_from_wire_code(version_wire_code)
+        else {
+            return Err(SwarmLocatorsError::UnsupportedEncodingVersion {
+                wire_code: version_wire_code,
+            });
+        };
         let schema = accepted.schema()?;
-        let frame = decode_frame_with_codec(accepted.codec_kind(), schema, &self.canonical_bytes)?;
+        let frame = decode_frame_with_codec(accepted.codec_kind(), schema, inner_frame_bytes)?;
         let fields = frame.fields();
 
         let decoded_kind = SwarmLocatorKind::try_from_wire_code(extract_u8_field(fields, 0)?)?;
@@ -378,187 +477,5 @@ impl SwarmLocatorProduct {
             return Err(SwarmLocatorsError::NonCanonicalReencoding);
         }
         Ok(DecodeSwarmLocatorSuccessReturn { view })
-    }
-}
-
-fn encode_candidate_endpoint_fields(
-    endpoint: &CandidatePeerEndpoint,
-) -> EncodedCandidateEndpointFields {
-    match endpoint {
-        CandidatePeerEndpoint::Ipv4(ep) => EncodedCandidateEndpointFields {
-            port_or_zero: ep.port,
-            payload_bytes: ep.octets.to_vec(),
-        },
-        CandidatePeerEndpoint::Ipv6(ep) => EncodedCandidateEndpointFields {
-            port_or_zero: ep.port,
-            payload_bytes: ep.octets.to_vec(),
-        },
-        CandidatePeerEndpoint::OverlayRelay(ep) => {
-            let mut payload_bytes =
-                Vec::with_capacity(OVERLAY_ENDPOINT_ID_BYTES + ep.relay_uri.len());
-            payload_bytes.extend_from_slice(&ep.endpoint_id);
-            payload_bytes.extend_from_slice(ep.relay_uri.as_bytes());
-            EncodedCandidateEndpointFields {
-                port_or_zero: 0_u16,
-                payload_bytes,
-            }
-        }
-    }
-}
-
-fn serialize_candidate_peer_view(
-    form: CandidatePeerForm,
-    view: &CandidatePeerView,
-) -> InternalBytesReturn {
-    if view.object_root.scheme_id() != form.scheme_id() {
-        return Err(SwarmLocatorsError::CandidatePeerSchemeMismatch {
-            expected_scheme_id: form.scheme_id(),
-            actual_scheme_id: view.object_root.scheme_id(),
-        });
-    }
-    let endpoint_kind = view.endpoint.satisfies_policy(form.policy())?;
-    let encoded_ep = encode_candidate_endpoint_fields(&view.endpoint);
-    let fields = vec![
-        FieldValue::Uint8(form.policy().wire_code()),
-        FieldValue::Uint8(form.scheme_id().wire_code()),
-        FieldValue::Uint8(view.source_id.wire_code()),
-        FieldValue::Bytes64(view.object_root.to_bytes()),
-        FieldValue::Uint8(endpoint_kind.wire_code()),
-        FieldValue::Uint16(encoded_ep.port_or_zero),
-        FieldValue::Bytes(encoded_ep.payload_bytes),
-    ];
-    let schema = form.schema()?;
-    encode_frame_with_codec(form.codec_kind(), schema, fields)
-}
-
-fn decode_candidate_endpoint_from_frame(
-    endpoint_kind: CandidatePeerEndpointKind,
-    port: u16,
-    payload_bytes: &[u8],
-) -> InternalCandidateEndpointReturn {
-    match endpoint_kind {
-        CandidatePeerEndpointKind::Ipv4 => {
-            if payload_bytes.len() != IPV4_OCTET_LENGTH {
-                return Err(SwarmLocatorsError::InvalidEndpointPayloadLength {
-                    endpoint_kind,
-                    actual_bytes: payload_bytes.len(),
-                });
-            }
-            let mut octets = [0_u8; IPV4_OCTET_LENGTH];
-            octets.copy_from_slice(payload_bytes);
-            Ok(CandidatePeerEndpoint::Ipv4(Ipv4PeerEndpoint {
-                octets,
-                port,
-            }))
-        }
-        CandidatePeerEndpointKind::Ipv6 => {
-            if payload_bytes.len() != IPV6_OCTET_LENGTH {
-                return Err(SwarmLocatorsError::InvalidEndpointPayloadLength {
-                    endpoint_kind,
-                    actual_bytes: payload_bytes.len(),
-                });
-            }
-            let mut octets = [0_u8; IPV6_OCTET_LENGTH];
-            octets.copy_from_slice(payload_bytes);
-            Ok(CandidatePeerEndpoint::Ipv6(Ipv6PeerEndpoint {
-                octets,
-                port,
-            }))
-        }
-        CandidatePeerEndpointKind::OverlayRelay => {
-            if port != 0 {
-                return Err(SwarmLocatorsError::NonZeroOverlayRelayPort { actual_port: port });
-            }
-            let min_len = OVERLAY_ENDPOINT_ID_BYTES + MIN_RELAY_HINT_URI_BYTES;
-            let max_len = OVERLAY_ENDPOINT_ID_BYTES + MAX_RELAY_HINT_URI_BYTES;
-            if !(min_len..=max_len).contains(&payload_bytes.len()) {
-                return Err(SwarmLocatorsError::InvalidEndpointPayloadLength {
-                    endpoint_kind,
-                    actual_bytes: payload_bytes.len(),
-                });
-            }
-            let mut endpoint_id = [0_u8; OVERLAY_ENDPOINT_ID_BYTES];
-            endpoint_id.copy_from_slice(&payload_bytes[..OVERLAY_ENDPOINT_ID_BYTES]);
-            let uri_bytes = &payload_bytes[OVERLAY_ENDPOINT_ID_BYTES..];
-            let Ok(uri_str) = std::str::from_utf8(uri_bytes) else {
-                return Err(SwarmLocatorsError::InvalidOverlayRelayUri {
-                    byte_length: uri_bytes.len(),
-                });
-            };
-            Ok(CandidatePeerEndpoint::OverlayRelay(
-                OverlayRelayPeerEndpoint {
-                    endpoint_id,
-                    relay_uri: uri_str.to_owned(),
-                },
-            ))
-        }
-    }
-}
-
-impl CandidatePeerProduct {
-    /// Validates `params.view` against `params.form` and constructs an owned [`CandidatePeerProduct`].
-    pub fn try_new(
-        params: CandidatePeerProductConstructorParams,
-    ) -> CandidatePeerProductTryNewReturn {
-        let canonical_bytes = serialize_candidate_peer_view(params.form, &params.view)?;
-        Ok(Self {
-            form: params.form,
-            canonical_bytes,
-        })
-    }
-
-    /// Returns the closed [`CandidatePeerForm`] carried by this wrapper.
-    #[must_use]
-    pub const fn form(&self) -> CandidatePeerForm {
-        self.form
-    }
-
-    /// Validates and decodes this wrapper against `params.accepted_form`, returning its [`CandidatePeerView`].
-    pub fn decode_receipt(&self, params: DecodeCandidatePeerParams) -> DecodeCandidatePeerReturn {
-        let accepted = params.accepted_form;
-        if self.form != accepted {
-            return Err(SwarmLocatorsError::CandidatePeerFormMismatch {
-                expected_form: accepted,
-                actual_form: self.form,
-            });
-        }
-        let schema = accepted.schema()?;
-        let frame = decode_frame_with_codec(accepted.codec_kind(), schema, &self.canonical_bytes)?;
-        let fields = frame.fields();
-
-        let decoded_policy = CandidatePeerPolicy::try_from_wire_code(extract_u8_field(fields, 0)?)?;
-        let decoded_scheme = CommitmentSchemeId::try_from_wire_code(extract_u8_field(fields, 1)?)
-            .map_err(SwarmLocatorsError::MerkleCommitment)?;
-        let source_id = DiscoverySourceId::try_from_wire_code(extract_u8_field(fields, 2)?)?;
-        let endpoint_kind =
-            CandidatePeerEndpointKind::try_from_wire_code(extract_u8_field(fields, 4)?)?;
-
-        if decoded_policy != accepted.policy() || decoded_scheme != accepted.scheme_id() {
-            return Err(SwarmLocatorsError::EncodedHeaderTagMismatch);
-        }
-
-        let root_bytes = extract_bytes64_field(fields, 3)?;
-        let object_root = MerkleRoot::try_new(MerkleRootConstructorParams {
-            scheme_id: accepted.scheme_id(),
-            bytes: root_bytes,
-        })
-        .map_err(SwarmLocatorsError::MerkleCommitment)?;
-
-        let port = extract_u16_field(fields, 5)?;
-        let endpoint_payload = extract_bytes_field(fields, 6)?;
-        let endpoint =
-            decode_candidate_endpoint_from_frame(endpoint_kind, port, &endpoint_payload)?;
-        endpoint.satisfies_policy(accepted.policy())?;
-
-        let view = CandidatePeerView {
-            source_id,
-            object_root,
-            endpoint,
-        };
-        let reencoded = serialize_candidate_peer_view(accepted, &view)?;
-        if reencoded != self.canonical_bytes {
-            return Err(SwarmLocatorsError::NonCanonicalReencoding);
-        }
-        Ok(DecodeCandidatePeerSuccessReturn { view })
     }
 }

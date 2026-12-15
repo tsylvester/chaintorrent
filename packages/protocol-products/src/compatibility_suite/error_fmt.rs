@@ -49,6 +49,13 @@ impl Display for CompatibilitySuiteError {
             Self::CredentialForms(inner) => write!(f, "credential forms refusal: {inner}"),
             Self::EnvelopeForms(inner) => write!(f, "envelope forms refusal: {inner}"),
             Self::DeliveryStatements(inner) => write!(f, "delivery statements refusal: {inner}"),
+            Self::EmptyProductEncoding => {
+                write!(f, "empty compatibility-suite product encoding refused")
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => write!(
+                f,
+                "unsupported compatibility-suite encoding version wire code {wire_code}"
+            ),
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -148,6 +155,15 @@ impl Display for CompatibilitySuiteError {
                 f,
                 "chain forms {} disallowed for capability choice {}",
                 chain_forms.name(),
+                capability_choice.name()
+            ),
+            Self::DisallowedHashToScalarForCapabilityChoice {
+                hash_to_scalar,
+                capability_choice,
+            } => write!(
+                f,
+                "hash-to-scalar {} disallowed for capability choice {}",
+                hash_to_scalar.name(),
                 capability_choice.name()
             ),
             Self::IncompatibleTargetGroupEncoding {
@@ -428,7 +444,59 @@ impl Error for CompatibilitySuiteError {
             Self::CredentialForms(inner) => Some(inner),
             Self::EnvelopeForms(inner) => Some(inner),
             Self::DeliveryStatements(inner) => Some(inner),
-            _ => None,
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
+            | Self::UnknownU8WireCode { .. }
+            | Self::CompatibilityStatementFormMismatch { .. }
+            | Self::IncompatibleKemForStatementForm { .. }
+            | Self::IdentityScopeMismatch { .. }
+            | Self::CapabilityChoiceMismatch { .. }
+            | Self::IncompatibleEnvelopeForCredentialForm { .. }
+            | Self::IncompatibleProofForCredentialForm { .. }
+            | Self::DisallowedKdfForCapabilityChoice { .. }
+            | Self::DisallowedCommitmentSchemeForCapabilityChoice { .. }
+            | Self::DisallowedChainFormsForCapabilityChoice { .. }
+            | Self::DisallowedHashToScalarForCapabilityChoice { .. }
+            | Self::IncompatibleTargetGroupEncoding { .. }
+            | Self::ReleaseCompatibilitySetFormMismatch { .. }
+            | Self::ZeroReleaseSetDigest
+            | Self::ReleaseSuiteCountOutOfBounds { .. }
+            | Self::DuplicateSuiteIdInReleaseSet { .. }
+            | Self::UnsortedReleaseCompatibilitySet
+            | Self::ReleaseSetMissingRequiredStageCoverage { .. }
+            | Self::ClassicalSuiteDisallowedInPostQuantumRelease { .. }
+            | Self::StatementNotAdmittedByRelease { .. }
+            | Self::ReleaseSetSuiteIdCollision { .. }
+            | Self::DeploymentHashCardFormMismatch { .. }
+            | Self::AuthorityPostureMismatch { .. }
+            | Self::FirstFinderEscrowRequiresAssetScope { .. }
+            | Self::FirstFinderEscrowMustBeZeroPrice
+            | Self::DisclosureModeDisallowedForHashCardForm { .. }
+            | Self::ConfidentialDisclosureRequiresPostQuantumChainAndLattice { .. }
+            | Self::ClassicalBasePricedDeploymentRequiresProjectTerms { .. }
+            | Self::ContentTermsFormDisallowedForHashCardForm { .. }
+            | Self::CounterLayoutMismatch { .. }
+            | Self::InvalidInitializationVectorLength { .. }
+            | Self::ZeroInitializationVector
+            | Self::CommitmentSchemeMismatch { .. }
+            | Self::AttemptFreshnessWindowOutOfBounds { .. }
+            | Self::PrincipalFormMismatch { .. }
+            | Self::InvalidPrincipalByteWidth { .. }
+            | Self::NonInitialPqAnchorForm { .. }
+            | Self::SwarmLocatorCountOutOfBounds { .. }
+            | Self::DuplicateSwarmLocator
+            | Self::CiphertextLocatorTargetMismatch
+            | Self::LiveSidecarCountOutOfBounds { .. }
+            | Self::DuplicateLiveParameterSetSidecar { .. }
+            | Self::SidecarLocatorTargetMismatch { .. }
+            | Self::ZeroUpstreamSourceKeyId
+            | Self::InvalidUpstreamAttestationPayload { .. }
+            | Self::InvalidUpstreamSignatureLength { .. }
+            | Self::ZeroUpstreamAttestationSignature
+            | Self::ZeroAnchoredAdvisoryRoot
+            | Self::NonZeroUnanchoredAdvisoryRoot
+            | Self::NonCanonicalEmbeddedSubframe => None,
         }
     }
 }

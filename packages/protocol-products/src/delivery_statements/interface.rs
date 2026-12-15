@@ -48,17 +48,17 @@ pub const BN254_G2_FIRST_MESSAGE_COUNT: usize = 3;
 /// Canonical `E84` QROM round-chained `cSHAKE256-512` Fiat–Shamir round count in `Lnp22Ve*` proofs (`4`).
 pub const LNP22_FIAT_SHAMIR_ROUND_COUNT: usize = 4;
 
-/// Inclusive minimum canonical `EvmAbiCodec` byte length of an embedded `ModuleLweRecipient` public-key sub-frame (`1_216`).
-pub const MIN_MLWE_PUBLIC_KEY_ENCODED_BYTES: usize = 1_216;
+/// Inclusive minimum `1`-byte-versioned `EvmAbiCodec` byte length of an embedded `ModuleLweCat5Recipient` or `ModuleLweCat3Recipient` public-key sub-frame (`1_217`).
+pub const MIN_MLWE_PUBLIC_KEY_ENCODED_BYTES: usize = 1_217;
 
-/// Inclusive minimum canonical `EvmAbiCodec` byte length of an embedded `AlternativeDDualRecipient` public-key sub-frame (`1_728`).
-pub const MIN_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES: usize = 1_728;
+/// Inclusive minimum `1`-byte-versioned `EvmAbiCodec` byte length of an embedded `AlternativeDDualRecipient` public-key sub-frame (`1_729`).
+pub const MIN_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES: usize = 1_729;
 
-/// Inclusive minimum canonical `EvmAbiCodec` byte length of an embedded `C12MpAssetMlwe` envelope sub-frame (`5_440`).
-pub const MIN_MLWE_ENVELOPE_ENCODED_BYTES: usize = 5_440;
+/// Inclusive minimum `1`-byte-versioned `EvmAbiCodec` byte length of an embedded `C12MpCat5AssetMlwe` or `C12MpCat3AssetMlwe` envelope sub-frame (`5_441`).
+pub const MIN_MLWE_ENVELOPE_ENCODED_BYTES: usize = 5_441;
 
-/// Inclusive minimum canonical `EvmAbiCodec` byte length of an embedded `AlternativeDDualEntitlement` envelope sub-frame (`6_464`).
-pub const MIN_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES: usize = 6_464;
+/// Inclusive minimum `1`-byte-versioned `EvmAbiCodec` byte length of an embedded `AlternativeDDualEntitlement` envelope sub-frame (`6_465`).
+pub const MIN_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES: usize = 6_465;
 
 /// Inclusive minimum `ABDLOP` commitment and opening payload byte length for `Lnp22Ve` `Regime B` (`16_384`).
 pub const MIN_LNP22_REGIME_B_PROOF_BYTES: usize = 16_384;
@@ -72,56 +72,90 @@ pub const MIN_LNP22_REGIME_A_PROOF_BYTES: usize = 32_768;
 /// Inclusive maximum `ABDLOP` commitment and opening payload byte length for `Lnp22Ve` `Regime A` (`1_048_576`).
 pub const MAX_LNP22_REGIME_A_PROOF_BYTES: usize = 1_048_576;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBls12_381*Mint` statements (`3_264`).
-pub const CHAINED_SCHNORR_BLS12_381_MINT_STATEMENT_MAX_ENCODED_BYTES: usize = 3_264;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBls12_381*Mint` statements (`3_328`).
+pub const CHAINED_SCHNORR_BLS12_381_MINT_STATEMENT_MAX_ABI_BYTES: usize = 3_328;
+/// Maximum `1`-byte-version-prefixed product ceiling for `ChainedSchnorrBls12_381*Mint` statements (`3_329`).
+pub const CHAINED_SCHNORR_BLS12_381_MINT_STATEMENT_MAX_ENCODED_BYTES: usize = 3_329;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBls12_381*Transfer` statements (`5_280`).
-pub const CHAINED_SCHNORR_BLS12_381_TRANSFER_STATEMENT_MAX_ENCODED_BYTES: usize = 5_280;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBls12_381*Transfer` statements (`5_408`).
+pub const CHAINED_SCHNORR_BLS12_381_TRANSFER_STATEMENT_MAX_ABI_BYTES: usize = 5_408;
+/// Maximum `1`-byte-version-prefixed product ceiling for `ChainedSchnorrBls12_381*Transfer` statements (`5_409`).
+pub const CHAINED_SCHNORR_BLS12_381_TRANSFER_STATEMENT_MAX_ENCODED_BYTES: usize = 5_409;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBn254*Mint` statements (`2_688`).
-pub const CHAINED_SCHNORR_BN254_MINT_STATEMENT_MAX_ENCODED_BYTES: usize = 2_688;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBn254*Mint` statements (`2_752`).
+pub const CHAINED_SCHNORR_BN254_MINT_STATEMENT_MAX_ABI_BYTES: usize = 2_752;
+/// Maximum `1`-byte-version-prefixed product ceiling for `ChainedSchnorrBn254*Mint` statements (`2_753`).
+pub const CHAINED_SCHNORR_BN254_MINT_STATEMENT_MAX_ENCODED_BYTES: usize = 2_753;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBn254*Transfer` statements (`4_128`).
-pub const CHAINED_SCHNORR_BN254_TRANSFER_STATEMENT_MAX_ENCODED_BYTES: usize = 4_128;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `ChainedSchnorrBn254*Transfer` statements (`4_256`).
+pub const CHAINED_SCHNORR_BN254_TRANSFER_STATEMENT_MAX_ABI_BYTES: usize = 4_256;
+/// Maximum `1`-byte-version-prefixed product ceiling for `ChainedSchnorrBn254*Transfer` statements (`4_257`).
+pub const CHAINED_SCHNORR_BN254_TRANSFER_STATEMENT_MAX_ENCODED_BYTES: usize = 4_257;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `UnchainedLnp22*` statements (`182_176`).
-pub const MAX_UNCHAINED_LNP22_STATEMENT_ENCODED_BYTES: usize = 182_176;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `UnchainedLnp22*` statements (`182_240`).
+pub const MAX_UNCHAINED_LNP22_STATEMENT_ABI_BYTES: usize = 182_240;
+/// Maximum `1`-byte-version-prefixed product ceiling for `UnchainedLnp22*` statements (`182_241`).
+pub const MAX_UNCHAINED_LNP22_STATEMENT_ENCODED_BYTES: usize = 182_241;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctive*Mint` statements (`183_776`).
-pub const MAX_ALTERNATIVE_D_MINT_STATEMENT_ENCODED_BYTES: usize = 183_776;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctive*Mint` statements (`183_840`).
+pub const MAX_ALTERNATIVE_D_MINT_STATEMENT_ABI_BYTES: usize = 183_840;
+/// Maximum `1`-byte-version-prefixed product ceiling for `AlternativeDConjunctive*Mint` statements (`183_841`).
+pub const MAX_ALTERNATIVE_D_MINT_STATEMENT_ENCODED_BYTES: usize = 183_841;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctive*Transfer` statements (`366_240`).
-pub const MAX_ALTERNATIVE_D_TRANSFER_STATEMENT_ENCODED_BYTES: usize = 366_240;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctive*Transfer` statements (`366_368`).
+pub const MAX_ALTERNATIVE_D_TRANSFER_STATEMENT_ABI_BYTES: usize = 366_368;
+/// Maximum `1`-byte-version-prefixed product ceiling for `AlternativeDConjunctive*Transfer` statements (`366_369`).
+pub const MAX_ALTERNATIVE_D_TRANSFER_STATEMENT_ENCODED_BYTES: usize = 366_369;
 
 /// Exact canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `SchnorrG2DirectMint` proofs (`256`).
-pub const SCHNORR_G2_DIRECT_MINT_PROOF_ENCODED_BYTES: usize = 256;
+pub const SCHNORR_G2_DIRECT_MINT_PROOF_ABI_BYTES: usize = 256;
+/// Exact `1`-byte-version-prefixed product ceiling for `SchnorrG2DirectMint` proofs (`257`).
+pub const SCHNORR_G2_DIRECT_MINT_PROOF_ENCODED_BYTES: usize = 257;
 
 /// Exact canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `SchnorrG2DirectTransfer` proofs (`288`).
-pub const SCHNORR_G2_DIRECT_TRANSFER_PROOF_ENCODED_BYTES: usize = 288;
+pub const SCHNORR_G2_DIRECT_TRANSFER_PROOF_ABI_BYTES: usize = 288;
+/// Exact `1`-byte-version-prefixed product ceiling for `SchnorrG2DirectTransfer` proofs (`289`).
+pub const SCHNORR_G2_DIRECT_TRANSFER_PROOF_ENCODED_BYTES: usize = 289;
 
 /// Exact canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `SchnorrBn254G2FirstMessageMint` proofs (`832`).
-pub const SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ENCODED_BYTES: usize = 832;
+pub const SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ABI_BYTES: usize = 832;
+/// Exact `1`-byte-version-prefixed product ceiling for `SchnorrBn254G2FirstMessageMint` proofs (`833`).
+pub const SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ENCODED_BYTES: usize = 833;
 
 /// Exact canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `SchnorrBn254G2FirstMessageTransfer` proofs (`864`).
-pub const SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ENCODED_BYTES: usize = 864;
+pub const SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ABI_BYTES: usize = 864;
+/// Exact `1`-byte-version-prefixed product ceiling for `SchnorrBn254G2FirstMessageTransfer` proofs (`865`).
+pub const SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ENCODED_BYTES: usize = 865;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `Lnp22VeRegimeB` proofs (`524_704`).
-pub const MAX_LNP22_REGIME_B_PROOF_ENCODED_BYTES: usize = 524_704;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `Lnp22Ve*RegimeB` proofs (`524_704`).
+pub const MAX_LNP22_REGIME_B_PROOF_ABI_BYTES: usize = 524_704;
+/// Maximum `1`-byte-version-prefixed product ceiling for `Lnp22Ve*RegimeB` proofs (`524_705`).
+pub const MAX_LNP22_REGIME_B_PROOF_ENCODED_BYTES: usize = 524_705;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `Lnp22VeRegimeA` proofs (`1_048_992`).
-pub const MAX_LNP22_REGIME_A_PROOF_ENCODED_BYTES: usize = 1_048_992;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `Lnp22Ve*RegimeA` proofs (`1_048_992`).
+pub const MAX_LNP22_REGIME_A_PROOF_ABI_BYTES: usize = 1_048_992;
+/// Maximum `1`-byte-version-prefixed product ceiling for `Lnp22Ve*RegimeA` proofs (`1_048_993`).
+pub const MAX_LNP22_REGIME_A_PROOF_ENCODED_BYTES: usize = 1_048_993;
 
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctiveRegimeBMint` proofs (`524_928`).
-pub const MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ENCODED_BYTES: usize = 524_928;
+pub const MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ABI_BYTES: usize = 524_928;
+/// Maximum `1`-byte-version-prefixed product ceiling for `AlternativeDConjunctiveRegimeBMint` proofs (`524_929`).
+pub const MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ENCODED_BYTES: usize = 524_929;
 
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctiveRegimeBTransfer` proofs (`524_960`).
-pub const MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ENCODED_BYTES: usize = 524_960;
+pub const MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ABI_BYTES: usize = 524_960;
+/// Maximum `1`-byte-version-prefixed product ceiling for `AlternativeDConjunctiveRegimeBTransfer` proofs (`524_961`).
+pub const MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ENCODED_BYTES: usize = 524_961;
 
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctiveRegimeAMint` proofs (`1_049_216`).
-pub const MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ENCODED_BYTES: usize = 1_049_216;
+pub const MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ABI_BYTES: usize = 1_049_216;
+/// Maximum `1`-byte-version-prefixed product ceiling for `AlternativeDConjunctiveRegimeAMint` proofs (`1_049_217`).
+pub const MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ENCODED_BYTES: usize = 1_049_217;
 
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `AlternativeDConjunctiveRegimeATransfer` proofs (`1_049_248`).
-pub const MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES: usize = 1_049_248;
+pub const MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ABI_BYTES: usize = 1_049_248;
+/// Maximum `1`-byte-version-prefixed product ceiling for `AlternativeDConjunctiveRegimeATransfer` proofs (`1_049_249`).
+pub const MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES: usize = 1_049_249;
 
 /// Domain-separation `NIST SP 800-185` `KMAC256` customization string `S` folding `32_768`-byte slices of public statement and proof encodings.
 pub const DELIVERY_STATEMENTS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION: &[u8] =
@@ -189,20 +223,40 @@ pub(super) type Bn254G2MessagesStrategy =
 pub(super) type Lnp22RoundDigestsStrategy =
     BoxedStrategy<[[u8; BYTES64_IDENTIFIER_BYTES]; LNP22_FIAT_SHAMIR_ROUND_COUNT]>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PublicDigestTranscriptDimensions {
+    pub(super) context_len_u32: u32,
+    pub(super) encoding_len_u32: u32,
+    pub(super) outer_transcript_capacity: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PublicDigestChunkDimensions {
+    pub(super) chunk_index_u32: u32,
+    pub(super) chunk_capacity: usize,
+}
+
+pub(super) type InternalPublicTranscriptDimensionsReturn =
+    Result<PublicDigestTranscriptDimensions, DeliveryStatementsError>;
+pub(super) type InternalPublicChunkDimensionsReturn =
+    Result<PublicDigestChunkDimensions, DeliveryStatementsError>;
+
 /// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeliveryStatementsDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1`).
     Domain,
-    /// Verifier-form identifier set (`"verifier_form"`, wire code `2`).
+    /// Additive private canonical encoding-version identifier set (`"encoding_version"`, wire code `2`).
+    EncodingVersion,
+    /// Verifier-form identifier set (`"verifier_form"`, wire code `3`).
     VerifierForm,
-    /// Delivery-statement version identifier set (`"delivery_statement_version"`, wire code `3`).
+    /// Delivery-statement version identifier set (`"delivery_statement_version"`, wire code `4`).
     DeliveryStatementVersion,
-    /// Delivery-purpose identifier set (`"delivery_purpose"`, wire code `4`).
+    /// Delivery-purpose identifier set (`"delivery_purpose"`, wire code `5`).
     DeliveryPurpose,
-    /// Delivery-statement form-descriptor set (`"delivery_statement_form"`, wire code `5`).
+    /// Delivery-statement form-descriptor set (`"delivery_statement_form"`, wire code `6`).
     DeliveryStatementForm,
-    /// Delivery-proof form-descriptor set (`"delivery_proof_form"`, wire code `6`).
+    /// Delivery-proof form-descriptor set (`"delivery_proof_form"`, wire code `7`).
     DeliveryProofForm,
 }
 
@@ -210,27 +264,40 @@ pub enum DeliveryStatementsDomain {
 pub type DeliveryStatementsDomainAdmissionReturn =
     Result<DeliveryStatementsDomain, DeliveryStatementsError>;
 
-/// Closed capability-isolated verifier-form identifier (`CR-09`, `S32`).
+/// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DeliveryStatementsEncodingVersion {
+    /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
+    V1,
+}
+
+/// Two-arm boundary admission return type for [`DeliveryStatementsEncodingVersion`].
+pub type DeliveryStatementsEncodingVersionAdmissionReturn =
+    Result<DeliveryStatementsEncodingVersion, DeliveryStatementsError>;
+
+/// Closed capability-isolated verifier-form identifier (`CR-09@v2`, `S32@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, S32, BRANCH-DOMAIN-IDENTIFIER-SPELLING, BRANCH-VERIFIER-FORM-ALGEBRA-AND-REGIME-PROJECTIONS, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-ADMITTED, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-REFUSED
-/// // Contract: VerifierForm projects canonical spellings, capability choices, envelope algebras, G2/Regime A flags, and credential-form compatibility.
-/// // Arrange: VerifierForm::SchnorrBn254G2FirstMessage, VerifierForm::AlternativeDConjunctiveRegimeA, CredentialForm::BonehBoyenBn254Asset, and CredentialForm::C12MpAsset.
+/// // Covers: CR-09@v2, S32@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-VERIFIER-FORM-ALGEBRA-AND-REGIME-PROJECTIONS@v2, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-ADMITTED@v2, BRANCH-VERIFIER-FORM-CREDENTIAL-FORM-REFUSED@v2
+/// // Contract: VerifierForm projects canonical spellings, capability choices, envelope algebras, G2/Regime A flags, and NIST category-isolated credential-form compatibility.
+/// // Arrange: VerifierForm::SchnorrBn254G2FirstMessage, VerifierForm::Lnp22VeCat3RegimeB, VerifierForm::AlternativeDConjunctiveRegimeA, CredentialForm::BonehBoyenBn254Asset, CredentialForm::C12MpCat3Asset, and CredentialForm::C12MpCat5Asset.
 /// // Act: inspect spellings, algebra/regime projections, and admits_credential_form outcomes.
-/// // Assert: BN254 verifier requires G2 first messages and admits BonehBoyenBn254Asset while refusing C12MpAsset; AlternativeDConjunctiveRegimeA is conjunctive hybrid and Regime A.
+/// // Assert: BN254 verifier requires G2 first messages and admits BonehBoyenBn254Asset; Lnp22VeCat3RegimeB projects ModuleLweCat3, admits C12MpCat3Asset, and refuses C12MpCat5Asset; AlternativeDConjunctiveRegimeA is conjunctive hybrid and Regime A.
 /// use protocol_products::credential_forms::{AlgebraicCapabilityChoice, CredentialForm};
 /// use protocol_products::delivery_statements::{DeliveryStatementVersion, VerifierForm};
 /// use protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 ///
 /// // Arrange
 /// let bn254 = VerifierForm::SchnorrBn254G2FirstMessage;
+/// let lnp_cat3 = VerifierForm::Lnp22VeCat3RegimeB;
 /// let alt_d_a = VerifierForm::AlternativeDConjunctiveRegimeA;
 ///
 /// // Act
 /// let bn254_admits = bn254.admits_credential_form(CredentialForm::BonehBoyenBn254Asset);
-/// let bn254_refuses = bn254.admits_credential_form(CredentialForm::C12MpAsset);
+/// let cat3_admits_cat3 = lnp_cat3.admits_credential_form(CredentialForm::C12MpCat3Asset);
+/// let cat3_refuses_cat5 = lnp_cat3.admits_credential_form(CredentialForm::C12MpCat5Asset);
 ///
 /// // Assert
 /// assert_eq!(bn254.name(), "schnorr_bn254_g2_first_message");
@@ -240,7 +307,11 @@ pub type DeliveryStatementsDomainAdmissionReturn =
 /// assert!(bn254.requires_g2_first_messages());
 /// assert!(!bn254.is_statistically_binding_regime_a());
 /// assert!(bn254_admits);
-/// assert!(!bn254_refuses);
+/// assert_eq!(lnp_cat3.name(), "lnp22_ve_cat3_regime_b");
+/// assert_eq!(lnp_cat3.capability_choice(), AlgebraicCapabilityChoice::ModuleLweCat3);
+/// assert_eq!(lnp_cat3.envelope_algebra(), EnvelopeAlgebraIdentifier::ModuleLweCat3);
+/// assert!(cat3_admits_cat3);
+/// assert!(!cat3_refuses_cat5);
 /// assert!(alt_d_a.is_conjunctive_hybrid());
 /// assert!(alt_d_a.uses_lattice_verifier());
 /// assert!(alt_d_a.uses_pairing_verifier());
@@ -252,14 +323,18 @@ pub enum VerifierForm {
     SchnorrG2Direct,
     /// `BN254` `EIP-197` `G2`-first-message Schnorr pairing verifier (`"schnorr_bn254_g2_first_message"`, wire code `2`).
     SchnorrBn254G2FirstMessage,
-    /// Computationally binding `LNP22` `ABDLOP` lattice verifier (`"lnp22_ve_regime_b"`, wire code `3`).
-    Lnp22VeRegimeB,
-    /// Statistically binding `LNP22` `ABDLOP` lattice verifier (`"lnp22_ve_regime_a"`, wire code `4`).
-    Lnp22VeRegimeA,
+    /// Category 5 computationally binding `LNP22` `ABDLOP` lattice verifier (`"lnp22_ve_cat5_regime_b"`, wire code `3`).
+    Lnp22VeCat5RegimeB,
+    /// Category 5 statistically binding `LNP22` `ABDLOP` lattice verifier (`"lnp22_ve_cat5_regime_a"`, wire code `4`).
+    Lnp22VeCat5RegimeA,
     /// `Alternative D` conjunctive (`BLS12-381` + `LNP22` `Regime B`) hybrid verifier (`"alternative_d_conjunctive_regime_b"`, wire code `5`).
     AlternativeDConjunctiveRegimeB,
     /// `Alternative D` conjunctive (`BLS12-381` + `LNP22` `Regime A`) hybrid verifier (`"alternative_d_conjunctive_regime_a"`, wire code `6`).
     AlternativeDConjunctiveRegimeA,
+    /// Category 3 computationally binding `LNP22` `ABDLOP` lattice verifier (`"lnp22_ve_cat3_regime_b"`, wire code `7`).
+    Lnp22VeCat3RegimeB,
+    /// Category 3 statistically binding `LNP22` `ABDLOP` lattice verifier (`"lnp22_ve_cat3_regime_a"`, wire code `8`).
+    Lnp22VeCat3RegimeA,
 }
 
 /// Two-arm boundary admission return type for [`VerifierForm`].
@@ -280,16 +355,16 @@ pub enum DeliveryStatementVersion {
 pub type DeliveryStatementVersionAdmissionReturn =
     Result<DeliveryStatementVersion, DeliveryStatementsError>;
 
-/// Closed verifiable-delivery settlement purpose (`1_u16..=4_u16` in exact specification order, `CD-01`, `CD-02`).
+/// Closed verifiable-delivery settlement purpose (`1_u16..=4_u16` in exact specification order, `CD-01@v2`, `CD-02@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, CD-02, BRANCH-VERSION-AND-PURPOSE-SEMANTIC-PROJECTIONS, BRANCH-U16-WIRE-CODE-ADMIT-KNOWN
+/// // Covers: CD-01@v2, CD-02@v2, BRANCH-VERSION-AND-PURPOSE-SEMANTIC-PROJECTIONS, BRANCH-U16-WIRE-CODE-ADMIT-KNOWN
 /// // Contract: DeliveryPurpose maps Mint, Resale, Grant, and Replacement to wire codes 1..=4 and projects exact witness-origin, scope, entitlement, principal, and interval transition rules.
 /// // Arrange: all four closed DeliveryPurpose variants.
 /// // Act: inspect wire codes, try_from_wire_code admissions, witness_origin, and transition predicates.
-/// // Assert: wire codes are 1..=4, Grant exclusively requires AssetScope and distinct entitlements, Resale/Grant require distinct principals, and Mint/Grant record genesis new_interval == 0.
+/// // Assert: wire codes are 1..=4, Grant exclusively requires IdentityScope::Asset and distinct entitlements, Resale/Grant require distinct principals, and Mint/Grant record genesis new_interval == 0.
 /// use protocol_products::credential_forms::WitnessOrigin;
 /// use protocol_products::delivery_statements::DeliveryPurpose;
 ///
@@ -326,7 +401,7 @@ pub enum DeliveryPurpose {
     Mint,
     /// Secondary entitlement resale (`"resale"`, wire code `2`).
     Resale,
-    /// Holder-assisted zero-price grant (`"grant"`, wire code `3`, `AssetScope` only per `CD-08`).
+    /// Holder-assisted zero-price grant (`"grant"`, wire code `3`, `IdentityScope::Asset` only per `CD-08@v2`).
     Grant,
     /// Faulted-delivery replacement re-encryption (`"replacement"`, wire code `4`).
     Replacement,
@@ -338,16 +413,16 @@ pub type DeliveryPurposeAdmissionReturn = Result<DeliveryPurpose, DeliveryStatem
 /// Two-arm return type for [`DeliveryStatementFormDescriptor::schema`] and [`DeliveryProofFormDescriptor::schema`].
 pub type DeliveryFormSchemaReturn = Result<FieldFrameSchema, DeliveryStatementsError>;
 
-/// Closed bounded form descriptor for [`super::DeliveryStatementProduct`] (`1_u8..=14_u8`).
+/// Closed bounded form descriptor for [`super::DeliveryStatementProduct`] (`1_u8..=16_u8`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-01, CD-02, S32, BRANCH-STATEMENT-FORM-RESOLVE-ADMITTED, BRANCH-STATEMENT-FORM-RESOLVE-GRANT-ENTITLEMENT-SCOPE-REFUSAL
-/// // Contract: DeliveryStatementFormDescriptor::resolve selects the unique statement form for compatible (verifier_form, credential_form, purpose) triples and refuses Grant under EntitlementScope.
+/// // Covers: CD-01@v2, CD-02@v2, S32@v2, BRANCH-STATEMENT-FORM-RESOLVE-ADMITTED@v2, BRANCH-STATEMENT-FORM-RESOLVE-GRANT-ENTITLEMENT-SCOPE-REFUSAL@v2
+/// // Contract: DeliveryStatementFormDescriptor::resolve selects the unique statement form for compatible (verifier_form, credential_form, purpose) triples and refuses Grant under IdentityScope::Entitlement.
 /// // Arrange: (SchnorrG2Direct, BonehBoyenBls12_381Asset, Grant) and (AlternativeDConjunctiveRegimeB, AlternativeDDualEntitlement, Grant).
 /// // Act: invoke DeliveryStatementFormDescriptor::resolve on both triples.
-/// // Assert: AssetScope Grant resolves to ChainedSchnorrBls12_381AssetTransfer while EntitlementScope Grant fails with HolderAssistedGrantRefusedForEntitlementScope.
+/// // Assert: IdentityScope::Asset Grant resolves to ChainedSchnorrBls12_381AssetTransfer while IdentityScope::Entitlement Grant fails with HolderAssistedGrantRefusedForEntitlementScope.
 /// use protocol_products::credential_forms::{CredentialForm, IdentityScope};
 /// use protocol_products::delivery_statements::{
 ///     DeliveryPurpose, DeliveryStatementFormDescriptor, DeliveryStatementsError, VerifierForm,
@@ -375,40 +450,44 @@ pub type DeliveryFormSchemaReturn = Result<FieldFrameSchema, DeliveryStatementsE
 ///     refused,
 ///     Err(DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
 ///         credential_form: CredentialForm::AlternativeDDualEntitlement,
-///         identity_scope: IdentityScope::EntitlementScope,
+///         identity_scope: IdentityScope::Entitlement,
 ///     })
 /// );
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeliveryStatementFormDescriptor {
-    /// `BLS12-381` `AssetScope` mint/replacement statement (`"delivery_statement_chained_schnorr_bls12_381_asset_mint"`, `1`).
+    /// `BLS12-381` `IdentityScope::Asset` mint/replacement statement (`"delivery_statement_chained_schnorr_bls12_381_asset_mint"`, `1`).
     ChainedSchnorrBls12_381AssetMint,
-    /// `BLS12-381` `AssetScope` chained transfer (`Resale`/`Grant`) statement (`"delivery_statement_chained_schnorr_bls12_381_asset_transfer"`, `2`).
+    /// `BLS12-381` `IdentityScope::Asset` chained transfer (`Resale`/`Grant`) statement (`"delivery_statement_chained_schnorr_bls12_381_asset_transfer"`, `2`).
     ChainedSchnorrBls12_381AssetTransfer,
-    /// `BLS12-381` `EntitlementScope` mint/replacement statement (`"delivery_statement_chained_schnorr_bls12_381_entitlement_mint"`, `3`).
+    /// `BLS12-381` `IdentityScope::Entitlement` mint/replacement statement (`"delivery_statement_chained_schnorr_bls12_381_entitlement_mint"`, `3`).
     ChainedSchnorrBls12_381EntitlementMint,
-    /// `BLS12-381` `EntitlementScope` chained resale statement (`"delivery_statement_chained_schnorr_bls12_381_entitlement_transfer"`, `4`).
+    /// `BLS12-381` `IdentityScope::Entitlement` chained resale statement (`"delivery_statement_chained_schnorr_bls12_381_entitlement_transfer"`, `4`).
     ChainedSchnorrBls12_381EntitlementTransfer,
-    /// `BN254` `AssetScope` mint/replacement statement (`"delivery_statement_chained_schnorr_bn254_asset_mint"`, `5`).
+    /// `BN254` `IdentityScope::Asset` mint/replacement statement (`"delivery_statement_chained_schnorr_bn254_asset_mint"`, `5`).
     ChainedSchnorrBn254AssetMint,
-    /// `BN254` `AssetScope` chained transfer (`Resale`/`Grant`) statement (`"delivery_statement_chained_schnorr_bn254_asset_transfer"`, `6`).
+    /// `BN254` `IdentityScope::Asset` chained transfer (`Resale`/`Grant`) statement (`"delivery_statement_chained_schnorr_bn254_asset_transfer"`, `6`).
     ChainedSchnorrBn254AssetTransfer,
-    /// `BN254` `EntitlementScope` mint/replacement statement (`"delivery_statement_chained_schnorr_bn254_entitlement_mint"`, `7`).
+    /// `BN254` `IdentityScope::Entitlement` mint/replacement statement (`"delivery_statement_chained_schnorr_bn254_entitlement_mint"`, `7`).
     ChainedSchnorrBn254EntitlementMint,
-    /// `BN254` `EntitlementScope` chained resale statement (`"delivery_statement_chained_schnorr_bn254_entitlement_transfer"`, `8`).
+    /// `BN254` `IdentityScope::Entitlement` chained resale statement (`"delivery_statement_chained_schnorr_bn254_entitlement_transfer"`, `8`).
     ChainedSchnorrBn254EntitlementTransfer,
-    /// `C12-MP` `AssetScope` unchained `LNP22` `Regime B` statement (`"delivery_statement_unchained_lnp22_regime_b_asset"`, `9`).
-    UnchainedLnp22RegimeBAsset,
-    /// `C12-MP` `AssetScope` unchained `LNP22` `Regime A` statement (`"delivery_statement_unchained_lnp22_regime_a_asset"`, `10`).
-    UnchainedLnp22RegimeAAsset,
-    /// `Alternative D` `EntitlementScope` `Regime B` mint/replacement statement (`"delivery_statement_alternative_d_conjunctive_regime_b_mint"`, `11`).
+    /// `C12-MP` Category 5 `IdentityScope::Asset` unchained `LNP22` `Regime B` statement (`"delivery_statement_unchained_lnp22_cat5_regime_b_asset"`, `9`).
+    UnchainedLnp22Cat5RegimeBAsset,
+    /// `C12-MP` Category 5 `IdentityScope::Asset` unchained `LNP22` `Regime A` statement (`"delivery_statement_unchained_lnp22_cat5_regime_a_asset"`, `10`).
+    UnchainedLnp22Cat5RegimeAAsset,
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime B` mint/replacement statement (`"delivery_statement_alternative_d_conjunctive_regime_b_mint"`, `11`).
     AlternativeDConjunctiveRegimeBMint,
-    /// `Alternative D` `EntitlementScope` `Regime B` chained resale statement (`"delivery_statement_alternative_d_conjunctive_regime_b_transfer"`, `12`).
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime B` chained resale statement (`"delivery_statement_alternative_d_conjunctive_regime_b_transfer"`, `12`).
     AlternativeDConjunctiveRegimeBTransfer,
-    /// `Alternative D` `EntitlementScope` `Regime A` mint/replacement statement (`"delivery_statement_alternative_d_conjunctive_regime_a_mint"`, `13`).
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime A` mint/replacement statement (`"delivery_statement_alternative_d_conjunctive_regime_a_mint"`, `13`).
     AlternativeDConjunctiveRegimeAMint,
-    /// `Alternative D` `EntitlementScope` `Regime A` chained resale statement (`"delivery_statement_alternative_d_conjunctive_regime_a_transfer"`, `14`).
+    /// `Alternative D` `IdentityScope::Entitlement` `Regime A` chained resale statement (`"delivery_statement_alternative_d_conjunctive_regime_a_transfer"`, `14`).
     AlternativeDConjunctiveRegimeATransfer,
+    /// `C12-MP` Category 3 `IdentityScope::Asset` unchained `LNP22` `Regime B` statement (`"delivery_statement_unchained_lnp22_cat3_regime_b_asset"`, `15`).
+    UnchainedLnp22Cat3RegimeBAsset,
+    /// `C12-MP` Category 3 `IdentityScope::Asset` unchained `LNP22` `Regime A` statement (`"delivery_statement_unchained_lnp22_cat3_regime_a_asset"`, `16`).
+    UnchainedLnp22Cat3RegimeAAsset,
 }
 
 /// Two-arm boundary admission return type for [`DeliveryStatementFormDescriptor`].
@@ -419,7 +498,7 @@ pub type DeliveryStatementFormDescriptorAdmissionReturn =
 pub type DeliveryStatementFormResolveReturn =
     Result<DeliveryStatementFormDescriptor, DeliveryStatementsError>;
 
-/// Closed bounded form descriptor for [`super::DeliveryProofProduct`] (`1_u8..=10_u8`).
+/// Closed bounded form descriptor for [`super::DeliveryProofProduct`] (`1_u8..=12_u8`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeliveryProofFormDescriptor {
     /// `BLS12-381` `G2`-direct `5`-scalar mint/replacement proof (`"delivery_proof_schnorr_g2_direct_mint"`, `1`).
@@ -430,10 +509,10 @@ pub enum DeliveryProofFormDescriptor {
     SchnorrBn254G2FirstMessageMint,
     /// `BN254` `6`-scalar + `3` `EIP-197` `G2` first-message transfer (`Resale`/`Grant`) proof (`"delivery_proof_schnorr_bn254_g2_first_message_transfer"`, `4`).
     SchnorrBn254G2FirstMessageTransfer,
-    /// `LNP22` `ABDLOP` `Regime B` proof (`"delivery_proof_lnp22_ve_regime_b"`, `5`).
-    Lnp22VeRegimeB,
-    /// `LNP22` `ABDLOP` `Regime A` proof (`"delivery_proof_lnp22_ve_regime_a"`, `6`).
-    Lnp22VeRegimeA,
+    /// Category 5 `LNP22` `ABDLOP` `Regime B` proof (`"delivery_proof_lnp22_ve_cat5_regime_b"`, `5`).
+    Lnp22VeCat5RegimeB,
+    /// Category 5 `LNP22` `ABDLOP` `Regime A` proof (`"delivery_proof_lnp22_ve_cat5_regime_a"`, `6`).
+    Lnp22VeCat5RegimeA,
     /// `Alternative D` conjunctive `Regime B` mint/replacement proof (`"delivery_proof_alternative_d_conjunctive_regime_b_mint"`, `7`).
     AlternativeDConjunctiveRegimeBMint,
     /// `Alternative D` conjunctive `Regime B` resale transfer proof (`"delivery_proof_alternative_d_conjunctive_regime_b_transfer"`, `8`).
@@ -442,6 +521,10 @@ pub enum DeliveryProofFormDescriptor {
     AlternativeDConjunctiveRegimeAMint,
     /// `Alternative D` conjunctive `Regime A` resale transfer proof (`"delivery_proof_alternative_d_conjunctive_regime_a_transfer"`, `10`).
     AlternativeDConjunctiveRegimeATransfer,
+    /// Category 3 `LNP22` `ABDLOP` `Regime B` proof (`"delivery_proof_lnp22_ve_cat3_regime_b"`, `11`).
+    Lnp22VeCat3RegimeB,
+    /// Category 3 `LNP22` `ABDLOP` `Regime A` proof (`"delivery_proof_lnp22_ve_cat3_regime_a"`, `12`).
+    Lnp22VeCat3RegimeA,
 }
 
 /// Two-arm boundary admission return type for [`DeliveryProofFormDescriptor`].

@@ -9,10 +9,11 @@ use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 use super::descriptors_and_views::build_schema;
 use super::interface::{
     CompatibilityStatementFormDescriptor, CompatibilitySuiteSchemaReturn, InternalAdmissionReturn,
-    MAX_RELEASE_ADMITTED_SUITES, MAX_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES,
-    MAX_RELEASE_STATEMENTS_BUNDLE_BYTES, MIN_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES,
-    PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES, PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
-    ReleaseCompatibilitySetFormDescriptor, SuiteChainFormsIdentifier,
+    MAX_RELEASE_ADMITTED_SUITES, MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES,
+    MAX_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES, MAX_RELEASE_STATEMENTS_BUNDLE_BYTES,
+    MIN_RELEASE_STATEMENT_ENTRY_ENCODED_BYTES, PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+    PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES, ReleaseCompatibilitySetFormDescriptor,
+    SuiteChainFormsIdentifier,
 };
 use super::interface_error::CompatibilitySuiteError;
 use super::interface_hash_card::DeploymentHashCardReceiptParams;
@@ -27,7 +28,7 @@ use super::interface_products::{
 };
 use super::products_statement_and_release::{
     decode_evm_frame, decode_statement_wire_bytes, decode_subframe_strict, encode_evm_frame,
-    extract_suite_id_bytes,
+    encode_versioned_evm_frame, expect_bytes_field, extract_suite_id_bytes, extract_v1_abi_slice,
 };
 
 fn release_entry_schema() -> CompatibilitySuiteSchemaReturn {
@@ -71,7 +72,7 @@ fn validate_release_entries_and_stage_coverage(
 
     let entry_schema = release_entry_schema()?;
     let mut entry_subframes = Vec::with_capacity(actual_suites);
-    let mut prev_suite_bytes: Option<[u8; BYTES64_IDENTIFIER_BYTES]> = None;
+    let mut suite_bytes_list = Vec::with_capacity(actual_suites);
     let mut has_classical_evm = false;
     let mut has_pq_chain = false;
 
@@ -81,18 +82,7 @@ fn validate_release_entries_and_stage_coverage(
             accepted_form: entry_form,
         })?;
         let curr_bytes = extract_suite_id_bytes(entry_view.suite_id())?;
-
-        if let Some(prev) = prev_suite_bytes {
-            if prev == curr_bytes {
-                return Err(CompatibilitySuiteError::DuplicateSuiteIdInReleaseSet {
-                    suite_id: entry_view.suite_id().clone(),
-                });
-            }
-            if prev > curr_bytes {
-                return Err(CompatibilitySuiteError::UnsortedReleaseCompatibilitySet);
-            }
-        }
-        prev_suite_bytes = Some(curr_bytes);
+        suite_bytes_list.push((curr_bytes, entry_view.suite_id().clone()));
 
         if !release_form.admits_statement_form(entry_form) {
             return Err(
@@ -123,6 +113,24 @@ fn validate_release_entries_and_stage_coverage(
         entry_subframes.push(entry_bytes);
     }
 
+    let mut idx = 0_usize;
+    while let Some(next_idx) = idx.checked_add(1) {
+        let (Some((prev, _)), Some((curr, curr_id))) =
+            (suite_bytes_list.get(idx), suite_bytes_list.get(next_idx))
+        else {
+            break;
+        };
+        if prev == curr {
+            return Err(CompatibilitySuiteError::DuplicateSuiteIdInReleaseSet {
+                suite_id: curr_id.clone(),
+            });
+        }
+        if prev > curr {
+            return Err(CompatibilitySuiteError::UnsortedReleaseCompatibilitySet);
+        }
+        idx = next_idx;
+    }
+
     if release_form.requires_classical_and_pq_stage_coverage()
         && !(has_classical_evm && has_pq_chain)
     {
@@ -135,7 +143,7 @@ fn validate_release_entries_and_stage_coverage(
 }
 
 impl ReleaseCompatibilitySetProduct {
-    /// Validates `IC-09` non-zero digest, `1..=64` strictly ascending `suite_id` uniqueness, and stage-coverage rules and canonically ABI-encodes [`ReleaseCompatibilitySetProduct`].
+    /// Validates `IC-09@v2` non-zero digest, `1..=64` strictly ascending `suite_id` uniqueness, and stage-coverage rules and canonically ABI-encodes [`ReleaseCompatibilitySetProduct`] with leading [`super::CompatibilitySuiteEncodingVersion::V1`].
     pub fn try_new(
         params: ReleaseCompatibilitySetConstructorParams,
     ) -> ReleaseCompatibilitySetTryNewReturn {
@@ -168,8 +176,9 @@ impl ReleaseCompatibilitySetProduct {
         let statements_bundle = encode_evm_frame(bundle_schema, bundle_fields)?;
 
         let outer_schema = params.form_descriptor.schema()?;
-        let encoding = encode_evm_frame(
+        let encoding = encode_versioned_evm_frame(
             outer_schema,
+            MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES,
             vec![
                 FieldValue::Uint8(params.form_descriptor.wire_code()),
                 FieldValue::Bytes64(params.view.release_set_digest),
@@ -189,7 +198,7 @@ impl ReleaseCompatibilitySetProduct {
         self.form_descriptor
     }
 
-    /// Receipt-decoder conformance check enforcing outer and entry sub-frame canonical `EvmAbiCodec` encoding, ascending `suite_id` uniqueness, and `IC-09` stage coverage.
+    /// Receipt-decoder conformance check enforcing leading [`super::CompatibilitySuiteEncodingVersion::V1`], outer and entry sub-frame canonical `EvmAbiCodec` encoding, ascending `suite_id` uniqueness, and `IC-09@v2` stage coverage.
     pub fn decode_receipt(
         &self,
         params: ReleaseCompatibilitySetReceiptParams,
@@ -202,8 +211,9 @@ impl ReleaseCompatibilitySetProduct {
                 },
             );
         }
+        let outer_abi = extract_v1_abi_slice(&self.encoding)?;
         let outer_schema = params.accepted_form.schema()?;
-        let outer_frame = decode_evm_frame(outer_schema, &self.encoding)?;
+        let outer_frame = decode_evm_frame(outer_schema, outer_abi)?;
         let [
             FieldValue::Uint8(raw_release_form),
             FieldValue::Bytes64(raw_digest),
@@ -247,9 +257,7 @@ impl ReleaseCompatibilitySetProduct {
 
         let mut admitted_statements = Vec::with_capacity(statement_count);
         for field in bundle_frame.fields() {
-            let FieldValue::Bytes(raw_entry) = field else {
-                return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
-            };
+            let raw_entry = expect_bytes_field(field)?;
             let entry_frame = decode_subframe_strict(entry_schema.clone(), raw_entry)?;
             let [
                 FieldValue::Uint8(raw_stmt_form),
@@ -260,7 +268,8 @@ impl ReleaseCompatibilitySetProduct {
             };
             let stmt_form =
                 CompatibilityStatementFormDescriptor::try_from_wire_code(*raw_stmt_form)?;
-            let stmt_view = decode_statement_wire_bytes(stmt_form, raw_stmt_bytes)?;
+            let stmt_abi = extract_v1_abi_slice(raw_stmt_bytes)?;
+            let stmt_view = decode_statement_wire_bytes(stmt_form, stmt_abi)?;
             let reconstructed =
                 CompatibilityStatementProduct::try_new(CompatibilityStatementConstructorParams {
                     form_descriptor: stmt_form,

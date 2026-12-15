@@ -87,10 +87,14 @@ pub struct AlternativeDTransferWitnessMaterialView {
 /// Closed decoded typed view for [`ReissueWitnessProduct`].
 #[derive(Clone, Debug)]
 pub enum ReissueWitnessView {
-    /// Asset-scoped `C12-MP` mint witness ([`ReissueWitnessFormDescriptor::C12MpAssetMint`]).
-    C12MpAssetMint(C12MpMintWitnessMaterialView),
-    /// Asset-scoped `C12-MP` transfer witness ([`ReissueWitnessFormDescriptor::C12MpAssetTransfer`]).
-    C12MpAssetTransfer(C12MpTransferWitnessMaterialView),
+    /// Asset-scoped `C12-MP` Category 5 mint witness ([`ReissueWitnessFormDescriptor::C12MpCat5AssetMint`]).
+    C12MpCat5AssetMint(C12MpMintWitnessMaterialView),
+    /// Asset-scoped `C12-MP` Category 5 transfer witness ([`ReissueWitnessFormDescriptor::C12MpCat5AssetTransfer`]).
+    C12MpCat5AssetTransfer(C12MpTransferWitnessMaterialView),
+    /// Asset-scoped `C12-MP` Category 3 mint witness ([`ReissueWitnessFormDescriptor::C12MpCat3AssetMint`]).
+    C12MpCat3AssetMint(C12MpMintWitnessMaterialView),
+    /// Asset-scoped `C12-MP` Category 3 transfer witness ([`ReissueWitnessFormDescriptor::C12MpCat3AssetTransfer`]).
+    C12MpCat3AssetTransfer(C12MpTransferWitnessMaterialView),
     /// Asset-scoped `BLS12-381` `BonehBoyen` mint witness ([`ReissueWitnessFormDescriptor::BonehBoyenBls12_381AssetMint`]).
     BonehBoyenBls12_381AssetMint(BonehBoyenMintWitnessMaterialView),
     /// Asset-scoped `BLS12-381` `BonehBoyen` transfer witness ([`ReissueWitnessFormDescriptor::BonehBoyenBls12_381AssetTransfer`]).
@@ -146,7 +150,7 @@ pub type ReissueWitnessCommitReturn = Result<SingleUseCommitReceipt, ReissueWitn
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-08, CR-07, CR-08, BRANCH-REISSUE-WITNESS-ENCODE-VALID, BRANCH-REISSUE-WITNESS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-REISSUE-WITNESS-GRANT-REFUSED-ENTITLEMENT-SCOPE
+/// // Covers: CD-08@v2, CR-07@v2, CR-08@v2, BRANCH-REISSUE-WITNESS-ENCODE-VALID@v2, BRANCH-REISSUE-WITNESS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-REISSUE-WITNESS-GRANT-REFUSED-ENTITLEMENT-SCOPE@v2
 /// // Contract: entitlement-scoped ReissueWitnessProduct refuses persistent custody exposure and holder-assisted grant admission without consuming self.
 /// // Arrange: BonehBoyenTransferWitnessMaterialView under BonehBoyenBn254EntitlementTransfer.
 /// // Act: invoke expose_for_custody and admit_holder_assisted_grant by shared reference.
@@ -217,12 +221,10 @@ pub struct ReissueWitnessProduct {
     pub(super) encoding: SingleUseWrapper,
 }
 
-/// Move-only pre-effect commit refusal pairing a secret-free [`SingleUseWrapperError`] reason with the intact unconsumed [`ReissueWitnessProduct`].
+/// Move-only pre-effect commit refusal pairing a secret-free [`CredentialFormsError`] reason with the intact unconsumed [`ReissueWitnessProduct`] (privately boxed to bound `ReissueWitnessCommitReturn`'s stack size).
 pub struct ReissueWitnessCommitError {
-    /// Secret-free typed refusal reason explaining why [`ReissueWitnessProduct::commit`] refused consumption.
-    pub reason: SingleUseWrapperError,
-    /// Unconsumed move-only [`ReissueWitnessProduct`] preserved intact for pre-effect error recovery.
-    pub unconsumed: ReissueWitnessProduct,
+    pub(super) reason: CredentialFormsError,
+    pub(super) unconsumed: Box<ReissueWitnessProduct>,
 }
 
 /// Uniquely owned thread-safe secret-free error surface for [`super`].
@@ -236,6 +238,13 @@ pub enum CredentialFormsError {
     SingleUseWrapper(SingleUseWrapperError),
     /// Underlying [`crate::deployment_identity::ParameterSetDigest`] refusal.
     DeploymentIdentity(DeploymentIdentityError),
+    /// Product encoding buffer was empty and lacked the leading `1`-byte [`super::interface::CredentialFormsEncodingVersion`] tag.
+    EmptyProductEncoding,
+    /// Leading `1`-byte product encoding-version wire byte was unrecognized or unsupported (`XA-01@v2`).
+    UnsupportedEncodingVersion {
+        /// Unrecognized `u8` encoding-version wire byte.
+        wire_code: u8,
+    },
     /// Boundary text matched no closed variant in `domain`.
     UnknownIdentifierName {
         /// Closed identifier or form-descriptor domain that rejected `unrecognized_name`.
@@ -250,9 +259,9 @@ pub enum CredentialFormsError {
         /// Unrecognized `u8` wire code.
         wire_code: u8,
     },
-    /// [`boundary_wrappers::single_use_wrapper::SingleUseScope::Unscoped`] was supplied where an explicit [`IdentityScope`] is required (`CD-08`).
+    /// [`boundary_wrappers::single_use_wrapper::SingleUseScope::Unscoped`] was supplied where an explicit [`IdentityScope`] is required (`CD-08@v2`).
     UnscopedSingleUseScopeNotAdmitted,
-    /// `(capability_choice, identity_scope)` has no admitted [`CredentialForm`] (`CD-08`, `CR-08`).
+    /// `(capability_choice, identity_scope)` has no admitted [`CredentialForm`] (`CD-08@v2`, `CR-08@v2`).
     UnsupportedCapabilityScopeCombination {
         /// Requested algebraic capability choice.
         capability_choice: AlgebraicCapabilityChoice,
@@ -265,6 +274,13 @@ pub enum CredentialFormsError {
         actual_bytes: usize,
         /// Maximum permitted `context` byte length (`32_768`).
         max_bytes: usize,
+    },
+    /// Checked `u32::try_from` or `usize::checked_add` transcript or chunk framing overflowed.
+    DigestTranscriptLengthOverflow {
+        /// Public caller `context` byte length.
+        context_bytes: usize,
+        /// Canonical product `encoding` byte length.
+        encoding_bytes: usize,
     },
     /// Parameter-set form descriptor disagreed with the view or accepted receipt form.
     ParameterSetFormMismatch {

@@ -1,72 +1,60 @@
-//! Four-slot product-form conformance runner [`run_swarm_locators_form_conformance`] with persisted regression replay
-//! and `FileFailurePersistence::SourceParallel("proptest-regressions")`.
+//! Four-slot product-form conformance types, `Overrides`, `build_*` builders, and function mock for
+//! [`super::run_swarm_locators_form_conformance`].
 
 #![allow(clippy::expect_used)]
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
-use proptest::prelude::BoxedStrategy;
-use proptest::test_runner::{
-    Config, FileFailurePersistence, RngAlgorithm, TestCaseError, TestError, TestRng, TestRunner,
-};
-
-use crate::merkle_commitment::CommitmentSchemeId;
-
-use super::interface::{SwarmCodecKind, SwarmLocatorsError};
+use super::interface::SwarmLocatorsError;
 use super::interface_products::{
-    CandidatePeerForm, CandidatePeerProduct, CandidatePeerProductConstructorParams,
-    DecodeCandidatePeerParams, DecodeSwarmLocatorParams, SwarmLocatorForm, SwarmLocatorProduct,
-    SwarmLocatorProductConstructorParams,
+    CandidatePeerForm, CandidatePeerProduct, SwarmLocatorForm, SwarmLocatorProduct,
 };
 use super::mock::{
-    CandidatePeerProductConstructorParamsOverrides, DEFAULT_CANDIDATE_PEER_FORM,
-    DEFAULT_SWARM_LOCATOR_FORM, SwarmFormSampleParams,
-    SwarmLocatorProductConstructorParamsOverrides, build_candidate_peer_product,
+    DEFAULT_SWARM_LOCATOR_FORM, SwarmLocatorProductConstructorParamsOverrides,
     build_swarm_locator_product,
 };
-use super::mock_malformed::arb_malformed_swarm_locator_product_for_form;
-use super::mock_malformed_peers::arb_malformed_candidate_peer_product_for_form;
-use super::mock_proptest::{arb_swarm_locator_product_for_form, build_swarm_locator_form_samples};
-use super::mock_proptest_peers::{
-    arb_candidate_peer_product_for_form, build_candidate_peer_form_samples,
-};
+use super::mock_conformance_runner::default_persisted_regression_cases;
 
 const DEFAULT_CONFORMANCE_SEED: [u8; 32] = [0x6E_u8; 32];
 
-type InternalConformanceStepReturn = Result<(), SwarmLocatorsConformanceError>;
-type InternalConformanceCountReturn = Result<usize, SwarmLocatorsConformanceError>;
+pub(super) type InternalConformanceStepReturn = Result<(), SwarmLocatorsConformanceError>;
+pub(super) type InternalConformanceCountReturn = Result<usize, SwarmLocatorsConformanceError>;
 
 /// Closed check identifier naming each product-form conformance obligation in [`super`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SwarmLocatorsConformanceCheck {
-    /// Valid [`SwarmLocatorProduct`] `decode_receipt` round-trip and canonical re-encoding equality check.
-    SwarmLocatorValidRoundTrip,
-    /// Malformed [`SwarmLocatorProduct`] `decode_receipt` refusal check.
-    SwarmLocatorMalformedRefusal,
-    /// Valid [`CandidatePeerProduct`] `decode_receipt` round-trip and canonical re-encoding equality check.
-    CandidatePeerValidRoundTrip,
-    /// Malformed [`CandidatePeerProduct`] `decode_receipt` refusal check.
-    CandidatePeerMalformedRefusal,
+    /// Valid product `decode_receipt` round-trip check.
+    ValidRoundTrip,
+    /// Canonical re-encoding byte-equality check after `decode_receipt`.
+    DeterministicReencode,
+    /// Empty `0`-byte canonical encoding value-refusal check (`EmptyCanonicalEncoding`).
+    EmptyEncodingRefused,
+    /// Unrecognized or zero `SwarmLocatorEncodingVersion` wire-byte value-refusal check (`UnsupportedEncodingVersion`).
+    UnsupportedVersionRefused,
+    /// Shrinking malformed wire or domain encoding refusal check.
+    MalformedRejected,
 }
 
 impl SwarmLocatorsConformanceCheck {
-    /// Complete ordered array of all four closed [`SwarmLocatorsConformanceCheck`] variants.
-    pub const ALL: [Self; 4] = [
-        Self::SwarmLocatorValidRoundTrip,
-        Self::SwarmLocatorMalformedRefusal,
-        Self::CandidatePeerValidRoundTrip,
-        Self::CandidatePeerMalformedRefusal,
+    /// Complete ordered array of all five closed [`SwarmLocatorsConformanceCheck`] variants.
+    pub const ALL: [Self; 5] = [
+        Self::ValidRoundTrip,
+        Self::DeterministicReencode,
+        Self::EmptyEncodingRefused,
+        Self::UnsupportedVersionRefused,
+        Self::MalformedRejected,
     ];
 
     /// Total canonical lowercase snake-case spelling for this conformance check.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::SwarmLocatorValidRoundTrip => "swarm_locator_valid_round_trip",
-            Self::SwarmLocatorMalformedRefusal => "swarm_locator_malformed_refusal",
-            Self::CandidatePeerValidRoundTrip => "candidate_peer_valid_round_trip",
-            Self::CandidatePeerMalformedRefusal => "candidate_peer_malformed_refusal",
+            Self::ValidRoundTrip => "valid_round_trip",
+            Self::DeterministicReencode => "deterministic_reencode",
+            Self::EmptyEncodingRefused => "empty_encoding_refused",
+            Self::UnsupportedVersionRefused => "unsupported_version_refused",
+            Self::MalformedRejected => "malformed_rejected",
         }
     }
 }
@@ -90,7 +78,7 @@ pub enum SwarmLocatorsConformanceCaseSubject {
     },
 }
 
-/// Persisted regression fixture replayed ahead of seeded `proptest` samples in [`run_swarm_locators_form_conformance`].
+/// Persisted regression fixture replayed ahead of seeded `proptest` samples in [`super::run_swarm_locators_form_conformance`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SwarmLocatorsRegressionCase {
     /// Diagnostic label identifying this regression fixture.
@@ -132,7 +120,7 @@ pub fn build_swarm_locators_regression_case(
     }
 }
 
-/// Collaborator dependencies slot for [`run_swarm_locators_form_conformance`].
+/// Collaborator dependencies slot for [`super::run_swarm_locators_form_conformance`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct SwarmLocatorsConformanceDeps;
 
@@ -147,7 +135,7 @@ pub fn build_swarm_locators_conformance_deps(
     SwarmLocatorsConformanceDeps
 }
 
-/// Control parameters slot for [`run_swarm_locators_form_conformance`].
+/// Control parameters slot for [`super::run_swarm_locators_form_conformance`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SwarmLocatorsConformanceParams {
     /// Number of seeded `proptest` samples executed per closed form variant check.
@@ -175,7 +163,7 @@ pub fn build_swarm_locators_conformance_params(
     }
 }
 
-/// Runtime payload slot for [`run_swarm_locators_form_conformance`].
+/// Runtime payload slot for [`super::run_swarm_locators_form_conformance`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SwarmLocatorsConformancePayload {
     /// Persisted regression fixtures replayed ahead of new seeded `proptest` samples.
@@ -200,7 +188,7 @@ pub fn build_swarm_locators_conformance_payload(
     }
 }
 
-/// Success return value of [`run_swarm_locators_form_conformance`].
+/// Success return value of [`super::run_swarm_locators_form_conformance`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SwarmLocatorsConformanceSuccessReturn {
     /// Total count of regression fixtures, boundary samples, and seeded `proptest` cases verified.
@@ -223,7 +211,7 @@ pub fn build_swarm_locators_conformance_success_return(
     }
 }
 
-/// Secret-free typed conformance failure returned by [`run_swarm_locators_form_conformance`].
+/// Secret-free typed conformance failure returned by [`super::run_swarm_locators_form_conformance`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SwarmLocatorsConformanceError {
     /// Closed conformance check that failed.
@@ -273,7 +261,7 @@ pub fn build_swarm_locators_conformance_error(
     SwarmLocatorsConformanceError {
         check: overrides
             .check
-            .unwrap_or(SwarmLocatorsConformanceCheck::SwarmLocatorValidRoundTrip),
+            .unwrap_or(SwarmLocatorsConformanceCheck::ValidRoundTrip),
         detail: overrides
             .detail
             .unwrap_or_else(|| String::from("conformance_violation")),
@@ -283,11 +271,11 @@ pub fn build_swarm_locators_conformance_error(
     }
 }
 
-/// Two-arm outcome returned by [`run_swarm_locators_form_conformance`].
+/// Two-arm outcome returned by [`super::run_swarm_locators_form_conformance`].
 pub type SwarmLocatorsConformanceReturn =
     Result<SwarmLocatorsConformanceSuccessReturn, SwarmLocatorsConformanceError>;
 
-/// Four-slot standalone function type for [`run_swarm_locators_form_conformance`].
+/// Four-slot standalone function type for [`super::run_swarm_locators_form_conformance`].
 pub type SwarmLocatorsConformanceFn = fn(
     &SwarmLocatorsConformanceDeps,
     SwarmLocatorsConformanceParams,
@@ -303,279 +291,4 @@ pub fn mock_run_swarm_locators_form_conformance(
     Ok(build_swarm_locators_conformance_success_return(
         SwarmLocatorsConformanceSuccessReturnOverrides::default(),
     ))
-}
-
-fn default_persisted_regression_cases() -> Vec<SwarmLocatorsRegressionCase> {
-    let other_locator_form = SwarmLocatorForm::MerkleStreamDeploymentSidecar {
-        scheme_id: CommitmentSchemeId::Blake3Bao1k,
-        codec_kind: SwarmCodecKind::EvmAbi,
-    };
-    let other_peer_form = CandidatePeerForm::ObservedUnfiltered {
-        scheme_id: CommitmentSchemeId::Blake3Bao1k,
-        codec_kind: SwarmCodecKind::EvmAbi,
-    };
-    vec![
-        SwarmLocatorsRegressionCase {
-            case_label: String::from("persisted_swarm_locator_valid"),
-            expect_valid: true,
-            subject: SwarmLocatorsConformanceCaseSubject::SwarmLocator {
-                accepted_form: DEFAULT_SWARM_LOCATOR_FORM,
-                product: build_swarm_locator_product(
-                    SwarmLocatorProductConstructorParamsOverrides {
-                        form: Some(DEFAULT_SWARM_LOCATOR_FORM),
-                        view: None,
-                    },
-                ),
-            },
-        },
-        SwarmLocatorsRegressionCase {
-            case_label: String::from("persisted_swarm_locator_form_mismatch_refusal"),
-            expect_valid: false,
-            subject: SwarmLocatorsConformanceCaseSubject::SwarmLocator {
-                accepted_form: other_locator_form,
-                product: build_swarm_locator_product(
-                    SwarmLocatorProductConstructorParamsOverrides {
-                        form: Some(DEFAULT_SWARM_LOCATOR_FORM),
-                        view: None,
-                    },
-                ),
-            },
-        },
-        SwarmLocatorsRegressionCase {
-            case_label: String::from("persisted_candidate_peer_valid"),
-            expect_valid: true,
-            subject: SwarmLocatorsConformanceCaseSubject::CandidatePeer {
-                accepted_form: DEFAULT_CANDIDATE_PEER_FORM,
-                product: build_candidate_peer_product(
-                    CandidatePeerProductConstructorParamsOverrides {
-                        form: Some(DEFAULT_CANDIDATE_PEER_FORM),
-                        view: None,
-                    },
-                ),
-            },
-        },
-        SwarmLocatorsRegressionCase {
-            case_label: String::from("persisted_candidate_peer_form_mismatch_refusal"),
-            expect_valid: false,
-            subject: SwarmLocatorsConformanceCaseSubject::CandidatePeer {
-                accepted_form: other_peer_form,
-                product: build_candidate_peer_product(
-                    CandidatePeerProductConstructorParamsOverrides {
-                        form: Some(DEFAULT_CANDIDATE_PEER_FORM),
-                        view: None,
-                    },
-                ),
-            },
-        },
-    ]
-}
-
-fn verify_locator_case(
-    accepted_form: SwarmLocatorForm,
-    product: &SwarmLocatorProduct,
-    expect_valid: bool,
-    label: &str,
-) -> InternalConformanceStepReturn {
-    let decoded = product.decode_receipt(DecodeSwarmLocatorParams { accepted_form });
-    match (expect_valid, decoded) {
-        (true, Ok(success)) => {
-            let reencoded = SwarmLocatorProduct::try_new(SwarmLocatorProductConstructorParams {
-                form: accepted_form,
-                view: success.view,
-            })
-            .map_err(|err| SwarmLocatorsConformanceError {
-                check: SwarmLocatorsConformanceCheck::SwarmLocatorValidRoundTrip,
-                detail: label.to_owned(),
-                decode_error: Some(err),
-            })?;
-            if &reencoded == product {
-                Ok(())
-            } else {
-                Err(SwarmLocatorsConformanceError {
-                    check: SwarmLocatorsConformanceCheck::SwarmLocatorValidRoundTrip,
-                    detail: format!("{label}: re-encoded SwarmLocatorProduct mismatch"),
-                    decode_error: None,
-                })
-            }
-        }
-        (true, Err(err)) => Err(SwarmLocatorsConformanceError {
-            check: SwarmLocatorsConformanceCheck::SwarmLocatorValidRoundTrip,
-            detail: label.to_owned(),
-            decode_error: Some(err),
-        }),
-        (false, Err(_)) => Ok(()),
-        (false, Ok(_)) => Err(SwarmLocatorsConformanceError {
-            check: SwarmLocatorsConformanceCheck::SwarmLocatorMalformedRefusal,
-            detail: label.to_owned(),
-            decode_error: None,
-        }),
-    }
-}
-
-fn verify_candidate_peer_case(
-    accepted_form: CandidatePeerForm,
-    product: &CandidatePeerProduct,
-    expect_valid: bool,
-    label: &str,
-) -> InternalConformanceStepReturn {
-    let decoded = product.decode_receipt(DecodeCandidatePeerParams { accepted_form });
-    match (expect_valid, decoded) {
-        (true, Ok(success)) => {
-            let reencoded = CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
-                form: accepted_form,
-                view: success.view,
-            })
-            .map_err(|err| SwarmLocatorsConformanceError {
-                check: SwarmLocatorsConformanceCheck::CandidatePeerValidRoundTrip,
-                detail: label.to_owned(),
-                decode_error: Some(err),
-            })?;
-            if &reencoded == product {
-                Ok(())
-            } else {
-                Err(SwarmLocatorsConformanceError {
-                    check: SwarmLocatorsConformanceCheck::CandidatePeerValidRoundTrip,
-                    detail: format!("{label}: re-encoded CandidatePeerProduct mismatch"),
-                    decode_error: None,
-                })
-            }
-        }
-        (true, Err(err)) => Err(SwarmLocatorsConformanceError {
-            check: SwarmLocatorsConformanceCheck::CandidatePeerValidRoundTrip,
-            detail: label.to_owned(),
-            decode_error: Some(err),
-        }),
-        (false, Err(_)) => Ok(()),
-        (false, Ok(_)) => Err(SwarmLocatorsConformanceError {
-            check: SwarmLocatorsConformanceCheck::CandidatePeerMalformedRefusal,
-            detail: label.to_owned(),
-            decode_error: None,
-        }),
-    }
-}
-
-fn verify_subject(
-    subject: &SwarmLocatorsConformanceCaseSubject,
-    expect_valid: bool,
-    label: &str,
-) -> InternalConformanceStepReturn {
-    match subject {
-        SwarmLocatorsConformanceCaseSubject::SwarmLocator {
-            accepted_form,
-            product,
-        } => verify_locator_case(*accepted_form, product, expect_valid, label),
-        SwarmLocatorsConformanceCaseSubject::CandidatePeer {
-            accepted_form,
-            product,
-        } => verify_candidate_peer_case(*accepted_form, product, expect_valid, label),
-    }
-}
-
-fn run_seeded_strategy<T, F>(
-    check: SwarmLocatorsConformanceCheck,
-    params: SwarmLocatorsConformanceParams,
-    strategy: BoxedStrategy<T>,
-    check_fn: F,
-) -> InternalConformanceCountReturn
-where
-    T: Clone + std::fmt::Debug + 'static,
-    F: Fn(&T) -> InternalConformanceStepReturn,
-{
-    let cases = usize::try_from(params.proptest_cases).expect("u32 proptest_cases fits in usize");
-    let config = Config {
-        cases: params.proptest_cases,
-        failure_persistence: Some(Box::new(FileFailurePersistence::SourceParallel(
-            "proptest-regressions",
-        ))),
-        source_file: Some(file!()),
-        ..Config::default()
-    };
-    let rng = TestRng::from_seed(RngAlgorithm::ChaCha, &params.seed);
-    let mut runner = TestRunner::new_with_rng(config, rng);
-    match runner.run(&strategy, |sample| {
-        check_fn(&sample).map_err(|err| TestCaseError::fail(err.to_string()))
-    }) {
-        Ok(()) => Ok(cases),
-        Err(TestError::Fail(reason, shrunk)) => {
-            check_fn(&shrunk)?;
-            Err(SwarmLocatorsConformanceError {
-                check,
-                detail: reason.to_string(),
-                decode_error: None,
-            })
-        }
-        Err(TestError::Abort(reason)) => Err(SwarmLocatorsConformanceError {
-            check,
-            detail: reason.to_string(),
-            decode_error: None,
-        }),
-    }
-}
-
-/// Replays persisted regression fixtures and executes valid round-trip and shrinking malformed-encoding refusal checks
-/// across all `24` [`SwarmLocatorForm::ALL`] variants and all `12` [`CandidatePeerForm::ALL`] variants.
-pub fn run_swarm_locators_form_conformance(
-    _deps: &SwarmLocatorsConformanceDeps,
-    params: SwarmLocatorsConformanceParams,
-    payload: SwarmLocatorsConformancePayload,
-) -> SwarmLocatorsConformanceReturn {
-    let mut cases_verified: usize = 0;
-
-    for regression in &payload.regression_cases {
-        verify_subject(
-            &regression.subject,
-            regression.expect_valid,
-            &regression.case_label,
-        )?;
-        cases_verified += 1;
-    }
-
-    let sample_params = SwarmFormSampleParams {
-        seeded_cases: 1,
-        seed: params.seed,
-    };
-
-    for form in SwarmLocatorForm::ALL {
-        for sample in build_swarm_locator_form_samples(form, sample_params) {
-            verify_locator_case(form, &sample, true, "swarm_locator_boundary_sample")?;
-            cases_verified += 1;
-        }
-        cases_verified += run_seeded_strategy(
-            SwarmLocatorsConformanceCheck::SwarmLocatorValidRoundTrip,
-            params,
-            arb_swarm_locator_product_for_form(form),
-            |sample| verify_locator_case(form, sample, true, "swarm_locator_valid_proptest"),
-        )?;
-        cases_verified += run_seeded_strategy(
-            SwarmLocatorsConformanceCheck::SwarmLocatorMalformedRefusal,
-            params,
-            arb_malformed_swarm_locator_product_for_form(form),
-            |sample| verify_locator_case(form, sample, false, "swarm_locator_malformed_proptest"),
-        )?;
-    }
-
-    for form in CandidatePeerForm::ALL {
-        for sample in build_candidate_peer_form_samples(form, sample_params) {
-            verify_candidate_peer_case(form, &sample, true, "candidate_peer_boundary_sample")?;
-            cases_verified += 1;
-        }
-        cases_verified += run_seeded_strategy(
-            SwarmLocatorsConformanceCheck::CandidatePeerValidRoundTrip,
-            params,
-            arb_candidate_peer_product_for_form(form),
-            |sample| {
-                verify_candidate_peer_case(form, sample, true, "candidate_peer_valid_proptest")
-            },
-        )?;
-        cases_verified += run_seeded_strategy(
-            SwarmLocatorsConformanceCheck::CandidatePeerMalformedRefusal,
-            params,
-            arb_malformed_candidate_peer_product_for_form(form),
-            |sample| {
-                verify_candidate_peer_case(form, sample, false, "candidate_peer_malformed_proptest")
-            },
-        )?;
-    }
-
-    Ok(SwarmLocatorsConformanceSuccessReturn { cases_verified })
 }

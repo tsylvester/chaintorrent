@@ -1,12 +1,12 @@
 //! Canonical `EvmAbiCodec` sub-frame encoders, canonical re-encoding receipt decoders (`NonCanonicalEmbeddedSubframe`), and upstream product extractors for [`super::DeploymentHashCardProduct`].
 
-use canonical_codec::field_frame::{FieldDescriptor, FieldValue};
+use canonical_codec::field_frame::{CanonicalCodecError, FieldDescriptor, FieldValue};
 
 use crate::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, DeploymentId, DeploymentIdFormDescriptor, DeploymentIdReceiptParams,
-    EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParams,
-    PrincipalIdFormDescriptor, PrincipalIdReceiptParams, PrincipalIdView,
-    ProtocolBytes64PrincipalView,
+    ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId,
+    PrincipalIdConstructorParams, PrincipalIdFormDescriptor, PrincipalIdReceiptParams,
+    PrincipalIdView, ProtocolBytes64PrincipalView,
 };
 use crate::key_commitment::{
     PqKeyCommitment, PqKeyCommitmentFormDescriptor, PqKeyCommitmentReceiptParams,
@@ -16,9 +16,9 @@ use crate::piece_geometry::{
     AddressableExtent, AddressableExtentConstructorParams, CounterLayout,
     DecodePieceGeometryReceiptParams, EncodePieceGeometryParams, ExtentWireWidth,
     PIECE_GEOMETRY_MAX_ENCODED_BYTES, PieceGeometry, PieceGeometryConstructorParams,
-    PieceGeometryError, PieceGeometryForm, PieceGeometryProduct, PieceGeometryView,
-    PieceGeometryWireEncoding, PieceGroupSize, PieceGroupSizeConstructorParams, PieceSize,
-    PieceSizeConstructorParams,
+    PieceGeometryEncodingVersion, PieceGeometryError, PieceGeometryForm, PieceGeometryProduct,
+    PieceGeometryView, PieceGeometryWireEncoding, PieceGroupSize, PieceGroupSizeConstructorParams,
+    PieceSize, PieceSizeConstructorParams,
 };
 
 use super::descriptors_and_views::build_schema;
@@ -31,7 +31,7 @@ use super::interface_products::{
     CompatibilityStatementConstructorParams, CompatibilityStatementProduct,
 };
 use super::products_statement_and_release::{
-    decode_statement_wire_bytes, decode_subframe_strict, encode_evm_frame,
+    decode_statement_wire_bytes, decode_subframe_strict, encode_evm_frame, extract_v1_abi_slice,
 };
 
 pub(super) fn extract_deployment_id_bytes(
@@ -129,6 +129,7 @@ pub(super) fn decode_statement_subframe(
     stmt_form: CompatibilityStatementFormDescriptor,
     raw_subframe: &[u8],
 ) -> InternalAdmissionReturn<CompatibilityStatementProduct> {
+    let abi_slice = extract_v1_abi_slice(raw_subframe)?;
     let expected_len = match stmt_form {
         CompatibilityStatementFormDescriptor::PurePostQuantumLattice => {
             super::interface::PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES
@@ -142,8 +143,8 @@ pub(super) fn decode_statement_subframe(
         return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
     }
     let schema = stmt_form.schema()?;
-    let _ = decode_subframe_strict(schema, raw_subframe)?;
-    let view = decode_statement_wire_bytes(stmt_form, raw_subframe)?;
+    let _ = decode_subframe_strict(schema, abi_slice)?;
+    let view = decode_statement_wire_bytes(stmt_form, abi_slice)?;
     let product =
         CompatibilityStatementProduct::try_new(CompatibilityStatementConstructorParams {
             form_descriptor: stmt_form,
@@ -157,9 +158,14 @@ pub(super) fn decode_statement_subframe(
 
 fn geometry_evm_schema(extent_width: ExtentWireWidth) -> CompatibilitySuiteSchemaReturn {
     let extent_desc = match extent_width {
-        ExtentWireWidth::Uint64 => FieldDescriptor::Uint64,
-        ExtentWireWidth::Uint256 => FieldDescriptor::Uint256,
+        ExtentWireWidth::SixtyFour => FieldDescriptor::Uint64,
+        ExtentWireWidth::TwoFiftySix => FieldDescriptor::Uint256,
     };
+    let inner_ceiling = PIECE_GEOMETRY_MAX_ENCODED_BYTES
+        .checked_sub(ENCODING_VERSION_TAG_BYTES)
+        .ok_or(CompatibilitySuiteError::PieceGeometry(
+            PieceGeometryError::ArithmeticOverflow,
+        ))?;
     build_schema(
         vec![
             FieldDescriptor::Uint8,
@@ -169,7 +175,7 @@ fn geometry_evm_schema(extent_width: ExtentWireWidth) -> CompatibilitySuiteSchem
             FieldDescriptor::Uint64,
             FieldDescriptor::Uint64,
         ],
-        PIECE_GEOMETRY_MAX_ENCODED_BYTES,
+        inner_ceiling,
     )
 }
 
@@ -197,7 +203,7 @@ pub(super) fn encode_geometry_evm_subframe(
     }
     let extent = geom_view.geometry.addressable_extent();
     let extent_field = match geom_form.extent_width() {
-        ExtentWireWidth::Uint64 => {
+        ExtentWireWidth::SixtyFour => {
             let Some(total_u64) = extent.total_bytes_u64() else {
                 return Err(CompatibilitySuiteError::PieceGeometry(
                     PieceGeometryError::ExtentExceedsUint64WireWidth {
@@ -207,10 +213,12 @@ pub(super) fn encode_geometry_evm_subframe(
             };
             FieldValue::Uint64(total_u64)
         }
-        ExtentWireWidth::Uint256 => FieldValue::Uint256(u128_to_be_uint256(extent.total_bytes())),
+        ExtentWireWidth::TwoFiftySix => {
+            FieldValue::Uint256(u128_to_be_uint256(extent.total_bytes()))
+        }
     };
     let schema = geometry_evm_schema(geom_form.extent_width())?;
-    encode_evm_frame(
+    let abi_bytes = encode_evm_frame(
         schema,
         vec![
             FieldValue::Uint8(expected_layout.wire_code()),
@@ -220,7 +228,19 @@ pub(super) fn encode_geometry_evm_subframe(
             FieldValue::Uint64(geom_view.geometry.piece_count()),
             FieldValue::Uint64(geom_view.geometry.group_count()),
         ],
-    )
+    )?;
+    let Some(versioned_len) = ENCODING_VERSION_TAG_BYTES.checked_add(abi_bytes.len()) else {
+        return Err(CompatibilitySuiteError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: PIECE_GEOMETRY_MAX_ENCODED_BYTES,
+                actual_bytes: abi_bytes.len(),
+            },
+        ));
+    };
+    let mut versioned = Vec::with_capacity(versioned_len);
+    versioned.push(PieceGeometryEncodingVersion::V1.wire_tag());
+    versioned.extend_from_slice(&abi_bytes);
+    Ok(versioned)
 }
 
 pub(super) fn decode_geometry_evm_subframe(
@@ -229,11 +249,19 @@ pub(super) fn decode_geometry_evm_subframe(
     expected_layout: CounterLayout,
     raw_subframe: &[u8],
 ) -> InternalAdmissionReturn<PieceGeometryProduct> {
+    let Some((&wire_tag, abi_slice)) = raw_subframe.split_first() else {
+        return Err(CompatibilitySuiteError::PieceGeometry(
+            PieceGeometryError::EmptyProductEncoding,
+        ));
+    };
+    let version = PieceGeometryEncodingVersion::try_from_wire_tag(wire_tag)
+        .map_err(CompatibilitySuiteError::PieceGeometry)?;
+    let PieceGeometryEncodingVersion::V1 = version;
     if raw_subframe.len() != PIECE_GEOMETRY_MAX_ENCODED_BYTES {
         return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
     }
     let schema = geometry_evm_schema(extent_width)?;
-    let frame = decode_subframe_strict(schema, raw_subframe)?;
+    let frame = decode_subframe_strict(schema, abi_slice)?;
     let [
         FieldValue::Uint8(raw_layout),
         FieldValue::Uint32(raw_piece),
@@ -287,7 +315,16 @@ pub(super) fn decode_geometry_evm_subframe(
             lower.copy_from_slice(&raw_be[16..32]);
             u128::from_be_bytes(lower)
         }
-        _ => return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe),
+        FieldValue::Bool(_)
+        | FieldValue::Uint8(_)
+        | FieldValue::Uint16(_)
+        | FieldValue::Uint32(_)
+        | FieldValue::Bytes20(_)
+        | FieldValue::Bytes32(_)
+        | FieldValue::Bytes64(_)
+        | FieldValue::Bytes(_) => {
+            return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
+        }
     };
 
     let addressable_extent = AddressableExtent::try_new(AddressableExtentConstructorParams {

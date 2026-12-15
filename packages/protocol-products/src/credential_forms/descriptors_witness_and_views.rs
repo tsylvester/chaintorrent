@@ -8,13 +8,13 @@ use super::admit_by_name;
 use super::admit_by_wire_code;
 use super::descriptors::{bounded_bytes_descriptor, build_schema};
 use super::interface::{
-    AlgebraicCapabilityChoice, BONEH_BOYEN_MINT_WITNESS_ENCODED_BYTES,
-    BONEH_BOYEN_TRANSFER_WITNESS_ENCODED_BYTES, CredentialForm, CredentialFormsDomain,
+    AlgebraicCapabilityChoice, BONEH_BOYEN_MINT_WITNESS_ABI_BYTES,
+    BONEH_BOYEN_TRANSFER_WITNESS_ABI_BYTES, CredentialForm, CredentialFormsDomain,
     CredentialProductFormDescriptor, FormDescriptorSchemaReturn, IdentityScope,
-    IssuanceSecretFormDescriptor, MAX_ALTERNATIVE_D_MINT_WITNESS_ENCODED_BYTES,
-    MAX_ALTERNATIVE_D_TRANSFER_WITNESS_ENCODED_BYTES, MAX_C12_MP_COSET_PERTURBATION_R_BYTES,
-    MAX_C12_MP_CREDENTIAL_E_REST_BYTES, MAX_C12_MP_MINT_WITNESS_ENCODED_BYTES,
-    MAX_C12_MP_TRANSFER_WITNESS_ENCODED_BYTES, MIN_C12_MP_COSET_PERTURBATION_R_BYTES,
+    IssuanceSecretFormDescriptor, MAX_ALTERNATIVE_D_MINT_WITNESS_ABI_BYTES,
+    MAX_ALTERNATIVE_D_TRANSFER_WITNESS_ABI_BYTES, MAX_C12_MP_COSET_PERTURBATION_R_BYTES,
+    MAX_C12_MP_CREDENTIAL_E_REST_BYTES, MAX_C12_MP_MINT_WITNESS_ABI_BYTES,
+    MAX_C12_MP_TRANSFER_WITNESS_ABI_BYTES, MIN_C12_MP_COSET_PERTURBATION_R_BYTES,
     MIN_C12_MP_CREDENTIAL_E_REST_BYTES, ParameterSetFormDescriptor, ReissueWitnessFormDescriptor,
     ReissueWitnessFormDescriptorAdmissionReturn, WitnessOrigin,
 };
@@ -22,10 +22,10 @@ use super::interface_products::{CredentialView, IssuanceSecretView, ParameterSet
 use super::interface_witness_and_error::{CredentialFormsError, ReissueWitnessView};
 
 impl ReissueWitnessFormDescriptor {
-    /// Complete ordered array of all twelve closed [`ReissueWitnessFormDescriptor`] variants.
-    pub const ALL: [Self; 12] = [
-        Self::C12MpAssetMint,
-        Self::C12MpAssetTransfer,
+    /// Complete ordered array of all fourteen closed [`ReissueWitnessFormDescriptor`] variants.
+    pub const ALL: [Self; 14] = [
+        Self::C12MpCat5AssetMint,
+        Self::C12MpCat5AssetTransfer,
         Self::BonehBoyenBls12_381AssetMint,
         Self::BonehBoyenBls12_381AssetTransfer,
         Self::BonehBoyenBls12_381EntitlementMint,
@@ -36,14 +36,16 @@ impl ReissueWitnessFormDescriptor {
         Self::BonehBoyenBn254EntitlementTransfer,
         Self::AlternativeDDualEntitlementMint,
         Self::AlternativeDDualEntitlementTransfer,
+        Self::C12MpCat3AssetMint,
+        Self::C12MpCat3AssetTransfer,
     ];
 
     /// Total canonical lowercase snake-case spelling (`"reissue_witness_*"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::C12MpAssetMint => "reissue_witness_c12_mp_asset_mint",
-            Self::C12MpAssetTransfer => "reissue_witness_c12_mp_asset_transfer",
+            Self::C12MpCat5AssetMint => "reissue_witness_c12_mp_cat5_asset_mint",
+            Self::C12MpCat5AssetTransfer => "reissue_witness_c12_mp_cat5_asset_transfer",
             Self::BonehBoyenBls12_381AssetMint => {
                 "reissue_witness_boneh_boyen_bls12_381_asset_mint"
             }
@@ -72,6 +74,8 @@ impl ReissueWitnessFormDescriptor {
             Self::AlternativeDDualEntitlementTransfer => {
                 "reissue_witness_alternative_d_dual_entitlement_transfer"
             }
+            Self::C12MpCat3AssetMint => "reissue_witness_c12_mp_cat3_asset_mint",
+            Self::C12MpCat3AssetTransfer => "reissue_witness_c12_mp_cat3_asset_transfer",
         }
     }
 
@@ -85,12 +89,12 @@ impl ReissueWitnessFormDescriptor {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=12_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=14_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::C12MpAssetMint => 1,
-            Self::C12MpAssetTransfer => 2,
+            Self::C12MpCat5AssetMint => 1,
+            Self::C12MpCat5AssetTransfer => 2,
             Self::BonehBoyenBls12_381AssetMint => 3,
             Self::BonehBoyenBls12_381AssetTransfer => 4,
             Self::BonehBoyenBls12_381EntitlementMint => 5,
@@ -101,6 +105,8 @@ impl ReissueWitnessFormDescriptor {
             Self::BonehBoyenBn254EntitlementTransfer => 10,
             Self::AlternativeDDualEntitlementMint => 11,
             Self::AlternativeDDualEntitlementTransfer => 12,
+            Self::C12MpCat3AssetMint => 13,
+            Self::C12MpCat3AssetTransfer => 14,
         }
     }
 
@@ -118,9 +124,17 @@ impl ReissueWitnessFormDescriptor {
     #[must_use]
     pub const fn resolve(credential_form: CredentialForm, witness_origin: WitnessOrigin) -> Self {
         match (credential_form, witness_origin) {
-            (CredentialForm::C12MpAsset, WitnessOrigin::MintIssuance) => Self::C12MpAssetMint,
-            (CredentialForm::C12MpAsset, WitnessOrigin::TransferReissue) => {
-                Self::C12MpAssetTransfer
+            (CredentialForm::C12MpCat5Asset, WitnessOrigin::MintIssuance) => {
+                Self::C12MpCat5AssetMint
+            }
+            (CredentialForm::C12MpCat5Asset, WitnessOrigin::TransferReissue) => {
+                Self::C12MpCat5AssetTransfer
+            }
+            (CredentialForm::C12MpCat3Asset, WitnessOrigin::MintIssuance) => {
+                Self::C12MpCat3AssetMint
+            }
+            (CredentialForm::C12MpCat3Asset, WitnessOrigin::TransferReissue) => {
+                Self::C12MpCat3AssetTransfer
             }
             (CredentialForm::BonehBoyenBls12_381Asset, WitnessOrigin::MintIssuance) => {
                 Self::BonehBoyenBls12_381AssetMint
@@ -159,7 +173,12 @@ impl ReissueWitnessFormDescriptor {
     #[must_use]
     pub const fn credential_form(self) -> CredentialForm {
         match self {
-            Self::C12MpAssetMint | Self::C12MpAssetTransfer => CredentialForm::C12MpAsset,
+            Self::C12MpCat5AssetMint | Self::C12MpCat5AssetTransfer => {
+                CredentialForm::C12MpCat5Asset
+            }
+            Self::C12MpCat3AssetMint | Self::C12MpCat3AssetTransfer => {
+                CredentialForm::C12MpCat3Asset
+            }
             Self::BonehBoyenBls12_381AssetMint | Self::BonehBoyenBls12_381AssetTransfer => {
                 CredentialForm::BonehBoyenBls12_381Asset
             }
@@ -183,13 +202,15 @@ impl ReissueWitnessFormDescriptor {
     #[must_use]
     pub const fn witness_origin(self) -> WitnessOrigin {
         match self {
-            Self::C12MpAssetMint
+            Self::C12MpCat5AssetMint
+            | Self::C12MpCat3AssetMint
             | Self::BonehBoyenBls12_381AssetMint
             | Self::BonehBoyenBls12_381EntitlementMint
             | Self::BonehBoyenBn254AssetMint
             | Self::BonehBoyenBn254EntitlementMint
             | Self::AlternativeDDualEntitlementMint => WitnessOrigin::MintIssuance,
-            Self::C12MpAssetTransfer
+            Self::C12MpCat5AssetTransfer
+            | Self::C12MpCat3AssetTransfer
             | Self::BonehBoyenBls12_381AssetTransfer
             | Self::BonehBoyenBls12_381EntitlementTransfer
             | Self::BonehBoyenBn254AssetTransfer
@@ -213,7 +234,7 @@ impl ReissueWitnessFormDescriptor {
     /// Constructs the validated `32`-byte-word `EvmAbiCodec` [`canonical_codec::field_frame::FieldFrameSchema`] for this reissue-witness form.
     pub fn schema(self) -> FormDescriptorSchemaReturn {
         match self {
-            Self::C12MpAssetMint => build_schema(
+            Self::C12MpCat5AssetMint | Self::C12MpCat3AssetMint => build_schema(
                 vec![
                     FieldDescriptor::Uint8,
                     FieldDescriptor::Uint8,
@@ -224,9 +245,9 @@ impl ReissueWitnessFormDescriptor {
                         MAX_C12_MP_CREDENTIAL_E_REST_BYTES,
                     ),
                 ],
-                MAX_C12_MP_MINT_WITNESS_ENCODED_BYTES,
+                MAX_C12_MP_MINT_WITNESS_ABI_BYTES,
             ),
-            Self::C12MpAssetTransfer => build_schema(
+            Self::C12MpCat5AssetTransfer | Self::C12MpCat3AssetTransfer => build_schema(
                 vec![
                     FieldDescriptor::Uint8,
                     FieldDescriptor::Uint8,
@@ -241,7 +262,7 @@ impl ReissueWitnessFormDescriptor {
                         MAX_C12_MP_COSET_PERTURBATION_R_BYTES,
                     ),
                 ],
-                MAX_C12_MP_TRANSFER_WITNESS_ENCODED_BYTES,
+                MAX_C12_MP_TRANSFER_WITNESS_ABI_BYTES,
             ),
             Self::BonehBoyenBls12_381AssetMint
             | Self::BonehBoyenBls12_381EntitlementMint
@@ -255,7 +276,7 @@ impl ReissueWitnessFormDescriptor {
                     FieldDescriptor::Bytes32,
                     FieldDescriptor::Bytes32,
                 ],
-                BONEH_BOYEN_MINT_WITNESS_ENCODED_BYTES,
+                BONEH_BOYEN_MINT_WITNESS_ABI_BYTES,
             ),
             Self::BonehBoyenBls12_381AssetTransfer
             | Self::BonehBoyenBls12_381EntitlementTransfer
@@ -268,7 +289,7 @@ impl ReissueWitnessFormDescriptor {
                     FieldDescriptor::Bytes64,
                     FieldDescriptor::Bytes32,
                 ],
-                BONEH_BOYEN_TRANSFER_WITNESS_ENCODED_BYTES,
+                BONEH_BOYEN_TRANSFER_WITNESS_ABI_BYTES,
             ),
             Self::AlternativeDDualEntitlementMint => build_schema(
                 vec![
@@ -283,7 +304,7 @@ impl ReissueWitnessFormDescriptor {
                     FieldDescriptor::Bytes32,
                     FieldDescriptor::Bytes32,
                 ],
-                MAX_ALTERNATIVE_D_MINT_WITNESS_ENCODED_BYTES,
+                MAX_ALTERNATIVE_D_MINT_WITNESS_ABI_BYTES,
             ),
             Self::AlternativeDDualEntitlementTransfer => build_schema(
                 vec![
@@ -301,7 +322,7 @@ impl ReissueWitnessFormDescriptor {
                     ),
                     FieldDescriptor::Bytes32,
                 ],
-                MAX_ALTERNATIVE_D_TRANSFER_WITNESS_ENCODED_BYTES,
+                MAX_ALTERNATIVE_D_TRANSFER_WITNESS_ABI_BYTES,
             ),
         }
     }
@@ -323,12 +344,42 @@ impl TryFrom<u8> for ReissueWitnessFormDescriptor {
     }
 }
 
+macro_rules! impl_view_form_delegates {
+    ($view_ty:ident) => {
+        impl $view_ty {
+            /// Projects this view's [`CredentialForm`].
+            #[must_use]
+            pub const fn credential_form(&self) -> CredentialForm {
+                self.form_descriptor().credential_form()
+            }
+
+            /// Projects this view's [`AlgebraicCapabilityChoice`].
+            #[must_use]
+            pub const fn capability_choice(&self) -> AlgebraicCapabilityChoice {
+                self.form_descriptor().capability_choice()
+            }
+
+            /// Projects this view's [`IdentityScope`].
+            #[must_use]
+            pub const fn identity_scope(&self) -> IdentityScope {
+                self.form_descriptor().identity_scope()
+            }
+        }
+    };
+}
+
+impl_view_form_delegates!(ParameterSetView);
+impl_view_form_delegates!(IssuanceSecretView);
+impl_view_form_delegates!(CredentialView);
+impl_view_form_delegates!(ReissueWitnessView);
+
 impl ParameterSetView {
     /// Projects this view's [`ParameterSetFormDescriptor`].
     #[must_use]
     pub const fn form_descriptor(&self) -> ParameterSetFormDescriptor {
         match self {
-            Self::C12MpAsset(_) => ParameterSetFormDescriptor::C12MpAsset,
+            Self::C12MpCat5Asset(_) => ParameterSetFormDescriptor::C12MpCat5Asset,
+            Self::C12MpCat3Asset(_) => ParameterSetFormDescriptor::C12MpCat3Asset,
             Self::BonehBoyenBls12_381Asset(_) => {
                 ParameterSetFormDescriptor::BonehBoyenBls12_381Asset
             }
@@ -345,29 +396,11 @@ impl ParameterSetView {
         }
     }
 
-    /// Projects this view's [`CredentialForm`].
-    #[must_use]
-    pub const fn credential_form(&self) -> CredentialForm {
-        self.form_descriptor().credential_form()
-    }
-
-    /// Projects this view's [`AlgebraicCapabilityChoice`].
-    #[must_use]
-    pub const fn capability_choice(&self) -> AlgebraicCapabilityChoice {
-        self.form_descriptor().capability_choice()
-    }
-
-    /// Projects this view's [`IdentityScope`].
-    #[must_use]
-    pub const fn identity_scope(&self) -> IdentityScope {
-        self.form_descriptor().identity_scope()
-    }
-
     /// Borrows this view's bound [`ParameterSetDigest`].
     #[must_use]
     pub const fn parameter_set_digest(&self) -> &ParameterSetDigest {
         match self {
-            Self::C12MpAsset(m) => &m.parameter_set_digest,
+            Self::C12MpCat5Asset(m) | Self::C12MpCat3Asset(m) => &m.parameter_set_digest,
             Self::BonehBoyenBls12_381Asset(m) | Self::BonehBoyenBls12_381Entitlement(m) => {
                 &m.parameter_set_digest
             }
@@ -384,7 +417,8 @@ impl IssuanceSecretView {
     #[must_use]
     pub const fn form_descriptor(&self) -> IssuanceSecretFormDescriptor {
         match self {
-            Self::C12MpAsset(_) => IssuanceSecretFormDescriptor::C12MpAsset,
+            Self::C12MpCat5Asset(_) => IssuanceSecretFormDescriptor::C12MpCat5Asset,
+            Self::C12MpCat3Asset(_) => IssuanceSecretFormDescriptor::C12MpCat3Asset,
             Self::BonehBoyenBls12_381Asset(_) => {
                 IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset
             }
@@ -401,29 +435,11 @@ impl IssuanceSecretView {
         }
     }
 
-    /// Projects this view's [`CredentialForm`].
-    #[must_use]
-    pub const fn credential_form(&self) -> CredentialForm {
-        self.form_descriptor().credential_form()
-    }
-
-    /// Projects this view's [`AlgebraicCapabilityChoice`].
-    #[must_use]
-    pub const fn capability_choice(&self) -> AlgebraicCapabilityChoice {
-        self.form_descriptor().capability_choice()
-    }
-
-    /// Projects this view's [`IdentityScope`].
-    #[must_use]
-    pub const fn identity_scope(&self) -> IdentityScope {
-        self.form_descriptor().identity_scope()
-    }
-
     /// Borrows this view's bound [`ParameterSetDigest`].
     #[must_use]
     pub const fn parameter_set_digest(&self) -> &ParameterSetDigest {
         match self {
-            Self::C12MpAsset(m) => &m.parameter_set_digest,
+            Self::C12MpCat5Asset(m) | Self::C12MpCat3Asset(m) => &m.parameter_set_digest,
             Self::BonehBoyenBls12_381Asset(m)
             | Self::BonehBoyenBls12_381Entitlement(m)
             | Self::BonehBoyenBn254Asset(m)
@@ -438,7 +454,8 @@ impl CredentialView {
     #[must_use]
     pub const fn form_descriptor(&self) -> CredentialProductFormDescriptor {
         match self {
-            Self::C12MpAsset(_) => CredentialProductFormDescriptor::C12MpAsset,
+            Self::C12MpCat5Asset(_) => CredentialProductFormDescriptor::C12MpCat5Asset,
+            Self::C12MpCat3Asset(_) => CredentialProductFormDescriptor::C12MpCat3Asset,
             Self::BonehBoyenBls12_381Asset(_) => {
                 CredentialProductFormDescriptor::BonehBoyenBls12_381Asset
             }
@@ -455,29 +472,11 @@ impl CredentialView {
         }
     }
 
-    /// Projects this view's [`CredentialForm`].
-    #[must_use]
-    pub const fn credential_form(&self) -> CredentialForm {
-        self.form_descriptor().credential_form()
-    }
-
-    /// Projects this view's [`AlgebraicCapabilityChoice`].
-    #[must_use]
-    pub const fn capability_choice(&self) -> AlgebraicCapabilityChoice {
-        self.form_descriptor().capability_choice()
-    }
-
-    /// Projects this view's [`IdentityScope`].
-    #[must_use]
-    pub const fn identity_scope(&self) -> IdentityScope {
-        self.form_descriptor().identity_scope()
-    }
-
     /// Borrows this view's bound [`ParameterSetDigest`].
     #[must_use]
     pub const fn parameter_set_digest(&self) -> &ParameterSetDigest {
         match self {
-            Self::C12MpAsset(m) => &m.parameter_set_digest,
+            Self::C12MpCat5Asset(m) | Self::C12MpCat3Asset(m) => &m.parameter_set_digest,
             Self::BonehBoyenBls12_381Asset(m) | Self::BonehBoyenBls12_381Entitlement(m) => {
                 &m.parameter_set_digest
             }
@@ -494,8 +493,10 @@ impl ReissueWitnessView {
     #[must_use]
     pub const fn form_descriptor(&self) -> ReissueWitnessFormDescriptor {
         match self {
-            Self::C12MpAssetMint(_) => ReissueWitnessFormDescriptor::C12MpAssetMint,
-            Self::C12MpAssetTransfer(_) => ReissueWitnessFormDescriptor::C12MpAssetTransfer,
+            Self::C12MpCat5AssetMint(_) => ReissueWitnessFormDescriptor::C12MpCat5AssetMint,
+            Self::C12MpCat5AssetTransfer(_) => ReissueWitnessFormDescriptor::C12MpCat5AssetTransfer,
+            Self::C12MpCat3AssetMint(_) => ReissueWitnessFormDescriptor::C12MpCat3AssetMint,
+            Self::C12MpCat3AssetTransfer(_) => ReissueWitnessFormDescriptor::C12MpCat3AssetTransfer,
             Self::BonehBoyenBls12_381AssetMint(_) => {
                 ReissueWitnessFormDescriptor::BonehBoyenBls12_381AssetMint
             }
@@ -529,36 +530,20 @@ impl ReissueWitnessView {
         }
     }
 
-    /// Projects this view's [`CredentialForm`].
-    #[must_use]
-    pub const fn credential_form(&self) -> CredentialForm {
-        self.form_descriptor().credential_form()
-    }
-
     /// Projects this view's [`WitnessOrigin`].
     #[must_use]
     pub const fn witness_origin(&self) -> WitnessOrigin {
         self.form_descriptor().witness_origin()
     }
 
-    /// Projects this view's [`AlgebraicCapabilityChoice`].
-    #[must_use]
-    pub const fn capability_choice(&self) -> AlgebraicCapabilityChoice {
-        self.form_descriptor().capability_choice()
-    }
-
-    /// Projects this view's [`IdentityScope`].
-    #[must_use]
-    pub const fn identity_scope(&self) -> IdentityScope {
-        self.form_descriptor().identity_scope()
-    }
-
     /// Borrows this view's bound [`ParameterSetDigest`].
     #[must_use]
     pub const fn parameter_set_digest(&self) -> &ParameterSetDigest {
         match self {
-            Self::C12MpAssetMint(m) => &m.parameter_set_digest,
-            Self::C12MpAssetTransfer(m) => &m.parameter_set_digest,
+            Self::C12MpCat5AssetMint(m) | Self::C12MpCat3AssetMint(m) => &m.parameter_set_digest,
+            Self::C12MpCat5AssetTransfer(m) | Self::C12MpCat3AssetTransfer(m) => {
+                &m.parameter_set_digest
+            }
             Self::BonehBoyenBls12_381AssetMint(m)
             | Self::BonehBoyenBls12_381EntitlementMint(m)
             | Self::BonehBoyenBn254AssetMint(m)

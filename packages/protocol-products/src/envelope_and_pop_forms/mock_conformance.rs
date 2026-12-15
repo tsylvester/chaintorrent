@@ -1,6 +1,6 @@
 //! Reusable four-slot product-form conformance runner [`run_envelope_forms_conformance`] with persisted regression replay across all five boundary products.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
@@ -126,7 +126,17 @@ impl Display for EnvelopeFormsConformanceError {
     }
 }
 
-impl Error for EnvelopeFormsConformanceError {}
+impl Error for EnvelopeFormsConformanceError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::ValidSampleDecodeFailed { error, .. } => Some(error),
+            Self::NonDeterministicReencode { .. }
+            | Self::CustodyClassViolation { .. }
+            | Self::GrantScopeViolation { .. }
+            | Self::MalformedSampleAccepted { .. } => None,
+        }
+    }
+}
 
 fn verify_regression_case(
     regression: EnvelopeFormsRegressionCase,
@@ -228,7 +238,46 @@ fn verify_regression_case(
                 }),
             }),
         },
-        (_, mismatched_sample) => Err(EnvelopeFormsConformanceError::MalformedSampleAccepted {
+        (
+            EnvelopeFormsConformanceCheck::EnvelopePublicKeyValidRoundTrip
+            | EnvelopeFormsConformanceCheck::EnvelopePublicKeyMalformedRefusal,
+            mismatched_sample @ (EnvelopeFormsProductSample::EnvelopeSecretKey(_)
+            | EnvelopeFormsProductSample::PopStatement(_)
+            | EnvelopeFormsProductSample::Envelope(_)
+            | EnvelopeFormsProductSample::WrapCoins(_)),
+        )
+        | (
+            EnvelopeFormsConformanceCheck::EnvelopeSecretKeyValidRoundTrip
+            | EnvelopeFormsConformanceCheck::EnvelopeSecretKeyMalformedRefusal,
+            mismatched_sample @ (EnvelopeFormsProductSample::EnvelopePublicKey(_)
+            | EnvelopeFormsProductSample::PopStatement(_)
+            | EnvelopeFormsProductSample::Envelope(_)
+            | EnvelopeFormsProductSample::WrapCoins(_)),
+        )
+        | (
+            EnvelopeFormsConformanceCheck::PopStatementValidRoundTrip
+            | EnvelopeFormsConformanceCheck::PopStatementMalformedRefusal,
+            mismatched_sample @ (EnvelopeFormsProductSample::EnvelopePublicKey(_)
+            | EnvelopeFormsProductSample::EnvelopeSecretKey(_)
+            | EnvelopeFormsProductSample::Envelope(_)
+            | EnvelopeFormsProductSample::WrapCoins(_)),
+        )
+        | (
+            EnvelopeFormsConformanceCheck::EnvelopeValidRoundTrip
+            | EnvelopeFormsConformanceCheck::EnvelopeMalformedRefusal,
+            mismatched_sample @ (EnvelopeFormsProductSample::EnvelopePublicKey(_)
+            | EnvelopeFormsProductSample::EnvelopeSecretKey(_)
+            | EnvelopeFormsProductSample::PopStatement(_)
+            | EnvelopeFormsProductSample::WrapCoins(_)),
+        )
+        | (
+            EnvelopeFormsConformanceCheck::WrapCoinsValidRoundTrip
+            | EnvelopeFormsConformanceCheck::WrapCoinsMalformedRefusal,
+            mismatched_sample @ (EnvelopeFormsProductSample::EnvelopePublicKey(_)
+            | EnvelopeFormsProductSample::EnvelopeSecretKey(_)
+            | EnvelopeFormsProductSample::PopStatement(_)
+            | EnvelopeFormsProductSample::Envelope(_)),
+        ) => Err(EnvelopeFormsConformanceError::MalformedSampleAccepted {
             check,
             minimized_regression: Box::new(EnvelopeFormsRegressionCase {
                 check,
@@ -287,7 +336,7 @@ fn run_seeded_strategy<T: std::fmt::Debug + 'static>(
     }
 }
 
-/// Executes persisted regression replay, boundary extremes, and seeded `proptest` round-trip/refusal verification across all 34 closed form-descriptor variants of [`super`]'s five boundary products.
+/// Executes persisted regression replay, boundary extremes, and seeded `proptest` round-trip/refusal verification across all 39 closed form-descriptor variants of [`super`]'s five boundary products.
 pub fn run_envelope_forms_conformance(
     _deps: &EnvelopeFormsConformanceDeps,
     params: EnvelopeFormsConformanceParams,

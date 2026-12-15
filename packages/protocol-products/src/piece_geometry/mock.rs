@@ -1,6 +1,6 @@
 //! Test-support owned-object `*Overrides` and `build_*` builders for `piece_geometry`.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use super::interface::{
     AES_CTR_BLOCK_BYTES, AddressableExtent, AddressableExtentConstructorParams, CounterLayout,
@@ -73,14 +73,14 @@ pub struct AddressableExtentConstructorParamsOverrides {
     pub total_bytes: Option<u128>,
 }
 
-/// Builds valid `AddressableExtentConstructorParams` (`AesCtr64Iv64Block`, `128 KiB` by default).
+/// Builds valid `AddressableExtentConstructorParams` (`SixtyFourIvSixtyFour`, `128 KiB` by default).
 pub fn build_addressable_extent_constructor_params(
     overrides: AddressableExtentConstructorParamsOverrides,
 ) -> AddressableExtentConstructorParams {
     AddressableExtentConstructorParams {
         counter_layout: overrides
             .counter_layout
-            .unwrap_or(CounterLayout::AesCtr64Iv64Block),
+            .unwrap_or(CounterLayout::SixtyFourIvSixtyFour),
         total_bytes: overrides.total_bytes.unwrap_or(DEFAULT_TOTAL_EXTENT_BYTES),
     }
 }
@@ -399,8 +399,8 @@ pub fn build_piece_geometry_view(overrides: PieceGeometryViewOverrides) -> Piece
 }
 
 const DEFAULT_PIECE_GEOMETRY_FORM: PieceGeometryForm = PieceGeometryForm::FieldFrame {
-    counter_layout: CounterLayout::AesCtr64Iv64Block,
-    extent_width: ExtentWireWidth::Uint64,
+    counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+    extent_width: ExtentWireWidth::SixtyFour,
 };
 
 /// Override fields for `build_encode_piece_geometry_params`.
@@ -439,9 +439,9 @@ pub fn build_encode_piece_geometry_params(
                 .total_bytes_u64()
                 .is_some()
             {
-                ExtentWireWidth::Uint64
+                ExtentWireWidth::SixtyFour
             } else {
-                ExtentWireWidth::Uint256
+                ExtentWireWidth::TwoFiftySix
             };
             EncodePieceGeometryParams {
                 form: PieceGeometryForm::FieldFrame {
@@ -465,7 +465,7 @@ pub struct DecodePieceGeometryReceiptParamsOverrides {
     pub accepted_form: Option<PieceGeometryForm>,
 }
 
-/// Builds `DecodePieceGeometryReceiptParams` (`FieldFrame` + `AesCtr64Iv64Block` + `Uint64` by default).
+/// Builds `DecodePieceGeometryReceiptParams` (`FieldFrame` + `SixtyFourIvSixtyFour` + `SixtyFour` by default).
 pub fn build_decode_piece_geometry_receipt_params(
     overrides: DecodePieceGeometryReceiptParamsOverrides,
 ) -> DecodePieceGeometryReceiptParams {

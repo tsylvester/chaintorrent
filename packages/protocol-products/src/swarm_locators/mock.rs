@@ -48,7 +48,7 @@ pub(super) fn format_canonical_magnet_for_btih(
     );
     out.push_str(MAGNET_BTIH_PREFIX);
     for byte in btih {
-        let high = LOWERCASE_HEX_DIGITS[usize::from(byte >> 4_u8)];
+        let high = LOWERCASE_HEX_DIGITS[usize::from(byte.wrapping_shr(4))];
         let low = LOWERCASE_HEX_DIGITS[usize::from(byte & 0x0F_u8)];
         out.push(char::from(high));
         out.push(char::from(low));
@@ -61,12 +61,10 @@ fn try_extract_btih_from_magnet_prefix(magnet_uri: &str) -> Option<[u8; BTIH_V1_
     let rest = magnet_uri.strip_prefix(MAGNET_BTIH_PREFIX)?;
     let hex_bytes = rest.as_bytes().get(..BTIH_V1_HEX_LENGTH)?;
     let mut btih = [0_u8; BTIH_V1_BYTE_LENGTH];
-    for (idx, slot) in btih.iter_mut().enumerate() {
-        let hi_char = hex_bytes[idx * 2];
-        let lo_char = hex_bytes[idx * 2 + 1];
+    for (&[hi_char, lo_char], slot) in hex_bytes.as_chunks::<2>().0.iter().zip(btih.iter_mut()) {
         let hi = decode_lower_hex_nibble(hi_char)?;
         let lo = decode_lower_hex_nibble(lo_char)?;
-        *slot = (hi << 4_u8) | lo;
+        *slot = hi.checked_mul(16_u8)?.checked_add(lo)?;
     }
     if btih == [0_u8; BTIH_V1_BYTE_LENGTH] {
         return None;
@@ -76,8 +74,22 @@ fn try_extract_btih_from_magnet_prefix(magnet_uri: &str) -> Option<[u8; BTIH_V1_
 
 const fn decode_lower_hex_nibble(byte: u8) -> Option<u8> {
     match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10_u8),
+        b'0' => Some(0_u8),
+        b'1' => Some(1_u8),
+        b'2' => Some(2_u8),
+        b'3' => Some(3_u8),
+        b'4' => Some(4_u8),
+        b'5' => Some(5_u8),
+        b'6' => Some(6_u8),
+        b'7' => Some(7_u8),
+        b'8' => Some(8_u8),
+        b'9' => Some(9_u8),
+        b'a' => Some(10_u8),
+        b'b' => Some(11_u8),
+        b'c' => Some(12_u8),
+        b'd' => Some(13_u8),
+        b'e' => Some(14_u8),
+        b'f' => Some(15_u8),
         _ => None,
     }
 }

@@ -24,7 +24,7 @@ use super::mock_did_and_tls::{
     build_did_document_anchor, build_tls_profile_descriptor, canonical_akp_did_jcs,
     canonical_multikey_did_jcs,
 };
-use super::mock_malformed::{encode_raw_evm_frame, evm_wire_corruption_strategy};
+use super::mock_malformed::{encode_versioned_raw_evm_frame, evm_wire_corruption_strategy};
 
 #[derive(Clone)]
 struct AkpRawFrameSpec {
@@ -37,7 +37,7 @@ struct AkpRawFrameSpec {
 }
 
 fn encode_akp_spec(schema: &FieldFrameSchema, spec: AkpRawFrameSpec) -> Vec<u8> {
-    encode_raw_evm_frame(
+    encode_versioned_raw_evm_frame(
         schema,
         vec![
             FieldValue::Bytes64(spec.digest),
@@ -61,7 +61,7 @@ struct MultikeyRawFrameSpec {
 }
 
 fn encode_multikey_spec(schema: &FieldFrameSchema, spec: MultikeyRawFrameSpec) -> Vec<u8> {
-    encode_raw_evm_frame(
+    encode_versioned_raw_evm_frame(
         schema,
         vec![
             FieldValue::Bytes64(spec.digest),
@@ -75,21 +75,25 @@ fn encode_multikey_spec(schema: &FieldFrameSchema, spec: MultikeyRawFrameSpec) -
 }
 
 #[derive(Clone, Copy)]
-struct PinnedTlsRawFrameSpec {
-    primary: u16,
-    fallback: u16,
-    cipher: u16,
-    auth: u8,
-    classical_ecdhe: bool,
-    kyber_draft: bool,
-    fips203_ek: bool,
-    hedged_rng: bool,
-    peer_scheme: u16,
-    peer_commitment: [u8; BYTES64_IDENTIFIER_BYTES],
+pub(super) struct PinnedTlsRawFrameSpec {
+    pub(super) primary: u16,
+    pub(super) fallback: u16,
+    pub(super) cipher: u16,
+    pub(super) auth: u8,
+    pub(super) classical_ecdhe: bool,
+    pub(super) kyber_draft: bool,
+    pub(super) fips203_ek: bool,
+    pub(super) hedged_rng: bool,
+    pub(super) zero_rtt: bool,
+    pub(super) peer_scheme: u16,
+    pub(super) peer_commitment: [u8; BYTES64_IDENTIFIER_BYTES],
 }
 
-fn encode_pinned_tls_spec(schema: &FieldFrameSchema, spec: PinnedTlsRawFrameSpec) -> Vec<u8> {
-    encode_raw_evm_frame(
+pub(super) fn encode_pinned_tls_spec(
+    schema: &FieldFrameSchema,
+    spec: PinnedTlsRawFrameSpec,
+) -> Vec<u8> {
+    encode_versioned_raw_evm_frame(
         schema,
         vec![
             FieldValue::Uint16(spec.primary),
@@ -100,6 +104,7 @@ fn encode_pinned_tls_spec(schema: &FieldFrameSchema, spec: PinnedTlsRawFrameSpec
             FieldValue::Bool(spec.kyber_draft),
             FieldValue::Bool(spec.fips203_ek),
             FieldValue::Bool(spec.hedged_rng),
+            FieldValue::Bool(spec.zero_rtt),
             FieldValue::Uint16(spec.peer_scheme),
             FieldValue::Bytes64(spec.peer_commitment),
         ],
@@ -107,19 +112,23 @@ fn encode_pinned_tls_spec(schema: &FieldFrameSchema, spec: PinnedTlsRawFrameSpec
 }
 
 #[derive(Clone, Copy)]
-struct WebPkiTlsRawFrameSpec {
-    primary: u16,
-    fallback: u16,
-    cipher: u16,
-    auth: u8,
-    classical_ecdhe: bool,
-    kyber_draft: bool,
-    fips203_ek: bool,
-    hedged_rng: bool,
+pub(super) struct WebPkiTlsRawFrameSpec {
+    pub(super) primary: u16,
+    pub(super) fallback: u16,
+    pub(super) cipher: u16,
+    pub(super) auth: u8,
+    pub(super) classical_ecdhe: bool,
+    pub(super) kyber_draft: bool,
+    pub(super) fips203_ek: bool,
+    pub(super) hedged_rng: bool,
+    pub(super) zero_rtt: bool,
 }
 
-fn encode_webpki_tls_spec(schema: &FieldFrameSchema, spec: WebPkiTlsRawFrameSpec) -> Vec<u8> {
-    encode_raw_evm_frame(
+pub(super) fn encode_webpki_tls_spec(
+    schema: &FieldFrameSchema,
+    spec: WebPkiTlsRawFrameSpec,
+) -> Vec<u8> {
+    encode_versioned_raw_evm_frame(
         schema,
         vec![
             FieldValue::Uint16(spec.primary),
@@ -130,6 +139,7 @@ fn encode_webpki_tls_spec(schema: &FieldFrameSchema, spec: WebPkiTlsRawFrameSpec
             FieldValue::Bool(spec.kyber_draft),
             FieldValue::Bool(spec.fips203_ek),
             FieldValue::Bool(spec.hedged_rng),
+            FieldValue::Bool(spec.zero_rtt),
         ],
     )
 }
@@ -161,7 +171,7 @@ pub fn arb_malformed_did_document_anchor(
     match form_descriptor {
         DidDocumentAnchorFormDescriptor::OnChainJcsDigest => {
             arms.push(
-                Just(encode_raw_evm_frame(
+                Just(encode_versioned_raw_evm_frame(
                     &schema,
                     vec![FieldValue::Bytes64(zero64)],
                 ))
@@ -382,6 +392,7 @@ pub fn arb_malformed_tls_profile_descriptor(
                 kyber_draft: false,
                 fips203_ek: true,
                 hedged_rng: true,
+                zero_rtt: false,
                 peer_scheme: mldsa87,
                 peer_commitment: pinned_commit,
             };
@@ -452,6 +463,13 @@ pub fn arb_malformed_tls_profile_descriptor(
                 encode_pinned_tls_spec(
                     &schema,
                     PinnedTlsRawFrameSpec {
+                        zero_rtt: true,
+                        ..base
+                    },
+                ),
+                encode_pinned_tls_spec(
+                    &schema,
+                    PinnedTlsRawFrameSpec {
                         peer_scheme: SignatureSchemeId::MlDsa65.wire_code(),
                         ..base
                     },
@@ -481,6 +499,7 @@ pub fn arb_malformed_tls_profile_descriptor(
                 kyber_draft: false,
                 fips203_ek: true,
                 hedged_rng: true,
+                zero_rtt: false,
             };
             let corruptions = [
                 encode_webpki_tls_spec(
@@ -529,6 +548,13 @@ pub fn arb_malformed_tls_profile_descriptor(
                     &schema,
                     WebPkiTlsRawFrameSpec {
                         hedged_rng: false,
+                        ..base
+                    },
+                ),
+                encode_webpki_tls_spec(
+                    &schema,
+                    WebPkiTlsRawFrameSpec {
+                        zero_rtt: true,
                         ..base
                     },
                 ),

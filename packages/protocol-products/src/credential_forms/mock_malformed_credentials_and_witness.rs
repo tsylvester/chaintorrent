@@ -1,9 +1,11 @@
 //! Shrinking malformed-encoding `proptest` generators (`arb_malformed_*`) for `CredentialProduct`, `SingleUseCredentialProduct`, and `ReissueWitnessProduct`.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
-use boundary_wrappers::secret_wrapper::SecretMaterialKind;
-use boundary_wrappers::single_use_wrapper::SingleUseScope;
+use boundary_wrappers::single_use_wrapper::{
+    SingleUseMaterial, SingleUseScope, SingleUseWrapperConstructorParamsOverrides,
+    build_public_single_use_wrapper,
+};
 use canonical_codec::field_frame::FieldValue;
 use proptest::prelude::{BoxedStrategy, Just, Strategy};
 use proptest::prop_oneof;
@@ -13,8 +15,9 @@ use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 
 use super::interface::{
     BLS12_381_EIP2537_G1_BYTES, BN254_EIP196_G1_BYTES, BN254_EIP197_G2_BYTES,
-    CredentialProductFormDescriptor, MIN_C12_MP_COSET_PERTURBATION_R_BYTES,
-    MIN_C12_MP_CREDENTIAL_E_REST_BYTES, PAIRING_SCALAR_BYTES, ReissueWitnessFormDescriptor,
+    CredentialProductFormDescriptor, ENCODING_VERSION_TAG_BYTES,
+    MIN_C12_MP_COSET_PERTURBATION_R_BYTES, MIN_C12_MP_CREDENTIAL_E_REST_BYTES,
+    PAIRING_SCALAR_BYTES, ReissueWitnessFormDescriptor,
 };
 use super::interface_products::{CredentialProduct, SingleUseCredentialProduct};
 use super::interface_witness_and_error::ReissueWitnessProduct;
@@ -30,10 +33,11 @@ use super::mock_credentials_and_witness::{
     build_single_use_credential_product,
 };
 use super::mock_malformed::{
-    NON_ZERO_DIGEST_BYTES, ZERO_DIGEST_BYTES, build_header_plus_tail, encode_raw_evm_frame,
+    NON_ZERO_DIGEST_BYTES, ZERO_DIGEST_BYTES, build_header_plus_tail,
+    encode_versioned_raw_evm_frame, make_decrypted_credential_form, make_protocol_witness_form,
     mismatched_credential_form_code, mismatched_identity_scope_code,
-    mismatched_witness_origin_code, non_canonical_eip2537_vec,
-    non_empty_evm_wire_corruption_strategy, wrap_raw_secret_bytes, wrap_raw_single_use_bytes,
+    mismatched_witness_origin_code, non_canonical_eip2537_vec, unsupported_version_bytes_strategy,
+    v1_prefixed_evm_wire_corruption_strategy, wrap_raw_secret_bytes, wrap_raw_single_use_bytes,
 };
 use super::mock_witness_and_conformance::{
     ReissueWitnessProductConstructorParamsOverrides, build_reissue_witness_product,
@@ -55,9 +59,21 @@ fn build_witness_header_plus_tail(
     fields
 }
 
+const fn credential_bls_g1_slot(form_descriptor: CredentialProductFormDescriptor) -> Option<usize> {
+    match form_descriptor {
+        CredentialProductFormDescriptor::BonehBoyenBls12_381Asset
+        | CredentialProductFormDescriptor::BonehBoyenBls12_381Entitlement => Some(0),
+        CredentialProductFormDescriptor::AlternativeDDualEntitlement => Some(1),
+        CredentialProductFormDescriptor::C12MpCat5Asset
+        | CredentialProductFormDescriptor::C12MpCat3Asset
+        | CredentialProductFormDescriptor::BonehBoyenBn254Asset
+        | CredentialProductFormDescriptor::BonehBoyenBn254Entitlement => None,
+    }
+}
+
 fn malformed_credential_wire_bytes_for_form(
     form_descriptor: CredentialProductFormDescriptor,
-    canonical_bytes: Vec<u8>,
+    canonical_abi_bytes: Vec<u8>,
 ) -> BoxedStrategy<Vec<u8>> {
     let schema = form_descriptor
         .schema()
@@ -65,7 +81,8 @@ fn malformed_credential_wire_bytes_for_form(
     let cf = form_descriptor.credential_form();
     let scope = form_descriptor.identity_scope();
     let (valid_tail, zero_tail) = match form_descriptor {
-        CredentialProductFormDescriptor::C12MpAsset => (
+        CredentialProductFormDescriptor::C12MpCat5Asset
+        | CredentialProductFormDescriptor::C12MpCat3Asset => (
             vec![FieldValue::Bytes(vec![
                 DEFAULT_CREDENTIAL_E_REST_BYTE;
                 MIN_C12_MP_CREDENTIAL_E_REST_BYTES
@@ -118,8 +135,9 @@ fn malformed_credential_wire_bytes_for_form(
     };
 
     let mut arms: Vec<BoxedStrategy<Vec<u8>>> = vec![
-        non_empty_evm_wire_corruption_strategy(schema.clone(), canonical_bytes),
-        Just(encode_raw_evm_frame(
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_header_plus_tail(
                 0_u8,
@@ -129,7 +147,7 @@ fn malformed_credential_wire_bytes_for_form(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_header_plus_tail(
                 mismatched_credential_form_code(cf),
@@ -139,7 +157,7 @@ fn malformed_credential_wire_bytes_for_form(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_header_plus_tail(
                 cf.wire_code(),
@@ -149,7 +167,7 @@ fn malformed_credential_wire_bytes_for_form(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_header_plus_tail(
                 cf.wire_code(),
@@ -159,7 +177,7 @@ fn malformed_credential_wire_bytes_for_form(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_header_plus_tail(
                 cf.wire_code(),
@@ -171,16 +189,7 @@ fn malformed_credential_wire_bytes_for_form(
         .boxed(),
     ];
 
-    if matches!(
-        form_descriptor,
-        CredentialProductFormDescriptor::BonehBoyenBls12_381Asset
-            | CredentialProductFormDescriptor::BonehBoyenBls12_381Entitlement
-            | CredentialProductFormDescriptor::AlternativeDDualEntitlement
-    ) {
-        let g1_slot = match form_descriptor {
-            CredentialProductFormDescriptor::AlternativeDDualEntitlement => 1_usize,
-            _ => 0_usize,
-        };
+    if let Some(g1_slot) = credential_bls_g1_slot(form_descriptor) {
         let pad_schema = schema;
         let base_tail = valid_tail;
         arms.push(
@@ -188,7 +197,7 @@ fn malformed_credential_wire_bytes_for_form(
                 .prop_map(move |dirty_g1| {
                     let mut tail = base_tail.clone();
                     tail[g1_slot] = FieldValue::Bytes(dirty_g1);
-                    encode_raw_evm_frame(
+                    encode_versioned_raw_evm_frame(
                         &pad_schema,
                         build_header_plus_tail(
                             cf.wire_code(),
@@ -213,18 +222,19 @@ pub fn arb_malformed_credential_product(
         form_descriptor: Some(form_descriptor),
         view: None,
     });
-    let canonical_bytes = seed_product.encoding.expose_secret_bytes().to_vec();
+    let canonical_versioned = seed_product.encoding.expose_secret_bytes().to_vec();
+    let canonical_abi_bytes = canonical_versioned[ENCODING_VERSION_TAG_BYTES..].to_vec();
     let corrupt_wire =
-        malformed_credential_wire_bytes_for_form(form_descriptor, canonical_bytes.clone())
+        malformed_credential_wire_bytes_for_form(form_descriptor, canonical_abi_bytes)
             .prop_map(move |bytes| CredentialProduct {
                 form_descriptor,
-                encoding: wrap_raw_secret_bytes(SecretMaterialKind::DecryptedCredential, bytes),
+                encoding: wrap_raw_secret_bytes(make_decrypted_credential_form, bytes),
             })
             .boxed();
-    let wrong_material = Just(canonical_bytes)
+    let wrong_material = Just(canonical_versioned)
         .prop_map(move |bytes| CredentialProduct {
             form_descriptor,
-            encoding: wrap_raw_secret_bytes(SecretMaterialKind::ProtocolWitness, bytes),
+            encoding: wrap_raw_secret_bytes(make_protocol_witness_form, bytes),
         })
         .boxed();
     prop_oneof![corrupt_wire, wrong_material].boxed()
@@ -239,30 +249,40 @@ pub fn arb_malformed_single_use_credential_product(
             form_descriptor: Some(form_descriptor),
             view: None,
         });
-    let canonical_bytes = seed_product.encoding.expose_secret_bytes().to_vec();
+    let canonical_versioned = seed_product.encoding.expose_secret_bytes().to_vec();
+    let canonical_abi_bytes = canonical_versioned[ENCODING_VERSION_TAG_BYTES..].to_vec();
     let single_use_scope = form_descriptor.identity_scope().to_single_use_scope();
     let corrupt_wire =
-        malformed_credential_wire_bytes_for_form(form_descriptor, canonical_bytes.clone())
+        malformed_credential_wire_bytes_for_form(form_descriptor, canonical_abi_bytes)
             .prop_map(move |bytes| SingleUseCredentialProduct {
                 form_descriptor,
                 encoding: wrap_raw_single_use_bytes(
                     single_use_scope,
-                    SecretMaterialKind::DecryptedCredential,
+                    make_decrypted_credential_form,
                     bytes,
                 ),
             })
             .boxed();
-    let wrong_wrapper = Just(canonical_bytes)
+    let wrong_wrapper = Just(canonical_versioned.clone())
         .prop_map(move |bytes| SingleUseCredentialProduct {
             form_descriptor,
             encoding: wrap_raw_single_use_bytes(
                 SingleUseScope::Unscoped,
-                SecretMaterialKind::ProtocolWitness,
+                make_protocol_witness_form,
                 bytes,
             ),
         })
         .boxed();
-    prop_oneof![corrupt_wire, wrong_wrapper].boxed()
+    let public_wrapper = Just(canonical_versioned)
+        .prop_map(move |bytes| SingleUseCredentialProduct {
+            form_descriptor,
+            encoding: build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                form_descriptor: None,
+                material: Some(SingleUseMaterial::Public(bytes)),
+            }),
+        })
+        .boxed();
+    prop_oneof![corrupt_wire, wrong_wrapper, public_wrapper].boxed()
 }
 
 /// Shrinking malformed-encoding `proptest` generator for [`ReissueWitnessProduct`] under `form_descriptor`.
@@ -277,14 +297,16 @@ pub fn arb_malformed_reissue_witness_product(
             form_descriptor: Some(form_descriptor),
             view: None,
         });
-    let canonical_bytes = seed_product.encoding.expose_secret_bytes().to_vec();
+    let canonical_versioned = seed_product.encoding.expose_secret_bytes().to_vec();
+    let canonical_abi_bytes = canonical_versioned[ENCODING_VERSION_TAG_BYTES..].to_vec();
     let cf = form_descriptor.credential_form();
     let scope = form_descriptor.identity_scope();
     let origin = form_descriptor.witness_origin();
     let single_use_scope = scope.to_single_use_scope();
 
     let (valid_tail, zero_tail) = match form_descriptor {
-        ReissueWitnessFormDescriptor::C12MpAssetMint => (
+        ReissueWitnessFormDescriptor::C12MpCat5AssetMint
+        | ReissueWitnessFormDescriptor::C12MpCat3AssetMint => (
             vec![FieldValue::Bytes(vec![
                 DEFAULT_CREDENTIAL_E_REST_BYTE;
                 MIN_C12_MP_CREDENTIAL_E_REST_BYTES
@@ -294,7 +316,8 @@ pub fn arb_malformed_reissue_witness_product(
                 MIN_C12_MP_CREDENTIAL_E_REST_BYTES
             ])],
         ),
-        ReissueWitnessFormDescriptor::C12MpAssetTransfer => (
+        ReissueWitnessFormDescriptor::C12MpCat5AssetTransfer
+        | ReissueWitnessFormDescriptor::C12MpCat3AssetTransfer => (
             vec![
                 FieldValue::Bytes(vec![
                     DEFAULT_CREDENTIAL_E_REST_BYTE;
@@ -380,8 +403,9 @@ pub fn arb_malformed_reissue_witness_product(
     };
 
     let wire_arms: Vec<BoxedStrategy<Vec<u8>>> = vec![
-        non_empty_evm_wire_corruption_strategy(schema.clone(), canonical_bytes.clone()),
-        Just(encode_raw_evm_frame(
+        unsupported_version_bytes_strategy(canonical_abi_bytes.clone()),
+        v1_prefixed_evm_wire_corruption_strategy(schema.clone(), canonical_abi_bytes),
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_witness_header_plus_tail(
                 0_u8,
@@ -392,7 +416,7 @@ pub fn arb_malformed_reissue_witness_product(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_witness_header_plus_tail(
                 mismatched_credential_form_code(cf),
@@ -403,7 +427,7 @@ pub fn arb_malformed_reissue_witness_product(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_witness_header_plus_tail(
                 cf.wire_code(),
@@ -414,7 +438,7 @@ pub fn arb_malformed_reissue_witness_product(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_witness_header_plus_tail(
                 cf.wire_code(),
@@ -425,7 +449,7 @@ pub fn arb_malformed_reissue_witness_product(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_witness_header_plus_tail(
                 cf.wire_code(),
@@ -436,7 +460,7 @@ pub fn arb_malformed_reissue_witness_product(
             ),
         ))
         .boxed(),
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             build_witness_header_plus_tail(
                 cf.wire_code(),
@@ -454,21 +478,30 @@ pub fn arb_malformed_reissue_witness_product(
             form_descriptor,
             encoding: wrap_raw_single_use_bytes(
                 single_use_scope,
-                SecretMaterialKind::ProtocolWitness,
+                make_protocol_witness_form,
                 bytes,
             ),
         })
         .boxed();
-    let wrong_wrapper = Just(canonical_bytes)
+    let wrong_wrapper = Just(canonical_versioned.clone())
         .prop_map(move |bytes| ReissueWitnessProduct {
             form_descriptor,
             encoding: wrap_raw_single_use_bytes(
                 SingleUseScope::Unscoped,
-                SecretMaterialKind::DecryptedCredential,
+                make_decrypted_credential_form,
                 bytes,
             ),
         })
         .boxed();
+    let public_wrapper = Just(canonical_versioned)
+        .prop_map(move |bytes| ReissueWitnessProduct {
+            form_descriptor,
+            encoding: build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                form_descriptor: None,
+                material: Some(SingleUseMaterial::Public(bytes)),
+            }),
+        })
+        .boxed();
 
-    prop_oneof![corrupt_wire, wrong_wrapper].boxed()
+    prop_oneof![corrupt_wire, wrong_wrapper, public_wrapper].boxed()
 }

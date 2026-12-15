@@ -1,7 +1,7 @@
 //! Unit tests for protocol alignment constants, closed identifier and form-descriptor projections, boundary admission,
 //! and `PieceGeometryError` thread-safety and source-recovery contracts.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::BTreeSet;
 use std::error::Error;
@@ -15,19 +15,21 @@ use super::{
     DecodeGroupIndexReceiptParamsOverrides, ExtentWireWidth, GROUP_INDEX_MAX_ENCODED_BYTES,
     GroupIndexForm, GroupIndexProduct, MAX_GROUP_INDEX, MAX_PIECE_INDEX, MAX_PIECE_SIZE_BYTES,
     MIN_PIECE_SIZE_BYTES, PIECE_GEOMETRY_MAX_ENCODED_BYTES, PQ_DEFAULT_PIECE_GROUP_SIZE_BYTES,
-    PieceGeometryError, PieceGeometryForm, PieceGeometryWireEncoding,
+    PieceGeometryEncodingVersion, PieceGeometryError, PieceGeometryForm, PieceGeometryWireEncoding,
     build_decode_group_index_receipt_params,
 };
 
-/// Covers: CR-01, CR-06, XA-01, BRANCH-WIRE-ENCODING-NAME, BRANCH-WIRE-ENCODING-ADMIT-KNOWN, BRANCH-WIRE-ENCODING-ADMIT-UNKNOWN
-/// Contract: protocol alignment constants equal their declared values and PieceGeometryWireEncoding exposes distinct canonical spellings, TryFrom<&str> round-trips, and unknown-name refusals.
-/// Arrange: PieceGeometryWireEncoding::ALL alongside unknown boundary inputs ("", "FIELD_FRAME", "rlp").
-/// Act: inspect protocol constants, map PieceGeometryWireEncoding::ALL to spellings and back via try_from_name and TryFrom<&str>, and attempt admission on unknown spellings.
-/// Assert: all 13 constants equal declared bounds, ALL has 2 distinct spellings ("field_frame", "evm_abi") round-tripping to their variants, and every unknown spelling returns Err(PieceGeometryError::UnknownWireEncodingName).
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-ENCODING-VERSION-METADATA, BRANCH-ENCODING-VERSION-ADMIT-NAME-KNOWN, BRANCH-ENCODING-VERSION-ADMIT-NAME-UNKNOWN, BRANCH-ENCODING-VERSION-ADMIT-WIRE-TAG-KNOWN, BRANCH-ENCODING-VERSION-ADMIT-WIRE-TAG-UNSUPPORTED, BRANCH-WIRE-ENCODING-NAME, BRANCH-WIRE-ENCODING-ADMIT-KNOWN, BRANCH-WIRE-ENCODING-ADMIT-UNKNOWN
+/// Contract: protocol alignment constants equal their declared values, PieceGeometryEncodingVersion projects V1 ("v1", 1_u8) while refusing 0_u8 and unknown tags/names, and PieceGeometryWireEncoding exposes distinct canonical spellings, TryFrom<&str> round-trips, and unknown-name refusals.
+/// Arrange: PieceGeometryEncodingVersion::ALL, PieceGeometryWireEncoding::ALL, and unknown boundary inputs ("", "v2", "FIELD_FRAME", "rlp", wire tags 0 and 2).
+/// Act: inspect protocol constants, project and admit PieceGeometryEncodingVersion names and wire tags, and map PieceGeometryWireEncoding::ALL to spellings and back via try_from_name and TryFrom<&str>.
+/// Assert: all 13 constants equal declared @v2 bounds (33 and 193 versioned ceilings), V1 admits "v1" and 1_u8 while refusing unknown names/wire tags, and PieceGeometryWireEncoding round-trips ("field_frame", "evm_abi") while refusing unknown names.
 #[test]
 fn protocol_alignment_constants_and_wire_encoding_identifiers_satisfy_spellings_and_admission() {
     // Arrange
     let unknown_names = ["", "FIELD_FRAME", "rlp"];
+    let unknown_ver_names = ["", "v0", "v2"];
+    let unknown_ver_tags = [0_u8, 2_u8, u8::MAX];
 
     // Act
     let spellings: Vec<&'static str> = PieceGeometryWireEncoding::ALL
@@ -48,8 +50,44 @@ fn protocol_alignment_constants_and_wire_encoding_identifiers_satisfy_spellings_
     assert_eq!(AES_CTR_96_32_MAX_ADDRESSABLE_BYTES, 1_u128 << 36);
     assert_eq!(MAX_PIECE_INDEX, (1_u64 << 54) - 1);
     assert_eq!(MAX_GROUP_INDEX, (1_u64 << 54) - 1);
-    assert_eq!(GROUP_INDEX_MAX_ENCODED_BYTES, 32);
-    assert_eq!(PIECE_GEOMETRY_MAX_ENCODED_BYTES, 192);
+    assert_eq!(GROUP_INDEX_MAX_ENCODED_BYTES, 33);
+    assert_eq!(PIECE_GEOMETRY_MAX_ENCODED_BYTES, 193);
+    assert_eq!(
+        PieceGeometryEncodingVersion::ALL,
+        [PieceGeometryEncodingVersion::V1]
+    );
+    assert_eq!(PieceGeometryEncodingVersion::V1.name(), "v1");
+    assert_eq!(PieceGeometryEncodingVersion::V1.wire_tag(), 1_u8);
+    assert_eq!(
+        PieceGeometryEncodingVersion::try_from_name("v1"),
+        Ok(PieceGeometryEncodingVersion::V1)
+    );
+    assert_eq!(
+        PieceGeometryEncodingVersion::try_from("v1"),
+        Ok(PieceGeometryEncodingVersion::V1)
+    );
+    assert_eq!(
+        PieceGeometryEncodingVersion::try_from_wire_tag(1_u8),
+        Ok(PieceGeometryEncodingVersion::V1)
+    );
+    assert_eq!(
+        PieceGeometryEncodingVersion::try_from(1_u8),
+        Ok(PieceGeometryEncodingVersion::V1)
+    );
+    for bad_ver in unknown_ver_names {
+        assert_eq!(
+            PieceGeometryEncodingVersion::try_from_name(bad_ver),
+            Err(PieceGeometryError::UnknownEncodingVersionName {
+                unrecognized_name: String::from(bad_ver),
+            })
+        );
+    }
+    for bad_tag in unknown_ver_tags {
+        assert_eq!(
+            PieceGeometryEncodingVersion::try_from_wire_tag(bad_tag),
+            Err(PieceGeometryError::UnsupportedEncodingVersion { wire_tag: bad_tag })
+        );
+    }
     assert_eq!(spellings, vec!["field_frame", "evm_abi"]);
     assert_eq!(distinct_spellings.len(), 2);
     for variant in PieceGeometryWireEncoding::ALL {
@@ -69,16 +107,16 @@ fn protocol_alignment_constants_and_wire_encoding_identifiers_satisfy_spellings_
     }
 } // protocol_alignment_constants_and_wire_encoding_identifiers_satisfy_spellings_and_admission
 
-/// Covers: CR-06, XA-01, BRANCH-COUNTER-LAYOUT-METADATA, BRANCH-COUNTER-LAYOUT-ADMIT-NAME-KNOWN, BRANCH-COUNTER-LAYOUT-ADMIT-NAME-UNKNOWN, BRANCH-COUNTER-LAYOUT-ADMIT-WIRE-CODE-KNOWN, BRANCH-COUNTER-LAYOUT-ADMIT-WIRE-CODE-UNKNOWN
+/// Covers: CR-06@v2, XA-01@v2, BRANCH-COUNTER-LAYOUT-METADATA@v2, BRANCH-COUNTER-LAYOUT-ADMIT-NAME-KNOWN@v2, BRANCH-COUNTER-LAYOUT-ADMIT-NAME-UNKNOWN, BRANCH-COUNTER-LAYOUT-ADMIT-WIRE-CODE-KNOWN@v2, BRANCH-COUNTER-LAYOUT-ADMIT-WIRE-CODE-UNKNOWN
 /// Contract: CounterLayout projects exact IV/counter widths, wire codes, and ceilings for both layouts and admits or refuses boundary names and wire codes deterministically.
 /// Arrange: CounterLayout::ALL variants alongside unknown boundary names ("", "aes_ctr_128") and out-of-set wire codes (0, 3, u8::MAX).
 /// Act: project each CounterLayout variant's metadata and invoke try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across known and unknown inputs.
-/// Assert: AesCtr64Iv64Block and AesCtr96Iv32Block match all declared tuples, known names and wire codes round-trip, and unknown names/wire codes return UnknownCounterLayoutName and UnknownCounterLayoutWireCode.
+/// Assert: SixtyFourIvSixtyFour and NinetySixIvThirtyTwo match all declared tuples, known names and wire codes round-trip, and unknown names/wire codes return UnknownCounterLayoutName and UnknownCounterLayoutWireCode.
 #[test]
 fn counter_layout_metadata_name_and_wire_code_admission_cover_all_variants_and_refusals() {
     // Arrange
-    let l64 = CounterLayout::AesCtr64Iv64Block;
-    let l96 = CounterLayout::AesCtr96Iv32Block;
+    let l64 = CounterLayout::SixtyFourIvSixtyFour;
+    let l96 = CounterLayout::NinetySixIvThirtyTwo;
     let unknown_names = ["", "aes_ctr_128", "AES_CTR_64_IV_64_BLOCK"];
     let unknown_codes = [0_u8, 3_u8, u8::MAX];
 
@@ -162,7 +200,7 @@ fn counter_layout_metadata_name_and_wire_code_admission_cover_all_variants_and_r
     }
 } // counter_layout_metadata_name_and_wire_code_admission_cover_all_variants_and_refusals
 
-/// Covers: CR-01, XA-01, BRANCH-EXTENT-WIDTH-NAME, BRANCH-EXTENT-WIDTH-ADMIT-KNOWN, BRANCH-EXTENT-WIDTH-ADMIT-UNKNOWN, BRANCH-GROUP-INDEX-FORM-NAME, BRANCH-GROUP-INDEX-FORM-ADMIT-KNOWN, BRANCH-GROUP-INDEX-FORM-ADMIT-UNKNOWN
+/// Covers: CR-01@v2, XA-01@v2, BRANCH-EXTENT-WIDTH-NAME@v2, BRANCH-EXTENT-WIDTH-ADMIT-KNOWN@v2, BRANCH-EXTENT-WIDTH-ADMIT-UNKNOWN, BRANCH-GROUP-INDEX-FORM-NAME, BRANCH-GROUP-INDEX-FORM-ADMIT-KNOWN, BRANCH-GROUP-INDEX-FORM-ADMIT-UNKNOWN
 /// Contract: ExtentWireWidth and GroupIndexForm expose distinct canonical spellings, wire-encoding projections, TryFrom<&str> round-trips, and unknown-spelling refusals.
 /// Arrange: ExtentWireWidth::ALL, GroupIndexForm::ALL, and unrecognized boundary names ("uint128", "group_index_json").
 /// Act: query name and wire_encoding on every variant and invoke try_from_name and TryFrom<&str> across known and unknown spellings.
@@ -186,8 +224,8 @@ fn extent_wire_width_and_group_index_form_spellings_and_admission_cover_known_an
 
     // Assert
     assert_eq!(width_names, ["uint64", "uint256"]);
-    assert_eq!(width_64, Ok(ExtentWireWidth::Uint64));
-    assert_eq!(width_256, Ok(ExtentWireWidth::Uint256));
+    assert_eq!(width_64, Ok(ExtentWireWidth::SixtyFour));
+    assert_eq!(width_256, Ok(ExtentWireWidth::TwoFiftySix));
     assert_eq!(
         width_unknown,
         Err(PieceGeometryError::UnknownExtentWireWidthName {
@@ -214,7 +252,7 @@ fn extent_wire_width_and_group_index_form_spellings_and_admission_cover_known_an
     );
 } // extent_wire_width_and_group_index_form_spellings_and_admission_cover_known_and_unknown_inputs
 
-/// Covers: CR-01, CR-06, XA-01, BRANCH-PIECE-GEOMETRY-FORM-NAME, BRANCH-PIECE-GEOMETRY-FORM-ADMIT-KNOWN, BRANCH-PIECE-GEOMETRY-FORM-ADMIT-UNKNOWN
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-PIECE-GEOMETRY-FORM-NAME@v2, BRANCH-PIECE-GEOMETRY-FORM-ADMIT-KNOWN@v2, BRANCH-PIECE-GEOMETRY-FORM-ADMIT-UNKNOWN
 /// Contract: all 8 closed PieceGeometryForm::ALL combinations expose unique canonical spellings, accurate component projections, TryFrom<&str> round-trips, and unknown-spelling refusals.
 /// Arrange: PieceGeometryForm::ALL (8 variants) alongside unrecognized boundary names ("", "piece_geometry_rlp").
 /// Act: project name, wire_encoding, counter_layout, and extent_width across PieceGeometryForm::ALL and invoke try_from_name and TryFrom<&str> on known and unknown spellings.
@@ -226,83 +264,83 @@ fn piece_geometry_form_all_eight_combinations_expose_distinct_spellings_projecti
     let expected_table = [
         (
             PieceGeometryForm::FieldFrame {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint64,
+                counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+                extent_width: ExtentWireWidth::SixtyFour,
             },
             "piece_geometry_field_frame_aes_ctr_64_iv_64_block_uint64",
             PieceGeometryWireEncoding::FieldFrame,
-            CounterLayout::AesCtr64Iv64Block,
-            ExtentWireWidth::Uint64,
+            CounterLayout::SixtyFourIvSixtyFour,
+            ExtentWireWidth::SixtyFour,
         ),
         (
             PieceGeometryForm::FieldFrame {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint256,
+                counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+                extent_width: ExtentWireWidth::TwoFiftySix,
             },
             "piece_geometry_field_frame_aes_ctr_64_iv_64_block_uint256",
             PieceGeometryWireEncoding::FieldFrame,
-            CounterLayout::AesCtr64Iv64Block,
-            ExtentWireWidth::Uint256,
+            CounterLayout::SixtyFourIvSixtyFour,
+            ExtentWireWidth::TwoFiftySix,
         ),
         (
             PieceGeometryForm::FieldFrame {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint64,
+                counter_layout: CounterLayout::NinetySixIvThirtyTwo,
+                extent_width: ExtentWireWidth::SixtyFour,
             },
             "piece_geometry_field_frame_aes_ctr_96_iv_32_block_uint64",
             PieceGeometryWireEncoding::FieldFrame,
-            CounterLayout::AesCtr96Iv32Block,
-            ExtentWireWidth::Uint64,
+            CounterLayout::NinetySixIvThirtyTwo,
+            ExtentWireWidth::SixtyFour,
         ),
         (
             PieceGeometryForm::FieldFrame {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint256,
+                counter_layout: CounterLayout::NinetySixIvThirtyTwo,
+                extent_width: ExtentWireWidth::TwoFiftySix,
             },
             "piece_geometry_field_frame_aes_ctr_96_iv_32_block_uint256",
             PieceGeometryWireEncoding::FieldFrame,
-            CounterLayout::AesCtr96Iv32Block,
-            ExtentWireWidth::Uint256,
+            CounterLayout::NinetySixIvThirtyTwo,
+            ExtentWireWidth::TwoFiftySix,
         ),
         (
             PieceGeometryForm::EvmAbi {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint64,
+                counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+                extent_width: ExtentWireWidth::SixtyFour,
             },
             "piece_geometry_evm_abi_aes_ctr_64_iv_64_block_uint64",
             PieceGeometryWireEncoding::EvmAbi,
-            CounterLayout::AesCtr64Iv64Block,
-            ExtentWireWidth::Uint64,
+            CounterLayout::SixtyFourIvSixtyFour,
+            ExtentWireWidth::SixtyFour,
         ),
         (
             PieceGeometryForm::EvmAbi {
-                counter_layout: CounterLayout::AesCtr64Iv64Block,
-                extent_width: ExtentWireWidth::Uint256,
+                counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+                extent_width: ExtentWireWidth::TwoFiftySix,
             },
             "piece_geometry_evm_abi_aes_ctr_64_iv_64_block_uint256",
             PieceGeometryWireEncoding::EvmAbi,
-            CounterLayout::AesCtr64Iv64Block,
-            ExtentWireWidth::Uint256,
+            CounterLayout::SixtyFourIvSixtyFour,
+            ExtentWireWidth::TwoFiftySix,
         ),
         (
             PieceGeometryForm::EvmAbi {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint64,
+                counter_layout: CounterLayout::NinetySixIvThirtyTwo,
+                extent_width: ExtentWireWidth::SixtyFour,
             },
             "piece_geometry_evm_abi_aes_ctr_96_iv_32_block_uint64",
             PieceGeometryWireEncoding::EvmAbi,
-            CounterLayout::AesCtr96Iv32Block,
-            ExtentWireWidth::Uint64,
+            CounterLayout::NinetySixIvThirtyTwo,
+            ExtentWireWidth::SixtyFour,
         ),
         (
             PieceGeometryForm::EvmAbi {
-                counter_layout: CounterLayout::AesCtr96Iv32Block,
-                extent_width: ExtentWireWidth::Uint256,
+                counter_layout: CounterLayout::NinetySixIvThirtyTwo,
+                extent_width: ExtentWireWidth::TwoFiftySix,
             },
             "piece_geometry_evm_abi_aes_ctr_96_iv_32_block_uint256",
             PieceGeometryWireEncoding::EvmAbi,
-            CounterLayout::AesCtr96Iv32Block,
-            ExtentWireWidth::Uint256,
+            CounterLayout::NinetySixIvThirtyTwo,
+            ExtentWireWidth::TwoFiftySix,
         ),
     ];
 
@@ -351,21 +389,21 @@ fn piece_geometry_form_all_eight_combinations_expose_distinct_spellings_projecti
     );
 } // piece_geometry_form_all_eight_combinations_expose_distinct_spellings_projections_and_admission
 
-/// Covers: XA-01, BRANCH-DECODE-GROUP-INDEX-CODEC-REFUSAL
+/// Covers: XA-01@v2, BRANCH-DECODE-GROUP-INDEX-CODEC-REFUSAL@v2
 /// Contract: PieceGeometryError satisfies Send + Sync + 'static + Display + Error and preserves CanonicalCodecError unchanged via Error::source.
-/// Arrange: an empty-wire GroupIndexProduct under GroupIndexForm::FieldFrame and a domain PieceGeometryError::CounterLayoutMismatch value.
-/// Act: decode the empty GroupIndexProduct receipt, box the resulting error as Box<dyn Error + Send + Sync + 'static>, and inspect Display and Error::source on both errors.
-/// Assert: receipt decode returns PieceGeometryError::CanonicalCodec(TruncatedHeader { needed_bytes: 2, actual_bytes: 0 }), Error::source downcasts to that exact CanonicalCodecError, and domain error Display renders canonical layout names with source() None.
+/// Arrange: a 1-byte V1-tag-only GroupIndexProduct under GroupIndexForm::FieldFrame alongside non-codec PieceGeometryError variants (CounterLayoutMismatch, UnknownEncodingVersionName, EmptyProductEncoding, UnsupportedEncodingVersion, ArithmeticOverflow).
+/// Act: decode the truncated GroupIndexProduct receipt, box the resulting error as Box<dyn Error + Send + Sync + 'static>, and inspect Display and Error::source across the codec and non-codec errors.
+/// Assert: receipt decode returns PieceGeometryError::CanonicalCodec(TruncatedHeader { needed_bytes: 2, actual_bytes: 0 }) whose Error::source downcasts to that exact CanonicalCodecError, CounterLayoutMismatch renders canonical layout names with source() None, and the four version/arithmetic variants render non-empty Display text with source() None.
 #[test]
 fn piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_source() {
     // Arrange
     let truncated_product = GroupIndexProduct {
         form: GroupIndexForm::FieldFrame,
-        encoding: Vec::new(),
+        encoding: vec![PieceGeometryEncodingVersion::V1.wire_tag()],
     };
     let domain_error = PieceGeometryError::CounterLayoutMismatch {
-        expected_layout: CounterLayout::AesCtr64Iv64Block,
-        actual_layout: CounterLayout::AesCtr96Iv32Block,
+        expected_layout: CounterLayout::SixtyFourIvSixtyFour,
+        actual_layout: CounterLayout::NinetySixIvThirtyTwo,
     };
     let expected_codec_error = CanonicalCodecError::TruncatedHeader {
         needed_bytes: 2,
@@ -395,4 +433,15 @@ fn piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_
         .source()
         .and_then(|src| src.downcast_ref::<CanonicalCodecError>());
     assert_eq!(recovered, Some(&expected_codec_error));
+    for err in [
+        PieceGeometryError::UnknownEncodingVersionName {
+            unrecognized_name: String::from("v9"),
+        },
+        PieceGeometryError::EmptyProductEncoding,
+        PieceGeometryError::UnsupportedEncodingVersion { wire_tag: 0 },
+        PieceGeometryError::ArithmeticOverflow,
+    ] {
+        assert!(!err.to_string().is_empty());
+        assert!(err.source().is_none());
+    }
 } // piece_geometry_error_is_send_sync_static_and_preserves_canonical_codec_error_source

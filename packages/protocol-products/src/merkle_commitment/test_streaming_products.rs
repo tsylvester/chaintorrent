@@ -1,8 +1,8 @@
 //! Unit tests for [`MerkleOutboardProduct`], [`MerkleVerifiedSliceProduct`], and [`MerkleCustodyChallengeProduct`].
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use canonical_codec::field_frame::CanonicalCodecError;
+use canonical_codec::field_frame::{CanonicalCodecError, EndianBoundaryError};
 
 use super::{
     CommitmentSchemeId, DecodeMerkleOutboardParamsOverrides,
@@ -18,11 +18,11 @@ use super::{
     build_merkle_verified_slice_product_constructor_params, build_merkle_verified_slice_view,
 };
 
-/// Covers: CR-02, EC-02, BRANCH-OUTBOARD-PRODUCT-VALIDATION-REFUSAL
-/// Contract: MerkleOutboardProduct::try_new refuses Option C1 non-CtMerkle512 Public scheme, view mismatch, prefix mismatch, >MAX_OUTBOARD_PAYLOAD_BYTES, and wrong outboard length.
-/// Arrange: Blake3Bao1k Public outboard, disclosure mismatch, wrong u64le prefix, 16,377-leaf over-ceiling length, and wrong byte length.
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-OUTBOARD-PRODUCT-VALIDATION-REFUSAL@v2
+/// Contract: MerkleOutboardProduct::try_new refuses Option C1 non-CtMerkle512 Public scheme, view mismatch, <8B short header, prefix mismatch, >MAX_OUTBOARD_PAYLOAD_BYTES, and wrong outboard length.
+/// Arrange: Blake3Bao1k Public outboard, disclosure mismatch, 3-byte short header, wrong u64le prefix, 16,377-leaf over-ceiling length, and wrong byte length.
 /// Act: invoke MerkleOutboardProduct::try_new on each invalid fixture.
-/// Assert: exact errors match PublicPlaintextRequiresCtMerkle512, ViewDoesNotMatchForm, OutboardLengthPrefixMismatch, OutboardExceedsMaxPayloadBytes, and OutboardByteLengthMismatch.
+/// Assert: exact errors match PublicPlaintextRequiresCtMerkle512, ViewDoesNotMatchForm, EndianBoundary, OutboardLengthPrefixMismatch, OutboardExceedsMaxPayloadBytes, and OutboardByteLengthMismatch.
 #[test]
 fn merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_length() {
     // Arrange
@@ -86,9 +86,21 @@ fn merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_
         },
     );
 
+    let short_header = build_merkle_outboard_product_constructor_params(
+        MerkleOutboardProductConstructorParamsOverrides {
+            form: Some(pub_form),
+            view: Some(build_merkle_outboard_view(MerkleOutboardViewOverrides {
+                total_byte_length: Some(8_192),
+                outboard_bytes: Some(vec![0x11_u8; 3]),
+                ..Default::default()
+            })),
+        },
+    );
+
     // Act
     let r_c1 = MerkleOutboardProduct::try_new(bad_c1);
     let r_disc = MerkleOutboardProduct::try_new(bad_disc);
+    let r_short = MerkleOutboardProduct::try_new(short_header);
     let r_prefix = MerkleOutboardProduct::try_new(bad_prefix);
     let r_ceiling = MerkleOutboardProduct::try_new(bad_ceiling);
     let r_len = MerkleOutboardProduct::try_new(bad_len);
@@ -101,6 +113,15 @@ fn merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_
         })
     );
     assert_eq!(r_disc, Err(MerkleCommitmentError::ViewDoesNotMatchForm));
+    assert_eq!(
+        r_short,
+        Err(MerkleCommitmentError::EndianBoundary(
+            EndianBoundaryError::WrongByteWidth {
+                expected_bytes: 8,
+                actual_bytes: 3,
+            }
+        ))
+    );
     assert_eq!(
         r_prefix,
         Err(MerkleCommitmentError::OutboardLengthPrefixMismatch {
@@ -124,20 +145,28 @@ fn merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_
     );
 } // merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_length
 
-/// Covers: CR-02, EC-02, XA-01, BRANCH-OUTBOARD-PRODUCT-ENCODE-SUCCESS, BRANCH-OUTBOARD-PRODUCT-DECODE-SUCCESS, BRANCH-OUTBOARD-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL
-/// Contract: MerkleOutboardProduct round-trips all 14 closed forms (including 0-byte objects) and refuses mismatched forms and corrupt wire bytes.
-/// Arrange: valid outboard products across all 14 MerkleOutboardForm::ALL variants plus mismatched form and truncated wire wrapper.
-/// Act: encode and decode each valid product, decode with wrong form, and decode truncated wrapper.
-/// Assert: all 14 forms round-trip identically, wrong form returns FormDescriptorMismatch, and truncated wire returns CanonicalCodec.
+/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-OUTBOARD-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-OUTBOARD-PRODUCT-DECODE-SUCCESS@v2, BRANCH-OUTBOARD-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-OUTBOARD-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-OUTBOARD-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL@v2
+/// Contract: MerkleOutboardProduct round-trips all 14 closed forms (including 0-byte objects) and refuses mismatched forms, empty encodings, unsupported versions, and corrupt V1 wire bytes.
+/// Arrange: valid outboard products across all 14 MerkleOutboardForm::ALL variants plus mismatched form, empty, unsupported-version, and V1-prefixed truncated wrappers.
+/// Act: encode and decode each valid product, decode with wrong form, and decode empty, unsupported-version, and truncated wrappers.
+/// Assert: all 14 forms round-trip identically, wrong form returns FormDescriptorMismatch, empty returns EmptyCanonicalEncoding, bad version returns UnsupportedEncodingVersion, and truncated wire returns CanonicalCodec.
 #[test]
 fn merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_errors() {
     // Arrange
     let forms = MerkleOutboardForm::ALL;
     let first = forms[0];
     let second = forms[1];
+    let empty_wrapper = MerkleOutboardProduct {
+        form: first,
+        canonical_bytes: Vec::new(),
+    };
+    let bad_version = MerkleOutboardProduct {
+        form: first,
+        canonical_bytes: vec![9_u8, 0xAA_u8],
+    };
     let truncated = MerkleOutboardProduct {
         form: first,
-        canonical_bytes: vec![0x00_u8],
+        canonical_bytes: vec![1_u8, 0x00_u8],
     };
 
     // Act & Assert
@@ -181,6 +210,16 @@ fn merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_error
             accepted_form: Some(second),
         },
     ));
+    let empty_err = empty_wrapper.decode_receipt(build_decode_merkle_outboard_params(
+        DecodeMerkleOutboardParamsOverrides {
+            accepted_form: Some(first),
+        },
+    ));
+    let ver_err = bad_version.decode_receipt(build_decode_merkle_outboard_params(
+        DecodeMerkleOutboardParamsOverrides {
+            accepted_form: Some(first),
+        },
+    ));
     let codec_err = truncated.decode_receipt(build_decode_merkle_outboard_params(
         DecodeMerkleOutboardParamsOverrides {
             accepted_form: Some(first),
@@ -189,6 +228,16 @@ fn merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_error
 
     // Assert
     assert_eq!(form_err, Err(MerkleCommitmentError::FormDescriptorMismatch));
+    assert_eq!(
+        empty_err,
+        Err(MerkleCommitmentError::EmptyCanonicalEncoding)
+    );
+    assert_eq!(
+        ver_err,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 9_u8,
+        })
+    );
     assert_eq!(
         codec_err,
         Err(MerkleCommitmentError::CanonicalCodec(
@@ -200,11 +249,11 @@ fn merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_error
     );
 } // merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_errors
 
-/// Covers: CR-02, EC-02, BRANCH-SLICE-PRODUCT-VALIDATION-REFUSAL
-/// Contract: MerkleVerifiedSliceProduct::try_new refuses Option C1 violations, OOB ranges, leaf geometry mismatch, pre-EOF final-leaf mismatch, and proof prefix/length errors.
-/// Arrange: six invalid slice constructor fixtures targeting each distinct slice refusal variant.
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-SLICE-PRODUCT-VALIDATION-REFUSAL@v2
+/// Contract: MerkleVerifiedSliceProduct::try_new refuses Option C1 violations, OOB ranges, leaf geometry mismatch, pre-EOF final-leaf mismatch, <8B proof header, and proof prefix/length errors.
+/// Arrange: seven invalid slice constructor fixtures targeting each distinct slice refusal variant.
 /// Act: invoke MerkleVerifiedSliceProduct::try_new on each fixture.
-/// Assert: exact errors match PublicPlaintextRequiresCtMerkle512, SliceRangeOutOfBounds, SliceLeafGeometryMismatch, SliceFinalLeafLengthMismatch, SliceProofLengthPrefixMismatch, and SliceProofByteLengthMismatch.
+/// Assert: exact errors match PublicPlaintextRequiresCtMerkle512, SliceRangeOutOfBounds, SliceLeafGeometryMismatch, SliceFinalLeafLengthMismatch, EndianBoundary, SliceProofLengthPrefixMismatch, and SliceProofByteLengthMismatch.
 #[test]
 fn merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_proof_mismatches() {
     // Arrange
@@ -299,11 +348,27 @@ fn merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_p
         },
     );
 
+    let short_proof = build_merkle_verified_slice_product_constructor_params(
+        MerkleVerifiedSliceProductConstructorParamsOverrides {
+            form: Some(pub_form),
+            view: Some(build_merkle_verified_slice_view(
+                MerkleVerifiedSliceViewOverrides {
+                    total_byte_length: Some(8_192),
+                    slice_start: Some(0),
+                    slice_bytes: Some(vec![0x11_u8; 4_096]),
+                    proof_bytes: Some(vec![0x33_u8; 3]),
+                    ..Default::default()
+                },
+            )),
+        },
+    );
+
     // Act
     let r_c1 = MerkleVerifiedSliceProduct::try_new(bad_c1);
     let r_range = MerkleVerifiedSliceProduct::try_new(bad_range);
     let r_geom = MerkleVerifiedSliceProduct::try_new(bad_geom);
     let r_final = MerkleVerifiedSliceProduct::try_new(bad_final);
+    let r_short = MerkleVerifiedSliceProduct::try_new(short_proof);
     let r_prefix = MerkleVerifiedSliceProduct::try_new(bad_prefix);
     let r_proof_len = MerkleVerifiedSliceProduct::try_new(bad_proof_len);
 
@@ -339,6 +404,15 @@ fn merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_p
         })
     );
     assert_eq!(
+        r_short,
+        Err(MerkleCommitmentError::EndianBoundary(
+            EndianBoundaryError::WrongByteWidth {
+                expected_bytes: 8,
+                actual_bytes: 3,
+            }
+        ))
+    );
+    assert_eq!(
         r_prefix,
         Err(MerkleCommitmentError::SliceProofLengthPrefixMismatch {
             declared_total_bytes: 8_192,
@@ -354,11 +428,11 @@ fn merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_p
     );
 } // merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_proof_mismatches
 
-/// Covers: CR-02, EC-02, XA-01, BRANCH-SLICE-PRODUCT-ENCODE-SUCCESS, BRANCH-SLICE-PRODUCT-DECODE-SUCCESS, BRANCH-SLICE-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL
-/// Contract: MerkleVerifiedSliceProduct round-trips all 14 closed forms (including 0-byte root-leaf and 1,416B 16 KiB/4 MiB proofs) and refuses form/codec mismatches.
-/// Arrange: valid slices across all 14 forms, a 16 KiB slice in a 4 MiB CtMerkle512_4kV1 object, and a truncated slice wrapper.
-/// Act: encode and decode each valid slice, inspect 16 KiB/4 MiB proof_bytes.len(), and decode form-mismatched and truncated wrappers.
-/// Assert: all 14 forms round-trip, 16 KiB/4 MiB slice has 1,416B proof, and form/codec refusals return FormDescriptorMismatch and CanonicalCodec.
+/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-SLICE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SLICE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SLICE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-SLICE-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-SLICE-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL@v2
+/// Contract: MerkleVerifiedSliceProduct round-trips all 14 closed forms (including 0-byte root-leaf and 1,416B 16 KiB/4 MiB proofs) and refuses form, empty, unsupported-version, and codec mismatches.
+/// Arrange: valid slices across all 14 forms, a 16 KiB slice in a 4 MiB CtMerkle512_4kV1 object, and empty, unsupported-version, and V1-prefixed truncated slice wrappers.
+/// Act: encode and decode each valid slice, inspect 16 KiB/4 MiB proof_bytes.len(), and decode form-mismatched, empty, unsupported-version, and truncated wrappers.
+/// Assert: all 14 forms round-trip, 16 KiB/4 MiB slice has 1,416B proof, and refusals return FormDescriptorMismatch, EmptyCanonicalEncoding, UnsupportedEncodingVersion, and CanonicalCodec.
 #[test]
 fn merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof() {
     // Arrange
@@ -381,9 +455,17 @@ fn merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof
             )),
         },
     );
+    let empty_wrapper = MerkleVerifiedSliceProduct {
+        form: forms[0],
+        canonical_bytes: Vec::new(),
+    };
+    let bad_version = MerkleVerifiedSliceProduct {
+        form: forms[0],
+        canonical_bytes: vec![0_u8, 0xAA_u8],
+    };
     let truncated = MerkleVerifiedSliceProduct {
         form: forms[0],
-        canonical_bytes: vec![0x00_u8],
+        canonical_bytes: vec![1_u8, 0x00_u8],
     };
 
     // Act & Assert
@@ -439,6 +521,16 @@ fn merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof
                 accepted_form: Some(forms[1]),
             },
         ));
+    let empty_err = empty_wrapper.decode_receipt(build_decode_merkle_verified_slice_params(
+        DecodeMerkleVerifiedSliceParamsOverrides {
+            accepted_form: Some(forms[0]),
+        },
+    ));
+    let ver_err = bad_version.decode_receipt(build_decode_merkle_verified_slice_params(
+        DecodeMerkleVerifiedSliceParamsOverrides {
+            accepted_form: Some(forms[0]),
+        },
+    ));
     let codec_err = truncated.decode_receipt(build_decode_merkle_verified_slice_params(
         DecodeMerkleVerifiedSliceParamsOverrides {
             accepted_form: Some(forms[0]),
@@ -449,6 +541,16 @@ fn merkle_verified_slice_product_round_trips_all_forms_including_1416_byte_proof
     assert_eq!(piece_decoded.view.proof_bytes.len(), 1_416);
     assert_eq!(piece_decoded.view, piece_params.view);
     assert_eq!(form_err, Err(MerkleCommitmentError::FormDescriptorMismatch));
+    assert_eq!(
+        empty_err,
+        Err(MerkleCommitmentError::EmptyCanonicalEncoding)
+    );
+    assert_eq!(
+        ver_err,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 0_u8,
+        })
+    );
     assert_eq!(
         codec_err,
         Err(MerkleCommitmentError::CanonicalCodec(

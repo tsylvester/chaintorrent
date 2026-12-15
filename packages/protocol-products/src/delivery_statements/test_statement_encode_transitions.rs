@@ -34,11 +34,11 @@ use super::{
     build_unchained_lnp22_statement_view,
 };
 
-/// Covers: CD-01, CD-02, CR-09, S32, XA-01, BRANCH-STATEMENT-ENCODE-PURPOSE-TRANSITION-REFUSAL, BRANCH-STATEMENT-ENCODE-EMBEDDED-KEY-OR-ENVELOPE-REFUSAL, BRANCH-STATEMENT-ENCODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: DeliveryStatementProduct::try_new refuses violated entitlement/interval/principal purpose transitions, mismatched embedded public-key or envelope forms/suites/digests, and unchanged chained envelopes, while encoding valid ProtocolBytes64 Grant and Replacement statements that expose form_descriptor() and round-trip decode_receipt.
-/// Arrange: eight negative DeliveryStatementConstructorParams fixtures (Grant equal-entitlement EntitlementRelationViolation, Mint non-zero IntervalTransitionViolation, Resale non-consecutive IntervalTransitionViolation, Resale SelfTransferPrincipalRefused, wrong-form EnvelopeForms refusal, PublicKeySuiteMismatch, EnvelopeParameterSetDigestMismatch, and UnchangedChainedEnvelope) plus valid ProtocolBytes64 Grant and Replacement statement fixtures.
-/// Act: invoke DeliveryStatementProduct::try_new on every negative and valid fixture and inspect form_descriptor() and decode_receipt() on both valid products.
-/// Assert: every negative fixture returns its exact whole DeliveryStatementsError variant, and both valid ProtocolBytes64 statements encode cleanly, report exact form_descriptor(), and round-trip decode_receipt to their input views.
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-STATEMENT-ENCODE-PURPOSE-TRANSITION-REFUSAL, BRANCH-STATEMENT-ENCODE-EMBEDDED-KEY-OR-ENVELOPE-REFUSAL@v2, BRANCH-STATEMENT-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// Contract: DeliveryStatementProduct::try_new refuses violated entitlement/interval/principal purpose transitions, mismatched embedded public-key or envelope forms/categories/suites/digests, and unchanged chained envelopes, while V1+ABI-encoding valid ProtocolBytes64 Category 3 Grant and Alternative D Replacement statements that expose form_descriptor() and round-trip decode_receipt.
+/// Arrange: nine negative DeliveryStatementConstructorParams fixtures (Grant equal-entitlement EntitlementRelationViolation, Mint non-zero IntervalTransitionViolation, Resale non-consecutive IntervalTransitionViolation, Resale SelfTransferPrincipalRefused, wrong-curve EnvelopeForms refusal, cross-category Cat3 public key in Cat5 statement EnvelopeForms refusal, PublicKeySuiteMismatch, EnvelopeParameterSetDigestMismatch, and UnchangedChainedEnvelope) plus valid ProtocolBytes64 UnchainedLnp22Cat3RegimeAAsset Grant and AlternativeDConjunctiveRegimeAMint Replacement statement fixtures.
+/// Act: invoke DeliveryStatementProduct::try_new on every negative and valid fixture and inspect form_descriptor(), leading V1 version byte, and decode_receipt() on both valid products.
+/// Assert: every negative fixture returns its exact whole DeliveryStatementsError variant, and both valid ProtocolBytes64 statements encode cleanly with DeliveryStatementsEncodingVersion::V1 wire prefix, report exact form_descriptor(), and round-trip decode_receipt to their input views.
 #[test]
 fn statement_try_new_enforces_purpose_transitions_and_subframe_bindings_and_encodes_protocol_bytes64_views()
  {
@@ -255,9 +255,26 @@ fn statement_try_new_enforces_purpose_transitions_and_subframe_bindings_and_enco
             )),
         });
 
-    let valid_proto_grant_view = DeliveryStatementView::UnchainedLnp22RegimeAAsset(
+    let cat3_pk =
+        build_envelope_public_key_product(EnvelopePublicKeyProductConstructorParamsOverrides {
+            form_descriptor: Some(EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient),
+            view: None,
+        });
+    let cross_cat_pk_params =
+        build_delivery_statement_constructor_params(DeliveryStatementConstructorParamsOverrides {
+            form_descriptor: Some(DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset),
+            view: Some(DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(
+                build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
+                    verifier_form: Some(VerifierForm::Lnp22VeCat5RegimeB),
+                    recipient_envelope_public_key: Some(cat3_pk),
+                    ..UnchainedLnp22StatementViewOverrides::default()
+                }),
+            )),
+        });
+
+    let valid_proto_grant_view = DeliveryStatementView::UnchainedLnp22Cat3RegimeAAsset(
         build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
-            verifier_form: Some(VerifierForm::Lnp22VeRegimeA),
+            verifier_form: Some(VerifierForm::Lnp22VeCat3RegimeA),
             common: Some(build_delivery_statement_common_context(
                 DeliveryStatementCommonContextOverrides {
                     purpose: Some(DeliveryPurpose::Grant),
@@ -270,7 +287,7 @@ fn statement_try_new_enforces_purpose_transitions_and_subframe_bindings_and_enco
     );
     let valid_proto_grant_params =
         build_delivery_statement_constructor_params(DeliveryStatementConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryStatementFormDescriptor::UnchainedLnp22RegimeAAsset),
+            form_descriptor: Some(DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeAAsset),
             view: Some(valid_proto_grant_view.clone()),
         });
 
@@ -305,6 +322,7 @@ fn statement_try_new_enforces_purpose_transitions_and_subframe_bindings_and_enco
     let r_resale_int = DeliveryStatementProduct::try_new(resale_bad_interval);
     let r_self_tx = DeliveryStatementProduct::try_new(self_transfer);
     let r_pk_form = DeliveryStatementProduct::try_new(wrong_pk_form_params);
+    let r_cross_cat_pk = DeliveryStatementProduct::try_new(cross_cat_pk_params);
     let r_pk_suite = DeliveryStatementProduct::try_new(pk_suite_mismatch_params);
     let r_env_digest = DeliveryStatementProduct::try_new(env_digest_mismatch_params);
     let r_unchanged = DeliveryStatementProduct::try_new(unchanged_env_params);
@@ -314,7 +332,9 @@ fn statement_try_new_enforces_purpose_transitions_and_subframe_bindings_and_enco
     let grant_decoded = grant_product
         .decode_receipt(build_delivery_statement_receipt_params(
             DeliveryStatementReceiptParamsOverrides {
-                accepted_form: Some(DeliveryStatementFormDescriptor::UnchainedLnp22RegimeAAsset),
+                accepted_form: Some(
+                    DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeAAsset,
+                ),
             },
         ))
         .expect("valid ProtocolBytes64 Grant statement decodes");
@@ -370,6 +390,15 @@ fn statement_try_new_enforces_purpose_transitions_and_subframe_bindings_and_enco
         ))
     );
     assert_eq!(
+        r_cross_cat_pk,
+        Err(DeliveryStatementsError::EnvelopeForms(
+            EnvelopeFormsError::EnvelopePublicKeyFormMismatch {
+                expected_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+                actual_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient,
+            }
+        ))
+    );
+    assert_eq!(
         r_pk_suite,
         Err(DeliveryStatementsError::PublicKeySuiteMismatch)
     );
@@ -383,8 +412,16 @@ fn statement_try_new_enforces_purpose_transitions_and_subframe_bindings_and_enco
     );
 
     assert_eq!(
+        grant_product.encoding.first().copied(),
+        Some(super::DeliveryStatementsEncodingVersion::V1.wire_code())
+    );
+    assert_eq!(
+        replacement_product.encoding.first().copied(),
+        Some(super::DeliveryStatementsEncodingVersion::V1.wire_code())
+    );
+    assert_eq!(
         grant_product.form_descriptor(),
-        DeliveryStatementFormDescriptor::UnchainedLnp22RegimeAAsset
+        DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeAAsset
     );
     assert_eq!(grant_decoded, valid_proto_grant_view);
     assert_eq!(

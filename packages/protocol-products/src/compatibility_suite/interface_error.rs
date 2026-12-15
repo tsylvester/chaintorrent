@@ -23,8 +23,8 @@ use crate::swarm_locators::SwarmLocatorsError;
 use super::interface::{
     CompatibilityStatementFormDescriptor, CompatibilitySuiteDomain, DeploymentAuthorityPosture,
     DeploymentHashCardFormDescriptor, ReleaseCompatibilitySetFormDescriptor,
-    SuiteChainFormsIdentifier, SuiteEnvelopeConstructionIdentifier, SuiteKdfIdentifier,
-    SuiteKemConstructionIdentifier, SuiteProofConstructionIdentifier,
+    SuiteChainFormsIdentifier, SuiteEnvelopeConstructionIdentifier, SuiteHashToScalarIdentifier,
+    SuiteKdfIdentifier, SuiteKemConstructionIdentifier, SuiteProofConstructionIdentifier,
     SuiteTargetGroupEncodingIdentifier,
 };
 #[cfg(any(test, feature = "test-support"))]
@@ -53,6 +53,13 @@ pub enum CompatibilitySuiteError {
     EnvelopeForms(EnvelopeFormsError),
     /// Underlying [`crate::delivery_statements`] identifier error carried unchanged.
     DeliveryStatements(DeliveryStatementsError),
+    /// Product encoding buffer was empty (`0` bytes), lacking the `1`-byte [`super::CompatibilitySuiteEncodingVersion`] wire tag (`XA-01@v2`).
+    EmptyProductEncoding,
+    /// Leading `1`-byte [`super::CompatibilitySuiteEncodingVersion`] wire code was `0_u8` or unsupported (`XA-01@v2`).
+    UnsupportedEncodingVersion {
+        /// Rejected leading encoding-version wire byte.
+        wire_code: u8,
+    },
     /// Unrecognized identifier or form-descriptor boundary spelling.
     UnknownIdentifierName {
         /// Closed domain owning the target identifier set.
@@ -138,6 +145,13 @@ pub enum CompatibilitySuiteError {
         /// Suite [`AlgebraicCapabilityChoice`].
         capability_choice: AlgebraicCapabilityChoice,
     },
+    /// Pairing hash-to-scalar collaborator is disallowed for `capability_choice` (`Keccak256` on `HybridDualCombiner` or `CShake256Wide` on `ClassicalPairingLaunch`, `IC-05@v2`, `CR-06@v2`).
+    DisallowedHashToScalarForCapabilityChoice {
+        /// Disallowed [`SuiteHashToScalarIdentifier`].
+        hash_to_scalar: SuiteHashToScalarIdentifier,
+        /// Suite [`AlgebraicCapabilityChoice`].
+        capability_choice: AlgebraicCapabilityChoice,
+    },
     /// Pairing `Fp12` target-group encoding disagreed with the suite's pairing curve (`BLS12-381` vs `BN254`).
     IncompatibleTargetGroupEncoding {
         /// Mismatched [`SuiteTargetGroupEncodingIdentifier`].
@@ -170,12 +184,12 @@ pub enum CompatibilitySuiteError {
     },
     /// Release compatibility-set entries were not ordered in strictly ascending `suite_id` byte order.
     UnsortedReleaseCompatibilitySet,
-    /// `DualStageRelease` lacked either an admitted classical `Evm` statement or an admitted post-quantum `ChainPq` statement (`IC-09`).
+    /// `DualStage` lacked either an admitted classical `Evm` statement or an admitted post-quantum `ChainPq` statement (`IC-09@v2`).
     ReleaseSetMissingRequiredStageCoverage {
         /// Release-set form whose stage-coverage requirement failed.
         release_form: ReleaseCompatibilitySetFormDescriptor,
     },
-    /// `PostQuantumOnlyRelease` included a classical pairing-only suite (`IC-09`).
+    /// `PostQuantumOnly` included a classical pairing-only suite (`IC-09@v2`).
     ClassicalSuiteDisallowedInPostQuantumRelease {
         /// Disallowed classical suite's [`CompatibilitySuiteId`].
         suite_id: CompatibilitySuiteId,
@@ -208,12 +222,12 @@ pub enum CompatibilitySuiteError {
         /// Actual [`DeploymentAuthorityPosture`] encountered.
         actual_posture: DeploymentAuthorityPosture,
     },
-    /// `FirstFinderEscrowPublic` carried a non-`AssetScope` compatibility statement (`CR-06`, `LI-01`).
+    /// `FirstFinderEscrowPublic` carried a non-`IdentityScope::Asset` compatibility statement (`CR-06@v2`, `LI-01@v2`).
     FirstFinderEscrowRequiresAssetScope {
-        /// Disallowed [`IdentityScope`] (`IdentityScope::EntitlementScope`).
+        /// Disallowed [`IdentityScope`] (`IdentityScope::Entitlement`).
         actual_scope: IdentityScope,
     },
-    /// `FirstFinderEscrowPublic` had `is_priced == true` instead of `$0.00` free escrow (`LI-01`).
+    /// `FirstFinderEscrowPublic` had `is_priced == true` instead of `$0.00` free escrow (`LI-01@v2`).
     FirstFinderEscrowMustBeZeroPrice,
     /// Option C1 plaintext-root disclosure mode is disallowed by `form_descriptor`.
     DisclosureModeDisallowedForHashCardForm {
@@ -222,7 +236,7 @@ pub enum CompatibilitySuiteError {
         /// Disallowed [`PlaintextRootDisclosureMode`].
         actual_mode: PlaintextRootDisclosureMode,
     },
-    /// Confidential `Keyed` or `Absent` disclosure was paired with non-`ChainPq` chain forms or non-lattice capability choice (`CR-06`, `IC-05`).
+    /// Confidential `Keyed` or `Absent` disclosure was paired with non-`ChainPq` chain forms or non-lattice capability choice (`CR-06@v2`, `IC-05@v2`).
     ConfidentialDisclosureRequiresPostQuantumChainAndLattice {
         /// Attempted confidential [`PlaintextRootDisclosureMode`].
         actual_mode: PlaintextRootDisclosureMode,
@@ -231,7 +245,7 @@ pub enum CompatibilitySuiteError {
         /// Suite [`AlgebraicCapabilityChoice`].
         capability_choice: AlgebraicCapabilityChoice,
     },
-    /// Priced classical `Base` (`!uses_lattice_algebra()`) deployment did not carry `ProjectPackageTerms` (`LI-01`).
+    /// Priced classical `Base` (`!uses_lattice_algebra()`) deployment did not carry [`ContentTermsFormDescriptor::ProjectPackage`] (`LI-01@v2`).
     ClassicalBasePricedDeploymentRequiresProjectTerms {
         /// Rejected [`ContentTermsFormDescriptor`].
         content_terms_form: ContentTermsFormDescriptor,
@@ -376,26 +390,30 @@ pub type DeploymentHashCardProductStrategy = BoxedStrategy<DeploymentHashCardPro
 #[cfg(any(test, feature = "test-support"))]
 pub type RelatedReleaseAndHashCardPairStrategy = BoxedStrategy<RelatedReleaseAndHashCardPair>;
 
-/// Closed identifier naming every valid round-trip, malformed-refusal, and `IC-09` release-admission conformance check in [`super::run_compatibility_suite_conformance`].
+/// Closed identifier naming every valid round-trip, malformed-refusal, versioned-encoding, and `IC-09@v2` release-admission conformance check in [`super::run_compatibility_suite_conformance`].
 #[cfg(any(test, feature = "test-support"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CompatibilitySuiteConformanceCheck {
     /// Valid [`CompatibilityStatementProduct`] decode round-trip and deterministic re-encoding check.
-    CompatibilityStatementValidRoundTrip,
+    StatementValidRoundTrip,
     /// Malformed [`CompatibilityStatementProduct`] receipt-decoder refusal check.
-    CompatibilityStatementMalformedRefusal,
+    StatementMalformedRefusal,
     /// Valid [`ReleaseCompatibilitySetProduct`] decode round-trip and deterministic re-encoding check.
-    ReleaseCompatibilitySetValidRoundTrip,
+    ReleaseSetValidRoundTrip,
     /// Malformed [`ReleaseCompatibilitySetProduct`] receipt-decoder refusal check.
-    ReleaseCompatibilitySetMalformedRefusal,
+    ReleaseSetMalformedRefusal,
     /// Valid [`DeploymentHashCardProduct`] standalone decode round-trip and deterministic re-encoding check.
-    DeploymentHashCardValidRoundTrip,
+    HashCardValidRoundTrip,
     /// Malformed [`DeploymentHashCardProduct`] standalone receipt-decoder refusal check.
-    DeploymentHashCardMalformedRefusal,
-    /// Admitted [`RelatedReleaseAndHashCardPair`] `IC-09` `decode_receipt` and `admit_hash_card` check.
-    AdmittedReleaseAndHashCardPairValid,
-    /// Unadmitted or colliding [`RelatedReleaseAndHashCardPair`] `IC-09` refusal check.
-    UnadmittedReleaseAndHashCardPairRefusal,
+    HashCardMalformedRefusal,
+    /// Empty `0`-byte product encoding refusal check (`EmptyProductEncoding`).
+    EmptyEncodingRefused,
+    /// Unsupported `1`-byte encoding-version refusal check (`UnsupportedEncodingVersion`).
+    UnsupportedVersionRefused,
+    /// Admitted [`RelatedReleaseAndHashCardPair`] `IC-09@v2` `decode_receipt` and `admit_hash_card` check.
+    AdmittedReleasePairValid,
+    /// Unadmitted or colliding [`RelatedReleaseAndHashCardPair`] `IC-09@v2` refusal check.
+    UnadmittedReleasePairRefused,
 }
 
 /// Closed boundary-product or relational-pair sample carried inside [`CompatibilitySuiteRegressionCase`].
@@ -403,11 +421,11 @@ pub enum CompatibilitySuiteConformanceCheck {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum CompatibilitySuiteProductSample {
     /// Owned [`CompatibilityStatementProduct`] sample.
-    CompatibilityStatement(CompatibilityStatementProduct),
+    Statement(CompatibilityStatementProduct),
     /// Owned [`ReleaseCompatibilitySetProduct`] sample.
-    ReleaseCompatibilitySet(ReleaseCompatibilitySetProduct),
+    ReleaseSet(ReleaseCompatibilitySetProduct),
     /// Owned [`DeploymentHashCardProduct`] sample.
-    DeploymentHashCard(DeploymentHashCardProduct),
+    HashCard(DeploymentHashCardProduct),
     /// Owned relational [`RelatedReleaseAndHashCardPair`] sample.
     ReleaseAndHashCardPair(RelatedReleaseAndHashCardPair),
 }
@@ -476,6 +494,13 @@ pub enum CompatibilitySuiteConformanceError {
         first_byte_length: usize,
         /// Re-encoded byte length.
         second_byte_length: usize,
+    },
+    /// An empty or unsupported-version product encoding failed to return [`CompatibilitySuiteError::EmptyProductEncoding`] or [`CompatibilitySuiteError::UnsupportedEncodingVersion`].
+    EmptyOrUnsupportedVersionAccepted {
+        /// Violated [`CompatibilitySuiteConformanceCheck`].
+        check: CompatibilitySuiteConformanceCheck,
+        /// Shrunk or replayed failing regression fixture.
+        minimized_regression: Box<CompatibilitySuiteRegressionCase>,
     },
     /// A malformed-encoding or unadmitted-release sample unexpectedly succeeded under `decode_receipt` / `admit_hash_card` (or mismatched check vs sample variant).
     MalformedOrUnadmittedSampleAccepted {

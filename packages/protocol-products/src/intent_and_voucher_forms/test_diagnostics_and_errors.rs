@@ -4,7 +4,6 @@
 
 use std::error::Error;
 
-use boundary_wrappers::secret_wrapper::SecretWrapperError;
 use boundary_wrappers::single_use_wrapper::{SingleUseScope, SingleUseWrapperError};
 use canonical_codec::field_frame::CanonicalCodecError;
 use subtle::ConstantTimeEq;
@@ -15,7 +14,7 @@ use crate::key_commitment::{KeyCommitmentError, ReplayKeyingModeIdentifier, Sign
 use crate::merkle_commitment::{CommitmentSchemeId, MerkleCommitmentError};
 
 use super::{
-    BaseDualSignedClaimVoucherViewOverrides, ClaimVoucherCommitErrorOverrides,
+    BaseDualSignedClaimVoucherViewOverrides, Caip2ChainNamespace, ClaimVoucherCommitErrorOverrides,
     ClaimVoucherConstructorParamsOverrides, ClaimVoucherFormDescriptor, ClaimVoucherProduct,
     ClaimVoucherView, EvmSignedIntentViewOverrides, IntentAndVoucherDomain,
     IntentAndVoucherFormsError, SignedIntentCommitErrorOverrides,
@@ -27,7 +26,7 @@ use super::{
 
 fn assert_zeroize_on_drop<T: ZeroizeOnDrop>() {}
 
-/// Covers: LC-13, PC-03, X33, XA-01, BRANCH-PRODUCT-DEBUG-DISPLAY-AND-DROP-ZEROIZE, BRANCH-TEST-PRODUCT-CT-EQ-AND-COMMIT-ERROR-EQ
+/// Covers: LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PRODUCT-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY, BRANCH-PRODUCT-DROP-SCRUBS-PAYLOAD, BRANCH-TEST-PRODUCT-CT-EQ-MATCH, BRANCH-TEST-PRODUCT-CT-EQ-MISMATCH, BRANCH-TEST-COMMIT-ERROR-EQ-MATCH, BRANCH-TEST-COMMIT-ERROR-EQ-MISMATCH
 /// Contract: SignedIntentProduct and ClaimVoucherProduct implement ZeroizeOnDrop, render only form-descriptor metadata in Debug and Display without leaking payload bytes, and implement constant-time ConstantTimeEq/PartialEq alongside SignedIntentCommitError and ClaimVoucherCommitError PartialEq distinguishing matching instances from differing forms, payloads, refusal reasons, and unconsumed products.
 /// Arrange: ZeroizeOnDrop assertions on SignedIntentProduct and ClaimVoucherProduct, identical EvmEip712 SignedIntentProduct pair carrying "PRIVATE_INTENT_PAYLOAD" with same-form "ALTERED_INTENT_PAYLOAD" and PqNativeMlDsa87 counterfactuals, identical BaseDualSigned ClaimVoucherProduct pair with same-form chain_id 9999 and PqPureMlDsa87 counterfactuals, and identical, reason-differing, and unconsumed-differing SignedIntentCommitError and ClaimVoucherCommitError instances.
 /// Act: format intent_a and voucher_a via Debug and Display, evaluate ct_eq and PartialEq across matching, differing-form, and differing-payload products, evaluate PartialEq across matching, reason-differing, and unconsumed-differing commit errors, and drop intent_a and voucher_a.
@@ -154,19 +153,19 @@ fn product_diagnostics_omit_payload_bytes_and_test_support_constant_time_equalit
     // Assert
     assert_eq!(
         intent_debug,
-        "SignedIntentProduct { form_descriptor: EvmEip712, custody: SingleUseWrapper { form_descriptor: Unscoped { secret_form: IdentitySigningKey { declared_byte_length: 608 } } } }"
+        "SignedIntentProduct { form_descriptor: EvmEip712, custody: SingleUseWrapper { form_descriptor: PublicUnscoped { material_kind: SignedIntent, declared_byte_length: 609 } } }"
     );
     assert_eq!(
         intent_display,
-        "SignedIntentProduct(form=signed_intent_evm_eip712, custody=SingleUseWrapper(unscoped:identity_signing_key:custody_protected:608B))"
+        "SignedIntentProduct(form=signed_intent_evm_eip712, custody=SingleUseWrapper(unscoped:public:signed_intent:609B))"
     );
     assert_eq!(
         voucher_debug,
-        "ClaimVoucherProduct { form_descriptor: BaseDualSigned, custody: SingleUseWrapper { form_descriptor: Unscoped { secret_form: PostQuantumAnchorKey { declared_byte_length: 5568 } } } }"
+        "ClaimVoucherProduct { form_descriptor: BaseDualSigned, custody: SingleUseWrapper { form_descriptor: PublicUnscoped { material_kind: ClaimVoucher, declared_byte_length: 5569 } } }"
     );
     assert_eq!(
         voucher_display,
-        "ClaimVoucherProduct(form=claim_voucher_base_dual_signed, custody=SingleUseWrapper(unscoped:post_quantum_anchor_key:custody_protected:5568B))"
+        "ClaimVoucherProduct(form=claim_voucher_base_dual_signed, custody=SingleUseWrapper(unscoped:public:claim_voucher:5569B))"
     );
     assert!(intent_ct_same);
     assert!(!intent_ct_diff);
@@ -190,16 +189,15 @@ fn product_diagnostics_omit_payload_bytes_and_test_support_constant_time_equalit
     drop(voucher_a);
 } // product_diagnostics_omit_payload_bytes_and_test_support_constant_time_equality_holds
 
-/// Covers: LC-13, PC-03, X33, XA-01, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE-OR-NONE
-/// Contract: IntentAndVoucherFormsError::fmt renders secret-free diagnostics across every variant and std::error::Error::source exposes each typed inner callee error via downcast_ref on the six callee-error variants and returns None on all twenty-nine local variants.
-/// Arrange: six typed inner callee errors wrapped in their IntentAndVoucherFormsError callee variants plus all twenty-nine local variants of IntentAndVoucherFormsError.
-/// Act: format every variant via Display, downcast Error::source() on each of the six callee variants via downcast_ref, and evaluate Error::source() on all twenty-nine local variants.
-/// Assert: every formatted message is non-empty, each of the six callee variants downcasts via downcast_ref to equal the whole expected inner error, and all twenty-nine local variants return None.
+/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Contract: IntentAndVoucherFormsError::fmt renders secret-free diagnostics across every variant and std::error::Error::source exposes each typed inner callee error via downcast_ref on the five callee-error variants and returns None on all thirty-five local variants.
+/// Arrange: five typed inner callee errors wrapped in their IntentAndVoucherFormsError callee variants plus all thirty-five local variants of IntentAndVoucherFormsError.
+/// Act: format every variant via Display, downcast Error::source() on each of the five callee variants via downcast_ref, and evaluate Error::source() on all thirty-five local variants.
+/// Assert: every formatted message is non-empty, each of the five callee variants downcasts via downcast_ref to equal the whole expected inner error, and all thirty-five local variants return None.
 #[test]
-fn error_display_and_source_cover_all_thirty_five_variants_without_leaking_secrets() {
+fn error_display_and_source_cover_all_forty_variants_without_leaking_secrets() {
     // Arrange
     let inner_codec = CanonicalCodecError::TrailingBytes { trailing_bytes: 4 };
-    let inner_secret = SecretWrapperError::EmptyDigestKey;
     let inner_single_use = SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
         scope: SingleUseScope::Unscoped,
     };
@@ -210,20 +208,20 @@ fn error_display_and_source_cover_all_thirty_five_variants_without_leaking_secre
     let inner_key = KeyCommitmentError::ZeroPqKeyCommitment;
 
     let err_codec = IntentAndVoucherFormsError::CanonicalCodec(inner_codec.clone());
-    let err_secret = IntentAndVoucherFormsError::SecretWrapper(inner_secret);
     let err_single_use = IntentAndVoucherFormsError::SingleUseWrapper(inner_single_use);
     let err_deployment = IntentAndVoucherFormsError::DeploymentIdentity(inner_deployment.clone());
     let err_merkle = IntentAndVoucherFormsError::MerkleCommitment(inner_merkle.clone());
     let err_key = IntentAndVoucherFormsError::KeyCommitment(inner_key.clone());
     let callee_variants = [
         &err_codec,
-        &err_secret,
         &err_single_use,
         &err_deployment,
         &err_merkle,
         &err_key,
     ];
     let local_variants = [
+        IntentAndVoucherFormsError::EmptyProductEncoding,
+        IntentAndVoucherFormsError::UnsupportedEncodingVersion { wire_code: 9 },
         IntentAndVoucherFormsError::UnknownIdentifierName {
             domain: IntentAndVoucherDomain::IntentAction,
             unrecognized_name: String::from("bad_action"),
@@ -232,9 +230,22 @@ fn error_display_and_source_cover_all_thirty_five_variants_without_leaking_secre
             domain: IntentAndVoucherDomain::ClaimProofClass,
             wire_code: 9,
         },
+        IntentAndVoucherFormsError::InvalidCaip2ChainIdSyntax { byte_length: 3 },
+        IntentAndVoucherFormsError::InvalidCaip2ChainReference {
+            namespace: Caip2ChainNamespace::Eip155,
+            byte_length: 2,
+        },
+        IntentAndVoucherFormsError::Caip2NamespaceMismatch {
+            form_descriptor: SignedIntentFormDescriptor::EvmEip712,
+            expected_namespace: Caip2ChainNamespace::Eip155,
+            actual_namespace: Caip2ChainNamespace::ChainPq,
+        },
         IntentAndVoucherFormsError::DigestContextExceedsMaximum {
             actual_bytes: 40_000,
             max_bytes: 32_768,
+        },
+        IntentAndVoucherFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: usize::MAX,
         },
         IntentAndVoucherFormsError::InvalidIntentReplayKeyingMode {
             actual_mode: ReplayKeyingModeIdentifier::VoucherIdentifier,
@@ -304,9 +315,6 @@ fn error_display_and_source_cover_all_thirty_five_variants_without_leaking_secre
     let downcast_codec = err_codec
         .source()
         .and_then(|src| src.downcast_ref::<CanonicalCodecError>());
-    let downcast_secret = err_secret
-        .source()
-        .and_then(|src| src.downcast_ref::<SecretWrapperError>());
     let downcast_single_use = err_single_use
         .source()
         .and_then(|src| src.downcast_ref::<SingleUseWrapperError>());
@@ -325,17 +333,16 @@ fn error_display_and_source_cover_all_thirty_five_variants_without_leaking_secre
         .collect();
 
     // Assert
-    assert_eq!(callee_non_empty, vec![true; 6]);
+    assert_eq!(callee_non_empty, vec![true; 5]);
     assert_eq!(downcast_codec, Some(&inner_codec));
-    assert_eq!(downcast_secret, Some(&inner_secret));
     assert_eq!(downcast_single_use, Some(&inner_single_use));
     assert_eq!(downcast_deployment, Some(&inner_deployment));
     assert_eq!(downcast_merkle, Some(&inner_merkle));
     assert_eq!(downcast_key, Some(&inner_key));
-    assert_eq!(local_rendered.len(), 29);
+    assert_eq!(local_rendered.len(), 35);
     assert!(
         local_rendered
             .iter()
             .all(|(non_empty, no_src)| *non_empty && *no_src)
     );
-} // error_display_and_source_cover_all_thirty_five_variants_without_leaking_secrets
+} // error_display_and_source_cover_all_forty_variants_without_leaking_secrets

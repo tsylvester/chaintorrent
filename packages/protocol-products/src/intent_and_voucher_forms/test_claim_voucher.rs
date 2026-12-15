@@ -2,6 +2,10 @@
 
 #![allow(clippy::expect_used)]
 
+use boundary_wrappers::single_use_wrapper::{
+    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
+    SingleUseWrapperConstructorParams, SingleUseWrapperError,
+};
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 
 use crate::deployment_identity::{
@@ -16,18 +20,23 @@ use crate::merkle_commitment::{
     build_merkle_root,
 };
 
-use super::mock_malformed::{encode_domain_corrupted_evm_abi, wrap_malformed_claim_voucher};
+use super::mock_malformed::{
+    encode_versioned_domain_corrupted_evm_abi, prepend_v1_tag, prepend_version_tag,
+    wrap_malformed_claim_voucher,
+};
 use super::{
     BaseDualSignedClaimVoucherViewOverrides, CLAIM_VOUCHER_SCHEMA_TAG, ClaimProofClassIdentifier,
     ClaimVoucherConstructorParamsOverrides, ClaimVoucherFormDescriptor, ClaimVoucherProduct,
-    ClaimVoucherReceiptParamsOverrides, ClaimVoucherView, ED25519_SIGNATURE_BYTES,
-    IntentAndVoucherDomain, IntentAndVoucherFormsError, PqClaimVoucherViewOverrides,
+    ClaimVoucherProductOverrides, ClaimVoucherReceiptParamsOverrides, ClaimVoucherView,
+    ED25519_SIGNATURE_BYTES, IntentAndVoucherDomain, IntentAndVoucherEncodingVersion,
+    IntentAndVoucherFormsError, PqClaimVoucherViewOverrides,
     VoucherNonceConstructorParamsOverrides, build_base_dual_signed_claim_voucher_view,
     build_claim_voucher_constructor_params, build_claim_voucher_product,
-    build_claim_voucher_receipt_params, build_pq_claim_voucher_view, build_voucher_nonce,
+    build_claim_voucher_product_from_custody, build_claim_voucher_receipt_params,
+    build_pq_claim_voucher_view, build_voucher_nonce,
 };
 
-/// Covers: PC-03, X33, XA-01, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-INVALID-VIEW, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-VALID
+/// Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-INVALID-VIEW, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-VALID
 /// Contract: ClaimVoucherView::encode_unsigned_voucher_preimage rejects malformed CT-CLAIM-VOUCHER-V1 unsigned fields and produces a schema-tagged EvmAbiCodec preimage binding unsigned fields while remaining invariant under trailing PQ and classical signature/verifier mutations.
 /// Arrange: valid BaseDualSigned and PqPureMlDsa87 views (nonce 1), attestation-mutated twins, nonce-advanced counterfactuals (nonce 2), and malformed unsigned views (claimant == registry, Blake3Bao1k root, expires_at <= issued_at).
 /// Act: invoke encode_unsigned_voucher_preimage on valid, signature-mutated, nonce-advanced, and malformed views.
@@ -156,7 +165,7 @@ fn claim_voucher_encode_unsigned_preimage_validates_fields_and_excludes_attestor
     );
 } // claim_voucher_encode_unsigned_preimage_validates_fields_and_excludes_attestor_signatures
 
-/// Covers: PC-03, X33, XA-01, BRANCH-CLAIM-VOUCHER-ENCODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-PQ-ATTESTOR-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-CLASSICAL-DUAL-REFUSAL
+/// Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-CLAIM-VOUCHER-ENCODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-PQ-ATTESTOR-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-CLASSICAL-DUAL-REFUSAL
 /// Contract: ClaimVoucherProduct::try_new refuses mismatched descriptor/view pairs, invalid CT-CLAIM-VOUCHER-V1 unsigned payload bindings, invalid ML-DSA-87 primary attestor fields, and invalid or duplicate classical dual-signature fields on BaseDualSigned.
 /// Arrange: mismatched ClaimVoucherConstructorParams plus targeted unsigned, PQ attestor, and classical dual-signature refusal cases.
 /// Act: invoke ClaimVoucherProduct::try_new on each defective parameter set.
@@ -330,11 +339,11 @@ fn claim_voucher_try_new_refuses_form_mismatch_unsigned_pq_attestor_and_classica
     );
 } // claim_voucher_try_new_refuses_form_mismatch_unsigned_pq_attestor_and_classical_dual_violations
 
-/// Covers: PC-03, X33, XA-01, BRANCH-CLAIM-VOUCHER-ENCODE-VALID, BRANCH-CLAIM-VOUCHER-DECODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-DECODE-CODEC-REFUSAL, BRANCH-CLAIM-VOUCHER-DECODE-UNKNOWN-WIRE-CODE, BRANCH-CLAIM-VOUCHER-DECODE-INVARIANT-OR-CANONICAL-REFUSAL, BRANCH-CLAIM-VOUCHER-DECODE-VALID
-/// Contract: ClaimVoucherProduct::try_new and decode_receipt round-trip valid BaseDualSigned and PqPureMlDsa87 views without consuming self, while decode_receipt refuses form mismatches, ABI wire truncations, unknown proof-class/scheme wire codes, and domain-invariant violations.
-/// Arrange: built and try_new BaseDualSigned and PqPureMlDsa87 products, truncated 16-byte wire product, unknown proof_class (99_u8), unknown classical_verifier_scheme (99_u16), and all-zero claim_set_root wire product.
+/// Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-CLAIM-VOUCHER-ENCODE-VALID@v2, BRANCH-CLAIM-VOUCHER-DECODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-DECODE-WRAPPER-REFUSAL, BRANCH-CLAIM-VOUCHER-DECODE-EMPTY-ENCODING, BRANCH-CLAIM-VOUCHER-DECODE-UNSUPPORTED-VERSION, BRANCH-CLAIM-VOUCHER-DECODE-CODEC-REFUSAL@v2, BRANCH-CLAIM-VOUCHER-DECODE-UNKNOWN-WIRE-CODE@v2, BRANCH-CLAIM-VOUCHER-DECODE-INVARIANT-OR-CANONICAL-REFUSAL@v2, BRANCH-CLAIM-VOUCHER-DECODE-VALID@v2
+/// Contract: ClaimVoucherProduct::try_new and decode_receipt round-trip valid V1-versioned BaseDualSigned and PqPureMlDsa87 views without consuming self, while decode_receipt refuses form mismatches, SingleUseWrapper descriptor mismatches, empty V1 encodings, unsupported encoding versions, ABI wire truncations, unknown proof-class/scheme wire codes, and domain-invariant violations.
+/// Arrange: built and try_new BaseDualSigned and PqPureMlDsa87 products, wrapper-mismatched SignedIntent custody, empty 1B V1 product, unsupported 9_u8 version product, V1-prefixed truncated 16-byte wire product, unknown proof_class (99_u8), unknown classical_verifier_scheme (99_u16), and all-zero claim_set_root wire product.
 /// Act: invoke decode_receipt across valid and corrupted products (including twice on the BaseDualSigned product to prove non-consuming borrow semantics).
-/// Assert: built BaseDualSigned product equals try_new output, BaseDualSigned decodes twice and PqPureMlDsa87 decodes to their exact views, and every corrupted or mismatched receipt returns its exact typed error.
+/// Assert: built and from-custody default BaseDualSigned products equal try_new output, BaseDualSigned decodes twice and PqPureMlDsa87 decodes to their exact views, and every corrupted or mismatched receipt returns its exact typed error.
 #[test]
 fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_domain_corruptions()
 {
@@ -352,9 +361,30 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
     let dual_product = ClaimVoucherProduct::try_new(dual_params.clone()).expect("valid dual");
     let pq_product = ClaimVoucherProduct::try_new(pq_params.clone()).expect("valid pq");
 
+    let wrong_wrapper_custody = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+        form_descriptor: SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::SignedIntent,
+            declared_byte_length: 8,
+        },
+        material: SingleUseMaterial::Public(vec![1_u8; 8]),
+    })
+    .expect("valid SignedIntent PublicUnscoped wrapper");
+    let wrapper_mismatch_product =
+        build_claim_voucher_product_from_custody(ClaimVoucherProductOverrides {
+            form_descriptor: Some(ClaimVoucherFormDescriptor::BaseDualSigned),
+            custody: Some(wrong_wrapper_custody),
+        });
+    let empty_v1_product = wrap_malformed_claim_voucher(
+        ClaimVoucherFormDescriptor::BaseDualSigned,
+        vec![IntentAndVoucherEncodingVersion::V1.wire_code()],
+    );
+    let unsupported_ver_product = wrap_malformed_claim_voucher(
+        ClaimVoucherFormDescriptor::BaseDualSigned,
+        prepend_version_tag(9_u8, &[0xBB_u8; 32]),
+    );
     let truncated_product = wrap_malformed_claim_voucher(
         ClaimVoucherFormDescriptor::BaseDualSigned,
-        vec![0xAA_u8; 16],
+        prepend_v1_tag(vec![0xAA_u8; 16]),
     );
     let dual_schema = ClaimVoucherFormDescriptor::BaseDualSigned
         .schema()
@@ -365,7 +395,7 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
 
     let unknown_proof_class = wrap_malformed_claim_voucher(
         ClaimVoucherFormDescriptor::PqPureMlDsa87,
-        encode_domain_corrupted_evm_abi(
+        encode_versioned_domain_corrupted_evm_abi(
             &pq_schema,
             vec![
                 FieldValue::Uint64(8_453),
@@ -387,7 +417,7 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
     );
     let unknown_classical_scheme = wrap_malformed_claim_voucher(
         ClaimVoucherFormDescriptor::BaseDualSigned,
-        encode_domain_corrupted_evm_abi(
+        encode_versioned_domain_corrupted_evm_abi(
             &dual_schema,
             vec![
                 FieldValue::Uint64(8_453),
@@ -413,7 +443,7 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
     );
     let zero_root_wire = wrap_malformed_claim_voucher(
         ClaimVoucherFormDescriptor::PqPureMlDsa87,
-        encode_domain_corrupted_evm_abi(
+        encode_versioned_domain_corrupted_evm_abi(
             &pq_schema,
             vec![
                 FieldValue::Uint64(8_453),
@@ -434,12 +464,23 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
         ),
     );
     let built_dual = build_claim_voucher_product(ClaimVoucherConstructorParamsOverrides::default());
+    let default_from_custody =
+        build_claim_voucher_product_from_custody(ClaimVoucherProductOverrides::default());
 
     // Act
     let mismatch_err = dual_product.decode_receipt(build_claim_voucher_receipt_params(
         ClaimVoucherReceiptParamsOverrides {
             accepted_form: Some(ClaimVoucherFormDescriptor::PqPureMlDsa87),
         },
+    ));
+    let wrapper_err = wrapper_mismatch_product.decode_receipt(build_claim_voucher_receipt_params(
+        ClaimVoucherReceiptParamsOverrides::default(),
+    ));
+    let empty_err = empty_v1_product.decode_receipt(build_claim_voucher_receipt_params(
+        ClaimVoucherReceiptParamsOverrides::default(),
+    ));
+    let ver_err = unsupported_ver_product.decode_receipt(build_claim_voucher_receipt_params(
+        ClaimVoucherReceiptParamsOverrides::default(),
     ));
     let dual_decoded_first = dual_product
         .decode_receipt(build_claim_voucher_receipt_params(
@@ -477,6 +518,7 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
 
     // Assert
     assert_eq!(built_dual, dual_product);
+    assert_eq!(default_from_custody, dual_product);
     assert_eq!(dual_decoded_first, dual_params.view);
     assert_eq!(dual_decoded_second, dual_params.view);
     assert_eq!(pq_decoded, pq_params.view);
@@ -486,6 +528,29 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
             expected_form: ClaimVoucherFormDescriptor::PqPureMlDsa87,
             actual_form: ClaimVoucherFormDescriptor::BaseDualSigned,
         })
+    );
+    assert_eq!(
+        wrapper_err,
+        Err(IntentAndVoucherFormsError::SingleUseWrapper(
+            SingleUseWrapperError::ReceiptFormMismatch {
+                expected_form: SingleUseFormDescriptor::PublicUnscoped {
+                    material_kind: PublicSingleUseMaterialKind::ClaimVoucher,
+                    declared_byte_length: 8,
+                },
+                actual_form: SingleUseFormDescriptor::PublicUnscoped {
+                    material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                    declared_byte_length: 8,
+                },
+            }
+        ))
+    );
+    assert_eq!(
+        empty_err,
+        Err(IntentAndVoucherFormsError::EmptyProductEncoding)
+    );
+    assert_eq!(
+        ver_err,
+        Err(IntentAndVoucherFormsError::UnsupportedEncodingVersion { wire_code: 9 })
     );
     assert_eq!(
         trunc_err,

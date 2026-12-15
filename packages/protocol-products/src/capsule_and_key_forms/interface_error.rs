@@ -38,6 +38,13 @@ pub enum CapsuleAndKeyFormsError {
     PieceGeometry(PieceGeometryError),
     /// Underlying [`crate::credential_forms`] wire-code refusal.
     CredentialForms(CredentialFormsError),
+    /// Product encoding buffer was empty (`0` bytes) and lacked the leading `1`-byte encoding-version wire tag.
+    EmptyProductEncoding,
+    /// Product encoding carried an unrecognized or unsupported leading encoding-version `u8` wire code.
+    UnsupportedEncodingVersion {
+        /// Unrecognized or unsupported leading encoding-version `u8` wire code.
+        wire_code: u8,
+    },
     /// Boundary text matched no closed variant in `domain`.
     UnknownIdentifierName {
         /// Closed identifier or form-descriptor domain that rejected `unrecognized_name`.
@@ -65,6 +72,13 @@ pub enum CapsuleAndKeyFormsError {
         actual_bytes: usize,
         /// Maximum permitted `context` byte length (`32_768`).
         max_bytes: usize,
+    },
+    /// Checked `KMAC256` keyed-digest transcript or chunk dimension overflowed `u32` or `usize`.
+    DigestTranscriptLengthOverflow {
+        /// Caller `context` byte length.
+        context_bytes: usize,
+        /// Product `encoding` byte length.
+        encoding_bytes: usize,
     },
     /// Capsule form descriptor disagreed with the view or accepted receipt form.
     CapsuleFormMismatch {

@@ -178,16 +178,17 @@ pub type DecodeSwarmLocatorReturn = Result<DecodeSwarmLocatorSuccessReturn, Swar
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, XA-01, BRANCH-FORM-DESCRIPTOR-PROJECTIONS, BRANCH-SWARM-LOCATOR-FORM-SCHEMA, BRANCH-LOCATOR-ENCODE-SUCCESS, BRANCH-LOCATOR-DECODE-SUCCESS
-/// // Contract: SwarmLocatorProduct canonically encodes and decodes a transport-independent BitTorrentV1 root-only swarm locator round-trip under EvmAbi framing.
+/// // Covers: SW-01@v2, XA-01@v2, BS20, BRANCH-FORM-DESCRIPTOR-PROJECTIONS, BRANCH-SWARM-LOCATOR-FORM-SCHEMA@v2, BRANCH-LOCATOR-ENCODE-SUCCESS@v2, BRANCH-LOCATOR-DECODE-SUCCESS@v2
+/// // Contract: SwarmLocatorProduct canonically encodes and decodes a transport-independent BitTorrentV1 root-only swarm locator round-trip under V1-prefixed EvmAbi framing.
 /// // Arrange: CtMerkle512_4kV1 MerkleRoot, BitTorrentV1RootOnly (EvmAbi) form, and matching canonical 20-byte BTIH + 60-byte magnet view.
 /// // Act: inspect form projections and schema, encode SwarmLocatorProduct via try_new, and decode via decode_receipt.
-/// // Assert: form projections match BitTorrentV1/RootOnly/CtMerkle512_4kV1/EvmAbi, schema has 6 fields, and decoded view equals the input view.
+/// // Assert: form projections match BitTorrentV1/RootOnly/CtMerkle512_4kV1/EvmAbi, schema has 6 fields and 4095-byte inner ceiling, and decoded view equals the input view.
 /// use protocol_products::merkle_commitment::{
 ///     CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleRoot, MerkleRootConstructorParams,
 /// };
 /// use protocol_products::swarm_locators::{
-///     BTIH_V1_BYTE_LENGTH, BitTorrentV1LocatorView, DecodeSwarmLocatorParams, SwarmCodecKind,
+///     BTIH_V1_BYTE_LENGTH, BitTorrentV1LocatorView, DecodeSwarmLocatorParams,
+///     ENCODING_VERSION_TAG_BYTES, MAX_SWARM_LOCATOR_ENCODED_BYTES, SwarmCodecKind,
 ///     SwarmLocatorForm, SwarmLocatorKind, SwarmLocatorPayloadView, SwarmLocatorProduct,
 ///     SwarmLocatorProductConstructorParams, SwarmLocatorScope, SwarmLocatorTargetView,
 ///     SwarmLocatorView, SwarmLocatorsError,
@@ -227,6 +228,10 @@ pub type DecodeSwarmLocatorReturn = Result<DecodeSwarmLocatorSuccessReturn, Swar
 /// assert_eq!(form.scheme_id(), CommitmentSchemeId::CtMerkle512_4kV1);
 /// assert_eq!(form.codec_kind(), SwarmCodecKind::EvmAbi);
 /// assert_eq!(schema.field_count(), 6);
+/// assert_eq!(
+///     MAX_SWARM_LOCATOR_ENCODED_BYTES.checked_sub(ENCODING_VERSION_TAG_BYTES),
+///     Some(schema.max_encoded_bytes())
+/// );
 /// assert_eq!(product.form(), form);
 /// assert_eq!(decoded.view, view);
 /// # Ok::<(), SwarmLocatorsError>(())
@@ -282,18 +287,19 @@ pub type DecodeCandidatePeerReturn = Result<DecodeCandidatePeerSuccessReturn, Sw
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, XA-01, BRANCH-CANDIDATE-PEER-FORM-SCHEMA, BRANCH-CANDIDATE-PEER-DEDUPLICATION-KEY, BRANCH-CANDIDATE-PEER-ENCODE-SUCCESS, BRANCH-CANDIDATE-PEER-DECODE-SUCCESS
-/// // Contract: CandidatePeerProduct round-trips source-tagged candidate peer views and deduplication_key omits DiscoverySourceId for first-arrival union.
+/// // Covers: SW-02@v2, XA-01@v2, BRANCH-CANDIDATE-PEER-FORM-SCHEMA@v2, BRANCH-CANDIDATE-PEER-DEDUPLICATION-KEY, BRANCH-CANDIDATE-PEER-ENCODE-SUCCESS@v2, BRANCH-CANDIDATE-PEER-DECODE-SUCCESS@v2
+/// // Contract: CandidatePeerProduct round-trips source-tagged candidate peer views under V1-prefixed framing and deduplication_key omits DiscoverySourceId for first-arrival union.
 /// // Arrange: shared CtMerkle512_4kV1 MerkleRoot and 1.1.1.1:6881 endpoint tagged under Dht and Pex with GlobalUnicastAdmitted (FieldFrame).
 /// // Act: inspect CandidatePeerForm::schema, encode and decode both products, and compare deduplication_key values.
-/// // Assert: schema has 7 fields, both products round-trip their distinct source_id tags, and both decoded views yield identical deduplication keys.
+/// // Assert: schema has 7 fields and 2047-byte inner ceiling, both products round-trip their distinct source_id tags, and both decoded views yield identical deduplication keys.
 /// use protocol_products::merkle_commitment::{
 ///     CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleRoot, MerkleRootConstructorParams,
 /// };
 /// use protocol_products::swarm_locators::{
 ///     CandidatePeerEndpoint, CandidatePeerForm, CandidatePeerProduct,
 ///     CandidatePeerProductConstructorParams, CandidatePeerView, DecodeCandidatePeerParams,
-///     DiscoverySourceId, Ipv4PeerEndpoint, SwarmCodecKind, SwarmLocatorsError,
+///     DiscoverySourceId, ENCODING_VERSION_TAG_BYTES, Ipv4PeerEndpoint,
+///     MAX_CANDIDATE_PEER_ENCODED_BYTES, SwarmCodecKind, SwarmLocatorsError,
 /// };
 ///
 /// // Arrange
@@ -340,6 +346,10 @@ pub type DecodeCandidatePeerReturn = Result<DecodeCandidatePeerSuccessReturn, Sw
 ///
 /// // Assert
 /// assert_eq!(schema.field_count(), 7);
+/// assert_eq!(
+///     MAX_CANDIDATE_PEER_ENCODED_BYTES.checked_sub(ENCODING_VERSION_TAG_BYTES),
+///     Some(schema.max_encoded_bytes())
+/// );
 /// assert_eq!(dht_product.form(), form);
 /// assert_eq!(dht_decoded.view, dht_view);
 /// assert_eq!(pex_decoded.view, pex_view);

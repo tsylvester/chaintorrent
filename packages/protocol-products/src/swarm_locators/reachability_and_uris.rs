@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use super::interface::{
     BTIH_V1_BYTE_LENGTH, BTIH_V1_HEX_LENGTH, CandidatePeerEndpoint, CandidatePeerEndpointKind,
-    CandidatePeerPolicy, CandidatePeerPolicyCheckReturn, IPV4_OCTET_LENGTH, IPV6_OCTET_LENGTH,
+    CandidatePeerPolicy, CandidatePeerPolicyCheckReturn, IPV4_OCTET_LENGTH,
     InternalParsedAuthorityReturn, InternalUnitReturn, Ipv4PeerEndpoint, Ipv6PeerEndpoint,
     MAGNET_BTIH_PREFIX, MAX_MAGNET_URI_BYTES, MAX_RELAY_HINT_URI_BYTES, MIN_MAGNET_URI_BYTES,
     MIN_RELAY_HINT_URI_BYTES, OVERLAY_ENDPOINT_ID_BYTES, ParsedUriAuthority, PeerIpReachability,
@@ -46,16 +46,13 @@ impl Ipv4PeerEndpoint {
     }
 }
 
-const IPV6_LOOPBACK_OCTETS: [u8; IPV6_OCTET_LENGTH] =
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
-
 impl Ipv6PeerEndpoint {
     /// Classifies `self.octets` into [`PeerIpReachability`] across `::1`, `fc00::/7`, `fe80::/10`, allocated
     /// `2000::/3` outside special-purpose exclusions, and bogon/unallocated IPv6 blocks.
     #[must_use]
     pub const fn reachability(self) -> PeerIpReachability {
         let oct = self.octets;
-        if const_ipv6_eq(oct, IPV6_LOOPBACK_OCTETS) {
+        if matches!(oct, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]) {
             return PeerIpReachability::Loopback;
         }
         if (oct[0] & 0xFE) == 0xFC || (oct[0] == 0xFE && (oct[1] & 0xC0) == 0x80) {
@@ -78,32 +75,24 @@ impl Ipv6PeerEndpoint {
     }
 }
 
-const fn const_ipv6_eq(left: [u8; IPV6_OCTET_LENGTH], right: [u8; IPV6_OCTET_LENGTH]) -> bool {
-    let mut idx = 0_usize;
-    while idx < IPV6_OCTET_LENGTH {
-        if left[idx] != right[idx] {
-            return false;
-        }
-        idx += 1;
-    }
-    true
-}
-
 pub(super) const fn reachability_admitted_by_policy(
     reachability: PeerIpReachability,
     policy: CandidatePeerPolicy,
 ) -> bool {
     match policy {
         CandidatePeerPolicy::ObservedUnfiltered => true,
-        CandidatePeerPolicy::LocalNetworkAdmitted => matches!(
-            reachability,
+        CandidatePeerPolicy::LocalNetworkAdmitted => match reachability {
             PeerIpReachability::GlobalUnicast
-                | PeerIpReachability::PrivateOrLan
-                | PeerIpReachability::Loopback
-        ),
-        CandidatePeerPolicy::GlobalUnicastAdmitted => {
-            matches!(reachability, PeerIpReachability::GlobalUnicast)
-        }
+            | PeerIpReachability::PrivateOrLan
+            | PeerIpReachability::Loopback => true,
+            PeerIpReachability::Bogon => false,
+        },
+        CandidatePeerPolicy::GlobalUnicastAdmitted => match reachability {
+            PeerIpReachability::GlobalUnicast => true,
+            PeerIpReachability::PrivateOrLan
+            | PeerIpReachability::Loopback
+            | PeerIpReachability::Bogon => false,
+        },
     }
 }
 
@@ -211,11 +200,9 @@ fn parse_host_and_optional_port<'a>(
         return Err(err_fn(full_byte_len));
     }
     if let Some(after_open) = authority.strip_prefix('[') {
-        let Some(close_idx) = after_open.find(']') else {
+        let Some((host, after_close)) = after_open.split_once(']') else {
             return Err(err_fn(full_byte_len));
         };
-        let host = &after_open[..close_idx];
-        let after_close = &after_open[close_idx + 1..];
         if host.is_empty() || host.contains('[') || host.contains(']') {
             return Err(err_fn(full_byte_len));
         }
@@ -281,7 +268,10 @@ fn is_valid_dns_hostname(host: &str, require_global_multi_label: bool) -> bool {
         if label.is_empty() || label.len() > 63 || label.starts_with('-') || label.ends_with('-') {
             return false;
         }
-        label_count += 1;
+        let Some(next_count) = label_count.checked_add(1_usize) else {
+            return false;
+        };
+        label_count = next_count;
         last_label = label;
     }
     if !last_label.as_bytes().iter().any(u8::is_ascii_lowercase) {
@@ -379,7 +369,10 @@ fn is_raw_ipv4_dotted_quad(host: &str) -> bool {
         if val > 255 {
             return false;
         }
-        parts += 1;
+        let Some(next_parts) = parts.checked_add(1_usize) else {
+            return false;
+        };
+        parts = next_parts;
     }
     parts == IPV4_OCTET_LENGTH
 }
@@ -397,10 +390,9 @@ fn uri_carries_raw_ip_authority(candidate_uri: &str) -> bool {
         None => raw_authority,
     };
     if let Some(after_open) = authority.strip_prefix('[') {
-        let Some(close_idx) = after_open.find(']') else {
+        let Some((inside, _after_close)) = after_open.split_once(']') else {
             return false;
         };
-        let inside = &after_open[..close_idx];
         let ip_part = match inside.split_once('%') {
             Some((addr_part, _zone)) => addr_part,
             None => inside,
@@ -416,17 +408,44 @@ fn uri_carries_raw_ip_authority(candidate_uri: &str) -> bool {
 
 const fn decode_any_hex_nibble(byte: u8) -> Option<u8> {
     match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10_u8),
-        b'A'..=b'F' => Some(byte - b'A' + 10_u8),
+        b'0' => Some(0_u8),
+        b'1' => Some(1_u8),
+        b'2' => Some(2_u8),
+        b'3' => Some(3_u8),
+        b'4' => Some(4_u8),
+        b'5' => Some(5_u8),
+        b'6' => Some(6_u8),
+        b'7' => Some(7_u8),
+        b'8' => Some(8_u8),
+        b'9' => Some(9_u8),
+        b'a' | b'A' => Some(10_u8),
+        b'b' | b'B' => Some(11_u8),
+        b'c' | b'C' => Some(12_u8),
+        b'd' | b'D' => Some(13_u8),
+        b'e' | b'E' => Some(14_u8),
+        b'f' | b'F' => Some(15_u8),
         _ => None,
     }
 }
 
 const fn decode_lowercase_hex_nibble(byte: u8) -> Option<u8> {
     match byte {
-        b'0'..=b'9' => Some(byte - b'0'),
-        b'a'..=b'f' => Some(byte - b'a' + 10_u8),
+        b'0' => Some(0_u8),
+        b'1' => Some(1_u8),
+        b'2' => Some(2_u8),
+        b'3' => Some(3_u8),
+        b'4' => Some(4_u8),
+        b'5' => Some(5_u8),
+        b'6' => Some(6_u8),
+        b'7' => Some(7_u8),
+        b'8' => Some(8_u8),
+        b'9' => Some(9_u8),
+        b'a' => Some(10_u8),
+        b'b' => Some(11_u8),
+        b'c' => Some(12_u8),
+        b'd' => Some(13_u8),
+        b'e' => Some(14_u8),
+        b'f' => Some(15_u8),
         _ => None,
     }
 }
@@ -435,23 +454,21 @@ fn percent_decode_ascii_if_present(value: &str) -> Option<String> {
     if !value.contains('%') {
         return None;
     }
-    let bytes = value.as_bytes();
-    let mut decoded = Vec::with_capacity(bytes.len());
-    let mut idx = 0_usize;
-    while idx < bytes.len() {
-        if bytes[idx] == b'%'
-            && idx + 2 < bytes.len()
-            && let (Some(hi), Some(lo)) = (
-                decode_any_hex_nibble(bytes[idx + 1]),
-                decode_any_hex_nibble(bytes[idx + 2]),
-            )
+    let mut rest = value.as_bytes();
+    let mut decoded = Vec::with_capacity(rest.len());
+    while let Some((&first, tail)) = rest.split_first() {
+        if first == b'%'
+            && let Some((&h1, after_h1)) = tail.split_first()
+            && let Some((&h2, after_h2)) = after_h1.split_first()
+            && let (Some(hi), Some(lo)) = (decode_any_hex_nibble(h1), decode_any_hex_nibble(h2))
+            && let Some(combined) = hi.checked_mul(16_u8).and_then(|v| v.checked_add(lo))
         {
-            decoded.push((hi << 4_u8) | lo);
-            idx += 3;
+            decoded.push(combined);
+            rest = after_h2;
             continue;
         }
-        decoded.push(bytes[idx]);
-        idx += 1;
+        decoded.push(first);
+        rest = tail;
     }
     String::from_utf8(decoded).ok()
 }
@@ -476,14 +493,22 @@ pub(super) fn validate_bittorrent_v1_magnet(
         return Err(SwarmLocatorsError::InvalidMagnetUri { byte_length });
     };
     let mut parsed_btih = [0_u8; BTIH_V1_BYTE_LENGTH];
-    for (idx, out_byte) in parsed_btih.iter_mut().enumerate() {
-        let Some(hi) = decode_lowercase_hex_nibble(hex_slice[idx * 2]) else {
+    for (&[hi_char, lo_char], out_byte) in hex_slice
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .zip(parsed_btih.iter_mut())
+    {
+        let (Some(hi), Some(lo)) = (
+            decode_lowercase_hex_nibble(hi_char),
+            decode_lowercase_hex_nibble(lo_char),
+        ) else {
             return Err(SwarmLocatorsError::InvalidMagnetUri { byte_length });
         };
-        let Some(lo) = decode_lowercase_hex_nibble(hex_slice[idx * 2 + 1]) else {
+        let Some(combined) = hi.checked_mul(16_u8).and_then(|v| v.checked_add(lo)) else {
             return Err(SwarmLocatorsError::InvalidMagnetUri { byte_length });
         };
-        *out_byte = (hi << 4_u8) | lo;
+        *out_byte = combined;
     }
 
     let query_tail = &after_prefix[BTIH_V1_HEX_LENGTH..];

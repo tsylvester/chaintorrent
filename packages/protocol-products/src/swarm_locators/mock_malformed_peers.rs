@@ -16,7 +16,8 @@ use super::interface::{
 use super::interface_products::{CandidatePeerForm, CandidatePeerProduct};
 use super::mock::{CandidatePeerProductConstructorParamsOverrides, build_candidate_peer_product};
 use super::mock_malformed::{
-    arb_codec_wire_corruptions, encode_raw_frame_for_codec, valid_root_bytes_for_scheme,
+    arb_version_and_v1_codec_corruptions, encode_v1_raw_frame_for_codec,
+    valid_root_bytes_for_scheme,
 };
 
 fn build_candidate_fields(
@@ -165,14 +166,14 @@ pub fn arb_malformed_candidate_peer_product_for_form(
             vec![0x42_u8; OVERLAY_ENDPOINT_ID_BYTES],
         ),
     ] {
-        domain_corruptions.push(encode_raw_frame_for_codec(codec_kind, &schema, fields));
+        domain_corruptions.push(encode_v1_raw_frame_for_codec(codec_kind, &schema, fields));
     }
 
     if form.scheme_id() == CommitmentSchemeId::Blake3Bao1k {
         let mut dirty_bao_root = [0_u8; MERKLE_ROOT_BYTE_LENGTH];
         dirty_bao_root[0] = 0x55_u8;
         dirty_bao_root[32] = 0x01_u8;
-        domain_corruptions.push(encode_raw_frame_for_codec(
+        domain_corruptions.push(encode_v1_raw_frame_for_codec(
             codec_kind,
             &schema,
             build_candidate_fields(
@@ -189,7 +190,7 @@ pub fn arb_malformed_candidate_peer_product_for_form(
 
     let mut valid_overlay_payload = vec![0x42_u8; OVERLAY_ENDPOINT_ID_BYTES];
     valid_overlay_payload.extend_from_slice(b"iroh://a.b");
-    domain_corruptions.push(encode_raw_frame_for_codec(
+    domain_corruptions.push(encode_v1_raw_frame_for_codec(
         codec_kind,
         &schema,
         build_candidate_fields(
@@ -204,7 +205,7 @@ pub fn arb_malformed_candidate_peer_product_for_form(
     ));
     let mut invalid_utf8_overlay = vec![0x42_u8; OVERLAY_ENDPOINT_ID_BYTES];
     invalid_utf8_overlay.extend_from_slice(&[0xFF_u8; 10]);
-    domain_corruptions.push(encode_raw_frame_for_codec(
+    domain_corruptions.push(encode_v1_raw_frame_for_codec(
         codec_kind,
         &schema,
         build_candidate_fields(
@@ -218,10 +219,13 @@ pub fn arb_malformed_candidate_peer_product_for_form(
         ),
     ));
 
-    if matches!(
-        form.policy(),
-        CandidatePeerPolicy::LocalNetworkAdmitted | CandidatePeerPolicy::GlobalUnicastAdmitted
-    ) {
+    let is_admitted_policy = match form.policy() {
+        CandidatePeerPolicy::ObservedUnfiltered => false,
+        CandidatePeerPolicy::LocalNetworkAdmitted | CandidatePeerPolicy::GlobalUnicastAdmitted => {
+            true
+        }
+    };
+    if is_admitted_policy {
         let mut v6_mapped = vec![0_u8; IPV6_OCTET_LENGTH];
         v6_mapped[10] = 0xFF;
         v6_mapped[11] = 0xFF;
@@ -278,7 +282,7 @@ pub fn arb_malformed_candidate_peer_product_for_form(
                 bad_scheme_overlay,
             ),
         ] {
-            domain_corruptions.push(encode_raw_frame_for_codec(codec_kind, &schema, fields));
+            domain_corruptions.push(encode_v1_raw_frame_for_codec(codec_kind, &schema, fields));
         }
     }
 
@@ -325,16 +329,13 @@ pub fn arb_malformed_candidate_peer_product_for_form(
                 localhost_overlay,
             ),
         ] {
-            domain_corruptions.push(encode_raw_frame_for_codec(codec_kind, &schema, fields));
+            domain_corruptions.push(encode_v1_raw_frame_for_codec(codec_kind, &schema, fields));
         }
     }
 
-    let mut arms: Vec<BoxedStrategy<Vec<u8>>> = Vec::with_capacity(1 + domain_corruptions.len());
-    arms.push(arb_codec_wire_corruptions(
-        codec_kind,
-        schema,
-        seed_product.canonical_bytes,
-    ));
+    let mut arms =
+        arb_version_and_v1_codec_corruptions(codec_kind, schema, &seed_product.canonical_bytes);
+    arms.reserve(domain_corruptions.len());
     for raw in domain_corruptions {
         arms.push(Just(raw).boxed());
     }

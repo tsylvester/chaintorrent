@@ -166,177 +166,202 @@ fn mismatch_violation(
     )
 }
 
+fn verify_malformed_outcome(
+    check: CapsuleAndKeyFormsConformanceCheck,
+    decode_failed: bool,
+    sample: CapsuleAndKeyFormsProductSample,
+) -> CapsuleAndKeyFormsConformanceReturn {
+    if decode_failed {
+        Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 })
+    } else {
+        mismatch_violation(check, sample)
+    }
+}
+
 fn verify_regression_case(
     regression: CapsuleAndKeyFormsRegressionCase,
 ) -> CapsuleAndKeyFormsConformanceReturn {
+    use CapsuleAndKeyFormsConformanceCheck::{
+        CapsuleMalformedRefusal, CapsuleValidRoundTrip, EncapsulatedKeyMalformedRefusal,
+        EncapsulatedKeyValidRoundTrip, PieceGroupKeyMalformedRefusal, PieceGroupKeyValidRoundTrip,
+        SidecarEntryMalformedRefusal, SidecarEntryValidRoundTrip,
+        SingleUseEncapsulatedKeyMalformedRefusal, SingleUseEncapsulatedKeyValidRoundTrip,
+        SingleUsePieceGroupKeyMalformedRefusal, SingleUsePieceGroupKeyValidRoundTrip,
+        WrappedPieceGroupKeyMalformedRefusal, WrappedPieceGroupKeyValidRoundTrip,
+    };
+    use CapsuleAndKeyFormsProductSample::{
+        Capsule, EncapsulatedKey, PieceGroupKey, SidecarEntry, SingleUseEncapsulatedKey,
+        SingleUsePieceGroupKey, WrappedPieceGroupKey,
+    };
     let check = regression.check;
-    match check {
-        CapsuleAndKeyFormsConformanceCheck::CapsuleValidRoundTrip => match regression.sample {
-            CapsuleAndKeyFormsProductSample::Capsule(product) => {
-                verify_capsule_valid(check, product)
+    match regression.sample {
+        Capsule(product) => match check {
+            CapsuleValidRoundTrip => verify_capsule_valid(check, product),
+            CapsuleMalformedRefusal => {
+                let accepted_form = product.form_descriptor();
+                let failed = product
+                    .decode_receipt(CapsuleProductReceiptParams { accepted_form })
+                    .is_err();
+                verify_malformed_outcome(check, failed, Capsule(product))
             }
-            other => mismatch_violation(check, other),
+            EncapsulatedKeyValidRoundTrip
+            | EncapsulatedKeyMalformedRefusal
+            | SingleUseEncapsulatedKeyValidRoundTrip
+            | SingleUseEncapsulatedKeyMalformedRefusal
+            | PieceGroupKeyValidRoundTrip
+            | PieceGroupKeyMalformedRefusal
+            | SingleUsePieceGroupKeyValidRoundTrip
+            | SingleUsePieceGroupKeyMalformedRefusal
+            | WrappedPieceGroupKeyValidRoundTrip
+            | WrappedPieceGroupKeyMalformedRefusal
+            | SidecarEntryValidRoundTrip
+            | SidecarEntryMalformedRefusal => mismatch_violation(check, Capsule(product)),
         },
-        CapsuleAndKeyFormsConformanceCheck::CapsuleMalformedRefusal => match regression.sample {
-            CapsuleAndKeyFormsProductSample::Capsule(product) => {
-                match product.decode_receipt(CapsuleProductReceiptParams {
-                    accepted_form: product.form_descriptor(),
-                }) {
-                    Err(_) => Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 }),
-                    Ok(_) => {
-                        mismatch_violation(check, CapsuleAndKeyFormsProductSample::Capsule(product))
-                    }
-                }
+        EncapsulatedKey(product) => match check {
+            EncapsulatedKeyValidRoundTrip => verify_encapsulated_key_valid(check, product),
+            EncapsulatedKeyMalformedRefusal => {
+                let accepted_form = product.form_descriptor();
+                let failed = product
+                    .decode_receipt(EncapsulatedKeyProductReceiptParams { accepted_form })
+                    .is_err();
+                verify_malformed_outcome(check, failed, EncapsulatedKey(product))
             }
-            other => mismatch_violation(check, other),
+            CapsuleValidRoundTrip
+            | CapsuleMalformedRefusal
+            | SingleUseEncapsulatedKeyValidRoundTrip
+            | SingleUseEncapsulatedKeyMalformedRefusal
+            | PieceGroupKeyValidRoundTrip
+            | PieceGroupKeyMalformedRefusal
+            | SingleUsePieceGroupKeyValidRoundTrip
+            | SingleUsePieceGroupKeyMalformedRefusal
+            | WrappedPieceGroupKeyValidRoundTrip
+            | WrappedPieceGroupKeyMalformedRefusal
+            | SidecarEntryValidRoundTrip
+            | SidecarEntryMalformedRefusal => mismatch_violation(check, EncapsulatedKey(product)),
         },
-        CapsuleAndKeyFormsConformanceCheck::EncapsulatedKeyValidRoundTrip => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::EncapsulatedKey(product) => {
-                    verify_encapsulated_key_valid(check, product)
-                }
-                other => mismatch_violation(check, other),
+        SingleUseEncapsulatedKey(product) => match check {
+            SingleUseEncapsulatedKeyValidRoundTrip => {
+                verify_single_use_encapsulated_key_valid(check, product)
             }
-        }
-        CapsuleAndKeyFormsConformanceCheck::EncapsulatedKeyMalformedRefusal => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::EncapsulatedKey(product) => {
-                    match product.decode_receipt(EncapsulatedKeyProductReceiptParams {
-                        accepted_form: product.form_descriptor(),
-                    }) {
-                        Err(_) => {
-                            Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 })
-                        }
-                        Ok(_) => mismatch_violation(
-                            check,
-                            CapsuleAndKeyFormsProductSample::EncapsulatedKey(product),
-                        ),
-                    }
-                }
-                other => mismatch_violation(check, other),
+            SingleUseEncapsulatedKeyMalformedRefusal => {
+                let accepted_form = product.form_descriptor();
+                let failed = product
+                    .decode_receipt(SingleUseEncapsulatedKeyProductReceiptParams { accepted_form })
+                    .is_err();
+                verify_malformed_outcome(check, failed, SingleUseEncapsulatedKey(product))
             }
-        }
-        CapsuleAndKeyFormsConformanceCheck::SingleUseEncapsulatedKeyValidRoundTrip => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::SingleUseEncapsulatedKey(product) => {
-                    verify_single_use_encapsulated_key_valid(check, product)
-                }
-                other => mismatch_violation(check, other),
+            CapsuleValidRoundTrip
+            | CapsuleMalformedRefusal
+            | EncapsulatedKeyValidRoundTrip
+            | EncapsulatedKeyMalformedRefusal
+            | PieceGroupKeyValidRoundTrip
+            | PieceGroupKeyMalformedRefusal
+            | SingleUsePieceGroupKeyValidRoundTrip
+            | SingleUsePieceGroupKeyMalformedRefusal
+            | WrappedPieceGroupKeyValidRoundTrip
+            | WrappedPieceGroupKeyMalformedRefusal
+            | SidecarEntryValidRoundTrip
+            | SidecarEntryMalformedRefusal => {
+                mismatch_violation(check, SingleUseEncapsulatedKey(product))
             }
-        }
-        CapsuleAndKeyFormsConformanceCheck::SingleUseEncapsulatedKeyMalformedRefusal => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::SingleUseEncapsulatedKey(product) => match product
-                    .decode_receipt(SingleUseEncapsulatedKeyProductReceiptParams {
-                        accepted_form: product.form_descriptor(),
-                    }) {
-                    Err(_) => Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 }),
-                    Ok(_) => mismatch_violation(
-                        check,
-                        CapsuleAndKeyFormsProductSample::SingleUseEncapsulatedKey(product),
-                    ),
-                },
-                other => mismatch_violation(check, other),
-            }
-        }
-        CapsuleAndKeyFormsConformanceCheck::PieceGroupKeyValidRoundTrip => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::PieceGroupKey(product) => {
-                    verify_piece_group_key_valid(check, product)
-                }
-                other => mismatch_violation(check, other),
-            }
-        }
-        CapsuleAndKeyFormsConformanceCheck::PieceGroupKeyMalformedRefusal => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::PieceGroupKey(product) => {
-                    match product.decode_receipt(PieceGroupKeyProductReceiptParams {
-                        accepted_form: product.form_descriptor(),
-                    }) {
-                        Err(_) => {
-                            Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 })
-                        }
-                        Ok(_) => mismatch_violation(
-                            check,
-                            CapsuleAndKeyFormsProductSample::PieceGroupKey(product),
-                        ),
-                    }
-                }
-                other => mismatch_violation(check, other),
-            }
-        }
-        CapsuleAndKeyFormsConformanceCheck::SingleUsePieceGroupKeyValidRoundTrip => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::SingleUsePieceGroupKey(product) => {
-                    verify_single_use_piece_group_key_valid(check, product)
-                }
-                other => mismatch_violation(check, other),
-            }
-        }
-        CapsuleAndKeyFormsConformanceCheck::SingleUsePieceGroupKeyMalformedRefusal => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::SingleUsePieceGroupKey(product) => {
-                    match product.decode_receipt(SingleUsePieceGroupKeyProductReceiptParams {
-                        accepted_form: product.form_descriptor(),
-                    }) {
-                        Err(_) => {
-                            Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 })
-                        }
-                        Ok(_) => mismatch_violation(
-                            check,
-                            CapsuleAndKeyFormsProductSample::SingleUsePieceGroupKey(product),
-                        ),
-                    }
-                }
-                other => mismatch_violation(check, other),
-            }
-        }
-        CapsuleAndKeyFormsConformanceCheck::WrappedPieceGroupKeyValidRoundTrip => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::WrappedPieceGroupKey(product) => {
-                    verify_wrapped_piece_group_key_valid(check, product)
-                }
-                other => mismatch_violation(check, other),
-            }
-        }
-        CapsuleAndKeyFormsConformanceCheck::WrappedPieceGroupKeyMalformedRefusal => {
-            match regression.sample {
-                CapsuleAndKeyFormsProductSample::WrappedPieceGroupKey(product) => {
-                    match product.decode_receipt(WrappedPieceGroupKeyProductReceiptParams {
-                        accepted_form: product.form_descriptor(),
-                    }) {
-                        Err(_) => {
-                            Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 })
-                        }
-                        Ok(_) => mismatch_violation(
-                            check,
-                            CapsuleAndKeyFormsProductSample::WrappedPieceGroupKey(product),
-                        ),
-                    }
-                }
-                other => mismatch_violation(check, other),
-            }
-        }
-        CapsuleAndKeyFormsConformanceCheck::SidecarEntryValidRoundTrip => match regression.sample {
-            CapsuleAndKeyFormsProductSample::SidecarEntry(product) => {
-                verify_sidecar_entry_valid(check, product)
-            }
-            other => mismatch_violation(check, other),
         },
-        CapsuleAndKeyFormsConformanceCheck::SidecarEntryMalformedRefusal => match regression.sample
-        {
-            CapsuleAndKeyFormsProductSample::SidecarEntry(product) => {
-                match product.decode_receipt(SidecarEntryProductReceiptParams {
-                    accepted_form: product.form_descriptor(),
-                }) {
-                    Err(_) => Ok(CapsuleAndKeyFormsConformanceSuccessReturn { cases_verified: 1 }),
-                    Ok(_) => mismatch_violation(
-                        check,
-                        CapsuleAndKeyFormsProductSample::SidecarEntry(product),
-                    ),
-                }
+        PieceGroupKey(product) => match check {
+            PieceGroupKeyValidRoundTrip => verify_piece_group_key_valid(check, product),
+            PieceGroupKeyMalformedRefusal => {
+                let accepted_form = product.form_descriptor();
+                let failed = product
+                    .decode_receipt(PieceGroupKeyProductReceiptParams { accepted_form })
+                    .is_err();
+                verify_malformed_outcome(check, failed, PieceGroupKey(product))
             }
-            other => mismatch_violation(check, other),
+            CapsuleValidRoundTrip
+            | CapsuleMalformedRefusal
+            | EncapsulatedKeyValidRoundTrip
+            | EncapsulatedKeyMalformedRefusal
+            | SingleUseEncapsulatedKeyValidRoundTrip
+            | SingleUseEncapsulatedKeyMalformedRefusal
+            | SingleUsePieceGroupKeyValidRoundTrip
+            | SingleUsePieceGroupKeyMalformedRefusal
+            | WrappedPieceGroupKeyValidRoundTrip
+            | WrappedPieceGroupKeyMalformedRefusal
+            | SidecarEntryValidRoundTrip
+            | SidecarEntryMalformedRefusal => mismatch_violation(check, PieceGroupKey(product)),
+        },
+        SingleUsePieceGroupKey(product) => match check {
+            SingleUsePieceGroupKeyValidRoundTrip => {
+                verify_single_use_piece_group_key_valid(check, product)
+            }
+            SingleUsePieceGroupKeyMalformedRefusal => {
+                let accepted_form = product.form_descriptor();
+                let failed = product
+                    .decode_receipt(SingleUsePieceGroupKeyProductReceiptParams { accepted_form })
+                    .is_err();
+                verify_malformed_outcome(check, failed, SingleUsePieceGroupKey(product))
+            }
+            CapsuleValidRoundTrip
+            | CapsuleMalformedRefusal
+            | EncapsulatedKeyValidRoundTrip
+            | EncapsulatedKeyMalformedRefusal
+            | SingleUseEncapsulatedKeyValidRoundTrip
+            | SingleUseEncapsulatedKeyMalformedRefusal
+            | PieceGroupKeyValidRoundTrip
+            | PieceGroupKeyMalformedRefusal
+            | WrappedPieceGroupKeyValidRoundTrip
+            | WrappedPieceGroupKeyMalformedRefusal
+            | SidecarEntryValidRoundTrip
+            | SidecarEntryMalformedRefusal => {
+                mismatch_violation(check, SingleUsePieceGroupKey(product))
+            }
+        },
+        WrappedPieceGroupKey(product) => match check {
+            WrappedPieceGroupKeyValidRoundTrip => {
+                verify_wrapped_piece_group_key_valid(check, product)
+            }
+            WrappedPieceGroupKeyMalformedRefusal => {
+                let accepted_form = product.form_descriptor();
+                let failed = product
+                    .decode_receipt(WrappedPieceGroupKeyProductReceiptParams { accepted_form })
+                    .is_err();
+                verify_malformed_outcome(check, failed, WrappedPieceGroupKey(product))
+            }
+            CapsuleValidRoundTrip
+            | CapsuleMalformedRefusal
+            | EncapsulatedKeyValidRoundTrip
+            | EncapsulatedKeyMalformedRefusal
+            | SingleUseEncapsulatedKeyValidRoundTrip
+            | SingleUseEncapsulatedKeyMalformedRefusal
+            | PieceGroupKeyValidRoundTrip
+            | PieceGroupKeyMalformedRefusal
+            | SingleUsePieceGroupKeyValidRoundTrip
+            | SingleUsePieceGroupKeyMalformedRefusal
+            | SidecarEntryValidRoundTrip
+            | SidecarEntryMalformedRefusal => {
+                mismatch_violation(check, WrappedPieceGroupKey(product))
+            }
+        },
+        SidecarEntry(product) => match check {
+            SidecarEntryValidRoundTrip => verify_sidecar_entry_valid(check, product),
+            SidecarEntryMalformedRefusal => {
+                let accepted_form = product.form_descriptor();
+                let failed = product
+                    .decode_receipt(SidecarEntryProductReceiptParams { accepted_form })
+                    .is_err();
+                verify_malformed_outcome(check, failed, SidecarEntry(product))
+            }
+            CapsuleValidRoundTrip
+            | CapsuleMalformedRefusal
+            | EncapsulatedKeyValidRoundTrip
+            | EncapsulatedKeyMalformedRefusal
+            | SingleUseEncapsulatedKeyValidRoundTrip
+            | SingleUseEncapsulatedKeyMalformedRefusal
+            | PieceGroupKeyValidRoundTrip
+            | PieceGroupKeyMalformedRefusal
+            | SingleUsePieceGroupKeyValidRoundTrip
+            | SingleUsePieceGroupKeyMalformedRefusal
+            | WrappedPieceGroupKeyValidRoundTrip
+            | WrappedPieceGroupKeyMalformedRefusal => {
+                mismatch_violation(check, SidecarEntry(product))
+            }
         },
     }
 }

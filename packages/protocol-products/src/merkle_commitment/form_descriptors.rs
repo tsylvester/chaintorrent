@@ -88,8 +88,16 @@ impl MerkleRoot {
                 scheme_id: params.scheme_id,
                 bytes: *bytes,
             }),
-            other => Err(MerkleCommitmentError::UnexpectedRootFieldKind {
-                actual_kind: other.kind(),
+            FieldValue::Uint8(_)
+            | FieldValue::Uint16(_)
+            | FieldValue::Uint32(_)
+            | FieldValue::Uint64(_)
+            | FieldValue::Uint256(_)
+            | FieldValue::Bool(_)
+            | FieldValue::Bytes20(_)
+            | FieldValue::Bytes32(_)
+            | FieldValue::Bytes(_) => Err(MerkleCommitmentError::UnexpectedRootFieldKind {
+                actual_kind: params.field_value.kind(),
             }),
         }
     }

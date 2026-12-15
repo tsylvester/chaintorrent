@@ -19,7 +19,7 @@ struct Ipv6ReachabilityRow {
     expected: PeerIpReachability,
 }
 
-/// Covers: SW-02, BRANCH-IPV4-REACHABILITY-CLASSIFICATION
+/// Covers: SW-02@v2, BRANCH-IPV4-REACHABILITY-CLASSIFICATION
 /// Contract: Ipv4PeerEndpoint::reachability classifies loopback, RFC 1918/3927 private/LAN, all IANA special-purpose bogon blocks, and adjacent global-unicast boundaries accurately.
 /// Arrange: table of direct build_ipv4_peer_endpoint fixtures spanning 127/8, 10/8, 172.16/12 (+ 172.15 & 172.32), 192.168/16, 169.254/16, 0/8, 100.64/10 (+ 100.63 & 100.128), 192.0.0/24, 192.0.2/24, 192.88.99/24, 198.18/15 (+ 198.20), 198.51.100/24, 203.0.113/24, 224/4, 240/4, 255.255.255.255, and global unicast.
 /// Act: evaluate Ipv4PeerEndpoint::reachability on each row.
@@ -256,7 +256,7 @@ fn ipv4_peer_endpoint_reachability_classifies_all_iana_blocks_and_boundaries() {
     }
 } // ipv4_peer_endpoint_reachability_classifies_all_iana_blocks_and_boundaries
 
-/// Covers: SW-02, BRANCH-IPV6-REACHABILITY-CLASSIFICATION
+/// Covers: SW-02@v2, BRANCH-IPV6-REACHABILITY-CLASSIFICATION
 /// Contract: Ipv6PeerEndpoint::reachability classifies ::1, fc00::/7, fe80::/10, allocated 2000::/3 outside special-purpose blocks, and all special-purpose/unallocated bogon blocks.
 /// Arrange: table of direct build_ipv6_peer_endpoint fixtures covering ::1, fc00::/7, fe80::/10, 2000::1, 2001:0200::1, 3fff:1000::1, 2001::/23, 2001:20::/28, 2001:db8::/32, 2002::/16, 3fff::/20, 5f00::/16, ::, ::ffff:0:0/96, ::ffff:0:0:0/96, 64:ff9b::/96, 64:ff9b:1::/48, 100::/64, and ff00::/8.
 /// Act: evaluate Ipv6PeerEndpoint::reachability on each row.

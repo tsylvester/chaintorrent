@@ -19,11 +19,12 @@ use super::interface::{
 };
 use super::products::{
     PRODUCT_TAG_CONTENT_TERMS_PRODUCT, PRODUCT_TAG_INTERVAL_INDEX, PRODUCT_TAG_PAYMENT_ASSET_ID,
-    compute_product_keyed_digest, decode_evm_frame, decode_non_zero_bytes64, encode_evm_frame,
+    compute_product_keyed_digest, decode_non_zero_bytes64, decode_versioned_evm_frame,
+    encode_versioned_evm_frame,
 };
 
 fn decode_uint64_word(schema: FieldFrameSchema, wire: &[u8]) -> InternalU64Return {
-    let frame = decode_evm_frame(schema, wire)?;
+    let frame = decode_versioned_evm_frame(schema, wire)?;
     let [FieldValue::Uint64(interval)] = frame.fields() else {
         return Err(DeploymentIdentityError::CanonicalCodec(
             CanonicalCodecError::FieldCountMismatch {
@@ -57,7 +58,7 @@ fn validate_interval_for_form(
 impl IntervalIndex {
     pub fn try_new(params: IntervalIndexConstructorParams) -> IntervalIndexTryNewReturn {
         let interval = validate_interval_for_form(params.form_descriptor, params.view.interval)?;
-        let encoding = encode_evm_frame(
+        let encoding = encode_versioned_evm_frame(
             params.form_descriptor.schema()?,
             vec![FieldValue::Uint64(interval)],
         )?;
@@ -193,14 +194,14 @@ fn decode_validated_terms_text(raw_bytes: &[u8]) -> InternalStringReturn {
 }
 
 impl PaymentAssetId {
-    /// Validates `CAIP-19` and non-zero `bytes64` payment-asset invariants (`LC-10`) and canonically ABI-encodes [`PaymentAssetId`].
+    /// Validates `CAIP-19` and non-zero `bytes64` payment-asset invariants (`LC-10@v2`) and canonically ABI-encodes [`PaymentAssetId`].
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: LC-10, XA-01, BRANCH-PAYMENT-ASSET-ID-ENCODE-VALID, BRANCH-PAYMENT-ASSET-ID-DECODE-VALID
+    /// // Covers: LC-10@v2, XA-01@v2, BRANCH-PAYMENT-ASSET-ID-ENCODE-VALID@v2, BRANCH-PAYMENT-ASSET-ID-DECODE-VALID@v2
     /// // Contract: valid CAIP-19 Native PaymentAssetIdView encodes via PaymentAssetId::try_new and round-trips via decode_receipt.
-    /// // Arrange: Caip19NativeBytes64 PaymentAssetIdConstructorParams for "eip155:1/slip44:60".
+    /// // Arrange: Caip19Native PaymentAssetIdConstructorParams for "eip155:1/slip44:60".
     /// // Act: encode PaymentAssetId via try_new and decode via decode_receipt.
     /// // Assert: decoded PaymentAssetIdView matches the arranged CAIP-19 Native view.
     /// use protocol_products::deployment_identity::{
@@ -210,7 +211,7 @@ impl PaymentAssetId {
     /// };
     ///
     /// // Arrange
-    /// let expected = PaymentAssetIdView::Caip19NativeBytes64(Caip19PaymentAssetView {
+    /// let expected = PaymentAssetIdView::Caip19Native(Caip19PaymentAssetView {
     ///     asset_kind: PaymentAssetKindIdentifier::Native,
     ///     asset_id: [0x88_u8; BYTES64_IDENTIFIER_BYTES],
     ///     caip19_asset_type: "eip155:1/slip44:60".to_owned(),
@@ -218,11 +219,11 @@ impl PaymentAssetId {
     ///
     /// // Act
     /// let asset = PaymentAssetId::try_new(PaymentAssetIdConstructorParams {
-    ///     form_descriptor: PaymentAssetIdFormDescriptor::Caip19NativeBytes64,
+    ///     form_descriptor: PaymentAssetIdFormDescriptor::Caip19Native,
     ///     view: expected.clone(),
     /// })?;
     /// let decoded = asset.decode_receipt(PaymentAssetIdReceiptParams {
-    ///     accepted_form: PaymentAssetIdFormDescriptor::Caip19NativeBytes64,
+    ///     accepted_form: PaymentAssetIdFormDescriptor::Caip19Native,
     /// })?;
     ///
     /// // Assert
@@ -239,14 +240,14 @@ impl PaymentAssetId {
         }
         let schema = params.form_descriptor.schema()?;
         let encoding = match params.view {
-            PaymentAssetIdView::DigestBytes64(digest_view) => {
+            PaymentAssetIdView::Digest(digest_view) => {
                 if digest_view.asset_id == [0_u8; BYTES64_IDENTIFIER_BYTES] {
                     return Err(DeploymentIdentityError::ZeroPaymentAssetId);
                 }
-                encode_evm_frame(schema, vec![FieldValue::Bytes64(digest_view.asset_id)])?
+                encode_versioned_evm_frame(schema, vec![FieldValue::Bytes64(digest_view.asset_id)])?
             }
-            PaymentAssetIdView::Caip19NativeBytes64(caip_view)
-            | PaymentAssetIdView::Caip19ContractAssetBytes64(caip_view) => {
+            PaymentAssetIdView::Caip19Native(caip_view)
+            | PaymentAssetIdView::Caip19ContractAsset(caip_view) => {
                 if let Some(expected_kind) = params.form_descriptor.asset_kind()
                     && caip_view.asset_kind != expected_kind
                 {
@@ -263,7 +264,7 @@ impl PaymentAssetId {
                         byte_length: caip_view.caip19_asset_type.len(),
                     });
                 }
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![
                         FieldValue::Uint8(caip_view.asset_kind.wire_code()),
@@ -296,19 +297,19 @@ impl PaymentAssetId {
         }
         let schema = params.accepted_form.schema()?;
         match params.accepted_form {
-            PaymentAssetIdFormDescriptor::DigestBytes64 => {
+            PaymentAssetIdFormDescriptor::Digest => {
                 let asset_id = decode_non_zero_bytes64(
                     schema,
                     &self.encoding,
                     DeploymentIdentityError::ZeroPaymentAssetId,
                 )?;
-                Ok(PaymentAssetIdView::DigestBytes64(
-                    DigestBytes64PaymentAssetView { asset_id },
-                ))
+                Ok(PaymentAssetIdView::Digest(DigestBytes64PaymentAssetView {
+                    asset_id,
+                }))
             }
-            PaymentAssetIdFormDescriptor::Caip19NativeBytes64
-            | PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64 => {
-                let frame = decode_evm_frame(schema, &self.encoding)?;
+            PaymentAssetIdFormDescriptor::Caip19Native
+            | PaymentAssetIdFormDescriptor::Caip19ContractAsset => {
+                let frame = decode_versioned_evm_frame(schema, &self.encoding)?;
                 let [
                     FieldValue::Uint8(raw_kind_code),
                     FieldValue::Bytes64(asset_id),
@@ -341,10 +342,13 @@ impl PaymentAssetId {
                     caip19_asset_type,
                 };
                 match params.accepted_form {
-                    PaymentAssetIdFormDescriptor::Caip19NativeBytes64 => {
-                        Ok(PaymentAssetIdView::Caip19NativeBytes64(inner))
+                    PaymentAssetIdFormDescriptor::Caip19Native => {
+                        Ok(PaymentAssetIdView::Caip19Native(inner))
                     }
-                    _ => Ok(PaymentAssetIdView::Caip19ContractAssetBytes64(inner)),
+                    PaymentAssetIdFormDescriptor::Caip19ContractAsset
+                    | PaymentAssetIdFormDescriptor::Digest => {
+                        Ok(PaymentAssetIdView::Caip19ContractAsset(inner))
+                    }
                 }
             }
         }
@@ -361,14 +365,14 @@ impl PaymentAssetId {
 }
 
 impl ContentTermsProduct {
-    /// Validates `LI-01` license, digest, terms-text, and project-package obligation invariants and canonically ABI-encodes [`ContentTermsProduct`].
+    /// Validates `LI-01@v2` license, digest, terms-text, and project-package obligation invariants and canonically ABI-encodes [`ContentTermsProduct`].
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: LI-01, XA-01, BRANCH-CONTENT-TERMS-ENCODE-VALID, BRANCH-CONTENT-TERMS-DECODE-VALID
-    /// // Contract: ProjectPackageTerms ContentTermsView carrying both mandatory LI-01 obligation flags encodes via try_new and round-trips via decode_receipt.
-    /// // Arrange: ProjectPackageTerms ContentTermsView with both obligates_entitlement_for_use and obligates_license_per_distributed_copy set to true.
+    /// // Covers: LI-01@v2, XA-01@v2, BRANCH-CONTENT-TERMS-ENCODE-VALID@v2, BRANCH-CONTENT-TERMS-DECODE-VALID@v2
+    /// // Contract: ProjectPackage ContentTermsView carrying both mandatory LI-01@v2 obligation flags encodes via try_new and round-trips via decode_receipt.
+    /// // Arrange: ProjectPackage ContentTermsView with both obligates_entitlement_for_use and obligates_license_per_distributed_copy set to true.
     /// // Act: encode ContentTermsProduct via try_new and decode via decode_receipt.
     /// // Assert: decoded ContentTermsView equals the arranged view.
     /// use protocol_products::deployment_identity::{
@@ -379,7 +383,7 @@ impl ContentTermsProduct {
     ///
     /// // Arrange
     /// let expected = ContentTermsView {
-    ///     policy: ContentTermsPolicyIdentifier::ProjectPackageTerms,
+    ///     policy: ContentTermsPolicyIdentifier::ProjectPackage,
     ///     spdx_or_license_id: "LicenseRef-ChainTorrent-1.0".to_owned(),
     ///     terms_digest: [0x99_u8; BYTES64_IDENTIFIER_BYTES],
     ///     terms_text: "Entitlement required for use; license required per distributed copy.".to_owned(),
@@ -389,11 +393,11 @@ impl ContentTermsProduct {
     ///
     /// // Act
     /// let terms = ContentTermsProduct::try_new(ContentTermsProductConstructorParams {
-    ///     form_descriptor: ContentTermsFormDescriptor::ProjectPackageTerms,
+    ///     form_descriptor: ContentTermsFormDescriptor::ProjectPackage,
     ///     view: expected.clone(),
     /// })?;
     /// let decoded = terms.decode_receipt(ContentTermsProductReceiptParams {
-    ///     accepted_form: ContentTermsFormDescriptor::ProjectPackageTerms,
+    ///     accepted_form: ContentTermsFormDescriptor::ProjectPackage,
     /// })?;
     ///
     /// // Assert
@@ -423,7 +427,7 @@ impl ContentTermsProduct {
                 byte_length: params.view.terms_text.len(),
             });
         }
-        if params.form_descriptor == ContentTermsFormDescriptor::ProjectPackageTerms
+        if params.form_descriptor == ContentTermsFormDescriptor::ProjectPackage
             && (!params.view.obligates_entitlement_for_use
                 || !params.view.obligates_license_per_distributed_copy)
         {
@@ -436,7 +440,7 @@ impl ContentTermsProduct {
                 },
             );
         }
-        let encoding = encode_evm_frame(
+        let encoding = encode_versioned_evm_frame(
             params.form_descriptor.schema()?,
             vec![
                 FieldValue::Uint8(params.view.policy.wire_code()),
@@ -468,7 +472,7 @@ impl ContentTermsProduct {
                 actual_form: self.form_descriptor,
             });
         }
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         let [
             FieldValue::Uint8(raw_policy_code),
             FieldValue::Bytes(raw_license_bytes),
@@ -498,7 +502,7 @@ impl ContentTermsProduct {
             return Err(DeploymentIdentityError::ZeroContentTermsDigest);
         }
         let terms_text = decode_validated_terms_text(raw_terms_bytes)?;
-        if params.accepted_form == ContentTermsFormDescriptor::ProjectPackageTerms
+        if params.accepted_form == ContentTermsFormDescriptor::ProjectPackage
             && (!*obligates_entitlement_for_use || !*obligates_license_per_distributed_copy)
         {
             return Err(

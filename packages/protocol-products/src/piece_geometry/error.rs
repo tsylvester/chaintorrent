@@ -3,11 +3,185 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
-use super::interface::PieceGeometryError;
+use canonical_codec::field_frame::CanonicalCodecError;
+
+use super::interface::{CounterLayout, GroupIndexForm, PieceGeometryForm};
+
+/// Uniquely owned thread-safe error for piece-geometry identifiers, value objects, encoders, and receipt decoders.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PieceGeometryError {
+    /// Boundary text matched no closed spelling in `PieceGeometryEncodingVersion::ALL`.
+    UnknownEncodingVersionName {
+        /// Unrecognized boundary text supplied to `PieceGeometryEncodingVersion::try_from_name`.
+        unrecognized_name: String,
+    },
+    /// Boundary text matched no closed spelling in `PieceGeometryWireEncoding::ALL`.
+    UnknownWireEncodingName {
+        /// Unrecognized boundary text supplied to `PieceGeometryWireEncoding::try_from_name`.
+        unrecognized_name: String,
+    },
+    /// Boundary text matched no closed spelling in `CounterLayout::ALL`.
+    UnknownCounterLayoutName {
+        /// Unrecognized boundary text supplied to `CounterLayout::try_from_name`.
+        unrecognized_name: String,
+    },
+    /// Wire byte code matched no variant in `CounterLayout::ALL`.
+    UnknownCounterLayoutWireCode {
+        /// Unrecognized `1`-byte wire code (`0` or `3..=u8::MAX`).
+        wire_code: u8,
+    },
+    /// Boundary text matched no closed spelling in `ExtentWireWidth::ALL`.
+    UnknownExtentWireWidthName {
+        /// Unrecognized boundary text supplied to `ExtentWireWidth::try_from_name`.
+        unrecognized_name: String,
+    },
+    /// Boundary text matched no closed spelling in `GroupIndexForm::ALL`.
+    UnknownGroupIndexFormName {
+        /// Unrecognized boundary text supplied to `GroupIndexForm::try_from_name`.
+        unrecognized_name: String,
+    },
+    /// Boundary text matched no closed spelling in `PieceGeometryForm::ALL`.
+    UnknownPieceGeometryFormName {
+        /// Unrecognized boundary text supplied to `PieceGeometryForm::try_from_name`.
+        unrecognized_name: String,
+    },
+    /// Product wrapper carried a `0`-byte encoding lacking the leading `PieceGeometryEncodingVersion` wire tag.
+    EmptyProductEncoding,
+    /// Product wrapper or boundary wire tag matched no variant in `PieceGeometryEncodingVersion::ALL`.
+    UnsupportedEncodingVersion {
+        /// Unrecognized or zero `1`-byte encoding-version wire tag.
+        wire_tag: u8,
+    },
+    /// Checked integer arithmetic or `TryFrom` narrowing detected an overflow.
+    ArithmeticOverflow,
+    /// Candidate `PieceSize` fell below `MIN_PIECE_SIZE_BYTES` (`16 KiB`).
+    PieceSizeBelowMinimum {
+        /// Minimum allowed piece size (`MIN_PIECE_SIZE_BYTES`).
+        min_bytes: u32,
+        /// Actual piece size supplied.
+        actual_bytes: u32,
+    },
+    /// Candidate `PieceSize` (`>= MIN_PIECE_SIZE_BYTES`) was not a power of two.
+    PieceSizeNotPowerOfTwo {
+        /// Non-power-of-two piece size supplied.
+        actual_bytes: u32,
+    },
+    /// Candidate `PieceGroupSize` fell below `MIN_PIECE_SIZE_BYTES` (`16 KiB`).
+    PieceGroupSizeBelowMinimum {
+        /// Minimum allowed piece-group size (`MIN_PIECE_SIZE_BYTES`).
+        min_bytes: u32,
+        /// Actual piece-group size supplied.
+        actual_bytes: u32,
+    },
+    /// Candidate `PieceGroupSize` (`>= MIN_PIECE_SIZE_BYTES`) was not divisible by `AES_CTR_BLOCK_BYTES` (`16`).
+    PieceGroupSizeNotBlockAligned {
+        /// Required AES-CTR block alignment (`AES_CTR_BLOCK_BYTES`).
+        block_bytes: u32,
+        /// Unaligned piece-group size supplied.
+        actual_bytes: u32,
+    },
+    /// Candidate `PieceGroupSize` was not an exact positive integer multiple of `PieceSize`.
+    PieceGroupNotPieceMultiple {
+        /// Piece width in bytes.
+        piece_size_bytes: u32,
+        /// Non-multiple piece-group width in bytes.
+        piece_group_size_bytes: u32,
+    },
+    /// Candidate `total_bytes` exceeded `counter_layout.max_addressable_bytes()`.
+    ExtentExceedsMaxAddressableBytes {
+        /// Cipher counter layout whose ceiling was exceeded.
+        counter_layout: CounterLayout,
+        /// Maximum addressable byte extent under `counter_layout`.
+        max_addressable_bytes: u128,
+        /// Actual byte extent supplied.
+        actual_bytes: u128,
+    },
+    /// Wire `TwoFiftySix` extent carried non-zero upper `128` bits (`> u128::MAX`).
+    Uint256ExtentOverflow {
+        /// Non-zero big-endian upper `16` bytes (`raw_be_bytes[0..16]`).
+        upper_be_bytes: [u8; 16],
+    },
+    /// `AddressableExtent` exceeded `u64::MAX` when encoding under `ExtentWireWidth::SixtyFour`.
+    ExtentExceedsUint64WireWidth {
+        /// Total addressable byte extent (`> u128::from(u64::MAX)`).
+        total_bytes: u128,
+    },
+    /// Candidate `PieceIndex` exceeded `MAX_PIECE_INDEX`.
+    PieceIndexExceedsAddressableCeiling {
+        /// Inclusive protocol piece-index ceiling (`MAX_PIECE_INDEX`).
+        max_index: u64,
+        /// Actual piece index supplied.
+        actual_index: u64,
+    },
+    /// Candidate `GroupIndex` exceeded `MAX_GROUP_INDEX`.
+    GroupIndexExceedsAddressableCeiling {
+        /// Inclusive protocol group-index ceiling (`MAX_GROUP_INDEX`).
+        max_index: u64,
+        /// Actual group index supplied.
+        actual_index: u64,
+    },
+    /// Piece index was out of range for manifest `piece_count` (`index >= piece_count`).
+    PieceIndexOutOfRange {
+        /// Requested zero-based piece index.
+        index: u64,
+        /// Manifest total piece count.
+        piece_count: u64,
+    },
+    /// Piece-group index was out of range for manifest `group_count` (`index >= group_count`).
+    GroupIndexOutOfRange {
+        /// Requested zero-based piece-group index.
+        index: u64,
+        /// Manifest total piece-group count.
+        group_count: u64,
+    },
+    /// `GroupIndexProduct` form descriptor did not match `accepted_form` on receipt decode.
+    GroupIndexFormMismatch {
+        /// Form descriptor required by the caller.
+        expected_form: GroupIndexForm,
+        /// Actual form descriptor carried by `GroupIndexProduct`.
+        actual_form: GroupIndexForm,
+    },
+    /// `PieceGeometryProduct` form descriptor did not match `accepted_form` on receipt decode.
+    PieceGeometryFormMismatch {
+        /// Form descriptor required by the caller.
+        expected_form: PieceGeometryForm,
+        /// Actual form descriptor carried by `PieceGeometryProduct`.
+        actual_form: PieceGeometryForm,
+    },
+    /// `CounterLayout` disagreed between `PieceGeometryForm` and `PieceGeometry` or wire slot `0`.
+    CounterLayoutMismatch {
+        /// Counter layout declared by `PieceGeometryForm`.
+        expected_layout: CounterLayout,
+        /// Actual counter layout observed on the view or wire slot `0`.
+        actual_layout: CounterLayout,
+    },
+    /// Wire slot `4` `piece_count` disagreed with `PieceGeometry::piece_count()`.
+    PieceCountMismatch {
+        /// Derived piece count from `(piece_size, total_bytes)`.
+        expected_piece_count: u64,
+        /// Declared piece count decoded from wire slot `4`.
+        actual_piece_count: u64,
+    },
+    /// Wire slot `5` `group_count` disagreed with `PieceGeometry::group_count()`.
+    GroupCountMismatch {
+        /// Derived piece-group count from `(piece_group_size, total_bytes)`.
+        expected_group_count: u64,
+        /// Declared piece-group count decoded from wire slot `5`.
+        actual_group_count: u64,
+    },
+    /// Underlying canonical `FieldFrame` or `EvmAbi` codec refusal carried unchanged.
+    CanonicalCodec(CanonicalCodecError),
+}
 
 impl Display for PieceGeometryError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::UnknownEncodingVersionName { unrecognized_name } => {
+                write!(
+                    f,
+                    "unknown piece-geometry encoding version name: {unrecognized_name:?}"
+                )
+            }
             Self::UnknownWireEncodingName { unrecognized_name } => {
                 write!(
                     f,
@@ -28,6 +202,21 @@ impl Display for PieceGeometryError {
             }
             Self::UnknownPieceGeometryFormName { unrecognized_name } => {
                 write!(f, "unknown piece-geometry form name: {unrecognized_name:?}")
+            }
+            Self::EmptyProductEncoding => {
+                write!(
+                    f,
+                    "empty piece-geometry product encoding lacks version wire tag"
+                )
+            }
+            Self::UnsupportedEncodingVersion { wire_tag } => {
+                write!(
+                    f,
+                    "unsupported piece-geometry encoding version wire tag: {wire_tag:#04x}"
+                )
+            }
+            Self::ArithmeticOverflow => {
+                write!(f, "checked integer arithmetic overflow in piece geometry")
             }
             Self::PieceSizeBelowMinimum {
                 min_bytes,
@@ -154,7 +343,33 @@ impl Error for PieceGeometryError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::CanonicalCodec(error) => Some(error),
-            _ => None,
+            Self::UnknownEncodingVersionName { .. }
+            | Self::UnknownWireEncodingName { .. }
+            | Self::UnknownCounterLayoutName { .. }
+            | Self::UnknownCounterLayoutWireCode { .. }
+            | Self::UnknownExtentWireWidthName { .. }
+            | Self::UnknownGroupIndexFormName { .. }
+            | Self::UnknownPieceGeometryFormName { .. }
+            | Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::ArithmeticOverflow
+            | Self::PieceSizeBelowMinimum { .. }
+            | Self::PieceSizeNotPowerOfTwo { .. }
+            | Self::PieceGroupSizeBelowMinimum { .. }
+            | Self::PieceGroupSizeNotBlockAligned { .. }
+            | Self::PieceGroupNotPieceMultiple { .. }
+            | Self::ExtentExceedsMaxAddressableBytes { .. }
+            | Self::Uint256ExtentOverflow { .. }
+            | Self::ExtentExceedsUint64WireWidth { .. }
+            | Self::PieceIndexExceedsAddressableCeiling { .. }
+            | Self::GroupIndexExceedsAddressableCeiling { .. }
+            | Self::PieceIndexOutOfRange { .. }
+            | Self::GroupIndexOutOfRange { .. }
+            | Self::GroupIndexFormMismatch { .. }
+            | Self::PieceGeometryFormMismatch { .. }
+            | Self::CounterLayoutMismatch { .. }
+            | Self::PieceCountMismatch { .. }
+            | Self::GroupCountMismatch { .. } => None,
         }
     }
 }

@@ -1,11 +1,10 @@
-//! `EncapsulatedKeyProduct`, `SingleUseEncapsulatedKeyProduct`, and `SingleUseEncapsulatedKeyCommitError` form encoders, borrow-decoding receipt decoders, single-use transition, `CR-07` memory-only custody refusal, `KMAC256` keyed digest, and consuming commit/recovery.
+//! `EncapsulatedKeyProduct`, `SingleUseEncapsulatedKeyProduct`, and `SingleUseEncapsulatedKeyCommitError` form encoders, borrow-decoding receipt decoders, fallible single-use transition, `CR-07@v2` memory-only custody refusal, `KMAC256` keyed digest, and consuming commit/recovery.
 
 use boundary_wrappers::secret_wrapper::{
-    MIN_SECRET_BYTE_LENGTH, SecretFormDescriptor, SecretMaterialKind, SecretWrapper,
-    SecretWrapperConstructorParams,
+    SecretFormDescriptor, SecretMaterialKind, SecretWrapper, SecretWrapperConstructorParams,
 };
 use boundary_wrappers::single_use_wrapper::{
-    ReceiptInspectionParams, SingleUseCommitParams, SingleUseFormDescriptor, SingleUseWrapper,
+    ReceiptInspectionParams, SingleUseCommitParams, SingleUseMaterial, SingleUseWrapper,
     SingleUseWrapperConstructorParams,
 };
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
@@ -33,21 +32,10 @@ use super::keyed_digest::{
     compute_secret_wrapper_keyed_digest, compute_single_use_wrapper_keyed_digest,
 };
 use super::products_capsule::{
-    copy_fixed_array, decode_digest_product, decode_evm_frame, encode_evm_frame,
-    extract_digest_bytes, is_non_empty_all_zero, validate_two_tag_wire_header,
+    copy_fixed_array, decode_digest_product, decode_versioned_evm_frame,
+    encode_versioned_evm_frame, extract_digest_bytes, is_non_empty_all_zero,
+    validate_two_tag_wire_header,
 };
-
-pub(super) const fn single_use_form_for_scope(
-    identity_scope: IdentityScope,
-    secret_form: SecretFormDescriptor,
-) -> SingleUseFormDescriptor {
-    match identity_scope {
-        IdentityScope::AssetScope => SingleUseFormDescriptor::AssetScoped { secret_form },
-        IdentityScope::EntitlementScope => {
-            SingleUseFormDescriptor::EntitlementScoped { secret_form }
-        }
-    }
-}
 
 pub(super) fn wrap_secret_component(
     form_descriptor: SecretFormDescriptor,
@@ -66,8 +54,8 @@ pub(super) fn wrap_scoped_single_use(
 ) -> InternalSingleUseWrapperReturn {
     let secret_form = secret.form_descriptor();
     SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-        form_descriptor: single_use_form_for_scope(identity_scope, secret_form),
-        secret,
+        form_descriptor: identity_scope.to_single_use_form_descriptor(secret_form),
+        material: SingleUseMaterial::Secret(secret),
     })
     .map_err(CapsuleAndKeyFormsError::SingleUseWrapper)
 }
@@ -108,17 +96,23 @@ fn encode_encapsulated_key_to_secret_wrapper(
     let scope_code = form_descriptor.identity_scope().wire_code();
 
     let key_field = match form_descriptor {
-        EncapsulatedKeyFormDescriptor::C12MpAsset
+        EncapsulatedKeyFormDescriptor::C12MpCat5Asset
+        | EncapsulatedKeyFormDescriptor::C12MpCat3Asset
         | EncapsulatedKeyFormDescriptor::AlternativeDDualEntitlement => {
             let mut key_arr = copy_fixed_array::<BYTES64_IDENTIFIER_BYTES>(borrowed_key, 3)?;
             let field = FieldValue::Bytes64(key_arr);
             key_arr.zeroize();
             field
         }
-        _ => FieldValue::Bytes(borrowed_key.to_vec()),
+        EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Asset
+        | EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Entitlement
+        | EncapsulatedKeyFormDescriptor::BonehBoyenBn254Asset
+        | EncapsulatedKeyFormDescriptor::BonehBoyenBn254Entitlement => {
+            FieldValue::Bytes(borrowed_key.to_vec())
+        }
     };
 
-    let encoded_bytes = encode_evm_frame(
+    let encoded_bytes = encode_versioned_evm_frame(
         schema,
         vec![
             FieldValue::Uint8(cf_code),
@@ -148,12 +142,13 @@ fn decode_encapsulated_key_wire_bytes(
     wire_bytes: &[u8],
 ) -> EncapsulatedKeyProductDecodeReceiptReturn {
     let schema = accepted_form.schema()?;
-    let frame = decode_evm_frame(schema, wire_bytes)?;
+    let frame = decode_versioned_evm_frame(schema, wire_bytes)?;
     let expected_cf = accepted_form.credential_form();
     let expected_scope = accepted_form.identity_scope();
 
     let mut parsed = match accepted_form {
-        EncapsulatedKeyFormDescriptor::C12MpAsset
+        EncapsulatedKeyFormDescriptor::C12MpCat5Asset
+        | EncapsulatedKeyFormDescriptor::C12MpCat3Asset
         | EncapsulatedKeyFormDescriptor::AlternativeDDualEntitlement => {
             let [
                 FieldValue::Uint8(cf),
@@ -176,7 +171,10 @@ fn decode_encapsulated_key_wire_bytes(
                 staged_key: key_arr.to_vec(),
             }
         }
-        _ => {
+        EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Asset
+        | EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Entitlement
+        | EncapsulatedKeyFormDescriptor::BonehBoyenBn254Asset
+        | EncapsulatedKeyFormDescriptor::BonehBoyenBn254Entitlement => {
             let [
                 FieldValue::Uint8(cf),
                 FieldValue::Uint8(scope),
@@ -232,7 +230,7 @@ fn decode_encapsulated_key_wire_bytes(
 }
 
 impl EncapsulatedKeyProduct {
-    /// Validates and canonically ABI-encodes memory-only secret encapsulated-key material (`SecretMaterialKind::DerivedKeyMaterial`).
+    /// Validates and canonically version-frames and ABI-encodes memory-only secret encapsulated-key material (`SecretMaterialKind::DerivedKeyMaterial`).
     pub fn try_new(
         params: EncapsulatedKeyProductConstructorParams,
     ) -> EncapsulatedKeyProductTryNewReturn {
@@ -274,7 +272,7 @@ impl EncapsulatedKeyProduct {
         )
     }
 
-    /// Delegates persistent custody exposure to [`SecretWrapper::expose_for_custody`], refusing memory-only `DerivedKeyMaterial` persistence (`CR-07`).
+    /// Delegates persistent custody exposure to [`SecretWrapper::expose_for_custody`], refusing memory-only `DerivedKeyMaterial` persistence (`CR-07@v2`).
     pub fn expose_for_custody(&self) -> CapsuleCustodyBytesReturn<'_> {
         self.encoding
             .expose_for_custody()
@@ -294,45 +292,29 @@ impl EncapsulatedKeyProduct {
         )
     }
 
-    /// Moves this product's private [`SecretWrapper`] directly into move-only [`SingleUseEncapsulatedKeyProduct`] custody without copying secret bytes.
-    #[must_use]
-    pub fn into_single_use(self) -> SingleUseEncapsulatedKeyProduct {
+    /// Fallibly moves this product's private [`SecretWrapper`] directly into move-only [`SingleUseEncapsulatedKeyProduct`] custody without copying secret bytes (`CR-07@v2`).
+    pub fn into_single_use(self) -> SingleUseEncapsulatedKeyProductTryNewReturn {
         let form_descriptor = self.form_descriptor;
-        let scope = form_descriptor.identity_scope();
-        let secret_form = self.encoding.form_descriptor();
-        if let Ok(encoding) = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-            form_descriptor: single_use_form_for_scope(scope, secret_form),
-            secret: self.encoding,
-        }) {
-            return SingleUseEncapsulatedKeyProduct {
-                form_descriptor,
-                encoding,
-            };
-        }
-        loop {
-            let fallback_form = SecretFormDescriptor::DerivedKeyMaterial {
-                declared_byte_length: MIN_SECRET_BYTE_LENGTH,
-            };
-            if let Ok(secret) = SecretWrapper::try_new(SecretWrapperConstructorParams {
-                form_descriptor: fallback_form,
-                secret_bytes: vec![1_u8; MIN_SECRET_BYTE_LENGTH],
-            }) && let Ok(encoding) =
-                SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-                    form_descriptor: single_use_form_for_scope(scope, fallback_form),
-                    secret,
-                })
-            {
-                return SingleUseEncapsulatedKeyProduct {
-                    form_descriptor,
-                    encoding,
-                };
-            }
-        }
+        let declared_byte_length = self.encoding.form_descriptor().declared_byte_length();
+        let expected_secret_form = SecretFormDescriptor::DerivedKeyMaterial {
+            declared_byte_length,
+        };
+        let encoding = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+            form_descriptor: form_descriptor
+                .identity_scope()
+                .to_single_use_form_descriptor(expected_secret_form),
+            material: SingleUseMaterial::Secret(self.encoding),
+        })
+        .map_err(CapsuleAndKeyFormsError::SingleUseWrapper)?;
+        Ok(SingleUseEncapsulatedKeyProduct {
+            form_descriptor,
+            encoding,
+        })
     }
 }
 
 impl SingleUseEncapsulatedKeyProduct {
-    /// Validates and canonically ABI-encodes move-only single-use memory-only encapsulated-key material.
+    /// Validates and canonically version-frames and ABI-encodes move-only single-use memory-only encapsulated-key material.
     pub fn try_new(
         params: SingleUseEncapsulatedKeyProductConstructorParams,
     ) -> SingleUseEncapsulatedKeyProductTryNewReturn {
@@ -345,10 +327,11 @@ impl SingleUseEncapsulatedKeyProduct {
         })
     }
 
-    /// Moves an owned [`EncapsulatedKeyProduct`] into move-only single-use custody without copying secret bytes.
-    #[must_use]
-    pub fn from_encapsulated_key(product: EncapsulatedKeyProduct) -> Self {
-        product.into_single_use()
+    /// Fallibly moves an owned [`EncapsulatedKeyProduct`] into move-only single-use custody without copying secret bytes (`CR-07@v2`).
+    pub fn from_encapsulated_key(
+        encapsulated_key: EncapsulatedKeyProduct,
+    ) -> SingleUseEncapsulatedKeyProductTryNewReturn {
+        encapsulated_key.into_single_use()
     }
 
     /// Reads this product's closed [`EncapsulatedKeyFormDescriptor`] without exposing secret bytes or consuming `self`.
@@ -374,16 +357,16 @@ impl SingleUseEncapsulatedKeyProduct {
         let wire_bytes = self
             .encoding
             .inspect_for_receipt(ReceiptInspectionParams {
-                accepted_form: single_use_form_for_scope(
-                    params.accepted_form.identity_scope(),
-                    expected_secret_form,
-                ),
+                accepted_form: params
+                    .accepted_form
+                    .identity_scope()
+                    .to_single_use_form_descriptor(expected_secret_form),
             })
             .map_err(CapsuleAndKeyFormsError::SingleUseWrapper)?;
         decode_encapsulated_key_wire_bytes(params.accepted_form, wire_bytes)
     }
 
-    /// Delegates persistent custody exposure to [`SingleUseWrapper::expose_for_custody`], refusing memory-only `DerivedKeyMaterial` persistence (`CR-07`) without consuming `self`.
+    /// Delegates persistent custody exposure to [`SingleUseWrapper::expose_for_custody`], refusing memory-only `DerivedKeyMaterial` persistence (`CR-07@v2`) without consuming `self`.
     pub fn expose_for_custody(&self) -> CapsuleCustodyBytesReturn<'_> {
         self.encoding
             .expose_for_custody()
@@ -409,14 +392,14 @@ impl SingleUseEncapsulatedKeyProduct {
         match self.encoding.commit(params) {
             Ok(receipt) => Ok(receipt),
             Err(err) => {
-                let reason = err.reason;
+                let reason = CapsuleAndKeyFormsError::SingleUseWrapper(err.reason);
                 let unconsumed_wrapper = err.into_unconsumed();
                 Err(SingleUseEncapsulatedKeyCommitError {
                     reason,
-                    unconsumed: Self {
+                    unconsumed: Box::new(Self {
                         form_descriptor,
                         encoding: unconsumed_wrapper,
-                    },
+                    }),
                 })
             }
         }
@@ -424,9 +407,15 @@ impl SingleUseEncapsulatedKeyProduct {
 }
 
 impl SingleUseEncapsulatedKeyCommitError {
+    /// Borrows the secret-free [`CapsuleAndKeyFormsError`] explaining why [`SingleUseEncapsulatedKeyProduct::commit`] refused consumption.
+    #[must_use]
+    pub const fn reason(&self) -> &CapsuleAndKeyFormsError {
+        &self.reason
+    }
+
     /// Consumes this error by value and returns the unconsumed [`SingleUseEncapsulatedKeyProduct`] by move.
     #[must_use]
     pub fn into_unconsumed(self) -> SingleUseEncapsulatedKeyProduct {
-        self.unconsumed
+        *self.unconsumed
     }
 }

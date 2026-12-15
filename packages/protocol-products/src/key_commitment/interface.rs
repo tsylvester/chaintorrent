@@ -8,8 +8,14 @@ use super::interface_error::KeyCommitmentError;
 #[cfg(any(test, feature = "test-support"))]
 use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 
-/// Domain-separation prefix (`b"CT-KEY-COMMIT-V1"`) framed ahead of `u16be(scheme_id) || u32be(|pk|) || pk` in [`SignatureSchemeId::frame_commitment_preimage`] (`S42`).
+/// Domain-separation prefix (`b"CT-KEY-COMMIT-V1"`) framed ahead of `u16be(scheme_id) || u32be(|pk|) || pk` in [`SignatureSchemeId::frame_commitment_preimage`] (`S42@v2`).
 pub const KEY_COMMITMENT_DOMAIN_TAG: &[u8] = b"CT-KEY-COMMIT-V1";
+
+/// Big-endian `u16` [`SignatureSchemeId`] wire-code byte width in [`SignatureSchemeId::frame_commitment_preimage`] (`2`, `S42@v2`).
+pub const KEY_COMMITMENT_PREIMAGE_SCHEME_BYTES: usize = 2;
+
+/// Big-endian `u32` public-key byte-length prefix width in [`SignatureSchemeId::frame_commitment_preimage`] (`4`, `S42@v2`).
+pub const KEY_COMMITMENT_PREIMAGE_LENGTH_BYTES: usize = 4;
 
 /// Domain-separation `NIST SP 800-185` `KMAC256` customization string `S` passed to [`boundary_wrappers::secret_wrapper::SecretWrapper::keyed_digest`].
 pub const KEY_COMMITMENT_KEYED_DIGEST_CUSTOMIZATION: &[u8] =
@@ -69,8 +75,8 @@ pub const MULTICODEC_MLKEM1024_PUB_CODE: u16 = 0x120D_u16;
 /// Inclusive minimum UTF-8 byte length of a canonical RFC 8785 JCS DID document (`2`).
 pub const MIN_DID_DOCUMENT_JCS_BYTES: usize = 2;
 
-/// Inclusive maximum UTF-8 byte length of a canonical RFC 8785 JCS DID document (`65_536`).
-pub const MAX_DID_DOCUMENT_JCS_BYTES: usize = 65_536;
+/// Inclusive maximum UTF-8 byte length of a canonical RFC 8785 JCS DID document (`24_576`).
+pub const MAX_DID_DOCUMENT_JCS_BYTES: usize = 24_576;
 
 /// `IANA` / `RFC 10024` TLS 1.3 hybrid key-exchange `NamedGroup` code point for `SecP384r1MLKEM1024` (`0x11ED`).
 pub const TLS_GROUP_SECP384R1_MLKEM1024_CODE: u16 = 0x11ED_u16;
@@ -81,34 +87,74 @@ pub const TLS_GROUP_X25519_MLKEM768_CODE: u16 = 0x11EC_u16;
 /// `IANA` TLS 1.3 `CipherSuite` code point for `TLS_AES_256_GCM_SHA384` (`0x1302`).
 pub const TLS_CIPHER_SUITE_AES_256_GCM_SHA384_CODE: u16 = 0x1302_u16;
 
-/// Canonical `32`-byte-word EVM ABI encoded byte length of a [`super::HandshakeKeyCommitment`] frame (`96`).
-pub const HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES: usize = 96;
+/// Canonical `32`-byte-word EVM ABI frame byte length of a [`super::HandshakeKeyCommitment`] (`96`).
+pub const HANDSHAKE_KEY_COMMITMENT_ABI_BYTES: usize = 96;
 
-/// Canonical `32`-byte-word EVM ABI encoded byte length of an initial [`super::PqKeyCommitment`] frame (`96`).
-pub const PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES: usize = 96;
+/// Versioned encoded byte length of a [`super::HandshakeKeyCommitment`] (`97`, `1 + 96`).
+pub const HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES: usize = 97;
 
-/// Canonical `32`-byte-word EVM ABI encoded byte length of a rotation-guarded [`super::PqKeyCommitment`] frame (`7_552`).
-pub const PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES: usize = 7_552;
+/// Canonical `32`-byte-word EVM ABI frame byte length of an initial [`super::PqKeyCommitment`] (`96`).
+pub const PQ_KEY_COMMITMENT_INITIAL_ABI_BYTES: usize = 96;
 
-/// Canonical `32`-byte-word EVM ABI encoded byte length of an on-chain digest-only [`super::DidDocumentAnchor`] frame (`64`).
-pub const ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES: usize = 64;
+/// Versioned encoded byte length of an initial [`super::PqKeyCommitment`] (`97`, `1 + 96`).
+pub const PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES: usize = 97;
 
-/// Maximum canonical `32`-byte-word EVM ABI encoded byte length of a `W3C CID v1.0` / `RFC 9964` `AKP` [`super::DidDocumentAnchor`] frame (`65_824`).
-pub const MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES: usize = 65_824;
+/// Canonical `32`-byte-word EVM ABI frame byte length of a rotation-guarded [`super::PqKeyCommitment`] (`7_552`).
+pub const PQ_KEY_COMMITMENT_ROTATED_ABI_BYTES: usize = 7_552;
 
-/// Maximum canonical `32`-byte-word EVM ABI encoded byte length of a `W3C CID v1.0` `Multikey` [`super::DidDocumentAnchor`] frame (`65_792`).
-pub const MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES: usize = 65_792;
+/// Versioned encoded byte length of a rotation-guarded [`super::PqKeyCommitment`] (`7_553`, `1 + 7_552`).
+pub const PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES: usize = 7_553;
 
-/// Canonical `32`-byte-word EVM ABI encoded byte length of a pinned pure `ML-DSA-87` [`super::TlsProfileDescriptor`] frame (`352`).
-pub const PINNED_TLS_PROFILE_ENCODED_BYTES: usize = 352;
+/// Canonical `32`-byte-word EVM ABI frame byte length of an on-chain digest-only [`super::DidDocumentAnchor`] (`64`).
+pub const ON_CHAIN_DID_DOCUMENT_ANCHOR_ABI_BYTES: usize = 64;
 
-/// Canonical `32`-byte-word EVM ABI encoded byte length of a WebPKI browser-endpoint [`super::TlsProfileDescriptor`] frame (`256`).
-pub const WEBPKI_TLS_PROFILE_ENCODED_BYTES: usize = 256;
+/// Versioned encoded byte length of an on-chain digest-only [`super::DidDocumentAnchor`] (`65`, `1 + 64`).
+pub const ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES: usize = 65;
+
+/// Maximum canonical `32`-byte-word EVM ABI frame byte length of a `W3C CID v1.0` / `RFC 9964` `AKP` [`super::DidDocumentAnchor`] (`24_864`).
+pub const MAX_AKP_DID_DOCUMENT_ANCHOR_ABI_BYTES: usize = 24_864;
+
+/// Maximum versioned encoded byte length of a `W3C CID v1.0` / `RFC 9964` `AKP` [`super::DidDocumentAnchor`] (`24_865`, `1 + 24_864`).
+pub const MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES: usize = 24_865;
+
+/// Maximum canonical `32`-byte-word EVM ABI frame byte length of a `W3C CID v1.0` `Multikey` [`super::DidDocumentAnchor`] (`24_832`).
+pub const MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ABI_BYTES: usize = 24_832;
+
+/// Maximum versioned encoded byte length of a `W3C CID v1.0` `Multikey` [`super::DidDocumentAnchor`] (`24_833`, `1 + 24_832`).
+pub const MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES: usize = 24_833;
+
+/// Canonical `32`-byte-word EVM ABI frame byte length of a pinned pure `ML-DSA-87` [`super::TlsProfileDescriptor`] (`384`).
+pub const PINNED_TLS_PROFILE_ABI_BYTES: usize = 384;
+
+/// Versioned encoded byte length of a pinned pure `ML-DSA-87` [`super::TlsProfileDescriptor`] (`385`, `1 + 384`).
+pub const PINNED_TLS_PROFILE_ENCODED_BYTES: usize = 385;
+
+/// Canonical `32`-byte-word EVM ABI frame byte length of a WebPKI browser-endpoint [`super::TlsProfileDescriptor`] (`288`).
+pub const WEBPKI_TLS_PROFILE_ABI_BYTES: usize = 288;
+
+/// Versioned encoded byte length of a WebPKI browser-endpoint [`super::TlsProfileDescriptor`] (`289`, `1 + 288`).
+pub const WEBPKI_TLS_PROFILE_ENCODED_BYTES: usize = 289;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PreimageDimensions {
+    pub(super) pk_len_u32: u32,
+    pub(super) capacity: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct TranscriptDimensions {
+    pub(super) context_len_u32: u32,
+    pub(super) encoding_len_u32: u32,
+    pub(super) capacity: usize,
+}
 
 pub(super) type InternalAdmissionReturn<T> = Result<T, KeyCommitmentError>;
 pub(super) type InternalBytesReturn = Result<Vec<u8>, KeyCommitmentError>;
 pub(super) type InternalFrameReturn = Result<FieldFrame, KeyCommitmentError>;
 pub(super) type InternalUnitReturn = Result<(), KeyCommitmentError>;
+pub(super) type InternalPreimageDimensionsReturn = Result<PreimageDimensions, KeyCommitmentError>;
+pub(super) type InternalTranscriptDimensionsReturn =
+    Result<TranscriptDimensions, KeyCommitmentError>;
 
 #[cfg(any(test, feature = "test-support"))]
 pub(super) type RawEncodingStrategy = BoxedStrategy<Vec<u8>>;
@@ -122,45 +168,59 @@ pub(super) type StringStrategy = BoxedStrategy<String>;
 pub enum KeyCommitmentDomain {
     /// Domain of [`KeyCommitmentDomain`] itself (`1`).
     Domain,
-    /// Domain of [`SignatureSchemeId`] (`2`).
+    /// Domain of [`KeyCommitmentEncodingVersion`] (`2`).
+    EncodingVersion,
+    /// Domain of [`SignatureSchemeId`] (`3`).
     SignatureScheme,
-    /// Domain of [`ReplayKeyingModeIdentifier`] (`3`).
+    /// Domain of [`ReplayKeyingModeIdentifier`] (`4`).
     ReplayKeyingMode,
-    /// Domain of [`DidVerificationMethodEncoding`] (`4`).
+    /// Domain of [`DidVerificationMethodEncoding`] (`5`).
     DidVerificationMethodEncoding,
-    /// Domain of [`DidKeyAgreementSuiteIdentifier`] (`5`).
+    /// Domain of [`DidKeyAgreementSuiteIdentifier`] (`6`).
     DidKeyAgreementSuite,
-    /// Domain of [`TlsKeyExchangeGroupIdentifier`] (`6`).
+    /// Domain of [`TlsKeyExchangeGroupIdentifier`] (`7`).
     TlsKeyExchangeGroup,
-    /// Domain of [`TlsCipherSuiteIdentifier`] (`7`).
+    /// Domain of [`TlsCipherSuiteIdentifier`] (`8`).
     TlsCipherSuite,
-    /// Domain of [`TlsPeerAuthenticationMode`] (`8`).
+    /// Domain of [`TlsPeerAuthenticationMode`] (`9`).
     TlsPeerAuthenticationMode,
-    /// Domain of [`HandshakeKeyCommitmentFormDescriptor`] (`9`).
+    /// Domain of [`HandshakeKeyCommitmentFormDescriptor`] (`10`).
     HandshakeKeyCommitmentForm,
-    /// Domain of [`PqKeyCommitmentFormDescriptor`] (`10`).
+    /// Domain of [`PqKeyCommitmentFormDescriptor`] (`11`).
     PqKeyCommitmentForm,
-    /// Domain of [`DidDocumentAnchorFormDescriptor`] (`11`).
+    /// Domain of [`DidDocumentAnchorFormDescriptor`] (`12`).
     DidDocumentAnchorForm,
-    /// Domain of [`TlsProfileDescriptorFormDescriptor`] (`12`).
+    /// Domain of [`TlsProfileDescriptorFormDescriptor`] (`13`).
     TlsProfileDescriptorForm,
 }
 
 /// Two-arm boundary admission return type for [`KeyCommitmentDomain`].
 pub type KeyCommitmentDomainAdmissionReturn = Result<KeyCommitmentDomain, KeyCommitmentError>;
 
-/// Closed cryptographic signature-scheme identifier (`S42`, `IW-03`, `X33`).
+/// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum KeyCommitmentEncodingVersion {
+    /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
+    V1,
+}
+
+/// Two-arm boundary admission return type for [`KeyCommitmentEncodingVersion`].
+pub type KeyCommitmentEncodingVersionAdmissionReturn =
+    Result<KeyCommitmentEncodingVersion, KeyCommitmentError>;
+
+/// Closed cryptographic signature-scheme identifier (`S42@v2`, `IW-03@v2`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: S42, X33, BRANCH-PREIMAGE-VALID, BRANCH-SCHEME-PQ-ROTATION-AND-MIGRATION-AUTHORITY
+/// // Covers: S42@v2, X33@v2, BRANCH-PREIMAGE-VALID@v2, BRANCH-SCHEME-PQ-ROTATION-AND-MIGRATION-AUTHORITY
 /// // Contract: SignatureSchemeId::MlDsa87 holds exclusive post-quantum rotation authority and frames injective CT-KEY-COMMIT-V1 preimages.
 /// // Arrange: SignatureSchemeId::MlDsa87, SignatureSchemeId::Secp256k1, and a 2,592-byte ML-DSA-87 public key.
 /// // Act: query has_pq_rotation_and_migration_authority on both schemes and frame the ML-DSA-87 commitment preimage.
 /// // Assert: MlDsa87 authority is true, Secp256k1 authority is false, and preimage equals b"CT-KEY-COMMIT-V1" || 0x0001 || u32be(2592) || pk.
 /// use protocol_products::key_commitment::{
-///     KEY_COMMITMENT_DOMAIN_TAG, KeyCommitmentError, ML_DSA_87_PUBLIC_KEY_BYTES,
+///     KEY_COMMITMENT_DOMAIN_TAG, KEY_COMMITMENT_PREIMAGE_LENGTH_BYTES,
+///     KEY_COMMITMENT_PREIMAGE_SCHEME_BYTES, KeyCommitmentError, ML_DSA_87_PUBLIC_KEY_BYTES,
 ///     SignatureSchemeId,
 /// };
 ///
@@ -177,7 +237,13 @@ pub type KeyCommitmentDomainAdmissionReturn = Result<KeyCommitmentDomain, KeyCom
 /// // Assert
 /// assert!(mldsa87_authority);
 /// assert!(!secp256k1_authority);
-/// assert_eq!(preimage.len(), KEY_COMMITMENT_DOMAIN_TAG.len() + 2 + 4 + ML_DSA_87_PUBLIC_KEY_BYTES);
+/// assert_eq!(
+///     preimage.len(),
+///     KEY_COMMITMENT_DOMAIN_TAG.len()
+///         + KEY_COMMITMENT_PREIMAGE_SCHEME_BYTES
+///         + KEY_COMMITMENT_PREIMAGE_LENGTH_BYTES
+///         + ML_DSA_87_PUBLIC_KEY_BYTES
+/// );
 /// assert_eq!(&preimage[..16], KEY_COMMITMENT_DOMAIN_TAG);
 /// assert_eq!(&preimage[16..18], &[0x00, 0x01]);
 /// assert_eq!(&preimage[18..22], &[0x00, 0x00, 0x0A, 0x20]);

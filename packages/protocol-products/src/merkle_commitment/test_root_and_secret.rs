@@ -1,6 +1,6 @@
 //! Unit tests for [`MerkleRootProduct`] and [`MerkleVerificationSecretProduct`].
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
     KeyedDigestParamsOverrides, SecretFormDescriptor, SecretWrapperConstructorParamsOverrides,
@@ -24,7 +24,7 @@ use super::{
     build_merkle_verification_secret_view,
 };
 
-/// Covers: CR-02, EC-02, BRANCH-ROOT-PRODUCT-ENCODE-VIEW-MISMATCH
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-ROOT-PRODUCT-ENCODE-VIEW-MISMATCH
 /// Contract: MerkleRootProduct::try_new refuses Option C1 non-CtMerkle512_4kV1 Public roots and mismatched (form, view) pairs.
 /// Arrange: Blake3Bao1k root paired with PlaintextPublic, Blake3Bao1k root paired with ClaimSet, and PlaintextAbsent view paired with Ciphertext form.
 /// Act: invoke MerkleRootProduct::try_new on each mismatched parameter set.
@@ -78,20 +78,28 @@ fn merkle_root_product_try_new_refuses_option_c1_and_form_view_mismatches() {
     );
 } // merkle_root_product_try_new_refuses_option_c1_and_form_view_mismatches
 
-/// Covers: CR-02, EC-02, XA-01, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS, BRANCH-ROOT-PRODUCT-DECODE-FORM-MISMATCH, BRANCH-ROOT-PRODUCT-DECODE-CODEC-ERROR
-/// Contract: MerkleRootProduct round-trips all 18 closed forms across FieldFrame and EvmAbi and refuses mismatched forms and truncated wire bytes.
-/// Arrange: valid built MerkleRootProduct for every variant in MerkleRootForm::ALL plus a truncated wire wrapper.
-/// Act: decode each valid wrapper against its form, decode against a distinct form, and decode the truncated wrapper.
-/// Assert: every valid wrapper round-trips its form and view, form mismatch returns FormDescriptorMismatch, and truncated wire returns CanonicalCodec.
+/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-FORM-MISMATCH, BRANCH-ROOT-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-ROOT-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-ROOT-PRODUCT-DECODE-CODEC-ERROR@v2
+/// Contract: MerkleRootProduct round-trips all 18 closed forms across FieldFrame and EvmAbi and refuses mismatched forms, empty encodings, unsupported version tags, and truncated V1 wire bytes.
+/// Arrange: valid built MerkleRootProduct for every variant in MerkleRootForm::ALL plus empty, unsupported-version (wire tag 2), and V1-prefixed truncated wrappers.
+/// Act: decode each valid wrapper against its form, decode against a distinct form, and decode empty, unsupported-version, and truncated wrappers.
+/// Assert: every valid wrapper round-trips its form and view, form mismatch returns FormDescriptorMismatch, empty returns EmptyCanonicalEncoding, bad version returns UnsupportedEncodingVersion, and truncated V1 wire returns CanonicalCodec.
 #[test]
 fn merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors() {
     // Arrange
     let forms = MerkleRootForm::ALL;
     let first_form = forms[0];
     let second_form = forms[1];
+    let empty_wrapper = MerkleRootProduct {
+        form: first_form,
+        canonical_bytes: Vec::new(),
+    };
+    let bad_version = MerkleRootProduct {
+        form: first_form,
+        canonical_bytes: vec![2_u8, 0xAA_u8],
+    };
     let truncated = MerkleRootProduct {
         form: first_form,
-        canonical_bytes: vec![0x00_u8],
+        canonical_bytes: vec![1_u8, 0x00_u8],
     };
 
     // Act & Assert
@@ -129,6 +137,16 @@ fn merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors()
             accepted_form: Some(second_form),
         },
     ));
+    let empty_err = empty_wrapper.decode_receipt(build_decode_merkle_root_params(
+        DecodeMerkleRootParamsOverrides {
+            accepted_form: Some(first_form),
+        },
+    ));
+    let ver_err = bad_version.decode_receipt(build_decode_merkle_root_params(
+        DecodeMerkleRootParamsOverrides {
+            accepted_form: Some(first_form),
+        },
+    ));
     let codec_err = truncated.decode_receipt(build_decode_merkle_root_params(
         DecodeMerkleRootParamsOverrides {
             accepted_form: Some(first_form),
@@ -137,6 +155,16 @@ fn merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors()
 
     // Assert
     assert_eq!(mismatch, Err(MerkleCommitmentError::FormDescriptorMismatch));
+    assert_eq!(
+        empty_err,
+        Err(MerkleCommitmentError::EmptyCanonicalEncoding)
+    );
+    assert_eq!(
+        ver_err,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 2_u8,
+        })
+    );
     assert_eq!(
         codec_err,
         Err(MerkleCommitmentError::CanonicalCodec(
@@ -148,7 +176,7 @@ fn merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors()
     );
 } // merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors
 
-/// Covers: CR-02, EC-02, XA-01, BRANCH-ROOT-PRODUCT-DECODE-DOMAIN-OR-CANONICAL-REFUSAL
+/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-ROOT-PRODUCT-DECODE-DOMAIN-OR-CANONICAL-REFUSAL@v2
 /// Contract: MerkleRootProduct::decode_receipt refuses mismatched wire header tags, non-zero PlaintextAbsent roots, and all-zero or dirty-padded roots.
 /// Arrange: 4-field FieldFrame wrappers carrying altered role tag, non-zero PlaintextAbsent root, all-zero CtMerkle512 root, and dirty-padded Blake3Bao1k root.
 /// Act: invoke decode_receipt on each domain-corrupted MerkleRootProduct.
@@ -236,7 +264,7 @@ fn merkle_root_product_decode_receipt_refuses_domain_corrupted_frames() {
     );
 } // merkle_root_product_decode_receipt_refuses_domain_corrupted_frames
 
-/// Covers: SW-04, EC-02, BRANCH-SECRET-PRODUCT-ENCODE-MISMATCH-OR-INVALID-DESCRIPTOR, BRANCH-SECRET-PRODUCT-ENCODE-ALL-ZERO-REFUSED
+/// Covers: SW-04@v2, EC-02@v2, BRANCH-SECRET-PRODUCT-ENCODE-MISMATCH-OR-INVALID-DESCRIPTOR, BRANCH-SECRET-PRODUCT-ENCODE-ALL-ZERO-REFUSED
 /// Contract: MerkleVerificationSecretProduct::try_new refuses scheme mismatch, wrong SecretFormDescriptor, and all-zero 32-byte keys.
 /// Arrange: mismatched scheme view, PieceGroupKey SecretWrapper, 16-byte VerificationSecret wrapper, and all-zero 32-byte VerificationSecret wrapper.
 /// Act: invoke MerkleVerificationSecretProduct::try_new on each invalid input.
@@ -344,7 +372,7 @@ fn merkle_verification_secret_product_try_new_refuses_mismatched_descriptor_and_
     );
 } // merkle_verification_secret_product_try_new_refuses_mismatched_descriptor_and_zero_keys
 
-/// Covers: SW-04, EC-02, XA-01, BRANCH-SECRET-PRODUCT-ENCODE-SUCCESS, BRANCH-SECRET-PRODUCT-KEYED-DIGEST, BRANCH-SECRET-PRODUCT-DECODE-SUCCESS, BRANCH-SECRET-PRODUCT-DEBUG-DISPLAY-AND-TEST-CT-EQ
+/// Covers: SW-04@v2, EC-02@v2, XA-01@v2, BRANCH-SECRET-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-KEYED-DIGEST, BRANCH-SECRET-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-DEBUG-DISPLAY-AND-TEST-CT-EQ
 /// Contract: MerkleVerificationSecretProduct round-trips all 4 closed forms, computes keyed_digest, formats without secret leakage, and implements constant-time PartialEq.
 /// Arrange: ASCII secret payload wrapped in VerificationSecret across all 4 MerkleVerificationSecretForm::ALL variants (plus alternate-key and opposite-codec-form products) and empty-key digest params.
 /// Act: encode, format Debug/Display, evaluate keyed_digest (valid and empty key), decode_receipt, and compare via PartialEq.
@@ -448,11 +476,11 @@ fn merkle_verification_secret_product_round_trips_digests_renders_safely_and_com
     }
 } // merkle_verification_secret_product_round_trips_digests_renders_safely_and_compares_ct
 
-/// Covers: SW-04, XA-01, BRANCH-SECRET-PRODUCT-DECODE-REFUSAL
-/// Contract: MerkleVerificationSecretProduct::decode_receipt refuses mismatched forms, wrong inner SecretMaterialKind, corrupt frames, wrong scheme tag, and zero keys.
-/// Arrange: valid secret product decoded under wrong form, PieceGroupKey inner wrapper, truncated frame wrapper, wrong scheme_tag frame, and zero-key frame.
-/// Act: invoke decode_receipt on all five refusal wrappers.
-/// Assert: exact errors match FormDescriptorMismatch, InvalidVerificationSecretDescriptor, CanonicalCodec, EncodedHeaderTagMismatch, and AllZeroVerificationSecret.
+/// Covers: SW-04@v2, XA-01@v2, BRANCH-SECRET-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-SECRET-PRODUCT-DECODE-REFUSAL@v2
+/// Contract: MerkleVerificationSecretProduct::decode_receipt refuses mismatched forms, wrong inner SecretMaterialKind, unsupported version tags, corrupt V1 frames, wrong scheme tag, and zero keys.
+/// Arrange: valid secret product decoded under wrong form, PieceGroupKey inner wrapper, unsupported-version wrapper, V1-prefixed truncated frame wrapper, wrong scheme_tag frame, and zero-key frame.
+/// Act: invoke decode_receipt on all six refusal wrappers.
+/// Assert: exact errors match FormDescriptorMismatch, InvalidVerificationSecretDescriptor, UnsupportedEncodingVersion, CanonicalCodec, EncodedHeaderTagMismatch, and AllZeroVerificationSecret.
 #[test]
 fn merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers() {
     // Arrange
@@ -474,13 +502,22 @@ fn merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers() 
             secret_bytes: Some(vec![0x55_u8; VERIFICATION_SECRET_BYTE_LENGTH]),
         }),
     };
+    let bad_version = MerkleVerificationSecretProduct {
+        form,
+        encoded_secret: build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SecretFormDescriptor::VerificationSecret {
+                declared_byte_length: 2,
+            }),
+            secret_bytes: Some(vec![0_u8, 0xAA_u8]),
+        }),
+    };
     let truncated = MerkleVerificationSecretProduct {
         form,
         encoded_secret: build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
             form_descriptor: Some(SecretFormDescriptor::VerificationSecret {
-                declared_byte_length: 1,
+                declared_byte_length: 2,
             }),
-            secret_bytes: Some(vec![0x00_u8]),
+            secret_bytes: Some(vec![1_u8, 0x00_u8]),
         }),
     };
     let encode_secret_frame = |scheme_code: u8, key: [u8; VERIFICATION_SECRET_BYTE_LENGTH]| {
@@ -515,6 +552,7 @@ fn merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers() 
         },
     ));
     let r_mat = wrong_material.decode_receipt(params);
+    let r_ver = bad_version.decode_receipt(params);
     let r_trunc = truncated.decode_receipt(params);
     let r_tag = wrong_tag.decode_receipt(params);
     let r_zero = zero_key.decode_receipt(params);
@@ -526,6 +564,12 @@ fn merkle_verification_secret_product_decode_receipt_refuses_corrupt_wrappers() 
         Err(MerkleCommitmentError::InvalidVerificationSecretDescriptor {
             expected_byte_length: VERIFICATION_SECRET_BYTE_LENGTH,
             actual_descriptor: piece_desc,
+        })
+    );
+    assert_eq!(
+        r_ver,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 0_u8,
         })
     );
     assert_eq!(

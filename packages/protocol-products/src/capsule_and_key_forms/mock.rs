@@ -20,6 +20,7 @@ use super::interface::{
     CapsuleFormDescriptor, EncapsulatedKeyFormDescriptor, MIN_C12_MP_CAPSULE_C_A_BYTES,
     MIN_C12_MP_CAPSULE_C_U_BYTES,
 };
+use super::interface_error::CapsuleAndKeyFormsError;
 use super::interface_products::{
     AlternativeDCapsuleMaterialView, BonehBoyenBls12_381CapsuleMaterialView,
     BonehBoyenBn254CapsuleMaterialView, C12MpCapsuleMaterialView, CapsuleProduct,
@@ -200,7 +201,10 @@ pub fn build_alternative_d_capsule_material_view(
 
 pub(super) fn default_capsule_view_for_form(form: CapsuleFormDescriptor) -> CapsuleView {
     match form {
-        CapsuleFormDescriptor::C12MpAsset => CapsuleView::C12MpAsset(
+        CapsuleFormDescriptor::C12MpCat5Asset => CapsuleView::C12MpCat5Asset(
+            build_c12_mp_capsule_material_view(C12MpCapsuleMaterialViewOverrides::default()),
+        ),
+        CapsuleFormDescriptor::C12MpCat3Asset => CapsuleView::C12MpCat3Asset(
             build_c12_mp_capsule_material_view(C12MpCapsuleMaterialViewOverrides::default()),
         ),
         CapsuleFormDescriptor::BonehBoyenBls12_381Asset => CapsuleView::BonehBoyenBls12_381Asset(
@@ -437,7 +441,7 @@ pub fn build_single_use_encapsulated_key_product_receipt_params(
 /// Optional field overrides for [`build_single_use_encapsulated_key_commit_error`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SingleUseEncapsulatedKeyCommitErrorOverrides {
-    pub reason: Option<SingleUseWrapperError>,
+    pub reason: Option<CapsuleAndKeyFormsError>,
     pub unconsumed: Option<SingleUseEncapsulatedKeyProduct>,
 }
 
@@ -457,12 +461,17 @@ pub fn build_single_use_encapsulated_key_commit_error(
     });
     let reason = overrides
         .reason
-        .unwrap_or(SingleUseWrapperError::SecretWrapper(
-            SecretWrapperError::MemoryOnlySecretPersistenceRefused {
-                material_kind: SecretMaterialKind::DerivedKeyMaterial,
-            },
+        .unwrap_or(CapsuleAndKeyFormsError::SingleUseWrapper(
+            SingleUseWrapperError::SecretWrapper(
+                SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+                    material_kind: SecretMaterialKind::DerivedKeyMaterial,
+                },
+            ),
         ));
-    SingleUseEncapsulatedKeyCommitError { reason, unconsumed }
+    SingleUseEncapsulatedKeyCommitError {
+        reason,
+        unconsumed: Box::new(unconsumed),
+    }
 }
 
 /// Unit overrides struct for [`build_capsule_public_keyed_digest_params`].

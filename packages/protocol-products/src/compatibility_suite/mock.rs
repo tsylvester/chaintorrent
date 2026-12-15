@@ -69,9 +69,9 @@ pub fn build_payload_cipher_iv_constructor_params(
     overrides: PayloadCipherIvConstructorParamsOverrides,
 ) -> PayloadCipherIvConstructorParams<'_> {
     let default_layout = if bytes.len() == AES_CTR_96_IV_BYTES {
-        CounterLayout::AesCtr96Iv32Block
+        CounterLayout::NinetySixIvThirtyTwo
     } else {
-        CounterLayout::AesCtr64Iv64Block
+        CounterLayout::SixtyFourIvSixtyFour
     };
     PayloadCipherIvConstructorParams {
         counter_layout: overrides.counter_layout.unwrap_or(default_layout),
@@ -96,14 +96,14 @@ pub fn build_payload_cipher_iv(overrides: PayloadCipherIvOverrides) -> PayloadCi
             .as_ref()
             .is_some_and(|b| b.len() == AES_CTR_96_IV_BYTES)
         {
-            CounterLayout::AesCtr96Iv32Block
+            CounterLayout::NinetySixIvThirtyTwo
         } else {
-            CounterLayout::AesCtr64Iv64Block
+            CounterLayout::SixtyFourIvSixtyFour
         }
     });
     let width = match layout {
-        CounterLayout::AesCtr64Iv64Block => AES_CTR_64_IV_BYTES,
-        CounterLayout::AesCtr96Iv32Block => AES_CTR_96_IV_BYTES,
+        CounterLayout::SixtyFourIvSixtyFour => AES_CTR_64_IV_BYTES,
+        CounterLayout::NinetySixIvThirtyTwo => AES_CTR_96_IV_BYTES,
     };
     let raw = overrides
         .bytes
@@ -150,15 +150,17 @@ pub struct CompatibilityStatementCommonContextOverrides {
     pub chain_forms: Option<SuiteChainFormsIdentifier>,
 }
 
-/// Builds a valid [`CompatibilityStatementCommonContext`], defaulting to a pure post-quantum `C12MpAsset` `ChainPq` context aligned with any supplied `credential_form`.
+/// Builds a valid [`CompatibilityStatementCommonContext`], defaulting to a pure post-quantum `C12MpCat5Asset` `ChainPq` context aligned with any supplied `credential_form`.
 pub fn build_compatibility_statement_common_context(
     overrides: CompatibilityStatementCommonContextOverrides,
 ) -> CompatibilityStatementCommonContext {
     let credential_form = overrides
         .credential_form
-        .unwrap_or(CredentialForm::C12MpAsset);
+        .unwrap_or(CredentialForm::C12MpCat5Asset);
     let default_kem = match credential_form {
-        CredentialForm::C12MpAsset => SuiteKemConstructionIdentifier::C12Mp,
+        CredentialForm::C12MpCat5Asset | CredentialForm::C12MpCat3Asset => {
+            SuiteKemConstructionIdentifier::C12Mp
+        }
         CredentialForm::AlternativeDDualEntitlement => {
             SuiteKemConstructionIdentifier::AlternativeDDualC12MpBb1
         }
@@ -169,14 +171,22 @@ pub fn build_compatibility_statement_common_context(
     };
     let default_env_alg = EnvelopeAlgebraIdentifier::for_credential_form(credential_form);
     let default_env = match default_env_alg {
-        EnvelopeAlgebraIdentifier::ModuleLwe => SuiteEnvelopeConstructionIdentifier::MlweEnvelope,
+        EnvelopeAlgebraIdentifier::ModuleLweCat5 | EnvelopeAlgebraIdentifier::ModuleLweCat3 => {
+            SuiteEnvelopeConstructionIdentifier::MlweEnvelope
+        }
         EnvelopeAlgebraIdentifier::DualModuleLweBls12_381 => {
             SuiteEnvelopeConstructionIdentifier::AlternativeDDualMlweElGamal
         }
-        _ => SuiteEnvelopeConstructionIdentifier::PairingElGamal,
+        EnvelopeAlgebraIdentifier::ElGamalBls12_381
+        | EnvelopeAlgebraIdentifier::ElGamalBn254
+        | EnvelopeAlgebraIdentifier::MlKem1024Pairwise
+        | EnvelopeAlgebraIdentifier::MlKem1024P384Pairwise => {
+            SuiteEnvelopeConstructionIdentifier::PairingElGamal
+        }
     };
     let default_verifier = match credential_form {
-        CredentialForm::C12MpAsset => VerifierForm::Lnp22VeRegimeB,
+        CredentialForm::C12MpCat5Asset => VerifierForm::Lnp22VeCat5RegimeB,
+        CredentialForm::C12MpCat3Asset => VerifierForm::Lnp22VeCat3RegimeB,
         CredentialForm::AlternativeDDualEntitlement => VerifierForm::AlternativeDConjunctiveRegimeB,
         CredentialForm::BonehBoyenBls12_381Asset
         | CredentialForm::BonehBoyenBls12_381Entitlement => VerifierForm::SchnorrG2Direct,
@@ -186,9 +196,10 @@ pub fn build_compatibility_statement_common_context(
     };
     let verifier_form = overrides.verifier_form.unwrap_or(default_verifier);
     let default_proof = match verifier_form {
-        VerifierForm::Lnp22VeRegimeB | VerifierForm::Lnp22VeRegimeA => {
-            SuiteProofConstructionIdentifier::Lnp22Ve
-        }
+        VerifierForm::Lnp22VeCat5RegimeB
+        | VerifierForm::Lnp22VeCat5RegimeA
+        | VerifierForm::Lnp22VeCat3RegimeB
+        | VerifierForm::Lnp22VeCat3RegimeA => SuiteProofConstructionIdentifier::Lnp22Ve,
         VerifierForm::SchnorrG2Direct | VerifierForm::SchnorrBn254G2FirstMessage => {
             SuiteProofConstructionIdentifier::SchnorrFs
         }
@@ -268,7 +279,7 @@ pub fn build_pairing_collaborator_binding_view(
             .unwrap_or(SuiteHashToScalarIdentifier::Keccak256),
         target_group_encoding: overrides
             .target_group_encoding
-            .unwrap_or(SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537Fp12Be),
+            .unwrap_or(SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537),
     }
 }
 
@@ -311,16 +322,22 @@ pub fn build_pairing_compatibility_statement_view(
             ..CompatibilityStatementCommonContextOverrides::default()
         })
     });
+    let default_h2s =
+        if common.capability_choice == AlgebraicCapabilityChoice::DualModuleLweBls12_381 {
+            SuiteHashToScalarIdentifier::CShake256Wide
+        } else {
+            SuiteHashToScalarIdentifier::Keccak256
+        };
     let default_tg = if common.capability_choice == AlgebraicCapabilityChoice::Bn254 {
-        SuiteTargetGroupEncodingIdentifier::Bn254Eip197Fp12Be
+        SuiteTargetGroupEncodingIdentifier::Bn254Eip197
     } else {
-        SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537Fp12Be
+        SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537
     };
     PairingCompatibilityStatementView {
         common,
         pairing_collaborators: overrides.pairing_collaborators.unwrap_or_else(|| {
             build_pairing_collaborator_binding_view(PairingCollaboratorBindingViewOverrides {
-                hash_to_scalar: None,
+                hash_to_scalar: Some(default_h2s),
                 target_group_encoding: Some(default_tg),
             })
         }),
@@ -339,7 +356,7 @@ pub(super) fn default_statement_view_for_form_and_chain(
                     common: build_compatibility_statement_common_context(
                         CompatibilityStatementCommonContextOverrides {
                             suite_id: suite_fill.map(make_suite_id_with_fill),
-                            credential_form: Some(CredentialForm::C12MpAsset),
+                            credential_form: Some(CredentialForm::C12MpCat5Asset),
                             chain_forms: chain_override,
                             ..CompatibilityStatementCommonContextOverrides::default()
                         },
@@ -358,7 +375,12 @@ pub(super) fn default_statement_view_for_form_and_chain(
                     },
                 ),
                 pairing_collaborators: build_pairing_collaborator_binding_view(
-                    PairingCollaboratorBindingViewOverrides::default(),
+                    PairingCollaboratorBindingViewOverrides {
+                        hash_to_scalar: Some(SuiteHashToScalarIdentifier::CShake256Wide),
+                        target_group_encoding: Some(
+                            SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537,
+                        ),
+                    },
                 ),
             })
         }
@@ -373,7 +395,12 @@ pub(super) fn default_statement_view_for_form_and_chain(
                     },
                 ),
                 pairing_collaborators: build_pairing_collaborator_binding_view(
-                    PairingCollaboratorBindingViewOverrides::default(),
+                    PairingCollaboratorBindingViewOverrides {
+                        hash_to_scalar: Some(SuiteHashToScalarIdentifier::Keccak256),
+                        target_group_encoding: Some(
+                            SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537,
+                        ),
+                    },
                 ),
             })
         }

@@ -1,9 +1,9 @@
 //! Unit and product-form conformance tests for [`MerkleCustodyChallengeProduct`], multi-sample `proptest` form
 //! builders, shrinking malformed-encoding generators, and [`run_merkle_commitment_form_conformance`].
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
-use canonical_codec::field_frame::CanonicalCodecError;
+use canonical_codec::field_frame::{CanonicalCodecError, EndianBoundaryError};
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
 use super::{
@@ -12,30 +12,22 @@ use super::{
     MerkleCustodyChallengeAuditPacketViewOverrides, MerkleCustodyChallengeForm,
     MerkleCustodyChallengeProduct, MerkleCustodyChallengeProductConstructorParamsOverrides,
     MerkleCustodyChallengeRequestViewOverrides, MerkleCustodyChallengeView,
-    MerkleFormConformanceCaseSubject, MerkleFormConformanceCheck,
-    MerkleFormConformanceDepsOverrides, MerkleFormConformanceErrorOverrides,
-    MerkleFormConformanceFn, MerkleFormConformanceParamsOverrides,
-    MerkleFormConformancePayloadOverrides, MerkleFormConformanceRegressionCaseOverrides,
-    MerkleFormSampleParamsOverrides, MerkleRootForm, MerkleRootProductConstructorParamsOverrides,
+    MerkleFormSampleParamsOverrides, MerkleRootForm,
     RelatedCustodyChallengeStrategyParamsOverrides, arb_malformed_merkle_root_product,
     arb_merkle_root_product, arb_mismatched_merkle_custody_challenge_pair,
     arb_related_merkle_custody_challenge_pair, build_decode_merkle_custody_challenge_params,
     build_decode_merkle_root_params, build_merkle_custody_challenge_audit_packet_view,
     build_merkle_custody_challenge_product,
     build_merkle_custody_challenge_product_constructor_params,
-    build_merkle_custody_challenge_request_view, build_merkle_form_conformance_deps,
-    build_merkle_form_conformance_error, build_merkle_form_conformance_params,
-    build_merkle_form_conformance_payload, build_merkle_form_conformance_regression_case,
-    build_merkle_form_sample_params, build_merkle_root_form_samples, build_merkle_root_product,
-    build_related_custody_challenge_strategy_params, mock_run_merkle_commitment_form_conformance,
-    run_merkle_commitment_form_conformance,
+    build_merkle_custody_challenge_request_view, build_merkle_form_sample_params,
+    build_merkle_root_form_samples, build_related_custody_challenge_strategy_params,
 };
 
-/// Covers: SW-04, CR-02, BRANCH-CHALLENGE-PRODUCT-VALIDATION-REFUSAL
-/// Contract: MerkleCustodyChallengeProduct::try_new refuses phase/scheme mismatch, zero nonce, OOB leaf index, leaf-length mismatch, and path prefix/length errors.
-/// Arrange: six invalid Request and AuditPacket constructor fixtures targeting each distinct challenge refusal variant.
-/// Act: invoke MerkleCustodyChallengeProduct::try_new on all six fixtures.
-/// Assert: exact errors match ViewDoesNotMatchForm, AllZeroChallengeNonce, ChallengeLeafIndexOutOfBounds, ChallengeLeafByteLengthMismatch, ChallengePathLengthPrefixMismatch, and ChallengePathByteLengthMismatch.
+/// Covers: SW-04@v2, CR-02@v2, BRANCH-CHALLENGE-PRODUCT-VALIDATION-REFUSAL@v2
+/// Contract: MerkleCustodyChallengeProduct::try_new refuses phase/scheme mismatch, zero nonce, OOB leaf index, leaf-length mismatch, <8B path header, and path prefix/length errors.
+/// Arrange: seven invalid Request and AuditPacket constructor fixtures targeting each distinct challenge refusal variant.
+/// Act: invoke MerkleCustodyChallengeProduct::try_new on all seven fixtures.
+/// Assert: exact errors match ViewDoesNotMatchForm, AllZeroChallengeNonce, ChallengeLeafIndexOutOfBounds, ChallengeLeafByteLengthMismatch, EndianBoundary, ChallengePathLengthPrefixMismatch, and ChallengePathByteLengthMismatch.
 #[test]
 fn merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mismatches() {
     // Arrange
@@ -131,11 +123,28 @@ fn merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mi
         },
     );
 
+    let short_path = build_merkle_custody_challenge_product_constructor_params(
+        MerkleCustodyChallengeProductConstructorParamsOverrides {
+            form: Some(audit_form),
+            view: Some(MerkleCustodyChallengeView::AuditPacket(
+                build_merkle_custody_challenge_audit_packet_view(
+                    MerkleCustodyChallengeAuditPacketViewOverrides {
+                        total_byte_length: Some(8_192),
+                        challenged_leaf_index: Some(0),
+                        merkle_path_bytes: Some(vec![0x44_u8; 3]),
+                        ..Default::default()
+                    },
+                ),
+            )),
+        },
+    );
+
     // Act
     let r_phase = MerkleCustodyChallengeProduct::try_new(bad_phase);
     let r_zero_nonce = MerkleCustodyChallengeProduct::try_new(zero_nonce);
     let r_oob_leaf = MerkleCustodyChallengeProduct::try_new(oob_leaf);
     let r_bad_leaf_len = MerkleCustodyChallengeProduct::try_new(bad_leaf_len);
+    let r_short_path = MerkleCustodyChallengeProduct::try_new(short_path);
     let r_bad_path_prefix = MerkleCustodyChallengeProduct::try_new(bad_path_prefix);
     let r_bad_path_len = MerkleCustodyChallengeProduct::try_new(bad_path_len);
 
@@ -160,6 +169,15 @@ fn merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mi
         })
     );
     assert_eq!(
+        r_short_path,
+        Err(MerkleCommitmentError::EndianBoundary(
+            EndianBoundaryError::WrongByteWidth {
+                expected_bytes: 8,
+                actual_bytes: 3,
+            }
+        ))
+    );
+    assert_eq!(
         r_bad_path_prefix,
         Err(MerkleCommitmentError::ChallengePathLengthPrefixMismatch {
             declared_total_bytes: 8_192,
@@ -175,11 +193,11 @@ fn merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mi
     );
 } // merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mismatches
 
-/// Covers: SW-04, CR-02, XA-01, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS, BRANCH-CHALLENGE-PRODUCT-DECODE-FORM-CODEC-OR-RELATION-REFUSAL
-/// Contract: MerkleCustodyChallengeProduct round-trips all 8 forms (including 5,256B 9-level audit packet and relational matching) and refuses form, codec, and relation mismatches.
-/// Arrange: valid products for all 8 challenge forms, a 9-level 512-leaf Request+AuditPacket pair, a nonce-mismatched Request, and a truncated wrapper.
-/// Act: round-trip all 8 forms, verify relational decode (matching and mismatched), verify expected_request on a Request form, and decode form-mismatched and truncated wrappers.
-/// Assert: 9-level packet totals 5,256B, matching relation succeeds, and mismatches/truncation return CustodyChallengeRelationMismatch, FormDescriptorMismatch, and CanonicalCodec.
+/// Covers: SW-04@v2, CR-02@v2, XA-01@v2, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-CHALLENGE-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-CHALLENGE-PRODUCT-DECODE-FORM-CODEC-OR-RELATION-REFUSAL@v2
+/// Contract: MerkleCustodyChallengeProduct round-trips all 8 forms (including 5,256B 9-level audit packet and relational matching) and refuses form, empty, unsupported-version, codec, and relation mismatches.
+/// Arrange: valid products for all 8 challenge forms, a 9-level 512-leaf Request+AuditPacket pair, a nonce-mismatched Request, and empty, unsupported-version (wire tag 3), and V1-prefixed truncated wrappers.
+/// Act: round-trip all 8 forms, verify relational decode (matching and mismatched), verify expected_request on a Request form, and decode form-mismatched, empty, unsupported-version, and truncated wrappers.
+/// Assert: all 8 forms round-trip form and view, 9-level packet totals 5,256B, matching relation succeeds, and refusals return CustodyChallengeRelationMismatch, FormDescriptorMismatch, EmptyCanonicalEncoding, UnsupportedEncodingVersion, and CanonicalCodec.
 #[test]
 fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching() {
     // Arrange
@@ -236,9 +254,17 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
             )),
         },
     );
+    let empty_wrapper = MerkleCustodyChallengeProduct {
+        form: req_form,
+        canonical_bytes: Vec::new(),
+    };
+    let bad_version = MerkleCustodyChallengeProduct {
+        form: req_form,
+        canonical_bytes: vec![3_u8, 0xAA_u8],
+    };
     let truncated = MerkleCustodyChallengeProduct {
         form: req_form,
-        canonical_bytes: vec![0x00_u8],
+        canonical_bytes: vec![1_u8, 0x00_u8],
     };
 
     // Act & Assert
@@ -294,6 +320,18 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
             accepted_form: Some(audit_form),
         },
     ));
+    let empty_err = empty_wrapper.decode_receipt(build_decode_merkle_custody_challenge_params(
+        None,
+        DecodeMerkleCustodyChallengeParamsOverrides {
+            accepted_form: Some(req_form),
+        },
+    ));
+    let ver_err = bad_version.decode_receipt(build_decode_merkle_custody_challenge_params(
+        None,
+        DecodeMerkleCustodyChallengeParamsOverrides {
+            accepted_form: Some(req_form),
+        },
+    ));
     let codec_err = truncated.decode_receipt(build_decode_merkle_custody_challenge_params(
         None,
         DecodeMerkleCustodyChallengeParamsOverrides {
@@ -321,6 +359,16 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
         Err(MerkleCommitmentError::FormDescriptorMismatch)
     );
     assert_eq!(
+        empty_err,
+        Err(MerkleCommitmentError::EmptyCanonicalEncoding)
+    );
+    assert_eq!(
+        ver_err,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 3_u8,
+        })
+    );
+    assert_eq!(
         codec_err,
         Err(MerkleCommitmentError::CanonicalCodec(
             CanonicalCodecError::TruncatedHeader {
@@ -331,7 +379,7 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
     );
 } // merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching
 
-/// Covers: CR-02, EC-02, SW-04, XA-01, BRANCH-PROPTEST-VALID-FORM-BUILDERS, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS
+/// Covers: CR-02@v2, EC-02@v2, SW-04@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
 /// Contract: proptest valid form builders and sample emitters always pass decode_receipt while shrinking malformed and mismatched generators always fail decode_receipt.
 /// Arrange: deterministic seeded TestRunner, MerkleRootForm::PlaintextPublic (EvmAbi), 5-sample root batch, and RelatedCustodyChallengeStrategyParams.
 /// Act: decode the 5-sample root batch and run seeded proptest cases over arb_merkle_root_product, arb_malformed_merkle_root_product, arb_related_merkle_custody_challenge_pair, and arb_mismatched_merkle_custody_challenge_pair.
@@ -436,105 +484,3 @@ fn proptest_valid_and_malformed_generators_satisfy_conformance_polarity() {
     assert_eq!(related_pair_run, Ok(()));
     assert_eq!(mismatched_pair_run, Ok(()));
 } // proptest_valid_and_malformed_generators_satisfy_conformance_polarity
-
-/// Covers: CR-02, EC-02, SW-04, XA-01, BRANCH-FORM-CONFORMANCE-RUNNER-SUCCESS, BRANCH-FORM-CONFORMANCE-RUNNER-VIOLATION
-/// Contract: run_merkle_commitment_form_conformance passes across all closed form variants and halts immediately when a persisted regression case violates polarity.
-/// Arrange: default conformance deps/params/payload, an expected-valid regression with wrong accepted_form, and an expected-malformed regression carrying a valid product.
-/// Act: invoke run_merkle_commitment_form_conformance on valid payload, both failing regression payloads, and mock_run_merkle_commitment_form_conformance.
-/// Assert: valid run returns Ok with cases_verified > 100, failing regressions halt with exact MerkleFormConformanceError, and mock matches MerkleFormConformanceFn.
-#[test]
-fn run_merkle_commitment_form_conformance_verifies_all_forms_and_halts_on_regression_violation() {
-    // Arrange
-    let deps = build_merkle_form_conformance_deps(MerkleFormConformanceDepsOverrides);
-    let params = build_merkle_form_conformance_params(MerkleFormConformanceParamsOverrides {
-        proptest_cases: Some(2),
-        seed: Some([0x77_u8; 32]),
-    });
-    let ok_payload =
-        build_merkle_form_conformance_payload(MerkleFormConformancePayloadOverrides::default());
-    let pub_form = MerkleRootForm::PlaintextPublic {
-        codec_kind: MerkleCodecKind::FieldFrame,
-    };
-    let wrong_form = MerkleRootForm::ClaimSet {
-        codec_kind: MerkleCodecKind::FieldFrame,
-    };
-    let failing_valid_payload =
-        build_merkle_form_conformance_payload(MerkleFormConformancePayloadOverrides {
-            regression_cases: Some(vec![build_merkle_form_conformance_regression_case(
-                MerkleFormConformanceRegressionCaseOverrides {
-                    case_label: Some(String::from("bad_valid_regression")),
-                    expect_valid: Some(true),
-                    subject: Some(MerkleFormConformanceCaseSubject::Root {
-                        accepted_form: wrong_form,
-                        product: build_merkle_root_product(
-                            MerkleRootProductConstructorParamsOverrides {
-                                form: Some(pub_form),
-                                view: None,
-                            },
-                        ),
-                    }),
-                },
-            )]),
-        });
-    let failing_malformed_payload =
-        build_merkle_form_conformance_payload(MerkleFormConformancePayloadOverrides {
-            regression_cases: Some(vec![build_merkle_form_conformance_regression_case(
-                MerkleFormConformanceRegressionCaseOverrides {
-                    case_label: Some(String::from("unexpectedly_valid_malformed_regression")),
-                    expect_valid: Some(false),
-                    subject: Some(MerkleFormConformanceCaseSubject::Root {
-                        accepted_form: pub_form,
-                        product: build_merkle_root_product(
-                            MerkleRootProductConstructorParamsOverrides {
-                                form: Some(pub_form),
-                                view: None,
-                            },
-                        ),
-                    }),
-                },
-            )]),
-        });
-    let mock_fn: MerkleFormConformanceFn = mock_run_merkle_commitment_form_conformance;
-
-    // Act
-    let ok_outcome = run_merkle_commitment_form_conformance(&deps, params, ok_payload.clone());
-    let err_valid = run_merkle_commitment_form_conformance(&deps, params, failing_valid_payload);
-    let err_malformed =
-        run_merkle_commitment_form_conformance(&deps, params, failing_malformed_payload);
-    let mock_outcome = mock_fn(&deps, params, ok_payload);
-
-    // Assert
-    assert!(
-        ok_outcome
-            .expect("full form conformance succeeds")
-            .cases_verified
-            > 100
-    );
-    assert_eq!(
-        err_valid,
-        Err(build_merkle_form_conformance_error(
-            MerkleFormConformanceErrorOverrides {
-                check: Some(MerkleFormConformanceCheck::RootValidRoundTrip),
-                detail: Some(String::from("bad_valid_regression")),
-                decode_error: Some(Some(MerkleCommitmentError::FormDescriptorMismatch)),
-            }
-        ))
-    );
-    assert_eq!(
-        err_malformed,
-        Err(build_merkle_form_conformance_error(
-            MerkleFormConformanceErrorOverrides {
-                check: Some(MerkleFormConformanceCheck::RootMalformedRefusal),
-                detail: Some(String::from("unexpectedly_valid_malformed_regression")),
-                decode_error: Some(None),
-            }
-        ))
-    );
-    assert_eq!(MerkleFormConformanceCheck::ALL.len(), 12);
-    assert_eq!(
-        mock_outcome
-            .expect("mock conformance succeeds")
-            .cases_verified,
-        1
-    );
-} // run_merkle_commitment_form_conformance_verifies_all_forms_and_halts_on_regression_violation

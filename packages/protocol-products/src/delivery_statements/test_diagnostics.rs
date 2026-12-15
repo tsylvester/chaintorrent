@@ -1,6 +1,6 @@
-//! Unit tests for [`DeliveryStatementProduct::keyed_digest`], [`DeliveryProofProduct::keyed_digest`], and secret-free [`DeliveryStatementsError`] `Display` and typed `Error::source()` downcasting across all `45` error variants.
+//! Unit tests for [`DeliveryStatementProduct::keyed_digest`], [`DeliveryProofProduct::keyed_digest`], checked transcript-overflow protection, and secret-free [`DeliveryStatementsError`] and [`DeliveryStatementsConformanceError`] `Display` and typed `Error::source()` downcasting across all `48` domain error variants and `4` conformance error variants.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 use std::error::Error;
@@ -25,22 +25,27 @@ use crate::envelope_and_pop_forms::{
 use crate::key_commitment::{KeyCommitmentError, PqKeyCommitmentFormDescriptor};
 use crate::merkle_commitment::{CommitmentSchemeId, MerkleCommitmentError};
 
+use super::common_and_digest::{
+    checked_public_chunk_dimensions, checked_public_transcript_dimensions,
+};
 use super::{
     DeliveryProofConstructorParamsOverrides, DeliveryProofFormDescriptor, DeliveryProofView,
     DeliveryPurpose, DeliveryStatementConstructorParamsOverrides, DeliveryStatementFormDescriptor,
-    DeliveryStatementVersion, DeliveryStatementView, DeliveryStatementsDomain,
-    DeliveryStatementsError, Lnp22VeProofViewOverrides, UnchainedLnp22StatementViewOverrides,
-    VerifierForm, build_delivery_proof_product, build_delivery_statement_product,
+    DeliveryStatementVersion, DeliveryStatementView, DeliveryStatementsConformanceCheck,
+    DeliveryStatementsConformanceError, DeliveryStatementsDomain, DeliveryStatementsError,
+    DeliveryStatementsRegressionCaseOverrides, Lnp22VeProofViewOverrides,
+    UnchainedLnp22StatementViewOverrides, VerifierForm, build_delivery_proof_product,
+    build_delivery_statement_product, build_delivery_statements_regression_case,
     build_lnp22_ve_proof_view, build_unchained_lnp22_statement_view,
 };
 
-/// Covers: CR-09, S32, XA-01, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
-/// Contract: keyed_digest on DeliveryStatementProduct and DeliveryProofProduct refuses context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, propagates SecretWrapperError key-bound refusals unchanged, folds multi-chunk > 32_768 B encodings deterministically with chunk-2 byte sensitivity, and domain-separates statement and proof products and form descriptors.
-/// Arrange: built SecretWrapper, default and 70_000B multi-chunk DeliveryStatementProduct instances, default and 70_000B multi-chunk DeliveryProofProduct instances (differing in chunk 2), exact 32_768B and oversized 32_769B contexts, and empty/1025B digest keys.
-/// Act: invoke keyed_digest across statement and proof wrappers under oversized context, empty/oversized digest keys, exact 32_768B context, and multi-chunk encodings.
-/// Assert: oversized context returns DigestContextExceedsMaximum on both products, empty/1025B keys return SecretWrapper errors unchanged, exact 32_768B context succeeds with 64-byte KeyedDigest, multi-chunk digests are deterministic and differ when chunk-2 bytes change, and statement/proof/form digests are mutually distinct.
+/// Covers: CR-09@v2, S32@v2, XA-01@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL@v2, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS@v2
+/// Contract: keyed_digest on DeliveryStatementProduct and DeliveryProofProduct refuses context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, refuses overflowing transcript or chunk dimensions via checked u32::try_from and usize::checked_add, propagates SecretWrapperError key-bound refusals unchanged, folds multi-chunk > 32_768 B encodings deterministically with chunk-2 byte sensitivity, and domain-separates statement and proof products and form descriptors.
+/// Arrange: built SecretWrapper, default and 70_000B multi-chunk DeliveryStatementProduct instances, default and 70_000B multi-chunk DeliveryProofProduct instances (differing in chunk 2), overflowing transcript/chunk dimensions, exact 32_768B and oversized 32_769B contexts, and empty/1025B digest keys.
+/// Act: evaluate checked_public_transcript_dimensions and checked_public_chunk_dimensions on overflowing dimensions and invoke keyed_digest across statement and proof wrappers under oversized context, empty/oversized digest keys, exact 32_768B context, and multi-chunk encodings.
+/// Assert: overflowing transcript and chunk dimensions return DigestTranscriptLengthOverflow, oversized context returns DigestContextExceedsMaximum on both products, empty/1025B keys return SecretWrapper errors unchanged, exact 32_768B context succeeds with 64-byte KeyedDigest, multi-chunk digests are deterministic and differ when chunk-2 bytes change, and statement/proof/form digests are mutually distinct.
 #[test]
-fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separates_domains()
+fn statement_and_proof_keyed_digest_enforces_bounds_overflow_folds_multi_chunk_encodings_and_separates_domains()
  {
     // Arrange
     let secret = build_secret_wrapper(SecretWrapperConstructorParamsOverrides::default());
@@ -56,12 +61,12 @@ fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_
     });
     let base_lnp_stmt =
         build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
-            verifier_form: Some(VerifierForm::Lnp22VeRegimeB),
+            verifier_form: Some(VerifierForm::Lnp22VeCat5RegimeB),
             ..UnchainedLnp22StatementViewOverrides::default()
         });
     let large_env = build_envelope_product(EnvelopeProductConstructorParamsOverrides {
-        form_descriptor: Some(EnvelopeProductFormDescriptor::C12MpAssetMlwe),
-        view: Some(EnvelopeView::C12MpAssetMlwe(
+        form_descriptor: Some(EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe),
+        view: Some(EnvelopeView::C12MpCat5AssetMlwe(
             build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides {
                 parameter_set_digest: Some(base_lnp_stmt.common.parameter_set_digest.clone()),
                 payload_stream_ct_pay: Some(vec![0x4A_u8; 70_000]),
@@ -71,10 +76,10 @@ fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_
     });
     let stmt_large =
         build_delivery_statement_product(DeliveryStatementConstructorParamsOverrides {
-            form_descriptor: Some(DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset),
-            view: Some(DeliveryStatementView::UnchainedLnp22RegimeBAsset(
+            form_descriptor: Some(DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset),
+            view: Some(DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(
                 build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
-                    verifier_form: Some(VerifierForm::Lnp22VeRegimeB),
+                    verifier_form: Some(VerifierForm::Lnp22VeCat5RegimeB),
                     common: Some(base_lnp_stmt.common),
                     recipient_envelope_public_key: Some(
                         base_lnp_stmt.recipient_envelope_public_key,
@@ -87,10 +92,10 @@ fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_
     let proof_default =
         build_delivery_proof_product(DeliveryProofConstructorParamsOverrides::default());
     let proof_large_a = build_delivery_proof_product(DeliveryProofConstructorParamsOverrides {
-        form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeRegimeB),
-        view: Some(DeliveryProofView::Lnp22VeRegimeB(
+        form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB),
+        view: Some(DeliveryProofView::Lnp22VeCat5RegimeB(
             build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
-                verifier_form: Some(VerifierForm::Lnp22VeRegimeB),
+                verifier_form: Some(VerifierForm::Lnp22VeCat5RegimeB),
                 abdlop_commitment_and_opening_bytes: Some(vec![0x6B_u8; 70_000]),
                 ..Lnp22VeProofViewOverrides::default()
             }),
@@ -99,10 +104,10 @@ fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_
     let mut altered_abdlop = vec![0x6B_u8; 70_000];
     altered_abdlop[69_999] = 0x6C;
     let proof_large_b = build_delivery_proof_product(DeliveryProofConstructorParamsOverrides {
-        form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeRegimeB),
-        view: Some(DeliveryProofView::Lnp22VeRegimeB(
+        form_descriptor: Some(DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB),
+        view: Some(DeliveryProofView::Lnp22VeCat5RegimeB(
             build_lnp22_ve_proof_view(Lnp22VeProofViewOverrides {
-                verifier_form: Some(VerifierForm::Lnp22VeRegimeB),
+                verifier_form: Some(VerifierForm::Lnp22VeCat5RegimeB),
                 abdlop_commitment_and_opening_bytes: Some(altered_abdlop),
                 ..Lnp22VeProofViewOverrides::default()
             }),
@@ -116,6 +121,10 @@ fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_
     let over_key = vec![0xCD_u8; MAX_DIGEST_KEY_BYTE_LENGTH + 1];
 
     // Act
+    let transcript_overflow_ctx = checked_public_transcript_dimensions(usize::MAX, 257);
+    let transcript_overflow_enc = checked_public_transcript_dimensions(32, usize::MAX);
+    let chunk_overflow_idx = checked_public_chunk_dimensions(32, 512, usize::MAX, 64);
+    let chunk_overflow_len = checked_public_chunk_dimensions(32, 512, 0, usize::MAX);
     let stmt_over_ctx = stmt_mint.keyed_digest(build_product_keyed_digest_params(
         &secret,
         valid_key,
@@ -170,6 +179,34 @@ fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_
         .expect("proof large b digest");
 
     // Assert
+    assert_eq!(
+        transcript_overflow_ctx,
+        Err(DeliveryStatementsError::DigestTranscriptLengthOverflow {
+            context_bytes: usize::MAX,
+            encoding_bytes: 257,
+        })
+    );
+    assert_eq!(
+        transcript_overflow_enc,
+        Err(DeliveryStatementsError::DigestTranscriptLengthOverflow {
+            context_bytes: 32,
+            encoding_bytes: usize::MAX,
+        })
+    );
+    assert_eq!(
+        chunk_overflow_idx,
+        Err(DeliveryStatementsError::DigestTranscriptLengthOverflow {
+            context_bytes: 32,
+            encoding_bytes: 512,
+        })
+    );
+    assert_eq!(
+        chunk_overflow_len,
+        Err(DeliveryStatementsError::DigestTranscriptLengthOverflow {
+            context_bytes: 32,
+            encoding_bytes: 512,
+        })
+    );
     let expected_over_ctx = Err(DeliveryStatementsError::DigestContextExceedsMaximum {
         actual_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1,
         max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
@@ -205,15 +242,15 @@ fn statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_
     .into_iter()
     .collect();
     assert_eq!(distinct.len(), 5);
-} // statement_and_proof_keyed_digest_enforces_bounds_folds_multi_chunk_encodings_and_separates_domains
+} // statement_and_proof_keyed_digest_enforces_bounds_overflow_folds_multi_chunk_encodings_and_separates_domains
 
-/// Covers: CD-01, CD-02, CR-09, S32, XA-01, BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE
-/// Contract: DeliveryStatementsError formats all 45 closed variants with non-empty secret-free Display text, satisfies whole-error equality, exposes typed inner errors via Error::source() downcast_ref across all 7 callee-error variants, and returns None from Error::source() across all 38 direct variants.
-/// Arrange: inner errors for all 7 callee-error variants (CanonicalCodec, SecretWrapper, DeploymentIdentity, MerkleCommitment, KeyCommitment, CredentialForms, EnvelopeForms) plus all 38 direct DeliveryStatementsError variants.
-/// Act: format every variant via Display and evaluate Error::source() downcasting on all 7 callee-error variants and Error::source() on all 38 direct variants.
-/// Assert: every variant compares equal to itself, renders non-empty Display text, downcasts via downcast_ref to the exact whole inner error on all 7 callee-error variants, and returns None for Error::source() on all 38 direct variants.
+/// Covers: CD-01@v2, CD-02@v2, CR-09@v2, S32@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Contract: DeliveryStatementsError formats all 48 closed variants with non-empty secret-free Display text, exposes typed inner errors via Error::source() downcast_ref across all 7 callee-error variants, and returns None from Error::source() across all 41 direct variants, while DeliveryStatementsConformanceError formats all 4 variants secret-free, delegates Error::source() on ValidSampleDecodeFailed, and returns None on its 3 direct variants.
+/// Arrange: inner errors for all 7 callee-error variants plus all 41 direct DeliveryStatementsError variants and all 4 DeliveryStatementsConformanceError variants.
+/// Act: format every variant via Display and evaluate Error::source() downcasting on all delegating and direct variants of both error enums.
+/// Assert: every variant compares equal to itself, renders non-empty Display text, downcasts via downcast_ref to the exact whole inner error on all 7 callee-error variants and ValidSampleDecodeFailed, and returns None for Error::source() on all 41 direct DeliveryStatementsError variants and 3 direct DeliveryStatementsConformanceError variants.
 #[test]
-fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_seven_callee_sources()
+fn delivery_statements_and_conformance_errors_format_all_variants_secret_free_and_delegate_or_omit_sources()
  {
     // Arrange
     let inner_codec = CanonicalCodecError::TruncatedHeader {
@@ -228,7 +265,7 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
     let inner_key = KeyCommitmentError::ZeroPqKeyCommitment;
     let inner_cred = CredentialFormsError::UnsupportedCapabilityScopeCombination {
         capability_choice: crate::credential_forms::AlgebraicCapabilityChoice::ModuleLweCat5,
-        identity_scope: IdentityScope::EntitlementScope,
+        identity_scope: IdentityScope::Entitlement,
     };
     let inner_env = EnvelopeFormsError::ZeroPublicKeyComponent;
 
@@ -240,7 +277,9 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
     let e_cred = DeliveryStatementsError::CredentialForms(inner_cred.clone());
     let e_env = DeliveryStatementsError::EnvelopeForms(inner_env.clone());
 
-    let direct_variants: [DeliveryStatementsError; 38] = [
+    let direct_variants: [DeliveryStatementsError; 41] = [
+        DeliveryStatementsError::EmptyProductEncoding,
+        DeliveryStatementsError::UnsupportedEncodingVersion { wire_code: 9 },
         DeliveryStatementsError::UnknownIdentifierName {
             domain: DeliveryStatementsDomain::Domain,
             unrecognized_name: "bad".to_owned(),
@@ -257,24 +296,28 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
             actual_bytes: 40_000,
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
         },
+        DeliveryStatementsError::DigestTranscriptLengthOverflow {
+            context_bytes: 32,
+            encoding_bytes: usize::MAX,
+        },
         DeliveryStatementsError::IncompatibleCredentialFormForVerifier {
             verifier_form: VerifierForm::SchnorrG2Direct,
-            credential_form: CredentialForm::C12MpAsset,
+            credential_form: CredentialForm::C12MpCat5Asset,
         },
         DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
             credential_form: CredentialForm::AlternativeDDualEntitlement,
-            identity_scope: IdentityScope::EntitlementScope,
+            identity_scope: IdentityScope::Entitlement,
         },
         DeliveryStatementsError::PurposeDisallowedForForm {
             purpose: DeliveryPurpose::Resale,
         },
         DeliveryStatementsError::DeliveryStatementFormMismatch {
             expected_form: DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint,
-            actual_form: DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset,
+            actual_form: DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset,
         },
         DeliveryStatementsError::DeliveryProofFormMismatch {
             expected_form: DeliveryProofFormDescriptor::SchnorrG2DirectMint,
-            actual_form: DeliveryProofFormDescriptor::Lnp22VeRegimeB,
+            actual_form: DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB,
         },
         DeliveryStatementsError::DeliveryStatementVersionMismatch {
             expected_version: DeliveryStatementVersion::ChainedSchnorr,
@@ -282,15 +325,15 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
         },
         DeliveryStatementsError::VerifierFormMismatch {
             expected_verifier_form: VerifierForm::SchnorrG2Direct,
-            actual_verifier_form: VerifierForm::Lnp22VeRegimeB,
+            actual_verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
         },
         DeliveryStatementsError::CredentialFormMismatch {
             expected_form: CredentialForm::BonehBoyenBls12_381Asset,
-            actual_form: CredentialForm::C12MpAsset,
+            actual_form: CredentialForm::C12MpCat5Asset,
         },
         DeliveryStatementsError::IdentityScopeMismatch {
-            expected_scope: IdentityScope::AssetScope,
-            actual_scope: IdentityScope::EntitlementScope,
+            expected_scope: IdentityScope::Asset,
+            actual_scope: IdentityScope::Entitlement,
         },
         DeliveryStatementsError::ZeroChainId,
         DeliveryStatementsError::ZeroSettlementExpiry,
@@ -349,6 +392,31 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
         DeliveryStatementsError::StatementProofRelationMismatch,
     ];
 
+    let sample_reg = Box::new(build_delivery_statements_regression_case(
+        DeliveryStatementsRegressionCaseOverrides::default(),
+    ));
+    let conf_delegated = DeliveryStatementsConformanceError::ValidSampleDecodeFailed {
+        check: DeliveryStatementsConformanceCheck::DeliveryStatementValidRoundTrip,
+        minimized_regression: sample_reg.clone(),
+        error: DeliveryStatementsError::EmptyProductEncoding,
+    };
+    let conf_direct: [DeliveryStatementsConformanceError; 3] = [
+        DeliveryStatementsConformanceError::NonDeterministicReencode {
+            check: DeliveryStatementsConformanceCheck::DeliveryProofValidRoundTrip,
+            minimized_regression: sample_reg.clone(),
+            first_byte_length: 257,
+            second_byte_length: 289,
+        },
+        DeliveryStatementsConformanceError::EntitlementScopeGrantViolation {
+            check: DeliveryStatementsConformanceCheck::EntitlementScopeGrantRefusal,
+            minimized_regression: sample_reg.clone(),
+        },
+        DeliveryStatementsConformanceError::MalformedOrMismatchedSampleAccepted {
+            check: DeliveryStatementsConformanceCheck::DeliveryProofMalformedRefusal,
+            minimized_regression: sample_reg,
+        },
+    ];
+
     // Act
     let src_codec = e_codec
         .source()
@@ -371,6 +439,9 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
     let src_env = e_env
         .source()
         .and_then(|s| s.downcast_ref::<EnvelopeFormsError>());
+    let src_conf = conf_delegated
+        .source()
+        .and_then(|s| s.downcast_ref::<DeliveryStatementsError>());
 
     // Assert
     assert_eq!(src_codec, Some(&inner_codec));
@@ -380,6 +451,12 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
     assert_eq!(src_key, Some(&inner_key));
     assert_eq!(src_cred, Some(&inner_cred));
     assert_eq!(src_env, Some(&inner_env));
+    assert_eq!(
+        src_conf,
+        Some(&DeliveryStatementsError::EmptyProductEncoding)
+    );
+    assert_eq!(conf_delegated, conf_delegated.clone());
+    assert!(!conf_delegated.to_string().is_empty());
 
     for callee_err in [
         &e_codec, &e_secret, &e_deploy, &e_merkle, &e_key, &e_cred, &e_env,
@@ -393,4 +470,10 @@ fn delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_
         assert!(!direct.to_string().is_empty());
         assert!(direct.source().is_none());
     }
-} // delivery_statements_error_formats_all_variants_secret_free_and_downcasts_all_seven_callee_sources
+
+    for conf_err in &conf_direct {
+        assert_eq!(conf_err, &conf_err.clone());
+        assert!(!conf_err.to_string().is_empty());
+        assert!(conf_err.source().is_none());
+    }
+} // delivery_statements_and_conformance_errors_format_all_variants_secret_free_and_delegate_or_omit_sources

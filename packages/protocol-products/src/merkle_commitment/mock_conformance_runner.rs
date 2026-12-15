@@ -1,8 +1,12 @@
 //! Execution engine for [`run_merkle_commitment_form_conformance`] replaying persisted regression cases and
-//! `FileFailurePersistence::SourceParallel("proptest-regressions")` fixtures ahead of seeded `proptest` samples.
+//! `FileFailurePersistence::SourceParallel("proptest-regressions")` fixtures ahead of empty-encoding checks,
+//! unsupported-version checks, boundary samples, and seeded `proptest` samples.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
+use boundary_wrappers::secret_wrapper::{
+    SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
+};
 use proptest::prelude::BoxedStrategy;
 use proptest::test_runner::{
     Config, FileFailurePersistence, RngAlgorithm, TestCaseError, TestError, TestRng, TestRunner,
@@ -25,7 +29,8 @@ use super::interface_products::{
 use super::mock_conformance::{
     MerkleFormConformanceCaseSubject, MerkleFormConformanceCheck, MerkleFormConformanceDeps,
     MerkleFormConformanceError, MerkleFormConformanceParams, MerkleFormConformancePayload,
-    MerkleFormConformanceReturn, MerkleFormConformanceSuccessReturn,
+    MerkleFormConformanceReturn, MerkleFormConformanceSuccessReturn, classify_refusal_check,
+    verify_expected_refusal, verify_product_round_trip,
 };
 use super::mock_malformed::{
     arb_malformed_merkle_outboard_product, arb_malformed_merkle_root_product,
@@ -47,49 +52,6 @@ use super::mock_proptest_streaming::{
     build_merkle_verified_slice_form_samples, build_related_merkle_custody_challenge_samples,
 };
 
-fn verify_product_round_trip<P, V>(
-    product: &P,
-    expect_valid: bool,
-    valid_check: MerkleFormConformanceCheck,
-    malformed_check: MerkleFormConformanceCheck,
-    label: &str,
-    decode: impl FnOnce() -> Result<V, MerkleCommitmentError>,
-    reencode: impl FnOnce(V) -> Result<P, MerkleCommitmentError>,
-) -> Result<(), MerkleFormConformanceError>
-where
-    P: PartialEq,
-{
-    match (expect_valid, decode()) {
-        (true, Ok(view)) => {
-            let reencoded = reencode(view).map_err(|err| MerkleFormConformanceError {
-                check: valid_check,
-                detail: label.to_owned(),
-                decode_error: Some(err),
-            })?;
-            if &reencoded == product {
-                Ok(())
-            } else {
-                Err(MerkleFormConformanceError {
-                    check: valid_check,
-                    detail: format!("{label}: re-encoded product mismatch"),
-                    decode_error: None,
-                })
-            }
-        }
-        (true, Err(err)) => Err(MerkleFormConformanceError {
-            check: valid_check,
-            detail: label.to_owned(),
-            decode_error: Some(err),
-        }),
-        (false, Err(_)) => Ok(()),
-        (false, Ok(_)) => Err(MerkleFormConformanceError {
-            check: malformed_check,
-            detail: label.to_owned(),
-            decode_error: None,
-        }),
-    }
-}
-
 fn verify_subject(
     subject: &MerkleFormConformanceCaseSubject,
     expect_valid: bool,
@@ -102,8 +64,7 @@ fn verify_subject(
         } => verify_product_round_trip(
             product,
             expect_valid,
-            MerkleFormConformanceCheck::RootValidRoundTrip,
-            MerkleFormConformanceCheck::RootMalformedRefusal,
+            classify_refusal_check(&product.canonical_bytes),
             label,
             || {
                 product
@@ -125,8 +86,7 @@ fn verify_subject(
         } => verify_product_round_trip(
             product,
             expect_valid,
-            MerkleFormConformanceCheck::VerificationSecretValidRoundTrip,
-            MerkleFormConformanceCheck::VerificationSecretMalformedRefusal,
+            classify_refusal_check(product.encoded_secret.expose_secret_bytes()),
             label,
             || {
                 product
@@ -150,8 +110,7 @@ fn verify_subject(
         } => verify_product_round_trip(
             product,
             expect_valid,
-            MerkleFormConformanceCheck::OutboardValidRoundTrip,
-            MerkleFormConformanceCheck::OutboardMalformedRefusal,
+            classify_refusal_check(&product.canonical_bytes),
             label,
             || {
                 product
@@ -173,8 +132,7 @@ fn verify_subject(
         } => verify_product_round_trip(
             product,
             expect_valid,
-            MerkleFormConformanceCheck::VerifiedSliceValidRoundTrip,
-            MerkleFormConformanceCheck::VerifiedSliceMalformedRefusal,
+            classify_refusal_check(&product.canonical_bytes),
             label,
             || {
                 product
@@ -196,8 +154,7 @@ fn verify_subject(
         } => verify_product_round_trip(
             product,
             expect_valid,
-            MerkleFormConformanceCheck::CustodyChallengeValidRoundTrip,
-            MerkleFormConformanceCheck::CustodyChallengeMalformedRefusal,
+            classify_refusal_check(&product.canonical_bytes),
             label,
             || {
                 product
@@ -229,13 +186,13 @@ fn verify_subject(
         ) {
             (true, Ok(_)) => Ok(()),
             (true, Err(err)) => Err(MerkleFormConformanceError {
-                check: MerkleFormConformanceCheck::CustodyChallengeRelatedPairValid,
+                check: MerkleFormConformanceCheck::ValidFormRoundTrip,
                 detail: label.to_owned(),
                 decode_error: Some(err),
             }),
             (false, Err(_)) => Ok(()),
             (false, Ok(_)) => Err(MerkleFormConformanceError {
-                check: MerkleFormConformanceCheck::CustodyChallengeMismatchedPairRefusal,
+                check: MerkleFormConformanceCheck::ChallengeRelationMismatch,
                 detail: label.to_owned(),
                 decode_error: None,
             }),
@@ -286,12 +243,11 @@ where
 
 struct FormFamilyRunnerSpec<'a, Form, P> {
     forms: &'a [Form],
-    valid_check: MerkleFormConformanceCheck,
-    malformed_check: MerkleFormConformanceCheck,
     build_samples: fn(Form, MerkleFormSampleParams) -> Vec<P>,
     arb_valid: fn(Form) -> BoxedStrategy<P>,
     arb_malformed: fn(Form) -> BoxedStrategy<P>,
     to_subject: fn(Form, P) -> MerkleFormConformanceCaseSubject,
+    verify_version_bounds: fn(Form) -> Result<usize, MerkleFormConformanceError>,
 }
 
 fn verify_form_family<Form, P>(
@@ -306,15 +262,19 @@ where
     let mut count = 0_usize;
     let to_subject = spec.to_subject;
     for &form in spec.forms {
+        count += (spec.verify_version_bounds)(form)?;
         for sample in (spec.build_samples)(form, sample_params) {
             verify_subject(&to_subject(form, sample), true, "boundary_sample")?;
             count += 1;
         }
-        count += run_seeded_strategy(spec.valid_check, params, (spec.arb_valid)(form), |p| {
-            verify_subject(&to_subject(form, p.clone()), true, "valid_proptest")
-        })?;
         count += run_seeded_strategy(
-            spec.malformed_check,
+            MerkleFormConformanceCheck::ValidFormRoundTrip,
+            params,
+            (spec.arb_valid)(form),
+            |p| verify_subject(&to_subject(form, p.clone()), true, "valid_proptest"),
+        )?;
+        count += run_seeded_strategy(
+            MerkleFormConformanceCheck::MalformedPayloadDenied,
             params,
             (spec.arb_malformed)(form),
             |p| verify_subject(&to_subject(form, p.clone()), false, "malformed_proptest"),
@@ -323,8 +283,35 @@ where
     Ok(count)
 }
 
-/// Replays persisted regression fixtures and executes valid round-trip and malformed-encoding refusal conformance
-/// checks across every closed form variant of all five Merkle commitment product wrappers.
+fn verify_vec_version_bounds<P, V>(
+    build_with_bytes: impl Fn(Vec<u8>) -> P,
+    decode: impl Fn(&P) -> Result<V, MerkleCommitmentError>,
+    label: &str,
+) -> Result<usize, MerkleFormConformanceError> {
+    let empty_product = build_with_bytes(Vec::new());
+    verify_expected_refusal(
+        MerkleFormConformanceCheck::EmptyEncodingRefused,
+        MerkleCommitmentError::EmptyCanonicalEncoding,
+        label,
+        decode(&empty_product),
+    )?;
+    for bad_tag in [0_u8, 2_u8] {
+        let bad_ver = build_with_bytes(vec![bad_tag, 0xAA_u8]);
+        verify_expected_refusal(
+            MerkleFormConformanceCheck::UnsupportedVersionRejected,
+            MerkleCommitmentError::UnsupportedEncodingVersion {
+                unsupported_wire_tag: bad_tag,
+            },
+            label,
+            decode(&bad_ver),
+        )?;
+    }
+    Ok(3)
+}
+
+/// Replays persisted regression fixtures and executes valid round-trip, empty-encoding, unsupported-version,
+/// and malformed-encoding refusal conformance checks across every closed form variant of all five Merkle
+/// commitment product wrappers.
 pub fn run_merkle_commitment_form_conformance(
     _deps: &MerkleFormConformanceDeps,
     params: MerkleFormConformanceParams,
@@ -350,14 +337,26 @@ pub fn run_merkle_commitment_form_conformance(
     cases_verified += verify_form_family(
         FormFamilyRunnerSpec {
             forms: &MerkleRootForm::ALL,
-            valid_check: MerkleFormConformanceCheck::RootValidRoundTrip,
-            malformed_check: MerkleFormConformanceCheck::RootMalformedRefusal,
             build_samples: build_merkle_root_form_samples,
             arb_valid: arb_merkle_root_product,
             arb_malformed: arb_malformed_merkle_root_product,
             to_subject: |accepted_form, product| MerkleFormConformanceCaseSubject::Root {
                 accepted_form,
                 product,
+            },
+            verify_version_bounds: |form| {
+                verify_vec_version_bounds(
+                    |canonical_bytes| MerkleRootProduct {
+                        form,
+                        canonical_bytes,
+                    },
+                    |p| {
+                        p.decode_receipt(DecodeMerkleRootParams {
+                            accepted_form: form,
+                        })
+                    },
+                    "merkle_root_version_bounds",
+                )
             },
         },
         params,
@@ -366,8 +365,6 @@ pub fn run_merkle_commitment_form_conformance(
     cases_verified += verify_form_family(
         FormFamilyRunnerSpec {
             forms: &MerkleVerificationSecretForm::ALL,
-            valid_check: MerkleFormConformanceCheck::VerificationSecretValidRoundTrip,
-            malformed_check: MerkleFormConformanceCheck::VerificationSecretMalformedRefusal,
             build_samples: build_merkle_verification_secret_form_samples,
             arb_valid: arb_merkle_verification_secret_product,
             arb_malformed: arb_malformed_merkle_verification_secret_product,
@@ -377,6 +374,32 @@ pub fn run_merkle_commitment_form_conformance(
                     product,
                 }
             },
+            verify_version_bounds: |form| {
+                for bad_tag in [0_u8, 2_u8] {
+                    let encoded_secret =
+                        build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+                            form_descriptor: Some(SecretFormDescriptor::VerificationSecret {
+                                declared_byte_length: 2,
+                            }),
+                            secret_bytes: Some(vec![bad_tag, 0xAA_u8]),
+                        });
+                    let bad = MerkleVerificationSecretProduct {
+                        form,
+                        encoded_secret,
+                    };
+                    verify_expected_refusal(
+                        MerkleFormConformanceCheck::UnsupportedVersionRejected,
+                        MerkleCommitmentError::UnsupportedEncodingVersion {
+                            unsupported_wire_tag: bad_tag,
+                        },
+                        "merkle_secret_version_bounds",
+                        bad.decode_receipt(DecodeMerkleVerificationSecretParams {
+                            accepted_form: form,
+                        }),
+                    )?;
+                }
+                Ok(2)
+            },
         },
         params,
         sample_params,
@@ -384,14 +407,26 @@ pub fn run_merkle_commitment_form_conformance(
     cases_verified += verify_form_family(
         FormFamilyRunnerSpec {
             forms: &MerkleOutboardForm::ALL,
-            valid_check: MerkleFormConformanceCheck::OutboardValidRoundTrip,
-            malformed_check: MerkleFormConformanceCheck::OutboardMalformedRefusal,
             build_samples: build_merkle_outboard_form_samples,
             arb_valid: arb_merkle_outboard_product,
             arb_malformed: arb_malformed_merkle_outboard_product,
             to_subject: |accepted_form, product| MerkleFormConformanceCaseSubject::Outboard {
                 accepted_form,
                 product,
+            },
+            verify_version_bounds: |form| {
+                verify_vec_version_bounds(
+                    |canonical_bytes| MerkleOutboardProduct {
+                        form,
+                        canonical_bytes,
+                    },
+                    |p| {
+                        p.decode_receipt(DecodeMerkleOutboardParams {
+                            accepted_form: form,
+                        })
+                    },
+                    "merkle_outboard_version_bounds",
+                )
             },
         },
         params,
@@ -400,14 +435,26 @@ pub fn run_merkle_commitment_form_conformance(
     cases_verified += verify_form_family(
         FormFamilyRunnerSpec {
             forms: &MerkleVerifiedSliceForm::ALL,
-            valid_check: MerkleFormConformanceCheck::VerifiedSliceValidRoundTrip,
-            malformed_check: MerkleFormConformanceCheck::VerifiedSliceMalformedRefusal,
             build_samples: build_merkle_verified_slice_form_samples,
             arb_valid: arb_merkle_verified_slice_product,
             arb_malformed: arb_malformed_merkle_verified_slice_product,
             to_subject: |accepted_form, product| MerkleFormConformanceCaseSubject::VerifiedSlice {
                 accepted_form,
                 product,
+            },
+            verify_version_bounds: |form| {
+                verify_vec_version_bounds(
+                    |canonical_bytes| MerkleVerifiedSliceProduct {
+                        form,
+                        canonical_bytes,
+                    },
+                    |p| {
+                        p.decode_receipt(DecodeMerkleVerifiedSliceParams {
+                            accepted_form: form,
+                        })
+                    },
+                    "merkle_slice_version_bounds",
+                )
             },
         },
         params,
@@ -416,8 +463,6 @@ pub fn run_merkle_commitment_form_conformance(
     cases_verified += verify_form_family(
         FormFamilyRunnerSpec {
             forms: &MerkleCustodyChallengeForm::ALL,
-            valid_check: MerkleFormConformanceCheck::CustodyChallengeValidRoundTrip,
-            malformed_check: MerkleFormConformanceCheck::CustodyChallengeMalformedRefusal,
             build_samples: build_merkle_custody_challenge_form_samples,
             arb_valid: arb_merkle_custody_challenge_product,
             arb_malformed: arb_malformed_merkle_custody_challenge_product,
@@ -426,6 +471,21 @@ pub fn run_merkle_commitment_form_conformance(
                     accepted_form,
                     product,
                 }
+            },
+            verify_version_bounds: |form| {
+                verify_vec_version_bounds(
+                    |canonical_bytes| MerkleCustodyChallengeProduct {
+                        form,
+                        canonical_bytes,
+                    },
+                    |p| {
+                        p.decode_receipt(DecodeMerkleCustodyChallengeParams {
+                            accepted_form: form,
+                            expected_request: None,
+                        })
+                    },
+                    "merkle_challenge_version_bounds",
+                )
             },
         },
         params,
@@ -458,7 +518,7 @@ pub fn run_merkle_commitment_form_conformance(
                     cases_verified += 1;
                 }
                 cases_verified += run_seeded_strategy(
-                    MerkleFormConformanceCheck::CustodyChallengeRelatedPairValid,
+                    MerkleFormConformanceCheck::ValidFormRoundTrip,
                     params,
                     arb_related_merkle_custody_challenge_pair(strat_params),
                     |pair| {
@@ -473,7 +533,7 @@ pub fn run_merkle_commitment_form_conformance(
                     },
                 )?;
                 cases_verified += run_seeded_strategy(
-                    MerkleFormConformanceCheck::CustodyChallengeMismatchedPairRefusal,
+                    MerkleFormConformanceCheck::ChallengeRelationMismatch,
                     params,
                     arb_mismatched_merkle_custody_challenge_pair(strat_params),
                     |pair| {

@@ -4,17 +4,19 @@
 
 use canonical_codec::field_frame::ByteLengthBounds;
 
+use super::identifiers::checked_preimage_dimensions;
 use super::{
     COMPOSITE_MLDSA65_P384_PUBLIC_KEY_BYTES, COMPOSITE_MLDSA87_P384_PUBLIC_KEY_BYTES,
     ECDSA_P256_COMPRESSED_PUBLIC_KEY_BYTES, ECDSA_P256_UNCOMPRESSED_PUBLIC_KEY_BYTES,
     ECDSA_P384_COMPRESSED_PUBLIC_KEY_BYTES, ECDSA_P384_UNCOMPRESSED_PUBLIC_KEY_BYTES,
-    ED25519_PUBLIC_KEY_BYTES, KEY_COMMITMENT_DOMAIN_TAG, KeyCommitmentError,
-    KeyCommitmentPreimageReturn, ML_DSA_65_PUBLIC_KEY_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES,
-    SECP256K1_COMPRESSED_PUBLIC_KEY_BYTES, SECP256K1_RAW_PUBLIC_KEY_BYTES,
-    SECP256K1_UNCOMPRESSED_PUBLIC_KEY_BYTES, SignatureSchemeId, TlsKeyExchangeGroupIdentifier,
+    ED25519_PUBLIC_KEY_BYTES, KEY_COMMITMENT_DOMAIN_TAG, KEY_COMMITMENT_PREIMAGE_LENGTH_BYTES,
+    KEY_COMMITMENT_PREIMAGE_SCHEME_BYTES, KeyCommitmentError, KeyCommitmentPreimageReturn,
+    ML_DSA_65_PUBLIC_KEY_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES, SECP256K1_COMPRESSED_PUBLIC_KEY_BYTES,
+    SECP256K1_RAW_PUBLIC_KEY_BYTES, SECP256K1_UNCOMPRESSED_PUBLIC_KEY_BYTES, SignatureSchemeId,
+    TlsKeyExchangeGroupIdentifier,
 };
 
-/// Covers: IW-03, S42, X33, XA-11, BRANCH-SCHEME-PQ-OR-HYBRID-CLASSIFICATION, BRANCH-SCHEME-HANDSHAKE-ADMISSION, BRANCH-SCHEME-PQ-ROTATION-AND-MIGRATION-AUTHORITY, BRANCH-SCHEME-RECOVERY-BOUNDS-AND-TLS-CATEGORY5
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-11@v2, BRANCH-SCHEME-PQ-OR-HYBRID-CLASSIFICATION, BRANCH-SCHEME-HANDSHAKE-ADMISSION, BRANCH-SCHEME-PQ-ROTATION-AND-MIGRATION-AUTHORITY, BRANCH-SCHEME-RECOVERY-BOUNDS-AND-TLS-CATEGORY5
 /// Contract: SignatureSchemeId classifies PQ/hybrid membership, handshake binding admission, exclusive ML-DSA-87 PQ rotation authority, exclusive Secp256k1 recovery support, and exact public_key_byte_bounds, while TlsKeyExchangeGroupIdentifier grants Category 5 primary capability solely to SecP384r1MlKem1024.
 /// Arrange: SignatureSchemeId::ALL (8 variants) and TlsKeyExchangeGroupIdentifier::ALL (2 variants).
 /// Act: evaluate is_post_quantum_or_hybrid, is_admitted_for_handshake_binding, has_pq_rotation_and_migration_authority, supports_public_key_recovery, public_key_byte_bounds, and is_category5_primary_capable.
@@ -116,35 +118,37 @@ struct PreimageValidOutcome {
     framed: Vec<u8>,
 }
 
-/// Covers: S42, XA-01, BRANCH-PREIMAGE-PUBLIC-KEY-LENGTH-OUT-OF-BOUNDS, BRANCH-PREIMAGE-INVALID-EC-PUBLIC-KEY-WIDTH, BRANCH-PREIMAGE-VALID
-/// Contract: SignatureSchemeId::frame_commitment_preimage refuses out-of-bounds public-key lengths and invalid interior elliptic-curve widths, and frames b"CT-KEY-COMMIT-V1" || u16be(scheme_id) || u32be(|pk|) || pk for every admitted canonical width across all eight schemes.
-/// Arrange: out-of-bounds length cases, interior invalid EC widths (Secp256k1 34B/63B, EcdsaP256 64B, EcdsaP384 64B/96B), and all twelve valid canonical public-key widths across the eight SignatureSchemeId variants.
-/// Act: invoke frame_commitment_preimage on every refusal and valid case.
-/// Assert: every refusal case matches exact PublicKeyLengthOutOfBounds or InvalidEllipticCurvePublicKeyWidth, and every valid case emits exact 16B domain tag + 2B big-endian wire_code + 4B big-endian length + raw public-key bytes.
+/// Covers: S42@v2, XA-01@v2, BRANCH-PREIMAGE-PUBLIC-KEY-LENGTH-OUT-OF-BOUNDS, BRANCH-PREIMAGE-INVALID-EC-PUBLIC-KEY-WIDTH, BRANCH-PREIMAGE-LENGTH-OVERFLOW, BRANCH-PREIMAGE-VALID@v2
+/// Contract: SignatureSchemeId::frame_commitment_preimage refuses out-of-bounds public-key lengths, invalid interior elliptic-curve widths, and overflowing u32/usize preimage dimensions, and frames b"CT-KEY-COMMIT-V1" || u16be(scheme_id) || u32be(|pk|) || pk for every admitted canonical width across all eight schemes.
+/// Arrange: out-of-bounds length cases, interior invalid EC widths (Secp256k1 34B/63B, EcdsaP256 64B, EcdsaP384 96B), overflowing usize::MAX preimage dimension, and all twelve valid canonical public-key widths across the eight SignatureSchemeId variants.
+/// Act: invoke checked_preimage_dimensions on usize::MAX and frame_commitment_preimage on every refusal and valid case.
+/// Assert: overflowing dimensions return PreimageFrameLengthOverflow, every refusal case matches exact PublicKeyLengthOutOfBounds or InvalidEllipticCurvePublicKeyWidth, and every valid case emits exact 16B domain tag + 2B big-endian wire_code + 4B big-endian length + raw public-key bytes.
 #[test]
 fn frame_commitment_preimage_enforces_exact_key_widths_and_frames_domain_separated_preimage() {
     // Arrange
+    let mldsa87_under = ML_DSA_87_PUBLIC_KEY_BYTES.saturating_sub(1);
+    let mldsa65_over = ML_DSA_65_PUBLIC_KEY_BYTES.saturating_add(1);
     let refusal_cases = [
         PreimageRefusalCase {
             name: "mldsa87_under_min",
             scheme: SignatureSchemeId::MlDsa87,
-            pk_len: ML_DSA_87_PUBLIC_KEY_BYTES - 1,
+            pk_len: mldsa87_under,
             expected: Err(KeyCommitmentError::PublicKeyLengthOutOfBounds {
                 scheme_id: SignatureSchemeId::MlDsa87,
                 min_bytes: ML_DSA_87_PUBLIC_KEY_BYTES,
                 max_bytes: ML_DSA_87_PUBLIC_KEY_BYTES,
-                actual_bytes: ML_DSA_87_PUBLIC_KEY_BYTES - 1,
+                actual_bytes: mldsa87_under,
             }),
         },
         PreimageRefusalCase {
             name: "mldsa65_over_max",
             scheme: SignatureSchemeId::MlDsa65,
-            pk_len: ML_DSA_65_PUBLIC_KEY_BYTES + 1,
+            pk_len: mldsa65_over,
             expected: Err(KeyCommitmentError::PublicKeyLengthOutOfBounds {
                 scheme_id: SignatureSchemeId::MlDsa65,
                 min_bytes: ML_DSA_65_PUBLIC_KEY_BYTES,
                 max_bytes: ML_DSA_65_PUBLIC_KEY_BYTES,
-                actual_bytes: ML_DSA_65_PUBLIC_KEY_BYTES + 1,
+                actual_bytes: mldsa65_over,
             }),
         },
         PreimageRefusalCase {
@@ -293,6 +297,7 @@ fn frame_commitment_preimage_enforces_exact_key_widths_and_frames_domain_separat
     ];
 
     // Act
+    let overflow_outcome = checked_preimage_dimensions(usize::MAX);
     let refusal_outcomes = refusal_cases.map(|case| {
         let pk = vec![0xAA_u8; case.pk_len];
         PreimageRefusalOutcome {
@@ -311,6 +316,12 @@ fn frame_commitment_preimage_enforces_exact_key_widths_and_frames_domain_separat
     });
 
     // Assert
+    assert_eq!(
+        overflow_outcome,
+        Err(KeyCommitmentError::PreimageFrameLengthOverflow {
+            public_key_bytes: usize::MAX,
+        })
+    );
     for outcome in refusal_outcomes {
         assert_eq!(
             outcome.actual, outcome.expected,
@@ -318,11 +329,15 @@ fn frame_commitment_preimage_enforces_exact_key_widths_and_frames_domain_separat
             outcome.name
         );
     }
+    let header_len = KEY_COMMITMENT_DOMAIN_TAG
+        .len()
+        .saturating_add(KEY_COMMITMENT_PREIMAGE_SCHEME_BYTES)
+        .saturating_add(KEY_COMMITMENT_PREIMAGE_LENGTH_BYTES);
     for outcome in valid_outcomes {
         let expected_len_u32 = u32::try_from(outcome.case.pk_len).expect("pk_len fits in u32");
         assert_eq!(
             outcome.framed.len(),
-            22 + outcome.case.pk_len,
+            header_len.saturating_add(outcome.case.pk_len),
             "valid case len: {}",
             outcome.case.name
         );

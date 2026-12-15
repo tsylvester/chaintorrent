@@ -43,7 +43,7 @@ impl Debug for WrapCoinsCommitError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("WrapCoinsCommitError")
             .field("reason", &self.reason)
-            .field("unconsumed", &self.unconsumed)
+            .field("unconsumed", self.unconsumed.as_ref())
             .finish()
     }
 }
@@ -74,6 +74,13 @@ impl Display for EnvelopeFormsError {
             Self::DeploymentIdentity(err) => write!(f, "deployment identity refusal: {err}"),
             Self::KeyCommitment(err) => write!(f, "key commitment refusal: {err}"),
             Self::CredentialForms(err) => write!(f, "credential forms refusal: {err}"),
+            Self::EmptyProductEncoding => {
+                write!(f, "empty envelope-forms product encoding refused")
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => write!(
+                f,
+                "unsupported envelope-forms encoding version wire code {wire_code}"
+            ),
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -92,6 +99,13 @@ impl Display for EnvelopeFormsError {
             } => write!(
                 f,
                 "digest context length {actual_bytes} exceeds maximum {max_bytes}"
+            ),
+            Self::DigestTranscriptLengthOverflow {
+                context_bytes,
+                encoding_bytes,
+            } => write!(
+                f,
+                "digest transcript sizing overflowed (context {context_bytes}B, encoding {encoding_bytes}B)"
             ),
             Self::EnvelopePublicKeyFormMismatch {
                 expected_form,
@@ -292,7 +306,39 @@ impl Error for EnvelopeFormsError {
             Self::DeploymentIdentity(err) => Some(err),
             Self::KeyCommitment(err) => Some(err),
             Self::CredentialForms(err) => Some(err),
-            _ => None,
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
+            | Self::UnknownWireCode { .. }
+            | Self::DigestContextExceedsMaximum { .. }
+            | Self::DigestTranscriptLengthOverflow { .. }
+            | Self::EnvelopePublicKeyFormMismatch { .. }
+            | Self::EnvelopeSecretKeyFormMismatch { .. }
+            | Self::PopStatementFormMismatch { .. }
+            | Self::EnvelopeProductFormMismatch { .. }
+            | Self::WrapCoinsFormMismatch { .. }
+            | Self::EnvelopeAlgebraMismatch { .. }
+            | Self::CredentialFormMismatch { .. }
+            | Self::IncompatibleCredentialFormForAlgebra { .. }
+            | Self::NonInitialPqAnchorForm { .. }
+            | Self::InvalidPrincipalByteWidth { .. }
+            | Self::SelfPairingDeviceCommitmentRefused
+            | Self::ZeroPublicKeyComponent
+            | Self::NonCanonicalEip2537CoordinatePadding
+            | Self::InvalidFips203EncapsulationKeyLength { .. }
+            | Self::NonCanonicalFips203EncapsulationKeyCoefficient { .. }
+            | Self::InvalidP384UncompressedPublicKey { .. }
+            | Self::ZeroPopStatementComponent
+            | Self::InvalidPairwisePopMlDsa87SignatureLength { .. }
+            | Self::ZeroEnvelopeComponent
+            | Self::EnvelopeSecretKeyMaterialMismatch { .. }
+            | Self::EnvelopeSecretKeyByteLengthOutOfBounds { .. }
+            | Self::ZeroEnvelopeSecretKeyComponent
+            | Self::DuplicateElGamalSecretScalars
+            | Self::WrapCoinsMaterialMismatch { .. }
+            | Self::WrapCoinsByteLengthOutOfBounds { .. }
+            | Self::ZeroWrapCoinsComponent
+            | Self::DuplicateElGamalWrapCoins => None,
         }
     }
 }

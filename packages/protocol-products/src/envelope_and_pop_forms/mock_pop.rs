@@ -282,9 +282,16 @@ pub fn build_pairwise_device_binding_pop_view(
 
 pub(super) fn default_pop_view_for_form(form: PopStatementFormDescriptor) -> PopStatementView {
     match form {
-        PopStatementFormDescriptor::MlweT1ShortKeyPop => PopStatementView::MlweT1ShortKeyPop(
-            build_mlwe_t1_pop_statement_view(MlweT1PopStatementViewOverrides::default()),
-        ),
+        PopStatementFormDescriptor::MlweCat5T1ShortKeyPop => {
+            PopStatementView::MlweCat5T1ShortKeyPop(build_mlwe_t1_pop_statement_view(
+                MlweT1PopStatementViewOverrides::default(),
+            ))
+        }
+        PopStatementFormDescriptor::MlweCat3T1ShortKeyPop => {
+            PopStatementView::MlweCat3T1ShortKeyPop(build_mlwe_t1_pop_statement_view(
+                MlweT1PopStatementViewOverrides::default(),
+            ))
+        }
         PopStatementFormDescriptor::SchnorrBls12_381Pop => {
             PopStatementView::SchnorrBls12_381Pop(build_schnorr_bls12_381_pop_statement_view(
                 SchnorrBls12_381PopStatementViewOverrides::default(),

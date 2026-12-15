@@ -11,11 +11,12 @@ use proptest::test_runner::{
 };
 
 use super::interface::{
-    ClaimVoucherFormDescriptor, InternalAdmissionReturn, SignedIntentFormDescriptor,
+    ClaimVoucherFormDescriptor, IntentAndVoucherDomain, InternalAdmissionReturn,
+    SignedIntentFormDescriptor,
 };
 use super::interface_error::{
-    IntentVoucherConformanceCheck, IntentVoucherConformanceDeps, IntentVoucherConformanceError,
-    IntentVoucherConformanceParams, IntentVoucherConformancePayload,
+    IntentAndVoucherFormsError, IntentVoucherConformanceCheck, IntentVoucherConformanceDeps,
+    IntentVoucherConformanceError, IntentVoucherConformanceParams, IntentVoucherConformancePayload,
     IntentVoucherConformanceReturn, IntentVoucherConformanceSuccessReturn,
     IntentVoucherProductSample, IntentVoucherRegressionCase, InternalConformanceMapReturn,
     MalformedClaimVoucherSample, MalformedSignedIntentSample,
@@ -120,6 +121,21 @@ fn verify_signed_intent_product(
         regression,
         product.decode_receipt(SignedIntentReceiptParams { accepted_form }),
     )?;
+    let caip2_id = map_valid_err(regression, decoded.caip2_chain_id())?;
+    let readmitted_caip2 = map_valid_err(
+        regression,
+        accepted_form.admit_caip2_chain_id(caip2_id.as_caip2_text()),
+    )?;
+    if readmitted_caip2 != caip2_id {
+        return Err(IntentVoucherConformanceError::ValidSampleDecodeFailed {
+            check,
+            minimized_regression: regression.clone(),
+            error: IntentAndVoucherFormsError::UnknownIdentifierName {
+                domain: IntentAndVoucherDomain::Caip2ChainNamespace,
+                unrecognized_name: caip2_id.as_caip2_text().to_owned(),
+            },
+        });
+    }
     let reencoded = map_valid_err(
         regression,
         SignedIntentProduct::try_new(SignedIntentConstructorParams {
@@ -245,10 +261,13 @@ fn verify_regression_case(
                         wrap_malformed_signed_intent(raw.form_descriptor, raw.raw_encoding.clone());
                     verify_signed_intent_product(&product, raw.form_descriptor, regression)
                 }
-                _ => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
-                    check,
-                    minimized_regression: regression.clone(),
-                }),
+                IntentVoucherProductSample::ValidClaimVoucher(_)
+                | IntentVoucherProductSample::MalformedClaimVoucher(_) => {
+                    Err(IntentVoucherConformanceError::MalformedSampleAccepted {
+                        check,
+                        minimized_regression: regression.clone(),
+                    })
+                }
             }
         }
         IntentVoucherConformanceCheck::SignedIntentMalformedRefusal => match &regression.sample {
@@ -283,10 +302,13 @@ fn verify_regression_case(
                     }),
                 }
             }
-            _ => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
-                check,
-                minimized_regression: regression.clone(),
-            }),
+            IntentVoucherProductSample::ValidClaimVoucher(_)
+            | IntentVoucherProductSample::MalformedClaimVoucher(_) => {
+                Err(IntentVoucherConformanceError::MalformedSampleAccepted {
+                    check,
+                    minimized_regression: regression.clone(),
+                })
+            }
         },
         IntentVoucherConformanceCheck::ClaimVoucherValidRoundTrip
         | IntentVoucherConformanceCheck::ClaimVoucherUnsignedPreimageInvariance => {
@@ -307,10 +329,13 @@ fn verify_regression_case(
                         wrap_malformed_claim_voucher(raw.form_descriptor, raw.raw_encoding.clone());
                     verify_claim_voucher_product(&product, raw.form_descriptor, regression)
                 }
-                _ => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
-                    check,
-                    minimized_regression: regression.clone(),
-                }),
+                IntentVoucherProductSample::ValidSignedIntent(_)
+                | IntentVoucherProductSample::MalformedSignedIntent(_) => {
+                    Err(IntentVoucherConformanceError::MalformedSampleAccepted {
+                        check,
+                        minimized_regression: regression.clone(),
+                    })
+                }
             }
         }
         IntentVoucherConformanceCheck::ClaimVoucherMalformedRefusal => match &regression.sample {
@@ -345,10 +370,13 @@ fn verify_regression_case(
                     }),
                 }
             }
-            _ => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
-                check,
-                minimized_regression: regression.clone(),
-            }),
+            IntentVoucherProductSample::ValidSignedIntent(_)
+            | IntentVoucherProductSample::MalformedSignedIntent(_) => {
+                Err(IntentVoucherConformanceError::MalformedSampleAccepted {
+                    check,
+                    minimized_regression: regression.clone(),
+                })
+            }
         },
     }
 }
@@ -444,78 +472,92 @@ pub fn run_intent_and_voucher_form_conformance(
 ) -> IntentVoucherConformanceReturn {
     let mut cases_verified: usize = 0;
     for regression in &payload.regression_cases {
-        cases_verified += verify_regression_case(regression)?.cases_verified;
+        cases_verified =
+            cases_verified.saturating_add(verify_regression_case(regression)?.cases_verified);
     }
     for boundary_case in &in_folder_boundary_cases() {
-        cases_verified += verify_regression_case(boundary_case)?.cases_verified;
+        cases_verified =
+            cases_verified.saturating_add(verify_regression_case(boundary_case)?.cases_verified);
     }
     for form in SignedIntentFormDescriptor::ALL {
-        cases_verified += run_seeded_product_strategy(
-            params,
-            IntentVoucherConformanceCheck::SignedIntentValidRoundTrip,
-            arb_signed_intent_product_for_form(form),
-            signed_intent_to_regression_sample,
-            |product, reg| verify_signed_intent_product(product, form, reg),
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_product_strategy(
-            params,
-            IntentVoucherConformanceCheck::SignedIntentUnsignedFrameInvariance,
-            arb_signed_intent_product_for_form(form),
-            signed_intent_to_regression_sample,
-            |product, reg| verify_signed_intent_product(product, form, reg),
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_product_strategy(
-            params,
-            IntentVoucherConformanceCheck::SignedIntentMalformedRefusal,
-            arb_malformed_signed_intent_product(form),
-            signed_intent_to_regression_sample,
-            |product, reg| match product.decode_receipt(SignedIntentReceiptParams {
-                accepted_form: form,
-            }) {
-                Err(_) => Ok(IntentVoucherConformanceSuccessReturn { cases_verified: 1 }),
-                Ok(_) => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
-                    check: reg.check,
-                    minimized_regression: reg.clone(),
-                }),
-            },
-        )?
-        .cases_verified;
+        cases_verified = cases_verified.saturating_add(
+            run_seeded_product_strategy(
+                params,
+                IntentVoucherConformanceCheck::SignedIntentValidRoundTrip,
+                arb_signed_intent_product_for_form(form),
+                signed_intent_to_regression_sample,
+                |product, reg| verify_signed_intent_product(product, form, reg),
+            )?
+            .cases_verified,
+        );
+        cases_verified = cases_verified.saturating_add(
+            run_seeded_product_strategy(
+                params,
+                IntentVoucherConformanceCheck::SignedIntentUnsignedFrameInvariance,
+                arb_signed_intent_product_for_form(form),
+                signed_intent_to_regression_sample,
+                |product, reg| verify_signed_intent_product(product, form, reg),
+            )?
+            .cases_verified,
+        );
+        cases_verified = cases_verified.saturating_add(
+            run_seeded_product_strategy(
+                params,
+                IntentVoucherConformanceCheck::SignedIntentMalformedRefusal,
+                arb_malformed_signed_intent_product(form),
+                signed_intent_to_regression_sample,
+                |product, reg| match product.decode_receipt(SignedIntentReceiptParams {
+                    accepted_form: form,
+                }) {
+                    Err(_) => Ok(IntentVoucherConformanceSuccessReturn { cases_verified: 1 }),
+                    Ok(_) => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
+                        check: reg.check,
+                        minimized_regression: reg.clone(),
+                    }),
+                },
+            )?
+            .cases_verified,
+        );
     }
     for form in ClaimVoucherFormDescriptor::ALL {
-        cases_verified += run_seeded_product_strategy(
-            params,
-            IntentVoucherConformanceCheck::ClaimVoucherValidRoundTrip,
-            arb_claim_voucher_product_for_form(form),
-            claim_voucher_to_regression_sample,
-            |product, reg| verify_claim_voucher_product(product, form, reg),
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_product_strategy(
-            params,
-            IntentVoucherConformanceCheck::ClaimVoucherUnsignedPreimageInvariance,
-            arb_claim_voucher_product_for_form(form),
-            claim_voucher_to_regression_sample,
-            |product, reg| verify_claim_voucher_product(product, form, reg),
-        )?
-        .cases_verified;
-        cases_verified += run_seeded_product_strategy(
-            params,
-            IntentVoucherConformanceCheck::ClaimVoucherMalformedRefusal,
-            arb_malformed_claim_voucher_product(form),
-            claim_voucher_to_regression_sample,
-            |product, reg| match product.decode_receipt(ClaimVoucherReceiptParams {
-                accepted_form: form,
-            }) {
-                Err(_) => Ok(IntentVoucherConformanceSuccessReturn { cases_verified: 1 }),
-                Ok(_) => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
-                    check: reg.check,
-                    minimized_regression: reg.clone(),
-                }),
-            },
-        )?
-        .cases_verified;
+        cases_verified = cases_verified.saturating_add(
+            run_seeded_product_strategy(
+                params,
+                IntentVoucherConformanceCheck::ClaimVoucherValidRoundTrip,
+                arb_claim_voucher_product_for_form(form),
+                claim_voucher_to_regression_sample,
+                |product, reg| verify_claim_voucher_product(product, form, reg),
+            )?
+            .cases_verified,
+        );
+        cases_verified = cases_verified.saturating_add(
+            run_seeded_product_strategy(
+                params,
+                IntentVoucherConformanceCheck::ClaimVoucherUnsignedPreimageInvariance,
+                arb_claim_voucher_product_for_form(form),
+                claim_voucher_to_regression_sample,
+                |product, reg| verify_claim_voucher_product(product, form, reg),
+            )?
+            .cases_verified,
+        );
+        cases_verified = cases_verified.saturating_add(
+            run_seeded_product_strategy(
+                params,
+                IntentVoucherConformanceCheck::ClaimVoucherMalformedRefusal,
+                arb_malformed_claim_voucher_product(form),
+                claim_voucher_to_regression_sample,
+                |product, reg| match product.decode_receipt(ClaimVoucherReceiptParams {
+                    accepted_form: form,
+                }) {
+                    Err(_) => Ok(IntentVoucherConformanceSuccessReturn { cases_verified: 1 }),
+                    Ok(_) => Err(IntentVoucherConformanceError::MalformedSampleAccepted {
+                        check: reg.check,
+                        minimized_regression: reg.clone(),
+                    }),
+                },
+            )?
+            .cases_verified,
+        );
     }
     Ok(IntentVoucherConformanceSuccessReturn { cases_verified })
 }

@@ -1,6 +1,6 @@
 //! Multi-sample seeded `proptest` form builders for [`CompatibilityStatementProduct`] and [`ReleaseCompatibilitySetProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::collection;
 use proptest::prelude::{Just, Strategy, any};
@@ -68,8 +68,10 @@ pub(super) fn arb_pure_pq_statement_with_chain(
     chain_strategy: ChainFormsStrategy,
 ) -> CompatibilityStatementProductStrategy {
     let verifier_strategy = prop_oneof![
-        Just(VerifierForm::Lnp22VeRegimeB),
-        Just(VerifierForm::Lnp22VeRegimeA),
+        Just(VerifierForm::Lnp22VeCat5RegimeB),
+        Just(VerifierForm::Lnp22VeCat5RegimeA),
+        Just(VerifierForm::Lnp22VeCat3RegimeB),
+        Just(VerifierForm::Lnp22VeCat3RegimeA),
     ];
     (
         arb_compatibility_suite_id(),
@@ -78,7 +80,23 @@ pub(super) fn arb_pure_pq_statement_with_chain(
         chain_strategy,
     )
         .prop_map(|(suite_id, verifier_form, canonical_codec, chain_forms)| {
-            let credential_form = CredentialForm::C12MpAsset;
+            let (credential_form, capability_choice, envelope_algebra) = match verifier_form {
+                VerifierForm::Lnp22VeCat3RegimeB | VerifierForm::Lnp22VeCat3RegimeA => (
+                    CredentialForm::C12MpCat3Asset,
+                    AlgebraicCapabilityChoice::ModuleLweCat3,
+                    EnvelopeAlgebraIdentifier::ModuleLweCat3,
+                ),
+                VerifierForm::Lnp22VeCat5RegimeB
+                | VerifierForm::Lnp22VeCat5RegimeA
+                | VerifierForm::SchnorrG2Direct
+                | VerifierForm::SchnorrBn254G2FirstMessage
+                | VerifierForm::AlternativeDConjunctiveRegimeB
+                | VerifierForm::AlternativeDConjunctiveRegimeA => (
+                    CredentialForm::C12MpCat5Asset,
+                    AlgebraicCapabilityChoice::ModuleLweCat5,
+                    EnvelopeAlgebraIdentifier::ModuleLweCat5,
+                ),
+            };
             CompatibilityStatementProduct::try_new(CompatibilityStatementConstructorParams {
                 form_descriptor: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
                 view: CompatibilityStatementView::PurePostQuantumLattice(
@@ -88,10 +106,10 @@ pub(super) fn arb_pure_pq_statement_with_chain(
                             kem_construction: SuiteKemConstructionIdentifier::C12Mp,
                             credential_form,
                             identity_scope: credential_form.identity_scope(),
-                            capability_choice: AlgebraicCapabilityChoice::ModuleLweCat5,
+                            capability_choice,
                             envelope_construction:
                                 SuiteEnvelopeConstructionIdentifier::MlweEnvelope,
-                            envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLwe,
+                            envelope_algebra,
                             proof_construction: SuiteProofConstructionIdentifier::Lnp22Ve,
                             statement_version: verifier_form.statement_version(),
                             verifier_form,
@@ -149,9 +167,9 @@ pub(super) fn arb_hybrid_statement_with_chain(
                             chain_forms,
                         },
                         pairing_collaborators: PairingCollaboratorBindingView {
-                            hash_to_scalar: SuiteHashToScalarIdentifier::Keccak256,
+                            hash_to_scalar: SuiteHashToScalarIdentifier::CShake256Wide,
                             target_group_encoding:
-                                SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537Fp12Be,
+                                SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537,
                         },
                     },
                 ),
@@ -186,11 +204,14 @@ pub(super) fn arb_classical_statement_for_credential_forms(
                 let (verifier_form, target_group_encoding) = match capability_choice {
                     AlgebraicCapabilityChoice::Bn254 => (
                         VerifierForm::SchnorrBn254G2FirstMessage,
-                        SuiteTargetGroupEncodingIdentifier::Bn254Eip197Fp12Be,
+                        SuiteTargetGroupEncodingIdentifier::Bn254Eip197,
                     ),
-                    _ => (
+                    AlgebraicCapabilityChoice::Bls12_381
+                    | AlgebraicCapabilityChoice::ModuleLweCat5
+                    | AlgebraicCapabilityChoice::ModuleLweCat3
+                    | AlgebraicCapabilityChoice::DualModuleLweBls12_381 => (
                         VerifierForm::SchnorrG2Direct,
-                        SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537Fp12Be,
+                        SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537,
                     ),
                 };
                 CompatibilityStatementProduct::try_new(CompatibilityStatementConstructorParams {
@@ -316,7 +337,7 @@ pub fn arb_release_compatibility_set_product_for_form(
     form_descriptor: ReleaseCompatibilitySetFormDescriptor,
 ) -> ReleaseCompatibilitySetProductStrategy {
     match form_descriptor {
-        ReleaseCompatibilitySetFormDescriptor::DualStageRelease => {
+        ReleaseCompatibilitySetFormDescriptor::DualStage => {
             let count_strategy = prop_oneof![
                 Just(2_usize),
                 Just(MAX_RELEASE_ADMITTED_SUITES),
@@ -371,12 +392,12 @@ pub fn arb_release_compatibility_set_product_for_form(
                                 },
                             },
                         )
-                        .expect("seeded DualStageRelease set encodes validly")
+                        .expect("seeded DualStage release set encodes validly")
                     },
                 )
                 .boxed()
         }
-        ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease => {
+        ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly => {
             let count_strategy = prop_oneof![
                 Just(1_usize),
                 Just(MAX_RELEASE_ADMITTED_SUITES),

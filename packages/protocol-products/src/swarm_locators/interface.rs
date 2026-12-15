@@ -8,6 +8,9 @@ use crate::merkle_commitment::{CommitmentSchemeId, MerkleCommitmentError, Merkle
 
 use super::interface_products::{CandidatePeerForm, SwarmLocatorForm};
 
+/// Canonical byte width of the leading `u8` additive encoding-version discriminant (`1`).
+pub const ENCODING_VERSION_TAG_BYTES: usize = 1;
+
 /// Canonical byte width of a BitTorrent v1 `20`-byte SHA-1 infohash (`20`).
 pub const BTIH_V1_BYTE_LENGTH: usize = 20;
 
@@ -65,24 +68,37 @@ pub(super) type InternalFrameReturn = Result<FieldFrame, SwarmLocatorsError>;
 pub enum SwarmLocatorDomain {
     /// Closed [`SwarmLocatorDomain`] domain (`"domain"`, wire code `1`).
     Domain,
-    /// Closed [`SwarmCodecKind`] domain (`"codec_kind"`, wire code `2`).
+    /// Closed [`SwarmLocatorEncodingVersion`] domain (`"encoding_version"`, wire code `2`).
+    EncodingVersion,
+    /// Closed [`SwarmCodecKind`] domain (`"codec_kind"`, wire code `3`).
     CodecKind,
-    /// Closed [`SwarmLocatorKind`] domain (`"locator_kind"`, wire code `3`).
+    /// Closed [`SwarmLocatorKind`] domain (`"locator_kind"`, wire code `4`).
     LocatorKind,
-    /// Closed [`SwarmLocatorScope`] domain (`"locator_scope"`, wire code `4`).
+    /// Closed [`SwarmLocatorScope`] domain (`"locator_scope"`, wire code `5`).
     LocatorScope,
-    /// Closed [`DiscoverySourceId`] domain (`"discovery_source"`, wire code `5`).
+    /// Closed [`DiscoverySourceId`] domain (`"discovery_source"`, wire code `6`).
     DiscoverySource,
-    /// Closed [`CandidatePeerPolicy`] domain (`"candidate_peer_policy"`, wire code `6`).
+    /// Closed [`CandidatePeerPolicy`] domain (`"candidate_peer_policy"`, wire code `7`).
     CandidatePeerPolicy,
-    /// Closed [`CandidatePeerEndpointKind`] domain (`"candidate_peer_endpoint_kind"`, wire code `7`).
+    /// Closed [`CandidatePeerEndpointKind`] domain (`"candidate_peer_endpoint_kind"`, wire code `8`).
     CandidatePeerEndpointKind,
-    /// Closed [`PeerIpReachability`] domain (`"peer_ip_reachability"`, wire code `8`).
+    /// Closed [`PeerIpReachability`] domain (`"peer_ip_reachability"`, wire code `9`).
     PeerIpReachability,
 }
 
 /// Two-arm boundary admission return type for [`SwarmLocatorDomain`].
 pub type SwarmLocatorDomainAdmissionReturn = Result<SwarmLocatorDomain, SwarmLocatorsError>;
+
+/// Closed additive private canonical encoding-version identifier prepended ahead of every product frame (`XA-01@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SwarmLocatorEncodingVersion {
+    /// Canonical version-1 framing (`"v1"`, wire code `1`).
+    V1,
+}
+
+/// Two-arm boundary admission return type for [`SwarmLocatorEncodingVersion`].
+pub type SwarmLocatorEncodingVersionAdmissionReturn =
+    Result<SwarmLocatorEncodingVersion, SwarmLocatorsError>;
 
 /// Closed canonical wire-codec selector choosing deterministic self-tagged byte framing or `32`-byte-word EVM ABI framing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -96,31 +112,40 @@ pub enum SwarmCodecKind {
 /// Two-arm boundary admission return type for [`SwarmCodecKind`].
 pub type SwarmCodecKindAdmissionReturn = Result<SwarmCodecKind, SwarmLocatorsError>;
 
-/// Closed swarm-object addressing family identifier (`SW-01`).
+/// Closed swarm-object addressing family identifier (`SW-01@v2`, `BS20`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, XA-01, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
-/// // Contract: SwarmLocatorKind maps BitTorrentV1 and MerkleStreamNative to distinct canonical spellings and nonzero wire codes that round-trip boundary admission.
-/// // Arrange: SwarmLocatorKind::BitTorrentV1 and SwarmLocatorKind::MerkleStreamNative.
+/// // Covers: SW-01@v2, XA-01@v2, BS20, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
+/// // Contract: SwarmLocatorEncodingVersion and SwarmLocatorKind map each closed variant to a distinct canonical spelling and nonzero wire code that round-trip boundary admission.
+/// // Arrange: SwarmLocatorEncodingVersion::V1, SwarmLocatorKind::BitTorrentV1, and SwarmLocatorKind::MerkleStreamNative.
 /// // Act: inspect name and wire_code, then admit back via try_from_name and try_from_wire_code.
-/// // Assert: spellings are "bittorrent_v1" and "merkle_stream_native", wire codes are 1 and 2, and admission returns Ok for both variants.
-/// use protocol_products::swarm_locators::{SwarmLocatorKind, SwarmLocatorsError};
+/// // Assert: spellings are "v1", "bittorrent_v1", and "merkle_stream_native", wire codes are 1, 1, and 2, and admission returns Ok for every variant.
+/// use protocol_products::swarm_locators::{
+///     SwarmLocatorEncodingVersion, SwarmLocatorKind, SwarmLocatorsError,
+/// };
 ///
 /// // Arrange
+/// let encoding_v1 = SwarmLocatorEncodingVersion::V1;
 /// let bt_v1 = SwarmLocatorKind::BitTorrentV1;
 /// let merkle_native = SwarmLocatorKind::MerkleStreamNative;
 ///
 /// // Act
+/// let v1_name = encoding_v1.name();
+/// let v1_code = encoding_v1.wire_code();
 /// let bt_name = bt_v1.name();
 /// let merkle_name = merkle_native.name();
 /// let bt_code = bt_v1.wire_code();
 /// let merkle_code = merkle_native.wire_code();
+/// let admitted_version = SwarmLocatorEncodingVersion::try_from_wire_code(v1_code)?;
 /// let admitted_name = SwarmLocatorKind::try_from_name(bt_name)?;
 /// let admitted_code = SwarmLocatorKind::try_from_wire_code(merkle_code)?;
 ///
 /// // Assert
+/// assert_eq!(v1_name, "v1");
+/// assert_eq!(v1_code, 1_u8);
+/// assert_eq!(admitted_version, SwarmLocatorEncodingVersion::V1);
 /// assert_eq!(bt_name, "bittorrent_v1");
 /// assert_eq!(merkle_name, "merkle_stream_native");
 /// assert_eq!(bt_code, 1_u8);
@@ -247,12 +272,12 @@ pub struct OverlayRelayPeerEndpoint {
     pub relay_uri: String,
 }
 
-/// Closed transport-address sum type for Layer-2 candidate peer endpoints (`SW-02`).
+/// Closed transport-address sum type for Layer-2 candidate peer endpoints (`SW-02@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-IPV4-REACHABILITY-CLASSIFICATION, BRANCH-IPV6-REACHABILITY-CLASSIFICATION, BRANCH-ENDPOINT-KIND-PROJECTION, BRANCH-ENDPOINT-POLICY-ADMITTED, BRANCH-ENDPOINT-POLICY-DISALLOWED-IP-REACHABILITY
+/// // Covers: SW-02@v2, BRANCH-IPV4-REACHABILITY-CLASSIFICATION, BRANCH-IPV6-REACHABILITY-CLASSIFICATION, BRANCH-ENDPOINT-KIND-PROJECTION, BRANCH-ENDPOINT-POLICY-ADMITTED, BRANCH-ENDPOINT-POLICY-DISALLOWED-IP-REACHABILITY
 /// // Contract: CandidatePeerEndpoint classifies IANA IPv4/IPv6 reachability, projects endpoint kind, admits GlobalUnicast under GlobalUnicastAdmitted, and refuses private LAN addresses under GlobalUnicastAdmitted.
 /// // Arrange: global unicast IPv4 1.1.1.1:6881, private LAN IPv4 192.168.1.10:6881, and documentation bogon IPv6 [2001:db8::1]:6881.
 /// // Act: query reachability, kind, and satisfies_policy(CandidatePeerPolicy::GlobalUnicastAdmitted).
@@ -333,6 +358,9 @@ pub(super) struct EncodedCandidateEndpointFields {
     pub(super) payload_bytes: Vec<u8>,
 }
 
+pub(super) type InternalEncodedCandidateEndpointReturn =
+    Result<EncodedCandidateEndpointFields, SwarmLocatorsError>;
+
 /// Uniquely owned thread-safe secret-free error surface for [`super`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SwarmLocatorsError {
@@ -342,6 +370,13 @@ pub enum SwarmLocatorsError {
     DeploymentIdentity(DeploymentIdentityError),
     /// Underlying [`MerkleCommitmentError`] surfaced from `CommitmentSchemeId` or `MerkleRoot` validation.
     MerkleCommitment(MerkleCommitmentError),
+    /// Canonical encoding buffer was `0` bytes and lacked the leading [`SwarmLocatorEncodingVersion`] wire byte.
+    EmptyCanonicalEncoding,
+    /// Leading encoding-version wire byte matched no supported [`SwarmLocatorEncodingVersion`].
+    UnsupportedEncodingVersion {
+        /// Unrecognized or unsupported leading encoding-version wire code.
+        wire_code: u8,
+    },
     /// Boundary identifier spelling matched no closed variant in `domain`.
     UnknownIdentifierName {
         /// Identifier domain rejecting `unrecognized_name`.

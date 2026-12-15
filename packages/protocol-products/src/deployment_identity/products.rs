@@ -9,18 +9,21 @@ use canonical_codec::field_frame::{
 };
 
 use super::interface::{
-    BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteId, CompatibilitySuiteIdConstructorParams,
-    CompatibilitySuiteIdDecodeReceiptReturn, CompatibilitySuiteIdFormDescriptor,
-    CompatibilitySuiteIdReceiptParams, CompatibilitySuiteIdTryNewReturn, CompatibilitySuiteIdView,
+    BYTES64_IDENTIFIER_BYTES, CheckedTranscriptDimensions, CompatibilitySuiteId,
+    CompatibilitySuiteIdConstructorParams, CompatibilitySuiteIdDecodeReceiptReturn,
+    CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdReceiptParams,
+    CompatibilitySuiteIdTryNewReturn, CompatibilitySuiteIdView,
     DEPLOYMENT_IDENTITY_KEYED_DIGEST_CUSTOMIZATION, DeploymentId, DeploymentIdConstructorParams,
     DeploymentIdDecodeReceiptReturn, DeploymentIdFormDescriptor, DeploymentIdReceiptParams,
-    DeploymentIdTryNewReturn, DeploymentIdView, DeploymentIdentityError, EVM_PRINCIPAL_ID_BYTES,
+    DeploymentIdTryNewReturn, DeploymentIdView, DeploymentIdentityEncodingVersion,
+    DeploymentIdentityError, ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES,
     EVM_UINT256_ENTITLEMENT_ID_BYTES, EntitlementId, EntitlementIdConstructorParams,
     EntitlementIdDecodeReceiptReturn, EntitlementIdFormDescriptor, EntitlementIdReceiptParams,
     EntitlementIdTryNewReturn, EntitlementIdView, EvmBytes20PrincipalView,
     EvmUint256EntitlementView, InternalBytes20Return, InternalBytes32Return, InternalBytes64Return,
-    InternalBytesReturn, InternalFrameReturn, MAX_CONTENT_TERMS_ENCODED_BYTES,
-    MAX_PRODUCT_DIGEST_CONTEXT_BYTES, ParameterSetDigest, ParameterSetDigestConstructorParams,
+    InternalBytesReturn, InternalFrameReturn, InternalTranscriptDimensionsReturn,
+    MAX_PRODUCT_DIGEST_CONTEXT_BYTES, PRODUCT_DIGEST_HEADER_BYTES,
+    PRODUCT_DIGEST_LENGTH_PREFIX_BYTES, ParameterSetDigest, ParameterSetDigestConstructorParams,
     ParameterSetDigestDecodeReceiptReturn, ParameterSetDigestFormDescriptor,
     ParameterSetDigestReceiptParams, ParameterSetDigestTryNewReturn, ParameterSetDigestView,
     PrincipalId, PrincipalIdConstructorParams, PrincipalIdDecodeReceiptReturn,
@@ -37,29 +40,81 @@ pub(super) const PRODUCT_TAG_ENTITLEMENT_ID: u8 = 5;
 pub(super) const PRODUCT_TAG_INTERVAL_INDEX: u8 = 6;
 pub(super) const PRODUCT_TAG_PAYMENT_ASSET_ID: u8 = 7;
 pub(super) const PRODUCT_TAG_CONTENT_TERMS_PRODUCT: u8 = 8;
+pub(super) const PRODUCT_TAG_SINGLE_USE_DEPLOYMENT_ID: u8 = 9;
 
-pub(super) fn encode_evm_frame(
+pub(super) fn encode_versioned_evm_frame(
     schema: FieldFrameSchema,
     fields: Vec<FieldValue>,
 ) -> InternalBytesReturn {
     let frame = FieldFrame::try_new(FieldFrameConstructorParams { fields })
         .map_err(DeploymentIdentityError::CanonicalCodec)?;
     let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
+    let encoded = codec
         .encode_frame(
             EncodeFrameParams { schema },
             EncodeFramePayload { frame: &frame },
         )
-        .map(|encoded| encoded.bytes)
-        .map_err(DeploymentIdentityError::CanonicalCodec)
+        .map_err(DeploymentIdentityError::CanonicalCodec)?;
+    let total_len = ENCODING_VERSION_TAG_BYTES
+        .checked_add(encoded.bytes.len())
+        .ok_or(DeploymentIdentityError::DigestTranscriptLengthOverflow {
+            context_bytes: 0,
+            encoding_bytes: encoded.bytes.len(),
+        })?;
+    let mut versioned = Vec::with_capacity(total_len);
+    versioned.push(DeploymentIdentityEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&encoded.bytes);
+    Ok(versioned)
 }
 
-pub(super) fn decode_evm_frame(schema: FieldFrameSchema, bytes: &[u8]) -> InternalFrameReturn {
-    let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
-        .decode_frame(DecodeFrameParams { schema }, DecodeFramePayload { bytes })
-        .map(|decoded| decoded.frame)
-        .map_err(DeploymentIdentityError::CanonicalCodec)
+pub(super) fn decode_versioned_evm_frame(
+    schema: FieldFrameSchema,
+    bytes: &[u8],
+) -> InternalFrameReturn {
+    let Some((&leading_byte, abi_bytes)) = bytes.split_first() else {
+        return Err(DeploymentIdentityError::EmptyProductEncoding);
+    };
+    let version =
+        DeploymentIdentityEncodingVersion::try_from_wire_code(leading_byte).map_err(|_| {
+            DeploymentIdentityError::UnsupportedEncodingVersion {
+                wire_code: leading_byte,
+            }
+        })?;
+    match version {
+        DeploymentIdentityEncodingVersion::V1 => {
+            let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
+            codec
+                .decode_frame(
+                    DecodeFrameParams { schema },
+                    DecodeFramePayload { bytes: abi_bytes },
+                )
+                .map(|decoded| decoded.frame)
+                .map_err(DeploymentIdentityError::CanonicalCodec)
+        }
+    }
+}
+
+pub(super) fn checked_transcript_dimensions(
+    context_bytes: usize,
+    encoding_bytes: usize,
+) -> InternalTranscriptDimensionsReturn {
+    let overflow = || DeploymentIdentityError::DigestTranscriptLengthOverflow {
+        context_bytes,
+        encoding_bytes,
+    };
+    let context_len_u32 = u32::try_from(context_bytes).map_err(|_| overflow())?;
+    let encoding_len_u32 = u32::try_from(encoding_bytes).map_err(|_| overflow())?;
+    let capacity = PRODUCT_DIGEST_HEADER_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(context_bytes))
+        .and_then(|n| n.checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES))
+        .and_then(|n| n.checked_add(encoding_bytes))
+        .ok_or_else(overflow)?;
+    Ok(CheckedTranscriptDimensions {
+        context_len_u32,
+        encoding_len_u32,
+        capacity,
+    })
 }
 
 pub(super) fn compute_product_keyed_digest(
@@ -74,28 +129,13 @@ pub(super) fn compute_product_keyed_digest(
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
         });
     }
-    let context_len_u32 = u32::try_from(params.context.len()).map_err(|_| {
-        DeploymentIdentityError::DigestContextExceedsMaximum {
-            actual_bytes: params.context.len(),
-            max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
-        }
-    })?;
-    let encoding_len_u32 = u32::try_from(encoding.len()).map_err(|_| {
-        DeploymentIdentityError::CanonicalCodec(CanonicalCodecError::EncodedFrameExceedsLimit {
-            max_encoded_bytes: MAX_CONTENT_TERMS_ENCODED_BYTES,
-            actual_bytes: encoding.len(),
-        })
-    })?;
-    let mut transcript = Vec::with_capacity(
-        10_usize
-            .saturating_add(params.context.len())
-            .saturating_add(encoding.len()),
-    );
+    let dimensions = checked_transcript_dimensions(params.context.len(), encoding.len())?;
+    let mut transcript = Vec::with_capacity(dimensions.capacity);
     transcript.push(product_kind_tag);
     transcript.push(form_wire_code);
-    transcript.extend_from_slice(&context_len_u32.to_le_bytes());
+    transcript.extend_from_slice(&dimensions.context_len_u32.to_le_bytes());
     transcript.extend_from_slice(params.context);
-    transcript.extend_from_slice(&encoding_len_u32.to_le_bytes());
+    transcript.extend_from_slice(&dimensions.encoding_len_u32.to_le_bytes());
     transcript.extend_from_slice(encoding);
     params
         .secret
@@ -107,7 +147,7 @@ pub(super) fn compute_product_keyed_digest(
         .map_err(DeploymentIdentityError::SecretWrapper)
 }
 
-fn encode_non_zero_bytes64(
+pub(super) fn encode_non_zero_bytes64(
     schema: FieldFrameSchema,
     bytes: [u8; BYTES64_IDENTIFIER_BYTES],
     zero_error: DeploymentIdentityError,
@@ -115,7 +155,7 @@ fn encode_non_zero_bytes64(
     if bytes == [0_u8; BYTES64_IDENTIFIER_BYTES] {
         return Err(zero_error);
     }
-    encode_evm_frame(schema, vec![FieldValue::Bytes64(bytes)])
+    encode_versioned_evm_frame(schema, vec![FieldValue::Bytes64(bytes)])
 }
 
 pub(super) fn decode_non_zero_bytes64(
@@ -123,7 +163,7 @@ pub(super) fn decode_non_zero_bytes64(
     wire: &[u8],
     zero_error: DeploymentIdentityError,
 ) -> InternalBytes64Return {
-    let frame = decode_evm_frame(schema, wire)?;
+    let frame = decode_versioned_evm_frame(schema, wire)?;
     let [FieldValue::Bytes64(bytes)] = frame.fields() else {
         return Err(DeploymentIdentityError::CanonicalCodec(
             CanonicalCodecError::FieldCountMismatch {
@@ -143,7 +183,7 @@ fn decode_non_zero_bytes20(
     wire: &[u8],
     zero_error: DeploymentIdentityError,
 ) -> InternalBytes20Return {
-    let frame = decode_evm_frame(schema, wire)?;
+    let frame = decode_versioned_evm_frame(schema, wire)?;
     let [FieldValue::Bytes20(bytes)] = frame.fields() else {
         return Err(DeploymentIdentityError::CanonicalCodec(
             CanonicalCodecError::FieldCountMismatch {
@@ -163,7 +203,7 @@ fn decode_non_zero_bytes32(
     wire: &[u8],
     zero_error: DeploymentIdentityError,
 ) -> InternalBytes32Return {
-    let frame = decode_evm_frame(schema, wire)?;
+    let frame = decode_versioned_evm_frame(schema, wire)?;
     let [FieldValue::Uint256(bytes)] = frame.fields() else {
         return Err(DeploymentIdentityError::CanonicalCodec(
             CanonicalCodecError::FieldCountMismatch {
@@ -184,7 +224,7 @@ impl DeploymentId {
     /// # Examples
     ///
     /// ```
-    /// // Covers: IC-05, XA-01, BRANCH-BYTES64-PRODUCT-ENCODE-VALID, BRANCH-BYTES64-PRODUCT-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+    /// // Covers: IC-05@v2, XA-01@v2, BRANCH-BYTES64-PRODUCT-ENCODE-VALID@v2, BRANCH-BYTES64-PRODUCT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
     /// // Contract: non-zero 64-byte DeploymentIdView encodes via DeploymentId::try_new, preserves CanonicalBytes64 form_descriptor, and round-trips via decode_receipt.
     /// // Arrange: non-zero 64-byte DeploymentIdConstructorParams under DeploymentIdFormDescriptor::CanonicalBytes64.
     /// // Act: encode DeploymentId via try_new, inspect form_descriptor, and decode via decode_receipt.
@@ -262,7 +302,7 @@ impl CompatibilitySuiteId {
     /// # Examples
     ///
     /// ```
-    /// // Covers: IC-09, XA-01, BRANCH-BYTES64-PRODUCT-ENCODE-VALID, BRANCH-BYTES64-PRODUCT-DECODE-VALID
+    /// // Covers: IC-09@v2, XA-01@v2, BRANCH-BYTES64-PRODUCT-ENCODE-VALID@v2, BRANCH-BYTES64-PRODUCT-DECODE-VALID@v2
     /// // Contract: non-zero 64-byte CompatibilitySuiteIdView encodes via CompatibilitySuiteId::try_new and round-trips via decode_receipt.
     /// // Arrange: CompatibilitySuiteIdConstructorParams carrying [0x7C; 64].
     /// // Act: encode via CompatibilitySuiteId::try_new and decode via decode_receipt.
@@ -387,7 +427,7 @@ impl PrincipalId {
                         form_descriptor: params.form_descriptor,
                     });
                 }
-                encode_evm_frame(schema, vec![FieldValue::Bytes20(evm.bytes)])?
+                encode_versioned_evm_frame(schema, vec![FieldValue::Bytes20(evm.bytes)])?
             }
             PrincipalIdView::ProtocolBytes64(proto) => encode_non_zero_bytes64(
                 schema,
@@ -474,7 +514,7 @@ impl EntitlementId {
                         form_descriptor: params.form_descriptor,
                     });
                 }
-                encode_evm_frame(schema, vec![FieldValue::Uint256(evm.bytes)])?
+                encode_versioned_evm_frame(schema, vec![FieldValue::Uint256(evm.bytes)])?
             }
             EntitlementIdView::ProtocolBytes64(proto) => encode_non_zero_bytes64(
                 schema,

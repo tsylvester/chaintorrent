@@ -25,13 +25,14 @@ use super::keyed_digest::{
     PRODUCT_TAG_SIDECAR_ENTRY, PRODUCT_TAG_WRAPPED_PIECE_GROUP_KEY, compute_public_keyed_digest,
 };
 use super::products_capsule::{
-    decode_capsule_from_tail, decode_deployment_id_product, decode_digest_product,
-    decode_evm_frame, decode_group_index_value, encode_evm_frame, extract_deployment_id_bytes,
-    extract_digest_bytes, validate_and_serialize_capsule_tail, validate_two_tag_wire_header,
+    checked_field_sum, decode_capsule_from_tail, decode_deployment_id_product,
+    decode_digest_product, decode_group_index_value, decode_versioned_evm_frame,
+    encode_versioned_evm_frame, extract_deployment_id_bytes, extract_digest_bytes,
+    validate_and_serialize_capsule_tail, validate_two_tag_wire_header,
 };
 
 impl WrappedPieceGroupKeyProduct {
-    /// Validates and canonically ABI-encodes public XOR-wrapped piece-group key material under `params.form_descriptor`.
+    /// Validates and canonically version-frames and ABI-encodes public XOR-wrapped piece-group key material under `params.form_descriptor`.
     pub fn try_new(
         params: WrappedPieceGroupKeyProductConstructorParams,
     ) -> WrappedPieceGroupKeyProductTryNewReturn {
@@ -48,7 +49,7 @@ impl WrappedPieceGroupKeyProduct {
         let schema = params.form_descriptor.schema()?;
         let deployment_bytes = extract_deployment_id_bytes(&params.view.deployment_id)?;
         let digest_bytes = extract_digest_bytes(&params.view.parameter_set_digest)?;
-        let encoding = encode_evm_frame(
+        let encoding = encode_versioned_evm_frame(
             schema,
             vec![
                 FieldValue::Uint8(params.view.wrap_suite.wire_code()),
@@ -83,7 +84,7 @@ impl WrappedPieceGroupKeyProduct {
             });
         }
         let schema = params.accepted_form.schema()?;
-        let frame = decode_evm_frame(schema, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(schema, &self.encoding)?;
         let [
             FieldValue::Uint8(raw_suite),
             FieldValue::Uint8(raw_layout),
@@ -194,7 +195,10 @@ impl SidecarEntryProduct {
         let serialized_capsule = validate_and_serialize_capsule_tail(params.view.capsule)?;
         let deployment_bytes = extract_deployment_id_bytes(&params.view.deployment_id)?;
 
-        let mut fields = Vec::with_capacity(8 + serialized_capsule.tail_fields.len());
+        let mut fields = Vec::with_capacity(checked_field_sum(
+            8_usize,
+            serialized_capsule.tail_fields.len(),
+        )?);
         fields.push(FieldValue::Uint8(
             params.form_descriptor.credential_form().wire_code(),
         ));
@@ -209,7 +213,7 @@ impl SidecarEntryProduct {
         fields.push(FieldValue::Bytes32(params.view.wrapped_key_bytes));
         fields.extend(serialized_capsule.tail_fields);
 
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,
@@ -234,7 +238,7 @@ impl SidecarEntryProduct {
             });
         }
         let schema = params.accepted_form.schema()?;
-        let frame = decode_evm_frame(schema, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(schema, &self.encoding)?;
         let [
             FieldValue::Uint8(raw_cf),
             FieldValue::Uint8(raw_scope),

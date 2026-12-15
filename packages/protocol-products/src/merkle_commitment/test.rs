@@ -1,19 +1,22 @@
 //! Unit tests for closed commitment identifiers and Bao binary-tree geometry sizing.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::BTreeSet;
+
+use canonical_codec::field_frame::MERKLE_U64LE_BYTES;
 
 use super::{
     BLAKE3_BAO_1K_LEAF_BYTES, BLAKE3_BAO_CHAINING_VALUE_BYTES, BLAKE3_BAO_PARENT_NODE_BYTES,
     CT_MERKLE_512_4K_LEAF_BYTES, CT_MERKLE_512_CHAINING_VALUE_BYTES,
     CT_MERKLE_512_PARENT_NODE_BYTES, CommitmentSchemeId, LeafGeometryParamsOverrides,
-    MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES, MerkleCodecKind, MerkleCommitmentError,
-    MerkleObjectRole, OUTBOARD_HEADER_BYTE_LENGTH, PlaintextRootDisclosureMode,
-    SliceGeometryParamsOverrides, build_leaf_geometry_params, build_slice_geometry_params,
+    MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES, MerkleCodecKind,
+    MerkleCommitmentEncodingVersion, MerkleCommitmentError, MerkleObjectRole,
+    PlaintextRootDisclosureMode, SliceGeometryParamsOverrides, build_leaf_geometry_params,
+    build_slice_geometry_params,
 };
 
-/// Covers: CR-02, XA-01, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
+/// Covers: CR-02@v2, XA-01@v2, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
 /// Contract: CommitmentSchemeId::ALL exposes both schemes with distinct canonical spellings, wire codes, and Bao widths.
 /// Arrange: CommitmentSchemeId::ALL.
 /// Act: project name, wire_code, leaf_byte_length, chaining_value_byte_length, and parent_node_byte_length for each variant.
@@ -68,7 +71,7 @@ fn commitment_scheme_id_projects_distinct_names_wire_codes_and_geometry_widths()
     );
 } // commitment_scheme_id_projects_distinct_names_wire_codes_and_geometry_widths
 
-/// Covers: CR-02, XA-01, BRANCH-SCHEME-ID-ADMIT-KNOWN-NAME, BRANCH-SCHEME-ID-REFUSE-UNKNOWN-NAME, BRANCH-SCHEME-ID-ADMIT-KNOWN-WIRE-CODE, BRANCH-SCHEME-ID-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-02@v2, XA-01@v2, BRANCH-SCHEME-ID-ADMIT-KNOWN-NAME, BRANCH-SCHEME-ID-REFUSE-UNKNOWN-NAME, BRANCH-SCHEME-ID-ADMIT-KNOWN-WIRE-CODE, BRANCH-SCHEME-ID-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: CommitmentSchemeId admits known spellings and wire codes via try_from_* and TryFrom and refuses unknown values.
 /// Arrange: table of known and unknown boundary names and wire codes.
 /// Act: evaluate try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
@@ -127,7 +130,7 @@ fn commitment_scheme_id_admits_known_and_refuses_unknown_names_and_wire_codes() 
     }
 } // commitment_scheme_id_admits_known_and_refuses_unknown_names_and_wire_codes
 
-/// Covers: CR-02, BRANCH-TOTAL-LEAF-COUNT-EMPTY-OBJECT, BRANCH-TOTAL-LEAF-COUNT-NON-EMPTY-OBJECT
+/// Covers: CR-02@v2, BRANCH-TOTAL-LEAF-COUNT-EMPTY-OBJECT, BRANCH-TOTAL-LEAF-COUNT-NON-EMPTY-OBJECT
 /// Contract: total_leaf_count returns 1 for 0-byte objects and overflow-free div_ceil leaf counts including u64::MAX.
 /// Arrange: boundary byte lengths 0, 1, 4096, 4097, and u64::MAX across CtMerkle512_4kV1 and Blake3Bao1k.
 /// Act: compute CommitmentSchemeId::total_leaf_count for each case.
@@ -163,8 +166,8 @@ fn total_leaf_count_handles_zero_boundary_and_u64_max_without_overflow() {
     }
 } // total_leaf_count_handles_zero_boundary_and_u64_max_without_overflow
 
-/// Covers: CR-02, BRANCH-EXPECTED-OUTBOARD-BYTES-IN-BOUNDS, BRANCH-EXPECTED-OUTBOARD-BYTES-OVERFLOW
-/// Contract: expected_outboard_byte_length computes 8 + (leaves - 1) * parent_node_bytes within MAX_OUTBOARD_PAYLOAD_BYTES and None past it.
+/// Covers: CR-02@v2, BRANCH-EXPECTED-OUTBOARD-BYTES-IN-BOUNDS@v2, BRANCH-EXPECTED-OUTBOARD-BYTES-OVERFLOW@v2
+/// Contract: expected_outboard_byte_length computes MERKLE_U64LE_BYTES + (leaves - 1) * parent_node_bytes within MAX_OUTBOARD_PAYLOAD_BYTES and None past it.
 /// Arrange: 0-byte, 1-leaf, 2-leaf, exact max admissible leaf count (16,376 leaves), and over-ceiling (16,377 leaves and u64::MAX) lengths.
 /// Act: evaluate expected_outboard_byte_length on each total_byte_length.
 /// Assert: in-bounds inputs return Some(expected) <= MAX_OUTBOARD_PAYLOAD_BYTES and over-ceiling/overflow inputs return None.
@@ -184,16 +187,16 @@ fn expected_outboard_byte_length_enforces_exact_preorder_width_and_payload_ceili
     let u64_max = ct.expected_outboard_byte_length(u64::MAX);
 
     // Assert
-    assert_eq!(zero_len, Some(OUTBOARD_HEADER_BYTE_LENGTH));
-    assert_eq!(one_leaf, Some(OUTBOARD_HEADER_BYTE_LENGTH));
-    assert_eq!(two_leaves, Some(OUTBOARD_HEADER_BYTE_LENGTH + 128));
+    assert_eq!(zero_len, Some(MERKLE_U64LE_BYTES));
+    assert_eq!(one_leaf, Some(MERKLE_U64LE_BYTES));
+    assert_eq!(two_leaves, Some(MERKLE_U64LE_BYTES + 128));
     assert_eq!(at_ceiling, Some(2_096_008));
     assert!(at_ceiling.expect("at_ceiling is in bounds") <= MAX_OUTBOARD_PAYLOAD_BYTES);
     assert_eq!(over_ceiling, None);
     assert_eq!(u64_max, None);
 } // expected_outboard_byte_length_enforces_exact_preorder_width_and_payload_ceiling
 
-/// Covers: CR-02, BRANCH-EXPECTED-LEAF-BYTES-OUT-OF-BOUNDS, BRANCH-EXPECTED-LEAF-BYTES-ZERO-LENGTH-OBJECT, BRANCH-EXPECTED-LEAF-BYTES-NON-EMPTY-OBJECT
+/// Covers: CR-02@v2, BRANCH-EXPECTED-LEAF-BYTES-OUT-OF-BOUNDS, BRANCH-EXPECTED-LEAF-BYTES-ZERO-LENGTH-OBJECT, BRANCH-EXPECTED-LEAF-BYTES-NON-EMPTY-OBJECT@v2
 /// Contract: expected_leaf_byte_length returns None out of bounds, Some(0) on leaf 0 of a 0-byte object, and full or tail leaf length otherwise.
 /// Arrange: LeafGeometryParams fixtures for 0-byte leaf 0, 0-byte leaf 1, interior full leaf, final tail leaf, and out-of-bounds leaf.
 /// Act: evaluate CommitmentSchemeId::expected_leaf_byte_length on each fixture.
@@ -238,7 +241,7 @@ fn expected_leaf_byte_length_distinguishes_empty_root_full_interior_tail_and_out
     assert_eq!(r_non_empty_oob, None);
 } // expected_leaf_byte_length_distinguishes_empty_root_full_interior_tail_and_out_of_bounds
 
-/// Covers: CR-02, SW-04, BRANCH-SINGLE-LEAF-PATH-OUT-OF-BOUNDS, BRANCH-SINGLE-LEAF-PATH-VALID
+/// Covers: CR-02@v2, SW-04@v2, BRANCH-SINGLE-LEAF-PATH-OUT-OF-BOUNDS, BRANCH-SINGLE-LEAF-PATH-VALID@v2
 /// Contract: expected_single_leaf_path_byte_length counts exact left-balanced Bao ancestors (including 1,160B path for 5,256B 9-level audit packet) and refuses OOB.
 /// Arrange: 1-leaf, asymmetric 3-leaf (leaf 0 depth 2 vs leaf 2 depth 1), 512-leaf 9-level 2 MiB tree, and out-of-bounds leaf index.
 /// Act: invoke expected_single_leaf_path_byte_length on each LeafGeometryParams fixture.
@@ -284,7 +287,7 @@ fn expected_single_leaf_path_byte_length_tracks_left_balanced_bao_depth_and_refu
     assert_eq!(oob_len, None);
 } // expected_single_leaf_path_byte_length_tracks_left_balanced_bao_depth_and_refuses_oob
 
-/// Covers: CR-02, BRANCH-SLICE-PROOF-BYTES-INVALID-RANGE, BRANCH-SLICE-PROOF-BYTES-VALID
+/// Covers: CR-02@v2, BRANCH-SLICE-PROOF-BYTES-INVALID-RANGE@v2, BRANCH-SLICE-PROOF-BYTES-VALID@v2
 /// Contract: expected_slice_proof_byte_length computes exact Bao pre-order parent nodes (including 1,416B for 16 KiB in 4 MiB) and refuses inverted, OOB, or >MAX_SLICE_PROOF_BYTES ranges.
 /// Arrange: 16 KiB (leaves 0..=3) inside 4 MiB (1024 leaves), inverted range (2..=1), OOB range (0..=1024), and over-ceiling full-tree range (5000 leaves).
 /// Act: evaluate expected_slice_proof_byte_length on each SliceGeometryParams fixture.
@@ -329,7 +332,7 @@ fn expected_slice_proof_byte_length_computes_exact_1416_byte_piece_proof_and_ref
     assert_eq!(over_ceiling_proof, None);
 } // expected_slice_proof_byte_length_computes_exact_1416_byte_piece_proof_and_refuses_invalid_ranges
 
-/// Covers: EC-02, XA-01, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN, BRANCH-DISCLOSURE-MODE-REFUSE-UNKNOWN-NAME, BRANCH-DISCLOSURE-MODE-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: EC-02@v2, XA-01@v2, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN, BRANCH-DISCLOSURE-MODE-REFUSE-UNKNOWN-NAME, BRANCH-DISCLOSURE-MODE-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: PlaintextRootDisclosureMode maps Public/Keyed/Absent to distinct spellings and wire codes, admits known values, and refuses unknowns.
 /// Arrange: PlaintextRootDisclosureMode::ALL plus unknown name "sealed" and unknown wire codes 0 and 4.
 /// Act: evaluate name, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
@@ -378,7 +381,7 @@ fn plaintext_root_disclosure_mode_projects_admits_and_refuses_names_and_wire_cod
     );
 } // plaintext_root_disclosure_mode_projects_admits_and_refuses_names_and_wire_codes
 
-/// Covers: XA-01, BRANCH-CODEC-KIND-AND-ROLE-PROJECTION, BRANCH-CODEC-KIND-ADMIT-KNOWN, BRANCH-CODEC-KIND-REFUSE-UNKNOWN-NAME, BRANCH-CODEC-KIND-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-01@v2, BRANCH-CODEC-KIND-AND-ROLE-PROJECTION, BRANCH-CODEC-KIND-ADMIT-KNOWN, BRANCH-CODEC-KIND-REFUSE-UNKNOWN-NAME, BRANCH-CODEC-KIND-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: MerkleCodecKind and MerkleObjectRole project distinct spellings and wire codes, and MerkleCodecKind admits knowns and refuses unknowns.
 /// Arrange: MerkleCodecKind::ALL, MerkleObjectRole::ALL, and unrecognized codec name "rlp" and wire code 9.
 /// Act: project name and wire_code and invoke MerkleCodecKind::try_from_name and try_from_wire_code.
@@ -425,3 +428,46 @@ fn merkle_codec_kind_and_object_role_project_and_admit_boundary_identifiers() {
         })
     );
 } // merkle_codec_kind_and_object_role_project_and_admit_boundary_identifiers
+
+/// Covers: XA-01@v2, BRANCH-ENCODING-VERSION-PROJECTION, BRANCH-ENCODING-VERSION-ADMIT-KNOWN, BRANCH-ENCODING-VERSION-REFUSE-UNSUPPORTED
+/// Contract: MerkleCommitmentEncodingVersion projects ALL=[V1] with ("v1", 1_u8), admits wire tag 1_u8 via try_from_wire_tag and TryFrom<u8>, and refuses 0_u8 and >1_u8.
+/// Arrange: MerkleCommitmentEncodingVersion::ALL and wire tags 0_u8, 1_u8, 2_u8, and u8::MAX.
+/// Act: project name and wire_tag and evaluate try_from_wire_tag and TryFrom<u8> across all wire tags.
+/// Assert: V1 projects ("v1", 1_u8), 1_u8 admits Ok(V1), and 0_u8/2_u8/u8::MAX return UnsupportedEncodingVersion.
+#[test]
+fn merkle_commitment_encoding_version_projects_admits_v1_and_refuses_unsupported_tags() {
+    // Arrange
+    let all = MerkleCommitmentEncodingVersion::ALL;
+
+    // Act
+    let projected: Vec<(&'static str, u8)> = all.iter().map(|v| (v.name(), v.wire_tag())).collect();
+    let admit_method = MerkleCommitmentEncodingVersion::try_from_wire_tag(1_u8);
+    let admit_trait = MerkleCommitmentEncodingVersion::try_from(1_u8);
+    let refuse_zero = MerkleCommitmentEncodingVersion::try_from_wire_tag(0_u8);
+    let refuse_two = MerkleCommitmentEncodingVersion::try_from(2_u8);
+    let refuse_max = MerkleCommitmentEncodingVersion::try_from_wire_tag(u8::MAX);
+
+    // Assert
+    assert_eq!(all, [MerkleCommitmentEncodingVersion::V1]);
+    assert_eq!(projected, vec![("v1", 1_u8)]);
+    assert_eq!(admit_method, Ok(MerkleCommitmentEncodingVersion::V1));
+    assert_eq!(admit_trait, Ok(MerkleCommitmentEncodingVersion::V1));
+    assert_eq!(
+        refuse_zero,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 0_u8,
+        })
+    );
+    assert_eq!(
+        refuse_two,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 2_u8,
+        })
+    );
+    assert_eq!(
+        refuse_max,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: u8::MAX,
+        })
+    );
+} // merkle_commitment_encoding_version_projects_admits_v1_and_refuses_unsupported_tags

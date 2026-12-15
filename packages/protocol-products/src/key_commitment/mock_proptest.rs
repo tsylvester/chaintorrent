@@ -37,7 +37,7 @@ const JCS_TOKEN_ALPHABET: &[u8] =
 
 fn arb_non_zero_bytes64() -> Bytes64Strategy {
     let mut low_extreme = [0_u8; BYTES64_IDENTIFIER_BYTES];
-    low_extreme[BYTES64_IDENTIFIER_BYTES - 1] = 1_u8;
+    low_extreme[BYTES64_IDENTIFIER_BYTES.saturating_sub(1)] = 1_u8;
     let mut high_bit_extreme = [0_u8; BYTES64_IDENTIFIER_BYTES];
     high_bit_extreme[0] = 0x80_u8;
     let max_extreme = [u8::MAX; BYTES64_IDENTIFIER_BYTES];
@@ -75,7 +75,8 @@ fn arb_non_zero_exact_vec(exact_len: usize) -> RawEncodingStrategy {
             collection::vec(any::<u8>(), 32).prop_map(move |tile| {
                 let mut buf = Vec::with_capacity(exact_len);
                 for pos in 0..exact_len {
-                    buf.push(tile[pos % tile.len()]);
+                    let tile_idx = pos.checked_rem(tile.len()).unwrap_or(0);
+                    buf.push(tile[tile_idx]);
                 }
                 buf[non_zero_idx] = non_zero_byte;
                 buf
@@ -315,7 +316,13 @@ pub fn arb_did_document_anchor_for_form(
             .prop_flat_map(|authentication_scheme| {
                 let multicodec_prefix = match authentication_scheme {
                     SignatureSchemeId::MlDsa65 => MULTICODEC_MLDSA65_PUB_CODE,
-                    _ => MULTICODEC_MLDSA87_PUB_CODE,
+                    SignatureSchemeId::MlDsa87
+                    | SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512
+                    | SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512
+                    | SignatureSchemeId::Ed25519
+                    | SignatureSchemeId::Secp256k1
+                    | SignatureSchemeId::EcdsaP256
+                    | SignatureSchemeId::EcdsaP384 => MULTICODEC_MLDSA87_PUB_CODE,
                 };
                 arb_non_zero_bytes64().prop_flat_map(move |jcs_anchor_digest| {
                     arb_valid_multikey_jcs().prop_map(move |jcs_canonical_utf8_json| {
@@ -378,6 +385,7 @@ pub fn arb_tls_profile_descriptor_for_form(
                                 kyber_draft_enabled: false,
                                 fips203_ek_validation_required: true,
                                 hedged_encapsulation_rng_required: true,
+                                zero_rtt_early_data_enabled: false,
                                 pinned_peer_scheme: SignatureSchemeId::MlDsa87,
                                 pinned_mldsa87_key_commitment,
                             },
@@ -400,6 +408,7 @@ pub fn arb_tls_profile_descriptor_for_form(
                         kyber_draft_enabled: false,
                         fips203_ek_validation_required: true,
                         hedged_encapsulation_rng_required: true,
+                        zero_rtt_early_data_enabled: false,
                     }),
                 })
                 .expect("valid WebPkiBrowserEndpoint TlsProfileDescriptor encodes validly")

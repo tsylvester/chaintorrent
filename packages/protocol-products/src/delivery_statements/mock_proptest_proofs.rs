@@ -1,6 +1,6 @@
-//! Multi-sample seeded `proptest` form builders for [`DeliveryProofProduct`] and relational [`RelatedDeliveryStatementProofPair`] pairs across all `10` proof forms and `14` statement forms with zero unboxed `prop_flat_map` nesting.
+//! Multi-sample seeded `proptest` form builders for [`DeliveryProofProduct`] and relational [`RelatedDeliveryStatementProofPair`] pairs across all `12` proof forms and `16` statement forms with zero unboxed `prop_flat_map` nesting.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::collection;
 use proptest::prelude::{BoxedStrategy, Just, Strategy, any};
@@ -257,34 +257,79 @@ pub(super) fn arb_proof_for_form_purpose_and_t3(
                 .expect("seeded SchnorrBn254G2FirstMessageTransfer encodes validly")
             })
             .boxed(),
-        DeliveryProofFormDescriptor::Lnp22VeRegimeB
-        | DeliveryProofFormDescriptor::Lnp22VeRegimeA => (
+        DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB => (
             purpose_strategy,
             arb_lnp22_round_digests(),
             arb_abdlop_bytes_for_verifier(vf),
         )
             .prop_map(move |(purpose, round_challenge_digests, abdlop_bytes)| {
-                let inner = Lnp22VeProofView {
-                    verifier_form: vf,
-                    purpose,
-                    round_challenge_digests,
-                    abdlop_commitment_and_opening_bytes: abdlop_bytes,
-                };
-                let view = match form_descriptor {
-                    DeliveryProofFormDescriptor::Lnp22VeRegimeB => {
-                        DeliveryProofView::Lnp22VeRegimeB(inner)
-                    }
-                    _ => DeliveryProofView::Lnp22VeRegimeA(inner),
-                };
                 DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
                     form_descriptor,
-                    view,
+                    view: DeliveryProofView::Lnp22VeCat5RegimeB(Lnp22VeProofView {
+                        verifier_form: vf,
+                        purpose,
+                        round_challenge_digests,
+                        abdlop_commitment_and_opening_bytes: abdlop_bytes,
+                    }),
                 })
-                .expect("seeded Lnp22VeProofView encodes validly")
+                .expect("seeded Lnp22VeCat5RegimeB encodes validly")
             })
             .boxed(),
-        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBMint
-        | DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeAMint => (
+        DeliveryProofFormDescriptor::Lnp22VeCat5RegimeA => (
+            purpose_strategy,
+            arb_lnp22_round_digests(),
+            arb_abdlop_bytes_for_verifier(vf),
+        )
+            .prop_map(move |(purpose, round_challenge_digests, abdlop_bytes)| {
+                DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
+                    form_descriptor,
+                    view: DeliveryProofView::Lnp22VeCat5RegimeA(Lnp22VeProofView {
+                        verifier_form: vf,
+                        purpose,
+                        round_challenge_digests,
+                        abdlop_commitment_and_opening_bytes: abdlop_bytes,
+                    }),
+                })
+                .expect("seeded Lnp22VeCat5RegimeA encodes validly")
+            })
+            .boxed(),
+        DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB => (
+            purpose_strategy,
+            arb_lnp22_round_digests(),
+            arb_abdlop_bytes_for_verifier(vf),
+        )
+            .prop_map(move |(purpose, round_challenge_digests, abdlop_bytes)| {
+                DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
+                    form_descriptor,
+                    view: DeliveryProofView::Lnp22VeCat3RegimeB(Lnp22VeProofView {
+                        verifier_form: vf,
+                        purpose,
+                        round_challenge_digests,
+                        abdlop_commitment_and_opening_bytes: abdlop_bytes,
+                    }),
+                })
+                .expect("seeded Lnp22VeCat3RegimeB encodes validly")
+            })
+            .boxed(),
+        DeliveryProofFormDescriptor::Lnp22VeCat3RegimeA => (
+            purpose_strategy,
+            arb_lnp22_round_digests(),
+            arb_abdlop_bytes_for_verifier(vf),
+        )
+            .prop_map(move |(purpose, round_challenge_digests, abdlop_bytes)| {
+                DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
+                    form_descriptor,
+                    view: DeliveryProofView::Lnp22VeCat3RegimeA(Lnp22VeProofView {
+                        verifier_form: vf,
+                        purpose,
+                        round_challenge_digests,
+                        abdlop_commitment_and_opening_bytes: abdlop_bytes,
+                    }),
+                })
+                .expect("seeded Lnp22VeCat3RegimeA encodes validly")
+            })
+            .boxed(),
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBMint => (
             purpose_strategy,
             t3_strategy,
             arb_mint_scalars(BLS12_381_SCALAR_MODULUS_BE),
@@ -299,30 +344,56 @@ pub(super) fn arb_proof_for_form_purpose_and_t3(
                     round_challenge_digests,
                     abdlop_commitment_and_opening_bytes,
                 )| {
-                    let inner = AlternativeDConjunctiveMintProofView {
-                        verifier_form: vf,
-                        purpose,
-                        shared_t3_context_digest,
-                        schnorr_scalars,
-                        round_challenge_digests,
-                        abdlop_commitment_and_opening_bytes,
-                    };
-                    let view = match form_descriptor {
-                        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBMint => {
-                            DeliveryProofView::AlternativeDConjunctiveRegimeBMint(inner)
-                        }
-                        _ => DeliveryProofView::AlternativeDConjunctiveRegimeAMint(inner),
-                    };
                     DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
                         form_descriptor,
-                        view,
+                        view: DeliveryProofView::AlternativeDConjunctiveRegimeBMint(
+                            AlternativeDConjunctiveMintProofView {
+                                verifier_form: vf,
+                                purpose,
+                                shared_t3_context_digest,
+                                schnorr_scalars,
+                                round_challenge_digests,
+                                abdlop_commitment_and_opening_bytes,
+                            },
+                        ),
                     })
-                    .expect("seeded AlternativeDConjunctiveMintProofView encodes validly")
+                    .expect("seeded AlternativeDConjunctiveRegimeBMint encodes validly")
                 },
             )
             .boxed(),
-        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBTransfer
-        | DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeATransfer => (
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeAMint => (
+            purpose_strategy,
+            t3_strategy,
+            arb_mint_scalars(BLS12_381_SCALAR_MODULUS_BE),
+            arb_lnp22_round_digests(),
+            arb_abdlop_bytes_for_verifier(vf),
+        )
+            .prop_map(
+                move |(
+                    purpose,
+                    shared_t3_context_digest,
+                    schnorr_scalars,
+                    round_challenge_digests,
+                    abdlop_commitment_and_opening_bytes,
+                )| {
+                    DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
+                        form_descriptor,
+                        view: DeliveryProofView::AlternativeDConjunctiveRegimeAMint(
+                            AlternativeDConjunctiveMintProofView {
+                                verifier_form: vf,
+                                purpose,
+                                shared_t3_context_digest,
+                                schnorr_scalars,
+                                round_challenge_digests,
+                                abdlop_commitment_and_opening_bytes,
+                            },
+                        ),
+                    })
+                    .expect("seeded AlternativeDConjunctiveRegimeAMint encodes validly")
+                },
+            )
+            .boxed(),
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBTransfer => (
             purpose_strategy,
             t3_strategy,
             arb_transfer_scalars(BLS12_381_SCALAR_MODULUS_BE),
@@ -337,23 +408,50 @@ pub(super) fn arb_proof_for_form_purpose_and_t3(
                     round_challenge_digests,
                     abdlop_commitment_and_opening_bytes,
                 )| {
-                    let inner = AlternativeDConjunctiveTransferProofView {
-                        verifier_form: vf,
-                        purpose,
-                        shared_t3_context_digest,
-                        schnorr_scalars,
-                        round_challenge_digests,
-                        abdlop_commitment_and_opening_bytes,
-                    };
-                    let view = match form_descriptor {
-                        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBTransfer => {
-                            DeliveryProofView::AlternativeDConjunctiveRegimeBTransfer(inner)
-                        }
-                        _ => DeliveryProofView::AlternativeDConjunctiveRegimeATransfer(inner),
-                    };
                     DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
                         form_descriptor,
-                        view,
+                        view: DeliveryProofView::AlternativeDConjunctiveRegimeBTransfer(
+                            AlternativeDConjunctiveTransferProofView {
+                                verifier_form: vf,
+                                purpose,
+                                shared_t3_context_digest,
+                                schnorr_scalars,
+                                round_challenge_digests,
+                                abdlop_commitment_and_opening_bytes,
+                            },
+                        ),
+                    })
+                    .expect("seeded AlternativeDConjunctiveRegimeBTransfer encodes validly")
+                },
+            )
+            .boxed(),
+        DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeATransfer => (
+            purpose_strategy,
+            t3_strategy,
+            arb_transfer_scalars(BLS12_381_SCALAR_MODULUS_BE),
+            arb_lnp22_round_digests(),
+            arb_abdlop_bytes_for_verifier(vf),
+        )
+            .prop_map(
+                move |(
+                    purpose,
+                    shared_t3_context_digest,
+                    schnorr_scalars,
+                    round_challenge_digests,
+                    abdlop_commitment_and_opening_bytes,
+                )| {
+                    DeliveryProofProduct::try_new(DeliveryProofConstructorParams {
+                        form_descriptor,
+                        view: DeliveryProofView::AlternativeDConjunctiveRegimeATransfer(
+                            AlternativeDConjunctiveTransferProofView {
+                                verifier_form: vf,
+                                purpose,
+                                shared_t3_context_digest,
+                                schnorr_scalars,
+                                round_challenge_digests,
+                                abdlop_commitment_and_opening_bytes,
+                            },
+                        ),
                     })
                     .expect("seeded AlternativeDConjunctiveTransferProofView encodes validly")
                 },
@@ -373,7 +471,7 @@ pub fn arb_delivery_proof_product_for_form(
     )
 }
 
-/// Multi-sample seeded `proptest` form builder spanning all `10` closed [`DeliveryProofFormDescriptor`] variants.
+/// Multi-sample seeded `proptest` form builder spanning all `12` closed [`DeliveryProofFormDescriptor`] variants.
 pub fn arb_delivery_proof_product() -> DeliveryProofProductStrategy {
     Union::new(
         DeliveryProofFormDescriptor::ALL
@@ -446,7 +544,7 @@ pub fn arb_related_delivery_statement_proof_pair_for_form(
     Union::new(cases).boxed()
 }
 
-/// Multi-sample seeded `proptest` relational pair builder spanning all `14` closed [`DeliveryStatementFormDescriptor`] variants.
+/// Multi-sample seeded `proptest` relational pair builder spanning all `16` closed [`DeliveryStatementFormDescriptor`] variants.
 pub fn arb_related_delivery_statement_proof_pair() -> RelatedDeliveryStatementProofPairStrategy {
     Union::new(
         DeliveryStatementFormDescriptor::ALL

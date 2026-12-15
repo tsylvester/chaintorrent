@@ -1,10 +1,12 @@
 //! Unit tests for [`PayloadCipherIv`], auxiliary hash-card presence/wire-root views, and closed bounded `*FormDescriptor` spellings, projections, resolutions, and schemas.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use crate::credential_forms::{AlgebraicCapabilityChoice, IdentityScope};
 use crate::delivery_statements::{DeliveryStatementVersion, VerifierForm};
-use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, ContentTermsFormDescriptor};
+use crate::deployment_identity::{
+    BYTES64_IDENTIFIER_BYTES, ContentTermsFormDescriptor, ENCODING_VERSION_TAG_BYTES,
+};
 use crate::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 use crate::merkle_commitment::{CommitmentSchemeId, PlaintextRootDisclosureMode};
 use crate::piece_geometry::CounterLayout;
@@ -15,8 +17,10 @@ use super::{
     CompatibilityStatementReceiptParamsOverrides, CompatibilitySuiteDomain,
     CompatibilitySuiteError, DeploymentAuthorityPosture, DeploymentHashCardFormDescriptor,
     HashCardAdvisoryBacklinkView, HashCardUpstreamAttestationView,
-    MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES, MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES,
-    PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES, PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+    MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES, MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES,
+    MAX_RELEASE_COMPATIBILITY_SET_ABI_BYTES, MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES,
+    PAIRING_COMPATIBILITY_STATEMENT_ABI_BYTES, PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+    PURE_PQ_COMPATIBILITY_STATEMENT_ABI_BYTES, PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
     PayloadCipherIv, PayloadCipherIvConstructorParamsOverrides,
     ReleaseCompatibilitySetFormDescriptor, SignedUpstreamAttestationViewOverrides,
     SuiteCanonicalCodecIdentifier, SuiteChainFormsIdentifier, SuiteKdfIdentifier,
@@ -25,9 +29,9 @@ use super::{
     build_signed_upstream_attestation_view,
 };
 
-/// Covers: CR-06, XA-01, BRANCH-CIPHER-IV-LENGTH-MISMATCH, BRANCH-CIPHER-IV-ALL-ZERO-REFUSED, BRANCH-CIPHER-IV-AND-AUXILIARY-VIEW-PROJECTIONS
+/// Covers: CR-06@v2, XA-01@v2, BRANCH-CIPHER-IV-LENGTH-MISMATCH@v2, BRANCH-CIPHER-IV-ALL-ZERO-REFUSED@v2, BRANCH-CIPHER-IV-AND-AUXILIARY-VIEW-PROJECTIONS@v2
 /// Contract: PayloadCipherIv::try_new enforces exact 8B (64/64) and 12B (96/32) non-zero IV slices and projects counter_layout and as_bytes, while HashCardUpstreamAttestationView and HashCardAdvisoryBacklinkView project presence tags and 64-byte wire roots.
-/// Arrange: 8B/12B valid non-zero IVs, mismatched 7B/8B slices, all-zero 12B slice, RecordedAbsence and SignedSourceStatement attestation views, and Unanchored and Anchored advisory backlink views.
+/// Arrange: 8B/12B valid non-zero IVs, mismatched 7B slice, all-zero 12B slice, RecordedAbsence and SignedSourceStatement attestation views, and Unanchored and Anchored advisory backlink views.
 /// Act: construct PayloadCipherIv candidates and query presence() and wire_root_bytes() on auxiliary views.
 /// Assert: valid IVs preserve layout and slice bytes, wrong widths return InvalidInitializationVectorLength, all-zero returns ZeroInitializationVector, and auxiliary views return exact presence tags and [0; 64] vs anchored root bytes.
 #[test]
@@ -53,32 +57,32 @@ fn payload_cipher_iv_and_hash_card_auxiliary_views_enforce_bounds_and_project_pr
     let iv_96 = PayloadCipherIv::try_new(build_payload_cipher_iv_constructor_params(
         &raw_96,
         PayloadCipherIvConstructorParamsOverrides {
-            counter_layout: Some(CounterLayout::AesCtr96Iv32Block),
+            counter_layout: Some(CounterLayout::NinetySixIvThirtyTwo),
         },
     ))
     .expect("12B non-zero IV succeeds");
     let len_err = PayloadCipherIv::try_new(build_payload_cipher_iv_constructor_params(
         &short_64,
         PayloadCipherIvConstructorParamsOverrides {
-            counter_layout: Some(CounterLayout::AesCtr64Iv64Block),
+            counter_layout: Some(CounterLayout::SixtyFourIvSixtyFour),
         },
     ));
     let zero_err = PayloadCipherIv::try_new(build_payload_cipher_iv_constructor_params(
         &zero_96,
         PayloadCipherIvConstructorParamsOverrides {
-            counter_layout: Some(CounterLayout::AesCtr96Iv32Block),
+            counter_layout: Some(CounterLayout::NinetySixIvThirtyTwo),
         },
     ));
 
     // Assert
-    assert_eq!(iv_64.counter_layout(), CounterLayout::AesCtr64Iv64Block);
+    assert_eq!(iv_64.counter_layout(), CounterLayout::SixtyFourIvSixtyFour);
     assert_eq!(iv_64.as_bytes(), &raw_64);
-    assert_eq!(iv_96.counter_layout(), CounterLayout::AesCtr96Iv32Block);
+    assert_eq!(iv_96.counter_layout(), CounterLayout::NinetySixIvThirtyTwo);
     assert_eq!(iv_96.as_bytes(), &raw_96);
     assert_eq!(
         len_err,
         Err(CompatibilitySuiteError::InvalidInitializationVectorLength {
-            counter_layout: CounterLayout::AesCtr64Iv64Block,
+            counter_layout: CounterLayout::SixtyFourIvSixtyFour,
             expected_bytes: AES_CTR_64_IV_BYTES,
             actual_bytes: 7,
         })
@@ -111,11 +115,11 @@ fn payload_cipher_iv_and_hash_card_auxiliary_views_enforce_bounds_and_project_pr
     );
 } // payload_cipher_iv_and_hash_card_auxiliary_views_enforce_bounds_and_project_presence
 
-/// Covers: CR-06, IC-05, IC-09, LI-01, XA-01, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-HASH-CARD-FORM-RESOLVE-ADMITTED, BRANCH-HASH-CARD-FORM-RESOLVE-REFUSED, BRANCH-FORM-DESCRIPTOR-SCHEMA
-/// Contract: all three closed *FormDescriptor types round-trip distinct spellings and wire codes, refuse unknown inputs, project algebra/stage/posture/disclosure/terms properties and CompatibilityStatementView fields, resolve valid DeploymentHashCardFormDescriptor triples while refusing invalid escrow triples, and construct exact FieldFrameSchema layouts.
+/// Covers: CR-06@v2, IC-05@v2, IC-09@v2, LI-01@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN@v2, BRANCH-HASH-CARD-FORM-RESOLVE-ADMITTED@v2, BRANCH-HASH-CARD-FORM-RESOLVE-REFUSED@v2, BRANCH-FORM-DESCRIPTOR-SCHEMA@v2
+/// Contract: all three closed *FormDescriptor types round-trip distinct spellings and wire codes, refuse unknown inputs, project algebra/stage/posture/disclosure/terms properties and CompatibilityStatementView fields, resolve valid DeploymentHashCardFormDescriptor triples while refusing invalid escrow triples, and construct exact FieldFrameSchema layouts with *ABI_BYTES ceilings distinct from versioned *ENCODED_BYTES ceilings.
 /// Arrange: ALL variants of CompatibilityStatementFormDescriptor, ReleaseCompatibilitySetFormDescriptor, and DeploymentHashCardFormDescriptor plus decoded pure-PQ and pairing CompatibilityStatementView instances.
 /// Act: inspect spellings, wire codes, boundary admissions/refusals, projections, DeploymentHashCardFormDescriptor::resolve outcomes, and schema() field counts and ceilings.
-/// Assert: all descriptors round-trip and reject unknown names/codes, projections match spec, resolve admits all 4 forms and refuses confidential/ProjectPackageTerms FirstFinderEscrow, and schemas have (16/18, 4, 24) fields and (544/608, 49_344, 1_245_184) byte ceilings.
+/// Assert: all descriptors round-trip and reject unknown names/codes, projections match spec, resolve admits all 4 forms and refuses confidential/ProjectPackage FirstFinderEscrow, and schemas have (16/18, 4, 24) fields and (544/608, 51_392, 1_245_184) ABI byte ceilings.
 #[test]
 fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_build_schemas() {
     // Arrange
@@ -149,7 +153,7 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
     let pair_schema = CompatibilityStatementFormDescriptor::ClassicalPairingLaunch
         .schema()
         .expect("pairing schema");
-    let rel_schema = ReleaseCompatibilitySetFormDescriptor::DualStageRelease
+    let rel_schema = ReleaseCompatibilitySetFormDescriptor::DualStage
         .schema()
         .expect("release schema");
     let hc_schema = DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential
@@ -193,6 +197,12 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
     );
     assert_eq!(
         CompatibilityStatementFormDescriptor::from_capability_choice(
+            AlgebraicCapabilityChoice::ModuleLweCat3
+        ),
+        CompatibilityStatementFormDescriptor::PurePostQuantumLattice
+    );
+    assert_eq!(
+        CompatibilityStatementFormDescriptor::from_capability_choice(
             AlgebraicCapabilityChoice::Bn254
         ),
         CompatibilityStatementFormDescriptor::ClassicalPairingLaunch
@@ -200,20 +210,20 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
 
     assert_eq!(pq_stmt.common().credential_form, pq_stmt.credential_form());
     assert_eq!(pq_stmt.suite_id(), &pq_stmt.common().suite_id);
-    assert_eq!(pq_stmt.identity_scope(), IdentityScope::AssetScope);
+    assert_eq!(pq_stmt.identity_scope(), IdentityScope::Asset);
     assert_eq!(
         pq_stmt.capability_choice(),
         AlgebraicCapabilityChoice::ModuleLweCat5
     );
     assert_eq!(
         pq_stmt.envelope_algebra(),
-        EnvelopeAlgebraIdentifier::ModuleLwe
+        EnvelopeAlgebraIdentifier::ModuleLweCat5
     );
     assert_eq!(
         pq_stmt.statement_version(),
         DeliveryStatementVersion::UnchainedLnp22
     );
-    assert_eq!(pq_stmt.verifier_form(), VerifierForm::Lnp22VeRegimeB);
+    assert_eq!(pq_stmt.verifier_form(), VerifierForm::Lnp22VeCat5RegimeB);
     assert_eq!(pq_stmt.kdf(), SuiteKdfIdentifier::Kmac256);
     assert_eq!(
         pq_stmt.commitment_scheme(),
@@ -245,15 +255,14 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         })
     );
     assert!(
-        ReleaseCompatibilitySetFormDescriptor::DualStageRelease
+        ReleaseCompatibilitySetFormDescriptor::DualStage.requires_classical_and_pq_stage_coverage()
+    );
+    assert!(
+        !ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly
             .requires_classical_and_pq_stage_coverage()
     );
     assert!(
-        !ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease
-            .requires_classical_and_pq_stage_coverage()
-    );
-    assert!(
-        !ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease
+        !ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly
             .admits_statement_form(CompatibilityStatementFormDescriptor::ClassicalPairingLaunch)
     );
 
@@ -278,7 +287,7 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         DeploymentHashCardFormDescriptor::resolve(
             DeploymentAuthorityPosture::FirstFinderEscrow,
             PlaintextRootDisclosureMode::Public,
-            ContentTermsFormDescriptor::RightsHolderTerms,
+            ContentTermsFormDescriptor::RightsHolder,
         ),
         Ok(DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic)
     );
@@ -286,7 +295,7 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         DeploymentHashCardFormDescriptor::resolve(
             DeploymentAuthorityPosture::ExplicitPublisher,
             PlaintextRootDisclosureMode::Public,
-            ContentTermsFormDescriptor::RightsHolderTerms,
+            ContentTermsFormDescriptor::RightsHolder,
         ),
         Ok(DeploymentHashCardFormDescriptor::ExplicitPublisherPublicRightsHolder)
     );
@@ -294,7 +303,7 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         DeploymentHashCardFormDescriptor::resolve(
             DeploymentAuthorityPosture::ExplicitPublisher,
             PlaintextRootDisclosureMode::Public,
-            ContentTermsFormDescriptor::ProjectPackageTerms,
+            ContentTermsFormDescriptor::ProjectPackage,
         ),
         Ok(DeploymentHashCardFormDescriptor::ExplicitPublisherPublicProjectPackage)
     );
@@ -302,7 +311,7 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         DeploymentHashCardFormDescriptor::resolve(
             DeploymentAuthorityPosture::ExplicitPublisher,
             PlaintextRootDisclosureMode::Absent,
-            ContentTermsFormDescriptor::ProjectPackageTerms,
+            ContentTermsFormDescriptor::ProjectPackage,
         ),
         Ok(DeploymentHashCardFormDescriptor::ExplicitPublisherConfidential)
     );
@@ -310,7 +319,7 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         DeploymentHashCardFormDescriptor::resolve(
             DeploymentAuthorityPosture::FirstFinderEscrow,
             PlaintextRootDisclosureMode::Absent,
-            ContentTermsFormDescriptor::RightsHolderTerms,
+            ContentTermsFormDescriptor::RightsHolder,
         ),
         Err(
             CompatibilitySuiteError::DisclosureModeDisallowedForHashCardForm {
@@ -323,12 +332,12 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
         DeploymentHashCardFormDescriptor::resolve(
             DeploymentAuthorityPosture::FirstFinderEscrow,
             PlaintextRootDisclosureMode::Public,
-            ContentTermsFormDescriptor::ProjectPackageTerms,
+            ContentTermsFormDescriptor::ProjectPackage,
         ),
         Err(
             CompatibilitySuiteError::ContentTermsFormDisallowedForHashCardForm {
                 hash_card_form: DeploymentHashCardFormDescriptor::FirstFinderEscrowPublic,
-                content_terms_form: ContentTermsFormDescriptor::ProjectPackageTerms,
+                content_terms_form: ContentTermsFormDescriptor::ProjectPackage,
             }
         )
     );
@@ -336,21 +345,37 @@ fn form_descriptors_and_statement_views_project_properties_resolve_forms_and_bui
     assert_eq!(pq_schema.field_count(), 16);
     assert_eq!(
         pq_schema.max_encoded_bytes(),
-        PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES
+        PURE_PQ_COMPATIBILITY_STATEMENT_ABI_BYTES
+    );
+    assert_eq!(
+        PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+        ENCODING_VERSION_TAG_BYTES + PURE_PQ_COMPATIBILITY_STATEMENT_ABI_BYTES
     );
     assert_eq!(pair_schema.field_count(), 18);
     assert_eq!(
         pair_schema.max_encoded_bytes(),
-        PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES
+        PAIRING_COMPATIBILITY_STATEMENT_ABI_BYTES
+    );
+    assert_eq!(
+        PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+        ENCODING_VERSION_TAG_BYTES + PAIRING_COMPATIBILITY_STATEMENT_ABI_BYTES
     );
     assert_eq!(rel_schema.field_count(), 4);
     assert_eq!(
         rel_schema.max_encoded_bytes(),
-        MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES
+        MAX_RELEASE_COMPATIBILITY_SET_ABI_BYTES
+    );
+    assert_eq!(
+        MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES,
+        ENCODING_VERSION_TAG_BYTES + MAX_RELEASE_COMPATIBILITY_SET_ABI_BYTES
     );
     assert_eq!(hc_schema.field_count(), 24);
     assert_eq!(
         hc_schema.max_encoded_bytes(),
-        MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES
+        MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES
+    );
+    assert_eq!(
+        MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES,
+        ENCODING_VERSION_TAG_BYTES + MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES
     );
 } // form_descriptors_and_statement_views_project_properties_resolve_forms_and_build_schemas

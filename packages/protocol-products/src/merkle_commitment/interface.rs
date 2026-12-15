@@ -2,7 +2,9 @@
 //! for [`super`].
 
 use boundary_wrappers::secret_wrapper::{KeyedDigest, SecretFormDescriptor, SecretWrapperError};
-use canonical_codec::field_frame::{CanonicalCodecError, FieldKind, FieldValue};
+use canonical_codec::field_frame::{
+    CanonicalCodecError, EndianBoundaryError, FieldKind, FieldValue,
+};
 
 use super::interface_products::{
     DecodeMerkleCustodyChallengeSuccessReturn, DecodeMerkleOutboardSuccessReturn,
@@ -19,9 +21,6 @@ pub const VERIFICATION_SECRET_BYTE_LENGTH: usize = 32;
 
 /// Canonical byte width of a streaming custody-challenge nonce (`32`).
 pub const CUSTODY_CHALLENGE_NONCE_BYTES: usize = 32;
-
-/// Byte width of a Bao little-endian `u64le` total object byte-length header prefix (`8`).
-pub const OUTBOARD_HEADER_BYTE_LENGTH: usize = 8;
 
 /// Leaf chunk byte width for `CT-MERKLE-512-4K-V1` (`4_096`).
 pub const CT_MERKLE_512_4K_LEAF_BYTES: usize = 4_096;
@@ -79,7 +78,7 @@ pub const MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES: usize = 65_536;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, XA-01, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
+/// // Covers: CR-02@v2, XA-01@v2, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
 /// // Contract: CommitmentSchemeId maps CtMerkle512_4kV1 and Blake3Bao1k to distinct spellings, wire codes, and Bao widths.
 /// // Arrange: both closed CommitmentSchemeId variants.
 /// // Act: inspect name, wire_code, leaf_byte_length, chaining_value_byte_length, and parent_node_byte_length.
@@ -143,7 +142,7 @@ pub struct SliceGeometryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-02, XA-01, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN
+/// // Covers: EC-02@v2, XA-01@v2, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN
 /// // Contract: PlaintextRootDisclosureMode maps Public, Keyed, and Absent to distinct spellings and wire codes round-trip.
 /// // Arrange: PlaintextRootDisclosureMode::ALL.
 /// // Act: project name and wire_code and admit back through try_from_name and try_from_wire_code.
@@ -196,6 +195,13 @@ pub enum MerkleObjectRole {
     ClaimSet,
 }
 
+/// Closed additive encoding-version identifier governing private canonical encodings across all five product wrappers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MerkleCommitmentEncodingVersion {
+    /// Initial `1`-byte additive wire version (`"v1"`, wire tag `1_u8`).
+    V1,
+}
+
 /// Constructor input for [`MerkleRoot::try_new`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MerkleRootConstructorParams {
@@ -219,7 +225,7 @@ pub struct MerkleRootFromFieldValueParams<'a> {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, XA-01, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
+/// // Covers: CR-02@v2, XA-01@v2, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
 /// // Contract: MerkleRoot::try_new admits canonical non-zero CtMerkle512_4kV1 and zero-padded Blake3Bao1k roots and round-trips FieldValue::Bytes64.
 /// // Arrange: 64-byte CtMerkle512_4kV1 payload and 32-byte-active zero-padded Blake3Bao1k payload.
 /// // Act: construct both MerkleRoot values and round-trip through to_field_value and try_from_field_value.
@@ -279,7 +285,7 @@ pub struct PlaintextRootCommitmentConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-02, CR-02, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
+/// // Covers: EC-02@v2, CR-02@v2, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
 /// // Contract: PlaintextRootCommitment enforces CtMerkle512_4kV1 under Public regardless of deployment_scheme_id and zero sentinel under Absent.
 /// // Arrange: non-zero 64-byte root paired with Blake3Bao1k deployment_scheme_id under Public, and all-zero bytes under Absent.
 /// // Act: construct both PlaintextRootCommitment instances.
@@ -327,8 +333,17 @@ pub struct PlaintextRootCommitment {
 pub enum MerkleCommitmentError {
     /// Underlying [`boundary_wrappers::secret_wrapper::SecretWrapper`] error.
     SecretWrapper(SecretWrapperError),
+    /// Underlying [`canonical_codec::field_frame::EndianBoundaryError`] on `u64le` length-prefix checks.
+    EndianBoundary(EndianBoundaryError),
     /// Underlying [`canonical_codec::field_frame`] or [`canonical_codec::evm_abi`] framing error.
     CanonicalCodec(CanonicalCodecError),
+    /// Product wrapper carried a `0`-byte canonical encoding lacking the leading version wire tag.
+    EmptyCanonicalEncoding,
+    /// Product wrapper or boundary wire tag matched no variant in [`MerkleCommitmentEncodingVersion::ALL`].
+    UnsupportedEncodingVersion {
+        /// Unrecognized or zero encoding-version wire tag.
+        unsupported_wire_tag: u8,
+    },
     /// Boundary text matched no closed [`CommitmentSchemeId`] spelling.
     UnknownCommitmentSchemeName {
         /// Unrecognized commitment-scheme boundary text.
@@ -500,6 +515,10 @@ pub type PlaintextRootDisclosureModeAdmitReturn =
 
 /// Two-arm outcome returned by [`MerkleCodecKind::try_from_name`] and [`MerkleCodecKind::try_from_wire_code`].
 pub type MerkleCodecKindAdmitReturn = Result<MerkleCodecKind, MerkleCommitmentError>;
+
+/// Two-arm outcome returned by [`MerkleCommitmentEncodingVersion::try_from_wire_tag`] and `TryFrom<u8>`.
+pub type MerkleCommitmentEncodingVersionAdmitReturn =
+    Result<MerkleCommitmentEncodingVersion, MerkleCommitmentError>;
 
 /// Two-arm outcome returned by [`MerkleRoot::try_new`] and [`MerkleRoot::try_from_field_value`].
 pub type MerkleRootTryNewReturn = Result<MerkleRoot, MerkleCommitmentError>;

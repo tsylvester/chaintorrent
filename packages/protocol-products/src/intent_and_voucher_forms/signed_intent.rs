@@ -1,29 +1,28 @@
-//! Signed-intent unsigned transcript framing, form encoder (`SignedIntentProduct::try_new`), and borrow-only receipt-decoder conformance check (`SignedIntentProduct::decode_receipt`) (`LC-13`, `X33`, `XA-01`).
+//! Signed-intent `CAIP-2` chain-ID projection, unsigned transcript framing, form encoder (`SignedIntentProduct::try_new`), and borrow-only receipt-decoder conformance check (`SignedIntentProduct::decode_receipt`) (`BS32`, `LC-13@v2`, `X33@v2`, `XA-01@v2`).
 
-use boundary_wrappers::secret_wrapper::{
-    SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
-};
 use boundary_wrappers::single_use_wrapper::{
-    ReceiptInspectionParams, SingleUseFormDescriptor, SingleUseWrapper,
-    SingleUseWrapperConstructorParams,
+    PublicSingleUseMaterialKind, ReceiptInspectionParams, SingleUseFormDescriptor,
+    SingleUseMaterial, SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
 use canonical_codec::evm_abi::{EvmAbiCodec, EvmAbiCodecConstructorParams};
 use canonical_codec::field_frame::{
-    ByteLengthBounds, DecodeFrameParams, DecodeFramePayload, EncodeFrameParams, EncodeFramePayload,
-    FieldDescriptor, FieldFrame, FieldFrameConstructorParams, FieldFrameSchema,
-    FieldFrameSchemaConstructorParams, FieldValue, ICanonicalWordCodec,
+    ByteLengthBounds, CanonicalCodecError, DecodeFrameParams, DecodeFramePayload,
+    EncodeFrameParams, EncodeFramePayload, FieldDescriptor, FieldFrame,
+    FieldFrameConstructorParams, FieldFrameSchema, FieldFrameSchemaConstructorParams, FieldValue,
+    ICanonicalWordCodec,
 };
 
 use crate::deployment_identity::{
-    BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId,
-    PrincipalIdConstructorParams, PrincipalIdFormDescriptor, PrincipalIdView,
-    ProtocolBytes64PrincipalView,
+    BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES,
+    EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParams, PrincipalIdFormDescriptor,
+    PrincipalIdView, ProtocolBytes64PrincipalView,
 };
 use crate::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
 use super::identifiers::signature_byte_bounds_for_scheme;
 use super::interface::{
-    EIP712_HASH_BYTES, IntentActionKind, IntentNonce, IntentNonceConstructorParams,
+    Caip2ChainId, Caip2ChainIdAdmissionReturn, Caip2ChainIdConstructorParams, EIP712_HASH_BYTES,
+    IntentActionKind, IntentAndVoucherEncodingVersion, IntentNonce, IntentNonceConstructorParams,
     InternalBytes20Return, InternalBytes32Return, InternalBytes64Return, InternalBytesReturn,
     InternalFrameReturn, InternalU8Return, InternalU16Return, InternalU64Return,
     InternalUnitReturn, MAX_INTENT_CALL_PAYLOAD_BYTES, MAX_UNSIGNED_INTENT_FRAME_ENCODED_BYTES,
@@ -37,51 +36,58 @@ use super::interface_products::{
 };
 
 pub(super) fn extract_u8(fields: &[FieldValue], index: usize) -> InternalU8Return {
-    match fields.get(index) {
-        Some(FieldValue::Uint8(v)) => Ok(*v),
-        _ => Err(IntentAndVoucherFormsError::NonCanonicalReencoding),
+    if let Some(FieldValue::Uint8(v)) = fields.get(index) {
+        Ok(*v)
+    } else {
+        Err(IntentAndVoucherFormsError::NonCanonicalReencoding)
     }
 }
 
 pub(super) fn extract_u16(fields: &[FieldValue], index: usize) -> InternalU16Return {
-    match fields.get(index) {
-        Some(FieldValue::Uint16(v)) => Ok(*v),
-        _ => Err(IntentAndVoucherFormsError::NonCanonicalReencoding),
+    if let Some(FieldValue::Uint16(v)) = fields.get(index) {
+        Ok(*v)
+    } else {
+        Err(IntentAndVoucherFormsError::NonCanonicalReencoding)
     }
 }
 
 pub(super) fn extract_u64(fields: &[FieldValue], index: usize) -> InternalU64Return {
-    match fields.get(index) {
-        Some(FieldValue::Uint64(v)) => Ok(*v),
-        _ => Err(IntentAndVoucherFormsError::NonCanonicalReencoding),
+    if let Some(FieldValue::Uint64(v)) = fields.get(index) {
+        Ok(*v)
+    } else {
+        Err(IntentAndVoucherFormsError::NonCanonicalReencoding)
     }
 }
 
 pub(super) fn extract_bytes20(fields: &[FieldValue], index: usize) -> InternalBytes20Return {
-    match fields.get(index) {
-        Some(FieldValue::Bytes20(v)) => Ok(*v),
-        _ => Err(IntentAndVoucherFormsError::NonCanonicalReencoding),
+    if let Some(FieldValue::Bytes20(v)) = fields.get(index) {
+        Ok(*v)
+    } else {
+        Err(IntentAndVoucherFormsError::NonCanonicalReencoding)
     }
 }
 
 pub(super) fn extract_bytes32(fields: &[FieldValue], index: usize) -> InternalBytes32Return {
-    match fields.get(index) {
-        Some(FieldValue::Bytes32(v)) => Ok(*v),
-        _ => Err(IntentAndVoucherFormsError::NonCanonicalReencoding),
+    if let Some(FieldValue::Bytes32(v)) = fields.get(index) {
+        Ok(*v)
+    } else {
+        Err(IntentAndVoucherFormsError::NonCanonicalReencoding)
     }
 }
 
 pub(super) fn extract_bytes64(fields: &[FieldValue], index: usize) -> InternalBytes64Return {
-    match fields.get(index) {
-        Some(FieldValue::Bytes64(v)) => Ok(*v),
-        _ => Err(IntentAndVoucherFormsError::NonCanonicalReencoding),
+    if let Some(FieldValue::Bytes64(v)) = fields.get(index) {
+        Ok(*v)
+    } else {
+        Err(IntentAndVoucherFormsError::NonCanonicalReencoding)
     }
 }
 
 pub(super) fn extract_bytes(fields: &[FieldValue], index: usize) -> InternalBytesReturn {
-    match fields.get(index) {
-        Some(FieldValue::Bytes(v)) => Ok(v.clone()),
-        _ => Err(IntentAndVoucherFormsError::NonCanonicalReencoding),
+    if let Some(FieldValue::Bytes(v)) = fields.get(index) {
+        Ok(v.clone())
+    } else {
+        Err(IntentAndVoucherFormsError::NonCanonicalReencoding)
     }
 }
 
@@ -145,6 +151,49 @@ pub(super) fn decode_evm_abi_frame(schema: FieldFrameSchema, bytes: &[u8]) -> In
         .decode_frame(DecodeFrameParams { schema }, DecodeFramePayload { bytes })
         .map_err(IntentAndVoucherFormsError::CanonicalCodec)?;
     Ok(decoded.frame)
+}
+
+pub(super) fn encode_versioned_evm_abi_frame(
+    schema: FieldFrameSchema,
+    fields: Vec<FieldValue>,
+) -> InternalBytesReturn {
+    let max_encoded_bytes = schema.max_encoded_bytes();
+    let abi_bytes = encode_evm_abi_frame(schema, fields)?;
+    let total_len = ENCODING_VERSION_TAG_BYTES
+        .checked_add(abi_bytes.len())
+        .ok_or(IntentAndVoucherFormsError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes,
+                actual_bytes: abi_bytes.len(),
+            },
+        ))?;
+    let mut versioned = Vec::with_capacity(total_len);
+    versioned.push(IntentAndVoucherEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&abi_bytes);
+    Ok(versioned)
+}
+
+pub(super) fn decode_versioned_evm_abi_frame(
+    schema: FieldFrameSchema,
+    versioned_bytes: &[u8],
+) -> InternalFrameReturn {
+    let Some((&version_wire_code, abi_bytes)) = versioned_bytes.split_first() else {
+        return Err(IntentAndVoucherFormsError::EmptyProductEncoding);
+    };
+    let version =
+        IntentAndVoucherEncodingVersion::try_from_wire_code(version_wire_code).map_err(|_| {
+            IntentAndVoucherFormsError::UnsupportedEncodingVersion {
+                wire_code: version_wire_code,
+            }
+        })?;
+    match version {
+        IntentAndVoucherEncodingVersion::V1 => {
+            if abi_bytes.is_empty() {
+                return Err(IntentAndVoucherFormsError::EmptyProductEncoding);
+            }
+            decode_evm_abi_frame(schema, abi_bytes)
+        }
+    }
 }
 
 fn validate_call_payload_bounds(call_payload: &[u8]) -> InternalUnitReturn {
@@ -255,7 +304,7 @@ impl SignedIntentView {
         }
     }
 
-    /// Projects the explicit monotonic [`IntentNonce`] carried by this view (`X33`).
+    /// Projects the explicit monotonic [`IntentNonce`] carried by this view (`X33@v2`).
     #[must_use]
     pub const fn intent_nonce(&self) -> IntentNonce {
         match self {
@@ -264,8 +313,22 @@ impl SignedIntentView {
         }
     }
 
-    /// Validates unsigned intent fields and serializes the domain-separated unsigned transcript frame excluding signer and signature bytes (`LC-13`, `X33`).
+    /// Projects this view's `CAIP-2` chain identifier (`eip155:<chain_id>` for `EvmEip712`, `chainpq:<chain_id>` for `PqNativeMlDsa87`, `BS32`).
+    pub fn caip2_chain_id(&self) -> Caip2ChainIdAdmissionReturn {
+        let chain_id = match self {
+            Self::EvmEip712(v) => v.chain_id,
+            Self::PqNativeMlDsa87(v) => v.chain_id,
+        };
+        Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
+            namespace: self.form_descriptor().caip2_namespace(),
+            chain_id,
+        })
+    }
+
+    /// Validates `self.caip2_chain_id()` and unsigned intent fields and serializes the `CAIP-2`-bound domain-separated unsigned transcript frame excluding signer and signature bytes (`BS32`, `LC-13@v2`, `X33@v2`).
     pub fn encode_unsigned_frame(&self) -> UnsignedFrameEncodeReturn {
+        let caip2_chain_id = self.caip2_chain_id()?;
+        let namespace_code = caip2_chain_id.namespace().wire_code();
         let tag_bounds = ByteLengthBounds {
             min_bytes: SIGNED_INTENT_DOMAIN_TAG.len(),
             max_bytes: SIGNED_INTENT_DOMAIN_TAG.len(),
@@ -280,6 +343,7 @@ impl SignedIntentView {
                 let schema = FieldFrameSchema::try_new(FieldFrameSchemaConstructorParams {
                     descriptors: vec![
                         FieldDescriptor::Bytes(tag_bounds),
+                        FieldDescriptor::Uint8,
                         FieldDescriptor::Uint8,
                         FieldDescriptor::Uint64,
                         FieldDescriptor::Bytes20,
@@ -299,6 +363,7 @@ impl SignedIntentView {
                     vec![
                         FieldValue::Bytes(SIGNED_INTENT_DOMAIN_TAG.to_vec()),
                         FieldValue::Uint8(self.form_descriptor().wire_code()),
+                        FieldValue::Uint8(namespace_code),
                         FieldValue::Uint64(evm.chain_id),
                         FieldValue::Bytes20(evm.target_contract),
                         FieldValue::Bytes20(evm.acting_identity),
@@ -317,6 +382,7 @@ impl SignedIntentView {
                     descriptors: vec![
                         FieldDescriptor::Bytes(tag_bounds),
                         FieldDescriptor::Uint8,
+                        FieldDescriptor::Uint8,
                         FieldDescriptor::Uint64,
                         FieldDescriptor::Bytes64,
                         FieldDescriptor::Bytes64,
@@ -334,6 +400,7 @@ impl SignedIntentView {
                     vec![
                         FieldValue::Bytes(SIGNED_INTENT_DOMAIN_TAG.to_vec()),
                         FieldValue::Uint8(self.form_descriptor().wire_code()),
+                        FieldValue::Uint8(namespace_code),
                         FieldValue::Uint64(pq.chain_id),
                         FieldValue::Bytes64(pq.target_contract),
                         FieldValue::Bytes64(pq.acting_identity),
@@ -380,19 +447,15 @@ impl SignedIntentProduct {
             }
         }
         let schema = params.form_descriptor.schema()?;
-        let canonical_bytes =
-            encode_evm_abi_frame(schema, signed_intent_view_to_fields(&params.view))?;
-        let secret_form = SecretFormDescriptor::IdentitySigningKey {
-            declared_byte_length: canonical_bytes.len(),
-        };
-        let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
-            form_descriptor: secret_form,
-            secret_bytes: canonical_bytes,
-        })
-        .map_err(IntentAndVoucherFormsError::SecretWrapper)?;
+        let versioned_bytes =
+            encode_versioned_evm_abi_frame(schema, signed_intent_view_to_fields(&params.view))?;
+        let declared_byte_length = versioned_bytes.len();
         let custody = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-            form_descriptor: SingleUseFormDescriptor::Unscoped { secret_form },
-            secret,
+            form_descriptor: SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                declared_byte_length,
+            },
+            material: SingleUseMaterial::Public(versioned_bytes),
         })
         .map_err(IntentAndVoucherFormsError::SingleUseWrapper)?;
         Ok(Self {
@@ -401,7 +464,7 @@ impl SignedIntentProduct {
         })
     }
 
-    /// Non-consuming borrow-only receipt-decoder conformance check validating `params.accepted_form`, canonical `EvmAbiCodec` framing, closed wire codes, domain invariants, and deterministic re-encoding.
+    /// Non-consuming borrow-only receipt-decoder conformance check validating `params.accepted_form`, `PublicUnscoped` wrapper custody, `V1` encoding version, canonical `EvmAbiCodec` framing, closed wire codes, domain invariants, and deterministic `V1`-prefixed re-encoding.
     pub fn decode_receipt(
         &self,
         params: SignedIntentReceiptParams,
@@ -412,19 +475,18 @@ impl SignedIntentProduct {
                 actual_form: self.form_descriptor,
             });
         }
-        let expected_single_use = SingleUseFormDescriptor::Unscoped {
-            secret_form: SecretFormDescriptor::IdentitySigningKey {
-                declared_byte_length: self.custody.form_descriptor().declared_byte_length(),
-            },
+        let expected_single_use = SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::SignedIntent,
+            declared_byte_length: self.custody.form_descriptor().declared_byte_length(),
         };
-        let borrowed_bytes = self
+        let versioned_bytes = self
             .custody
             .inspect_for_receipt(ReceiptInspectionParams {
                 accepted_form: expected_single_use,
             })
             .map_err(IntentAndVoucherFormsError::SingleUseWrapper)?;
         let schema = params.accepted_form.schema()?;
-        let frame = decode_evm_abi_frame(schema.clone(), borrowed_bytes)?;
+        let frame = decode_versioned_evm_abi_frame(schema.clone(), versioned_bytes)?;
         let fields = frame.fields();
 
         let view = match params.accepted_form {
@@ -491,8 +553,9 @@ impl SignedIntentProduct {
             }
         };
 
-        let reencoded = encode_evm_abi_frame(schema, signed_intent_view_to_fields(&view))?;
-        if reencoded.as_slice() != borrowed_bytes {
+        let reencoded =
+            encode_versioned_evm_abi_frame(schema, signed_intent_view_to_fields(&view))?;
+        if reencoded.as_slice() != versioned_bytes {
             return Err(IntentAndVoucherFormsError::NonCanonicalReencoding);
         }
         Ok(view)

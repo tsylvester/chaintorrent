@@ -1,10 +1,17 @@
 //! Shrinking malformed-encoding `proptest` generators (`arb_malformed_*`) for [`super`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
+use boundary_wrappers::secret_wrapper::{
+    SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
+};
+use boundary_wrappers::single_use_wrapper::{
+    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial,
+    SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
+};
 use canonical_codec::evm_abi::{
-    EvmAbiCodecConstructorParamsOverrides, MalformedEvmAbiStrategyParams,
-    arb_malformed_evm_abi_bytes, build_evm_abi_codec,
+    EvmAbiCodecConstructorParamsOverrides, MalformedEvmAbiStrategyParamsOverrides,
+    arb_malformed_evm_abi_bytes, build_evm_abi_codec, build_malformed_evm_abi_strategy_params,
 };
 use canonical_codec::field_frame::{
     EncodeFrameParams, EncodeFramePayload, FieldFrameConstructorParamsOverrides, FieldFrameSchema,
@@ -16,12 +23,12 @@ use proptest::strategy::Union;
 
 use super::interface::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteId, CompatibilitySuiteIdFormDescriptor,
-    ContentTermsFormDescriptor, ContentTermsPolicyIdentifier, ContentTermsProduct, DeploymentId,
-    DeploymentIdFormDescriptor, EVM_PRINCIPAL_ID_BYTES, EVM_UINT256_ENTITLEMENT_ID_BYTES,
+    DeploymentId, DeploymentIdFormDescriptor, DeploymentIdentityEncodingVersion,
+    ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES, EVM_UINT256_ENTITLEMENT_ID_BYTES,
     EntitlementId, EntitlementIdFormDescriptor, IntervalIndex, IntervalIndexFormDescriptor,
-    ParameterSetDigest, ParameterSetDigestFormDescriptor, PaymentAssetId,
-    PaymentAssetIdFormDescriptor, PaymentAssetKindIdentifier, PrincipalId,
-    PrincipalIdFormDescriptor,
+    ParameterSetDigest, ParameterSetDigestFormDescriptor, PrincipalId, PrincipalIdFormDescriptor,
+    SingleUseDeploymentId, VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+    VERSIONED_SINGLE_WORD_PRODUCT_ENCODED_BYTES,
 };
 use super::mock::{
     CompatibilitySuiteIdConstructorParamsOverrides, DeploymentIdConstructorParamsOverrides,
@@ -30,10 +37,13 @@ use super::mock::{
     build_compatibility_suite_id, build_deployment_id, build_entitlement_id, build_interval_index,
     build_parameter_set_digest, build_principal_id,
 };
-use super::mock_assets_and_terms::{
-    ContentTermsProductConstructorParamsOverrides, PaymentAssetIdConstructorParamsOverrides,
-    build_content_terms_product, build_payment_asset_id,
-};
+
+pub(super) fn prepend_v1_tag(abi_bytes: Vec<u8>) -> Vec<u8> {
+    let mut versioned = Vec::with_capacity(ENCODING_VERSION_TAG_BYTES + abi_bytes.len());
+    versioned.push(DeploymentIdentityEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&abi_bytes);
+    versioned
+}
 
 pub(super) fn encode_raw_evm_frame(schema: &FieldFrameSchema, fields: Vec<FieldValue>) -> Vec<u8> {
     let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
@@ -51,14 +61,36 @@ pub(super) fn encode_raw_evm_frame(schema: &FieldFrameSchema, fields: Vec<FieldV
         .bytes
 }
 
-fn evm_wire_corruption_strategy(
+pub(super) fn encode_versioned_raw_evm_frame(
+    schema: &FieldFrameSchema,
+    fields: Vec<FieldValue>,
+) -> Vec<u8> {
+    prepend_v1_tag(encode_raw_evm_frame(schema, fields))
+}
+
+pub(super) fn evm_wire_corruption_strategy(
     schema: FieldFrameSchema,
-    canonical_bytes: Vec<u8>,
+    seed_versioned_bytes: Vec<u8>,
 ) -> BoxedStrategy<Vec<u8>> {
-    arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
-        schema,
-        canonical_bytes,
-    })
+    let canonical_bytes = seed_versioned_bytes
+        .get(ENCODING_VERSION_TAG_BYTES..)
+        .unwrap_or_default()
+        .to_vec();
+    let canonical_for_bad_ver = canonical_bytes.clone();
+    let bad_version_arm = prop_oneof![Just(0_u8), 2_u8..=u8::MAX].prop_map(move |bad_ver| {
+        let mut out = Vec::with_capacity(ENCODING_VERSION_TAG_BYTES + canonical_for_bad_ver.len());
+        out.push(bad_ver);
+        out.extend_from_slice(&canonical_for_bad_ver);
+        out
+    });
+    let abi_corrupt_arm = arb_malformed_evm_abi_bytes(build_malformed_evm_abi_strategy_params(
+        MalformedEvmAbiStrategyParamsOverrides {
+            schema: Some(schema),
+            canonical_bytes: Some(canonical_bytes),
+        },
+    ))
+    .prop_map(prepend_v1_tag);
+    prop_oneof![Just(Vec::new()), bad_version_arm, abi_corrupt_arm].boxed()
 }
 
 /// Shrinking malformed-encoding `proptest` generator for [`DeploymentId`] under `form_descriptor`.
@@ -72,7 +104,7 @@ pub fn arb_malformed_deployment_id(
         form_descriptor: Some(form_descriptor),
         view: None,
     });
-    let zero_bytes = encode_raw_evm_frame(
+    let zero_bytes = encode_versioned_raw_evm_frame(
         &schema,
         vec![FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES])],
     );
@@ -83,6 +115,79 @@ pub fn arb_malformed_deployment_id(
     .prop_map(move |encoding| DeploymentId {
         form_descriptor,
         encoding,
+    })
+    .boxed()
+}
+
+/// Shrinking malformed-encoding `proptest` generator for move-only [`SingleUseDeploymentId`] under `form_descriptor`.
+pub fn arb_malformed_single_use_deployment_id(
+    form_descriptor: DeploymentIdFormDescriptor,
+) -> BoxedStrategy<SingleUseDeploymentId> {
+    let schema = form_descriptor
+        .schema()
+        .expect("DeploymentIdFormDescriptor::schema succeeds");
+    let seed_product = build_deployment_id(DeploymentIdConstructorParamsOverrides {
+        form_descriptor: Some(form_descriptor),
+        view: None,
+    });
+    let valid_bytes = seed_product.encoding;
+    let zero_bytes = encode_versioned_raw_evm_frame(
+        &schema,
+        vec![FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES])],
+    );
+    let expected_su_form = form_descriptor.single_use_form_descriptor();
+    let wrong_kind_form = SingleUseFormDescriptor::PublicUnscoped {
+        material_kind: PublicSingleUseMaterialKind::SignedIntent,
+        declared_byte_length: VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+    };
+    let wrong_len_form = SingleUseFormDescriptor::PublicUnscoped {
+        material_kind: PublicSingleUseMaterialKind::DeploymentId,
+        declared_byte_length: VERSIONED_SINGLE_WORD_PRODUCT_ENCODED_BYTES,
+    };
+    let secret_form = SecretFormDescriptor::ProtocolWitness {
+        declared_byte_length: VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+    };
+    let wrong_payload_form = SingleUseFormDescriptor::Unscoped { secret_form };
+
+    let valid_for_ver = valid_bytes.clone();
+    let bad_version_arm = prop_oneof![Just(0_u8), 2_u8..=u8::MAX].prop_map(move |bad_ver| {
+        let mut bytes = valid_for_ver.clone();
+        bytes[0] = bad_ver;
+        (expected_su_form, bytes)
+    });
+
+    prop_oneof![
+        Just((wrong_kind_form, valid_bytes.clone())),
+        Just((
+            wrong_len_form,
+            vec![0x11_u8; VERSIONED_SINGLE_WORD_PRODUCT_ENCODED_BYTES]
+        )),
+        Just((wrong_payload_form, valid_bytes)),
+        bad_version_arm,
+        Just((expected_su_form, zero_bytes)),
+    ]
+    .prop_map(move |(su_form, raw_bytes)| {
+        let material = match su_form {
+            SingleUseFormDescriptor::PublicUnscoped { .. } => SingleUseMaterial::Public(raw_bytes),
+            SingleUseFormDescriptor::Unscoped { secret_form }
+            | SingleUseFormDescriptor::AssetScoped { secret_form }
+            | SingleUseFormDescriptor::EntitlementScoped { secret_form } => {
+                SingleUseMaterial::Secret(build_secret_wrapper(
+                    SecretWrapperConstructorParamsOverrides {
+                        form_descriptor: Some(secret_form),
+                        secret_bytes: Some(raw_bytes),
+                    },
+                ))
+            }
+        };
+        let wrapper = build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(su_form),
+            material: Some(material),
+        });
+        SingleUseDeploymentId {
+            form_descriptor,
+            wrapper,
+        }
     })
     .boxed()
 }
@@ -99,7 +204,7 @@ pub fn arb_malformed_compatibility_suite_id(
             form_descriptor: Some(form_descriptor),
             view: None,
         });
-    let zero_bytes = encode_raw_evm_frame(
+    let zero_bytes = encode_versioned_raw_evm_frame(
         &schema,
         vec![FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES])],
     );
@@ -125,7 +230,7 @@ pub fn arb_malformed_parameter_set_digest(
         form_descriptor: Some(form_descriptor),
         view: None,
     });
-    let zero_bytes = encode_raw_evm_frame(
+    let zero_bytes = encode_versioned_raw_evm_frame(
         &schema,
         vec![FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES])],
     );
@@ -159,7 +264,7 @@ pub fn arb_malformed_principal_id(
             FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES])
         }
     };
-    let zero_bytes = encode_raw_evm_frame(&schema, vec![zero_field]);
+    let zero_bytes = encode_versioned_raw_evm_frame(&schema, vec![zero_field]);
     prop_oneof![
         evm_wire_corruption_strategy(schema, seed_product.encoding),
         Just(zero_bytes),
@@ -190,7 +295,7 @@ pub fn arb_malformed_entitlement_id(
             FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES])
         }
     };
-    let zero_bytes = encode_raw_evm_frame(&schema, vec![zero_field]);
+    let zero_bytes = encode_versioned_raw_evm_frame(&schema, vec![zero_field]);
     prop_oneof![
         evm_wire_corruption_strategy(schema, seed_product.encoding),
         Just(zero_bytes),
@@ -223,289 +328,22 @@ pub fn arb_malformed_interval_index(
             arms.push(
                 (1_u64..=u64::MAX)
                     .prop_map(move |non_zero| {
-                        encode_raw_evm_frame(&domain_schema, vec![FieldValue::Uint64(non_zero)])
+                        encode_versioned_raw_evm_frame(
+                            &domain_schema,
+                            vec![FieldValue::Uint64(non_zero)],
+                        )
                     })
                     .boxed(),
             );
         }
         IntervalIndexFormDescriptor::PostGenesisPositive => {
-            let zero_bytes = encode_raw_evm_frame(&schema, vec![FieldValue::Uint64(0)]);
+            let zero_bytes = encode_versioned_raw_evm_frame(&schema, vec![FieldValue::Uint64(0)]);
             arms.push(Just(zero_bytes).boxed());
         }
         IntervalIndexFormDescriptor::UnconstrainedU64 => {}
     }
     Union::new(arms)
         .prop_map(move |encoding| IntervalIndex {
-            form_descriptor,
-            encoding,
-        })
-        .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator for [`PaymentAssetId`] under `form_descriptor`.
-pub fn arb_malformed_payment_asset_id(
-    form_descriptor: PaymentAssetIdFormDescriptor,
-) -> BoxedStrategy<PaymentAssetId> {
-    let schema = form_descriptor
-        .schema()
-        .expect("PaymentAssetIdFormDescriptor::schema succeeds");
-    let seed_product = build_payment_asset_id(PaymentAssetIdConstructorParamsOverrides {
-        form_descriptor: Some(form_descriptor),
-        view: None,
-    });
-    let mut arms: Vec<BoxedStrategy<Vec<u8>>> = vec![evm_wire_corruption_strategy(
-        schema.clone(),
-        seed_product.encoding,
-    )];
-    match form_descriptor {
-        PaymentAssetIdFormDescriptor::DigestBytes64 => {
-            arms.push(
-                Just(encode_raw_evm_frame(
-                    &schema,
-                    vec![FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES])],
-                ))
-                .boxed(),
-            );
-        }
-        PaymentAssetIdFormDescriptor::Caip19NativeBytes64
-        | PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64 => {
-            let valid_kind_code = match form_descriptor {
-                PaymentAssetIdFormDescriptor::Caip19NativeBytes64 => {
-                    PaymentAssetKindIdentifier::Native.wire_code()
-                }
-                _ => PaymentAssetKindIdentifier::ContractAsset.wire_code(),
-            };
-            let mismatched_kind_code = match form_descriptor {
-                PaymentAssetIdFormDescriptor::Caip19NativeBytes64 => {
-                    PaymentAssetKindIdentifier::ContractAsset.wire_code()
-                }
-                _ => PaymentAssetKindIdentifier::Native.wire_code(),
-            };
-            let non_zero_asset = [0x88_u8; BYTES64_IDENTIFIER_BYTES];
-            let valid_caip = b"eip155:1/slip44:60".to_vec();
-
-            let unknown_code_schema = schema.clone();
-            let valid_caip_for_unknown = valid_caip.clone();
-            arms.push(
-                prop_oneof![Just(0_u8), 3_u8..=u8::MAX]
-                    .prop_map(move |bad_code| {
-                        encode_raw_evm_frame(
-                            &unknown_code_schema,
-                            vec![
-                                FieldValue::Uint8(bad_code),
-                                FieldValue::Bytes64(non_zero_asset),
-                                FieldValue::Bytes(valid_caip_for_unknown.clone()),
-                            ],
-                        )
-                    })
-                    .boxed(),
-            );
-            arms.push(
-                Just(encode_raw_evm_frame(
-                    &schema,
-                    vec![
-                        FieldValue::Uint8(mismatched_kind_code),
-                        FieldValue::Bytes64(non_zero_asset),
-                        FieldValue::Bytes(valid_caip.clone()),
-                    ],
-                ))
-                .boxed(),
-            );
-            arms.push(
-                Just(encode_raw_evm_frame(
-                    &schema,
-                    vec![
-                        FieldValue::Uint8(valid_kind_code),
-                        FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES]),
-                        FieldValue::Bytes(valid_caip),
-                    ],
-                ))
-                .boxed(),
-            );
-            let bad_caip_schema = schema;
-            arms.push(
-                prop_oneof![
-                    Just(vec![0xFF_u8; 16]),
-                    Just(b"EIP155:1/slip44:60".to_vec()),
-                    Just(b"eip155-1/slip44:60".to_vec()),
-                    Just(b"eip155:1:slip44:60".to_vec()),
-                    Just(b"ab:123/erc20:0x1".to_vec()),
-                    Just(b"eip155:1/erc20:bad space".to_vec()),
-                ]
-                .prop_map(move |bad_caip_bytes| {
-                    encode_raw_evm_frame(
-                        &bad_caip_schema,
-                        vec![
-                            FieldValue::Uint8(valid_kind_code),
-                            FieldValue::Bytes64(non_zero_asset),
-                            FieldValue::Bytes(bad_caip_bytes),
-                        ],
-                    )
-                })
-                .boxed(),
-            );
-        }
-    }
-    Union::new(arms)
-        .prop_map(move |encoding| PaymentAssetId {
-            form_descriptor,
-            encoding,
-        })
-        .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator for [`ContentTermsProduct`] under `form_descriptor`.
-pub fn arb_malformed_content_terms_product(
-    form_descriptor: ContentTermsFormDescriptor,
-) -> BoxedStrategy<ContentTermsProduct> {
-    let schema = form_descriptor
-        .schema()
-        .expect("ContentTermsFormDescriptor::schema succeeds");
-    let seed_product = build_content_terms_product(ContentTermsProductConstructorParamsOverrides {
-        form_descriptor: Some(form_descriptor),
-        view: None,
-    });
-    let valid_policy_code = form_descriptor.policy().wire_code();
-    let mismatched_policy_code = match form_descriptor {
-        ContentTermsFormDescriptor::RightsHolderTerms => {
-            ContentTermsPolicyIdentifier::ProjectPackageTerms.wire_code()
-        }
-        ContentTermsFormDescriptor::ProjectPackageTerms => {
-            ContentTermsPolicyIdentifier::RightsHolderTerms.wire_code()
-        }
-    };
-    let valid_license = b"Apache-2.0".to_vec();
-    let valid_digest = [0x99_u8; BYTES64_IDENTIFIER_BYTES];
-    let valid_terms = b"Valid rights-holder commercial terms.".to_vec();
-
-    let mut arms: Vec<BoxedStrategy<Vec<u8>>> = vec![evm_wire_corruption_strategy(
-        schema.clone(),
-        seed_product.encoding,
-    )];
-
-    let unknown_policy_schema = schema.clone();
-    let lic_a = valid_license.clone();
-    let terms_a = valid_terms.clone();
-    arms.push(
-        prop_oneof![Just(0_u8), 3_u8..=u8::MAX]
-            .prop_map(move |bad_code| {
-                encode_raw_evm_frame(
-                    &unknown_policy_schema,
-                    vec![
-                        FieldValue::Uint8(bad_code),
-                        FieldValue::Bytes(lic_a.clone()),
-                        FieldValue::Bytes64(valid_digest),
-                        FieldValue::Bytes(terms_a.clone()),
-                        FieldValue::Bool(true),
-                        FieldValue::Bool(true),
-                    ],
-                )
-            })
-            .boxed(),
-    );
-    arms.push(
-        Just(encode_raw_evm_frame(
-            &schema,
-            vec![
-                FieldValue::Uint8(mismatched_policy_code),
-                FieldValue::Bytes(valid_license.clone()),
-                FieldValue::Bytes64(valid_digest),
-                FieldValue::Bytes(valid_terms.clone()),
-                FieldValue::Bool(true),
-                FieldValue::Bool(true),
-            ],
-        ))
-        .boxed(),
-    );
-
-    let bad_lic_schema = schema.clone();
-    let terms_b = valid_terms.clone();
-    arms.push(
-        prop_oneof![
-            Just(vec![0xFF_u8; 4]),
-            Just(b"   ".to_vec()),
-            Just(b" MIT".to_vec()),
-            Just(b"MIT ".to_vec()),
-            Just(b"MIT\n1.0".to_vec()),
-        ]
-        .prop_map(move |bad_lic| {
-            encode_raw_evm_frame(
-                &bad_lic_schema,
-                vec![
-                    FieldValue::Uint8(valid_policy_code),
-                    FieldValue::Bytes(bad_lic),
-                    FieldValue::Bytes64(valid_digest),
-                    FieldValue::Bytes(terms_b.clone()),
-                    FieldValue::Bool(true),
-                    FieldValue::Bool(true),
-                ],
-            )
-        })
-        .boxed(),
-    );
-    arms.push(
-        Just(encode_raw_evm_frame(
-            &schema,
-            vec![
-                FieldValue::Uint8(valid_policy_code),
-                FieldValue::Bytes(valid_license.clone()),
-                FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES]),
-                FieldValue::Bytes(valid_terms),
-                FieldValue::Bool(true),
-                FieldValue::Bool(true),
-            ],
-        ))
-        .boxed(),
-    );
-
-    let bad_terms_schema = schema.clone();
-    let lic_c = valid_license.clone();
-    arms.push(
-        prop_oneof![Just(vec![0xFF_u8; 8]), Just(b"   \t\n  ".to_vec())]
-            .prop_map(move |bad_terms| {
-                encode_raw_evm_frame(
-                    &bad_terms_schema,
-                    vec![
-                        FieldValue::Uint8(valid_policy_code),
-                        FieldValue::Bytes(lic_c.clone()),
-                        FieldValue::Bytes64(valid_digest),
-                        FieldValue::Bytes(bad_terms),
-                        FieldValue::Bool(true),
-                        FieldValue::Bool(true),
-                    ],
-                )
-            })
-            .boxed(),
-    );
-
-    if form_descriptor == ContentTermsFormDescriptor::ProjectPackageTerms {
-        let missing_obligations_schema = schema;
-        let lic_d = valid_license;
-        arms.push(
-            prop_oneof![
-                Just([false, false]),
-                Just([true, false]),
-                Just([false, true]),
-            ]
-            .prop_map(move |[entitlement_flag, copy_flag]| {
-                encode_raw_evm_frame(
-                    &missing_obligations_schema,
-                    vec![
-                        FieldValue::Uint8(valid_policy_code),
-                        FieldValue::Bytes(lic_d.clone()),
-                        FieldValue::Bytes64(valid_digest),
-                        FieldValue::Bytes(b"Project package terms.".to_vec()),
-                        FieldValue::Bool(entitlement_flag),
-                        FieldValue::Bool(copy_flag),
-                    ],
-                )
-            })
-            .boxed(),
-        );
-    }
-
-    Union::new(arms)
-        .prop_map(move |encoding| ContentTermsProduct {
             form_descriptor,
             encoding,
         })

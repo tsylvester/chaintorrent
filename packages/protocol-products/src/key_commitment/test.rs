@@ -6,21 +6,22 @@ use std::collections::HashSet;
 
 use super::{
     DidKeyAgreementSuiteIdentifier, DidVerificationMethodEncoding, KeyCommitmentDomain,
-    KeyCommitmentError, ReplayKeyingModeIdentifier, SignatureSchemeId,
-    TLS_CIPHER_SUITE_AES_256_GCM_SHA384_CODE, TLS_GROUP_SECP384R1_MLKEM1024_CODE,
-    TLS_GROUP_X25519_MLKEM768_CODE, TlsCipherSuiteIdentifier, TlsKeyExchangeGroupIdentifier,
-    TlsPeerAuthenticationMode,
+    KeyCommitmentEncodingVersion, KeyCommitmentError, ReplayKeyingModeIdentifier,
+    SignatureSchemeId, TLS_CIPHER_SUITE_AES_256_GCM_SHA384_CODE,
+    TLS_GROUP_SECP384R1_MLKEM1024_CODE, TLS_GROUP_X25519_MLKEM768_CODE, TlsCipherSuiteIdentifier,
+    TlsKeyExchangeGroupIdentifier, TlsPeerAuthenticationMode,
 };
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE
-/// Contract: every closed variant across all eight identifier types maps to its distinct canonical spelling (and W3C DID verification-method type string on DidKeyAgreementSuiteIdentifier) and distinct nonzero u8 or u16 wire code.
-/// Arrange: ALL slices of KeyCommitmentDomain, SignatureSchemeId, ReplayKeyingModeIdentifier, DidVerificationMethodEncoding, DidKeyAgreementSuiteIdentifier, TlsKeyExchangeGroupIdentifier, TlsCipherSuiteIdentifier, and TlsPeerAuthenticationMode.
-/// Act: collect name(), did_type_value(), and wire_code() across every variant of all eight closed identifier types.
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2
+/// Contract: every closed variant across all nine identifier types maps to its distinct canonical spelling (and W3C DID verification-method type string on DidKeyAgreementSuiteIdentifier) and distinct nonzero u8 or u16 wire code.
+/// Arrange: ALL slices of KeyCommitmentDomain, KeyCommitmentEncodingVersion, SignatureSchemeId, ReplayKeyingModeIdentifier, DidVerificationMethodEncoding, DidKeyAgreementSuiteIdentifier, TlsKeyExchangeGroupIdentifier, TlsCipherSuiteIdentifier, and TlsPeerAuthenticationMode.
+/// Act: collect name(), did_type_value(), and wire_code() across every variant of all nine closed identifier types.
 /// Assert: every closed set has exact distinct lowercase snake-case spellings, expected W3C DID type values, and exact distinct nonzero wire codes.
 #[test]
 fn closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes() {
     // Arrange
     let domains = KeyCommitmentDomain::ALL;
+    let versions = KeyCommitmentEncodingVersion::ALL;
     let schemes = SignatureSchemeId::ALL;
     let replay_modes = ReplayKeyingModeIdentifier::ALL;
     let did_encodings = DidVerificationMethodEncoding::ALL;
@@ -36,6 +37,14 @@ fn closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes
     let domain_codes: Vec<u8> = domains
         .into_iter()
         .map(KeyCommitmentDomain::wire_code)
+        .collect();
+    let version_names: Vec<&'static str> = versions
+        .into_iter()
+        .map(KeyCommitmentEncodingVersion::name)
+        .collect();
+    let version_codes: Vec<u8> = versions
+        .into_iter()
+        .map(KeyCommitmentEncodingVersion::wire_code)
         .collect();
     let scheme_names: Vec<&'static str> =
         schemes.into_iter().map(SignatureSchemeId::name).collect();
@@ -97,11 +106,12 @@ fn closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes
         .collect();
 
     // Assert
-    assert_eq!(unique_domain_names.len(), 12);
+    assert_eq!(unique_domain_names.len(), 13);
     assert_eq!(
         domain_names,
         vec![
             "domain",
+            "encoding_version",
             "signature_scheme",
             "replay_keying_mode",
             "did_verification_method_encoding",
@@ -115,7 +125,9 @@ fn closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes
             "tls_profile_descriptor_form",
         ]
     );
-    assert_eq!(domain_codes, (1_u8..=12_u8).collect::<Vec<u8>>());
+    assert_eq!(domain_codes, (1_u8..=13_u8).collect::<Vec<u8>>());
+    assert_eq!(version_names, vec!["v1"]);
+    assert_eq!(version_codes, vec![1_u8]);
     assert_eq!(
         scheme_names,
         vec![
@@ -169,15 +181,16 @@ fn closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes
     assert_eq!(auth_codes, vec![1_u8, 2_u8]);
 } // closed_identifiers_expose_distinct_spellings_did_types_and_nonzero_wire_codes
 
-/// Covers: IW-03, S42, X33, XA-01, XA-11, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN, BRANCH-U16-WIRE-CODE-ADMIT-KNOWN
-/// Contract: try_from_name (and TryFrom<&str>) plus try_from_wire_code (and TryFrom<u8>/TryFrom<u16>) admit every declared variant across all eight closed identifier types.
-/// Arrange: ALL slices of the five u8-coded and three u16-coded identifier sets.
+/// Covers: IW-03@v2, S42@v2, X33@v2, XA-01@v2, XA-11@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2, BRANCH-U16-WIRE-CODE-ADMIT-KNOWN
+/// Contract: try_from_name (and TryFrom<&str>) plus try_from_wire_code (and TryFrom<u8>/TryFrom<u16>) admit every declared variant across all nine closed identifier types.
+/// Arrange: ALL slices of the six u8-coded and three u16-coded identifier sets.
 /// Act: round-trip every variant's name() and wire_code() through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8/u16>.
 /// Assert: every boundary admission returns Ok(variant).
 #[test]
 fn closed_identifiers_admit_every_known_name_and_wire_code() {
     // Arrange
     let domains = KeyCommitmentDomain::ALL;
+    let versions = KeyCommitmentEncodingVersion::ALL;
     let schemes = SignatureSchemeId::ALL;
     let replay_modes = ReplayKeyingModeIdentifier::ALL;
     let did_encodings = DidVerificationMethodEncoding::ALL;
@@ -192,6 +205,12 @@ fn closed_identifiers_admit_every_known_name_and_wire_code() {
             && KeyCommitmentDomain::try_from(v.name()) == Ok(v)
             && KeyCommitmentDomain::try_from_wire_code(v.wire_code()) == Ok(v)
             && KeyCommitmentDomain::try_from(v.wire_code()) == Ok(v)
+    });
+    let version_ok = versions.into_iter().all(|v| {
+        KeyCommitmentEncodingVersion::try_from_name(v.name()) == Ok(v)
+            && KeyCommitmentEncodingVersion::try_from(v.name()) == Ok(v)
+            && KeyCommitmentEncodingVersion::try_from_wire_code(v.wire_code()) == Ok(v)
+            && KeyCommitmentEncodingVersion::try_from(v.wire_code()) == Ok(v)
     });
     let scheme_ok = schemes.into_iter().all(|v| {
         SignatureSchemeId::try_from_name(v.name()) == Ok(v)
@@ -238,6 +257,7 @@ fn closed_identifiers_admit_every_known_name_and_wire_code() {
 
     // Assert
     assert!(domain_ok);
+    assert!(version_ok);
     assert!(scheme_ok);
     assert!(replay_ok);
     assert!(encoding_ok);
@@ -247,9 +267,9 @@ fn closed_identifiers_admit_every_known_name_and_wire_code() {
     assert!(auth_ok);
 } // closed_identifiers_admit_every_known_name_and_wire_code
 
-/// Covers: X33, XA-01, XA-11, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN, BRANCH-U16-WIRE-CODE-REFUSE-UNKNOWN
-/// Contract: try_from_name and try_from_wire_code refuse unrecognized spellings (including X33 signature-byte nullifier modes and XA-11 classical/draft TLS names) and zero/unapproved u8 or u16 wire codes (including classical ECDHE 0x0017/0x0018/0x001D and Kyber768Draft00 0x6399/0x639A).
-/// Arrange: invalid spellings and invalid u8/u16 wire codes across all eight closed identifier types.
+/// Covers: X33@v2, XA-01@v2, XA-11@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN@v2, BRANCH-U16-WIRE-CODE-REFUSE-UNKNOWN
+/// Contract: try_from_name and try_from_wire_code refuse unrecognized spellings (including unrecognized encoding-version names, X33@v2 signature-byte nullifier modes, and XA-11@v2 classical/draft TLS names) and zero/unapproved u8 or u16 wire codes (including classical ECDHE 0x0017/0x0018/0x001D and Kyber768Draft00 0x6399/0x639A).
+/// Arrange: invalid spellings and invalid u8/u16 wire codes across all nine closed identifier types.
 /// Act: invoke try_from_name and try_from_wire_code on each invalid input.
 /// Assert: every call returns exact Err(UnknownIdentifierName), Err(UnknownU8WireCode), or Err(UnknownU16WireCode) scoped to the owning KeyCommitmentDomain.
 #[test]
@@ -266,6 +286,7 @@ fn closed_identifiers_refuse_unknown_names_and_unapproved_wire_codes() {
 
     // Act
     let domain_name_err = KeyCommitmentDomain::try_from_name("unknown_domain");
+    let version_name_err = KeyCommitmentEncodingVersion::try_from_name("v2");
     let scheme_name_err = SignatureSchemeId::try_from_name("rsa_pss_2048");
     let replay_name_err = ReplayKeyingModeIdentifier::try_from_name(bad_replay_nullifier);
     let encoding_name_err = DidVerificationMethodEncoding::try_from_name("x509");
@@ -275,7 +296,9 @@ fn closed_identifiers_refuse_unknown_names_and_unapproved_wire_codes() {
     let auth_name_err = TlsPeerAuthenticationMode::try_from_name("anonymous_tls");
 
     let domain_zero_err = KeyCommitmentDomain::try_from_wire_code(0);
-    let domain_high_err = KeyCommitmentDomain::try_from_wire_code(13);
+    let domain_high_err = KeyCommitmentDomain::try_from_wire_code(14);
+    let version_zero_err = KeyCommitmentEncodingVersion::try_from_wire_code(0);
+    let version_high_err = KeyCommitmentEncodingVersion::try_from_wire_code(2);
     let replay_zero_err = ReplayKeyingModeIdentifier::try_from_wire_code(0);
     let replay_high_err = ReplayKeyingModeIdentifier::try_from_wire_code(4);
     let encoding_high_err = DidVerificationMethodEncoding::try_from_wire_code(3);
@@ -302,6 +325,13 @@ fn closed_identifiers_refuse_unknown_names_and_unapproved_wire_codes() {
         Err(KeyCommitmentError::UnknownIdentifierName {
             domain: KeyCommitmentDomain::Domain,
             unrecognized_name: "unknown_domain".to_owned(),
+        })
+    );
+    assert_eq!(
+        version_name_err,
+        Err(KeyCommitmentError::UnknownIdentifierName {
+            domain: KeyCommitmentDomain::EncodingVersion,
+            unrecognized_name: "v2".to_owned(),
         })
     );
     assert_eq!(
@@ -364,7 +394,21 @@ fn closed_identifiers_refuse_unknown_names_and_unapproved_wire_codes() {
         domain_high_err,
         Err(KeyCommitmentError::UnknownU8WireCode {
             domain: KeyCommitmentDomain::Domain,
-            wire_code: 13,
+            wire_code: 14,
+        })
+    );
+    assert_eq!(
+        version_zero_err,
+        Err(KeyCommitmentError::UnknownU8WireCode {
+            domain: KeyCommitmentDomain::EncodingVersion,
+            wire_code: 0,
+        })
+    );
+    assert_eq!(
+        version_high_err,
+        Err(KeyCommitmentError::UnknownU8WireCode {
+            domain: KeyCommitmentDomain::EncodingVersion,
+            wire_code: 2,
         })
     );
     assert_eq!(

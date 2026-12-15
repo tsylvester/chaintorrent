@@ -29,6 +29,7 @@ enum JcsValue {
 struct JcsCursor<'a> {
     bytes: &'a [u8],
     pos: usize,
+    brace_depth: usize,
     total_len: usize,
 }
 
@@ -43,11 +44,39 @@ impl<'a> JcsCursor<'a> {
         self.bytes.get(self.pos).copied()
     }
 
+    fn advance_one(&mut self) -> InternalUnitReturn {
+        self.pos = self
+            .pos
+            .checked_add(1)
+            .ok_or_else(|| self.non_canonical())?;
+        Ok(())
+    }
+
+    fn enter_container(&mut self) -> InternalUnitReturn {
+        let next_depth = self
+            .brace_depth
+            .checked_add(1)
+            .ok_or_else(|| self.non_canonical())?;
+        if next_depth > MAX_JCS_NESTING_DEPTH {
+            return Err(self.non_canonical());
+        }
+        self.brace_depth = next_depth;
+        Ok(())
+    }
+
+    fn exit_container(&mut self) -> InternalUnitReturn {
+        self.brace_depth = self
+            .brace_depth
+            .checked_sub(1)
+            .ok_or_else(|| self.non_canonical())?;
+        Ok(())
+    }
+
     fn next_byte(&mut self) -> InternalAdmissionReturn<u8> {
         let Some(byte) = self.bytes.get(self.pos).copied() else {
             return Err(self.non_canonical());
         };
-        self.pos += 1;
+        self.advance_one()?;
         Ok(byte)
     }
 
@@ -74,7 +103,10 @@ impl<'a> JcsCursor<'a> {
         let mut chars = rest_str.char_indices();
         while let Some((offset, ch)) = chars.next() {
             if ch == '"' {
-                self.pos = rest_start + offset + 1;
+                self.pos = rest_start
+                    .checked_add(offset)
+                    .and_then(|n| n.checked_add(1))
+                    .ok_or_else(|| self.non_canonical())?;
                 return Ok(out);
             }
             if ch == '\\' {
@@ -97,10 +129,21 @@ impl<'a> JcsCursor<'a> {
                                 return Err(self.non_canonical());
                             };
                             let nibble: u16 = match hex_ch {
-                                '0'..='9' => u16::try_from(u32::from(hex_ch) - u32::from('0'))
-                                    .map_err(|_| self.non_canonical())?,
-                                'a'..='f' => u16::try_from(10 + u32::from(hex_ch) - u32::from('a'))
-                                    .map_err(|_| self.non_canonical())?,
+                                '0'..='9' => {
+                                    let raw = u8::try_from(hex_ch)
+                                        .map_err(|_| self.non_canonical())?
+                                        .checked_sub(b'0')
+                                        .ok_or_else(|| self.non_canonical())?;
+                                    u16::from(raw)
+                                }
+                                'a'..='f' => {
+                                    let raw = u8::try_from(hex_ch)
+                                        .map_err(|_| self.non_canonical())?
+                                        .checked_sub(b'a')
+                                        .and_then(|n| n.checked_add(10))
+                                        .ok_or_else(|| self.non_canonical())?;
+                                    u16::from(raw)
+                                }
                                 _ => return Err(self.non_canonical()),
                             };
                             code_unit = (code_unit << 4) | nibble;
@@ -124,7 +167,7 @@ impl<'a> JcsCursor<'a> {
 
     fn parse_number(&mut self) -> InternalAdmissionReturn<JcsValue> {
         if self.peek() == Some(b'-') {
-            self.pos += 1;
+            self.advance_one()?;
         }
         match self.next_byte()? {
             b'0' => {
@@ -134,42 +177,39 @@ impl<'a> JcsCursor<'a> {
             }
             b'1'..=b'9' => {
                 while matches!(self.peek(), Some(b'0'..=b'9')) {
-                    self.pos += 1;
+                    self.advance_one()?;
                 }
             }
             _ => return Err(self.non_canonical()),
         }
         if self.peek() == Some(b'.') {
-            self.pos += 1;
+            self.advance_one()?;
             if !matches!(self.peek(), Some(b'0'..=b'9')) {
                 return Err(self.non_canonical());
             }
             while matches!(self.peek(), Some(b'0'..=b'9')) {
-                self.pos += 1;
+                self.advance_one()?;
             }
         }
         if matches!(self.peek(), Some(b'e' | b'E')) {
-            self.pos += 1;
+            self.advance_one()?;
             if matches!(self.peek(), Some(b'+' | b'-')) {
-                self.pos += 1;
+                self.advance_one()?;
             }
             if !matches!(self.peek(), Some(b'0'..=b'9')) {
                 return Err(self.non_canonical());
             }
             while matches!(self.peek(), Some(b'0'..=b'9')) {
-                self.pos += 1;
+                self.advance_one()?;
             }
         }
         Ok(JcsValue::Number)
     }
 
-    fn parse_value(&mut self, depth: usize) -> InternalAdmissionReturn<JcsValue> {
-        if depth > MAX_JCS_NESTING_DEPTH {
-            return Err(self.non_canonical());
-        }
+    fn parse_value(&mut self) -> InternalAdmissionReturn<JcsValue> {
         match self.peek() {
-            Some(b'{') => self.parse_object(depth + 1),
-            Some(b'[') => self.parse_array(depth + 1),
+            Some(b'{') => self.parse_object(),
+            Some(b'[') => self.parse_array(),
             Some(b'"') => Ok(JcsValue::Str(self.parse_string()?)),
             Some(b't') => {
                 self.expect_literal(b"true")?;
@@ -184,36 +224,43 @@ impl<'a> JcsCursor<'a> {
                 Ok(JcsValue::Null)
             }
             Some(b'-' | b'0'..=b'9') => self.parse_number(),
-            _ => Err(self.non_canonical()),
+            Some(_) | None => Err(self.non_canonical()),
         }
     }
 
-    fn parse_array(&mut self, depth: usize) -> InternalAdmissionReturn<JcsValue> {
+    fn parse_array(&mut self) -> InternalAdmissionReturn<JcsValue> {
         if self.next_byte()? != b'[' {
             return Err(self.non_canonical());
         }
+        self.enter_container()?;
         let mut items = Vec::new();
         if self.peek() == Some(b']') {
-            self.pos += 1;
+            self.advance_one()?;
+            self.exit_container()?;
             return Ok(JcsValue::Array(items));
         }
         loop {
-            items.push(self.parse_value(depth)?);
+            items.push(self.parse_value()?);
             match self.next_byte()? {
                 b',' => {}
-                b']' => return Ok(JcsValue::Array(items)),
+                b']' => {
+                    self.exit_container()?;
+                    return Ok(JcsValue::Array(items));
+                }
                 _ => return Err(self.non_canonical()),
             }
         }
     }
 
-    fn parse_object(&mut self, depth: usize) -> InternalAdmissionReturn<JcsValue> {
+    fn parse_object(&mut self) -> InternalAdmissionReturn<JcsValue> {
         if self.next_byte()? != b'{' {
             return Err(self.non_canonical());
         }
+        self.enter_container()?;
         let mut members: Vec<JcsMember> = Vec::new();
         if self.peek() == Some(b'}') {
-            self.pos += 1;
+            self.advance_one()?;
+            self.exit_container()?;
             return Ok(JcsValue::Object(members));
         }
         loop {
@@ -226,11 +273,14 @@ impl<'a> JcsCursor<'a> {
             if self.next_byte()? != b':' {
                 return Err(self.non_canonical());
             }
-            let value = self.parse_value(depth)?;
+            let value = self.parse_value()?;
             members.push(JcsMember { key, value });
             match self.next_byte()? {
                 b',' => {}
-                b'}' => return Ok(JcsValue::Object(members)),
+                b'}' => {
+                    self.exit_container()?;
+                    return Ok(JcsValue::Object(members));
+                }
                 _ => return Err(self.non_canonical()),
             }
         }
@@ -247,7 +297,14 @@ fn object_field<'a>(members: &'a [JcsMember], key: &str) -> Option<&'a JcsValue>
 fn object_str_field<'a>(members: &'a [JcsMember], key: &str) -> Option<&'a str> {
     match object_field(members, key) {
         Some(JcsValue::Str(value)) => Some(value.as_str()),
-        _ => None,
+        Some(
+            JcsValue::Null
+            | JcsValue::Bool(_)
+            | JcsValue::Number
+            | JcsValue::Array(_)
+            | JcsValue::Object(_),
+        )
+        | None => None,
     }
 }
 
@@ -296,7 +353,7 @@ fn is_valid_context_claim(value: &JcsValue) -> bool {
                     .iter()
                     .all(|item| matches!(item, JcsValue::Str(s) if !s.is_empty()))
         }
-        _ => false,
+        JcsValue::Null | JcsValue::Bool(_) | JcsValue::Number | JcsValue::Object(_) => false,
     }
 }
 
@@ -337,7 +394,13 @@ fn matches_auth_method(
             };
             let expected_alg = match authentication_scheme {
                 SignatureSchemeId::MlDsa65 => "ML-DSA-65",
-                _ => "ML-DSA-87",
+                SignatureSchemeId::MlDsa87
+                | SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512
+                | SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512
+                | SignatureSchemeId::Ed25519
+                | SignatureSchemeId::Secp256k1
+                | SignatureSchemeId::EcdsaP256
+                | SignatureSchemeId::EcdsaP384 => "ML-DSA-87",
             };
             object_str_field(jwk, "kty") == Some("AKP")
                 && object_str_field(jwk, "alg") == Some(expected_alg)
@@ -363,13 +426,14 @@ pub(super) fn validate_did_document_jcs(
     let mut cursor = JcsCursor {
         bytes: jcs.as_bytes(),
         pos: 0,
+        brace_depth: 0,
         total_len: byte_length,
     };
     if cursor.peek() != Some(b'{') {
         return Err(KeyCommitmentError::NonCanonicalDidDocumentJcs { byte_length });
     }
-    let root_value = cursor.parse_object(1)?;
-    if cursor.pos != byte_length {
+    let root_value = cursor.parse_object()?;
+    if cursor.pos != byte_length || cursor.brace_depth != 0 {
         return Err(KeyCommitmentError::NonCanonicalDidDocumentJcs { byte_length });
     }
     if contains_private_key(&root_value) {

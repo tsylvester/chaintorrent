@@ -14,11 +14,12 @@ use proptest::prelude::{Just, Strategy};
 use proptest::prop_oneof;
 use proptest::strategy::Union;
 
-use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
+use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES};
 
 use super::interface::{
-    HandshakeKeyCommitmentFormDescriptor, ML_DSA_87_PUBLIC_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTES,
-    PqKeyCommitmentFormDescriptor, RawEncodingStrategy, SignatureSchemeId,
+    HandshakeKeyCommitmentFormDescriptor, KeyCommitmentEncodingVersion, ML_DSA_87_PUBLIC_KEY_BYTES,
+    ML_DSA_87_SIGNATURE_BYTES, PqKeyCommitmentFormDescriptor, RawEncodingStrategy,
+    SignatureSchemeId,
 };
 use super::interface_error::{HandshakeKeyCommitmentStrategy, PqKeyCommitmentStrategy};
 use super::interface_products::{HandshakeKeyCommitment, PqKeyCommitment};
@@ -29,6 +30,14 @@ use super::mock::{
     PqKeyCommitmentConstructorParamsOverrides, build_handshake_key_commitment,
     build_pq_key_commitment,
 };
+
+pub(super) fn prepend_v1_tag(abi_bytes: Vec<u8>) -> Vec<u8> {
+    let mut versioned =
+        Vec::with_capacity(ENCODING_VERSION_TAG_BYTES.saturating_add(abi_bytes.len()));
+    versioned.push(KeyCommitmentEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&abi_bytes);
+    versioned
+}
 
 pub(super) fn encode_raw_evm_frame(schema: &FieldFrameSchema, fields: Vec<FieldValue>) -> Vec<u8> {
     let codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
@@ -46,14 +55,36 @@ pub(super) fn encode_raw_evm_frame(schema: &FieldFrameSchema, fields: Vec<FieldV
         .bytes
 }
 
+pub(super) fn encode_versioned_raw_evm_frame(
+    schema: &FieldFrameSchema,
+    fields: Vec<FieldValue>,
+) -> Vec<u8> {
+    prepend_v1_tag(encode_raw_evm_frame(schema, fields))
+}
+
 pub(super) fn evm_wire_corruption_strategy(
     schema: FieldFrameSchema,
-    canonical_bytes: Vec<u8>,
+    seed_versioned_bytes: Vec<u8>,
 ) -> RawEncodingStrategy {
-    arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
+    let canonical_bytes = seed_versioned_bytes
+        .get(ENCODING_VERSION_TAG_BYTES..)
+        .unwrap_or_default()
+        .to_vec();
+    let canonical_for_bad_ver = canonical_bytes.clone();
+    let bad_version_arm = prop_oneof![Just(0_u8), 2_u8..=u8::MAX].prop_map(move |bad_ver| {
+        let mut out = Vec::with_capacity(
+            ENCODING_VERSION_TAG_BYTES.saturating_add(canonical_for_bad_ver.len()),
+        );
+        out.push(bad_ver);
+        out.extend_from_slice(&canonical_for_bad_ver);
+        out
+    });
+    let abi_corrupt_arm = arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
         schema,
         canonical_bytes,
     })
+    .prop_map(prepend_v1_tag);
+    prop_oneof![Just(Vec::new()), bad_version_arm, abi_corrupt_arm].boxed()
 }
 
 /// Shrinking malformed-encoding `proptest` generator for [`HandshakeKeyCommitment`] under `form_descriptor`.
@@ -78,7 +109,7 @@ pub fn arb_malformed_handshake_key_commitment(
     arms.push(
         prop_oneof![Just(0_u16), 9_u16..=u16::MAX]
             .prop_map(move |bad_code| {
-                encode_raw_evm_frame(
+                encode_versioned_raw_evm_frame(
                     &unknown_schema,
                     vec![
                         FieldValue::Uint16(bad_code),
@@ -99,7 +130,7 @@ pub fn arb_malformed_handshake_key_commitment(
         arms.push(
             (0_usize..count)
                 .prop_map(move |idx| {
-                    encode_raw_evm_frame(
+                    encode_versioned_raw_evm_frame(
                         &disallowed_schema,
                         vec![
                             FieldValue::Uint16(disallowed_schemes[idx].wire_code()),
@@ -112,7 +143,7 @@ pub fn arb_malformed_handshake_key_commitment(
     }
 
     arms.push(
-        Just(encode_raw_evm_frame(
+        Just(encode_versioned_raw_evm_frame(
             &schema,
             vec![
                 FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
@@ -155,7 +186,7 @@ pub fn arb_malformed_pq_key_commitment(
             arms.push(
                 prop_oneof![Just(0_u16), 9_u16..=u16::MAX]
                     .prop_map(move |bad_code| {
-                        encode_raw_evm_frame(
+                        encode_versioned_raw_evm_frame(
                             &unknown_schema,
                             vec![FieldValue::Uint16(bad_code), FieldValue::Bytes64(next)],
                         )
@@ -171,7 +202,7 @@ pub fn arb_malformed_pq_key_commitment(
                     Just(SignatureSchemeId::Secp256k1.wire_code()),
                 ]
                 .prop_map(move |bad_scheme| {
-                    encode_raw_evm_frame(
+                    encode_versioned_raw_evm_frame(
                         &non_mldsa87_schema,
                         vec![FieldValue::Uint16(bad_scheme), FieldValue::Bytes64(next)],
                     )
@@ -179,7 +210,7 @@ pub fn arb_malformed_pq_key_commitment(
                 .boxed(),
             );
             arms.push(
-                Just(encode_raw_evm_frame(
+                Just(encode_versioned_raw_evm_frame(
                     &schema,
                     vec![
                         FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
@@ -200,7 +231,7 @@ pub fn arb_malformed_pq_key_commitment(
             arms.push(
                 prop_oneof![Just(0_u16), 9_u16..=u16::MAX]
                     .prop_map(move |bad_code| {
-                        encode_raw_evm_frame(
+                        encode_versioned_raw_evm_frame(
                             &unknown_schema,
                             vec![
                                 FieldValue::Uint16(bad_code),
@@ -215,7 +246,7 @@ pub fn arb_malformed_pq_key_commitment(
                     .boxed(),
             );
             arms.push(
-                Just(encode_raw_evm_frame(
+                Just(encode_versioned_raw_evm_frame(
                     &schema,
                     vec![
                         FieldValue::Uint16(SignatureSchemeId::MlDsa65.wire_code()),
@@ -230,7 +261,7 @@ pub fn arb_malformed_pq_key_commitment(
             );
             arms.push(
                 prop_oneof![
-                    Just(encode_raw_evm_frame(
+                    Just(encode_versioned_raw_evm_frame(
                         &schema,
                         vec![
                             FieldValue::Uint16(mldsa87),
@@ -241,7 +272,7 @@ pub fn arb_malformed_pq_key_commitment(
                             FieldValue::Bytes(valid_sig.clone()),
                         ],
                     )),
-                    Just(encode_raw_evm_frame(
+                    Just(encode_versioned_raw_evm_frame(
                         &schema,
                         vec![
                             FieldValue::Uint16(mldsa87),
@@ -252,7 +283,7 @@ pub fn arb_malformed_pq_key_commitment(
                             FieldValue::Bytes(valid_sig.clone()),
                         ],
                     )),
-                    Just(encode_raw_evm_frame(
+                    Just(encode_versioned_raw_evm_frame(
                         &schema,
                         vec![
                             FieldValue::Uint16(mldsa87),
@@ -263,7 +294,7 @@ pub fn arb_malformed_pq_key_commitment(
                             FieldValue::Bytes(valid_sig.clone()),
                         ],
                     )),
-                    Just(encode_raw_evm_frame(
+                    Just(encode_versioned_raw_evm_frame(
                         &schema,
                         vec![
                             FieldValue::Uint16(mldsa87),
@@ -274,7 +305,7 @@ pub fn arb_malformed_pq_key_commitment(
                             FieldValue::Bytes(valid_sig.clone()),
                         ],
                     )),
-                    Just(encode_raw_evm_frame(
+                    Just(encode_versioned_raw_evm_frame(
                         &schema,
                         vec![
                             FieldValue::Uint16(mldsa87),
@@ -285,7 +316,7 @@ pub fn arb_malformed_pq_key_commitment(
                             FieldValue::Bytes(valid_sig),
                         ],
                     )),
-                    Just(encode_raw_evm_frame(
+                    Just(encode_versioned_raw_evm_frame(
                         &schema,
                         vec![
                             FieldValue::Uint16(mldsa87),

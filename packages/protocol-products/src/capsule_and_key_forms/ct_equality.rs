@@ -133,7 +133,7 @@ impl Eq for PieceGroupKeyView {}
 impl ConstantTimeEq for SingleUseEncapsulatedKeyCommitError {
     fn ct_eq(&self, other: &Self) -> Choice {
         let reason_choice = Choice::from(u8::from(self.reason == other.reason));
-        let unconsumed_choice = self.unconsumed.ct_eq(&other.unconsumed);
+        let unconsumed_choice = self.unconsumed.as_ref().ct_eq(other.unconsumed.as_ref());
         reason_choice & unconsumed_choice
     }
 }
@@ -149,7 +149,7 @@ impl Eq for SingleUseEncapsulatedKeyCommitError {}
 impl ConstantTimeEq for SingleUsePieceGroupKeyCommitError {
     fn ct_eq(&self, other: &Self) -> Choice {
         let reason_choice = Choice::from(u8::from(self.reason == other.reason));
-        let unconsumed_choice = self.unconsumed.ct_eq(&other.unconsumed);
+        let unconsumed_choice = self.unconsumed.as_ref().ct_eq(other.unconsumed.as_ref());
         reason_choice & unconsumed_choice
     }
 }

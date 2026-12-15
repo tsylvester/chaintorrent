@@ -1,6 +1,6 @@
 //! Unit tests for [`MerkleRoot`], [`PlaintextRootCommitment`], and closed form-descriptor metadata projections.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 
@@ -16,7 +16,7 @@ use super::{
     build_merkle_root_from_field_value_params, build_plaintext_root_commitment_constructor_params,
 };
 
-/// Covers: CR-02, XA-01, BRANCH-MERKLE-ROOT-ALL-ZERO-REFUSED, BRANCH-MERKLE-ROOT-BLAKE3-PADDING-REFUSED, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-WRONG-KIND, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
+/// Covers: CR-02@v2, XA-01@v2, BRANCH-MERKLE-ROOT-ALL-ZERO-REFUSED, BRANCH-MERKLE-ROOT-BLAKE3-PADDING-REFUSED, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-WRONG-KIND, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
 /// Contract: MerkleRoot refuses all-zero active bytes, non-zero Blake3Bao1k trailing padding, and non-Bytes64 FieldValue, while admitting canonical roots.
 /// Arrange: all-zero CtMerkle512 and Blake3Bao1k params, dirty-padded Blake3Bao1k params, valid roots (explicit 0x37 CtMerkle512 bytes and Blake3Bao1k), and FieldValue::Bytes32 vs Bytes64.
 /// Act: invoke MerkleRoot::try_new, scheme_id/as_bytes/to_bytes projections, ordering comparisons, to_field_value, and try_from_field_value.
@@ -97,7 +97,7 @@ fn merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind() {
     assert!(valid_ct < valid_bao);
 } // merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind
 
-/// Covers: EC-02, CR-02, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-KEYED-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-NON-ZERO-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
+/// Covers: EC-02@v2, CR-02@v2, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-KEYED-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-NON-ZERO-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
 /// Contract: PlaintextRootCommitment enforces Option C1 Public=CtMerkle512_4kV1, Keyed=deployment_scheme_id, and Absent=[0_u8; 64].
 /// Arrange: Public (valid + all-zero under Blake3Bao1k deployment), Keyed (valid + dirty-padded Blake3Bao1k), and Absent (non-zero + all-zero).
 /// Act: construct PlaintextRootCommitment via try_new for all six cases.
@@ -184,7 +184,7 @@ fn plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules() 
     assert_eq!(absent_ok.wire_root_bytes(), [0_u8; MERKLE_ROOT_BYTE_LENGTH]);
 } // plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules
 
-/// Covers: CR-02, EC-02, SW-04, XA-01, BRANCH-FORM-DESCRIPTOR-METADATA
+/// Covers: CR-02@v2, EC-02@v2, SW-04@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-METADATA
 /// Contract: closed form descriptors project role, scheme_id, disclosure_mode, codec_kind, and is_audit_packet exhaustively across ALL arrays.
 /// Arrange: MerkleRootForm::ALL (18), MerkleOutboardForm::ALL (14), MerkleVerifiedSliceForm::ALL (14), and MerkleCustodyChallengeForm::ALL (8).
 /// Act: inspect metadata projections across all 54 variants.

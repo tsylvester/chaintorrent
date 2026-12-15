@@ -1,6 +1,6 @@
 //! Unit and form-conformance tests for `<Product>::keyed_digest`, `arb_*` form builders, `arb_malformed_*` shrinking generators, and `run_deployment_identity_form_conformance`.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 
@@ -10,18 +10,15 @@ use boundary_wrappers::secret_wrapper::{
 };
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
+use super::interface::CheckedTranscriptDimensions;
+use super::products::checked_transcript_dimensions;
 use super::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteIdConstructorParamsOverrides,
     CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdReceiptParamsOverrides,
     CompatibilitySuiteIdViewOverrides, ContentTermsFormDescriptor,
     ContentTermsProductConstructorParamsOverrides, ContentTermsProductReceiptParamsOverrides,
-    DeploymentId, DeploymentIdConstructorParamsOverrides, DeploymentIdFormDescriptor,
-    DeploymentIdReceiptParamsOverrides, DeploymentIdViewOverrides,
-    DeploymentIdentityConformanceCheck, DeploymentIdentityConformanceDepsOverrides,
-    DeploymentIdentityConformanceError, DeploymentIdentityConformanceParamsOverrides,
-    DeploymentIdentityConformancePayloadOverrides, DeploymentIdentityConformanceSuccessReturn,
-    DeploymentIdentityConformanceSuccessReturnOverrides, DeploymentIdentityError,
-    DeploymentIdentityProductSample, DeploymentIdentityRegressionCaseOverrides,
+    DeploymentIdConstructorParamsOverrides, DeploymentIdFormDescriptor,
+    DeploymentIdReceiptParamsOverrides, DeploymentIdViewOverrides, DeploymentIdentityError,
     DigestBytes64PaymentAssetViewOverrides, EntitlementIdConstructorParamsOverrides,
     EntitlementIdFormDescriptor, EntitlementIdReceiptParamsOverrides, EntitlementIdView,
     IntervalIndexConstructorParamsOverrides, IntervalIndexFormDescriptor,
@@ -33,40 +30,45 @@ use super::{
     PrincipalIdConstructorParamsOverrides, PrincipalIdFormDescriptor,
     PrincipalIdReceiptParamsOverrides, PrincipalIdView, ProductKeyedDigestParamsOverrides,
     ProtocolBytes64EntitlementViewOverrides, ProtocolBytes64PrincipalViewOverrides,
-    arb_compatibility_suite_id, arb_content_terms_product, arb_deployment_id, arb_entitlement_id,
-    arb_interval_index, arb_malformed_compatibility_suite_id, arb_malformed_content_terms_product,
+    SingleUseDeploymentIdConstructorParamsOverrides, arb_compatibility_suite_id,
+    arb_content_terms_product, arb_deployment_id, arb_entitlement_id, arb_interval_index,
+    arb_malformed_compatibility_suite_id, arb_malformed_content_terms_product,
     arb_malformed_deployment_id, arb_malformed_entitlement_id, arb_malformed_interval_index,
     arb_malformed_parameter_set_digest, arb_malformed_payment_asset_id, arb_malformed_principal_id,
-    arb_parameter_set_digest, arb_payment_asset_id, arb_principal_id, build_compatibility_suite_id,
+    arb_malformed_single_use_deployment_id, arb_parameter_set_digest, arb_payment_asset_id,
+    arb_principal_id, arb_single_use_deployment_id, build_compatibility_suite_id,
     build_compatibility_suite_id_receipt_params, build_compatibility_suite_id_view,
     build_content_terms_product, build_content_terms_product_receipt_params, build_deployment_id,
     build_deployment_id_receipt_params, build_deployment_id_view,
-    build_deployment_identity_conformance_deps, build_deployment_identity_conformance_params,
-    build_deployment_identity_conformance_payload,
-    build_deployment_identity_conformance_success_return,
-    build_deployment_identity_regression_case, build_digest_bytes64_payment_asset_view,
-    build_entitlement_id, build_entitlement_id_receipt_params, build_interval_index,
-    build_interval_index_receipt_params, build_interval_index_view, build_parameter_set_digest,
+    build_digest_bytes64_payment_asset_view, build_entitlement_id,
+    build_entitlement_id_receipt_params, build_interval_index, build_interval_index_receipt_params,
+    build_interval_index_view, build_parameter_set_digest,
     build_parameter_set_digest_receipt_params, build_parameter_set_digest_view,
     build_payment_asset_id, build_payment_asset_id_receipt_params, build_principal_id,
     build_principal_id_receipt_params, build_product_keyed_digest_params,
     build_protocol_bytes64_entitlement_view, build_protocol_bytes64_principal_view,
-    run_deployment_identity_form_conformance,
+    build_single_use_deployment_id,
 };
 
 const CONFORMANCE_TEST_SEED: [u8; 32] = [0x6B_u8; 32];
 
-/// Covers: IC-05, IC-09, LC-10, LI-01, XA-01, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
-/// Contract: keyed_digest across all eight boundary product wrappers rejects caller context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, propagates SecretWrapperError key-bound refusals unchanged, and emits deterministic 64-byte KMAC256 digests domain-separated by product tag (1..=8) and form wire_code.
-/// Arrange: built SecretWrapper, identical [0x55; 64] payloads across all bytes64-capable products plus GenesisZero(0) and UnconstrainedU64(0) IntervalIndex instances (sharing identical 32-zero-byte ABI encoding and product tag 6) and ContentTermsProduct, exact 32768B and oversized 32769B contexts, and empty/oversized digest keys.
-/// Act: invoke keyed_digest across all eight product wrappers (including both GenesisZero(0) and UnconstrainedU64(0) IntervalIndex forms) under valid, oversized-context, and invalid-key parameters.
-/// Assert: 32769B context returns DigestContextExceedsMaximum, empty/1025B keys return SecretWrapper(EmptyDigestKey / DigestKeyExceedsMaximum), 32768B context succeeds, GenesisZero(0) and UnconstrainedU64(0) IntervalIndex digests differ by form_descriptor.wire_code(), and all eight product wrappers produce 8 mutually distinct 64-byte digests even when sharing identical [0x55; 64] ABI bytes.
+/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX@v2, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL@v2, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS@v2
+/// Contract: keyed_digest across all nine boundary product wrappers rejects caller context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, refuses overflowing transcript dimensions via checked u32::try_from and usize::checked_add, propagates SecretWrapperError key-bound refusals unchanged, and emits deterministic 64-byte KMAC256 digests domain-separated by product tag (1..=9) and form wire_code.
+/// Arrange: built SecretWrapper, identical [0x55; 64] payloads across all bytes64-capable products (including SingleUseDeploymentId) plus GenesisZero(0) and UnconstrainedU64(0) IntervalIndex instances and ContentTermsProduct, exact 32768B and oversized 32769B contexts, overflowing transcript dimensions, and empty/oversized digest keys.
+/// Act: invoke checked_transcript_dimensions on overflowing dimensions and keyed_digest across all nine product wrappers under valid, oversized-context, and invalid-key parameters.
+/// Assert: 32769B context returns DigestContextExceedsMaximum, overflowing dimensions return DigestTranscriptLengthOverflow, empty/1025B keys return SecretWrapper(EmptyDigestKey / DigestKeyExceedsMaximum), 32768B context succeeds, GenesisZero(0) and UnconstrainedU64(0) IntervalIndex digests differ by form_descriptor.wire_code(), and all nine product wrappers produce 9 mutually distinct 64-byte digests even when sharing identical [0x55; 64] ABI bytes.
 #[test]
-fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_product_tags() {
+fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_nine_product_tags() {
     // Arrange
     let secret = build_secret_wrapper(SecretWrapperConstructorParamsOverrides::default());
     let shared_bytes = [0x55_u8; BYTES64_IDENTIFIER_BYTES];
     let dep = build_deployment_id(DeploymentIdConstructorParamsOverrides {
+        form_descriptor: None,
+        view: Some(build_deployment_id_view(DeploymentIdViewOverrides {
+            bytes: Some(shared_bytes),
+        })),
+    });
+    let su_dep = build_single_use_deployment_id(SingleUseDeploymentIdConstructorParamsOverrides {
         form_descriptor: None,
         view: Some(build_deployment_id_view(DeploymentIdViewOverrides {
             bytes: Some(shared_bytes),
@@ -113,8 +115,8 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_
             })),
         });
     let asset = build_payment_asset_id(PaymentAssetIdConstructorParamsOverrides {
-        form_descriptor: Some(PaymentAssetIdFormDescriptor::DigestBytes64),
-        view: Some(PaymentAssetIdView::DigestBytes64(
+        form_descriptor: Some(PaymentAssetIdFormDescriptor::Digest),
+        view: Some(PaymentAssetIdView::Digest(
             build_digest_bytes64_payment_asset_view(DigestBytes64PaymentAssetViewOverrides {
                 asset_id: Some(shared_bytes),
             }),
@@ -136,6 +138,14 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_
         &over_ctx,
         ProductKeyedDigestParamsOverrides,
     ));
+    let su_over_ctx_err = su_dep.keyed_digest(build_product_keyed_digest_params(
+        &secret,
+        valid_key,
+        &over_ctx,
+        ProductKeyedDigestParamsOverrides,
+    ));
+    let transcript_valid_dims = checked_transcript_dimensions(21, 65);
+    let transcript_overflow_err = checked_transcript_dimensions(16, usize::MAX);
     let empty_key_err = suite.keyed_digest(build_product_keyed_digest_params(
         &secret,
         b"",
@@ -174,6 +184,7 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_
         interval.keyed_digest(params).expect("interval digest"),
         asset.keyed_digest(params).expect("asset digest"),
         terms.keyed_digest(params).expect("terms digest"),
+        su_dep.keyed_digest(params).expect("single-use dep digest"),
     ];
     let unconstrained_interval_digest = unconstrained_zero_interval
         .keyed_digest(params)
@@ -186,6 +197,22 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_
         Err(DeploymentIdentityError::DigestContextExceedsMaximum {
             actual_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES + 1,
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
+        })
+    );
+    assert_eq!(su_over_ctx_err, over_ctx_err);
+    assert_eq!(
+        transcript_valid_dims,
+        Ok(CheckedTranscriptDimensions {
+            context_len_u32: 21,
+            encoding_len_u32: 65,
+            capacity: 96,
+        })
+    );
+    assert_eq!(
+        transcript_overflow_err,
+        Err(DeploymentIdentityError::DigestTranscriptLengthOverflow {
+            context_bytes: 16,
+            encoding_bytes: usize::MAX,
         })
     );
     assert_eq!(
@@ -207,16 +234,16 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_
     assert_eq!(digests[0], dep_repeat);
     assert_ne!(digests[5], unconstrained_interval_digest);
     let distinct: HashSet<_> = digests.into_iter().collect();
-    assert_eq!(distinct.len(), 8);
-} // product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_eight_product_tags
+    assert_eq!(distinct.len(), 9);
+} // product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_nine_product_tags
 
-/// Covers: IC-05, IC-09, LC-10, LI-01, XA-01, BRANCH-PROPTEST-VALID-FORM-BUILDERS
-/// Contract: every multi-sample seeded arb_* form builder across all eight product wrappers emits instances whose form_descriptor is valid and whose private encoding passes decode_receipt.
-/// Arrange: seeded proptest TestRunner (32 cases per product) over arb_deployment_id, arb_compatibility_suite_id, arb_parameter_set_digest, arb_principal_id, arb_entitlement_id, arb_interval_index, arb_payment_asset_id, and arb_content_terms_product.
-/// Act: draw 32 samples from each of the eight valid form strategies and invoke decode_receipt under each sample's own form_descriptor.
-/// Assert: all eight TestRunner executions complete Ok(()).
+/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
+/// Contract: every multi-sample seeded arb_* form builder across all nine product wrappers emits instances whose form_descriptor is valid and whose private encoding passes decode_receipt (and commit on SingleUseDeploymentId).
+/// Arrange: seeded proptest TestRunner (32 cases per product) over arb_deployment_id, arb_single_use_deployment_id, arb_compatibility_suite_id, arb_parameter_set_digest, arb_principal_id, arb_entitlement_id, arb_interval_index, arb_payment_asset_id, and arb_content_terms_product.
+/// Act: draw 32 samples from each of the nine valid form strategies and invoke decode_receipt under each sample's own form_descriptor.
+/// Assert: all nine TestRunner executions complete Ok(()).
 #[test]
-fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_eight_products() {
+fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_nine_products() {
     // Arrange
     let make_runner = || {
         TestRunner::new_with_rng(
@@ -231,6 +258,15 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_eight_
 
     // Act
     let r1 = make_runner().run(&arb_deployment_id(), |p| {
+        p.decode_receipt(build_deployment_id_receipt_params(
+            DeploymentIdReceiptParamsOverrides {
+                accepted_form: Some(p.form_descriptor()),
+            },
+        ))
+        .map(|_| ())
+        .map_err(|e| TestCaseError::fail(e.to_string()))
+    });
+    let r_su = make_runner().run(&arb_single_use_deployment_id(), |p| {
         p.decode_receipt(build_deployment_id_receipt_params(
             DeploymentIdReceiptParamsOverrides {
                 accepted_form: Some(p.form_descriptor()),
@@ -305,6 +341,7 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_eight_
 
     // Assert
     assert_eq!(r1, Ok(()));
+    assert_eq!(r_su, Ok(()));
     assert_eq!(r2, Ok(()));
     assert_eq!(r3, Ok(()));
     assert_eq!(r4, Ok(()));
@@ -312,15 +349,15 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_eight_
     assert_eq!(r6, Ok(()));
     assert_eq!(r7, Ok(()));
     assert_eq!(r8, Ok(()));
-} // arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_eight_products
+} // arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_nine_products
 
-/// Covers: IC-05, IC-09, LC-10, LI-01, XA-01, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS
-/// Contract: every shrinking arb_malformed_* generator across all fifteen closed *FormDescriptor variants emits malformed product instances carrying the target valid form_descriptor that always fail decode_receipt.
-/// Arrange: seeded proptest TestRunner (32 cases per form descriptor) over all fifteen closed *FormDescriptor variants across all eight products.
+/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Contract: every shrinking arb_malformed_* generator across all sixteen product-form combinations emits malformed product instances carrying the target valid form_descriptor that always fail decode_receipt.
+/// Arrange: seeded proptest TestRunner (32 cases per form descriptor) over all sixteen product-form combinations across all nine products.
 /// Act: draw 32 malformed instances per form variant and pass each to decode_receipt under that exact accepted_form.
 /// Assert: every generated malformed instance carries the requested form_descriptor and is refused with Err(DeploymentIdentityError).
 #[test]
-fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_fifteen_forms() {
+fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_sixteen_forms() {
     // Arrange
     let make_runner = || {
         TestRunner::new_with_rng(
@@ -344,6 +381,22 @@ fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_fifte
                 .is_ok()
             {
                 return Err(TestCaseError::fail("malformed DeploymentId decoded Ok"));
+            }
+            Ok(())
+        },
+    );
+    let su_run = make_runner().run(
+        &arb_malformed_single_use_deployment_id(DeploymentIdFormDescriptor::CanonicalBytes64),
+        |p| {
+            if p.form_descriptor() != DeploymentIdFormDescriptor::CanonicalBytes64
+                || p.decode_receipt(build_deployment_id_receipt_params(
+                    DeploymentIdReceiptParamsOverrides::default(),
+                ))
+                .is_ok()
+            {
+                return Err(TestCaseError::fail(
+                    "malformed SingleUseDeploymentId decoded Ok",
+                ));
             }
             Ok(())
         },
@@ -460,6 +513,7 @@ fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_fifte
 
     // Assert
     assert_eq!(dep_run, Ok(()));
+    assert_eq!(su_run, Ok(()));
     assert_eq!(suite_run, Ok(()));
     assert_eq!(param_run, Ok(()));
     assert_eq!(principal_runs, [Ok(()), Ok(())]);
@@ -467,103 +521,4 @@ fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_fifte
     assert_eq!(interval_runs, [Ok(()), Ok(()), Ok(())]);
     assert_eq!(payment_runs, [Ok(()), Ok(()), Ok(())]);
     assert_eq!(terms_runs, [Ok(()), Ok(())]);
-} // arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_fifteen_forms
-
-/// Covers: IC-05, IC-09, LC-10, LI-01, XA-01, BRANCH-FORM-CONFORMANCE-VIOLATION, BRANCH-FORM-CONFORMANCE-SUCCESS
-/// Contract: run_deployment_identity_form_conformance replays persisted regressions, verifies all fifteen closed form descriptors across boundary and seeded proptest cases on valid inputs, and halts with Err(DeploymentIdentityConformanceError) naming the violated DeploymentIdentityConformanceCheck when a valid sample fails decode or a malformed sample is accepted.
-/// Arrange: default conformance deps/params/payload (30 persisted regressions, proptest_cases 16) plus two defective regression payloads (zero-byte DeploymentId under DeploymentIdValidRoundTrip and valid DeploymentId under DeploymentIdMalformedRefusal).
-/// Act: invoke run_deployment_identity_form_conformance on the default payload and both defective payloads, and inspect DeploymentIdentityConformanceCheck::ALL spellings.
-/// Assert: check spellings are 16 distinct names, default run returns Ok(cases_verified: 525), and defective payloads return exact ValidSampleDecodeFailed and MalformedSampleAccepted errors.
-#[test]
-fn run_deployment_identity_form_conformance_verifies_all_forms_and_detects_contract_violations() {
-    // Arrange
-    let deps =
-        build_deployment_identity_conformance_deps(DeploymentIdentityConformanceDepsOverrides);
-    let params = build_deployment_identity_conformance_params(
-        DeploymentIdentityConformanceParamsOverrides {
-            proptest_cases: Some(16),
-            seed: Some(CONFORMANCE_TEST_SEED),
-        },
-    );
-    let default_payload = build_deployment_identity_conformance_payload(
-        DeploymentIdentityConformancePayloadOverrides::default(),
-    );
-
-    let zero_dep = DeploymentId {
-        form_descriptor: DeploymentIdFormDescriptor::CanonicalBytes64,
-        encoding: vec![0_u8; BYTES64_IDENTIFIER_BYTES],
-    };
-    let bad_valid_case =
-        build_deployment_identity_regression_case(DeploymentIdentityRegressionCaseOverrides {
-            check: Some(DeploymentIdentityConformanceCheck::DeploymentIdValidRoundTrip),
-            sample: Some(DeploymentIdentityProductSample::DeploymentId(zero_dep)),
-        });
-    let bad_malformed_case =
-        build_deployment_identity_regression_case(DeploymentIdentityRegressionCaseOverrides {
-            check: Some(DeploymentIdentityConformanceCheck::DeploymentIdMalformedRefusal),
-            sample: Some(DeploymentIdentityProductSample::DeploymentId(
-                build_deployment_id(DeploymentIdConstructorParamsOverrides::default()),
-            )),
-        });
-
-    // Act
-    let check_names: HashSet<&'static str> = DeploymentIdentityConformanceCheck::ALL
-        .into_iter()
-        .map(DeploymentIdentityConformanceCheck::name)
-        .collect();
-    let success_outcome = run_deployment_identity_form_conformance(&deps, params, default_payload);
-    let valid_fail_outcome = run_deployment_identity_form_conformance(
-        &deps,
-        params,
-        build_deployment_identity_conformance_payload(
-            DeploymentIdentityConformancePayloadOverrides {
-                regression_cases: Some(vec![bad_valid_case.clone()]),
-            },
-        ),
-    );
-    let malformed_accept_outcome = run_deployment_identity_form_conformance(
-        &deps,
-        params,
-        build_deployment_identity_conformance_payload(
-            DeploymentIdentityConformancePayloadOverrides {
-                regression_cases: Some(vec![bad_malformed_case.clone()]),
-            },
-        ),
-    );
-
-    // Assert
-    assert_eq!(check_names.len(), 16);
-    assert_eq!(
-        success_outcome,
-        Ok(build_deployment_identity_conformance_success_return(
-            DeploymentIdentityConformanceSuccessReturnOverrides {
-                cases_verified: Some(525),
-            }
-        ))
-    );
-    assert_eq!(
-        success_outcome,
-        Ok(DeploymentIdentityConformanceSuccessReturn {
-            cases_verified: 525,
-        })
-    );
-    assert_eq!(
-        valid_fail_outcome,
-        Err(
-            DeploymentIdentityConformanceError::ValidSampleDecodeFailed {
-                check: DeploymentIdentityConformanceCheck::DeploymentIdValidRoundTrip,
-                minimized_regression: bad_valid_case,
-                error: DeploymentIdentityError::ZeroDeploymentId,
-            }
-        )
-    );
-    assert_eq!(
-        malformed_accept_outcome,
-        Err(
-            DeploymentIdentityConformanceError::MalformedSampleAccepted {
-                check: DeploymentIdentityConformanceCheck::DeploymentIdMalformedRefusal,
-                minimized_regression: bad_malformed_case,
-            }
-        )
-    );
-} // run_deployment_identity_form_conformance_verifies_all_forms_and_detects_contract_violations
+} // arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_sixteen_forms

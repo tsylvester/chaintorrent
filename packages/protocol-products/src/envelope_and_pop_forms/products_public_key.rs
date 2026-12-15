@@ -1,4 +1,4 @@
-//! Shared `EvmAbiCodec` framing, `EIP-2537` padding, `FIPS 203` §7.2 `ek` modulus, `P-384` `SEC1`, constant-time byte helpers, and `KMAC256` chunked keyed-digest helpers for [`super`].
+//! Shared `1`-byte versioned `EvmAbiCodec` framing, `EIP-2537` padding, `FIPS 203` §7.2 `ek` modulus, `P-384` `SEC1`, constant-time byte helpers, and `KMAC256` chunked keyed-digest helpers for [`super`].
 
 use boundary_wrappers::secret_wrapper::{
     KEYED_DIGEST_BYTE_LENGTH, KeyedDigestParams, SecretWrapper,
@@ -10,6 +10,7 @@ use canonical_codec::field_frame::{
     EncodeFramePayload, FieldFrame, FieldFrameConstructorParams, FieldFrameSchema, FieldValue,
     ICanonicalWordCodec,
 };
+use zeroize::Zeroize;
 
 use crate::credential_forms::{
     CredentialSecretKeyedDigestParams, EIP2537_FP_WORD_BYTES, EIP2537_FP_ZERO_PAD_BYTES,
@@ -17,7 +18,8 @@ use crate::credential_forms::{
 use crate::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteId, CompatibilitySuiteIdConstructorParams,
     CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdReceiptParams,
-    CompatibilitySuiteIdView, MAX_PRODUCT_DIGEST_CONTEXT_BYTES, ParameterSetDigest,
+    CompatibilitySuiteIdView, ENCODING_VERSION_TAG_BYTES, MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
+    PRODUCT_DIGEST_HEADER_BYTES, PRODUCT_DIGEST_LENGTH_PREFIX_BYTES, ParameterSetDigest,
     ParameterSetDigestConstructorParams, ParameterSetDigestFormDescriptor,
     ParameterSetDigestReceiptParams, ParameterSetDigestView, ProductKeyedDigestParams,
 };
@@ -29,12 +31,15 @@ use crate::key_commitment::{
 
 use super::interface::{
     ENVELOPE_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION, ENVELOPE_FORMS_KEYED_DIGEST_CUSTOMIZATION,
-    EnvelopeAlgebraIdentifier, ExtractedInitialPqAnchor,
+    EnvelopeAlgebraIdentifier, EnvelopeFormsEncodingVersion, ExtractedInitialPqAnchor,
     FIPS203_ML_KEM_1024_ENCAPSULATION_KEY_BYTES, FIPS203_ML_KEM_1024_POLY_VECTOR_BYTES,
     FIPS203_ML_KEM_FIELD_MODULUS_Q, InternalBytes64Return, InternalBytesReturn,
     InternalDigestReturn, InternalExtractedPqAnchorReturn, InternalFixedBytesReturn,
-    InternalFrameReturn, InternalPqCommitmentReturn, InternalSuiteIdReturn, InternalUnitReturn,
-    MAX_ML_KEM_1024_P384_PAIRWISE_ENVELOPE_ENCODED_BYTES, SEC1_UNCOMPRESSED_POINT_TAG,
+    InternalFrameReturn, InternalPqCommitmentReturn, InternalPublicChunkDimensionsReturn,
+    InternalPublicTranscriptDimensionsReturn, InternalSecretTranscriptDimensionsReturn,
+    InternalSuiteIdReturn, InternalUnitReturn, PublicDigestChunkDimensions,
+    PublicDigestTranscriptDimensions, SEC1_UNCOMPRESSED_POINT_TAG,
+    SecretDigestTranscriptDimensions,
 };
 use super::interface_error::EnvelopeFormsError;
 use super::interface_keys_and_pop::EnvelopeKeyedDigestReturn;
@@ -45,28 +50,58 @@ pub(super) const PRODUCT_TAG_POP_STATEMENT: u8 = 3;
 pub(super) const PRODUCT_TAG_ENVELOPE: u8 = 4;
 pub(super) const PRODUCT_TAG_WRAP_COINS: u8 = 5;
 
-pub(super) fn encode_evm_frame(
+pub(super) fn encode_versioned_evm_frame(
     schema: FieldFrameSchema,
     fields: Vec<FieldValue>,
 ) -> InternalBytesReturn {
     let frame = FieldFrame::try_new(FieldFrameConstructorParams { fields })
         .map_err(EnvelopeFormsError::CanonicalCodec)?;
     let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
+    let mut encoded = codec
         .encode_frame(
             EncodeFrameParams { schema },
             EncodeFramePayload { frame: &frame },
         )
-        .map(|encoded| encoded.bytes)
-        .map_err(EnvelopeFormsError::CanonicalCodec)
+        .map_err(EnvelopeFormsError::CanonicalCodec)?;
+    let Some(total_len) = ENCODING_VERSION_TAG_BYTES.checked_add(encoded.bytes.len()) else {
+        let encoding_bytes = encoded.bytes.len();
+        encoded.bytes.zeroize();
+        return Err(EnvelopeFormsError::DigestTranscriptLengthOverflow {
+            context_bytes: 0,
+            encoding_bytes,
+        });
+    };
+    let mut versioned = Vec::with_capacity(total_len);
+    versioned.push(EnvelopeFormsEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&encoded.bytes);
+    encoded.bytes.zeroize();
+    Ok(versioned)
 }
 
-pub(super) fn decode_evm_frame(schema: FieldFrameSchema, bytes: &[u8]) -> InternalFrameReturn {
-    let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
-        .decode_frame(DecodeFrameParams { schema }, DecodeFramePayload { bytes })
-        .map(|decoded| decoded.frame)
-        .map_err(EnvelopeFormsError::CanonicalCodec)
+pub(super) fn decode_versioned_evm_frame(
+    schema: FieldFrameSchema,
+    bytes: &[u8],
+) -> InternalFrameReturn {
+    let Some((&leading_byte, abi_bytes)) = bytes.split_first() else {
+        return Err(EnvelopeFormsError::EmptyProductEncoding);
+    };
+    let version = EnvelopeFormsEncodingVersion::try_from_wire_code(leading_byte).map_err(|_| {
+        EnvelopeFormsError::UnsupportedEncodingVersion {
+            wire_code: leading_byte,
+        }
+    })?;
+    match version {
+        EnvelopeFormsEncodingVersion::V1 => {
+            let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
+            codec
+                .decode_frame(
+                    DecodeFrameParams { schema },
+                    DecodeFramePayload { bytes: abi_bytes },
+                )
+                .map(|decoded| decoded.frame)
+                .map_err(EnvelopeFormsError::CanonicalCodec)
+        }
+    }
 }
 
 pub(super) fn extract_suite_id_bytes(suite_id: &CompatibilitySuiteId) -> InternalBytes64Return {
@@ -205,20 +240,32 @@ pub(super) fn validate_fips203_ml_kem_1024_ek(ek: &[u8]) -> InternalUnitReturn {
         return Err(EnvelopeFormsError::ZeroPublicKeyComponent);
     }
     for (triple_idx, triple) in poly_prefix.as_chunks::<3>().0.iter().enumerate() {
+        let even_index = triple_idx.checked_mul(2).ok_or(
+            EnvelopeFormsError::InvalidFips203EncapsulationKeyLength {
+                expected_bytes: FIPS203_ML_KEM_1024_ENCAPSULATION_KEY_BYTES,
+                actual_bytes: ek.len(),
+            },
+        )?;
         let c0 = u16::from(triple[0]) | ((u16::from(triple[1]) & 0x000F_u16) << 8);
         if c0 >= FIPS203_ML_KEM_FIELD_MODULUS_Q {
             return Err(
                 EnvelopeFormsError::NonCanonicalFips203EncapsulationKeyCoefficient {
-                    coefficient_index: triple_idx * 2,
+                    coefficient_index: even_index,
                     coefficient_value: c0,
                 },
             );
         }
+        let odd_index = even_index.checked_add(1).ok_or(
+            EnvelopeFormsError::InvalidFips203EncapsulationKeyLength {
+                expected_bytes: FIPS203_ML_KEM_1024_ENCAPSULATION_KEY_BYTES,
+                actual_bytes: ek.len(),
+            },
+        )?;
         let c1 = (u16::from(triple[1]) >> 4) | (u16::from(triple[2]) << 4);
         if c1 >= FIPS203_ML_KEM_FIELD_MODULUS_Q {
             return Err(
                 EnvelopeFormsError::NonCanonicalFips203EncapsulationKeyCoefficient {
-                    coefficient_index: triple_idx * 2 + 1,
+                    coefficient_index: odd_index,
                     coefficient_value: c1,
                 },
             );
@@ -274,10 +321,76 @@ pub(super) fn copy_fixed_array<const N: usize>(
     })
 }
 
-fn build_digest_transcript_prefix(
+pub(super) fn checked_secret_transcript_dimensions(
+    context_bytes: usize,
+    encoding_bytes: usize,
+) -> InternalSecretTranscriptDimensionsReturn {
+    let overflow = || EnvelopeFormsError::DigestTranscriptLengthOverflow {
+        context_bytes,
+        encoding_bytes,
+    };
+    let context_len_u32 = u32::try_from(context_bytes).map_err(|_| overflow())?;
+    let _encoding_len_u32 = u32::try_from(encoding_bytes).map_err(|_| overflow())?;
+    let transcript_capacity = PRODUCT_DIGEST_HEADER_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(context_bytes))
+        .ok_or_else(overflow)?;
+    Ok(SecretDigestTranscriptDimensions {
+        context_len_u32,
+        transcript_capacity,
+    })
+}
+
+pub(super) fn checked_public_transcript_dimensions(
+    context_bytes: usize,
+    encoding_bytes: usize,
+) -> InternalPublicTranscriptDimensionsReturn {
+    let overflow = || EnvelopeFormsError::DigestTranscriptLengthOverflow {
+        context_bytes,
+        encoding_bytes,
+    };
+    let context_len_u32 = u32::try_from(context_bytes).map_err(|_| overflow())?;
+    let encoding_len_u32 = u32::try_from(encoding_bytes).map_err(|_| overflow())?;
+    let outer_transcript_capacity = PRODUCT_DIGEST_HEADER_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(context_bytes))
+        .and_then(|n| n.checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES))
+        .and_then(|n| n.checked_add(KEYED_DIGEST_BYTE_LENGTH))
+        .ok_or_else(overflow)?;
+    Ok(PublicDigestTranscriptDimensions {
+        context_len_u32,
+        encoding_len_u32,
+        outer_transcript_capacity,
+    })
+}
+
+pub(super) fn checked_public_chunk_dimensions(
+    context_bytes: usize,
+    encoding_bytes: usize,
+    chunk_index: usize,
+    chunk_bytes: usize,
+) -> InternalPublicChunkDimensionsReturn {
+    let overflow = || EnvelopeFormsError::DigestTranscriptLengthOverflow {
+        context_bytes,
+        encoding_bytes,
+    };
+    let chunk_index_u32 = u32::try_from(chunk_index).map_err(|_| overflow())?;
+    let chunk_capacity = PRODUCT_DIGEST_LENGTH_PREFIX_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(KEYED_DIGEST_BYTE_LENGTH))
+        .and_then(|n| n.checked_add(chunk_bytes))
+        .ok_or_else(overflow)?;
+    Ok(PublicDigestChunkDimensions {
+        chunk_index_u32,
+        chunk_capacity,
+    })
+}
+
+fn build_secret_digest_transcript(
     product_kind_tag: u8,
     form_wire_code: u8,
     context: &[u8],
+    encoding_bytes: usize,
 ) -> InternalBytesReturn {
     if context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES {
         return Err(EnvelopeFormsError::DigestContextExceedsMaximum {
@@ -285,16 +398,11 @@ fn build_digest_transcript_prefix(
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
         });
     }
-    let context_len_u32 = u32::try_from(context.len()).map_err(|_| {
-        EnvelopeFormsError::DigestContextExceedsMaximum {
-            actual_bytes: context.len(),
-            max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
-        }
-    })?;
-    let mut transcript = Vec::with_capacity(6_usize.saturating_add(context.len()));
+    let dims = checked_secret_transcript_dimensions(context.len(), encoding_bytes)?;
+    let mut transcript = Vec::with_capacity(dims.transcript_capacity);
     transcript.push(product_kind_tag);
     transcript.push(form_wire_code);
-    transcript.extend_from_slice(&context_len_u32.to_le_bytes());
+    transcript.extend_from_slice(&dims.context_len_u32.to_le_bytes());
     transcript.extend_from_slice(context);
     Ok(transcript)
 }
@@ -305,32 +413,27 @@ pub(super) fn compute_public_keyed_digest(
     encoding: &[u8],
     params: ProductKeyedDigestParams<'_>,
 ) -> EnvelopeKeyedDigestReturn {
-    let mut transcript =
-        build_digest_transcript_prefix(product_kind_tag, form_wire_code, params.context)?;
-    let encoding_len_u32 = u32::try_from(encoding.len()).map_err(|_| {
-        EnvelopeFormsError::CanonicalCodec(CanonicalCodecError::EncodedFrameExceedsLimit {
-            max_encoded_bytes: MAX_ML_KEM_1024_P384_PAIRWISE_ENVELOPE_ENCODED_BYTES,
-            actual_bytes: encoding.len(),
-        })
-    })?;
+    if params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES {
+        return Err(EnvelopeFormsError::DigestContextExceedsMaximum {
+            actual_bytes: params.context.len(),
+            max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
+        });
+    }
+    let dims = checked_public_transcript_dimensions(params.context.len(), encoding.len())?;
     let mut prev_digest = [0_u8; KEYED_DIGEST_BYTE_LENGTH];
     for (chunk_index, chunk) in encoding
         .chunks(MAX_PRODUCT_DIGEST_CONTEXT_BYTES)
         .enumerate()
     {
-        let chunk_idx_u32 = u32::try_from(chunk_index).map_err(|_| {
-            EnvelopeFormsError::CanonicalCodec(CanonicalCodecError::EncodedFrameExceedsLimit {
-                max_encoded_bytes: MAX_ML_KEM_1024_P384_PAIRWISE_ENVELOPE_ENCODED_BYTES,
-                actual_bytes: encoding.len(),
-            })
-        })?;
-        let mut chunk_ctx = Vec::with_capacity(
-            8_usize
-                .saturating_add(KEYED_DIGEST_BYTE_LENGTH)
-                .saturating_add(chunk.len()),
-        );
-        chunk_ctx.extend_from_slice(&encoding_len_u32.to_le_bytes());
-        chunk_ctx.extend_from_slice(&chunk_idx_u32.to_le_bytes());
+        let chunk_dims = checked_public_chunk_dimensions(
+            params.context.len(),
+            encoding.len(),
+            chunk_index,
+            chunk.len(),
+        )?;
+        let mut chunk_ctx = Vec::with_capacity(chunk_dims.chunk_capacity);
+        chunk_ctx.extend_from_slice(&dims.encoding_len_u32.to_le_bytes());
+        chunk_ctx.extend_from_slice(&chunk_dims.chunk_index_u32.to_le_bytes());
         chunk_ctx.extend_from_slice(&prev_digest);
         chunk_ctx.extend_from_slice(chunk);
         let chunk_digest = params
@@ -343,7 +446,12 @@ pub(super) fn compute_public_keyed_digest(
             .map_err(EnvelopeFormsError::SecretWrapper)?;
         prev_digest = chunk_digest.bytes;
     }
-    transcript.extend_from_slice(&encoding_len_u32.to_le_bytes());
+    let mut transcript = Vec::with_capacity(dims.outer_transcript_capacity);
+    transcript.push(product_kind_tag);
+    transcript.push(form_wire_code);
+    transcript.extend_from_slice(&dims.context_len_u32.to_le_bytes());
+    transcript.extend_from_slice(params.context);
+    transcript.extend_from_slice(&dims.encoding_len_u32.to_le_bytes());
     transcript.extend_from_slice(&prev_digest);
     params
         .secret
@@ -361,8 +469,12 @@ pub(super) fn compute_secret_wrapper_keyed_digest(
     wrapper: &SecretWrapper,
     params: CredentialSecretKeyedDigestParams<'_>,
 ) -> EnvelopeKeyedDigestReturn {
-    let transcript =
-        build_digest_transcript_prefix(product_kind_tag, form_wire_code, params.context)?;
+    let transcript = build_secret_digest_transcript(
+        product_kind_tag,
+        form_wire_code,
+        params.context,
+        wrapper.form_descriptor().declared_byte_length(),
+    )?;
     wrapper
         .keyed_digest(KeyedDigestParams {
             digest_key: params.digest_key,
@@ -378,8 +490,12 @@ pub(super) fn compute_single_use_wrapper_keyed_digest(
     wrapper: &SingleUseWrapper,
     params: CredentialSecretKeyedDigestParams<'_>,
 ) -> EnvelopeKeyedDigestReturn {
-    let transcript =
-        build_digest_transcript_prefix(product_kind_tag, form_wire_code, params.context)?;
+    let transcript = build_secret_digest_transcript(
+        product_kind_tag,
+        form_wire_code,
+        params.context,
+        wrapper.form_descriptor().declared_byte_length(),
+    )?;
     wrapper
         .keyed_digest(KeyedDigestParams {
             digest_key: params.digest_key,

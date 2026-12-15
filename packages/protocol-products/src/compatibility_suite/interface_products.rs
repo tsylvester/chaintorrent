@@ -40,14 +40,14 @@ pub struct PayloadCipherIvConstructorParams<'a> {
 /// Two-arm return type for [`PayloadCipherIv::try_new`].
 pub type PayloadCipherIvTryNewReturn = Result<PayloadCipherIv, CompatibilitySuiteError>;
 
-/// Validated non-zero deployment payload-cipher initialization vector (`8` B under `64/64` or `12` B under `96/32`, `CR-06`, `XA-01`).
+/// Validated non-zero deployment payload-cipher initialization vector (`8` B under `64/64` or `12` B under `96/32`, `CR-06@v2`, `XA-01@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-06, XA-01, BRANCH-CIPHER-IV-LENGTH-MISMATCH, BRANCH-CIPHER-IV-ALL-ZERO-REFUSED, BRANCH-CIPHER-IV-AND-AUXILIARY-VIEW-PROJECTIONS
+/// // Covers: CR-06@v2, XA-01@v2, BRANCH-CIPHER-IV-LENGTH-MISMATCH@v2, BRANCH-CIPHER-IV-ALL-ZERO-REFUSED@v2, BRANCH-CIPHER-IV-AND-AUXILIARY-VIEW-PROJECTIONS@v2
 /// // Contract: PayloadCipherIv::try_new admits non-zero 8-byte and 12-byte IVs matching CounterLayout while refusing wrong lengths and all-zero slices.
-/// // Arrange: CounterLayout::AesCtr64Iv64Block with an 8-byte non-zero slice, a 12-byte mismatched slice, and an 8-byte all-zero slice.
+/// // Arrange: CounterLayout::SixtyFourIvSixtyFour with an 8-byte non-zero slice, a 12-byte mismatched slice, and an 8-byte all-zero slice.
 /// // Act: call PayloadCipherIv::try_new on all three inputs and inspect counter_layout() and as_bytes() on the valid IV.
 /// // Assert: valid IV preserves layout and slice, 12-byte slice fails with InvalidInitializationVectorLength, and all-zero slice fails with ZeroInitializationVector.
 /// use protocol_products::compatibility_suite::{
@@ -63,25 +63,25 @@ pub type PayloadCipherIvTryNewReturn = Result<PayloadCipherIv, CompatibilitySuit
 ///
 /// // Act
 /// let valid_iv = PayloadCipherIv::try_new(PayloadCipherIvConstructorParams {
-///     counter_layout: CounterLayout::AesCtr64Iv64Block,
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///     bytes: &valid_bytes,
 /// })?;
 /// let wrong_len = PayloadCipherIv::try_new(PayloadCipherIvConstructorParams {
-///     counter_layout: CounterLayout::AesCtr64Iv64Block,
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///     bytes: &wrong_len_bytes,
 /// });
 /// let all_zero = PayloadCipherIv::try_new(PayloadCipherIvConstructorParams {
-///     counter_layout: CounterLayout::AesCtr64Iv64Block,
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///     bytes: &zero_bytes,
 /// });
 ///
 /// // Assert
-/// assert_eq!(valid_iv.counter_layout(), CounterLayout::AesCtr64Iv64Block);
+/// assert_eq!(valid_iv.counter_layout(), CounterLayout::SixtyFourIvSixtyFour);
 /// assert_eq!(valid_iv.as_bytes(), &valid_bytes);
 /// assert_eq!(
 ///     wrong_len,
 ///     Err(CompatibilitySuiteError::InvalidInitializationVectorLength {
-///         counter_layout: CounterLayout::AesCtr64Iv64Block,
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
 ///         expected_bytes: AES_CTR_64_IV_BYTES,
 ///         actual_bytes: 12,
 ///     })
@@ -174,10 +174,10 @@ pub struct CompatibilityStatementCommonContext {
     pub chain_forms: SuiteChainFormsIdentifier,
 }
 
-/// Subset-only pairing collaborator value-identifier bindings carried solely by pairing-backed compatibility statements (`IC-05`).
+/// Subset-only pairing collaborator value-identifier bindings carried solely by pairing-backed compatibility statements (`IC-05@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PairingCollaboratorBindingView {
-    /// Hash-to-scalar collaborator identifier (`Keccak256`).
+    /// Hash-to-scalar collaborator identifier (`Keccak256` on classical pairing launch; `CShake256Wide` on `Alternative D` hybrid dual-combiner suites).
     pub hash_to_scalar: SuiteHashToScalarIdentifier,
     /// `Fp12` target-group element encoding matching the suite's pairing curve (`BLS12-381` vs `BN254`).
     pub target_group_encoding: SuiteTargetGroupEncodingIdentifier,
@@ -234,14 +234,14 @@ pub type CompatibilityStatementTryNewReturn =
 pub type CompatibilityStatementDecodeReceiptReturn =
     Result<CompatibilityStatementView, CompatibilitySuiteError>;
 
-/// Owned immutable cryptographic compatibility-statement boundary product (`IC-05`) pairing [`CompatibilityStatementFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned immutable cryptographic compatibility-statement boundary product (`IC-05@v2`) pairing [`CompatibilityStatementFormDescriptor`] with a private `1`-byte-version-prefixed canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-05, XA-01, BRANCH-STATEMENT-ENCODE-VALID, BRANCH-STATEMENT-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS
+/// // Covers: IC-05@v2, XA-01@v2, BRANCH-STATEMENT-ENCODE-VALID@v2, BRANCH-STATEMENT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS@v2
 /// // Contract: CompatibilityStatementProduct::try_new canonically ABI-encodes a pure post-quantum lattice suite with zero pairing collaborator slots, exposes form_descriptor, and round-trips via decode_receipt.
-/// // Arrange: PurePostQuantumLattice CompatibilityStatementCommonContext over C12MpAsset, ModuleLwe, Lnp22VeRegimeB, Kmac256, CtMerkle512_4kV1, and ChainPq.
+/// // Arrange: PurePostQuantumLattice CompatibilityStatementCommonContext over C12MpCat5Asset, ModuleLweCat5, Lnp22VeCat5RegimeB, Kmac256, CtMerkle512_4kV1, and ChainPq.
 /// // Act: encode CompatibilityStatementProduct via try_new, inspect form_descriptor, and decode via decode_receipt.
 /// // Assert: form_descriptor is PurePostQuantumLattice, pairing_collaborators() is None, and decoded CompatibilityStatementView equals the arranged view.
 /// use protocol_products::compatibility_suite::{
@@ -275,14 +275,14 @@ pub type CompatibilityStatementDecodeReceiptReturn =
 ///         common: CompatibilityStatementCommonContext {
 ///             suite_id,
 ///             kem_construction: SuiteKemConstructionIdentifier::C12Mp,
-///             credential_form: CredentialForm::C12MpAsset,
-///             identity_scope: IdentityScope::AssetScope,
+///             credential_form: CredentialForm::C12MpCat5Asset,
+///             identity_scope: IdentityScope::Asset,
 ///             capability_choice: AlgebraicCapabilityChoice::ModuleLweCat5,
 ///             envelope_construction: SuiteEnvelopeConstructionIdentifier::MlweEnvelope,
-///             envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLwe,
+///             envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLweCat5,
 ///             proof_construction: SuiteProofConstructionIdentifier::Lnp22Ve,
 ///             statement_version: DeliveryStatementVersion::UnchainedLnp22,
-///             verifier_form: VerifierForm::Lnp22VeRegimeB,
+///             verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
 ///             payload_cipher: SuitePayloadCipherIdentifier::Aes256Ctr,
 ///             kdf: SuiteKdfIdentifier::Kmac256,
 ///             commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
@@ -318,10 +318,10 @@ pub struct CompatibilityStatementProduct {
     pub(super) encoding: Vec<u8>,
 }
 
-/// Decoded typed view for [`ReleaseCompatibilitySetProduct`] (`IC-09`).
+/// Decoded typed view for [`ReleaseCompatibilitySetProduct`] (`IC-09@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ReleaseCompatibilitySetView {
-    /// Closed release-set form descriptor (`DualStageRelease` vs `PostQuantumOnlyRelease`).
+    /// Closed release-set form descriptor (`DualStage` vs `PostQuantumOnly`).
     pub release_form: ReleaseCompatibilitySetFormDescriptor,
     /// Non-zero `64`-byte digest identifying this immutable release compatibility set.
     pub release_set_digest: [u8; BYTES64_IDENTIFIER_BYTES],
@@ -376,14 +376,14 @@ pub type AdmitCompatibilityStatementReturn =
 /// Two-arm `IC-09` hash-card admission return type for [`ReleaseCompatibilitySetProduct::admit_hash_card`].
 pub type AdmitDeploymentHashCardReturn = Result<DeploymentHashCardView, CompatibilitySuiteError>;
 
-/// Owned per-release admitted compatibility-statement set boundary product (`IC-09`) pairing [`ReleaseCompatibilitySetFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
+/// Owned per-release admitted compatibility-statement set boundary product (`IC-09@v2`) pairing [`ReleaseCompatibilitySetFormDescriptor`] with a private `1`-byte-version-prefixed canonical `EvmAbiCodec` encoding.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IC-09, XA-01, BRANCH-RELEASE-SET-ENCODE-VALID, BRANCH-RELEASE-SET-DECODE-VALID, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-ADMITTED, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-REFUSED
+/// // Covers: IC-09@v2, XA-01@v2, BRANCH-RELEASE-SET-ENCODE-VALID@v2, BRANCH-RELEASE-SET-DECODE-VALID@v2, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-ADMITTED@v2, BRANCH-RELEASE-ADMIT-STATEMENT-OR-HASH-CARD-REFUSED@v2
 /// // Contract: ReleaseCompatibilitySetProduct encodes sorted non-empty admitted statements, round-trips decode_receipt, admits exact member statements, and fails closed naming unadmitted suite_ids.
-/// // Arrange: PostQuantumOnlyRelease containing one pure post-quantum statement (suite_id 0x11..11) and an unadmitted pure post-quantum statement (suite_id 0x99..99).
+/// // Arrange: PostQuantumOnly containing one pure post-quantum statement (suite_id 0x11..11) and an unadmitted pure post-quantum statement (suite_id 0x99..99).
 /// // Act: encode ReleaseCompatibilitySetProduct, decode_receipt, call admit_statement on the admitted statement, and call admit_statement on the unadmitted statement.
 /// // Assert: decoded view matches, admitted statement returns Ok(CompatibilityStatementView), and unadmitted statement returns Err(StatementNotAdmittedByRelease).
 /// use protocol_products::compatibility_suite::{
@@ -422,14 +422,14 @@ pub type AdmitDeploymentHashCardReturn = Result<DeploymentHashCardView, Compatib
 ///                 common: CompatibilityStatementCommonContext {
 ///                     suite_id,
 ///                     kem_construction: SuiteKemConstructionIdentifier::C12Mp,
-///                     credential_form: CredentialForm::C12MpAsset,
-///                     identity_scope: IdentityScope::AssetScope,
+///                     credential_form: CredentialForm::C12MpCat5Asset,
+///                     identity_scope: IdentityScope::Asset,
 ///                     capability_choice: AlgebraicCapabilityChoice::ModuleLweCat5,
 ///                     envelope_construction: SuiteEnvelopeConstructionIdentifier::MlweEnvelope,
-///                     envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLwe,
+///                     envelope_algebra: EnvelopeAlgebraIdentifier::ModuleLweCat5,
 ///                     proof_construction: SuiteProofConstructionIdentifier::Lnp22Ve,
 ///                     statement_version: DeliveryStatementVersion::UnchainedLnp22,
-///                     verifier_form: VerifierForm::Lnp22VeRegimeB,
+///                     verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
 ///                     payload_cipher: SuitePayloadCipherIdentifier::Aes256Ctr,
 ///                     kdf: SuiteKdfIdentifier::Kmac256,
 ///                     commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
@@ -448,7 +448,7 @@ pub type AdmitDeploymentHashCardReturn = Result<DeploymentHashCardView, Compatib
 /// })
 /// .map_err(CompatibilitySuiteError::DeploymentIdentity)?;
 /// let release_view = ReleaseCompatibilitySetView {
-///     release_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
+///     release_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
 ///     release_set_digest: [0xAB_u8; BYTES64_IDENTIFIER_BYTES],
 ///     admitted_statements: vec![admitted_stmt.clone()],
 /// };
@@ -456,12 +456,12 @@ pub type AdmitDeploymentHashCardReturn = Result<DeploymentHashCardView, Compatib
 /// // Act
 /// let release_set = ReleaseCompatibilitySetProduct::try_new(
 ///     ReleaseCompatibilitySetConstructorParams {
-///         form_descriptor: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
+///         form_descriptor: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
 ///         view: release_view.clone(),
 ///     },
 /// )?;
 /// let decoded = release_set.decode_receipt(ReleaseCompatibilitySetReceiptParams {
-///     accepted_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnlyRelease,
+///     accepted_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
 /// })?;
 /// let admitted_outcome = release_set.admit_statement(AdmitCompatibilityStatementParams {
 ///     statement: &admitted_stmt,

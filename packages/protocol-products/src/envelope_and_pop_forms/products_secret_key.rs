@@ -23,29 +23,45 @@ use super::interface_keys_and_pop::{
 };
 use super::products_public_key::{
     PRODUCT_TAG_SECRET_KEY, compute_secret_wrapper_keyed_digest, copy_fixed_array, ct_bytes_eq,
-    ct_is_non_empty_all_zero, decode_evm_frame, decode_initial_pq_anchor, decode_suite_id_product,
-    encode_evm_frame, extract_initial_pq_anchor, extract_suite_id_bytes, validate_wire_algebra_tag,
+    ct_is_non_empty_all_zero, decode_initial_pq_anchor, decode_suite_id_product,
+    decode_versioned_evm_frame, encode_versioned_evm_frame, extract_initial_pq_anchor,
+    extract_suite_id_bytes, validate_wire_algebra_tag,
 };
+
+macro_rules! map_secret_material_kind {
+    ($kind:expr, $len:expr, [ $($variant:ident),* $(,)? ]) => {
+        match $kind {
+            $( SecretMaterialKind::$variant => SecretFormDescriptor::$variant { declared_byte_length: $len }, )*
+        }
+    };
+}
 
 pub(super) const fn secret_descriptor_for_kind(
     material_kind: SecretMaterialKind,
     declared_byte_length: usize,
 ) -> SecretFormDescriptor {
-    match material_kind {
-        SecretMaterialKind::RecipientEnvelopeSecret => {
-            SecretFormDescriptor::RecipientEnvelopeSecret {
-                declared_byte_length,
-            }
-        }
-        SecretMaterialKind::EphemeralPairingSecret => {
-            SecretFormDescriptor::EphemeralPairingSecret {
-                declared_byte_length,
-            }
-        }
-        _ => SecretFormDescriptor::ProtocolWitness {
-            declared_byte_length,
-        },
-    }
+    map_secret_material_kind!(
+        material_kind,
+        declared_byte_length,
+        [
+            IdentitySigningKey,
+            PostQuantumAnchorKey,
+            RecipientEnvelopeSecret,
+            IssuanceSecret,
+            HolderSeed,
+            PublisherDerivationSeed,
+            WrappingKey,
+            DecryptedCredential,
+            PieceGroupKey,
+            VerificationSecret,
+            CipherState,
+            EphemeralPairingSecret,
+            TrapdoorSetupIntermediate,
+            ProtocolWitness,
+            DerivedKeyMaterial,
+            EntropyDraw,
+        ]
+    )
 }
 
 pub(super) fn wrap_secret_bytes(
@@ -67,7 +83,11 @@ pub(super) fn zeroize_field_values(fields: &mut [FieldValue]) {
             FieldValue::Bytes32(arr) | FieldValue::Uint256(arr) => arr.zeroize(),
             FieldValue::Bytes64(arr) => arr.zeroize(),
             FieldValue::Bytes20(arr) => arr.zeroize(),
-            _ => {}
+            FieldValue::Bool(val) => val.zeroize(),
+            FieldValue::Uint8(val) => val.zeroize(),
+            FieldValue::Uint16(val) => val.zeroize(),
+            FieldValue::Uint32(val) => val.zeroize(),
+            FieldValue::Uint64(val) => val.zeroize(),
         }
     }
 }
@@ -127,7 +147,8 @@ impl EnvelopeSecretKeyProduct {
         let schema = params.form_descriptor.schema()?;
 
         let mut fields = match params.view {
-            EnvelopeSecretKeyView::ModuleLweRecipient(m) => {
+            EnvelopeSecretKeyView::ModuleLweCat5Recipient(m)
+            | EnvelopeSecretKeyView::ModuleLweCat3Recipient(m) => {
                 validate_secret_key_component(
                     &m.short_secret_s_b,
                     expected_kind,
@@ -246,7 +267,7 @@ impl EnvelopeSecretKeyProduct {
             }
         };
 
-        let encode_outcome = encode_evm_frame(schema, fields.clone());
+        let encode_outcome = encode_versioned_evm_frame(schema, fields.clone());
         zeroize_field_values(&mut fields);
         let encoded_bytes = encode_outcome?;
         let encoding = wrap_secret_bytes(expected_kind, encoded_bytes)?;
@@ -281,14 +302,15 @@ impl EnvelopeSecretKeyProduct {
                 actual_kind,
             });
         }
-        let frame = decode_evm_frame(
+        let frame = decode_versioned_evm_frame(
             params.accepted_form.schema()?,
             self.encoding.expose_secret_bytes(),
         )?;
         let expected_algebra = params.accepted_form.envelope_algebra();
 
         match params.accepted_form {
-            EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient => {
+            EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient
+            | EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient => {
                 let [
                     FieldValue::Uint8(raw_alg),
                     FieldValue::Bytes64(suite_bytes),
@@ -319,12 +341,15 @@ impl EnvelopeSecretKeyProduct {
                     return Err(EnvelopeFormsError::ZeroEnvelopeSecretKeyComponent);
                 }
                 let short_secret_s_b = wrap_secret_bytes(expected_kind, staged_sb)?;
-                Ok(EnvelopeSecretKeyView::ModuleLweRecipient(
-                    MlweEnvelopeSecretKeyView {
-                        suite_id,
-                        short_secret_s_b,
-                    },
-                ))
+                let inner = MlweEnvelopeSecretKeyView {
+                    suite_id,
+                    short_secret_s_b,
+                };
+                if params.accepted_form == EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient {
+                    Ok(EnvelopeSecretKeyView::ModuleLweCat5Recipient(inner))
+                } else {
+                    Ok(EnvelopeSecretKeyView::ModuleLweCat3Recipient(inner))
+                }
             }
             EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient
             | EnvelopeSecretKeyFormDescriptor::ElGamalBn254Recipient => {
@@ -372,11 +397,12 @@ impl EnvelopeSecretKeyProduct {
                     scalar_x: wrap_secret_bytes(expected_kind, staged_x)?,
                     scalar_y: wrap_secret_bytes(expected_kind, staged_y)?,
                 };
-                match params.accepted_form {
-                    EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient => {
-                        Ok(EnvelopeSecretKeyView::ElGamalBls12_381Recipient(inner))
-                    }
-                    _ => Ok(EnvelopeSecretKeyView::ElGamalBn254Recipient(inner)),
+                if params.accepted_form
+                    == EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient
+                {
+                    Ok(EnvelopeSecretKeyView::ElGamalBls12_381Recipient(inner))
+                } else {
+                    Ok(EnvelopeSecretKeyView::ElGamalBn254Recipient(inner))
                 }
             }
             EnvelopeSecretKeyFormDescriptor::AlternativeDDualRecipient => {

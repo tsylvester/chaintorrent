@@ -6,17 +6,18 @@ use std::error::Error;
 use std::fmt::{Display, Formatter};
 
 use canonical_codec::field_frame::{
-    ByteLengthBounds, FieldDescriptor, FieldFrameSchema, FieldFrameSchemaConstructorParams,
+    ByteLengthBounds, CanonicalCodecError, FieldDescriptor, FieldFrameSchema,
+    FieldFrameSchemaConstructorParams, MAX_FIELD_FRAME_BYTES,
 };
 
 use crate::merkle_commitment::{CommitmentSchemeId, MerkleRoot};
 
 use super::interface::{
-    CandidatePeerDeduplicationKey, CandidatePeerPolicy, MAX_CANDIDATE_ENDPOINT_PAYLOAD_BYTES,
-    MAX_CANDIDATE_PEER_ENCODED_BYTES, MAX_MAGNET_URI_BYTES, MAX_RELAY_HINT_URI_BYTES,
-    MAX_SWARM_LOCATOR_ENCODED_BYTES, MIN_CANDIDATE_ENDPOINT_PAYLOAD_BYTES, MIN_MAGNET_URI_BYTES,
-    SwarmCodecKind, SwarmFrameSchemaReturn, SwarmLocatorKind, SwarmLocatorScope,
-    SwarmLocatorsError,
+    CandidatePeerDeduplicationKey, CandidatePeerPolicy, ENCODING_VERSION_TAG_BYTES,
+    MAX_CANDIDATE_ENDPOINT_PAYLOAD_BYTES, MAX_CANDIDATE_PEER_ENCODED_BYTES, MAX_MAGNET_URI_BYTES,
+    MAX_RELAY_HINT_URI_BYTES, MAX_SWARM_LOCATOR_ENCODED_BYTES,
+    MIN_CANDIDATE_ENDPOINT_PAYLOAD_BYTES, MIN_MAGNET_URI_BYTES, SwarmCodecKind,
+    SwarmFrameSchemaReturn, SwarmLocatorKind, SwarmLocatorScope, SwarmLocatorsError,
 };
 use super::interface_products::{
     CandidatePeerForm, CandidatePeerView, SwarmLocatorForm, SwarmLocatorPayloadView,
@@ -214,9 +215,20 @@ impl SwarmLocatorForm {
                 }));
             }
         }
+        let Some(max_encoded_bytes) =
+            MAX_SWARM_LOCATOR_ENCODED_BYTES.checked_sub(ENCODING_VERSION_TAG_BYTES)
+        else {
+            return Err(SwarmLocatorsError::CanonicalCodec(
+                CanonicalCodecError::SchemaByteLimitOutOfBounds {
+                    min_bytes: 1,
+                    max_bytes: MAX_FIELD_FRAME_BYTES,
+                    actual_bytes: 0,
+                },
+            ));
+        };
         FieldFrameSchema::try_new(FieldFrameSchemaConstructorParams {
             descriptors,
-            max_encoded_bytes: MAX_SWARM_LOCATOR_ENCODED_BYTES,
+            max_encoded_bytes,
         })
         .map_err(SwarmLocatorsError::CanonicalCodec)
     }
@@ -307,6 +319,17 @@ impl CandidatePeerForm {
 
     /// Builds the validated [`FieldFrameSchema`] governing this candidate-peer form.
     pub fn schema(self) -> SwarmFrameSchemaReturn {
+        let Some(max_encoded_bytes) =
+            MAX_CANDIDATE_PEER_ENCODED_BYTES.checked_sub(ENCODING_VERSION_TAG_BYTES)
+        else {
+            return Err(SwarmLocatorsError::CanonicalCodec(
+                CanonicalCodecError::SchemaByteLimitOutOfBounds {
+                    min_bytes: 1,
+                    max_bytes: MAX_FIELD_FRAME_BYTES,
+                    actual_bytes: 0,
+                },
+            ));
+        };
         FieldFrameSchema::try_new(FieldFrameSchemaConstructorParams {
             descriptors: vec![
                 FieldDescriptor::Uint8,
@@ -320,7 +343,7 @@ impl CandidatePeerForm {
                     max_bytes: MAX_CANDIDATE_ENDPOINT_PAYLOAD_BYTES,
                 }),
             ],
-            max_encoded_bytes: MAX_CANDIDATE_PEER_ENCODED_BYTES,
+            max_encoded_bytes,
         })
         .map_err(SwarmLocatorsError::CanonicalCodec)
     }
@@ -376,6 +399,18 @@ impl Display for SwarmLocatorsError {
             Self::CanonicalCodec(err) => write!(f, "canonical codec refusal: {err}"),
             Self::DeploymentIdentity(err) => write!(f, "deployment identity refusal: {err}"),
             Self::MerkleCommitment(err) => write!(f, "merkle commitment refusal: {err}"),
+            Self::EmptyCanonicalEncoding => {
+                write!(
+                    f,
+                    "empty 0-byte canonical encoding lacks leading encoding version byte"
+                )
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => {
+                write!(
+                    f,
+                    "unsupported swarm locators encoding version wire code {wire_code}"
+                )
+            }
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -514,7 +549,28 @@ impl Error for SwarmLocatorsError {
             Self::CanonicalCodec(err) => Some(err),
             Self::DeploymentIdentity(err) => Some(err),
             Self::MerkleCommitment(err) => Some(err),
-            _ => None,
+            Self::EmptyCanonicalEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
+            | Self::UnknownWireCode { .. }
+            | Self::LocatorFormMismatch { .. }
+            | Self::LocatorViewDoesNotMatchForm
+            | Self::EncodedHeaderTagMismatch
+            | Self::NonCanonicalReencoding
+            | Self::AllZeroBtih
+            | Self::InvalidMagnetUri { .. }
+            | Self::MagnetBtihMismatch
+            | Self::ForbiddenPeerEndpointInLocator
+            | Self::NonCanonicalEmptyRelayHint { .. }
+            | Self::InvalidRelayHintUri { .. }
+            | Self::CandidatePeerFormMismatch { .. }
+            | Self::CandidatePeerSchemeMismatch { .. }
+            | Self::ZeroPeerPort
+            | Self::DisallowedPeerIpReachability { .. }
+            | Self::NonZeroOverlayRelayPort { .. }
+            | Self::InvalidEndpointPayloadLength { .. }
+            | Self::AllZeroOverlayEndpointId
+            | Self::InvalidOverlayRelayUri { .. } => None,
         }
     }
 }

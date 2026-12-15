@@ -12,18 +12,19 @@ use crate::delivery_statements::{DeliveryStatementVersion, VerifierForm};
 use crate::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteId, CompatibilitySuiteIdConstructorParams,
     CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdReceiptParams,
-    CompatibilitySuiteIdView,
+    CompatibilitySuiteIdView, ENCODING_VERSION_TAG_BYTES,
 };
 use crate::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 use crate::merkle_commitment::CommitmentSchemeId;
 
 use super::interface::{
-    CompatibilityStatementFormDescriptor, InternalAdmissionReturn, InternalBytesReturn,
-    InternalFrameReturn, InternalStatementViewReturn, InternalUnitReturn,
-    SuiteCanonicalCodecIdentifier, SuiteChainFormsIdentifier, SuiteEnvelopeConstructionIdentifier,
-    SuiteHashToScalarIdentifier, SuiteKdfIdentifier, SuiteKemConstructionIdentifier,
-    SuitePayloadCipherIdentifier, SuiteProofConstructionIdentifier,
-    SuiteTargetGroupEncodingIdentifier,
+    CompatibilityStatementFormDescriptor, CompatibilitySuiteEncodingVersion,
+    InternalAdmissionReturn, InternalBytesReturn, InternalFrameReturn, InternalStatementViewReturn,
+    InternalUnitReturn, PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+    PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES, SuiteCanonicalCodecIdentifier,
+    SuiteChainFormsIdentifier, SuiteEnvelopeConstructionIdentifier, SuiteHashToScalarIdentifier,
+    SuiteKdfIdentifier, SuiteKemConstructionIdentifier, SuitePayloadCipherIdentifier,
+    SuiteProofConstructionIdentifier, SuiteTargetGroupEncodingIdentifier,
 };
 use super::interface_error::CompatibilitySuiteError;
 use super::interface_products::{
@@ -47,6 +48,60 @@ pub(super) fn encode_evm_frame(
         )
         .map(|encoded| encoded.bytes)
         .map_err(CompatibilitySuiteError::CanonicalCodec)
+}
+
+pub(super) fn encode_versioned_evm_frame(
+    schema: FieldFrameSchema,
+    max_outer_bytes: usize,
+    fields: Vec<FieldValue>,
+) -> InternalBytesReturn {
+    let abi_bytes = encode_evm_frame(schema, fields)?;
+    let Some(versioned_len) = ENCODING_VERSION_TAG_BYTES.checked_add(abi_bytes.len()) else {
+        return Err(CompatibilitySuiteError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: max_outer_bytes,
+                actual_bytes: abi_bytes.len(),
+            },
+        ));
+    };
+    if versioned_len > max_outer_bytes {
+        return Err(CompatibilitySuiteError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: max_outer_bytes,
+                actual_bytes: versioned_len,
+            },
+        ));
+    }
+    let mut versioned = Vec::with_capacity(versioned_len);
+    versioned.push(CompatibilitySuiteEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&abi_bytes);
+    Ok(versioned)
+}
+
+pub(super) fn extract_v1_abi_slice(versioned_bytes: &[u8]) -> InternalAdmissionReturn<&[u8]> {
+    let Some((&wire_code, abi_slice)) = versioned_bytes.split_first() else {
+        return Err(CompatibilitySuiteError::EmptyProductEncoding);
+    };
+    let version = CompatibilitySuiteEncodingVersion::try_from_wire_code(wire_code)
+        .map_err(|_| CompatibilitySuiteError::UnsupportedEncodingVersion { wire_code })?;
+    match version {
+        CompatibilitySuiteEncodingVersion::V1 => Ok(abi_slice),
+    }
+}
+
+pub(super) fn expect_bytes_field(field: &FieldValue) -> InternalAdmissionReturn<&[u8]> {
+    match field {
+        FieldValue::Bytes(bytes) => Ok(bytes.as_slice()),
+        FieldValue::Bool(_)
+        | FieldValue::Uint8(_)
+        | FieldValue::Uint16(_)
+        | FieldValue::Uint32(_)
+        | FieldValue::Uint64(_)
+        | FieldValue::Uint256(_)
+        | FieldValue::Bytes20(_)
+        | FieldValue::Bytes32(_)
+        | FieldValue::Bytes64(_) => Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe),
+    }
 }
 
 pub(super) fn decode_evm_frame(schema: FieldFrameSchema, bytes: &[u8]) -> InternalFrameReturn {
@@ -177,9 +232,23 @@ pub(super) fn validate_statement_composition(
         );
     }
     if let Some(collab) = pairing_collaborators {
+        if !collab
+            .hash_to_scalar
+            .admits_capability_choice(common.capability_choice)
+        {
+            return Err(
+                CompatibilitySuiteError::DisallowedHashToScalarForCapabilityChoice {
+                    hash_to_scalar: collab.hash_to_scalar,
+                    capability_choice: common.capability_choice,
+                },
+            );
+        }
         let expected_curve = match common.capability_choice {
             AlgebraicCapabilityChoice::Bn254 => AlgebraicCapabilityChoice::Bn254,
-            _ => AlgebraicCapabilityChoice::Bls12_381,
+            AlgebraicCapabilityChoice::Bls12_381
+            | AlgebraicCapabilityChoice::DualModuleLweBls12_381
+            | AlgebraicCapabilityChoice::ModuleLweCat5
+            | AlgebraicCapabilityChoice::ModuleLweCat3 => AlgebraicCapabilityChoice::Bls12_381,
         };
         if collab.target_group_encoding.capability_choice() != expected_curve {
             return Err(CompatibilitySuiteError::IncompatibleTargetGroupEncoding {
@@ -332,14 +401,17 @@ pub(super) fn decode_statement_wire_bytes(
                 CompatibilityStatementFormDescriptor::HybridDualCombiner => {
                     Ok(CompatibilityStatementView::HybridDualCombiner(inner))
                 }
-                _ => Ok(CompatibilityStatementView::ClassicalPairingLaunch(inner)),
+                CompatibilityStatementFormDescriptor::ClassicalPairingLaunch
+                | CompatibilityStatementFormDescriptor::PurePostQuantumLattice => {
+                    Ok(CompatibilityStatementView::ClassicalPairingLaunch(inner))
+                }
             }
         }
     }
 }
 
 impl CompatibilityStatementProduct {
-    /// Validates cross-family suite composition invariants (`IC-05`, `CR-06`) and canonically ABI-encodes [`CompatibilityStatementProduct`].
+    /// Validates cross-family suite composition invariants (`IC-05@v2`, `CR-06@v2`) and canonically ABI-encodes [`CompatibilityStatementProduct`] with leading [`CompatibilitySuiteEncodingVersion::V1`].
     pub fn try_new(
         params: CompatibilityStatementConstructorParams,
     ) -> CompatibilityStatementTryNewReturn {
@@ -380,8 +452,17 @@ impl CompatibilityStatementProduct {
             fields.push(FieldValue::Uint8(c.target_group_encoding.wire_code()));
         }
 
+        let max_outer_bytes = match params.form_descriptor {
+            CompatibilityStatementFormDescriptor::PurePostQuantumLattice => {
+                PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES
+            }
+            CompatibilityStatementFormDescriptor::HybridDualCombiner
+            | CompatibilityStatementFormDescriptor::ClassicalPairingLaunch => {
+                PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES
+            }
+        };
         let schema = params.form_descriptor.schema()?;
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, max_outer_bytes, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,
@@ -394,7 +475,7 @@ impl CompatibilityStatementProduct {
         self.form_descriptor
     }
 
-    /// Receipt-decoder conformance check validating `accepted_form`, canonical `32`-byte-word EVM ABI framing, wire codes, non-zero `suite_id`, and `IC-05` composition rules.
+    /// Receipt-decoder conformance check validating `accepted_form`, leading [`CompatibilitySuiteEncodingVersion::V1`], canonical `32`-byte-word EVM ABI framing, wire codes, non-zero `suite_id`, and `IC-05@v2` composition rules.
     pub fn decode_receipt(
         &self,
         params: CompatibilityStatementReceiptParams,
@@ -407,6 +488,7 @@ impl CompatibilityStatementProduct {
                 },
             );
         }
-        decode_statement_wire_bytes(params.accepted_form, &self.encoding)
+        let abi_bytes = extract_v1_abi_slice(&self.encoding)?;
+        decode_statement_wire_bytes(params.accepted_form, abi_bytes)
     }
 }

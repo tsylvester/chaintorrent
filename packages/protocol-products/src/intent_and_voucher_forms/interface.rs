@@ -1,26 +1,37 @@
-//! Public domain-separation, signature-width, payload-bound, and frame-ceiling constants, closed domain/action/proof-class identifiers, explicit replay-keying nonces, closed bounded form descriptors, and admission/schema return aliases for [`super`].
+//! Public domain-separation, `CAIP-2` namespace, signature-width, payload-bound, and versioned frame-ceiling constants, closed domain/encoding-version/namespace/action/proof-class identifiers, `Caip2ChainId`, explicit replay-keying nonces, closed bounded form descriptors, and admission/schema return aliases for [`super`].
 
 use canonical_codec::field_frame::{ByteLengthBounds, FieldFrame, FieldFrameSchema};
 #[cfg(any(test, feature = "test-support"))]
 use proptest::prelude::BoxedStrategy;
 
-use crate::deployment_identity::{BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES};
+use crate::deployment_identity::{
+    BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES,
+};
 use crate::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
 use super::interface_error::IntentAndVoucherFormsError;
 
-/// Domain-separation prefix (`b"CT-SIGNED-INTENT-V1"`) framed ahead of unsigned signed-intent transcripts (`LC-13`, `X33`).
+/// Domain-separation prefix (`b"CT-SIGNED-INTENT-V1"`) framed ahead of unsigned signed-intent transcripts (`BS32`, `LC-13@v2`, `X33@v2`).
 pub const SIGNED_INTENT_DOMAIN_TAG: &[u8] = b"CT-SIGNED-INTENT-V1";
 
-/// Schema tag (`b"CT-CLAIM-VOUCHER-V1"`) framed ahead of unsigned claim-voucher preimages (`PC-03`, `X33`).
+/// Signing-only `WalletConnect v2` RPC method (`"ct_signIntent"`) for `CAIP-2` `chainpq:<chain_id>` `512`-bit `ML-DSA-87` intents over `64`-byte principals (`BS32`).
+pub const CHAIN_PQ_SIGN_INTENT_WALLET_METHOD: &str = "ct_signIntent";
+
+/// Schema tag (`b"CT-CLAIM-VOUCHER-V1"`) framed ahead of unsigned claim-voucher preimages (`PC-03@v2`, `X33@v2`).
 pub const CLAIM_VOUCHER_SCHEMA_TAG: &[u8] = b"CT-CLAIM-VOUCHER-V1";
 
-/// Mandatory `FIPS 204` `ML-DSA-87` signing context (`b"chaintorrent.claim-voucher.v1"`) for claim-voucher attestations (`PC-03`).
+/// Mandatory `FIPS 204` `ML-DSA-87` signing context (`b"chaintorrent.claim-voucher.v1"`) for claim-voucher attestations (`PC-03@v2`).
 pub const CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT: &[u8] = b"chaintorrent.claim-voucher.v1";
 
 /// Domain-separation `NIST SP 800-185` `KMAC256` customization string `S` passed to [`boundary_wrappers::single_use_wrapper::SingleUseWrapper::keyed_digest`].
 pub const INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION: &[u8] =
     b"chaintorrent.intent-and-voucher.digest.v1";
+
+/// Inclusive minimum ASCII byte length (`3 + 1 + 1 = 5`) of a `CAIP-2` `<namespace>:<reference>` chain identifier (`BS32`).
+pub const MIN_CAIP2_CHAIN_ID_BYTES: usize = 5;
+
+/// Inclusive maximum ASCII byte length (`8 + 1 + 32 = 41`) of a `CAIP-2` `<namespace>:<reference>` chain identifier (`BS32`).
+pub const MAX_CAIP2_CHAIN_ID_BYTES: usize = 41;
 
 /// Canonical byte width of `EIP-712` domain-separator and struct-hash `bytes32` digests (`32`).
 pub const EIP712_HASH_BYTES: usize = 32;
@@ -79,23 +90,48 @@ pub const MIN_SIGNATURE_BYTES: usize = 64;
 /// Inclusive maximum signature byte length across all closed [`crate::key_commitment::SignatureSchemeId`] variants (`4_731`).
 pub const MAX_SIGNATURE_BYTES: usize = 4_731;
 
-/// Maximum canonical `32`-byte-word EVM ABI encoded byte length of an `EvmEip712` [`super::SignedIntentProduct`] frame (`1_578_080`).
-pub const MAX_EVM_SIGNED_INTENT_ENCODED_BYTES: usize = 1_578_080;
+/// Maximum inner canonical `32`-byte-word EVM ABI frame byte length of an `EvmEip712` [`super::SignedIntentProduct`] (`1_578_080`).
+pub const MAX_EVM_SIGNED_INTENT_ABI_BYTES: usize = 1_578_080;
 
-/// Maximum canonical `32`-byte-word EVM ABI encoded byte length of a `PqNativeMlDsa87` [`super::SignedIntentProduct`] frame (`1_578_048`).
-pub const MAX_PQ_SIGNED_INTENT_ENCODED_BYTES: usize = 1_578_048;
+/// Maximum `1`-byte-version-prefixed encoded byte length of an `EvmEip712` [`super::SignedIntentProduct`] (`1_578_081`).
+pub const MAX_EVM_SIGNED_INTENT_ENCODED_BYTES: usize =
+    ENCODING_VERSION_TAG_BYTES + MAX_EVM_SIGNED_INTENT_ABI_BYTES;
+
+/// Maximum inner canonical `32`-byte-word EVM ABI frame byte length of a `PqNativeMlDsa87` [`super::SignedIntentProduct`] (`1_578_048`).
+pub const MAX_PQ_SIGNED_INTENT_ABI_BYTES: usize = 1_578_048;
+
+/// Maximum `1`-byte-version-prefixed encoded byte length of a `PqNativeMlDsa87` [`super::SignedIntentProduct`] (`1_578_049`).
+pub const MAX_PQ_SIGNED_INTENT_ENCODED_BYTES: usize =
+    ENCODING_VERSION_TAG_BYTES + MAX_PQ_SIGNED_INTENT_ABI_BYTES;
 
 /// Maximum canonical `32`-byte-word EVM ABI encoded byte length of an unsigned [`super::SignedIntentView`] transcript frame (`1_573_440`).
 pub const MAX_UNSIGNED_INTENT_FRAME_ENCODED_BYTES: usize = 1_573_440;
 
-/// Maximum canonical `32`-byte-word EVM ABI encoded byte length of a `BaseDualSigned` [`super::ClaimVoucherProduct`] frame (`5_632`).
-pub const MAX_BASE_DUAL_CLAIM_VOUCHER_ENCODED_BYTES: usize = 5_632;
+/// Maximum inner canonical `32`-byte-word EVM ABI frame byte length of a `BaseDualSigned` [`super::ClaimVoucherProduct`] (`5_632`).
+pub const MAX_BASE_DUAL_CLAIM_VOUCHER_ABI_BYTES: usize = 5_632;
 
-/// Exact canonical `32`-byte-word EVM ABI encoded byte length of a `PqPureMlDsa87` [`super::ClaimVoucherProduct`] frame (`5_344`).
-pub const PQ_CLAIM_VOUCHER_ENCODED_BYTES: usize = 5_344;
+/// Maximum `1`-byte-version-prefixed encoded byte length of a `BaseDualSigned` [`super::ClaimVoucherProduct`] (`5_633`).
+pub const MAX_BASE_DUAL_CLAIM_VOUCHER_ENCODED_BYTES: usize =
+    ENCODING_VERSION_TAG_BYTES + MAX_BASE_DUAL_CLAIM_VOUCHER_ABI_BYTES;
+
+/// Exact inner canonical `32`-byte-word EVM ABI frame byte length of a `PqPureMlDsa87` [`super::ClaimVoucherProduct`] (`5_344`).
+pub const PQ_CLAIM_VOUCHER_ABI_BYTES: usize = 5_344;
+
+/// Exact `1`-byte-version-prefixed encoded byte length of a `PqPureMlDsa87` [`super::ClaimVoucherProduct`] (`5_345`).
+pub const PQ_CLAIM_VOUCHER_ENCODED_BYTES: usize =
+    ENCODING_VERSION_TAG_BYTES + PQ_CLAIM_VOUCHER_ABI_BYTES;
 
 /// Maximum canonical `32`-byte-word EVM ABI encoded byte length of an unsigned [`super::ClaimVoucherView`] `CT-CLAIM-VOUCHER-V1` preimage frame (`704`).
 pub const MAX_UNSIGNED_CLAIM_VOUCHER_PREIMAGE_ENCODED_BYTES: usize = 704;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct DigestContextDimensions {
+    pub(super) context_len_u32: u32,
+    pub(super) framed_capacity: usize,
+}
+
+pub(super) type InternalDigestContextDimensionsReturn =
+    Result<DigestContextDimensions, IntentAndVoucherFormsError>;
 
 pub(super) type InternalAdmissionReturn<T> = Result<T, IntentAndVoucherFormsError>;
 pub(super) type InternalBytesReturn = Result<Vec<u8>, IntentAndVoucherFormsError>;
@@ -167,13 +203,17 @@ pub(super) type ClassicalSchemeSignatureStrategy = BoxedStrategy<ClassicalScheme
 pub enum IntentAndVoucherDomain {
     /// Domain of [`IntentAndVoucherDomain`] itself (`"domain"`, `1`).
     Domain,
-    /// Domain of [`IntentActionKind`] (`"intent_action"`, `2`).
+    /// Domain of [`IntentAndVoucherEncodingVersion`] (`"encoding_version"`, `2`).
+    EncodingVersion,
+    /// Domain of [`Caip2ChainNamespace`] (`"caip2_chain_namespace"`, `3`).
+    Caip2ChainNamespace,
+    /// Domain of [`IntentActionKind`] (`"intent_action"`, `4`).
     IntentAction,
-    /// Domain of [`ClaimProofClassIdentifier`] (`"claim_proof_class"`, `3`).
+    /// Domain of [`ClaimProofClassIdentifier`] (`"claim_proof_class"`, `5`).
     ClaimProofClass,
-    /// Domain of [`SignedIntentFormDescriptor`] (`"signed_intent_form"`, `4`).
+    /// Domain of [`SignedIntentFormDescriptor`] (`"signed_intent_form"`, `6`).
     SignedIntentForm,
-    /// Domain of [`ClaimVoucherFormDescriptor`] (`"claim_voucher_form"`, `5`).
+    /// Domain of [`ClaimVoucherFormDescriptor`] (`"claim_voucher_form"`, `7`).
     ClaimVoucherForm,
 }
 
@@ -181,12 +221,91 @@ pub enum IntentAndVoucherDomain {
 pub type IntentAndVoucherDomainAdmissionReturn =
     Result<IntentAndVoucherDomain, IntentAndVoucherFormsError>;
 
-/// Closed signed-intent account, entitlement, settlement, and registry action classification (`LC-13`).
+/// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum IntentAndVoucherEncodingVersion {
+    /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
+    V1,
+}
+
+/// Two-arm boundary admission return type for [`IntentAndVoucherEncodingVersion`].
+pub type IntentAndVoucherEncodingVersionAdmissionReturn =
+    Result<IntentAndVoucherEncodingVersion, IntentAndVoucherFormsError>;
+
+/// Closed `CAIP-2` chain namespace identifier scoping `Base` `EIP-1193`/`EIP-712` vs `Chain_PQ` `ct_signIntent` external wallet signing (`BS32`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Caip2ChainNamespace {
+    /// `Base` EVM `CAIP-2` chain namespace (`"eip155"`, wire code `1_u8`).
+    Eip155,
+    /// `Chain_PQ` post-quantum `CAIP-2` chain namespace (`"chainpq"`, wire code `2_u8`).
+    ChainPq,
+}
+
+/// Two-arm boundary admission return type for [`Caip2ChainNamespace`].
+pub type Caip2ChainNamespaceAdmissionReturn =
+    Result<Caip2ChainNamespace, IntentAndVoucherFormsError>;
+
+/// Constructor parameters for [`Caip2ChainId::try_new`] (`BS32`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Caip2ChainIdConstructorParams {
+    /// Closed `CAIP-2` chain namespace (`Eip155` or `ChainPq`).
+    pub namespace: Caip2ChainNamespace,
+    /// Non-zero numeric chain identifier (`>= 1`).
+    pub chain_id: u64,
+}
+
+/// Two-arm boundary admission return type for [`Caip2ChainId::try_new`], [`Caip2ChainId::try_from_caip2_text`], [`SignedIntentFormDescriptor::admit_caip2_chain_id`], and [`super::SignedIntentView::caip2_chain_id`].
+pub type Caip2ChainIdAdmissionReturn = Result<Caip2ChainId, IntentAndVoucherFormsError>;
+
+/// Validated `CAIP-2` `<namespace>:<chain_id>` chain identifier enforcing `eip155:<chain_id>` vs `chainpq:<chain_id>` external wallet isolation (`BS32`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, XA-01, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN
+/// // Covers: BS32, XA-01@v2, BRANCH-CAIP2-CHAIN-ID-TRY-NEW-VALID, BRANCH-CAIP2-CHAIN-ID-PARSE-VALID-AND-PROJECTION
+/// // Contract: Caip2ChainId::try_new and try_from_caip2_text construct and parse canonical eip155:<chain_id> and chainpq:<chain_id> identifiers without leading zeros.
+/// // Arrange: Caip2ChainIdConstructorParams for ChainPq chain_id 512001 and untrusted string "eip155:8453".
+/// // Act: construct pq_chain via try_new and parse base_chain via try_from_caip2_text.
+/// // Assert: projections return exact namespaces, chain IDs, decimal references, and formatted CAIP-2 text.
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace,
+///     IntentAndVoucherFormsError,
+/// };
+///
+/// // Arrange
+/// let pq_params = Caip2ChainIdConstructorParams {
+///     namespace: Caip2ChainNamespace::ChainPq,
+///     chain_id: 512_001,
+/// };
+///
+/// // Act
+/// let pq_chain = Caip2ChainId::try_new(pq_params)?;
+/// let base_chain = Caip2ChainId::try_from_caip2_text("eip155:8453")?;
+///
+/// // Assert
+/// assert_eq!(pq_chain.namespace(), Caip2ChainNamespace::ChainPq);
+/// assert_eq!(pq_chain.chain_id(), 512_001);
+/// assert_eq!(pq_chain.reference(), "512001");
+/// assert_eq!(pq_chain.as_caip2_text(), "chainpq:512001");
+/// assert_eq!(base_chain.namespace(), Caip2ChainNamespace::Eip155);
+/// assert_eq!(base_chain.chain_id(), 8_453);
+/// assert_eq!(base_chain.to_string(), "eip155:8453");
+/// # Ok::<(), IntentAndVoucherFormsError>(())
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Caip2ChainId {
+    pub(super) namespace: Caip2ChainNamespace,
+    pub(super) chain_id: u64,
+    pub(super) reference: String,
+    pub(super) caip2_text: String,
+}
+
+/// Closed signed-intent account, entitlement, settlement, and registry action classification (`LC-13@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: LC-13@v2, XA-01@v2, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2
 /// // Contract: IntentActionKind::requires_control_branch returns true solely for the five control-branch account mutations and round-trips canonical spellings and u8 wire codes.
 /// // Arrange: control-branch RotatePqKeyCommitment and operational Lock variants.
 /// // Act: inspect requires_control_branch, name, wire_code, try_from_name, and try_from_wire_code.
@@ -275,12 +394,12 @@ pub enum IntentActionKind {
 /// Two-arm boundary admission return type for [`IntentActionKind`].
 pub type IntentActionKindAdmissionReturn = Result<IntentActionKind, IntentAndVoucherFormsError>;
 
-/// Closed publisher claim-proof class identifier ordered by cryptographic attestation strength (`PC-03`).
+/// Closed publisher claim-proof class identifier ordered by cryptographic attestation strength (`PC-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY
+/// // Covers: PC-03@v2, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2
 /// // Contract: ClaimProofClassIdentifier::strength_rank orders Provenance (2) strictly above MaintainerOauth (1).
 /// // Arrange: ClaimProofClassIdentifier::Provenance and ClaimProofClassIdentifier::MaintainerOauth.
 /// // Act: read name, wire_code, and strength_rank on both variants.
@@ -328,12 +447,12 @@ pub struct IntentNonceConstructorParams {
 /// Two-arm return type for [`IntentNonce::try_new`] and [`IntentNonce::checked_next`].
 pub type IntentNonceTryNewReturn = Result<IntentNonce, IntentAndVoucherFormsError>;
 
-/// Validated explicit monotonic signed-intent account replay sequence counter (`LC-13`, `X33`).
+/// Validated explicit monotonic signed-intent account replay sequence counter (`LC-13@v2`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13, X33, BRANCH-INTENT-NONCE-VALID, BRANCH-INTENT-NONCE-CHECKED-NEXT-SUCCESS
+/// // Covers: LC-13@v2, X33@v2, BRANCH-INTENT-NONCE-VALID, BRANCH-INTENT-NONCE-CHECKED-NEXT-SUCCESS@v2
 /// // Contract: IntentNonce::try_new enforces ReplayKeyingModeIdentifier::IntentCounter and checked_next advances monotonically by 1.
 /// // Arrange: IntentNonceConstructorParams with IntentCounter and counter 41.
 /// // Act: construct IntentNonce and advance via checked_next.
@@ -376,12 +495,12 @@ pub struct VoucherNonceConstructorParams {
 /// Two-arm return type for [`VoucherNonce::try_new`].
 pub type VoucherNonceTryNewReturn = Result<VoucherNonce, IntentAndVoucherFormsError>;
 
-/// Validated explicit non-zero signed claim-voucher replay identifier (`PC-03`, `X33`, `XA-01`).
+/// Validated explicit non-zero signed claim-voucher replay identifier (`PC-03@v2`, `X33@v2`, `XA-01@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03, X33, XA-01, BRANCH-VOUCHER-NONCE-ZERO-REFUSAL, BRANCH-VOUCHER-NONCE-VALID
+/// // Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-VOUCHER-NONCE-ZERO-REFUSAL, BRANCH-VOUCHER-NONCE-VALID
 /// // Contract: VoucherNonce::try_new refuses uninitialized zero nonces and admits positive nonces under VoucherIdentifier mode.
 /// // Arrange: one zero VoucherNonceConstructorParams and one positive VoucherNonceConstructorParams (nonce 7).
 /// // Act: invoke VoucherNonce::try_new on both parameter values.

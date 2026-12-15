@@ -6,20 +6,22 @@ use std::collections::HashSet;
 
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
+use super::mock_malformed::{wrap_malformed_claim_voucher, wrap_malformed_signed_intent};
 use super::{
-    ClaimVoucherConstructorParamsOverrides, ClaimVoucherFormDescriptor,
+    Caip2ChainId, ClaimVoucherConstructorParamsOverrides, ClaimVoucherFormDescriptor,
     ClaimVoucherReceiptParamsOverrides, EvmSignedIntentViewOverrides, IntentAndVoucherFormsError,
-    IntentVoucherConformanceCheck, IntentVoucherConformanceDepsOverrides,
-    IntentVoucherConformanceError, IntentVoucherConformanceFn,
-    IntentVoucherConformanceParamsOverrides, IntentVoucherConformancePayloadOverrides,
-    IntentVoucherConformanceSuccessReturnOverrides, IntentVoucherProductSample,
-    IntentVoucherRegressionCaseOverrides, MalformedClaimVoucherSampleOverrides,
-    MalformedSignedIntentSampleOverrides, SignedIntentConstructorParamsOverrides,
-    SignedIntentFormDescriptor, SignedIntentReceiptParamsOverrides, SignedIntentView,
-    arb_claim_voucher_product, arb_malformed_claim_voucher_product,
-    arb_malformed_signed_intent_product, arb_signed_intent_product,
-    build_claim_voucher_constructor_params, build_claim_voucher_receipt_params,
-    build_evm_signed_intent_view, build_intent_voucher_conformance_deps,
+    IntentAndVoucherFormsRegressionCaseOverrides, IntentVoucherConformanceCheck,
+    IntentVoucherConformanceDepsOverrides, IntentVoucherConformanceError,
+    IntentVoucherConformanceFn, IntentVoucherConformanceParamsOverrides,
+    IntentVoucherConformancePayloadOverrides, IntentVoucherConformanceSuccessReturnOverrides,
+    IntentVoucherProductSample, IntentVoucherRegressionCaseOverrides,
+    MalformedClaimVoucherSampleOverrides, MalformedSignedIntentSampleOverrides,
+    SignedIntentConstructorParamsOverrides, SignedIntentFormDescriptor,
+    SignedIntentReceiptParamsOverrides, SignedIntentView, arb_claim_voucher_product,
+    arb_malformed_claim_voucher_product, arb_malformed_signed_intent_product,
+    arb_signed_intent_product, build_claim_voucher_constructor_params,
+    build_claim_voucher_receipt_params, build_evm_signed_intent_view,
+    build_intent_and_voucher_forms_regression_case, build_intent_voucher_conformance_deps,
     build_intent_voucher_conformance_params, build_intent_voucher_conformance_payload,
     build_intent_voucher_conformance_success_return, build_intent_voucher_regression_case,
     build_malformed_claim_voucher_sample, build_malformed_signed_intent_sample,
@@ -29,11 +31,11 @@ use super::{
 
 const CONFORMANCE_TEST_SEED: [u8; 32] = [0x93_u8; 32];
 
-/// Covers: LC-13, PC-03, X33, XA-01, BRANCH-PROPTEST-VALID-FORM-BUILDERS
-/// Contract: arb_signed_intent_product and arb_claim_voucher_product emit valid single-use product instances across all closed form variants that pass decode_receipt and emit non-empty unsigned transcript frames.
+/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
+/// Contract: arb_signed_intent_product and arb_claim_voucher_product emit valid V1-versioned PublicUnscoped single-use product instances across all closed form variants that pass decode_receipt, project canonical CAIP-2 identifiers, and emit non-empty unsigned transcript frames.
 /// Arrange: two seeded proptest TestRunner instances (20 cases each) over arb_signed_intent_product and arb_claim_voucher_product.
-/// Act: draw 20 samples from each valid form strategy, invoke decode_receipt, and encode the unsigned transcript frame or voucher preimage.
-/// Assert: both TestRunner executions complete Ok(()), proving every generated sample passes decode_receipt and emits a non-empty unsigned frame or voucher preimage.
+/// Act: draw 20 samples from each valid form strategy, invoke decode_receipt, project caip2_chain_id on signed intents, and encode the unsigned transcript frame or voucher preimage.
+/// Assert: both TestRunner executions complete Ok(()), proving every generated sample passes decode_receipt, projects valid CAIP-2 text, and emits a non-empty unsigned frame or voucher preimage.
 #[test]
 fn arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_framing() {
     // Arrange
@@ -53,13 +55,23 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_fram
 
     // Act
     let r_intent = runner_intent.run(&arb_signed_intent_product(), |product| {
+        let form = product.form_descriptor();
         let view = product
             .decode_receipt(build_signed_intent_receipt_params(
                 SignedIntentReceiptParamsOverrides {
-                    accepted_form: Some(product.form_descriptor()),
+                    accepted_form: Some(form),
                 },
             ))
             .map_err(|err| TestCaseError::fail(err.to_string()))?;
+        let caip2 = view
+            .caip2_chain_id()
+            .map_err(|err| TestCaseError::fail(err.to_string()))?;
+        let readmitted = form
+            .admit_caip2_chain_id(caip2.as_caip2_text())
+            .map_err(|err| TestCaseError::fail(err.to_string()))?;
+        if readmitted != caip2 {
+            return Err(TestCaseError::fail("CAIP-2 round-trip mismatch"));
+        }
         let unsigned = view
             .encode_unsigned_frame()
             .map_err(|err| TestCaseError::fail(err.to_string()))?;
@@ -90,7 +102,7 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_fram
     assert_eq!(r_voucher, Ok(()));
 } // arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_framing
 
-/// Covers: LC-13, PC-03, X33, XA-01, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS
+/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
 /// Contract: arb_malformed_signed_intent_product and arb_malformed_claim_voucher_product across all four closed *FormDescriptor variants emit instances carrying the target valid form_descriptor that always fail decode_receipt.
 /// Arrange: seeded proptest Config (24 cases per form descriptor) across both SignedIntentFormDescriptor variants and both ClaimVoucherFormDescriptor variants.
 /// Act: draw 24 malformed instances per form variant, check form_descriptor equality, and pass each to decode_receipt under that exact accepted_form.
@@ -155,14 +167,29 @@ fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_four_
     assert_eq!(voucher_runs, [Ok(()), Ok(())]);
 } // arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_four_forms
 
-/// Covers: LC-13, PC-03, X33, XA-01, BRANCH-FORM-CONFORMANCE-VIOLATION, BRANCH-FORM-CONFORMANCE-SUCCESS
-/// Contract: run_intent_and_voucher_form_conformance satisfies IntentVoucherConformanceFn, replays persisted regressions, verifies all four closed form descriptors across boundary, round-trip, X33 unsigned-transcript invariance, and malformed-refusal checks, and halts with Err(IntentVoucherConformanceError) naming the violated IntentVoucherConformanceCheck when a valid sample fails or a malformed check accepts a valid sample.
-/// Arrange: default conformance deps, seeded params (proptest_cases 8), and payload, defective regression cases (zero chain_id SignedIntentView under SignedIntentValidRoundTrip and valid ClaimVoucherView under ClaimVoucherMalformedRefusal), default built malformed signed-intent/claim-voucher samples and valid SignedIntentView sample, and mock_run_intent_and_voucher_form_conformance.
-/// Act: collect IntentVoucherConformanceCheck::ALL spellings and invoke run_intent_and_voucher_form_conformance (on default and defective regression payloads) and mock_run_intent_and_voucher_form_conformance.
-/// Assert: check spellings are 6 distinct names, built malformed and valid samples default to EvmEip712 and BaseDualSigned, default run and mock_fn return Ok(cases_verified: 120), and defective payloads return exact ValidSampleDecodeFailed and MalformedSampleAccepted errors.
+/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
+/// Contract: run_intent_and_voucher_form_conformance satisfies IntentVoucherConformanceFn, replays persisted conformance and fuzz regressions, verifies all four closed form descriptors across boundary, round-trip, CAIP-2 projection, X33@v2 unsigned-transcript invariance, and malformed-refusal checks, and halts with Err(IntentVoucherConformanceError) naming the violated IntentVoucherConformanceCheck when a valid sample fails or a malformed check accepts a valid sample.
+/// Arrange: default conformance deps, seeded params (proptest_cases 8), and payload, persisted fuzz IntentAndVoucherFormsRegressionCase fixtures, defective regression cases (zero chain_id SignedIntentView under SignedIntentValidRoundTrip and valid ClaimVoucherView under ClaimVoucherMalformedRefusal), default built malformed signed-intent/claim-voucher samples and valid SignedIntentView sample, and mock_run_intent_and_voucher_form_conformance.
+/// Act: replay persisted fuzz IntentAndVoucherFormsRegressionCase fixtures across untrusted boundary intakes, collect IntentVoucherConformanceCheck::ALL spellings, and invoke run_intent_and_voucher_form_conformance (on default and defective regression payloads) and mock_run_intent_and_voucher_form_conformance.
+/// Assert: fuzz regression fixtures fail closed without accepting malformed data, check spellings are 6 distinct names, built malformed and valid samples default to EvmEip712 and BaseDualSigned, default run and mock_fn return Ok(cases_verified: 120), and defective payloads return exact ValidSampleDecodeFailed and MalformedSampleAccepted errors.
 #[test]
 fn run_intent_and_voucher_form_conformance_verifies_all_forms_and_detects_violations() {
     // Arrange
+    let fuzz_regressions = [
+        build_intent_and_voucher_forms_regression_case(
+            IntentAndVoucherFormsRegressionCaseOverrides::default(),
+        ),
+        build_intent_and_voucher_forms_regression_case(
+            IntentAndVoucherFormsRegressionCaseOverrides {
+                raw_input: Some(vec![1_u8]),
+            },
+        ),
+        build_intent_and_voucher_forms_regression_case(
+            IntentAndVoucherFormsRegressionCaseOverrides {
+                raw_input: Some(b"chainpq:0".to_vec()),
+            },
+        ),
+    ];
     let runner_fn: IntentVoucherConformanceFn = run_intent_and_voucher_form_conformance;
     let mock_fn: IntentVoucherConformanceFn = mock_run_intent_and_voucher_form_conformance;
     let deps = build_intent_voucher_conformance_deps(IntentVoucherConformanceDepsOverrides);
@@ -227,6 +254,38 @@ fn run_intent_and_voucher_form_conformance_verifies_all_forms_and_detects_violat
     );
 
     // Assert
+    for fuzz_case in &fuzz_regressions {
+        if let Ok(text) = std::str::from_utf8(&fuzz_case.raw_input) {
+            assert!(Caip2ChainId::try_from_caip2_text(text).is_err());
+            for form in SignedIntentFormDescriptor::ALL {
+                assert!(form.admit_caip2_chain_id(text).is_err());
+            }
+        }
+        for form in SignedIntentFormDescriptor::ALL {
+            let wrapped = wrap_malformed_signed_intent(form, fuzz_case.raw_input.clone());
+            assert!(
+                wrapped
+                    .decode_receipt(build_signed_intent_receipt_params(
+                        SignedIntentReceiptParamsOverrides {
+                            accepted_form: Some(form),
+                        },
+                    ))
+                    .is_err()
+            );
+        }
+        for form in ClaimVoucherFormDescriptor::ALL {
+            let wrapped = wrap_malformed_claim_voucher(form, fuzz_case.raw_input.clone());
+            assert!(
+                wrapped
+                    .decode_receipt(build_claim_voucher_receipt_params(
+                        ClaimVoucherReceiptParamsOverrides {
+                            accepted_form: Some(form),
+                        },
+                    ))
+                    .is_err()
+            );
+        }
+    }
     assert_eq!(check_names.len(), 6);
     assert_eq!(
         extra_malformed_intent.form_descriptor,

@@ -1,4 +1,4 @@
-//! [`DeliveryStatementProduct::decode_receipt`] receipt-decoder conformance check across all `14` closed statement form descriptors.
+//! [`DeliveryStatementProduct::decode_receipt`] receipt-decoder conformance check across all `16` closed statement form descriptors.
 
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 
@@ -11,8 +11,8 @@ use crate::merkle_commitment::CommitmentSchemeId;
 
 use super::common_and_digest::{
     are_addressing_widths_compatible, decode_asset_root, decode_entitlement_product,
-    decode_evm_frame, decode_initial_pq_anchor, decode_interval_product,
-    decode_param_digest_product, decode_principal_product, decode_suite_id_product,
+    decode_initial_pq_anchor, decode_interval_product, decode_param_digest_product,
+    decode_principal_product, decode_suite_id_product, decode_versioned_evm_frame,
     validate_purpose_transitions,
 };
 use super::interface::{
@@ -106,11 +106,11 @@ fn validate_statement_wire_header(
 
     let purpose = DeliveryPurpose::try_from_wire_code(*raw_purpose)?;
     if !accepted_form.admits_purpose(purpose) {
-        if purpose == DeliveryPurpose::Grant && expected_scope == IdentityScope::EntitlementScope {
+        if purpose == DeliveryPurpose::Grant && expected_scope == IdentityScope::Entitlement {
             return Err(
                 DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                     credential_form: expected_cf,
-                    identity_scope: IdentityScope::EntitlementScope,
+                    identity_scope: IdentityScope::Entitlement,
                 },
             );
         }
@@ -229,6 +229,222 @@ fn decode_common_context(
     })
 }
 
+fn decode_schnorr_mint_tail(
+    accepted_form: DeliveryStatementFormDescriptor,
+    common: DeliveryStatementCommonContext,
+    trailing_fields: &[FieldValue],
+    actual_fields: usize,
+) -> Result<ChainedSchnorrMintStatementView, DeliveryStatementsError> {
+    let [
+        FieldValue::Bytes(recipient_pk_raw),
+        FieldValue::Bytes(new_env_raw),
+    ] = trailing_fields
+    else {
+        return Err(DeliveryStatementsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 24,
+                actual_fields,
+            },
+        ));
+    };
+    let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
+        accepted_form.recipient_public_key_form(),
+        &common.suite_id,
+        recipient_pk_raw,
+    )?;
+    let new_envelope = decode_and_bind_envelope_subframe(
+        accepted_form.envelope_form(),
+        &common.parameter_set_digest,
+        new_env_raw,
+    )?;
+    Ok(ChainedSchnorrMintStatementView {
+        verifier_form: accepted_form.verifier_form(),
+        credential_form: accepted_form.credential_form(),
+        common,
+        recipient_envelope_public_key,
+        new_envelope,
+    })
+}
+
+fn decode_schnorr_transfer_tail(
+    accepted_form: DeliveryStatementFormDescriptor,
+    common: DeliveryStatementCommonContext,
+    trailing_fields: &[FieldValue],
+    actual_fields: usize,
+) -> Result<ChainedSchnorrTransferStatementView, DeliveryStatementsError> {
+    let [
+        FieldValue::Bytes(author_pk_raw),
+        FieldValue::Bytes(recipient_pk_raw),
+        FieldValue::Bytes64(prev_digest),
+        FieldValue::Bytes(prev_env_raw),
+        FieldValue::Bytes(new_env_raw),
+    ] = trailing_fields
+    else {
+        return Err(DeliveryStatementsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 27,
+                actual_fields,
+            },
+        ));
+    };
+    if *prev_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
+        return Err(DeliveryStatementsError::ZeroPreviousEnvelopeDigest);
+    }
+    let pk_form = accepted_form.recipient_public_key_form();
+    let env_form = accepted_form.envelope_form();
+    let author_envelope_public_key =
+        decode_and_bind_public_key_subframe(pk_form, &common.suite_id, author_pk_raw)?;
+    let recipient_envelope_public_key =
+        decode_and_bind_public_key_subframe(pk_form, &common.suite_id, recipient_pk_raw)?;
+    let previous_envelope =
+        decode_and_bind_envelope_subframe(env_form, &common.parameter_set_digest, prev_env_raw)?;
+    let new_envelope =
+        decode_and_bind_envelope_subframe(env_form, &common.parameter_set_digest, new_env_raw)?;
+    if previous_envelope == new_envelope || prev_env_raw == new_env_raw {
+        return Err(DeliveryStatementsError::UnchangedChainedEnvelope);
+    }
+    Ok(ChainedSchnorrTransferStatementView {
+        verifier_form: accepted_form.verifier_form(),
+        credential_form: accepted_form.credential_form(),
+        common,
+        author_envelope_public_key,
+        recipient_envelope_public_key,
+        previous_envelope_digest: *prev_digest,
+        previous_envelope,
+        new_envelope,
+    })
+}
+
+fn decode_unchained_lnp22_tail(
+    accepted_form: DeliveryStatementFormDescriptor,
+    common: DeliveryStatementCommonContext,
+    trailing_fields: &[FieldValue],
+    actual_fields: usize,
+) -> Result<UnchainedLnp22StatementView, DeliveryStatementsError> {
+    let [
+        FieldValue::Bytes(recipient_pk_raw),
+        FieldValue::Bytes(new_env_raw),
+    ] = trailing_fields
+    else {
+        return Err(DeliveryStatementsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 24,
+                actual_fields,
+            },
+        ));
+    };
+    let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
+        accepted_form.recipient_public_key_form(),
+        &common.suite_id,
+        recipient_pk_raw,
+    )?;
+    let new_envelope = decode_and_bind_envelope_subframe(
+        accepted_form.envelope_form(),
+        &common.parameter_set_digest,
+        new_env_raw,
+    )?;
+    Ok(UnchainedLnp22StatementView {
+        verifier_form: accepted_form.verifier_form(),
+        common,
+        recipient_envelope_public_key,
+        new_envelope,
+    })
+}
+
+fn decode_alt_d_mint_tail(
+    accepted_form: DeliveryStatementFormDescriptor,
+    common: DeliveryStatementCommonContext,
+    trailing_fields: &[FieldValue],
+    actual_fields: usize,
+) -> Result<AlternativeDConjunctiveMintStatementView, DeliveryStatementsError> {
+    let [
+        FieldValue::Bytes64(t3_digest),
+        FieldValue::Bytes(recipient_pk_raw),
+        FieldValue::Bytes(new_env_raw),
+    ] = trailing_fields
+    else {
+        return Err(DeliveryStatementsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 25,
+                actual_fields,
+            },
+        ));
+    };
+    if *t3_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
+        return Err(DeliveryStatementsError::ZeroSharedT3ContextDigest);
+    }
+    let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
+        accepted_form.recipient_public_key_form(),
+        &common.suite_id,
+        recipient_pk_raw,
+    )?;
+    let new_envelope = decode_and_bind_envelope_subframe(
+        accepted_form.envelope_form(),
+        &common.parameter_set_digest,
+        new_env_raw,
+    )?;
+    Ok(AlternativeDConjunctiveMintStatementView {
+        verifier_form: accepted_form.verifier_form(),
+        common,
+        shared_t3_context_digest: *t3_digest,
+        recipient_envelope_public_key,
+        new_envelope,
+    })
+}
+
+fn decode_alt_d_transfer_tail(
+    accepted_form: DeliveryStatementFormDescriptor,
+    common: DeliveryStatementCommonContext,
+    trailing_fields: &[FieldValue],
+    actual_fields: usize,
+) -> Result<AlternativeDConjunctiveTransferStatementView, DeliveryStatementsError> {
+    let [
+        FieldValue::Bytes64(t3_digest),
+        FieldValue::Bytes(author_pk_raw),
+        FieldValue::Bytes(recipient_pk_raw),
+        FieldValue::Bytes64(prev_digest),
+        FieldValue::Bytes(prev_env_raw),
+        FieldValue::Bytes(new_env_raw),
+    ] = trailing_fields
+    else {
+        return Err(DeliveryStatementsError::CanonicalCodec(
+            CanonicalCodecError::FieldCountMismatch {
+                expected_fields: 28,
+                actual_fields,
+            },
+        ));
+    };
+    if *t3_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
+        return Err(DeliveryStatementsError::ZeroSharedT3ContextDigest);
+    }
+    if *prev_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
+        return Err(DeliveryStatementsError::ZeroPreviousEnvelopeDigest);
+    }
+    let pk_form = accepted_form.recipient_public_key_form();
+    let env_form = accepted_form.envelope_form();
+    let author_envelope_public_key =
+        decode_and_bind_public_key_subframe(pk_form, &common.suite_id, author_pk_raw)?;
+    let recipient_envelope_public_key =
+        decode_and_bind_public_key_subframe(pk_form, &common.suite_id, recipient_pk_raw)?;
+    let previous_envelope =
+        decode_and_bind_envelope_subframe(env_form, &common.parameter_set_digest, prev_env_raw)?;
+    let new_envelope =
+        decode_and_bind_envelope_subframe(env_form, &common.parameter_set_digest, new_env_raw)?;
+    if previous_envelope == new_envelope || prev_env_raw == new_env_raw {
+        return Err(DeliveryStatementsError::UnchangedChainedEnvelope);
+    }
+    Ok(AlternativeDConjunctiveTransferStatementView {
+        verifier_form: accepted_form.verifier_form(),
+        common,
+        shared_t3_context_digest: *t3_digest,
+        author_envelope_public_key,
+        recipient_envelope_public_key,
+        previous_envelope_digest: *prev_digest,
+        previous_envelope,
+        new_envelope,
+    })
+}
+
 impl DeliveryStatementProduct {
     /// Receipt-decoder conformance check returning [`DeliveryStatementView`].
     pub fn decode_receipt(
@@ -243,13 +459,14 @@ impl DeliveryStatementProduct {
         }
 
         let schema = params.accepted_form.schema()?;
-        let frame = decode_evm_frame(schema, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(schema, &self.encoding)?;
         let all_fields = frame.fields();
+        let actual_count = frame.field_count();
         let Some(header_fields) = all_fields.get(..22) else {
             return Err(DeliveryStatementsError::CanonicalCodec(
                 CanonicalCodecError::FieldCountMismatch {
                     expected_fields: 22,
-                    actual_fields: frame.field_count(),
+                    actual_fields: actual_count,
                 },
             ));
         };
@@ -257,278 +474,96 @@ impl DeliveryStatementProduct {
             return Err(DeliveryStatementsError::CanonicalCodec(
                 CanonicalCodecError::FieldCountMismatch {
                     expected_fields: 22,
-                    actual_fields: frame.field_count(),
+                    actual_fields: actual_count,
                 },
             ));
         };
 
         let hdr = validate_statement_wire_header(params.accepted_form, header_fields)?;
         let common = decode_common_context(&hdr, header_fields)?;
-        let pk_form = params.accepted_form.recipient_public_key_form();
-        let env_form = params.accepted_form.envelope_form();
-        let vf = params.accepted_form.verifier_form();
-        let cf = params.accepted_form.credential_form();
+        let f = params.accepted_form;
 
-        match params.accepted_form {
-            DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint
-            | DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementMint
-            | DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetMint
-            | DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementMint => {
-                let [
-                    FieldValue::Bytes(recipient_pk_raw),
-                    FieldValue::Bytes(new_env_raw),
-                ] = trailing_fields
-                else {
-                    return Err(DeliveryStatementsError::CanonicalCodec(
-                        CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 24,
-                            actual_fields: frame.field_count(),
-                        },
-                    ));
-                };
-                let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
-                    pk_form,
-                    &common.suite_id,
-                    recipient_pk_raw,
-                )?;
-                let new_envelope = decode_and_bind_envelope_subframe(
-                    env_form,
-                    &common.parameter_set_digest,
-                    new_env_raw,
-                )?;
-                let inner = ChainedSchnorrMintStatementView {
-                    verifier_form: vf,
-                    credential_form: cf,
-                    common,
-                    recipient_envelope_public_key,
-                    new_envelope,
-                };
-                match params.accepted_form {
-                    DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint => Ok(
-                        DeliveryStatementView::ChainedSchnorrBls12_381AssetMint(inner),
-                    ),
-                    DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementMint => {
-                        Ok(DeliveryStatementView::ChainedSchnorrBls12_381EntitlementMint(inner))
-                    }
-                    DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetMint => {
-                        Ok(DeliveryStatementView::ChainedSchnorrBn254AssetMint(inner))
-                    }
-                    _ => Ok(DeliveryStatementView::ChainedSchnorrBn254EntitlementMint(
-                        inner,
-                    )),
-                }
+        match f {
+            DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetMint => {
+                Ok(DeliveryStatementView::ChainedSchnorrBls12_381AssetMint(
+                    decode_schnorr_mint_tail(f, common, trailing_fields, actual_count)?,
+                ))
             }
-            DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetTransfer
-            | DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementTransfer
-            | DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetTransfer
-            | DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementTransfer => {
-                let [
-                    FieldValue::Bytes(author_pk_raw),
-                    FieldValue::Bytes(recipient_pk_raw),
-                    FieldValue::Bytes64(prev_digest),
-                    FieldValue::Bytes(prev_env_raw),
-                    FieldValue::Bytes(new_env_raw),
-                ] = trailing_fields
-                else {
-                    return Err(DeliveryStatementsError::CanonicalCodec(
-                        CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 27,
-                            actual_fields: frame.field_count(),
-                        },
-                    ));
-                };
-                if *prev_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
-                    return Err(DeliveryStatementsError::ZeroPreviousEnvelopeDigest);
-                }
-                let author_envelope_public_key =
-                    decode_and_bind_public_key_subframe(pk_form, &common.suite_id, author_pk_raw)?;
-                let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
-                    pk_form,
-                    &common.suite_id,
-                    recipient_pk_raw,
-                )?;
-                let previous_envelope = decode_and_bind_envelope_subframe(
-                    env_form,
-                    &common.parameter_set_digest,
-                    prev_env_raw,
-                )?;
-                let new_envelope = decode_and_bind_envelope_subframe(
-                    env_form,
-                    &common.parameter_set_digest,
-                    new_env_raw,
-                )?;
-                if previous_envelope == new_envelope || prev_env_raw == new_env_raw {
-                    return Err(DeliveryStatementsError::UnchangedChainedEnvelope);
-                }
-                let inner = ChainedSchnorrTransferStatementView {
-                    verifier_form: vf,
-                    credential_form: cf,
-                    common,
-                    author_envelope_public_key,
-                    recipient_envelope_public_key,
-                    previous_envelope_digest: *prev_digest,
-                    previous_envelope,
-                    new_envelope,
-                };
-                match params.accepted_form {
-                    DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetTransfer => Ok(
-                        DeliveryStatementView::ChainedSchnorrBls12_381AssetTransfer(inner),
-                    ),
-                    DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementTransfer => {
-                        Ok(
-                            DeliveryStatementView::ChainedSchnorrBls12_381EntitlementTransfer(
-                                inner,
-                            ),
-                        )
-                    }
-                    DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetTransfer => Ok(
-                        DeliveryStatementView::ChainedSchnorrBn254AssetTransfer(inner),
-                    ),
-                    _ => Ok(DeliveryStatementView::ChainedSchnorrBn254EntitlementTransfer(inner)),
-                }
+            DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementMint => Ok(
+                DeliveryStatementView::ChainedSchnorrBls12_381EntitlementMint(
+                    decode_schnorr_mint_tail(f, common, trailing_fields, actual_count)?,
+                ),
+            ),
+            DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetMint => {
+                Ok(DeliveryStatementView::ChainedSchnorrBn254AssetMint(
+                    decode_schnorr_mint_tail(f, common, trailing_fields, actual_count)?,
+                ))
             }
-            DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset
-            | DeliveryStatementFormDescriptor::UnchainedLnp22RegimeAAsset => {
-                let [
-                    FieldValue::Bytes(recipient_pk_raw),
-                    FieldValue::Bytes(new_env_raw),
-                ] = trailing_fields
-                else {
-                    return Err(DeliveryStatementsError::CanonicalCodec(
-                        CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 24,
-                            actual_fields: frame.field_count(),
-                        },
-                    ));
-                };
-                let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
-                    pk_form,
-                    &common.suite_id,
-                    recipient_pk_raw,
-                )?;
-                let new_envelope = decode_and_bind_envelope_subframe(
-                    env_form,
-                    &common.parameter_set_digest,
-                    new_env_raw,
-                )?;
-                let inner = UnchainedLnp22StatementView {
-                    verifier_form: vf,
-                    common,
-                    recipient_envelope_public_key,
-                    new_envelope,
-                };
-                match params.accepted_form {
-                    DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset => {
-                        Ok(DeliveryStatementView::UnchainedLnp22RegimeBAsset(inner))
-                    }
-                    _ => Ok(DeliveryStatementView::UnchainedLnp22RegimeAAsset(inner)),
-                }
+            DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementMint => {
+                Ok(DeliveryStatementView::ChainedSchnorrBn254EntitlementMint(
+                    decode_schnorr_mint_tail(f, common, trailing_fields, actual_count)?,
+                ))
             }
-            DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBMint
-            | DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeAMint => {
-                let [
-                    FieldValue::Bytes64(t3_digest),
-                    FieldValue::Bytes(recipient_pk_raw),
-                    FieldValue::Bytes(new_env_raw),
-                ] = trailing_fields
-                else {
-                    return Err(DeliveryStatementsError::CanonicalCodec(
-                        CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 25,
-                            actual_fields: frame.field_count(),
-                        },
-                    ));
-                };
-                if *t3_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
-                    return Err(DeliveryStatementsError::ZeroSharedT3ContextDigest);
-                }
-                let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
-                    pk_form,
-                    &common.suite_id,
-                    recipient_pk_raw,
-                )?;
-                let new_envelope = decode_and_bind_envelope_subframe(
-                    env_form,
-                    &common.parameter_set_digest,
-                    new_env_raw,
-                )?;
-                let inner = AlternativeDConjunctiveMintStatementView {
-                    verifier_form: vf,
-                    common,
-                    shared_t3_context_digest: *t3_digest,
-                    recipient_envelope_public_key,
-                    new_envelope,
-                };
-                match params.accepted_form {
-                    DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBMint => Ok(
-                        DeliveryStatementView::AlternativeDConjunctiveRegimeBMint(inner),
-                    ),
-                    _ => Ok(DeliveryStatementView::AlternativeDConjunctiveRegimeAMint(
-                        inner,
-                    )),
-                }
+            DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381AssetTransfer => {
+                Ok(DeliveryStatementView::ChainedSchnorrBls12_381AssetTransfer(
+                    decode_schnorr_transfer_tail(f, common, trailing_fields, actual_count)?,
+                ))
             }
-            DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBTransfer
-            | DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeATransfer => {
-                let [
-                    FieldValue::Bytes64(t3_digest),
-                    FieldValue::Bytes(author_pk_raw),
-                    FieldValue::Bytes(recipient_pk_raw),
-                    FieldValue::Bytes64(prev_digest),
-                    FieldValue::Bytes(prev_env_raw),
-                    FieldValue::Bytes(new_env_raw),
-                ] = trailing_fields
-                else {
-                    return Err(DeliveryStatementsError::CanonicalCodec(
-                        CanonicalCodecError::FieldCountMismatch {
-                            expected_fields: 28,
-                            actual_fields: frame.field_count(),
-                        },
-                    ));
-                };
-                if *t3_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
-                    return Err(DeliveryStatementsError::ZeroSharedT3ContextDigest);
-                }
-                if *prev_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
-                    return Err(DeliveryStatementsError::ZeroPreviousEnvelopeDigest);
-                }
-                let author_envelope_public_key =
-                    decode_and_bind_public_key_subframe(pk_form, &common.suite_id, author_pk_raw)?;
-                let recipient_envelope_public_key = decode_and_bind_public_key_subframe(
-                    pk_form,
-                    &common.suite_id,
-                    recipient_pk_raw,
-                )?;
-                let previous_envelope = decode_and_bind_envelope_subframe(
-                    env_form,
-                    &common.parameter_set_digest,
-                    prev_env_raw,
-                )?;
-                let new_envelope = decode_and_bind_envelope_subframe(
-                    env_form,
-                    &common.parameter_set_digest,
-                    new_env_raw,
-                )?;
-                if previous_envelope == new_envelope || prev_env_raw == new_env_raw {
-                    return Err(DeliveryStatementsError::UnchangedChainedEnvelope);
-                }
-                let inner = AlternativeDConjunctiveTransferStatementView {
-                    verifier_form: vf,
-                    common,
-                    shared_t3_context_digest: *t3_digest,
-                    author_envelope_public_key,
-                    recipient_envelope_public_key,
-                    previous_envelope_digest: *prev_digest,
-                    previous_envelope,
-                    new_envelope,
-                };
-                match params.accepted_form {
-                    DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBTransfer => {
-                        Ok(DeliveryStatementView::AlternativeDConjunctiveRegimeBTransfer(inner))
-                    }
-                    _ => Ok(DeliveryStatementView::AlternativeDConjunctiveRegimeATransfer(inner)),
-                }
+            DeliveryStatementFormDescriptor::ChainedSchnorrBls12_381EntitlementTransfer => Ok(
+                DeliveryStatementView::ChainedSchnorrBls12_381EntitlementTransfer(
+                    decode_schnorr_transfer_tail(f, common, trailing_fields, actual_count)?,
+                ),
+            ),
+            DeliveryStatementFormDescriptor::ChainedSchnorrBn254AssetTransfer => {
+                Ok(DeliveryStatementView::ChainedSchnorrBn254AssetTransfer(
+                    decode_schnorr_transfer_tail(f, common, trailing_fields, actual_count)?,
+                ))
             }
+            DeliveryStatementFormDescriptor::ChainedSchnorrBn254EntitlementTransfer => Ok(
+                DeliveryStatementView::ChainedSchnorrBn254EntitlementTransfer(
+                    decode_schnorr_transfer_tail(f, common, trailing_fields, actual_count)?,
+                ),
+            ),
+            DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset => {
+                Ok(DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(
+                    decode_unchained_lnp22_tail(f, common, trailing_fields, actual_count)?,
+                ))
+            }
+            DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeAAsset => {
+                Ok(DeliveryStatementView::UnchainedLnp22Cat5RegimeAAsset(
+                    decode_unchained_lnp22_tail(f, common, trailing_fields, actual_count)?,
+                ))
+            }
+            DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeBAsset => {
+                Ok(DeliveryStatementView::UnchainedLnp22Cat3RegimeBAsset(
+                    decode_unchained_lnp22_tail(f, common, trailing_fields, actual_count)?,
+                ))
+            }
+            DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeAAsset => {
+                Ok(DeliveryStatementView::UnchainedLnp22Cat3RegimeAAsset(
+                    decode_unchained_lnp22_tail(f, common, trailing_fields, actual_count)?,
+                ))
+            }
+            DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBMint => {
+                Ok(DeliveryStatementView::AlternativeDConjunctiveRegimeBMint(
+                    decode_alt_d_mint_tail(f, common, trailing_fields, actual_count)?,
+                ))
+            }
+            DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeAMint => {
+                Ok(DeliveryStatementView::AlternativeDConjunctiveRegimeAMint(
+                    decode_alt_d_mint_tail(f, common, trailing_fields, actual_count)?,
+                ))
+            }
+            DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBTransfer => Ok(
+                DeliveryStatementView::AlternativeDConjunctiveRegimeBTransfer(
+                    decode_alt_d_transfer_tail(f, common, trailing_fields, actual_count)?,
+                ),
+            ),
+            DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeATransfer => Ok(
+                DeliveryStatementView::AlternativeDConjunctiveRegimeATransfer(
+                    decode_alt_d_transfer_tail(f, common, trailing_fields, actual_count)?,
+                ),
+            ),
         }
     }
 }

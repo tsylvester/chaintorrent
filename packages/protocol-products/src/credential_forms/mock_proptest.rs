@@ -1,6 +1,6 @@
 //! Multi-sample seeded `proptest` form builders (`arb_*`) covering every closed `*FormDescriptor` variant, exact boundary extreme, and seeded interior range for [`super`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::SecretWrapper;
 use proptest::collection;
@@ -165,92 +165,125 @@ pub(super) fn arb_protocol_witness_wrapper(
         .boxed()
 }
 
+fn arb_c12_mp_parameter_set_material() -> BoxedStrategy<C12MpParameterSetMaterialView> {
+    (
+        arb_parameter_set_digest(),
+        arb_non_zero_bounded_vec(MIN_C12_MP_MATRIX_A_BYTES, MAX_C12_MP_MATRIX_A_BYTES),
+        arb_non_zero_bounded_vec(MIN_C12_MP_SYNDROME_U_BYTES, MAX_C12_MP_SYNDROME_U_BYTES),
+        arb_non_zero_bounded_vec(MIN_C12_MP_HINT_Z_PUB_BYTES, MAX_C12_MP_HINT_Z_PUB_BYTES),
+    )
+        .prop_map(
+            |(digest, matrix_a, syndrome_u, hint_z_pub)| C12MpParameterSetMaterialView {
+                parameter_set_digest: digest,
+                matrix_a_bytes: matrix_a,
+                target_syndrome_u_bytes: syndrome_u,
+                public_hint_z_pub_bytes: hint_z_pub,
+            },
+        )
+        .boxed()
+}
+
+fn arb_bls12_381_parameter_set_material()
+-> BoxedStrategy<BonehBoyenBls12_381ParameterSetMaterialView> {
+    (
+        arb_parameter_set_digest(),
+        arb_eip2537_g1_bytes(),
+        arb_eip2537_g1_bytes(),
+        arb_eip2537_g1_bytes(),
+        arb_eip2537_g2_bytes(),
+        arb_eip2537_g2_bytes(),
+    )
+        .prop_map(
+            |(digest, g1, u0, u1, g2, hpub)| BonehBoyenBls12_381ParameterSetMaterialView {
+                parameter_set_digest: digest,
+                g1,
+                u0,
+                u1,
+                g2,
+                hpub,
+            },
+        )
+        .boxed()
+}
+
+fn arb_bn254_parameter_set_material() -> BoxedStrategy<BonehBoyenBn254ParameterSetMaterialView> {
+    (
+        arb_parameter_set_digest(),
+        arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
+        arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
+        arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
+        arb_non_zero_fixed_bytes::<BN254_EIP197_G2_BYTES>(),
+        arb_non_zero_fixed_bytes::<BN254_EIP197_G2_BYTES>(),
+    )
+        .prop_map(
+            |(digest, g1, u0, u1, g2, hpub)| BonehBoyenBn254ParameterSetMaterialView {
+                parameter_set_digest: digest,
+                g1,
+                u0,
+                u1,
+                g2,
+                hpub,
+            },
+        )
+        .boxed()
+}
+
+fn arb_c12_mp_issuance_secret_material() -> BoxedStrategy<C12MpIssuanceSecretMaterialView> {
+    (
+        arb_parameter_set_digest(),
+        arb_issuance_secret_wrapper(MIN_C12_MP_TRAPDOOR_T0_BYTES, MAX_C12_MP_TRAPDOOR_T0_BYTES),
+    )
+        .prop_map(|(digest, trapdoor_t0)| C12MpIssuanceSecretMaterialView {
+            parameter_set_digest: digest,
+            trapdoor_t0,
+        })
+        .boxed()
+}
+
+fn arb_boneh_boyen_issuance_secret_material() -> BoxedStrategy<BonehBoyenIssuanceSecretMaterialView>
+{
+    (
+        arb_parameter_set_digest(),
+        arb_issuance_secret_wrapper(PAIRING_SCALAR_BYTES, PAIRING_SCALAR_BYTES),
+    )
+        .prop_map(
+            |(digest, master_scalar_alpha)| BonehBoyenIssuanceSecretMaterialView {
+                parameter_set_digest: digest,
+                master_scalar_alpha,
+            },
+        )
+        .boxed()
+}
+
 /// Multi-sample seeded `proptest` form builder for [`ParameterSetProduct`] under `form_descriptor`.
 pub fn arb_parameter_set_product_for_form(
     form_descriptor: ParameterSetFormDescriptor,
 ) -> BoxedStrategy<ParameterSetProduct> {
-    match form_descriptor {
-        ParameterSetFormDescriptor::C12MpAsset => (
-            arb_parameter_set_digest(),
-            arb_non_zero_bounded_vec(MIN_C12_MP_MATRIX_A_BYTES, MAX_C12_MP_MATRIX_A_BYTES),
-            arb_non_zero_bounded_vec(MIN_C12_MP_SYNDROME_U_BYTES, MAX_C12_MP_SYNDROME_U_BYTES),
-            arb_non_zero_bounded_vec(MIN_C12_MP_HINT_Z_PUB_BYTES, MAX_C12_MP_HINT_Z_PUB_BYTES),
-        )
-            .prop_map(move |(digest, matrix_a, syndrome_u, hint_z_pub)| {
-                ParameterSetProduct::try_new(ParameterSetProductConstructorParams {
-                    form_descriptor,
-                    view: ParameterSetView::C12MpAsset(C12MpParameterSetMaterialView {
-                        parameter_set_digest: digest,
-                        matrix_a_bytes: matrix_a,
-                        target_syndrome_u_bytes: syndrome_u,
-                        public_hint_z_pub_bytes: hint_z_pub,
-                    }),
-                })
-                .expect("seeded C12MpAsset ParameterSetProduct encodes validly")
-            })
+    let view_strategy = match form_descriptor {
+        ParameterSetFormDescriptor::C12MpCat5Asset => arb_c12_mp_parameter_set_material()
+            .prop_map(ParameterSetView::C12MpCat5Asset)
             .boxed(),
-        ParameterSetFormDescriptor::BonehBoyenBls12_381Asset
-        | ParameterSetFormDescriptor::BonehBoyenBls12_381Entitlement => (
-            arb_parameter_set_digest(),
-            arb_eip2537_g1_bytes(),
-            arb_eip2537_g1_bytes(),
-            arb_eip2537_g1_bytes(),
-            arb_eip2537_g2_bytes(),
-            arb_eip2537_g2_bytes(),
-        )
-            .prop_map(move |(digest, g1, u0, u1, g2, hpub)| {
-                let inner = BonehBoyenBls12_381ParameterSetMaterialView {
-                    parameter_set_digest: digest,
-                    g1,
-                    u0,
-                    u1,
-                    g2,
-                    hpub,
-                };
-                let view = match form_descriptor {
-                    ParameterSetFormDescriptor::BonehBoyenBls12_381Asset => {
-                        ParameterSetView::BonehBoyenBls12_381Asset(inner)
-                    }
-                    _ => ParameterSetView::BonehBoyenBls12_381Entitlement(inner),
-                };
-                ParameterSetProduct::try_new(ParameterSetProductConstructorParams {
-                    form_descriptor,
-                    view,
-                })
-                .expect("seeded BLS12-381 ParameterSetProduct encodes validly")
-            })
+        ParameterSetFormDescriptor::C12MpCat3Asset => arb_c12_mp_parameter_set_material()
+            .prop_map(ParameterSetView::C12MpCat3Asset)
             .boxed(),
-        ParameterSetFormDescriptor::BonehBoyenBn254Asset
-        | ParameterSetFormDescriptor::BonehBoyenBn254Entitlement => (
-            arb_parameter_set_digest(),
-            arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
-            arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
-            arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
-            arb_non_zero_fixed_bytes::<BN254_EIP197_G2_BYTES>(),
-            arb_non_zero_fixed_bytes::<BN254_EIP197_G2_BYTES>(),
-        )
-            .prop_map(move |(digest, g1, u0, u1, g2, hpub)| {
-                let inner = BonehBoyenBn254ParameterSetMaterialView {
-                    parameter_set_digest: digest,
-                    g1,
-                    u0,
-                    u1,
-                    g2,
-                    hpub,
-                };
-                let view = match form_descriptor {
-                    ParameterSetFormDescriptor::BonehBoyenBn254Asset => {
-                        ParameterSetView::BonehBoyenBn254Asset(inner)
-                    }
-                    _ => ParameterSetView::BonehBoyenBn254Entitlement(inner),
-                };
-                ParameterSetProduct::try_new(ParameterSetProductConstructorParams {
-                    form_descriptor,
-                    view,
-                })
-                .expect("seeded BN254 ParameterSetProduct encodes validly")
-            })
+        ParameterSetFormDescriptor::BonehBoyenBls12_381Asset => {
+            arb_bls12_381_parameter_set_material()
+                .prop_map(ParameterSetView::BonehBoyenBls12_381Asset)
+                .boxed()
+        }
+        ParameterSetFormDescriptor::BonehBoyenBls12_381Entitlement => {
+            arb_bls12_381_parameter_set_material()
+                .prop_map(ParameterSetView::BonehBoyenBls12_381Entitlement)
+                .boxed()
+        }
+        ParameterSetFormDescriptor::BonehBoyenBn254Asset => arb_bn254_parameter_set_material()
+            .prop_map(ParameterSetView::BonehBoyenBn254Asset)
             .boxed(),
+        ParameterSetFormDescriptor::BonehBoyenBn254Entitlement => {
+            arb_bn254_parameter_set_material()
+                .prop_map(ParameterSetView::BonehBoyenBn254Entitlement)
+                .boxed()
+        }
         ParameterSetFormDescriptor::AlternativeDDualEntitlement => (
             arb_parameter_set_digest(),
             arb_non_zero_bounded_vec(MIN_C12_MP_MATRIX_A_BYTES, MAX_C12_MP_MATRIX_A_BYTES),
@@ -263,28 +296,33 @@ pub fn arb_parameter_set_product_for_form(
             arb_eip2537_g2_bytes(),
         )
             .prop_map(
-                move |(digest, matrix_a, syndrome_u, hint_z_pub, g1, u0, u1, g2, hpub)| {
-                    ParameterSetProduct::try_new(ParameterSetProductConstructorParams {
-                        form_descriptor,
-                        view: ParameterSetView::AlternativeDDualEntitlement(
-                            AlternativeDParameterSetMaterialView {
-                                parameter_set_digest: digest,
-                                matrix_a_bytes: matrix_a,
-                                target_syndrome_u_bytes: syndrome_u,
-                                public_hint_z_pub_bytes: hint_z_pub,
-                                g1,
-                                u0,
-                                u1,
-                                g2,
-                                hpub,
-                            },
-                        ),
-                    })
-                    .expect("seeded AlternativeD ParameterSetProduct encodes validly")
+                |(digest, matrix_a, syndrome_u, hint_z_pub, g1, u0, u1, g2, hpub)| {
+                    ParameterSetView::AlternativeDDualEntitlement(
+                        AlternativeDParameterSetMaterialView {
+                            parameter_set_digest: digest,
+                            matrix_a_bytes: matrix_a,
+                            target_syndrome_u_bytes: syndrome_u,
+                            public_hint_z_pub_bytes: hint_z_pub,
+                            g1,
+                            u0,
+                            u1,
+                            g2,
+                            hpub,
+                        },
+                    )
                 },
             )
             .boxed(),
-    }
+    };
+    view_strategy
+        .prop_map(move |view| {
+            ParameterSetProduct::try_new(ParameterSetProductConstructorParams {
+                form_descriptor,
+                view,
+            })
+            .expect("seeded ParameterSetProduct encodes validly")
+        })
+        .boxed()
 }
 
 /// Multi-sample seeded `proptest` form builder covering every closed [`ParameterSetFormDescriptor`] variant.
@@ -300,73 +338,58 @@ pub fn arb_parameter_set_product() -> BoxedStrategy<ParameterSetProduct> {
 pub fn arb_issuance_secret_product_for_form(
     form_descriptor: IssuanceSecretFormDescriptor,
 ) -> BoxedStrategy<IssuanceSecretProduct> {
-    match form_descriptor {
-        IssuanceSecretFormDescriptor::C12MpAsset => (
-            arb_parameter_set_digest(),
-            arb_issuance_secret_wrapper(MIN_C12_MP_TRAPDOOR_T0_BYTES, MAX_C12_MP_TRAPDOOR_T0_BYTES),
-        )
-            .prop_map(move |(digest, trapdoor_t0)| {
-                IssuanceSecretProduct::try_new(IssuanceSecretProductConstructorParams {
-                    form_descriptor,
-                    view: IssuanceSecretView::C12MpAsset(C12MpIssuanceSecretMaterialView {
-                        parameter_set_digest: digest,
-                        trapdoor_t0,
-                    }),
-                })
-                .expect("seeded C12MpAsset IssuanceSecretProduct encodes validly")
-            })
+    let view_strategy = match form_descriptor {
+        IssuanceSecretFormDescriptor::C12MpCat5Asset => arb_c12_mp_issuance_secret_material()
+            .prop_map(IssuanceSecretView::C12MpCat5Asset)
             .boxed(),
-        IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset
-        | IssuanceSecretFormDescriptor::BonehBoyenBls12_381Entitlement
-        | IssuanceSecretFormDescriptor::BonehBoyenBn254Asset
-        | IssuanceSecretFormDescriptor::BonehBoyenBn254Entitlement => (
-            arb_parameter_set_digest(),
-            arb_issuance_secret_wrapper(PAIRING_SCALAR_BYTES, PAIRING_SCALAR_BYTES),
-        )
-            .prop_map(move |(digest, master_scalar_alpha)| {
-                let inner = BonehBoyenIssuanceSecretMaterialView {
-                    parameter_set_digest: digest,
-                    master_scalar_alpha,
-                };
-                let view = match form_descriptor {
-                    IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset => {
-                        IssuanceSecretView::BonehBoyenBls12_381Asset(inner)
-                    }
-                    IssuanceSecretFormDescriptor::BonehBoyenBls12_381Entitlement => {
-                        IssuanceSecretView::BonehBoyenBls12_381Entitlement(inner)
-                    }
-                    IssuanceSecretFormDescriptor::BonehBoyenBn254Asset => {
-                        IssuanceSecretView::BonehBoyenBn254Asset(inner)
-                    }
-                    _ => IssuanceSecretView::BonehBoyenBn254Entitlement(inner),
-                };
-                IssuanceSecretProduct::try_new(IssuanceSecretProductConstructorParams {
-                    form_descriptor,
-                    view,
-                })
-                .expect("seeded BonehBoyen IssuanceSecretProduct encodes validly")
-            })
+        IssuanceSecretFormDescriptor::C12MpCat3Asset => arb_c12_mp_issuance_secret_material()
+            .prop_map(IssuanceSecretView::C12MpCat3Asset)
             .boxed(),
+        IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset => {
+            arb_boneh_boyen_issuance_secret_material()
+                .prop_map(IssuanceSecretView::BonehBoyenBls12_381Asset)
+                .boxed()
+        }
+        IssuanceSecretFormDescriptor::BonehBoyenBls12_381Entitlement => {
+            arb_boneh_boyen_issuance_secret_material()
+                .prop_map(IssuanceSecretView::BonehBoyenBls12_381Entitlement)
+                .boxed()
+        }
+        IssuanceSecretFormDescriptor::BonehBoyenBn254Asset => {
+            arb_boneh_boyen_issuance_secret_material()
+                .prop_map(IssuanceSecretView::BonehBoyenBn254Asset)
+                .boxed()
+        }
+        IssuanceSecretFormDescriptor::BonehBoyenBn254Entitlement => {
+            arb_boneh_boyen_issuance_secret_material()
+                .prop_map(IssuanceSecretView::BonehBoyenBn254Entitlement)
+                .boxed()
+        }
         IssuanceSecretFormDescriptor::AlternativeDDualEntitlement => (
             arb_parameter_set_digest(),
             arb_issuance_secret_wrapper(MIN_C12_MP_TRAPDOOR_T0_BYTES, MAX_C12_MP_TRAPDOOR_T0_BYTES),
             arb_issuance_secret_wrapper(PAIRING_SCALAR_BYTES, PAIRING_SCALAR_BYTES),
         )
-            .prop_map(move |(digest, trapdoor_t0, master_scalar_alpha)| {
-                IssuanceSecretProduct::try_new(IssuanceSecretProductConstructorParams {
-                    form_descriptor,
-                    view: IssuanceSecretView::AlternativeDDualEntitlement(
-                        AlternativeDIssuanceSecretMaterialView {
-                            parameter_set_digest: digest,
-                            trapdoor_t0,
-                            master_scalar_alpha,
-                        },
-                    ),
-                })
-                .expect("seeded AlternativeD IssuanceSecretProduct encodes validly")
+            .prop_map(|(digest, trapdoor_t0, master_scalar_alpha)| {
+                IssuanceSecretView::AlternativeDDualEntitlement(
+                    AlternativeDIssuanceSecretMaterialView {
+                        parameter_set_digest: digest,
+                        trapdoor_t0,
+                        master_scalar_alpha,
+                    },
+                )
             })
             .boxed(),
-    }
+    };
+    view_strategy
+        .prop_map(move |view| {
+            IssuanceSecretProduct::try_new(IssuanceSecretProductConstructorParams {
+                form_descriptor,
+                view,
+            })
+            .expect("seeded IssuanceSecretProduct encodes validly")
+        })
+        .boxed()
 }
 
 /// Multi-sample seeded `proptest` form builder covering every closed [`IssuanceSecretFormDescriptor`] variant.

@@ -1,4 +1,4 @@
-//! Closed domain and envelope-algebra identifier implementations (`EnvelopeFormsDomain` and `EnvelopeAlgebraIdentifier`) for [`super`].
+//! Closed domain, encoding-version, and envelope-algebra identifier implementations (`EnvelopeFormsDomain`, `EnvelopeFormsEncodingVersion`, and `EnvelopeAlgebraIdentifier`) for [`super`].
 
 use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 
@@ -7,8 +7,9 @@ use crate::key_commitment::DidKeyAgreementSuiteIdentifier;
 
 use super::interface::{
     EnvelopeAlgebraIdentifier, EnvelopeAlgebraIdentifierAdmissionReturn, EnvelopeFormsDomain,
-    EnvelopeFormsDomainAdmissionReturn, HPKE_KEM_ID_ML_KEM_1024, HPKE_KEM_ID_MLKEM1024_P384,
-    InternalAdmissionReturn,
+    EnvelopeFormsDomainAdmissionReturn, EnvelopeFormsEncodingVersion,
+    EnvelopeFormsEncodingVersionAdmissionReturn, HPKE_KEM_ID_ML_KEM_1024,
+    HPKE_KEM_ID_MLKEM1024_P384, InternalAdmissionReturn,
 };
 use super::interface_error::EnvelopeFormsError;
 
@@ -44,9 +45,10 @@ pub(super) fn admit_by_wire_code<T: Copy>(
 }
 
 impl EnvelopeFormsDomain {
-    /// Complete ordered array of all seven closed [`EnvelopeFormsDomain`] variants.
-    pub const ALL: [Self; 7] = [
+    /// Complete ordered array of all eight closed [`EnvelopeFormsDomain`] variants.
+    pub const ALL: [Self; 8] = [
         Self::Domain,
+        Self::EncodingVersion,
         Self::EnvelopeAlgebra,
         Self::EnvelopePublicKeyForm,
         Self::EnvelopeSecretKeyForm,
@@ -60,6 +62,7 @@ impl EnvelopeFormsDomain {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Domain => "domain",
+            Self::EncodingVersion => "encoding_version",
             Self::EnvelopeAlgebra => "envelope_algebra",
             Self::EnvelopePublicKeyForm => "envelope_public_key_form",
             Self::EnvelopeSecretKeyForm => "envelope_secret_key_form",
@@ -74,17 +77,18 @@ impl EnvelopeFormsDomain {
         admit_by_name(&Self::ALL, Self::name, Self::Domain, name)
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=7_u8`) for this domain identifier.
+    /// Distinct nonzero `u8` wire code (`1_u8..=8_u8`) for this domain identifier.
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
             Self::Domain => 1,
-            Self::EnvelopeAlgebra => 2,
-            Self::EnvelopePublicKeyForm => 3,
-            Self::EnvelopeSecretKeyForm => 4,
-            Self::PopStatementForm => 5,
-            Self::EnvelopeProductForm => 6,
-            Self::WrapCoinsForm => 7,
+            Self::EncodingVersion => 2,
+            Self::EnvelopeAlgebra => 3,
+            Self::EnvelopePublicKeyForm => 4,
+            Self::EnvelopeSecretKeyForm => 5,
+            Self::PopStatementForm => 6,
+            Self::EnvelopeProductForm => 7,
+            Self::WrapCoinsForm => 8,
         }
     }
 
@@ -110,27 +114,86 @@ impl TryFrom<u8> for EnvelopeFormsDomain {
     }
 }
 
+impl EnvelopeFormsEncodingVersion {
+    /// Complete ordered array of all closed [`EnvelopeFormsEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding version (`"v1"`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Admits boundary text into [`EnvelopeFormsEncodingVersion`].
+    pub fn try_from_name(name: &str) -> EnvelopeFormsEncodingVersionAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            EnvelopeFormsDomain::EncodingVersion,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8`) prepended ahead of `EvmAbiCodec` frames.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into [`EnvelopeFormsEncodingVersion`].
+    pub fn try_from_wire_code(wire_code: u8) -> EnvelopeFormsEncodingVersionAdmissionReturn {
+        admit_by_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            EnvelopeFormsDomain::EncodingVersion,
+            wire_code,
+        )
+    }
+}
+
+impl TryFrom<&str> for EnvelopeFormsEncodingVersion {
+    type Error = EnvelopeFormsError;
+
+    fn try_from(value: &str) -> EnvelopeFormsEncodingVersionAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for EnvelopeFormsEncodingVersion {
+    type Error = EnvelopeFormsError;
+
+    fn try_from(value: u8) -> EnvelopeFormsEncodingVersionAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
 impl EnvelopeAlgebraIdentifier {
-    /// Complete ordered array of all six closed [`EnvelopeAlgebraIdentifier`] variants.
-    pub const ALL: [Self; 6] = [
-        Self::ModuleLwe,
+    /// Complete ordered array of all seven closed [`EnvelopeAlgebraIdentifier`] variants.
+    pub const ALL: [Self; 7] = [
+        Self::ModuleLweCat5,
         Self::ElGamalBls12_381,
         Self::ElGamalBn254,
         Self::DualModuleLweBls12_381,
         Self::MlKem1024Pairwise,
         Self::MlKem1024P384Pairwise,
+        Self::ModuleLweCat3,
     ];
 
     /// Total canonical lowercase snake-case spelling for this envelope algebra.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::ModuleLwe => "module_lwe",
+            Self::ModuleLweCat5 => "module_lwe_cat5",
             Self::ElGamalBls12_381 => "elgamal_bls12_381",
             Self::ElGamalBn254 => "elgamal_bn254",
             Self::DualModuleLweBls12_381 => "dual_module_lwe_bls12_381",
             Self::MlKem1024Pairwise => "ml_kem_1024_pairwise",
             Self::MlKem1024P384Pairwise => "ml_kem_1024_p384_pairwise",
+            Self::ModuleLweCat3 => "module_lwe_cat3",
         }
     }
 
@@ -144,16 +207,17 @@ impl EnvelopeAlgebraIdentifier {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=6_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=7_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::ModuleLwe => 1,
+            Self::ModuleLweCat5 => 1,
             Self::ElGamalBls12_381 => 2,
             Self::ElGamalBn254 => 3,
             Self::DualModuleLweBls12_381 => 4,
             Self::MlKem1024Pairwise => 5,
             Self::MlKem1024P384Pairwise => 6,
+            Self::ModuleLweCat3 => 7,
         }
     }
 
@@ -171,7 +235,8 @@ impl EnvelopeAlgebraIdentifier {
     #[must_use]
     pub const fn uses_lattice_algebra(self) -> bool {
         match self {
-            Self::ModuleLwe
+            Self::ModuleLweCat5
+            | Self::ModuleLweCat3
             | Self::DualModuleLweBls12_381
             | Self::MlKem1024Pairwise
             | Self::MlKem1024P384Pairwise => true,
@@ -184,7 +249,10 @@ impl EnvelopeAlgebraIdentifier {
     pub const fn uses_pairing_algebra(self) -> bool {
         match self {
             Self::ElGamalBls12_381 | Self::ElGamalBn254 | Self::DualModuleLweBls12_381 => true,
-            Self::ModuleLwe | Self::MlKem1024Pairwise | Self::MlKem1024P384Pairwise => false,
+            Self::ModuleLweCat5
+            | Self::ModuleLweCat3
+            | Self::MlKem1024Pairwise
+            | Self::MlKem1024P384Pairwise => false,
         }
     }
 
@@ -192,7 +260,8 @@ impl EnvelopeAlgebraIdentifier {
     #[must_use]
     pub const fn is_recipient_delivery_algebra(self) -> bool {
         match self {
-            Self::ModuleLwe
+            Self::ModuleLweCat5
+            | Self::ModuleLweCat3
             | Self::ElGamalBls12_381
             | Self::ElGamalBn254
             | Self::DualModuleLweBls12_381 => true,
@@ -200,23 +269,25 @@ impl EnvelopeAlgebraIdentifier {
         }
     }
 
-    /// Reports whether this algebra serves `Q17g` pairwise device-pairing secret sync (`MemoryOnly` `dk_pair` per `IW-05`).
+    /// Reports whether this algebra serves `Q17g` pairwise device-pairing secret sync (`MemoryOnly` `dk_pair` per `IW-05@v2`).
     #[must_use]
     pub const fn is_pairwise_device_pairing_algebra(self) -> bool {
         match self {
             Self::MlKem1024Pairwise | Self::MlKem1024P384Pairwise => true,
-            Self::ModuleLwe
+            Self::ModuleLweCat5
+            | Self::ModuleLweCat3
             | Self::ElGamalBls12_381
             | Self::ElGamalBn254
             | Self::DualModuleLweBls12_381 => false,
         }
     }
 
-    /// Projects the [`SecretMaterialKind`] required for secret keys of this algebra (`RecipientEnvelopeSecret` vs `IW-05` `EphemeralPairingSecret`).
+    /// Projects the [`SecretMaterialKind`] required for secret keys of this algebra (`RecipientEnvelopeSecret` vs `IW-05@v2` `EphemeralPairingSecret`).
     #[must_use]
     pub const fn secret_key_material_kind(self) -> SecretMaterialKind {
         match self {
-            Self::ModuleLwe
+            Self::ModuleLweCat5
+            | Self::ModuleLweCat3
             | Self::ElGamalBls12_381
             | Self::ElGamalBn254
             | Self::DualModuleLweBls12_381 => SecretMaterialKind::RecipientEnvelopeSecret,
@@ -230,7 +301,8 @@ impl EnvelopeAlgebraIdentifier {
     #[must_use]
     pub const fn capability_choice(self) -> Option<AlgebraicCapabilityChoice> {
         match self {
-            Self::ModuleLwe => Some(AlgebraicCapabilityChoice::ModuleLweCat5),
+            Self::ModuleLweCat5 => Some(AlgebraicCapabilityChoice::ModuleLweCat5),
+            Self::ModuleLweCat3 => Some(AlgebraicCapabilityChoice::ModuleLweCat3),
             Self::ElGamalBls12_381 => Some(AlgebraicCapabilityChoice::Bls12_381),
             Self::ElGamalBn254 => Some(AlgebraicCapabilityChoice::Bn254),
             Self::DualModuleLweBls12_381 => Some(AlgebraicCapabilityChoice::DualModuleLweBls12_381),
@@ -242,7 +314,7 @@ impl EnvelopeAlgebraIdentifier {
     #[must_use]
     pub const fn did_key_agreement_suite(self) -> Option<DidKeyAgreementSuiteIdentifier> {
         match self {
-            Self::ModuleLwe | Self::DualModuleLweBls12_381 => {
+            Self::ModuleLweCat5 | Self::ModuleLweCat3 | Self::DualModuleLweBls12_381 => {
                 Some(DidKeyAgreementSuiteIdentifier::ChainTorrentModuleLweEnvelopeKey2026)
             }
             Self::MlKem1024Pairwise | Self::MlKem1024P384Pairwise => {
@@ -258,47 +330,67 @@ impl EnvelopeAlgebraIdentifier {
         match self {
             Self::MlKem1024Pairwise => Some(HPKE_KEM_ID_ML_KEM_1024),
             Self::MlKem1024P384Pairwise => Some(HPKE_KEM_ID_MLKEM1024_P384),
-            Self::ModuleLwe
+            Self::ModuleLweCat5
+            | Self::ModuleLweCat3
             | Self::ElGamalBls12_381
             | Self::ElGamalBn254
             | Self::DualModuleLweBls12_381 => None,
         }
     }
 
-    /// Checks whether `self` is compatible with wrapping `credential_form` (`CR-04`, `IW-05`, `S32`).
+    /// Checks whether `self` is compatible with wrapping `credential_form` (`CR-04@v2`, `IW-05@v2`, `S32@v2`).
     #[must_use]
     pub const fn admits_credential_form(self, credential_form: CredentialForm) -> bool {
-        matches!(
-            (self, credential_form),
-            (Self::ModuleLwe, CredentialForm::C12MpAsset)
-                | (
-                    Self::ElGamalBls12_381,
-                    CredentialForm::BonehBoyenBls12_381Asset
-                        | CredentialForm::BonehBoyenBls12_381Entitlement
-                )
-                | (
-                    Self::ElGamalBn254,
-                    CredentialForm::BonehBoyenBn254Asset
-                        | CredentialForm::BonehBoyenBn254Entitlement
-                )
-                | (
-                    Self::DualModuleLweBls12_381,
-                    CredentialForm::AlternativeDDualEntitlement
-                )
-        )
+        let target_choice = credential_form.capability_choice();
+        match self.capability_choice() {
+            Some(AlgebraicCapabilityChoice::ModuleLweCat5) => match target_choice {
+                AlgebraicCapabilityChoice::ModuleLweCat5 => true,
+                AlgebraicCapabilityChoice::ModuleLweCat3
+                | AlgebraicCapabilityChoice::Bls12_381
+                | AlgebraicCapabilityChoice::Bn254
+                | AlgebraicCapabilityChoice::DualModuleLweBls12_381 => false,
+            },
+            Some(AlgebraicCapabilityChoice::ModuleLweCat3) => match target_choice {
+                AlgebraicCapabilityChoice::ModuleLweCat3 => true,
+                AlgebraicCapabilityChoice::ModuleLweCat5
+                | AlgebraicCapabilityChoice::Bls12_381
+                | AlgebraicCapabilityChoice::Bn254
+                | AlgebraicCapabilityChoice::DualModuleLweBls12_381 => false,
+            },
+            Some(AlgebraicCapabilityChoice::Bls12_381) => match target_choice {
+                AlgebraicCapabilityChoice::Bls12_381 => true,
+                AlgebraicCapabilityChoice::ModuleLweCat5
+                | AlgebraicCapabilityChoice::ModuleLweCat3
+                | AlgebraicCapabilityChoice::Bn254
+                | AlgebraicCapabilityChoice::DualModuleLweBls12_381 => false,
+            },
+            Some(AlgebraicCapabilityChoice::Bn254) => match target_choice {
+                AlgebraicCapabilityChoice::Bn254 => true,
+                AlgebraicCapabilityChoice::ModuleLweCat5
+                | AlgebraicCapabilityChoice::ModuleLweCat3
+                | AlgebraicCapabilityChoice::Bls12_381
+                | AlgebraicCapabilityChoice::DualModuleLweBls12_381 => false,
+            },
+            Some(AlgebraicCapabilityChoice::DualModuleLweBls12_381) => match target_choice {
+                AlgebraicCapabilityChoice::DualModuleLweBls12_381 => true,
+                AlgebraicCapabilityChoice::ModuleLweCat5
+                | AlgebraicCapabilityChoice::ModuleLweCat3
+                | AlgebraicCapabilityChoice::Bls12_381
+                | AlgebraicCapabilityChoice::Bn254 => false,
+            },
+            None => false,
+        }
     }
 
     /// Maps a [`CredentialForm`] to its unique compatible recipient [`EnvelopeAlgebraIdentifier`].
     #[must_use]
     pub const fn for_credential_form(credential_form: CredentialForm) -> Self {
-        match credential_form {
-            CredentialForm::C12MpAsset => Self::ModuleLwe,
-            CredentialForm::BonehBoyenBls12_381Asset
-            | CredentialForm::BonehBoyenBls12_381Entitlement => Self::ElGamalBls12_381,
-            CredentialForm::BonehBoyenBn254Asset | CredentialForm::BonehBoyenBn254Entitlement => {
-                Self::ElGamalBn254
-            }
-            CredentialForm::AlternativeDDualEntitlement => Self::DualModuleLweBls12_381,
+        match credential_form.capability_choice() {
+            AlgebraicCapabilityChoice::ModuleLweCat5 => Self::ModuleLweCat5,
+            AlgebraicCapabilityChoice::ModuleLweCat3 => Self::ModuleLweCat3,
+            AlgebraicCapabilityChoice::Bls12_381 => Self::ElGamalBls12_381,
+            AlgebraicCapabilityChoice::Bn254 => Self::ElGamalBn254,
+            AlgebraicCapabilityChoice::DualModuleLweBls12_381 => Self::DualModuleLweBls12_381,
         }
     }
 }

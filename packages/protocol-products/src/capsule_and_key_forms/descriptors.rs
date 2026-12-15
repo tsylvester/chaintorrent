@@ -13,16 +13,16 @@ use crate::piece_geometry::CounterLayout;
 use super::identifiers::{admit_by_name, admit_by_wire_code};
 use super::interface::{
     AES_256_PIECE_GROUP_KEY_BYTES, ALTERNATIVE_D_ENCAPSULATED_KEY_BYTES,
-    BLS12_381_CAPSULE_ENCODED_BYTES, BLS12_381_ENCAPSULATED_KEY_ENCODED_BYTES,
-    BLS12_381_GT_ENCAPSULATED_KEY_BYTES, BN254_CAPSULE_ENCODED_BYTES,
-    BN254_ENCAPSULATED_KEY_ENCODED_BYTES, BN254_GT_ENCAPSULATED_KEY_BYTES,
-    BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES, C12_MP_ENCAPSULATED_KEY_BYTES,
-    CapsuleAndKeyFormsDomain, CapsuleFormDescriptor, CapsuleFormDescriptorAdmissionReturn,
-    EncapsulatedKeyFormDescriptor, EncapsulatedKeyFormDescriptorAdmissionReturn,
-    FormDescriptorSchemaReturn, MAX_ALTERNATIVE_D_CAPSULE_ENCODED_BYTES,
-    MAX_C12_MP_CAPSULE_C_A_BYTES, MAX_C12_MP_CAPSULE_C_U_BYTES, MAX_C12_MP_CAPSULE_ENCODED_BYTES,
-    MIN_C12_MP_CAPSULE_C_A_BYTES, MIN_C12_MP_CAPSULE_C_U_BYTES, PIECE_GROUP_KEY_ENCODED_BYTES,
-    PieceGroupKeyFormDescriptor, PieceGroupKeyFormDescriptorAdmissionReturn,
+    BLS12_381_CAPSULE_ABI_BYTES, BLS12_381_ENCAPSULATED_KEY_ABI_BYTES,
+    BLS12_381_GT_ENCAPSULATED_KEY_BYTES, BN254_CAPSULE_ABI_BYTES, BN254_ENCAPSULATED_KEY_ABI_BYTES,
+    BN254_GT_ENCAPSULATED_KEY_BYTES, BYTES64_ENCAPSULATED_KEY_ABI_BYTES,
+    C12_MP_ENCAPSULATED_KEY_BYTES, CapsuleAndKeyFormsDomain, CapsuleFormDescriptor,
+    CapsuleFormDescriptorAdmissionReturn, EncapsulatedKeyFormDescriptor,
+    EncapsulatedKeyFormDescriptorAdmissionReturn, FormDescriptorSchemaReturn,
+    MAX_ALTERNATIVE_D_CAPSULE_ABI_BYTES, MAX_C12_MP_CAPSULE_ABI_BYTES,
+    MAX_C12_MP_CAPSULE_C_A_BYTES, MAX_C12_MP_CAPSULE_C_U_BYTES, MIN_C12_MP_CAPSULE_C_A_BYTES,
+    MIN_C12_MP_CAPSULE_C_U_BYTES, PIECE_GROUP_KEY_ABI_BYTES, PieceGroupKeyFormDescriptor,
+    PieceGroupKeyFormDescriptorAdmissionReturn,
 };
 use super::interface_error::CapsuleAndKeyFormsError;
 
@@ -56,7 +56,7 @@ pub(super) const fn bounded_bytes_descriptor(
 
 pub(super) fn capsule_material_descriptors(form: CapsuleFormDescriptor) -> Vec<FieldDescriptor> {
     match form {
-        CapsuleFormDescriptor::C12MpAsset => vec![
+        CapsuleFormDescriptor::C12MpCat5Asset | CapsuleFormDescriptor::C12MpCat3Asset => vec![
             bounded_bytes_descriptor(MIN_C12_MP_CAPSULE_C_A_BYTES, MAX_C12_MP_CAPSULE_C_A_BYTES),
             bounded_bytes_descriptor(MIN_C12_MP_CAPSULE_C_U_BYTES, MAX_C12_MP_CAPSULE_C_U_BYTES),
         ],
@@ -83,26 +83,28 @@ pub(super) fn capsule_material_descriptors(form: CapsuleFormDescriptor) -> Vec<F
 }
 
 impl CapsuleFormDescriptor {
-    /// Complete ordered array of all six closed [`CapsuleFormDescriptor`] variants.
-    pub const ALL: [Self; 6] = [
-        Self::C12MpAsset,
+    /// Complete ordered array of all seven closed [`CapsuleFormDescriptor`] variants.
+    pub const ALL: [Self; 7] = [
+        Self::C12MpCat5Asset,
         Self::BonehBoyenBls12_381Asset,
         Self::BonehBoyenBls12_381Entitlement,
         Self::BonehBoyenBn254Asset,
         Self::BonehBoyenBn254Entitlement,
         Self::AlternativeDDualEntitlement,
+        Self::C12MpCat3Asset,
     ];
 
     /// Total canonical lowercase snake-case spelling (`"capsule_*"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::C12MpAsset => "capsule_c12_mp_asset",
+            Self::C12MpCat5Asset => "capsule_c12_mp_cat5_asset",
             Self::BonehBoyenBls12_381Asset => "capsule_boneh_boyen_bls12_381_asset",
             Self::BonehBoyenBls12_381Entitlement => "capsule_boneh_boyen_bls12_381_entitlement",
             Self::BonehBoyenBn254Asset => "capsule_boneh_boyen_bn254_asset",
             Self::BonehBoyenBn254Entitlement => "capsule_boneh_boyen_bn254_entitlement",
             Self::AlternativeDDualEntitlement => "capsule_alternative_d_dual_entitlement",
+            Self::C12MpCat3Asset => "capsule_c12_mp_cat3_asset",
         }
     }
 
@@ -116,16 +118,17 @@ impl CapsuleFormDescriptor {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=6_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=7_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::C12MpAsset => 1,
+            Self::C12MpCat5Asset => 1,
             Self::BonehBoyenBls12_381Asset => 2,
             Self::BonehBoyenBls12_381Entitlement => 3,
             Self::BonehBoyenBn254Asset => 4,
             Self::BonehBoyenBn254Entitlement => 5,
             Self::AlternativeDDualEntitlement => 6,
+            Self::C12MpCat3Asset => 7,
         }
     }
 
@@ -143,12 +146,13 @@ impl CapsuleFormDescriptor {
     #[must_use]
     pub const fn from_credential_form(credential_form: CredentialForm) -> Self {
         match credential_form {
-            CredentialForm::C12MpAsset => Self::C12MpAsset,
+            CredentialForm::C12MpCat5Asset => Self::C12MpCat5Asset,
             CredentialForm::BonehBoyenBls12_381Asset => Self::BonehBoyenBls12_381Asset,
             CredentialForm::BonehBoyenBls12_381Entitlement => Self::BonehBoyenBls12_381Entitlement,
             CredentialForm::BonehBoyenBn254Asset => Self::BonehBoyenBn254Asset,
             CredentialForm::BonehBoyenBn254Entitlement => Self::BonehBoyenBn254Entitlement,
             CredentialForm::AlternativeDDualEntitlement => Self::AlternativeDDualEntitlement,
+            CredentialForm::C12MpCat3Asset => Self::C12MpCat3Asset,
         }
     }
 
@@ -156,12 +160,13 @@ impl CapsuleFormDescriptor {
     #[must_use]
     pub const fn credential_form(self) -> CredentialForm {
         match self {
-            Self::C12MpAsset => CredentialForm::C12MpAsset,
+            Self::C12MpCat5Asset => CredentialForm::C12MpCat5Asset,
             Self::BonehBoyenBls12_381Asset => CredentialForm::BonehBoyenBls12_381Asset,
             Self::BonehBoyenBls12_381Entitlement => CredentialForm::BonehBoyenBls12_381Entitlement,
             Self::BonehBoyenBn254Asset => CredentialForm::BonehBoyenBn254Asset,
             Self::BonehBoyenBn254Entitlement => CredentialForm::BonehBoyenBn254Entitlement,
             Self::AlternativeDDualEntitlement => CredentialForm::AlternativeDDualEntitlement,
+            Self::C12MpCat3Asset => CredentialForm::C12MpCat3Asset,
         }
     }
 
@@ -186,14 +191,14 @@ impl CapsuleFormDescriptor {
         ];
         descriptors.extend(capsule_material_descriptors(self));
         let max_encoded_bytes = match self {
-            Self::C12MpAsset => MAX_C12_MP_CAPSULE_ENCODED_BYTES,
+            Self::C12MpCat5Asset | Self::C12MpCat3Asset => MAX_C12_MP_CAPSULE_ABI_BYTES,
             Self::BonehBoyenBls12_381Asset | Self::BonehBoyenBls12_381Entitlement => {
-                BLS12_381_CAPSULE_ENCODED_BYTES
+                BLS12_381_CAPSULE_ABI_BYTES
             }
             Self::BonehBoyenBn254Asset | Self::BonehBoyenBn254Entitlement => {
-                BN254_CAPSULE_ENCODED_BYTES
+                BN254_CAPSULE_ABI_BYTES
             }
-            Self::AlternativeDDualEntitlement => MAX_ALTERNATIVE_D_CAPSULE_ENCODED_BYTES,
+            Self::AlternativeDDualEntitlement => MAX_ALTERNATIVE_D_CAPSULE_ABI_BYTES,
         };
         build_schema(descriptors, max_encoded_bytes)
     }
@@ -216,21 +221,22 @@ impl TryFrom<u8> for CapsuleFormDescriptor {
 }
 
 impl EncapsulatedKeyFormDescriptor {
-    /// Complete ordered array of all six closed [`EncapsulatedKeyFormDescriptor`] variants.
-    pub const ALL: [Self; 6] = [
-        Self::C12MpAsset,
+    /// Complete ordered array of all seven closed [`EncapsulatedKeyFormDescriptor`] variants.
+    pub const ALL: [Self; 7] = [
+        Self::C12MpCat5Asset,
         Self::BonehBoyenBls12_381Asset,
         Self::BonehBoyenBls12_381Entitlement,
         Self::BonehBoyenBn254Asset,
         Self::BonehBoyenBn254Entitlement,
         Self::AlternativeDDualEntitlement,
+        Self::C12MpCat3Asset,
     ];
 
     /// Total canonical lowercase snake-case spelling (`"encapsulated_key_*"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::C12MpAsset => "encapsulated_key_c12_mp_asset",
+            Self::C12MpCat5Asset => "encapsulated_key_c12_mp_cat5_asset",
             Self::BonehBoyenBls12_381Asset => "encapsulated_key_boneh_boyen_bls12_381_asset",
             Self::BonehBoyenBls12_381Entitlement => {
                 "encapsulated_key_boneh_boyen_bls12_381_entitlement"
@@ -238,6 +244,7 @@ impl EncapsulatedKeyFormDescriptor {
             Self::BonehBoyenBn254Asset => "encapsulated_key_boneh_boyen_bn254_asset",
             Self::BonehBoyenBn254Entitlement => "encapsulated_key_boneh_boyen_bn254_entitlement",
             Self::AlternativeDDualEntitlement => "encapsulated_key_alternative_d_dual_entitlement",
+            Self::C12MpCat3Asset => "encapsulated_key_c12_mp_cat3_asset",
         }
     }
 
@@ -251,16 +258,17 @@ impl EncapsulatedKeyFormDescriptor {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=6_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=7_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::C12MpAsset => 1,
+            Self::C12MpCat5Asset => 1,
             Self::BonehBoyenBls12_381Asset => 2,
             Self::BonehBoyenBls12_381Entitlement => 3,
             Self::BonehBoyenBn254Asset => 4,
             Self::BonehBoyenBn254Entitlement => 5,
             Self::AlternativeDDualEntitlement => 6,
+            Self::C12MpCat3Asset => 7,
         }
     }
 
@@ -278,12 +286,13 @@ impl EncapsulatedKeyFormDescriptor {
     #[must_use]
     pub const fn from_credential_form(credential_form: CredentialForm) -> Self {
         match credential_form {
-            CredentialForm::C12MpAsset => Self::C12MpAsset,
+            CredentialForm::C12MpCat5Asset => Self::C12MpCat5Asset,
             CredentialForm::BonehBoyenBls12_381Asset => Self::BonehBoyenBls12_381Asset,
             CredentialForm::BonehBoyenBls12_381Entitlement => Self::BonehBoyenBls12_381Entitlement,
             CredentialForm::BonehBoyenBn254Asset => Self::BonehBoyenBn254Asset,
             CredentialForm::BonehBoyenBn254Entitlement => Self::BonehBoyenBn254Entitlement,
             CredentialForm::AlternativeDDualEntitlement => Self::AlternativeDDualEntitlement,
+            CredentialForm::C12MpCat3Asset => Self::C12MpCat3Asset,
         }
     }
 
@@ -291,12 +300,13 @@ impl EncapsulatedKeyFormDescriptor {
     #[must_use]
     pub const fn credential_form(self) -> CredentialForm {
         match self {
-            Self::C12MpAsset => CredentialForm::C12MpAsset,
+            Self::C12MpCat5Asset => CredentialForm::C12MpCat5Asset,
             Self::BonehBoyenBls12_381Asset => CredentialForm::BonehBoyenBls12_381Asset,
             Self::BonehBoyenBls12_381Entitlement => CredentialForm::BonehBoyenBls12_381Entitlement,
             Self::BonehBoyenBn254Asset => CredentialForm::BonehBoyenBn254Asset,
             Self::BonehBoyenBn254Entitlement => CredentialForm::BonehBoyenBn254Entitlement,
             Self::AlternativeDDualEntitlement => CredentialForm::AlternativeDDualEntitlement,
+            Self::C12MpCat3Asset => CredentialForm::C12MpCat3Asset,
         }
     }
 
@@ -316,7 +326,7 @@ impl EncapsulatedKeyFormDescriptor {
     #[must_use]
     pub const fn key_byte_length(self) -> usize {
         match self {
-            Self::C12MpAsset => C12_MP_ENCAPSULATED_KEY_BYTES,
+            Self::C12MpCat5Asset | Self::C12MpCat3Asset => C12_MP_ENCAPSULATED_KEY_BYTES,
             Self::BonehBoyenBls12_381Asset | Self::BonehBoyenBls12_381Entitlement => {
                 BLS12_381_GT_ENCAPSULATED_KEY_BYTES
             }
@@ -330,15 +340,17 @@ impl EncapsulatedKeyFormDescriptor {
     /// Constructs the validated `32`-byte-word `EvmAbiCodec` [`FieldFrameSchema`] for this encapsulated-key form.
     pub fn schema(self) -> FormDescriptorSchemaReturn {
         match self {
-            Self::C12MpAsset | Self::AlternativeDDualEntitlement => build_schema(
-                vec![
-                    FieldDescriptor::Uint8,
-                    FieldDescriptor::Uint8,
-                    FieldDescriptor::Bytes64,
-                    FieldDescriptor::Bytes64,
-                ],
-                BYTES64_ENCAPSULATED_KEY_ENCODED_BYTES,
-            ),
+            Self::C12MpCat5Asset | Self::C12MpCat3Asset | Self::AlternativeDDualEntitlement => {
+                build_schema(
+                    vec![
+                        FieldDescriptor::Uint8,
+                        FieldDescriptor::Uint8,
+                        FieldDescriptor::Bytes64,
+                        FieldDescriptor::Bytes64,
+                    ],
+                    BYTES64_ENCAPSULATED_KEY_ABI_BYTES,
+                )
+            }
             Self::BonehBoyenBls12_381Asset | Self::BonehBoyenBls12_381Entitlement => build_schema(
                 vec![
                     FieldDescriptor::Uint8,
@@ -346,7 +358,7 @@ impl EncapsulatedKeyFormDescriptor {
                     FieldDescriptor::Bytes64,
                     fixed_bytes_descriptor(BLS12_381_GT_ENCAPSULATED_KEY_BYTES),
                 ],
-                BLS12_381_ENCAPSULATED_KEY_ENCODED_BYTES,
+                BLS12_381_ENCAPSULATED_KEY_ABI_BYTES,
             ),
             Self::BonehBoyenBn254Asset | Self::BonehBoyenBn254Entitlement => build_schema(
                 vec![
@@ -355,7 +367,7 @@ impl EncapsulatedKeyFormDescriptor {
                     FieldDescriptor::Bytes64,
                     fixed_bytes_descriptor(BN254_GT_ENCAPSULATED_KEY_BYTES),
                 ],
-                BN254_ENCAPSULATED_KEY_ENCODED_BYTES,
+                BN254_ENCAPSULATED_KEY_ABI_BYTES,
             ),
         }
     }
@@ -379,14 +391,14 @@ impl TryFrom<u8> for EncapsulatedKeyFormDescriptor {
 
 impl PieceGroupKeyFormDescriptor {
     /// Complete ordered array of both closed [`PieceGroupKeyFormDescriptor`] variants.
-    pub const ALL: [Self; 2] = [Self::Aes256Ctr64Iv64Block, Self::Aes256Ctr96Iv32Block];
+    pub const ALL: [Self; 2] = [Self::SixtyFourIvSixtyFour, Self::NinetySixIvThirtyTwo];
 
     /// Total canonical lowercase snake-case spelling (`"piece_group_key_*"`).
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Aes256Ctr64Iv64Block => "piece_group_key_aes256_ctr_64_iv_64_block",
-            Self::Aes256Ctr96Iv32Block => "piece_group_key_aes256_ctr_96_iv_32_block",
+            Self::SixtyFourIvSixtyFour => "piece_group_key_aes256_ctr_64_iv_64_block",
+            Self::NinetySixIvThirtyTwo => "piece_group_key_aes256_ctr_96_iv_32_block",
         }
     }
 
@@ -404,8 +416,8 @@ impl PieceGroupKeyFormDescriptor {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::Aes256Ctr64Iv64Block => 1,
-            Self::Aes256Ctr96Iv32Block => 2,
+            Self::SixtyFourIvSixtyFour => 1,
+            Self::NinetySixIvThirtyTwo => 2,
         }
     }
 
@@ -423,8 +435,8 @@ impl PieceGroupKeyFormDescriptor {
     #[must_use]
     pub const fn from_counter_layout(counter_layout: CounterLayout) -> Self {
         match counter_layout {
-            CounterLayout::AesCtr64Iv64Block => Self::Aes256Ctr64Iv64Block,
-            CounterLayout::AesCtr96Iv32Block => Self::Aes256Ctr96Iv32Block,
+            CounterLayout::SixtyFourIvSixtyFour => Self::SixtyFourIvSixtyFour,
+            CounterLayout::NinetySixIvThirtyTwo => Self::NinetySixIvThirtyTwo,
         }
     }
 
@@ -432,8 +444,8 @@ impl PieceGroupKeyFormDescriptor {
     #[must_use]
     pub const fn counter_layout(self) -> CounterLayout {
         match self {
-            Self::Aes256Ctr64Iv64Block => CounterLayout::AesCtr64Iv64Block,
-            Self::Aes256Ctr96Iv32Block => CounterLayout::AesCtr96Iv32Block,
+            Self::SixtyFourIvSixtyFour => CounterLayout::SixtyFourIvSixtyFour,
+            Self::NinetySixIvThirtyTwo => CounterLayout::NinetySixIvThirtyTwo,
         }
     }
 
@@ -441,7 +453,7 @@ impl PieceGroupKeyFormDescriptor {
     #[must_use]
     pub const fn key_byte_length(self) -> usize {
         match self {
-            Self::Aes256Ctr64Iv64Block | Self::Aes256Ctr96Iv32Block => {
+            Self::SixtyFourIvSixtyFour | Self::NinetySixIvThirtyTwo => {
                 AES_256_PIECE_GROUP_KEY_BYTES
             }
         }
@@ -456,7 +468,7 @@ impl PieceGroupKeyFormDescriptor {
                 FieldDescriptor::Uint64,
                 FieldDescriptor::Bytes32,
             ],
-            PIECE_GROUP_KEY_ENCODED_BYTES,
+            PIECE_GROUP_KEY_ABI_BYTES,
         )
     }
 }

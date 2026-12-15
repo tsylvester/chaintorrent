@@ -1,12 +1,15 @@
 //! Canonical `EvmAbiCodec` serialization and validation for upstream source attestations, advisory metadata backlinks, and `LI-01` content-terms sub-frames inside [`super::DeploymentHashCardProduct`].
 
 use canonical_codec::evm_abi::EVM_ABI_WORD_BYTES;
-use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor, FieldValue};
+use canonical_codec::field_frame::{
+    ByteLengthBounds, CanonicalCodecError, FieldDescriptor, FieldValue,
+};
 
 use crate::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, ContentTermsFormDescriptor, ContentTermsPolicyIdentifier,
     ContentTermsProduct, ContentTermsProductConstructorParams, ContentTermsProductReceiptParams,
-    ContentTermsView, DeploymentIdentityError,
+    ContentTermsView, DeploymentIdentityEncodingVersion, DeploymentIdentityError,
+    ENCODING_VERSION_TAG_BYTES, MAX_CONTENT_TERMS_ENCODED_BYTES,
 };
 use crate::key_commitment::{ML_DSA_87_SIGNATURE_BYTES, SignatureSchemeId};
 
@@ -217,7 +220,7 @@ pub(super) fn encode_content_terms_subframe(product: &ContentTermsProduct) -> In
     let schema = terms_form
         .schema()
         .map_err(CompatibilitySuiteError::DeploymentIdentity)?;
-    encode_evm_frame(
+    let abi_bytes = encode_evm_frame(
         schema,
         vec![
             FieldValue::Uint8(terms_view.policy.wire_code()),
@@ -227,17 +230,41 @@ pub(super) fn encode_content_terms_subframe(product: &ContentTermsProduct) -> In
             FieldValue::Bool(terms_view.obligates_entitlement_for_use),
             FieldValue::Bool(terms_view.obligates_license_per_distributed_copy),
         ],
-    )
+    )?;
+    let Some(versioned_len) = ENCODING_VERSION_TAG_BYTES.checked_add(abi_bytes.len()) else {
+        return Err(CompatibilitySuiteError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: MAX_CONTENT_TERMS_ENCODED_BYTES,
+                actual_bytes: abi_bytes.len(),
+            },
+        ));
+    };
+    let mut versioned = Vec::with_capacity(versioned_len);
+    versioned.push(DeploymentIdentityEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&abi_bytes);
+    Ok(versioned)
 }
 
 pub(super) fn decode_content_terms_subframe(
     terms_form: ContentTermsFormDescriptor,
     raw_subframe: &[u8],
 ) -> InternalAdmissionReturn<ContentTermsProduct> {
+    let Some((&wire_code, abi_slice)) = raw_subframe.split_first() else {
+        return Err(CompatibilitySuiteError::DeploymentIdentity(
+            DeploymentIdentityError::EmptyProductEncoding,
+        ));
+    };
+    let version =
+        DeploymentIdentityEncodingVersion::try_from_wire_code(wire_code).map_err(|_| {
+            CompatibilitySuiteError::DeploymentIdentity(
+                DeploymentIdentityError::UnsupportedEncodingVersion { wire_code },
+            )
+        })?;
+    let DeploymentIdentityEncodingVersion::V1 = version;
     let schema = terms_form
         .schema()
         .map_err(CompatibilitySuiteError::DeploymentIdentity)?;
-    let frame = decode_subframe_strict(schema, raw_subframe)?;
+    let frame = decode_subframe_strict(schema, abi_slice)?;
     let [
         FieldValue::Uint8(raw_policy),
         FieldValue::Bytes(raw_license),

@@ -1,14 +1,16 @@
-//! Unit tests for `CredentialProduct` and `SingleUseCredentialProduct` borrow-decoding receipt decoders, single-use custody transition, `CR-07` memory-only custody refusal, `CD-08` grant-scope gating, and commit recovery.
+//! Unit tests for `CredentialProduct` and `SingleUseCredentialProduct` borrow-decoding receipt decoders, fallible single-use custody transition, `CR-07@v2` memory-only custody refusal, `CD-08@v2` grant-scope gating, and commit recovery.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
-    SecretFormDescriptor, SecretMaterialKind, SecretWrapperError,
+    SecretFormDescriptor, SecretMaterialKind, SecretWrapperConstructorParamsOverrides,
+    SecretWrapperError, build_secret_wrapper,
 };
 use boundary_wrappers::single_use_wrapper::{
     SingleUseCommitMode, SingleUseCommitParamsOverrides, SingleUseCommitReceiptOverrides,
-    SingleUseFormDescriptor, SingleUseScope, SingleUseWrapperError, build_single_use_commit_params,
-    build_single_use_commit_receipt,
+    SingleUseFormDescriptor, SingleUseMaterial, SingleUseScope,
+    SingleUseWrapperConstructorParamsOverrides, SingleUseWrapperError,
+    build_single_use_commit_params, build_single_use_commit_receipt, build_single_use_wrapper,
 };
 use canonical_codec::evm_abi::EVM_ABI_WORD_BYTES;
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
@@ -19,9 +21,7 @@ use super::mock::{
     DEFAULT_BLS_G1_BYTE, DEFAULT_BLS_G2_BYTE, canonical_eip2537_g1_bytes,
     canonical_eip2537_g2_bytes,
 };
-use super::mock_malformed::{
-    encode_raw_evm_frame, wrap_raw_secret_bytes, wrap_raw_single_use_bytes,
-};
+use super::mock_malformed::{encode_versioned_raw_evm_frame, prepend_v1_tag};
 use super::{
     BLS12_381_CREDENTIAL_ENCODED_BYTES, BLS12_381_EIP2537_G1_BYTES, CredentialForm,
     CredentialFormsError, CredentialProduct, CredentialProductConstructorParamsOverrides,
@@ -34,11 +34,11 @@ use super::{
     build_single_use_credential_product_receipt_params,
 };
 
-/// Covers: CD-08, CR-07, CR-08, XA-01, BRANCH-CREDENTIAL-DECODE-FORM-MISMATCH, BRANCH-CREDENTIAL-DECODE-WRAPPER-INSPECT-REFUSAL, BRANCH-CREDENTIAL-DECODE-CODEC-REFUSAL, BRANCH-CREDENTIAL-DECODE-WIRE-OR-DIGEST-REFUSAL, BRANCH-CREDENTIAL-DECODE-ZERO-OR-PADDING-REFUSAL, BRANCH-CREDENTIAL-DECODE-VALID, BRANCH-CREDENTIAL-INTO-SINGLE-USE, BRANCH-CREDENTIAL-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-CREDENTIAL-GRANT-ADMITTED-ASSET-SCOPE, BRANCH-SINGLE-USE-CREDENTIAL-GRANT-REFUSED-ENTITLEMENT-SCOPE, BRANCH-SINGLE-USE-CREDENTIAL-COMMIT-REFUSED, BRANCH-SINGLE-USE-CREDENTIAL-COMMIT-SUCCESS, BRANCH-SINGLE-USE-CREDENTIAL-COMMIT-ERROR-INTO-UNCONSUMED
-/// Contract: CredentialProduct and SingleUseCredentialProduct decode_receipt enforces form, wrapper classification/scope, ABI framing, wire header, non-zero digest, non-zero points/preimage, and EIP-2537 padding; transitions into single-use without copying; refuses persistent custody exposure; gates holder-assisted grants on AssetScope; and recovers unconsumed self on refused commit.
-/// Arrange: built AssetScope and EntitlementScope CredentialProduct and SingleUseCredentialProduct instances alongside raw products with wrong SecretMaterialKind/SingleUseScope, truncated wire bytes, unknown/mismatched header wire codes, zero digest, zero point, and dirty EIP-2537 padding.
-/// Act: invoke decode_receipt across all refusal and valid forms, transition CredentialProduct via into_single_use and from_credential, call expose_for_custody and admit_holder_assisted_grant, refuse DurableStoreCustody and EntitlementScope grant commits with into_unconsumed recovery, and commit under HolderAssistedGrantEmission and OutputEmission.
-/// Assert: every refusal returns its exact CredentialFormsError, all six valid forms round-trip on both wrappers, into_single_use/from_credential preserve content, expose_for_custody refuses MemoryOnly persistence, AssetScope admits and EntitlementScope refuses grant authorship, both refused commits equal their whole expected SingleUseCredentialCommitError before into_unconsumed() recovers constant-time-equal SingleUseCredentialProduct instances, and both final commits equal their whole expected SingleUseCommitReceipt.
+/// Covers: CD-08@v2, CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-CREDENTIAL-DECODE-FORM-MISMATCH@v2, BRANCH-CREDENTIAL-DECODE-WRAPPER-INSPECT-REFUSAL@v2, BRANCH-CREDENTIAL-DECODE-UNSUPPORTED-VERSION, BRANCH-CREDENTIAL-DECODE-CODEC-REFUSAL@v2, BRANCH-CREDENTIAL-DECODE-WIRE-OR-DIGEST-REFUSAL@v2, BRANCH-CREDENTIAL-DECODE-ZERO-OR-PADDING-REFUSAL@v2, BRANCH-CREDENTIAL-DECODE-VALID@v2, BRANCH-CREDENTIAL-INTO-SINGLE-USE-WRAPPER-REFUSAL, BRANCH-CREDENTIAL-INTO-SINGLE-USE@v2, BRANCH-CREDENTIAL-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-CREDENTIAL-GRANT-ADMITTED-ASSET-SCOPE@v2, BRANCH-SINGLE-USE-CREDENTIAL-GRANT-REFUSED-ENTITLEMENT-SCOPE@v2, BRANCH-SINGLE-USE-CREDENTIAL-COMMIT-REFUSED@v2, BRANCH-SINGLE-USE-CREDENTIAL-COMMIT-SUCCESS@v2, BRANCH-SINGLE-USE-CREDENTIAL-COMMIT-ERROR-INTO-UNCONSUMED
+/// Contract: CredentialProduct and SingleUseCredentialProduct decode_receipt enforces form, wrapper classification/scope, leading V1 encoding-version tag, ABI framing, wire header, non-zero digest, non-zero points/preimage, and EIP-2537 padding; fallibly transitions into single-use (refusing SecretFormMismatch without panicking); refuses persistent custody exposure; gates holder-assisted grants on Asset; and recovers unconsumed self on refused commit.
+/// Arrange: built Asset and Entitlement CredentialProduct and SingleUseCredentialProduct instances alongside raw products with wrong SecretMaterialKind/SingleUseScope, unsupported version bytes 0_u8 and 9_u8, V1-prefixed truncated wire bytes, mismatched header wire codes, zero digest, zero point, and dirty EIP-2537 padding.
+/// Act: invoke decode_receipt across all refusal and valid forms, transition valid and misclassified CredentialProduct instances via into_single_use and from_credential, call expose_for_custody and admit_holder_assisted_grant, refuse DurableStoreCustody and Entitlement grant commits with reason() and into_unconsumed recovery, and commit under HolderAssistedGrantEmission and OutputEmission.
+/// Assert: every refusal returns its exact CredentialFormsError, all seven valid forms round-trip on both wrappers, into_single_use/from_credential preserve valid content and surface SecretFormMismatch intact on misclassified wrappers, expose_for_custody refuses MemoryOnly persistence, Asset admits and Entitlement refuses grant authorship, both refused commits equal their whole expected SingleUseCredentialCommitError before into_unconsumed() recovers constant-time-equal SingleUseCredentialProduct instances, and both final commits equal their whole expected SingleUseCommitReceipt.
 #[test]
 fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enforce_invariants() {
     // Arrange
@@ -76,7 +76,7 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
         });
     let cred_mismatch_receipt =
         build_credential_product_receipt_params(CredentialProductReceiptParamsOverrides {
-            accepted_form: Some(CredentialProductFormDescriptor::C12MpAsset),
+            accepted_form: Some(CredentialProductFormDescriptor::C12MpCat5Asset),
         });
     let su_receipt = build_single_use_credential_product_receipt_params(
         SingleUseCredentialProductReceiptParamsOverrides {
@@ -86,110 +86,168 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
 
     let canonical_bytes = valid_cred.encoding.expose_secret_bytes().to_vec();
     let canonical_len = canonical_bytes.len();
+    let wrong_secret_form = SecretFormDescriptor::IssuanceSecret {
+        declared_byte_length: canonical_len,
+    };
     let wrong_kind_cred = CredentialProduct {
         form_descriptor: form,
-        encoding: wrap_raw_secret_bytes(
-            SecretMaterialKind::IssuanceSecret,
-            canonical_bytes.clone(),
-        ),
+        encoding: build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+            form_descriptor: Some(wrong_secret_form),
+            secret_bytes: Some(canonical_bytes.clone()),
+        }),
+    };
+    let cred_secret_form = SecretFormDescriptor::DecryptedCredential {
+        declared_byte_length: canonical_len,
     };
     let wrong_scope_su = SingleUseCredentialProduct {
         form_descriptor: form,
-        encoding: wrap_raw_single_use_bytes(
-            SingleUseScope::EntitlementScope,
-            SecretMaterialKind::DecryptedCredential,
-            canonical_bytes,
-        ),
+        encoding: build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SingleUseFormDescriptor::EntitlementScoped {
+                secret_form: cred_secret_form,
+            }),
+            material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(cred_secret_form),
+                    secret_bytes: Some(canonical_bytes),
+                },
+            ))),
+        }),
     };
+    let one_byte_cred_form = SecretFormDescriptor::DecryptedCredential {
+        declared_byte_length: 1,
+    };
+    let bad_version_cred = CredentialProduct {
+        form_descriptor: form,
+        encoding: build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+            form_descriptor: Some(one_byte_cred_form),
+            secret_bytes: Some(vec![0_u8]),
+        }),
+    };
+    let bad_version_su = SingleUseCredentialProduct {
+        form_descriptor: form,
+        encoding: build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SingleUseFormDescriptor::AssetScoped {
+                secret_form: one_byte_cred_form,
+            }),
+            material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(one_byte_cred_form),
+                    secret_bytes: Some(vec![9_u8]),
+                },
+            ))),
+        }),
+    };
+    let truncated_bytes = prepend_v1_tag(vec![0_u8; EVM_ABI_WORD_BYTES]);
     let truncated_cred = CredentialProduct {
         form_descriptor: form,
-        encoding: wrap_raw_secret_bytes(
-            SecretMaterialKind::DecryptedCredential,
-            vec![0_u8; EVM_ABI_WORD_BYTES],
-        ),
+        encoding: build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SecretFormDescriptor::DecryptedCredential {
+                declared_byte_length: truncated_bytes.len(),
+            }),
+            secret_bytes: Some(truncated_bytes),
+        }),
     };
 
     let digest_bytes = [0x33_u8; BYTES64_IDENTIFIER_BYTES];
     let g1_vec = canonical_eip2537_g1_bytes(DEFAULT_BLS_G1_BYTE).to_vec();
     let g2_vec = canonical_eip2537_g2_bytes(DEFAULT_BLS_G2_BYTE).to_vec();
+    let framed_cred_form = SecretFormDescriptor::DecryptedCredential {
+        declared_byte_length: BLS12_381_CREDENTIAL_ENCODED_BYTES,
+    };
+    let asset_framed_su_form = SingleUseFormDescriptor::AssetScoped {
+        secret_form: framed_cred_form,
+    };
     let mismatch_cf_cred = CredentialProduct {
         form_descriptor: form,
-        encoding: wrap_raw_secret_bytes(
-            SecretMaterialKind::DecryptedCredential,
-            encode_raw_evm_frame(
+        encoding: build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+            form_descriptor: Some(framed_cred_form),
+            secret_bytes: Some(encode_versioned_raw_evm_frame(
                 &schema,
                 vec![
                     FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Entitlement.wire_code()),
-                    FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
+                    FieldValue::Uint8(IdentityScope::Asset.wire_code()),
                     FieldValue::Bytes64(digest_bytes),
                     FieldValue::Bytes(g1_vec.clone()),
                     FieldValue::Bytes(g2_vec.clone()),
                 ],
-            ),
-        ),
+            )),
+        }),
     };
     let zero_digest_su = SingleUseCredentialProduct {
         form_descriptor: form,
-        encoding: wrap_raw_single_use_bytes(
-            SingleUseScope::AssetScope,
-            SecretMaterialKind::DecryptedCredential,
-            encode_raw_evm_frame(
-                &schema,
-                vec![
-                    FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
-                    FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
-                    FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES]),
-                    FieldValue::Bytes(g1_vec.clone()),
-                    FieldValue::Bytes(g2_vec.clone()),
-                ],
-            ),
-        ),
+        encoding: build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(asset_framed_su_form),
+            material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(framed_cred_form),
+                    secret_bytes: Some(encode_versioned_raw_evm_frame(
+                        &schema,
+                        vec![
+                            FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
+                            FieldValue::Uint8(IdentityScope::Asset.wire_code()),
+                            FieldValue::Bytes64([0_u8; BYTES64_IDENTIFIER_BYTES]),
+                            FieldValue::Bytes(g1_vec.clone()),
+                            FieldValue::Bytes(g2_vec.clone()),
+                        ],
+                    )),
+                },
+            ))),
+        }),
     };
     let zero_point_cred = CredentialProduct {
         form_descriptor: form,
-        encoding: wrap_raw_secret_bytes(
-            SecretMaterialKind::DecryptedCredential,
-            encode_raw_evm_frame(
+        encoding: build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+            form_descriptor: Some(framed_cred_form),
+            secret_bytes: Some(encode_versioned_raw_evm_frame(
                 &schema,
                 vec![
                     FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
-                    FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
+                    FieldValue::Uint8(IdentityScope::Asset.wire_code()),
                     FieldValue::Bytes64(digest_bytes),
                     FieldValue::Bytes(vec![0_u8; BLS12_381_EIP2537_G1_BYTES]),
                     FieldValue::Bytes(g2_vec.clone()),
                 ],
-            ),
-        ),
+            )),
+        }),
     };
     let mut dirty_g2 = g2_vec;
     dirty_g2[64] = 0x77;
     let dirty_pad_su = SingleUseCredentialProduct {
         form_descriptor: form,
-        encoding: wrap_raw_single_use_bytes(
-            SingleUseScope::AssetScope,
-            SecretMaterialKind::DecryptedCredential,
-            encode_raw_evm_frame(
-                &schema,
-                vec![
-                    FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
-                    FieldValue::Uint8(IdentityScope::AssetScope.wire_code()),
-                    FieldValue::Bytes64(digest_bytes),
-                    FieldValue::Bytes(g1_vec),
-                    FieldValue::Bytes(dirty_g2),
-                ],
-            ),
-        ),
+        encoding: build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(asset_framed_su_form),
+            material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(framed_cred_form),
+                    secret_bytes: Some(encode_versioned_raw_evm_frame(
+                        &schema,
+                        vec![
+                            FieldValue::Uint8(CredentialForm::BonehBoyenBls12_381Asset.wire_code()),
+                            FieldValue::Uint8(IdentityScope::Asset.wire_code()),
+                            FieldValue::Bytes64(digest_bytes),
+                            FieldValue::Bytes(g1_vec),
+                            FieldValue::Bytes(dirty_g2),
+                        ],
+                    )),
+                },
+            ))),
+        }),
     };
 
     // Act
     let form_mismatch_err = valid_cred.decode_receipt(cred_mismatch_receipt);
     let cred_wrapper_err = wrong_kind_cred.decode_receipt(cred_receipt);
     let su_wrapper_err = wrong_scope_su.decode_receipt(su_receipt);
+    let cred_bad_ver_err = bad_version_cred.decode_receipt(cred_receipt);
+    let su_bad_ver_err = bad_version_su.decode_receipt(su_receipt);
     let truncated_err = truncated_cred.decode_receipt(cred_receipt);
     let mismatch_cf_err = mismatch_cf_cred.decode_receipt(cred_receipt);
     let zero_digest_err = zero_digest_su.decode_receipt(su_receipt);
     let zero_point_err = zero_point_cred.decode_receipt(cred_receipt);
     let dirty_pad_err = dirty_pad_su.decode_receipt(su_receipt);
+
+    let into_su_refusal = wrong_kind_cred.clone().into_single_use();
+    let from_cred_refusal = SingleUseCredentialProduct::from_credential(wrong_kind_cred);
 
     let cred_custody_err = valid_cred.expose_for_custody().map(<[u8]>::to_vec);
     let su_custody_err = valid_su_asset.expose_for_custody().map(<[u8]>::to_vec);
@@ -198,8 +256,6 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
 
     let transitioned_into = valid_cred.clone().into_single_use();
     let transitioned_from = SingleUseCredentialProduct::from_credential(valid_cred);
-    let transition_matches =
-        transitioned_into == valid_su_asset && transitioned_from == valid_su_asset;
 
     let durable_refusal = valid_su_asset
         .commit(build_single_use_commit_params(
@@ -208,12 +264,14 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
             },
         ))
         .expect_err("MemoryOnly DecryptedCredential refuses DurableStoreCustody");
-    let durable_refusal_matches = durable_refusal
-        == build_single_use_credential_commit_error(SingleUseCredentialCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::SecretWrapper(
-                SecretWrapperError::MemoryOnlySecretPersistenceRefused {
-                    material_kind: SecretMaterialKind::DecryptedCredential,
-                },
+    let expected_durable_refusal =
+        build_single_use_credential_commit_error(SingleUseCredentialCommitErrorOverrides {
+            reason: Some(CredentialFormsError::SingleUseWrapper(
+                SingleUseWrapperError::SecretWrapper(
+                    SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+                        material_kind: SecretMaterialKind::DecryptedCredential,
+                    },
+                ),
             )),
             unconsumed: Some(build_single_use_credential_product(
                 SingleUseCredentialProductConstructorParamsOverrides {
@@ -222,15 +280,24 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
                 },
             )),
         });
+    assert_eq!(durable_refusal, expected_durable_refusal);
+    assert_eq!(
+        durable_refusal.reason(),
+        &CredentialFormsError::SingleUseWrapper(SingleUseWrapperError::SecretWrapper(
+            SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+                material_kind: SecretMaterialKind::DecryptedCredential,
+            },
+        ))
+    );
     let recovered_asset = durable_refusal.into_unconsumed();
-    let recovered_asset_matches = recovered_asset == expected_su_asset;
+    assert_eq!(recovered_asset, expected_su_asset);
     let grant_receipt = recovered_asset
         .commit(build_single_use_commit_params(
             SingleUseCommitParamsOverrides {
                 mode: Some(SingleUseCommitMode::HolderAssistedGrantEmission),
             },
         ))
-        .expect("AssetScope credential commits under HolderAssistedGrantEmission");
+        .expect("Asset credential commits under HolderAssistedGrantEmission");
 
     let ent_refusal = valid_su_ent
         .commit(build_single_use_commit_params(
@@ -238,12 +305,14 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
                 mode: Some(SingleUseCommitMode::HolderAssistedGrantEmission),
             },
         ))
-        .expect_err("EntitlementScope credential refuses HolderAssistedGrantEmission");
-    let ent_refusal_matches = ent_refusal
-        == build_single_use_credential_commit_error(SingleUseCredentialCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                scope: SingleUseScope::EntitlementScope,
-            }),
+        .expect_err("Entitlement credential refuses HolderAssistedGrantEmission");
+    let expected_ent_refusal =
+        build_single_use_credential_commit_error(SingleUseCredentialCommitErrorOverrides {
+            reason: Some(CredentialFormsError::SingleUseWrapper(
+                SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                    scope: SingleUseScope::EntitlementScope,
+                },
+            )),
             unconsumed: Some(build_single_use_credential_product(
                 SingleUseCredentialProductConstructorParamsOverrides {
                     form_descriptor: Some(ent_form),
@@ -251,15 +320,16 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
                 },
             )),
         });
+    assert_eq!(ent_refusal, expected_ent_refusal);
     let recovered_ent = ent_refusal.into_unconsumed();
-    let recovered_ent_matches = recovered_ent == expected_su_ent;
+    assert_eq!(recovered_ent, expected_su_ent);
     let emission_receipt = recovered_ent
         .commit(build_single_use_commit_params(
             SingleUseCommitParamsOverrides {
                 mode: Some(SingleUseCommitMode::OutputEmission),
             },
         ))
-        .expect("EntitlementScope credential commits under OutputEmission");
+        .expect("Entitlement credential commits under OutputEmission");
 
     let round_trips = CredentialProductFormDescriptor::ALL.map(|variant| {
         let params = build_credential_product_constructor_params(
@@ -275,7 +345,7 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
                 accepted_form: Some(variant),
             },
         ));
-        let su = cred.into_single_use();
+        let su = cred.into_single_use().expect("valid single-use transition");
         let su_decoded = su.decode_receipt(build_single_use_credential_product_receipt_params(
             SingleUseCredentialProductReceiptParamsOverrides {
                 accepted_form: Some(variant),
@@ -288,7 +358,7 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
     assert_eq!(
         form_mismatch_err,
         Err(CredentialFormsError::CredentialProductFormMismatch {
-            expected_form: CredentialProductFormDescriptor::C12MpAsset,
+            expected_form: CredentialProductFormDescriptor::C12MpCat5Asset,
             actual_form: form,
         })
     );
@@ -304,17 +374,21 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
         Err(CredentialFormsError::SingleUseWrapper(
             SingleUseWrapperError::ReceiptFormMismatch {
                 expected_form: SingleUseFormDescriptor::AssetScoped {
-                    secret_form: SecretFormDescriptor::DecryptedCredential {
-                        declared_byte_length: canonical_len,
-                    },
+                    secret_form: cred_secret_form,
                 },
                 actual_form: SingleUseFormDescriptor::EntitlementScoped {
-                    secret_form: SecretFormDescriptor::DecryptedCredential {
-                        declared_byte_length: canonical_len,
-                    },
+                    secret_form: cred_secret_form,
                 },
             }
         ))
+    );
+    assert_eq!(
+        cred_bad_ver_err,
+        Err(CredentialFormsError::UnsupportedEncodingVersion { wire_code: 0 })
+    );
+    assert_eq!(
+        su_bad_ver_err,
+        Err(CredentialFormsError::UnsupportedEncodingVersion { wire_code: 9 })
     );
     assert_eq!(
         truncated_err,
@@ -348,6 +422,15 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
         Err(CredentialFormsError::NonCanonicalEip2537CoordinatePadding)
     );
 
+    let expected_transition_err = Err(CredentialFormsError::SingleUseWrapper(
+        SingleUseWrapperError::SecretFormMismatch {
+            declared_secret_form: cred_secret_form,
+            actual_secret_form: wrong_secret_form,
+        },
+    ));
+    assert_eq!(into_su_refusal, expected_transition_err);
+    assert_eq!(from_cred_refusal, expected_transition_err);
+
     assert_eq!(
         cred_custody_err,
         Err(CredentialFormsError::SecretWrapper(
@@ -375,9 +458,24 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
             }
         ))
     );
-    assert!(transition_matches);
-    assert!(durable_refusal_matches);
-    assert!(recovered_asset_matches);
+    assert_eq!(
+        transitioned_into,
+        Ok(build_single_use_credential_product(
+            SingleUseCredentialProductConstructorParamsOverrides {
+                form_descriptor: Some(form),
+                view: None,
+            }
+        ))
+    );
+    assert_eq!(
+        transitioned_from,
+        Ok(build_single_use_credential_product(
+            SingleUseCredentialProductConstructorParamsOverrides {
+                form_descriptor: Some(form),
+                view: None,
+            }
+        ))
+    );
     assert_eq!(
         grant_receipt,
         build_single_use_commit_receipt(SingleUseCommitReceiptOverrides {
@@ -389,8 +487,6 @@ fn credential_decode_receipt_single_use_transition_custody_grant_and_commit_enfo
             commit_mode: Some(SingleUseCommitMode::HolderAssistedGrantEmission),
         })
     );
-    assert!(ent_refusal_matches);
-    assert!(recovered_ent_matches);
     assert_eq!(
         emission_receipt,
         build_single_use_commit_receipt(SingleUseCommitReceiptOverrides {

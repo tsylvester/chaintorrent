@@ -9,14 +9,15 @@ use crate::key_commitment::{
 
 use super::interface::{
     ClaimProofClassIdentifier, ClaimVoucherFormDescriptor, ED25519_SIGNATURE_BYTES,
-    IntentActionKind, MAX_ECDSA_P384_SIGNATURE_BYTES, MIN_INTENT_CALL_PAYLOAD_BYTES,
-    SignedIntentFormDescriptor,
+    IntentActionKind, IntentAndVoucherEncodingVersion, MAX_ECDSA_P384_SIGNATURE_BYTES,
+    MIN_INTENT_CALL_PAYLOAD_BYTES, SignedIntentFormDescriptor,
 };
 use super::interface_error::{
-    IntentVoucherConformanceCheck, IntentVoucherConformanceDeps, IntentVoucherConformanceParams,
-    IntentVoucherConformancePayload, IntentVoucherConformanceReturn,
-    IntentVoucherConformanceSuccessReturn, IntentVoucherProductSample, IntentVoucherRegressionCase,
-    MalformedClaimVoucherSample, MalformedSignedIntentSample,
+    IntentAndVoucherFormsRegressionCase, IntentVoucherConformanceCheck,
+    IntentVoucherConformanceDeps, IntentVoucherConformanceParams, IntentVoucherConformancePayload,
+    IntentVoucherConformanceReturn, IntentVoucherConformanceSuccessReturn,
+    IntentVoucherProductSample, IntentVoucherRegressionCase, MalformedClaimVoucherSample,
+    MalformedSignedIntentSample,
 };
 use super::interface_products::{ClaimVoucherView, SignedIntentView};
 use super::mock::{
@@ -186,15 +187,36 @@ pub fn build_intent_voucher_conformance_success_return(
     }
 }
 
+/// Optional field overrides for [`build_intent_and_voucher_forms_regression_case`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct IntentAndVoucherFormsRegressionCaseOverrides {
+    /// Optional replacement reduced fuzz `raw_input` byte vector.
+    pub raw_input: Option<Vec<u8>>,
+}
+
+/// Builds an [`IntentAndVoucherFormsRegressionCase`] defaulting to a non-empty malformed `CAIP-2` and `V1`-header probe vector.
+pub fn build_intent_and_voucher_forms_regression_case(
+    overrides: IntentAndVoucherFormsRegressionCaseOverrides,
+) -> IntentAndVoucherFormsRegressionCase {
+    IntentAndVoucherFormsRegressionCase {
+        raw_input: overrides.raw_input.unwrap_or_else(|| b"eip155:00".to_vec()),
+    }
+}
+
 /// Production-typed standalone function mock for [`super::run_intent_and_voucher_form_conformance`].
 pub fn mock_run_intent_and_voucher_form_conformance(
     _deps: &IntentVoucherConformanceDeps,
     params: IntentVoucherConformanceParams,
     payload: IntentVoucherConformancePayload,
 ) -> IntentVoucherConformanceReturn {
-    let proptest_total =
-        usize::try_from(params.proptest_cases).expect("u32 proptest_cases fits in usize") * 12;
-    let total = payload.regression_cases.len() + in_folder_boundary_cases().len() + proptest_total;
+    let proptest_total = usize::try_from(params.proptest_cases)
+        .expect("u32 proptest_cases fits in usize")
+        .saturating_mul(12);
+    let total = payload
+        .regression_cases
+        .len()
+        .saturating_add(in_folder_boundary_cases().len())
+        .saturating_add(proptest_total);
     Ok(build_intent_voucher_conformance_success_return(
         IntentVoucherConformanceSuccessReturnOverrides {
             cases_verified: Some(total),
@@ -279,7 +301,7 @@ pub(super) fn default_persisted_regressions() -> Vec<IntentVoucherRegressionCase
             sample: IntentVoucherProductSample::MalformedSignedIntent(
                 MalformedSignedIntentSample {
                     form_descriptor: SignedIntentFormDescriptor::EvmEip712,
-                    raw_encoding: vec![0_u8; 64],
+                    raw_encoding: vec![IntentAndVoucherEncodingVersion::V1.wire_code()],
                 },
             ),
         },
@@ -288,7 +310,7 @@ pub(super) fn default_persisted_regressions() -> Vec<IntentVoucherRegressionCase
             sample: IntentVoucherProductSample::MalformedSignedIntent(
                 MalformedSignedIntentSample {
                     form_descriptor: SignedIntentFormDescriptor::PqNativeMlDsa87,
-                    raw_encoding: vec![0_u8; 64],
+                    raw_encoding: vec![2_u8; 64],
                 },
             ),
         },
@@ -317,7 +339,7 @@ pub(super) fn default_persisted_regressions() -> Vec<IntentVoucherRegressionCase
             sample: IntentVoucherProductSample::MalformedClaimVoucher(
                 MalformedClaimVoucherSample {
                     form_descriptor: ClaimVoucherFormDescriptor::BaseDualSigned,
-                    raw_encoding: vec![0_u8; 64],
+                    raw_encoding: vec![IntentAndVoucherEncodingVersion::V1.wire_code()],
                 },
             ),
         },
@@ -326,7 +348,7 @@ pub(super) fn default_persisted_regressions() -> Vec<IntentVoucherRegressionCase
             sample: IntentVoucherProductSample::MalformedClaimVoucher(
                 MalformedClaimVoucherSample {
                     form_descriptor: ClaimVoucherFormDescriptor::PqPureMlDsa87,
-                    raw_encoding: vec![0_u8; 64],
+                    raw_encoding: vec![2_u8; 64],
                 },
             ),
         },

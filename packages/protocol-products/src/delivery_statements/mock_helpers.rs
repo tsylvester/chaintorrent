@@ -157,8 +157,17 @@ pub(super) fn build_matching_public_key(
     fill: u8,
 ) -> EnvelopePublicKeyProduct {
     let view = match pk_form {
-        EnvelopePublicKeyFormDescriptor::ModuleLweRecipient => {
-            EnvelopePublicKeyView::ModuleLweRecipient(build_mlwe_envelope_public_key_view(
+        EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient => {
+            EnvelopePublicKeyView::ModuleLweCat5Recipient(build_mlwe_envelope_public_key_view(
+                MlweEnvelopePublicKeyViewOverrides {
+                    suite_id: Some(suite_id),
+                    matrix_seed_b: Some([fill; MLWE_MATRIX_SEED_B_BYTES]),
+                    public_vector_t_b: Some(vec![fill; MIN_MLWE_PUBLIC_VECTOR_TB_BYTES]),
+                },
+            ))
+        }
+        EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient => {
+            EnvelopePublicKeyView::ModuleLweCat3Recipient(build_mlwe_envelope_public_key_view(
                 MlweEnvelopePublicKeyViewOverrides {
                     suite_id: Some(suite_id),
                     matrix_seed_b: Some([fill; MLWE_MATRIX_SEED_B_BYTES]),
@@ -217,7 +226,15 @@ pub(super) fn build_matching_envelope(
     fill: u8,
 ) -> EnvelopeProduct {
     let view = match env_form {
-        EnvelopeProductFormDescriptor::C12MpAssetMlwe => EnvelopeView::C12MpAssetMlwe(
+        EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe => EnvelopeView::C12MpCat5AssetMlwe(
+            build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides {
+                parameter_set_digest: Some(parameter_set_digest),
+                recipient_public_key_digest: Some([fill; BYTES64_IDENTIFIER_BYTES]),
+                kem_ciphertext_ct_kem: Some(vec![fill; MIN_MLWE_ENVELOPE_CT_KEM_BYTES]),
+                payload_stream_ct_pay: Some(vec![fill; MIN_MLWE_ENVELOPE_CT_PAY_BYTES]),
+            }),
+        ),
+        EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe => EnvelopeView::C12MpCat3AssetMlwe(
             build_mlwe_credential_envelope_view(MlweCredentialEnvelopeViewOverrides {
                 parameter_set_digest: Some(parameter_set_digest),
                 recipient_public_key_digest: Some([fill; BYTES64_IDENTIFIER_BYTES]),
@@ -399,21 +416,37 @@ pub(super) fn default_statement_view_for_form(
                 ),
             )
         }
-        DeliveryStatementFormDescriptor::UnchainedLnp22RegimeBAsset => {
-            DeliveryStatementView::UnchainedLnp22RegimeBAsset(build_unchained_lnp22_statement_view(
-                UnchainedLnp22StatementViewOverrides {
+        DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeBAsset => {
+            DeliveryStatementView::UnchainedLnp22Cat5RegimeBAsset(
+                build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
                     verifier_form: Some(vf),
                     ..UnchainedLnp22StatementViewOverrides::default()
-                },
-            ))
+                }),
+            )
         }
-        DeliveryStatementFormDescriptor::UnchainedLnp22RegimeAAsset => {
-            DeliveryStatementView::UnchainedLnp22RegimeAAsset(build_unchained_lnp22_statement_view(
-                UnchainedLnp22StatementViewOverrides {
+        DeliveryStatementFormDescriptor::UnchainedLnp22Cat5RegimeAAsset => {
+            DeliveryStatementView::UnchainedLnp22Cat5RegimeAAsset(
+                build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
                     verifier_form: Some(vf),
                     ..UnchainedLnp22StatementViewOverrides::default()
-                },
-            ))
+                }),
+            )
+        }
+        DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeBAsset => {
+            DeliveryStatementView::UnchainedLnp22Cat3RegimeBAsset(
+                build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
+                    verifier_form: Some(vf),
+                    ..UnchainedLnp22StatementViewOverrides::default()
+                }),
+            )
+        }
+        DeliveryStatementFormDescriptor::UnchainedLnp22Cat3RegimeAAsset => {
+            DeliveryStatementView::UnchainedLnp22Cat3RegimeAAsset(
+                build_unchained_lnp22_statement_view(UnchainedLnp22StatementViewOverrides {
+                    verifier_form: Some(vf),
+                    ..UnchainedLnp22StatementViewOverrides::default()
+                }),
+            )
         }
         DeliveryStatementFormDescriptor::AlternativeDConjunctiveRegimeBMint => {
             DeliveryStatementView::AlternativeDConjunctiveRegimeBMint(

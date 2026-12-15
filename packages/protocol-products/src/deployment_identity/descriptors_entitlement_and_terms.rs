@@ -9,11 +9,11 @@ use super::interface::{
     DeploymentIdentityDomain, DeploymentIdentityError, EntitlementIdFormDescriptor,
     EntitlementIdFormDescriptorAdmissionReturn, EntitlementIdView, FormDescriptorSchemaReturn,
     IntervalIndexFormDescriptor, IntervalIndexFormDescriptorAdmissionReturn,
-    MAX_CAIP19_ASSET_TYPE_BYTES, MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES,
-    MAX_CONTENT_TERMS_ENCODED_BYTES, MAX_CONTENT_TERMS_TEXT_BYTES, MAX_LICENSE_IDENTIFIER_BYTES,
-    MIN_CAIP19_ASSET_TYPE_BYTES, MIN_CONTENT_TERMS_TEXT_BYTES, MIN_LICENSE_IDENTIFIER_BYTES,
-    PaymentAssetIdFormDescriptor, PaymentAssetIdFormDescriptorAdmissionReturn, PaymentAssetIdView,
-    PaymentAssetKindIdentifier, PrincipalIdFormDescriptor, PrincipalIdView,
+    MAX_CAIP19_ASSET_TYPE_BYTES, MAX_CAIP19_PAYMENT_ASSET_ABI_BYTES, MAX_CONTENT_TERMS_ABI_BYTES,
+    MAX_CONTENT_TERMS_TEXT_BYTES, MAX_LICENSE_IDENTIFIER_BYTES, MIN_CAIP19_ASSET_TYPE_BYTES,
+    MIN_CONTENT_TERMS_TEXT_BYTES, MIN_LICENSE_IDENTIFIER_BYTES, PaymentAssetIdFormDescriptor,
+    PaymentAssetIdFormDescriptorAdmissionReturn, PaymentAssetIdView, PaymentAssetKindIdentifier,
+    PrincipalIdFormDescriptor, PrincipalIdView,
 };
 use super::{admit_by_name, admit_by_wire_code};
 
@@ -148,18 +148,14 @@ impl TryFrom<u8> for IntervalIndexFormDescriptor {
 
 impl PaymentAssetIdFormDescriptor {
     /// Complete ordered slice of all three closed [`PaymentAssetIdFormDescriptor`] variants.
-    pub const ALL: [Self; 3] = [
-        Self::DigestBytes64,
-        Self::Caip19NativeBytes64,
-        Self::Caip19ContractAssetBytes64,
-    ];
+    pub const ALL: [Self; 3] = [Self::Digest, Self::Caip19Native, Self::Caip19ContractAsset];
 
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::DigestBytes64 => "payment_asset_digest_bytes64",
-            Self::Caip19NativeBytes64 => "payment_asset_caip19_native_bytes64",
-            Self::Caip19ContractAssetBytes64 => "payment_asset_caip19_contract_asset_bytes64",
+            Self::Digest => "payment_asset_digest_bytes64",
+            Self::Caip19Native => "payment_asset_caip19_native_bytes64",
+            Self::Caip19ContractAsset => "payment_asset_caip19_contract_asset_bytes64",
         }
     }
 
@@ -175,9 +171,9 @@ impl PaymentAssetIdFormDescriptor {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::DigestBytes64 => 1,
-            Self::Caip19NativeBytes64 => 2,
-            Self::Caip19ContractAssetBytes64 => 3,
+            Self::Digest => 1,
+            Self::Caip19Native => 2,
+            Self::Caip19ContractAsset => 3,
         }
     }
 
@@ -193,18 +189,16 @@ impl PaymentAssetIdFormDescriptor {
     #[must_use]
     pub const fn asset_kind(self) -> Option<PaymentAssetKindIdentifier> {
         match self {
-            Self::DigestBytes64 => None,
-            Self::Caip19NativeBytes64 => Some(PaymentAssetKindIdentifier::Native),
-            Self::Caip19ContractAssetBytes64 => Some(PaymentAssetKindIdentifier::ContractAsset),
+            Self::Digest => None,
+            Self::Caip19Native => Some(PaymentAssetKindIdentifier::Native),
+            Self::Caip19ContractAsset => Some(PaymentAssetKindIdentifier::ContractAsset),
         }
     }
 
     pub fn schema(self) -> FormDescriptorSchemaReturn {
         match self {
-            Self::DigestBytes64 => {
-                build_schema(vec![FieldDescriptor::Bytes64], BYTES64_IDENTIFIER_BYTES)
-            }
-            Self::Caip19NativeBytes64 | Self::Caip19ContractAssetBytes64 => build_schema(
+            Self::Digest => build_schema(vec![FieldDescriptor::Bytes64], BYTES64_IDENTIFIER_BYTES),
+            Self::Caip19Native | Self::Caip19ContractAsset => build_schema(
                 vec![
                     FieldDescriptor::Uint8,
                     FieldDescriptor::Bytes64,
@@ -213,7 +207,7 @@ impl PaymentAssetIdFormDescriptor {
                         max_bytes: MAX_CAIP19_ASSET_TYPE_BYTES,
                     }),
                 ],
-                MAX_CAIP19_PAYMENT_ASSET_ENCODED_BYTES,
+                MAX_CAIP19_PAYMENT_ASSET_ABI_BYTES,
             ),
         }
     }
@@ -235,13 +229,13 @@ impl TryFrom<u8> for PaymentAssetIdFormDescriptor {
 
 impl ContentTermsFormDescriptor {
     /// Complete ordered slice of both closed [`ContentTermsFormDescriptor`] variants.
-    pub const ALL: [Self; 2] = [Self::RightsHolderTerms, Self::ProjectPackageTerms];
+    pub const ALL: [Self; 2] = [Self::RightsHolder, Self::ProjectPackage];
 
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::RightsHolderTerms => "content_terms_rights_holder",
-            Self::ProjectPackageTerms => "content_terms_project_package",
+            Self::RightsHolder => "content_terms_rights_holder",
+            Self::ProjectPackage => "content_terms_project_package",
         }
     }
 
@@ -257,8 +251,8 @@ impl ContentTermsFormDescriptor {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::RightsHolderTerms => 1,
-            Self::ProjectPackageTerms => 2,
+            Self::RightsHolder => 1,
+            Self::ProjectPackage => 2,
         }
     }
 
@@ -274,14 +268,14 @@ impl ContentTermsFormDescriptor {
     #[must_use]
     pub const fn policy(self) -> ContentTermsPolicyIdentifier {
         match self {
-            Self::RightsHolderTerms => ContentTermsPolicyIdentifier::RightsHolderTerms,
-            Self::ProjectPackageTerms => ContentTermsPolicyIdentifier::ProjectPackageTerms,
+            Self::RightsHolder => ContentTermsPolicyIdentifier::RightsHolder,
+            Self::ProjectPackage => ContentTermsPolicyIdentifier::ProjectPackage,
         }
     }
 
     pub fn schema(self) -> FormDescriptorSchemaReturn {
         match self {
-            Self::RightsHolderTerms | Self::ProjectPackageTerms => build_schema(
+            Self::RightsHolder | Self::ProjectPackage => build_schema(
                 vec![
                     FieldDescriptor::Uint8,
                     FieldDescriptor::Bytes(ByteLengthBounds {
@@ -296,7 +290,7 @@ impl ContentTermsFormDescriptor {
                     FieldDescriptor::Bool,
                     FieldDescriptor::Bool,
                 ],
-                MAX_CONTENT_TERMS_ENCODED_BYTES,
+                MAX_CONTENT_TERMS_ABI_BYTES,
             ),
         }
     }
@@ -340,11 +334,9 @@ impl PaymentAssetIdView {
     #[must_use]
     pub const fn form_descriptor(&self) -> PaymentAssetIdFormDescriptor {
         match self {
-            Self::DigestBytes64(_) => PaymentAssetIdFormDescriptor::DigestBytes64,
-            Self::Caip19NativeBytes64(_) => PaymentAssetIdFormDescriptor::Caip19NativeBytes64,
-            Self::Caip19ContractAssetBytes64(_) => {
-                PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64
-            }
+            Self::Digest(_) => PaymentAssetIdFormDescriptor::Digest,
+            Self::Caip19Native(_) => PaymentAssetIdFormDescriptor::Caip19Native,
+            Self::Caip19ContractAsset(_) => PaymentAssetIdFormDescriptor::Caip19ContractAsset,
         }
     }
 }

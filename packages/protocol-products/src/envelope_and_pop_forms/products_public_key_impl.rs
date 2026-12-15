@@ -18,10 +18,11 @@ use super::interface_keys_and_pop::{
     MlKem1024P384PairwisePublicKeyView, MlKem1024PairwisePublicKeyView, MlweEnvelopePublicKeyView,
 };
 use super::products_public_key::{
-    PRODUCT_TAG_PUBLIC_KEY, compute_public_keyed_digest, copy_fixed_array, decode_evm_frame,
-    decode_initial_pq_anchor, decode_suite_id_product, encode_evm_frame, extract_initial_pq_anchor,
-    extract_suite_id_bytes, is_non_empty_all_zero, validate_eip2537_coordinate_padding,
-    validate_fips203_ml_kem_1024_ek, validate_p384_uncompressed_sec1, validate_wire_algebra_tag,
+    PRODUCT_TAG_PUBLIC_KEY, compute_public_keyed_digest, copy_fixed_array,
+    decode_initial_pq_anchor, decode_suite_id_product, decode_versioned_evm_frame,
+    encode_versioned_evm_frame, extract_initial_pq_anchor, extract_suite_id_bytes,
+    is_non_empty_all_zero, validate_eip2537_coordinate_padding, validate_fips203_ml_kem_1024_ek,
+    validate_p384_uncompressed_sec1, validate_wire_algebra_tag,
 };
 
 impl EnvelopePublicKeyProduct {
@@ -40,7 +41,8 @@ impl EnvelopePublicKeyProduct {
         let schema = params.form_descriptor.schema()?;
 
         let fields = match params.view {
-            EnvelopePublicKeyView::ModuleLweRecipient(m) => {
+            EnvelopePublicKeyView::ModuleLweCat5Recipient(m)
+            | EnvelopePublicKeyView::ModuleLweCat3Recipient(m) => {
                 if m.matrix_seed_b == [0_u8; MLWE_MATRIX_SEED_B_BYTES]
                     || is_non_empty_all_zero(&m.public_vector_t_b)
                 {
@@ -132,7 +134,7 @@ impl EnvelopePublicKeyProduct {
             }
         };
 
-        let encoding = encode_evm_frame(schema, fields)?;
+        let encoding = encode_versioned_evm_frame(schema, fields)?;
         Ok(Self {
             form_descriptor: params.form_descriptor,
             encoding,
@@ -156,11 +158,12 @@ impl EnvelopePublicKeyProduct {
                 actual_form: self.form_descriptor,
             });
         }
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         let expected_algebra = params.accepted_form.envelope_algebra();
 
         match params.accepted_form {
-            EnvelopePublicKeyFormDescriptor::ModuleLweRecipient => {
+            EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient
+            | EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient => {
                 let [
                     FieldValue::Uint8(raw_alg),
                     FieldValue::Bytes64(suite_bytes),
@@ -180,13 +183,16 @@ impl EnvelopePublicKeyProduct {
                 if *seed_b == [0_u8; MLWE_MATRIX_SEED_B_BYTES] || is_non_empty_all_zero(vec_tb) {
                     return Err(EnvelopeFormsError::ZeroPublicKeyComponent);
                 }
-                Ok(EnvelopePublicKeyView::ModuleLweRecipient(
-                    MlweEnvelopePublicKeyView {
-                        suite_id,
-                        matrix_seed_b: *seed_b,
-                        public_vector_t_b: vec_tb.clone(),
-                    },
-                ))
+                let inner = MlweEnvelopePublicKeyView {
+                    suite_id,
+                    matrix_seed_b: *seed_b,
+                    public_vector_t_b: vec_tb.clone(),
+                };
+                if params.accepted_form == EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient {
+                    Ok(EnvelopePublicKeyView::ModuleLweCat5Recipient(inner))
+                } else {
+                    Ok(EnvelopePublicKeyView::ModuleLweCat3Recipient(inner))
+                }
             }
             EnvelopePublicKeyFormDescriptor::ElGamalBls12_381Recipient => {
                 let [

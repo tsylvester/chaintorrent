@@ -53,7 +53,9 @@ pub(super) fn draw_seeded_samples<T: std::fmt::Debug>(
 
 pub(super) fn arb_non_zero_fixed_bytes<const N: usize>() -> BoxedStrategy<[u8; N]> {
     let mut min_non_zero = [0_u8; N];
-    min_non_zero[N - 1] = 1_u8;
+    if let Some(last) = min_non_zero.last_mut() {
+        *last = 1_u8;
+    }
     let mut high_bit = [0_u8; N];
     high_bit[0] = 0x80_u8;
     let max_all_ff = [0xFF_u8; N];
@@ -141,13 +143,15 @@ fn arb_locator_target(
 
 pub(super) fn max_length_magnet_suffix() -> String {
     let prefix = "&dn=";
-    let pad_len = MAX_MAGNET_URI_BYTES - MIN_MAGNET_URI_BYTES - prefix.len();
+    let pad_len = MAX_MAGNET_URI_BYTES
+        .saturating_sub(MIN_MAGNET_URI_BYTES)
+        .saturating_sub(prefix.len());
     format!("{prefix}{}", "a".repeat(pad_len))
 }
 
 pub(super) fn max_length_relay_hint_uri() -> String {
     let base = "https://relay.chaintorrent.example:65535/";
-    let pad_len = MAX_RELAY_HINT_URI_BYTES - base.len();
+    let pad_len = MAX_RELAY_HINT_URI_BYTES.saturating_sub(base.len());
     format!("{base}{}", "r".repeat(pad_len))
 }
 
@@ -242,7 +246,9 @@ pub fn build_swarm_locator_form_samples(
     let boundary_payloads: Vec<SwarmLocatorPayloadView> = match form.locator_kind() {
         SwarmLocatorKind::BitTorrentV1 => {
             let mut min_btih = [0_u8; BTIH_V1_BYTE_LENGTH];
-            min_btih[BTIH_V1_BYTE_LENGTH - 1] = 1_u8;
+            if let Some(last) = min_btih.last_mut() {
+                *last = 1_u8;
+            }
             let max_btih = [0xFF_u8; BTIH_V1_BYTE_LENGTH];
             vec![
                 SwarmLocatorPayloadView::BitTorrentV1(BitTorrentV1LocatorView {

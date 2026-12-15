@@ -173,7 +173,13 @@ pub fn build_delivery_statement_common_context(
 fn default_schnorr_credential_for_verifier(verifier_form: VerifierForm) -> CredentialForm {
     match verifier_form {
         VerifierForm::SchnorrBn254G2FirstMessage => CredentialForm::BonehBoyenBn254Asset,
-        _ => CredentialForm::BonehBoyenBls12_381Asset,
+        VerifierForm::SchnorrG2Direct
+        | VerifierForm::Lnp22VeCat5RegimeB
+        | VerifierForm::Lnp22VeCat5RegimeA
+        | VerifierForm::AlternativeDConjunctiveRegimeB
+        | VerifierForm::AlternativeDConjunctiveRegimeA
+        | VerifierForm::Lnp22VeCat3RegimeB
+        | VerifierForm::Lnp22VeCat3RegimeA => CredentialForm::BonehBoyenBls12_381Asset,
     }
 }
 
@@ -182,7 +188,11 @@ fn default_schnorr_verifier_for_credential(credential_form: CredentialForm) -> V
         CredentialForm::BonehBoyenBn254Asset | CredentialForm::BonehBoyenBn254Entitlement => {
             VerifierForm::SchnorrBn254G2FirstMessage
         }
-        _ => VerifierForm::SchnorrG2Direct,
+        CredentialForm::C12MpCat5Asset
+        | CredentialForm::BonehBoyenBls12_381Asset
+        | CredentialForm::BonehBoyenBls12_381Entitlement
+        | CredentialForm::AlternativeDDualEntitlement
+        | CredentialForm::C12MpCat3Asset => VerifierForm::SchnorrG2Direct,
     }
 }
 
@@ -317,9 +327,9 @@ pub struct UnchainedLnp22StatementViewOverrides {
     pub verifier_form: Option<VerifierForm>,
     /// Optional replacement [`DeliveryStatementCommonContext`].
     pub common: Option<DeliveryStatementCommonContext>,
-    /// Optional replacement `ModuleLweRecipient` [`EnvelopePublicKeyProduct`].
+    /// Optional replacement `ModuleLweCat5Recipient` or `ModuleLweCat3Recipient` [`EnvelopePublicKeyProduct`].
     pub recipient_envelope_public_key: Option<EnvelopePublicKeyProduct>,
-    /// Optional replacement `C12MpAssetMlwe` [`EnvelopeProduct`].
+    /// Optional replacement `C12MpCat5AssetMlwe` or `C12MpCat3AssetMlwe` [`EnvelopeProduct`].
     pub new_envelope: Option<EnvelopeProduct>,
 }
 
@@ -329,27 +339,33 @@ pub fn build_unchained_lnp22_statement_view(
 ) -> UnchainedLnp22StatementView {
     let verifier_form = overrides
         .verifier_form
-        .unwrap_or(VerifierForm::Lnp22VeRegimeB);
+        .unwrap_or(VerifierForm::Lnp22VeCat5RegimeB);
+    let (pk_form, env_form) = match verifier_form {
+        VerifierForm::Lnp22VeCat3RegimeB | VerifierForm::Lnp22VeCat3RegimeA => (
+            EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient,
+            EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe,
+        ),
+        VerifierForm::Lnp22VeCat5RegimeB
+        | VerifierForm::Lnp22VeCat5RegimeA
+        | VerifierForm::SchnorrG2Direct
+        | VerifierForm::SchnorrBn254G2FirstMessage
+        | VerifierForm::AlternativeDConjunctiveRegimeB
+        | VerifierForm::AlternativeDConjunctiveRegimeA => (
+            EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+            EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe,
+        ),
+    };
     let common = overrides.common.unwrap_or_else(|| {
         build_delivery_statement_common_context(DeliveryStatementCommonContextOverrides {
             purpose: Some(DeliveryPurpose::Mint),
             ..DeliveryStatementCommonContextOverrides::default()
         })
     });
-    let recipient_envelope_public_key =
-        overrides.recipient_envelope_public_key.unwrap_or_else(|| {
-            build_matching_public_key(
-                EnvelopePublicKeyFormDescriptor::ModuleLweRecipient,
-                common.suite_id.clone(),
-                0x72,
-            )
-        });
+    let recipient_envelope_public_key = overrides
+        .recipient_envelope_public_key
+        .unwrap_or_else(|| build_matching_public_key(pk_form, common.suite_id.clone(), 0x72));
     let new_envelope = overrides.new_envelope.unwrap_or_else(|| {
-        build_matching_envelope(
-            EnvelopeProductFormDescriptor::C12MpAssetMlwe,
-            common.parameter_set_digest.clone(),
-            0x91,
-        )
+        build_matching_envelope(env_form, common.parameter_set_digest.clone(), 0x91)
     });
 
     UnchainedLnp22StatementView {

@@ -1,6 +1,6 @@
 //! Multi-sample seeded `proptest` form builders (`arb_*`) for [`EnvelopePublicKeyProduct`] and [`EnvelopeSecretKeyProduct`] covering every closed `*FormDescriptor` variant, boundary extreme, and seeded interior range.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::collection;
 use proptest::prelude::{Just, Strategy, any};
@@ -224,7 +224,8 @@ pub fn arb_envelope_public_key_product_for_form(
     form_descriptor: EnvelopePublicKeyFormDescriptor,
 ) -> EnvelopePublicKeyProductStrategy {
     match form_descriptor {
-        EnvelopePublicKeyFormDescriptor::ModuleLweRecipient => (
+        EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient
+        | EnvelopePublicKeyFormDescriptor::ModuleLweCat3Recipient => (
             arb_compatibility_suite_id(),
             arb_non_zero_fixed_bytes::<MLWE_MATRIX_SEED_B_BYTES>(),
             arb_non_zero_bounded_vec(
@@ -233,15 +234,22 @@ pub fn arb_envelope_public_key_product_for_form(
             ),
         )
             .prop_map(move |(suite_id, matrix_seed_b, public_vector_t_b)| {
+                let inner = MlweEnvelopePublicKeyView {
+                    suite_id,
+                    matrix_seed_b,
+                    public_vector_t_b,
+                };
+                let view =
+                    if form_descriptor == EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient {
+                        EnvelopePublicKeyView::ModuleLweCat5Recipient(inner)
+                    } else {
+                        EnvelopePublicKeyView::ModuleLweCat3Recipient(inner)
+                    };
                 EnvelopePublicKeyProduct::try_new(EnvelopePublicKeyProductConstructorParams {
                     form_descriptor,
-                    view: EnvelopePublicKeyView::ModuleLweRecipient(MlweEnvelopePublicKeyView {
-                        suite_id,
-                        matrix_seed_b,
-                        public_vector_t_b,
-                    }),
+                    view,
                 })
-                .expect("seeded ModuleLweRecipient public key encodes validly")
+                .expect("seeded Module-LWE recipient public key encodes validly")
             })
             .boxed(),
         EnvelopePublicKeyFormDescriptor::ElGamalBls12_381Recipient => (
@@ -362,19 +370,27 @@ pub fn arb_envelope_secret_key_product_for_form(
     form_descriptor: EnvelopeSecretKeyFormDescriptor,
 ) -> EnvelopeSecretKeyProductStrategy {
     match form_descriptor {
-        EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient => (
+        EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient
+        | EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient => (
             arb_compatibility_suite_id(),
             arb_recipient_secret_wrapper(MIN_MLWE_SECRET_KEY_BYTES, MAX_MLWE_SECRET_KEY_BYTES),
         )
             .prop_map(move |(suite_id, short_secret_s_b)| {
+                let inner = MlweEnvelopeSecretKeyView {
+                    suite_id,
+                    short_secret_s_b,
+                };
+                let view =
+                    if form_descriptor == EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient {
+                        EnvelopeSecretKeyView::ModuleLweCat5Recipient(inner)
+                    } else {
+                        EnvelopeSecretKeyView::ModuleLweCat3Recipient(inner)
+                    };
                 EnvelopeSecretKeyProduct::try_new(EnvelopeSecretKeyProductConstructorParams {
                     form_descriptor,
-                    view: EnvelopeSecretKeyView::ModuleLweRecipient(MlweEnvelopeSecretKeyView {
-                        suite_id,
-                        short_secret_s_b,
-                    }),
+                    view,
                 })
-                .expect("seeded ModuleLweRecipient secret key encodes validly")
+                .expect("seeded Module-LWE recipient secret key encodes validly")
             })
             .boxed(),
         EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient
@@ -386,11 +402,12 @@ pub fn arb_envelope_secret_key_product_for_form(
                         scalar_x: wrap_recipient_envelope_secret(pair.first.to_vec()),
                         scalar_y: wrap_recipient_envelope_secret(pair.second.to_vec()),
                     };
-                    let view = match form_descriptor {
-                        EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient => {
-                            EnvelopeSecretKeyView::ElGamalBls12_381Recipient(inner)
-                        }
-                        _ => EnvelopeSecretKeyView::ElGamalBn254Recipient(inner),
+                    let view = if form_descriptor
+                        == EnvelopeSecretKeyFormDescriptor::ElGamalBls12_381Recipient
+                    {
+                        EnvelopeSecretKeyView::ElGamalBls12_381Recipient(inner)
+                    } else {
+                        EnvelopeSecretKeyView::ElGamalBn254Recipient(inner)
                     };
                     EnvelopeSecretKeyProduct::try_new(EnvelopeSecretKeyProductConstructorParams {
                         form_descriptor,

@@ -23,7 +23,8 @@ use super::interface_envelope_and_error::{
 use super::interface_error::{
     EnvelopeFormsConformanceCheck, EnvelopeFormsConformanceDeps, EnvelopeFormsConformanceParams,
     EnvelopeFormsConformancePayload, EnvelopeFormsConformanceReturn,
-    EnvelopeFormsConformanceSuccessReturn, EnvelopeFormsProductSample, EnvelopeFormsRegressionCase,
+    EnvelopeFormsConformanceSuccessReturn, EnvelopeFormsError, EnvelopeFormsProductSample,
+    EnvelopeFormsRegressionCase,
 };
 use super::mock::{
     EnvelopePublicKeyProductConstructorParamsOverrides, build_envelope_public_key_product,
@@ -198,7 +199,10 @@ pub fn build_ml_kem_1024_p384_pairwise_wrap_coins_view(
 
 pub(super) fn default_wrap_coins_view_for_form(form: WrapCoinsFormDescriptor) -> WrapCoinsView {
     match form {
-        WrapCoinsFormDescriptor::C12MpAssetMlwe => WrapCoinsView::C12MpAssetMlwe(
+        WrapCoinsFormDescriptor::C12MpCat5AssetMlwe => WrapCoinsView::C12MpCat5AssetMlwe(
+            build_mlwe_wrap_coins_view(MlweWrapCoinsViewOverrides::default()),
+        ),
+        WrapCoinsFormDescriptor::C12MpCat3AssetMlwe => WrapCoinsView::C12MpCat3AssetMlwe(
             build_mlwe_wrap_coins_view(MlweWrapCoinsViewOverrides::default()),
         ),
         WrapCoinsFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
@@ -314,8 +318,8 @@ pub fn build_wrap_coins_product_receipt_params(
 /// Optional field overrides for [`build_wrap_coins_commit_error`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct WrapCoinsCommitErrorOverrides {
-    /// Optional replacement [`SingleUseWrapperError`] refusal reason.
-    pub reason: Option<SingleUseWrapperError>,
+    /// Optional replacement [`EnvelopeFormsError`] refusal reason.
+    pub reason: Option<EnvelopeFormsError>,
     /// Optional replacement unconsumed [`WrapCoinsProduct`].
     pub unconsumed: Option<WrapCoinsProduct>,
 }
@@ -330,10 +334,15 @@ pub fn build_wrap_coins_commit_error(
     let material_kind = unconsumed.form_descriptor().secret_material_kind();
     let reason = overrides
         .reason
-        .unwrap_or(SingleUseWrapperError::SecretWrapper(
-            SecretWrapperError::MemoryOnlySecretPersistenceRefused { material_kind },
+        .unwrap_or(EnvelopeFormsError::SingleUseWrapper(
+            SingleUseWrapperError::SecretWrapper(
+                SecretWrapperError::MemoryOnlySecretPersistenceRefused { material_kind },
+            ),
         ));
-    WrapCoinsCommitError { reason, unconsumed }
+    WrapCoinsCommitError {
+        reason,
+        unconsumed: Box::new(unconsumed),
+    }
 }
 
 /// Optional field overrides for [`build_envelope_forms_regression_case`].
@@ -412,7 +421,7 @@ pub fn build_envelope_forms_conformance_payload(
 /// Optional field overrides for [`build_envelope_forms_conformance_success_return`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct EnvelopeFormsConformanceSuccessReturnOverrides {
-    /// Optional replacement verified case count (`68` by default).
+    /// Optional replacement verified case count (`78` by default).
     pub cases_verified: Option<usize>,
 }
 
@@ -421,7 +430,7 @@ pub fn build_envelope_forms_conformance_success_return(
     overrides: EnvelopeFormsConformanceSuccessReturnOverrides,
 ) -> EnvelopeFormsConformanceSuccessReturn {
     EnvelopeFormsConformanceSuccessReturn {
-        cases_verified: overrides.cases_verified.unwrap_or(68),
+        cases_verified: overrides.cases_verified.unwrap_or(78),
     }
 }
 

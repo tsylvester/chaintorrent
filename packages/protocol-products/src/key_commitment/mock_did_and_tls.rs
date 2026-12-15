@@ -24,7 +24,13 @@ use super::mock::{
 pub(super) fn canonical_akp_did_jcs(scheme: SignatureSchemeId, pub_token: &str) -> String {
     let alg = match scheme {
         SignatureSchemeId::MlDsa65 => "ML-DSA-65",
-        _ => "ML-DSA-87",
+        SignatureSchemeId::MlDsa87
+        | SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512
+        | SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512
+        | SignatureSchemeId::Ed25519
+        | SignatureSchemeId::Secp256k1
+        | SignatureSchemeId::EcdsaP256
+        | SignatureSchemeId::EcdsaP384 => "ML-DSA-87",
     };
     format!(
         "{{\"@context\":\"https://www.w3.org/ns/cid/v1\",\"authentication\":[\"did:ct:anchor#auth-1\"],\"id\":\"did:ct:anchor\",\"keyAgreement\":[\"did:ct:anchor#ka-1\"],\"verificationMethod\":[{{\"controller\":\"did:ct:anchor\",\"id\":\"did:ct:anchor#auth-1\",\"publicKeyJwk\":{{\"alg\":\"{alg}\",\"kty\":\"AKP\",\"pub\":\"{pub_token}\"}},\"type\":\"JsonWebKey\"}},{{\"controller\":\"did:ct:anchor\",\"id\":\"did:ct:anchor#ka-1\",\"publicKeyMultibase\":\"zMlkem1024EnvelopeKey\",\"type\":\"ChainTorrentModuleLweEnvelopeKey2026\"}}]}}"
@@ -125,7 +131,13 @@ pub fn build_multikey_did_document_anchor_view(
         .unwrap_or(SignatureSchemeId::MlDsa87);
     let default_prefix = match authentication_scheme {
         SignatureSchemeId::MlDsa65 => MULTICODEC_MLDSA65_PUB_CODE,
-        _ => MULTICODEC_MLDSA87_PUB_CODE,
+        SignatureSchemeId::MlDsa87
+        | SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512
+        | SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512
+        | SignatureSchemeId::Ed25519
+        | SignatureSchemeId::Secp256k1
+        | SignatureSchemeId::EcdsaP256
+        | SignatureSchemeId::EcdsaP384 => MULTICODEC_MLDSA87_PUB_CODE,
     };
     MultikeyDidDocumentAnchorView {
         jcs_anchor_digest: overrides
@@ -248,6 +260,8 @@ pub struct PinnedTlsProfileViewOverrides {
     pub fips203_ek_validation_required: Option<bool>,
     /// Optional replacement `hedged_encapsulation_rng_required` flag (`true` by default).
     pub hedged_encapsulation_rng_required: Option<bool>,
+    /// Optional replacement `zero_rtt_early_data_enabled` flag (`false` by default).
+    pub zero_rtt_early_data_enabled: Option<bool>,
     /// Optional replacement pinned peer signature scheme (`MlDsa87` by default).
     pub pinned_peer_scheme: Option<SignatureSchemeId>,
     /// Optional replacement `64`-byte pinned `ML-DSA-87` peer key commitment.
@@ -277,6 +291,7 @@ pub fn build_pinned_tls_profile_view(
         hedged_encapsulation_rng_required: overrides
             .hedged_encapsulation_rng_required
             .unwrap_or(true),
+        zero_rtt_early_data_enabled: overrides.zero_rtt_early_data_enabled.unwrap_or(false),
         pinned_peer_scheme: overrides
             .pinned_peer_scheme
             .unwrap_or(SignatureSchemeId::MlDsa87),
@@ -305,6 +320,8 @@ pub struct WebPkiTlsProfileViewOverrides {
     pub fips203_ek_validation_required: Option<bool>,
     /// Optional replacement `hedged_encapsulation_rng_required` flag (`true` by default).
     pub hedged_encapsulation_rng_required: Option<bool>,
+    /// Optional replacement `zero_rtt_early_data_enabled` flag (`false` by default).
+    pub zero_rtt_early_data_enabled: Option<bool>,
 }
 
 /// Builds a valid [`WebPkiTlsProfileView`].
@@ -330,6 +347,7 @@ pub fn build_webpki_tls_profile_view(
         hedged_encapsulation_rng_required: overrides
             .hedged_encapsulation_rng_required
             .unwrap_or(true),
+        zero_rtt_early_data_enabled: overrides.zero_rtt_early_data_enabled.unwrap_or(false),
     }
 }
 

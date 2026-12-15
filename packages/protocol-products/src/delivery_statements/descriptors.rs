@@ -5,33 +5,19 @@ use canonical_codec::field_frame::{
 };
 
 use crate::credential_forms::{AlgebraicCapabilityChoice, CredentialForm, IdentityScope};
-use crate::deployment_identity::{
-    BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES, EVM_UINT256_ENTITLEMENT_ID_BYTES,
-};
-use crate::envelope_and_pop_forms::{
-    BLS12_381_ELGAMAL_ENVELOPE_ENCODED_BYTES, BLS12_381_PUBLIC_KEY_ENCODED_BYTES,
-    BN254_ELGAMAL_ENVELOPE_ENCODED_BYTES, BN254_PUBLIC_KEY_ENCODED_BYTES,
-    EnvelopeAlgebraIdentifier, EnvelopeProductFormDescriptor, EnvelopePublicKeyFormDescriptor,
-    MAX_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES, MAX_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES,
-    MAX_MLWE_ENVELOPE_ENCODED_BYTES, MAX_MLWE_PUBLIC_KEY_ENCODED_BYTES,
-};
 
 use super::identifiers::{admit_by_name, admit_by_u8_wire_code};
 use super::interface::{
-    CHAINED_SCHNORR_BLS12_381_MINT_STATEMENT_MAX_ENCODED_BYTES,
-    CHAINED_SCHNORR_BLS12_381_TRANSFER_STATEMENT_MAX_ENCODED_BYTES,
-    CHAINED_SCHNORR_BN254_MINT_STATEMENT_MAX_ENCODED_BYTES,
-    CHAINED_SCHNORR_BN254_TRANSFER_STATEMENT_MAX_ENCODED_BYTES, DeliveryFormSchemaReturn,
-    DeliveryProofFormDescriptor, DeliveryPurpose, DeliveryStatementFormDescriptor,
-    DeliveryStatementFormDescriptorAdmissionReturn, DeliveryStatementFormResolveReturn,
-    DeliveryStatementVersion, DeliveryStatementsDomain,
-    MAX_ALTERNATIVE_D_MINT_STATEMENT_ENCODED_BYTES,
-    MAX_ALTERNATIVE_D_TRANSFER_STATEMENT_ENCODED_BYTES,
-    MAX_UNCHAINED_LNP22_STATEMENT_ENCODED_BYTES, MIN_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES,
-    MIN_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES, MIN_MLWE_ENVELOPE_ENCODED_BYTES,
-    MIN_MLWE_PUBLIC_KEY_ENCODED_BYTES, VerifierForm,
+    DeliveryFormSchemaReturn, DeliveryProofFormDescriptor, DeliveryPurpose,
+    DeliveryStatementFormDescriptor, DeliveryStatementFormDescriptorAdmissionReturn,
+    DeliveryStatementFormResolveReturn, DeliveryStatementVersion, DeliveryStatementsDomain,
+    VerifierForm,
 };
 use super::interface_error::DeliveryStatementsError;
+
+use crate::envelope_and_pop_forms::{
+    EnvelopeAlgebraIdentifier, EnvelopeProductFormDescriptor, EnvelopePublicKeyFormDescriptor,
+};
 
 pub(super) fn build_schema(
     descriptors: Vec<FieldDescriptor>,
@@ -61,40 +47,9 @@ pub(super) const fn bounded_bytes_descriptor(
     })
 }
 
-fn common_statement_header_descriptors() -> Vec<FieldDescriptor> {
-    let principal_bounds =
-        bounded_bytes_descriptor(EVM_PRINCIPAL_ID_BYTES, BYTES64_IDENTIFIER_BYTES);
-    let entitlement_bounds =
-        bounded_bytes_descriptor(EVM_UINT256_ENTITLEMENT_ID_BYTES, BYTES64_IDENTIFIER_BYTES);
-    vec![
-        FieldDescriptor::Uint16,
-        FieldDescriptor::Uint8,
-        FieldDescriptor::Uint8,
-        FieldDescriptor::Uint8,
-        FieldDescriptor::Uint16,
-        FieldDescriptor::Bytes64,
-        FieldDescriptor::Uint64,
-        FieldDescriptor::Uint8,
-        principal_bounds,
-        FieldDescriptor::Uint8,
-        FieldDescriptor::Bytes64,
-        FieldDescriptor::Bytes64,
-        FieldDescriptor::Uint8,
-        entitlement_bounds,
-        entitlement_bounds,
-        FieldDescriptor::Uint64,
-        FieldDescriptor::Uint64,
-        principal_bounds,
-        principal_bounds,
-        FieldDescriptor::Uint16,
-        FieldDescriptor::Bytes64,
-        FieldDescriptor::Uint64,
-    ]
-}
-
 impl DeliveryStatementFormDescriptor {
-    /// Complete ordered array of all `14` closed [`DeliveryStatementFormDescriptor`] variants.
-    pub const ALL: [Self; 14] = [
+    /// Complete ordered array of all `16` closed [`DeliveryStatementFormDescriptor`] variants.
+    pub const ALL: [Self; 16] = [
         Self::ChainedSchnorrBls12_381AssetMint,
         Self::ChainedSchnorrBls12_381AssetTransfer,
         Self::ChainedSchnorrBls12_381EntitlementMint,
@@ -103,12 +58,14 @@ impl DeliveryStatementFormDescriptor {
         Self::ChainedSchnorrBn254AssetTransfer,
         Self::ChainedSchnorrBn254EntitlementMint,
         Self::ChainedSchnorrBn254EntitlementTransfer,
-        Self::UnchainedLnp22RegimeBAsset,
-        Self::UnchainedLnp22RegimeAAsset,
+        Self::UnchainedLnp22Cat5RegimeBAsset,
+        Self::UnchainedLnp22Cat5RegimeAAsset,
         Self::AlternativeDConjunctiveRegimeBMint,
         Self::AlternativeDConjunctiveRegimeBTransfer,
         Self::AlternativeDConjunctiveRegimeAMint,
         Self::AlternativeDConjunctiveRegimeATransfer,
+        Self::UnchainedLnp22Cat3RegimeBAsset,
+        Self::UnchainedLnp22Cat3RegimeAAsset,
     ];
 
     /// Total canonical lowercase snake-case spelling (`"delivery_statement_*"`).
@@ -139,8 +96,12 @@ impl DeliveryStatementFormDescriptor {
             Self::ChainedSchnorrBn254EntitlementTransfer => {
                 "delivery_statement_chained_schnorr_bn254_entitlement_transfer"
             }
-            Self::UnchainedLnp22RegimeBAsset => "delivery_statement_unchained_lnp22_regime_b_asset",
-            Self::UnchainedLnp22RegimeAAsset => "delivery_statement_unchained_lnp22_regime_a_asset",
+            Self::UnchainedLnp22Cat5RegimeBAsset => {
+                "delivery_statement_unchained_lnp22_cat5_regime_b_asset"
+            }
+            Self::UnchainedLnp22Cat5RegimeAAsset => {
+                "delivery_statement_unchained_lnp22_cat5_regime_a_asset"
+            }
             Self::AlternativeDConjunctiveRegimeBMint => {
                 "delivery_statement_alternative_d_conjunctive_regime_b_mint"
             }
@@ -152,6 +113,12 @@ impl DeliveryStatementFormDescriptor {
             }
             Self::AlternativeDConjunctiveRegimeATransfer => {
                 "delivery_statement_alternative_d_conjunctive_regime_a_transfer"
+            }
+            Self::UnchainedLnp22Cat3RegimeBAsset => {
+                "delivery_statement_unchained_lnp22_cat3_regime_b_asset"
+            }
+            Self::UnchainedLnp22Cat3RegimeAAsset => {
+                "delivery_statement_unchained_lnp22_cat3_regime_a_asset"
             }
         }
     }
@@ -166,7 +133,7 @@ impl DeliveryStatementFormDescriptor {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=14_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=16_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -178,12 +145,14 @@ impl DeliveryStatementFormDescriptor {
             Self::ChainedSchnorrBn254AssetTransfer => 6,
             Self::ChainedSchnorrBn254EntitlementMint => 7,
             Self::ChainedSchnorrBn254EntitlementTransfer => 8,
-            Self::UnchainedLnp22RegimeBAsset => 9,
-            Self::UnchainedLnp22RegimeAAsset => 10,
+            Self::UnchainedLnp22Cat5RegimeBAsset => 9,
+            Self::UnchainedLnp22Cat5RegimeAAsset => 10,
             Self::AlternativeDConjunctiveRegimeBMint => 11,
             Self::AlternativeDConjunctiveRegimeBTransfer => 12,
             Self::AlternativeDConjunctiveRegimeAMint => 13,
             Self::AlternativeDConjunctiveRegimeATransfer => 14,
+            Self::UnchainedLnp22Cat3RegimeBAsset => 15,
+            Self::UnchainedLnp22Cat3RegimeAAsset => 16,
         }
     }
 
@@ -217,8 +186,10 @@ impl DeliveryStatementFormDescriptor {
             | Self::ChainedSchnorrBn254EntitlementTransfer => {
                 VerifierForm::SchnorrBn254G2FirstMessage
             }
-            Self::UnchainedLnp22RegimeBAsset => VerifierForm::Lnp22VeRegimeB,
-            Self::UnchainedLnp22RegimeAAsset => VerifierForm::Lnp22VeRegimeA,
+            Self::UnchainedLnp22Cat5RegimeBAsset => VerifierForm::Lnp22VeCat5RegimeB,
+            Self::UnchainedLnp22Cat5RegimeAAsset => VerifierForm::Lnp22VeCat5RegimeA,
+            Self::UnchainedLnp22Cat3RegimeBAsset => VerifierForm::Lnp22VeCat3RegimeB,
+            Self::UnchainedLnp22Cat3RegimeAAsset => VerifierForm::Lnp22VeCat3RegimeA,
             Self::AlternativeDConjunctiveRegimeBMint
             | Self::AlternativeDConjunctiveRegimeBTransfer => {
                 VerifierForm::AlternativeDConjunctiveRegimeB
@@ -248,8 +219,11 @@ impl DeliveryStatementFormDescriptor {
             | Self::ChainedSchnorrBn254EntitlementTransfer => {
                 CredentialForm::BonehBoyenBn254Entitlement
             }
-            Self::UnchainedLnp22RegimeBAsset | Self::UnchainedLnp22RegimeAAsset => {
-                CredentialForm::C12MpAsset
+            Self::UnchainedLnp22Cat5RegimeBAsset | Self::UnchainedLnp22Cat5RegimeAAsset => {
+                CredentialForm::C12MpCat5Asset
+            }
+            Self::UnchainedLnp22Cat3RegimeBAsset | Self::UnchainedLnp22Cat3RegimeAAsset => {
+                CredentialForm::C12MpCat3Asset
             }
             Self::AlternativeDConjunctiveRegimeBMint
             | Self::AlternativeDConjunctiveRegimeBTransfer
@@ -293,27 +267,47 @@ impl DeliveryStatementFormDescriptor {
     /// Returns `true` when this statement form embeds `author_pk`, `previous_envelope_digest`, and `previous_envelope` (`E_o`).
     #[must_use]
     pub const fn chains_previous_envelope(self) -> bool {
-        matches!(
-            self,
+        match self {
             Self::ChainedSchnorrBls12_381AssetTransfer
-                | Self::ChainedSchnorrBls12_381EntitlementTransfer
-                | Self::ChainedSchnorrBn254AssetTransfer
-                | Self::ChainedSchnorrBn254EntitlementTransfer
-                | Self::AlternativeDConjunctiveRegimeBTransfer
-                | Self::AlternativeDConjunctiveRegimeATransfer
-        )
+            | Self::ChainedSchnorrBls12_381EntitlementTransfer
+            | Self::ChainedSchnorrBn254AssetTransfer
+            | Self::ChainedSchnorrBn254EntitlementTransfer
+            | Self::AlternativeDConjunctiveRegimeBTransfer
+            | Self::AlternativeDConjunctiveRegimeATransfer => true,
+            Self::ChainedSchnorrBls12_381AssetMint
+            | Self::ChainedSchnorrBls12_381EntitlementMint
+            | Self::ChainedSchnorrBn254AssetMint
+            | Self::ChainedSchnorrBn254EntitlementMint
+            | Self::UnchainedLnp22Cat5RegimeBAsset
+            | Self::UnchainedLnp22Cat5RegimeAAsset
+            | Self::UnchainedLnp22Cat3RegimeBAsset
+            | Self::UnchainedLnp22Cat3RegimeAAsset
+            | Self::AlternativeDConjunctiveRegimeBMint
+            | Self::AlternativeDConjunctiveRegimeAMint => false,
+        }
     }
 
-    /// Returns `true` when this statement form carries `Bytes64(shared_t3_context_digest)` (`S32`).
+    /// Returns `true` when this statement form carries `Bytes64(shared_t3_context_digest)` (`S32@v2`).
     #[must_use]
     pub const fn carries_shared_t3_context_digest(self) -> bool {
-        matches!(
-            self,
+        match self {
             Self::AlternativeDConjunctiveRegimeBMint
-                | Self::AlternativeDConjunctiveRegimeBTransfer
-                | Self::AlternativeDConjunctiveRegimeAMint
-                | Self::AlternativeDConjunctiveRegimeATransfer
-        )
+            | Self::AlternativeDConjunctiveRegimeBTransfer
+            | Self::AlternativeDConjunctiveRegimeAMint
+            | Self::AlternativeDConjunctiveRegimeATransfer => true,
+            Self::ChainedSchnorrBls12_381AssetMint
+            | Self::ChainedSchnorrBls12_381AssetTransfer
+            | Self::ChainedSchnorrBls12_381EntitlementMint
+            | Self::ChainedSchnorrBls12_381EntitlementTransfer
+            | Self::ChainedSchnorrBn254AssetMint
+            | Self::ChainedSchnorrBn254AssetTransfer
+            | Self::ChainedSchnorrBn254EntitlementMint
+            | Self::ChainedSchnorrBn254EntitlementTransfer
+            | Self::UnchainedLnp22Cat5RegimeBAsset
+            | Self::UnchainedLnp22Cat5RegimeAAsset
+            | Self::UnchainedLnp22Cat3RegimeBAsset
+            | Self::UnchainedLnp22Cat3RegimeAAsset => false,
+        }
     }
 
     /// Projects the unique companion [`DeliveryProofFormDescriptor`] required by relational verification.
@@ -335,8 +329,10 @@ impl DeliveryStatementFormDescriptor {
             | Self::ChainedSchnorrBn254EntitlementTransfer => {
                 DeliveryProofFormDescriptor::SchnorrBn254G2FirstMessageTransfer
             }
-            Self::UnchainedLnp22RegimeBAsset => DeliveryProofFormDescriptor::Lnp22VeRegimeB,
-            Self::UnchainedLnp22RegimeAAsset => DeliveryProofFormDescriptor::Lnp22VeRegimeA,
+            Self::UnchainedLnp22Cat5RegimeBAsset => DeliveryProofFormDescriptor::Lnp22VeCat5RegimeB,
+            Self::UnchainedLnp22Cat5RegimeAAsset => DeliveryProofFormDescriptor::Lnp22VeCat5RegimeA,
+            Self::UnchainedLnp22Cat3RegimeBAsset => DeliveryProofFormDescriptor::Lnp22VeCat3RegimeB,
+            Self::UnchainedLnp22Cat3RegimeAAsset => DeliveryProofFormDescriptor::Lnp22VeCat3RegimeA,
             Self::AlternativeDConjunctiveRegimeBMint => {
                 DeliveryProofFormDescriptor::AlternativeDConjunctiveRegimeBMint
             }
@@ -361,22 +357,34 @@ impl DeliveryStatementFormDescriptor {
             | Self::ChainedSchnorrBn254AssetMint
             | Self::ChainedSchnorrBn254EntitlementMint
             | Self::AlternativeDConjunctiveRegimeBMint
-            | Self::AlternativeDConjunctiveRegimeAMint => {
-                matches!(
-                    purpose,
-                    DeliveryPurpose::Mint | DeliveryPurpose::Replacement
-                )
-            }
+            | Self::AlternativeDConjunctiveRegimeAMint => match purpose {
+                DeliveryPurpose::Mint | DeliveryPurpose::Replacement => true,
+                DeliveryPurpose::Resale | DeliveryPurpose::Grant => false,
+            },
             Self::ChainedSchnorrBls12_381AssetTransfer | Self::ChainedSchnorrBn254AssetTransfer => {
-                matches!(purpose, DeliveryPurpose::Resale | DeliveryPurpose::Grant)
+                match purpose {
+                    DeliveryPurpose::Resale | DeliveryPurpose::Grant => true,
+                    DeliveryPurpose::Mint | DeliveryPurpose::Replacement => false,
+                }
             }
             Self::ChainedSchnorrBls12_381EntitlementTransfer
             | Self::ChainedSchnorrBn254EntitlementTransfer
             | Self::AlternativeDConjunctiveRegimeBTransfer
-            | Self::AlternativeDConjunctiveRegimeATransfer => {
-                matches!(purpose, DeliveryPurpose::Resale)
-            }
-            Self::UnchainedLnp22RegimeBAsset | Self::UnchainedLnp22RegimeAAsset => true,
+            | Self::AlternativeDConjunctiveRegimeATransfer => match purpose {
+                DeliveryPurpose::Resale => true,
+                DeliveryPurpose::Mint | DeliveryPurpose::Grant | DeliveryPurpose::Replacement => {
+                    false
+                }
+            },
+            Self::UnchainedLnp22Cat5RegimeBAsset
+            | Self::UnchainedLnp22Cat5RegimeAAsset
+            | Self::UnchainedLnp22Cat3RegimeBAsset
+            | Self::UnchainedLnp22Cat3RegimeAAsset => match purpose {
+                DeliveryPurpose::Mint
+                | DeliveryPurpose::Resale
+                | DeliveryPurpose::Grant
+                | DeliveryPurpose::Replacement => true,
+            },
         }
     }
 
@@ -440,11 +448,17 @@ impl DeliveryStatementFormDescriptor {
                 CredentialForm::BonehBoyenBn254Entitlement,
                 true,
             ) => Ok(Self::ChainedSchnorrBn254EntitlementTransfer),
-            (VerifierForm::Lnp22VeRegimeB, CredentialForm::C12MpAsset, _) => {
-                Ok(Self::UnchainedLnp22RegimeBAsset)
+            (VerifierForm::Lnp22VeCat5RegimeB, CredentialForm::C12MpCat5Asset, false | true) => {
+                Ok(Self::UnchainedLnp22Cat5RegimeBAsset)
             }
-            (VerifierForm::Lnp22VeRegimeA, CredentialForm::C12MpAsset, _) => {
-                Ok(Self::UnchainedLnp22RegimeAAsset)
+            (VerifierForm::Lnp22VeCat5RegimeA, CredentialForm::C12MpCat5Asset, false | true) => {
+                Ok(Self::UnchainedLnp22Cat5RegimeAAsset)
+            }
+            (VerifierForm::Lnp22VeCat3RegimeB, CredentialForm::C12MpCat3Asset, false | true) => {
+                Ok(Self::UnchainedLnp22Cat3RegimeBAsset)
+            }
+            (VerifierForm::Lnp22VeCat3RegimeA, CredentialForm::C12MpCat3Asset, false | true) => {
+                Ok(Self::UnchainedLnp22Cat3RegimeAAsset)
             }
             (
                 VerifierForm::AlternativeDConjunctiveRegimeB,
@@ -466,97 +480,60 @@ impl DeliveryStatementFormDescriptor {
                 CredentialForm::AlternativeDDualEntitlement,
                 true,
             ) => Ok(Self::AlternativeDConjunctiveRegimeATransfer),
-            _ => Err(
+            (
+                VerifierForm::SchnorrG2Direct,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement
+                | CredentialForm::AlternativeDDualEntitlement,
+                false | true,
+            )
+            | (
+                VerifierForm::SchnorrBn254G2FirstMessage,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::AlternativeDDualEntitlement,
+                false | true,
+            )
+            | (
+                VerifierForm::Lnp22VeCat5RegimeB | VerifierForm::Lnp22VeCat5RegimeA,
+                CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement
+                | CredentialForm::AlternativeDDualEntitlement,
+                false | true,
+            )
+            | (
+                VerifierForm::Lnp22VeCat3RegimeB | VerifierForm::Lnp22VeCat3RegimeA,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement
+                | CredentialForm::AlternativeDDualEntitlement,
+                false | true,
+            )
+            | (
+                VerifierForm::AlternativeDConjunctiveRegimeB
+                | VerifierForm::AlternativeDConjunctiveRegimeA,
+                CredentialForm::C12MpCat5Asset
+                | CredentialForm::C12MpCat3Asset
+                | CredentialForm::BonehBoyenBls12_381Asset
+                | CredentialForm::BonehBoyenBls12_381Entitlement
+                | CredentialForm::BonehBoyenBn254Asset
+                | CredentialForm::BonehBoyenBn254Entitlement,
+                false | true,
+            ) => Err(
                 DeliveryStatementsError::IncompatibleCredentialFormForVerifier {
                     verifier_form,
                     credential_form,
                 },
             ),
-        }
-    }
-
-    /// Returns the validated `FieldFrameSchema` defining this statement form's `EvmAbiCodec` layout.
-    pub fn schema(self) -> DeliveryFormSchemaReturn {
-        let mut fields = common_statement_header_descriptors();
-        let bls_pk = fixed_bytes_descriptor(BLS12_381_PUBLIC_KEY_ENCODED_BYTES);
-        let bls_env = fixed_bytes_descriptor(BLS12_381_ELGAMAL_ENVELOPE_ENCODED_BYTES);
-        let bn_pk = fixed_bytes_descriptor(BN254_PUBLIC_KEY_ENCODED_BYTES);
-        let bn_env = fixed_bytes_descriptor(BN254_ELGAMAL_ENVELOPE_ENCODED_BYTES);
-        let mlwe_pk = bounded_bytes_descriptor(
-            MIN_MLWE_PUBLIC_KEY_ENCODED_BYTES,
-            MAX_MLWE_PUBLIC_KEY_ENCODED_BYTES,
-        );
-        let mlwe_env = bounded_bytes_descriptor(
-            MIN_MLWE_ENVELOPE_ENCODED_BYTES,
-            MAX_MLWE_ENVELOPE_ENCODED_BYTES,
-        );
-        let alt_d_pk = bounded_bytes_descriptor(
-            MIN_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES,
-            MAX_ALTERNATIVE_D_PUBLIC_KEY_ENCODED_BYTES,
-        );
-        let alt_d_env = bounded_bytes_descriptor(
-            MIN_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES,
-            MAX_ALTERNATIVE_D_ENVELOPE_ENCODED_BYTES,
-        );
-
-        match self {
-            Self::ChainedSchnorrBls12_381AssetMint
-            | Self::ChainedSchnorrBls12_381EntitlementMint => {
-                fields.extend_from_slice(&[bls_pk, bls_env]);
-                build_schema(
-                    fields,
-                    CHAINED_SCHNORR_BLS12_381_MINT_STATEMENT_MAX_ENCODED_BYTES,
-                )
-            }
-            Self::ChainedSchnorrBls12_381AssetTransfer
-            | Self::ChainedSchnorrBls12_381EntitlementTransfer => {
-                fields.extend_from_slice(&[
-                    bls_pk,
-                    bls_pk,
-                    FieldDescriptor::Bytes64,
-                    bls_env,
-                    bls_env,
-                ]);
-                build_schema(
-                    fields,
-                    CHAINED_SCHNORR_BLS12_381_TRANSFER_STATEMENT_MAX_ENCODED_BYTES,
-                )
-            }
-            Self::ChainedSchnorrBn254AssetMint | Self::ChainedSchnorrBn254EntitlementMint => {
-                fields.extend_from_slice(&[bn_pk, bn_env]);
-                build_schema(
-                    fields,
-                    CHAINED_SCHNORR_BN254_MINT_STATEMENT_MAX_ENCODED_BYTES,
-                )
-            }
-            Self::ChainedSchnorrBn254AssetTransfer
-            | Self::ChainedSchnorrBn254EntitlementTransfer => {
-                fields.extend_from_slice(&[bn_pk, bn_pk, FieldDescriptor::Bytes64, bn_env, bn_env]);
-                build_schema(
-                    fields,
-                    CHAINED_SCHNORR_BN254_TRANSFER_STATEMENT_MAX_ENCODED_BYTES,
-                )
-            }
-            Self::UnchainedLnp22RegimeBAsset | Self::UnchainedLnp22RegimeAAsset => {
-                fields.extend_from_slice(&[mlwe_pk, mlwe_env]);
-                build_schema(fields, MAX_UNCHAINED_LNP22_STATEMENT_ENCODED_BYTES)
-            }
-            Self::AlternativeDConjunctiveRegimeBMint | Self::AlternativeDConjunctiveRegimeAMint => {
-                fields.extend_from_slice(&[FieldDescriptor::Bytes64, alt_d_pk, alt_d_env]);
-                build_schema(fields, MAX_ALTERNATIVE_D_MINT_STATEMENT_ENCODED_BYTES)
-            }
-            Self::AlternativeDConjunctiveRegimeBTransfer
-            | Self::AlternativeDConjunctiveRegimeATransfer => {
-                fields.extend_from_slice(&[
-                    FieldDescriptor::Bytes64,
-                    alt_d_pk,
-                    alt_d_pk,
-                    FieldDescriptor::Bytes64,
-                    alt_d_env,
-                    alt_d_env,
-                ]);
-                build_schema(fields, MAX_ALTERNATIVE_D_TRANSFER_STATEMENT_ENCODED_BYTES)
-            }
         }
     }
 }

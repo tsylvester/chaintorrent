@@ -1,7 +1,7 @@
 //! Unit tests for `GroupIndexProduct` and `PieceGeometryProduct` canonical encoders and receipt-decoder conformance
 //! checks.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::error::Error;
 
@@ -14,6 +14,7 @@ use canonical_codec::field_frame::{
     build_field_frame_codec, build_field_frame_schema,
 };
 
+use super::mock_proptest_group::{prepend_v1_tag, prepend_wire_tag};
 use super::{
     AES_CTR_64_64_MAX_ADDRESSABLE_BYTES, AES_CTR_96_32_MAX_ADDRESSABLE_BYTES,
     AddressableExtentConstructorParamsOverrides, CounterLayout,
@@ -30,16 +31,16 @@ use super::{
     build_piece_group_size,
 };
 
-/// Covers: CR-01, XA-01, BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME, BRANCH-ENCODE-GROUP-INDEX-EVM-ABI, BRANCH-DECODE-GROUP-INDEX-VALID
-/// Contract: GroupIndexProduct::encode serializes 11-byte FieldFrame and 32-byte EVM ABI canonical payloads and decode_receipt recovers the exact GroupIndexView.
+/// Covers: CR-01@v2, XA-01@v2, BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME@v2, BRANCH-ENCODE-GROUP-INDEX-EVM-ABI@v2, BRANCH-DECODE-GROUP-INDEX-VALID@v2
+/// Contract: GroupIndexProduct::encode serializes 12-byte V1 FieldFrame and 33-byte V1 EVM ABI canonical payloads and decode_receipt recovers the exact GroupIndexView.
 /// Arrange: table of 4 cases pairing boundary indices (0 and MAX_GROUP_INDEX) with GroupIndexForm::FieldFrame and GroupIndexForm::EvmAbi.
 /// Act: encode each GroupIndexView twice and decode its receipt under the matching GroupIndexForm.
-/// Assert: both encodings match byte-for-byte with expected lengths (11 and 32), product.form() matches, and decode_receipt returns the original GroupIndexView.
+/// Assert: both encodings match byte-for-byte with expected lengths (12 and 33), product.form() matches, and decode_receipt returns the original GroupIndexView.
 #[test]
 fn group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_abi_forms() {
     // Arrange
     let cases = [
-        // BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME, BRANCH-DECODE-GROUP-INDEX-VALID
+        // BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME@v2, BRANCH-DECODE-GROUP-INDEX-VALID@v2
         (
             "field_frame_zero",
             GroupIndexForm::FieldFrame,
@@ -48,9 +49,9 @@ fn group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_
                     index: Some(0),
                 })),
             }),
-            11_usize,
+            12_usize,
         ),
-        // BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME, BRANCH-DECODE-GROUP-INDEX-VALID
+        // BRANCH-ENCODE-GROUP-INDEX-FIELD-FRAME@v2, BRANCH-DECODE-GROUP-INDEX-VALID@v2
         (
             "field_frame_max",
             GroupIndexForm::FieldFrame,
@@ -59,9 +60,9 @@ fn group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_
                     index: Some(MAX_GROUP_INDEX),
                 })),
             }),
-            11_usize,
+            12_usize,
         ),
-        // BRANCH-ENCODE-GROUP-INDEX-EVM-ABI, BRANCH-DECODE-GROUP-INDEX-VALID
+        // BRANCH-ENCODE-GROUP-INDEX-EVM-ABI@v2, BRANCH-DECODE-GROUP-INDEX-VALID@v2
         (
             "evm_abi_zero",
             GroupIndexForm::EvmAbi,
@@ -70,9 +71,9 @@ fn group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_
                     index: Some(0),
                 })),
             }),
-            32_usize,
+            33_usize,
         ),
-        // BRANCH-ENCODE-GROUP-INDEX-EVM-ABI, BRANCH-DECODE-GROUP-INDEX-VALID
+        // BRANCH-ENCODE-GROUP-INDEX-EVM-ABI@v2, BRANCH-DECODE-GROUP-INDEX-VALID@v2
         (
             "evm_abi_max",
             GroupIndexForm::EvmAbi,
@@ -81,7 +82,7 @@ fn group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_
                     index: Some(MAX_GROUP_INDEX),
                 })),
             }),
-            32_usize,
+            33_usize,
         ),
     ];
 
@@ -115,11 +116,11 @@ fn group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_
     }
 } // group_index_product_encode_and_decode_receipt_round_trip_field_frame_and_evm_abi_forms
 
-/// Covers: CR-01, CR-06, XA-01, BRANCH-DECODE-GROUP-INDEX-FORM-MISMATCH, BRANCH-DECODE-GROUP-INDEX-CODEC-REFUSAL, BRANCH-DECODE-GROUP-INDEX-CEILING-REFUSAL
-/// Contract: GroupIndexProduct::decode_receipt checks form equality ahead of wire decoding, propagates CanonicalCodecError unchanged on wire violations, and refuses indices > MAX_GROUP_INDEX.
-/// Arrange: form-mismatched empty-wire product, FieldFrame trailing-byte product, EVM ABI dirty-upper-padding product, and canonical FieldFrame/EvmAbi encodings of MAX_GROUP_INDEX + 1.
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-DECODE-GROUP-INDEX-FORM-MISMATCH, BRANCH-DECODE-GROUP-INDEX-EMPTY-ENCODING, BRANCH-DECODE-GROUP-INDEX-UNSUPPORTED-VERSION, BRANCH-DECODE-GROUP-INDEX-CODEC-REFUSAL@v2, BRANCH-DECODE-GROUP-INDEX-CEILING-REFUSAL@v2
+/// Contract: GroupIndexProduct::decode_receipt checks form equality ahead of wire decoding, refuses empty and unsupported-version encodings, propagates CanonicalCodecError unchanged on wire violations, and refuses indices > MAX_GROUP_INDEX.
+/// Arrange: form-mismatched empty-wire product, empty product, unsupported-version product, V1 FieldFrame trailing-byte product, V1 EVM ABI dirty-upper-padding product, and V1 canonical FieldFrame/EvmAbi encodings of MAX_GROUP_INDEX + 1.
 /// Act: invoke decode_receipt on each GroupIndexProduct under its target accepted_form.
-/// Assert: mismatched form returns GroupIndexFormMismatch without touching wire bytes, wire corruptions return CanonicalCodec with recoverable Error::source, and MAX_GROUP_INDEX + 1 returns GroupIndexExceedsAddressableCeiling.
+/// Assert: mismatched form returns GroupIndexFormMismatch, empty/bad-version return EmptyProductEncoding/UnsupportedEncodingVersion, wire corruptions return CanonicalCodec with recoverable Error::source, and MAX_GROUP_INDEX + 1 returns GroupIndexExceedsAddressableCeiling.
 #[test]
 fn group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_unaddressable_index()
  {
@@ -128,7 +129,7 @@ fn group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_
     let abi_codec = build_evm_abi_codec(EvmAbiCodecConstructorParamsOverrides);
     let group_schema = build_field_frame_schema(FieldFrameSchemaConstructorParamsOverrides {
         descriptors: Some(vec![FieldDescriptor::Uint64]),
-        max_encoded_bytes: Some(GROUP_INDEX_MAX_ENCODED_BYTES),
+        max_encoded_bytes: Some(GROUP_INDEX_MAX_ENCODED_BYTES - 1),
     });
     let seven_frame = build_field_frame(FieldFrameConstructorParamsOverrides {
         fields: Some(vec![FieldValue::Uint64(7)]),
@@ -136,6 +137,14 @@ fn group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_
     let mismatched = GroupIndexProduct {
         form: GroupIndexForm::FieldFrame,
         encoding: Vec::new(),
+    };
+    let empty_ff = GroupIndexProduct {
+        form: GroupIndexForm::FieldFrame,
+        encoding: Vec::new(),
+    };
+    let bad_ver_ff = GroupIndexProduct {
+        form: GroupIndexForm::FieldFrame,
+        encoding: prepend_wire_tag(0_u8, &[0_u8; 11]),
     };
     let mut ff_trailing = ff_codec
         .encode_frame(
@@ -149,14 +158,14 @@ fn group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_
     ff_trailing.push(0x00);
     let ff_trailing_product = GroupIndexProduct {
         form: GroupIndexForm::FieldFrame,
-        encoding: ff_trailing,
+        encoding: prepend_v1_tag(ff_trailing),
     };
 
     let mut abi_dirty_pad = [0_u8; 32];
     abi_dirty_pad[23] = 0x01;
     let abi_dirty_product = GroupIndexProduct {
         form: GroupIndexForm::EvmAbi,
-        encoding: abi_dirty_pad.to_vec(),
+        encoding: prepend_v1_tag(abi_dirty_pad.to_vec()),
     };
 
     let unaddressable = MAX_GROUP_INDEX + 1;
@@ -165,33 +174,47 @@ fn group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_
     });
     let ff_ceiling_product = GroupIndexProduct {
         form: GroupIndexForm::FieldFrame,
-        encoding: ff_codec
-            .encode_frame(
-                build_encode_frame_params(EncodeFrameParamsOverrides {
-                    schema: Some(group_schema.clone()),
-                }),
-                build_encode_frame_payload(&unaddressable_frame, EncodeFramePayloadOverrides),
-            )
-            .expect("FieldFrameCodec encodes unaddressable Uint64 frame")
-            .bytes,
+        encoding: prepend_v1_tag(
+            ff_codec
+                .encode_frame(
+                    build_encode_frame_params(EncodeFrameParamsOverrides {
+                        schema: Some(group_schema.clone()),
+                    }),
+                    build_encode_frame_payload(&unaddressable_frame, EncodeFramePayloadOverrides),
+                )
+                .expect("FieldFrameCodec encodes unaddressable Uint64 frame")
+                .bytes,
+        ),
     };
     let abi_ceiling_product = GroupIndexProduct {
         form: GroupIndexForm::EvmAbi,
-        encoding: abi_codec
-            .encode_frame(
-                build_encode_frame_params(EncodeFrameParamsOverrides {
-                    schema: Some(group_schema),
-                }),
-                build_encode_frame_payload(&unaddressable_frame, EncodeFramePayloadOverrides),
-            )
-            .expect("EvmAbiCodec encodes unaddressable Uint64 frame")
-            .bytes,
+        encoding: prepend_v1_tag(
+            abi_codec
+                .encode_frame(
+                    build_encode_frame_params(EncodeFrameParamsOverrides {
+                        schema: Some(group_schema),
+                    }),
+                    build_encode_frame_payload(&unaddressable_frame, EncodeFramePayloadOverrides),
+                )
+                .expect("EvmAbiCodec encodes unaddressable Uint64 frame")
+                .bytes,
+        ),
     };
 
     // Act
     let mismatch_out = mismatched.decode_receipt(build_decode_group_index_receipt_params(
         DecodeGroupIndexReceiptParamsOverrides {
             accepted_form: Some(GroupIndexForm::EvmAbi),
+        },
+    ));
+    let empty_out = empty_ff.decode_receipt(build_decode_group_index_receipt_params(
+        DecodeGroupIndexReceiptParamsOverrides {
+            accepted_form: Some(GroupIndexForm::FieldFrame),
+        },
+    ));
+    let bad_ver_out = bad_ver_ff.decode_receipt(build_decode_group_index_receipt_params(
+        DecodeGroupIndexReceiptParamsOverrides {
+            accepted_form: Some(GroupIndexForm::FieldFrame),
         },
     ));
     let ff_codec_out = ff_trailing_product.decode_receipt(build_decode_group_index_receipt_params(
@@ -223,6 +246,11 @@ fn group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_
             actual_form: GroupIndexForm::FieldFrame,
         })
     );
+    assert_eq!(empty_out, Err(PieceGeometryError::EmptyProductEncoding));
+    assert_eq!(
+        bad_ver_out,
+        Err(PieceGeometryError::UnsupportedEncodingVersion { wire_tag: 0 })
+    );
     let expected_trailing = CanonicalCodecError::TrailingBytes { trailing_bytes: 1 };
     let ff_err = ff_codec_out.expect_err("trailing byte must fail decode_receipt");
     assert_eq!(
@@ -251,26 +279,28 @@ fn group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_
     assert_eq!(abi_ceiling_out, expected_ceiling_err);
 } // group_index_product_decode_receipt_refuses_form_mismatch_wire_corruption_and_unaddressable_index
 
-/// Covers: CR-01, CR-06, XA-01, BRANCH-ENCODE-GEOMETRY-FIELD-FRAME, BRANCH-ENCODE-GEOMETRY-EVM-ABI, BRANCH-DECODE-GEOMETRY-VALID
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-ENCODE-GEOMETRY-FIELD-FRAME@v2, BRANCH-ENCODE-GEOMETRY-EVM-ABI@v2, BRANCH-DECODE-GEOMETRY-VALID@v2
 /// Contract: PieceGeometryProduct::encode and decode_receipt round-trip all 8 closed PieceGeometryForm::ALL combinations deterministically at their maximum addressable extents.
-/// Arrange: all 8 closed forms in PieceGeometryForm::ALL, pairing each form with its maximum encodable extent (2^36 for 96/32, u64::MAX for 64/64+Uint64, and 2^68 for 64/64+Uint256).
+/// Arrange: all 8 closed forms in PieceGeometryForm::ALL, pairing each form with its maximum encodable extent (2^36 for 96/32, u64::MAX for 64/64+SixtyFour, and 2^68 for 64/64+TwoFiftySix).
 /// Act: encode each PieceGeometryView twice and decode its receipt under the matching PieceGeometryForm.
-/// Assert: encoded byte lengths equal 41 (FieldFrame+Uint64), 65 (FieldFrame+Uint256), or 192 (EvmAbi), repeated encodings are byte-identical, and decode_receipt recovers the exact PieceGeometryView.
+/// Assert: encoded byte lengths equal 42 (FieldFrame+SixtyFour), 66 (FieldFrame+TwoFiftySix), or 193 (EvmAbi), repeated encodings are byte-identical, and decode_receipt recovers the exact PieceGeometryView.
 #[test]
 fn piece_geometry_product_encode_and_decode_receipt_round_trip_all_eight_closed_forms() {
     // Arrange
     let cases = PieceGeometryForm::ALL.map(|form| {
         let max_bytes = match (form.counter_layout(), form.extent_width()) {
-            (CounterLayout::AesCtr96Iv32Block, _) => AES_CTR_96_32_MAX_ADDRESSABLE_BYTES,
-            (CounterLayout::AesCtr64Iv64Block, ExtentWireWidth::Uint64) => u128::from(u64::MAX),
-            (CounterLayout::AesCtr64Iv64Block, ExtentWireWidth::Uint256) => {
+            (CounterLayout::NinetySixIvThirtyTwo, _) => AES_CTR_96_32_MAX_ADDRESSABLE_BYTES,
+            (CounterLayout::SixtyFourIvSixtyFour, ExtentWireWidth::SixtyFour) => {
+                u128::from(u64::MAX)
+            }
+            (CounterLayout::SixtyFourIvSixtyFour, ExtentWireWidth::TwoFiftySix) => {
                 AES_CTR_64_64_MAX_ADDRESSABLE_BYTES
             }
         };
         let expected_wire_len = match (form.wire_encoding(), form.extent_width()) {
-            (PieceGeometryWireEncoding::FieldFrame, ExtentWireWidth::Uint64) => 41_usize,
-            (PieceGeometryWireEncoding::FieldFrame, ExtentWireWidth::Uint256) => 65_usize,
-            (PieceGeometryWireEncoding::EvmAbi, _) => 192_usize,
+            (PieceGeometryWireEncoding::FieldFrame, ExtentWireWidth::SixtyFour) => 42_usize,
+            (PieceGeometryWireEncoding::FieldFrame, ExtentWireWidth::TwoFiftySix) => 66_usize,
+            (PieceGeometryWireEncoding::EvmAbi, _) => 193_usize,
         };
         let view = build_piece_geometry_view(PieceGeometryViewOverrides {
             geometry: Some(build_piece_geometry(
@@ -328,11 +358,11 @@ fn piece_geometry_product_encode_and_decode_receipt_round_trip_all_eight_closed_
     }
 } // piece_geometry_product_encode_and_decode_receipt_round_trip_all_eight_closed_forms
 
-/// Covers: CR-06, XA-01, BRANCH-ENCODE-GEOMETRY-LAYOUT-MISMATCH, BRANCH-ENCODE-GEOMETRY-UINT64-WIDTH-OVERFLOW
-/// Contract: PieceGeometryProduct::encode refuses CounterLayout mismatches ahead of wire-width checks and refuses total_bytes > u64::MAX under ExtentWireWidth::Uint64.
-/// Arrange: a 2^68-byte AesCtr64Iv64Block PieceGeometryView paired first with an AesCtr96Iv32Block+Uint64 form and second with an AesCtr64Iv64Block+Uint64 form.
+/// Covers: CR-06@v2, XA-01@v2, BRANCH-ENCODE-GEOMETRY-LAYOUT-MISMATCH, BRANCH-ENCODE-GEOMETRY-UINT64-WIDTH-OVERFLOW@v2
+/// Contract: PieceGeometryProduct::encode refuses CounterLayout mismatches ahead of wire-width checks and refuses total_bytes > u64::MAX under ExtentWireWidth::SixtyFour.
+/// Arrange: a 2^68-byte SixtyFourIvSixtyFour PieceGeometryView paired first with a NinetySixIvThirtyTwo+SixtyFour form and second with a SixtyFourIvSixtyFour+SixtyFour form.
 /// Act: invoke PieceGeometryProduct::encode on both mismatched/overflowing parameter sets.
-/// Assert: layout mismatch returns CounterLayoutMismatch and Uint64 overflow returns ExtentExceedsUint64WireWidth.
+/// Assert: layout mismatch returns CounterLayoutMismatch and SixtyFour overflow returns ExtentExceedsUint64WireWidth.
 #[test]
 fn piece_geometry_product_encode_refuses_counter_layout_mismatch_and_uint64_extent_overflow() {
     // Arrange
@@ -341,7 +371,7 @@ fn piece_geometry_product_encode_refuses_counter_layout_mismatch_and_uint64_exte
             PieceGeometryConstructorParamsOverrides {
                 addressable_extent: Some(build_addressable_extent(
                     AddressableExtentConstructorParamsOverrides {
-                        counter_layout: Some(CounterLayout::AesCtr64Iv64Block),
+                        counter_layout: Some(CounterLayout::SixtyFourIvSixtyFour),
                         total_bytes: Some(AES_CTR_64_64_MAX_ADDRESSABLE_BYTES),
                     },
                 )),
@@ -350,12 +380,12 @@ fn piece_geometry_product_encode_refuses_counter_layout_mismatch_and_uint64_exte
         )),
     });
     let form_96_u64 = PieceGeometryForm::FieldFrame {
-        counter_layout: CounterLayout::AesCtr96Iv32Block,
-        extent_width: ExtentWireWidth::Uint64,
+        counter_layout: CounterLayout::NinetySixIvThirtyTwo,
+        extent_width: ExtentWireWidth::SixtyFour,
     };
     let form_64_u64 = PieceGeometryForm::EvmAbi {
-        counter_layout: CounterLayout::AesCtr64Iv64Block,
-        extent_width: ExtentWireWidth::Uint64,
+        counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+        extent_width: ExtentWireWidth::SixtyFour,
     };
 
     // Act
@@ -376,8 +406,8 @@ fn piece_geometry_product_encode_refuses_counter_layout_mismatch_and_uint64_exte
     assert_eq!(
         layout_err,
         Err(PieceGeometryError::CounterLayoutMismatch {
-            expected_layout: CounterLayout::AesCtr96Iv32Block,
-            actual_layout: CounterLayout::AesCtr64Iv64Block,
+            expected_layout: CounterLayout::NinetySixIvThirtyTwo,
+            actual_layout: CounterLayout::SixtyFourIvSixtyFour,
         })
     );
     assert_eq!(

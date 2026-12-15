@@ -10,32 +10,34 @@ use super::interface::{
     DeliveryFormSchemaReturn, DeliveryProofFormDescriptor,
     DeliveryProofFormDescriptorAdmissionReturn, DeliveryProofFormResolveReturn, DeliveryPurpose,
     DeliveryStatementVersion, DeliveryStatementsDomain,
-    MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ENCODED_BYTES,
-    MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES,
-    MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ENCODED_BYTES,
-    MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ENCODED_BYTES, MAX_LNP22_REGIME_A_PROOF_BYTES,
-    MAX_LNP22_REGIME_A_PROOF_ENCODED_BYTES, MAX_LNP22_REGIME_B_PROOF_BYTES,
-    MAX_LNP22_REGIME_B_PROOF_ENCODED_BYTES, MIN_LNP22_REGIME_A_PROOF_BYTES,
-    MIN_LNP22_REGIME_B_PROOF_BYTES, SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ENCODED_BYTES,
-    SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ENCODED_BYTES,
-    SCHNORR_G2_DIRECT_MINT_PROOF_ENCODED_BYTES, SCHNORR_G2_DIRECT_TRANSFER_PROOF_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ABI_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ABI_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ABI_BYTES,
+    MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ABI_BYTES, MAX_LNP22_REGIME_A_PROOF_ABI_BYTES,
+    MAX_LNP22_REGIME_A_PROOF_BYTES, MAX_LNP22_REGIME_B_PROOF_ABI_BYTES,
+    MAX_LNP22_REGIME_B_PROOF_BYTES, MIN_LNP22_REGIME_A_PROOF_BYTES, MIN_LNP22_REGIME_B_PROOF_BYTES,
+    SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ABI_BYTES,
+    SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ABI_BYTES,
+    SCHNORR_G2_DIRECT_MINT_PROOF_ABI_BYTES, SCHNORR_G2_DIRECT_TRANSFER_PROOF_ABI_BYTES,
     VerifierForm,
 };
 use super::interface_error::DeliveryStatementsError;
 
 impl DeliveryProofFormDescriptor {
-    /// Complete ordered array of all `10` closed [`DeliveryProofFormDescriptor`] variants.
-    pub const ALL: [Self; 10] = [
+    /// Complete ordered array of all `12` closed [`DeliveryProofFormDescriptor`] variants.
+    pub const ALL: [Self; 12] = [
         Self::SchnorrG2DirectMint,
         Self::SchnorrG2DirectTransfer,
         Self::SchnorrBn254G2FirstMessageMint,
         Self::SchnorrBn254G2FirstMessageTransfer,
-        Self::Lnp22VeRegimeB,
-        Self::Lnp22VeRegimeA,
+        Self::Lnp22VeCat5RegimeB,
+        Self::Lnp22VeCat5RegimeA,
         Self::AlternativeDConjunctiveRegimeBMint,
         Self::AlternativeDConjunctiveRegimeBTransfer,
         Self::AlternativeDConjunctiveRegimeAMint,
         Self::AlternativeDConjunctiveRegimeATransfer,
+        Self::Lnp22VeCat3RegimeB,
+        Self::Lnp22VeCat3RegimeA,
     ];
 
     /// Total canonical lowercase snake-case spelling (`"delivery_proof_*"`).
@@ -50,8 +52,8 @@ impl DeliveryProofFormDescriptor {
             Self::SchnorrBn254G2FirstMessageTransfer => {
                 "delivery_proof_schnorr_bn254_g2_first_message_transfer"
             }
-            Self::Lnp22VeRegimeB => "delivery_proof_lnp22_ve_regime_b",
-            Self::Lnp22VeRegimeA => "delivery_proof_lnp22_ve_regime_a",
+            Self::Lnp22VeCat5RegimeB => "delivery_proof_lnp22_ve_cat5_regime_b",
+            Self::Lnp22VeCat5RegimeA => "delivery_proof_lnp22_ve_cat5_regime_a",
             Self::AlternativeDConjunctiveRegimeBMint => {
                 "delivery_proof_alternative_d_conjunctive_regime_b_mint"
             }
@@ -64,6 +66,8 @@ impl DeliveryProofFormDescriptor {
             Self::AlternativeDConjunctiveRegimeATransfer => {
                 "delivery_proof_alternative_d_conjunctive_regime_a_transfer"
             }
+            Self::Lnp22VeCat3RegimeB => "delivery_proof_lnp22_ve_cat3_regime_b",
+            Self::Lnp22VeCat3RegimeA => "delivery_proof_lnp22_ve_cat3_regime_a",
         }
     }
 
@@ -77,7 +81,7 @@ impl DeliveryProofFormDescriptor {
         )
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=10_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=12_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -85,12 +89,14 @@ impl DeliveryProofFormDescriptor {
             Self::SchnorrG2DirectTransfer => 2,
             Self::SchnorrBn254G2FirstMessageMint => 3,
             Self::SchnorrBn254G2FirstMessageTransfer => 4,
-            Self::Lnp22VeRegimeB => 5,
-            Self::Lnp22VeRegimeA => 6,
+            Self::Lnp22VeCat5RegimeB => 5,
+            Self::Lnp22VeCat5RegimeA => 6,
             Self::AlternativeDConjunctiveRegimeBMint => 7,
             Self::AlternativeDConjunctiveRegimeBTransfer => 8,
             Self::AlternativeDConjunctiveRegimeAMint => 9,
             Self::AlternativeDConjunctiveRegimeATransfer => 10,
+            Self::Lnp22VeCat3RegimeB => 11,
+            Self::Lnp22VeCat3RegimeA => 12,
         }
     }
 
@@ -120,8 +126,10 @@ impl DeliveryProofFormDescriptor {
             Self::SchnorrBn254G2FirstMessageMint | Self::SchnorrBn254G2FirstMessageTransfer => {
                 VerifierForm::SchnorrBn254G2FirstMessage
             }
-            Self::Lnp22VeRegimeB => VerifierForm::Lnp22VeRegimeB,
-            Self::Lnp22VeRegimeA => VerifierForm::Lnp22VeRegimeA,
+            Self::Lnp22VeCat5RegimeB => VerifierForm::Lnp22VeCat5RegimeB,
+            Self::Lnp22VeCat5RegimeA => VerifierForm::Lnp22VeCat5RegimeA,
+            Self::Lnp22VeCat3RegimeB => VerifierForm::Lnp22VeCat3RegimeB,
+            Self::Lnp22VeCat3RegimeA => VerifierForm::Lnp22VeCat3RegimeA,
             Self::AlternativeDConjunctiveRegimeBMint
             | Self::AlternativeDConjunctiveRegimeBTransfer => {
                 VerifierForm::AlternativeDConjunctiveRegimeB
@@ -133,16 +141,23 @@ impl DeliveryProofFormDescriptor {
         }
     }
 
-    /// Returns `true` when this proof form carries `Bytes64(shared_t3_context_digest)` (`S32`).
+    /// Returns `true` when this proof form carries `Bytes64(shared_t3_context_digest)` (`S32@v2`).
     #[must_use]
     pub const fn carries_shared_t3_context_digest(self) -> bool {
-        matches!(
-            self,
+        match self {
             Self::AlternativeDConjunctiveRegimeBMint
-                | Self::AlternativeDConjunctiveRegimeBTransfer
-                | Self::AlternativeDConjunctiveRegimeAMint
-                | Self::AlternativeDConjunctiveRegimeATransfer
-        )
+            | Self::AlternativeDConjunctiveRegimeBTransfer
+            | Self::AlternativeDConjunctiveRegimeAMint
+            | Self::AlternativeDConjunctiveRegimeATransfer => true,
+            Self::SchnorrG2DirectMint
+            | Self::SchnorrG2DirectTransfer
+            | Self::SchnorrBn254G2FirstMessageMint
+            | Self::SchnorrBn254G2FirstMessageTransfer
+            | Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeB
+            | Self::Lnp22VeCat3RegimeA => false,
+        }
     }
 
     /// Checks whether `purpose` is admitted by this proof form.
@@ -152,20 +167,32 @@ impl DeliveryProofFormDescriptor {
             Self::SchnorrG2DirectMint
             | Self::SchnorrBn254G2FirstMessageMint
             | Self::AlternativeDConjunctiveRegimeBMint
-            | Self::AlternativeDConjunctiveRegimeAMint => {
-                matches!(
-                    purpose,
-                    DeliveryPurpose::Mint | DeliveryPurpose::Replacement
-                )
-            }
+            | Self::AlternativeDConjunctiveRegimeAMint => match purpose {
+                DeliveryPurpose::Mint | DeliveryPurpose::Replacement => true,
+                DeliveryPurpose::Resale | DeliveryPurpose::Grant => false,
+            },
             Self::SchnorrG2DirectTransfer | Self::SchnorrBn254G2FirstMessageTransfer => {
-                matches!(purpose, DeliveryPurpose::Resale | DeliveryPurpose::Grant)
+                match purpose {
+                    DeliveryPurpose::Resale | DeliveryPurpose::Grant => true,
+                    DeliveryPurpose::Mint | DeliveryPurpose::Replacement => false,
+                }
             }
             Self::AlternativeDConjunctiveRegimeBTransfer
-            | Self::AlternativeDConjunctiveRegimeATransfer => {
-                matches!(purpose, DeliveryPurpose::Resale)
-            }
-            Self::Lnp22VeRegimeB | Self::Lnp22VeRegimeA => true,
+            | Self::AlternativeDConjunctiveRegimeATransfer => match purpose {
+                DeliveryPurpose::Resale => true,
+                DeliveryPurpose::Mint | DeliveryPurpose::Grant | DeliveryPurpose::Replacement => {
+                    false
+                }
+            },
+            Self::Lnp22VeCat5RegimeB
+            | Self::Lnp22VeCat5RegimeA
+            | Self::Lnp22VeCat3RegimeB
+            | Self::Lnp22VeCat3RegimeA => match purpose {
+                DeliveryPurpose::Mint
+                | DeliveryPurpose::Resale
+                | DeliveryPurpose::Grant
+                | DeliveryPurpose::Replacement => true,
+            },
         }
     }
 
@@ -178,7 +205,7 @@ impl DeliveryProofFormDescriptor {
             return Err(
                 DeliveryStatementsError::HolderAssistedGrantRefusedForEntitlementScope {
                     credential_form: CredentialForm::AlternativeDDualEntitlement,
-                    identity_scope: IdentityScope::EntitlementScope,
+                    identity_scope: IdentityScope::Entitlement,
                 },
             );
         }
@@ -192,8 +219,10 @@ impl DeliveryProofFormDescriptor {
             (VerifierForm::SchnorrBn254G2FirstMessage, true) => {
                 Ok(Self::SchnorrBn254G2FirstMessageTransfer)
             }
-            (VerifierForm::Lnp22VeRegimeB, _) => Ok(Self::Lnp22VeRegimeB),
-            (VerifierForm::Lnp22VeRegimeA, _) => Ok(Self::Lnp22VeRegimeA),
+            (VerifierForm::Lnp22VeCat5RegimeB, false | true) => Ok(Self::Lnp22VeCat5RegimeB),
+            (VerifierForm::Lnp22VeCat5RegimeA, false | true) => Ok(Self::Lnp22VeCat5RegimeA),
+            (VerifierForm::Lnp22VeCat3RegimeB, false | true) => Ok(Self::Lnp22VeCat3RegimeB),
+            (VerifierForm::Lnp22VeCat3RegimeA, false | true) => Ok(Self::Lnp22VeCat3RegimeA),
             (VerifierForm::AlternativeDConjunctiveRegimeB, false) => {
                 Ok(Self::AlternativeDConjunctiveRegimeBMint)
             }
@@ -232,7 +261,7 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes32,
                     FieldDescriptor::Bytes32,
                 ],
-                SCHNORR_G2_DIRECT_MINT_PROOF_ENCODED_BYTES,
+                SCHNORR_G2_DIRECT_MINT_PROOF_ABI_BYTES,
             ),
             Self::SchnorrG2DirectTransfer => build_schema(
                 vec![
@@ -246,7 +275,7 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes32,
                     FieldDescriptor::Bytes32,
                 ],
-                SCHNORR_G2_DIRECT_TRANSFER_PROOF_ENCODED_BYTES,
+                SCHNORR_G2_DIRECT_TRANSFER_PROOF_ABI_BYTES,
             ),
             Self::SchnorrBn254G2FirstMessageMint => build_schema(
                 vec![
@@ -262,7 +291,7 @@ impl DeliveryProofFormDescriptor {
                     bn_g2,
                     bn_g2,
                 ],
-                SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ENCODED_BYTES,
+                SCHNORR_BN254_G2_FIRST_MESSAGE_MINT_PROOF_ABI_BYTES,
             ),
             Self::SchnorrBn254G2FirstMessageTransfer => build_schema(
                 vec![
@@ -279,9 +308,9 @@ impl DeliveryProofFormDescriptor {
                     bn_g2,
                     bn_g2,
                 ],
-                SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ENCODED_BYTES,
+                SCHNORR_BN254_G2_FIRST_MESSAGE_TRANSFER_PROOF_ABI_BYTES,
             ),
-            Self::Lnp22VeRegimeB => build_schema(
+            Self::Lnp22VeCat5RegimeB | Self::Lnp22VeCat3RegimeB => build_schema(
                 vec![
                     FieldDescriptor::Uint16,
                     FieldDescriptor::Uint8,
@@ -292,9 +321,9 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes64,
                     regime_b,
                 ],
-                MAX_LNP22_REGIME_B_PROOF_ENCODED_BYTES,
+                MAX_LNP22_REGIME_B_PROOF_ABI_BYTES,
             ),
-            Self::Lnp22VeRegimeA => build_schema(
+            Self::Lnp22VeCat5RegimeA | Self::Lnp22VeCat3RegimeA => build_schema(
                 vec![
                     FieldDescriptor::Uint16,
                     FieldDescriptor::Uint8,
@@ -305,7 +334,7 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes64,
                     regime_a,
                 ],
-                MAX_LNP22_REGIME_A_PROOF_ENCODED_BYTES,
+                MAX_LNP22_REGIME_A_PROOF_ABI_BYTES,
             ),
             Self::AlternativeDConjunctiveRegimeBMint => build_schema(
                 vec![
@@ -324,7 +353,7 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes64,
                     regime_b,
                 ],
-                MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ENCODED_BYTES,
+                MAX_ALTERNATIVE_D_REGIME_B_MINT_PROOF_ABI_BYTES,
             ),
             Self::AlternativeDConjunctiveRegimeBTransfer => build_schema(
                 vec![
@@ -344,7 +373,7 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes64,
                     regime_b,
                 ],
-                MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ENCODED_BYTES,
+                MAX_ALTERNATIVE_D_REGIME_B_TRANSFER_PROOF_ABI_BYTES,
             ),
             Self::AlternativeDConjunctiveRegimeAMint => build_schema(
                 vec![
@@ -363,7 +392,7 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes64,
                     regime_a,
                 ],
-                MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ENCODED_BYTES,
+                MAX_ALTERNATIVE_D_REGIME_A_MINT_PROOF_ABI_BYTES,
             ),
             Self::AlternativeDConjunctiveRegimeATransfer => build_schema(
                 vec![
@@ -383,7 +412,7 @@ impl DeliveryProofFormDescriptor {
                     FieldDescriptor::Bytes64,
                     regime_a,
                 ],
-                MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ENCODED_BYTES,
+                MAX_ALTERNATIVE_D_REGIME_A_TRANSFER_PROOF_ABI_BYTES,
             ),
         }
     }

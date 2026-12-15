@@ -7,16 +7,16 @@ use canonical_codec::field_frame::{
 use super::identifiers::{admit_by_name, admit_by_u8_wire_code};
 use super::interface::{
     DidDocumentAnchorFormDescriptor, DidDocumentAnchorFormDescriptorAdmissionReturn,
-    DidVerificationMethodEncoding, HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES,
+    DidVerificationMethodEncoding, HANDSHAKE_KEY_COMMITMENT_ABI_BYTES,
     HandshakeKeyCommitmentFormDescriptor, HandshakeKeyCommitmentFormDescriptorAdmissionReturn,
-    KeyCommitmentDomain, KeyCommitmentFormSchemaReturn, MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
-    MAX_DID_DOCUMENT_JCS_BYTES, MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
+    KeyCommitmentDomain, KeyCommitmentFormSchemaReturn, MAX_AKP_DID_DOCUMENT_ANCHOR_ABI_BYTES,
+    MAX_DID_DOCUMENT_JCS_BYTES, MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ABI_BYTES,
     MIN_DID_DOCUMENT_JCS_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTES,
-    ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, PINNED_TLS_PROFILE_ENCODED_BYTES,
-    PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES, PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES,
+    ON_CHAIN_DID_DOCUMENT_ANCHOR_ABI_BYTES, PINNED_TLS_PROFILE_ABI_BYTES,
+    PQ_KEY_COMMITMENT_INITIAL_ABI_BYTES, PQ_KEY_COMMITMENT_ROTATED_ABI_BYTES,
     PqKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptorAdmissionReturn, SignatureSchemeId,
     TlsPeerAuthenticationMode, TlsProfileDescriptorFormDescriptor,
-    TlsProfileDescriptorFormDescriptorAdmissionReturn, WEBPKI_TLS_PROFILE_ENCODED_BYTES,
+    TlsProfileDescriptorFormDescriptorAdmissionReturn, WEBPKI_TLS_PROFILE_ABI_BYTES,
 };
 use super::interface_error::KeyCommitmentError;
 use super::interface_products::{
@@ -101,7 +101,7 @@ impl HandshakeKeyCommitmentFormDescriptor {
             | Self::LaunchStageHandshake
             | Self::AnySchemeSigner => build_schema(
                 vec![FieldDescriptor::Uint16, FieldDescriptor::Bytes64],
-                HANDSHAKE_KEY_COMMITMENT_ENCODED_BYTES,
+                HANDSHAKE_KEY_COMMITMENT_ABI_BYTES,
             ),
         }
     }
@@ -170,7 +170,7 @@ impl PqKeyCommitmentFormDescriptor {
         match self {
             Self::InitialMlDsa87Anchor => build_schema(
                 vec![FieldDescriptor::Uint16, FieldDescriptor::Bytes64],
-                PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES,
+                PQ_KEY_COMMITMENT_INITIAL_ABI_BYTES,
             ),
             Self::RotationGuardedMlDsa87 => build_schema(
                 vec![
@@ -187,7 +187,7 @@ impl PqKeyCommitmentFormDescriptor {
                         max_bytes: ML_DSA_87_SIGNATURE_BYTES,
                     }),
                 ],
-                PQ_KEY_COMMITMENT_ROTATED_ENCODED_BYTES,
+                PQ_KEY_COMMITMENT_ROTATED_ABI_BYTES,
             ),
         }
     }
@@ -276,7 +276,7 @@ impl DidDocumentAnchorFormDescriptor {
         match self {
             Self::OnChainJcsDigest => build_schema(
                 vec![FieldDescriptor::Bytes64],
-                ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
+                ON_CHAIN_DID_DOCUMENT_ANCHOR_ABI_BYTES,
             ),
             Self::W3cCidRfc9964AkpProfile => build_schema(
                 vec![
@@ -287,7 +287,7 @@ impl DidDocumentAnchorFormDescriptor {
                     FieldDescriptor::Uint8,
                     FieldDescriptor::Bytes(jcs_bounds),
                 ],
-                MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
+                MAX_AKP_DID_DOCUMENT_ANCHOR_ABI_BYTES,
             ),
             Self::W3cCidMultikeyDocument => build_schema(
                 vec![
@@ -298,7 +298,7 @@ impl DidDocumentAnchorFormDescriptor {
                     FieldDescriptor::Uint8,
                     FieldDescriptor::Bytes(jcs_bounds),
                 ],
-                MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
+                MAX_MULTIKEY_DID_DOCUMENT_ANCHOR_ABI_BYTES,
             ),
         }
     }
@@ -384,10 +384,11 @@ impl TlsProfileDescriptorFormDescriptor {
                     FieldDescriptor::Bool,
                     FieldDescriptor::Bool,
                     FieldDescriptor::Bool,
+                    FieldDescriptor::Bool,
                     FieldDescriptor::Uint16,
                     FieldDescriptor::Bytes64,
                 ],
-                PINNED_TLS_PROFILE_ENCODED_BYTES,
+                PINNED_TLS_PROFILE_ABI_BYTES,
             ),
             Self::WebPkiBrowserEndpoint => build_schema(
                 vec![
@@ -399,8 +400,9 @@ impl TlsProfileDescriptorFormDescriptor {
                     FieldDescriptor::Bool,
                     FieldDescriptor::Bool,
                     FieldDescriptor::Bool,
+                    FieldDescriptor::Bool,
                 ],
-                WEBPKI_TLS_PROFILE_ENCODED_BYTES,
+                WEBPKI_TLS_PROFILE_ABI_BYTES,
             ),
         }
     }

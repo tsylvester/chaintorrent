@@ -1,6 +1,6 @@
 //! Seeded `proptest` byte-array, bounded-vector, and common-context group strategies for [`super::mock_proptest_statements`] and [`super::mock_proptest_proofs`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::collection;
 use proptest::prelude::{BoxedStrategy, Just, Strategy, any};

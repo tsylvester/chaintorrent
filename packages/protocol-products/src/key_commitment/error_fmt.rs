@@ -10,6 +10,13 @@ impl Display for KeyCommitmentError {
         match self {
             Self::CanonicalCodec(err) => write!(f, "canonical codec refusal: {err}"),
             Self::SecretWrapper(err) => write!(f, "secret wrapper refusal: {err}"),
+            Self::EmptyProductEncoding => {
+                write!(f, "empty key-commitment product encoding refused")
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => write!(
+                f,
+                "unsupported key-commitment encoding version wire code {wire_code}"
+            ),
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -33,6 +40,17 @@ impl Display for KeyCommitmentError {
             } => write!(
                 f,
                 "digest context length {actual_bytes} exceeds maximum {max_bytes}"
+            ),
+            Self::DigestTranscriptLengthOverflow {
+                context_bytes,
+                encoding_bytes,
+            } => write!(
+                f,
+                "digest transcript length overflow (context {context_bytes} bytes, encoding {encoding_bytes} bytes)"
+            ),
+            Self::PreimageFrameLengthOverflow { public_key_bytes } => write!(
+                f,
+                "commitment preimage frame length overflow ({public_key_bytes} public-key bytes)"
             ),
             Self::PublicKeyLengthOutOfBounds {
                 scheme_id,
@@ -239,6 +257,12 @@ impl Display for KeyCommitmentError {
                     "RFC 10024 hedged encapsulation randomness is mandatory under XA-11"
                 )
             }
+            Self::ZeroRttEarlyDataEnabled => {
+                write!(
+                    f,
+                    "replayable TLS 1.3 0-RTT early data is forbidden under XA-11 and X33"
+                )
+            }
             Self::NonMlDsa87PinnedTlsPeerScheme { actual_scheme } => write!(
                 f,
                 "pinned TLS channel requires ml_dsa_87 peer scheme (actual {})",
@@ -256,7 +280,51 @@ impl Error for KeyCommitmentError {
         match self {
             Self::CanonicalCodec(err) => Some(err),
             Self::SecretWrapper(err) => Some(err),
-            _ => None,
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
+            | Self::UnknownU8WireCode { .. }
+            | Self::UnknownU16WireCode { .. }
+            | Self::DigestContextExceedsMaximum { .. }
+            | Self::DigestTranscriptLengthOverflow { .. }
+            | Self::PreimageFrameLengthOverflow { .. }
+            | Self::PublicKeyLengthOutOfBounds { .. }
+            | Self::InvalidEllipticCurvePublicKeyWidth { .. }
+            | Self::HandshakeKeyCommitmentFormMismatch { .. }
+            | Self::SignatureSchemeDisallowedForHandshakeForm { .. }
+            | Self::ZeroHandshakeKeyCommitment
+            | Self::PqKeyCommitmentFormMismatch { .. }
+            | Self::NonMlDsa87PqAnchorScheme { .. }
+            | Self::ZeroPqKeyCommitment
+            | Self::ZeroPreviousPqKeyCommitment
+            | Self::UnchangedRotatedPqKeyCommitment
+            | Self::ZeroExplicitRotationNonce
+            | Self::InvalidRotationMlDsa87PublicKeyLength { .. }
+            | Self::ZeroRotationMlDsa87PublicKey
+            | Self::InvalidRotationMlDsa87SignatureLength { .. }
+            | Self::ZeroRotationMlDsa87Signature
+            | Self::DidDocumentAnchorFormMismatch { .. }
+            | Self::ZeroDidDocumentAnchorDigest
+            | Self::InvalidDidAuthenticationScheme { .. }
+            | Self::DidVerificationMethodEncodingMismatch { .. }
+            | Self::ZeroRfc9964AkpThumbprint
+            | Self::InvalidMultikeyMulticodecPrefix { .. }
+            | Self::UnsupportedDidKeyAgreementSuite { .. }
+            | Self::InvalidDidDocumentJcsUtf8 { .. }
+            | Self::NonCanonicalDidDocumentJcs { .. }
+            | Self::DidDocumentContainsPrivateKeyMaterial
+            | Self::DidVerificationMethodMixesRepresentations
+            | Self::DidDocumentMissingRequiredProfileClaims
+            | Self::TlsProfileDescriptorFormMismatch { .. }
+            | Self::TlsPeerAuthenticationModeMismatch { .. }
+            | Self::NonCategory5PrimaryTlsGroup { .. }
+            | Self::ClassicalOnlyEcdheEnabled
+            | Self::KyberDraftEnabled
+            | Self::Fips203EkValidationDisabled
+            | Self::HedgedEncapsulationRngDisabled
+            | Self::ZeroRttEarlyDataEnabled
+            | Self::NonMlDsa87PinnedTlsPeerScheme { .. }
+            | Self::ZeroPinnedTlsPeerKeyCommitment => None,
         }
     }
 }

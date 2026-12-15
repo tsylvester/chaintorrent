@@ -23,6 +23,13 @@ pub enum KeyCommitmentError {
     CanonicalCodec(CanonicalCodecError),
     /// Underlying `SecretWrapper::keyed_digest` error carried unchanged.
     SecretWrapper(SecretWrapperError),
+    /// Product wrapper carried an empty byte slice lacking the `1`-byte [`super::KeyCommitmentEncodingVersion`] prefix (`XA-01@v2`).
+    EmptyProductEncoding,
+    /// Product wrapper carried an unrecognized or unsupported leading encoding-version wire byte (`XA-01@v2`).
+    UnsupportedEncodingVersion {
+        /// Unrecognized leading `u8` encoding-version wire code.
+        wire_code: u8,
+    },
     /// Unrecognized identifier or form-descriptor boundary spelling.
     UnknownIdentifierName {
         /// Closed domain owning the target identifier set.
@@ -50,6 +57,18 @@ pub enum KeyCommitmentError {
         actual_bytes: usize,
         /// Maximum permitted context byte length (`32_768`).
         max_bytes: usize,
+    },
+    /// Checked `u32::try_from` or `usize::checked_add` overflowed while sizing a `keyed_digest` transcript.
+    DigestTranscriptLengthOverflow {
+        /// Caller-supplied context byte length.
+        context_bytes: usize,
+        /// Product wrapper encoding byte length.
+        encoding_bytes: usize,
+    },
+    /// Checked `u32::try_from` or `usize::checked_add` overflowed while sizing a commitment preimage frame.
+    PreimageFrameLengthOverflow {
+        /// Public-key byte length supplied.
+        public_key_bytes: usize,
     },
     /// Public-key slice length fell outside `SignatureSchemeId::public_key_byte_bounds`.
     PublicKeyLengthOutOfBounds {
@@ -165,7 +184,7 @@ pub enum KeyCommitmentError {
         /// Byte length of the invalid UTF-8 payload.
         byte_length: usize,
     },
-    /// JCS DID document violated `2..=65_536` byte bounds, whitespace-free `{...}` framing, or RFC 8785 key ordering.
+    /// JCS DID document violated `2..=24_576` byte bounds, whitespace-free `{...}` framing, or RFC 8785 key ordering.
     NonCanonicalDidDocumentJcs {
         /// UTF-8 byte length of the non-canonical JCS payload.
         byte_length: usize,
@@ -201,9 +220,11 @@ pub enum KeyCommitmentError {
     KyberDraftEnabled,
     /// Mandatory `FIPS 203` Section 7.2 encapsulation-key validation was disabled (`XA-11`).
     Fips203EkValidationDisabled,
-    /// Mandatory `RFC 10024` hedged encapsulation randomness was disabled (`XA-11`, `X33`).
+    /// Mandatory `RFC 10024` hedged encapsulation randomness was disabled (`XA-11@v2`, `X33@v2`).
     HedgedEncapsulationRngDisabled,
-    /// Pinned TLS channel peer scheme was not pure `ML-DSA-87` (`XA-11`).
+    /// Replayable TLS 1.3 `0-RTT` early data was enabled in violation of `XA-11@v2` and `X33@v2`.
+    ZeroRttEarlyDataEnabled,
+    /// Pinned TLS channel peer scheme was not pure `ML-DSA-87` (`XA-11@v2`).
     NonMlDsa87PinnedTlsPeerScheme {
         /// Non-`ML-DSA-87` scheme supplied on a pinned channel profile.
         actual_scheme: SignatureSchemeId,

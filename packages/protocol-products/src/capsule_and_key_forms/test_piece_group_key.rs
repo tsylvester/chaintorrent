@@ -18,12 +18,13 @@ use crate::piece_geometry::{CounterLayout, MAX_GROUP_INDEX, PieceGeometryError};
 
 use super::mock::wrap_piece_group_key_bytes;
 use super::mock_malformed::{
-    NON_ZERO_DEPLOYMENT_BYTES, ZERO_BYTES64, encode_raw_evm_frame, wrap_raw_secret_bytes,
+    NON_ZERO_DEPLOYMENT_BYTES, ZERO_BYTES64, encode_versioned_raw_evm_frame, make_derived_key_form,
+    make_piece_group_key_form, prepend_version_tag, strip_version_tag, wrap_raw_secret_bytes,
     wrap_raw_single_use_bytes,
 };
 use super::{
-    AES_256_PIECE_GROUP_KEY_BYTES, CapsuleAndKeyFormsError, PIECE_GROUP_KEY_ENCODED_BYTES,
-    PieceGroupKeyFormDescriptor, PieceGroupKeyProduct,
+    AES_256_PIECE_GROUP_KEY_BYTES, CapsuleAndKeyFormsEncodingVersion, CapsuleAndKeyFormsError,
+    PIECE_GROUP_KEY_ENCODED_BYTES, PieceGroupKeyFormDescriptor, PieceGroupKeyProduct,
     PieceGroupKeyProductConstructorParamsOverrides, PieceGroupKeyProductReceiptParamsOverrides,
     PieceGroupKeyViewOverrides, SingleUsePieceGroupKeyCommitErrorOverrides,
     SingleUsePieceGroupKeyProduct, SingleUsePieceGroupKeyProductConstructorParamsOverrides,
@@ -35,8 +36,8 @@ use super::{
     build_single_use_piece_group_key_product_receipt_params,
 };
 
-/// Covers: CR-06, CR-07, CR-08, XA-01, BRANCH-PIECE-GROUP-KEY-ENCODE-FORM-MISMATCH, BRANCH-PIECE-GROUP-KEY-ENCODE-MATERIAL-KIND-MISMATCH, BRANCH-PIECE-GROUP-KEY-ENCODE-LENGTH-MISMATCH, BRANCH-PIECE-GROUP-KEY-ENCODE-ZERO-KEY, BRANCH-PIECE-GROUP-KEY-ENCODE-VALID, BRANCH-PIECE-GROUP-KEY-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: PieceGroupKeyProduct::try_new and SingleUsePieceGroupKeyProduct::try_new refuse counter-layout form mismatch, non-PieceGroupKey secret classification, non-32-byte key width, and all-zero 32-byte keys, and encode both PieceGroupKeyFormDescriptor variants round-tripping through borrow-decoding decode_receipt.
+/// Covers: CR-06@v2, CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-PIECE-GROUP-KEY-ENCODE-FORM-MISMATCH@v2, BRANCH-PIECE-GROUP-KEY-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-PIECE-GROUP-KEY-ENCODE-LENGTH-MISMATCH@v2, BRANCH-PIECE-GROUP-KEY-ENCODE-ZERO-KEY@v2, BRANCH-PIECE-GROUP-KEY-ENCODE-VALID@v2, BRANCH-PIECE-GROUP-KEY-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: PieceGroupKeyProduct::try_new and SingleUsePieceGroupKeyProduct::try_new refuse counter-layout form mismatch, non-PieceGroupKey secret classification, non-32-byte key width, and all-zero 32-byte keys, and V1-version-encode both PieceGroupKeyFormDescriptor variants round-tripping through borrow-decoding decode_receipt.
 /// Arrange: mismatched layout view, DerivedKeyMaterial-classified key_material view, 64-byte PieceGroupKey view, all-zero 32-byte PieceGroupKey view, and valid views across both PieceGroupKeyFormDescriptor variants.
 /// Act: invoke try_new on multi-use and single-use products across all invalid inputs and encode/inspect/decode across both valid variants.
 /// Assert: every invalid input returns its exact CapsuleAndKeyFormsError variant, and both valid forms round-trip with exact form_descriptor() and constant-time PieceGroupKeyView equality.
@@ -44,12 +45,12 @@ use super::{
 fn piece_group_key_products_enforce_layout_material_width_and_nonzero_guards_and_round_trip() {
     // Arrange
     let mismatch_view = build_piece_group_key_view(PieceGroupKeyViewOverrides {
-        counter_layout: Some(CounterLayout::AesCtr96Iv32Block),
+        counter_layout: Some(CounterLayout::NinetySixIvThirtyTwo),
         ..PieceGroupKeyViewOverrides::default()
     });
     let wrong_kind_view = build_piece_group_key_view(PieceGroupKeyViewOverrides {
         key_material: Some(wrap_raw_secret_bytes(
-            SecretMaterialKind::DerivedKeyMaterial,
+            make_derived_key_form,
             vec![0x55_u8; AES_256_PIECE_GROUP_KEY_BYTES],
         )),
         ..PieceGroupKeyViewOverrides::default()
@@ -70,14 +71,14 @@ fn piece_group_key_products_enforce_layout_material_width_and_nonzero_guards_and
     let multi_mismatch =
         PieceGroupKeyProduct::try_new(build_piece_group_key_product_constructor_params(
             PieceGroupKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+                form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
                 view: Some(mismatch_view.clone()),
             },
         ));
     let single_mismatch = SingleUsePieceGroupKeyProduct::try_new(
         build_single_use_piece_group_key_product_constructor_params(
             SingleUsePieceGroupKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+                form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
                 view: Some(mismatch_view),
             },
         ),
@@ -85,14 +86,14 @@ fn piece_group_key_products_enforce_layout_material_width_and_nonzero_guards_and
     let wrong_kind_err =
         PieceGroupKeyProduct::try_new(build_piece_group_key_product_constructor_params(
             PieceGroupKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+                form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
                 view: Some(wrong_kind_view),
             },
         ));
     let wrong_len_err = SingleUsePieceGroupKeyProduct::try_new(
         build_single_use_piece_group_key_product_constructor_params(
             SingleUsePieceGroupKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+                form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
                 view: Some(wrong_len_view),
             },
         ),
@@ -100,7 +101,7 @@ fn piece_group_key_products_enforce_layout_material_width_and_nonzero_guards_and
     let zero_key_err =
         PieceGroupKeyProduct::try_new(build_piece_group_key_product_constructor_params(
             PieceGroupKeyProductConstructorParamsOverrides {
-                form_descriptor: Some(PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block),
+                form_descriptor: Some(PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour),
                 view: Some(zero_key_view),
             },
         ));
@@ -109,15 +110,15 @@ fn piece_group_key_products_enforce_layout_material_width_and_nonzero_guards_and
     assert_eq!(
         multi_mismatch,
         Err(CapsuleAndKeyFormsError::PieceGroupKeyFormMismatch {
-            expected_form: PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block,
-            actual_form: PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block,
+            expected_form: PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour,
+            actual_form: PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo,
         })
     );
     assert_eq!(
         single_mismatch,
         Err(CapsuleAndKeyFormsError::PieceGroupKeyFormMismatch {
-            expected_form: PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block,
-            actual_form: PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block,
+            expected_form: PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour,
+            actual_form: PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo,
         })
     );
     assert_eq!(
@@ -187,20 +188,22 @@ fn piece_group_key_products_enforce_layout_material_width_and_nonzero_guards_and
     }
 } // piece_group_key_products_enforce_layout_material_width_and_nonzero_guards_and_round_trip
 
-/// Covers: CR-06, CR-07, XA-01, BRANCH-PIECE-GROUP-KEY-DECODE-FORM-MISMATCH, BRANCH-PIECE-GROUP-KEY-DECODE-WRAPPER-INSPECT-REFUSAL, BRANCH-PIECE-GROUP-KEY-DECODE-CODEC-REFUSAL, BRANCH-PIECE-GROUP-KEY-DECODE-HEADER-OR-GEOMETRY-REFUSAL, BRANCH-PIECE-GROUP-KEY-DECODE-ZERO-KEY
-/// Contract: decode_receipt on PieceGroupKeyProduct and SingleUsePieceGroupKeyProduct borrows self without consuming it and refuses form mismatch, wrong wrapper material kind or SingleUseScope, 16-byte truncated head slices, unknown or mismatched CounterLayout wire codes, zero deployment_id, group_index > MAX_GROUP_INDEX, and all-zero key bytes.
-/// Arrange: valid Aes256Ctr64Iv64Block product alongside wrong-material, wrong-scope, 16-byte truncated, unknown-layout, mismatched-layout, zero-deployment-id, unaddressable-group-index, and zero-key instances.
+/// Covers: CR-06@v2, CR-07@v2, XA-01@v2, BRANCH-PIECE-GROUP-KEY-DECODE-FORM-MISMATCH@v2, BRANCH-PIECE-GROUP-KEY-DECODE-WRAPPER-INSPECT-REFUSAL@v2, BRANCH-PIECE-GROUP-KEY-DECODE-UNSUPPORTED-VERSION, BRANCH-PIECE-GROUP-KEY-DECODE-CODEC-REFUSAL@v2, BRANCH-PIECE-GROUP-KEY-DECODE-HEADER-OR-GEOMETRY-REFUSAL@v2, BRANCH-PIECE-GROUP-KEY-DECODE-ZERO-KEY@v2
+/// Contract: decode_receipt on PieceGroupKeyProduct and SingleUsePieceGroupKeyProduct borrows self without consuming it and refuses form mismatch, wrong wrapper material kind or SingleUseScope, unsupported encoding-version wire bytes, V1-prefixed 16-byte truncated head slices, unknown or mismatched CounterLayout wire codes, zero deployment_id, group_index > MAX_GROUP_INDEX, and all-zero key bytes.
+/// Arrange: valid SixtyFourIvSixtyFour product alongside wrong-material, wrong-scope, 0_u8 and 7_u8 versioned, V1-prefixed 16-byte truncated, unknown-layout, mismatched-layout, zero-deployment-id, unaddressable-group-index, and zero-key instances.
 /// Act: invoke decode_receipt across each corrupted instance without consuming self.
 /// Assert: each decode_receipt call returns the exact expected CapsuleAndKeyFormsError variant.
 #[test]
-fn piece_group_key_decode_receipt_refuses_wrapper_codec_layout_identity_geometry_and_zero_key_corruptions()
+fn piece_group_key_decode_receipt_refuses_wrapper_version_codec_layout_identity_geometry_and_zero_key_corruptions()
  {
     // Arrange
-    let form = PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block;
+    let form = PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour;
     let schema = form.schema().expect("piece-group key schema");
     let valid_multi =
         build_piece_group_key_product(PieceGroupKeyProductConstructorParamsOverrides::default());
     let canonical = valid_multi.encoding.expose_secret_bytes().to_vec();
+    let canonical_abi = strip_version_tag(&canonical);
+    let over_max_group = MAX_GROUP_INDEX.saturating_add(1);
     let multi_receipt =
         build_piece_group_key_product_receipt_params(PieceGroupKeyProductReceiptParamsOverrides {
             accepted_form: Some(form),
@@ -214,105 +217,126 @@ fn piece_group_key_decode_receipt_refuses_wrapper_codec_layout_identity_geometry
 
     let wrong_kind_multi = PieceGroupKeyProduct {
         form_descriptor: form,
-        encoding: wrap_raw_secret_bytes(SecretMaterialKind::DerivedKeyMaterial, canonical.clone()),
+        encoding: wrap_raw_secret_bytes(make_derived_key_form, canonical.clone()),
     };
     let wrong_scope_single = SingleUsePieceGroupKeyProduct {
         form_descriptor: form,
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::AssetScope,
-            SecretMaterialKind::PieceGroupKey,
+            make_piece_group_key_form,
             canonical,
+        ),
+    };
+    let bad_ver_multi = PieceGroupKeyProduct {
+        form_descriptor: form,
+        encoding: wrap_piece_group_key_bytes(prepend_version_tag(0_u8, &canonical_abi)),
+    };
+    let bad_ver_single = SingleUsePieceGroupKeyProduct {
+        form_descriptor: form,
+        encoding: wrap_raw_single_use_bytes(
+            SingleUseScope::Unscoped,
+            make_piece_group_key_form,
+            prepend_version_tag(7_u8, &canonical_abi),
         ),
     };
     let truncated_single = SingleUsePieceGroupKeyProduct {
         form_descriptor: form,
         encoding: wrap_raw_single_use_bytes(
             SingleUseScope::Unscoped,
-            SecretMaterialKind::PieceGroupKey,
-            vec![0xBB_u8; 16],
+            make_piece_group_key_form,
+            prepend_version_tag(
+                CapsuleAndKeyFormsEncodingVersion::V1.wire_code(),
+                &[0xBB_u8; 16],
+            ),
         ),
     };
-    let unknown_layout = PieceGroupKeyProduct {
-        form_descriptor: form,
-        encoding: wrap_piece_group_key_bytes(encode_raw_evm_frame(
-            &schema,
+    let wire_corruptions: [(Vec<FieldValue>, CapsuleAndKeyFormsError); 5] = [
+        (
             vec![
                 FieldValue::Uint8(0_u8),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
                 FieldValue::Uint64(0),
                 FieldValue::Bytes32(valid_key),
             ],
-        )),
-    };
-    let mismatched_layout = PieceGroupKeyProduct {
-        form_descriptor: form,
-        encoding: wrap_piece_group_key_bytes(encode_raw_evm_frame(
-            &schema,
+            CapsuleAndKeyFormsError::PieceGeometry(
+                PieceGeometryError::UnknownCounterLayoutWireCode { wire_code: 0 },
+            ),
+        ),
+        (
             vec![
-                FieldValue::Uint8(CounterLayout::AesCtr96Iv32Block.wire_code()),
+                FieldValue::Uint8(CounterLayout::NinetySixIvThirtyTwo.wire_code()),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
                 FieldValue::Uint64(0),
                 FieldValue::Bytes32(valid_key),
             ],
-        )),
-    };
-    let zero_dep = PieceGroupKeyProduct {
-        form_descriptor: form,
-        encoding: wrap_piece_group_key_bytes(encode_raw_evm_frame(
-            &schema,
+            CapsuleAndKeyFormsError::CounterLayoutMismatch {
+                expected_layout: CounterLayout::SixtyFourIvSixtyFour,
+                actual_layout: CounterLayout::NinetySixIvThirtyTwo,
+            },
+        ),
+        (
             vec![
-                FieldValue::Uint8(CounterLayout::AesCtr64Iv64Block.wire_code()),
+                FieldValue::Uint8(CounterLayout::SixtyFourIvSixtyFour.wire_code()),
                 FieldValue::Bytes64(ZERO_BYTES64),
                 FieldValue::Uint64(0),
                 FieldValue::Bytes32(valid_key),
             ],
-        )),
-    };
-    let overflow_group = PieceGroupKeyProduct {
-        form_descriptor: form,
-        encoding: wrap_piece_group_key_bytes(encode_raw_evm_frame(
-            &schema,
+            CapsuleAndKeyFormsError::DeploymentIdentity(DeploymentIdentityError::ZeroDeploymentId),
+        ),
+        (
             vec![
-                FieldValue::Uint8(CounterLayout::AesCtr64Iv64Block.wire_code()),
+                FieldValue::Uint8(CounterLayout::SixtyFourIvSixtyFour.wire_code()),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
-                FieldValue::Uint64(MAX_GROUP_INDEX + 1),
+                FieldValue::Uint64(over_max_group),
                 FieldValue::Bytes32(valid_key),
             ],
-        )),
-    };
-    let zero_key = PieceGroupKeyProduct {
-        form_descriptor: form,
-        encoding: wrap_piece_group_key_bytes(encode_raw_evm_frame(
-            &schema,
+            CapsuleAndKeyFormsError::PieceGeometry(
+                PieceGeometryError::GroupIndexExceedsAddressableCeiling {
+                    max_index: MAX_GROUP_INDEX,
+                    actual_index: over_max_group,
+                },
+            ),
+        ),
+        (
             vec![
-                FieldValue::Uint8(CounterLayout::AesCtr64Iv64Block.wire_code()),
+                FieldValue::Uint8(CounterLayout::SixtyFourIvSixtyFour.wire_code()),
                 FieldValue::Bytes64(NON_ZERO_DEPLOYMENT_BYTES),
                 FieldValue::Uint64(0),
                 FieldValue::Bytes32([0_u8; AES_256_PIECE_GROUP_KEY_BYTES]),
             ],
-        )),
-    };
+            CapsuleAndKeyFormsError::ZeroPieceGroupKey,
+        ),
+    ];
 
     // Act
     let form_mismatch = valid_multi.decode_receipt(build_piece_group_key_product_receipt_params(
         PieceGroupKeyProductReceiptParamsOverrides {
-            accepted_form: Some(PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block),
+            accepted_form: Some(PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo),
         },
     ));
     let wrong_kind_err = wrong_kind_multi.decode_receipt(multi_receipt);
     let wrong_scope_err = wrong_scope_single.decode_receipt(single_receipt);
+    let bad_ver_multi_err = bad_ver_multi.decode_receipt(multi_receipt);
+    let bad_ver_single_err = bad_ver_single.decode_receipt(single_receipt);
     let truncated_err = truncated_single.decode_receipt(single_receipt);
-    let unknown_layout_err = unknown_layout.decode_receipt(multi_receipt);
-    let mismatched_layout_err = mismatched_layout.decode_receipt(multi_receipt);
-    let zero_dep_err = zero_dep.decode_receipt(multi_receipt);
-    let overflow_group_err = overflow_group.decode_receipt(multi_receipt);
-    let zero_key_err = zero_key.decode_receipt(multi_receipt);
+    let wire_outcomes: Vec<_> = wire_corruptions
+        .into_iter()
+        .map(|(fields, expected_err)| {
+            let product = PieceGroupKeyProduct {
+                form_descriptor: form,
+                encoding: wrap_piece_group_key_bytes(encode_versioned_raw_evm_frame(
+                    &schema, fields,
+                )),
+            };
+            (product.decode_receipt(multi_receipt), Err(expected_err))
+        })
+        .collect();
 
     // Assert
     assert_eq!(
         form_mismatch,
         Err(CapsuleAndKeyFormsError::PieceGroupKeyFormMismatch {
-            expected_form: PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block,
+            expected_form: PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo,
             actual_form: form,
         })
     );
@@ -323,7 +347,7 @@ fn piece_group_key_decode_receipt_refuses_wrapper_codec_layout_identity_geometry
             actual_kind: SecretMaterialKind::DerivedKeyMaterial,
         })
     );
-    let secret_form_160 = SecretFormDescriptor::PieceGroupKey {
+    let secret_form_161 = SecretFormDescriptor::PieceGroupKey {
         declared_byte_length: PIECE_GROUP_KEY_ENCODED_BYTES,
     };
     assert_eq!(
@@ -331,13 +355,21 @@ fn piece_group_key_decode_receipt_refuses_wrapper_codec_layout_identity_geometry
         Err(CapsuleAndKeyFormsError::SingleUseWrapper(
             SingleUseWrapperError::ReceiptFormMismatch {
                 expected_form: SingleUseFormDescriptor::Unscoped {
-                    secret_form: secret_form_160,
+                    secret_form: secret_form_161,
                 },
                 actual_form: SingleUseFormDescriptor::AssetScoped {
-                    secret_form: secret_form_160,
+                    secret_form: secret_form_161,
                 },
             }
         ))
+    );
+    assert_eq!(
+        bad_ver_multi_err,
+        Err(CapsuleAndKeyFormsError::UnsupportedEncodingVersion { wire_code: 0 })
+    );
+    assert_eq!(
+        bad_ver_single_err,
+        Err(CapsuleAndKeyFormsError::UnsupportedEncodingVersion { wire_code: 7 })
     );
     assert_eq!(
         truncated_err,
@@ -349,51 +381,25 @@ fn piece_group_key_decode_receipt_refuses_wrapper_codec_layout_identity_geometry
             }
         ))
     );
-    assert_eq!(
-        unknown_layout_err,
-        Err(CapsuleAndKeyFormsError::PieceGeometry(
-            PieceGeometryError::UnknownCounterLayoutWireCode { wire_code: 0 }
-        ))
-    );
-    assert_eq!(
-        mismatched_layout_err,
-        Err(CapsuleAndKeyFormsError::CounterLayoutMismatch {
-            expected_layout: CounterLayout::AesCtr64Iv64Block,
-            actual_layout: CounterLayout::AesCtr96Iv32Block,
-        })
-    );
-    assert_eq!(
-        zero_dep_err,
-        Err(CapsuleAndKeyFormsError::DeploymentIdentity(
-            DeploymentIdentityError::ZeroDeploymentId
-        ))
-    );
-    assert_eq!(
-        overflow_group_err,
-        Err(CapsuleAndKeyFormsError::PieceGeometry(
-            PieceGeometryError::GroupIndexExceedsAddressableCeiling {
-                max_index: MAX_GROUP_INDEX,
-                actual_index: MAX_GROUP_INDEX + 1,
-            }
-        ))
-    );
-    assert_eq!(
-        zero_key_err,
-        Err(CapsuleAndKeyFormsError::ZeroPieceGroupKey)
-    );
-} // piece_group_key_decode_receipt_refuses_wrapper_codec_layout_identity_geometry_and_zero_key_corruptions
+    for (actual, expected) in wire_outcomes {
+        assert_eq!(actual, expected);
+    }
+} // piece_group_key_decode_receipt_refuses_wrapper_version_codec_layout_identity_geometry_and_zero_key_corruptions
 
-/// Covers: CR-07, BRANCH-PIECE-GROUP-KEY-INTO-SINGLE-USE, BRANCH-PIECE-GROUP-KEY-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-REFUSED, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-SUCCESS, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-ERROR-INTO-UNCONSUMED
-/// Contract: PieceGroupKeyProduct transitions into Unscoped SingleUsePieceGroupKeyProduct via into_single_use and from_piece_group_key, both wrappers refuse expose_for_custody as MemoryOnly PieceGroupKey, refused commits (DurableStoreCustody and HolderAssistedGrantEmission) return whole SingleUsePieceGroupKeyCommitError values preserving the constant-time-equal unconsumed product via into_unconsumed(), and OutputEmission commit returns the whole expected SingleUseCommitReceipt.
-/// Arrange: Aes256Ctr64Iv64Block and Aes256Ctr96Iv32Block PieceGroupKeyProduct and SingleUsePieceGroupKeyProduct instances plus expected SingleUsePieceGroupKeyCommitError and SingleUseCommitReceipt fixtures.
-/// Act: evaluate into_single_use, from_piece_group_key, expose_for_custody on both wrappers, refused DurableStoreCustody and HolderAssistedGrantEmission commits with into_unconsumed() recovery, and admitted OutputEmission commits.
-/// Assert: transitioned single-use products compare constant-time equal to direct single-use products, expose_for_custody returns exact MemoryOnlySecretPersistenceRefused errors, both refused commits equal the whole expected SingleUsePieceGroupKeyCommitError and recover constant-time-equal unconsumed products via into_unconsumed(), and OutputEmission commit equals the whole expected SingleUseCommitReceipt.
+/// Covers: CR-07@v2, BRANCH-PIECE-GROUP-KEY-INTO-SINGLE-USE-WRAPPER-REFUSAL, BRANCH-PIECE-GROUP-KEY-INTO-SINGLE-USE@v2, BRANCH-PIECE-GROUP-KEY-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-REFUSED@v2, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-SUCCESS@v2, BRANCH-SINGLE-USE-PIECE-GROUP-KEY-COMMIT-ERROR-INTO-UNCONSUMED
+/// Contract: PieceGroupKeyProduct fallibly transitions into Unscoped SingleUsePieceGroupKeyProduct via into_single_use and from_piece_group_key (surfacing SingleUseWrapperError on wrapper secret-form mismatch), both wrappers refuse expose_for_custody as MemoryOnly PieceGroupKey, refused commits (DurableStoreCustody and HolderAssistedGrantEmission) return whole SingleUsePieceGroupKeyCommitError values exposing reason() and preserving the constant-time-equal unconsumed product via into_unconsumed(), and OutputEmission commit returns the whole expected SingleUseCommitReceipt.
+/// Arrange: SixtyFourIvSixtyFour and NinetySixIvThirtyTwo PieceGroupKeyProduct and SingleUsePieceGroupKeyProduct instances, a wrong-material-kind PieceGroupKeyProduct for transition-refusal proof, plus expected SingleUsePieceGroupKeyCommitError and SingleUseCommitReceipt fixtures.
+/// Act: evaluate into_single_use and from_piece_group_key on wrong-kind and valid products, expose_for_custody on both wrappers, refused DurableStoreCustody and HolderAssistedGrantEmission commits with reason() and into_unconsumed() recovery, and admitted OutputEmission commits.
+/// Assert: wrong-kind transition surfaces SingleUseWrapperError::SecretFormMismatch, valid transitioned single-use products compare constant-time equal to direct single-use products, expose_for_custody returns exact MemoryOnlySecretPersistenceRefused errors, both refused commits equal the whole expected SingleUsePieceGroupKeyCommitError and recover constant-time-equal unconsumed products via into_unconsumed(), and OutputEmission commit equals the whole expected SingleUseCommitReceipt.
 #[test]
 fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_preserve_invariants() {
     // Arrange
-    let form_64 = PieceGroupKeyFormDescriptor::Aes256Ctr64Iv64Block;
-    let form_96 = PieceGroupKeyFormDescriptor::Aes256Ctr96Iv32Block;
-    let secret_form_160 = SecretFormDescriptor::PieceGroupKey {
+    let form_64 = PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour;
+    let form_96 = PieceGroupKeyFormDescriptor::NinetySixIvThirtyTwo;
+    let secret_form_161 = SecretFormDescriptor::PieceGroupKey {
+        declared_byte_length: PIECE_GROUP_KEY_ENCODED_BYTES,
+    };
+    let wrong_secret_form_161 = SecretFormDescriptor::DerivedKeyMaterial {
         declared_byte_length: PIECE_GROUP_KEY_ENCODED_BYTES,
     };
 
@@ -401,6 +407,13 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
         form_descriptor: Some(form_64),
         view: None,
     });
+    let wrong_kind_multi = PieceGroupKeyProduct {
+        form_descriptor: form_64,
+        encoding: wrap_raw_secret_bytes(
+            make_derived_key_form,
+            vec![0x66_u8; PIECE_GROUP_KEY_ENCODED_BYTES],
+        ),
+    };
     let expected_su_64 = build_single_use_piece_group_key_product(
         SingleUsePieceGroupKeyProductConstructorParamsOverrides {
             form_descriptor: Some(form_64),
@@ -418,13 +431,15 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
         },
     );
 
+    let expected_durable_reason =
+        CapsuleAndKeyFormsError::SingleUseWrapper(SingleUseWrapperError::SecretWrapper(
+            SecretWrapperError::MemoryOnlySecretPersistenceRefused {
+                material_kind: SecretMaterialKind::PieceGroupKey,
+            },
+        ));
     let expected_durable_err =
         build_single_use_piece_group_key_commit_error(SingleUsePieceGroupKeyCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::SecretWrapper(
-                SecretWrapperError::MemoryOnlySecretPersistenceRefused {
-                    material_kind: SecretMaterialKind::PieceGroupKey,
-                },
-            )),
+            reason: Some(expected_durable_reason.clone()),
             unconsumed: Some(build_single_use_piece_group_key_product(
                 SingleUsePieceGroupKeyProductConstructorParamsOverrides {
                     form_descriptor: Some(form_64),
@@ -432,11 +447,14 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
                 },
             )),
         });
+    let expected_grant_reason = CapsuleAndKeyFormsError::SingleUseWrapper(
+        SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+            scope: SingleUseScope::Unscoped,
+        },
+    );
     let expected_grant_err =
         build_single_use_piece_group_key_commit_error(SingleUsePieceGroupKeyCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                scope: SingleUseScope::Unscoped,
-            }),
+            reason: Some(expected_grant_reason.clone()),
             unconsumed: Some(build_single_use_piece_group_key_product(
                 SingleUsePieceGroupKeyProductConstructorParamsOverrides {
                     form_descriptor: Some(form_64),
@@ -447,15 +465,18 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
     let expected_output_receipt =
         build_single_use_commit_receipt(SingleUseCommitReceiptOverrides {
             form_descriptor: Some(SingleUseFormDescriptor::Unscoped {
-                secret_form: secret_form_160,
+                secret_form: secret_form_161,
             }),
             commit_mode: Some(SingleUseCommitMode::OutputEmission),
         });
 
     // Act
+    let into_refusal = wrong_kind_multi.clone().into_single_use();
+    let from_refusal = SingleUsePieceGroupKeyProduct::from_piece_group_key(wrong_kind_multi);
     let multi_custody = multi_64.expose_for_custody().map(<[u8]>::to_vec);
-    let su_64 = multi_64.into_single_use();
-    let su_96 = SingleUsePieceGroupKeyProduct::from_piece_group_key(multi_96);
+    let su_64 = multi_64.into_single_use().expect("valid into_single_use");
+    let su_96 = SingleUsePieceGroupKeyProduct::from_piece_group_key(multi_96)
+        .expect("valid from_piece_group_key");
     let su_custody = su_64.expose_for_custody().map(<[u8]>::to_vec);
 
     let su_64_matches = su_64.ct_eq(&expected_su_64).unwrap_u8();
@@ -469,6 +490,7 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
         ))
         .expect_err("MemoryOnly PieceGroupKey refuses DurableStoreCustody");
     let durable_err_matches = durable_refusal == expected_durable_err;
+    let durable_reason_matches = durable_refusal.reason() == &expected_durable_reason;
     let recovered_after_durable = durable_refusal.into_unconsumed();
     let recovered_durable_ct = recovered_after_durable.ct_eq(&expected_su_64).unwrap_u8();
 
@@ -480,6 +502,7 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
         ))
         .expect_err("Unscoped PieceGroupKey refuses HolderAssistedGrantEmission");
     let grant_err_matches = grant_refusal == expected_grant_err;
+    let grant_reason_matches = grant_refusal.reason() == &expected_grant_reason;
     let recovered_after_grant = grant_refusal.into_unconsumed();
     let recovered_grant_ct = recovered_after_grant.ct_eq(&expected_su_64).unwrap_u8();
 
@@ -495,6 +518,14 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
     ));
 
     // Assert
+    let expected_transition_err = Err(CapsuleAndKeyFormsError::SingleUseWrapper(
+        SingleUseWrapperError::SecretFormMismatch {
+            declared_secret_form: secret_form_161,
+            actual_secret_form: wrong_secret_form_161,
+        },
+    ));
+    assert_eq!(into_refusal, expected_transition_err);
+    assert_eq!(from_refusal, expected_transition_err);
     assert_eq!(su_64_matches, 1);
     assert_eq!(su_96_matches, 1);
     assert_eq!(
@@ -516,8 +547,10 @@ fn piece_group_key_custody_refusal_single_use_transition_and_commit_recovery_pre
         ))
     );
     assert!(durable_err_matches);
+    assert!(durable_reason_matches);
     assert_eq!(recovered_durable_ct, 1);
     assert!(grant_err_matches);
+    assert!(grant_reason_matches);
     assert_eq!(recovered_grant_ct, 1);
     assert_eq!(output_commit, Ok(expected_output_receipt));
     assert_eq!(output_commit_96, Ok(expected_output_receipt));

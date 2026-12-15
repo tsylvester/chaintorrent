@@ -61,7 +61,7 @@ pub(super) fn arb_non_zero_bounded_vec(min_len: usize, max_len: usize) -> BoxedS
     let len_strategy = if min_len == max_len {
         Just(min_len).boxed()
     } else {
-        let min_plus_one = (min_len + 1).min(max_len);
+        let min_plus_one = min_len.saturating_add(1).min(max_len);
         let max_minus_one = max_len.saturating_sub(1).max(min_len);
         prop_oneof![
             Just(min_len),
@@ -83,7 +83,7 @@ pub(super) fn arb_non_zero_bounded_vec(min_len: usize, max_len: usize) -> BoxedS
             let mut out = vec![fill_byte; len];
             let overlay = prefix.len().min(len);
             out[..overlay].copy_from_slice(&prefix[..overlay]);
-            let pos = pos_seed % len;
+            let pos = pos_seed.checked_rem(len).unwrap_or(0);
             out[pos] = non_zero_byte;
             out
         })
@@ -103,7 +103,7 @@ pub(super) fn arb_eip2537_g1_bytes() -> BoxedStrategy<[u8; BLS12_381_EIP2537_G1_
             for word in arr.as_chunks_mut::<EIP2537_FP_WORD_BYTES>().0 {
                 word[..EIP2537_FP_ZERO_PAD_BYTES].fill(0);
             }
-            arr[EIP2537_FP_WORD_BYTES - 1] = non_zero;
+            arr[EIP2537_FP_WORD_BYTES.saturating_sub(1)] = non_zero;
             arr
         });
     prop_oneof![Just(low_extreme), Just(high_extreme), interior].boxed()
@@ -122,7 +122,7 @@ pub(super) fn arb_eip2537_g2_bytes() -> BoxedStrategy<[u8; BLS12_381_EIP2537_G2_
             for word in arr.as_chunks_mut::<EIP2537_FP_WORD_BYTES>().0 {
                 word[..EIP2537_FP_ZERO_PAD_BYTES].fill(0);
             }
-            arr[EIP2537_FP_WORD_BYTES - 1] = non_zero;
+            arr[EIP2537_FP_WORD_BYTES.saturating_sub(1)] = non_zero;
             arr
         });
     prop_oneof![Just(low_extreme), Just(high_extreme), interior].boxed()
@@ -144,61 +144,92 @@ pub(super) fn arb_capsule_view_for_form(
     form_descriptor: CapsuleFormDescriptor,
 ) -> BoxedStrategy<CapsuleView> {
     match form_descriptor {
-        CapsuleFormDescriptor::C12MpAsset => (
+        CapsuleFormDescriptor::C12MpCat5Asset => (
             arb_parameter_set_digest(),
             arb_non_zero_bounded_vec(MIN_C12_MP_CAPSULE_C_A_BYTES, MAX_C12_MP_CAPSULE_C_A_BYTES),
             arb_non_zero_bounded_vec(MIN_C12_MP_CAPSULE_C_U_BYTES, MAX_C12_MP_CAPSULE_C_U_BYTES),
         )
             .prop_map(|(digest, c_a_bytes, c_u_bytes)| {
-                CapsuleView::C12MpAsset(C12MpCapsuleMaterialView {
+                CapsuleView::C12MpCat5Asset(C12MpCapsuleMaterialView {
                     parameter_set_digest: digest,
                     c_a_bytes,
                     c_u_bytes,
                 })
             })
             .boxed(),
-        CapsuleFormDescriptor::BonehBoyenBls12_381Asset
-        | CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement => (
+        CapsuleFormDescriptor::C12MpCat3Asset => (
+            arb_parameter_set_digest(),
+            arb_non_zero_bounded_vec(MIN_C12_MP_CAPSULE_C_A_BYTES, MAX_C12_MP_CAPSULE_C_A_BYTES),
+            arb_non_zero_bounded_vec(MIN_C12_MP_CAPSULE_C_U_BYTES, MAX_C12_MP_CAPSULE_C_U_BYTES),
+        )
+            .prop_map(|(digest, c_a_bytes, c_u_bytes)| {
+                CapsuleView::C12MpCat3Asset(C12MpCapsuleMaterialView {
+                    parameter_set_digest: digest,
+                    c_a_bytes,
+                    c_u_bytes,
+                })
+            })
+            .boxed(),
+        CapsuleFormDescriptor::BonehBoyenBls12_381Asset => (
             arb_parameter_set_digest(),
             arb_eip2537_g2_bytes(),
             arb_eip2537_g1_bytes(),
             arb_eip2537_g1_bytes(),
         )
-            .prop_map(move |(digest, point_u_g2, point_v_g1, point_w_g1)| {
-                let material = BonehBoyenBls12_381CapsuleMaterialView {
+            .prop_map(|(digest, point_u_g2, point_v_g1, point_w_g1)| {
+                CapsuleView::BonehBoyenBls12_381Asset(BonehBoyenBls12_381CapsuleMaterialView {
                     parameter_set_digest: digest,
                     point_u_g2,
                     point_v_g1,
                     point_w_g1,
-                };
-                match form_descriptor {
-                    CapsuleFormDescriptor::BonehBoyenBls12_381Asset => {
-                        CapsuleView::BonehBoyenBls12_381Asset(material)
-                    }
-                    _ => CapsuleView::BonehBoyenBls12_381Entitlement(material),
-                }
+                })
             })
             .boxed(),
-        CapsuleFormDescriptor::BonehBoyenBn254Asset
-        | CapsuleFormDescriptor::BonehBoyenBn254Entitlement => (
+        CapsuleFormDescriptor::BonehBoyenBls12_381Entitlement => (
+            arb_parameter_set_digest(),
+            arb_eip2537_g2_bytes(),
+            arb_eip2537_g1_bytes(),
+            arb_eip2537_g1_bytes(),
+        )
+            .prop_map(|(digest, point_u_g2, point_v_g1, point_w_g1)| {
+                CapsuleView::BonehBoyenBls12_381Entitlement(
+                    BonehBoyenBls12_381CapsuleMaterialView {
+                        parameter_set_digest: digest,
+                        point_u_g2,
+                        point_v_g1,
+                        point_w_g1,
+                    },
+                )
+            })
+            .boxed(),
+        CapsuleFormDescriptor::BonehBoyenBn254Asset => (
             arb_parameter_set_digest(),
             arb_non_zero_fixed_bytes::<BN254_EIP197_G2_BYTES>(),
             arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
             arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
         )
-            .prop_map(move |(digest, point_u_g2, point_v_g1, point_w_g1)| {
-                let material = BonehBoyenBn254CapsuleMaterialView {
+            .prop_map(|(digest, point_u_g2, point_v_g1, point_w_g1)| {
+                CapsuleView::BonehBoyenBn254Asset(BonehBoyenBn254CapsuleMaterialView {
                     parameter_set_digest: digest,
                     point_u_g2,
                     point_v_g1,
                     point_w_g1,
-                };
-                match form_descriptor {
-                    CapsuleFormDescriptor::BonehBoyenBn254Asset => {
-                        CapsuleView::BonehBoyenBn254Asset(material)
-                    }
-                    _ => CapsuleView::BonehBoyenBn254Entitlement(material),
-                }
+                })
+            })
+            .boxed(),
+        CapsuleFormDescriptor::BonehBoyenBn254Entitlement => (
+            arb_parameter_set_digest(),
+            arb_non_zero_fixed_bytes::<BN254_EIP197_G2_BYTES>(),
+            arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
+            arb_non_zero_fixed_bytes::<BN254_EIP196_G1_BYTES>(),
+        )
+            .prop_map(|(digest, point_u_g2, point_v_g1, point_w_g1)| {
+                CapsuleView::BonehBoyenBn254Entitlement(BonehBoyenBn254CapsuleMaterialView {
+                    parameter_set_digest: digest,
+                    point_u_g2,
+                    point_v_g1,
+                    point_w_g1,
+                })
             })
             .boxed(),
         CapsuleFormDescriptor::AlternativeDDualEntitlement => (

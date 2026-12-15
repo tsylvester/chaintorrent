@@ -1,6 +1,6 @@
-//! Unit and form-conformance tests for [`CompatibilitySuiteError`] `Display`/`Error::source` diagnostics, `arb_*` / `arb_malformed_*` / `arb_admitted_*` / `arb_unadmitted_*` `proptest` generators, and [`run_compatibility_suite_conformance`].
+//! Unit and form-conformance tests for [`CompatibilitySuiteError`] and [`CompatibilitySuiteConformanceError`] `Display`/`Error::source` diagnostics, `arb_*` / `arb_malformed_*` / `arb_admitted_*` / `arb_unadmitted_*` `proptest` generators, and [`run_compatibility_suite_conformance`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use std::collections::HashSet;
 use std::error::Error;
@@ -8,7 +8,9 @@ use std::error::Error;
 use canonical_codec::field_frame::CanonicalCodecError;
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
-use crate::credential_forms::{CredentialFormsDomain, CredentialFormsError};
+use crate::credential_forms::{
+    AlgebraicCapabilityChoice, CredentialFormsDomain, CredentialFormsError,
+};
 use crate::delivery_statements::{DeliveryStatementsDomain, DeliveryStatementsError};
 use crate::deployment_identity::DeploymentIdentityError;
 use crate::envelope_and_pop_forms::{EnvelopeFormsDomain, EnvelopeFormsError};
@@ -26,18 +28,19 @@ use super::{
     CompatibilitySuiteConformanceFn, CompatibilitySuiteConformanceParamsOverrides,
     CompatibilitySuiteConformancePayloadOverrides,
     CompatibilitySuiteConformanceSuccessReturnOverrides, CompatibilitySuiteDomain,
-    CompatibilitySuiteError, CompatibilitySuiteProductSample,
+    CompatibilitySuiteEncodingVersion, CompatibilitySuiteError, CompatibilitySuiteProductSample,
     CompatibilitySuiteRegressionCaseOverrides, DeploymentHashCardConstructorParamsOverrides,
     DeploymentHashCardFormDescriptor, DeploymentHashCardReceiptParamsOverrides,
     RelatedReleaseAndHashCardPairOverrides, ReleaseCompatibilitySetConstructorParamsOverrides,
     ReleaseCompatibilitySetFormDescriptor, ReleaseCompatibilitySetReceiptParamsOverrides,
-    arb_admitted_release_and_hash_card_pair, arb_compatibility_statement_product,
-    arb_deployment_hash_card_product, arb_malformed_compatibility_statement_product,
-    arb_malformed_deployment_hash_card_product, arb_malformed_release_compatibility_set_product,
-    arb_release_compatibility_set_product, arb_unadmitted_release_and_hash_card_pair,
-    build_admit_deployment_hash_card_params, build_compatibility_statement_product,
-    build_compatibility_statement_receipt_params, build_compatibility_suite_conformance_deps,
-    build_compatibility_suite_conformance_params, build_compatibility_suite_conformance_payload,
+    SuiteHashToScalarIdentifier, arb_admitted_release_and_hash_card_pair,
+    arb_compatibility_statement_product, arb_deployment_hash_card_product,
+    arb_malformed_compatibility_statement_product, arb_malformed_deployment_hash_card_product,
+    arb_malformed_release_compatibility_set_product, arb_release_compatibility_set_product,
+    arb_unadmitted_release_and_hash_card_pair, build_admit_deployment_hash_card_params,
+    build_compatibility_statement_product, build_compatibility_statement_receipt_params,
+    build_compatibility_suite_conformance_deps, build_compatibility_suite_conformance_params,
+    build_compatibility_suite_conformance_payload,
     build_compatibility_suite_conformance_success_return,
     build_compatibility_suite_regression_case, build_deployment_hash_card_product,
     build_deployment_hash_card_receipt_params, build_related_release_and_hash_card_pair,
@@ -49,16 +52,17 @@ const CONFORMANCE_SEED: [u8; 32] = [0x6C_u8; 32];
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: IC-05, IC-09, XA-01, BRANCH-ERROR-DISPLAY-AND-SOURCE-DIAGNOSTIC
-/// Contract: CompatibilitySuiteError satisfies Send + Sync + 'static, formats canonical identifier spellings and suite_id summaries with zero raw untrusted payload bytes via Display, and returns Some(inner) from std::error::Error::source for all nine callee-error variants and None for direct variants.
-/// Arrange: all nine callee-error variants (CanonicalCodec, DeploymentIdentity, PieceGeometry, MerkleCommitment, KeyCommitment, SwarmLocators, CredentialForms, EnvelopeForms, DeliveryStatements) plus direct variants including UnknownIdentifierName carrying untrusted marker text and StatementNotAdmittedByRelease.
-/// Act: check Send + Sync + 'static, format each error via Display, and query Error::source() with downcast_ref recovery on each callee error.
-/// Assert: every callee variant downcasts back to its exact inner error, every direct variant returns None from source(), UnknownIdentifierName omits raw untrusted text, and StatementNotAdmittedByRelease renders the rejected suite_id hex summary and canonical statement form name.
+/// Covers: IC-05@v2, IC-09@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-AND-SOURCE-DIAGNOSTIC@v2
+/// Contract: CompatibilitySuiteError and CompatibilitySuiteConformanceError satisfy Send + Sync + 'static, format canonical identifier spellings, encoding versions, and suite_id summaries with zero raw untrusted payload bytes via Display, and surface Some(inner) from std::error::Error::source on all nine callee-error variants and ValidSampleDecodeFailed while returning None on direct variants.
+/// Arrange: all nine callee-error variants, direct variants (EmptyProductEncoding, UnsupportedEncodingVersion, DisallowedHashToScalarForCapabilityChoice, UnknownIdentifierName carrying untrusted marker text, and StatementNotAdmittedByRelease), and all four CompatibilitySuiteConformanceError variants.
+/// Act: check Send + Sync + 'static, format each error via Display, and query Error::source() with downcast_ref recovery on each callee error and ValidSampleDecodeFailed.
+/// Assert: every callee variant and ValidSampleDecodeFailed downcast back to their exact inner errors, every direct variant returns None from source(), UnknownIdentifierName omits raw untrusted text, and StatementNotAdmittedByRelease renders the rejected suite_id hex summary and canonical statement form name.
 #[test]
 fn compatibility_suite_error_display_and_error_source_preserve_callee_causes_and_omit_raw_payloads()
 {
     // Arrange
     assert_send_sync_static::<CompatibilitySuiteError>();
+    assert_send_sync_static::<CompatibilitySuiteConformanceError>();
     let inner_codec = CanonicalCodecError::TruncatedHeader {
         needed_bytes: 32,
         actual_bytes: 0,
@@ -93,6 +97,12 @@ fn compatibility_suite_error_display_and_error_source_preserve_callee_causes_and
     let e_env = CompatibilitySuiteError::EnvelopeForms(inner_env.clone());
     let e_deliv = CompatibilitySuiteError::DeliveryStatements(inner_deliv.clone());
 
+    let e_empty = CompatibilitySuiteError::EmptyProductEncoding;
+    let e_unsup_ver = CompatibilitySuiteError::UnsupportedEncodingVersion { wire_code: 2 };
+    let e_h2s = CompatibilitySuiteError::DisallowedHashToScalarForCapabilityChoice {
+        hash_to_scalar: SuiteHashToScalarIdentifier::Keccak256,
+        capability_choice: AlgebraicCapabilityChoice::DualModuleLweBls12_381,
+    };
     let untrusted_marker = "RAW_UNTRUSTED_PAYLOAD_MARKER";
     let e_unknown_name = CompatibilitySuiteError::UnknownIdentifierName {
         domain: CompatibilitySuiteDomain::KemConstruction,
@@ -103,9 +113,34 @@ fn compatibility_suite_error_display_and_error_source_preserve_callee_causes_and
         statement_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
     };
 
+    let reg_case = build_compatibility_suite_regression_case(
+        CompatibilitySuiteRegressionCaseOverrides::default(),
+    );
+    let conf_valid_err = CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
+        check: CompatibilitySuiteConformanceCheck::StatementValidRoundTrip,
+        minimized_regression: Box::new(reg_case.clone()),
+        error: e_empty.clone(),
+    };
+    let conf_nondet_err = CompatibilitySuiteConformanceError::NonDeterministicReencode {
+        check: CompatibilitySuiteConformanceCheck::StatementValidRoundTrip,
+        minimized_regression: Box::new(reg_case.clone()),
+        first_byte_length: 545,
+        second_byte_length: 609,
+    };
+    let conf_ver_err = CompatibilitySuiteConformanceError::EmptyOrUnsupportedVersionAccepted {
+        check: CompatibilitySuiteConformanceCheck::EmptyEncodingRefused,
+        minimized_regression: Box::new(reg_case.clone()),
+    };
+    let conf_malformed_err =
+        CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
+            check: CompatibilitySuiteConformanceCheck::StatementMalformedRefusal,
+            minimized_regression: Box::new(reg_case),
+        };
+
     // Act
     let unknown_text = e_unknown_name.to_string();
     let unadmitted_text = e_unadmitted.to_string();
+    let h2s_text = e_h2s.to_string();
 
     // Assert
     assert_eq!(
@@ -162,8 +197,21 @@ fn compatibility_suite_error_display_and_error_source_preserve_callee_causes_and
             .and_then(|s| s.downcast_ref::<DeliveryStatementsError>()),
         Some(&inner_deliv)
     );
+    assert!(e_empty.source().is_none());
+    assert!(e_unsup_ver.source().is_none());
+    assert!(e_h2s.source().is_none());
     assert!(e_unknown_name.source().is_none());
     assert!(e_unadmitted.source().is_none());
+
+    assert_eq!(
+        conf_valid_err
+            .source()
+            .and_then(|s| s.downcast_ref::<CompatibilitySuiteError>()),
+        Some(&e_empty)
+    );
+    assert!(conf_nondet_err.source().is_none());
+    assert!(conf_ver_err.source().is_none());
+    assert!(conf_malformed_err.source().is_none());
 
     assert!(!e_codec.to_string().is_empty());
     assert!(!e_dep.to_string().is_empty());
@@ -174,14 +222,22 @@ fn compatibility_suite_error_display_and_error_source_preserve_callee_causes_and
     assert!(!e_cred.to_string().is_empty());
     assert!(!e_env.to_string().is_empty());
     assert!(!e_deliv.to_string().is_empty());
+    assert!(!e_empty.to_string().is_empty());
+    assert!(e_unsup_ver.to_string().contains('2'));
+    assert!(h2s_text.contains("keccak256"));
+    assert!(h2s_text.contains("dual_module_lwe_bls12_381"));
     assert!(unknown_text.contains("kem_construction"));
     assert!(!unknown_text.contains(untrusted_marker));
     assert!(unadmitted_text.contains("abababab"));
     assert!(unadmitted_text.contains("compatibility_statement_pure_pq_lattice"));
+    assert!(!conf_valid_err.to_string().is_empty());
+    assert!(!conf_nondet_err.to_string().is_empty());
+    assert!(!conf_ver_err.to_string().is_empty());
+    assert!(!conf_malformed_err.to_string().is_empty());
 } // compatibility_suite_error_display_and_error_source_preserve_callee_causes_and_omit_raw_payloads
 
-/// Covers: CR-06, IC-05, IC-09, LI-01, XA-01, BRANCH-PROPTEST-VALID-FORM-AND-RELEASE-ADMISSION-BUILDERS, BRANCH-PROPTEST-MALFORMED-AND-UNADMITTED-GENERATORS
-/// Contract: arb_compatibility_statement_product, arb_release_compatibility_set_product, arb_deployment_hash_card_product, and arb_admitted_release_and_hash_card_pair emit samples that always pass decode_receipt and admit_hash_card, while arb_malformed_* and arb_unadmitted_release_and_hash_card_pair emit samples that always fail decode_receipt and admit_hash_card.
+/// Covers: CR-06@v2, IC-05@v2, IC-09@v2, LI-01@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-AND-RELEASE-ADMISSION-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-AND-UNADMITTED-GENERATORS@v2
+/// Contract: arb_compatibility_statement_product, arb_release_compatibility_set_product, arb_deployment_hash_card_product, and arb_admitted_release_and_hash_card_pair emit V1 samples that always pass decode_receipt and admit_hash_card, while arb_malformed_* and arb_unadmitted_release_and_hash_card_pair emit samples that always fail decode_receipt and admit_hash_card.
 /// Arrange: seeded proptest Config (8 cases for aggregate valid strategies; 3 cases per form across all 3 statement forms, 2 release-set forms, and 4 hash-card forms for malformed and unadmitted strategies).
 /// Act: execute TestRunner::run over all valid form/pair builders and all malformed/unadmitted generators.
 /// Assert: every valid strategy run completes Ok(()) and every malformed and unadmitted strategy run across all closed forms completes Ok(()).
@@ -189,23 +245,19 @@ fn compatibility_suite_error_display_and_error_source_preserve_callee_causes_and
 fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt_and_ic09_contracts()
  {
     // Arrange
-    let valid_config = Config {
-        cases: 8,
-        failure_persistence: None,
-        ..Config::default()
-    };
-    let per_form_config = Config {
-        cases: 3,
-        failure_persistence: None,
-        ..Config::default()
+    let make_runner = |cases: u32| {
+        TestRunner::new_with_rng(
+            Config {
+                cases,
+                failure_persistence: None,
+                ..Config::default()
+            },
+            TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
+        )
     };
 
     // Act
-    let r_valid_stmt = TestRunner::new_with_rng(
-        valid_config.clone(),
-        TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-    )
-    .run(&arb_compatibility_statement_product(), |stmt| {
+    let r_valid_stmt = make_runner(8).run(&arb_compatibility_statement_product(), |stmt| {
         stmt.decode_receipt(build_compatibility_statement_receipt_params(
             CompatibilityStatementReceiptParamsOverrides {
                 accepted_form: Some(stmt.form_descriptor()),
@@ -215,11 +267,7 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
         .map_err(|e| TestCaseError::fail(e.to_string()))
     });
 
-    let r_valid_rel = TestRunner::new_with_rng(
-        valid_config.clone(),
-        TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-    )
-    .run(&arb_release_compatibility_set_product(), |rel| {
+    let r_valid_rel = make_runner(8).run(&arb_release_compatibility_set_product(), |rel| {
         rel.decode_receipt(build_release_compatibility_set_receipt_params(
             ReleaseCompatibilitySetReceiptParamsOverrides {
                 accepted_form: Some(rel.form_descriptor()),
@@ -229,11 +277,7 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
         .map_err(|e| TestCaseError::fail(e.to_string()))
     });
 
-    let r_valid_hc = TestRunner::new_with_rng(
-        valid_config.clone(),
-        TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-    )
-    .run(&arb_deployment_hash_card_product(), |hc| {
+    let r_valid_hc = make_runner(8).run(&arb_deployment_hash_card_product(), |hc| {
         hc.decode_receipt(build_deployment_hash_card_receipt_params(
             None,
             DeploymentHashCardReceiptParamsOverrides {
@@ -244,11 +288,7 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
         .map_err(|e| TestCaseError::fail(e.to_string()))
     });
 
-    let r_valid_pair = TestRunner::new_with_rng(
-        valid_config,
-        TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-    )
-    .run(&arb_admitted_release_and_hash_card_pair(), |pair| {
+    let r_valid_pair = make_runner(8).run(&arb_admitted_release_and_hash_card_pair(), |pair| {
         pair.release_set
             .admit_hash_card(build_admit_deployment_hash_card_params(
                 &pair.hash_card,
@@ -259,11 +299,7 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
     });
 
     let bad_stmt_runs = CompatibilityStatementFormDescriptor::ALL.map(|form| {
-        TestRunner::new_with_rng(
-            per_form_config.clone(),
-            TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-        )
-        .run(
+        make_runner(3).run(
             &arb_malformed_compatibility_statement_product(form),
             |stmt| {
                 if stmt.form_descriptor() != form
@@ -283,11 +319,7 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
     });
 
     let bad_rel_runs = ReleaseCompatibilitySetFormDescriptor::ALL.map(|form| {
-        TestRunner::new_with_rng(
-            per_form_config.clone(),
-            TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-        )
-        .run(
+        make_runner(3).run(
             &arb_malformed_release_compatibility_set_product(form),
             |rel| {
                 if rel.form_descriptor() != form
@@ -307,11 +339,7 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
     });
 
     let bad_hc_runs = DeploymentHashCardFormDescriptor::ALL.map(|form| {
-        TestRunner::new_with_rng(
-            per_form_config.clone(),
-            TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-        )
-        .run(&arb_malformed_deployment_hash_card_product(form), |hc| {
+        make_runner(3).run(&arb_malformed_deployment_hash_card_product(form), |hc| {
             if hc.form_descriptor() != form
                 || hc
                     .decode_receipt(build_deployment_hash_card_receipt_params(
@@ -329,11 +357,7 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
     });
 
     let bad_pair_runs = DeploymentHashCardFormDescriptor::ALL.map(|form| {
-        TestRunner::new_with_rng(
-            per_form_config.clone(),
-            TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_SEED),
-        )
-        .run(&arb_unadmitted_release_and_hash_card_pair(form), |pair| {
+        make_runner(3).run(&arb_unadmitted_release_and_hash_card_pair(form), |pair| {
             if pair
                 .release_set
                 .admit_hash_card(build_admit_deployment_hash_card_params(
@@ -369,11 +393,11 @@ fn arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt
     }
 } // arb_valid_and_malformed_compatibility_suite_strategies_satisfy_decode_receipt_and_ic09_contracts
 
-/// Covers: CR-06, IC-05, IC-09, LI-01, XA-01, BRANCH-FORM-CONFORMANCE-SUCCESS, BRANCH-FORM-CONFORMANCE-VIOLATION
-/// Contract: run_compatibility_suite_conformance satisfies CompatibilitySuiteConformanceFn, replays persisted regressions and boundary fixtures ahead of seeded proptest cases across all 3 statement forms, 2 release-set forms, and 4 hash-card forms, and returns exact CompatibilitySuiteConformanceError variants on decode failure or malformed/unadmitted acceptance.
-/// Arrange: conformance deps/params (proptest_cases: 2), valid 4-case regression payload, two violating regression payloads (empty statement under CompatibilityStatementValidRoundTrip and valid statement under CompatibilityStatementMalformedRefusal), synthetic NonDeterministicReencode error value, and mock_run_compatibility_suite_conformance.
+/// Covers: CR-06@v2, IC-05@v2, IC-09@v2, LI-01@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2
+/// Contract: run_compatibility_suite_conformance satisfies CompatibilitySuiteConformanceFn, replays persisted regressions, boundary fixtures, and explicit empty-encoding/unsupported-version checks ahead of seeded proptest cases across all 3 statement forms, 2 release-set forms, and 4 hash-card forms, and returns exact CompatibilitySuiteConformanceError variants on decode failure, empty/unsupported-version acceptance, or malformed/unadmitted acceptance.
+/// Arrange: conformance deps/params (proptest_cases: 2), valid 4-case regression payload, three violating regression payloads (1B [1_u8] empty-ABI statement under StatementValidRoundTrip, valid statement under EmptyEncodingRefused, and valid statement under StatementMalformedRefusal), synthetic NonDeterministicReencode error value, and mock_run_compatibility_suite_conformance.
 /// Act: execute run_compatibility_suite_conformance over valid and violating payloads, invoke mock_run_compatibility_suite_conformance, and inspect CompatibilitySuiteConformanceCheck::ALL and all conformance error variants.
-/// Assert: CompatibilitySuiteConformanceCheck::ALL exposes 8 distinct spellings, valid run returns exact cases_verified (4 + 13 + (3*2 + 2*2 + 4*4) * 2 = 69), mock function returns built default success, and violating runs return exact whole ValidSampleDecodeFailed and MalformedOrUnadmittedSampleAccepted errors with non-empty Display text.
+/// Assert: CompatibilitySuiteConformanceCheck::ALL exposes 10 distinct spellings, valid run returns exact cases_verified (4 + 40 + (3*2 + 2*2 + 4*4) * 2 = 96), mock function returns built default success, and violating runs return exact whole ValidSampleDecodeFailed, EmptyOrUnsupportedVersionAccepted, and MalformedOrUnadmittedSampleAccepted errors.
 #[test]
 fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_violations() {
     // Arrange
@@ -396,10 +420,8 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
                 ),
                 build_compatibility_suite_regression_case(
                     CompatibilitySuiteRegressionCaseOverrides {
-                        check: Some(
-                            CompatibilitySuiteConformanceCheck::ReleaseCompatibilitySetValidRoundTrip,
-                        ),
-                        sample: Some(CompatibilitySuiteProductSample::ReleaseCompatibilitySet(
+                        check: Some(CompatibilitySuiteConformanceCheck::ReleaseSetValidRoundTrip),
+                        sample: Some(CompatibilitySuiteProductSample::ReleaseSet(
                             build_release_compatibility_set_product(
                                 ReleaseCompatibilitySetConstructorParamsOverrides::default(),
                             ),
@@ -408,10 +430,8 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
                 ),
                 build_compatibility_suite_regression_case(
                     CompatibilitySuiteRegressionCaseOverrides {
-                        check: Some(
-                            CompatibilitySuiteConformanceCheck::DeploymentHashCardValidRoundTrip,
-                        ),
-                        sample: Some(CompatibilitySuiteProductSample::DeploymentHashCard(
+                        check: Some(CompatibilitySuiteConformanceCheck::HashCardValidRoundTrip),
+                        sample: Some(CompatibilitySuiteProductSample::HashCard(
                             build_deployment_hash_card_product(
                                 DeploymentHashCardConstructorParamsOverrides::default(),
                             ),
@@ -420,9 +440,7 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
                 ),
                 build_compatibility_suite_regression_case(
                     CompatibilitySuiteRegressionCaseOverrides {
-                        check: Some(
-                            CompatibilitySuiteConformanceCheck::AdmittedReleaseAndHashCardPairValid,
-                        ),
+                        check: Some(CompatibilitySuiteConformanceCheck::AdmittedReleasePairValid),
                         sample: Some(CompatibilitySuiteProductSample::ReleaseAndHashCardPair(
                             build_related_release_and_hash_card_pair(
                                 RelatedReleaseAndHashCardPairOverrides::default(),
@@ -436,19 +454,29 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
 
     let bad_valid_case =
         build_compatibility_suite_regression_case(CompatibilitySuiteRegressionCaseOverrides {
-            check: Some(CompatibilitySuiteConformanceCheck::CompatibilityStatementValidRoundTrip),
-            sample: Some(CompatibilitySuiteProductSample::CompatibilityStatement(
+            check: Some(CompatibilitySuiteConformanceCheck::StatementValidRoundTrip),
+            sample: Some(CompatibilitySuiteProductSample::Statement(
                 CompatibilityStatementProduct {
                     form_descriptor: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
-                    encoding: Vec::new(),
+                    encoding: vec![CompatibilitySuiteEncodingVersion::V1.wire_code()],
                 },
+            )),
+        });
+
+    let bad_empty_case =
+        build_compatibility_suite_regression_case(CompatibilitySuiteRegressionCaseOverrides {
+            check: Some(CompatibilitySuiteConformanceCheck::EmptyEncodingRefused),
+            sample: Some(CompatibilitySuiteProductSample::Statement(
+                build_compatibility_statement_product(
+                    CompatibilityStatementConstructorParamsOverrides::default(),
+                ),
             )),
         });
 
     let bad_malformed_case =
         build_compatibility_suite_regression_case(CompatibilitySuiteRegressionCaseOverrides {
-            check: Some(CompatibilitySuiteConformanceCheck::CompatibilityStatementMalformedRefusal),
-            sample: Some(CompatibilitySuiteProductSample::CompatibilityStatement(
+            check: Some(CompatibilitySuiteConformanceCheck::StatementMalformedRefusal),
+            sample: Some(CompatibilitySuiteProductSample::Statement(
                 build_compatibility_statement_product(
                     CompatibilityStatementConstructorParamsOverrides::default(),
                 ),
@@ -456,10 +484,10 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
         });
 
     let non_det_err = CompatibilitySuiteConformanceError::NonDeterministicReencode {
-        check: CompatibilitySuiteConformanceCheck::CompatibilityStatementValidRoundTrip,
+        check: CompatibilitySuiteConformanceCheck::StatementValidRoundTrip,
         minimized_regression: Box::new(bad_malformed_case.clone()),
-        first_byte_length: 544,
-        second_byte_length: 608,
+        first_byte_length: 545,
+        second_byte_length: 609,
     };
 
     // Act
@@ -478,6 +506,15 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
             },
         ),
     );
+    let empty_accept_outcome = runner_fn(
+        &deps,
+        params,
+        build_compatibility_suite_conformance_payload(
+            CompatibilitySuiteConformancePayloadOverrides {
+                regression_cases: Some(vec![bad_empty_case.clone()]),
+            },
+        ),
+    );
     let malformed_accept_outcome = runner_fn(
         &deps,
         params,
@@ -489,12 +526,12 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
     );
 
     // Assert
-    assert_eq!(check_names.len(), 8);
+    assert_eq!(check_names.len(), 10);
     assert_eq!(
         success_outcome,
         Ok(build_compatibility_suite_conformance_success_return(
             CompatibilitySuiteConformanceSuccessReturnOverrides {
-                cases_verified: Some(69),
+                cases_verified: Some(96),
             }
         ))
     );
@@ -506,26 +543,33 @@ fn run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_v
     );
 
     let expected_decode_err = CompatibilitySuiteConformanceError::ValidSampleDecodeFailed {
-        check: CompatibilitySuiteConformanceCheck::CompatibilityStatementValidRoundTrip,
+        check: CompatibilitySuiteConformanceCheck::StatementValidRoundTrip,
         minimized_regression: Box::new(bad_valid_case),
         error: CompatibilitySuiteError::CanonicalCodec(CanonicalCodecError::TruncatedHeader {
             needed_bytes: 544,
             actual_bytes: 0,
         }),
     };
+    let expected_empty_err =
+        CompatibilitySuiteConformanceError::EmptyOrUnsupportedVersionAccepted {
+            check: CompatibilitySuiteConformanceCheck::EmptyEncodingRefused,
+            minimized_regression: Box::new(bad_empty_case),
+        };
     let expected_malformed_err =
         CompatibilitySuiteConformanceError::MalformedOrUnadmittedSampleAccepted {
-            check: CompatibilitySuiteConformanceCheck::CompatibilityStatementMalformedRefusal,
+            check: CompatibilitySuiteConformanceCheck::StatementMalformedRefusal,
             minimized_regression: Box::new(bad_malformed_case),
         };
 
     assert_eq!(decode_fail_outcome, Err(expected_decode_err.clone()));
+    assert_eq!(empty_accept_outcome, Err(expected_empty_err.clone()));
     assert_eq!(
         malformed_accept_outcome,
         Err(expected_malformed_err.clone())
     );
     assert_eq!(non_det_err, non_det_err.clone());
     assert!(!expected_decode_err.to_string().is_empty());
+    assert!(!expected_empty_err.to_string().is_empty());
     assert!(!expected_malformed_err.to_string().is_empty());
     assert!(!non_det_err.to_string().is_empty());
 } // run_compatibility_suite_conformance_verifies_all_forms_and_detects_contract_violations

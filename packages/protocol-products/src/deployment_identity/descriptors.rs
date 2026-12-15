@@ -1,5 +1,6 @@
 //! Closed policy identifiers and closed bounded form descriptors for `DeploymentId`, `CompatibilitySuiteId`, `ParameterSetDigest`, and `PrincipalId`.
 
+use boundary_wrappers::single_use_wrapper::{PublicSingleUseMaterialKind, SingleUseFormDescriptor};
 use canonical_codec::field_frame::{
     FieldDescriptor, FieldFrameSchema, FieldFrameSchemaConstructorParams,
 };
@@ -8,11 +9,14 @@ use super::interface::{
     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteIdFormDescriptor,
     CompatibilitySuiteIdFormDescriptorAdmissionReturn, ContentTermsPolicyIdentifier,
     ContentTermsPolicyIdentifierAdmissionReturn, DeploymentIdFormDescriptor,
-    DeploymentIdFormDescriptorAdmissionReturn, DeploymentIdentityDomain, DeploymentIdentityError,
-    FormDescriptorSchemaReturn, ParameterSetDigestFormDescriptor,
+    DeploymentIdFormDescriptorAdmissionReturn, DeploymentIdentityDomain,
+    DeploymentIdentityEncodingVersion, DeploymentIdentityEncodingVersionAdmissionReturn,
+    DeploymentIdentityError, FormDescriptorSchemaReturn, ParameterSetDigestFormDescriptor,
     ParameterSetDigestFormDescriptorAdmissionReturn, PaymentAssetKindIdentifier,
     PaymentAssetKindIdentifierAdmissionReturn, PrincipalIdFormDescriptor,
-    PrincipalIdFormDescriptorAdmissionReturn,
+    PrincipalIdFormDescriptorAdmissionReturn, SettlementTierIdentifier,
+    SettlementTierIdentifierAdmissionReturn, SettlementTierPricingCheckReturn,
+    VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
 };
 use super::{admit_by_name, admit_by_wire_code};
 
@@ -25,6 +29,63 @@ pub(super) fn build_schema(
         max_encoded_bytes,
     })
     .map_err(DeploymentIdentityError::CanonicalCodec)
+}
+
+impl DeploymentIdentityEncodingVersion {
+    /// Complete ordered slice of all closed [`DeploymentIdentityEncodingVersion`] variants.
+    pub const ALL: [Self; 1] = [Self::V1];
+
+    /// Total canonical lowercase snake-case spelling for this encoding version.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::V1 => "v1",
+        }
+    }
+
+    /// Admits boundary text into [`DeploymentIdentityEncodingVersion`].
+    pub fn try_from_name(name: &str) -> DeploymentIdentityEncodingVersionAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            DeploymentIdentityDomain::EncodingVersion,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8`) for this encoding version.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::V1 => 1,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into [`DeploymentIdentityEncodingVersion`].
+    pub fn try_from_wire_code(wire_code: u8) -> DeploymentIdentityEncodingVersionAdmissionReturn {
+        admit_by_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            DeploymentIdentityDomain::EncodingVersion,
+            wire_code,
+        )
+    }
+}
+
+impl TryFrom<&str> for DeploymentIdentityEncodingVersion {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: &str) -> DeploymentIdentityEncodingVersionAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for DeploymentIdentityEncodingVersion {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: u8) -> DeploymentIdentityEncodingVersionAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
 }
 
 impl PaymentAssetKindIdentifier {
@@ -88,14 +149,14 @@ impl TryFrom<u8> for PaymentAssetKindIdentifier {
 
 impl ContentTermsPolicyIdentifier {
     /// Complete ordered slice of both closed [`ContentTermsPolicyIdentifier`] variants.
-    pub const ALL: [Self; 2] = [Self::RightsHolderTerms, Self::ProjectPackageTerms];
+    pub const ALL: [Self; 2] = [Self::RightsHolder, Self::ProjectPackage];
 
     /// Total canonical lowercase snake-case spelling for this content-terms policy identifier.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::RightsHolderTerms => "rights_holder_terms",
-            Self::ProjectPackageTerms => "project_package_terms",
+            Self::RightsHolder => "rights_holder_terms",
+            Self::ProjectPackage => "project_package_terms",
         }
     }
 
@@ -113,8 +174,8 @@ impl ContentTermsPolicyIdentifier {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::RightsHolderTerms => 1,
-            Self::ProjectPackageTerms => 2,
+            Self::RightsHolder => 1,
+            Self::ProjectPackage => 2,
         }
     }
 
@@ -183,6 +244,17 @@ impl DeploymentIdFormDescriptor {
             DeploymentIdentityDomain::DeploymentIdForm,
             wire_code,
         )
+    }
+
+    /// Projects [`DeploymentIdFormDescriptor`] onto its move-only [`SingleUseFormDescriptor`] (`FF-04`).
+    #[must_use]
+    pub const fn single_use_form_descriptor(self) -> SingleUseFormDescriptor {
+        match self {
+            Self::CanonicalBytes64 => SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::DeploymentId,
+                declared_byte_length: VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+            },
+        }
     }
 
     /// Returns the validated `FieldFrameSchema` (`[Bytes64]`, `max_encoded_bytes: 64`) for this form.
@@ -395,6 +467,120 @@ impl TryFrom<&str> for PrincipalIdFormDescriptor {
 impl TryFrom<u8> for PrincipalIdFormDescriptor {
     type Error = DeploymentIdentityError;
     fn try_from(value: u8) -> PrincipalIdFormDescriptorAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl SettlementTierIdentifier {
+    /// Complete ordered slice of all four closed [`SettlementTierIdentifier`] variants.
+    pub const ALL: [Self; 4] = [Self::Included, Self::Soft, Self::Hard, Self::Settled];
+
+    /// Total canonical lowercase snake-case spelling for this settlement finality tier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Included => "included",
+            Self::Soft => "soft",
+            Self::Hard => "hard",
+            Self::Settled => "settled",
+        }
+    }
+
+    /// Admits boundary text into its owning [`SettlementTierIdentifier`] variant.
+    pub fn try_from_name(name: &str) -> SettlementTierIdentifierAdmissionReturn {
+        admit_by_name(
+            &Self::ALL,
+            Self::name,
+            DeploymentIdentityDomain::SettlementTier,
+            name,
+        )
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8..=4_u8`) matching `Included < Soft < Hard < Settled`.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Included => 1,
+            Self::Soft => 2,
+            Self::Hard => 3,
+            Self::Settled => 4,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning [`SettlementTierIdentifier`] variant.
+    pub fn try_from_wire_code(wire_code: u8) -> SettlementTierIdentifierAdmissionReturn {
+        admit_by_wire_code(
+            &Self::ALL,
+            Self::wire_code,
+            DeploymentIdentityDomain::SettlementTier,
+            wire_code,
+        )
+    }
+
+    /// Checks whether `self` meets or exceeds `minimum_tier` under `Included < Soft < Hard < Settled`.
+    #[must_use]
+    pub const fn satisfies_minimum(self, minimum_tier: Self) -> bool {
+        self.wire_code() >= minimum_tier.wire_code()
+    }
+
+    /// Enforces the `LC-04` rule that priced deployments declare at least [`SettlementTierIdentifier::Soft`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: LC-04, BRANCH-SETTLEMENT-TIER-PRICED-INCLUDED-REFUSAL, BRANCH-SETTLEMENT-TIER-PRICING-ADMITTED
+    /// // Contract: priced deployments refuse SettlementTierIdentifier::Included and admit Soft or higher tiers.
+    /// // Arrange: SettlementTierIdentifier::Included and SettlementTierIdentifier::Soft under is_priced = true.
+    /// // Act: validate both tiers with validate_for_deployment_pricing(true).
+    /// // Assert: Included fails with PricedDeploymentRequiresSoftOrHigherTier and Soft succeeds with Ok(Soft).
+    /// use protocol_products::deployment_identity::{
+    ///     DeploymentIdentityError, SettlementTierIdentifier,
+    /// };
+    ///
+    /// // Arrange
+    /// let included = SettlementTierIdentifier::Included;
+    /// let soft = SettlementTierIdentifier::Soft;
+    ///
+    /// // Act
+    /// let refused = included.validate_for_deployment_pricing(true);
+    /// let admitted = soft.validate_for_deployment_pricing(true);
+    ///
+    /// // Assert
+    /// assert_eq!(
+    ///     refused,
+    ///     Err(DeploymentIdentityError::PricedDeploymentRequiresSoftOrHigherTier {
+    ///         attempted_tier: SettlementTierIdentifier::Included,
+    ///     })
+    /// );
+    /// assert_eq!(admitted, Ok(SettlementTierIdentifier::Soft));
+    /// ```
+    pub fn validate_for_deployment_pricing(
+        self,
+        is_priced: bool,
+    ) -> SettlementTierPricingCheckReturn {
+        if is_priced && !self.satisfies_minimum(Self::Soft) {
+            return Err(
+                DeploymentIdentityError::PricedDeploymentRequiresSoftOrHigherTier {
+                    attempted_tier: self,
+                },
+            );
+        }
+        Ok(self)
+    }
+}
+
+impl TryFrom<&str> for SettlementTierIdentifier {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: &str) -> SettlementTierIdentifierAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for SettlementTierIdentifier {
+    type Error = DeploymentIdentityError;
+
+    fn try_from(value: u8) -> SettlementTierIdentifierAdmissionReturn {
         Self::try_from_wire_code(value)
     }
 }

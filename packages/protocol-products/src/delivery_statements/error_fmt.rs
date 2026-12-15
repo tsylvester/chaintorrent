@@ -15,6 +15,13 @@ impl Display for DeliveryStatementsError {
             Self::KeyCommitment(inner) => write!(f, "key commitment error: {inner}"),
             Self::CredentialForms(inner) => write!(f, "credential forms error: {inner}"),
             Self::EnvelopeForms(inner) => write!(f, "envelope forms error: {inner}"),
+            Self::EmptyProductEncoding => {
+                write!(f, "delivery statements product encoding must not be empty")
+            }
+            Self::UnsupportedEncodingVersion { wire_code } => write!(
+                f,
+                "unsupported delivery statements encoding version wire code: {wire_code}"
+            ),
             Self::UnknownIdentifierName {
                 domain,
                 unrecognized_name,
@@ -43,6 +50,13 @@ impl Display for DeliveryStatementsError {
             } => write!(
                 f,
                 "delivery statements keyed-digest context length {actual_bytes} exceeds maximum {max_bytes}"
+            ),
+            Self::DigestTranscriptLengthOverflow {
+                context_bytes,
+                encoding_bytes,
+            } => write!(
+                f,
+                "delivery statements transcript or versioned encoding length overflow (context {context_bytes}B, encoding {encoding_bytes}B)"
             ),
             Self::IncompatibleCredentialFormForVerifier {
                 verifier_form,
@@ -275,7 +289,47 @@ impl Error for DeliveryStatementsError {
             Self::KeyCommitment(inner) => Some(inner),
             Self::CredentialForms(inner) => Some(inner),
             Self::EnvelopeForms(inner) => Some(inner),
-            _ => None,
+            Self::EmptyProductEncoding
+            | Self::UnsupportedEncodingVersion { .. }
+            | Self::UnknownIdentifierName { .. }
+            | Self::UnknownU8WireCode { .. }
+            | Self::UnknownU16WireCode { .. }
+            | Self::DigestContextExceedsMaximum { .. }
+            | Self::DigestTranscriptLengthOverflow { .. }
+            | Self::IncompatibleCredentialFormForVerifier { .. }
+            | Self::HolderAssistedGrantRefusedForEntitlementScope { .. }
+            | Self::PurposeDisallowedForForm { .. }
+            | Self::DeliveryStatementFormMismatch { .. }
+            | Self::DeliveryProofFormMismatch { .. }
+            | Self::DeliveryStatementVersionMismatch { .. }
+            | Self::VerifierFormMismatch { .. }
+            | Self::CredentialFormMismatch { .. }
+            | Self::IdentityScopeMismatch { .. }
+            | Self::ZeroChainId
+            | Self::ZeroSettlementExpiry
+            | Self::PrincipalFormMismatch { .. }
+            | Self::InvalidPrincipalByteWidth { .. }
+            | Self::EntitlementFormMismatch { .. }
+            | Self::IncompatiblePrincipalAndEntitlementWidths { .. }
+            | Self::InvalidEntitlementByteWidth { .. }
+            | Self::NonInitialPqAnchorForm { .. }
+            | Self::EntitlementRelationViolation { .. }
+            | Self::IntervalTransitionViolation { .. }
+            | Self::SelfTransferPrincipalRefused { .. }
+            | Self::ZeroSharedT3ContextDigest
+            | Self::ZeroPreviousEnvelopeDigest
+            | Self::PublicKeySuiteMismatch
+            | Self::EnvelopeParameterSetDigestMismatch
+            | Self::UnchangedChainedEnvelope
+            | Self::NonCanonicalEmbeddedSubframe
+            | Self::ZeroSchnorrScalar
+            | Self::NonCanonicalSchnorrScalarModulus { .. }
+            | Self::ZeroBn254G2FirstMessage
+            | Self::NonCanonicalBn254G2Coordinate
+            | Self::ZeroLnp22RoundChallengeDigest { .. }
+            | Self::DuplicateLnp22RoundChallengeDigest { .. }
+            | Self::ZeroLnp22CommitmentAndOpeningBytes
+            | Self::StatementProofRelationMismatch => None,
         }
     }
 }

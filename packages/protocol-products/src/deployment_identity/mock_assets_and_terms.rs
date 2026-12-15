@@ -1,20 +1,28 @@
 //! Reusable `test-support` `Overrides` and `build_*` builders for [`PaymentAssetId`], [`ContentTermsProduct`], and [`ProductKeyedDigestParams`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::SecretWrapper;
+use boundary_wrappers::single_use_wrapper::{
+    SingleUseCommitReceipt, SingleUseCommitReceiptOverrides, SingleUseScope, SingleUseWrapperError,
+    build_single_use_commit_receipt,
+};
 
 use super::interface::{
     BYTES64_IDENTIFIER_BYTES, Caip19PaymentAssetView, ContentTermsFormDescriptor,
     ContentTermsPolicyIdentifier, ContentTermsProduct, ContentTermsProductConstructorParams,
-    ContentTermsProductReceiptParams, ContentTermsView, DigestBytes64PaymentAssetView,
-    PaymentAssetId, PaymentAssetIdConstructorParams, PaymentAssetIdFormDescriptor,
-    PaymentAssetIdReceiptParams, PaymentAssetIdView, PaymentAssetKindIdentifier,
-    ProductKeyedDigestParams,
+    ContentTermsProductReceiptParams, ContentTermsView, DeploymentId, DeploymentIdFormDescriptor,
+    DeploymentIdView, DeploymentIdentityError, DigestBytes64PaymentAssetView, PaymentAssetId,
+    PaymentAssetIdConstructorParams, PaymentAssetIdFormDescriptor, PaymentAssetIdReceiptParams,
+    PaymentAssetIdView, PaymentAssetKindIdentifier, ProductKeyedDigestParams,
+    SingleUseDeploymentId, SingleUseDeploymentIdCommitError, SingleUseDeploymentIdCommitOutcome,
+    SingleUseDeploymentIdConstructorParams,
 };
 use super::mock::{
     DEFAULT_CONTENT_TERMS_DIGEST_BYTE, DEFAULT_CONTENT_TERMS_TEXT, DEFAULT_CONTRACT_CAIP19,
     DEFAULT_LICENSE_ID, DEFAULT_NATIVE_CAIP19, DEFAULT_PAYMENT_ASSET_BYTE,
+    DeploymentIdConstructorParamsOverrides, DeploymentIdViewOverrides, build_deployment_id,
+    build_deployment_id_view,
 };
 
 /// Optional field overrides for [`build_digest_bytes64_payment_asset_view`].
@@ -78,24 +86,24 @@ pub fn build_payment_asset_id_constructor_params(
     let (form_descriptor, view) = match (overrides.form_descriptor, overrides.view) {
         (Some(form), Some(explicit_view)) => (form, explicit_view),
         (None, Some(explicit_view)) => (explicit_view.form_descriptor(), explicit_view),
-        (Some(PaymentAssetIdFormDescriptor::DigestBytes64), None) | (None, None) => (
-            PaymentAssetIdFormDescriptor::DigestBytes64,
-            PaymentAssetIdView::DigestBytes64(build_digest_bytes64_payment_asset_view(
+        (Some(PaymentAssetIdFormDescriptor::Digest), None) | (None, None) => (
+            PaymentAssetIdFormDescriptor::Digest,
+            PaymentAssetIdView::Digest(build_digest_bytes64_payment_asset_view(
                 DigestBytes64PaymentAssetViewOverrides::default(),
             )),
         ),
-        (Some(PaymentAssetIdFormDescriptor::Caip19NativeBytes64), None) => (
-            PaymentAssetIdFormDescriptor::Caip19NativeBytes64,
-            PaymentAssetIdView::Caip19NativeBytes64(build_caip19_payment_asset_view(
+        (Some(PaymentAssetIdFormDescriptor::Caip19Native), None) => (
+            PaymentAssetIdFormDescriptor::Caip19Native,
+            PaymentAssetIdView::Caip19Native(build_caip19_payment_asset_view(
                 Caip19PaymentAssetViewOverrides {
                     asset_kind: Some(PaymentAssetKindIdentifier::Native),
                     ..Caip19PaymentAssetViewOverrides::default()
                 },
             )),
         ),
-        (Some(PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64), None) => (
-            PaymentAssetIdFormDescriptor::Caip19ContractAssetBytes64,
-            PaymentAssetIdView::Caip19ContractAssetBytes64(build_caip19_payment_asset_view(
+        (Some(PaymentAssetIdFormDescriptor::Caip19ContractAsset), None) => (
+            PaymentAssetIdFormDescriptor::Caip19ContractAsset,
+            PaymentAssetIdView::Caip19ContractAsset(build_caip19_payment_asset_view(
                 Caip19PaymentAssetViewOverrides {
                     asset_kind: Some(PaymentAssetKindIdentifier::ContractAsset),
                     ..Caip19PaymentAssetViewOverrides::default()
@@ -130,7 +138,7 @@ pub fn build_payment_asset_id_receipt_params(
     PaymentAssetIdReceiptParams {
         accepted_form: overrides
             .accepted_form
-            .unwrap_or(PaymentAssetIdFormDescriptor::DigestBytes64),
+            .unwrap_or(PaymentAssetIdFormDescriptor::Digest),
     }
 }
 
@@ -150,7 +158,7 @@ pub fn build_content_terms_view(overrides: ContentTermsViewOverrides) -> Content
     ContentTermsView {
         policy: overrides
             .policy
-            .unwrap_or(ContentTermsPolicyIdentifier::RightsHolderTerms),
+            .unwrap_or(ContentTermsPolicyIdentifier::RightsHolder),
         spdx_or_license_id: overrides
             .spdx_or_license_id
             .unwrap_or_else(|| DEFAULT_LICENSE_ID.to_owned()),
@@ -182,11 +190,11 @@ pub fn build_content_terms_product_constructor_params(
         (Some(form), Some(explicit_view)) => (form, explicit_view),
         (None, Some(explicit_view)) => {
             let inferred_form = match explicit_view.policy {
-                ContentTermsPolicyIdentifier::RightsHolderTerms => {
-                    ContentTermsFormDescriptor::RightsHolderTerms
+                ContentTermsPolicyIdentifier::RightsHolder => {
+                    ContentTermsFormDescriptor::RightsHolder
                 }
-                ContentTermsPolicyIdentifier::ProjectPackageTerms => {
-                    ContentTermsFormDescriptor::ProjectPackageTerms
+                ContentTermsPolicyIdentifier::ProjectPackage => {
+                    ContentTermsFormDescriptor::ProjectPackage
                 }
             };
             (inferred_form, explicit_view)
@@ -199,7 +207,7 @@ pub fn build_content_terms_product_constructor_params(
             }),
         ),
         (None, None) => (
-            ContentTermsFormDescriptor::RightsHolderTerms,
+            ContentTermsFormDescriptor::RightsHolder,
             build_content_terms_view(ContentTermsViewOverrides::default()),
         ),
     };
@@ -230,7 +238,7 @@ pub fn build_content_terms_product_receipt_params(
     ContentTermsProductReceiptParams {
         accepted_form: overrides
             .accepted_form
-            .unwrap_or(ContentTermsFormDescriptor::RightsHolderTerms),
+            .unwrap_or(ContentTermsFormDescriptor::RightsHolder),
     }
 }
 
@@ -250,4 +258,85 @@ pub fn build_product_keyed_digest_params<'a>(
         digest_key,
         context,
     }
+}
+
+/// Optional field overrides for [`build_single_use_deployment_id_constructor_params`] and [`build_single_use_deployment_id`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SingleUseDeploymentIdConstructorParamsOverrides {
+    pub form_descriptor: Option<DeploymentIdFormDescriptor>,
+    pub view: Option<DeploymentIdView>,
+}
+
+/// Builds valid [`SingleUseDeploymentIdConstructorParams`].
+pub fn build_single_use_deployment_id_constructor_params(
+    overrides: SingleUseDeploymentIdConstructorParamsOverrides,
+) -> SingleUseDeploymentIdConstructorParams {
+    SingleUseDeploymentIdConstructorParams {
+        form_descriptor: overrides
+            .form_descriptor
+            .unwrap_or(DeploymentIdFormDescriptor::CanonicalBytes64),
+        view: overrides
+            .view
+            .unwrap_or_else(|| build_deployment_id_view(DeploymentIdViewOverrides::default())),
+    }
+}
+
+/// Builds a real move-only [`SingleUseDeploymentId`] via [`SingleUseDeploymentId::try_new`].
+pub fn build_single_use_deployment_id(
+    overrides: SingleUseDeploymentIdConstructorParamsOverrides,
+) -> SingleUseDeploymentId {
+    SingleUseDeploymentId::try_new(build_single_use_deployment_id_constructor_params(overrides))
+        .expect(
+            "built SingleUseDeploymentIdConstructorParams satisfy SingleUseDeploymentId invariants",
+        )
+}
+
+/// Optional field overrides for [`build_single_use_deployment_id_commit_outcome`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SingleUseDeploymentIdCommitOutcomeOverrides {
+    pub commit_receipt: Option<SingleUseCommitReceipt>,
+    pub deployment_id: Option<DeploymentId>,
+}
+
+/// Builds a valid [`SingleUseDeploymentIdCommitOutcome`].
+pub fn build_single_use_deployment_id_commit_outcome(
+    overrides: SingleUseDeploymentIdCommitOutcomeOverrides,
+) -> SingleUseDeploymentIdCommitOutcome {
+    let deployment_id = overrides
+        .deployment_id
+        .unwrap_or_else(|| build_deployment_id(DeploymentIdConstructorParamsOverrides::default()));
+    let commit_receipt = overrides.commit_receipt.unwrap_or_else(|| {
+        build_single_use_commit_receipt(SingleUseCommitReceiptOverrides {
+            form_descriptor: Some(deployment_id.form_descriptor().single_use_form_descriptor()),
+            commit_mode: None,
+        })
+    });
+    SingleUseDeploymentIdCommitOutcome {
+        commit_receipt,
+        deployment_id,
+    }
+}
+
+/// Optional field overrides for [`build_single_use_deployment_id_commit_error`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct SingleUseDeploymentIdCommitErrorOverrides {
+    pub reason: Option<DeploymentIdentityError>,
+    pub unconsumed: Option<SingleUseDeploymentId>,
+}
+
+/// Builds a valid move-only [`SingleUseDeploymentIdCommitError`].
+pub fn build_single_use_deployment_id_commit_error(
+    overrides: SingleUseDeploymentIdCommitErrorOverrides,
+) -> SingleUseDeploymentIdCommitError {
+    let unconsumed = overrides.unconsumed.unwrap_or_else(|| {
+        build_single_use_deployment_id(SingleUseDeploymentIdConstructorParamsOverrides::default())
+    });
+    let reason = overrides
+        .reason
+        .unwrap_or(DeploymentIdentityError::SingleUseWrapper(
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                scope: SingleUseScope::Unscoped,
+            },
+        ));
+    SingleUseDeploymentIdCommitError { reason, unconsumed }
 }

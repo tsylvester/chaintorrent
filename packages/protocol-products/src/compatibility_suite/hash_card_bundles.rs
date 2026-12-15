@@ -1,18 +1,21 @@
 //! Canonical `EvmAbiCodec` swarm-locator sub-frame serialization and ciphertext/sidecar target-binding validation for [`super::DeploymentHashCardProduct`].
 
-use canonical_codec::field_frame::{ByteLengthBounds, FieldDescriptor, FieldValue};
+use canonical_codec::field_frame::{
+    ByteLengthBounds, CanonicalCodecError, FieldDescriptor, FieldValue,
+};
 
 use crate::deployment_identity::{
     DeploymentId, DeploymentIdConstructorParams, DeploymentIdFormDescriptor, DeploymentIdView,
-    ParameterSetDigest, ParameterSetDigestConstructorParams, ParameterSetDigestFormDescriptor,
-    ParameterSetDigestReceiptParams, ParameterSetDigestView,
+    ENCODING_VERSION_TAG_BYTES, ParameterSetDigest, ParameterSetDigestConstructorParams,
+    ParameterSetDigestFormDescriptor, ParameterSetDigestReceiptParams, ParameterSetDigestView,
 };
 use crate::merkle_commitment::{CommitmentSchemeId, MerkleRoot, MerkleRootConstructorParams};
 use crate::swarm_locators::{
     BitTorrentV1LocatorView, DecodeSwarmLocatorParams, MAX_SWARM_LOCATOR_ENCODED_BYTES,
-    MerkleStreamLocatorView, SwarmCodecKind, SwarmLocatorForm, SwarmLocatorKind,
-    SwarmLocatorPayloadView, SwarmLocatorProduct, SwarmLocatorProductConstructorParams,
-    SwarmLocatorScope, SwarmLocatorTargetView, SwarmLocatorView, SwarmLocatorsError,
+    MerkleStreamLocatorView, SwarmCodecKind, SwarmLocatorEncodingVersion, SwarmLocatorForm,
+    SwarmLocatorKind, SwarmLocatorPayloadView, SwarmLocatorProduct,
+    SwarmLocatorProductConstructorParams, SwarmLocatorScope, SwarmLocatorTargetView,
+    SwarmLocatorView, SwarmLocatorsError,
 };
 
 use super::descriptors_and_views::build_schema;
@@ -80,7 +83,7 @@ fn locator_subframe_schema() -> CompatibilitySuiteSchemaReturn {
             FieldDescriptor::Uint8,
             FieldDescriptor::Uint8,
             FieldDescriptor::Bytes(ByteLengthBounds {
-                min_bytes: 32,
+                min_bytes: 0,
                 max_bytes: MAX_SWARM_LOCATOR_ENCODED_BYTES,
             }),
         ],
@@ -152,6 +155,17 @@ pub(super) fn encode_locator_subframe(locator: &SwarmLocatorProduct) -> Internal
         .schema()
         .map_err(CompatibilitySuiteError::SwarmLocators)?;
     let inner_evm = encode_evm_frame(inner_schema, inner_fields)?;
+    let Some(versioned_inner_len) = ENCODING_VERSION_TAG_BYTES.checked_add(inner_evm.len()) else {
+        return Err(CompatibilitySuiteError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes: MAX_SWARM_LOCATOR_ENCODED_BYTES,
+                actual_bytes: inner_evm.len(),
+            },
+        ));
+    };
+    let mut versioned_inner = Vec::with_capacity(versioned_inner_len);
+    versioned_inner.push(SwarmLocatorEncodingVersion::V1.wire_code());
+    versioned_inner.extend_from_slice(&inner_evm);
     let outer_schema = locator_subframe_schema()?;
     encode_evm_frame(
         outer_schema,
@@ -160,7 +174,7 @@ pub(super) fn encode_locator_subframe(locator: &SwarmLocatorProduct) -> Internal
             FieldValue::Uint8(form.scope().wire_code()),
             FieldValue::Uint8(form.scheme_id().wire_code()),
             FieldValue::Uint8(form.codec_kind().wire_code()),
-            FieldValue::Bytes(inner_evm),
+            FieldValue::Bytes(versioned_inner),
         ],
     )
 }
@@ -189,11 +203,23 @@ pub(super) fn decode_locator_subframe(
     let codec_kind = SwarmCodecKind::try_from_wire_code(*raw_codec)
         .map_err(CompatibilitySuiteError::SwarmLocators)?;
 
+    let Some((&ver_byte, inner_abi)) = raw_inner.split_first() else {
+        return Err(CompatibilitySuiteError::SwarmLocators(
+            SwarmLocatorsError::EmptyCanonicalEncoding,
+        ));
+    };
+    let version = SwarmLocatorEncodingVersion::try_from_wire_code(ver_byte).map_err(|_| {
+        CompatibilitySuiteError::SwarmLocators(SwarmLocatorsError::UnsupportedEncodingVersion {
+            wire_code: ver_byte,
+        })
+    })?;
+    let SwarmLocatorEncodingVersion::V1 = version;
+
     let target_form = swarm_locator_form_from_parts(locator_kind, scope, scheme_id, codec_kind);
     let inner_schema = target_form
         .schema()
         .map_err(CompatibilitySuiteError::SwarmLocators)?;
-    let inner_frame = decode_subframe_strict(inner_schema, raw_inner)?;
+    let inner_frame = decode_subframe_strict(inner_schema, inner_abi)?;
     let fields = inner_frame.fields();
     if fields.first() != Some(&FieldValue::Uint8(*raw_kind))
         || fields.get(1) != Some(&FieldValue::Uint8(*raw_scope))
@@ -276,10 +302,13 @@ pub(super) fn decode_locator_subframe(
         }
     };
 
+    let second_idx = next_idx
+        .checked_add(1)
+        .ok_or(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe)?;
     let addressing = match locator_kind {
         SwarmLocatorKind::BitTorrentV1 => {
             let (Some(FieldValue::Bytes20(btih)), Some(FieldValue::Bytes(raw_magnet))) =
-                (fields.get(next_idx), fields.get(next_idx + 1))
+                (fields.get(next_idx), fields.get(second_idx))
             else {
                 return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
             };
@@ -297,7 +326,7 @@ pub(super) fn decode_locator_subframe(
         }
         SwarmLocatorKind::MerkleStreamNative => {
             let (Some(FieldValue::Bool(has_hint)), Some(FieldValue::Bytes(raw_hint))) =
-                (fields.get(next_idx), fields.get(next_idx + 1))
+                (fields.get(next_idx), fields.get(second_idx))
             else {
                 return Err(CompatibilitySuiteError::NonCanonicalEmbeddedSubframe);
             };
@@ -358,13 +387,14 @@ pub(super) fn validate_ciphertext_locators(
             return Err(CompatibilitySuiteError::DuplicateSwarmLocator);
         }
         let target_matches = locator.form().scheme_id() == deployment_scheme
-            && matches!(
-                &decoded.view.target,
+            && match &decoded.view.target {
                 SwarmLocatorTargetView::DeploymentCiphertext {
                     deployment_id: d,
                     object_root: r,
-                } if d == deployment_id && *r == ciphertext_root
-            );
+                } => d == deployment_id && *r == ciphertext_root,
+                SwarmLocatorTargetView::RootOnly { .. }
+                | SwarmLocatorTargetView::DeploymentSidecar { .. } => false,
+            };
         if !target_matches {
             return Err(CompatibilitySuiteError::CiphertextLocatorTargetMismatch);
         }
@@ -429,16 +459,19 @@ pub(super) fn validate_live_sidecars(
                 return Err(CompatibilitySuiteError::DuplicateSwarmLocator);
             }
             let target_matches = locator.form().scheme_id() == deployment_scheme
-                && matches!(
-                    &decoded.view.target,
+                && match &decoded.view.target {
                     SwarmLocatorTargetView::DeploymentSidecar {
                         deployment_id: d,
                         parameter_set_digest: p,
                         object_root: r,
-                    } if d == deployment_id
-                        && p == &sidecar.parameter_set_digest
-                        && *r == sidecar.sidecar_root
-                );
+                    } => {
+                        d == deployment_id
+                            && p == &sidecar.parameter_set_digest
+                            && *r == sidecar.sidecar_root
+                    }
+                    SwarmLocatorTargetView::RootOnly { .. }
+                    | SwarmLocatorTargetView::DeploymentCiphertext { .. } => false,
+                };
             if !target_matches {
                 return Err(CompatibilitySuiteError::SidecarLocatorTargetMismatch {
                     parameter_set_digest: sidecar.parameter_set_digest.clone(),

@@ -9,18 +9,19 @@ use super::{
     AkpDidDocumentAnchorViewOverrides, DidDocumentAnchor,
     DidDocumentAnchorConstructorParamsOverrides, DidDocumentAnchorFormDescriptor,
     DidDocumentAnchorView, DidKeyAgreementSuiteIdentifier, DidVerificationMethodEncoding,
-    KeyCommitmentError, MULTICODEC_MLDSA65_PUB_CODE, MULTICODEC_MLDSA87_PUB_CODE,
+    KeyCommitmentEncodingVersion, KeyCommitmentError, MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
+    MAX_DID_DOCUMENT_JCS_BYTES, MULTICODEC_MLDSA65_PUB_CODE, MULTICODEC_MLDSA87_PUB_CODE,
     MultikeyDidDocumentAnchorViewOverrides, ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
     OnChainDidDocumentAnchorViewOverrides, RFC9964_AKP_THUMBPRINT_BYTES, SignatureSchemeId,
     build_akp_did_document_anchor_view, build_did_document_anchor_constructor_params,
     build_multikey_did_document_anchor_view, build_on_chain_did_document_anchor_view,
 };
 
-/// Covers: IW-03, S42, XA-01, BRANCH-DID-ANCHOR-ENCODE-FORM-MISMATCH, BRANCH-DID-ANCHOR-ENCODE-ZERO-DIGEST-REFUSAL, BRANCH-DID-ANCHOR-ENCODE-SCHEME-OR-ENCODING-REFUSAL, BRANCH-DID-ANCHOR-ENCODE-THUMBPRINT-PREFIX-OR-SUITE-REFUSAL, BRANCH-DID-ANCHOR-ENCODE-JCS-CONFORMANCE-REFUSAL, BRANCH-DID-ANCHOR-ENCODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
-/// Contract: DidDocumentAnchor::try_new enforces form-view agreement, non-zero bytes64 anchor digest, {MlDsa87, MlDsa65} authentication schemes, matching verification-method encoding, non-zero RFC 9964 AKP thumbprints, matching 0x1212/0x1211 Multikey prefixes, ChainTorrentModuleLweEnvelopeKey2026 key agreement, and whitespace-free sorted RFC 8785 JCS JSON without "priv", mixed representations, or missing claims.
-/// Arrange: form-mismatched params, zero digests, Ed25519 scheme, mismatched encodings, zero AKP thumbprint, mismatched multicodec prefixes, MultikeyMlKem1024 suite, whitespace/unsorted JCS, "priv"-leaking JCS, mixed publicKeyJwk+publicKeyMultibase JCS, missing-claims "{}" JCS, and valid OnChain/AKP/Multikey views.
+/// Covers: IW-03@v2, S42@v2, XA-01@v2, BRANCH-DID-ANCHOR-ENCODE-FORM-MISMATCH, BRANCH-DID-ANCHOR-ENCODE-ZERO-DIGEST-REFUSAL, BRANCH-DID-ANCHOR-ENCODE-SCHEME-OR-ENCODING-REFUSAL, BRANCH-DID-ANCHOR-ENCODE-THUMBPRINT-PREFIX-OR-SUITE-REFUSAL, BRANCH-DID-ANCHOR-ENCODE-JCS-CONFORMANCE-REFUSAL@v2, BRANCH-DID-ANCHOR-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Contract: DidDocumentAnchor::try_new enforces form-view agreement, non-zero bytes64 anchor digest, {MlDsa87, MlDsa65} authentication schemes, matching verification-method encoding, non-zero RFC 9964 AKP thumbprints, matching 0x1212/0x1211 Multikey prefixes, ChainTorrentModuleLweEnvelopeKey2026 key agreement, and 2..=24576-byte whitespace-free sorted RFC 8785 JCS JSON without "priv", mixed representations, or missing claims.
+/// Arrange: form-mismatched params, zero digests, Ed25519 scheme, mismatched encodings, zero AKP thumbprint, mismatched multicodec prefixes, MultikeyMlKem1024 suite, whitespace/unsorted/24577B-oversized JCS, "priv"-leaking JCS, mixed publicKeyJwk+publicKeyMultibase JCS, missing-claims "{}" JCS, and valid OnChain/AKP (including exact 24576B ceiling)/Multikey views.
 /// Act: invoke DidDocumentAnchor::try_new and form_descriptor across all cases.
-/// Assert: every invalid case returns its exact KeyCommitmentError variant via assert_eq! and all three valid forms construct with matching form_descriptor.
+/// Assert: every invalid case returns its exact KeyCommitmentError variant via assert_eq! and all valid forms construct with V1 leading tag, exact versioned byte ceiling, and matching form_descriptor.
 #[test]
 fn did_document_anchor_try_new_enforces_w3c_cid_rfc9964_metadata_and_jcs_conformance() {
     // Arrange
@@ -162,6 +163,39 @@ fn did_document_anchor_try_new_enforces_w3c_cid_rfc9964_metadata_and_jcs_conform
                 }),
             )),
         });
+    let base_akp_len = canonical_akp_did_jcs(SignatureSchemeId::MlDsa87, "").len();
+    let exact_max_akp_jcs = canonical_akp_did_jcs(
+        SignatureSchemeId::MlDsa87,
+        &"Z".repeat(MAX_DID_DOCUMENT_JCS_BYTES.saturating_sub(base_akp_len)),
+    );
+    let oversized_akp_jcs = canonical_akp_did_jcs(
+        SignatureSchemeId::MlDsa87,
+        &"Z".repeat(
+            MAX_DID_DOCUMENT_JCS_BYTES
+                .saturating_sub(base_akp_len)
+                .saturating_add(1),
+        ),
+    );
+    let oversized_jcs_params =
+        build_did_document_anchor_constructor_params(DidDocumentAnchorConstructorParamsOverrides {
+            form_descriptor: Some(DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile),
+            view: Some(DidDocumentAnchorView::W3cCidRfc9964AkpProfile(
+                build_akp_did_document_anchor_view(AkpDidDocumentAnchorViewOverrides {
+                    jcs_canonical_utf8_json: Some(oversized_akp_jcs.clone()),
+                    ..AkpDidDocumentAnchorViewOverrides::default()
+                }),
+            )),
+        });
+    let max_akp_params =
+        build_did_document_anchor_constructor_params(DidDocumentAnchorConstructorParamsOverrides {
+            form_descriptor: Some(DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile),
+            view: Some(DidDocumentAnchorView::W3cCidRfc9964AkpProfile(
+                build_akp_did_document_anchor_view(AkpDidDocumentAnchorViewOverrides {
+                    jcs_canonical_utf8_json: Some(exact_max_akp_jcs),
+                    ..AkpDidDocumentAnchorViewOverrides::default()
+                }),
+            )),
+        });
 
     // Act
     let on_chain_product = DidDocumentAnchor::try_new(
@@ -178,6 +212,7 @@ fn did_document_anchor_try_new_enforces_w3c_cid_rfc9964_metadata_and_jcs_conform
         },
     ))
     .expect("valid akp did anchor");
+    let max_akp_product = DidDocumentAnchor::try_new(max_akp_params).expect("valid 24576B akp");
     let multikey_product = DidDocumentAnchor::try_new(
         build_did_document_anchor_constructor_params(DidDocumentAnchorConstructorParamsOverrides {
             form_descriptor: Some(DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument),
@@ -254,12 +289,26 @@ fn did_document_anchor_try_new_enforces_w3c_cid_rfc9964_metadata_and_jcs_conform
         Err(KeyCommitmentError::DidDocumentMissingRequiredProfileClaims)
     );
     assert_eq!(
+        DidDocumentAnchor::try_new(oversized_jcs_params),
+        Err(KeyCommitmentError::NonCanonicalDidDocumentJcs {
+            byte_length: oversized_akp_jcs.len(),
+        })
+    );
+    assert_eq!(
         on_chain_product.form_descriptor(),
         DidDocumentAnchorFormDescriptor::OnChainJcsDigest
     );
     assert_eq!(
         on_chain_product.encoding.len(),
         ON_CHAIN_DID_DOCUMENT_ANCHOR_ENCODED_BYTES
+    );
+    assert_eq!(
+        on_chain_product.encoding[0],
+        KeyCommitmentEncodingVersion::V1.wire_code()
+    );
+    assert_eq!(
+        max_akp_product.encoding.len(),
+        MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES
     );
     assert_eq!(
         akp_product.form_descriptor(),

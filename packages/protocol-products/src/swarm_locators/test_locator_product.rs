@@ -7,8 +7,10 @@ use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
 
 use crate::deployment_identity::{
     DeploymentIdConstructorParamsOverrides, DeploymentIdFormDescriptor,
-    ParameterSetDigestFormDescriptor, arb_malformed_deployment_id,
-    arb_malformed_parameter_set_digest, build_deployment_id,
+    DeploymentIdReceiptParamsOverrides, ParameterSetDigestFormDescriptor,
+    ParameterSetDigestReceiptParamsOverrides, arb_malformed_deployment_id,
+    arb_malformed_parameter_set_digest, build_deployment_id, build_deployment_id_receipt_params,
+    build_parameter_set_digest_receipt_params,
 };
 use crate::merkle_commitment::{
     CommitmentSchemeId, MerkleRootConstructorParamsOverrides, build_merkle_root,
@@ -24,7 +26,7 @@ use super::{
     build_swarm_locator_product_constructor_params, build_swarm_locator_view,
 };
 
-/// Covers: SW-01, XA-01, BRANCH-LOCATOR-ENCODE-VIEW-MISMATCH, BRANCH-LOCATOR-ENCODE-IDENTITY-REFUSAL
+/// Covers: SW-01@v2, XA-01@v2, BS20, BRANCH-LOCATOR-ENCODE-VIEW-MISMATCH, BRANCH-LOCATOR-ENCODE-IDENTITY-REFUSAL
 /// Contract: SwarmLocatorProduct::try_new refuses mismatched (scope, locator_kind, scheme_id) pairs with LocatorViewDoesNotMatchForm and propagates DeploymentId/ParameterSetDigest receipt-decode refusals unchanged.
 /// Arrange: scope-mismatched, kind-mismatched, and scheme-mismatched views plus malformed DeploymentId and ParameterSetDigest wrappers from deployment_identity.
 /// Act: invoke SwarmLocatorProduct::try_new on all five constructor parameter fixtures.
@@ -90,9 +92,11 @@ fn swarm_locator_product_try_new_refuses_form_view_mismatches_and_corrupt_identi
         .expect("malformed DeploymentId tree")
         .current();
     let expected_dep_err = bad_dep
-        .decode_receipt(crate::deployment_identity::DeploymentIdReceiptParams {
-            accepted_form: DeploymentIdFormDescriptor::CanonicalBytes64,
-        })
+        .decode_receipt(build_deployment_id_receipt_params(
+            DeploymentIdReceiptParamsOverrides {
+                accepted_form: Some(DeploymentIdFormDescriptor::CanonicalBytes64),
+            },
+        ))
         .expect_err("malformed DeploymentId fails decode_receipt");
     let bad_digest =
         arb_malformed_parameter_set_digest(ParameterSetDigestFormDescriptor::CanonicalBytes64)
@@ -100,11 +104,11 @@ fn swarm_locator_product_try_new_refuses_form_view_mismatches_and_corrupt_identi
             .expect("malformed ParameterSetDigest tree")
             .current();
     let expected_digest_err = bad_digest
-        .decode_receipt(
-            crate::deployment_identity::ParameterSetDigestReceiptParams {
-                accepted_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        .decode_receipt(build_parameter_set_digest_receipt_params(
+            ParameterSetDigestReceiptParamsOverrides {
+                accepted_form: Some(ParameterSetDigestFormDescriptor::CanonicalBytes64),
             },
-        )
+        ))
         .expect_err("malformed ParameterSetDigest fails decode_receipt");
 
     let bad_dep_params = build_swarm_locator_product_constructor_params(
@@ -172,7 +176,7 @@ fn swarm_locator_product_try_new_refuses_form_view_mismatches_and_corrupt_identi
     );
 } // swarm_locator_product_try_new_refuses_form_view_mismatches_and_corrupt_identities
 
-/// Covers: SW-01, SW-02, BRANCH-LOCATOR-ENCODE-ALL-ZERO-BTIH-REFUSED, BRANCH-LOCATOR-ENCODE-INVALID-MAGNET-OR-BTIH-MISMATCH, BRANCH-LOCATOR-ENCODE-FORBIDDEN-PEER-ENDPOINT, BRANCH-LOCATOR-ENCODE-INVALID-RELAY-HINT
+/// Covers: SW-01@v2, SW-02@v2, BS20, BRANCH-LOCATOR-ENCODE-ALL-ZERO-BTIH-REFUSED, BRANCH-LOCATOR-ENCODE-INVALID-MAGNET-OR-BTIH-MISMATCH, BRANCH-LOCATOR-ENCODE-FORBIDDEN-PEER-ENDPOINT, BRANCH-LOCATOR-ENCODE-INVALID-RELAY-HINT
 /// Contract: SwarmLocatorProduct::try_new refuses all-zero BTIH, malformed/uppercase/mismatched magnet URIs, embedded x.pe= or raw IPv4/IPv6 peer endpoints, and malformed relay hints.
 /// Arrange: direct builder fixtures targeting AllZeroBtih, short/overlong/uppercase/fragment/bad-query InvalidMagnetUri, MagnetBtihMismatch, x.pe=/IPv4/IPv6 ForbiddenPeerEndpointInLocator, and short/overlong/bad-scheme/bad-port InvalidRelayHintUri.
 /// Act: invoke SwarmLocatorProduct::try_new on each addressing fixture.

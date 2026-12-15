@@ -8,9 +8,9 @@ use crate::deployment_identity::BYTES64_IDENTIFIER_BYTES;
 
 use super::interface::{
     DidDocumentAnchorFormDescriptor, DidKeyAgreementSuiteIdentifier, DidVerificationMethodEncoding,
-    HandshakeKeyCommitmentFormDescriptor, InternalBytesReturn, MAX_DID_DOCUMENT_JCS_BYTES,
-    ML_DSA_87_PUBLIC_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTES, MULTICODEC_MLDSA65_PUB_CODE,
-    MULTICODEC_MLDSA87_PUB_CODE, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
+    HandshakeKeyCommitmentFormDescriptor, MAX_DID_DOCUMENT_JCS_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES,
+    ML_DSA_87_SIGNATURE_BYTES, MULTICODEC_MLDSA65_PUB_CODE, MULTICODEC_MLDSA87_PUB_CODE,
+    PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
     TlsCipherSuiteIdentifier, TlsKeyExchangeGroupIdentifier, TlsPeerAuthenticationMode,
     TlsProfileDescriptorFormDescriptor,
 };
@@ -20,12 +20,8 @@ use super::interface_error::{
     KeyCommitmentConformanceSuccessReturn, KeyCommitmentProductSample, KeyCommitmentRegressionCase,
 };
 use super::interface_products::{
-    DidDocumentAnchor, DidDocumentAnchorConstructorParams, DidDocumentAnchorReceiptParams,
-    DidDocumentAnchorView, HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParams,
-    HandshakeKeyCommitmentReceiptParams, PqKeyCommitment, PqKeyCommitmentConstructorParams,
-    PqKeyCommitmentReceiptParams, PqKeyCommitmentView, TlsProfileDescriptor,
-    TlsProfileDescriptorConstructorParams, TlsProfileDescriptorReceiptParams,
-    TlsProfileDescriptorView,
+    DidDocumentAnchor, DidDocumentAnchorView, HandshakeKeyCommitment, PqKeyCommitment,
+    PqKeyCommitmentView, TlsProfileDescriptor, TlsProfileDescriptorView,
 };
 use super::mock::{
     DEFAULT_DID_ANCHOR_DIGEST_BYTE, DEFAULT_MLDSA87_PUBLIC_KEY_BYTE,
@@ -43,7 +39,10 @@ use super::mock_did_and_tls::{
     build_did_document_anchor, build_multikey_did_document_anchor_view,
     build_pinned_tls_profile_view, build_tls_profile_descriptor, canonical_akp_did_jcs,
 };
-use super::mock_malformed::encode_raw_evm_frame;
+use super::mock_malformed::encode_versioned_raw_evm_frame;
+use super::mock_malformed_did_and_tls::{
+    PinnedTlsRawFrameSpec, WebPkiTlsRawFrameSpec, encode_pinned_tls_spec, encode_webpki_tls_spec,
+};
 
 const DEFAULT_KEY_COMMITMENT_CONFORMANCE_SEED: [u8; 32] = [
     0x43, 0x54, 0x4B, 0x65, 0x79, 0x43, 0x6F, 0x6D, 0x6D, 0x69, 0x74, 0x6D, 0x65, 0x6E, 0x74, 0x53,
@@ -128,7 +127,7 @@ pub fn build_key_commitment_conformance_payload(
 /// Optional field overrides for [`build_key_commitment_conformance_success_return`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KeyCommitmentConformanceSuccessReturnOverrides {
-    /// Optional replacement verified case count (`350` by default).
+    /// Optional replacement verified case count (`354` by default).
     pub cases_verified: Option<usize>,
 }
 
@@ -137,7 +136,7 @@ pub fn build_key_commitment_conformance_success_return(
     overrides: KeyCommitmentConformanceSuccessReturnOverrides,
 ) -> KeyCommitmentConformanceSuccessReturn {
     KeyCommitmentConformanceSuccessReturn {
-        cases_verified: overrides.cases_verified.unwrap_or(350),
+        cases_verified: overrides.cases_verified.unwrap_or(354),
     }
 }
 
@@ -152,6 +151,34 @@ pub fn mock_run_key_commitment_form_conformance(
     ))
 }
 
+fn valid_hs(product: HandshakeKeyCommitment) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentValidRoundTrip,
+        sample: KeyCommitmentProductSample::HandshakeKeyCommitment(product),
+    }
+}
+
+fn valid_pq(product: PqKeyCommitment) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::PqKeyCommitmentValidRoundTrip,
+        sample: KeyCommitmentProductSample::PqKeyCommitment(product),
+    }
+}
+
+fn valid_did(product: DidDocumentAnchor) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::DidDocumentAnchorValidRoundTrip,
+        sample: KeyCommitmentProductSample::DidDocumentAnchor(product),
+    }
+}
+
+fn valid_tls(product: TlsProfileDescriptor) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::TlsProfileDescriptorValidRoundTrip,
+        sample: KeyCommitmentProductSample::TlsProfileDescriptor(product),
+    }
+}
+
 pub(super) fn in_folder_boundary_cases() -> Vec<KeyCommitmentRegressionCase> {
     let base_akp_len = canonical_akp_did_jcs(SignatureSchemeId::MlDsa87, "").len();
     let max_akp_jcs = canonical_akp_did_jcs(
@@ -160,140 +187,158 @@ pub(super) fn in_folder_boundary_cases() -> Vec<KeyCommitmentRegressionCase> {
     );
     assert_eq!(max_akp_jcs.len(), MAX_DID_DOCUMENT_JCS_BYTES);
     vec![
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentValidRoundTrip,
-            sample: KeyCommitmentProductSample::HandshakeKeyCommitment(
-                build_handshake_key_commitment(HandshakeKeyCommitmentConstructorParamsOverrides {
-                    form_descriptor: Some(
-                        HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
-                    ),
-                    view: None,
-                }),
-            ),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentValidRoundTrip,
-            sample: KeyCommitmentProductSample::HandshakeKeyCommitment(
-                build_handshake_key_commitment(HandshakeKeyCommitmentConstructorParamsOverrides {
-                    form_descriptor: Some(
-                        HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
-                    ),
-                    view: Some(build_handshake_key_commitment_view(
-                        HandshakeKeyCommitmentViewOverrides {
-                            scheme_id: Some(SignatureSchemeId::Ed25519),
-                            commitment: None,
+        valid_hs(build_handshake_key_commitment(
+            HandshakeKeyCommitmentConstructorParamsOverrides {
+                form_descriptor: Some(
+                    HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+                ),
+                view: None,
+            },
+        )),
+        valid_hs(build_handshake_key_commitment(
+            HandshakeKeyCommitmentConstructorParamsOverrides {
+                form_descriptor: Some(HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake),
+                view: Some(build_handshake_key_commitment_view(
+                    HandshakeKeyCommitmentViewOverrides {
+                        scheme_id: Some(SignatureSchemeId::Ed25519),
+                        commitment: None,
+                    },
+                )),
+            },
+        )),
+        valid_hs(build_handshake_key_commitment(
+            HandshakeKeyCommitmentConstructorParamsOverrides {
+                form_descriptor: Some(HandshakeKeyCommitmentFormDescriptor::AnySchemeSigner),
+                view: Some(build_handshake_key_commitment_view(
+                    HandshakeKeyCommitmentViewOverrides {
+                        scheme_id: Some(SignatureSchemeId::Secp256k1),
+                        commitment: None,
+                    },
+                )),
+            },
+        )),
+        valid_pq(build_pq_key_commitment(
+            PqKeyCommitmentConstructorParamsOverrides {
+                form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+                view: None,
+            },
+        )),
+        valid_pq(build_pq_key_commitment(
+            PqKeyCommitmentConstructorParamsOverrides {
+                form_descriptor: Some(PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87),
+                view: Some(PqKeyCommitmentView::RotationGuarded(
+                    build_rotation_guarded_pq_key_commitment_view(
+                        RotationGuardedPqKeyCommitmentViewOverrides {
+                            explicit_rotation_nonce: Some(u64::MAX),
+                            ..RotationGuardedPqKeyCommitmentViewOverrides::default()
                         },
-                    )),
-                }),
-            ),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentValidRoundTrip,
-            sample: KeyCommitmentProductSample::HandshakeKeyCommitment(
-                build_handshake_key_commitment(HandshakeKeyCommitmentConstructorParamsOverrides {
-                    form_descriptor: Some(HandshakeKeyCommitmentFormDescriptor::AnySchemeSigner),
-                    view: Some(build_handshake_key_commitment_view(
-                        HandshakeKeyCommitmentViewOverrides {
-                            scheme_id: Some(SignatureSchemeId::Secp256k1),
-                            commitment: None,
-                        },
-                    )),
-                }),
-            ),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::PqKeyCommitmentValidRoundTrip,
-            sample: KeyCommitmentProductSample::PqKeyCommitment(build_pq_key_commitment(
-                PqKeyCommitmentConstructorParamsOverrides {
-                    form_descriptor: Some(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
-                    view: None,
-                },
-            )),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::PqKeyCommitmentValidRoundTrip,
-            sample: KeyCommitmentProductSample::PqKeyCommitment(build_pq_key_commitment(
-                PqKeyCommitmentConstructorParamsOverrides {
-                    form_descriptor: Some(PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87),
-                    view: Some(PqKeyCommitmentView::RotationGuarded(
-                        build_rotation_guarded_pq_key_commitment_view(
-                            RotationGuardedPqKeyCommitmentViewOverrides {
-                                explicit_rotation_nonce: Some(u64::MAX),
-                                ..RotationGuardedPqKeyCommitmentViewOverrides::default()
-                            },
-                        ),
-                    )),
-                },
-            )),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::DidDocumentAnchorValidRoundTrip,
-            sample: KeyCommitmentProductSample::DidDocumentAnchor(build_did_document_anchor(
-                DidDocumentAnchorConstructorParamsOverrides {
-                    form_descriptor: Some(DidDocumentAnchorFormDescriptor::OnChainJcsDigest),
-                    view: None,
-                },
-            )),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::DidDocumentAnchorValidRoundTrip,
-            sample: KeyCommitmentProductSample::DidDocumentAnchor(build_did_document_anchor(
-                DidDocumentAnchorConstructorParamsOverrides {
-                    form_descriptor: Some(DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile),
-                    view: Some(DidDocumentAnchorView::W3cCidRfc9964AkpProfile(
-                        build_akp_did_document_anchor_view(AkpDidDocumentAnchorViewOverrides {
-                            jcs_canonical_utf8_json: Some(max_akp_jcs),
-                            ..AkpDidDocumentAnchorViewOverrides::default()
-                        }),
-                    )),
-                },
-            )),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::DidDocumentAnchorValidRoundTrip,
-            sample: KeyCommitmentProductSample::DidDocumentAnchor(build_did_document_anchor(
-                DidDocumentAnchorConstructorParamsOverrides {
-                    form_descriptor: Some(DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument),
-                    view: Some(DidDocumentAnchorView::W3cCidMultikeyDocument(
-                        build_multikey_did_document_anchor_view(
-                            MultikeyDidDocumentAnchorViewOverrides {
-                                authentication_scheme: Some(SignatureSchemeId::MlDsa65),
-                                multicodec_prefix: Some(MULTICODEC_MLDSA65_PUB_CODE),
-                                ..MultikeyDidDocumentAnchorViewOverrides::default()
-                            },
-                        ),
-                    )),
-                },
-            )),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::TlsProfileDescriptorValidRoundTrip,
-            sample: KeyCommitmentProductSample::TlsProfileDescriptor(build_tls_profile_descriptor(
-                TlsProfileDescriptorConstructorParamsOverrides {
-                    form_descriptor: Some(TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel),
-                    view: Some(TlsProfileDescriptorView::PinnedMlDsa87Channel(
-                        build_pinned_tls_profile_view(PinnedTlsProfileViewOverrides {
-                            fallback_floor_group: Some(
-                                TlsKeyExchangeGroupIdentifier::SecP384r1MlKem1024,
-                            ),
-                            ..PinnedTlsProfileViewOverrides::default()
-                        }),
-                    )),
-                },
-            )),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::TlsProfileDescriptorValidRoundTrip,
-            sample: KeyCommitmentProductSample::TlsProfileDescriptor(build_tls_profile_descriptor(
-                TlsProfileDescriptorConstructorParamsOverrides {
-                    form_descriptor: Some(
-                        TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
                     ),
-                    view: None,
-                },
-            )),
-        },
+                )),
+            },
+        )),
+        valid_did(build_did_document_anchor(
+            DidDocumentAnchorConstructorParamsOverrides {
+                form_descriptor: Some(DidDocumentAnchorFormDescriptor::OnChainJcsDigest),
+                view: None,
+            },
+        )),
+        valid_did(build_did_document_anchor(
+            DidDocumentAnchorConstructorParamsOverrides {
+                form_descriptor: Some(DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile),
+                view: Some(DidDocumentAnchorView::W3cCidRfc9964AkpProfile(
+                    build_akp_did_document_anchor_view(AkpDidDocumentAnchorViewOverrides {
+                        jcs_canonical_utf8_json: Some(max_akp_jcs),
+                        ..AkpDidDocumentAnchorViewOverrides::default()
+                    }),
+                )),
+            },
+        )),
+        valid_did(build_did_document_anchor(
+            DidDocumentAnchorConstructorParamsOverrides {
+                form_descriptor: Some(DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument),
+                view: Some(DidDocumentAnchorView::W3cCidMultikeyDocument(
+                    build_multikey_did_document_anchor_view(
+                        MultikeyDidDocumentAnchorViewOverrides {
+                            authentication_scheme: Some(SignatureSchemeId::MlDsa65),
+                            multicodec_prefix: Some(MULTICODEC_MLDSA65_PUB_CODE),
+                            ..MultikeyDidDocumentAnchorViewOverrides::default()
+                        },
+                    ),
+                )),
+            },
+        )),
+        valid_tls(build_tls_profile_descriptor(
+            TlsProfileDescriptorConstructorParamsOverrides {
+                form_descriptor: Some(TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel),
+                view: Some(TlsProfileDescriptorView::PinnedMlDsa87Channel(
+                    build_pinned_tls_profile_view(PinnedTlsProfileViewOverrides {
+                        fallback_floor_group: Some(
+                            TlsKeyExchangeGroupIdentifier::SecP384r1MlKem1024,
+                        ),
+                        ..PinnedTlsProfileViewOverrides::default()
+                    }),
+                )),
+            },
+        )),
+        valid_tls(build_tls_profile_descriptor(
+            TlsProfileDescriptorConstructorParamsOverrides {
+                form_descriptor: Some(TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint),
+                view: None,
+            },
+        )),
     ]
+}
+
+fn malformed_hs(
+    form_descriptor: HandshakeKeyCommitmentFormDescriptor,
+    encoding: Vec<u8>,
+) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentMalformedRefusal,
+        sample: KeyCommitmentProductSample::HandshakeKeyCommitment(HandshakeKeyCommitment {
+            form_descriptor,
+            encoding,
+        }),
+    }
+}
+
+fn malformed_pq(
+    form_descriptor: PqKeyCommitmentFormDescriptor,
+    encoding: Vec<u8>,
+) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::PqKeyCommitmentMalformedRefusal,
+        sample: KeyCommitmentProductSample::PqKeyCommitment(PqKeyCommitment {
+            form_descriptor,
+            encoding,
+        }),
+    }
+}
+
+fn malformed_did(
+    form_descriptor: DidDocumentAnchorFormDescriptor,
+    encoding: Vec<u8>,
+) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::DidDocumentAnchorMalformedRefusal,
+        sample: KeyCommitmentProductSample::DidDocumentAnchor(DidDocumentAnchor {
+            form_descriptor,
+            encoding,
+        }),
+    }
+}
+
+fn malformed_tls(
+    form_descriptor: TlsProfileDescriptorFormDescriptor,
+    encoding: Vec<u8>,
+) -> KeyCommitmentRegressionCase {
+    KeyCommitmentRegressionCase {
+        check: KeyCommitmentConformanceCheck::TlsProfileDescriptorMalformedRefusal,
+        sample: KeyCommitmentProductSample::TlsProfileDescriptor(TlsProfileDescriptor {
+            form_descriptor,
+            encoding,
+        }),
+    }
 }
 
 pub(super) fn in_folder_persisted_regression_cases() -> Vec<KeyCommitmentRegressionCase> {
@@ -324,247 +369,183 @@ pub(super) fn in_folder_persisted_regression_cases() -> Vec<KeyCommitmentRegress
         .schema()
         .expect("tls webpki schema");
 
+    let g_cat5 = TlsKeyExchangeGroupIdentifier::SecP384r1MlKem1024.wire_code();
+    let g_floor = TlsKeyExchangeGroupIdentifier::X25519MlKem768.wire_code();
+    let cs = TlsCipherSuiteIdentifier::TlsAes256GcmSha384.wire_code();
+    let mldsa87_code = SignatureSchemeId::MlDsa87.wire_code();
+    let mldsa87_u16 = FieldValue::Uint16(mldsa87_code);
+    let did_digest =
+        FieldValue::Bytes64([DEFAULT_DID_ANCHOR_DIGEST_BYTE; BYTES64_IDENTIFIER_BYTES]);
+    let pinned_base = PinnedTlsRawFrameSpec {
+        primary: g_cat5,
+        fallback: g_floor,
+        cipher: cs,
+        auth: TlsPeerAuthenticationMode::PinnedPureMlDsa87.wire_code(),
+        classical_ecdhe: false,
+        kyber_draft: false,
+        fips203_ek: true,
+        hedged_rng: true,
+        zero_rtt: false,
+        peer_scheme: mldsa87_code,
+        peer_commitment: [DEFAULT_PINNED_TLS_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES],
+    };
+    let webpki_base = WebPkiTlsRawFrameSpec {
+        primary: g_cat5,
+        fallback: g_floor,
+        cipher: cs,
+        auth: TlsPeerAuthenticationMode::WebPkiHybridChain.wire_code(),
+        classical_ecdhe: false,
+        kyber_draft: false,
+        fips203_ek: true,
+        hedged_rng: true,
+        zero_rtt: false,
+    };
+
     cases.extend([
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentMalformedRefusal,
-            sample: KeyCommitmentProductSample::HandshakeKeyCommitment(HandshakeKeyCommitment {
-                form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
-                encoding: encode_raw_evm_frame(
-                    &hs_schema,
-                    vec![
-                        FieldValue::Uint16(SignatureSchemeId::Ed25519.wire_code()),
-                        FieldValue::Bytes64([0x11_u8; BYTES64_IDENTIFIER_BYTES]),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentMalformedRefusal,
-            sample: KeyCommitmentProductSample::HandshakeKeyCommitment(HandshakeKeyCommitment {
-                form_descriptor: HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
-                encoding: encode_raw_evm_frame(
-                    &hs_schema,
-                    vec![
-                        FieldValue::Uint16(SignatureSchemeId::Secp256k1.wire_code()),
-                        FieldValue::Bytes64([0x11_u8; BYTES64_IDENTIFIER_BYTES]),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::HandshakeKeyCommitmentMalformedRefusal,
-            sample: KeyCommitmentProductSample::HandshakeKeyCommitment(HandshakeKeyCommitment {
-                form_descriptor: HandshakeKeyCommitmentFormDescriptor::AnySchemeSigner,
-                encoding: encode_raw_evm_frame(
-                    &hs_schema,
-                    vec![
-                        FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
-                        FieldValue::Bytes64(zero64),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::PqKeyCommitmentMalformedRefusal,
-            sample: KeyCommitmentProductSample::PqKeyCommitment(PqKeyCommitment {
-                form_descriptor: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
-                encoding: encode_raw_evm_frame(
-                    &pq_init_schema,
-                    vec![
-                        FieldValue::Uint16(SignatureSchemeId::Secp256k1.wire_code()),
-                        FieldValue::Bytes64(
-                            [DEFAULT_PQ_NEW_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES],
-                        ),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::PqKeyCommitmentMalformedRefusal,
-            sample: KeyCommitmentProductSample::PqKeyCommitment(PqKeyCommitment {
-                form_descriptor: PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
-                encoding: encode_raw_evm_frame(
-                    &pq_rot_schema,
-                    vec![
-                        FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
-                        FieldValue::Bytes64(
-                            [DEFAULT_PQ_PREVIOUS_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES],
-                        ),
-                        FieldValue::Bytes64(
-                            [DEFAULT_PQ_NEW_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES],
-                        ),
-                        FieldValue::Uint64(0),
-                        FieldValue::Bytes(vec![
-                            DEFAULT_MLDSA87_PUBLIC_KEY_BYTE;
-                            ML_DSA_87_PUBLIC_KEY_BYTES
-                        ]),
-                        FieldValue::Bytes(vec![
-                            DEFAULT_MLDSA87_SIGNATURE_BYTE;
-                            ML_DSA_87_SIGNATURE_BYTES
-                        ]),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::DidDocumentAnchorMalformedRefusal,
-            sample: KeyCommitmentProductSample::DidDocumentAnchor(DidDocumentAnchor {
-                form_descriptor: DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
-                encoding: encode_raw_evm_frame(
-                    &did_digest_schema,
-                    vec![FieldValue::Bytes64(zero64)],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::DidDocumentAnchorMalformedRefusal,
-            sample: KeyCommitmentProductSample::DidDocumentAnchor(DidDocumentAnchor {
-                form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
-                encoding: encode_raw_evm_frame(
-                    &did_akp_schema,
-                    vec![
-                        FieldValue::Bytes64(
-                            [DEFAULT_DID_ANCHOR_DIGEST_BYTE; BYTES64_IDENTIFIER_BYTES],
-                        ),
-                        FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
-                        FieldValue::Uint8(DidVerificationMethodEncoding::JsonWebKeyAkp.wire_code()),
-                        FieldValue::Bytes64([0x22_u8; BYTES64_IDENTIFIER_BYTES]),
-                        FieldValue::Uint8(
-                            DidKeyAgreementSuiteIdentifier::ChainTorrentModuleLweEnvelopeKey2026
-                                .wire_code(),
-                        ),
-                        FieldValue::Bytes(b"{\"priv\":\"leaked\"}".to_vec()),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::DidDocumentAnchorMalformedRefusal,
-            sample: KeyCommitmentProductSample::DidDocumentAnchor(DidDocumentAnchor {
-                form_descriptor: DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument,
-                encoding: encode_raw_evm_frame(
-                    &did_multi_schema,
-                    vec![
-                        FieldValue::Bytes64(
-                            [DEFAULT_DID_ANCHOR_DIGEST_BYTE; BYTES64_IDENTIFIER_BYTES],
-                        ),
-                        FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
-                        FieldValue::Uint8(DidVerificationMethodEncoding::Multikey.wire_code()),
-                        FieldValue::Uint16(MULTICODEC_MLDSA87_PUB_CODE),
-                        FieldValue::Uint8(
-                            DidKeyAgreementSuiteIdentifier::MultikeyMlKem1024.wire_code(),
-                        ),
-                        FieldValue::Bytes(b"{}".to_vec()),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::TlsProfileDescriptorMalformedRefusal,
-            sample: KeyCommitmentProductSample::TlsProfileDescriptor(TlsProfileDescriptor {
-                form_descriptor: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
-                encoding: encode_raw_evm_frame(
-                    &tls_pinned_schema,
-                    vec![
-                        FieldValue::Uint16(
-                            TlsKeyExchangeGroupIdentifier::X25519MlKem768.wire_code(),
-                        ),
-                        FieldValue::Uint16(
-                            TlsKeyExchangeGroupIdentifier::X25519MlKem768.wire_code(),
-                        ),
-                        FieldValue::Uint16(
-                            TlsCipherSuiteIdentifier::TlsAes256GcmSha384.wire_code(),
-                        ),
-                        FieldValue::Uint8(TlsPeerAuthenticationMode::PinnedPureMlDsa87.wire_code()),
-                        FieldValue::Bool(false),
-                        FieldValue::Bool(false),
-                        FieldValue::Bool(true),
-                        FieldValue::Bool(true),
-                        FieldValue::Uint16(SignatureSchemeId::MlDsa87.wire_code()),
-                        FieldValue::Bytes64(
-                            [DEFAULT_PINNED_TLS_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES],
-                        ),
-                    ],
-                ),
-            }),
-        },
-        KeyCommitmentRegressionCase {
-            check: KeyCommitmentConformanceCheck::TlsProfileDescriptorMalformedRefusal,
-            sample: KeyCommitmentProductSample::TlsProfileDescriptor(TlsProfileDescriptor {
-                form_descriptor: TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
-                encoding: encode_raw_evm_frame(
-                    &tls_webpki_schema,
-                    vec![
-                        FieldValue::Uint16(
-                            TlsKeyExchangeGroupIdentifier::SecP384r1MlKem1024.wire_code(),
-                        ),
-                        FieldValue::Uint16(
-                            TlsKeyExchangeGroupIdentifier::X25519MlKem768.wire_code(),
-                        ),
-                        FieldValue::Uint16(
-                            TlsCipherSuiteIdentifier::TlsAes256GcmSha384.wire_code(),
-                        ),
-                        FieldValue::Uint8(TlsPeerAuthenticationMode::WebPkiHybridChain.wire_code()),
-                        FieldValue::Bool(true),
-                        FieldValue::Bool(false),
-                        FieldValue::Bool(true),
-                        FieldValue::Bool(true),
-                    ],
-                ),
-            }),
-        },
+        malformed_hs(
+            HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+            Vec::new(),
+        ),
+        malformed_pq(
+            PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+            vec![2_u8; PQ_KEY_COMMITMENT_INITIAL_ENCODED_BYTES],
+        ),
+        malformed_hs(
+            HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+            encode_versioned_raw_evm_frame(
+                &hs_schema,
+                vec![
+                    FieldValue::Uint16(SignatureSchemeId::Ed25519.wire_code()),
+                    FieldValue::Bytes64([0x11_u8; BYTES64_IDENTIFIER_BYTES]),
+                ],
+            ),
+        ),
+        malformed_hs(
+            HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
+            encode_versioned_raw_evm_frame(
+                &hs_schema,
+                vec![
+                    FieldValue::Uint16(SignatureSchemeId::Secp256k1.wire_code()),
+                    FieldValue::Bytes64([0x11_u8; BYTES64_IDENTIFIER_BYTES]),
+                ],
+            ),
+        ),
+        malformed_hs(
+            HandshakeKeyCommitmentFormDescriptor::AnySchemeSigner,
+            encode_versioned_raw_evm_frame(
+                &hs_schema,
+                vec![mldsa87_u16.clone(), FieldValue::Bytes64(zero64)],
+            ),
+        ),
+        malformed_pq(
+            PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+            encode_versioned_raw_evm_frame(
+                &pq_init_schema,
+                vec![
+                    FieldValue::Uint16(SignatureSchemeId::Secp256k1.wire_code()),
+                    FieldValue::Bytes64([DEFAULT_PQ_NEW_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES]),
+                ],
+            ),
+        ),
+        malformed_pq(
+            PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+            encode_versioned_raw_evm_frame(
+                &pq_rot_schema,
+                vec![
+                    mldsa87_u16.clone(),
+                    FieldValue::Bytes64(
+                        [DEFAULT_PQ_PREVIOUS_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES],
+                    ),
+                    FieldValue::Bytes64([DEFAULT_PQ_NEW_COMMITMENT_BYTE; BYTES64_IDENTIFIER_BYTES]),
+                    FieldValue::Uint64(0),
+                    FieldValue::Bytes(vec![
+                        DEFAULT_MLDSA87_PUBLIC_KEY_BYTE;
+                        ML_DSA_87_PUBLIC_KEY_BYTES
+                    ]),
+                    FieldValue::Bytes(vec![
+                        DEFAULT_MLDSA87_SIGNATURE_BYTE;
+                        ML_DSA_87_SIGNATURE_BYTES
+                    ]),
+                ],
+            ),
+        ),
+        malformed_did(
+            DidDocumentAnchorFormDescriptor::OnChainJcsDigest,
+            encode_versioned_raw_evm_frame(&did_digest_schema, vec![FieldValue::Bytes64(zero64)]),
+        ),
+        malformed_did(
+            DidDocumentAnchorFormDescriptor::W3cCidRfc9964AkpProfile,
+            encode_versioned_raw_evm_frame(
+                &did_akp_schema,
+                vec![
+                    did_digest.clone(),
+                    mldsa87_u16.clone(),
+                    FieldValue::Uint8(DidVerificationMethodEncoding::JsonWebKeyAkp.wire_code()),
+                    FieldValue::Bytes64([0x22_u8; BYTES64_IDENTIFIER_BYTES]),
+                    FieldValue::Uint8(
+                        DidKeyAgreementSuiteIdentifier::ChainTorrentModuleLweEnvelopeKey2026
+                            .wire_code(),
+                    ),
+                    FieldValue::Bytes(b"{\"priv\":\"leaked\"}".to_vec()),
+                ],
+            ),
+        ),
+        malformed_did(
+            DidDocumentAnchorFormDescriptor::W3cCidMultikeyDocument,
+            encode_versioned_raw_evm_frame(
+                &did_multi_schema,
+                vec![
+                    did_digest,
+                    mldsa87_u16.clone(),
+                    FieldValue::Uint8(DidVerificationMethodEncoding::Multikey.wire_code()),
+                    FieldValue::Uint16(MULTICODEC_MLDSA87_PUB_CODE),
+                    FieldValue::Uint8(
+                        DidKeyAgreementSuiteIdentifier::MultikeyMlKem1024.wire_code(),
+                    ),
+                    FieldValue::Bytes(b"{}".to_vec()),
+                ],
+            ),
+        ),
+        malformed_tls(
+            TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+            encode_pinned_tls_spec(
+                &tls_pinned_schema,
+                PinnedTlsRawFrameSpec {
+                    primary: g_floor,
+                    ..pinned_base
+                },
+            ),
+        ),
+        malformed_tls(
+            TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+            encode_pinned_tls_spec(
+                &tls_pinned_schema,
+                PinnedTlsRawFrameSpec {
+                    zero_rtt: true,
+                    ..pinned_base
+                },
+            ),
+        ),
+        malformed_tls(
+            TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
+            encode_webpki_tls_spec(
+                &tls_webpki_schema,
+                WebPkiTlsRawFrameSpec {
+                    classical_ecdhe: true,
+                    ..webpki_base
+                },
+            ),
+        ),
+        malformed_tls(
+            TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
+            encode_webpki_tls_spec(
+                &tls_webpki_schema,
+                WebPkiTlsRawFrameSpec {
+                    zero_rtt: true,
+                    ..webpki_base
+                },
+            ),
+        ),
     ]);
     cases
-}
-
-pub(super) fn round_trip_handshake_commitment(
-    product: &HandshakeKeyCommitment,
-) -> InternalBytesReturn {
-    let view = product.decode_receipt(HandshakeKeyCommitmentReceiptParams {
-        accepted_form: product.form_descriptor(),
-    })?;
-    Ok(
-        HandshakeKeyCommitment::try_new(HandshakeKeyCommitmentConstructorParams {
-            form_descriptor: product.form_descriptor(),
-            view,
-        })?
-        .encoding,
-    )
-}
-
-pub(super) fn round_trip_pq_commitment(product: &PqKeyCommitment) -> InternalBytesReturn {
-    let view = product.decode_receipt(PqKeyCommitmentReceiptParams {
-        accepted_form: product.form_descriptor(),
-    })?;
-    Ok(PqKeyCommitment::try_new(PqKeyCommitmentConstructorParams {
-        form_descriptor: product.form_descriptor(),
-        view,
-    })?
-    .encoding)
-}
-
-pub(super) fn round_trip_did_document_anchor(product: &DidDocumentAnchor) -> InternalBytesReturn {
-    let view = product.decode_receipt(DidDocumentAnchorReceiptParams {
-        accepted_form: product.form_descriptor(),
-    })?;
-    Ok(
-        DidDocumentAnchor::try_new(DidDocumentAnchorConstructorParams {
-            form_descriptor: product.form_descriptor(),
-            view,
-        })?
-        .encoding,
-    )
-}
-
-pub(super) fn round_trip_tls_profile(product: &TlsProfileDescriptor) -> InternalBytesReturn {
-    let view = product.decode_receipt(TlsProfileDescriptorReceiptParams {
-        accepted_form: product.form_descriptor(),
-    })?;
-    Ok(
-        TlsProfileDescriptor::try_new(TlsProfileDescriptorConstructorParams {
-            form_descriptor: product.form_descriptor(),
-            view,
-        })?
-        .encoding,
-    )
 }

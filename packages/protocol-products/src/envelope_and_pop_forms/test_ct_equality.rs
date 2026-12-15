@@ -1,6 +1,6 @@
-//! Unit tests for `test-support` constant-time equality (`subtle::ConstantTimeEq::ct_eq` and `PartialEq::eq`) across all secret views, secret/single-use products, and `WrapCoinsCommitError` (`CR-04`, `IW-05`).
+//! Unit tests for `test-support` constant-time equality (`subtle::ConstantTimeEq::ct_eq` and `PartialEq::eq`) across all secret views, secret/single-use products, and `WrapCoinsCommitError` (`CR-04@v2`, `IW-05@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::single_use_wrapper::{SingleUseScope, SingleUseWrapperError};
 use subtle::ConstantTimeEq;
@@ -17,23 +17,24 @@ use super::mock::default_initial_pq_anchor;
 use super::mock_secret_key::{wrap_ephemeral_pairing_secret, wrap_recipient_envelope_secret};
 use super::mock_wrap_coins_and_conformance::wrap_protocol_witness_secret;
 use super::{
-    ElGamalRecipientSecretKeyViewOverrides, ElGamalWrapCoinsViewOverrides,
+    ElGamalRecipientSecretKeyViewOverrides, ElGamalWrapCoinsViewOverrides, EnvelopeFormsError,
     EnvelopeSecretKeyFormDescriptor, EnvelopeSecretKeyProductConstructorParamsOverrides,
     EnvelopeSecretKeyView, FIPS203_ML_KEM_1024_DECAPSULATION_KEY_BYTES,
     FIPS203_ML_KEM_1024_HEDGED_COIN_M_BYTES, MlKem1024PairwiseSecretKeyViewOverrides,
-    MlKem1024PairwiseWrapCoinsViewOverrides, WrapCoinsCommitErrorOverrides,
-    WrapCoinsFormDescriptor, WrapCoinsProductConstructorParamsOverrides, WrapCoinsView,
+    MlKem1024PairwiseWrapCoinsViewOverrides, MlweEnvelopeSecretKeyViewOverrides,
+    MlweWrapCoinsViewOverrides, WrapCoinsCommitErrorOverrides, WrapCoinsFormDescriptor,
+    WrapCoinsProductConstructorParamsOverrides, WrapCoinsView,
     build_elgamal_recipient_secret_key_view, build_elgamal_wrap_coins_view,
     build_envelope_secret_key_product, build_ml_kem_1024_pairwise_secret_key_view,
-    build_ml_kem_1024_pairwise_wrap_coins_view, build_wrap_coins_commit_error,
-    build_wrap_coins_product,
+    build_ml_kem_1024_pairwise_wrap_coins_view, build_mlwe_envelope_secret_key_view,
+    build_mlwe_wrap_coins_view, build_wrap_coins_commit_error, build_wrap_coins_product,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-TEST-CT-EQ-MATCH, BRANCH-TEST-CT-EQ-MISMATCH
-/// Contract: under test-support, ConstantTimeEq (ct_eq) and PartialEq (==) return Choice(1)/true for matching EnvelopeSecretKeyView, WrapCoinsView, EnvelopeSecretKeyProduct, WrapCoinsProduct, and WrapCoinsCommitError values, and Choice(0)/false when form descriptors, suite_ids, PQ anchors, digests, refusal reasons, or secret bytes alone differ.
-/// Arrange: matching and differing pairs across recipient and pairwise EnvelopeSecretKeyView, recipient and pairwise WrapCoinsView, recipient and pairwise EnvelopeSecretKeyProduct, recipient and pairwise WrapCoinsProduct, and WrapCoinsCommitError, including secret-byte-only diffs sharing identical form_descriptor, suite_id, PQ anchor, digest, and refusal reason.
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-TEST-CT-EQ-MATCH@v2, BRANCH-TEST-CT-EQ-MISMATCH@v2
+/// Contract: under test-support, ConstantTimeEq (ct_eq) and PartialEq (==) return Choice(1)/true for matching EnvelopeSecretKeyView, WrapCoinsView, EnvelopeSecretKeyProduct, WrapCoinsProduct, and WrapCoinsCommitError values, and Choice(0)/false when form descriptors (including ModuleLweCat5 vs ModuleLweCat3), suite_ids, PQ anchors, digests, refusal reasons, or secret bytes alone differ.
+/// Arrange: matching and differing pairs across recipient (including Cat5 vs Cat3) and pairwise EnvelopeSecretKeyView, recipient (including Cat5 vs Cat3) and pairwise WrapCoinsView, recipient and pairwise EnvelopeSecretKeyProduct, recipient and pairwise WrapCoinsProduct, and WrapCoinsCommitError, including secret-byte-only diffs sharing identical form_descriptor, suite_id, PQ anchor, digest, and refusal reason.
 /// Act: evaluate ct_eq and == across every matching and differing pair.
-/// Assert: every matching pair returns ct_eq.unwrap_u8() == 1 and == true; every metadata-differing or secret-byte-only differing pair returns ct_eq.unwrap_u8() == 0 and !=.
+/// Assert: every matching pair returns ct_eq.unwrap_u8() == 1 and == true; every metadata-differing, category-differing, or secret-byte-only differing pair returns ct_eq.unwrap_u8() == 0 and !=.
 #[test]
 fn test_support_constant_time_equality_matches_identical_and_rejects_secret_byte_or_metadata_diffs()
 {
@@ -173,12 +174,27 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_secret_byte
         view: Some(wc_view_diff_secret.clone()),
     });
 
+    let mlwe_cat5_sk_view = EnvelopeSecretKeyView::ModuleLweCat5Recipient(
+        build_mlwe_envelope_secret_key_view(MlweEnvelopeSecretKeyViewOverrides::default()),
+    );
+    let mlwe_cat3_sk_view = EnvelopeSecretKeyView::ModuleLweCat3Recipient(
+        build_mlwe_envelope_secret_key_view(MlweEnvelopeSecretKeyViewOverrides::default()),
+    );
+    let mlwe_cat5_wc_view = WrapCoinsView::C12MpCat5AssetMlwe(build_mlwe_wrap_coins_view(
+        MlweWrapCoinsViewOverrides::default(),
+    ));
+    let mlwe_cat3_wc_view = WrapCoinsView::C12MpCat3AssetMlwe(build_mlwe_wrap_coins_view(
+        MlweWrapCoinsViewOverrides::default(),
+    ));
+
     let err_1 = build_wrap_coins_commit_error(WrapCoinsCommitErrorOverrides::default());
     let err_2 = build_wrap_coins_commit_error(WrapCoinsCommitErrorOverrides::default());
     let err_diff_reason = build_wrap_coins_commit_error(WrapCoinsCommitErrorOverrides {
-        reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-            scope: SingleUseScope::Unscoped,
-        }),
+        reason: Some(EnvelopeFormsError::SingleUseWrapper(
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                scope: SingleUseScope::Unscoped,
+            },
+        )),
         unconsumed: None,
     });
     let err_diff_secret = build_wrap_coins_commit_error(WrapCoinsCommitErrorOverrides {
@@ -211,12 +227,14 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_secret_byte
         sk_view_1.ct_eq(&sk_view_diff_suite).unwrap_u8(),
         sk_view_1.ct_eq(&sk_view_diff_secret).unwrap_u8(),
         sk_view_1.ct_eq(&pw_sk_view_1).unwrap_u8(),
+        mlwe_cat5_sk_view.ct_eq(&mlwe_cat3_sk_view).unwrap_u8(),
         pw_sk_view_1.ct_eq(&pw_sk_view_diff_anchor).unwrap_u8(),
         pw_sk_view_1.ct_eq(&pw_sk_view_diff_secret).unwrap_u8(),
         wc_view_1.ct_eq(&wc_view_diff_form).unwrap_u8(),
         wc_view_1.ct_eq(&wc_view_diff_digest).unwrap_u8(),
         wc_view_1.ct_eq(&wc_view_diff_secret).unwrap_u8(),
         wc_view_1.ct_eq(&pw_wc_view_1).unwrap_u8(),
+        mlwe_cat5_wc_view.ct_eq(&mlwe_cat3_wc_view).unwrap_u8(),
         pw_wc_view_1.ct_eq(&pw_wc_view_diff_secret).unwrap_u8(),
         sk_1.ct_eq(&sk_diff_form).unwrap_u8(),
         sk_1.ct_eq(&sk_diff_secret).unwrap_u8(),
@@ -236,7 +254,9 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_secret_byte
     assert_eq!(wc_1, wc_2);
     assert_eq!(err_1, err_2);
 
-    assert_eq!(mismatches, [0_u8; 17]);
+    assert_eq!(mismatches, [0_u8; 19]);
+    assert_ne!(mlwe_cat5_sk_view, mlwe_cat3_sk_view);
+    assert_ne!(mlwe_cat5_wc_view, mlwe_cat3_wc_view);
     assert_ne!(sk_view_1, sk_view_diff_form);
     assert_ne!(sk_view_1, sk_view_diff_suite);
     assert_ne!(sk_view_1, sk_view_diff_secret);

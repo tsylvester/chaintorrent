@@ -1,7 +1,7 @@
 //! Conformance and persisted regression-replay `proptest` tests for `GroupIndexProduct` and `PieceGeometryProduct`
 //! multi-sample form builders and shrinking malformed-encoding generators.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
 use proptest::test_runner::{
     Config, FileFailurePersistence, RngAlgorithm, TestCaseError, TestRng, TestRunner,
@@ -24,7 +24,7 @@ use super::{
 
 const PIECE_GEOMETRY_PROPTEST_SEED: [u8; 32] = [0x47_u8; 32];
 
-/// Covers: CR-01, XA-01, BRANCH-PROPTEST-GROUP-INDEX-FORM-BUILDER, BRANCH-DECODE-GROUP-INDEX-VALID
+/// Covers: CR-01@v2, XA-01@v2, BRANCH-PROPTEST-GROUP-INDEX-FORM-BUILDER@v2, BRANCH-DECODE-GROUP-INDEX-VALID@v2
 /// Contract: arb_group_index_product and arb_any_group_index_product emit valid GroupIndexProduct wrappers across every closed GroupIndexForm that pass decode_receipt and re-encode identically.
 /// Arrange: seeded proptest TestRunners (64 cases per closed form and 64 cases across GroupIndexForm::ALL).
 /// Act: run decode_receipt and GroupIndexProduct::encode round-trip checks over every generated GroupIndexProduct.
@@ -120,7 +120,7 @@ fn arb_group_index_product_and_arb_any_group_index_product_pass_receipt_conforma
     assert_eq!(any_outcome, Ok(()));
 } // arb_group_index_product_and_arb_any_group_index_product_pass_receipt_conformance
 
-/// Covers: CR-01, CR-06, XA-01, BRANCH-PROPTEST-MALFORMED-GROUP-INDEX-GENERATOR
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-GROUP-INDEX-GENERATOR@v2
 /// Contract: malformed_group_index_regression_fixtures are replayed ahead of seeded arb_malformed_group_index_product samples, and every emitted product carries form and fails decode_receipt.
 /// Arrange: every closed form in GroupIndexForm::ALL, its persisted minimal regression fixtures, and a seeded FileFailurePersistence TestRunner (96 cases per form).
 /// Act: replay every persisted regression fixture through decode_receipt first, then run arb_malformed_group_index_product for each form.
@@ -200,7 +200,7 @@ fn malformed_group_index_fixtures_and_generator_fail_receipt_conformance_with_re
     }
 } // malformed_group_index_fixtures_and_generator_fail_receipt_conformance_with_regression_replay
 
-/// Covers: CR-01, CR-06, XA-01, BRANCH-PROPTEST-PIECE-GEOMETRY-FORM-BUILDER, BRANCH-DECODE-GEOMETRY-VALID
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-PROPTEST-PIECE-GEOMETRY-FORM-BUILDER@v2, BRANCH-DECODE-GEOMETRY-VALID@v2
 /// Contract: arb_piece_geometry_product and arb_any_piece_geometry_product emit valid PieceGeometryProduct wrappers across all 8 closed forms that pass decode_receipt and re-encode identically.
 /// Arrange: seeded FileFailurePersistence TestRunners (48 cases per closed form across PieceGeometryForm::ALL and 96 cases for arb_any_piece_geometry_product).
 /// Act: run decode_receipt and PieceGeometryProduct::encode round-trip checks over every generated PieceGeometryProduct.
@@ -296,7 +296,7 @@ fn arb_piece_geometry_product_and_arb_any_piece_geometry_product_pass_receipt_co
     assert_eq!(any_outcome, Ok(()));
 } // arb_piece_geometry_product_and_arb_any_piece_geometry_product_pass_receipt_conformance
 
-/// Covers: CR-01, CR-06, XA-01, BRANCH-PROPTEST-MALFORMED-PIECE-GEOMETRY-GENERATOR
+/// Covers: CR-01@v2, CR-06@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-PIECE-GEOMETRY-GENERATOR@v2
 /// Contract: malformed_piece_geometry_regression_fixtures are replayed ahead of seeded arb_malformed_piece_geometry_product samples, and every emitted product carries form and fails decode_receipt.
 /// Arrange: all 8 closed forms in PieceGeometryForm::ALL, each form's persisted minimal regression fixtures, and a seeded FileFailurePersistence TestRunner (96 cases per form).
 /// Act: replay every persisted regression fixture through decode_receipt first, then run arb_malformed_piece_geometry_product for each form.

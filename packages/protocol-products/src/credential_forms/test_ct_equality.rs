@@ -1,7 +1,10 @@
-//! Unit tests for `test-support` constant-time equality (`ct_eq` and `==`) across all secret views, secret products, and `*CommitError` types (`CR-07`).
+//! Unit tests for `test-support` constant-time equality (`ct_eq` and `==`) across all secret views, secret products, and `*CommitError` types (`CR-07@v2`).
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
+use boundary_wrappers::secret_wrapper::{
+    SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
+};
 use boundary_wrappers::single_use_wrapper::{SingleUseScope, SingleUseWrapperError};
 use subtle::ConstantTimeEq;
 
@@ -10,12 +13,10 @@ use crate::deployment_identity::{
     ParameterSetDigestViewOverrides, build_parameter_set_digest, build_parameter_set_digest_view,
 };
 
-use super::mock::{
-    wrap_decrypted_credential_bytes, wrap_issuance_secret_bytes, wrap_protocol_witness_bytes,
-};
 use super::{
     BN254_EIP196_G1_BYTES, BonehBoyenBn254CredentialMaterialViewOverrides,
     BonehBoyenIssuanceSecretMaterialViewOverrides, BonehBoyenTransferWitnessMaterialViewOverrides,
+    C12MpIssuanceSecretMaterialViewOverrides, CredentialFormsError,
     CredentialProductConstructorParamsOverrides, CredentialProductFormDescriptor, CredentialView,
     IssuanceSecretCommitErrorOverrides, IssuanceSecretFormDescriptor,
     IssuanceSecretProductConstructorParamsOverrides, IssuanceSecretView, PAIRING_SCALAR_BYTES,
@@ -24,15 +25,15 @@ use super::{
     SingleUseCredentialCommitErrorOverrides, SingleUseCredentialProductConstructorParamsOverrides,
     build_boneh_boyen_bn254_credential_material_view,
     build_boneh_boyen_issuance_secret_material_view,
-    build_boneh_boyen_transfer_witness_material_view, build_credential_product,
-    build_issuance_secret_commit_error, build_issuance_secret_product,
+    build_boneh_boyen_transfer_witness_material_view, build_c12_mp_issuance_secret_material_view,
+    build_credential_product, build_issuance_secret_commit_error, build_issuance_secret_product,
     build_reissue_witness_commit_error, build_reissue_witness_product,
     build_single_use_credential_commit_error, build_single_use_credential_product,
 };
 
-/// Covers: CR-07, BRANCH-TEST-CT-EQ-MATCH, BRANCH-TEST-CT-EQ-MISMATCH
-/// Contract: under test-support, ConstantTimeEq (ct_eq) and PartialEq (==) return Choice(1)/true for matching secret views, secret products, and *CommitError values, and Choice(0)/false when form descriptors, parameter-set digests, refusal reasons, or secret bytes alone differ.
-/// Arrange: matching and differing pairs across IssuanceSecretView, CredentialView, ReissueWitnessView, IssuanceSecretProduct, CredentialProduct, SingleUseCredentialProduct, ReissueWitnessProduct, IssuanceSecretCommitError, SingleUseCredentialCommitError, and ReissueWitnessCommitError, including secret-byte-only variations (view_diff_secret, cred_view_diff_secret, wit_view_diff_secret, iss_diff_secret, cred_diff_secret, su_diff_secret, wit_diff_secret, err_diff_secret, cred_err_diff_secret, and wit_err_diff_secret) sharing identical form_descriptor, parameter_set_digest, and reason.
+/// Covers: CR-07@v2, BRANCH-TEST-CT-EQ-MATCH, BRANCH-TEST-CT-EQ-MISMATCH
+/// Contract: under test-support, ConstantTimeEq (ct_eq) and PartialEq (==) return Choice(1)/true for matching secret views, secret products, and *CommitError values, and Choice(0)/false when form descriptors (including Cat5 vs Cat3), parameter-set digests, refusal reasons, or secret bytes alone differ.
+/// Arrange: matching and differing pairs across IssuanceSecretView, CredentialView, ReissueWitnessView, IssuanceSecretProduct, CredentialProduct, SingleUseCredentialProduct, ReissueWitnessProduct, IssuanceSecretCommitError, SingleUseCredentialCommitError, and ReissueWitnessCommitError, including secret-byte-only variations sharing identical form_descriptor, parameter_set_digest, and reason.
 /// Act: evaluate ct_eq and == across every matching and differing secret view, secret product, and *CommitError pair.
 /// Assert: every matching pair yields Choice::unwrap_u8() == 1 and == true; every form-descriptor, parameter-set-digest, refusal-reason, or secret-byte-only difference yields Choice::unwrap_u8() == 0 and !=.
 #[test]
@@ -46,9 +47,35 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_differing_s
             },
         )),
     });
-    let alt_alpha = wrap_issuance_secret_bytes(vec![0x12_u8; PAIRING_SCALAR_BYTES]);
-    let alt_bn_g1 = wrap_decrypted_credential_bytes(vec![0x34_u8; BN254_EIP196_G1_BYTES]);
-    let alt_scalar_s = wrap_protocol_witness_bytes(vec![0x56_u8; PAIRING_SCALAR_BYTES]);
+    let alt_alpha = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::IssuanceSecret {
+            declared_byte_length: PAIRING_SCALAR_BYTES,
+        }),
+        secret_bytes: Some(vec![0x12_u8; PAIRING_SCALAR_BYTES]),
+    });
+    let alt_bn_g1 = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::DecryptedCredential {
+            declared_byte_length: BN254_EIP196_G1_BYTES,
+        }),
+        secret_bytes: Some(vec![0x34_u8; BN254_EIP196_G1_BYTES]),
+    });
+    let alt_scalar_s = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::ProtocolWitness {
+            declared_byte_length: PAIRING_SCALAR_BYTES,
+        }),
+        secret_bytes: Some(vec![0x56_u8; PAIRING_SCALAR_BYTES]),
+    });
+
+    let cat5_iss_view =
+        IssuanceSecretView::C12MpCat5Asset(build_c12_mp_issuance_secret_material_view(
+            C12MpIssuanceSecretMaterialViewOverrides::default(),
+        ));
+    let cat3_iss_view =
+        IssuanceSecretView::C12MpCat3Asset(build_c12_mp_issuance_secret_material_view(
+            C12MpIssuanceSecretMaterialViewOverrides::default(),
+        ));
+    assert_eq!(cat5_iss_view.ct_eq(&cat3_iss_view).unwrap_u8(), 0);
+    assert_ne!(cat5_iss_view, cat3_iss_view);
 
     let view_a1 = IssuanceSecretView::BonehBoyenBls12_381Asset(
         build_boneh_boyen_issuance_secret_material_view(
@@ -212,9 +239,11 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_differing_s
     let err_1 = build_issuance_secret_commit_error(IssuanceSecretCommitErrorOverrides::default());
     let err_2 = build_issuance_secret_commit_error(IssuanceSecretCommitErrorOverrides::default());
     let err_diff_reason = build_issuance_secret_commit_error(IssuanceSecretCommitErrorOverrides {
-        reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-            scope: SingleUseScope::Unscoped,
-        }),
+        reason: Some(CredentialFormsError::SingleUseWrapper(
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                scope: SingleUseScope::Unscoped,
+            },
+        )),
         unconsumed: None,
     });
     let err_diff_secret = build_issuance_secret_commit_error(IssuanceSecretCommitErrorOverrides {
@@ -260,9 +289,11 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_differing_s
         });
     let cred_err_diff_reason =
         build_single_use_credential_commit_error(SingleUseCredentialCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                scope: SingleUseScope::Unscoped,
-            }),
+            reason: Some(CredentialFormsError::SingleUseWrapper(
+                SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                    scope: SingleUseScope::Unscoped,
+                },
+            )),
             unconsumed: Some(build_single_use_credential_product(
                 SingleUseCredentialProductConstructorParamsOverrides {
                     form_descriptor: Some(
@@ -316,9 +347,11 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_differing_s
     });
     let wit_err_diff_reason =
         build_reissue_witness_commit_error(ReissueWitnessCommitErrorOverrides {
-            reason: Some(SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
-                scope: SingleUseScope::Unscoped,
-            }),
+            reason: Some(CredentialFormsError::SingleUseWrapper(
+                SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                    scope: SingleUseScope::Unscoped,
+                },
+            )),
             unconsumed: Some(build_reissue_witness_product(
                 ReissueWitnessProductConstructorParamsOverrides {
                     form_descriptor: Some(

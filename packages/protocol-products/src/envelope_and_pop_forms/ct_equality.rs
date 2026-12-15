@@ -57,7 +57,8 @@ impl Eq for WrapCoinsProduct {}
 
 impl ConstantTimeEq for WrapCoinsCommitError {
     fn ct_eq(&self, other: &Self) -> Choice {
-        eq_choice(&self.reason, &other.reason) & self.unconsumed.ct_eq(&other.unconsumed)
+        eq_choice(&self.reason, &other.reason)
+            & self.unconsumed.as_ref().ct_eq(other.unconsumed.as_ref())
     }
 }
 
@@ -158,22 +159,54 @@ impl ConstantTimeEq for EnvelopeSecretKeyView {
             .form_descriptor()
             .wire_code()
             .ct_eq(&other.form_descriptor().wire_code());
-        match (self, other) {
-            (Self::ModuleLweRecipient(a), Self::ModuleLweRecipient(b)) => form_choice & a.ct_eq(b),
-            (
-                Self::ElGamalBls12_381Recipient(a) | Self::ElGamalBn254Recipient(a),
-                Self::ElGamalBls12_381Recipient(b) | Self::ElGamalBn254Recipient(b),
-            ) => form_choice & a.ct_eq(b),
-            (Self::AlternativeDDualRecipient(a), Self::AlternativeDDualRecipient(b)) => {
-                form_choice & a.ct_eq(b)
-            }
-            (Self::MlKem1024PairwiseEphemeral(a), Self::MlKem1024PairwiseEphemeral(b)) => {
-                form_choice & a.ct_eq(b)
-            }
-            (Self::MlKem1024P384PairwiseEphemeral(a), Self::MlKem1024P384PairwiseEphemeral(b)) => {
-                form_choice & a.ct_eq(b)
-            }
-            _ => Choice::from(0_u8),
+        match self {
+            Self::ModuleLweCat5Recipient(a) | Self::ModuleLweCat3Recipient(a) => match other {
+                Self::ModuleLweCat5Recipient(b) | Self::ModuleLweCat3Recipient(b) => {
+                    form_choice & a.ct_eq(b)
+                }
+                Self::ElGamalBls12_381Recipient(_)
+                | Self::ElGamalBn254Recipient(_)
+                | Self::AlternativeDDualRecipient(_)
+                | Self::MlKem1024PairwiseEphemeral(_)
+                | Self::MlKem1024P384PairwiseEphemeral(_) => Choice::from(0_u8),
+            },
+            Self::ElGamalBls12_381Recipient(a) | Self::ElGamalBn254Recipient(a) => match other {
+                Self::ElGamalBls12_381Recipient(b) | Self::ElGamalBn254Recipient(b) => {
+                    form_choice & a.ct_eq(b)
+                }
+                Self::ModuleLweCat5Recipient(_)
+                | Self::ModuleLweCat3Recipient(_)
+                | Self::AlternativeDDualRecipient(_)
+                | Self::MlKem1024PairwiseEphemeral(_)
+                | Self::MlKem1024P384PairwiseEphemeral(_) => Choice::from(0_u8),
+            },
+            Self::AlternativeDDualRecipient(a) => match other {
+                Self::AlternativeDDualRecipient(b) => form_choice & a.ct_eq(b),
+                Self::ModuleLweCat5Recipient(_)
+                | Self::ModuleLweCat3Recipient(_)
+                | Self::ElGamalBls12_381Recipient(_)
+                | Self::ElGamalBn254Recipient(_)
+                | Self::MlKem1024PairwiseEphemeral(_)
+                | Self::MlKem1024P384PairwiseEphemeral(_) => Choice::from(0_u8),
+            },
+            Self::MlKem1024PairwiseEphemeral(a) => match other {
+                Self::MlKem1024PairwiseEphemeral(b) => form_choice & a.ct_eq(b),
+                Self::ModuleLweCat5Recipient(_)
+                | Self::ModuleLweCat3Recipient(_)
+                | Self::ElGamalBls12_381Recipient(_)
+                | Self::ElGamalBn254Recipient(_)
+                | Self::AlternativeDDualRecipient(_)
+                | Self::MlKem1024P384PairwiseEphemeral(_) => Choice::from(0_u8),
+            },
+            Self::MlKem1024P384PairwiseEphemeral(a) => match other {
+                Self::MlKem1024P384PairwiseEphemeral(b) => form_choice & a.ct_eq(b),
+                Self::ModuleLweCat5Recipient(_)
+                | Self::ModuleLweCat3Recipient(_)
+                | Self::ElGamalBls12_381Recipient(_)
+                | Self::ElGamalBn254Recipient(_)
+                | Self::AlternativeDDualRecipient(_)
+                | Self::MlKem1024PairwiseEphemeral(_) => Choice::from(0_u8),
+            },
         }
     }
 }
@@ -274,29 +307,66 @@ impl ConstantTimeEq for WrapCoinsView {
             .form_descriptor()
             .wire_code()
             .ct_eq(&other.form_descriptor().wire_code());
-        match (self, other) {
-            (Self::C12MpAssetMlwe(a), Self::C12MpAssetMlwe(b)) => form_choice & a.ct_eq(b),
-            (
-                Self::BonehBoyenBls12_381AssetElGamal(a)
-                | Self::BonehBoyenBls12_381EntitlementElGamal(a)
-                | Self::BonehBoyenBn254AssetElGamal(a)
-                | Self::BonehBoyenBn254EntitlementElGamal(a),
+        match self {
+            Self::C12MpCat5AssetMlwe(a) | Self::C12MpCat3AssetMlwe(a) => match other {
+                Self::C12MpCat5AssetMlwe(b) | Self::C12MpCat3AssetMlwe(b) => {
+                    form_choice & a.ct_eq(b)
+                }
+                Self::BonehBoyenBls12_381AssetElGamal(_)
+                | Self::BonehBoyenBls12_381EntitlementElGamal(_)
+                | Self::BonehBoyenBn254AssetElGamal(_)
+                | Self::BonehBoyenBn254EntitlementElGamal(_)
+                | Self::AlternativeDDualEntitlement(_)
+                | Self::MlKem1024PairwiseSecretSync(_)
+                | Self::MlKem1024P384PairwiseSecretSync(_) => Choice::from(0_u8),
+            },
+            Self::BonehBoyenBls12_381AssetElGamal(a)
+            | Self::BonehBoyenBls12_381EntitlementElGamal(a)
+            | Self::BonehBoyenBn254AssetElGamal(a)
+            | Self::BonehBoyenBn254EntitlementElGamal(a) => match other {
                 Self::BonehBoyenBls12_381AssetElGamal(b)
                 | Self::BonehBoyenBls12_381EntitlementElGamal(b)
                 | Self::BonehBoyenBn254AssetElGamal(b)
-                | Self::BonehBoyenBn254EntitlementElGamal(b),
-            ) => form_choice & a.ct_eq(b),
-            (Self::AlternativeDDualEntitlement(a), Self::AlternativeDDualEntitlement(b)) => {
-                form_choice & a.ct_eq(b)
-            }
-            (Self::MlKem1024PairwiseSecretSync(a), Self::MlKem1024PairwiseSecretSync(b)) => {
-                form_choice & a.ct_eq(b)
-            }
-            (
-                Self::MlKem1024P384PairwiseSecretSync(a),
-                Self::MlKem1024P384PairwiseSecretSync(b),
-            ) => form_choice & a.ct_eq(b),
-            _ => Choice::from(0_u8),
+                | Self::BonehBoyenBn254EntitlementElGamal(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMlwe(_)
+                | Self::C12MpCat3AssetMlwe(_)
+                | Self::AlternativeDDualEntitlement(_)
+                | Self::MlKem1024PairwiseSecretSync(_)
+                | Self::MlKem1024P384PairwiseSecretSync(_) => Choice::from(0_u8),
+            },
+            Self::AlternativeDDualEntitlement(a) => match other {
+                Self::AlternativeDDualEntitlement(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMlwe(_)
+                | Self::C12MpCat3AssetMlwe(_)
+                | Self::BonehBoyenBls12_381AssetElGamal(_)
+                | Self::BonehBoyenBls12_381EntitlementElGamal(_)
+                | Self::BonehBoyenBn254AssetElGamal(_)
+                | Self::BonehBoyenBn254EntitlementElGamal(_)
+                | Self::MlKem1024PairwiseSecretSync(_)
+                | Self::MlKem1024P384PairwiseSecretSync(_) => Choice::from(0_u8),
+            },
+            Self::MlKem1024PairwiseSecretSync(a) => match other {
+                Self::MlKem1024PairwiseSecretSync(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMlwe(_)
+                | Self::C12MpCat3AssetMlwe(_)
+                | Self::BonehBoyenBls12_381AssetElGamal(_)
+                | Self::BonehBoyenBls12_381EntitlementElGamal(_)
+                | Self::BonehBoyenBn254AssetElGamal(_)
+                | Self::BonehBoyenBn254EntitlementElGamal(_)
+                | Self::AlternativeDDualEntitlement(_)
+                | Self::MlKem1024P384PairwiseSecretSync(_) => Choice::from(0_u8),
+            },
+            Self::MlKem1024P384PairwiseSecretSync(a) => match other {
+                Self::MlKem1024P384PairwiseSecretSync(b) => form_choice & a.ct_eq(b),
+                Self::C12MpCat5AssetMlwe(_)
+                | Self::C12MpCat3AssetMlwe(_)
+                | Self::BonehBoyenBls12_381AssetElGamal(_)
+                | Self::BonehBoyenBls12_381EntitlementElGamal(_)
+                | Self::BonehBoyenBn254AssetElGamal(_)
+                | Self::BonehBoyenBn254EntitlementElGamal(_)
+                | Self::AlternativeDDualEntitlement(_)
+                | Self::MlKem1024PairwiseSecretSync(_) => Choice::from(0_u8),
+            },
         }
     }
 }

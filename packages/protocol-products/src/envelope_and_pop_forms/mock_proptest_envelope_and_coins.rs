@@ -1,6 +1,6 @@
 //! Multi-sample seeded `proptest` form builders (`arb_envelope_product_for_form`, `arb_envelope_product`) for [`EnvelopeProduct`].
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use proptest::prelude::Strategy;
 use proptest::strategy::Union;
@@ -76,7 +76,8 @@ pub fn arb_envelope_product_for_form(
     form_descriptor: EnvelopeProductFormDescriptor,
 ) -> EnvelopeProductStrategy {
     match form_descriptor {
-        EnvelopeProductFormDescriptor::C12MpAssetMlwe => (
+        EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe
+        | EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe => (
             arb_parameter_set_digest(),
             arb_non_zero_fixed_bytes::<BYTES64_IDENTIFIER_BYTES>(),
             arb_non_zero_bounded_vec(
@@ -95,26 +96,34 @@ pub fn arb_envelope_product_for_form(
                     kem_ciphertext_ct_kem,
                     payload_stream_ct_pay,
                 )| {
+                    let inner = MlweCredentialEnvelopeView {
+                        parameter_set_digest,
+                        recipient_public_key_digest,
+                        kem_ciphertext_ct_kem,
+                        payload_stream_ct_pay,
+                    };
+                    let view =
+                        if form_descriptor == EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe {
+                            EnvelopeView::C12MpCat5AssetMlwe(inner)
+                        } else {
+                            EnvelopeView::C12MpCat3AssetMlwe(inner)
+                        };
                     EnvelopeProduct::try_new(EnvelopeProductConstructorParams {
                         form_descriptor,
-                        view: EnvelopeView::C12MpAssetMlwe(MlweCredentialEnvelopeView {
-                            parameter_set_digest,
-                            recipient_public_key_digest,
-                            kem_ciphertext_ct_kem,
-                            payload_stream_ct_pay,
-                        }),
+                        view,
                     })
-                    .expect("seeded C12MpAssetMlwe envelope encodes validly")
+                    .expect("seeded C12-MP Module-LWE envelope encodes validly")
                 },
             )
             .boxed(),
         EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
         | EnvelopeProductFormDescriptor::BonehBoyenBls12_381EntitlementElGamal => {
-            let credential_form = match form_descriptor {
-                EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                    CredentialForm::BonehBoyenBls12_381Asset
-                }
-                _ => CredentialForm::BonehBoyenBls12_381Entitlement,
+            let credential_form = if form_descriptor
+                == EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
+            {
+                CredentialForm::BonehBoyenBls12_381Asset
+            } else {
+                CredentialForm::BonehBoyenBls12_381Entitlement
             };
             (
                 arb_parameter_set_digest(),
@@ -142,11 +151,12 @@ pub fn arb_envelope_product_for_form(
                             d1_g2,
                             d2_g2,
                         };
-                        let view = match form_descriptor {
-                            EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal => {
-                                EnvelopeView::BonehBoyenBls12_381AssetElGamal(inner)
-                            }
-                            _ => EnvelopeView::BonehBoyenBls12_381EntitlementElGamal(inner),
+                        let view = if form_descriptor
+                            == EnvelopeProductFormDescriptor::BonehBoyenBls12_381AssetElGamal
+                        {
+                            EnvelopeView::BonehBoyenBls12_381AssetElGamal(inner)
+                        } else {
+                            EnvelopeView::BonehBoyenBls12_381EntitlementElGamal(inner)
                         };
                         EnvelopeProduct::try_new(EnvelopeProductConstructorParams {
                             form_descriptor,
@@ -159,12 +169,12 @@ pub fn arb_envelope_product_for_form(
         }
         EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal
         | EnvelopeProductFormDescriptor::BonehBoyenBn254EntitlementElGamal => {
-            let credential_form = match form_descriptor {
-                EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal => {
+            let credential_form =
+                if form_descriptor == EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal {
                     CredentialForm::BonehBoyenBn254Asset
-                }
-                _ => CredentialForm::BonehBoyenBn254Entitlement,
-            };
+                } else {
+                    CredentialForm::BonehBoyenBn254Entitlement
+                };
             (
                 arb_parameter_set_digest(),
                 arb_non_zero_fixed_bytes::<BYTES64_IDENTIFIER_BYTES>(),
@@ -191,11 +201,12 @@ pub fn arb_envelope_product_for_form(
                             d1_g2,
                             d2_g2,
                         };
-                        let view = match form_descriptor {
-                            EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal => {
-                                EnvelopeView::BonehBoyenBn254AssetElGamal(inner)
-                            }
-                            _ => EnvelopeView::BonehBoyenBn254EntitlementElGamal(inner),
+                        let view = if form_descriptor
+                            == EnvelopeProductFormDescriptor::BonehBoyenBn254AssetElGamal
+                        {
+                            EnvelopeView::BonehBoyenBn254AssetElGamal(inner)
+                        } else {
+                            EnvelopeView::BonehBoyenBn254EntitlementElGamal(inner)
                         };
                         EnvelopeProduct::try_new(EnvelopeProductConstructorParams {
                             form_descriptor,

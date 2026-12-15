@@ -17,10 +17,11 @@ use super::interface::{
     CompatibilityStatementFormDescriptorAdmissionReturn, CompatibilitySuiteDomain,
     CompatibilitySuiteSchemaReturn, DeploymentAuthorityPosture, DeploymentHashCardFormDescriptor,
     DeploymentHashCardFormDescriptorAdmissionReturn, DeploymentHashCardFormResolveReturn,
-    MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES, MAX_EXTENSIONS_AND_BINDINGS_BUNDLE_ENCODED_BYTES,
-    MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES, MAX_RELEASE_STATEMENTS_BUNDLE_BYTES,
+    MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES, MAX_EXTENSIONS_AND_BINDINGS_BUNDLE_ENCODED_BYTES,
+    MAX_RELEASE_COMPATIBILITY_SET_ABI_BYTES, MAX_RELEASE_STATEMENTS_BUNDLE_BYTES,
     MIN_EXTENSIONS_AND_BINDINGS_BUNDLE_ENCODED_BYTES, MIN_RELEASE_STATEMENTS_BUNDLE_BYTES,
-    PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES, PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+    PAIRING_COMPATIBILITY_STATEMENT_ABI_BYTES, PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
+    PURE_PQ_COMPATIBILITY_STATEMENT_ABI_BYTES, PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES,
     ReleaseCompatibilitySetFormDescriptor, ReleaseCompatibilitySetFormDescriptorAdmissionReturn,
 };
 use super::interface_error::CompatibilitySuiteError;
@@ -89,26 +90,28 @@ impl CompatibilityStatementFormDescriptor {
     /// Returns `true` when this statement form incorporates post-quantum `Module-LWE` lattice algebra.
     #[must_use]
     pub const fn uses_lattice_algebra(self) -> bool {
-        matches!(
-            self,
-            Self::PurePostQuantumLattice | Self::HybridDualCombiner
-        )
+        match self {
+            Self::PurePostQuantumLattice | Self::HybridDualCombiner => true,
+            Self::ClassicalPairingLaunch => false,
+        }
     }
 
     /// Returns `true` when this statement form carries pairing hash-to-scalar and `Fp12` target-group collaborator slots.
     #[must_use]
     pub const fn uses_pairing_collaborators(self) -> bool {
-        matches!(
-            self,
-            Self::HybridDualCombiner | Self::ClassicalPairingLaunch
-        )
+        match self {
+            Self::HybridDualCombiner | Self::ClassicalPairingLaunch => true,
+            Self::PurePostQuantumLattice => false,
+        }
     }
 
     /// Projects the unique [`CompatibilityStatementFormDescriptor`] owning `capability_choice`.
     #[must_use]
     pub const fn from_capability_choice(capability_choice: AlgebraicCapabilityChoice) -> Self {
         match capability_choice {
-            AlgebraicCapabilityChoice::ModuleLweCat5 => Self::PurePostQuantumLattice,
+            AlgebraicCapabilityChoice::ModuleLweCat5 | AlgebraicCapabilityChoice::ModuleLweCat3 => {
+                Self::PurePostQuantumLattice
+            }
             AlgebraicCapabilityChoice::DualModuleLweBls12_381 => Self::HybridDualCombiner,
             AlgebraicCapabilityChoice::Bls12_381 | AlgebraicCapabilityChoice::Bn254 => {
                 Self::ClassicalPairingLaunch
@@ -138,12 +141,12 @@ impl CompatibilityStatementFormDescriptor {
         ];
         match self {
             Self::PurePostQuantumLattice => {
-                build_schema(descriptors, PURE_PQ_COMPATIBILITY_STATEMENT_ENCODED_BYTES)
+                build_schema(descriptors, PURE_PQ_COMPATIBILITY_STATEMENT_ABI_BYTES)
             }
             Self::HybridDualCombiner | Self::ClassicalPairingLaunch => {
                 descriptors.push(FieldDescriptor::Uint8);
                 descriptors.push(FieldDescriptor::Uint8);
-                build_schema(descriptors, PAIRING_COMPATIBILITY_STATEMENT_ENCODED_BYTES)
+                build_schema(descriptors, PAIRING_COMPATIBILITY_STATEMENT_ABI_BYTES)
             }
         }
     }
@@ -165,13 +168,13 @@ impl TryFrom<u8> for CompatibilityStatementFormDescriptor {
 
 impl ReleaseCompatibilitySetFormDescriptor {
     /// Complete ordered array of both closed [`ReleaseCompatibilitySetFormDescriptor`] variants.
-    pub const ALL: [Self; 2] = [Self::DualStageRelease, Self::PostQuantumOnlyRelease];
+    pub const ALL: [Self; 2] = [Self::DualStage, Self::PostQuantumOnly];
 
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
-            Self::DualStageRelease => "release_compatibility_set_dual_stage",
-            Self::PostQuantumOnlyRelease => "release_compatibility_set_pq_only",
+            Self::DualStage => "release_compatibility_set_dual_stage",
+            Self::PostQuantumOnly => "release_compatibility_set_pq_only",
         }
     }
 
@@ -187,8 +190,8 @@ impl ReleaseCompatibilitySetFormDescriptor {
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
-            Self::DualStageRelease => 1,
-            Self::PostQuantumOnlyRelease => 2,
+            Self::DualStage => 1,
+            Self::PostQuantumOnly => 2,
         }
     }
 
@@ -203,28 +206,31 @@ impl ReleaseCompatibilitySetFormDescriptor {
         )
     }
 
-    /// Returns `true` solely on [`ReleaseCompatibilitySetFormDescriptor::DualStageRelease`], which requires both classical `Evm` and post-quantum `ChainPq` stage coverage (`IC-09`).
+    /// Returns `true` solely on [`ReleaseCompatibilitySetFormDescriptor::DualStage`], which requires both classical `Evm` and post-quantum `ChainPq` stage coverage (`IC-09@v2`).
     #[must_use]
     pub const fn requires_classical_and_pq_stage_coverage(self) -> bool {
-        matches!(self, Self::DualStageRelease)
+        match self {
+            Self::DualStage => true,
+            Self::PostQuantumOnly => false,
+        }
     }
 
-    /// Checks whether `statement_form` may appear inside this release compatibility-set form (`IC-09`).
+    /// Checks whether `statement_form` may appear inside this release compatibility-set form (`IC-09@v2`).
     #[must_use]
     pub const fn admits_statement_form(
         self,
         statement_form: CompatibilityStatementFormDescriptor,
     ) -> bool {
         match self {
-            Self::DualStageRelease => true,
-            Self::PostQuantumOnlyRelease => statement_form.uses_lattice_algebra(),
+            Self::DualStage => true,
+            Self::PostQuantumOnly => statement_form.uses_lattice_algebra(),
         }
     }
 
-    /// Constructs the validated `4`-field [`FieldFrameSchema`] (`49_344` B ceiling) for [`super::ReleaseCompatibilitySetProduct`].
+    /// Constructs the validated `4`-field [`FieldFrameSchema`] (`51_392` B ABI ceiling) for [`super::ReleaseCompatibilitySetProduct`].
     pub fn schema(self) -> CompatibilitySuiteSchemaReturn {
         match self {
-            Self::DualStageRelease | Self::PostQuantumOnlyRelease => build_schema(
+            Self::DualStage | Self::PostQuantumOnly => build_schema(
                 vec![
                     FieldDescriptor::Uint8,
                     FieldDescriptor::Bytes64,
@@ -234,7 +240,7 @@ impl ReleaseCompatibilitySetFormDescriptor {
                         max_bytes: MAX_RELEASE_STATEMENTS_BUNDLE_BYTES,
                     }),
                 ],
-                MAX_RELEASE_COMPATIBILITY_SET_ENCODED_BYTES,
+                MAX_RELEASE_COMPATIBILITY_SET_ABI_BYTES,
             ),
         }
     }
@@ -324,31 +330,36 @@ impl DeploymentHashCardFormDescriptor {
         match self {
             Self::FirstFinderEscrowPublic
             | Self::ExplicitPublisherPublicRightsHolder
-            | Self::ExplicitPublisherPublicProjectPackage => {
-                matches!(mode, PlaintextRootDisclosureMode::Public)
-            }
-            Self::ExplicitPublisherConfidential => matches!(
-                mode,
-                PlaintextRootDisclosureMode::Keyed | PlaintextRootDisclosureMode::Absent
-            ),
+            | Self::ExplicitPublisherPublicProjectPackage => match mode {
+                PlaintextRootDisclosureMode::Public => true,
+                PlaintextRootDisclosureMode::Keyed | PlaintextRootDisclosureMode::Absent => false,
+            },
+            Self::ExplicitPublisherConfidential => match mode {
+                PlaintextRootDisclosureMode::Keyed | PlaintextRootDisclosureMode::Absent => true,
+                PlaintextRootDisclosureMode::Public => false,
+            },
         }
     }
 
-    /// Checks whether `LI-01` `terms_form` is admitted by this hash-card form.
+    /// Checks whether `LI-01@v2` `terms_form` is admitted by this hash-card form.
     #[must_use]
     pub const fn admits_content_terms_form(self, terms_form: ContentTermsFormDescriptor) -> bool {
         match self {
             Self::FirstFinderEscrowPublic | Self::ExplicitPublisherPublicRightsHolder => {
-                matches!(terms_form, ContentTermsFormDescriptor::RightsHolderTerms)
+                match terms_form {
+                    ContentTermsFormDescriptor::RightsHolder => true,
+                    ContentTermsFormDescriptor::ProjectPackage => false,
+                }
             }
-            Self::ExplicitPublisherPublicProjectPackage => {
-                matches!(terms_form, ContentTermsFormDescriptor::ProjectPackageTerms)
-            }
+            Self::ExplicitPublisherPublicProjectPackage => match terms_form {
+                ContentTermsFormDescriptor::ProjectPackage => true,
+                ContentTermsFormDescriptor::RightsHolder => false,
+            },
             Self::ExplicitPublisherConfidential => true,
         }
     }
 
-    /// Resolves the unique [`DeploymentHashCardFormDescriptor`] for `(authority_posture, disclosure_mode, content_terms_form)` (`LI-01`, `XA-01`).
+    /// Resolves the unique [`DeploymentHashCardFormDescriptor`] for `(authority_posture, disclosure_mode, content_terms_form)` (`LI-01@v2`, `XA-01@v2`).
     pub const fn resolve(
         authority_posture: DeploymentAuthorityPosture,
         disclosure_mode: PlaintextRootDisclosureMode,
@@ -358,12 +369,13 @@ impl DeploymentHashCardFormDescriptor {
             (
                 DeploymentAuthorityPosture::FirstFinderEscrow,
                 PlaintextRootDisclosureMode::Public,
-                ContentTermsFormDescriptor::RightsHolderTerms,
+                ContentTermsFormDescriptor::RightsHolder,
             ) => Ok(Self::FirstFinderEscrowPublic),
             (
                 DeploymentAuthorityPosture::FirstFinderEscrow,
                 PlaintextRootDisclosureMode::Keyed | PlaintextRootDisclosureMode::Absent,
-                _,
+                ContentTermsFormDescriptor::RightsHolder
+                | ContentTermsFormDescriptor::ProjectPackage,
             ) => Err(
                 CompatibilitySuiteError::DisclosureModeDisallowedForHashCardForm {
                     form_descriptor: Self::FirstFinderEscrowPublic,
@@ -373,7 +385,7 @@ impl DeploymentHashCardFormDescriptor {
             (
                 DeploymentAuthorityPosture::FirstFinderEscrow,
                 PlaintextRootDisclosureMode::Public,
-                ContentTermsFormDescriptor::ProjectPackageTerms,
+                ContentTermsFormDescriptor::ProjectPackage,
             ) => Err(
                 CompatibilitySuiteError::ContentTermsFormDisallowedForHashCardForm {
                     hash_card_form: Self::FirstFinderEscrowPublic,
@@ -383,18 +395,18 @@ impl DeploymentHashCardFormDescriptor {
             (
                 DeploymentAuthorityPosture::ExplicitPublisher,
                 PlaintextRootDisclosureMode::Public,
-                ContentTermsFormDescriptor::RightsHolderTerms,
+                ContentTermsFormDescriptor::RightsHolder,
             ) => Ok(Self::ExplicitPublisherPublicRightsHolder),
             (
                 DeploymentAuthorityPosture::ExplicitPublisher,
                 PlaintextRootDisclosureMode::Public,
-                ContentTermsFormDescriptor::ProjectPackageTerms,
+                ContentTermsFormDescriptor::ProjectPackage,
             ) => Ok(Self::ExplicitPublisherPublicProjectPackage),
             (
                 DeploymentAuthorityPosture::ExplicitPublisher,
                 PlaintextRootDisclosureMode::Keyed | PlaintextRootDisclosureMode::Absent,
-                ContentTermsFormDescriptor::RightsHolderTerms
-                | ContentTermsFormDescriptor::ProjectPackageTerms,
+                ContentTermsFormDescriptor::RightsHolder
+                | ContentTermsFormDescriptor::ProjectPackage,
             ) => Ok(Self::ExplicitPublisherConfidential),
         }
     }
@@ -448,7 +460,7 @@ impl DeploymentHashCardFormDescriptor {
                         max_bytes: MAX_EXTENSIONS_AND_BINDINGS_BUNDLE_ENCODED_BYTES,
                     }),
                 ],
-                MAX_DEPLOYMENT_HASH_CARD_ENCODED_BYTES,
+                MAX_DEPLOYMENT_HASH_CARD_ABI_BYTES,
             ),
         }
     }

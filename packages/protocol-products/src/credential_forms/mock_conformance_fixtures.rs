@@ -1,6 +1,6 @@
 //! Boundary fixtures and per-product round-trip, custody-class, and `CD-08` grant-scope conformance verifiers for `run_credential_forms_conformance`.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use super::interface::{
     CredentialProductFormDescriptor, IdentityScope, IssuanceSecretFormDescriptor,
@@ -54,30 +54,34 @@ pub(super) fn in_folder_boundary_cases() -> Vec<CredentialFormsRegressionCase> {
             )),
         });
     }
+    let max_param_material =
+        build_c12_mp_parameter_set_material_view(C12MpParameterSetMaterialViewOverrides {
+            parameter_set_digest: None,
+            matrix_a_bytes: Some(vec![DEFAULT_MATRIX_A_BYTE; MAX_C12_MP_MATRIX_A_BYTES]),
+            target_syndrome_u_bytes: Some(vec![
+                DEFAULT_SYNDROME_U_BYTE;
+                MAX_C12_MP_SYNDROME_U_BYTES
+            ]),
+            public_hint_z_pub_bytes: Some(vec![
+                DEFAULT_HINT_Z_PUB_BYTE;
+                MAX_C12_MP_HINT_Z_PUB_BYTES
+            ]),
+        });
     cases.push(CredentialFormsRegressionCase {
         check: CredentialFormsConformanceCheck::ParameterSetValidRoundTrip,
         sample: CredentialFormsProductSample::ParameterSet(build_parameter_set_product(
             ParameterSetProductConstructorParamsOverrides {
-                form_descriptor: Some(ParameterSetFormDescriptor::C12MpAsset),
-                view: Some(ParameterSetView::C12MpAsset(
-                    build_c12_mp_parameter_set_material_view(
-                        C12MpParameterSetMaterialViewOverrides {
-                            parameter_set_digest: None,
-                            matrix_a_bytes: Some(vec![
-                                DEFAULT_MATRIX_A_BYTE;
-                                MAX_C12_MP_MATRIX_A_BYTES
-                            ]),
-                            target_syndrome_u_bytes: Some(vec![
-                                DEFAULT_SYNDROME_U_BYTE;
-                                MAX_C12_MP_SYNDROME_U_BYTES
-                            ]),
-                            public_hint_z_pub_bytes: Some(vec![
-                                DEFAULT_HINT_Z_PUB_BYTE;
-                                MAX_C12_MP_HINT_Z_PUB_BYTES
-                            ]),
-                        },
-                    ),
-                )),
+                form_descriptor: Some(ParameterSetFormDescriptor::C12MpCat5Asset),
+                view: Some(ParameterSetView::C12MpCat5Asset(max_param_material.clone())),
+            },
+        )),
+    });
+    cases.push(CredentialFormsRegressionCase {
+        check: CredentialFormsConformanceCheck::ParameterSetValidRoundTrip,
+        sample: CredentialFormsProductSample::ParameterSet(build_parameter_set_product(
+            ParameterSetProductConstructorParamsOverrides {
+                form_descriptor: Some(ParameterSetFormDescriptor::C12MpCat3Asset),
+                view: Some(ParameterSetView::C12MpCat3Asset(max_param_material)),
             },
         )),
     });
@@ -92,22 +96,31 @@ pub(super) fn in_folder_boundary_cases() -> Vec<CredentialFormsRegressionCase> {
             )),
         });
     }
+    let max_issuance_material =
+        build_c12_mp_issuance_secret_material_view(C12MpIssuanceSecretMaterialViewOverrides {
+            parameter_set_digest: None,
+            trapdoor_t0: Some(wrap_issuance_secret_bytes(vec![
+                DEFAULT_TRAPDOOR_T0_BYTE;
+                MAX_C12_MP_TRAPDOOR_T0_BYTES
+            ])),
+        });
     cases.push(CredentialFormsRegressionCase {
         check: CredentialFormsConformanceCheck::IssuanceSecretValidRoundTrip,
         sample: CredentialFormsProductSample::IssuanceSecret(build_issuance_secret_product(
             IssuanceSecretProductConstructorParamsOverrides {
-                form_descriptor: Some(IssuanceSecretFormDescriptor::C12MpAsset),
-                view: Some(IssuanceSecretView::C12MpAsset(
-                    build_c12_mp_issuance_secret_material_view(
-                        C12MpIssuanceSecretMaterialViewOverrides {
-                            parameter_set_digest: None,
-                            trapdoor_t0: Some(wrap_issuance_secret_bytes(vec![
-                                DEFAULT_TRAPDOOR_T0_BYTE;
-                                MAX_C12_MP_TRAPDOOR_T0_BYTES
-                            ])),
-                        },
-                    ),
+                form_descriptor: Some(IssuanceSecretFormDescriptor::C12MpCat5Asset),
+                view: Some(IssuanceSecretView::C12MpCat5Asset(
+                    max_issuance_material.clone(),
                 )),
+            },
+        )),
+    });
+    cases.push(CredentialFormsRegressionCase {
+        check: CredentialFormsConformanceCheck::IssuanceSecretValidRoundTrip,
+        sample: CredentialFormsProductSample::IssuanceSecret(build_issuance_secret_product(
+            IssuanceSecretProductConstructorParamsOverrides {
+                form_descriptor: Some(IssuanceSecretFormDescriptor::C12MpCat3Asset),
+                view: Some(IssuanceSecretView::C12MpCat3Asset(max_issuance_material)),
             },
         )),
     });
@@ -133,20 +146,29 @@ pub(super) fn in_folder_boundary_cases() -> Vec<CredentialFormsRegressionCase> {
             ),
         });
     }
+    let max_cred_material =
+        build_c12_mp_credential_material_view(C12MpCredentialMaterialViewOverrides {
+            parameter_set_digest: None,
+            e_rest: Some(wrap_decrypted_credential_bytes(vec![
+                DEFAULT_CREDENTIAL_E_REST_BYTE;
+                MAX_C12_MP_CREDENTIAL_E_REST_BYTES
+            ])),
+        });
     cases.push(CredentialFormsRegressionCase {
         check: CredentialFormsConformanceCheck::CredentialValidRoundTrip,
         sample: CredentialFormsProductSample::Credential(build_credential_product(
             CredentialProductConstructorParamsOverrides {
-                form_descriptor: Some(CredentialProductFormDescriptor::C12MpAsset),
-                view: Some(CredentialView::C12MpAsset(
-                    build_c12_mp_credential_material_view(C12MpCredentialMaterialViewOverrides {
-                        parameter_set_digest: None,
-                        e_rest: Some(wrap_decrypted_credential_bytes(vec![
-                            DEFAULT_CREDENTIAL_E_REST_BYTE;
-                            MAX_C12_MP_CREDENTIAL_E_REST_BYTES
-                        ])),
-                    }),
-                )),
+                form_descriptor: Some(CredentialProductFormDescriptor::C12MpCat5Asset),
+                view: Some(CredentialView::C12MpCat5Asset(max_cred_material.clone())),
+            },
+        )),
+    });
+    cases.push(CredentialFormsRegressionCase {
+        check: CredentialFormsConformanceCheck::CredentialValidRoundTrip,
+        sample: CredentialFormsProductSample::Credential(build_credential_product(
+            CredentialProductConstructorParamsOverrides {
+                form_descriptor: Some(CredentialProductFormDescriptor::C12MpCat3Asset),
+                view: Some(CredentialView::C12MpCat3Asset(max_cred_material)),
             },
         )),
     });
@@ -161,25 +183,36 @@ pub(super) fn in_folder_boundary_cases() -> Vec<CredentialFormsRegressionCase> {
             )),
         });
     }
+    let max_transfer_material =
+        build_c12_mp_transfer_witness_material_view(C12MpTransferWitnessMaterialViewOverrides {
+            parameter_set_digest: None,
+            credential_e_rest: Some(wrap_protocol_witness_bytes(vec![
+                DEFAULT_CREDENTIAL_E_REST_BYTE;
+                MAX_C12_MP_CREDENTIAL_E_REST_BYTES
+            ])),
+            coset_perturbation_r: Some(wrap_protocol_witness_bytes(vec![
+                DEFAULT_COSET_R_BYTE;
+                MAX_C12_MP_COSET_PERTURBATION_R_BYTES
+            ])),
+        });
     cases.push(CredentialFormsRegressionCase {
         check: CredentialFormsConformanceCheck::ReissueWitnessValidRoundTrip,
         sample: CredentialFormsProductSample::ReissueWitness(build_reissue_witness_product(
             ReissueWitnessProductConstructorParamsOverrides {
-                form_descriptor: Some(ReissueWitnessFormDescriptor::C12MpAssetTransfer),
-                view: Some(ReissueWitnessView::C12MpAssetTransfer(
-                    build_c12_mp_transfer_witness_material_view(
-                        C12MpTransferWitnessMaterialViewOverrides {
-                            parameter_set_digest: None,
-                            credential_e_rest: Some(wrap_protocol_witness_bytes(vec![
-                                DEFAULT_CREDENTIAL_E_REST_BYTE;
-                                MAX_C12_MP_CREDENTIAL_E_REST_BYTES
-                            ])),
-                            coset_perturbation_r: Some(wrap_protocol_witness_bytes(vec![
-                                DEFAULT_COSET_R_BYTE;
-                                MAX_C12_MP_COSET_PERTURBATION_R_BYTES
-                            ])),
-                        },
-                    ),
+                form_descriptor: Some(ReissueWitnessFormDescriptor::C12MpCat5AssetTransfer),
+                view: Some(ReissueWitnessView::C12MpCat5AssetTransfer(
+                    max_transfer_material.clone(),
+                )),
+            },
+        )),
+    });
+    cases.push(CredentialFormsRegressionCase {
+        check: CredentialFormsConformanceCheck::ReissueWitnessValidRoundTrip,
+        sample: CredentialFormsProductSample::ReissueWitness(build_reissue_witness_product(
+            ReissueWitnessProductConstructorParamsOverrides {
+                form_descriptor: Some(ReissueWitnessFormDescriptor::C12MpCat3AssetTransfer),
+                view: Some(ReissueWitnessView::C12MpCat3AssetTransfer(
+                    max_transfer_material,
                 )),
             },
         )),
@@ -374,8 +407,7 @@ pub(super) fn verify_single_use_credential_valid(
             }),
         });
     }
-    let expects_grant_admitted =
-        product.form_descriptor().identity_scope() == IdentityScope::AssetScope;
+    let expects_grant_admitted = product.form_descriptor().identity_scope() == IdentityScope::Asset;
     if product.admit_holder_assisted_grant().is_ok() != expects_grant_admitted {
         return Err(CredentialFormsConformanceError::GrantScopeViolation {
             check,
@@ -447,8 +479,7 @@ pub(super) fn verify_reissue_witness_valid(
             }),
         });
     }
-    let expects_grant_admitted =
-        product.form_descriptor().identity_scope() == IdentityScope::AssetScope;
+    let expects_grant_admitted = product.form_descriptor().identity_scope() == IdentityScope::Asset;
     if product.admit_holder_assisted_grant().is_ok() != expects_grant_admitted {
         return Err(CredentialFormsConformanceError::GrantScopeViolation {
             check,

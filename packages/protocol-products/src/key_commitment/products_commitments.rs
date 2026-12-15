@@ -9,14 +9,16 @@ use canonical_codec::field_frame::{
 };
 
 use crate::deployment_identity::{
-    BYTES64_IDENTIFIER_BYTES, MAX_PRODUCT_DIGEST_CONTEXT_BYTES, ProductKeyedDigestParams,
+    BYTES64_IDENTIFIER_BYTES, ENCODING_VERSION_TAG_BYTES, MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
+    PRODUCT_DIGEST_HEADER_BYTES, PRODUCT_DIGEST_LENGTH_PREFIX_BYTES, ProductKeyedDigestParams,
 };
 
 use super::interface::{
     HandshakeKeyCommitmentFormDescriptor, InternalBytesReturn, InternalFrameReturn,
-    InternalUnitReturn, KEY_COMMITMENT_KEYED_DIGEST_CUSTOMIZATION,
-    MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES, ML_DSA_87_PUBLIC_KEY_BYTES,
-    ML_DSA_87_SIGNATURE_BYTES, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
+    InternalTranscriptDimensionsReturn, InternalUnitReturn,
+    KEY_COMMITMENT_KEYED_DIGEST_CUSTOMIZATION, KeyCommitmentEncodingVersion,
+    ML_DSA_87_PUBLIC_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTES, PqKeyCommitmentFormDescriptor,
+    SignatureSchemeId, TranscriptDimensions,
 };
 use super::interface_error::KeyCommitmentError;
 use super::interface_products::{
@@ -33,28 +35,81 @@ pub(super) const PRODUCT_TAG_PQ_KEY_COMMITMENT: u8 = 2;
 pub(super) const PRODUCT_TAG_DID_DOCUMENT_ANCHOR: u8 = 3;
 pub(super) const PRODUCT_TAG_TLS_PROFILE_DESCRIPTOR: u8 = 4;
 
-pub(super) fn encode_evm_frame(
+pub(super) fn encode_versioned_evm_frame(
     schema: FieldFrameSchema,
     fields: Vec<FieldValue>,
 ) -> InternalBytesReturn {
+    let max_encoded_bytes = schema.max_encoded_bytes();
     let frame = FieldFrame::try_new(FieldFrameConstructorParams { fields })
         .map_err(KeyCommitmentError::CanonicalCodec)?;
     let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
+    let encoded = codec
         .encode_frame(
             EncodeFrameParams { schema },
             EncodeFramePayload { frame: &frame },
         )
-        .map(|encoded| encoded.bytes)
-        .map_err(KeyCommitmentError::CanonicalCodec)
+        .map_err(KeyCommitmentError::CanonicalCodec)?;
+    let total_len = ENCODING_VERSION_TAG_BYTES
+        .checked_add(encoded.bytes.len())
+        .ok_or(KeyCommitmentError::CanonicalCodec(
+            CanonicalCodecError::EncodedFrameExceedsLimit {
+                max_encoded_bytes,
+                actual_bytes: encoded.bytes.len(),
+            },
+        ))?;
+    let mut versioned = Vec::with_capacity(total_len);
+    versioned.push(KeyCommitmentEncodingVersion::V1.wire_code());
+    versioned.extend_from_slice(&encoded.bytes);
+    Ok(versioned)
 }
 
-pub(super) fn decode_evm_frame(schema: FieldFrameSchema, bytes: &[u8]) -> InternalFrameReturn {
-    let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
-    codec
-        .decode_frame(DecodeFrameParams { schema }, DecodeFramePayload { bytes })
-        .map(|decoded| decoded.frame)
-        .map_err(KeyCommitmentError::CanonicalCodec)
+pub(super) fn decode_versioned_evm_frame(
+    schema: FieldFrameSchema,
+    bytes: &[u8],
+) -> InternalFrameReturn {
+    let Some((&leading_byte, abi_bytes)) = bytes.split_first() else {
+        return Err(KeyCommitmentError::EmptyProductEncoding);
+    };
+    let version = KeyCommitmentEncodingVersion::try_from_wire_code(leading_byte).map_err(|_| {
+        KeyCommitmentError::UnsupportedEncodingVersion {
+            wire_code: leading_byte,
+        }
+    })?;
+    match version {
+        KeyCommitmentEncodingVersion::V1 => {
+            let codec = EvmAbiCodec::new(EvmAbiCodecConstructorParams);
+            codec
+                .decode_frame(
+                    DecodeFrameParams { schema },
+                    DecodeFramePayload { bytes: abi_bytes },
+                )
+                .map(|decoded| decoded.frame)
+                .map_err(KeyCommitmentError::CanonicalCodec)
+        }
+    }
+}
+
+pub(super) fn checked_transcript_dimensions(
+    context_bytes: usize,
+    encoding_bytes: usize,
+) -> InternalTranscriptDimensionsReturn {
+    let overflow = || KeyCommitmentError::DigestTranscriptLengthOverflow {
+        context_bytes,
+        encoding_bytes,
+    };
+    let context_len_u32 = u32::try_from(context_bytes).map_err(|_| overflow())?;
+    let encoding_len_u32 = u32::try_from(encoding_bytes).map_err(|_| overflow())?;
+    let capacity = PRODUCT_DIGEST_HEADER_BYTES
+        .checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES)
+        .and_then(|n| n.checked_add(context_bytes))
+        .and_then(|n| n.checked_add(PRODUCT_DIGEST_LENGTH_PREFIX_BYTES))
+        .and_then(|n| n.checked_add(encoding_bytes))
+        .ok_or_else(overflow)?;
+    Ok(TranscriptDimensions {
+        context_len_u32,
+        encoding_len_u32,
+        capacity,
+    })
 }
 
 pub(super) fn compute_product_keyed_digest(
@@ -69,28 +124,13 @@ pub(super) fn compute_product_keyed_digest(
             max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
         });
     }
-    let context_len_u32 = u32::try_from(params.context.len()).map_err(|_| {
-        KeyCommitmentError::DigestContextExceedsMaximum {
-            actual_bytes: params.context.len(),
-            max_bytes: MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
-        }
-    })?;
-    let encoding_len_u32 = u32::try_from(encoding.len()).map_err(|_| {
-        KeyCommitmentError::CanonicalCodec(CanonicalCodecError::EncodedFrameExceedsLimit {
-            max_encoded_bytes: MAX_AKP_DID_DOCUMENT_ANCHOR_ENCODED_BYTES,
-            actual_bytes: encoding.len(),
-        })
-    })?;
-    let mut transcript = Vec::with_capacity(
-        10_usize
-            .saturating_add(params.context.len())
-            .saturating_add(encoding.len()),
-    );
+    let dims = checked_transcript_dimensions(params.context.len(), encoding.len())?;
+    let mut transcript = Vec::with_capacity(dims.capacity);
     transcript.push(product_kind_tag);
     transcript.push(form_wire_code);
-    transcript.extend_from_slice(&context_len_u32.to_le_bytes());
+    transcript.extend_from_slice(&dims.context_len_u32.to_le_bytes());
     transcript.extend_from_slice(params.context);
-    transcript.extend_from_slice(&encoding_len_u32.to_le_bytes());
+    transcript.extend_from_slice(&dims.encoding_len_u32.to_le_bytes());
     transcript.extend_from_slice(encoding);
     params
         .secret
@@ -118,7 +158,7 @@ impl HandshakeKeyCommitment {
         if params.view.commitment == [0_u8; BYTES64_IDENTIFIER_BYTES] {
             return Err(KeyCommitmentError::ZeroHandshakeKeyCommitment);
         }
-        let encoding = encode_evm_frame(
+        let encoding = encode_versioned_evm_frame(
             params.form_descriptor.schema()?,
             vec![
                 FieldValue::Uint16(params.view.scheme_id.wire_code()),
@@ -148,7 +188,7 @@ impl HandshakeKeyCommitment {
                 actual_form: self.form_descriptor,
             });
         }
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         let [
             FieldValue::Uint16(scheme_code),
             FieldValue::Bytes64(commitment),
@@ -219,7 +259,7 @@ impl PqKeyCommitment {
                 if initial.commitment == [0_u8; BYTES64_IDENTIFIER_BYTES] {
                     return Err(KeyCommitmentError::ZeroPqKeyCommitment);
                 }
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![
                         FieldValue::Uint16(initial.scheme_id.wire_code()),
@@ -263,7 +303,7 @@ impl PqKeyCommitment {
                 if rotated.mldsa87_self_signature.iter().all(|byte| *byte == 0) {
                     return Err(KeyCommitmentError::ZeroRotationMlDsa87Signature);
                 }
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![
                         FieldValue::Uint16(rotated.scheme_id.wire_code()),
@@ -299,7 +339,7 @@ impl PqKeyCommitment {
                 actual_form: self.form_descriptor,
             });
         }
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         match params.accepted_form {
             PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor => {
                 let [

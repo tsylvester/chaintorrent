@@ -2,7 +2,7 @@
 //! corruptions with domain-level root, disclosure-mode, secret, length-prefix, tree-depth, range, and relational
 //! mutations wrapped under valid form descriptors.
 
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
@@ -26,7 +26,8 @@ use super::interface::{
     MAX_MERKLE_OUTBOARD_ENCODED_BYTES, MAX_MERKLE_ROOT_ENCODED_BYTES,
     MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES,
     MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES, MERKLE_ROOT_BYTE_LENGTH,
-    MerkleCodecKind, PlaintextRootDisclosureMode, VERIFICATION_SECRET_BYTE_LENGTH,
+    MerkleCodecKind, MerkleCommitmentEncodingVersion, PlaintextRootDisclosureMode,
+    VERIFICATION_SECRET_BYTE_LENGTH,
 };
 use super::interface_products::{
     MerkleOutboardForm, MerkleOutboardProduct, MerkleRootForm, MerkleRootProduct,
@@ -42,10 +43,26 @@ use super::mock_streaming::{
     synthesize_outboard_bytes,
 };
 
-fn build_schema(descriptors: Vec<FieldDescriptor>, max_encoded_bytes: usize) -> FieldFrameSchema {
+pub(super) fn prepend_wire_tag(wire_tag: u8, frame_bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(1 + frame_bytes.len());
+    out.push(wire_tag);
+    out.extend_from_slice(frame_bytes);
+    out
+}
+
+pub(super) fn prepend_v1_tag(frame_bytes: Vec<u8>) -> Vec<u8> {
+    prepend_wire_tag(MerkleCommitmentEncodingVersion::V1.wire_tag(), &frame_bytes)
+}
+
+fn build_schema(
+    descriptors: Vec<FieldDescriptor>,
+    outer_max_encoded_bytes: usize,
+) -> FieldFrameSchema {
     FieldFrameSchema::try_new(FieldFrameSchemaConstructorParams {
         descriptors,
-        max_encoded_bytes,
+        max_encoded_bytes: outer_max_encoded_bytes
+            .checked_sub(1_usize)
+            .expect("inner V1 ceiling reserves 1 byte for version wire tag"),
     })
     .expect("product schema descriptors and max_encoded_bytes are within canonical bounds")
 }
@@ -61,7 +78,7 @@ pub(super) fn encode_for_codec(
         schema: schema.clone(),
     };
     let payload = EncodeFramePayload { frame: &frame };
-    match codec_kind {
+    let inner = match codec_kind {
         MerkleCodecKind::FieldFrame => {
             FieldFrameCodec::new(FieldFrameCodecConstructorParams)
                 .encode_frame(params, payload)
@@ -74,15 +91,20 @@ pub(super) fn encode_for_codec(
                 .expect("domain-corrupted frame encodes under EvmAbiCodec")
                 .bytes
         }
-    }
+    };
+    prepend_v1_tag(inner)
 }
 
 pub(super) fn arb_wire_corruptions(
     codec_kind: MerkleCodecKind,
     schema: FieldFrameSchema,
-    canonical_bytes: Vec<u8>,
+    seed_versioned_bytes: Vec<u8>,
 ) -> BoxedStrategy<Vec<u8>> {
-    match codec_kind {
+    let canonical_bytes = seed_versioned_bytes.get(1..).unwrap_or_default().to_vec();
+    let seed_for_bad_ver = canonical_bytes.clone();
+    let bad_version_arm = prop_oneof![Just(0_u8), 2_u8..=u8::MAX]
+        .prop_map(move |bad_tag| prepend_wire_tag(bad_tag, &seed_for_bad_ver));
+    let codec_corrupt_arm = match codec_kind {
         MerkleCodecKind::FieldFrame => arb_malformed_frame_bytes(MalformedFrameStrategyParams {
             schema,
             canonical_bytes,
@@ -92,6 +114,8 @@ pub(super) fn arb_wire_corruptions(
             canonical_bytes,
         }),
     }
+    .prop_map(prepend_v1_tag);
+    prop_oneof![Just(Vec::new()), bad_version_arm, codec_corrupt_arm].boxed()
 }
 
 fn root_schema() -> FieldFrameSchema {
@@ -401,11 +425,29 @@ pub fn arb_malformed_merkle_outboard_product(
             FieldValue::Bytes(bad_len_payload),
         ],
     );
+    let short_header = encode_for_codec(
+        codec_kind,
+        &schema,
+        vec![
+            FieldValue::Uint8(role_code),
+            FieldValue::Uint8(scheme_code),
+            FieldValue::Uint8(disc_code),
+            FieldValue::Bytes64(root_bytes),
+            FieldValue::Uint64(8_192),
+            FieldValue::Bytes(vec![0x11_u8; 3]),
+        ],
+    );
 
-    prop_oneof![wire_arm, Just(bad_tag), Just(bad_prefix), Just(bad_len)]
-        .prop_map(move |canonical_bytes| MerkleOutboardProduct {
-            form,
-            canonical_bytes,
-        })
-        .boxed()
+    prop_oneof![
+        wire_arm,
+        Just(bad_tag),
+        Just(bad_prefix),
+        Just(bad_len),
+        Just(short_header),
+    ]
+    .prop_map(move |canonical_bytes| MerkleOutboardProduct {
+        form,
+        canonical_bytes,
+    })
+    .boxed()
 }

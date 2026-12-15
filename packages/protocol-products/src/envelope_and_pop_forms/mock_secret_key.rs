@@ -202,8 +202,13 @@ pub(super) fn default_secret_key_view_for_form(
     form: EnvelopeSecretKeyFormDescriptor,
 ) -> EnvelopeSecretKeyView {
     match form {
-        EnvelopeSecretKeyFormDescriptor::ModuleLweRecipient => {
-            EnvelopeSecretKeyView::ModuleLweRecipient(build_mlwe_envelope_secret_key_view(
+        EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient => {
+            EnvelopeSecretKeyView::ModuleLweCat5Recipient(build_mlwe_envelope_secret_key_view(
+                MlweEnvelopeSecretKeyViewOverrides::default(),
+            ))
+        }
+        EnvelopeSecretKeyFormDescriptor::ModuleLweCat3Recipient => {
+            EnvelopeSecretKeyView::ModuleLweCat3Recipient(build_mlwe_envelope_secret_key_view(
                 MlweEnvelopeSecretKeyViewOverrides::default(),
             ))
         }

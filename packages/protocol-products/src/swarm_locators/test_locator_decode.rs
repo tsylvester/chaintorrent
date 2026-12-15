@@ -12,22 +12,23 @@ use crate::merkle_commitment::{
 };
 
 use super::mock::format_canonical_magnet_for_btih;
-use super::mock_malformed::encode_raw_frame_for_codec;
+use super::mock_malformed::{encode_v1_raw_frame_for_codec, prepend_v1_version_byte};
 use super::{
-    BTIH_V1_BYTE_LENGTH, DecodeSwarmLocatorParamsOverrides, MerkleStreamLocatorViewOverrides,
-    SwarmCodecKind, SwarmLocatorDomain, SwarmLocatorForm, SwarmLocatorKind,
-    SwarmLocatorPayloadView, SwarmLocatorProduct, SwarmLocatorProductConstructorParamsOverrides,
-    SwarmLocatorScope, SwarmLocatorTargetView, SwarmLocatorViewOverrides, SwarmLocatorsError,
+    BTIH_V1_BYTE_LENGTH, DecodeSwarmLocatorParamsOverrides, MAX_SWARM_LOCATOR_ENCODED_BYTES,
+    MerkleStreamLocatorViewOverrides, SwarmCodecKind, SwarmLocatorDomain,
+    SwarmLocatorEncodingVersion, SwarmLocatorForm, SwarmLocatorKind, SwarmLocatorPayloadView,
+    SwarmLocatorProduct, SwarmLocatorProductConstructorParamsOverrides, SwarmLocatorScope,
+    SwarmLocatorTargetView, SwarmLocatorViewOverrides, SwarmLocatorsError,
     build_decode_swarm_locator_params, build_merkle_stream_locator_view,
     build_swarm_locator_product, build_swarm_locator_product_constructor_params,
     build_swarm_locator_view,
 };
 
-/// Covers: SW-01, XA-01, BRANCH-LOCATOR-ENCODE-SUCCESS, BRANCH-LOCATOR-DECODE-SUCCESS, BRANCH-LOCATOR-DECODE-FORM-MISMATCH, BRANCH-LOCATOR-DECODE-CODEC-REFUSAL
-/// Contract: SwarmLocatorProduct encodes and decodes all 24 closed forms across FieldFrame and EvmAbi (including None and Some relay hints) and refuses mismatched accepted_form and truncated wire payloads.
-/// Arrange: valid constructor params across all 24 SwarmLocatorForm::ALL variants, a MerkleStreamNative None-hint view, a mismatched accepted_form pair, and truncated FieldFrame/EvmAbi wrappers.
-/// Act: encode and decode every form variant, decode against a distinct accepted_form, and decode both truncated wrappers.
-/// Assert: every valid wrapper preserves form() and round-trips its exact SwarmLocatorView, form mismatch returns LocatorFormMismatch, and truncated wire bytes return CanonicalCodec.
+/// Covers: SW-01@v2, XA-01@v2, BS20, BRANCH-LOCATOR-ENCODE-SUCCESS@v2, BRANCH-LOCATOR-DECODE-SUCCESS@v2, BRANCH-LOCATOR-DECODE-FORM-MISMATCH, BRANCH-LOCATOR-DECODE-EMPTY-ENCODING, BRANCH-LOCATOR-DECODE-UNSUPPORTED-VERSION, BRANCH-LOCATOR-DECODE-CODEC-REFUSAL@v2
+/// Contract: SwarmLocatorProduct encodes and decodes all 24 closed forms under V1-prefixed FieldFrame and EvmAbi framing (including None and Some relay hints) and refuses mismatched accepted_form, empty encodings, unsupported encoding versions, and V1-prefixed truncated wire payloads.
+/// Arrange: valid constructor params across all 24 SwarmLocatorForm::ALL variants, a MerkleStreamNative None-hint view, a mismatched accepted_form pair, empty and version-0/version-2 wrappers, and V1-prefixed truncated FieldFrame/EvmAbi wrappers.
+/// Act: encode and decode every form variant, decode against a distinct accepted_form, and decode empty, bad-version, and truncated wrappers.
+/// Assert: every valid wrapper carries leading V1 wire code 1 within MAX_SWARM_LOCATOR_ENCODED_BYTES and round-trips its exact SwarmLocatorView, form mismatch returns LocatorFormMismatch, empty bytes return EmptyCanonicalEncoding, bad version bytes return UnsupportedEncodingVersion, and truncated V1 wire bytes return CanonicalCodec.
 #[test]
 fn swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mismatches() {
     // Arrange
@@ -56,13 +57,25 @@ fn swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mis
             })),
         },
     );
+    let empty_wrapper = SwarmLocatorProduct {
+        form: first_form,
+        canonical_bytes: Vec::new(),
+    };
+    let zero_ver_wrapper = SwarmLocatorProduct {
+        form: first_form,
+        canonical_bytes: vec![0_u8],
+    };
+    let future_ver_wrapper = SwarmLocatorProduct {
+        form: first_form,
+        canonical_bytes: vec![2_u8, 0xAA_u8],
+    };
     let truncated_ff = SwarmLocatorProduct {
         form: first_form,
-        canonical_bytes: vec![0x00_u8],
+        canonical_bytes: prepend_v1_version_byte(vec![0x00_u8]),
     };
     let truncated_evm = SwarmLocatorProduct {
         form: second_form,
-        canonical_bytes: vec![0x00_u8; 16],
+        canonical_bytes: prepend_v1_version_byte(vec![0x00_u8; 16]),
     };
 
     // Act & Assert
@@ -87,6 +100,11 @@ fn swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mis
 
         // Assert
         assert_eq!(product.form(), form);
+        assert_eq!(
+            product.canonical_bytes.first().copied(),
+            Some(SwarmLocatorEncodingVersion::V1.wire_code())
+        );
+        assert!(product.canonical_bytes.len() <= MAX_SWARM_LOCATOR_ENCODED_BYTES);
         assert_eq!(decoded.view, params.view);
     }
 
@@ -100,6 +118,10 @@ fn swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mis
             },
         ))
         .expect("None relay hint decodes");
+    let first_decode_params =
+        build_decode_swarm_locator_params(DecodeSwarmLocatorParamsOverrides {
+            accepted_form: Some(first_form),
+        });
     let mismatch_res = build_swarm_locator_product(SwarmLocatorProductConstructorParamsOverrides {
         form: Some(first_form),
         view: None,
@@ -109,11 +131,10 @@ fn swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mis
             accepted_form: Some(second_form),
         },
     ));
-    let ff_codec_res = truncated_ff.decode_receipt(build_decode_swarm_locator_params(
-        DecodeSwarmLocatorParamsOverrides {
-            accepted_form: Some(first_form),
-        },
-    ));
+    let empty_res = empty_wrapper.decode_receipt(first_decode_params);
+    let zero_ver_res = zero_ver_wrapper.decode_receipt(first_decode_params);
+    let future_ver_res = future_ver_wrapper.decode_receipt(first_decode_params);
+    let ff_codec_res = truncated_ff.decode_receipt(first_decode_params);
     let evm_codec_res = truncated_evm.decode_receipt(build_decode_swarm_locator_params(
         DecodeSwarmLocatorParamsOverrides {
             accepted_form: Some(second_form),
@@ -128,6 +149,15 @@ fn swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mis
             expected_form: second_form,
             actual_form: first_form,
         })
+    );
+    assert_eq!(empty_res, Err(SwarmLocatorsError::EmptyCanonicalEncoding));
+    assert_eq!(
+        zero_ver_res,
+        Err(SwarmLocatorsError::UnsupportedEncodingVersion { wire_code: 0_u8 })
+    );
+    assert_eq!(
+        future_ver_res,
+        Err(SwarmLocatorsError::UnsupportedEncodingVersion { wire_code: 2_u8 })
     );
     assert_eq!(
         ff_codec_res,
@@ -150,7 +180,7 @@ fn swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mis
     );
 } // swarm_locator_product_round_trips_all_24_forms_and_refuses_form_and_codec_mismatches
 
-/// Covers: SW-01, SW-02, XA-01, BRANCH-LOCATOR-DECODE-HEADER-IDENTITY-OR-DOMAIN-REFUSAL
+/// Covers: SW-01@v2, SW-02@v2, XA-01@v2, BS20, BRANCH-LOCATOR-DECODE-HEADER-IDENTITY-OR-DOMAIN-REFUSAL@v2
 /// Contract: SwarmLocatorProduct::decode_receipt refuses unknown/mismatched header tags, all-zero target identities/roots, non-canonical Blake3Bao1k padding, non-empty false relay hints, and invalid UTF-8 or peer-bearing addressing bytes.
 /// Arrange: schema-conforming corrupted FieldFrame/EvmAbi wrappers covering unknown locator_kind wire code 0, unknown scheme_id wire code 99, scope header mismatch, all-zero DeploymentId, dirty Blake3Bao1k root padding, invalid UTF-8 magnet bytes, embedded x.pe= magnet URI, and Bool(false) with non-empty relay-hint bytes.
 /// Act: invoke decode_receipt against each wrapper's declared accepted_form.
@@ -172,7 +202,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
 
     let unknown_kind_wrapper = SwarmLocatorProduct {
         form: bt_sidecar_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &bt_schema,
             vec![
@@ -189,7 +219,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
     };
     let unknown_scheme_wrapper = SwarmLocatorProduct {
         form: bt_sidecar_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &bt_schema,
             vec![
@@ -206,7 +236,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
     };
     let header_mismatch_wrapper = SwarmLocatorProduct {
         form: bt_sidecar_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &bt_schema,
             vec![
@@ -223,7 +253,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
     };
     let zero_dep_wrapper = SwarmLocatorProduct {
         form: bt_sidecar_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &bt_schema,
             vec![
@@ -240,7 +270,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
     };
     let dirty_root_wrapper = SwarmLocatorProduct {
         form: bt_sidecar_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &bt_schema,
             vec![
@@ -257,7 +287,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
     };
     let invalid_utf8_magnet_wrapper = SwarmLocatorProduct {
         form: bt_sidecar_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &bt_schema,
             vec![
@@ -274,7 +304,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
     };
     let xpe_magnet_wrapper = SwarmLocatorProduct {
         form: bt_sidecar_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::FieldFrame,
             &bt_schema,
             vec![
@@ -299,7 +329,7 @@ fn swarm_locator_product_decode_receipt_refuses_corrupt_headers_identities_and_d
     let ms_schema = ms_form.schema().expect("merkle stream schema");
     let non_empty_false_hint_wrapper = SwarmLocatorProduct {
         form: ms_form,
-        canonical_bytes: encode_raw_frame_for_codec(
+        canonical_bytes: encode_v1_raw_frame_for_codec(
             SwarmCodecKind::EvmAbi,
             &ms_schema,
             vec![

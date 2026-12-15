@@ -18,15 +18,22 @@ use super::interface_products::{
 };
 use super::jcs_validate::validate_did_document_jcs;
 use super::products_commitments::{
-    PRODUCT_TAG_DID_DOCUMENT_ANCHOR, compute_product_keyed_digest, decode_evm_frame,
-    encode_evm_frame,
+    PRODUCT_TAG_DID_DOCUMENT_ANCHOR, compute_product_keyed_digest, decode_versioned_evm_frame,
+    encode_versioned_evm_frame,
 };
 
 fn validate_did_auth_scheme(scheme_id: SignatureSchemeId) -> InternalAdmissionReturn<u16> {
     match scheme_id {
         SignatureSchemeId::MlDsa87 => Ok(MULTICODEC_MLDSA87_PUB_CODE),
         SignatureSchemeId::MlDsa65 => Ok(MULTICODEC_MLDSA65_PUB_CODE),
-        _ => Err(KeyCommitmentError::InvalidDidAuthenticationScheme { scheme_id }),
+        SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512
+        | SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512
+        | SignatureSchemeId::Ed25519
+        | SignatureSchemeId::Secp256k1
+        | SignatureSchemeId::EcdsaP256
+        | SignatureSchemeId::EcdsaP384 => {
+            Err(KeyCommitmentError::InvalidDidAuthenticationScheme { scheme_id })
+        }
     }
 }
 
@@ -69,7 +76,7 @@ impl DidDocumentAnchor {
                 if on_chain.jcs_anchor_digest == [0_u8; BYTES64_IDENTIFIER_BYTES] {
                     return Err(KeyCommitmentError::ZeroDidDocumentAnchorDigest);
                 }
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![FieldValue::Bytes64(on_chain.jcs_anchor_digest)],
                 )?
@@ -101,7 +108,7 @@ impl DidDocumentAnchor {
                     akp.key_agreement_suite,
                     &akp.jcs_canonical_utf8_json,
                 )?;
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![
                         FieldValue::Bytes64(akp.jcs_anchor_digest),
@@ -144,7 +151,7 @@ impl DidDocumentAnchor {
                     multikey.key_agreement_suite,
                     &multikey.jcs_canonical_utf8_json,
                 )?;
-                encode_evm_frame(
+                encode_versioned_evm_frame(
                     schema,
                     vec![
                         FieldValue::Bytes64(multikey.jcs_anchor_digest),
@@ -180,7 +187,7 @@ impl DidDocumentAnchor {
                 actual_form: self.form_descriptor,
             });
         }
-        let frame = decode_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
+        let frame = decode_versioned_evm_frame(params.accepted_form.schema()?, &self.encoding)?;
         match params.accepted_form {
             DidDocumentAnchorFormDescriptor::OnChainJcsDigest => {
                 let [FieldValue::Bytes64(digest)] = frame.fields() else {
