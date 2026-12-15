@@ -1,6 +1,6 @@
 //! Unit tests proving [`OsEntropyAdapter`] construction, inspection accessors, draw-width admission, monotonic handle-scope narrowing, secret-free `Debug` diagnostics, `test-support` builders, and internal form-resolution, CSPRNG-fill, and secret-output encoding branches.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Mutex;
@@ -133,7 +133,7 @@ fn try_new_refuses_settings_wider_than_declaration_handle_scope() {
 /// Contract: when params.declaration encloses params.settings, OsEntropyAdapter::try_new binds the narrowed effective declaration and OperatingSystemKernel draw source and exposes EntropyIdentifier::Os, full 1..=4096 member metadata, and settings-scoped declaration, bounds, and handle_scope.
 /// Arrange: FullMemberDomain (1..=4096) OsEntropyDeclaration paired with default 32..=64 OsEntropySettings, default built OsEntropyAdapter, and settings-overridden 24..=96 built OsEntropyAdapterConstructorParams.
 /// Act: construct OsEntropyAdapter via OsEntropyAdapter::try_new over FullMemberDomain + 32..=64 settings, build default and 24..=96 instances via test-support builders, and read every inspection accessor.
-/// Assert: Send/Sync bounds hold, identifier() equals EntropyIdentifier::Os, member_declaration() and member_draw_bounds() preserve 1..=4096, declaration(), scoped_declaration(), handle_scope(), and allowed_draw_bounds() match 32..=64, and OsEntropyAdapterConstructorParams deduplicates in HashSet.
+/// Assert: Send/Sync bounds hold, identifier() equals EntropyIdentifier::Os, member_declaration() and member_draw_bounds() preserve 1..=4096, declaration(), scoped_declaration(), handle_scope(), and allowed_draw_bounds() match 32..=64, and OsEntropyAdapterConstructorParams deduplicates in BTreeSet.
 #[test]
 fn try_new_narrows_declaration_to_settings_and_exposes_inspection_accessors() {
     // Arrange
@@ -172,7 +172,7 @@ fn try_new_narrows_declaration_to_settings_and_exposes_inspection_accessors() {
         settings: Some(custom_settings),
         declaration: None,
     });
-    let mut param_set = HashSet::new();
+    let mut param_set = BTreeSet::new();
     param_set.insert(default_params);
     param_set.insert(default_params);
     param_set.insert(custom_params);

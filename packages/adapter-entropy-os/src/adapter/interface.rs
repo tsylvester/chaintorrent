@@ -15,7 +15,7 @@ use crate::settings::OsEntropySettings;
 pub const OS_ENTROPY_INVOKE_SPAN_NAME: &str = "entropy_port.os.invoke";
 
 /// Composition-root constructor input pairing pre-fold admitted [`OsEntropySettings`] with pre-fold [`OsEntropyDeclaration`] for [`OsEntropyAdapter::try_new`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OsEntropyAdapterConstructorParams {
     /// Pre-fold admitted zero-setting holder-scoped settings value object.
     pub settings: OsEntropySettings,

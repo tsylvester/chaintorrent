@@ -425,3 +425,44 @@ fn declaration_admits_draw_byte_length_enforces_holder_handle_scope_within_os_do
         assert_eq!(admitted, expected_admitted, "{case_name}");
     }
 } // declaration_admits_draw_byte_length_enforces_holder_handle_scope_within_os_domain
+
+/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Contract: OsEntropyDeclarationScope derives total Ord across FullMemberDomain, AdmittedSettings, and ExplicitDrawBounds and deduplicates deterministically in BTreeSet.
+/// Arrange: ascending OsEntropyDeclarationScope samples across all three variants.
+/// Act: check adjacent Ord windows and collect reversed samples into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and BTreeSet reproduces the ascending samples.
+#[test]
+fn declaration_scope_satisfies_canonical_ord_and_btreeset_ordering() {
+    use crate::settings::{OsEntropySettingsConstructorParamsOverrides, build_os_entropy_settings};
+    use std::collections::BTreeSet;
+
+    // Arrange
+    let s1 = build_os_entropy_settings(OsEntropySettingsConstructorParamsOverrides {
+        min_draw_byte_length: Some(16),
+        max_draw_byte_length: Some(32),
+    });
+    let s2 = build_os_entropy_settings(OsEntropySettingsConstructorParamsOverrides {
+        min_draw_byte_length: Some(16),
+        max_draw_byte_length: Some(64),
+    });
+    let ascending = [
+        OsEntropyDeclarationScope::FullMemberDomain,
+        OsEntropyDeclarationScope::AdmittedSettings { settings: s1 },
+        OsEntropyDeclarationScope::AdmittedSettings { settings: s2 },
+        OsEntropyDeclarationScope::ExplicitDrawBounds {
+            min_draw_byte_length: 16,
+            max_draw_byte_length: 32,
+        },
+        OsEntropyDeclarationScope::ExplicitDrawBounds {
+            min_draw_byte_length: 16,
+            max_draw_byte_length: 64,
+        },
+    ];
+
+    // Act
+    let set: BTreeSet<OsEntropyDeclarationScope> = ascending.iter().rev().copied().collect();
+
+    // Assert
+    assert!(ascending.windows(2).all(|w| w[0] < w[1]));
+    assert_eq!(set.into_iter().collect::<Vec<_>>(), ascending);
+} // declaration_scope_satisfies_canonical_ord_and_btreeset_ordering

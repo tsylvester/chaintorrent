@@ -415,3 +415,19 @@ fn payload_try_from_json_admits_empty_json_object() {
     assert_eq!(by_trait, Ok(expected_payload));
     assert!(rejected.is_err());
 } // payload_try_from_json_admits_empty_json_object
+
+/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Contract: OsEntropyJsonValueKind::ALL is strictly ascending under Ord and collecting reversed ALL into BTreeSet reproduces ALL.
+/// Arrange: OsEntropyJsonValueKind::ALL.
+/// Act: check adjacent Ord windows and collect reversed ALL into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and BTreeSet reproduces ALL.
+#[test]
+fn json_value_kind_satisfies_canonical_ord_and_btreeset_ordering() {
+    // Arrange / Act
+    let all = OsEntropyJsonValueKind::ALL;
+    let set: BTreeSet<OsEntropyJsonValueKind> = all.iter().rev().copied().collect();
+
+    // Assert
+    assert!(all.windows(2).all(|w| w[0] < w[1]));
+    assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+} // json_value_kind_satisfies_canonical_ord_and_btreeset_ordering

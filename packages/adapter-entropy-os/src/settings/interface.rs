@@ -160,7 +160,7 @@ pub enum OsEntropyConfigurationRefusal {
 pub struct AdmitOsEntropySettingsPayload {}
 
 /// Constructor input declaring a holder's inclusive `[min_draw_byte_length, max_draw_byte_length]` draw-width interval for [`OsEntropySettings::try_new`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OsEntropySettingsConstructorParams {
     /// Inclusive lower draw byte length bound (`>= OS_ENTROPY_MIN_DRAW_BYTE_LENGTH`).
     pub min_draw_byte_length: usize,
@@ -222,7 +222,7 @@ pub struct OsEntropySettingsConstructorParams {
 /// );
 /// Ok::<(), OsEntropyConfigurationRefusal>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OsEntropySettings {
     pub(super) member_draw_bounds: EntropyDrawBounds,
     pub(super) handle_scope: EntropyHandleScope,

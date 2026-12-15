@@ -43,7 +43,7 @@ pub const OS_ENTROPY_DECLARATION_PARAMS: EntropyDeclarationConstructorParams =
     };
 
 /// Closed scope-selection input governing [`OsEntropyDeclaration::try_new`] and [`super::declare_os_entropy`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum OsEntropyDeclarationScope {
     /// Full static operating-system adapter draw domain (`1..=4096` bytes).
     FullMemberDomain,
@@ -192,7 +192,7 @@ pub enum OsEntropyDeclarationError {
 /// );
 /// Ok::<(), OsEntropyDeclarationError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OsEntropyResolvedForms {
     /// Stage plan parameters binding `draw_byte_length`.
     pub plan_params: EntropyPlanParams,
@@ -211,7 +211,7 @@ pub struct OsEntropyResolvedForms {
 }
 
 /// Constructor input selecting the initial draw-width scope for [`OsEntropyDeclaration::try_new`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OsEntropyDeclarationConstructorParams {
     /// Closed scope selection governing `scoped_declaration` and `handle_scope`.
     pub scope: OsEntropyDeclarationScope,
@@ -292,7 +292,7 @@ pub struct OsEntropyDeclarationConstructorParams {
 /// );
 /// Ok::<(), OsEntropyDeclarationError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OsEntropyDeclaration {
     pub(super) member_declaration: EntropyDeclaration,
     pub(super) scoped_declaration: EntropyDeclaration,

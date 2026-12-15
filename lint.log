@@ -1,6 +1,5 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\packages\pairing-protocol-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.04s
+    Blocking waiting for file lock on build directory
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\packages\boundary-wrappers)
+    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\packages\entropy-port)
+    Checking adapter-entropy-os v0.1.0 (I:\Coding\ChainTorrent\packages\adapter-entropy-os)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.19s
