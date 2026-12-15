@@ -47,7 +47,7 @@ pub const PUBLIC_SINGLE_USE_KMAC_DOMAIN_TAG: u8 = 0x80_u8;
 /// assert!(asset_admitted);
 /// assert!(!entitlement_admitted);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SingleUseScope {
     /// Single-use secret or public material carrying no asset or entitlement credential-KEM scope.
     Unscoped,
@@ -81,7 +81,7 @@ pub enum SingleUseScope {
 /// assert_eq!(secret_pair, ("secret", 1_u8));
 /// assert_eq!(public_pair, ("public", 2_u8));
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SingleUsePayloadKind {
     /// Secret-backed single-use material carried inside a private [`crate::secret_wrapper::SecretWrapper`].
     Secret,
@@ -125,7 +125,7 @@ pub enum SingleUsePayloadKind {
 ///     ]
 /// );
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PublicSingleUseMaterialKind {
     /// Non-secret single-use deployment identifier artifact (`"deployment_id"`, tag `1_u8`).
     DeploymentId,
@@ -166,7 +166,7 @@ pub enum PublicSingleUseMaterialKind {
 /// assert_eq!(emission_pair, ("output_emission", 2_u8));
 /// assert_eq!(grant_pair, ("holder_assisted_grant_emission", 3_u8));
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SingleUseCommitMode {
     /// Consumption upon transferring single-use custody to a durable idempotency store (`CustodyProtected` secret or `PublicUnscoped` material).
     DurableStoreCustody,
@@ -225,7 +225,7 @@ pub enum SingleUseCommitMode {
 /// // Assert
 /// assert_eq!(rendered, "unscoped:public:signed_intent:128B");
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SingleUseFormDescriptor {
     /// Unscoped secret-backed single-use form descriptor wrapping `secret_form`.
     Unscoped {

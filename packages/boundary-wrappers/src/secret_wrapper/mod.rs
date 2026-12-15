@@ -1,12 +1,12 @@
 //! Zeroize-on-drop secret boundary wrapper with `KMAC256` keyed-digest fingerprinting, custody-class persistence gating, form-descriptor-only diagnostic rendering, and test-configuration constant-time equality.
 //!
 //! This leaf shared-product folder depends on zero upstream workspace folders and owns the foundational in-memory secret custody surface consumed across boundary wrappers, multi-family protocol products, algebraic capabilities, and family ports:
-//! - Closed custody classification `SecretCustodyClass` (`CustodyProtected`, `MemoryOnly`) with total canonical spelling `SecretCustodyClass::name` (`"custody_protected"`, `"memory_only"`) and distinct nonzero discriminant tag `SecretCustodyClass::tag` (`1_u8`, `2_u8`).
-//! - Closed secret material identifier `SecretMaterialKind` covering custody-protected material (`IdentitySigningKey`, `PostQuantumAnchorKey`, `RecipientEnvelopeSecret`, `IssuanceSecret`, `HolderSeed`, `PublisherDerivationSeed`, `WrappingKey`) and strictly memory-only material (`DecryptedCredential`, `PieceGroupKey`, `VerificationSecret`, `CipherState`, `EphemeralPairingSecret`, `TrapdoorSetupIntermediate`, `ProtocolWitness`, `DerivedKeyMaterial`, `EntropyDraw`), with total snake-case canonical spelling `SecretMaterialKind::name`, distinct nonzero discriminant tag `SecretMaterialKind::tag` (`1_u8..=16_u8`), and deterministic custody mapping `SecretMaterialKind::custody_class`.
-//! - Closed bounded form descriptor `SecretFormDescriptor` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`, `Display`) declaring one variant per `SecretMaterialKind`, each carrying `declared_byte_length: usize` bounded on wrapper construction to `[MIN_SECRET_BYTE_LENGTH, MAX_SECRET_BYTE_LENGTH]` (`MIN_SECRET_BYTE_LENGTH = 1` so empty buffers carrying zero secret material are refused, `MAX_SECRET_BYTE_LENGTH = 8_388_608` so multi-megabyte post-quantum lattice trapdoor and witness secrets fit within a bounded per-wrapper heap allocation ceiling), with `SecretFormDescriptor::material_kind`, `SecretFormDescriptor::custody_class`, and `SecretFormDescriptor::declared_byte_length`.
+//! - Closed custody classification `SecretCustodyClass` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `CustodyProtected`, `MemoryOnly`) with `SecretCustodyClass::ALL`, total canonical spelling `SecretCustodyClass::name` (`"custody_protected"`, `"memory_only"`), and distinct nonzero discriminant tag `SecretCustodyClass::tag` (`1_u8`, `2_u8`).
+//! - Closed secret material identifier `SecretMaterialKind` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) covering custody-protected material (`IdentitySigningKey`, `PostQuantumAnchorKey`, `RecipientEnvelopeSecret`, `IssuanceSecret`, `HolderSeed`, `PublisherDerivationSeed`, `WrappingKey`) and strictly memory-only material (`DecryptedCredential`, `PieceGroupKey`, `VerificationSecret`, `CipherState`, `EphemeralPairingSecret`, `TrapdoorSetupIntermediate`, `ProtocolWitness`, `DerivedKeyMaterial`, `EntropyDraw`), with `SecretMaterialKind::ALL`, total snake-case canonical spelling `SecretMaterialKind::name`, distinct nonzero discriminant tag `SecretMaterialKind::tag` (`1_u8..=16_u8`), and deterministic custody mapping `SecretMaterialKind::custody_class`.
+//! - Closed bounded form descriptor `SecretFormDescriptor` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`) declaring one variant per `SecretMaterialKind`, each carrying `declared_byte_length: usize` bounded on wrapper construction to `[MIN_SECRET_BYTE_LENGTH, MAX_SECRET_BYTE_LENGTH]` (`MIN_SECRET_BYTE_LENGTH = 1` so empty buffers carrying zero secret material are refused, `MAX_SECRET_BYTE_LENGTH = 8_388_608` so multi-megabyte post-quantum lattice trapdoor and witness secrets fit within a bounded per-wrapper heap allocation ceiling), with `SecretFormDescriptor::material_kind`, `SecretFormDescriptor::custody_class`, and `SecretFormDescriptor::declared_byte_length`.
 //! - Owned wrapper `SecretWrapper` holding its closed `SecretFormDescriptor` alongside private heap-allocated secret bytes (`Vec<u8>`, never `Copy`, never reference-shared via `Arc` or `Rc`), constructed exclusively through `SecretWrapper::try_new(params: SecretWrapperConstructorParams) -> SecretWrapperReturn` (`Result<SecretWrapper, SecretWrapperError>`).
 //! - Controlled in-place borrows via `SecretWrapper::expose_secret_bytes(&self) -> &[u8]` for in-memory cryptographic and receipt-decoder operations and `SecretWrapper::expose_for_custody(&self) -> SecretCustodyBytesReturn<'_>` (`Result<&[u8], SecretWrapperError>`) refusing persistent or at-rest custody access on `SecretCustodyClass::MemoryOnly` secrets (preventing persistence of decrypted credentials, piece-group keys, and ephemeral runtime secrets or conflation with identity custody material).
-//! - Domain-separated `NIST SP 800-185` `KMAC256` fingerprinting via `SecretWrapper::keyed_digest(&self, params: KeyedDigestParams<'_>) -> KeyedDigestReturn` (`Result<KeyedDigest, SecretWrapperError>`) producing a `64`-byte (`KEYED_DIGEST_BYTE_LENGTH = 64`) `KeyedDigest` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`) over `KeyedDigestParams` without copying or exposing raw secret bytes:
+//! - Domain-separated `NIST SP 800-185` `KMAC256` fingerprinting via `SecretWrapper::keyed_digest(&self, params: KeyedDigestParams<'_>) -> KeyedDigestReturn` (`Result<KeyedDigest, SecretWrapperError>`) producing a `64`-byte (`KEYED_DIGEST_BYTE_LENGTH = 64`) `KeyedDigest` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) over `KeyedDigestParams` without copying or exposing raw secret bytes:
 //!   `digest_key: &[u8]` is bounded to `1..=MAX_DIGEST_KEY_BYTE_LENGTH` (`MAX_DIGEST_KEY_BYTE_LENGTH = 1024`, accommodating 512-bit and composite PRF keys while bounding sponge key intake), `customization: &[u8]` to `1..=MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH` (`MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH = 256`, requiring explicit domain separation within bounded `NIST SP 800-185` customization-string overhead), and `context: &[u8]` to `0..=MAX_DIGEST_CONTEXT_BYTE_LENGTH` (`MAX_DIGEST_CONTEXT_BYTE_LENGTH = 65_536`, bounding per-call public transcript sponge absorption).
 //! - Secret-free typed error `SecretWrapperError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`) enumerating `ZeroDeclaredByteLength`, `DeclaredByteLengthExceedsMaximum { declared_byte_length: usize, max_byte_length: usize }`, `ByteLengthMismatch { declared_byte_length: usize, actual_byte_length: usize }`, `MemoryOnlySecretPersistenceRefused { material_kind: SecretMaterialKind }`, `EmptyDigestKey`, `DigestKeyExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, `EmptyDigestCustomization`, `DigestCustomizationExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, and `DigestContextExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`.
 //! - Form-descriptor-only `std::fmt::Debug` and `std::fmt::Display` implementations on `SecretWrapper`, `Drop` and `zeroize::ZeroizeOnDrop` scrubbing private secret bytes in place on every exit path, `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq` over form descriptor and secret content, and `#[cfg(any(test, feature = "test-support"))]` builders (`SecretWrapperConstructorParamsOverrides`, `build_secret_wrapper_constructor_params`, `build_secret_wrapper`, `KeyedDigestParamsOverrides`, `build_keyed_digest_params`, `KeyedDigestOverrides`, `build_keyed_digest`).
@@ -14,6 +14,9 @@
 //! Requirements:
 //! - `CR-07`
 //! - `IW-04`
+//!
+//! Branches (`SecretCustodyClass`, `SecretMaterialKind`, and `SecretFormDescriptor` canonical `Ord` and `ALL` ordering):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: `SecretCustodyClass::ALL` and `SecretMaterialKind::ALL` are inspected across adjacent pairs and `BTreeSet` insertion, and `SecretFormDescriptor` instances are compared across distinct variants and distinct `declared_byte_length` parameters. Decision: derived `Ord` ranks every parameterless variant in strictly ascending `ALL` and `tag` order (`1_u8..=N_u8`) and orders `SecretFormDescriptor` deterministically by variant then `declared_byte_length`. Dependency: `Ord::cmp`, `SecretCustodyClass::tag`, and `SecretMaterialKind::tag`. Outcome: `ALL` and `BTreeSet` iteration orders match identically with strictly ascending tags and deterministic descriptor ordering.
 //!
 //! Branches (`SecretCustodyClass::name`):
 //! - `BRANCH-CUSTODY-CLASS-SPELLING`: Condition: `self` is any closed `SecretCustodyClass` variant (`CustodyProtected` or `MemoryOnly`). Decision: exhaustive `match` maps `CustodyProtected` to `"custody_protected"` and `MemoryOnly` to `"memory_only"`. Dependency: none. Outcome: returns the variant's canonical `&'static str` spelling.
@@ -115,6 +118,9 @@ pub use self::mock::{
 };
 
 impl SecretCustodyClass {
+    /// All closed [`SecretCustodyClass`] variants in canonical ascending `tag` and `Ord` order.
+    pub const ALL: [Self; 2] = [Self::CustodyProtected, Self::MemoryOnly];
+
     /// Returns the total canonical snake-case spelling for this custody class.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -135,6 +141,26 @@ impl SecretCustodyClass {
 }
 
 impl SecretMaterialKind {
+    /// All closed [`SecretMaterialKind`] variants in canonical ascending `tag` (`1_u8..=16_u8`) and `Ord` order.
+    pub const ALL: [Self; 16] = [
+        Self::IdentitySigningKey,
+        Self::PostQuantumAnchorKey,
+        Self::RecipientEnvelopeSecret,
+        Self::IssuanceSecret,
+        Self::HolderSeed,
+        Self::PublisherDerivationSeed,
+        Self::WrappingKey,
+        Self::DecryptedCredential,
+        Self::PieceGroupKey,
+        Self::VerificationSecret,
+        Self::CipherState,
+        Self::EphemeralPairingSecret,
+        Self::TrapdoorSetupIntermediate,
+        Self::ProtocolWitness,
+        Self::DerivedKeyMaterial,
+        Self::EntropyDraw,
+    ];
+
     /// Returns the total canonical snake-case spelling for this secret material kind.
     #[must_use]
     pub const fn name(self) -> &'static str {

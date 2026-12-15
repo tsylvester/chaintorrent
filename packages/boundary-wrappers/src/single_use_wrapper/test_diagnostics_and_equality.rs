@@ -1,5 +1,6 @@
 //! Unit tests for [`super`] form-descriptor-only `Debug` and `Display` rendering and `std::error::Error::source` chains across secret-backed and `PublicUnscoped` wrappers.
 
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use crate::secret_wrapper::{
@@ -9,8 +10,8 @@ use crate::secret_wrapper::{
 
 use super::interface::{
     MAX_SINGLE_USE_BYTE_LENGTH, MAX_SINGLE_USE_DIGEST_CONTEXT_BYTE_LENGTH,
-    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUsePayloadKind,
-    SingleUseScope, SingleUseWrapperError,
+    PublicSingleUseMaterialKind, SingleUseCommitMode, SingleUseFormDescriptor, SingleUseMaterial,
+    SingleUsePayloadKind, SingleUseScope, SingleUseWrapperError,
 };
 use super::mock::{
     SingleUseCommitErrorOverrides, SingleUseWrapperConstructorParamsOverrides,
@@ -368,3 +369,116 @@ fn commit_error_source_exposes_underlying_wrapper_error() {
         })
     );
 } // commit_error_source_exposes_underlying_wrapper_error
+
+/// Covers: CR-07@v2, CD-08, FF-04, BRANCH-CLOSED-SET-ORDER
+/// Contract: all parameterless single-use closed sets satisfy strictly ascending Ord and tag order across ALL, and SingleUseFormDescriptor compares deterministically in BTreeSet.
+/// Arrange: ALL arrays for SingleUseScope, SingleUsePayloadKind, PublicSingleUseMaterialKind, and SingleUseCommitMode, plus out-of-order SingleUseFormDescriptor samples varying variant and byte length.
+/// Act: verify Ord and tag monotonicity across ALL, collect ALL into BTreeSet, and collect SingleUseFormDescriptor samples into BTreeSet.
+/// Assert: every ALL array is strictly ascending in Ord and tag, matches BTreeSet iteration order, and SingleUseFormDescriptor iterates in deterministic variant-then-parameter order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_tag_and_btreeset_ordering() {
+    // Arrange
+    let descriptors = [
+        SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::SignedIntent,
+            declared_byte_length: 128,
+        },
+        SingleUseFormDescriptor::PublicUnscoped {
+            material_kind: PublicSingleUseMaterialKind::SignedIntent,
+            declared_byte_length: 64,
+        },
+        SingleUseFormDescriptor::AssetScoped {
+            secret_form: SecretFormDescriptor::DecryptedCredential {
+                declared_byte_length: 32,
+            },
+        },
+        SingleUseFormDescriptor::Unscoped {
+            secret_form: SecretFormDescriptor::EntropyDraw {
+                declared_byte_length: 32,
+            },
+        },
+    ];
+
+    // Act
+    let scope_set: BTreeSet<SingleUseScope> = SingleUseScope::ALL.into_iter().collect();
+    let payload_set: BTreeSet<SingleUsePayloadKind> =
+        SingleUsePayloadKind::ALL.into_iter().collect();
+    let public_kind_set: BTreeSet<PublicSingleUseMaterialKind> =
+        PublicSingleUseMaterialKind::ALL.into_iter().collect();
+    let commit_mode_set: BTreeSet<SingleUseCommitMode> =
+        SingleUseCommitMode::ALL.into_iter().collect();
+    let descriptor_set: BTreeSet<SingleUseFormDescriptor> = descriptors.into_iter().collect();
+
+    // Assert
+    assert!(SingleUseScope::ALL.windows(2).all(|w| w[0] < w[1]));
+    assert!(
+        SingleUseScope::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_eq!(scope_set.len(), SingleUseScope::ALL.len());
+    assert!(scope_set.into_iter().eq(SingleUseScope::ALL));
+
+    assert!(SingleUsePayloadKind::ALL.windows(2).all(|w| w[0] < w[1]));
+    assert!(
+        SingleUsePayloadKind::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_eq!(payload_set.len(), SingleUsePayloadKind::ALL.len());
+    assert!(payload_set.into_iter().eq(SingleUsePayloadKind::ALL));
+
+    assert!(
+        PublicSingleUseMaterialKind::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    assert!(
+        PublicSingleUseMaterialKind::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_eq!(
+        public_kind_set.len(),
+        PublicSingleUseMaterialKind::ALL.len()
+    );
+    assert!(
+        public_kind_set
+            .into_iter()
+            .eq(PublicSingleUseMaterialKind::ALL)
+    );
+
+    assert!(SingleUseCommitMode::ALL.windows(2).all(|w| w[0] < w[1]));
+    assert!(
+        SingleUseCommitMode::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_eq!(commit_mode_set.len(), SingleUseCommitMode::ALL.len());
+    assert!(commit_mode_set.into_iter().eq(SingleUseCommitMode::ALL));
+
+    let ordered_descriptors: Vec<SingleUseFormDescriptor> = descriptor_set.into_iter().collect();
+    assert_eq!(
+        ordered_descriptors,
+        vec![
+            SingleUseFormDescriptor::Unscoped {
+                secret_form: SecretFormDescriptor::EntropyDraw {
+                    declared_byte_length: 32,
+                },
+            },
+            SingleUseFormDescriptor::AssetScoped {
+                secret_form: SecretFormDescriptor::DecryptedCredential {
+                    declared_byte_length: 32,
+                },
+            },
+            SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                declared_byte_length: 64,
+            },
+            SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                declared_byte_length: 128,
+            },
+        ]
+    );
+} // closed_sets_satisfy_canonical_ord_tag_and_btreeset_ordering

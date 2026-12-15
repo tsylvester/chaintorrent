@@ -167,7 +167,7 @@ pub struct FencingToken {
 }
 
 /// Constructor parameters wrapping a pre-computed non-zero [`KeyedDigest`] into [`InputFingerprint`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct InputFingerprintConstructorParams {
     /// Non-zero `64`-byte `KMAC256` [`KeyedDigest`].
     pub digest: KeyedDigest,
@@ -201,7 +201,7 @@ pub struct CompositeInputFingerprintParams<'a> {
 }
 
 /// Secret-safe `64`-byte keyed payload fingerprint detecting `KeyPayloadMismatch` across idempotent retries.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct InputFingerprint {
     pub(super) digest: KeyedDigest,
 }

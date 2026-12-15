@@ -406,3 +406,70 @@ fn form_descriptor_display_renders_canonical_summary() {
     assert_eq!(anchor_text, "post_quantum_anchor_key:custody_protected:64B");
     assert_eq!(credential_text, "decrypted_credential:memory_only:128B");
 } // form_descriptor_display_renders_canonical_summary
+
+/// Covers: CR-07, BRANCH-CLOSED-SET-ORDER
+/// Contract: SecretCustodyClass::ALL and SecretMaterialKind::ALL satisfy strictly ascending Ord and tag order, and SecretFormDescriptor compares deterministically in BTreeSet.
+/// Arrange: SecretCustodyClass::ALL, SecretMaterialKind::ALL, and four out-of-order SecretFormDescriptor values varying variant and declared_byte_length.
+/// Act: check pairwise Ord and tag monotonicity across ALL, collect ALL into BTreeSet, and insert SecretFormDescriptor samples into BTreeSet.
+/// Assert: ALL windows are strictly ascending in Ord and tag, BTreeSet sequences match ALL, and SecretFormDescriptor BTreeSet iteration is deterministic by variant then declared_byte_length.
+#[test]
+fn closed_sets_satisfy_canonical_ord_tag_and_btreeset_ordering() {
+    // Arrange
+    let descriptors = [
+        SecretFormDescriptor::PieceGroupKey {
+            declared_byte_length: 64,
+        },
+        SecretFormDescriptor::IdentitySigningKey {
+            declared_byte_length: 48,
+        },
+        SecretFormDescriptor::PieceGroupKey {
+            declared_byte_length: 32,
+        },
+        SecretFormDescriptor::IdentitySigningKey {
+            declared_byte_length: 32,
+        },
+    ];
+
+    // Act
+    let custody_set: BTreeSet<SecretCustodyClass> = SecretCustodyClass::ALL.into_iter().collect();
+    let material_set: BTreeSet<SecretMaterialKind> = SecretMaterialKind::ALL.into_iter().collect();
+    let descriptor_set: BTreeSet<SecretFormDescriptor> = descriptors.into_iter().collect();
+
+    // Assert
+    assert!(SecretCustodyClass::ALL.windows(2).all(|w| w[0] < w[1]));
+    assert!(
+        SecretCustodyClass::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_eq!(custody_set.len(), SecretCustodyClass::ALL.len());
+    assert!(custody_set.into_iter().eq(SecretCustodyClass::ALL));
+
+    assert!(SecretMaterialKind::ALL.windows(2).all(|w| w[0] < w[1]));
+    assert!(
+        SecretMaterialKind::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_eq!(material_set.len(), SecretMaterialKind::ALL.len());
+    assert!(material_set.into_iter().eq(SecretMaterialKind::ALL));
+
+    let ordered_descriptors: Vec<SecretFormDescriptor> = descriptor_set.into_iter().collect();
+    assert_eq!(
+        ordered_descriptors,
+        vec![
+            SecretFormDescriptor::IdentitySigningKey {
+                declared_byte_length: 32,
+            },
+            SecretFormDescriptor::IdentitySigningKey {
+                declared_byte_length: 48,
+            },
+            SecretFormDescriptor::PieceGroupKey {
+                declared_byte_length: 32,
+            },
+            SecretFormDescriptor::PieceGroupKey {
+                declared_byte_length: 64,
+            },
+        ]
+    );
+} // closed_sets_satisfy_canonical_ord_tag_and_btreeset_ordering

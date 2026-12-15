@@ -8,6 +8,9 @@ use super::interface::{
 };
 
 impl SingleUseScope {
+    /// All closed [`SingleUseScope`] variants in canonical ascending `tag` (`1_u8..=3_u8`) and `Ord` order.
+    pub const ALL: [Self; 3] = [Self::Unscoped, Self::AssetScope, Self::EntitlementScope];
+
     /// Returns the total canonical snake-case spelling for this single-use scope.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -39,6 +42,9 @@ impl SingleUseScope {
 }
 
 impl SingleUsePayloadKind {
+    /// All closed [`SingleUsePayloadKind`] variants in canonical ascending `tag` (`1_u8..=2_u8`) and `Ord` order.
+    pub const ALL: [Self; 2] = [Self::Secret, Self::Public];
+
     /// Returns the total canonical snake-case spelling for this single-use payload kind.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -59,6 +65,15 @@ impl SingleUsePayloadKind {
 }
 
 impl PublicSingleUseMaterialKind {
+    /// All closed [`PublicSingleUseMaterialKind`] variants in canonical ascending `tag` (`1_u8..=5_u8`) and `Ord` order.
+    pub const ALL: [Self; 5] = [
+        Self::DeploymentId,
+        Self::PayloadCipherIv,
+        Self::SignedIntent,
+        Self::ClaimVoucher,
+        Self::PresenceConfirmationNonce,
+    ];
+
     /// Returns the total canonical snake-case spelling for this non-secret single-use artifact kind.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -85,6 +100,13 @@ impl PublicSingleUseMaterialKind {
 }
 
 impl SingleUseCommitMode {
+    /// All closed [`SingleUseCommitMode`] variants in canonical ascending `tag` (`1_u8..=3_u8`) and `Ord` order.
+    pub const ALL: [Self; 3] = [
+        Self::DurableStoreCustody,
+        Self::OutputEmission,
+        Self::HolderAssistedGrantEmission,
+    ];
+
     /// Returns the total canonical snake-case spelling for this single-use commit mode.
     #[must_use]
     pub const fn name(self) -> &'static str {

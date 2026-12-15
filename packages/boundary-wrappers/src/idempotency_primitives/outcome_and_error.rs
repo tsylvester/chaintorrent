@@ -13,6 +13,9 @@ use super::interface::{
 };
 
 impl SettlementOutcomeRecordVersion {
+    /// All closed [`SettlementOutcomeRecordVersion`] variants in canonical ascending `tag` and `Ord` order.
+    pub const ALL: [Self; 1] = [Self::V1];
+
     /// Returns the total canonical snake-case spelling for this settlement outcome-record version.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -41,6 +44,9 @@ impl SettlementOutcomeRecordVersion {
 }
 
 impl SettlementOutcomeKind {
+    /// All closed [`SettlementOutcomeKind`] variants in canonical ascending `tag` (`1_u8..=2_u8`) and `Ord` order.
+    pub const ALL: [Self; 2] = [Self::OutputProducts, Self::ObservedServiceSettlement];
+
     /// Returns the total canonical snake-case spelling for this settlement outcome kind.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -72,6 +78,14 @@ impl SettlementOutcomeKind {
 }
 
 impl OutputSlotCustodyMode {
+    /// All closed [`OutputSlotCustodyMode`] variants in canonical ascending `tag` (`1_u8..=4_u8`) and `Ord` order.
+    pub const ALL: [Self; 4] = [
+        Self::PublicMultiUse,
+        Self::EncryptedMultiUse,
+        Self::PublicSingleUseClaimOnce,
+        Self::EncryptedSingleUseClaimOnce,
+    ];
+
     /// Returns the total canonical snake-case spelling for this output-slot custody mode.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -127,6 +141,14 @@ impl OutputSlotCustodyMode {
 }
 
 impl ObservedSettlementFactKind {
+    /// All closed [`ObservedSettlementFactKind`] variants in canonical ascending `tag` (`1_u8..=4_u8`) and `Ord` order.
+    pub const ALL: [Self; 4] = [
+        Self::NoEffectObserved,
+        Self::CounterpartyStateOccupied,
+        Self::DeadlineElapsedUnfulfilled,
+        Self::RevertedOnServiceState,
+    ];
+
     /// Returns the total canonical snake-case spelling for this observed external-service settlement fact kind.
     #[must_use]
     pub const fn name(self) -> &'static str {

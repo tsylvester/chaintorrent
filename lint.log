@@ -1,12 +1,2 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\canonical-codec)
-    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\entropy-port)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\protocol-products)
-    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\kdf-port)
-    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\hashing-port)
-    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\kem-port)
-    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\lattice-capability)
-    Checking concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\concrete-kdf-kmac256)
-    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\concrete-hashing-ct-merkle)
-    Checking concrete-kem-c12-mp-cat5 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\concrete-kem-c12-mp-cat5)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.89s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\packages\boundary-wrappers)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.07s

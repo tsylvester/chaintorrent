@@ -42,7 +42,7 @@ pub const MAX_DIGEST_CONTEXT_BYTE_LENGTH: usize = 65_536;
 /// assert_eq!(protected_name, "custody_protected");
 /// assert_eq!(memory_only_name, "memory_only");
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SecretCustodyClass {
     /// Material eligible for encrypted at-rest custody persistence through [`SecretWrapper::expose_for_custody`].
     CustodyProtected,
@@ -92,7 +92,7 @@ pub enum SecretCustodyClass {
 /// assert_eq!(credential_class, SecretCustodyClass::MemoryOnly);
 /// assert_eq!(piece_key_class, SecretCustodyClass::MemoryOnly);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SecretMaterialKind {
     /// Classical identity signing secret key (`CustodyProtected`).
     IdentitySigningKey,
@@ -151,7 +151,7 @@ pub enum SecretMaterialKind {
 /// // Assert
 /// assert_eq!(rendered, "piece_group_key:memory_only:32B");
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SecretFormDescriptor {
     /// Classical identity signing secret key form descriptor.
     IdentitySigningKey {
@@ -400,7 +400,7 @@ pub struct KeyedDigestParams<'a> {
 /// assert_ne!(first, other_domain);
 /// Ok::<(), SecretWrapperError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KeyedDigest {
     /// Raw `64`-byte `KMAC256` output tag.
     pub bytes: [u8; KEYED_DIGEST_BYTE_LENGTH],

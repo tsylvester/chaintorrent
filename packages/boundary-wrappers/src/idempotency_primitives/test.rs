@@ -5,9 +5,10 @@
 use std::collections::BTreeSet;
 
 use super::interface::{
-    CORRELATION_ID_BYTE_LENGTH, IdempotencyPrimitiveError, IdempotencyScopeKind,
-    MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH, MIN_ISSUED_AT_UNIX_MILLIS,
-    STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey,
+    CORRELATION_ID_BYTE_LENGTH, FencingTokenComparison, IdempotencyPrimitiveError,
+    IdempotencyScopeKind, MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH, MIN_ISSUED_AT_UNIX_MILLIS,
+    ObservedSettlementFactKind, OutputSlotCustodyMode, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+    SettlementOutcomeKind, SettlementOutcomeRecordVersion, StageIdempotencyKey,
 };
 use super::mock::{
     ChildIdempotencyKeyParamsOverrides, StageIdempotencyKeyConstructorParamsOverrides,
@@ -394,3 +395,57 @@ fn stage_idempotency_key_derive_child_produces_domain_separated_child_key() {
         from_diff_parent_timestamp.stage_identity_digest()
     );
 } // stage_idempotency_key_derive_child_produces_domain_separated_child_key
+
+/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER
+/// Contract: all six closed-set enums in idempotency_primitives satisfy strictly ascending Ord and tag order across ALL and preserve sequence in BTreeSet.
+/// Arrange: ALL arrays for IdempotencyScopeKind, FencingTokenComparison, SettlementOutcomeRecordVersion, SettlementOutcomeKind, OutputSlotCustodyMode, and ObservedSettlementFactKind.
+/// Act: verify pairwise Ord and tag monotonicity across ALL and collect each ALL array into a BTreeSet.
+/// Assert: every ALL array has strictly ascending Ord and tag values and matches BTreeSet iteration order with identical cardinality.
+#[test]
+fn closed_sets_satisfy_canonical_ord_tag_and_btreeset_ordering() {
+    // Arrange
+    let scope_all = IdempotencyScopeKind::ALL;
+    let comparison_all = FencingTokenComparison::ALL;
+    let version_all = SettlementOutcomeRecordVersion::ALL;
+    let kind_all = SettlementOutcomeKind::ALL;
+    let custody_all = OutputSlotCustodyMode::ALL;
+    let fact_all = ObservedSettlementFactKind::ALL;
+
+    // Act
+    let scope_set: BTreeSet<IdempotencyScopeKind> = scope_all.into_iter().collect();
+    let comparison_set: BTreeSet<FencingTokenComparison> = comparison_all.into_iter().collect();
+    let version_set: BTreeSet<SettlementOutcomeRecordVersion> = version_all.into_iter().collect();
+    let kind_set: BTreeSet<SettlementOutcomeKind> = kind_all.into_iter().collect();
+    let custody_set: BTreeSet<OutputSlotCustodyMode> = custody_all.into_iter().collect();
+    let fact_set: BTreeSet<ObservedSettlementFactKind> = fact_all.into_iter().collect();
+
+    // Assert
+    assert!(scope_all.windows(2).all(|w| w[0] < w[1]));
+    assert!(scope_all.windows(2).all(|w| w[0].tag() < w[1].tag()));
+    assert_eq!(scope_set.len(), scope_all.len());
+    assert!(scope_set.into_iter().eq(scope_all));
+
+    assert!(comparison_all.windows(2).all(|w| w[0] < w[1]));
+    assert!(comparison_all.windows(2).all(|w| w[0].tag() < w[1].tag()));
+    assert_eq!(comparison_set.len(), comparison_all.len());
+    assert!(comparison_set.into_iter().eq(comparison_all));
+
+    assert_eq!(version_all.map(SettlementOutcomeRecordVersion::tag), [1_u8]);
+    assert_eq!(version_set.len(), version_all.len());
+    assert!(version_set.into_iter().eq(version_all));
+
+    assert!(kind_all.windows(2).all(|w| w[0] < w[1]));
+    assert!(kind_all.windows(2).all(|w| w[0].tag() < w[1].tag()));
+    assert_eq!(kind_set.len(), kind_all.len());
+    assert!(kind_set.into_iter().eq(kind_all));
+
+    assert!(custody_all.windows(2).all(|w| w[0] < w[1]));
+    assert!(custody_all.windows(2).all(|w| w[0].tag() < w[1].tag()));
+    assert_eq!(custody_set.len(), custody_all.len());
+    assert!(custody_set.into_iter().eq(custody_all));
+
+    assert!(fact_all.windows(2).all(|w| w[0] < w[1]));
+    assert!(fact_all.windows(2).all(|w| w[0].tag() < w[1].tag()));
+    assert_eq!(fact_set.len(), fact_all.len());
+    assert!(fact_set.into_iter().eq(fact_all));
+} // closed_sets_satisfy_canonical_ord_tag_and_btreeset_ordering
