@@ -15,10 +15,11 @@ Cited by: planning view (package and folder module documentation) and implementa
 - [Nullable and absent states belong in the definition](types/nullable-states.md)
 - [No production defaults](types/no-production-defaults.md)
 - [Matches over a closed set name every member](types/closed-set-matches.md)
+- [Closed-set types are totally ordered; a set of their members is an ordered set](types/closed-set-ordering.md)
 - [Integer arithmetic states its overflow behavior](types/integer-arithmetic.md)
 - [A name is a typed identifier; text exists only at a boundary](types/identifiers.md)
 - [Imports](types/imports.md)
 
 ## Precedence
 
-This topic outranks the statement of work. A folder contract or step that casts a repo-owned object, types a value `unknown` to skip finding its real type, redefines a type inline, exposes raw secret bytes or clones a single-use wrapper, carries a member's name as text between boundaries, uses `Debug` or `Display` text as a name, key, or comparison operand, uses a wildcard arm over a closed set, uses a bare integer operator in production code, or edits a type without authorization is defective — comply with this topic and report the discrepancy.
+This topic outranks the statement of work. A folder contract or step that casts a repo-owned object, types a value `unknown` to skip finding its real type, redefines a type inline, exposes raw secret bytes or clones a single-use wrapper, carries a member's name as text between boundaries, uses `Debug` or `Display` text as a name, key, or comparison operand, uses a wildcard arm over a closed set, declares a closed-set type without its derived total order, holds an unordered set of closed-set members as a list or a hash collection, uses a bare integer operator in production code, or edits a type without authorization is defective — comply with this topic and report the discrepancy.
