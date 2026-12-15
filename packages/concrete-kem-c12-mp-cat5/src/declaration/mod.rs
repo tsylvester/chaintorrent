@@ -1,0 +1,3 @@
+//! Static Category 5 `[MP12]` `Module-LWE` `C12-MP` member declaration (`IdentityScope::Asset`, supply-independent `O(1)` capsule geometry, unbounded-hop `reissue`, fixed inner `entropy-port`, `hashing-port`, and `kdf-port` selections, and zero pairing or hash-to-scalar collaborator dependency).
+//!
+//! Composes [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::delivery_statements`], [`protocol_products::compatibility_suite`], [`entropy_port::declaration`], [`hashing_port::declaration`], [`kdf_port::declaration`], and [`kem_port::declaration`].

@@ -1,10 +1,12 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-signature-ml-dsa-87\packages\boundary-wrappers)
-    Checking digest v0.10.7
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-signature-ml-dsa-87\packages\canonical-codec)
-    Checking sha3 v0.10.9
-    Checking fips204 v0.5.1
-    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-signature-ml-dsa-87\packages\entropy-port)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-signature-ml-dsa-87\packages\protocol-products)
-    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-signature-ml-dsa-87\packages\signature-port)
-    Checking concrete-signature-ml-dsa-87 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-signature-ml-dsa-87\packages\concrete-signature-ml-dsa-87)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.60s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\canonical-codec)
+    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\entropy-port)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\protocol-products)
+    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\kdf-port)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\hashing-port)
+    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\kem-port)
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\lattice-capability)
+    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\concrete-hashing-ct-merkle)
+    Checking concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\concrete-kdf-kmac256)
+    Checking concrete-kem-c12-mp-cat5 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-kem-c12-mp-cat5\packages\concrete-kem-c12-mp-cat5)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.81s
