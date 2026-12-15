@@ -1,6 +1,6 @@
 //! Unit tests proving [`EntropyCallDeps`] secret-free registered-identifier `Debug` formatting, [`EntropyCallParams`] and `test-support` builders/mocks, and [`super::call_entropy`] dispatch and `tracing` span/event instrumentation across unselected-identifier, member-success, and member-error branches.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -487,8 +487,8 @@ impl Subscriber for CallTelemetrySubscriber {
 /// Covers: CR-05, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
 /// Contract: EntropyCallDeps renders sorted registered EntropyIdentifier keys alone via Debug without requiring Debug on IEntropyPort or exposing member internals, clones cleanly, and pairs with EntropyCallParams, build_entropy_call_deps, build_entropy_call_params, and mock_call_entropy satisfying EntropyCallFn.
 /// Arrange: an IEntropyPort implementer without Debug registered under EntropyIdentifier::Os in populated EntropyCallDeps, empty EntropyCallDeps, default and 64-byte overridden EntropyCallParams, default EntropyPortPayload, and EntropyCallFn bound to mock_call_entropy.
-/// Act: format cloned populated and empty EntropyCallDeps with Debug, insert default and overridden EntropyCallParams into a HashSet, and poll mock_call_entropy via EntropyCallFn.
-/// Assert: populated and empty Debug outputs equal "EntropyCallDeps { registered_identifiers: [Os] }" and "EntropyCallDeps { registered_identifiers: [] }", EntropyCallParams deduplicates in HashSet and preserves Copy/Eq/Debug, Send/Sync bounds hold, and mock_call_entropy resolves to the built default 32-byte EntropyOutput.
+/// Act: format cloned populated and empty EntropyCallDeps with Debug, insert default and overridden EntropyCallParams into a BTreeSet, and poll mock_call_entropy via EntropyCallFn.
+/// Assert: populated and empty Debug outputs equal "EntropyCallDeps { registered_identifiers: [Os] }" and "EntropyCallDeps { registered_identifiers: [] }", EntropyCallParams deduplicates in BTreeSet and preserves Copy/Eq/Ord/Debug, Send/Sync bounds hold, and mock_call_entropy resolves to the built default 32-byte EntropyOutput.
 #[test]
 fn call_deps_debug_and_call_params_builders_preserve_registered_identifiers_and_mock_signature() {
     // Arrange
@@ -544,7 +544,7 @@ fn call_deps_debug_and_call_params_builders_preserve_registered_identifiers_and_
     let populated_debug = format!("{cloned_populated:?}");
     let empty_debug = format!("{empty_deps:?}");
     let copied_overridden = overridden_params;
-    let mut seen_params = HashSet::new();
+    let mut seen_params = BTreeSet::new();
     seen_params.insert(default_params);
     seen_params.insert(copied_overridden);
     seen_params.insert(duplicate_overridden);

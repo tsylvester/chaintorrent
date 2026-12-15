@@ -91,7 +91,7 @@ pub struct EntropyCallDeps {
 }
 
 /// Family call parameter slot pairing the selected [`EntropyIdentifier`] with stage [`EntropyPlanParams`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyCallParams {
     /// Selected operating-system entropy member identifier.
     pub identifier: EntropyIdentifier,

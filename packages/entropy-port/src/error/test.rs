@@ -400,3 +400,22 @@ fn error_cause_constructors_wrap_and_classify_member_source_and_refusal_detail()
         })
     );
 } // error_cause_constructors_wrap_and_classify_member_source_and_refusal_detail
+
+/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Contract: EntropyDisposition, EntropySlot, and EntropyCauseKind derive total Ord matching their ALL slices.
+/// Arrange: ALL slices of EntropyDisposition, EntropySlot, and EntropyCauseKind.
+/// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord(&EntropyDisposition::ALL);
+    assert_ord(&EntropySlot::ALL);
+    assert_ord(&EntropyCauseKind::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

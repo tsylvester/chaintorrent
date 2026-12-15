@@ -37,7 +37,7 @@ pub const ENTROPY_PORT_CONTRACT_FINGERPRINT_CUSTOMIZATION: &[u8; 38] =
     b"chaintorrent.entropy_port.contract.fp.";
 
 /// Closed determinism verification mode selecting either lockstep seeded replay parity or live non-repeating entropy verification.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyPortDeterminismMode {
     /// Verifies lockstep deterministic output parity between `active_member` and an independent identically seeded `deterministic_replay_peer` prior to producer and consumer sweeps.
     VerifySeededReplayParity,
@@ -45,13 +45,29 @@ pub enum EntropyPortDeterminismMode {
     LiveNonRepeatingEntropy,
 }
 
+impl EntropyPortDeterminismMode {
+    /// Complete ordered array of both closed [`EntropyPortDeterminismMode`] variants.
+    pub const ALL: [Self; 2] = [
+        Self::VerifySeededReplayParity,
+        Self::LiveNonRepeatingEntropy,
+    ];
+}
+
 /// Closed fault-contract verification mode selecting either pre-effect fault-member verification or omission for live OS verification.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyPortFaultContractMode {
     /// Verifies pre-draw receipt boundary precedence and `PreEffectFailure` opaque member-source preservation over `pre_effect_fault_member`.
     VerifyPreEffectMemberFault,
     /// Omits fault-injected collaborator verification during live OS adapter verification (`pre_effect_fault_member` must be `None`).
     OmitLiveFaultInjection,
+}
+
+impl EntropyPortFaultContractMode {
+    /// Complete ordered array of both closed [`EntropyPortFaultContractMode`] variants.
+    pub const ALL: [Self; 2] = [
+        Self::VerifyPreEffectMemberFault,
+        Self::OmitLiveFaultInjection,
+    ];
 }
 
 /// Four-slot collaborator struct supplying dynamically dispatchable [`IEntropyPort`] handles to [`super::run_entropy_port_contract`].

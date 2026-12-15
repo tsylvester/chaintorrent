@@ -78,7 +78,7 @@ pub struct EntropyDrawBoundsConstructorParams {
 }
 
 /// Validated inclusive draw-width interval `[min_draw_byte_length, max_draw_byte_length]` within `[MIN_ENTROPY_DRAW_BYTE_LENGTH, MAX_ENTROPY_DRAW_BYTE_LENGTH]`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyDrawBounds {
     pub(super) min_draw_byte_length: usize,
     pub(super) max_draw_byte_length: usize,
@@ -141,20 +141,20 @@ pub struct EntropyHandleScopeConstructorParams {
 /// );
 /// Ok::<(), EntropyDeclarationError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyHandleScope {
     pub(super) allowed_draw_bounds: EntropyDrawBounds,
 }
 
 /// Stage plan parameters fixing the requested entropy draw byte width prior to execution.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyPlanParams {
     /// Planned draw byte length bounded to the selected member's [`EntropyDrawBounds`].
     pub draw_byte_length: usize,
 }
 
 /// Closed bounded form descriptor for [`EntropyRequestProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyRequestFormDescriptor {
     /// Request for a fresh cryptographic random byte draw of `draw_byte_length` bytes.
     FreshDraw {
@@ -164,7 +164,7 @@ pub enum EntropyRequestFormDescriptor {
 }
 
 /// Closed bounded form descriptor for [`EntropyDrawProduct`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyDrawFormDescriptor {
     /// Memory-only secret-wrapped random byte draw of `draw_byte_length` bytes.
     SecretRandomBytes {
@@ -306,7 +306,7 @@ pub struct EntropyInput {
 }
 
 /// Projected input slot form descriptors for pre-decode acceptance validation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyInputForms {
     /// Request slot form descriptor.
     pub request: EntropyRequestFormDescriptor,
@@ -320,49 +320,49 @@ pub struct EntropyOutput {
 }
 
 /// Projected output slot form descriptors computed or inspected without accessing secret bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyOutputForms {
     /// Secret random-byte draw slot form descriptor.
     pub random_bytes: EntropyDrawFormDescriptor,
 }
 
 /// Closed cross-slot and plan-parameter relation declared by an entropy member.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropySlotRelation {
     /// `request` slot `draw_byte_length` equals [`EntropyPlanParams::draw_byte_length`].
     RequestWidthMatchesPlanDrawWidth,
 }
 
 /// Closed output form inheritance rule declared by an entropy member.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyOutputInheritance {
     /// `random_bytes` output `draw_byte_length` inherits the reconciled request and plan draw width.
     DrawWidthFromRequestAndPlanParams,
 }
 
 /// Closed inner family selection profile declared by an entropy member.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyInnerSelections {
     /// Leaf operating-system boundary family with zero inner family calls.
     None,
 }
 
 /// Closed side-effect profile declared by an entropy member for DAG fold admission.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyEffectProfile {
     /// Drawing operating-system randomness performs no externally irreversible domain side effect.
     NoIrreversibleEffect,
 }
 
 /// Closed post-admission failure capability declared by an entropy member.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyPostAdmissionFailureCapability {
     /// Member may fail pre-effect on OS RNG unavailability or refuse a malformed receipt after plan admission.
     MayFailPreEffectOrRefuseReceipt,
 }
 
 /// Closed declaration origin classification for an entropy member.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropyDeclarationOrigin {
     /// Static compile-time member declaration independent of external service probing.
     Static,
@@ -440,7 +440,7 @@ pub struct EntropyDeclarationConstructorParams {
 /// assert!(scoped.can_fail_after_admission());
 /// Ok::<(), EntropyDeclarationError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyDeclaration {
     pub(super) identifier: EntropyIdentifier,
     pub(super) draw_bounds: EntropyDrawBounds,

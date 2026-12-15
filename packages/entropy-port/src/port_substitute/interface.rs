@@ -74,7 +74,7 @@ pub enum EntropySubstituteFaultKind {
 }
 
 /// Explicit initial service state required by [`EntropyPortSubstitute::try_new`] with zero hidden defaults.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropySubstituteInitialState {
     /// Deterministic `KMAC256` draw mode keyed by `seed`.
     SeededHealthy {
@@ -108,7 +108,7 @@ pub enum EntropySubstituteInitialState {
 }
 
 /// Runtime fault-schedule control directive applied via [`EntropyPortSubstitute::inject_fault`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropySubstituteFaultDirective {
     /// Clears any active fault schedule and restores deterministic seeded draw mode while preserving stream sequence and history.
     RestoreHealthy,
@@ -134,7 +134,7 @@ pub enum EntropySubstituteFaultDirective {
 }
 
 /// Observable active fault-schedule state reported by [`EntropyPortSubstitute::inject_fault`] and [`EntropySubstituteSnapshot`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntropySubstituteActiveMode {
     /// Emitting deterministic seeded draws on admitted requests.
     Healthy,

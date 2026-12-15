@@ -1,6 +1,6 @@
 //! Unit tests proving [`EntropyPortParams`], [`EntropyInvocationEnvelope`], [`EntropyPortPayload`], [`EntropyPortReturn`], [`EntropyCallFuture`], [`IEntropyPort`] dynamic dispatch across `&dyn`, `Box<dyn>`, and `Arc<dyn>` handles, and `test-support` builders of [`super`].
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -183,8 +183,8 @@ pub(super) fn poll_pending_then_ready(
 /// Covers: CR-05
 /// Contract: build_entropy_port_params defaults plan_params.draw_byte_length to 32, applies explicit plan_params overrides, dispatches matching widths through IEntropyPort::invoke, and preserves Copy, Eq, Hash, and identifier-free Debug.
 /// Arrange: a &dyn IEntropyPort bounded to [16, 64] bytes, default 32-byte and overridden 64-byte EntropyPortParams (plus a duplicate 64-byte instance), and matching 32-byte and 64-byte EntropyPortPayload fixtures.
-/// Act: copy the overridden params by value, invoke the port handle with default and copied overridden params, insert all three params into a HashSet, and format the copied overridden params with Debug.
-/// Assert: default and overridden invocations resolve to 32-byte and 64-byte EntropyOutput form descriptors, plan widths equal 32 and 64 across original and copied values, default and overridden compare unequal while duplicates compare equal and deduplicate to two HashSet entries, and Debug renders exact EntropyPortParams fields without identifier fields.
+/// Act: copy the overridden params by value, invoke the port handle with default and copied overridden params, insert all three params into a BTreeSet, and format the copied overridden params with Debug.
+/// Assert: default and overridden invocations resolve to 32-byte and 64-byte EntropyOutput form descriptors, plan widths equal 32 and 64 across original and copied values, default and overridden compare unequal while duplicates compare equal and deduplicate to two BTreeSet entries, and Debug renders exact EntropyPortParams fields without identifier fields.
 #[test]
 fn port_params_builder_and_value_traits_preserve_admitted_draw_width() {
     // Arrange
@@ -233,7 +233,7 @@ fn port_params_builder_and_value_traits_preserve_admitted_draw_width() {
     let default_outcome = poll_pending_then_ready(handle.invoke(default_params, default_payload));
     let overridden_outcome =
         poll_pending_then_ready(handle.invoke(copied_overridden, overridden_payload));
-    let mut distinct = HashSet::new();
+    let mut distinct = BTreeSet::new();
     distinct.insert(default_params);
     distinct.insert(copied_overridden);
     distinct.insert(duplicate_overridden);

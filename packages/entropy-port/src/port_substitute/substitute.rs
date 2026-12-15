@@ -13,6 +13,13 @@ use super::interface::{
 };
 
 impl EntropySubstituteFaultKind {
+    /// Complete ordered array of all three closed [`EntropySubstituteFaultKind`] variants.
+    pub const ALL: [Self; 3] = [
+        Self::OsSourceUnavailable,
+        Self::PreDrawDeadlineElapsed,
+        Self::KernelReadInterrupted,
+    ];
+
     /// Returns the total canonical snake-case spelling for this simulated outer-edge fault kind.
     #[must_use]
     pub const fn name(self) -> &'static str {

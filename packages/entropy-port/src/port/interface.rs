@@ -9,7 +9,7 @@ use crate::declaration::{EntropyInput, EntropyOutput, EntropyPlanParams};
 use crate::error::EntropyError;
 
 /// Port invocation parameters carrying the admitted stage [`EntropyPlanParams`] for on-receipt slot-form acceptance checking without relaying any member-selection identifier.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntropyPortParams {
     /// Admitted stage plan parameters fixing the requested `draw_byte_length`.
     pub plan_params: EntropyPlanParams,

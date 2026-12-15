@@ -1,2 +1,6 @@
-    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\packages\clock-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.88s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\packages\entropy-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.24s

@@ -545,3 +545,62 @@ fn draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_displa
     assert_eq!(custody, SecretCustodyClass::MemoryOnly);
     assert_eq!(rendered, "entropy_draw:secret_random_bytes:64B");
 } // draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_display
+
+/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, metadata enum, form descriptor, and per-slot form bundle in declaration derives total Ord matching its ALL slice or ascending draw_byte_length order.
+/// Arrange: ALL slices of EntropyIdentifier and all six declaration metadata enums plus ascending width sequences of EntropyRequestFormDescriptor, EntropyDrawFormDescriptor, EntropyInputForms, and EntropyOutputForms.
+/// Act: verify strict ascending Ord windows and collect reversed sequences into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces canonical ascending order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use super::interface::{
+        EntropyDeclarationOrigin, EntropyDrawFormDescriptor, EntropyEffectProfile,
+        EntropyInnerSelections, EntropyInputForms, EntropyOutputForms, EntropyOutputInheritance,
+        EntropyPostAdmissionFailureCapability, EntropyRequestFormDescriptor, EntropySlotRelation,
+    };
+
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange
+    let req_forms = [
+        EntropyRequestFormDescriptor::FreshDraw {
+            draw_byte_length: 16,
+        },
+        EntropyRequestFormDescriptor::FreshDraw {
+            draw_byte_length: 32,
+        },
+        EntropyRequestFormDescriptor::FreshDraw {
+            draw_byte_length: 64,
+        },
+    ];
+    let draw_forms = [
+        EntropyDrawFormDescriptor::SecretRandomBytes {
+            draw_byte_length: 16,
+        },
+        EntropyDrawFormDescriptor::SecretRandomBytes {
+            draw_byte_length: 32,
+        },
+        EntropyDrawFormDescriptor::SecretRandomBytes {
+            draw_byte_length: 64,
+        },
+    ];
+    let input_bundles = req_forms.map(|request| EntropyInputForms { request });
+    let output_bundles = draw_forms.map(|random_bytes| EntropyOutputForms { random_bytes });
+
+    // Act / Assert
+    assert_ord(&EntropyIdentifier::ALL);
+    assert_ord(&EntropySlotRelation::ALL);
+    assert_ord(&EntropyOutputInheritance::ALL);
+    assert_ord(&EntropyInnerSelections::ALL);
+    assert_ord(&EntropyEffectProfile::ALL);
+    assert_ord(&EntropyPostAdmissionFailureCapability::ALL);
+    assert_ord(&EntropyDeclarationOrigin::ALL);
+    assert_ord(&req_forms);
+    assert_ord(&draw_forms);
+    assert_ord(&input_bundles);
+    assert_ord(&output_bundles);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

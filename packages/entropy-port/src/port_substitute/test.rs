@@ -489,3 +489,75 @@ fn substitute_inject_fault_and_snapshot_update_active_mode_preserve_history_and_
         Err(EntropySubstituteError::StateLockPoisoned)
     );
 } // substitute_inject_fault_and_snapshot_update_active_mode_preserve_history_and_refuse_zero_or_poisoned_state
+
+/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Contract: EntropySubstituteFaultKind, EntropyPortDeterminismMode, EntropyPortFaultContractMode, and parameterized substitute state/directive/mode closed sets derive total Ord matching canonical declaration order.
+/// Arrange: ALL slices of EntropySubstituteFaultKind, EntropyPortDeterminismMode, and EntropyPortFaultContractMode plus ascending variant sequences of EntropySubstituteInitialState, EntropySubstituteFaultDirective, and EntropySubstituteActiveMode.
+/// Act: verify strict ascending Ord windows and collect reversed slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces canonical ascending order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use std::collections::BTreeSet;
+
+    use super::interface::{EntropyPortDeterminismMode, EntropyPortFaultContractMode};
+
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange
+    let initial_states = [
+        EntropySubstituteInitialState::SeededHealthy { seed: 1 },
+        EntropySubstituteInitialState::AlwaysUnavailable,
+        EntropySubstituteInitialState::DeadlineAlwaysElapsed,
+        EntropySubstituteInitialState::ReadAlwaysInterrupted,
+        EntropySubstituteInitialState::FailAfterHealthyDraws {
+            seed: 1,
+            healthy_draw_budget: 2,
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+        EntropySubstituteInitialState::TransientFaultsThenHealthy {
+            seed: 1,
+            remaining_fault_count: 1,
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+    ];
+    let directives = [
+        EntropySubstituteFaultDirective::RestoreHealthy,
+        EntropySubstituteFaultDirective::FailNextDraws {
+            count: 1,
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+        EntropySubstituteFaultDirective::LatchPersistentFault {
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+        EntropySubstituteFaultDirective::FailAfterRemainingHealthyDraws {
+            healthy_draw_budget: 1,
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+    ];
+    let active_modes = [
+        EntropySubstituteActiveMode::Healthy,
+        EntropySubstituteActiveMode::PersistentFault {
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+        EntropySubstituteActiveMode::TransientFaultCountdown {
+            remaining_fault_count: 1,
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+        EntropySubstituteActiveMode::HealthyDrawBudgetCountdown {
+            remaining_healthy_draws: 1,
+            fault: EntropySubstituteFaultKind::OsSourceUnavailable,
+        },
+    ];
+
+    // Act / Assert
+    assert_ord(&EntropySubstituteFaultKind::ALL);
+    assert_ord(&EntropyPortDeterminismMode::ALL);
+    assert_ord(&EntropyPortFaultContractMode::ALL);
+    assert_ord(&initial_states);
+    assert_ord(&directives);
+    assert_ord(&active_modes);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

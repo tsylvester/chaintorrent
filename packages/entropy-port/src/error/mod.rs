@@ -92,6 +92,9 @@
 //! Branches (`EntropyError::source` for `std::error::Error`):
 //! - `BRANCH-ERROR-STD-SOURCE-MEMBER`: Condition: `std::error::Error::source` called on `EntropyError` carrying `EntropyErrorCause::MemberSource(source)`. Decision: borrows `&**source` as `&(dyn std::error::Error + 'static)` via implicit unsized coercion for standard error-chain traversal and downcasting without `as` casts. Dependency: none. Outcome: returns `Some(&(dyn std::error::Error + 'static))`.
 //! - `BRANCH-ERROR-STD-SOURCE-REFUSAL-DETAIL`: Condition: `std::error::Error::source` called on `EntropyError` carrying `EntropyErrorCause::RefusalDetail(_)`. Decision: reports no lower `std::error::Error` source so data-only `SettlementOutcomeEnvelope` values in `ReplayedFailure` are never treated as errors. Dependency: none. Outcome: returns `None`.
+//!
+//! Branches (canonical closed-set ordering across `EntropyDisposition`, `EntropySlot`, and `EntropyCauseKind`):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `EntropyDisposition`, `EntropySlot`, or `EntropyCauseKind` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice. Dependency: none. Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
 
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
@@ -116,6 +119,14 @@ pub use self::mock::{
 use crate::declaration::{RANDOM_BYTES_SLOT_NAME, REQUEST_SLOT_NAME};
 
 impl EntropyDisposition {
+    /// Complete ordered array of all four closed [`EntropyDisposition`] variants.
+    pub const ALL: [Self; 4] = [
+        Self::ValueRefusal,
+        Self::PreEffectFailure,
+        Self::SettledPostEffectFailure,
+        Self::AmbiguousInFlightFailure,
+    ];
+
     /// Returns the total canonical snake-case spelling for this failure disposition.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -144,6 +155,9 @@ impl std::fmt::Display for EntropyDisposition {
 }
 
 impl EntropySlot {
+    /// Complete ordered array of both closed [`EntropySlot`] variants.
+    pub const ALL: [Self; 2] = [Self::Request, Self::RandomBytes];
+
     /// Returns the total canonical boundary slot spelling for this slot identifier.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -161,6 +175,9 @@ impl std::fmt::Display for EntropySlot {
 }
 
 impl EntropyCauseKind {
+    /// Complete ordered array of both closed [`EntropyCauseKind`] variants.
+    pub const ALL: [Self; 2] = [Self::MemberSource, Self::RefusalDetail];
+
     /// Returns the total canonical snake-case spelling for this cause-arm identifier.
     #[must_use]
     pub const fn name(self) -> &'static str {
