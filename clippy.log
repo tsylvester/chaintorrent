@@ -1,8 +1,8 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-envelope-port-acceptance\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-envelope-port-acceptance\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-envelope-port-acceptance\packages\protocol-products)
-    Checking envelope-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-envelope-port-acceptance\packages\envelope-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 36.90s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-acceptance\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-acceptance\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-acceptance\packages\protocol-products)
+    Checking cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-acceptance\packages\cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 00s
