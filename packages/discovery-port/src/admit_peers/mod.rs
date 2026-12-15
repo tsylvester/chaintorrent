@@ -1,0 +1,1 @@
+//! Candidate peer-address validation and first-arrival deduplication helper refusing bogon, disallowed-reachability, and malformed endpoints over [`crate::declaration`], [`crate::error`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].

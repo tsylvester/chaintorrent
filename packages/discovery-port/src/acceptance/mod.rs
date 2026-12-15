@@ -1,0 +1,1 @@
+//! Peer-discovery locator-query and candidate-peer form acceptance function for pre-run DAG fold admission and pre-decode adapter receipt checks over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].

@@ -1,0 +1,1 @@
+//! Concrete-independent peer-discovery failure classifications (`DiscoveryDisposition` and `DiscoveryRefusalDetail`) and thread-safe `DiscoveryError` carrying uniquely owned opaque member sources over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].
