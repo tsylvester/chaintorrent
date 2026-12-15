@@ -2,6 +2,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\packages\protocol-products)
-    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\packages\lattice-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.12s
+    Checking pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\packages\pairing-protocol-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.90s
