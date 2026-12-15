@@ -368,3 +368,29 @@ fn hash_to_scalar_algorithm_id_try_from_wire_code_admits_known_and_refuses_unkno
         assert_eq!(via_try_from, case.expected, "{case_name} ({branch_tag})");
     }
 } // hash_to_scalar_algorithm_id_try_from_wire_code_admits_known_and_refuses_unknown_codes
+
+/// Covers: CR-08, CR-10, BRANCH-CLOSED-SET-ORDER
+/// Contract: ScalarFieldModulusId, HashToScalarAlgorithmId, and ScalarHashConformanceCheck derive total Ord matching their ALL slices and ascending wire_code order.
+/// Arrange: ALL slices of ScalarFieldModulusId, HashToScalarAlgorithmId, and ScalarHashConformanceCheck.
+/// Act: verify strict ascending Ord windows (and ascending wire_code on HashToScalarAlgorithmId) and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use super::ScalarHashConformanceCheck;
+
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord(&ScalarFieldModulusId::ALL);
+    assert_ord(&HashToScalarAlgorithmId::ALL);
+    assert!(
+        HashToScalarAlgorithmId::ALL
+            .windows(2)
+            .all(|w| w[0].wire_code() < w[1].wire_code())
+    );
+    assert_ord(&ScalarHashConformanceCheck::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

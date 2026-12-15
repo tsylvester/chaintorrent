@@ -1,5 +1,4 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\packages\protocol-products)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.15s
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\packages\canonical-codec)
+    Checking hash-to-scalar-capability v0.1.0 (I:\Coding\ChainTorrent\packages\hash-to-scalar-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.25s
