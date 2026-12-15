@@ -1,8 +1,5 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pp-intent_and_voucher_forms\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pp-intent_and_voucher_forms\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pp-intent_and_voucher_forms\packages\protocol-products)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 08s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\protocol-products)
+    Checking transport-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-transport-port\packages\transport-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.45s
