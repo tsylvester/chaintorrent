@@ -1,3 +1,7 @@
-    Blocking waiting for file lock on build directory
-    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\packages\cipher-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.15s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\packages\discovery-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
