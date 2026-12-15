@@ -1,9 +1,10 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\protocol-products)
-    Checking storage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-declaration\packages\storage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.19s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-chain-forms-port-declaration\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-chain-forms-port-declaration\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-chain-forms-port-declaration\packages\protocol-products)
+    Checking chain-forms-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-chain-forms-port-declaration\packages\chain-forms-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.40s
