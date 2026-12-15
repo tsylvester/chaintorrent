@@ -13,6 +13,6 @@ Check the chain against every requirement, preference, and concession you were h
 
 Write `docs/research/rederivation/<area>.md` from the template, beginning with each entry of the requirements file as you read it, quoted whole. Write nothing else but the captured texts.
 
-Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) when a requirement cannot be read without the owner, or two requirements conflict.
+Halt with a discovery report (`docs/agents/process/turn/document-halt.md`) when a requirement cannot be read without the owner, or two requirements conflict.
 
 End with the report of the role in `docs/agents/process/roles/document/research/research-rederive.md`, and sign.

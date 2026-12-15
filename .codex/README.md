@@ -13,7 +13,7 @@ Codex config is **user-global**, not repo-committed. Copy [`config.sample.toml`]
 Codex has no command allowlist to bind. The two knobs are:
 
 - `sandbox_mode = "read-only"` — hard-blocks writes, network, and destructive ops.
-- `approval_policy = "untrusted"` — auto-runs only what *Codex* judges known-safe; everything else (including your `deno check` / `deno lint`) prompts **you** for approval. Approve the read-only checks when asked.
+- `approval_policy = "untrusted"` — auto-runs only what *Codex* judges known-safe; everything else (including your bound type-check and lint commands) prompts **you** for approval. Approve the read-only checks when asked.
 
 So the effective allowlist is Codex's own safe-read classifier plus your approvals — not the exact two-gate list. That precision is only available in the script-hook environments (Claude Code, Cursor).
 

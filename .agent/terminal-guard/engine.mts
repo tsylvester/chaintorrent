@@ -10,8 +10,13 @@ import { pathToFileURL } from "node:url";
 export interface Allowlist {
   allow: string[];
   root: string[];
+  roles: Record<string, string[]>;
   receipts: Record<string, string>;
+  paths: Record<string, string[]>;
 }
+
+// A toolchain binding: each language's command prefixes, by check category.
+export type Toolchains = Record<string, Record<string, string[]>>;
 
 // Composition, redirection, and subshell characters: a command holding any of them is never eligible.
 const METACHAR = /[;&|<>`$()\n\r]/;
@@ -25,7 +30,7 @@ const SETTINGS_URL = new URL("../orchestrate/settings.json", import.meta.url);
 export const DENIAL =
   "Terminal commands are blocked by the repo's terminal guard. Allowed: only the " +
   "read-only static-analysis commands bound in .agent/terminal-guard/allowlist.json, and for the " +
-  "root session its root entries. Use the internal Read/Grep/Glob tools for files and the fetch " +
+  "root session its root entries, and for a role the entries its roles map names. Use the internal Read/Grep/Glob tools for files and the fetch " +
   "tool for web references. Tests, running the app, installs, and mutations are denied. If you truly " +
   "need a command, stop and ask the user to run it. Policy: docs/agents/process/terminal-policy.md";
 
@@ -35,6 +40,10 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+}
+
+function isStringArrayRecord(value: unknown): value is Record<string, string[]> {
+  return isPlainObject(value) && Object.values(value).every(isStringArray);
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {
@@ -50,14 +59,51 @@ export function parseRecord(raw: string): Record<string, unknown> | null {
   }
 }
 
+function isToolchains(value: unknown): value is Toolchains {
+  return isPlainObject(value) && Object.values(value).every(isStringArrayRecord);
+}
+
+// An entry `@<category>` stands for every prefix a toolchain binds under that category; any other entry is itself.
+export function expandEntries(entries: string[], toolchains: Toolchains): string[] {
+  return entries.flatMap((entry) => {
+    const trimmed = entry.trim();
+    if (!trimmed.startsWith("@")) return [entry];
+    const category = trimmed.slice(1);
+    return Object.values(toolchains).flatMap((binding) => (Object.hasOwn(binding, category) ? binding[category] : []));
+  });
+}
+
+// A receipt keyed `@<category>` is the receipt of every prefix a toolchain binds under that category.
+function expandReceipts(receipts: Record<string, string>, toolchains: Toolchains): Record<string, string> {
+  const expanded: Record<string, string> = {};
+  for (const [key, file] of Object.entries(receipts)) {
+    for (const prefix of expandEntries([key], toolchains)) expanded[prefix] = file;
+  }
+  return expanded;
+}
+
 export function parseAllowlist(text: string): Allowlist | null {
   const data = parseRecord(text);
   if (data === null || !isStringArray(data.allow)) return null;
+  const toolchains: unknown = Object.hasOwn(data, "toolchains") ? data.toolchains : {};
+  if (!isToolchains(toolchains)) return null;
   const root: unknown = Object.hasOwn(data, "root") ? data.root : [];
   if (!isStringArray(root)) return null;
+  const roles: unknown = Object.hasOwn(data, "roles") ? data.roles : {};
+  if (!isStringArrayRecord(roles)) return null;
   const receipts: unknown = Object.hasOwn(data, "receipts") ? data.receipts : {};
   if (!isStringRecord(receipts)) return null;
-  return { allow: data.allow, root, receipts };
+  const paths: unknown = Object.hasOwn(data, "paths") ? data.paths : {};
+  if (!isStringArrayRecord(paths)) return null;
+  const ownRoles: Record<string, string[]> = {};
+  for (const [role, entries] of Object.entries(roles)) ownRoles[role] = expandEntries(entries, toolchains);
+  return {
+    allow: expandEntries(data.allow, toolchains),
+    root: expandEntries(root, toolchains),
+    roles: ownRoles,
+    receipts: expandReceipts(receipts, toolchains),
+    paths,
+  };
 }
 
 function slashed(value: string): string {
@@ -100,10 +146,12 @@ export function roleOf(value: unknown): string | null {
   return value.trim();
 }
 
-// A session that carries no role is the root session, where the orchestrator runs; a dispatched run carries its role.
+// A session that carries no role is the root session, where the orchestrator runs; a dispatched run carries its role,
+// and is admitted the entries the `roles` map names for it, if any.
 export function entriesFor(allowlist: Allowlist, role: string | null): string[] {
-  if (role !== null) return allowlist.allow;
-  return [...allowlist.allow, ...allowlist.root];
+  if (role === null) return [...allowlist.allow, ...allowlist.root];
+  const own = Object.hasOwn(allowlist.roles, role) ? allowlist.roles[role] : [];
+  return [...allowlist.allow, ...own];
 }
 
 // A receipt suffix is admitted only on a command a `receipts` prefix admits, naming the receipt of the longest such
@@ -138,6 +186,33 @@ export function withoutLocation(command: string, worktreeRoot: string | null): s
   return isWorktree(withoutTrailingSlash(slashed(location)), worktreeRoot) ? `git ${rest}` : trimmed;
 }
 
+// One operand, unquoted and slashed, with a leading "./" removed; null when it is absolute, climbs, or is empty.
+function relativeOperand(operand: string): string | null {
+  let value = operand;
+  const quoted = value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.at(-1) === value[0];
+  if (quoted) value = value.slice(1, -1);
+  value = slashed(value);
+  while (value.startsWith("./")) value = value.slice(2);
+  if (value === "" || value.startsWith("/") || value.startsWith("~") || /^[A-Za-z]:/.test(value)) return null;
+  if (value.split("/").some((segment) => segment === "..")) return null;
+  return value;
+}
+
+// A path-scoped root command: its first word is a `paths` key, it passes no flag, and every operand lies strictly
+// beneath one of that key's folders.
+export function matchesPath(command: string, paths: Record<string, string[]>): boolean {
+  const trimmed = command.trim();
+  if (trimmed === "" || METACHAR.test(trimmed)) return false;
+  const [head, ...operands] = trimmed.split(/\s+/);
+  if (head === undefined || !Object.hasOwn(paths, head) || operands.length === 0) return false;
+  const folders = paths[head].map((folder) => withoutTrailingSlash(slashed(folder.trim())) + "/");
+  return operands.every((operand) => {
+    if (operand.startsWith("-")) return false;
+    const value = relativeOperand(operand);
+    return value !== null && folders.some((folder) => folder !== "/" && value.startsWith(folder) && value.length > folder.length);
+  });
+}
+
 export function matches(command: string, entries: string[]): boolean {
   const trimmed = command.trim();
   if (trimmed === "") return false; // empty: deny (fail closed)
@@ -155,6 +230,7 @@ export function decide(
   command: string,
 ): boolean {
   if (allowlist === null) return false; // unreadable allowlist: deny everything (fail closed)
+  if (role === null && matchesPath(command, allowlist.paths)) return true;
   const unreceipted = withoutReceipt(command, allowlist.receipts, worktreeRoot);
   return matches(withoutLocation(unreceipted, worktreeRoot), entriesFor(allowlist, role));
 }

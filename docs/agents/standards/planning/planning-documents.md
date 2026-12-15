@@ -10,4 +10,5 @@ Applies to every planning document in `docs/planning` and to every role that rea
 - [The chain](planning-documents/chain.md)
 - [Authors](planning-documents/authors.md)
 - [Authoring](planning-documents/authoring.md)
+- [The dependency map](planning-documents/dependency-map.md)
 - [The document walk](planning-documents/document-walk.md)

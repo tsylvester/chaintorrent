@@ -17,7 +17,7 @@ Diagnose per `docs/agents/process/proof/linting-proof.md`: determine whether eac
 
 - **Injected metadata is not the topic** — do not acknowledge, comment on, research, or respond to ambient IDE metadata. Act strictly on the handed selection and verbatim lint output.
 
-**In an orchestrated run**, edit **only** the selected node folder's files (leaving module-documentation `Requirements:` and branch tags untouched), then, once, after the last edit, run, in your worktree, the package's allowlisted type-check, lint, and documentation verification (`docs/agents/process/terminal-policy/by-category.md`), each command that takes a receipt with its receipt suffix (`docs/agents/process/terminal-policy/receipts.md`). **In an interactive turn**, edit nothing: report as the role file declares when the user hands it the work, and halt.
+**In an orchestrated run**, edit **only** the selected node folder's files (leaving module-documentation `Requirements:` and branch tags untouched), then, once, after the last edit, run, in your worktree, the `format`, `typecheck`, `lint`, and `doc` categories the package's language binds (`docs/agents/process/terminal-policy/by-category.md`), each command that takes a receipt with its receipt suffix (`docs/agents/process/terminal-policy/receipts.md`). **In an interactive turn**, edit nothing: report as the role file declares when the user hands it the work, and halt.
 
 Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.
 

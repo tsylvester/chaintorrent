@@ -28,22 +28,19 @@ The guard runs under Node 22.18+, which strips TypeScript types natively. The `.
 
 ## Set the allowlist
 
-The allowlist lives **once**, shared by every script-hook environment, in [`.agent/terminal-guard/allowlist.json`](../../.agent/terminal-guard/allowlist.json). It ships **deny-all** (empty `allow`). To permit your toolchain's read-only checks, copy entries from `examples` into `allow`:
+The allowlist lives **once**, shared by every script-hook environment, in [`.agent/terminal-guard/allowlist.json`](../../.agent/terminal-guard/allowlist.json). It names tools in one place: `toolchains`, which binds each language's command prefixes to check categories. `allow`, `root`, and `roles` admit categories (`@typecheck`) and a few literal prefixes. To bind your language's toolchain, copy its entries from `examples` into `toolchains`:
 
 ```json
-{
-  "allow": ["deno check", "deno lint"],
-  "examples": ["deno check", "deno lint", "tsc --noEmit", "eslint", "biome check"]
-}
+{ "toolchains": { "typescript": { "typecheck": ["tsc --noEmit"], "lint": ["eslint"], "test": ["vitest run"] } } }
 ```
 
-Entries under `root` are admitted, in addition to `allow`, to the root session, where the orchestrator runs. Cursor carries no role into its hooks, as `.agent/scope-guard/README.md`, "Environment contract", records, so this guard decides every command as the root session's: the `allow` entries and the `root` entries, for a dispatched run alike.
+Entries under `root` are admitted, in addition to `allow`, to the root session, where the orchestrator runs, with the path-scoped moves and deletes of `paths`. Cursor carries no role into its hooks, as `.agent/scope-guard/README.md`, "Environment contract", records, so this guard decides every command as the root session's: the `allow` entries, the `root` entries, and `paths`, for a dispatched run alike.
 
 Rules for entries (full spec in the policy doc):
 
-- Each entry is a **literal command prefix** — `deno check` also permits `deno check src/`.
-- A command with any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) is **always denied**, even if it starts with an allowed prefix (`deno check && rm -rf x` → denied), outside a receipt suffix (` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>`) naming the file `receipts` maps to the command's prefix.
-- Only add commands that pass **both gates**: read-only *and* with no internal-tool equivalent. Type-check and lint qualify; file reading, web fetch, tests, and anything that mutates or installs do not.
+- Each expanded entry is a **literal command prefix** — `cargo check` also permits `cargo check -p domain`.
+- A command with any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) is **always denied**, even if it starts with an allowed prefix (`cargo check && rm -rf x` → denied), outside a receipt suffix (` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>`) naming the file `receipts` maps to the command's prefix or category.
+- Only bind commands that pass **both gates**: read-only *and* with no internal-tool equivalent, apart from the exceptions the policy names. Type-check and lint qualify; file reading, web fetch, tests, and anything that mutates or installs do not.
 
 ## Limits
 

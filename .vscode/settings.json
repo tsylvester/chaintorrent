@@ -1,26 +1,20 @@
 {
   "chat.tools.terminal.autoApprove": {
-    "deno check": true,
-    "deno lint": true,
-    "deno doc": true,
-    "tsc --noEmit": true,
     "cargo check": true,
     "cargo clippy": true,
     "cargo doc": true,
     "cargo fmt --check": true,
-    "cargo fmt --all": true,
+    "cargo fmt -p": true,
     "forge build": true,
     "forge fmt --check": true,
     "mkdir": true,
-
     "cargo test": true,
     "cargo bench": true,
     "forge test": true,
-    "deno test": true,
-    "deno bench": true,
     "node --test": true,
-    
     "git diff": true,
+    "git log": true,
+    "git rev-parse": true,
     "git status --porcelain --untracked-files=all": true,
     "/^\\s*git\\s+(-C\\s+\\S+\\s+)?(add|commit|status|diff)\\b/": true,
     "git worktree list": true,
@@ -29,11 +23,9 @@
     "git worktree prune": true,
     "git merge-base --is-ancestor": true,
     "git restore --staged --worktree --source": true,
-
     "/^\\s*(rm|del|rmdir|erase)\\b/": false,
     "/^\\s*git\\s+(push|reset|checkout|clean)\\b/": false,
-    "/^\\s*(npm|pnpm|yarn)\\s+(i|install|add)\\b/": false,
-    "/^\\s*deno\\s+(add|install|task|run)\\b/": false,
+    "/^\\s*(npm|pnpm|yarn|bun|deno)\\s+(i|install|add|task|run)\\b/": false,
     "/[;&|`$()<>]/": false
   },
   "rust-analyzer.checkOnSave": true,

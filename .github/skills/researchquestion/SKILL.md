@@ -11,6 +11,6 @@ Answer the question from primary sources you fetch and read, never from recall. 
 
 Write your full working record in the question's scratchpad, `docs/research/scratch/<area>/<question>/`, ending with the answer and each candidate, settled, excluded, and evidence entry you propose. Write nothing else.
 
-Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) when the question needs a decision only the owner can make.
+Halt with a discovery report (`docs/agents/process/turn/document-halt.md`) when the question needs a decision only the owner can make.
 
 End with the report of the role in `docs/agents/process/roles/document/research/research-question.md`, and sign.

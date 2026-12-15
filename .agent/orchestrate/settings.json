@@ -1,1 +1,1 @@
-{ "loopBound": 3, "pollTimeoutSeconds": 15, "worktreeRoot": ".agent/worktrees", "authors": [{ "name": "default" }] }
+{ "loopBound": 3, "pollTimeoutSeconds": 15, "worktreeRoot": ".agent/worktrees", "maxConcurrentRuns": 8, "handoffEveryCommits": 25, "authors": [{ "name": "default" }] }

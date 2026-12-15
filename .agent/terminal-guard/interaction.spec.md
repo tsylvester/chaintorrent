@@ -12,12 +12,22 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 - **`raw` is a JSON object that is not an array.** Outcome: that object.
 - **Anything else, invalid JSON included.** Outcome: `null`.
 
+## `expandEntries(entries, toolchains)`
+
+`toolchains` maps each language to its binding: each check category to a list of command prefixes.
+
+- **An entry, trimmed, begins with `@`.** Outcome: in its place, every prefix any binding lists under the category after `@`, in binding order; nothing where no binding lists it.
+- **Any other entry.** Outcome: the entry as given.
+
 ## `parseAllowlist(text)`
 
 - **`text` is not a JSON object, or its `allow` is not an array of strings.** Dependency call: `parseRecord`. Outcome: `null`.
+- **The object has an own `toolchains` that is not an object whose every value is an object whose every value is an array of strings.** Outcome: `null`.
 - **The object has an own `root` that is not an array of strings.** Outcome: `null`.
+- **The object has an own `roles` that is not an object whose every value is an array of strings.** Outcome: `null`.
 - **The object has an own `receipts` that is not an object whose every value is a string.** Outcome: `null`.
-- **Otherwise.** Outcome: the allowlist, with its `allow` as given, its `root` as given or no root entries where it has no own `root`, and its `receipts` as given or no receipts where it has no own `receipts`.
+- **The object has an own `paths` that is not an object whose every value is an array of strings.** Outcome: `null`.
+- **Otherwise.** Dependency call: `expandEntries` over the `toolchains` (none where it has no own `toolchains`). Outcome: the allowlist, with its `allow`, its `root` (none where it has no own `root`), and each role's entries in `roles` (none where it has no own `roles`) expanded; each `receipts` key expanded, each prefix it yields mapped to that key's file (none where it has no own `receipts`); and its `paths` as given (none where it has no own `paths`).
 
 ## `parseWorktreeRoot(text)`
 
@@ -33,7 +43,7 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 
 ## `entriesFor(allowlist, role)`
 
-- **`role` is not `null`: a dispatched run.** Outcome: the `allow` entries.
+- **`role` is not `null`: a dispatched run.** Outcome: the `allow` entries, then the entries `roles` names for `role` where it has an own key for it, else the `allow` entries alone.
 - **`role` is `null`: the root session, where the orchestrator runs.** Outcome: the `allow` entries, then the `root` entries.
 
 ## `withoutReceipt(command, receipts, worktreeRoot)`
@@ -55,9 +65,21 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 - **An entry, trimmed, is non-empty and equals the trimmed command, or is followed in it by a space.** Outcome: `true`.
 - **No entry matches.** Outcome: `false`.
 
+## `matchesPath(command, paths)`
+
+`paths` maps a command word to the folders its operands must lie beneath.
+
+- **`command`, trimmed, is empty or holds a composition metacharacter.** Outcome: `false`.
+- **Its first word is not a key of `paths`, or it has no operand.** Outcome: `false`.
+- **An operand begins with `-`.** Outcome: `false`.
+- **An operand, with one pair of matching surrounding quotes removed, `\` made `/`, and each leading `./` removed, is empty, begins with `/`, `~`, or a drive letter and `:`, or holds a `..` segment.** Outcome: `false`.
+- **Every operand so normalized begins with one of the key's folders, with a trailing `/`, and is longer than it.** Outcome: `true`.
+- **Otherwise.** Outcome: `false`.
+
 ## `decide(allowlist, worktreeRoot, role, command)`
 
 - **`allowlist` is `null`.** Outcome: `false`.
+- **`role` is `null` and `matchesPath` admits `command` under the allowlist's `paths`.** Outcome: `true`.
 - **Otherwise.** Dependency calls: `withoutReceipt` over the allowlist's `receipts` and `worktreeRoot`, `withoutLocation`, `entriesFor`, then `matches`. Outcome: whether the command, with its admitted receipt suffix and worktree location removed, matches the entries admitted for the session.
 
 ## `readAllowlistFile()`

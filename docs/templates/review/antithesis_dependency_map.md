@@ -1,4 +1,5 @@
 <!-- Template: antithesis_dependency_map.md -->
+<!-- The map is this file plus its subgroup files (docs/agents/standards/planning/planning-documents/dependency-map.md): docs/planning/dependency-map/README.md declares each subgroup file and the clusters it holds; each subgroup file holds its cluster rows with their Import: and Export: ports, a Mermaid graph, and its threshold splits. This file holds the Components rows, one per subgroup, and the condensation graph over subgroups. It holds no milestone fields: those belong to milestones.md. A row refine has refined into source-unit rows belongs to the build view and is kept as it stands. -->
 # Dependency Map
 
 {{#section:overview}}

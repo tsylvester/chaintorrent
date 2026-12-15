@@ -2,18 +2,26 @@
 
 Part of [Terminal policy](../terminal-policy.md).
 
-**Allowed** (the static proof surface every build and lint role depends on across TypeScript, Rust, and private external-runtime counterparts):
+The rules name check **categories**, never tools. Each language binds its own command prefixes to the categories in `toolchains` of `.agent/terminal-guard/allowlist.json`, the one place a tool is named; its `examples` hold candidate bindings to copy. A run that needs a category its language leaves unbound halts with a discovery report naming the binding to add.
 
-- read-only type-check — e.g. `deno check`, `tsc --noEmit`, `cargo check`, `forge build`
-- read-only lint — e.g. `deno lint`, `eslint` (no `--fix`), `biome check` (no `--write`), `cargo clippy`, `cargo fmt --check`, `forge fmt --check`
-- documentation verification (private and public items alike, unresolved cross-references denied) — e.g. `cargo doc`, `deno doc`, `typedoc`
-- formatting — `cargo fmt --all`, which is non-destructive: it rewrites layout only
-- directory creation — `mkdir`, which creates only empty directories
+| Category | What it proves or does | Admitted to |
+|---|---|---|
+| `typecheck` | read-only type-check over every target | every session |
+| `lint` | read-only lint (never a `--fix` or `--write` flag) | every session |
+| `format-check` | read-only format check | every session |
+| `doc` | documentation verification over private and public items alike, unresolved cross-references denied | every session |
+| `format` | rewrites one package's layout only | the build roles the `roles` map names |
+| `test` | runs the package's tests and executable documentation examples | the root session; `implement` and `revise` in their worktree |
+| `bench` | runs the package's microbenchmarks | the root session; `implement` and `revise` in their worktree |
+| `advisory` | checks dependencies against an advisory database | the root session |
+| `fuzz` | runs a fuzz target at its configured cadence | the root session |
+
+`mkdir` (directory creation, which the file tools cannot do) is admitted to the roles the `roles` map names.
 
 **Denied, and why:**
 
 - file read/search (`cat`, `head`, `grep`, `find`, `ls`) — gate 1: use Read / Grep / Glob
 - web fetch (`curl`, `wget`) — gate 1: use the internal fetch tool
-- test / app execution — gate 2: state is proven by the compiler, not by running; except the root session's commands
-- mutation (`git add`/`commit` outside the root session's commits, `fmt --write`, file writes) — gate 2
-- installs (`npm i`, `deno add`) — gate 2: mutation + network + supply chain
+- test / app execution — gate 2: state is proven by the compiler, not by running; except the root session's commands, and the `test` and `bench` categories the `roles` map admits to [implement](../roles/implementation/implement.md) and [revise](../roles/implementation/revise.md) in their worktree
+- mutation (`git add`/`commit` outside the root session's commits, a `--fix` or `--write` flag, file writes) — gate 2; except the root session's path-scoped moves and deletes ([engine](engine.md))
+- installs (any package manager's add or install) — gate 2: mutation + network + supply chain

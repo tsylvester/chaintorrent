@@ -9,9 +9,11 @@ import { pathToFileURL } from "node:url";
 import {
   decide,
   entriesFor,
+  expandEntries,
   isEntry,
   isPlainObject,
   matches,
+  matchesPath,
   parseAllowlist,
   parseRecord,
   parseWorktreeRoot,
@@ -24,7 +26,9 @@ import type { Allowlist } from "./engine.mts";
 const ALLOWLIST: Allowlist = {
   allow: ["cargo check", "cargo fmt --all"],
   root: ["cargo test", "git diff"],
+  roles: {},
   receipts: { "cargo check": "check.log", "cargo test": "test.log" },
+  paths: {},
 };
 
 const WORKTREE_ROOT = ".agent/worktrees";
@@ -92,7 +96,7 @@ test("parseAllowlist reads an allowlist with no root entries and no receipts", (
   // Act
   const result = parseAllowlist(text);
   // Assert
-  assert.deepEqual(result, { allow: ["cargo check"], root: [], receipts: {} });
+  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: {}, receipts: {}, paths: {} });
 }); // parseAllowlist reads an allowlist with no root entries and no receipts
 
 /**
@@ -113,6 +117,40 @@ test("parseAllowlist returns null when root is malformed", () => {
   // Assert
   assert.deepEqual(results, [null, null, null]);
 }); // parseAllowlist returns null when root is malformed
+
+/**
+ * Contract: roles that is not an object whose every value is a string array yields no allowlist.
+ * Arrange: roles as an array, roles as a string, and roles holding a role whose entries hold a number.
+ * Act:     parseAllowlist on each.
+ * Assert:  each result is null.
+ */
+test("parseAllowlist returns null when roles is malformed", () => {
+  // Arrange
+  const texts = [
+    "{\"allow\":[],\"roles\":[\"cargo test\"]}",
+    "{\"allow\":[],\"roles\":\"implement\"}",
+    "{\"allow\":[],\"roles\":{\"implement\":[\"cargo test\",7]}}",
+  ];
+  // Act
+  const results = texts.map((text) => parseAllowlist(text));
+  // Assert
+  assert.deepEqual(results, [null, null, null]);
+}); // parseAllowlist returns null when roles is malformed
+
+/**
+ * Contract: a well-formed roles map is read as given.
+ * Arrange: an allowlist naming test entries for the implement role.
+ * Act:     parseAllowlist on it.
+ * Assert:  the roles map as given.
+ */
+test("parseAllowlist reads a roles map", () => {
+  // Arrange
+  const text = "{\"allow\":[\"cargo check\"],\"roles\":{\"implement\":[\"cargo test\"]}}";
+  // Act
+  const result = parseAllowlist(text);
+  // Assert
+  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: { implement: ["cargo test"] }, receipts: {}, paths: {} });
+}); // parseAllowlist reads a roles map
 
 /**
  * Contract: receipts that is not an object whose every value is a string yields no allowlist.
@@ -213,6 +251,26 @@ test("entriesFor admits the allow entries alone to a run that carries a role", (
   // Assert
   assert.deepEqual(results, [ALLOWLIST.allow, ALLOWLIST.allow, ALLOWLIST.allow]);
 }); // entriesFor admits the allow entries alone to a run that carries a role
+
+/**
+ * Contract: a run whose role the roles map names is admitted the allow entries, then that role's entries; another role is not.
+ * Arrange: an allowlist naming "cargo test" for the implement role; the implement role, the validate role, and no role.
+ * Act:     entriesFor on each.
+ * Assert:  allow then "cargo test"; allow alone; allow then root.
+ */
+test("entriesFor adds a role's own entries after the allow entries", () => {
+  // Arrange
+  const allowlist: Allowlist = { ...ALLOWLIST, roles: { implement: ["cargo test"] } };
+  const roles: Array<string | null> = ["implement", "validate", null];
+  // Act
+  const results = roles.map((role) => entriesFor(allowlist, role));
+  // Assert
+  assert.deepEqual(results, [
+    ["cargo check", "cargo fmt --all", "cargo test"],
+    ["cargo check", "cargo fmt --all"],
+    ["cargo check", "cargo fmt --all", "cargo test", "git diff"],
+  ]);
+}); // entriesFor adds a role's own entries after the allow entries
 
 /**
  * Contract: the root session, which carries no role, is admitted the allow entries, then the root entries.
@@ -558,3 +616,110 @@ test("isEntry uses import.meta.main and otherwise compares with the entry script
   // Assert
   assert.deepEqual(results, [true, false, true, false]);
 }); // isEntry uses import.meta.main and otherwise compares with the entry script
+
+// --- toolchain categories ------------------------------------------------------
+
+const TOOLCHAINS = {
+  rust: { typecheck: ["cargo check"], test: ["cargo test"] },
+  typescript: { typecheck: ["tsc --noEmit"] },
+};
+
+/**
+ * Contract: an entry @<category> stands for every prefix any toolchain binds under it; other entries stand as given.
+ * Arrange: a literal entry, a bound category, a category one toolchain binds, and an unbound category.
+ * Act:     expandEntries on them.
+ * Assert:  the literal, both typecheck prefixes, the one test prefix, and nothing for the unbound category.
+ */
+test("expandEntries replaces each category with its bound prefixes", () => {
+  // Arrange
+  const entries = ["git diff", "@typecheck", "@test", "@bench"];
+  // Act
+  const result = expandEntries(entries, TOOLCHAINS);
+  // Assert
+  assert.deepEqual(result, ["git diff", "cargo check", "tsc --noEmit", "cargo test"]);
+}); // expandEntries replaces each category with its bound prefixes
+
+/**
+ * Contract: parseAllowlist expands categories in allow, root, roles, and receipt keys, and rejects malformed toolchains.
+ * Arrange: an allowlist naming categories everywhere, and two malformed toolchain maps.
+ * Act:     parseAllowlist on each.
+ * Assert:  the expanded allowlist, then null twice.
+ */
+test("parseAllowlist expands toolchain categories", () => {
+  // Arrange
+  const text = JSON.stringify({
+    toolchains: TOOLCHAINS,
+    allow: ["@typecheck"],
+    root: ["@test", "git diff"],
+    roles: { implement: ["@test"] },
+    receipts: { "@typecheck": "check.log" },
+  });
+  const malformed = [
+    JSON.stringify({ allow: [], toolchains: [] }),
+    JSON.stringify({ allow: [], toolchains: { rust: { test: "cargo test" } } }),
+  ];
+  // Act
+  const result = parseAllowlist(text);
+  const rejected = malformed.map((entry) => parseAllowlist(entry));
+  // Assert
+  assert.deepEqual(result, {
+    allow: ["cargo check", "tsc --noEmit"],
+    root: ["cargo test", "git diff"],
+    roles: { implement: ["cargo test"] },
+    receipts: { "cargo check": "check.log", "tsc --noEmit": "check.log" },
+    paths: {},
+  });
+  assert.deepEqual(rejected, [null, null]);
+}); // parseAllowlist expands toolchain categories
+
+// --- path-scoped root commands -------------------------------------------------
+
+const PATHS = { mv: [".agent/handoffs/"], rm: [".agent/handoffs/", "docs/owner-queue/"], "Remove-Item": ["docs/owner-queue/"] };
+
+/**
+ * Contract: a path-scoped command passes no flag and names only operands strictly beneath its key's folders.
+ * Arrange: admitted moves and deletes (plain, quoted, backslashed, "./"), and commands a flag, climb, absolute path,
+ *          folder itself, foreign folder, unknown command, missing operand, or metacharacter disqualifies.
+ * Act:     matchesPath on each.
+ * Assert:  true for the first four, false for the rest.
+ */
+test("matchesPath admits only flagless operands beneath the key's folders", () => {
+  // Arrange
+  const admitted = [
+    "mv .agent/handoffs/orchestrate@abc.md .agent/handoffs/archive/orchestrate@abc.md",
+    'rm "docs/owner-queue/item.md"',
+    "Remove-Item docs\\owner-queue\\item.md",
+    "rm ./.agent/handoffs/x.md",
+  ];
+  const refused = [
+    "rm -rf .agent/handoffs/x.md",
+    "rm .agent/handoffs/../../src/lib.rs",
+    "rm /etc/passwd",
+    "rm C:/Users/x/.agent/handoffs/y.md",
+    "rm .agent/handoffs/",
+    "mv docs/owner-queue/a.md docs/owner-queue/b.md",
+    "cp .agent/handoffs/a.md .agent/handoffs/b.md",
+    "rm",
+    "rm .agent/handoffs/a.md; rm src/lib.rs",
+  ];
+  // Act
+  const results = [...admitted, ...refused].map((command) => matchesPath(command, PATHS));
+  // Assert
+  assert.deepEqual(results, [true, true, true, true, false, false, false, false, false, false, false, false, false]);
+}); // matchesPath admits only flagless operands beneath the key's folders
+
+/**
+ * Contract: path-scoped commands are admitted to the root session only.
+ * Arrange: the test allowlist with PATHS; one admitted move.
+ * Act:     decide for the root session and for a role.
+ * Assert:  true, then false.
+ */
+test("decide admits path-scoped commands to the root session only", () => {
+  // Arrange
+  const allowlist: Allowlist = { ...ALLOWLIST, paths: PATHS };
+  const command = "mv .agent/handoffs/a.md .agent/handoffs/archive/a.md";
+  // Act
+  const results = [decide(allowlist, WORKTREE_ROOT, null, command), decide(allowlist, WORKTREE_ROOT, "implement", command)];
+  // Assert
+  assert.deepEqual(results, [true, false]);
+}); // decide admits path-scoped commands to the root session only

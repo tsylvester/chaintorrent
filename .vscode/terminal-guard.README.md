@@ -12,9 +12,9 @@ Keep the Copilot agent session in interactive **Agent** mode throughout the plan
 
 ## Set the allowlist — a second copy, in VS Code format
 
-Copilot reads the hooks in `.claude/settings.json`, so the terminal guard hard-blocks every command `.agent/terminal-guard/allowlist.json` does not admit, and admits its `root` entries to the root session alone. This list only decides which admitted commands run **without asking you**, and it cannot tell the root session from a subagent, so it holds the `allow` and `root` entries together. Without them, an unattended orchestrated run stops at each command to wait for your approval. Keep them in sync with the shared allowlist:
+Copilot reads the hooks in `.claude/settings.json`, so the terminal guard hard-blocks every command `.agent/terminal-guard/allowlist.json` does not admit, and admits its `root` entries to the root session alone. This list only decides which admitted commands run **without asking you**, and it cannot tell the root session from a subagent, so it holds the `allow` and `root` prefixes together, as the bound toolchains expand them. The root session's path-scoped moves and deletes beneath `.agent/handoffs/` and `docs/owner-queue/` still ask you, because the `rm` pattern below asks. Without them, an unattended orchestrated run stops at each command to wait for your approval. Keep them in sync with the shared allowlist:
 
-- `"deno check": true` — auto-approve (runs without prompting).
+- `"cargo check": true` — auto-approve (runs without prompting). Add the prefixes your `toolchains` binding names for each other language.
 - `"/^\\s*git\\s+(add|commit|push)\\b/": false` — never auto-approve (always ask you).
 
 A `false` entry means **always require your approval**, not a hard block — Copilot has no mechanism to refuse outright. The metacharacter pattern `"/[;&|`$()<>]/": false` forces a prompt on any composed command.

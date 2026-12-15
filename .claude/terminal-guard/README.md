@@ -29,15 +29,15 @@ The guard runs under Node 22.18+, which strips TypeScript types natively. The `.
 
 ## Set the allowlist
 
-The allowlist lives **once**, shared with every script-hook environment, in [`.agent/terminal-guard/allowlist.json`](../../.agent/terminal-guard/allowlist.json). It ships **deny-all** (empty `allow`). Permit your toolchain's read-only checks by copying entries from `examples` into `allow`:
+The allowlist lives **once**, shared with every script-hook environment, in [`.agent/terminal-guard/allowlist.json`](../../.agent/terminal-guard/allowlist.json). It names tools in one place: `toolchains`, which binds each language's command prefixes to check categories (`typecheck`, `lint`, `format-check`, `doc`, `test`, and so on). `allow`, `root`, and `roles` admit categories (`@typecheck`) and a few literal prefixes. Bind your language's toolchain by copying its entries from `examples` into `toolchains`:
 
 ```json
-{ "allow": ["deno check", "deno lint"] }
+{ "toolchains": { "typescript": { "typecheck": ["tsc --noEmit"], "lint": ["eslint"], "test": ["vitest run"] } } }
 ```
 
-Entries under `root` are admitted, in addition to `allow`, to the root session, where the orchestrator runs. The guard reads the role from the hook input's `agent_type`, as `.agent/scope-guard/README.md`, "Environment contract", records: a call with no role is the root session's, and a call carrying a role is a dispatched run's, admitted the `allow` entries alone.
+Entries under `root` are admitted, in addition to `allow`, to the root session, where the orchestrator runs, with the path-scoped moves and deletes of `paths`. The guard reads the role from the hook input's `agent_type`, as `.agent/scope-guard/README.md`, "Environment contract", records: a call with no role is the root session's, and a call carrying a role is a dispatched run's, admitted the `allow` entries and the entries `roles` names for that role.
 
-Entry rules (full spec in the policy doc): each entry is a **literal command prefix**; any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) forces a deny even under an allowed prefix (`deno check && rm -rf x` → denied), outside a receipt suffix (` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>`) naming the file `receipts` maps to the command's prefix; add only commands that pass **both gates** — read-only *and* no internal-tool equivalent.
+Entry rules (full spec in the policy doc): each expanded entry is a **literal command prefix**; any shell metacharacter (`; & | > < ` `` ` `` ` $ ( )`) forces a deny even under an allowed prefix (`cargo check && rm -rf x` → denied), outside a receipt suffix (` 2>&1 | Tee-Object <file>` or ` 2>&1 | tee <file>`) naming the file `receipts` maps to the command's prefix or category; bind only commands that pass **both gates** — read-only *and* no internal-tool equivalent — apart from the exceptions the policy names.
 
 ## Limits
 

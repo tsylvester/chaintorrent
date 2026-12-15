@@ -29,9 +29,9 @@ Both drive the same roles with the same prompts, so the owner can switch between
 
 - **Prompt text:** `.cursor/commands/<prompt>.prompt.md`. Every harness uses the same text.
 - **Cursor:** each file in `.cursor/commands` is a command.
-- **GitHub Copilot:** `.github/skills/<prompt, lowercased>/SKILL.md` holds the same prompt as a skill.
+- **GitHub Copilot:** `.github/skills/<prompt, lowercased>/SKILL.md` holds the same prompt as a skill. After editing a prompt, run `node .agent/skills-sync/sync.mts` to rewrite the skills; `node --test .agent/skills-sync/sync.test.mts` fails while any skill differs from its prompt.
 - **Claude Code:** `.claude/agents/<role>.md` defines each dispatched role as a subagent that reads its prompt from `.cursor/commands`; the orchestrator dispatches these. The root-session prompts (`interview`, `orchestratePlanning`, `orchestrate`) and the per-file prompts have no subagent; hand the session the prompt file itself.
-- **Orchestration settings:** `.agent/orchestrate/settings.json` holds `loopBound`, the redispatch limit before a failing selection goes to the owner queue, and `authors`, the optional author list (`authors` omitted, empty, or holding one entry runs in single-author mode with one flat copy per document at `docs/planning/<output>`; two or more entries enable multi-author proposal sets, reviews, and JSON synthesis), each optionally on its own model.
+- **Orchestration settings:** `.agent/orchestrate/settings.json` holds `loopBound`, the redispatch limit before a failing selection goes to the owner queue, and `authors`, the optional author list (`authors` omitted, empty, or holding one entry runs in single-author mode with one flat copy per document at `docs/planning/<output>`; two or more entries enable multi-author proposal sets and reviews), each optionally on its own model.
 
 To hand a prompt to an agent, invoke it and state its selection in the same message: the milestone, package, folder, document, research area, question, scratchpad, report, or output the role works on. The selection is the run's scope.
 
@@ -45,24 +45,24 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 | [research-frame](agents/process/roles/document/research/research-frame.md) | `researchFrame` | `research-frame` | a research area with a requirements file and no notebook |
 | [research-question](agents/process/roles/document/research/research-question.md) | `researchQuestion` | `research-question` | a queue question of an area, with no scratchpad |
 | [research-integrate](agents/process/roles/document/research/research-integrate.md) | `researchIntegrate` | `research-integrate` | a returned question's scratchpad |
-| [research-walk](agents/process/roles/document/research/research-walk.md) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, or a concluded area whose requirements the owner amended |
+| [research-walk](agents/process/roles/document/research/research-walk.md) | `researchWalk` | `research-walk` | an area with an empty queue and no research run in flight, a concluded area whose re-derivation no longer matches its requirements, or a concluded area with a finding against its conclusion |
 | [research-rederive](agents/process/roles/document/research/research-rederive.md) | `researchRederive` | `research-rederive` | an area whose walk is stable with every step closed or an accepted residual, with no current re-derivation; hand its requirements file and every other concluded area's conclusion, each whole, and nothing else of the area |
 | [research-conclude](agents/process/roles/document/research/research-conclude.md) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
 | [author-document](agents/process/roles/document/author-document.md) | `authorDocument` | `author-document` | a ready chain document (with its author, and, for a review-stage document, the proposal author it reviews, in multi-author mode); in amend mode, also the upstream change |
-| [validate-document](agents/process/roles/document/validate-document.md) | `validateDocument` | `validate-document` | a written chain document |
+| [validate-document](agents/process/roles/document/validate-document.md) | `validateDocument` | `validate-document` | a chain document written and not validated clean |
 | [planning-correction](agents/process/roles/planning/planning-correction.md) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, an `implement` or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats |
-| [refine](agents/process/roles/planning/refine.md) | `refine` | `refine` | a milestone every folder of whose Entry milestones is done |
+| [refine](agents/process/roles/planning/refine.md) | `refine` | `refine` | a milestone with no entry under `docs/planning/milestones/`, every folder of whose Entry milestones has committed module documentation |
 | [frame](agents/process/roles/planning/frame.md) | `frame` | `frame` | a milestone whose Scope names its source units by folder module path |
 | [plan](agents/process/roles/planning/plan.md) | `plan` | `plan` | a package holding source units the milestone's Scope names |
 | [generate](agents/process/roles/planning/generate.md) | `generateNode` | `generate` | a declared or updated folder whose cross-referenced folders are validated |
-| [validate](agents/process/roles/planning/validate.md) | `validateNode` | `validate` | a planned or amended folder, a built folder whose module documentation a [detached](agents/process/orchestration/detached.md) fix edited, or a documented folder whose module documentation does not conform to a source-unit row or milestone section a planning-document edit altered, before its documentation commit, a documented folder whose module documentation cross-references a folder whose module documentation a `test-failure` run edited, or a built folder before its node commit, with its check and test output |
-| [fix](agents/process/roles/planning/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation, or the additions an `implement` or `lint-complaint` report stated |
+| [validate](agents/process/roles/planning/validate.md) | `validateNode` | `validate` | a planned or amended folder, a built folder whose module documentation a [detached](agents/process/orchestration/detached.md) fix edited, or a documented folder whose module documentation does not conform to a source-unit row or milestone entry a planning-document edit altered, before its documentation commit, a documented folder whose module documentation cross-references a folder whose module documentation a `test-failure` run edited, or a built folder before its node commit, with its check and test output |
+| [fix](agents/process/roles/planning/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation and could not apply itself, or the additions and module-documentation edits an `implement`, `revise`, or `lint-complaint` report stated |
 | [implement](agents/process/roles/implementation/implement.md) | `implementNode` | `implement` | a validated, committed plan-only folder |
 | [revise](agents/process/roles/implementation/revise.md) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
 | [lint-complaint](agents/process/roles/implementation/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, or `test-failure` run failed lint, with the verbatim lint output |
 | [test-failure](agents/process/roles/implementation/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
 | [correction](agents/process/roles/planning/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
-| [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | a correction the owner has released |
+| [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | an owner-queue item whose proposed correction the owner has released |
 
 ### Interactive prompts
 
@@ -98,14 +98,15 @@ Read the repo's state, find the row that matches it, and start from that row's p
 | A research requirements file with no notebook | `researchFrame` |
 | A research queue question with no scratchpad | `researchQuestion` |
 | A scratchpad whose answer is not yet in the area's notebook | `researchIntegrate` |
-| An area with an empty queue and no conclusion, or a concluded area whose requirements changed | `researchWalk` |
+| An area with an empty queue and no conclusion, a concluded area whose re-derivation no longer matches its requirements, or a finding against a conclusion | `researchWalk` |
 | An area whose walk is stable with every step closed or an accepted residual, and no current re-derivation | `researchRederive` |
 | An area whose stable walk reconciled its current re-derivation | `researchConclude` |
 | A chain document not yet written whose earlier documents are done and whose gating research areas are concluded | `authorDocument` |
 | A written chain document not yet validated clean | `validateDocument` |
-| A `validate-document` finding against a planning document | `planningCorrection` |
-| A changed owner record, research conclusion, or done chain document, with later revisable chain documents not yet amended | `authorDocument` in amend mode, for each later revisable chain document in chain order (`business-case.md`, `business-case-critique.md`, and `business-case-revised.md` are preserved as-is) |
-| The chain complete, with no milestone refined | `refine` on the earliest milestone whose Entry milestones are done |
+| A `validate-document` finding against a planning document that it could not apply itself, an owner-queue item of kind finding against a build-view entry, or an item answered, awaiting planning update | `planningCorrection` |
+| A changed owner record, research conclusion, or done chain document, with stale chain documents not yet amended | `authorDocument` in amend mode, for each stale chain document in chain order, all pending changes together (`business-case.md`, `business-case-critique.md`, and `business-case-revised.md` are preserved as-is) |
+| A regenerated dependency map that differs from the map its loop pass began with | a loop pass: `authorDocument` in amend mode on each loop document that reads a changed document, then the regenerated dependency map |
+| The chain complete, with a milestone not yet refined whose Entry milestones' folders are documented and whose gating research areas are concluded | `refine` on that milestone, then `validateDocument` on each entry and subgroup file it wrote |
 | A milestone whose Scope names folder module paths, with packages not yet framed | `frame` |
 | Framed packages whose folders are not yet declared | `plan` on each package |
 | Declared folders without module documentation, or updated folders not yet versioned | `generateNode` on each folder |
@@ -114,8 +115,8 @@ Read the repo's state, find the row that matches it, and start from that row's p
 | A built folder with unmet or `@vN`-updated requirement or branch tags | `reviseFiles` |
 | A built folder whose lint or tests failed | `linterComplaint` or `testFailure`, with the verbatim output |
 | A discovery report against built folders | `createCorrection` |
-| A correction the owner has reviewed and released | `applyCorrection` |
-| Every folder of a milestone done | `refine` on the milestone it unblocks |
+| An owner-queue item whose proposed correction the owner has released | `applyCorrection` |
+| Every folder of a milestone's Entry milestones documented | `refine` on that milestone |
 
 ## Running orchestrated
 
@@ -127,11 +128,13 @@ To add a feature to a project already planned, invoke `orchestratePlanning`, ask
 
 ### Building
 
-Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, runs the checks and tests, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean. Its report lists every run, every commit, and the owner queue, and closes with a short handoff you can paste into the next `orchestrate` session.
+Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, runs the checks and tests, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean.
+
+Its report lists every run, every commit, and the open owner-queue items. It writes its handoff to `.agent/handoffs/<role>@<entry sha>.md` at a few signals (after a compaction, at milestone boundaries, at owner-queue changes, every `handoffEveryCommits` commits, and at wrap-up); the next session validates that handoff against disk and takes it as its entry state ([handoff](agents/process/orchestration/handoff.md)). Both orchestrators dispatch each run the moment its path opens, up to `maxConcurrentRuns` (default 8, at most 32) in `.agent/orchestrate/settings.json`.
 
 ### The owner queue
 
-Anything the rules and sources cannot settle waits for you in the owner queue: a question or decision, a discovery report, a proposed correction, a live adapter drift, or a selection that exhausted `loopBound`. The orchestrator keeps working everything that does not depend on it. A planning question is answered in an interview turn. A proposed correction is released by the owner, then applied by `correction`; until it is released, no role works it.
+Anything the rules and sources cannot settle waits for you in the owner queue, a ledger of one file per item under `docs/owner-queue/` ([owner queue ledger](agents/process/orchestration/owner-queue.md)): a question or decision, a discovery report, a proposed correction, a live adapter drift, a pending dependency-map loop pass, a finding held for a later document, a finding against a build-view entry, folders that no longer conform to a changed row or entry, a handoff discrepancy, a deferred item, or a selection that exhausted `loopBound`. The planning orchestrator deletes an item once it resolves. The orchestrator keeps working everything that does not depend on it, and when an item is the only thing holding a path, it asks whether you want to answer it now. A question is answered in an interview turn; one you can't answer becomes research. An answer that changes a build-view entry is marked `answered, awaiting planning update` until `planningCorrection` applies it. A proposed correction is released by setting its item's status to `released`, then applied by `correction`; until it is released, no role works it. An item is deleted only when it resolves.
 
 ## Hand-feeding the planning flow
 
@@ -154,20 +157,21 @@ Anything the rules and sources cannot settle waits for you in the owner queue: a
 
 The chain order, each document's template and output, and the single-author vs. optional multi-author layout are set by [planning-documents](agents/standards/planning/planning-documents/chain.md) and [authors](agents/standards/planning/planning-documents/authors.md); `.agent/orchestrate/settings.json` holds `authors`.
 
-- In single-author mode (`authors` omitted, empty, or holding one entry), every chain document has one flat copy at `docs/planning/<output>` and the multi-author comparison/synthesis JSON stages are omitted; agents never convert a single-author project into a multi-author layout.
+- In single-author mode (`authors` omitted, empty, or holding one entry), every chain document has one flat copy at `docs/planning/<output>` and the business case, critique, and revised business case are still written; agents never convert a single-author project into a multi-author layout.
 - A chain document is ready when every earlier chain document it reads is done and every research area gating it is concluded. Invoke `authorDocument` on it (in multi-author mode, naming the author and, for a review-stage document, the proposal author it reviews, authoring each author's copy).
-- Invoke `validateDocument` on the written document. A clean report means the document is done: make its document commit.
-- A finding routes to `planningCorrection` for the named document; then validate it again. An open question or unresolved finding goes to the owner queue, to answer through `interview`.
-- Once written on disk, `business-case.md`, `business-case-critique.md`, and `business-case-revised.md` (where present) are preserved as-is and are never revised during later revision passes. After any upstream change, invoke `authorDocument` in amend mode on each later revisable chain document, in chain order, each validated before the one after it.
-- The chain is complete when the regenerated dependency map and every active chain document before it are done. Planning ends there. Building begins only when you start it.
+- Invoke `validateDocument` on the written document. It applies each finding against that document whose edit it can state exactly; if it edited, validate it again. A clean report with no edit means the document is done: make its document commit.
+- A finding it could not apply routes to `planningCorrection` for the named document; then validate it again. A finding against a later document waits for that document's next authoring; one against an earlier document in the revision loop waits for the next loop pass; one against a document before the loop, an open question, or an unresolved finding goes to the owner queue, to answer through `interview`.
+- Once written on disk, `business-case.md`, `business-case-critique.md`, and `business-case-revised.md` are preserved as-is and are never revised during later revision passes. After upstream changes, invoke `authorDocument` in amend mode on each stale chain document (each revisable document that reads a changed one), all pending changes together, in chain order, each validated before the one after it; an amendment that changes nothing stops there.
+- The documents from the presumptive dependency map through the milestones form the revision loop, closed by the regenerated dependency map. When the regenerated map changes, run a loop pass; the loop is settled when a regeneration changes nothing, and goes to the owner queue after `loopBound` passes.
+- The chain is complete when every active chain document before the revision loop is done and the loop is settled. Planning ends there. Building begins only when you start it.
 
 ## Hand-feeding the build flow
 
-The build flow works one milestone at a time, in the dependency order of [milestones.md](planning/milestones.md). When hand-feeding, you perform the walk: a folder is ready when every folder it depends on is done, and a folder is done when it is committed and meets its requirements ([workplan-structure](agents/standards/structure/workplan-structure/walk.md)).
+The build flow works one milestone at a time, in the dependency order of [milestones.md](planning/milestones.md); each refined milestone's Scope lives in its entry under `docs/planning/milestones/`. When hand-feeding, you perform the walk: a folder is ready when every folder it depends on is done, and a folder is done when it is committed and meets its requirements ([workplan-structure](agents/standards/structure/workplan-structure/walk.md)).
 
 ### Planning a milestone
 
-- Invoke `refine` on the milestone. It refines the planning documents until the milestone's Scope names each source unit by its folder module path.
+- Invoke `refine` on the milestone once every folder of its Entry milestones is documented and every research area gating it is concluded. It refines the planning documents until the milestone's Scope names each source unit by its folder module path. Invoke `validateDocument` on each entry and subgroup file it wrote, then make its planning-document commit.
 - Invoke `frame` on the milestone. It creates each plan-only package the milestone needs and declares every manifest dependency its folders will use.
 - Invoke `plan` on each package `frame` reports. It declares each plan-only folder at its package root with its cross-references.
 - Invoke `generateNode` on each folder `plan` reports, once the folders it cross-references are validated. It writes the folder's `Requirements:` tags and branch contract.
@@ -177,9 +181,11 @@ The build flow works one milestone at a time, in the dependency order of [milest
 ### Building a folder
 
 - Invoke `implementNode` on a plan-only folder whose dependencies are all done. It writes the folder's files in dependency order and records its RED proofs, then reports its lint evidence, any additions the module documentation did not state, and any error in another folder.
-- Run the package's format, type, lint, documentation, and test checks, as the `orchestrate` prompt lists them under "Check each returned run". A lint failure goes to `linterComplaint` with the verbatim output; a test failure goes to `testFailure` with the verbatim output; any other failed check goes to `reviseFiles` with its output.
+- Run the package's format-check, typecheck, lint, doc, and test categories from `.agent/terminal-guard/allowlist.json` (and advisory when a manifest or lockfile changed), as the `orchestrate` prompt lists them under "Check each returned run". A lint failure goes to `linterComplaint` with the verbatim output; a test failure goes to `testFailure` with the verbatim output; any other failed check goes to `reviseFiles` with its output.
 - `linterComplaint` and `testFailure` each state every in-folder correction as `"replace X with Y"` and halt; tell the same session to apply them, then run the checks and tests again. A defect spanning folders goes to the owner queue, and a pending test waits on its blocking correction.
-- Additions an `implementNode` or `linterComplaint` run states go to `fixNode`, or to `planningCorrection` where an addition's edit lies in a planning document.
+- `implementNode` and `reviseFiles` run their package's tests in their worktree and fix their own in-folder failures before they return; `testFailure` takes only the failures that remain.
+- `validateNode` applies each in-folder finding whose edit it can state exactly; after it edits, run the checks and validate again.
+- Additions and module-documentation edits an `implementNode`, `reviseFiles`, or `linterComplaint` run states go to `fixNode`, or to `planningCorrection` where an addition's edit lies in a planning document.
 - When the checks and tests pass, invoke `validateNode` on the built folder with their output. A finding against its files goes to `reviseFiles`; a finding against its module documentation goes to `fixNode`.
 - When `validateNode` reports the folder clean and every check passes with no error and no warning, make its node commit. The folders that depend on it become ready.
 
@@ -193,10 +199,10 @@ To work a folder file by file instead of by `implementNode`, invoke `start` on t
 
 ### Closing a milestone
 
-When every folder of the milestone is done, the milestones whose Entry milestones it completes become ready: invoke `refine` on the next one.
+A milestone is ready to refine once every folder of its Entry milestones is documented; it does not wait for them to be built. Invoke `refine` on each milestone that becomes ready.
 
 ## When a run goes wrong
 
 - A run that halts with a discovery report has succeeded: read its report and route it as its role's file under [roles](agents/process/roles.md) states, usually to the owner queue or to `createCorrection`.
-- After `loopBound` `validateNode` ↔ `fixNode` cycles, or `validateDocument` ↔ `planningCorrection` cycles, without a clean report, run the validator once more with [insanity-loop](agents/process/turn/insanity-loop.md) prepended; if findings remain, the item goes to the owner queue. Any other selection that fails `loopBound` redispatches goes to the owner queue.
+- After `loopBound` cycles of `validateNode` with `fixNode`, `reviseFiles`, or `planningCorrection` on one unit, or `loopBound` `validateDocument` runs with findings on one document, without a clean report, run the validator once more with [insanity-loop](agents/process/turn/insanity-loop.md) prepended; if findings remain, the item goes to the owner queue. Any other selection that fails `loopBound` redispatches goes to the owner queue.
 - After you reject an agent's edit, hand it `compliance`. When a scope has drifted, hand it `scope`.

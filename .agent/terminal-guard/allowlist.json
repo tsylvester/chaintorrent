@@ -1,66 +1,89 @@
 {
   "description": [
-    "Read-only static-analysis and documentation-check commands the terminal guard permits across Rust, TypeScript, and private external-runtime counterparts.",
-    "DENY BY DEFAULT: an empty 'allow' blocks every terminal command.",
-    "Bind YOUR toolchain by copying entries from 'examples' into 'allow'.",
-    "Each entry is a literal command prefix; a command matches if it equals the entry or begins with the entry followed by a space, and contains no shell metacharacters outside an admitted receipt suffix.",
+    "Terminal commands the terminal guard permits. DENY BY DEFAULT: a command no entry admits is blocked.",
     "Rationale and the two-gate test: docs/agents/process/terminal-policy.md.",
+    "'toolchains' is the one place a tool is named: each language binds its command prefixes by check category (typecheck, lint, format-check, format, doc, test, bench, advisory, fuzz). Bind YOUR toolchain by copying a language's entries from 'examples' into 'toolchains'. A language left unbound admits nothing for it, and a run that needs an unbound category halts with a discovery report naming the binding to add.",
+    "An entry '@<category>' in 'allow', 'root', or 'roles', or a '@<category>' key in 'receipts', stands for every prefix any toolchain binds under that category.",
+    "Each other entry is a literal command prefix; a command matches if it equals the entry or begins with the entry followed by a space, and contains no shell metacharacters outside an admitted receipt suffix.",
     "Prefix matching cannot exclude a trailing --fix or --write flag, so agents must not pass one, per the policy's no-fix rule.",
-    "'cargo fmt --all' is the policy's one admitted formatting exception to the read-only gate, and 'mkdir' its admitted exception for creating empty directories, which the file tools cannot.",
-    "'root' entries are admitted, in addition to 'allow', to a session that carries no role: the root session, where the orchestrator and interactive user-driven sessions run.",
-    "A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' alone.",
-    "'receipts' maps each command prefix that takes a receipt to its receipt file.",
+    "'format' and 'mkdir' are the policy's admitted exceptions to the read-only gate, admitted only to the roles 'roles' names: 'format' rewrites one package's files ('cargo fmt -p <package>'), and 'mkdir' creates empty directories, which the file tools cannot.",
+    "'allow' entries are admitted to every session. 'root' entries are admitted, in addition, to a session that carries no role: the root session, where the orchestrator and interactive user-driven sessions run. 'node --test' in 'root' runs this workflow's own guard and hook tests.",
+    "A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' and the entries 'roles' names for its role.",
+    "'paths' admits the root session a file move or delete: a command whose first word is a key, which passes no flag, and whose every operand lies strictly beneath one of that key's folders. It archives handoffs and deletes resolved owner-queue items (docs/agents/process/orchestration/handoff.md, owner-queue.md).",
+    "'receipts' maps each command prefix or category that takes a receipt to its receipt file.",
     "A command beginning 'git -C <worktree>', where <worktree> lies beneath the 'worktreeRoot' of .agent/orchestrate/settings.json, is judged without that location, and a receipt suffix may name the mapped receipt file beneath such a worktree.",
     "A command under such a prefix may end with the receipt suffix ' 2>&1 | Tee-Object <file>' or ' 2>&1 | tee <file>' naming the file mapped to that prefix; the guard removes an admitted suffix before its metacharacter and prefix checks."
   ],
-  "allow": [
-    "cargo check",
-    "cargo clippy",
-    "cargo doc",
-    "cargo fmt --check",
-    "cargo fmt --all",
-    "forge build",
-    "forge fmt --check",
-    "deno check",
-    "deno lint",
-    "deno doc",
-    "tsc --noEmit",
-    "mkdir"
-  ],
+  "toolchains": {
+    "rust": {
+      "typecheck": ["cargo check"],
+      "lint": ["cargo clippy"],
+      "format-check": ["cargo fmt --check"],
+      "format": ["cargo fmt -p"],
+      "doc": ["cargo doc"],
+      "test": ["cargo test"],
+      "bench": ["cargo bench"],
+      "advisory": ["cargo audit"],
+      "fuzz": ["cargo +nightly fuzz run"]
+    },
+    "solidity": {
+      "typecheck": ["forge build"],
+      "format-check": ["forge fmt --check"],
+      "test": ["forge test"]
+    },
+    "typescript": {}
+  },
+  "allow": ["@typecheck", "@lint", "@format-check", "@doc"],
   "root": [
-    "cargo test",
-    "cargo bench",
-    "forge test",
-    "deno test",
-    "deno bench",
+    "@test",
+    "@bench",
+    "@advisory",
+    "@fuzz",
     "node --test",
     "git diff",
+    "git log",
+    "git rev-parse",
     "git status --porcelain --untracked-files=all",
     "git add --",
+    "git rm --",
     "git commit -m",
     "git worktree list",
     "git worktree add --detach",
     "git worktree remove",
     "git worktree prune",
     "git merge-base --is-ancestor",
-    "git restore --staged --worktree --source",
-    "cargo audit",
-    "cargo +nightly fuzz run"
+    "git restore --staged --worktree --source"
   ],
-  "receipts": {
-    "cargo clippy": "clippy.log",
-    "cargo check": "check.log",
-    "cargo test": "test.log",
-    "cargo audit": "audit.log",
-    "cargo +nightly fuzz run": "fuzz.log"
+  "roles": {
+    "frame": ["@format", "mkdir"],
+    "plan": ["@format", "mkdir"],
+    "correction": ["@format", "mkdir"],
+    "implement": ["@test", "@bench", "@format", "mkdir"],
+    "revise": ["@test", "@bench", "@format", "mkdir"],
+    "lint-complaint": ["@format"],
+    "test-failure": ["@format"]
   },
-  "examples": [
-    "deno check",
-    "deno lint",
-    "deno doc",
-    "tsc --noEmit",
-    "eslint",
-    "biome check",
-    "typedoc"
-  ]
+  "paths": {
+    "mv": [".agent/handoffs/"],
+    "Move-Item": [".agent/handoffs/"],
+    "rm": [".agent/handoffs/", "docs/owner-queue/"],
+    "Remove-Item": [".agent/handoffs/", "docs/owner-queue/"]
+  },
+  "receipts": {
+    "@typecheck": "check.log",
+    "@lint": "lint.log",
+    "@test": "test.log",
+    "@advisory": "audit.log",
+    "@fuzz": "fuzz.log"
+  },
+  "examples": {
+    "typescript": {
+      "typecheck": ["tsc --noEmit", "deno check"],
+      "lint": ["eslint", "biome check", "deno lint"],
+      "format-check": ["prettier --check", "biome format", "deno fmt --check"],
+      "doc": ["typedoc", "deno doc --lint"],
+      "test": ["vitest run", "jest", "node --test", "deno test"],
+      "bench": ["vitest bench", "deno bench"]
+    }
+  }
 }

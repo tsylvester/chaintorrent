@@ -6,6 +6,6 @@ State the observable target from the area's objective: what is observed when the
 
 Write the area's notebook from `research_notebook.md`, holding its purpose and authority, the backward chain, and the research queue, with its other sections empty; and its critical path from `research_critical_path.md`, holding the chain walk with each step's status. Write nothing else.
 
-Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) when the requirements file lacks a requirement the target needs, or two of its requirements conflict.
+Halt with a discovery report (`docs/agents/process/turn/document-halt.md`) when the requirements file lacks a requirement the target needs, or two of its requirements conflict.
 
 End with the report of the role in `docs/agents/process/roles/document/research/research-frame.md`, and sign.

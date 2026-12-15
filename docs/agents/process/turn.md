@@ -8,6 +8,7 @@ The topics every turn and every run reads whole.
 - [Scope](turn/scope.md)
 - [Work Loop](turn/loop.md)
 - [Discovery & Halt](turn/discovery-halt.md)
+- [Document-view halt](turn/document-halt.md)
 - [Output](turn/output.md)
 - [Fidelity](turn/fidelity.md)
 - [Line length priority](turn/line-length.md)

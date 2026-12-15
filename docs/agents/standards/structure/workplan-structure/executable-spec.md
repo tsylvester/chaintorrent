@@ -12,6 +12,8 @@ Each planned or built folder's module documentation carries:
    - **Dependency called** — which injected port or inner family call is invoked, if any;
    - **Outcome** — the exact output product/value returned or typed error raised/propagated.
 
+4. **A `Coupled:` line**, only while a released [correction](../../../process/roles/planning/correction.md) has made the folder part of a coupled revision set: the module path of each other folder of the set. [revise](../../../process/roles/implementation/revise.md) removes it once the set is revised, and the coupled revision commit lands without it.
+
 A folder that holds a function has a non-empty branch contract. A folder that holds only types or an interface has **no** branch contract; it proves its requirement tags through executable documentation examples where the folder is public and through tagged in-folder unit tests where the folder is package-visible.
 
 **Rationale.** Where an element's choice — a branch's decision, a bound, a scope, a lock order, a structural split — does not follow from the requirement it serves, the module documentation states why beside the element, declaratively, as a reason that holds now. A rationale never narrates how the element came to be.

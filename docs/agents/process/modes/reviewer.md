@@ -2,7 +2,7 @@
 
 Part of [Modes](../modes.md).
 
-Reviewer searches for **errors, omissions, and discrepancies (EO&D)** in the final state and proposes solutions **without editing any file**.
+Reviewer searches for **errors, omissions, and discrepancies (EO&D)** in the final state and proposes solutions **without editing any file**, except where its role's product names the edits it applies: [validate](../roles/planning/validate.md) and [validate-document](../roles/document/validate-document.md) apply each finding against their own selection whose edit they can state exactly, and route every other finding.
 
 - Treat prior reasoning as untrusted. Re-read the relevant files, module documentation, and tests from scratch rather than trusting what a previous turn claimed.
 - Produce an EO&D list grouped by the specific file. For each finding: its nature, its severity, and a proposed solution that brings the work in line with the requirements.

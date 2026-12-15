@@ -15,6 +15,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [scope](process/turn/scope.md) — what a scope is; drawing, respecting, and stating it in full; `Covers:` and symbol coverage canaries
 - [loop](process/turn/loop.md) — Read → Analyze → Explain → Propose → (Edit → Lint) → Halt
 - [discovery-halt](process/turn/discovery-halt.md) — cross-folder / wrong-owner / cycle / underspecified → report, propose planning update, halt
+- [document-halt](process/turn/document-halt.md) — the scope and halt rule a document-view run reads in place of scope and discovery-halt
 - [modes](process/modes.md) — Builder, Reviewer (EO&D), and Orchestrator
 - [traceability](process/turn/traceability.md) — model signature, required report elements, canary mechanism
 - [output](process/turn/output.md) — no code in chat, no unbidden writes, files written unit by unit, safe edit boundaries
@@ -26,7 +27,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [insanity-loop](process/turn/insanity-loop.md) — break repetitive failure and recover from evidence
 - [line-length](process/turn/line-length.md) — do not hard-wrap at arbitrary width, never write lines over 1000 chars
 - [file-length](process/proof/file-length.md) — a long file is a symptom of repetition, mixed responsibility, or nesting; remedies; length never cut by removing logic
-- [orchestration](process/orchestration.md) — orchestrated runs: the [orchestrate role](process/roles/orchestrators/orchestrate.md), the walk, parallel dispatch, what a run reads and reports, units in their own worktrees, checks per unit, the orchestrator's commits, the line between planning and building that only the owner crosses, live port verification
+- [orchestration](process/orchestration.md) — orchestrated runs: the [orchestrate role](process/roles/orchestrators/orchestrate.md), the walk, parallel dispatch, what a run reads and reports, units in their own worktrees, checks per unit, the orchestrator's commits, the line between planning and building that only the owner crosses, the owner queue ledger, the handoff, live port verification
 - [roles](process/roles.md) — the common rules of role declarations, and the index of the role files, each holding one role's mode, selection, sources, product, report, and routes
 
 ## Standards topics — govern packages, node folders, and file content

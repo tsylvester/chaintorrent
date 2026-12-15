@@ -3,7 +3,7 @@ name: audittest
 description: auditTest
 disable-model-invocation: true
 ---
-Audit **one** test block — a single `Deno.test`, `t.step`, `it`, or equivalent. The block highlighted in the editor and attached to this command is your scope. How a delivered selection is treated — that it is the user's instruction and not ambient context, and that it bounds the work — is governed by `docs/agents/process/turn/scope.md`, "Context the user hands you".
+Audit **one** test block — a single `test`, `it`, step, or equivalent block of the bound test framework. The block highlighted in the editor and attached to this command is your scope. How a delivered selection is treated — that it is the user's instruction and not ambient context, and that it bounds the work — is governed by `docs/agents/process/turn/scope.md`, "Context the user hands you".
 
 **One block, never a file.** A whole-file pass produces a summary, not an audit: the probes in `docs/agents/standards/testing/tests/derangements.md` are per-block, and each one needs that block's arrangement held in full. If you were handed a file, audit its first block and report how many remain — do not sweep. If the selection spans more than one block, say so and audit only the first.
 

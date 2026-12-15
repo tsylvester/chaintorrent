@@ -1,0 +1,11 @@
+# The dependency map
+
+Part of [Planning documents](../planning-documents.md).
+
+The dependency map is `docs/planning/dependency-map.md` and its subgroup files, written from `review/antithesis_dependency_map.md`:
+
+- **Subgroup.** A dependency group of the map. `docs/planning/dependency-map/README.md` declares each subgroup file, `docs/planning/dependency-map/<subgroup>.md`, and the clusters it holds.
+- **Cluster.** One row of a subgroup file: a set of work that builds together, with its `Import:` and `Export:` ports, each matched by a peer's port. A subgroup file also holds a Mermaid graph of its clusters and its threshold splits: the size at which a cluster is split in two.
+- **Components and condensation graph.** `dependency-map.md` holds one Components row per subgroup and the condensation graph: the acyclic graph of subgroups, each strongly connected set of clusters condensed to one node. Its Sequencing text orders the subgroups.
+- **Source-unit row.** [refine](../../../process/roles/planning/refine.md) refines a cluster in place into source-unit rows, each naming its flat node folder's module path, package ownership, compile-time folder dependencies, ports, and the requirement identifiers it proves. A **refined row** belongs to the build view ([authoring](authoring.md), "Move and link").
+- **Milestones.** The map names no milestone fields. Each milestone's Scope names its clusters by `<subgroup>` / `<cluster>`, in `milestones.md` ([chain](chain.md)).

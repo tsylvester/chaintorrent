@@ -8,6 +8,8 @@ Applies to every orchestrated run, both views, across Rust and TypeScript packag
 
 - [The orchestrator](orchestration/the-orchestrator.md)
 - [Units and worktrees](orchestration/units-and-worktrees.md)
+- [The owner queue ledger](orchestration/owner-queue.md)
+- [The handoff](orchestration/handoff.md)
 - [Detached](orchestration/detached.md)
 - [The line between planning and building](orchestration/planning-building-line.md)
 - [Authority](orchestration/authority.md)

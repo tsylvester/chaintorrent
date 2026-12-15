@@ -18,6 +18,6 @@ For each source unit of this package named in the milestone's Scope, in dependen
 
 Keep all existing declarations in the package root intact. Edit nothing outside this package.
 
-Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) when the milestone names a unit only as an unrefined cluster with no source units (routing to `refine`), when a source unit in the Scope has no row in its subgroup file, or when cross-references would form a folder cycle.
+Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) when the milestone names a unit only as an unrefined cluster with no source units (routing to the owner queue as a finding against the milestone's entry, for `planning-correction`), when a source unit in the Scope has no row in its subgroup file, or when cross-references would form a folder cycle.
 
 End with the report of the role in `docs/agents/process/roles/planning/plan.md`, and sign.

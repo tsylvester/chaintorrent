@@ -39,7 +39,7 @@ pub fn my_entry(deps: &MyEntryDeps, params: MyEntryParams, payload: MyEntryPaylo
 
 ## The TypeScript form
 
-A TypeScript package holds flat child node folders beneath its `src/` library root (`src/myEntry/`). No `*.provides.ts` or `index.ts` barrel re-export files exist. Exported entry folders are exposed by their folder module path through explicit subpath entries in `package.json` or `deno.json`, and internal helper or concrete-type folders are omitted from `exports` so external packages cannot import them:
+A TypeScript package holds flat child node folders beneath its `src/` library root (`src/myEntry/`). No `*.provides.ts` or `index.ts` barrel re-export files exist. Exported entry folders are exposed by their folder module path through explicit subpath entries in the package build manifest's `exports`, and internal helper or concrete-type folders are omitted from `exports` so external packages cannot import them:
 
 ```json
 {

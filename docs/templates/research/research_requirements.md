@@ -3,6 +3,7 @@
 
 {{#section:gated_document}}
 ## Gated Document
+<!-- The chain document the conclusion gates, or `milestone <name>` where the area gates that milestone's refine. -->
 {gated_document}
 {{/section:gated_document}}
 
