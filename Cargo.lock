@@ -863,6 +863,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "concrete-kdf-kmac256"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "canonical-codec",
+ "criterion",
+ "kdf-port",
+ "proptest",
+ "protocol-products",
+ "serde_json",
+ "tiny-keccak",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "const-hex"
 version = "1.19.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
