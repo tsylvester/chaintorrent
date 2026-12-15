@@ -1,102 +1,219 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-   Compiling entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-ep-call\packages\entropy-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.99s
-     Running unittests src\lib.rs (.agent\worktrees\impl-ep-call\target\debug\deps\entropy_port-37b7b2eade3e54fd.exe)
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling rand_core v0.6.4
+   Compiling cpufeatures v0.2.17
+   Compiling allocator-api2 v0.2.22
+   Compiling either v1.18.0
+   Compiling foldhash v0.2.0
+   Compiling itoa v1.0.18
+   Compiling tap v1.0.1
+   Compiling subtle v2.6.1
+   Compiling regex-syntax v0.8.11
+   Compiling once_cell v1.21.4
+   Compiling funty v2.0.0
+   Compiling radium v0.7.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling serde_core v1.0.230
+   Compiling windows-link v0.2.1
+   Compiling ruint v1.21.1
+   Compiling num-traits v0.2.19
+   Compiling bytes v1.12.1
+   Compiling zerocopy v0.8.59
+   Compiling zeroize v1.9.0
+   Compiling derive_more v2.1.1
+   Compiling crunchy v0.2.4
+   Compiling zmij v1.0.23
+   Compiling ciborium-io v0.2.2
+   Compiling bitflags v2.13.2
+   Compiling memchr v2.8.3
+   Compiling anstyle v1.0.15
+   Compiling unarray v0.1.4
+   Compiling clap_lex v1.1.2
+   Compiling spin v0.9.9
+   Compiling getrandom v0.3.4
+   Compiling keccak v0.2.2
+   Compiling wyz v0.5.1
+   Compiling const-hex v1.19.3
+   Compiling itertools v0.14.0
+   Compiling windows-sys v0.61.2
+   Compiling plotters-backend v0.3.7
+   Compiling itertools v0.13.0
+   Compiling tiny-keccak v2.0.2
+   Compiling winapi v0.3.9
+   Compiling libm v0.2.16
+   Compiling rand_core v0.9.5
+   Compiling lazy_static v1.5.1
+   Compiling static_assertions v1.1.0
+   Compiling hashbrown v0.17.1
+   Compiling clap_builder v4.6.10
+   Compiling plonky2_maybe_rayon v1.0.0
+   Compiling cast v0.3.0
+   Compiling alloca v0.4.0
+   Compiling plotters-svg v0.3.7
+   Compiling bitvec v1.1.1
+   Compiling rand v0.9.5
+   Compiling rand_xorshift v0.4.0
+   Compiling anes v0.1.6
+   Compiling alloy-sol-macro-input v1.7.3
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\corr-pc-bn254-halo2\packages\boundary-wrappers)
+   Compiling oorandom v11.1.5
+   Compiling crossbeam-epoch v0.9.21
+   Compiling num-integer v0.1.47
+   Compiling plotters v0.3.7
+   Compiling crossbeam-deque v0.8.8
+   Compiling rayon-core v1.13.0
+   Compiling num-bigint v0.4.8
+   Compiling generic-array v0.14.7
+   Compiling hybrid-array v0.4.15
+   Compiling page_size v0.6.0
+   Compiling winapi-util v0.1.11
+   Compiling rayon v1.12.0
+   Compiling same-file v1.0.6
+   Compiling criterion-plot v0.8.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling walkdir v2.5.1
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling regex-automata v0.4.18
+   Compiling clap v4.6.10
+   Compiling ff v0.13.1
+   Compiling digest v0.11.3
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling group v0.13.0
+   Compiling sha3 v0.11.0
+   Compiling pairing v0.23.0
+   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
+   Compiling alloy-sol-macro-expander v1.7.3
+   Compiling alloy-primitives v1.7.3
+   Compiling tinytemplate v1.2.1
+   Compiling regex v1.13.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling ahash v0.8.17
+   Compiling half v2.7.1
+   Compiling ciborium-ll v0.2.2
+   Compiling rand_chacha v0.3.1
+   Compiling rand_chacha v0.9.0
+   Compiling ciborium v0.2.2
+   Compiling proptest v1.11.0
+   Compiling rand v0.8.8
+   Compiling criterion v0.8.2
+   Compiling alloy-sol-macro v1.7.3
+   Compiling ark-std v0.6.0
+   Compiling ark-serialize v0.6.0
+   Compiling ark-ff v0.6.0
+   Compiling alloy-sol-types v1.7.3
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\corr-pc-bn254-halo2\packages\canonical-codec)
+   Compiling ark-poly v0.6.0
+   Compiling ark-ec v0.6.0
+   Compiling ark-bn254 v0.6.0
+   Compiling ark-bls12-381 v0.6.0
+   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\corr-pc-bn254-halo2\packages\pairing-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.87s
+     Running unittests src\lib.rs (.agent\worktrees\corr-pc-bn254-halo2\target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
 
-running 65 tests
-test acceptance::test::accept_entropy_refuses_invalid_plan_and_request_forms ... ok
-test acceptance::test::accept_entropy_computes_secret_random_bytes_output_forms_across_admitted_boundaries ... ok
-test acceptance::test_refusal_and_mocks::test_support_builders_and_mock_accept_entropy_match_acceptance_signature ... ok
-test acceptance::test_refusal_and_mocks::composition_refusal_display_formats_secret_free_diagnostics_and_error_traits ... ok
-test call::test::call_deps_debug_and_call_params_builders_preserve_registered_identifiers_and_mock_signature ... ok
-test call::test_consumer_contract::consumer_contract_execution_surfaces_fixture_preparation_and_unexpected_composition_refusals ... ok
-test call::test_producer_contract::producer_contract_error_display_and_source_format_secret_free_diagnostics_and_delegate_sources ... ok
-test call::test_consumer_contract_refusals::consumer_contract_error_display_and_source_format_secret_free_diagnostics_and_delegate_sources ... ok
-test call::test_call_dispatch::call_entropy_refuses_unselected_identifier_and_emits_warn_telemetry_in_span ... ok
-test call::test_call_dispatch::call_entropy_dispatches_selected_member_across_await_and_emits_info_telemetry_in_span ... ok
-test declaration::test::draw_bounds_admits_draw_byte_length_discriminates_inside_and_outside_widths ... ok
-test declaration::test::draw_bounds_encloses_accepts_subintervals_and_rejects_wider_intervals ... ok
-test call::test_call_dispatch::call_entropy_surfaces_member_errors_intact_and_emits_structured_warn_telemetry_in_span ... ok
-test declaration::test::draw_bounds_try_new_admits_valid_intervals_and_inspects_bounds ... ok
-test call::test_producer_contract::producer_contract_execution_surfaces_encoding_refusal_composition_refusal_and_non_canonical_diagnostic ... ok
-test call::test_producer_contract::producer_contract_refuses_excessive_sample_count_call_errors_form_mismatches_and_corrupt_receipts ... ok
-test declaration::test::draw_bounds_try_new_refuses_zero_oversized_and_inverted_intervals ... ok
-test declaration::test::draw_form_descriptor_maps_to_memory_only_entropy_secret_descriptor_and_display ... ok
-test declaration::test::handle_scope_enforces_holder_scoped_draw_bounds ... ok
-test declaration::test::handle_scope_try_narrow_admits_subinterval_and_refuses_widening ... ok
-test declaration::test::handle_scope_try_new_refuses_holder_bounds_exceeding_member_bounds ... ok
-test declaration::test::identifier_display_writes_canonical_os_spelling ... ok
-test declaration::test::identifier_name_returns_canonical_os_spelling_for_all_variants ... ok
-test declaration::test::identifier_try_from_name_and_try_from_admit_canonical_os_spelling ... ok
-test declaration::test::identifier_try_from_name_refuses_unknown_or_non_canonical_spellings ... ok
-test declaration::test::request_form_descriptor_inspects_width_and_renders_canonical_display ... ok
-test declaration::test_declaration_and_errors::declaration_error_formats_secret_free_diagnostics_and_chains_secret_wrapper_source ... ok
-test declaration::test_declaration_and_errors::declaration_try_new_refuses_invalid_draw_bounds ... ok
-test declaration::test_declaration_and_errors::declaration_try_new_binds_metadata_accessors_and_fold_predicates ... ok
-test declaration::test_declaration_and_errors::declaration_try_with_handle_scope_narrows_draw_bounds_and_refuses_widening ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_secret_types_implement_constant_time_equality_and_partial_eq ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_view_product_and_output_expose_form_descriptors_alone_without_secret_leakage ... ok
-test call::test_consumer_contract::consumer_contract_refuses_excessive_sample_count_and_accepted_sample_call_form_and_decode_failures ... ok
-test declaration::test_draw_product::draw_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_secret_frames ... ok
-test declaration::test_draw_product::draw_product_encode_refuses_out_of_bounds_wrong_material_and_mismatched_widths ... ok
-test declaration::test_draw_product::draw_product_encodes_canonical_secret_frame_and_decodes_memory_only_receipt ... ok
-test declaration::test_draw_diagnostics_and_equality::draw_product_keyed_digest_computes_domain_separated_digest_and_propagates_errors ... ok
-test declaration::test_request_product::entropy_input_projects_request_form_descriptor_without_decoding_bytes ... ok
-test declaration::test_request_product::request_product_encode_refuses_out_of_bounds_and_mismatched_widths ... ok
-test declaration::test_request_product::request_product_decode_receipt_refuses_invalid_accepted_forms_and_malformed_frames ... ok
-test declaration::test_request_product::request_product_encodes_canonical_frame_and_decodes_receipt_across_bounds ... ok
-test error::test::cause_kind_name_and_display_map_both_arms_to_distinct_canonical_spellings ... ok
-test error::test::disposition_is_pre_effect_classifies_pre_effect_and_post_or_in_flight_dispositions ... ok
-test error::test::disposition_name_and_display_map_all_variants_to_distinct_canonical_spellings ... ok
-test error::test::error_cause_constructors_wrap_and_classify_member_source_and_refusal_detail ... ok
-test error::test::refusal_detail_display_formats_secret_free_diagnostics_without_raw_payload_bytes ... ok
-test error::test::refusal_detail_kind_name_maps_all_six_variants_to_distinct_canonical_spellings ... ok
-test error::test::slot_name_and_display_map_to_canonical_declaration_slot_spellings ... ok
-test error::test_error::entropy_error_debug_and_display_render_secret_free_diagnostics_for_member_sources_and_refusal_details ... ok
-test error::test_error::entropy_error_downcast_member_source_rejects_mismatched_type_without_altering_source ... ok
-test error::test_error::entropy_error_from_member_source_boxes_opaque_source_and_reports_no_refusal_detail ... ok
-test error::test_error::entropy_error_from_refusal_detail_preserves_detail_and_reports_no_member_source ... ok
-test error::test_error::entropy_error_new_from_constructor_params_binds_disposition_and_cause ... ok
-test error::test_error::entropy_error_partial_eq_evaluates_disposition_cause_arm_and_refusal_detail_excluding_opaque_sources ... ok
-test error::test_error::entropy_error_std_error_source_exposes_member_source_and_hides_refusal_details ... ok
-test port::test::dyn_entropy_port_handles_dispatch_pending_send_futures_to_memory_only_secret_outputs ... ok
-test port::test::port_params_builder_and_value_traits_preserve_admitted_draw_width ... ok
-test port::test::port_payload_builder_and_fresh_envelope_apply_selective_field_overrides ... ok
-test port::test_error::dyn_entropy_port_refuses_unaccepted_or_malformed_request_receipts_with_value_refusal ... ok
-test port::test_error::dyn_entropy_port_surfaces_pre_effect_failure_with_recoverable_opaque_member_source ... ok
-test call::test_producer_contract::producer_contract_verifies_boundary_and_seeded_interior_samples_across_full_narrowed_and_singleton_bounds ... ok
-test declaration::test_request_product::seeded_request_form_samples_conform_and_malformed_generators_are_refused ... ok
-test call::test_consumer_contract_refusals::consumer_contract_detects_fold_and_member_boundary_and_malformed_encoding_violations ... ok
-test call::test_consumer_contract::consumer_contract_verifies_accepted_samples_boundary_refusals_and_malformed_encodings_across_bounds ... ok
-test declaration::test_draw_diagnostics_and_equality::seeded_draw_form_samples_conform_and_malformed_generators_are_refused ... ok
+running 71 tests
+test bls12_381_arkworks::test::try_new_and_declaration_report_validated_bls12_381_capability_properties ... ok
+test bls12_381_halo2curves::test::scalar_field_constants_ring_arithmetic_and_inversion_satisfy_bls12_381_fr_laws ... ok
+test bls12_381_halo2curves::test::scalar_trait_contracts_redact_debug_compare_constant_time_and_zeroize_limbs ... ok
+test bls12_381_arkworks::test_scalars::scalar_constants_and_is_zero_distinguish_zero_and_nonzero_residues ... ok
+test bls12_381_arkworks::test::scalar_constant_time_equality_matches_equal_residues ... ok
+test bls12_381_arkworks::test::scalar_constant_time_equality_rejects_distinct_residues ... ok
+test bls12_381_arkworks::test_scalars::decode_scalar_and_encode_scalar_round_trip_canonical_boundary_residues ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::encode_secret_scalar_surfaces_custody_refusals_and_wraps_valid_canonical_bytes ... ok
+test bls12_381_arkworks::test::scalar_debug_redacts_private_field_limbs ... ok
+test bls12_381_arkworks::test_scalars::scalar_ring_arithmetic_and_inversion_enforce_prime_field_laws ... ok
+test bls12_381_halo2curves::test::try_new_constructs_validated_bls12_381_declaration_and_copy_eq_capability ... ok
+test bls12_381_arkworks::test_scalars::decode_scalar_refuses_invalid_lengths_non_canonical_values_and_disallowed_zero ... ok
+test bls12_381_arkworks::test::scalar_zeroize_and_drop_scrub_nonzero_field_state_to_additive_identity ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_secret_wide_scalar_refuses_invalid_inputs_and_matches_public_reduction ... ok
+test bls12_381_arkworks::test_scalars::decode_secret_scalar_enforces_canonicality_and_decodes_valid_secret_in_place ... ok
+test bls12_381_arkworks::test_point_refusals::point_codecs_and_subgroup_checks_refuse_malformed_out_of_field_and_off_curve_encodings ... ok
+test bls12_381_arkworks::test::source_group_elements_compare_by_curve_equivalence_and_render_vendor_free_debug ... ok
+test bls12_381_arkworks::test_groups_and_codecs::group_constants_identity_predicates_and_arithmetic_satisfy_prime_subgroup_laws ... ok
+test bls12_381_arkworks::test::test_support_builders_construct_deterministic_overridable_bls12_381_objects ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_wide_scalar_enforces_64_byte_width_zero_policy_and_exact_mod_r_reduction ... ok
+test bls12_381_halo2curves::test_scalar_codecs::decode_scalar_and_encode_scalar_enforce_canonical_bounds_and_zero_policy ... ok
+test bls12_381_halo2curves::test_scalar_codecs::secret_scalar_decode_and_encode_enforce_validation_and_custody_descriptors ... ok
+test bls12_381_halo2curves::test_point_codecs::point_codecs_and_subgroup_checks_classify_length_framing_field_and_locus_refusals ... ok
+test bls12_381_halo2curves::test_scalar_codecs::wide_scalar_reduction_and_secret_wide_reduction_match_exact_512_bit_big_endian_mod_r ... ok
+test bls12_381_arkworks::test_groups_and_codecs::msm_enforces_arity_bounds_and_matches_sequential_accumulation ... ok
+test bls12_381_halo2curves::test_groups_and_codecs::group_elements_compare_by_projective_equivalence_and_format_vendor_free_debug ... ok
+test bls12_381_arkworks::test_groups_and_codecs::point_codecs_match_published_eip2537_and_cfrg_vectors_and_round_trip ... ok
+test bls12_381_arkworks::test_subgroups::subgroup_checks_and_decoders_classify_cofactor_cosets_and_enforce_identity_policy ... ok
+test pairing_trait::test::pairing_curve_identifier_resolves_geometry_and_ephemeral_secret_descriptors ... ok
+test bls12_381_halo2curves::test_point_codecs::subgroup_checks_identity_policy_and_eip_2537_cfrg_wire_layouts_match_published_conventions ... ok
+test pairing_trait::test::pairing_curve_identifier_spelling_tag_and_from_name_enforce_closed_set ... ok
+test pairing_trait::test::pairing_identifier_domain_maps_every_variant_to_distinct_spelling_and_nonzero_tag ... ok
+test bn254_arkworks::test_scalars::bn254_arkworks_decode_scalar_and_secret_scalar_enforce_length_modulus_and_zero_policy ... ok
+test bls12_381_halo2curves::test::test_support_builders_construct_deterministic_overridable_bls12_381_objects ... ok
+test bn254_arkworks::test::bn254_arkworks_scalar_constant_time_eq_and_partial_eq_distinguish_residues ... ok
+test pairing_trait::test::pairing_verifier_form_identifier_enforces_spelling_tag_g2_support_and_from_name ... ok
+test pairing_trait::test::target_group_encoding_identifier_enforces_spelling_tag_curve_width_and_from_name ... ok
+test pairing_trait::test_conformance_and_parity::generic_element_builders_construct_deterministic_prime_subgroup_elements_without_default_bounds ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::pairing_products_enforce_arity_bounds_and_verify_boolean_product_identities ... ok
+test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_detects_representation_and_target_group_divergences ... ok
+test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_passes_across_matching_independent_backends ... ok
+test bn254_arkworks::test_scalars::bn254_arkworks_scalar_ring_arithmetic_and_inversion_hold ... ok
+test bn254_arkworks::test::bn254_arkworks_try_new_and_declaration_report_validated_bn254_eip197_descriptor ... ok
+test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_detects_contract_violations ... ok
+test bn254_arkworks::test_scalars::bn254_arkworks_encode_secret_scalar_maps_custody_refusals_and_emits_32_byte_wrapper ... ok
+test bn254_arkworks::test::bn254_arkworks_scalar_debug_redacts_secret_limbs ... ok
+test pairing_trait::test_policy_identifiers::policy_and_format_identifiers_enforce_spellings_tags_and_domain_tagged_from_name ... ok
+test pairing_trait::test_declaration_and_admission::admit_pairing_collaborator_enforces_suite_parameter_matching_and_refusal_precedence ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_admits_valid_curves_and_exposes_properties ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_refuses_incompatible_identifiers_and_modulus ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_error_formats_secret_free_diagnostics_and_delegates_custody_source ... ok
+test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_passes_on_conformant_prime_order_capability ... ok
+test bn254_arkworks::test::build_bn254_arkworks_builders_construct_capability_and_seeded_elements ... ok
+test bn254_arkworks::test_scalars::bn254_arkworks_reduce_wide_scalar_and_secret_wide_scalar_enforce_bounds_and_modular_reduction ... ok
+test bn254_arkworks::test::bn254_arkworks_scalar_zeroize_and_drop_overwrite_all_limbs_in_place ... ok
+test bn254_arkworks::test_scalars::bn254_arkworks_scalar_constants_zero_detection_and_public_encoding_hold ... ok
+test bn254_arkworks::test_groups_and_codecs::bn254_arkworks_source_group_laws_and_constant_time_mul_hold ... ok
+test bn254_arkworks::test_groups_and_codecs::bn254_arkworks_msm_enforces_arity_bounds_and_accumulates_prime_subgroup_terms ... ok
+test bn254_arkworks::test::bn254_arkworks_source_group_elements_evaluate_projective_equality_and_private_debug ... ok
+test bn254_arkworks::test_point_codecs::bn254_arkworks_point_codecs_round_trip_and_enforce_identity_policy ... ok
+test bn254_arkworks::test_point_codecs::bn254_arkworks_point_codecs_and_subgroup_checks_refuse_malformed_and_coset_inputs ... ok
+test bls12_381_halo2curves::test_pairing_products::pairing_product_verdicts_arity_bounds_and_custody_refusals_hold ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_surfaces_secret_wrapper_custody_refusals_unchanged ... ok
+test bn254_arkworks::test_pairing_products::bn254_arkworks_pairing_product_enforces_arity_bounds_and_boolean_verdicts ... ok
+test bn254_arkworks::test_pairing_products::bn254_arkworks_encode_pairing_product_enforces_custody_and_matches_exact_multipair_oracle ... ok
+test bls12_381_halo2curves::test_pairing_products::encode_pairing_product_matches_exact_num_bigint_exponentiation_and_arkworks_cfrg_tower ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_matches_exact_num_bigint_miller_loop_exponentiation_and_cfrg_tower_order ... ok
+test bls12_381_arkworks::test_conformance::bls12_381_arkworks_passes_full_pairing_capability_conformance_suite ... ok
+test bn254_arkworks::test::bn254_arkworks_passes_conformance_runner_and_num_bigint_exact_miller_loop_oracle ... ok
+test bls12_381_halo2curves::test_pairing_and_conformance::bls12_381_halo2curves_passes_full_pairing_capability_conformance_and_eip_2537_vectors ... ok
+test bls12_381_halo2curves::test_groups_and_codecs::source_group_laws_and_bounded_msm_hold_across_g1_and_g2 ... ok
 
-test result: ok. 65 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
 
-   Doc-tests entropy_port
+   Doc-tests pairing_capability
 
 running 19 tests
-test packages\entropy-port\src\call\interface.rs - call::interface::EntropyCallFn (line 109) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyRequestProduct (line 196) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyIdentifier (line 43) ... ok
-test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyAcceptanceFn (line 134) ... ok
-test packages\entropy-port\src\call\mod.rs - call::call_entropy (line 373) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyDisposition (line 11) ... ok
-test packages\entropy-port\src\call\producer_contract.rs - call::producer_contract::run_entropy_producer_contract (line 218) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDeclaration (line 398) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 201) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyDrawProduct (line 252) ... ok
-test packages\entropy-port\src\acceptance\interface.rs - acceptance::interface::EntropyCompositionRefusal (line 32) ... ok
-test packages\entropy-port\src\port\interface.rs - port::interface::EntropyPortPayload (line 31) ... ok
-test packages\entropy-port\src\call\interface.rs - call::interface::EntropyCallDeps (line 29) ... ok
-test packages\entropy-port\src\port\interface.rs - port::interface::IEntropyPort (line 218) ... ok
-test packages\entropy-port\src\declaration\interface.rs - declaration::interface::EntropyHandleScope (line 100) ... ok
-test packages\entropy-port\src\acceptance\mod.rs - acceptance::accept_entropy (line 96) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropySlot (line 55) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyRefusalDetail (line 98) ... ok
-test packages\entropy-port\src\error\interface.rs - error::interface::EntropyError (line 237) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG1Element (line 201) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesG1Element (line 199) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 13) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksScalar (line 143) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG2Element (line 252) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesScalar (line 152) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesPairing (line 13) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesG2Element (line 266) ... ok
+test packages\pairing-capability\src\pairing_trait\declaration_and_admission.rs - pairing_trait::declaration_and_admission::admit_pairing_collaborator (line 72) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityDeclaration (line 262) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityError (line 365) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingIdentifierDomain (line 73) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCurveIdentifier (line 119) ... ok
+test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksG1Element (line 127) ... ok
+test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksG2Element (line 176) ... ok
+test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksScalar (line 78) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 51) ... ok
+test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksPairingCapability (line 17) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesPairing (line 49) ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
 
-all doctests ran in 1.36s; merged doctests compilation took 1.18s
+all doctests ran in 1.64s; merged doctests compilation took 1.28s

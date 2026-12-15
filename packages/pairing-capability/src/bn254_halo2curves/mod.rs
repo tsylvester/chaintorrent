@@ -22,13 +22,14 @@
 //!   `Bn254Halo2CurvesPairing::try_new(params: Bn254Halo2CurvesPairingConstructorParams) -> Bn254Halo2CurvesPairingReturn`
 //!   holding the validated `PairingCapabilityDeclaration` (`PairingCurveIdentifier::Bn254`,
 //!   `PairingVerifierFormIdentifier::G1ArithmeticOnly`, `TargetGroupEncodingIdentifier::Bn254Eip197`,
-//!   `BN254_SCALAR_MODULUS_BE`) and precomputed nonzero `halo2curves::bn256::Fr` exact-exponent adjustment scalar
-//!   inverting `halo2curves::bn256`'s Fuentes-Castañeda final-exponentiation reduced-pairing multiple
-//!   (`2x(6x^2 + 3x + 1) mod r` for `x = 4965661367192848881`, oriented to `EIP-197`'s optimal ate Miller loop) so
-//!   `encode_pairing_product` equals the `EIP-197` optimal ate Miller loop raised to exact `(p^12 - 1) / r`. Construction
-//!   exposes `try_new` returning `Bn254Halo2CurvesPairingReturn` because `PairingCapabilityDeclaration::try_new` and
-//!   `halo2curves::bn256::Fr` inversion return fallible outcomes under workspace `unwrap`, `expect`, and `panic` denial,
-//!   while fixed curve-consistent `BN254` constants admit zero failure input.
+//!   `BN254_SCALAR_MODULUS_BE`) with zero post-final-exponentiation `halo2curves::bn256::Fr` adjustment scalar.
+//!   Rationale: `halo2curves::bn256` (`bn256/engine.rs`) evaluates the `(p^6 - 1)(p^2 + 1)` easy part followed by the
+//!   Scott/Beuchat hard-part polynomial `(p^4 - p^2 + 1) / r` (`1 mod r`), so `MillerLoopResult::final_exponentiation`
+//!   already raises the `EIP-197` optimal ate Miller loop directly to exact `(p^12 - 1) / r` matching
+//!   `TargetGroupEncodingIdentifier::Bn254Eip197` (`CR-10`); `Bn254Halo2CurvesPairing::try_new` returns
+//!   `Bn254Halo2CurvesPairingReturn` because `PairingCapabilityDeclaration::try_new` returns a fallible outcome under
+//!   workspace `unwrap`, `expect`, and `panic` denial while fixed curve-consistent `BN254` constants admit zero failure
+//!   input.
 //! - Owned opaque `IPairingCapability` associated types keeping `halo2curves::bn256` representations private:
 //!   - `Bn254Halo2CurvesScalar` (`Clone`, redacted `Debug`, `PartialEq`, `Eq`, `subtle::ConstantTimeEq`,
 //!     `zeroize::Zeroize`, `Drop`, `zeroize::ZeroizeOnDrop`, `Send + Sync + 'static`, omitting `Copy` so private
@@ -67,15 +68,14 @@
 //! - `BRANCH-CONSTRUCT-CAPABILITY`: Condition: caller supplies `Bn254Halo2CurvesPairingConstructorParams`.
 //!   Decision: constructs the validated `BN254` `PairingCapabilityDeclaration` (`PairingCurveIdentifier::Bn254`,
 //!   `PairingVerifierFormIdentifier::G1ArithmeticOnly`, `TargetGroupEncodingIdentifier::Bn254Eip197`,
-//!   `BN254_SCALAR_MODULUS_BE`) via `PairingCapabilityDeclaration::try_new` and precomputes in `halo2curves::bn256::Fr`
-//!   the nonzero multiplicative inverse of `halo2curves::bn256`'s Fuentes-Castañeda final-exponentiation reduced-pairing
-//!   multiple (`2x(6x^2 + 3x + 1) mod r` for Barreto-Naehrig parameter `x = 4965661367192848881`, oriented so raising the
-//!   final-exponentiated target-group element in `GT` to that scalar inverse equals the `EIP-197` optimal ate Miller loop
-//!   over `Fp2 = Fp[u]/(u^2 + 1)`, `Fp6 = Fp2[v]/(v^3 - (u + 9))`, `Fp12 = Fp6[w]/(w^2 - v)` raised to exact
-//!   `(p^12 - 1) / r`).
+//!   `BN254_SCALAR_MODULUS_BE`) via `PairingCapabilityDeclaration::try_new` with zero post-final-exponentiation
+//!   `halo2curves::bn256::Fr` adjustment scalar because `halo2curves::bn256` `MillerLoopResult::final_exponentiation`
+//!   (`bn256/engine.rs`) evaluates the Scott/Beuchat hard-part polynomial `(p^4 - p^2 + 1) / r` (`1 mod r`), already
+//!   raising the `EIP-197` optimal ate Miller loop over `Fp2 = Fp[u]/(u^2 + 1)`, `Fp6 = Fp2[v]/(v^3 - (u + 9))`,
+//!   `Fp12 = Fp6[w]/(w^2 - v)` directly to exact `(p^12 - 1) / r` for `TargetGroupEncodingIdentifier::Bn254Eip197`.
 //!   Dependency: `PairingCapabilityDeclaration::try_new` from [`crate::pairing_trait`].
 //!   Outcome: returns `Ok(Bn254Halo2CurvesPairing)` in `Bn254Halo2CurvesPairingReturn` holding the validated
-//!   `PairingCapabilityDeclaration` and precomputed exact-exponent `Fr` adjustment scalar.
+//!   `PairingCapabilityDeclaration`.
 //!
 //! Branches (`Bn254Halo2CurvesScalar`, `Bn254Halo2CurvesG1Element`, and `Bn254Halo2CurvesG2Element` trait implementations):
 //! - `BRANCH-SCALAR-DEBUG-REDACTED`: Condition: `Bn254Halo2CurvesScalar` formatted through `std::fmt::Debug`.
@@ -425,11 +425,13 @@
 //!   `1 <= payload.terms.len() <= MAX_PAIRING_PRODUCT_PAIRS` (`32`) and
 //!   `params.form_descriptor.declared_byte_length() == BN254_TARGET_GROUP_BYTES` (`384`).
 //!   Decision: evaluates `halo2curves::bn256::multi_miller_loop` and `MillerLoopResult::final_exponentiation` over
-//!   `payload.terms`, raises the reduced target-group output in `GT` to `self`'s precomputed exact-exponent `Fr`
-//!   adjustment scalar so the resulting `Fq12` element equals the `EIP-197` optimal ate Miller loop over
-//!   `Fp2 = Fp[u]/(u^2 + 1)`, `Fp6 = Fp2[v]/(v^3 - (u + 9))`, `Fp12 = Fp6[w]/(w^2 - v)` raised to exact `(p^12 - 1) / r`,
-//!   serializes the `12` unpadded `32`-byte big-endian `Fp` coefficients (reversing `halo2curves::bn256::Fq::to_bytes`
-//!   little-endian limb bytes into canonical big-endian order) in `TargetGroupEncodingIdentifier::Bn254Eip197` order
+//!   affine-converted non-identity pairs of `payload.terms` (yielding `Gt::identity()` / `Fq12::ONE` when every pair
+//!   carries an identity operand), directly obtaining the `EIP-197` optimal ate Miller loop over `Fp2 = Fp[u]/(u^2 + 1)`,
+//!   `Fp6 = Fp2[v]/(v^3 - (u + 9))`, `Fp12 = Fp6[w]/(w^2 - v)` raised to exact `(p^12 - 1) / r` via
+//!   `halo2curves::bn256`'s `(p^6 - 1)(p^2 + 1)` easy part and Scott/Beuchat `(p^4 - p^2 + 1) / r` (`1 mod r`) hard-part
+//!   polynomial with zero post-final-exponentiation scalar adjustment, serializes the `12` unpadded `32`-byte big-endian
+//!   `Fp` coefficients (reversing `halo2curves::bn256::Fq::to_bytes` little-endian limb bytes into canonical big-endian
+//!   order) in `TargetGroupEncodingIdentifier::Bn254Eip197` order
 //!   `c0.c0.c0, c0.c0.c1, c0.c1.c0, c0.c1.c1, c0.c2.c0, c0.c2.c1, c1.c0.c0, c1.c0.c1, c1.c1.c0, c1.c1.c1, c1.c2.c0, c1.c2.c1`
 //!   (`384` bytes), zeroizes transient `Fq12`/`Gt` and stack buffers, and moves the `384`-byte vector into
 //!   `SecretWrapper::try_new`.
