@@ -1,12 +1,12 @@
-   Compiling chain-forms-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-chain-forms-port-error\packages\chain-forms-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.88s
-     Running unittests src\lib.rs (target\debug\deps\chain_forms_port-f2d23b842f7d3f6c.exe)
+   Compiling storage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-error\packages\storage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.51s
+     Running unittests src\lib.rs (target\debug\deps\storage_port-9cfc6e5b66afc473.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests chain_forms_port
+   Doc-tests storage_port
 
 running 0 tests
 
