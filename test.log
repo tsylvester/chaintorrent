@@ -1,55 +1,49 @@
-    Blocking waiting for file lock on build directory
-   Compiling cfg-if v1.0.5
-   Compiling typenum v1.20.1
-   Compiling cpufeatures v0.2.17
-   Compiling foldhash v0.2.0
-   Compiling itoa v1.0.18
-   Compiling bytes v1.12.1
-   Compiling regex-syntax v0.8.11
-   Compiling unarray v0.1.4
-   Compiling bitflags v2.13.2
-   Compiling zeroize v1.9.0
-   Compiling subtle v2.6.1
-   Compiling zerocopy v0.8.59
-   Compiling ruint v1.21.1
-   Compiling crunchy v0.2.4
-   Compiling num-traits v0.2.19
-   Compiling derive_more v2.1.1
-   Compiling keccak v0.2.2
-   Compiling getrandom v0.3.4
-   Compiling const-hex v1.19.3
-   Compiling tiny-keccak v2.0.2
-   Compiling rand_core v0.9.5
-   Compiling alloy-sol-macro-input v1.7.3
-   Compiling hashbrown v0.17.1
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-error\packages\boundary-wrappers)
-   Compiling hybrid-array v0.4.15
-   Compiling rand_xorshift v0.4.0
-   Compiling rand v0.9.5
-   Compiling ppv-lite86 v0.2.21
-   Compiling block-buffer v0.12.1
-   Compiling crypto-common v0.2.2
-   Compiling rand_chacha v0.9.0
-   Compiling digest v0.11.3
-   Compiling proptest v1.11.0
-   Compiling sha3 v0.11.0
-   Compiling alloy-sol-macro-expander v1.7.3
-   Compiling alloy-primitives v1.7.3
-   Compiling alloy-sol-macro v1.7.3
-   Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-error\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-error\packages\protocol-products)
-   Compiling idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-error\packages\idempotency-store-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 06s
-     Running unittests src\lib.rs (.agent\worktrees\gen-idempotency-store-port-error\target\debug\deps\idempotency_store_port-30cb39b9b8853db5.exe)
+    Blocking waiting for file lock on package cache
+   Compiling lattice-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-lc-ntt_ring\packages\lattice-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.26s
+     Running unittests src\lib.rs (.agent\worktrees\impl-lc-ntt_ring\target\debug\deps\lattice_capability-9f46020b008935d3.exe)
 
-running 0 tests
+running 30 tests
+test ntt_ring::test::cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported ... ok
+test ntt_ring::test::cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown ... ok
+test ntt_ring::test::cyclotomic_degree_metadata_returns_distinct_canonical_dimensions ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes ... ok
+test ntt_ring::test::splitting_kind_and_signed_operation_names_are_distinct_and_canonical ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes ... ok
+test ntt_ring::test::composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse ... ok
+test ntt_ring::test_polynomials_and_errors::ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound ... ok
+test ntt_ring::test_polynomials_and_errors::lattice_ring_error_display_and_source_cover_all_thirty_two_variants ... ok
+test ntt_ring::test_polynomials_and_errors::signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion ... ok
+test ntt_ring::test_polynomials_and_errors::crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors ... ok
+test ntt_ring::test_secret_conformance::signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_ring_ops::sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow ... ok
+test ntt_ring::test_ring_ops::scale_mod_checks_ring_then_scalar_bound_and_reduces_products ... ok
+test ntt_ring::test_ring_ops::add_mod_enforces_ring_matching_and_computes_modular_sum ... ok
+test ntt_ring::test_norms_packing::unsigned_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_norms_packing::u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip ... ok
+test ntt_ring::test_ring_ops::signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results ... ok
+test ntt_ring::test_crt_subring_radix::subring_split_and_join_enforce_degrees_and_interleave_isometrically ... ok
+test ntt_ring::test_ring_ops::conjugate_embed_signed_and_center_lift_satisfy_ring_contracts ... ok
+test ntt_ring::test_polynomials_and_errors::polynomial_drop_zeroizes_ring_signed_and_ntt_buffers ... ok
+test ntt_ring::test_crt_subring_radix::radix_2_18_decompose_and_recombine_enforce_bijective_canonical_limbs ... ok
+test ntt_ring::test_ring_ops::signed_conjugate_and_signed_negacyclic_mul_enforce_contracts ... ok
+test ntt_ring::test_ntt::ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings ... ok
+test ntt_ring::test_ntt::ntt_inner_product_and_multiply_polynomials_enforce_bounds_and_match_direct_sum_of_products ... ok
+test ntt_ring::test_crt_subring_radix::composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution ... ok
+test ntt_ring::test_secret_conformance::secret_wrapper_polynomial_packing_and_unpacking_enforce_constant_time_bounds_and_round_trip ... ok
+test ntt_ring::test_norms_packing::polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts ... ok
+test ntt_ring::test_ntt::ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds ... ok
+test ntt_ring::test_conformance::run_lattice_ring_conformance_verifies_all_parameter_rings_and_detects_law_violations ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
 
-   Doc-tests idempotency_store_port
+   Doc-tests lattice_capability
 
-running 0 tests
+running 3 tests
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::CyclotomicDegree (line 91) ... ok
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::PrimeRingDescriptor (line 179) ... ok
+test packages\lattice-capability\src\ntt_ring\interface_ops.rs - ntt_ring::interface_ops::LatticeRingEngine (line 31) ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
+all doctests ran in 3.58s; merged doctests compilation took 3.47s

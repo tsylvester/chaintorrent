@@ -759,3 +759,252 @@
 //!   Decision: all algebraic, norm, CRT, subring, radix-`2^{18}`, and public/secret packing conformance checks complete without discrepancy.
 //!   Dependency: `ILatticeRingCapability` methods, `build_seeded_ring_polynomial`, `build_seeded_signed_polynomial`.
 //!   Outcome: returns `Ok(LatticeRingConformanceSuccessReturn { cases_verified })`.
+
+mod capability_impl;
+mod crt_subring_radix;
+mod descriptors;
+mod error_fmt;
+mod interface;
+mod interface_crt_radix;
+mod interface_error;
+mod interface_ops;
+mod interface_packing;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_packing_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_crt_radix;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ntt_crt;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_packing;
+mod norms_packing;
+mod ntt;
+mod ntt_crt_tables;
+mod number_theory;
+mod ring_ops;
+mod secret_packing;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_crt_subring_radix;
+#[cfg(test)]
+mod test_norms_packing;
+#[cfg(test)]
+mod test_ntt;
+#[cfg(test)]
+mod test_polynomials_and_errors;
+#[cfg(test)]
+mod test_ring_ops;
+#[cfg(test)]
+mod test_secret_conformance;
+
+pub use self::interface::{
+    C12_CAT3_CS_P, C12_CAT3_STAT_P, C12_CAT5_CS_P, C12_CAT5_STAT_P, CT_MLWE_CAT3_NTT_P,
+    CT_MLWE_CAT5_NTT_P, CompositeCrtRingDescriptor, CompositeCrtRingDescriptorConstructorParams,
+    CompositeCrtRingDescriptorTryNewReturn, CrtRingPolynomial, CrtRingPolynomialConstructorParams,
+    CrtRingPolynomialTryNewReturn, CyclotomicDegree, CyclotomicDegreeTryFromDegreeReturn,
+    CyclotomicDegreeTryFromNameReturn, E77_SET1_Q, E77_SET2_P, E77_SET2_Q2, LatticeRingError,
+    MAX_MODULE_DIMENSION, MAX_PRIME_MODULUS, MAX_RADIX_2_18_LIMBS, MAX_SECRET_PACKED_BOUND,
+    MAX_SIGNED_BIT_PACK_WIDTH, MAX_UNSIGNED_BIT_PACK_WIDTH, MIN_BIT_PACK_WIDTH, MIN_PRIME_MODULUS,
+    ModulusSplittingKind, NTT_INCOMPLETE_LAYERS_D128, NTT_INCOMPLETE_LAYERS_D256,
+    NTT_QUADRATIC_SLOTS_D128, NTT_QUADRATIC_SLOTS_D256, NttPolynomial, PrimeRingDescriptor,
+    PrimeRingDescriptorConstructorParams, PrimeRingDescriptorTryNewReturn, QuadraticSlot,
+    RADIX_2_18_BASE, RADIX_2_18_MAX_DIGIT, RADIX_2_18_MIN_DIGIT, RADIX_2_18_SHIFT,
+    RING_DEGREE_PRIMARY, RING_DEGREE_ZKP, Radix2Pow18Split, RingPolynomial,
+    RingPolynomialConstructorParams, RingPolynomialTryNewReturn, SignedPolynomial,
+    SignedPolynomialConstructorParams, SignedPolynomialTryNewReturn, SignedRingOperation,
+};
+pub use self::interface_ops::{
+    CenterLiftParams, CenterLiftPayload, CenterLiftReturn, CenterLiftSuccessReturn,
+    CrtEmbedSignedParams, CrtEmbedSignedPayload, CrtEmbedSignedReturn, CrtEmbedSignedSuccessReturn,
+    CrtMultiplyParams, CrtMultiplyPayload, CrtMultiplyReturn, CrtMultiplySuccessReturn,
+    CrtReconstructCenteredParams, CrtReconstructCenteredPayload, CrtReconstructCenteredReturn,
+    CrtReconstructCenteredSuccessReturn, DecomposeRadix2Pow18Params, DecomposeRadix2Pow18Payload,
+    DecomposeRadix2Pow18Return, DecomposeRadix2Pow18SuccessReturn, EmbedSignedParams,
+    EmbedSignedPayload, EmbedSignedReturn, EmbedSignedSuccessReturn, JoinD128ToD256Params,
+    JoinD128ToD256Payload, JoinD128ToD256Return, JoinD128ToD256SuccessReturn, LatticeRingEngine,
+    LatticeRingEngineConstructorParams, NttAddParams, NttAddPayload, NttAddReturn,
+    NttAddSuccessReturn, NttForwardParams, NttForwardPayload, NttForwardReturn,
+    NttForwardSuccessReturn, NttInnerProductParams, NttInnerProductPayload, NttInnerProductReturn,
+    NttInnerProductSuccessReturn, NttInverseParams, NttInversePayload, NttInverseReturn,
+    NttInverseSuccessReturn, NttPointwiseMulParams, NttPointwiseMulPayload, NttPointwiseMulReturn,
+    NttPointwiseMulSuccessReturn, RecombineRadix2Pow18Params, RecombineRadix2Pow18Payload,
+    RecombineRadix2Pow18Return, RecombineRadix2Pow18SuccessReturn, RingAddModParams,
+    RingAddModPayload, RingAddModReturn, RingAddModSuccessReturn, RingConjugateAutomorphismParams,
+    RingConjugateAutomorphismPayload, RingConjugateAutomorphismReturn,
+    RingConjugateAutomorphismSuccessReturn, RingMultiplyParams, RingMultiplyPayload,
+    RingMultiplyReturn, RingMultiplySuccessReturn, RingNegModParams, RingNegModPayload,
+    RingNegModReturn, RingNegModSuccessReturn, RingScaleModParams, RingScaleModPayload,
+    RingScaleModReturn, RingScaleModSuccessReturn, RingSubModParams, RingSubModPayload,
+    RingSubModReturn, RingSubModSuccessReturn, SignedAddParams, SignedAddPayload, SignedAddReturn,
+    SignedAddSuccessReturn, SignedConjugateParams, SignedConjugatePayload, SignedConjugateReturn,
+    SignedConjugateSuccessReturn, SignedNegacyclicMulParams, SignedNegacyclicMulPayload,
+    SignedNegacyclicMulReturn, SignedNegacyclicMulSuccessReturn, SignedSubParams, SignedSubPayload,
+    SignedSubReturn, SignedSubSuccessReturn, SplitD256ToD128Params, SplitD256ToD128Payload,
+    SplitD256ToD128Return, SplitD256ToD128SuccessReturn,
+};
+pub use self::interface_packing::{
+    CheckNormBoundsParams, CheckNormBoundsPayload, CheckNormBoundsReturn,
+    CheckNormBoundsSuccessReturn, ILatticeRingCapability, PackBitPackedPolynomialParams,
+    PackBitPackedPolynomialPayload, PackBitPackedPolynomialReturn,
+    PackBitPackedPolynomialSuccessReturn, PackSecretPolynomialsParams,
+    PackSecretPolynomialsPayload, PackSecretPolynomialsReturn, PackSecretPolynomialsSuccessReturn,
+    PackSignedBitPackedPolynomialParams, PackSignedBitPackedPolynomialPayload,
+    PackSignedBitPackedPolynomialReturn, PackSignedBitPackedPolynomialSuccessReturn,
+    PackU64LeCoeffsParams, PackU64LeCoeffsPayload, PackU64LeCoeffsReturn,
+    PackU64LeCoeffsSuccessReturn, PolynomialNormsParams, PolynomialNormsPayload,
+    PolynomialNormsReturn, PolynomialNormsSuccessReturn, UnpackBitPackedPolynomialParams,
+    UnpackBitPackedPolynomialPayload, UnpackBitPackedPolynomialReturn,
+    UnpackBitPackedPolynomialSuccessReturn, UnpackSecretPolynomialsParams,
+    UnpackSecretPolynomialsPayload, UnpackSecretPolynomialsReturn,
+    UnpackSecretPolynomialsSuccessReturn, UnpackSignedBitPackedPolynomialParams,
+    UnpackSignedBitPackedPolynomialPayload, UnpackSignedBitPackedPolynomialReturn,
+    UnpackSignedBitPackedPolynomialSuccessReturn, UnpackU64LeCoeffsParams,
+    UnpackU64LeCoeffsPayload, UnpackU64LeCoeffsReturn, UnpackU64LeCoeffsSuccessReturn,
+    VectorNormsParams, VectorNormsPayload, VectorNormsReturn, VectorNormsSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompositeCrtRingDescriptorConstructorParamsOverrides,
+    CrtRingPolynomialConstructorParamsOverrides, DEFAULT_LATTICE_RING_TEST_SEED,
+    NttPolynomialOverrides, PrimeRingDescriptorConstructorParamsOverrides, QuadraticSlotOverrides,
+    Radix2Pow18SplitOverrides, RingPolynomialConstructorParamsOverrides,
+    SeededRingPolynomialParams, SeededRingPolynomialParamsOverrides, SeededSignedPolynomialParams,
+    SeededSignedPolynomialParamsOverrides, SignedPolynomialConstructorParamsOverrides,
+    build_composite_crt_ring_descriptor, build_composite_crt_ring_descriptor_constructor_params,
+    build_crt_ring_polynomial, build_crt_ring_polynomial_constructor_params, build_ntt_polynomial,
+    build_prime_ring_descriptor, build_prime_ring_descriptor_constructor_params,
+    build_quadratic_slot, build_radix_2_pow_18_split, build_ring_polynomial,
+    build_ring_polynomial_constructor_params, build_seeded_ring_polynomial,
+    build_seeded_ring_polynomial_params, build_seeded_signed_polynomial,
+    build_seeded_signed_polynomial_params, build_signed_polynomial,
+    build_signed_polynomial_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    LatticeRingConformanceCheck, LatticeRingConformanceDeps, LatticeRingConformanceDepsOverrides,
+    LatticeRingConformanceError, LatticeRingConformanceParams,
+    LatticeRingConformanceParamsOverrides, LatticeRingConformancePayload,
+    LatticeRingConformancePayloadOverrides, LatticeRingConformanceRegressionCase,
+    LatticeRingConformanceRegressionCaseOverrides, LatticeRingConformanceReturn,
+    LatticeRingConformanceSuccessReturn, LatticeRingConformanceSuccessReturnOverrides,
+    build_lattice_ring_conformance_deps, build_lattice_ring_conformance_params,
+    build_lattice_ring_conformance_payload, build_lattice_ring_conformance_regression_case,
+    build_lattice_ring_conformance_success_return, run_lattice_ring_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ntt_crt::{
+    CrtEmbedSignedParamsOverrides, CrtEmbedSignedPayloadOverrides,
+    CrtEmbedSignedSuccessReturnOverrides, CrtMultiplyParamsOverrides, CrtMultiplyPayloadOverrides,
+    CrtMultiplySuccessReturnOverrides, CrtReconstructCenteredParamsOverrides,
+    CrtReconstructCenteredPayloadOverrides, CrtReconstructCenteredSuccessReturnOverrides,
+    DecomposeRadix2Pow18ParamsOverrides, DecomposeRadix2Pow18PayloadOverrides,
+    DecomposeRadix2Pow18SuccessReturnOverrides, JoinD128ToD256ParamsOverrides,
+    JoinD128ToD256PayloadOverrides, JoinD128ToD256SuccessReturnOverrides, NttAddParamsOverrides,
+    NttAddPayloadOverrides, NttAddSuccessReturnOverrides, NttForwardParamsOverrides,
+    NttForwardPayloadOverrides, NttForwardSuccessReturnOverrides, NttInnerProductParamsOverrides,
+    NttInnerProductPayloadOverrides, NttInnerProductSuccessReturnOverrides,
+    NttInverseParamsOverrides, NttInversePayloadOverrides, NttInverseSuccessReturnOverrides,
+    NttPointwiseMulParamsOverrides, NttPointwiseMulPayloadOverrides,
+    NttPointwiseMulSuccessReturnOverrides, RecombineRadix2Pow18ParamsOverrides,
+    RecombineRadix2Pow18PayloadOverrides, RecombineRadix2Pow18SuccessReturnOverrides,
+    RingMultiplyParamsOverrides, RingMultiplyPayloadOverrides, RingMultiplySuccessReturnOverrides,
+    SplitD256ToD128ParamsOverrides, SplitD256ToD128PayloadOverrides,
+    SplitD256ToD128SuccessReturnOverrides, build_crt_embed_signed_params,
+    build_crt_embed_signed_payload, build_crt_embed_signed_success_return,
+    build_crt_multiply_params, build_crt_multiply_payload, build_crt_multiply_success_return,
+    build_crt_reconstruct_centered_params, build_crt_reconstruct_centered_payload,
+    build_crt_reconstruct_centered_success_return, build_decompose_radix_2_pow_18_params,
+    build_decompose_radix_2_pow_18_payload, build_decompose_radix_2_pow_18_success_return,
+    build_join_d128_to_d256_params, build_join_d128_to_d256_payload,
+    build_join_d128_to_d256_success_return, build_ntt_add_params, build_ntt_add_payload,
+    build_ntt_add_success_return, build_ntt_forward_params, build_ntt_forward_payload,
+    build_ntt_forward_success_return, build_ntt_inner_product_params,
+    build_ntt_inner_product_payload, build_ntt_inner_product_success_return,
+    build_ntt_inverse_params, build_ntt_inverse_payload, build_ntt_inverse_success_return,
+    build_ntt_pointwise_mul_params, build_ntt_pointwise_mul_payload,
+    build_ntt_pointwise_mul_success_return, build_recombine_radix_2_pow_18_params,
+    build_recombine_radix_2_pow_18_payload, build_recombine_radix_2_pow_18_success_return,
+    build_ring_multiply_params, build_ring_multiply_payload, build_ring_multiply_success_return,
+    build_split_d256_to_d128_params, build_split_d256_to_d128_payload,
+    build_split_d256_to_d128_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ops::{
+    CenterLiftParamsOverrides, CenterLiftPayloadOverrides, CenterLiftSuccessReturnOverrides,
+    EmbedSignedParamsOverrides, EmbedSignedPayloadOverrides, EmbedSignedSuccessReturnOverrides,
+    LatticeRingEngineConstructorParamsOverrides, RingAddModParamsOverrides,
+    RingAddModPayloadOverrides, RingAddModSuccessReturnOverrides,
+    RingConjugateAutomorphismParamsOverrides, RingConjugateAutomorphismPayloadOverrides,
+    RingConjugateAutomorphismSuccessReturnOverrides, RingNegModParamsOverrides,
+    RingNegModPayloadOverrides, RingNegModSuccessReturnOverrides, RingScaleModParamsOverrides,
+    RingScaleModPayloadOverrides, RingScaleModSuccessReturnOverrides, RingSubModParamsOverrides,
+    RingSubModPayloadOverrides, RingSubModSuccessReturnOverrides, SignedAddParamsOverrides,
+    SignedAddPayloadOverrides, SignedAddSuccessReturnOverrides, SignedConjugateParamsOverrides,
+    SignedConjugatePayloadOverrides, SignedConjugateSuccessReturnOverrides,
+    SignedNegacyclicMulParamsOverrides, SignedNegacyclicMulPayloadOverrides,
+    SignedNegacyclicMulSuccessReturnOverrides, SignedSubParamsOverrides, SignedSubPayloadOverrides,
+    SignedSubSuccessReturnOverrides, build_center_lift_params, build_center_lift_payload,
+    build_center_lift_success_return, build_embed_signed_params, build_embed_signed_payload,
+    build_embed_signed_success_return, build_lattice_ring_engine,
+    build_lattice_ring_engine_constructor_params, build_ring_add_mod_params,
+    build_ring_add_mod_payload, build_ring_add_mod_success_return,
+    build_ring_conjugate_automorphism_params, build_ring_conjugate_automorphism_payload,
+    build_ring_conjugate_automorphism_success_return, build_ring_neg_mod_params,
+    build_ring_neg_mod_payload, build_ring_neg_mod_success_return, build_ring_scale_mod_params,
+    build_ring_scale_mod_payload, build_ring_scale_mod_success_return, build_ring_sub_mod_params,
+    build_ring_sub_mod_payload, build_ring_sub_mod_success_return, build_signed_add_params,
+    build_signed_add_payload, build_signed_add_success_return, build_signed_conjugate_params,
+    build_signed_conjugate_payload, build_signed_conjugate_success_return,
+    build_signed_negacyclic_mul_params, build_signed_negacyclic_mul_payload,
+    build_signed_negacyclic_mul_success_return, build_signed_sub_params, build_signed_sub_payload,
+    build_signed_sub_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_packing::{
+    CheckNormBoundsParamsOverrides, CheckNormBoundsPayloadOverrides,
+    CheckNormBoundsSuccessReturnOverrides, PackBitPackedPolynomialParamsOverrides,
+    PackBitPackedPolynomialPayloadOverrides, PackBitPackedPolynomialSuccessReturnOverrides,
+    PackSecretPolynomialsParamsOverrides, PackSecretPolynomialsPayloadOverrides,
+    PackSecretPolynomialsSuccessReturnOverrides, PackSignedBitPackedPolynomialParamsOverrides,
+    PackSignedBitPackedPolynomialPayloadOverrides,
+    PackSignedBitPackedPolynomialSuccessReturnOverrides, PackU64LeCoeffsParamsOverrides,
+    PackU64LeCoeffsPayloadOverrides, PackU64LeCoeffsSuccessReturnOverrides,
+    PolynomialNormsParamsOverrides, PolynomialNormsPayloadOverrides,
+    PolynomialNormsSuccessReturnOverrides, UnpackBitPackedPolynomialParamsOverrides,
+    UnpackBitPackedPolynomialPayloadOverrides, UnpackBitPackedPolynomialSuccessReturnOverrides,
+    UnpackSecretPolynomialsParamsOverrides, UnpackSecretPolynomialsPayloadOverrides,
+    UnpackSecretPolynomialsSuccessReturnOverrides, UnpackSignedBitPackedPolynomialParamsOverrides,
+    UnpackSignedBitPackedPolynomialPayloadOverrides,
+    UnpackSignedBitPackedPolynomialSuccessReturnOverrides, UnpackU64LeCoeffsParamsOverrides,
+    UnpackU64LeCoeffsPayloadOverrides, UnpackU64LeCoeffsSuccessReturnOverrides,
+    VectorNormsParamsOverrides, VectorNormsPayloadOverrides, VectorNormsSuccessReturnOverrides,
+    build_check_norm_bounds_params, build_check_norm_bounds_payload,
+    build_check_norm_bounds_success_return, build_pack_bit_packed_polynomial_params,
+    build_pack_bit_packed_polynomial_payload, build_pack_bit_packed_polynomial_success_return,
+    build_pack_secret_polynomials_params, build_pack_secret_polynomials_payload,
+    build_pack_secret_polynomials_success_return, build_pack_signed_bit_packed_polynomial_params,
+    build_pack_signed_bit_packed_polynomial_payload,
+    build_pack_signed_bit_packed_polynomial_success_return, build_pack_u64_le_coeffs_params,
+    build_pack_u64_le_coeffs_payload, build_pack_u64_le_coeffs_success_return,
+    build_polynomial_norms_params, build_polynomial_norms_payload,
+    build_polynomial_norms_success_return, build_unpack_bit_packed_polynomial_params,
+    build_unpack_bit_packed_polynomial_payload, build_unpack_bit_packed_polynomial_success_return,
+    build_unpack_secret_polynomials_params, build_unpack_secret_polynomials_payload,
+    build_unpack_secret_polynomials_success_return,
+    build_unpack_signed_bit_packed_polynomial_params,
+    build_unpack_signed_bit_packed_polynomial_payload,
+    build_unpack_signed_bit_packed_polynomial_success_return, build_unpack_u64_le_coeffs_params,
+    build_unpack_u64_le_coeffs_payload, build_unpack_u64_le_coeffs_success_return,
+    build_vector_norms_params, build_vector_norms_payload, build_vector_norms_success_return,
+};
