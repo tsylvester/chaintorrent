@@ -11,7 +11,7 @@ Text that names a member exists only at a boundary:
 
 Between the two boundaries the identifier is carried. A record field, a map key, a function's params or payload, a refusal, and a comparison all hold the identifier.
 
-The identifier's spelling is one total mapping from each member to its text, declared beside the type by the type's owner, so no member exists without its spelling and every spelling is visible in one place. The Rust form is `fn name(self) -> &'static str`, an exhaustive `match`; the TypeScript form is the named string-literal union, each literal its member's spelling. The owner's tests prove that every member's spelling is distinct and that admitting a member's spelling returns that member.
+The identifier's spelling is one total mapping from each member to its text, declared beside the type by the type's owner, so no member exists without its spelling and every spelling is visible in one place. The Rust form is `fn name(self) -> &'static str`, an exhaustive `match`; the TypeScript form is the named string-literal union derived from its ordered member tuple (see [closed-set-ordering](closed-set-ordering.md)), each literal its member's spelling. The owner's tests prove that every member's spelling is distinct and that admitting a member's spelling returns that member.
 
 `Debug` and `Display` text never names anything that is admitted, compared, keyed, or written; `Debug` exists for diagnostics alone.
 

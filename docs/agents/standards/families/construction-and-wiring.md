@@ -7,13 +7,15 @@ Part of [Families](../families.md).
 
 ```rust
 // my_family/call/interface.rs
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MyFamilyIdentifier {
     MyConcrete,
     OtherConcrete,
 }
 
 impl MyFamilyIdentifier {
+    pub const ALL: [Self; 2] = [Self::MyConcrete, Self::OtherConcrete];
+
     pub const fn name(self) -> &'static str {
         match self {
             MyFamilyIdentifier::MyConcrete => "my_concrete",
@@ -40,7 +42,8 @@ pub struct MyFamilyCallPayload {
 
 ```ts
 // myFamily/call/call.interface.ts
-export type MyFamilyIdentifier = "myConcrete" | "otherConcrete";
+export const MY_FAMILY_IDENTIFIERS = ["myConcrete", "otherConcrete"] as const;
+export type MyFamilyIdentifier = (typeof MY_FAMILY_IDENTIFIERS)[number];
 
 export type MyInvocationEnvelope =
   | { readonly kind: "fresh"; readonly input: MyFamilyInput }

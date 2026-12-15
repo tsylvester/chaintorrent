@@ -17,12 +17,21 @@ Where a concrete makes an inner family call, the concrete's typed member error c
 
 ```rust
 // my_family/error/interface.rs
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MyFamilyDisposition {
     ValueRefusal,
     PreEffectFailure,
     SettledPostEffectFailure,
     AmbiguousInFlightFailure,
+}
+
+impl MyFamilyDisposition {
+    pub const ALL: [Self; 4] = [
+        Self::ValueRefusal,
+        Self::PreEffectFailure,
+        Self::SettledPostEffectFailure,
+        Self::AmbiguousInFlightFailure,
+    ];
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -38,11 +47,14 @@ pub enum MyFamilyRefusalDetail {
 
 ```ts
 // myFamily/error/error.interface.ts
-export type MyFamilyDisposition =
-  | "valueRefusal"
-  | "preEffectFailure"
-  | "settledPostEffectFailure"
-  | "ambiguousInFlightFailure";
+export const MY_FAMILY_DISPOSITIONS = [
+  "valueRefusal",
+  "preEffectFailure",
+  "settledPostEffectFailure",
+  "ambiguousInFlightFailure",
+] as const;
+
+export type MyFamilyDisposition = (typeof MY_FAMILY_DISPOSITIONS)[number];
 
 export type MyFamilyRefusalDetail =
   | { readonly kind: "receiptFormRefusal"; readonly expectedSlot: string }

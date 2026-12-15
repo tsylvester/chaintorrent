@@ -39,7 +39,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [research](standards/planning/research.md) — research area files, identifiers, the backward chain, the walk and its statuses, evidence levels, candidates and exclusions, scratchpads
 - [tdd-ordering](standards/structure/tdd-ordering.md) — intra-folder dependency order (`interface → builders → tests → conformance checks & implementation`) and bottom-up package/folder order
 - [workplan-structure](standards/structure/workplan-structure.md) — flat child node folders, plan-only packages/folders, edges, executable module documentation (`Requirements:` & branch contracts with `@vN`, rationale), commits, and the walk
-- [types](standards/code/types.md) — strict typing, narrowest type, `unknown` only at untrusted boundaries, closed form descriptors, secret and single-use wrappers, exhaustive matches over closed sets, explicit integer overflow
+- [types](standards/code/types.md) — strict typing, narrowest type, `unknown` only at untrusted boundaries, closed form descriptors, secret and single-use wrappers, exhaustive matches over closed sets, closed-set ordering and ordered sets, explicit integer overflow
 - [composition](standards/code/composition.md) — only objects cross; standalone four-slot signature, family call, `dyn`-compatible port interface, acceptance signature, deps holding only what is called, TypeScript/Rust classes
 - [dependency-injection](standards/code/dependency-injection.md) — composition-root pre-fold/post-fold lifecycle, OS/service process-boundary ports, direct instrumentation facade, least authority, teardown, context object
 - [instrumentation](standards/code/instrumentation.md) — direct instrumentation facade, required instrumentation
