@@ -11,6 +11,7 @@ members = [
     "packages/clock-port",
     "packages/concrete-hashing-ct-merkle",
     "packages/concrete-kdf-kmac256",
+    "packages/concrete-signature-ml-dsa-87",
     "packages/discovery-port",
     "packages/entropy-port",
     "packages/envelope-port",

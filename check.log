@@ -1,3 +1,10 @@
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.48s
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\canonical-codec)
+    Checking entropy-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\entropy-port)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\protocol-products)
+    Checking signature-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\signature-port)
+    Checking concrete-signature-ml-dsa-87 v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-signature-ml-dsa-87\packages\concrete-signature-ml-dsa-87)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 33.15s
