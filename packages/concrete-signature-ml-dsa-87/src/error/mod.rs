@@ -1,0 +1,1 @@
+//! Uniquely owned thread-safe `MlDsa87Error` preserving inner `EntropyError` failures unchanged and confining `fips204` key, context, and signing refusals with zero vendor type leakage over [`crate::declaration`], [`entropy_port::declaration`], [`entropy_port::error`], [`signature_port::declaration`], and [`signature_port::error`].

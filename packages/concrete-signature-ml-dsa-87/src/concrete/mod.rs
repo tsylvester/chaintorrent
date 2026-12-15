@@ -1,0 +1,6 @@
+//! Cohesive pure-Rust Category 5 `FIPS 204` `ML-DSA-87` `ISignaturePort` concrete implementation drawing hedged randomness strictly through injected entropy in narrow `deps` and zeroizing transient secret material over [`crate::settings`], [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], and [`protocol_products::intent_and_voucher_forms`].
+//! Executes on-receipt acceptance, hedged randomness draws, signing, verification, NIST ACVP and Wycheproof vector checks, reusable producer and consumer contract test runners, and `criterion` microbenchmarks over [`entropy_port::declaration`], [`entropy_port::error`], [`entropy_port::port`], [`entropy_port::acceptance`], [`entropy_port::call`], [`signature_port::declaration`], [`signature_port::error`], [`signature_port::port`], [`signature_port::acceptance`], and [`signature_port::call`].
+#![cfg_attr(
+    any(test, feature = "test-support"),
+    doc = "\n\nContract tests and `criterion` microbenchmarks wire deterministic seeded randomness substitutes from [`entropy_port::port_substitute`]."
+)]
