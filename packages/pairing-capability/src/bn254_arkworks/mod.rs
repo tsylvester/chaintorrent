@@ -400,3 +400,36 @@
 //!   `g1_mul`, `g2_generator`, `g2_mul`).
 //!   Outcome: returns a valid `Bn254ArkworksPairingCapabilityConstructorParams`, `Bn254ArkworksPairingCapability`,
 //!   `Bn254ArkworksScalar`, `Bn254ArkworksG1Element`, or `Bn254ArkworksG2Element`.
+
+mod capability_impl;
+mod group_ops;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod pairing_ops;
+mod point_codecs;
+mod scalar_ops;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_groups_and_codecs;
+#[cfg(test)]
+mod test_pairing_products;
+#[cfg(test)]
+mod test_point_codecs;
+#[cfg(test)]
+mod test_scalars;
+
+pub use self::interface::{
+    Bn254ArkworksG1Element, Bn254ArkworksG2Element, Bn254ArkworksPairingCapability,
+    Bn254ArkworksPairingCapabilityConstructorParams, Bn254ArkworksPairingCapabilityReturn,
+    Bn254ArkworksScalar,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Bn254ArkworksG1ElementOverrides, Bn254ArkworksG2ElementOverrides,
+    Bn254ArkworksPairingCapabilityConstructorParamsOverrides, Bn254ArkworksScalarOverrides,
+    build_bn254_arkworks_g1_element, build_bn254_arkworks_g2_element,
+    build_bn254_arkworks_pairing_capability,
+    build_bn254_arkworks_pairing_capability_constructor_params, build_bn254_arkworks_scalar,
+};
