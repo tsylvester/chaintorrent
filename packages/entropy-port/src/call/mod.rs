@@ -187,3 +187,334 @@
 //!   Decision: exhaustive `match` identifies no lower `std::error::Error` cause.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_contract_refusals;
+#[cfg(test)]
+mod test_producer_contract;
+
+use std::fmt::Write;
+use std::sync::Arc;
+use std::time::Instant;
+
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
+use tracing::Instrument;
+
+use crate::declaration::{
+    EntropyDrawFormDescriptor, EntropyIdentifier, EntropyInputForms, EntropyOutputForms,
+    EntropyRequestFormDescriptor,
+};
+use crate::error::{EntropyDisposition, EntropyError, EntropyRefusalDetail, EntropyRefusalParams};
+use crate::port::{
+    EntropyCallFuture, EntropyInvocationEnvelope, EntropyPortParams, EntropyPortPayload,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_entropy_consumer_contract;
+pub use self::interface::{
+    ENTROPY_CALL_SPAN_NAME, EntropyCallDeps, EntropyCallFn, EntropyCallParams, EntropyCallReturn,
+    EntropyMemberMap,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    EntropyConsumerContractErrorReturn, EntropyConsumerContractFn, EntropyConsumerContractFuture,
+    EntropyConsumerContractReturn, EntropyConsumerContractSuccessReturn, EntropyContractParams,
+    EntropyContractPayload, EntropyProducerContractErrorReturn, EntropyProducerContractFn,
+    EntropyProducerContractFuture, EntropyProducerContractReturn,
+    EntropyProducerContractSuccessReturn, MAX_ENTROPY_CONTRACT_INTERIOR_SAMPLE_COUNT,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EntropyCallDepsOverrides, EntropyCallParamsOverrides,
+    EntropyConsumerContractSuccessReturnOverrides, EntropyContractParamsOverrides,
+    EntropyContractPayloadOverrides, EntropyProducerContractSuccessReturnOverrides,
+    build_entropy_call_deps, build_entropy_call_params,
+    build_entropy_consumer_contract_success_return, build_entropy_contract_params,
+    build_entropy_contract_payload, build_entropy_producer_contract_success_return,
+    mock_call_entropy, mock_run_entropy_consumer_contract, mock_run_entropy_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_entropy_producer_contract;
+
+impl std::fmt::Debug for EntropyCallDeps {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let registered_identifiers: Vec<EntropyIdentifier> = self.members.keys().copied().collect();
+        f.debug_struct("EntropyCallDeps")
+            .field("registered_identifiers", &registered_identifiers)
+            .finish()
+    }
+}
+
+fn encode_lowercase_hex(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(bytes.len().saturating_mul(2));
+    for &byte in bytes {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
+fn build_entropy_call_span(
+    idempotency_key: &StageIdempotencyKey,
+    identifier: EntropyIdentifier,
+) -> tracing::Span {
+    let run_key = encode_lowercase_hex(idempotency_key.correlation_id());
+    let stage_digest_hex = encode_lowercase_hex(idempotency_key.stage_identity_digest());
+    let stage_id = format!("{}:{stage_digest_hex}", idempotency_key.scope_kind().name());
+    let member_id = identifier.name();
+    tracing::info_span!(
+        ENTROPY_CALL_SPAN_NAME,
+        run_key = run_key.as_str(),
+        stage_id = stage_id.as_str(),
+        member_id = member_id,
+    )
+}
+
+const fn request_form_kind_name(form: EntropyRequestFormDescriptor) -> &'static str {
+    match form {
+        EntropyRequestFormDescriptor::FreshDraw { .. } => "fresh_draw",
+    }
+}
+
+const fn output_form_kind_name(form: EntropyDrawFormDescriptor) -> &'static str {
+    match form {
+        EntropyDrawFormDescriptor::SecretRandomBytes { .. } => "secret_random_bytes",
+    }
+}
+
+fn emit_entropy_call_ok_event(
+    duration_micros: u64,
+    input_forms: EntropyInputForms,
+    output_forms: EntropyOutputForms,
+) {
+    let request_form = request_form_kind_name(input_forms.request);
+    let request_draw_byte_length =
+        u64::try_from(input_forms.request.draw_byte_length()).unwrap_or(u64::MAX);
+    let output_form = output_form_kind_name(output_forms.random_bytes);
+    let output_draw_byte_length =
+        u64::try_from(output_forms.random_bytes.draw_byte_length()).unwrap_or(u64::MAX);
+    tracing::info!(
+        outcome = "ok",
+        duration_micros = duration_micros,
+        request_form = request_form,
+        request_draw_byte_length = request_draw_byte_length,
+        output_form = output_form,
+        output_draw_byte_length = output_draw_byte_length,
+    );
+}
+
+fn emit_entropy_call_error_event(
+    error: &EntropyError,
+    duration_micros: u64,
+    input_forms: EntropyInputForms,
+) {
+    let request_form = request_form_kind_name(input_forms.request);
+    let request_draw_byte_length =
+        u64::try_from(input_forms.request.draw_byte_length()).unwrap_or(u64::MAX);
+    let disposition = error.disposition().name();
+    let refusal_detail = match error.refusal_detail() {
+        Some(detail) => detail.kind_name(),
+        None => error.cause_kind().name(),
+    };
+    let expected_slot = match error.refusal_detail() {
+        Some(EntropyRefusalDetail::ReceiptFormRefusal { expected_slot }) => Some(*expected_slot),
+        Some(
+            EntropyRefusalDetail::UnselectedIdentifier { .. }
+            | EntropyRefusalDetail::ReplayedFailure { .. }
+            | EntropyRefusalDetail::LiveLeaseConflict
+            | EntropyRefusalDetail::KeyPayloadMismatch
+            | EntropyRefusalDetail::AlreadyClaimedSingleUseOutput,
+        )
+        | None => None,
+    };
+    match expected_slot {
+        Some(slot) => {
+            tracing::warn!(
+                outcome = "err",
+                duration_micros = duration_micros,
+                request_form = request_form,
+                request_draw_byte_length = request_draw_byte_length,
+                disposition = disposition,
+                refusal_detail = refusal_detail,
+                expected_slot = slot.name(),
+            );
+        }
+        None => {
+            tracing::warn!(
+                outcome = "err",
+                duration_micros = duration_micros,
+                request_form = request_form,
+                request_draw_byte_length = request_draw_byte_length,
+                disposition = disposition,
+                refusal_detail = refusal_detail,
+            );
+        }
+    }
+}
+
+/// Dispatches an operating-system entropy draw request to the member registered under `params.identifier` inside an [`ENTROPY_CALL_SPAN_NAME`] `tracing` span, emitting secret-free structured outcome telemetry on every return path.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-05, BRANCH-CALL-DISPATCH-MEMBER-SUCCESS@v2, BRANCH-CALL-DISPATCH-MEMBER-ERROR@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER@v2
+/// // Contract: call_entropy forwards EntropyOutput intact on selected member success, forwards EntropyError intact on selected member refusal, and refuses missing member registrations with PreEffectFailure UnselectedIdentifier.
+/// // Arrange: populated EntropyCallDeps registering an Os member that admits 32-byte requests and refuses other widths with ValueRefusal ReceiptFormRefusal, empty EntropyCallDeps, 32-byte and 16-byte EntropyCallParams, and built EntropyPortPayload instances.
+/// // Act: poll call_entropy on 32-byte populated dispatch, 16-byte mismatched populated dispatch, and 32-byte empty-deps dispatch.
+/// // Assert: 32-byte dispatch returns Ok(default EntropyOutput); 16-byte dispatch returns Err(ValueRefusal, ReceiptFormRefusal { expected_slot: Request }); empty-deps dispatch returns Err(PreEffectFailure, UnselectedIdentifier { identifier: Os }).
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use entropy_port::call::{
+///     EntropyCallDepsOverrides, EntropyCallParamsOverrides, EntropyMemberMap,
+///     build_entropy_call_deps, build_entropy_call_params, call_entropy,
+/// };
+/// use entropy_port::declaration::{
+///     EntropyIdentifier, EntropyOutputOverrides, EntropyPlanParamsOverrides,
+///     build_entropy_output, build_entropy_plan_params,
+/// };
+/// use entropy_port::error::{
+///     EntropyDisposition, EntropyError, EntropyRefusalDetail, EntropyRefusalParamsOverrides,
+///     EntropySlot, build_entropy_refusal_params,
+/// };
+/// use entropy_port::port::{
+///     EntropyCallFuture, EntropyPortParams, EntropyPortPayload, EntropyPortPayloadOverrides,
+///     IEntropyPort, build_entropy_port_payload,
+/// };
+///
+/// struct ThirtyTwoByteOnlyMember;
+///
+/// impl IEntropyPort for ThirtyTwoByteOnlyMember {
+///     fn invoke<'a>(
+///         &'a self,
+///         params: EntropyPortParams,
+///         _payload: EntropyPortPayload,
+///     ) -> EntropyCallFuture<'a> {
+///         if params.plan_params.draw_byte_length != 32 {
+///             return Box::pin(std::future::ready(Err(EntropyError::from_refusal_detail(
+///                 build_entropy_refusal_params(EntropyRefusalParamsOverrides {
+///                     disposition: Some(EntropyDisposition::ValueRefusal),
+///                     detail: Some(EntropyRefusalDetail::ReceiptFormRefusal {
+///                         expected_slot: EntropySlot::Request,
+///                     }),
+///                 }),
+///             ))));
+///         }
+///         Box::pin(std::future::ready(Ok(build_entropy_output(
+///             EntropyOutputOverrides::default(),
+///         ))))
+///     }
+/// }
+///
+/// // Arrange
+/// let mut members = EntropyMemberMap::new();
+/// members.insert(EntropyIdentifier::Os, Arc::new(ThirtyTwoByteOnlyMember));
+/// let populated_deps = build_entropy_call_deps(members, EntropyCallDepsOverrides::default());
+/// let empty_deps =
+///     build_entropy_call_deps(EntropyMemberMap::new(), EntropyCallDepsOverrides::default());
+/// let params_32 = build_entropy_call_params(EntropyCallParamsOverrides::default());
+/// let params_16 = build_entropy_call_params(EntropyCallParamsOverrides {
+///     plan_params: Some(build_entropy_plan_params(EntropyPlanParamsOverrides {
+///         draw_byte_length: Some(16),
+///     })),
+///     ..Default::default()
+/// });
+/// let payload_ok = build_entropy_port_payload(EntropyPortPayloadOverrides::default());
+/// let payload_refused = build_entropy_port_payload(EntropyPortPayloadOverrides::default());
+/// let payload_unselected = build_entropy_port_payload(EntropyPortPayloadOverrides::default());
+///
+/// // Act
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let ok_poll = call_entropy(&populated_deps, params_32, payload_ok)
+///     .as_mut()
+///     .poll(&mut cx);
+/// let refused_poll = call_entropy(&populated_deps, params_16, payload_refused)
+///     .as_mut()
+///     .poll(&mut cx);
+/// let unselected_poll = call_entropy(&empty_deps, params_32, payload_unselected)
+///     .as_mut()
+///     .poll(&mut cx);
+///
+/// // Assert
+/// assert_eq!(
+///     ok_poll,
+///     Poll::Ready(Ok(build_entropy_output(EntropyOutputOverrides::default())))
+/// );
+/// assert_eq!(
+///     refused_poll,
+///     Poll::Ready(Err(EntropyError::from_refusal_detail(
+///         build_entropy_refusal_params(EntropyRefusalParamsOverrides {
+///             disposition: Some(EntropyDisposition::ValueRefusal),
+///             detail: Some(EntropyRefusalDetail::ReceiptFormRefusal {
+///                 expected_slot: EntropySlot::Request,
+///             }),
+///         })
+///     )))
+/// );
+/// assert_eq!(
+///     unselected_poll,
+///     Poll::Ready(Err(EntropyError::from_refusal_detail(
+///         build_entropy_refusal_params(EntropyRefusalParamsOverrides {
+///             disposition: Some(EntropyDisposition::PreEffectFailure),
+///             detail: Some(EntropyRefusalDetail::UnselectedIdentifier {
+///                 identifier: EntropyIdentifier::Os,
+///             }),
+///         })
+///     )))
+/// );
+/// ```
+#[must_use]
+pub fn call_entropy<'a>(
+    deps: &'a EntropyCallDeps,
+    params: EntropyCallParams,
+    payload: EntropyPortPayload,
+) -> EntropyCallFuture<'a> {
+    let span = build_entropy_call_span(&payload.idempotency_key, params.identifier);
+    let EntropyInvocationEnvelope::Fresh(ref input) = payload.envelope;
+    let input_forms = input.input_forms();
+    let selected_member = deps.members.get(&params.identifier).map(Arc::as_ref);
+    Box::pin(
+        async move {
+            let started_at = Instant::now();
+            let outcome = match selected_member {
+                None => Err(EntropyError::from_refusal_detail(EntropyRefusalParams {
+                    disposition: EntropyDisposition::PreEffectFailure,
+                    detail: EntropyRefusalDetail::UnselectedIdentifier {
+                        identifier: params.identifier,
+                    },
+                })),
+                Some(member) => {
+                    let port_params = EntropyPortParams {
+                        plan_params: params.plan_params,
+                    };
+                    member.invoke(port_params, payload).await
+                }
+            };
+            let duration_micros =
+                u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
+            match &outcome {
+                Ok(output) => {
+                    emit_entropy_call_ok_event(duration_micros, input_forms, output.output_forms());
+                }
+                Err(error) => {
+                    emit_entropy_call_error_event(error, duration_micros, input_forms);
+                }
+            }
+            outcome
+        }
+        .instrument(span),
+    )
+}
