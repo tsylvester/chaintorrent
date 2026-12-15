@@ -1,4 +1,5 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.04s
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\doc-lc-ntt_ring\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\doc-lc-ntt_ring\packages\protocol-products)
+    Checking lattice-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\doc-lc-ntt_ring\packages\lattice-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.00s
