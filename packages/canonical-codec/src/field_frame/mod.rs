@@ -16,21 +16,25 @@
 //!
 //! Architectural surface and owned types:
 //! - Bounds constants: `MAX_FIELD_FRAME_FIELDS` (`256`, bounding worst-case linear per-slot validation and decode passes within `u16` frame arity across multi-slot protocol statements, hash-cards, and compatibility suites) and `MAX_FIELD_FRAME_BYTES` (`2_097_152`, bounding pre-parse untrusted wire allocation under `XA-01@v2` while accommodating worst-case post-quantum `(E_n, π)` settlement witness frames inside `Chain_PQ`'s `1.5 MiB` transaction ceiling).
-//! - Closed field-kind identifier `FieldKind` (`Bool`, `Uint8`, `Uint16`, `Uint32`, `Uint64`, `Uint256`, `Bytes20`,
-//!   `Bytes32`, `Bytes64`, `Bytes`) with `FieldKind::ALL`, total canonical spelling `FieldKind::name(self) -> &'static str`
-//!   (`"bool"`, `"uint8"`, `"uint16"`, `"uint32"`, `"uint64"`, `"uint256"`, `"bytes20"`, `"bytes32"`, `"bytes64"`,
-//!   `"bytes"`), and boundary text admission `FieldKind::try_from_name(name: &str) -> FieldKindTryFromNameReturn`
-//!   (delegated by `TryFrom<&str> for FieldKind`).
-//! - Per-slot schema descriptor `FieldDescriptor` (`Bool`, `Uint8`, `Uint16`, `Uint32`, `Uint64`, `Uint256`, `Bytes20`,
-//!   `Bytes32`, `Bytes64`, `Bytes(ByteLengthBounds)` where `ByteLengthBounds { min_bytes, max_bytes }` bounds variable
-//!   byte slices) with `FieldDescriptor::kind(&self) -> FieldKind`, and typed field payload `FieldValue` (`Bool(bool)`,
-//!   `Uint8(u8)`, `Uint16(u16)`, `Uint32(u32)`, `Uint64(u64)`, `Uint256([u8; 32])`, `Bytes20([u8; 20])`,
+//! - Closed field-kind identifier `FieldKind` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`;
+//!   `Bool`, `Uint8`, `Uint16`, `Uint32`, `Uint64`, `Uint256`, `Bytes20`, `Bytes32`, `Bytes64`, `Bytes`) with
+//!   `FieldKind::ALL`, total canonical spelling `FieldKind::name(self) -> &'static str` (`"bool"`, `"uint8"`, `"uint16"`,
+//!   `"uint32"`, `"uint64"`, `"uint256"`, `"bytes20"`, `"bytes32"`, `"bytes64"`, `"bytes"`), and boundary text admission
+//!   `FieldKind::try_from_name(name: &str) -> FieldKindTryFromNameReturn` (delegated by `TryFrom<&str> for FieldKind`).
+//! - Per-slot schema descriptor `FieldDescriptor` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`,
+//!   `Hash`; `Bool`, `Uint8`, `Uint16`, `Uint32`, `Uint64`, `Uint256`, `Bytes20`, `Bytes32`, `Bytes64`,
+//!   `Bytes(ByteLengthBounds)` where `ByteLengthBounds { min_bytes, max_bytes }` also derives `PartialOrd, Ord` and
+//!   bounds variable byte slices) with `FieldDescriptor::kind(&self) -> FieldKind`, and typed field payload `FieldValue`
+//!   (`Bool(bool)`, `Uint8(u8)`, `Uint16(u16)`, `Uint32(u32)`, `Uint64(u64)`, `Uint256([u8; 32])`, `Bytes20([u8; 20])`,
 //!   `Bytes32([u8; 32])`, `Bytes64([u8; 64])`, `Bytes(Vec<u8>)`) with `FieldValue::kind(&self) -> FieldKind`.
-//! - Validated schema value object `FieldFrameSchema` (private `descriptors` and `max_encoded_bytes`, constructed
-//!   exclusively via `FieldFrameSchema::try_new(params: FieldFrameSchemaConstructorParams) -> FieldFrameSchemaTryNewReturn`,
-//!   exposing `descriptors(&self) -> &[FieldDescriptor]`, `field_count(&self) -> usize`, and
-//!   `max_encoded_bytes(&self) -> usize`) and validated frame value object `FieldFrame` (private `fields`, constructed
-//!   exclusively via `FieldFrame::try_new(params: FieldFrameConstructorParams) -> FieldFrameTryNewReturn`, exposing
+//! - Validated schema value object `FieldFrameSchema` (private ordered positional `descriptors: Vec<FieldDescriptor>` —
+//!   whose index `0..field_count` fixes the frame's sequential wire slot order and where identical `FieldDescriptor`
+//!   values may repeat across distinct positional slots — and `max_encoded_bytes`, constructed exclusively via
+//!   `FieldFrameSchema::try_new(params: FieldFrameSchemaConstructorParams) -> FieldFrameSchemaTryNewReturn`, exposing
+//!   `descriptors(&self) -> &[FieldDescriptor]`, `field_count(&self) -> usize`, and `max_encoded_bytes(&self) -> usize`)
+//!   and validated frame value object `FieldFrame` (private ordered positional `fields: Vec<FieldValue>` aligned 1-to-1
+//!   with `descriptors` where values may repeat across slots, constructed exclusively via
+//!   `FieldFrame::try_new(params: FieldFrameConstructorParams) -> FieldFrameTryNewReturn`, exposing
 //!   `fields(&self) -> &[FieldValue]` and `field_count(&self) -> usize`).
 //! - Standalone four-slot validator `validate_field_frame(deps: &ValidateFieldFrameDeps, params: ValidateFieldFrameParams, payload: ValidateFieldFramePayload<'_>) -> ValidateFieldFrameReturn`
 //!   (`ValidateFieldFrameFn`) checking deterministic field-count equality ahead of ascending per-index `FieldKind` and
@@ -81,9 +85,15 @@
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` and `build_*` builders for every owned struct and value type (handing borrowed fields ahead of `overrides`, including `Canonical512WordCodecConstructorParamsOverrides`, `build_canonical_512_word_codec_constructor_params`, `build_canonical_512_word_codec`, `QrvmUint512WordConstructorParamsOverrides`, `build_qrvm_uint512_word_constructor_params`, `build_qrvm_uint512_word`, `QrvmUint512U64SuccessReturnOverrides`, `build_qrvm_uint512_u64_success_return`, `MerkleU64LeLengthConstructorParamsOverrides`, `build_merkle_u64_le_length_constructor_params`, `build_merkle_u64_le_length`, `LittleEndianU64CoeffsConstructorParamsOverrides`, `build_little_endian_u64_coeffs_constructor_params`, and `build_little_endian_u64_coeffs`) plus `mock_validate_field_frame`.
 //!   - `proptest` multi-sample boundary/interior frame generator `arb_field_frame_for_schema`, shrinking malformed self-tagged wire-byte generator `arb_malformed_frame_bytes` parameterized by `MalformedFrameStrategyParams` (`MalformedFrameStrategyParamsOverrides`, `build_malformed_frame_strategy_params`), and shrinking malformed `512`-bit word-frame byte generator `arb_malformed_512_word_frame_bytes` parameterized by `MalformedWord512FrameStrategyParams` (`MalformedWord512FrameStrategyParamsOverrides`, `build_malformed_word512_frame_strategy_params`).
-//!   - Reusable four-slot codec conformance runner `run_canonical_word_codec_conformance` with persisted regression replay (`CodecConformanceReturn = Result<CodecConformanceSuccessReturn, CodecConformanceError>`), four-slot conformance types `CodecConformanceDeps`, `CodecConformanceParams`, `CodecConformancePayload`, and `CodecConformanceRegressionCase`, and closed refusal-check identifier `CodecConformanceRefusalCheck` (`ALL`, `name`).
+//!   - Reusable four-slot codec conformance runner `run_canonical_word_codec_conformance` with persisted regression replay (`CodecConformanceReturn = Result<CodecConformanceSuccessReturn, CodecConformanceError>`), four-slot conformance types `CodecConformanceDeps`, `CodecConformanceParams`, `CodecConformancePayload`, and `CodecConformanceRegressionCase`, and closed refusal-check identifier `CodecConformanceRefusalCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `ALL`, `name`).
 //!   - Conformance `test-support` override and builder types `CodecConformanceDepsOverrides`, `build_codec_conformance_deps`, `CodecConformanceParamsOverrides`, `build_codec_conformance_params`, `CodecConformancePayloadOverrides`, `build_codec_conformance_payload`, `CodecConformanceRegressionCaseOverrides`, `build_codec_conformance_regression_case`, `CodecConformanceSuccessReturnOverrides`, and `build_codec_conformance_success_return`.
 //! - Coverage-guided fuzz target `fuzz/fuzz_targets/field_frame.rs` in `packages/canonical-codec/fuzz` exercising `FieldFrameCodec::decode_frame`, `Canonical512WordCodec::decode_frame`, `FieldKind::try_from_name`, `QrvmUint512Word::try_new`, `MerkleU64LeLength::try_new`, and `LittleEndianU64Coeffs::try_new` over untrusted inputs, seeded from `arb_malformed_frame_bytes` and `arb_malformed_512_word_frame_bytes`, with reduced failing inputs persisted as regression fixtures replayed by the unit tests (`XA-01@v2`, `BS33`).
+//!
+//! Branches (`FieldKind`, `FieldDescriptor`, `ByteLengthBounds`, and `CodecConformanceRefusalCheck` canonical `Ord` and `ALL` ordering):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: `FieldKind::ALL` and `CodecConformanceRefusalCheck::ALL` are inspected across adjacent pairs and `BTreeSet` insertion, and `FieldDescriptor` values (including `Bytes(ByteLengthBounds)` across distinct `(min_bytes, max_bytes)` bounds) are compared and inserted into a `BTreeSet`.
+//!   Decision: derived `Ord` ranks every parameterless variant in strictly ascending `ALL` order (`FieldKind` matching wire tags `0x01..=0x0A`) and orders `FieldDescriptor` deterministically by variant then `ByteLengthBounds`.
+//!   Dependency: `Ord::cmp`.
+//!   Outcome: `ALL` and `BTreeSet` iteration orders match identically and `FieldDescriptor` iterates deterministically in `BTreeSet`.
 //!
 //! Branches (`FieldKind::name`):
 //! - `BRANCH-FIELD-KIND-NAME`: Condition: any `FieldKind` variant is queried for its canonical identifier spelling.

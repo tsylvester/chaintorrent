@@ -5,8 +5,8 @@
 use std::collections::BTreeSet;
 
 use super::{
-    ByteLengthBoundsOverrides, CanonicalCodecError, FieldDescriptor, FieldFrame,
-    FieldFrameConstructorParamsOverrides, FieldFrameSchema,
+    ByteLengthBounds, ByteLengthBoundsOverrides, CanonicalCodecError, CodecConformanceRefusalCheck,
+    FieldDescriptor, FieldFrame, FieldFrameConstructorParamsOverrides, FieldFrameSchema,
     FieldFrameSchemaConstructorParamsOverrides, FieldKind, FieldValue, MAX_FIELD_FRAME_BYTES,
     MAX_FIELD_FRAME_FIELDS, build_byte_length_bounds, build_field_frame_constructor_params,
     build_field_frame_schema_constructor_params,
@@ -470,3 +470,65 @@ fn frame_try_new_accepts_boundary_field_counts_and_max_length_bytes_payload() {
         vec![FieldValue::Uint16(9); 256].as_slice()
     );
 } // frame_try_new_accepts_boundary_field_counts_and_max_length_bytes_payload
+
+/// Covers: XA-01@v2, CR-03, BRANCH-CLOSED-SET-ORDER
+/// Contract: FieldKind::ALL and CodecConformanceRefusalCheck::ALL satisfy strictly ascending Ord and preserve sequence in BTreeSet, and FieldDescriptor compares deterministically across variants and ByteLengthBounds.
+/// Arrange: FieldKind::ALL, CodecConformanceRefusalCheck::ALL, and four out-of-order FieldDescriptor values varying variant and ByteLengthBounds.
+/// Act: verify pairwise Ord monotonicity across ALL, collect ALL into BTreeSet, and collect FieldDescriptor samples into BTreeSet.
+/// Assert: both ALL arrays are strictly ascending and match BTreeSet iteration order, and FieldDescriptor iterates in deterministic variant-then-bounds order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    // Arrange
+    let descriptors = [
+        FieldDescriptor::Bytes(ByteLengthBounds {
+            min_bytes: 4,
+            max_bytes: 32,
+        }),
+        FieldDescriptor::Bytes(ByteLengthBounds {
+            min_bytes: 1,
+            max_bytes: 64,
+        }),
+        FieldDescriptor::Bytes32,
+        FieldDescriptor::Bool,
+    ];
+
+    // Act
+    let kind_set: BTreeSet<FieldKind> = FieldKind::ALL.into_iter().collect();
+    let refusal_set: BTreeSet<CodecConformanceRefusalCheck> =
+        CodecConformanceRefusalCheck::ALL.into_iter().collect();
+    let descriptor_set: BTreeSet<FieldDescriptor> = descriptors.into_iter().collect();
+
+    // Assert
+    assert!(FieldKind::ALL.windows(2).all(|w| w[0] < w[1]));
+    assert_eq!(kind_set.len(), FieldKind::ALL.len());
+    assert!(kind_set.into_iter().eq(FieldKind::ALL));
+
+    assert!(
+        CodecConformanceRefusalCheck::ALL
+            .windows(2)
+            .all(|w| w[0] < w[1])
+    );
+    assert_eq!(refusal_set.len(), CodecConformanceRefusalCheck::ALL.len());
+    assert!(
+        refusal_set
+            .into_iter()
+            .eq(CodecConformanceRefusalCheck::ALL)
+    );
+
+    let ordered_descriptors: Vec<FieldDescriptor> = descriptor_set.into_iter().collect();
+    assert_eq!(
+        ordered_descriptors,
+        vec![
+            FieldDescriptor::Bool,
+            FieldDescriptor::Bytes32,
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 1,
+                max_bytes: 64,
+            }),
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 4,
+                max_bytes: 32,
+            }),
+        ]
+    );
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

@@ -96,7 +96,7 @@ impl FieldKind {
 pub type FieldKindTryFromNameReturn = Result<FieldKind, CanonicalCodecError>;
 
 /// Inclusive minimum and maximum byte-length bounds for a variable-length `FieldDescriptor::Bytes` slot.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ByteLengthBounds {
     /// Minimum permitted byte length (`min_bytes <= max_bytes`).
     pub min_bytes: usize,
@@ -105,7 +105,7 @@ pub struct ByteLengthBounds {
 }
 
 /// Per-index schema descriptor specifying the expected `FieldKind` and any variable-length bounds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FieldDescriptor {
     /// Boolean slot.
     Bool,

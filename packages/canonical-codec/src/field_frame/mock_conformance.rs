@@ -63,7 +63,7 @@ pub struct CodecConformanceSuccessReturn {
 }
 
 /// Closed identifier naming each universal encode-side and decode-side refusal check in conformance runs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CodecConformanceRefusalCheck {
     /// Encode-side `FieldCountMismatch` check.
     EncodeFieldCountMismatch,
