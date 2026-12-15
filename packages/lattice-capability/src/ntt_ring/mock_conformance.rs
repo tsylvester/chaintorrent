@@ -68,7 +68,7 @@ pub struct LatticeRingConformanceSuccessReturn {
 }
 
 /// Closed identifier enumerating all `13` algebraic, NTT, CRT, subring, radix-`2^{18}`, norm, and packing laws.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum LatticeRingConformanceCheck {
     /// Additive commutativity, zero identity, additive inverse, and `a - b == a + (-b)` in `R_p`.
     AdditiveAbelianGroupIdentities,

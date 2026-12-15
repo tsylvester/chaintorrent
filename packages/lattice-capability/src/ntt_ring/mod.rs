@@ -48,16 +48,16 @@
 //!   `E77_SET1_Q` (`68_719_476_157`), `E77_SET2_P` (`3_253`), `E77_SET2_Q2` (`660_061`), `C12_CAT3_STAT_P`
 //!   (`1_073_741_789`), `C12_CAT3_CS_P` (`17_179_869_053`), `C12_CAT5_STAT_P` (`4_294_967_197`), `C12_CAT5_CS_P`
 //!   (`34_359_737_917`), `CT_MLWE_CAT3_NTT_P` (`68_719_464_449`), and `CT_MLWE_CAT5_NTT_P` (`137_438_949_889`).
-//! - Closed cyclotomic degree identifier `CyclotomicDegree` (`Primary256`, `Subring128`) with `CyclotomicDegree::ALL`,
+//! - Closed cyclotomic degree identifier `CyclotomicDegree` (`Primary256`, `Subring128`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with `CyclotomicDegree::ALL`,
 //!   `CyclotomicDegree::name(self) -> &'static str` (`"d256"`, `"d128"`), `CyclotomicDegree::degree(self) -> usize`
 //!   (`256`, `128`), `CyclotomicDegree::ntt_layers(self) -> usize` (`7`, `6`),
 //!   `CyclotomicDegree::quadratic_slots(self) -> usize` (`128`, `64`),
 //!   `CyclotomicDegree::try_from_degree(degree: usize) -> CyclotomicDegreeTryFromDegreeReturn`, and
 //!   `CyclotomicDegree::try_from_name(name: &str) -> CyclotomicDegreeTryFromNameReturn` (delegated by
 //!   `TryFrom<&str> for CyclotomicDegree`), closed prime-splitting classification `ModulusSplittingKind`
-//!   (`FiveModEight`, `IncompleteNttNative`) with `ModulusSplittingKind::ALL` and
+//!   (`FiveModEight`, `IncompleteNttNative`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with `ModulusSplittingKind::ALL` and
 //!   `ModulusSplittingKind::name(self) -> &'static str` (`"five_mod_eight"`, `"incomplete_ntt_native"`), and closed
-//!   signed-ring operation identifier `SignedRingOperation` (`Add`, `Sub`, `NegacyclicMul`) with
+//!   signed-ring operation identifier `SignedRingOperation` (`Add`, `Sub`, `NegacyclicMul`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with
 //!   `SignedRingOperation::ALL` and `SignedRingOperation::name(self) -> &'static str` (`"signed_add"`, `"signed_sub"`,
 //!   `"signed_negacyclic_mul"`).
 //! - Validated prime ring descriptor `PrimeRingDescriptor` (private `degree`, `modulus`, `splitting_kind`,
@@ -759,6 +759,12 @@
 //!   Decision: all algebraic, norm, CRT, subring, radix-`2^{18}`, and public/secret packing conformance checks complete without discrepancy.
 //!   Dependency: `ILatticeRingCapability` methods, `build_seeded_ring_polynomial`, `build_seeded_signed_polynomial`.
 //!   Outcome: returns `Ok(LatticeRingConformanceSuccessReturn { cases_verified })`.
+//!
+//! Branches (canonical closed-set ordering across `CyclotomicDegree`, `ModulusSplittingKind`, `SignedRingOperation`, and `#[cfg(any(test, feature = "test-support"))]` `LatticeRingConformanceCheck`):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `CyclotomicDegree`, `ModulusSplittingKind`, `SignedRingOperation`, or `LatticeRingConformanceCheck` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`.
+//!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice.
+//!   Dependency: none.
+//!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
 
 mod capability_impl;
 mod crt_subring_radix;

@@ -401,3 +401,25 @@ fn composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_i
         1_u128
     );
 } // composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse
+
+/// Covers: CR-08, CR-09, E93, BRANCH-CLOSED-SET-ORDER
+/// Contract: CyclotomicDegree, ModulusSplittingKind, SignedRingOperation, and LatticeRingConformanceCheck derive total Ord matching their ALL slices.
+/// Arrange: ALL slices of CyclotomicDegree, ModulusSplittingKind, SignedRingOperation, and LatticeRingConformanceCheck.
+/// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use super::mock_conformance::LatticeRingConformanceCheck;
+
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord(&CyclotomicDegree::ALL);
+    assert_ord(&ModulusSplittingKind::ALL);
+    assert_ord(&SignedRingOperation::ALL);
+    assert_ord(&LatticeRingConformanceCheck::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

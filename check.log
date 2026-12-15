@@ -2,5 +2,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking entropy-port v0.1.0 (I:\Coding\ChainTorrent\packages\entropy-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.24s
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\packages\protocol-products)
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\packages\lattice-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.12s

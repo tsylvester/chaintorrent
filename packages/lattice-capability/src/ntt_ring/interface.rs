@@ -110,7 +110,7 @@ pub const CT_MLWE_CAT5_NTT_P: u64 = 137_438_949_889;
 /// assert_eq!(admitted_deg, Ok(CyclotomicDegree::Primary256));
 /// assert_eq!(admitted_name, Ok(CyclotomicDegree::Subring128));
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CyclotomicDegree {
     /// Primary `d = 256` cyclotomic ring `Z[X]/(X^{256} + 1)` (`"d256"`, `7` incomplete NTT layers, `128` quadratic slots).
     Primary256,
@@ -130,7 +130,7 @@ pub type CyclotomicDegreeTryFromDegreeReturn = Result<CyclotomicDegree, LatticeR
 pub type CyclotomicDegreeTryFromNameReturn = Result<CyclotomicDegree, LatticeRingError>;
 
 /// Closed prime-modulus cyclotomic splitting classification over `R_p = Z_p[X]/(X^d + 1)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ModulusSplittingKind {
     /// Prime `p ≡ 5 (mod 8)` splitting `X^d + 1` into two irreducible degree-`d/2` factors (`"five_mod_eight"`).
     FiveModEight,
@@ -144,7 +144,7 @@ impl ModulusSplittingKind {
 }
 
 /// Closed identifier naming each exact signed integer ring operation over `R = Z[X]/(X^d + 1)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SignedRingOperation {
     /// Exact per-coefficient signed addition (`"signed_add"`).
     Add,
