@@ -1,5 +1,7 @@
     Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pp-credential_forms\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pp-credential_forms\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pp-credential_forms\packages\protocol-products)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.70s
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-discovery-port\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-discovery-port\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-discovery-port\packages\protocol-products)
+    Checking discovery-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-discovery-port\packages\discovery-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.05s
