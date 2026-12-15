@@ -2,5 +2,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking discovery-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-discovery-port-declaration\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.19s
+    Checking chain-forms-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-chain-forms-port-error\packages\chain-forms-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.06s
