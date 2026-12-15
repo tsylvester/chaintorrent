@@ -2,7 +2,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-lc-mp12_trapdoor\packages\protocol-products)
-    Checking lattice-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-lc-mp12_trapdoor\packages\lattice-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.44s
+    Blocking waiting for file lock on shared package cache
+    Checking filesystem-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-acceptance\packages\filesystem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.78s

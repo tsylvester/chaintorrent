@@ -3,18 +3,15 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-   Compiling tiny-keccak v2.0.2
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-lc-mp12_trapdoor\packages\boundary-wrappers)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-lc-mp12_trapdoor\packages\protocol-products)
-   Compiling lattice-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-lc-mp12_trapdoor\packages\lattice-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 44.31s
-     Running unittests src\lib.rs (target\debug\deps\lattice_capability-9f46020b008935d3.exe)
+   Compiling filesystem-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-acceptance\packages\filesystem-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 43.29s
+     Running unittests src\lib.rs (target\debug\deps\filesystem_port-f14e2911b0614e18.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests lattice_capability
+   Doc-tests filesystem_port
 
 running 0 tests
 
