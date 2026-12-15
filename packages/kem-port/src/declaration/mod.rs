@@ -251,3 +251,49 @@
 //!   Decision: exhaustive `match` returns `Some(inner)` on `KemDeclarationError::CredentialForms(inner)` and `None` on every variant originating directly in `kem-port/declaration`.
 //!   Dependency: none.
 //!   Outcome: returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod error_fmt;
+mod forms_and_declaration;
+mod identifiers;
+mod identifiers_operations_and_scopes;
+mod identifiers_posture_and_slots;
+mod interface;
+mod interface_identifiers;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_forms_and_declaration;
+#[cfg(test)]
+mod test_member_declaration;
+#[cfg(test)]
+mod test_member_identifier;
+#[cfg(test)]
+mod test_operations_and_scopes;
+#[cfg(test)]
+mod test_output_slot_forms;
+
+pub use self::interface::{
+    KemCapsuleGeometry, KemCapsuleGeometryAdmissionReturn, KemCollaboratorProfile,
+    KemCollaboratorSet, KemCollaboratorSetAdmissionReturn, KemComputedOutputFormsReturn,
+    KemCrashRepetition, KemCrashRepetitionAdmissionReturn, KemCredentialFormResolveReturn,
+    KemCrossSlotRelation, KemCrossSlotRelationAdmissionReturn, KemDeclarationDomain,
+    KemDeclarationDomainAdmissionReturn, KemDeclarationError, KemEffectPosture,
+    KemEffectPostureAdmissionReturn, KemIdentifier, KemIdentifierAdmissionReturn,
+    KemIdentityBindingForm, KemInheritedProperty, KemInheritedPropertyAdmissionReturn,
+    KemInputSlot, KemInputSlotAdmissionReturn, KemInputSlotForms, KemMemberDeclaration,
+    KemMemberDeclarationConstructorParams, KemMemberDeclarationReturn, KemOperation,
+    KemOperationAdmissionReturn, KemOutputSlot, KemOutputSlotAdmissionReturn, KemOutputSlotForms,
+    KemReissueHopBound, KemReissueHopBoundAdmissionReturn, KemRuntimeFailurePosture,
+    KemRuntimeFailurePostureAdmissionReturn, KemSlotInheritanceRule, KemStagePlanParams,
+    KemSupportedScopes, KemSupportedScopesAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    KemMemberDeclarationConstructorParamsOverrides, KemSlotInheritanceRuleOverrides,
+    KemStagePlanParamsOverrides, build_kem_member_declaration,
+    build_kem_member_declaration_constructor_params, build_kem_slot_inheritance_rule,
+    build_kem_stage_plan_params,
+};
