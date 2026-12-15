@@ -1,6 +1,11 @@
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-hashing-ct-merkle\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-hashing-ct-merkle\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-hashing-ct-merkle\packages\protocol-products)
-    Checking hashing-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-hashing-ct-merkle\packages\hashing-port)
-    Checking concrete-hashing-ct-merkle v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-concrete-hashing-ct-merkle\packages\concrete-hashing-ct-merkle)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.47s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\canonical-codec)
+    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\hash-to-scalar-capability)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\protocol-products)
+    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\pairing-capability)
+    Checking pairing-protocol-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\pairing-protocol-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.42s
