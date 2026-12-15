@@ -2,15 +2,18 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-   Compiling at-rest-cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-at-rest-cipher-port-acceptance\packages\at-rest-cipher-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.39s
-     Running unittests src\lib.rs (target\debug\deps\at_rest_cipher_port-d5a4bff590c0ebb0.exe)
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-port\packages\boundary-wrappers)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-port\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-port\packages\protocol-products)
+   Compiling cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-port\packages\cipher-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.12s
+     Running unittests src\lib.rs (target\debug\deps\cipher_port-e95719779c5c79ac.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests at_rest_cipher_port
+   Doc-tests cipher_port
 
 running 0 tests
 
