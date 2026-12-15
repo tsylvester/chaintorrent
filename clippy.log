@@ -1,11 +1,8 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\canonical-codec)
-    Checking hash-to-scalar-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\hash-to-scalar-capability)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\protocol-products)
-    Checking pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\pairing-capability)
-    Checking pairing-protocol-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-ppc-bb1_kem\packages\pairing-protocol-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.42s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\idempotency-store-port)
+    Checking filesystem-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-filesystem-port-declaration\packages\filesystem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 27.62s
