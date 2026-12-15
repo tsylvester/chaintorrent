@@ -1,8 +1,9 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-port\packages\boundary-wrappers)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-port\packages\protocol-products)
-    Checking cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-port\packages\cipher-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.26s
+   Compiling tiny-keccak v2.0.2
+    Checking zeroize v1.9.0
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-declaration\packages\boundary-wrappers)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-declaration\packages\protocol-products)
+    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-declaration\packages\clock-port)
+    Checking envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-declaration\packages\envelope-port)
+    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-declaration\packages\chain-forms-port)
+    Checking chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-declaration\packages\chain-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.18s
