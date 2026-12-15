@@ -1,4 +1,6 @@
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking at-rest-cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-at-rest-cipher-port-error\packages\at-rest-cipher-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.54s
+    Checking signature-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-signature-port-declaration\packages\signature-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.07s
