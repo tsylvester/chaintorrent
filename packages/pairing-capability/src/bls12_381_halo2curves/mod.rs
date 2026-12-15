@@ -469,3 +469,63 @@
 //!   `build_g2_element` from [`crate::pairing_trait`].
 //!   Outcome: returns valid deterministic `Bls12_381Halo2CurvesPairingConstructorParams`, `Bls12_381Halo2CurvesPairing`,
 //!   `Bls12_381Halo2CurvesScalar`, `Bls12_381Halo2CurvesG1Element`, or `Bls12_381Halo2CurvesG2Element`.
+
+mod capability_impl;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod pairing_ops;
+mod point_ops;
+mod scalar_ops;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_groups_and_codecs;
+#[cfg(test)]
+mod test_pairing_and_conformance;
+#[cfg(test)]
+mod test_pairing_products;
+#[cfg(test)]
+mod test_point_codecs;
+#[cfg(test)]
+mod test_scalar_codecs;
+
+pub use self::interface::{
+    Bls12_381Halo2CurvesG1Element, Bls12_381Halo2CurvesG2Element, Bls12_381Halo2CurvesPairing,
+    Bls12_381Halo2CurvesPairingConstructorParams, Bls12_381Halo2CurvesPairingReturn,
+    Bls12_381Halo2CurvesScalar,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Bls12_381Halo2CurvesG1ElementOverrides, Bls12_381Halo2CurvesG2ElementOverrides,
+    Bls12_381Halo2CurvesPairingConstructorParamsOverrides, Bls12_381Halo2CurvesScalarOverrides,
+    build_bls12_381_halo2curves_g1_element, build_bls12_381_halo2curves_g2_element,
+    build_bls12_381_halo2curves_pairing, build_bls12_381_halo2curves_pairing_constructor_params,
+    build_bls12_381_halo2curves_scalar,
+};
+
+use crate::pairing_trait::{
+    BLS12_381_SCALAR_MODULUS_BE, PairingCapabilityDeclaration,
+    PairingCapabilityDeclarationConstructorParams, PairingCurveIdentifier,
+    PairingVerifierFormIdentifier, TargetGroupEncodingIdentifier,
+};
+
+impl Bls12_381Halo2CurvesPairing {
+    /// Constructs a validated `BLS12-381` `halo2curves` pairing capability with precomputed exact `(p^12 - 1) / r` adaptation scalar `3^{-1} mod r`.
+    pub fn try_new(
+        _params: Bls12_381Halo2CurvesPairingConstructorParams,
+    ) -> Bls12_381Halo2CurvesPairingReturn {
+        let declaration =
+            PairingCapabilityDeclaration::try_new(PairingCapabilityDeclarationConstructorParams {
+                curve: PairingCurveIdentifier::Bls12_381,
+                verifier_form: PairingVerifierFormIdentifier::BothSourceGroupsMsm,
+                target_group_encoding: TargetGroupEncodingIdentifier::Bls12_381Cfrg,
+                scalar_modulus_be: BLS12_381_SCALAR_MODULUS_BE,
+            })?;
+        let three_inverse = scalar_ops::invert_scalar_three()?;
+        Ok(Self {
+            declaration,
+            exact_gt_exponent_scalar: three_inverse.inner,
+        })
+    }
+}
