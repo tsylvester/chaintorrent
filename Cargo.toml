@@ -26,6 +26,7 @@ members = [
     "packages/sidecar-stage-port",
     "packages/signature-port",
     "packages/storage-port",
+    "packages/transport-port",
 ]
 
 [workspace.package]

@@ -1,17 +1,15 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on shared package cache
    Compiling cfg-if v1.0.5
    Compiling typenum v1.20.1
    Compiling cpufeatures v0.2.17
    Compiling foldhash v0.2.0
-   Compiling bytes v1.12.1
    Compiling itoa v1.0.18
-   Compiling unarray v0.1.4
+   Compiling bytes v1.12.1
    Compiling regex-syntax v0.8.11
    Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
    Compiling subtle v2.6.1
    Compiling zeroize v1.9.0
    Compiling pin-project-lite v0.2.19
@@ -21,42 +19,42 @@
    Compiling crunchy v0.2.4
    Compiling num-traits v0.2.19
    Compiling derive_more v2.1.1
-   Compiling keccak v0.2.2
    Compiling getrandom v0.3.4
+   Compiling keccak v0.2.2
    Compiling const-hex v1.19.3
    Compiling tiny-keccak v2.0.2
    Compiling hashbrown v0.17.1
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-transport-port-head\packages\boundary-wrappers)
    Compiling rand_core v0.9.5
-   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-storage-port-head\packages\boundary-wrappers)
    Compiling alloy-sol-macro-input v1.7.3
    Compiling rand v0.9.5
    Compiling rand_xorshift v0.4.0
    Compiling tracing v0.1.44
    Compiling hybrid-array v0.4.15
-   Compiling ppv-lite86 v0.2.21
    Compiling block-buffer v0.12.1
    Compiling crypto-common v0.2.2
-   Compiling rand_chacha v0.9.0
    Compiling digest v0.11.3
-   Compiling proptest v1.11.0
+   Compiling ppv-lite86 v0.2.21
    Compiling sha3 v0.11.0
    Compiling alloy-sol-macro-expander v1.7.3
    Compiling alloy-primitives v1.7.3
+   Compiling rand_chacha v0.9.0
+   Compiling proptest v1.11.0
    Compiling alloy-sol-macro v1.7.3
    Compiling alloy-sol-types v1.7.3
-   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-storage-port-head\packages\canonical-codec)
-   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-storage-port-head\packages\protocol-products)
-   Compiling storage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\plan-storage-port-head\packages\storage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 03s
-     Running unittests src\lib.rs (.agent\worktrees\plan-storage-port-head\target\debug\deps\storage_port-9cfc6e5b66afc473.exe)
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-transport-port-head\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-transport-port-head\packages\protocol-products)
+   Compiling transport-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-transport-port-head\packages\transport-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 59.90s
+     Running unittests src\lib.rs (.agent\worktrees\frame-transport-port-head\target\debug\deps\transport_port-c58b753c267f2cb5.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests storage_port
+   Doc-tests transport_port
 
 running 0 tests
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
 
