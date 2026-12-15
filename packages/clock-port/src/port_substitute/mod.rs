@@ -236,3 +236,252 @@
 //! - `BRANCH-PORT-CONTRACT-VERIFIED`: Condition: target `params.identifier` is wired, fault-probe policy is satisfied (`Some(fault_port)` verified across all declared forms or `(ClockFaultProbeMode::OmittedForLiveService, None)`), and all positive multi-sample checks, receipt-before-decode refusals, malformed-payload `ValueRefusal` checks, monotonic non-regression transitions, `XA-06` freshness transitions, and `XA-10` retry-wait transitions succeed.
 //!   Decision: accumulates `verified_form_count`, `positive_sample_count`, `refusal_check_count`, `state_transition_check_count`, and `fault_probe_check_count` via `usize::saturating_add`.
 //!   Dependency: `call_clock`, `IClockPort::invoke`, `accept_clock_forms`, `ClockTimestampProduct::decode_receipt`, and `usize::saturating_add`. Outcome: returns `ClockPortContractFuture` resolving to `Ok(ClockPortContractReport)` for `params.identifier`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod port_contract;
+mod port_contract_probes;
+mod port_contract_synthesis;
+mod port_contract_transitions;
+mod substitute_invoke;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_operations;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_port_contract_violations;
+
+pub use self::interface::{
+    AdvanceSubstituteClockParams, ClockFaultProbeMode, ClockPortContractDeps,
+    ClockPortContractFuture, ClockPortContractParams, ClockPortContractPayload,
+    ClockPortContractReport, ClockPortContractReturn, ClockPortContractViolation,
+    ClockPortSubstitute, ClockPortSubstituteConstructorParams, ClockPortSubstituteReturn,
+    ClockSubstituteError, ClockSubstituteFault, ClockSubstituteServiceState,
+    ClockSubstituteSnapshot, ClockSubstituteSnapshotReturn, DEFAULT_SUBSTITUTE_AUTO_STEP_MILLIS,
+    DEFAULT_SUBSTITUTE_INITIAL_MONOTONIC_MILLIS, DEFAULT_SUBSTITUTE_INITIAL_WALL_UNIX_MILLIS,
+    EnqueueSubstituteFaultParams, MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS,
+    RegressSubstituteWallClockParams, RunClockPortContractFn, SetSubstituteServiceStateParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdvanceSubstituteClockParamsOverrides, ClockPortContractDepsOverrides,
+    ClockPortContractParamsOverrides, ClockPortContractPayloadOverrides,
+    ClockPortContractReportOverrides, ClockPortSubstituteConstructorParamsOverrides,
+    ClockSubstituteSnapshotOverrides, EnqueueSubstituteFaultParamsOverrides,
+    RegressSubstituteWallClockParamsOverrides, SetSubstituteServiceStateParamsOverrides,
+    build_advance_substitute_clock_params, build_clock_port_contract_deps,
+    build_clock_port_contract_params, build_clock_port_contract_payload,
+    build_clock_port_contract_report, build_clock_port_substitute,
+    build_clock_port_substitute_constructor_params, build_clock_substitute_snapshot,
+    build_enqueue_substitute_fault_params, build_regress_substitute_wall_clock_params,
+    build_set_substitute_service_state_params, mock_run_clock_port_contract,
+};
+pub use self::port_contract::run_clock_port_contract;
+
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use crate::declaration::{
+    ClockDeclaration, MAX_REPRESENTABLE_CLOCK_MILLIS, MIN_WALL_CLOCK_UNIX_MILLIS,
+};
+use crate::error::ClockDisposition;
+
+use self::interface::{ClockSubstituteStateCore, SubstituteMillisReturn};
+
+const fn snapshot_from_core(
+    core: &ClockSubstituteStateCore,
+    queued_fault_count: usize,
+) -> ClockSubstituteSnapshot {
+    ClockSubstituteSnapshot {
+        service_state: core.service_state,
+        current_wall_unix_millis: core.current_wall_unix_millis,
+        current_monotonic_millis: core.current_monotonic_millis,
+        auto_step_millis: core.auto_step_millis,
+        couple_retry_wait_to_wall_clock: core.couple_retry_wait_to_wall_clock,
+        queued_fault_count,
+        invocation_count: core.invocation_count,
+        accumulated_retry_wait_millis: core.accumulated_retry_wait_millis,
+    }
+}
+
+const fn checked_clock_add(base_millis: u64, delta_millis: u64) -> SubstituteMillisReturn {
+    match base_millis.checked_add(delta_millis) {
+        Some(sum) if sum <= MAX_REPRESENTABLE_CLOCK_MILLIS => Ok(sum),
+        Some(_) | None => Err(ClockSubstituteError::ClockStepOverflow {
+            base_millis,
+            delta_millis,
+            max_millis: MAX_REPRESENTABLE_CLOCK_MILLIS,
+        }),
+    }
+}
+
+impl ClockSubstituteFault {
+    /// Returns the canonical snake-case diagnostic spelling for this injected fault identifier.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::SourceUnavailable => "source_unavailable",
+            Self::DeadlineElapsed => "deadline_elapsed",
+            Self::WaitCancelled => "wait_cancelled",
+            Self::ReadingCorrupted => "reading_corrupted",
+        }
+    }
+
+    /// Maps this injected fault identifier to its single-sourced [`ClockDisposition`].
+    #[must_use]
+    pub const fn disposition(self) -> ClockDisposition {
+        match self {
+            Self::SourceUnavailable | Self::DeadlineElapsed | Self::WaitCancelled => {
+                ClockDisposition::PreEffectFailure
+            }
+            Self::ReadingCorrupted => ClockDisposition::ValueRefusal,
+        }
+    }
+}
+
+impl ClockSubstituteServiceState {
+    /// Returns `"operational"` for [`Self::Operational`] and delegates [`Self::FaultLatch`] to [`ClockSubstituteFault::name`].
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Operational => "operational",
+            Self::FaultLatch(fault) => fault.name(),
+        }
+    }
+}
+
+impl ClockFaultProbeMode {
+    /// Returns the canonical snake-case diagnostic spelling for this fault-probe mode.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Mandatory => "mandatory",
+            Self::OmittedForLiveService => "omitted_for_live_service",
+        }
+    }
+}
+
+impl ClockPortSubstitute {
+    /// Validates initial clock bounds and FIFO fault-queue capacity and constructs a stateful [`ClockPortSubstitute`].
+    pub fn try_new(params: ClockPortSubstituteConstructorParams) -> ClockPortSubstituteReturn {
+        if params.initial_wall_unix_millis < MIN_WALL_CLOCK_UNIX_MILLIS {
+            return Err(ClockSubstituteError::ZeroInitialWallClock);
+        }
+        for candidate in [
+            params.initial_wall_unix_millis,
+            params.initial_monotonic_millis,
+            params.auto_step_millis,
+        ] {
+            if candidate > MAX_REPRESENTABLE_CLOCK_MILLIS {
+                return Err(ClockSubstituteError::TimestampOutOfBounds {
+                    actual_millis: candidate,
+                    max_millis: MAX_REPRESENTABLE_CLOCK_MILLIS,
+                });
+            }
+        }
+        if params.queued_faults.len() > MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS {
+            return Err(ClockSubstituteError::FaultQueueOverflow {
+                actual_count: params.queued_faults.len(),
+                max_count: MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS,
+            });
+        }
+        Ok(Self {
+            declaration: params.declaration,
+            state: Arc::new(Mutex::new(ClockSubstituteStateCore {
+                service_state: params.initial_service_state,
+                current_wall_unix_millis: params.initial_wall_unix_millis,
+                current_monotonic_millis: params.initial_monotonic_millis,
+                auto_step_millis: params.auto_step_millis,
+                couple_retry_wait_to_wall_clock: params.couple_retry_wait_to_wall_clock,
+                queued_faults: VecDeque::from(params.queued_faults),
+                invocation_count: 0_u64,
+                accumulated_retry_wait_millis: 0_u64,
+            })),
+        })
+    }
+
+    /// Borrows the immutable holder-scoped [`ClockDeclaration`] without locking mutable clock state.
+    #[must_use]
+    pub const fn declaration(&self) -> &ClockDeclaration {
+        &self.declaration
+    }
+
+    /// Copies a point-in-time [`ClockSubstituteSnapshot`] synchronously under the single private state lock.
+    #[must_use]
+    pub fn snapshot(&self) -> ClockSubstituteSnapshot {
+        let core = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        snapshot_from_core(&core, core.queued_faults.len())
+    }
+
+    /// Atomically advances wall-clock and monotonic readings using checked addition bounded to [`MAX_REPRESENTABLE_CLOCK_MILLIS`].
+    pub fn advance_clock(
+        &self,
+        params: AdvanceSubstituteClockParams,
+    ) -> ClockSubstituteSnapshotReturn {
+        let mut core = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let next_wall = checked_clock_add(core.current_wall_unix_millis, params.wall_delta_millis)?;
+        let next_monotonic =
+            checked_clock_add(core.current_monotonic_millis, params.monotonic_delta_millis)?;
+        core.current_wall_unix_millis = next_wall;
+        core.current_monotonic_millis = next_monotonic;
+        Ok(snapshot_from_core(&core, core.queued_faults.len()))
+    }
+
+    /// Steps `current_wall_unix_millis` strictly backward to simulate `XA-06` calendar skew while preserving monotonic ticks.
+    pub fn regress_wall_clock(
+        &self,
+        params: RegressSubstituteWallClockParams,
+    ) -> ClockSubstituteSnapshotReturn {
+        if params.backward_delta_millis == 0_u64 {
+            return Err(ClockSubstituteError::ZeroWallRegressionDelta);
+        }
+        let mut core = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let regressed_wall = match core
+            .current_wall_unix_millis
+            .checked_sub(params.backward_delta_millis)
+        {
+            Some(candidate) if candidate >= MIN_WALL_CLOCK_UNIX_MILLIS => candidate,
+            Some(_) | None => {
+                return Err(ClockSubstituteError::WallRegressionBelowFloor {
+                    current_wall_unix_millis: core.current_wall_unix_millis,
+                    backward_delta_millis: params.backward_delta_millis,
+                    min_wall_unix_millis: MIN_WALL_CLOCK_UNIX_MILLIS,
+                });
+            }
+        };
+        core.current_wall_unix_millis = regressed_wall;
+        Ok(snapshot_from_core(&core, core.queued_faults.len()))
+    }
+
+    /// Replaces `service_state` under the single private lock without mutating clocks or `queued_faults`.
+    pub fn set_service_state(
+        &self,
+        params: SetSubstituteServiceStateParams,
+    ) -> ClockSubstituteSnapshot {
+        let mut core = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        core.service_state = params.service_state;
+        snapshot_from_core(&core, core.queued_faults.len())
+    }
+
+    /// Appends one-shot `params.fault` onto the back of the FIFO fault queue up to [`MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS`].
+    pub fn enqueue_fault(
+        &self,
+        params: EnqueueSubstituteFaultParams,
+    ) -> ClockSubstituteSnapshotReturn {
+        let mut core = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let current_len = core.queued_faults.len();
+        if current_len >= MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS {
+            return Err(ClockSubstituteError::FaultQueueOverflow {
+                actual_count: current_len.saturating_add(1_usize),
+                max_count: MAX_CLOCK_SUBSTITUTE_QUEUED_FAULTS,
+            });
+        }
+        core.queued_faults.push_back(params.fault);
+        Ok(snapshot_from_core(&core, core.queued_faults.len()))
+    }
+}
