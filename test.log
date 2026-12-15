@@ -1,57 +1,200 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\impl-pc-bls12-381-halo2\packages\pairing-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.61s
-     Running unittests src\lib.rs (.agent\worktrees\impl-pc-bls12-381-halo2\target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
+    Blocking waiting for file lock on build directory
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling rand_core v0.6.4
+   Compiling cpufeatures v0.2.17
+   Compiling allocator-api2 v0.2.22
+   Compiling foldhash v0.2.0
+   Compiling either v1.18.0
+   Compiling itoa v1.0.18
+   Compiling tap v1.0.1
+   Compiling subtle v2.6.1
+   Compiling regex-syntax v0.8.11
+   Compiling funty v2.0.0
+   Compiling once_cell v1.21.4
+   Compiling radium v0.7.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling serde_core v1.0.230
+   Compiling windows-link v0.2.1
+   Compiling ruint v1.21.1
+   Compiling num-traits v0.2.19
+   Compiling bytes v1.12.1
+   Compiling zerocopy v0.8.59
+   Compiling zeroize v1.9.0
+   Compiling derive_more v2.1.1
+   Compiling crunchy v0.2.4
+   Compiling zmij v1.0.23
+   Compiling clap_lex v1.1.2
+   Compiling bitflags v2.13.2
+   Compiling memchr v2.8.3
+   Compiling plotters-backend v0.3.7
+   Compiling ciborium-io v0.2.2
+   Compiling spin v0.9.9
+   Compiling unarray v0.1.4
+   Compiling keccak v0.2.2
+   Compiling getrandom v0.3.4
+   Compiling wyz v0.5.1
+   Compiling const-hex v1.19.3
+   Compiling windows-sys v0.61.2
+   Compiling itertools v0.14.0
+   Compiling anstyle v1.0.15
+   Compiling rand_core v0.9.5
+   Compiling lazy_static v1.5.1
+   Compiling itertools v0.13.0
+   Compiling tiny-keccak v2.0.2
+   Compiling plotters-svg v0.3.7
+   Compiling libm v0.2.16
+   Compiling hashbrown v0.17.1
+   Compiling winapi v0.3.9
+   Compiling cast v0.3.0
+   Compiling static_assertions v1.1.0
+   Compiling plonky2_maybe_rayon v1.0.0
+   Compiling alloy-sol-macro-input v1.7.3
+   Compiling alloca v0.4.0
+   Compiling oorandom v11.1.5
+   Compiling bitvec v1.1.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling anes v0.1.6
+   Compiling boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pc-bls12-381-halo2-prose\packages\boundary-wrappers)
+   Compiling clap_builder v4.6.10
+   Compiling crossbeam-deque v0.8.8
+   Compiling num-integer v0.1.47
+   Compiling plotters v0.3.7
+   Compiling rayon-core v1.13.0
+   Compiling num-bigint v0.4.8
+   Compiling generic-array v0.14.7
+   Compiling hybrid-array v0.4.15
+   Compiling rayon v1.12.0
+   Compiling page_size v0.6.0
+   Compiling winapi-util v0.1.11
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.1
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling criterion-plot v0.8.2
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling regex-automata v0.4.18
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling ff v0.13.1
+   Compiling digest v0.11.3
+   Compiling clap v4.6.10
+   Compiling group v0.13.0
+   Compiling pairing v0.23.0
+   Compiling sha3 v0.11.0
+   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
+   Compiling alloy-sol-macro-expander v1.7.3
+   Compiling alloy-primitives v1.7.3
+   Compiling tinytemplate v1.2.1
+   Compiling regex v1.13.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling ahash v0.8.17
+   Compiling half v2.7.1
+   Compiling ciborium-ll v0.2.2
+   Compiling rand_chacha v0.3.1
+   Compiling rand_chacha v0.9.0
+   Compiling ciborium v0.2.2
+   Compiling proptest v1.11.0
+   Compiling rand v0.8.8
+   Compiling alloy-sol-macro v1.7.3
+   Compiling criterion v0.8.2
+   Compiling ark-std v0.6.0
+   Compiling ark-serialize v0.6.0
+   Compiling ark-ff v0.6.0
+   Compiling alloy-sol-types v1.7.3
+   Compiling canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pc-bls12-381-halo2-prose\packages\canonical-codec)
+   Compiling ark-poly v0.6.0
+   Compiling ark-ec v0.6.0
+   Compiling ark-bn254 v0.6.0
+   Compiling ark-bls12-381 v0.6.0
+   Compiling pairing-capability v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\fix-pc-bls12-381-halo2-prose\packages\pairing-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.62s
+     Running unittests src\lib.rs (.agent\worktrees\fix-pc-bls12-381-halo2-prose\target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
 
-running 29 tests
-test pairing_trait::test::pairing_curve_identifier_spelling_tag_and_from_name_enforce_closed_set ... ok
-test pairing_trait::test::pairing_verifier_form_identifier_enforces_spelling_tag_g2_support_and_from_name ... ok
-test pairing_trait::test::target_group_encoding_identifier_enforces_spelling_tag_curve_width_and_from_name ... ok
-test pairing_trait::test::pairing_curve_identifier_resolves_geometry_and_ephemeral_secret_descriptors ... ok
-test pairing_trait::test::pairing_identifier_domain_maps_every_variant_to_distinct_spelling_and_nonzero_tag ... ok
-test pairing_trait::test_declaration_and_admission::admit_pairing_collaborator_enforces_suite_parameter_matching_and_refusal_precedence ... ok
-test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_admits_valid_curves_and_exposes_properties ... ok
+running 53 tests
+test bls12_381_arkworks::test::try_new_and_declaration_report_validated_bls12_381_capability_properties ... ok
 test bls12_381_halo2curves::test::try_new_constructs_validated_bls12_381_declaration_and_copy_eq_capability ... ok
-test bls12_381_halo2curves::test_scalar_codecs::decode_scalar_and_encode_scalar_enforce_canonical_bounds_and_zero_policy ... ok
-test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_refuses_incompatible_identifiers_and_modulus ... ok
 test bls12_381_halo2curves::test::scalar_trait_contracts_redact_debug_compare_constant_time_and_zeroize_limbs ... ok
 test bls12_381_halo2curves::test::scalar_field_constants_ring_arithmetic_and_inversion_satisfy_bls12_381_fr_laws ... ok
+test bls12_381_arkworks::test::scalar_constant_time_equality_matches_equal_residues ... ok
+test bls12_381_arkworks::test_scalars::decode_secret_scalar_enforces_canonicality_and_decodes_valid_secret_in_place ... ok
+test bls12_381_halo2curves::test_scalar_codecs::decode_scalar_and_encode_scalar_enforce_canonical_bounds_and_zero_policy ... ok
+test bls12_381_arkworks::test::scalar_debug_redacts_private_field_limbs ... ok
+test bls12_381_arkworks::test_scalars::decode_scalar_and_encode_scalar_round_trip_canonical_boundary_residues ... ok
 test bls12_381_halo2curves::test_scalar_codecs::secret_scalar_decode_and_encode_enforce_validation_and_custody_descriptors ... ok
-test pairing_trait::test_declaration_and_admission::pairing_capability_error_formats_secret_free_diagnostics_and_delegates_custody_source ... ok
-test pairing_trait::test_conformance_and_parity::generic_element_builders_construct_deterministic_prime_subgroup_elements_without_default_bounds ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::encode_secret_scalar_surfaces_custody_refusals_and_wraps_valid_canonical_bytes ... ok
+test bls12_381_arkworks::test_scalars::decode_scalar_refuses_invalid_lengths_non_canonical_values_and_disallowed_zero ... ok
+test bls12_381_arkworks::test_scalars::scalar_ring_arithmetic_and_inversion_enforce_prime_field_laws ... ok
+test bls12_381_arkworks::test_scalars::scalar_constants_and_is_zero_distinguish_zero_and_nonzero_residues ... ok
+test bls12_381_arkworks::test::scalar_constant_time_equality_rejects_distinct_residues ... ok
+test bls12_381_arkworks::test::scalar_zeroize_and_drop_scrub_nonzero_field_state_to_additive_identity ... ok
 test bls12_381_halo2curves::test_scalar_codecs::wide_scalar_reduction_and_secret_wide_reduction_match_exact_512_bit_big_endian_mod_r ... ok
-test pairing_trait::test_policy_identifiers::policy_and_format_identifiers_enforce_spellings_tags_and_domain_tagged_from_name ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_wide_scalar_enforces_64_byte_width_zero_policy_and_exact_mod_r_reduction ... ok
+test pairing_trait::test::pairing_curve_identifier_resolves_geometry_and_ephemeral_secret_descriptors ... ok
+test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_secret_wide_scalar_refuses_invalid_inputs_and_matches_public_reduction ... ok
+test pairing_trait::test::pairing_curve_identifier_spelling_tag_and_from_name_enforce_closed_set ... ok
+test bls12_381_arkworks::test_point_refusals::point_codecs_and_subgroup_checks_refuse_malformed_out_of_field_and_off_curve_encodings ... ok
+test pairing_trait::test::pairing_identifier_domain_maps_every_variant_to_distinct_spelling_and_nonzero_tag ... ok
+test pairing_trait::test::pairing_verifier_form_identifier_enforces_spelling_tag_g2_support_and_from_name ... ok
+test pairing_trait::test::target_group_encoding_identifier_enforces_spelling_tag_curve_width_and_from_name ... ok
+test pairing_trait::test_conformance_and_parity::generic_element_builders_construct_deterministic_prime_subgroup_elements_without_default_bounds ... ok
+test bls12_381_arkworks::test::source_group_elements_compare_by_curve_equivalence_and_render_vendor_free_debug ... ok
+test pairing_trait::test_declaration_and_admission::admit_pairing_collaborator_enforces_suite_parameter_matching_and_refusal_precedence ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_admits_valid_curves_and_exposes_properties ... ok
+test bls12_381_arkworks::test_groups_and_codecs::group_constants_identity_predicates_and_arithmetic_satisfy_prime_subgroup_laws ... ok
 test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_detects_representation_and_target_group_divergences ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_refuses_incompatible_identifiers_and_modulus ... ok
+test pairing_trait::test_declaration_and_admission::pairing_capability_error_formats_secret_free_diagnostics_and_delegates_custody_source ... ok
+test bls12_381_arkworks::test::test_support_builders_construct_deterministic_overridable_bls12_381_objects ... ok
+test pairing_trait::test_policy_identifiers::policy_and_format_identifiers_enforce_spellings_tags_and_domain_tagged_from_name ... ok
 test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_passes_on_conformant_prime_order_capability ... ok
 test bls12_381_halo2curves::test_point_codecs::point_codecs_and_subgroup_checks_classify_length_framing_field_and_locus_refusals ... ok
-test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_passes_across_matching_independent_backends ... ok
-test bls12_381_halo2curves::test_groups_and_codecs::group_elements_compare_by_projective_equivalence_and_format_vendor_free_debug ... ok
 test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_detects_contract_violations ... ok
+test bls12_381_halo2curves::test_groups_and_codecs::group_elements_compare_by_projective_equivalence_and_format_vendor_free_debug ... ok
+test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_passes_across_matching_independent_backends ... ok
+test bls12_381_arkworks::test_groups_and_codecs::msm_enforces_arity_bounds_and_matches_sequential_accumulation ... ok
+test bls12_381_arkworks::test_groups_and_codecs::point_codecs_match_published_eip2537_and_cfrg_vectors_and_round_trip ... ok
 test bls12_381_halo2curves::test_point_codecs::subgroup_checks_identity_policy_and_eip_2537_cfrg_wire_layouts_match_published_conventions ... ok
+test bls12_381_arkworks::test_subgroups::subgroup_checks_and_decoders_classify_cofactor_cosets_and_enforce_identity_policy ... ok
 test bls12_381_halo2curves::test::test_support_builders_construct_deterministic_overridable_bls12_381_objects ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::pairing_products_enforce_arity_bounds_and_verify_boolean_product_identities ... ok
 test bls12_381_halo2curves::test_pairing_products::pairing_product_verdicts_arity_bounds_and_custody_refusals_hold ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_surfaces_secret_wrapper_custody_refusals_unchanged ... ok
 test bls12_381_halo2curves::test_pairing_products::encode_pairing_product_matches_exact_num_bigint_exponentiation_and_arkworks_cfrg_tower ... ok
+test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_matches_exact_num_bigint_miller_loop_exponentiation_and_cfrg_tower_order ... ok
+test bls12_381_arkworks::test_conformance::bls12_381_arkworks_passes_full_pairing_capability_conformance_suite ... ok
 test bls12_381_halo2curves::test_pairing_and_conformance::bls12_381_halo2curves_passes_full_pairing_capability_conformance_and_eip_2537_vectors ... ok
 test bls12_381_halo2curves::test_groups_and_codecs::source_group_laws_and_bounded_msm_hold_across_g1_and_g2 ... ok
 
-test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
 
    Doc-tests pairing_capability
 
-running 10 tests
-test packages\pairing-capability\src\pairing_trait\declaration_and_admission.rs - pairing_trait::declaration_and_admission::admit_pairing_collaborator (line 72) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityDeclaration (line 262) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesScalar (line 152) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesG1Element (line 199) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesPairing (line 13) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCurveIdentifier (line 119) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityError (line 365) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingIdentifierDomain (line 73) ... ok
+running 15 tests
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG1Element (line 201) ... ok
 test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesG2Element (line 266) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesG1Element (line 199) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 13) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG2Element (line 252) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCurveIdentifier (line 119) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksScalar (line 143) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesScalar (line 152) ... ok
+test packages\pairing-capability\src\pairing_trait\declaration_and_admission.rs - pairing_trait::declaration_and_admission::admit_pairing_collaborator (line 72) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityError (line 365) ... ok
+test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesPairing (line 13) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingIdentifierDomain (line 73) ... ok
+test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityDeclaration (line 262) ... ok
+test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 51) ... ok
 test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesPairing (line 49) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
-all doctests ran in 1.64s; merged doctests compilation took 1.34s
+all doctests ran in 1.46s; merged doctests compilation took 1.13s
