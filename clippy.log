@@ -1,9 +1,6 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-declaration\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-declaration\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-declaration\packages\protocol-products)
-    Checking cipher-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-cipher-port-declaration\packages\cipher-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.69s
+    Checking boundary-wrappers v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-declaration\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-declaration\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-declaration\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-idempotency-store-port-declaration\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.95s
