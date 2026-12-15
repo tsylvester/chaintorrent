@@ -1,7 +1,3 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking storage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-error\packages\storage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.59s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.48s

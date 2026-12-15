@@ -1,5 +1,8 @@
-   Compiling storage-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\gen-storage-port-error\packages\storage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.51s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.72s
      Running unittests src\lib.rs (target\debug\deps\storage_port-9cfc6e5b66afc473.exe)
 
 running 0 tests
