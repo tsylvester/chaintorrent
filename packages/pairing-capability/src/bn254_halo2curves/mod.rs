@@ -453,3 +453,39 @@
 //!   `g1_mul`, `g2_generator`, `g2_mul`).
 //!   Outcome: returns a valid `Bn254Halo2CurvesPairingConstructorParams`, `Bn254Halo2CurvesPairing`,
 //!   `Bn254Halo2CurvesScalar`, `Bn254Halo2CurvesG1Element`, or `Bn254Halo2CurvesG2Element`.
+
+mod capability;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod point_codecs;
+mod points_and_pairing;
+mod scalars;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_groups_and_codecs;
+#[cfg(test)]
+mod test_pairing_and_conformance;
+#[cfg(test)]
+mod test_point_codecs;
+#[cfg(test)]
+mod test_point_refusals;
+#[cfg(test)]
+mod test_scalars;
+
+pub use self::interface::{
+    Bn254Halo2CurvesG1Element, Bn254Halo2CurvesG2Element, Bn254Halo2CurvesPairing,
+    Bn254Halo2CurvesPairingConstructorParams, Bn254Halo2CurvesPairingReturn,
+    Bn254Halo2CurvesScalar,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Bn254Halo2CurvesG1ElementOverrides, Bn254Halo2CurvesG2ElementOverrides,
+    Bn254Halo2CurvesPairingConstructorParamsOverrides, Bn254Halo2CurvesScalarOverrides,
+    build_bn254_halo2curves_g1_element, build_bn254_halo2curves_g2_element,
+    build_bn254_halo2curves_pairing, build_bn254_halo2curves_pairing_constructor_params,
+    build_bn254_halo2curves_scalar,
+};
