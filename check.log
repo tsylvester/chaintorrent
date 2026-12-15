@@ -1,3 +1,1 @@
-    Blocking waiting for file lock on package cache
-    Checking transport-port v0.1.0 (C:\Users\Tim\ChainTorrent\.agent\worktrees\frame-transport-port-head\packages\transport-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.57s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
