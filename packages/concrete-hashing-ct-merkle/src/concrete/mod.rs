@@ -1,0 +1,3 @@
+//! `CT-MERKLE-512-4K-V1` `IHashingPort` concrete implementation dispatching verified-streaming Merkle commitments, outboard, slice, and custody-challenge verification, raw `bytes64` digests, and extendable-output `XOF` derivation, proven against NIST CAVP vectors and `hashing-port` contract runners.
+//!
+//! Composes [`crate::settings`], [`crate::declaration`], [`crate::error`], [`crate::tree_engine`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::merkle_commitment`], [`hashing_port::declaration`], [`hashing_port::error`], [`hashing_port::port`], [`hashing_port::acceptance`], and [`hashing_port::call`].

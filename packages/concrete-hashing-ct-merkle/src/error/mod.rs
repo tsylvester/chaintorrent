@@ -1,0 +1,1 @@
+//! Uniquely owned secret-safe thread-safe `CtMerkleError` over slice, outboard, and custody-challenge refusals with zero vendor type leakage over [`crate::declaration`], [`hashing_port::declaration`], and [`hashing_port::error`].
