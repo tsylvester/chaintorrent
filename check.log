@@ -1,3 +1,5 @@
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-seed-host-port-declaration\packages\idempotency-store-port)
-    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-seed-host-port-declaration\packages\seed-host-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.42s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-signature-port-error\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-signature-port-error\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-signature-port-error\packages\protocol-products)
+    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-signature-port-error\packages\signature-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.74s
