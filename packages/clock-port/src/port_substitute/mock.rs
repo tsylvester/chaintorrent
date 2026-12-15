@@ -38,7 +38,7 @@ fn build_default_four_form_declaration() -> ClockDeclaration {
     build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadAndWait),
-        accepted_request_forms: Some(vec![
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
             ClockRequestForm::WallClockSample,
             ClockRequestForm::MonotonicSample,
             ClockRequestForm::FreshnessWindowCheck(build_freshness_window_bounds(
@@ -47,7 +47,7 @@ fn build_default_four_form_declaration() -> ClockDeclaration {
             ClockRequestForm::RetryBackoffWait(build_retry_backoff_bounds(
                 RetryBackoffBoundsOverrides::default(),
             )),
-        ]),
+        ])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     })
 }

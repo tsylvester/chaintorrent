@@ -104,8 +104,6 @@ pub enum ClockDeclarationError {
         /// Maximum admitted accepted-form count (`16`).
         max_count: usize,
     },
-    /// [`ClockDeclaration`] accepted request forms were unsorted or contained duplicates.
-    NonAscendingOrDuplicateAcceptedForms,
     /// [`ClockDeclaration`] advertised a request form outside its `granted_authority_scope`.
     AcceptedFormExceedsAuthorityScope {
         /// Holder-scoped authority granted to the declaration.

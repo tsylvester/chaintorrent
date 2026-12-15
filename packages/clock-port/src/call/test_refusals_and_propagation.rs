@@ -70,7 +70,9 @@ fn call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation() 
     let declaration = build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-        accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
+            ClockRequestForm::WallClockSample,
+        ])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     });
     let port = TestCohesiveClockPort::new(
@@ -145,10 +147,10 @@ fn call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking
     let declaration = build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
-        accepted_request_forms: Some(vec![
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
             ClockRequestForm::WallClockSample,
             ClockRequestForm::MonotonicSample,
-        ]),
+        ])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     });
     let port = TestCohesiveClockPort::new(
@@ -471,7 +473,7 @@ fn call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot() {
     let fresh_declaration = build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
-        accepted_request_forms: Some(vec![planned_fresh_form]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([planned_fresh_form])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     });
     let wrong_bounds_deps = build_call_clock_deps(

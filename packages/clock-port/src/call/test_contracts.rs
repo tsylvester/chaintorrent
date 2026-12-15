@@ -238,7 +238,9 @@ fn producer_contract_runner_verifies_all_declared_forms_and_detects_violations()
     let wall_only_decl = build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-        accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
+            ClockRequestForm::WallClockSample,
+        ])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     });
     let errored_deps = build_clock_producer_contract_deps(
@@ -403,7 +405,9 @@ fn consumer_contract_runner_verifies_acceptance_boundaries_malformed_refusals_an
     let restricted_decl = build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-        accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
+            ClockRequestForm::WallClockSample,
+        ])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     });
     let restricted_valid_deps = build_clock_consumer_contract_deps(

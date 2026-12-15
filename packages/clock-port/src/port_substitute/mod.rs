@@ -32,7 +32,7 @@
 //!   - Implements secret-free diagnostics-only `std::fmt::Display` rendering closed identifiers via `ClockSubstituteFault::name`, `ClockDisposition::name`, and `ClockOperationKind::name` and `std::error::Error::source` exposing `Some(source)` on `MalformedRequestReceipt` and `TimestampEncodingRejected` and `None` on local variants, recoverable by reference from `ClockError` via `ClockError::downcast_member_source::<ClockSubstituteError>()`.
 //! - Named return aliases, constructor and state-transition parameter structs (omitting `Default` on every non-`Overrides` struct), and controllable advancing stateful `ClockPortSubstitute`:
 //!   - Named return aliases `ClockPortSubstituteReturn` (`Result<ClockPortSubstitute, ClockSubstituteError>`) and `ClockSubstituteSnapshotReturn` (`Result<ClockSubstituteSnapshot, ClockSubstituteError>`), keeping every constructor and control signature free of inline `Result` compositions.
-//!   - Constructor parameter struct `ClockPortSubstituteConstructorParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, omitting `Hash` because `ClockDeclaration` does not implement `Hash`) holding `pub declaration: ClockDeclaration`, `pub initial_service_state: ClockSubstituteServiceState`, `pub initial_wall_unix_millis: u64`, `pub initial_monotonic_millis: u64`, `pub auto_step_millis: u64`, `pub couple_retry_wait_to_wall_clock: bool`, and `pub queued_faults: Vec<ClockSubstituteFault>`.
+//!   - Constructor parameter struct `ClockPortSubstituteConstructorParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, omitting `Hash` because `ClockDeclaration` does not implement `Hash`) holding `pub declaration: ClockDeclaration`, `pub initial_service_state: ClockSubstituteServiceState`, `pub initial_wall_unix_millis: u64`, `pub initial_monotonic_millis: u64`, `pub auto_step_millis: u64`, `pub couple_retry_wait_to_wall_clock: bool`, and `pub queued_faults: Vec<ClockSubstituteFault>` (a FIFO one-shot fault injection sequence where positional arrival order and repeated `ClockSubstituteFault` entries are semantically significant across consecutive retry attempts).
 //!   - Point-in-time state snapshot `ClockSubstituteSnapshot` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) holding `pub service_state: ClockSubstituteServiceState`, `pub current_wall_unix_millis: u64`, `pub current_monotonic_millis: u64`, `pub auto_step_millis: u64`, `pub couple_retry_wait_to_wall_clock: bool`, `pub queued_fault_count: usize`, `pub invocation_count: u64`, and `pub accumulated_retry_wait_millis: u64`.
 //!   - Fixed single-struct control inputs `AdvanceSubstituteClockParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, holding `pub wall_delta_millis: u64` and `pub monotonic_delta_millis: u64`), `RegressSubstituteWallClockParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, holding `pub backward_delta_millis: u64`), `SetSubstituteServiceStateParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, holding `pub service_state: ClockSubstituteServiceState`), and `EnqueueSubstituteFaultParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, holding `pub fault: ClockSubstituteFault`).
 //!   - Stateful port substitute `ClockPortSubstitute` (`Clone`, secret-free `std::fmt::Debug`, `Send + Sync + 'static`, implementing `IClockPort` from [`crate::port`]), constructed exclusively via `ClockPortSubstitute::try_new(params: ClockPortSubstituteConstructorParams) -> ClockPortSubstituteReturn` and exposing `declaration(&self) -> &ClockDeclaration`, `snapshot(&self) -> ClockSubstituteSnapshot`, `advance_clock(&self, params: AdvanceSubstituteClockParams) -> ClockSubstituteSnapshotReturn`, `regress_wall_clock(&self, params: RegressSubstituteWallClockParams) -> ClockSubstituteSnapshotReturn`, `set_service_state(&self, params: SetSubstituteServiceStateParams) -> ClockSubstituteSnapshot`, and `enqueue_fault(&self, params: EnqueueSubstituteFaultParams) -> ClockSubstituteSnapshotReturn`:
@@ -236,6 +236,9 @@
 //! - `BRANCH-PORT-CONTRACT-VERIFIED`: Condition: target `params.identifier` is wired, fault-probe policy is satisfied (`Some(fault_port)` verified across all declared forms or `(ClockFaultProbeMode::OmittedForLiveService, None)`), and all positive multi-sample checks, receipt-before-decode refusals, malformed-payload `ValueRefusal` checks, monotonic non-regression transitions, `XA-06` freshness transitions, and `XA-10` retry-wait transitions succeed.
 //!   Decision: accumulates `verified_form_count`, `positive_sample_count`, `refusal_check_count`, `state_transition_check_count`, and `fault_probe_check_count` via `usize::saturating_add`.
 //!   Dependency: `call_clock`, `IClockPort::invoke`, `accept_clock_forms`, `ClockTimestampProduct::decode_receipt`, and `usize::saturating_add`. Outcome: returns `ClockPortContractFuture` resolving to `Ok(ClockPortContractReport)` for `params.identifier`.
+//!
+//! Branches (canonical closed-set ordering across `ClockSubstituteFault`, `ClockSubstituteServiceState`, and `ClockFaultProbeMode`):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `ClockSubstituteFault`, `ClockSubstituteServiceState`, or `ClockFaultProbeMode` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice. Dependency: none. Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
 
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
@@ -321,6 +324,14 @@ const fn checked_clock_add(base_millis: u64, delta_millis: u64) -> SubstituteMil
 }
 
 impl ClockSubstituteFault {
+    /// Complete ordered array of all four closed [`ClockSubstituteFault`] variants.
+    pub const ALL: [Self; 4] = [
+        Self::SourceUnavailable,
+        Self::DeadlineElapsed,
+        Self::WaitCancelled,
+        Self::ReadingCorrupted,
+    ];
+
     /// Returns the canonical snake-case diagnostic spelling for this injected fault identifier.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -345,6 +356,15 @@ impl ClockSubstituteFault {
 }
 
 impl ClockSubstituteServiceState {
+    /// Complete ordered array of all five closed [`ClockSubstituteServiceState`] values.
+    pub const ALL: [Self; 5] = [
+        Self::Operational,
+        Self::FaultLatch(ClockSubstituteFault::SourceUnavailable),
+        Self::FaultLatch(ClockSubstituteFault::DeadlineElapsed),
+        Self::FaultLatch(ClockSubstituteFault::WaitCancelled),
+        Self::FaultLatch(ClockSubstituteFault::ReadingCorrupted),
+    ];
+
     /// Returns `"operational"` for [`Self::Operational`] and delegates [`Self::FaultLatch`] to [`ClockSubstituteFault::name`].
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -356,6 +376,9 @@ impl ClockSubstituteServiceState {
 }
 
 impl ClockFaultProbeMode {
+    /// Complete ordered array of both closed [`ClockFaultProbeMode`] variants.
+    pub const ALL: [Self; 2] = [Self::Mandatory, Self::OmittedForLiveService];
+
     /// Returns the canonical snake-case diagnostic spelling for this fault-probe mode.
     #[must_use]
     pub const fn name(self) -> &'static str {

@@ -103,6 +103,7 @@ pub use self::mock::{
 ///     AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload,
 ///     ClockCompositionRefusal, accept_clock_forms,
 /// };
+/// use std::collections::BTreeSet;
 /// use clock_port::declaration::{
 ///     ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams,
 ///     ClockIdentifier, ClockRequestForm, ClockStagePlanParams, ClockTimestampForm,
@@ -120,14 +121,14 @@ pub use self::mock::{
 /// let admitted_declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
 ///     identifier: ClockIdentifier::OsClock,
 ///     granted_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
-///     accepted_request_forms: vec![ClockRequestForm::MonotonicSample, retry_request],
+///     accepted_request_forms: BTreeSet::from([ClockRequestForm::MonotonicSample, retry_request]),
 ///     can_raise_post_admission_refusal_or_failure: true,
 /// })
 /// .unwrap();
 /// let diverging_declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
 ///     identifier: ClockIdentifier::OsClock,
 ///     granted_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
-///     accepted_request_forms: vec![ClockRequestForm::MonotonicSample, retry_request],
+///     accepted_request_forms: BTreeSet::from([ClockRequestForm::MonotonicSample, retry_request]),
 ///     can_raise_post_admission_refusal_or_failure: true,
 /// })
 /// .unwrap();

@@ -1,7 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\packages\canonical-codec)
-    Checking pairing-capability v0.1.0 (I:\Coding\ChainTorrent\packages\pairing-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.15s
+    Checking clock-port v0.1.0 (I:\Coding\ChainTorrent\packages\clock-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.88s

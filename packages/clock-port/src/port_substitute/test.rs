@@ -568,3 +568,22 @@ fn substitute_error_formats_canonical_names_and_exposes_declaration_error_source
         Some(&ClockDeclarationError::ZeroWallClockTimestamp)
     );
 } // substitute_error_formats_canonical_names_and_exposes_declaration_error_sources
+
+/// Covers: XA-06, XA-10, BRANCH-CLOSED-SET-ORDER
+/// Contract: ClockSubstituteFault, ClockSubstituteServiceState, and ClockFaultProbeMode derive total Ord matching their ALL slices.
+/// Arrange: ALL slices of ClockSubstituteFault, ClockSubstituteServiceState, and ClockFaultProbeMode.
+/// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord(&ClockSubstituteFault::ALL);
+    assert_ord(&ClockSubstituteServiceState::ALL);
+    assert_ord(&ClockFaultProbeMode::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

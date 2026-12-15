@@ -1,6 +1,6 @@
 //! Bound descriptor, closed form descriptor, and static member declaration implementations for [`super`].
 
-use std::cmp::Ordering;
+use std::collections::BTreeSet;
 
 use super::interface::{
     ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams,
@@ -250,7 +250,7 @@ impl ClockTimestampForm {
 }
 
 impl ClockDeclaration {
-    /// Validates non-empty strictly ascending accepted forms within `granted_authority_scope` and constructs [`ClockDeclaration`].
+    /// Validates non-empty ordered accepted forms within `granted_authority_scope` and constructs [`ClockDeclaration`].
     pub fn try_new(params: ClockDeclarationConstructorParams) -> ClockDeclarationReturn {
         if params.accepted_request_forms.is_empty() {
             return Err(ClockDeclarationError::EmptyAcceptedRequestForms);
@@ -260,13 +260,6 @@ impl ClockDeclaration {
                 actual_count: params.accepted_request_forms.len(),
                 max_count: MAX_DECLARED_CLOCK_FORMS,
             });
-        }
-        for pair in params.accepted_request_forms.windows(2) {
-            if let [previous, current] = pair
-                && previous.cmp(current) != Ordering::Less
-            {
-                return Err(ClockDeclarationError::NonAscendingOrDuplicateAcceptedForms);
-            }
         }
         for form in &params.accepted_request_forms {
             let operation = form.operation_kind();
@@ -301,16 +294,16 @@ impl ClockDeclaration {
         self.granted_authority_scope
     }
 
-    /// Borrows the non-empty, strictly ascending slice of accepted [`ClockRequestForm`]s.
+    /// Borrows the non-empty, canonically ordered set of accepted [`ClockRequestForm`]s.
     #[must_use]
-    pub fn accepted_request_forms(&self) -> &[ClockRequestForm] {
+    pub const fn accepted_request_forms(&self) -> &BTreeSet<ClockRequestForm> {
         &self.accepted_request_forms
     }
 
-    /// Reports whether `form` appears in [`Self::accepted_request_forms`] via binary search.
+    /// Reports whether `form` appears in [`Self::accepted_request_forms`] via `BTreeSet` lookup.
     #[must_use]
     pub fn accepts_request_form(&self, form: ClockRequestForm) -> bool {
-        self.accepted_request_forms.binary_search(&form).is_ok()
+        self.accepted_request_forms.contains(&form)
     }
 
     /// Reports that clock sampling and cancel-safe retry waits perform zero irreversible side effects (`false`).

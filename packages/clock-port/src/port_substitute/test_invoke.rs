@@ -45,7 +45,9 @@ fn invoke_refuses_resume_by_key_before_acceptance_faults_or_advancement() {
     // Arrange
     let wall_only_declaration = build_clock_declaration(ClockDeclarationOverrides {
         granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-        accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
+            ClockRequestForm::WallClockSample,
+        ])),
         ..ClockDeclarationOverrides::default()
     });
     let substitute = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {

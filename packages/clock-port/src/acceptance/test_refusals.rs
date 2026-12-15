@@ -177,7 +177,9 @@ fn accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_d
             build_accept_clock_forms_params(AcceptClockFormsParamsOverrides {
                 declaration: Some(build_clock_declaration(ClockDeclarationOverrides {
                     granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
-                    accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+                    accepted_request_forms: Some(std::collections::BTreeSet::from([
+                        ClockRequestForm::WallClockSample,
+                    ])),
                     ..Default::default()
                 })),
                 plan_params: Some(build_clock_stage_plan_params(
@@ -279,7 +281,9 @@ fn accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_d
             build_accept_clock_forms_params(AcceptClockFormsParamsOverrides {
                 declaration: Some(build_clock_declaration(ClockDeclarationOverrides {
                     granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
-                    accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+                    accepted_request_forms: Some(std::collections::BTreeSet::from([
+                        ClockRequestForm::WallClockSample,
+                    ])),
                     ..Default::default()
                 })),
                 plan_params: Some(build_clock_stage_plan_params(
@@ -342,10 +346,10 @@ fn accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_d
             build_accept_clock_forms_params(AcceptClockFormsParamsOverrides {
                 declaration: Some(build_clock_declaration(ClockDeclarationOverrides {
                     granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
-                    accepted_request_forms: Some(vec![
+                    accepted_request_forms: Some(std::collections::BTreeSet::from([
                         ClockRequestForm::WallClockSample,
                         ClockRequestForm::MonotonicSample,
-                    ]),
+                    ])),
                     ..Default::default()
                 })),
                 plan_params: Some(build_clock_stage_plan_params(
@@ -369,7 +373,7 @@ fn accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_d
             build_accept_clock_forms_params(AcceptClockFormsParamsOverrides {
                 declaration: Some(build_clock_declaration(ClockDeclarationOverrides {
                     granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
-                    accepted_request_forms: Some(vec![
+                    accepted_request_forms: Some(std::collections::BTreeSet::from([
                         ClockRequestForm::FreshnessWindowCheck(build_freshness_window_bounds(
                             FreshnessWindowBoundsOverrides {
                                 declared_window_millis: Some(15_000),
@@ -382,7 +386,7 @@ fn accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_d
                                 stricter_local_cap_millis: Some(None),
                             },
                         )),
-                    ]),
+                    ])),
                     ..Default::default()
                 })),
                 plan_params: Some(build_clock_stage_plan_params(

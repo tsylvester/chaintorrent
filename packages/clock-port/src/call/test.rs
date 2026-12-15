@@ -312,12 +312,12 @@ fn call_clock_dispatches_all_four_admitted_forms_and_satisfies_function_pointer_
     let declaration = build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadAndWait),
-        accepted_request_forms: Some(vec![
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
             ClockRequestForm::WallClockSample,
             ClockRequestForm::MonotonicSample,
             fresh_form,
             retry_form,
-        ]),
+        ])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     });
     let port = TestCohesiveClockPort::new(

@@ -223,7 +223,7 @@ fn call_clock_emits_info_outcome_inside_non_guard_retaining_clock_call_span() {
     let declaration = build_clock_declaration(ClockDeclarationOverrides {
         identifier: Some(ClockIdentifier::OsClock),
         granted_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
-        accepted_request_forms: Some(vec![retry_form]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([retry_form])),
         can_raise_post_admission_refusal_or_failure: Some(true),
     });
     let deps = build_call_clock_deps(

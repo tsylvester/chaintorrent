@@ -133,14 +133,14 @@ fn malformed_clock_product_generators_fail_receipt_decoders() {
 } // malformed_clock_product_generators_fail_receipt_decoders
 
 /// Covers: XA-06, XA-10, BRANCH-CLOCK-DECLARATION-ERROR-DISPLAY, BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE
-/// Contract: ClockDeclarationError formats all 37 variants with secret-free Display text using canonical .name() spellings and reports None from Error::source.
-/// Arrange: all 37 closed ClockDeclarationError variants paired with branch-tagged case names and expected substring tokens proving canonical identifier rendering.
+/// Contract: ClockDeclarationError formats all 36 variants with secret-free Display text using canonical .name() spellings and reports None from Error::source.
+/// Arrange: all 36 closed ClockDeclarationError variants paired with branch-tagged case names and expected substring tokens proving canonical identifier rendering.
 /// Act: format each variant via Display (to_string()) and inspect Error::source(&error).
 /// Assert: ClockDeclarationError satisfies Send + Sync + 'static, every formatted string is non-empty and contains its expected token (including canonical .name() spellings), and every variant's source() is None.
 #[test]
 fn clock_declaration_error_display_and_source_cover_all_variants_with_canonical_names() {
     // Arrange
-    let all_variants: [(&str, ClockDeclarationError, &str); 37] = [
+    let all_variants: [(&str, ClockDeclarationError, &str); 36] = [
         (
             "BRANCH-CLOCK-DECLARATION-ERROR-DISPLAY, BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE: UnknownClockIdentifierName",
             ClockDeclarationError::UnknownClockIdentifierName,
@@ -267,11 +267,6 @@ fn clock_declaration_error_display_and_source_cover_all_variants_with_canonical_
                 max_count: 16,
             },
             "17",
-        ),
-        (
-            "BRANCH-CLOCK-DECLARATION-ERROR-DISPLAY, BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE: NonAscendingOrDuplicateAcceptedForms",
-            ClockDeclarationError::NonAscendingOrDuplicateAcceptedForms,
-            "ascending",
         ),
         (
             "BRANCH-CLOCK-DECLARATION-ERROR-DISPLAY, BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE: AcceptedFormExceedsAuthorityScope",

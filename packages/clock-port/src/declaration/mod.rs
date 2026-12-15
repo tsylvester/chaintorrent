@@ -21,8 +21,8 @@
 //!   - `RetryBackoffBounds` exposes `base_delay_millis`, `max_ceiling_millis`, `max_attempts`, and checked-arithmetic `XA-10` exponential-backoff calculation `compute_backoff_delay(self, params: RetryBackoffDelayParams) -> ClockMillisReturn` using `1_u64.checked_shl`, `u64::checked_mul` (clamping exponential scaling to `max_ceiling_millis`), and `u64::checked_add` for bounded jitter (refusing `u64` overflow and clamping total wait to `max_ceiling_millis`).
 //!   - Closed input form descriptor `ClockRequestForm` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) enumerating `WallClockSample`, `MonotonicSample`, `FreshnessWindowCheck(FreshnessWindowBounds)`, and `RetryBackoffWait(RetryBackoffBounds)`, exposing `operation_kind(self) -> ClockOperationKind` and deterministic output-form inheritance `expected_output_form(self) -> ClockTimestampForm` from input slot `CLOCK_REQUEST_INPUT_SLOT` to output slot `CLOCK_TIMESTAMP_OUTPUT_SLOT`.
 //!   - Closed output form descriptor `ClockTimestampForm` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) enumerating `WallClock`, `Monotonic`, `FreshnessEvaluated(FreshnessWindowBounds)`, and `RetryWindowCompleted(RetryBackoffBounds)`, exposing `operation_kind(self) -> ClockOperationKind` and inheriting `FreshnessWindowBounds` or `RetryBackoffBounds` directly from the paired `ClockRequestForm`.
-//!   - Stage plan parameters `ClockStagePlanParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`) holding `pub required_authority_scope: ClockAuthorityScope` and `pub requested_form: ClockRequestForm` so every stage's input and output forms are computable from declarations and plan parameters alone before execution.
-//!   - Static member declaration `ClockDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`) holding private `identifier: ClockIdentifier`, holder-scoped `granted_authority_scope: ClockAuthorityScope`, non-empty strictly ascending deduplicated `accepted_request_forms: Vec<ClockRequestForm>` (`1..=MAX_DECLARED_CLOCK_FORMS`, every form permitted by `granted_authority_scope`), and `can_raise_post_admission_refusal_or_failure: bool` (`true`), constructed exclusively via `ClockDeclaration::try_new(params: ClockDeclarationConstructorParams) -> ClockDeclarationReturn` and exposing `identifier`, `granted_authority_scope`, `accepted_request_forms`, `accepts_request_form`, `performs_irreversible_effect` (`false`, non-irreversible with safe crash-repetition and zero store custody), `has_inner_family_selections` (`false`), and `can_raise_post_admission_refusal_or_failure` (`true`).
+//!   - Stage plan parameters `ClockStagePlanParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) holding `pub required_authority_scope: ClockAuthorityScope` and `pub requested_form: ClockRequestForm` so every stage's input and output forms are computable from declarations and plan parameters alone before execution.
+//!   - Static member declaration `ClockDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`) holding private `identifier: ClockIdentifier`, holder-scoped `granted_authority_scope: ClockAuthorityScope`, non-empty canonically ordered `accepted_request_forms: BTreeSet<ClockRequestForm>` (`1..=MAX_DECLARED_CLOCK_FORMS`, every form permitted by `granted_authority_scope`, with uniqueness and ascending `Ord` guaranteed by `BTreeSet`), and `can_raise_post_admission_refusal_or_failure: bool` (`true`), constructed exclusively via `ClockDeclaration::try_new(params: ClockDeclarationConstructorParams) -> ClockDeclarationReturn` and exposing `identifier`, `granted_authority_scope`, `accepted_request_forms` (`&BTreeSet<ClockRequestForm>`), `accepts_request_form`, `performs_irreversible_effect` (`false`, non-irreversible with safe crash-repetition and zero store custody), `has_inner_family_selections` (`false`), and `can_raise_post_admission_refusal_or_failure` (`true`).
 //! - Additive-versioned canonical boundary product wrappers, typed views, encoders, and receipt-decoder conformance checks:
 //!   - Request typed view `ClockRequestView` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`) enumerating `WallClockSample` (`4`-byte `V1` frame), `MonotonicSample` (`4`-byte `V1` frame), `FreshnessWindowCheck { anchor_millis: u64, require_nonzero_unix_anchor: bool }` (`30`-byte `V1` frame), and `RetryBackoffWait { attempt_index: u32, jitter_millis: u64, computed_wait_millis: u64 }` (`44`-byte `V1` frame), wrapped in `ClockRequestProduct` (`Clone`, `Debug`, `PartialEq`, `Eq`) holding private `form: ClockRequestForm` and private `encoding: Vec<u8>`, built solely through `ClockRequestProduct::encode(params: EncodeClockRequestParams) -> ClockRequestProductReturn`, and read solely through `ClockRequestProduct::decode_receipt(&self, accepted_form: ClockRequestForm) -> ClockRequestViewReturn` (plus `form` and `encoded_byte_length`).
 //!   - Timestamp typed view `ClockTimestampView` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`) enumerating `WallClock { unix_millis: u64 }` (`12`-byte `V1` frame), `Monotonic { monotonic_millis: u64 }` (`12`-byte `V1` frame), `FreshnessEvaluated { anchor_millis: u64, evaluated_unix_millis: u64, evaluated_monotonic_millis: u64, require_nonzero_unix_anchor: bool, evaluation: FreshnessEvaluation }` (`55`-byte `V1` frame), and `RetryWindowCompleted { started_monotonic_millis: u64, completed_monotonic_millis: u64, waited_millis: u64 }` (`48`-byte `V1` frame).
@@ -30,7 +30,7 @@
 //! - Secret-free, heap-free, thread-safe typed validation and receipt-decode error `ClockDeclarationError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc` or `Rc`):
 //!   - Boundary admission and tag variants: `UnknownClockIdentifierName`, `UnknownClockAuthorityScopeName`, `UnknownClockOperationKindTag { tag: u8 }`, `UnsupportedEncodingVersion { version_tag: u8 }`, and `UnknownClockFreshnessVerdictTag { tag: u8 }`.
 //!   - Freshness, retry-backoff, and arithmetic variants: `ZeroFreshnessWindow`, `FreshnessWindowExceedsMaximum { actual_millis: u64, max_millis: u64 }`, `ZeroLocalPolicyCap`, `LocalPolicyCapExceedsDeclaredWindow { local_cap_millis: u64, declared_window_millis: u64 }`, `ZeroWallClockTimestamp`, `TimestampExceedsMaximum { actual_millis: u64, max_millis: u64 }`, `TimestampArithmeticOverflow`, `ZeroRetryDelay`, `RetryCeilingExceedsMaximum { actual_millis: u64, max_millis: u64 }`, `RetryBaseDelayExceedsCeiling { base_delay_millis: u64, max_ceiling_millis: u64 }`, `InvalidRetryMaxAttempts { actual_attempts: u32, max_attempts: u32 }`, `RetryAttemptExceedsMaxAttempts { attempt_index: u32, max_attempts: u32 }`, and `RetryJitterExceedsCeiling { jitter_millis: u64, max_ceiling_millis: u64 }`.
-//!   - Declaration and pre-encode validation variants: `EmptyAcceptedRequestForms`, `AcceptedRequestFormsExceedMaximum { actual_count: usize, max_count: usize }`, `NonAscendingOrDuplicateAcceptedForms`, `AcceptedFormExceedsAuthorityScope { granted_scope: ClockAuthorityScope, offending_operation: ClockOperationKind }`, `PostAdmissionFailureFlagRequired`, `FormViewOperationMismatch { form_operation: ClockOperationKind, view_operation: ClockOperationKind }`, `ComputedBackoffMismatch { expected_wait_millis: u64, actual_wait_millis: u64 }`, `RetryWaitOutOfBounds { actual_wait_millis: u64, max_ceiling_millis: u64 }`, `MonotonicCompletionRegression { min_expected_millis: u64, actual_completed_millis: u64 }`, and `FreshnessEvaluationMismatch { expected: FreshnessEvaluation, actual: FreshnessEvaluation }`.
+//!   - Declaration and pre-encode validation variants: `EmptyAcceptedRequestForms`, `AcceptedRequestFormsExceedMaximum { actual_count: usize, max_count: usize }`, `AcceptedFormExceedsAuthorityScope { granted_scope: ClockAuthorityScope, offending_operation: ClockOperationKind }`, `PostAdmissionFailureFlagRequired`, `FormViewOperationMismatch { form_operation: ClockOperationKind, view_operation: ClockOperationKind }`, `ComputedBackoffMismatch { expected_wait_millis: u64, actual_wait_millis: u64 }`, `RetryWaitOutOfBounds { actual_wait_millis: u64, max_ceiling_millis: u64 }`, `MonotonicCompletionRegression { min_expected_millis: u64, actual_completed_millis: u64 }`, and `FreshnessEvaluationMismatch { expected: FreshnessEvaluation, actual: FreshnessEvaluation }`.
 //!   - Product receipt-decode value-refusal variants: `EncodingExceedsMaxByteLength { actual_byte_length: usize, max_byte_length: usize }`, `TruncatedProductHeader { actual_byte_length: usize }`, `RequestFormDescriptorMismatch { expected: ClockRequestForm, actual: ClockRequestForm }`, `TimestampFormDescriptorMismatch { expected: ClockTimestampForm, actual: ClockTimestampForm }`, `InvalidDomainMagic { actual_magic: [u8; 2] }`, `InvalidFrameByteLength { expected_byte_length: usize, actual_byte_length: usize }`, `InvalidBooleanFlagByte { byte: u8 }`, `NonCanonicalDisabledCapField { non_zero_value: u64 }`, and `EncodedFormBoundsMismatch`.
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, multi-sample product form generators, malformed-encoding generators, and coverage-guided fuzz target:
 //!   - `Option`-override builders for every owned struct and constructor/encoder parameter struct (`FreshnessWindowBoundsParams`, `FreshnessWindowBounds`, `EvaluateFreshnessParams`, `FreshnessEvaluation`, `RetryBackoffBoundsParams`, `RetryBackoffBounds`, `RetryBackoffDelayParams`, `ClockStagePlanParams`, `ClockDeclarationConstructorParams`, `ClockDeclaration`, `EncodeClockRequestParams`, `ClockRequestProduct`, `EncodeClockTimestampParams`, and `ClockTimestampProduct`).
@@ -157,10 +157,9 @@
 //! Branches (`ClockDeclaration::try_new`):
 //! - `BRANCH-DECLARATION-EMPTY-FORMS`: Condition: `params.accepted_request_forms.is_empty()`. Decision: rejects vacuous member declaration accepting zero input request forms. Dependency: none. Outcome: returns `Err(ClockDeclarationError::EmptyAcceptedRequestForms)`.
 //! - `BRANCH-DECLARATION-FORMS-EXCEED-MAX`: Condition: `params.accepted_request_forms.len() > MAX_DECLARED_CLOCK_FORMS` (`16`). Decision: rejects member declaration exceeding `MAX_DECLARED_CLOCK_FORMS`. Dependency: none. Outcome: returns `Err(ClockDeclarationError::AcceptedRequestFormsExceedMaximum { actual_count: params.accepted_request_forms.len(), max_count: MAX_DECLARED_CLOCK_FORMS })`.
-//! - `BRANCH-DECLARATION-NON-ASCENDING-OR-DUPLICATE-FORMS`: Condition: `params.accepted_request_forms.len()` lies in `1..=MAX_DECLARED_CLOCK_FORMS` and any adjacent pair `(previous, current)` satisfies `previous >= current`. Decision: rejects duplicate or unsorted `accepted_request_forms` so declared form slices remain canonical and deterministic. Dependency: `Ord::cmp`. Outcome: returns `Err(ClockDeclarationError::NonAscendingOrDuplicateAcceptedForms)`.
-//! - `BRANCH-DECLARATION-FORM-EXCEEDS-AUTHORITY-SCOPE`: Condition: `params.accepted_request_forms` is non-empty, bounded, and strictly ascending, and at least one `form` satisfies `!params.granted_authority_scope.permits_operation(form.operation_kind())`. Decision: refuses declaration advertising an accepted request form outside the handle's `granted_authority_scope`. Dependency: `ClockRequestForm::operation_kind` and `ClockAuthorityScope::permits_operation`. Outcome: returns `Err(ClockDeclarationError::AcceptedFormExceedsAuthorityScope { granted_scope: params.granted_authority_scope, offending_operation: form.operation_kind() })`.
+//! - `BRANCH-DECLARATION-FORM-EXCEEDS-AUTHORITY-SCOPE`: Condition: `params.accepted_request_forms.len()` lies in `1..=MAX_DECLARED_CLOCK_FORMS` and at least one `form` in the `BTreeSet` satisfies `!params.granted_authority_scope.permits_operation(form.operation_kind())`. Decision: refuses declaration advertising an accepted request form outside the handle's `granted_authority_scope`. Dependency: `ClockRequestForm::operation_kind` and `ClockAuthorityScope::permits_operation`. Outcome: returns `Err(ClockDeclarationError::AcceptedFormExceedsAuthorityScope { granted_scope: params.granted_authority_scope, offending_operation: form.operation_kind() })`.
 //! - `BRANCH-DECLARATION-POST-ADMISSION-FLAG-FALSE`: Condition: `params.accepted_request_forms` is valid and within `params.granted_authority_scope`, and `!params.can_raise_post_admission_refusal_or_failure`. Decision: refuses declaration omitting post-admission runtime refusal or failure capability on a deadline-bounded process-boundary clock adapter. Dependency: none. Outcome: returns `Err(ClockDeclarationError::PostAdmissionFailureFlagRequired)`.
-//! - `BRANCH-DECLARATION-VALID`: Condition: `params.accepted_request_forms.len()` lies in `1..=MAX_DECLARED_CLOCK_FORMS`, forms are strictly ascending, every form's `operation_kind()` is permitted by `params.granted_authority_scope`, and `params.can_raise_post_admission_refusal_or_failure` is `true`. Decision: admits `identifier`, `granted_authority_scope`, `accepted_request_forms`, and `can_raise_post_admission_refusal_or_failure` into `ClockDeclaration`. Dependency: `Ord::cmp`, `ClockRequestForm::operation_kind`, and `ClockAuthorityScope::permits_operation`. Outcome: returns `Ok(ClockDeclaration)`.
+//! - `BRANCH-DECLARATION-VALID@v2`: Condition: `params.accepted_request_forms.len()` lies in `1..=MAX_DECLARED_CLOCK_FORMS`, every form's `operation_kind()` in the canonically ordered `BTreeSet` is permitted by `params.granted_authority_scope`, and `params.can_raise_post_admission_refusal_or_failure` is `true`. Decision: admits `identifier`, `granted_authority_scope`, `accepted_request_forms`, and `can_raise_post_admission_refusal_or_failure` into `ClockDeclaration`. Dependency: `ClockRequestForm::operation_kind` and `ClockAuthorityScope::permits_operation`. Outcome: returns `Ok(ClockDeclaration)`.
 //!
 //! Branches (`ClockDeclaration::identifier`):
 //! - `BRANCH-DECLARATION-INSPECT-IDENTIFIER`: Condition: `ClockDeclaration` borrowed by shared reference. Decision: reads `identifier` by copy. Dependency: none. Outcome: returns `ClockIdentifier`.
@@ -169,11 +168,11 @@
 //! - `BRANCH-DECLARATION-INSPECT-AUTHORITY-SCOPE`: Condition: `ClockDeclaration` borrowed by shared reference. Decision: reads `granted_authority_scope` by copy. Dependency: none. Outcome: returns `ClockAuthorityScope`.
 //!
 //! Branches (`ClockDeclaration::accepted_request_forms`):
-//! - `BRANCH-DECLARATION-INSPECT-ACCEPTED-FORMS`: Condition: `ClockDeclaration` borrowed by shared reference. Decision: borrows the private strictly ascending `accepted_request_forms` slice in place. Dependency: none. Outcome: returns `&[ClockRequestForm]`.
+//! - `BRANCH-DECLARATION-INSPECT-ACCEPTED-FORMS@v2`: Condition: `ClockDeclaration` borrowed by shared reference. Decision: borrows the private canonically ordered `accepted_request_forms` `BTreeSet` in place. Dependency: none. Outcome: returns `&BTreeSet<ClockRequestForm>`.
 //!
 //! Branches (`ClockDeclaration::accepts_request_form`):
-//! - `BRANCH-DECLARATION-ACCEPTS-FORM-TRUE`: Condition: `self.accepted_request_forms.binary_search(&form)` finds `form`. Decision: confirms `self` declares acceptance of `form` on `CLOCK_REQUEST_INPUT_SLOT`. Dependency: `slice::binary_search`. Outcome: returns `true`.
-//! - `BRANCH-DECLARATION-ACCEPTS-FORM-FALSE`: Condition: `self.accepted_request_forms.binary_search(&form)` finds no matching entry. Decision: reports `form` is not accepted by `self`. Dependency: `slice::binary_search`. Outcome: returns `false`.
+//! - `BRANCH-DECLARATION-ACCEPTS-FORM-TRUE`: Condition: `self.accepted_request_forms.contains(&form)` finds `form`. Decision: confirms `self` declares acceptance of `form` on `CLOCK_REQUEST_INPUT_SLOT`. Dependency: `BTreeSet::contains`. Outcome: returns `true`.
+//! - `BRANCH-DECLARATION-ACCEPTS-FORM-FALSE`: Condition: `self.accepted_request_forms.contains(&form)` finds no matching entry. Decision: reports `form` is not accepted by `self`. Dependency: `BTreeSet::contains`. Outcome: returns `false`.
 //!
 //! Branches (`ClockDeclaration::performs_irreversible_effect`):
 //! - `BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT`: Condition: `ClockDeclaration` borrowed by shared reference. Decision: reports that clock sampling and cancel-safe retry waits perform zero irreversible side effects, require zero store custody, and remain safe to repeat across crashes. Dependency: none. Outcome: returns `false`.
@@ -245,6 +244,9 @@
 //!
 //! Branches (`ClockDeclarationError::source` for `std::error::Error`):
 //! - `BRANCH-CLOCK-DECLARATION-ERROR-SOURCE-NONE`: Condition: any `ClockDeclarationError` variant inspected via `std::error::Error::source`. Decision: reports no nested underlying error cause. Dependency: none. Outcome: returns `None`.
+//!
+//! Branches (canonical closed-set ordering across `ClockIdentifier`, `ClockOperationKind`, `ClockAuthorityScope`, `ClockEncodingVersion`, `ClockFreshnessVerdict`, `ClockRequestForm`, and `ClockTimestampForm`):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `ClockIdentifier`, `ClockOperationKind`, `ClockAuthorityScope`, `ClockEncodingVersion`, `ClockFreshnessVerdict`, `ClockRequestForm`, or `ClockTimestampForm` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag` where present) order matching its `ALL` slice or parameterized bound tuple. Dependency: none. Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
 
 mod bounds_and_declaration;
 mod error_impl;
@@ -320,6 +322,9 @@ pub use self::mock_malformed_generators::{
 };
 
 impl ClockIdentifier {
+    /// Complete ordered array of all closed [`ClockIdentifier`] variants.
+    pub const ALL: [Self; 1] = [Self::OsClock];
+
     /// Returns the canonical snake-case boundary spelling for this member identifier.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -338,6 +343,14 @@ impl ClockIdentifier {
 }
 
 impl ClockOperationKind {
+    /// Complete ordered array of all four closed [`ClockOperationKind`] variants in ascending `tag` order (`1_u8..=4_u8`).
+    pub const ALL: [Self; 4] = [
+        Self::WallClockSample,
+        Self::MonotonicSample,
+        Self::FreshnessWindowCheck,
+        Self::RetryBackoffWait,
+    ];
+
     /// Returns the canonical snake-case spelling for this clock operation kind.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -375,6 +388,15 @@ impl ClockOperationKind {
 }
 
 impl ClockAuthorityScope {
+    /// Complete ordered array of all five closed [`ClockAuthorityScope`] variants.
+    pub const ALL: [Self; 5] = [
+        Self::WallClockReadOnly,
+        Self::MonotonicReadOnly,
+        Self::WallAndMonotonicReadOnly,
+        Self::MonotonicReadAndWait,
+        Self::WallAndMonotonicReadAndWait,
+    ];
+
     /// Returns the canonical snake-case spelling for this holder-scoped authority descriptor.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -467,6 +489,9 @@ impl ClockAuthorityScope {
 }
 
 impl ClockEncodingVersion {
+    /// Complete ordered array of all closed [`ClockEncodingVersion`] variants in ascending `tag` order (`1_u8`).
+    pub const ALL: [Self; 1] = [Self::V1];
+
     /// Returns the canonical snake-case spelling for this additive encoding version.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -495,6 +520,13 @@ impl ClockEncodingVersion {
 }
 
 impl ClockFreshnessVerdict {
+    /// Complete ordered array of all three closed [`ClockFreshnessVerdict`] variants in ascending `tag` order (`1_u8..=3_u8`).
+    pub const ALL: [Self; 3] = [
+        Self::FreshWithinWindow,
+        Self::StalePastWindow,
+        Self::ClockRegressionDetected,
+    ];
+
     /// Returns the canonical snake-case spelling for this `XA-06` freshness classification.
     #[must_use]
     pub const fn name(self) -> &'static str {

@@ -276,11 +276,13 @@ impl PortContractContext<'_> {
             self.state_transition_check_count =
                 self.state_transition_check_count.saturating_add(1_usize);
         }
-        let declared_forms = self
+        let declared_forms: Vec<ClockRequestForm> = self
             .wired_member
             .declaration
             .accepted_request_forms()
-            .to_vec();
+            .iter()
+            .copied()
+            .collect();
         for accepted_form in declared_forms {
             match accepted_form {
                 ClockRequestForm::WallClockSample | ClockRequestForm::MonotonicSample => {}
@@ -300,11 +302,13 @@ impl PortContractContext<'_> {
         &mut self,
         fault_port: &dyn IClockPort,
     ) -> ContractStepReturn {
-        let declared_forms = self
+        let declared_forms: Vec<ClockRequestForm> = self
             .wired_member
             .declaration
             .accepted_request_forms()
-            .to_vec();
+            .iter()
+            .copied()
+            .collect();
         for accepted_form in declared_forms {
             let valid_request = default_valid_request(accepted_form)?;
             let plan_params = ClockStagePlanParams {

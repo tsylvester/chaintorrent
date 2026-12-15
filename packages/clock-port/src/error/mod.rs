@@ -88,6 +88,9 @@
 //! Branches (`ClockError::source` for `std::error::Error`):
 //! - `BRANCH-CLOCK-ERROR-SOURCE-MEMBER`: Condition: `self` inspected via `std::error::Error::source` with `self.cause` matching `ClockErrorCause::MemberSource(source)`. Decision: exposes the boxed member error as `&(dyn std::error::Error + 'static)` for standard error-chain traversal and downcasting. Dependency: `AsRef::as_ref`. Outcome: returns `Some(source)` as `Option<&(dyn std::error::Error + 'static)>`.
 //! - `BRANCH-CLOCK-ERROR-SOURCE-REFUSAL-NONE`: Condition: `self` inspected via `std::error::Error::source` with `self.cause` matching `ClockErrorCause::RefusalDetail(_)`. Decision: reports no underlying error cause on a family-level refusal detail. Dependency: none. Outcome: returns `None`.
+//!
+//! Branches (canonical closed-set ordering across `ClockDisposition`, `ClockProductSlot`, and `ClockRefusalKind`):
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `ClockDisposition`, `ClockProductSlot`, or `ClockRefusalKind` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice. Dependency: none. Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
 
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
@@ -115,6 +118,14 @@ pub use self::mock::{
 };
 
 impl ClockDisposition {
+    /// Complete ordered array of all four closed [`ClockDisposition`] variants.
+    pub const ALL: [Self; 4] = [
+        Self::ValueRefusal,
+        Self::PreEffectFailure,
+        Self::SettledPostEffectFailure,
+        Self::AmbiguousInFlightFailure,
+    ];
+
     /// Returns the canonical snake-case spelling for this concrete-independent failure disposition.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -128,6 +139,9 @@ impl ClockDisposition {
 }
 
 impl ClockProductSlot {
+    /// Complete ordered array of both closed [`ClockProductSlot`] variants.
+    pub const ALL: [Self; 2] = [Self::RequestInput, Self::TimestampOutput];
+
     /// Returns the canonical boundary slot spelling from [`crate::declaration`].
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -139,6 +153,16 @@ impl ClockProductSlot {
 }
 
 impl ClockRefusalKind {
+    /// Complete ordered array of all six closed [`ClockRefusalKind`] variants.
+    pub const ALL: [Self; 6] = [
+        Self::ReceiptFormRefusal,
+        Self::UnselectedIdentifier,
+        Self::ReplayedFailure,
+        Self::LiveLeaseConflict,
+        Self::KeyPayloadMismatch,
+        Self::AlreadyClaimedSingleUseOutput,
+    ];
+
     /// Returns the canonical snake-case spelling for this family-level refusal kind.
     #[must_use]
     pub const fn name(self) -> &'static str {

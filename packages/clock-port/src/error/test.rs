@@ -382,3 +382,22 @@ fn clock_error_member_source_inspectors_and_downcast_preserve_typed_member_error
     assert_eq!(mismatched_downcast, None);
     assert_eq!(std_source_downcast, Some(&expected_member));
 } // clock_error_member_source_inspectors_and_downcast_preserve_typed_member_error_fidelity
+
+/// Covers: XA-06, XA-10, BRANCH-CLOSED-SET-ORDER
+/// Contract: ClockDisposition, ClockProductSlot, and ClockRefusalKind derive total Ord matching their ALL slices.
+/// Arrange: ALL slices of ClockDisposition, ClockProductSlot, and ClockRefusalKind.
+/// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord(&ClockDisposition::ALL);
+    assert_ord(&ClockProductSlot::ALL);
+    assert_ord(&ClockRefusalKind::ALL);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

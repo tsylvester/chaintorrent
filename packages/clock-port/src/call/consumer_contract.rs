@@ -248,7 +248,9 @@ fn collect_remaining_malformed_requests_for_form(
 /// let declaration = build_clock_declaration(ClockDeclarationOverrides {
 ///     identifier: Some(ClockIdentifier::OsClock),
 ///     granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-///     accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+///     accepted_request_forms: Some(std::collections::BTreeSet::from([
+///         ClockRequestForm::WallClockSample,
+///     ])),
 ///     can_raise_post_admission_refusal_or_failure: Some(true),
 /// });
 /// let deps = build_clock_consumer_contract_deps(
@@ -356,10 +358,13 @@ pub fn run_clock_consumer_contract<'a>(
             increment_counter(&mut ctx.refused_descriptor_count)?;
         }
 
-        if let [first_accepted, second_accepted, ..] = accepted_slice {
+        let mut accepted_iter = accepted_slice.iter().copied();
+        if let (Some(first_accepted), Some(second_accepted)) =
+            (accepted_iter.next(), accepted_iter.next())
+        {
             let planned_params = ClockStagePlanParams {
-                required_authority_scope: narrowest_authority_scope_for_form(*first_accepted),
-                requested_form: *first_accepted,
+                required_authority_scope: narrowest_authority_scope_for_form(first_accepted),
+                requested_form: first_accepted,
             };
             if accept_clock_forms(
                 &accept_deps,
@@ -368,17 +373,17 @@ pub fn run_clock_consumer_contract<'a>(
                     plan_params: planned_params,
                 },
                 AcceptClockFormsPayload {
-                    request_form: *second_accepted,
+                    request_form: second_accepted,
                 },
             )
             .is_ok()
             {
                 return Err(ClockContractViolation::UnacceptedDescriptorPermitted {
-                    attempted_form: *second_accepted,
+                    attempted_form: second_accepted,
                 });
             }
             let diverging_raw =
-                wrap_raw_clock_request_encoding_for_test(*second_accepted, vec![0xFF_u8]);
+                wrap_raw_clock_request_encoding_for_test(second_accepted, vec![0xFF_u8]);
             if !ctx
                 .verify_receipt_refusal_on_both(
                     planned_params,
@@ -387,7 +392,7 @@ pub fn run_clock_consumer_contract<'a>(
                 .await?
             {
                 return Err(ClockContractViolation::UnacceptedDescriptorPermitted {
-                    attempted_form: *second_accepted,
+                    attempted_form: second_accepted,
                 });
             }
             increment_counter(&mut ctx.refused_descriptor_count)?;

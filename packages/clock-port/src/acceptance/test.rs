@@ -82,7 +82,7 @@ fn accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptor
             build_accept_clock_forms_params(AcceptClockFormsParamsOverrides {
                 declaration: Some(build_clock_declaration(ClockDeclarationOverrides {
                     granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadAndWait),
-                    accepted_request_forms: Some(vec![
+                    accepted_request_forms: Some(std::collections::BTreeSet::from([
                         ClockRequestForm::WallClockSample,
                         ClockRequestForm::FreshnessWindowCheck(build_freshness_window_bounds(
                             FreshnessWindowBoundsOverrides {
@@ -90,7 +90,7 @@ fn accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptor
                                 stricter_local_cap_millis: Some(Some(18_000)),
                             },
                         )),
-                    ]),
+                    ])),
                     ..Default::default()
                 })),
                 plan_params: Some(build_clock_stage_plan_params(
@@ -136,7 +136,7 @@ fn accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptor
             build_accept_clock_forms_params(AcceptClockFormsParamsOverrides {
                 declaration: Some(build_clock_declaration(ClockDeclarationOverrides {
                     granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadAndWait),
-                    accepted_request_forms: Some(vec![
+                    accepted_request_forms: Some(std::collections::BTreeSet::from([
                         ClockRequestForm::MonotonicSample,
                         ClockRequestForm::RetryBackoffWait(build_retry_backoff_bounds(
                             RetryBackoffBoundsOverrides {
@@ -145,7 +145,7 @@ fn accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptor
                                 max_attempts: Some(5),
                             },
                         )),
-                    ]),
+                    ])),
                     ..Default::default()
                 })),
                 plan_params: Some(build_clock_stage_plan_params(

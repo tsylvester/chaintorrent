@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeSet;
+
 use super::interface::{
     ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams,
     ClockFreshnessVerdict, ClockIdentifier, ClockRequestForm, ClockRequestProduct,
@@ -221,27 +223,31 @@ pub fn build_clock_stage_plan_params(
     }
 }
 
-fn default_accepted_forms_for_scope(scope: ClockAuthorityScope) -> Vec<ClockRequestForm> {
+fn default_accepted_forms_for_scope(scope: ClockAuthorityScope) -> BTreeSet<ClockRequestForm> {
     let freshness =
         ClockRequestForm::FreshnessWindowCheck(build_freshness_window_bounds(Default::default()));
     let retry = ClockRequestForm::RetryBackoffWait(build_retry_backoff_bounds(Default::default()));
     match scope {
-        ClockAuthorityScope::WallClockReadOnly => vec![ClockRequestForm::WallClockSample],
-        ClockAuthorityScope::MonotonicReadOnly => vec![ClockRequestForm::MonotonicSample],
-        ClockAuthorityScope::WallAndMonotonicReadOnly => vec![
+        ClockAuthorityScope::WallClockReadOnly => {
+            BTreeSet::from([ClockRequestForm::WallClockSample])
+        }
+        ClockAuthorityScope::MonotonicReadOnly => {
+            BTreeSet::from([ClockRequestForm::MonotonicSample])
+        }
+        ClockAuthorityScope::WallAndMonotonicReadOnly => BTreeSet::from([
             ClockRequestForm::WallClockSample,
             ClockRequestForm::MonotonicSample,
             freshness,
-        ],
+        ]),
         ClockAuthorityScope::MonotonicReadAndWait => {
-            vec![ClockRequestForm::MonotonicSample, retry]
+            BTreeSet::from([ClockRequestForm::MonotonicSample, retry])
         }
-        ClockAuthorityScope::WallAndMonotonicReadAndWait => vec![
+        ClockAuthorityScope::WallAndMonotonicReadAndWait => BTreeSet::from([
             ClockRequestForm::WallClockSample,
             ClockRequestForm::MonotonicSample,
             freshness,
             retry,
-        ],
+        ]),
     }
 }
 
@@ -253,7 +259,7 @@ pub struct ClockDeclarationConstructorParamsOverrides {
     /// Optional replacement `granted_authority_scope`.
     pub granted_authority_scope: Option<ClockAuthorityScope>,
     /// Optional replacement `accepted_request_forms`.
-    pub accepted_request_forms: Option<Vec<ClockRequestForm>>,
+    pub accepted_request_forms: Option<BTreeSet<ClockRequestForm>>,
     /// Optional replacement `can_raise_post_admission_refusal_or_failure`.
     pub can_raise_post_admission_refusal_or_failure: Option<bool>,
 }
@@ -287,7 +293,7 @@ pub struct ClockDeclarationOverrides {
     /// Optional replacement `granted_authority_scope`.
     pub granted_authority_scope: Option<ClockAuthorityScope>,
     /// Optional replacement `accepted_request_forms`.
-    pub accepted_request_forms: Option<Vec<ClockRequestForm>>,
+    pub accepted_request_forms: Option<BTreeSet<ClockRequestForm>>,
     /// Optional replacement `can_raise_post_admission_refusal_or_failure`.
     pub can_raise_post_admission_refusal_or_failure: Option<bool>,
 }

@@ -378,7 +378,9 @@ pub(super) fn synthesize_valid_requests_for_form(
 /// let declaration = build_clock_declaration(ClockDeclarationOverrides {
 ///     identifier: Some(ClockIdentifier::OsClock),
 ///     granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-///     accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+///     accepted_request_forms: Some(std::collections::BTreeSet::from([
+///         ClockRequestForm::WallClockSample,
+///     ])),
 ///     can_raise_post_admission_refusal_or_failure: Some(true),
 /// });
 /// let deps = build_clock_producer_contract_deps(

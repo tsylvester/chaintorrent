@@ -1,176 +1,135 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-   Compiling rand_core v0.6.4
-   Compiling allocator-api2 v0.2.22
-   Compiling tap v1.0.1
-   Compiling once_cell v1.21.4
-   Compiling funty v2.0.0
-   Compiling radium v0.7.0
-   Compiling itertools v0.14.0
-   Compiling num-traits v0.2.19
-   Compiling generic-array v0.14.7
-   Compiling spin v0.9.9
-   Compiling libm v0.2.16
-   Compiling zeroize v1.9.0
-   Compiling serde v1.0.230
-   Compiling plonky2_maybe_rayon v1.0.0
-   Compiling static_assertions v1.1.0
-   Compiling wyz v0.5.1
-   Compiling rand_chacha v0.3.1
-   Compiling lazy_static v1.5.1
-   Compiling ahash v0.8.17
-   Compiling boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\packages\boundary-wrappers)
-   Compiling rand v0.8.8
-   Compiling hashbrown v0.17.1
-   Compiling bitvec v1.1.1
-   Compiling ciborium v0.2.2
-   Compiling tinytemplate v1.2.1
-   Compiling crypto-common v0.1.7
-   Compiling block-buffer v0.10.4
-   Compiling digest v0.10.7
-   Compiling num-integer v0.1.47
-   Compiling ark-std v0.6.0
-   Compiling proptest v1.11.0
-   Compiling plotters v0.3.7
-   Compiling sha2 v0.10.9
-   Compiling alloy-primitives v1.7.3
-   Compiling num-bigint v0.4.8
-   Compiling criterion v0.8.2
-   Compiling alloy-sol-types v1.7.3
-   Compiling ff v0.13.1
-   Compiling ark-serialize v0.6.0
-   Compiling group v0.13.0
-   Compiling pairing v0.23.0
-   Compiling halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)
-   Compiling ark-ff v0.6.0
-   Compiling canonical-codec v0.1.0 (I:\Coding\ChainTorrent\packages\canonical-codec)
-   Compiling ark-poly v0.6.0
-   Compiling ark-ec v0.6.0
-   Compiling ark-bn254 v0.6.0
-   Compiling ark-bls12-381 v0.6.0
-   Compiling pairing-capability v0.1.0 (I:\Coding\ChainTorrent\packages\pairing-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.36s
-     Running unittests src\lib.rs (target\debug\deps\pairing_capability-a8f65d7c7a332355.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+     Running unittests src\lib.rs (target\debug\deps\clock_port-35855ac805c54c19.exe)
 
-running 87 tests
-test bls12_381_arkworks::test::try_new_and_declaration_report_validated_bls12_381_capability_properties ... ok
-test bls12_381_halo2curves::test::try_new_constructs_validated_bls12_381_declaration_and_copy_eq_capability ... ok
-test bls12_381_halo2curves::test::scalar_trait_contracts_redact_debug_compare_constant_time_and_zeroize_limbs ... ok
-test bls12_381_halo2curves::test::scalar_field_constants_ring_arithmetic_and_inversion_satisfy_bls12_381_fr_laws ... ok
-test bls12_381_arkworks::test::scalar_debug_redacts_private_field_limbs ... ok
-test bls12_381_arkworks::test::scalar_constant_time_equality_rejects_distinct_residues ... ok
-test bls12_381_arkworks::test::scalar_constant_time_equality_matches_equal_residues ... ok
-test bls12_381_arkworks::test_scalars::decode_scalar_refuses_invalid_lengths_non_canonical_values_and_disallowed_zero ... ok
-test bls12_381_arkworks::test_scalars::decode_scalar_and_encode_scalar_round_trip_canonical_boundary_residues ... ok
-test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_secret_wide_scalar_refuses_invalid_inputs_and_matches_public_reduction ... ok
-test bls12_381_arkworks::test_scalars::scalar_constants_and_is_zero_distinguish_zero_and_nonzero_residues ... ok
-test bls12_381_arkworks::test::scalar_zeroize_and_drop_scrub_nonzero_field_state_to_additive_identity ... ok
-test bls12_381_arkworks::test_scalars::scalar_ring_arithmetic_and_inversion_enforce_prime_field_laws ... ok
-test bls12_381_arkworks::test_scalar_wide_and_custody::encode_secret_scalar_surfaces_custody_refusals_and_wraps_valid_canonical_bytes ... ok
-test bls12_381_arkworks::test_scalars::decode_secret_scalar_enforces_canonicality_and_decodes_valid_secret_in_place ... ok
-test bls12_381_arkworks::test_scalar_wide_and_custody::reduce_wide_scalar_enforces_64_byte_width_zero_policy_and_exact_mod_r_reduction ... ok
-test bls12_381_halo2curves::test_scalar_codecs::decode_scalar_and_encode_scalar_enforce_canonical_bounds_and_zero_policy ... ok
-test bls12_381_halo2curves::test_scalar_codecs::secret_scalar_decode_and_encode_enforce_validation_and_custody_descriptors ... ok
-test bls12_381_arkworks::test::source_group_elements_compare_by_curve_equivalence_and_render_vendor_free_debug ... ok
-test bls12_381_halo2curves::test_scalar_codecs::wide_scalar_reduction_and_secret_wide_reduction_match_exact_512_bit_big_endian_mod_r ... ok
-test bls12_381_arkworks::test_groups_and_codecs::group_constants_identity_predicates_and_arithmetic_satisfy_prime_subgroup_laws ... ok
-test bls12_381_arkworks::test_point_refusals::point_codecs_and_subgroup_checks_refuse_malformed_out_of_field_and_off_curve_encodings ... ok
-test bls12_381_arkworks::test::test_support_builders_construct_deterministic_overridable_bls12_381_objects ... ok
-test bls12_381_halo2curves::test_groups_and_codecs::group_elements_compare_by_projective_equivalence_and_format_vendor_free_debug ... ok
-test bls12_381_arkworks::test_groups_and_codecs::msm_enforces_arity_bounds_and_matches_sequential_accumulation ... ok
-test bls12_381_halo2curves::test_point_codecs::point_codecs_and_subgroup_checks_classify_length_framing_field_and_locus_refusals ... ok
-test bls12_381_arkworks::test_groups_and_codecs::point_codecs_match_published_eip2537_and_cfrg_vectors_and_round_trip ... ok
-test bls12_381_halo2curves::test_point_codecs::subgroup_checks_identity_policy_and_eip_2537_cfrg_wire_layouts_match_published_conventions ... ok
-test bls12_381_arkworks::test_subgroups::subgroup_checks_and_decoders_classify_cofactor_cosets_and_enforce_identity_policy ... ok
-test bn254_halo2curves::test::scalar_debug_formats_redacted_placeholder_without_limb_leakage ... ok
-test bn254_halo2curves::test::scalar_constant_time_eq_distinguishes_matching_and_distinct_residues ... ok
-test bn254_halo2curves::test::scalar_zeroize_and_drop_overwrite_private_fr_limbs_with_zero ... ok
-test bn254_arkworks::test::bn254_arkworks_scalar_zeroize_and_drop_overwrite_all_limbs_in_place ... ok
-test bn254_arkworks::test::bn254_arkworks_scalar_debug_redacts_secret_limbs ... ok
-test bn254_arkworks::test::bn254_arkworks_scalar_constant_time_eq_and_partial_eq_distinguish_residues ... ok
-test bn254_arkworks::test::bn254_arkworks_source_group_elements_evaluate_projective_equality_and_private_debug ... ok
-test bn254_arkworks::test::bn254_arkworks_try_new_and_declaration_report_validated_bn254_eip197_descriptor ... ok
-test bn254_arkworks::test_scalars::bn254_arkworks_encode_secret_scalar_maps_custody_refusals_and_emits_32_byte_wrapper ... ok
-test bn254_halo2curves::test::try_new_constructs_validated_bn254_capability_declaration ... ok
-test bn254_arkworks::test::build_bn254_arkworks_builders_construct_capability_and_seeded_elements ... ok
-test bls12_381_halo2curves::test::test_support_builders_construct_deterministic_overridable_bls12_381_objects ... ok
-test bls12_381_arkworks::test_pairing_and_conformance::pairing_products_enforce_arity_bounds_and_verify_boolean_product_identities ... ok
-test bn254_arkworks::test_scalars::bn254_arkworks_decode_scalar_and_secret_scalar_enforce_length_modulus_and_zero_policy ... ok
-test bn254_halo2curves::test_scalars::decode_and_encode_scalar_enforce_width_modulus_and_zero_policy_across_public_and_secret_paths ... ok
-test bn254_halo2curves::test_scalars::scalar_constants_ring_arithmetic_and_inversion_satisfy_fr_field_contract ... ok
-test pairing_trait::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test pairing_trait::test::pairing_curve_identifier_resolves_geometry_and_ephemeral_secret_descriptors ... ok
-test bn254_halo2curves::test_point_refusals::point_codecs_and_subgroup_checks_reject_invalid_lengths_flags_field_bounds_and_off_locus_points ... ok
-test bn254_halo2curves::test_scalars::wide_scalar_reduction_and_secret_scalar_custody_enforce_bounds_and_preserve_wrapper_errors ... ok
-test pairing_trait::test::pairing_verifier_form_identifier_enforces_spelling_tag_g2_support_and_from_name ... ok
-test pairing_trait::test::target_group_encoding_identifier_enforces_spelling_tag_curve_width_and_from_name ... ok
-test pairing_trait::test_conformance_and_parity::generic_element_builders_construct_deterministic_prime_subgroup_elements_without_default_bounds ... ok
-test bn254_arkworks::test_scalars::bn254_arkworks_scalar_ring_arithmetic_and_inversion_hold ... ok
-test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_detects_representation_and_target_group_divergences ... ok
-test bn254_halo2curves::test::source_group_elements_evaluate_projective_equality_and_private_debug ... ok
-test pairing_trait::test::pairing_curve_identifier_spelling_tag_and_from_name_enforce_closed_set ... ok
-test pairing_trait::test::pairing_identifier_domain_maps_every_variant_to_distinct_spelling_and_nonzero_tag ... ok
-test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_admits_valid_curves_and_exposes_properties ... ok
-test bn254_arkworks::test_scalars::bn254_arkworks_scalar_constants_zero_detection_and_public_encoding_hold ... ok
-test pairing_trait::test_declaration_and_admission::admit_pairing_collaborator_enforces_suite_parameter_matching_and_refusal_precedence ... ok
-test pairing_trait::test_declaration_and_admission::pairing_capability_declaration_try_new_refuses_incompatible_identifiers_and_modulus ... ok
-test pairing_trait::test_declaration_and_admission::pairing_capability_error_formats_secret_free_diagnostics_and_delegates_custody_source ... ok
-test pairing_trait::test_policy_identifiers::policy_and_format_identifiers_enforce_spellings_tags_and_domain_tagged_from_name ... ok
-test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_passes_on_conformant_prime_order_capability ... ok
-test pairing_trait::test_conformance_and_parity::run_cross_library_pairing_parity_passes_across_matching_independent_backends ... ok
-test pairing_trait::test_conformance_and_parity::run_pairing_capability_conformance_detects_contract_violations ... ok
-test bn254_halo2curves::test::test_support_builders_produce_deterministic_default_and_overridden_bn254_elements ... ok
-test bn254_arkworks::test_scalars::bn254_arkworks_reduce_wide_scalar_and_secret_wide_scalar_enforce_bounds_and_modular_reduction ... ok
-test bn254_arkworks::test_groups_and_codecs::bn254_arkworks_msm_enforces_arity_bounds_and_accumulates_prime_subgroup_terms ... ok
-test bn254_arkworks::test_groups_and_codecs::bn254_arkworks_source_group_laws_and_constant_time_mul_hold ... ok
-test bn254_arkworks::test_point_codecs::bn254_arkworks_point_codecs_and_subgroup_checks_refuse_malformed_and_coset_inputs ... ok
-test bn254_halo2curves::test_point_codecs::point_codecs_match_eip196_eip197_layouts_and_enforce_g2_prime_subgroup_and_identity_policy ... ok
-test bn254_halo2curves::test_groups_and_codecs::source_group_constants_addition_negation_and_constant_time_mul_satisfy_group_laws ... ok
-test bn254_arkworks::test_point_codecs::bn254_arkworks_point_codecs_round_trip_and_enforce_identity_policy ... ok
-test bls12_381_halo2curves::test_pairing_products::pairing_product_verdicts_arity_bounds_and_custody_refusals_hold ... ok
-test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_surfaces_secret_wrapper_custody_refusals_unchanged ... ok
-test bn254_arkworks::test_pairing_products::bn254_arkworks_pairing_product_enforces_arity_bounds_and_boolean_verdicts ... ok
-test bn254_halo2curves::test_pairing_and_conformance::pairing_products_enforce_bounds_custody_and_match_direct_num_bigint_eip197_exact_exponentiation ... ok
-test bn254_arkworks::test_pairing_products::bn254_arkworks_encode_pairing_product_enforces_custody_and_matches_exact_multipair_oracle ... ok
-test bls12_381_halo2curves::test_pairing_products::encode_pairing_product_matches_exact_num_bigint_exponentiation_and_arkworks_cfrg_tower ... ok
-test bn254_halo2curves::test_groups_and_codecs::g1_and_g2_msm_enforce_arity_bounds_and_match_linear_combinations ... ok
-test bn254_halo2curves::test_conformance::bn254_halo2curves_passes_full_pairing_capability_conformance_suite ... ok
-test bls12_381_arkworks::test_pairing_and_conformance::encode_pairing_product_matches_exact_num_bigint_miller_loop_exponentiation_and_cfrg_tower_order ... ok
-test bls12_381_arkworks::test_conformance::bls12_381_arkworks_passes_full_pairing_capability_conformance_suite ... ok
-test bn254_arkworks::test::bn254_arkworks_passes_conformance_runner_and_num_bigint_exact_miller_loop_oracle ... ok
-test bls12_381_halo2curves::test_pairing_and_conformance::bls12_381_halo2curves_passes_full_pairing_capability_conformance_and_eip_2537_vectors ... ok
-test bls12_381_halo2curves::test_groups_and_codecs::source_group_laws_and_bounded_msm_hold_across_g1_and_g2 ... ok
+running 93 tests
+test acceptance::test::accept_clock_forms_admits_all_four_clock_forms_and_inherits_output_descriptors ... ok
+test acceptance::test::clock_composition_refusal_reports_clock_request_slot_canonical_display_and_no_error_source ... ok
+test acceptance::test::acceptance_builders_and_function_mock_agree_with_production_acceptance_entrypoint ... ok
+test acceptance::test_refusals::accept_clock_forms_refuses_stage_scope_operation_denials_and_handle_authority_widening ... ok
+test acceptance::test_refusals::accept_clock_forms_refuses_undeclared_forms_unaccepted_descriptors_and_plan_divergence ... ok
+test call::test_contract_types::clock_contract_violation_renders_canonical_display_and_exposes_typed_error_sources ... ok
+test call::test::wired_clock_member_debug_formats_declaration_and_elides_opaque_port_handle ... ok
+test call::test_contract_types::producer_and_consumer_contract_builders_apply_defaults_and_independent_overrides ... ok
+test call::test_refusals_and_propagation::call_clock_refuses_unwired_identifier_before_envelope_or_acceptance_checks ... ok
+test call::test_refusals_and_propagation::call_clock_refuses_divergent_emitted_output_form_on_timestamp_output_slot ... ok
+test call::test_refusals_and_propagation::call_clock_propagates_port_errors_unchanged_with_opaque_member_downcast_fidelity ... ok
+test call::test::call_clock_dispatches_all_four_admitted_forms_and_satisfies_function_pointer_surface ... ok
+test call::test_refusals_and_propagation::call_clock_refuses_resume_by_key_before_form_acceptance_or_port_invocation ... ok
+test call::test_refusals_and_propagation::call_clock_refuses_all_five_input_form_acceptance_violations_without_invoking_port ... ok
+test declaration::test::authority_scope_permits_operation_enforces_exact_least_authority_matrix ... ok
+test declaration::test::authority_scope_from_name_refuses_unrecognized_spellings ... ok
+test declaration::test::authority_scope_permits_scope_enforces_partial_order_containment ... ok
+test declaration::test::clock_identifier_from_name_refuses_unrecognized_spellings ... ok
+test declaration::test::clock_identifier_name_and_from_name_round_trip_os_clock_and_anchor_constants ... ok
+test declaration::test::authority_scope_name_and_from_name_round_trip_all_variants ... ok
+test declaration::test::freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags ... ok
+test declaration::test::encoding_version_from_tag_refuses_zero_and_unretained_tags ... ok
+test declaration::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test declaration::test::encoding_version_name_tag_and_from_tag_round_trip_v1 ... ok
+test call::test_telemetry::call_clock_emits_info_outcome_inside_non_guard_retaining_clock_call_span ... ok
+test declaration::test::operation_kind_from_tag_refuses_zero_and_out_of_range_tags ... ok
+test declaration::test::freshness_verdict_name_tag_and_from_tag_round_trip_all_variants ... ok
+test call::test_telemetry::call_clock_emits_warn_outcomes_inside_span_for_every_refusal_and_error_branch ... ok
+test declaration::test::operation_kind_name_tag_and_from_tag_round_trip_all_variants ... ok
+test declaration::test_bounds_and_declaration::freshness_window_bounds_admits_valid_windows_and_selects_effective_cap ... ok
+test declaration::test_bounds_and_declaration::freshness_window_bounds_compute_expiry_deadline_checks_bounds_and_overflow ... ok
+test declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_classifies_fresh_stale_and_regressed_readings ... ok
+test declaration::test_bounds_and_declaration::freshness_window_bounds_evaluate_freshness_refuses_zero_unix_and_oversized_timestamps ... ok
+test declaration::test_bounds_and_declaration::freshness_window_bounds_try_new_refuses_invalid_windows_and_caps ... ok
+test declaration::test_bounds_and_declaration::retry_backoff_bounds_admits_valid_delays_and_exposes_accessors ... ok
+test declaration::test_bounds_and_declaration::retry_backoff_bounds_compute_backoff_delay_handles_uncapped_clamped_and_refused_cases ... ok
+test declaration::test_bounds_and_declaration::retry_backoff_bounds_try_new_refuses_invalid_delays_and_attempts ... ok
+test declaration::test_forms_and_declaration::clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates ... ok
+test declaration::test_forms_and_declaration::clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_bounds ... ok
+test declaration::test_forms_and_declaration::clock_declaration_try_new_refuses_invalid_form_lists_scopes_and_flags ... ok
+test declaration::test_generators_and_errors::clock_declaration_error_display_and_source_cover_all_variants_with_canonical_names ... ok
+test declaration::test_request_product::clock_request_product_decode_receipt_refuses_all_malformed_and_mismatched_frames ... ok
+test declaration::test_request_product::clock_request_product_encode_refuses_mismatched_operations_and_invalid_payloads ... ok
+test declaration::test_request_product::clock_request_product_encodes_exact_v1_frames_and_decodes_all_variants ... ok
+test declaration::test_timestamp_decode::clock_timestamp_product_decode_receipt_refuses_all_malformed_and_mismatched_frames ... ok
+test declaration::test_timestamp_product::clock_timestamp_product_encode_refuses_invalid_timestamps_freshness_and_retry_completions ... ok
+test declaration::test_timestamp_product::clock_timestamp_product_encodes_exact_v1_frames_and_decodes_all_variants ... ok
+test error::test::clock_disposition_name_maps_all_four_variants_to_distinct_canonical_spellings ... ok
+test error::test::clock_error_cause_from_member_error_and_eq_enforce_opaque_and_refusal_rules ... ok
+test error::test::clock_error_member_source_inspectors_and_downcast_preserve_typed_member_error_fidelity ... ok
+test error::test::clock_error_new_and_inspectors_expose_disposition_and_refusal_detail_without_member_source ... ok
+test error::test::clock_product_slot_name_maps_both_slots_to_distinct_declaration_constants ... ok
+test error::test::clock_refusal_kind_and_detail_classify_and_spell_all_six_closed_variants ... ok
+test error::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test error::test_equality_and_display::clock_error_display_renders_canonical_names_and_omits_raw_outcome_bytes ... ok
+test error::test_equality_and_display::clock_error_partial_eq_evaluates_disposition_before_cause_and_stops_at_opaque_member_boundary ... ok
+test port::test::clock_port_builders_produce_matching_defaults_and_apply_field_overrides ... ok
+test port::test::clock_port_types_and_trait_objects_satisfy_send_sync_and_copy_contracts ... ok
+test port::test_dispatch::boxed_dyn_clock_port_completes_multi_poll_retry_backoff_wait ... ok
+test port::test_dispatch::dyn_clock_port_evaluates_freshness_verdicts_under_stricter_local_cap ... ok
+test port::test_failures::boxed_dyn_clock_port_surfaces_elapsed_operational_deadline_as_pre_effect_member_source ... ok
+test port::test_dispatch::dyn_clock_port_dispatches_wall_and_monotonic_samples_across_threads ... ok
+test port::test_failures::dyn_clock_port_refuses_receipt_violations_fail_closed_before_decode ... ok
+test port::test_failures::dyn_clock_port_surfaces_malformed_request_frame_as_value_refusal_member_source ... ok
+test port_substitute::test::advance_clock_commits_valid_steps_and_refuses_wall_or_monotonic_overflow_atomically ... ok
+test declaration::test_generators_and_errors::malformed_clock_product_generators_fail_receipt_decoders ... ok
+test port_substitute::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test port_substitute::test::identifiers_render_canonical_spellings_and_dispositions ... ok
+test port_substitute::test::regress_wall_clock_refuses_zero_delta_and_below_floor_and_steps_wall_backward_only ... ok
+test port_substitute::test::set_service_state_and_enqueue_fault_update_state_and_enforce_queue_cap ... ok
+test declaration::test_generators_and_errors::valid_clock_product_generators_cover_all_forms_and_pass_receipt_decoders ... ok
+test port_substitute::test::substitute_error_formats_canonical_names_and_exposes_declaration_error_sources ... ok
+test port_substitute::test::try_new_initializes_valid_substitute_declaration_snapshot_and_debug ... ok
+test port_substitute::test::try_new_rejects_fault_queue_exceeding_max_capacity ... ok
+test port_substitute::test::try_new_rejects_out_of_bounds_timestamps_and_auto_step_in_field_order ... ok
+test port_substitute::test::try_new_rejects_zero_initial_wall_clock ... ok
+test port_substitute::test_invoke::invoke_corrupted_reading_fault_exercises_post_sample_timestamp_encoding_rejection ... ok
+test port_substitute::test_invoke::invoke_refuses_auto_step_and_retry_wait_clock_overflow_without_mutating_clocks ... ok
+test port_substitute::test_invoke::invoke_refuses_malformed_request_frame_as_value_refusal_with_member_source ... ok
+test port_substitute::test_invoke::invoke_refuses_resume_by_key_before_acceptance_faults_or_advancement ... ok
+test port_substitute::test_invoke::invoke_refuses_unaccepted_or_diverging_receipt_form_before_decode_or_faults ... ok
+test port_substitute::test_invoke::invoke_resolves_latched_and_fifo_pre_effect_faults_across_shared_clones ... ok
+test port_substitute::test_invoke_operations::invoke_evaluates_freshness_window_checks_across_wall_and_monotonic_anchors ... ok
+test port_substitute::test_invoke_operations::invoke_executes_retry_backoff_wait_with_coupled_and_uncoupled_wall_clock ... ok
+test port_substitute::test_invoke_operations::invoke_samples_wall_clock_and_monotonic_readings_and_applies_auto_step ... ok
+test port_substitute::test_port_contract::run_clock_port_contract_refuses_unwired_target_missing_fault_probe_and_bad_key_timestamp ... ok
+test port_substitute::test_port_contract::port_contract_deps_debug_and_violation_display_and_sources_are_secret_free ... ok
+test port_substitute::test_port_contract_violations::run_clock_port_contract_detects_positive_invocation_error_and_corrupt_emitted_receipt ... ok
+test call::test_contracts::producer_contract_runner_verifies_all_declared_forms_and_detects_violations ... ok
+test port_substitute::test_port_contract_violations::run_clock_port_contract_detects_receipt_refusal_and_malformed_input_violations ... ok
+test call::test_contracts::consumer_contract_runner_verifies_acceptance_boundaries_malformed_refusals_and_detects_defects ... ok
+test port_substitute::test_port_contract_violations::run_clock_port_contract_detects_monotonic_freshness_retry_and_outer_fault_violations ... ok
+test port_substitute::test_port_contract::run_clock_port_contract_verifies_substitute_across_mandatory_live_and_narrow_profiles ... ok
 
-test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
-   Doc-tests pairing_capability
+   Doc-tests clock_port
 
-running 22 tests
-test packages\pairing-capability\src\pairing_trait\declaration_and_admission.rs - pairing_trait::declaration_and_admission::admit_pairing_collaborator (line 72) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesG1Element (line 199) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesG2Element (line 266) ... ok
-test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG2Element (line 252) ... ok
-test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksG1Element (line 201) ... ok
-test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksScalar (line 143) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingIdentifierDomain (line 73) ... ok
-test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 13) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesPairing (line 13) ... ok
-test packages\pairing-capability\src\bn254_halo2curves\interface.rs - bn254_halo2curves::interface::Bn254Halo2CurvesG1Element (line 128) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesScalar (line 152) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCurveIdentifier (line 119) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityDeclaration (line 262) ... ok
-test packages\pairing-capability\src\pairing_trait\interface.rs - pairing_trait::interface::PairingCapabilityError (line 365) ... ok
-test packages\pairing-capability\src\bn254_halo2curves\interface.rs - bn254_halo2curves::interface::Bn254Halo2CurvesScalar (line 77) ... ok
-test packages\pairing-capability\src\bn254_halo2curves\interface.rs - bn254_halo2curves::interface::Bn254Halo2CurvesPairing (line 18) ... ok
-test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksScalar (line 78) ... ok
-test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksG2Element (line 176) ... ok
-test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksG1Element (line 127) ... ok
-test packages\pairing-capability\src\bls12_381_arkworks\interface.rs - bls12_381_arkworks::interface::Bls12_381ArkworksCapability (line 51) ... ok
-test packages\pairing-capability\src\bn254_arkworks\interface.rs - bn254_arkworks::interface::Bn254ArkworksPairingCapability (line 17) ... ok
-test packages\pairing-capability\src\bls12_381_halo2curves\interface.rs - bls12_381_halo2curves::interface::Bls12_381Halo2CurvesPairing (line 49) ... ok
+running 28 tests
+test packages\clock-port\src\call\mod.rs - call::call_clock (line 289) ... ok
+test packages\clock-port\src\error\interface.rs - error::interface::ClockError (line 228) ... ok
+test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockRequestProduct (line 446) ... ok
+test packages\clock-port\src\declaration\interface.rs - declaration::interface::FreshnessWindowBounds (line 166) ... ok
+test packages\clock-port\src\error\interface.rs - error::interface::ClockDisposition (line 19) ... ok
+test packages\clock-port\src\call\consumer_contract.rs - call::consumer_contract::run_clock_consumer_contract (line 164) ... ok
+test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockIdentifier (line 53) ... ok
+test packages\clock-port\src\acceptance\mod.rs - acceptance::accept_clock_forms (line 95) ... ok
+test packages\clock-port\src\acceptance\interface.rs - acceptance::interface::AcceptedClockForms (line 34) ... ok
+test packages\clock-port\src\acceptance\interface.rs - acceptance::interface::ClockCompositionRefusal (line 129) ... ok
+test packages\clock-port\src\call\mock.rs - call::mock::mock_call_clock (line 109) ... ok
+test packages\clock-port\src\error\interface.rs - error::interface::ClockProductSlot (line 55) ... ok
+test packages\clock-port\src\error\mock.rs - error::mock::build_clock_error (line 46) ... ok
+test packages\clock-port\src\declaration\interface.rs - declaration::interface::RetryBackoffBounds (line 257) ... ok
+test packages\clock-port\src\error\interface.rs - error::interface::ClockError (line 181) ... ok
+test packages\clock-port\src\call\producer_contract.rs - call::producer_contract::run_clock_producer_contract (line 340) ... ok
+test packages\clock-port\src\error\interface.rs - error::interface::ClockRefusalDetail (line 107) ... ok
+test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockTimestampProduct (line 536) ... ok
+test packages\clock-port\src\port\interface.rs - port::interface::ClockInvocationEnvelope (line 28) ... ok
+test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockDeclaration (line 358) ... ok
+test packages\clock-port\src\declaration\interface.rs - declaration::interface::ClockAuthorityScope (line 96) ... ok
+test packages\clock-port\src\port\mock.rs - port::mock::build_clock_port_payload (line 44) ... ok
+test packages\clock-port\src\port\interface.rs - port::interface::IClockPort (line 301) ... ok
+test packages\clock-port\src\port_substitute\interface.rs - port_substitute::interface::ClockSubstituteFault (line 34) ... ok
+test packages\clock-port\src\port\interface.rs - port::interface::IClockPort (line 83) ... ok
+test packages\clock-port\src\port_substitute\mock.rs - port_substitute::mock::mock_run_clock_port_contract (line 381) ... ok
+test packages\clock-port\src\port_substitute\interface.rs - port_substitute::interface::ClockPortSubstitute (line 254) ... ok
+test packages\clock-port\src\port_substitute\port_contract.rs - port_substitute::port_contract::run_clock_port_contract (line 170) ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
 
-all doctests ran in 1.78s; merged doctests compilation took 1.41s
+all doctests ran in 1.32s; merged doctests compilation took 1.06s

@@ -222,7 +222,7 @@ pub struct ClockPortPayload {
 ///     declaration: ClockDeclaration::try_new(ClockDeclarationConstructorParams {
 ///         identifier: ClockIdentifier::OsClock,
 ///         granted_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
-///         accepted_request_forms: vec![form],
+///         accepted_request_forms: std::collections::BTreeSet::from([form]),
 ///         can_raise_post_admission_refusal_or_failure: true,
 ///     })?,
 ///     sampled_unix_millis: 1_700_000_016_000_u64,
@@ -423,7 +423,7 @@ pub struct ClockPortPayload {
 ///     declaration: ClockDeclaration::try_new(ClockDeclarationConstructorParams {
 ///         identifier: ClockIdentifier::OsClock,
 ///         granted_authority_scope: ClockAuthorityScope::MonotonicReadAndWait,
-///         accepted_request_forms: vec![form],
+///         accepted_request_forms: std::collections::BTreeSet::from([form]),
 ///         can_raise_post_admission_refusal_or_failure: true,
 ///     })?,
 ///     started_monotonic_millis: 10_000_u64,

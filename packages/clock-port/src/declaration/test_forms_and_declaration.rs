@@ -77,20 +77,22 @@ fn clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_boun
     );
 } // clock_request_and_timestamp_forms_preserve_operation_kinds_and_inherited_bounds
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARATION-VALID, BRANCH-DECLARATION-INSPECT-IDENTIFIER, BRANCH-DECLARATION-INSPECT-AUTHORITY-SCOPE, BRANCH-DECLARATION-INSPECT-ACCEPTED-FORMS, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
-/// Contract: ClockDeclaration::try_new admits up to MAX_DECLARED_CLOCK_FORMS ascending forms within scope and exposes all declaration predicates.
-/// Arrange: ClockDeclarationConstructorParams built via build_clock_declaration_constructor_params with 16 strictly ascending ClockRequestForm entries under WallAndMonotonicReadOnly and an unaccepted RetryBackoffWait form.
-/// Act: invoke ClockDeclaration::try_new(params) and inspect identifier, authority scope, accepted forms slice, accepts_request_form, and static flags.
-/// Assert: all 16 forms are accepted, unadvertised form is rejected, irreversible and inner-selection flags are false, and post-admission flag is true.
+/// Covers: XA-06, XA-10, BRANCH-DECLARATION-VALID@v2, BRANCH-DECLARATION-INSPECT-IDENTIFIER, BRANCH-DECLARATION-INSPECT-AUTHORITY-SCOPE, BRANCH-DECLARATION-INSPECT-ACCEPTED-FORMS@v2, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
+/// Contract: ClockDeclaration::try_new admits up to MAX_DECLARED_CLOCK_FORMS ordered forms in a BTreeSet within scope and exposes all declaration predicates.
+/// Arrange: ClockDeclarationConstructorParams built via build_clock_declaration_constructor_params with 16 ClockRequestForm entries in a BTreeSet under WallAndMonotonicReadOnly and an unaccepted RetryBackoffWait form.
+/// Act: invoke ClockDeclaration::try_new(params) and inspect identifier, authority scope, accepted forms set, accepts_request_form, and static flags.
+/// Assert: all 16 forms are accepted in canonical BTreeSet order, unadvertised form is rejected, irreversible and inner-selection flags are false, and post-admission flag is true.
 #[test]
 fn clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates() {
+    use std::collections::BTreeSet;
+
     // Arrange
-    let mut sixteen_forms = vec![
+    let mut sixteen_forms = BTreeSet::from([
         ClockRequestForm::WallClockSample,
         ClockRequestForm::MonotonicSample,
-    ];
+    ]);
     for idx in 1_u64..=14_u64 {
-        sixteen_forms.push(ClockRequestForm::FreshnessWindowCheck(
+        sixteen_forms.insert(ClockRequestForm::FreshnessWindowCheck(
             build_freshness_window_bounds(FreshnessWindowBoundsOverrides {
                 declared_window_millis: Some(idx.saturating_mul(1_000)),
                 stricter_local_cap_millis: Some(None),
@@ -109,7 +111,7 @@ fn clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates() {
 
     // Act
     let declaration =
-        ClockDeclaration::try_new(params).expect("16 ascending forms within scope are valid");
+        ClockDeclaration::try_new(params).expect("16 ordered forms within scope are valid");
 
     // Assert
     assert_eq!(
@@ -121,10 +123,7 @@ fn clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates() {
         declaration.granted_authority_scope(),
         ClockAuthorityScope::WallAndMonotonicReadOnly
     );
-    assert_eq!(
-        declaration.accepted_request_forms(),
-        sixteen_forms.as_slice()
-    );
+    assert_eq!(declaration.accepted_request_forms(), &sixteen_forms);
     assert!(declaration.accepts_request_form(ClockRequestForm::MonotonicSample));
     assert!(!declaration.accepts_request_form(unaccepted));
     assert!(!declaration.performs_irreversible_effect());
@@ -132,17 +131,19 @@ fn clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates() {
     assert!(declaration.can_raise_post_admission_refusal_or_failure());
 } // clock_declaration_admits_max_ascending_forms_and_exposes_all_predicates
 
-/// Covers: XA-06, XA-10, BRANCH-DECLARATION-EMPTY-FORMS, BRANCH-DECLARATION-FORMS-EXCEED-MAX, BRANCH-DECLARATION-NON-ASCENDING-OR-DUPLICATE-FORMS, BRANCH-DECLARATION-FORM-EXCEEDS-AUTHORITY-SCOPE, BRANCH-DECLARATION-POST-ADMISSION-FLAG-FALSE
-/// Contract: ClockDeclaration::try_new refuses empty, >16, duplicate/descending, out-of-scope forms, and false post-admission failure flags.
+/// Covers: XA-06, XA-10, BRANCH-DECLARATION-EMPTY-FORMS, BRANCH-DECLARATION-FORMS-EXCEED-MAX, BRANCH-DECLARATION-FORM-EXCEEDS-AUTHORITY-SCOPE, BRANCH-DECLARATION-POST-ADMISSION-FLAG-FALSE
+/// Contract: ClockDeclaration::try_new refuses empty, >16, out-of-scope forms, and false post-admission failure flags.
 /// Arrange: table of invalid ClockDeclarationConstructorParams built via build_clock_declaration_constructor_params paired with expected errors.
 /// Act: invoke ClockDeclaration::try_new on each invalid declaration configuration.
 /// Assert: each row fails closed with its exact expected ClockDeclarationError variant.
 #[test]
 fn clock_declaration_try_new_refuses_invalid_form_lists_scopes_and_flags() {
+    use std::collections::BTreeSet;
+
     // Arrange
-    let mut seventeen_forms = Vec::with_capacity(MAX_DECLARED_CLOCK_FORMS + 1);
+    let mut seventeen_forms = BTreeSet::new();
     for idx in 1_u64..=17_u64 {
-        seventeen_forms.push(ClockRequestForm::FreshnessWindowCheck(
+        seventeen_forms.insert(ClockRequestForm::FreshnessWindowCheck(
             build_freshness_window_bounds(FreshnessWindowBoundsOverrides {
                 declared_window_millis: Some(idx.saturating_mul(1_000)),
                 stricter_local_cap_millis: Some(None),
@@ -154,7 +155,7 @@ fn clock_declaration_try_new_refuses_invalid_form_lists_scopes_and_flags() {
             "BRANCH-DECLARATION-EMPTY-FORMS: zero forms",
             build_clock_declaration_constructor_params(
                 ClockDeclarationConstructorParamsOverrides {
-                    accepted_request_forms: Some(vec![]),
+                    accepted_request_forms: Some(BTreeSet::new()),
                     ..Default::default()
                 },
             ),
@@ -174,40 +175,14 @@ fn clock_declaration_try_new_refuses_invalid_form_lists_scopes_and_flags() {
             },
         ),
         (
-            "BRANCH-DECLARATION-NON-ASCENDING-OR-DUPLICATE-FORMS: duplicate form",
-            build_clock_declaration_constructor_params(
-                ClockDeclarationConstructorParamsOverrides {
-                    accepted_request_forms: Some(vec![
-                        ClockRequestForm::WallClockSample,
-                        ClockRequestForm::WallClockSample,
-                    ]),
-                    ..Default::default()
-                },
-            ),
-            ClockDeclarationError::NonAscendingOrDuplicateAcceptedForms,
-        ),
-        (
-            "BRANCH-DECLARATION-NON-ASCENDING-OR-DUPLICATE-FORMS: descending order",
-            build_clock_declaration_constructor_params(
-                ClockDeclarationConstructorParamsOverrides {
-                    accepted_request_forms: Some(vec![
-                        ClockRequestForm::MonotonicSample,
-                        ClockRequestForm::WallClockSample,
-                    ]),
-                    ..Default::default()
-                },
-            ),
-            ClockDeclarationError::NonAscendingOrDuplicateAcceptedForms,
-        ),
-        (
             "BRANCH-DECLARATION-FORM-EXCEEDS-AUTHORITY-SCOPE: MonotonicSample under WallClockReadOnly",
             build_clock_declaration_constructor_params(
                 ClockDeclarationConstructorParamsOverrides {
                     granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-                    accepted_request_forms: Some(vec![
+                    accepted_request_forms: Some(BTreeSet::from([
                         ClockRequestForm::WallClockSample,
                         ClockRequestForm::MonotonicSample,
-                    ]),
+                    ])),
                     ..Default::default()
                 },
             ),

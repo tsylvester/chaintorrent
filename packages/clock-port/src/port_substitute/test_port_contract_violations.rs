@@ -43,7 +43,9 @@ fn run_clock_port_contract_detects_positive_invocation_error_and_corrupt_emitted
     // Arrange
     let wall_decl = build_clock_declaration(ClockDeclarationOverrides {
         granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-        accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
+            ClockRequestForm::WallClockSample,
+        ])),
         ..ClockDeclarationOverrides::default()
     });
     let faulted_sub = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {
@@ -150,7 +152,9 @@ fn run_clock_port_contract_detects_receipt_refusal_and_malformed_input_violation
     // Arrange
     let wall_decl = build_clock_declaration(ClockDeclarationOverrides {
         granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-        accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
+            ClockRequestForm::WallClockSample,
+        ])),
         ..ClockDeclarationOverrides::default()
     });
     let base_sub = build_clock_port_substitute(ClockPortSubstituteConstructorParamsOverrides {
@@ -293,9 +297,9 @@ fn run_clock_port_contract_detects_monotonic_freshness_retry_and_outer_fault_vio
     });
     let freshness_decl = build_clock_declaration(ClockDeclarationOverrides {
         granted_authority_scope: Some(ClockAuthorityScope::WallAndMonotonicReadOnly),
-        accepted_request_forms: Some(vec![ClockRequestForm::FreshnessWindowCheck(
-            freshness_bounds,
-        )]),
+        accepted_request_forms: Some(std::collections::BTreeSet::from([
+            ClockRequestForm::FreshnessWindowCheck(freshness_bounds),
+        ])),
         ..ClockDeclarationOverrides::default()
     });
     let freshness_violation_deps = build_clock_port_contract_deps(ClockPortContractDepsOverrides {

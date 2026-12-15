@@ -443,3 +443,67 @@ fn freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags() {
         assert_eq!(outcome, Err(expected_error), "{case_name}");
     }
 } // freshness_verdict_from_tag_refuses_zero_and_out_of_range_tags
+
+/// Covers: XA-06, XA-10, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier and form descriptor in declaration derives total Ord matching its ALL slice (and ascending u8 tag where present) and orders parameterized form descriptors deterministically in BTreeSet.
+/// Arrange: ALL slices of ClockIdentifier, ClockOperationKind, ClockAuthorityScope, ClockEncodingVersion, and ClockFreshnessVerdict, plus distinct parameterized ClockRequestForm and ClockTimestampForm sequences.
+/// Act: verify strict ascending Ord (and tag) windows across each ALL slice and collect reversed slices into BTreeSet.
+/// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces canonical ascending order.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use super::interface::{ClockRequestForm, ClockTimestampForm};
+    use super::mock::{
+        FreshnessWindowBoundsOverrides, RetryBackoffBoundsOverrides, build_freshness_window_bounds,
+        build_retry_backoff_bounds,
+    };
+
+    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
+        assert!(all.windows(2).all(|w| w[0] < w[1]));
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange
+    let fb_low = build_freshness_window_bounds(FreshnessWindowBoundsOverrides {
+        declared_window_millis: Some(10_000),
+        stricter_local_cap_millis: Some(None),
+    });
+    let fb_high = build_freshness_window_bounds(FreshnessWindowBoundsOverrides {
+        declared_window_millis: Some(60_000),
+        stricter_local_cap_millis: Some(None),
+    });
+    let rb = build_retry_backoff_bounds(RetryBackoffBoundsOverrides::default());
+    let request_forms = [
+        ClockRequestForm::WallClockSample,
+        ClockRequestForm::MonotonicSample,
+        ClockRequestForm::FreshnessWindowCheck(fb_low),
+        ClockRequestForm::FreshnessWindowCheck(fb_high),
+        ClockRequestForm::RetryBackoffWait(rb),
+    ];
+    let timestamp_forms = [
+        ClockTimestampForm::WallClock,
+        ClockTimestampForm::Monotonic,
+        ClockTimestampForm::FreshnessEvaluated(fb_low),
+        ClockTimestampForm::FreshnessEvaluated(fb_high),
+        ClockTimestampForm::RetryWindowCompleted(rb),
+    ];
+
+    // Act / Assert
+    assert_ord(&ClockIdentifier::ALL);
+    assert_ord(&ClockOperationKind::ALL);
+    assert!(
+        ClockOperationKind::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_ord(&ClockAuthorityScope::ALL);
+    assert_ord(&ClockEncodingVersion::ALL);
+    assert_ord(&ClockFreshnessVerdict::ALL);
+    assert!(
+        ClockFreshnessVerdict::ALL
+            .windows(2)
+            .all(|w| w[0].tag() < w[1].tag())
+    );
+    assert_ord(&request_forms);
+    assert_ord(&timestamp_forms);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

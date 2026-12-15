@@ -113,10 +113,6 @@ impl fmt::Display for ClockDeclarationError {
                 f,
                 "clock declaration accepted_request_forms count {actual_count} exceeds maximum {max_count}"
             ),
-            Self::NonAscendingOrDuplicateAcceptedForms => write!(
-                f,
-                "clock declaration accepted_request_forms must be strictly ascending without duplicates"
-            ),
             Self::AcceptedFormExceedsAuthorityScope {
                 granted_scope,
                 offending_operation,
@@ -243,7 +239,6 @@ impl Error for ClockDeclarationError {
             | Self::RetryJitterExceedsCeiling { .. }
             | Self::EmptyAcceptedRequestForms
             | Self::AcceptedRequestFormsExceedMaximum { .. }
-            | Self::NonAscendingOrDuplicateAcceptedForms
             | Self::AcceptedFormExceedsAuthorityScope { .. }
             | Self::PostAdmissionFailureFlagRequired
             | Self::FormViewOperationMismatch { .. }

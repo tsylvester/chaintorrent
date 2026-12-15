@@ -42,6 +42,7 @@ pub struct AcceptClockFormsPayload {
 ///     AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload,
 ///     ClockCompositionRefusal, accept_clock_forms,
 /// };
+/// use std::collections::BTreeSet;
 /// use clock_port::declaration::{
 ///     ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams,
 ///     ClockIdentifier, ClockRequestForm, ClockStagePlanParams, ClockTimestampForm,
@@ -58,7 +59,7 @@ pub struct AcceptClockFormsPayload {
 /// let declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
 ///     identifier: ClockIdentifier::OsClock,
 ///     granted_authority_scope: ClockAuthorityScope::WallAndMonotonicReadAndWait,
-///     accepted_request_forms: vec![freshness_request],
+///     accepted_request_forms: BTreeSet::from([freshness_request]),
 ///     can_raise_post_admission_refusal_or_failure: true,
 /// })
 /// .unwrap();
@@ -131,6 +132,7 @@ pub struct AcceptedClockForms {
 /// // Arrange: OsClock declaration restricted to WallClockReadOnly and a stage plan requesting WallAndMonotonicReadOnly.
 /// // Act: invoke accept_clock_forms and inspect refused_slot(), Display formatting, and Error::source.
 /// // Assert: returns InsufficientGrantedAuthority, refused_slot() equals "clock_request", Display includes canonical identifier spellings without Debug tokens, and Error::source is None.
+/// use std::collections::BTreeSet;
 /// use std::error::Error;
 /// use clock_port::acceptance::{
 ///     AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload,
@@ -146,7 +148,7 @@ pub struct AcceptedClockForms {
 /// let declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
 ///     identifier: ClockIdentifier::OsClock,
 ///     granted_authority_scope: ClockAuthorityScope::WallClockReadOnly,
-///     accepted_request_forms: vec![ClockRequestForm::WallClockSample],
+///     accepted_request_forms: BTreeSet::from([ClockRequestForm::WallClockSample]),
 ///     can_raise_post_admission_refusal_or_failure: true,
 /// })
 /// .unwrap();

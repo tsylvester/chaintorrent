@@ -1,5 +1,7 @@
 //! Public identifier, least-authority scope, form descriptor, boundary product, declaration, constant, and return-alias surface for [`super`].
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
 
 /// Canonical input slot name for [`ClockRequestProduct`] (`"clock_request"`).
@@ -343,8 +345,8 @@ pub struct ClockDeclarationConstructorParams {
     pub identifier: ClockIdentifier,
     /// Holder-scoped [`ClockAuthorityScope`] granted to this adapter handle.
     pub granted_authority_scope: ClockAuthorityScope,
-    /// Non-empty, strictly ascending, deduplicated slice (`1..=MAX_DECLARED_CLOCK_FORMS`) of accepted [`ClockRequestForm`]s.
-    pub accepted_request_forms: Vec<ClockRequestForm>,
+    /// Non-empty, ordered, unique set (`1..=MAX_DECLARED_CLOCK_FORMS`) of accepted [`ClockRequestForm`]s.
+    pub accepted_request_forms: BTreeSet<ClockRequestForm>,
     /// Post-admission runtime failure capability flag (must be `true` for process-boundary clock adapters).
     pub can_raise_post_admission_refusal_or_failure: bool,
 }
@@ -354,11 +356,12 @@ pub struct ClockDeclarationConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-06, BRANCH-DECLARATION-VALID, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
-/// // Contract: ClockDeclaration admits strictly ascending forms within granted_authority_scope and reports non-irreversible leaf semantics.
+/// // Covers: XA-06, BRANCH-DECLARATION-VALID@v2, BRANCH-DECLARATION-ACCEPTS-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-FORM-FALSE, BRANCH-DECLARATION-NO-IRREVERSIBLE-EFFECT, BRANCH-DECLARATION-NO-INNER-SELECTIONS, BRANCH-DECLARATION-INSPECT-POST-ADMISSION-FAILURE
+/// // Contract: ClockDeclaration admits an ordered BTreeSet of forms within granted_authority_scope and reports non-irreversible leaf semantics.
 /// // Arrange: OsClock declaration under WallAndMonotonicReadOnly accepting WallClockSample and MonotonicSample.
 /// // Act: construct ClockDeclaration and query accepts_request_form and lifecycle flags.
 /// // Assert: WallClockSample is accepted, unadvertised RetryBackoffWait is rejected, irreversible and inner-selection flags are false, and post-admission flag is true.
+/// use std::collections::BTreeSet;
 /// use clock_port::declaration::{
 ///     ClockAuthorityScope, ClockDeclaration, ClockDeclarationConstructorParams,
 ///     ClockDeclarationError, ClockIdentifier, ClockRequestForm, RetryBackoffBounds,
@@ -374,10 +377,10 @@ pub struct ClockDeclarationConstructorParams {
 /// let declaration = ClockDeclaration::try_new(ClockDeclarationConstructorParams {
 ///     identifier: ClockIdentifier::OsClock,
 ///     granted_authority_scope: ClockAuthorityScope::WallAndMonotonicReadOnly,
-///     accepted_request_forms: vec![
+///     accepted_request_forms: BTreeSet::from([
 ///         ClockRequestForm::WallClockSample,
 ///         ClockRequestForm::MonotonicSample,
-///     ],
+///     ]),
 ///     can_raise_post_admission_refusal_or_failure: true,
 /// })?;
 ///
@@ -398,7 +401,7 @@ pub struct ClockDeclarationConstructorParams {
 pub struct ClockDeclaration {
     pub(super) identifier: ClockIdentifier,
     pub(super) granted_authority_scope: ClockAuthorityScope,
-    pub(super) accepted_request_forms: Vec<ClockRequestForm>,
+    pub(super) accepted_request_forms: BTreeSet<ClockRequestForm>,
     pub(super) can_raise_post_admission_refusal_or_failure: bool,
 }
 

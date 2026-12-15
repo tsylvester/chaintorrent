@@ -244,7 +244,12 @@ pub fn run_clock_port_contract<'a>(
 
         let base_valid = generate_valid_clock_request_products(params.deterministic_seed);
         let base_malformed = generate_malformed_clock_request_products(params.deterministic_seed);
-        let declared_forms = wired_member.declaration.accepted_request_forms().to_vec();
+        let declared_forms: Vec<ClockRequestForm> = wired_member
+            .declaration
+            .accepted_request_forms()
+            .iter()
+            .copied()
+            .collect();
         let mut verified_form_count = 0_usize;
 
         for (form_index, &accepted_form) in declared_forms.iter().enumerate() {

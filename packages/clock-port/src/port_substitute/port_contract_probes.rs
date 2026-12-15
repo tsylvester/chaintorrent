@@ -190,11 +190,13 @@ impl PortContractContext<'_> {
 
     pub(super) async fn verify_descriptor_and_envelope_refusals(&mut self) -> ContractStepReturn {
         let undeclared_forms = collect_undeclared_forms(&self.wired_member.declaration);
-        let declared_forms = self
+        let declared_forms: Vec<ClockRequestForm> = self
             .wired_member
             .declaration
             .accepted_request_forms()
-            .to_vec();
+            .iter()
+            .copied()
+            .collect();
         let granted_scope = self.wired_member.declaration.granted_authority_scope();
 
         for &accepted_form in &declared_forms {
@@ -313,11 +315,13 @@ impl PortContractContext<'_> {
         &mut self,
         base_malformed: &[ClockRequestProduct],
     ) -> ContractStepReturn {
-        let declared_forms = self
+        let declared_forms: Vec<ClockRequestForm> = self
             .wired_member
             .declaration
             .accepted_request_forms()
-            .to_vec();
+            .iter()
+            .copied()
+            .collect();
         for accepted_form in declared_forms {
             let plan_params = ClockStagePlanParams {
                 required_authority_scope: narrowest_scope_for_form(accepted_form),

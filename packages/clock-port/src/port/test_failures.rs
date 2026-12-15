@@ -34,7 +34,9 @@ fn dyn_clock_port_refuses_receipt_violations_fail_closed_before_decode() {
         declaration: build_clock_declaration(ClockDeclarationOverrides {
             identifier: None,
             granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-            accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+            accepted_request_forms: Some(std::collections::BTreeSet::from([
+                ClockRequestForm::WallClockSample,
+            ])),
             can_raise_post_admission_refusal_or_failure: Some(true),
         }),
         sampled_unix_millis: 1_700_000_020_000_u64,
@@ -167,7 +169,9 @@ fn dyn_clock_port_surfaces_malformed_request_frame_as_value_refusal_member_sourc
         declaration: build_clock_declaration(ClockDeclarationOverrides {
             identifier: None,
             granted_authority_scope: Some(ClockAuthorityScope::WallClockReadOnly),
-            accepted_request_forms: Some(vec![ClockRequestForm::WallClockSample]),
+            accepted_request_forms: Some(std::collections::BTreeSet::from([
+                ClockRequestForm::WallClockSample,
+            ])),
             can_raise_post_admission_refusal_or_failure: Some(true),
         }),
         sampled_unix_millis: 1_700_000_020_000_u64,
@@ -234,7 +238,7 @@ fn boxed_dyn_clock_port_surfaces_elapsed_operational_deadline_as_pre_effect_memb
         declaration: build_clock_declaration(ClockDeclarationOverrides {
             identifier: None,
             granted_authority_scope: Some(ClockAuthorityScope::MonotonicReadAndWait),
-            accepted_request_forms: Some(vec![retry_form]),
+            accepted_request_forms: Some(std::collections::BTreeSet::from([retry_form])),
             can_raise_post_admission_refusal_or_failure: Some(true),
         }),
         sampled_unix_millis: 1_700_000_020_000_u64,
