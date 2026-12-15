@@ -88,3 +88,457 @@
 //! - `BRANCH-WIRED-CLOCK-MEMBER-DEBUG`: Condition: `WiredClockMember` formatted via `std::fmt::Debug`.
 //!   Decision: formats secret-free diagnostics-only struct representation exposing `self.declaration` and eliding the opaque `dyn IClockPort` trait object via `DebugStruct::finish_non_exhaustive` (never admitted, compared, keyed, or persisted at boundaries).
 //!   Dependency: `std::fmt::Formatter::debug_struct`, `std::fmt::DebugStruct::field`, and `std::fmt::DebugStruct::finish_non_exhaustive`. Outcome: writes the diagnostic struct summary and returns `std::fmt::Result`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_cases;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_refusals_and_propagation;
+#[cfg(test)]
+mod test_telemetry;
+
+use std::fmt;
+use std::time::Instant;
+
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
+use tracing::Instrument;
+
+use crate::acceptance::{
+    AcceptClockFormsDeps, AcceptClockFormsParams, AcceptClockFormsPayload, accept_clock_forms,
+};
+use crate::declaration::{CLOCK_TIMESTAMP_OUTPUT_SLOT, ClockRequestForm, ClockTimestampForm};
+use crate::error::{
+    ClockDisposition, ClockError, ClockErrorCause, ClockErrorConstructorParams, ClockProductSlot,
+    ClockRefusalDetail,
+};
+use crate::port::{ClockInvocationEnvelope, ClockPortParams, ClockPortPayload};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_clock_consumer_contract;
+pub use self::interface::{
+    CLOCK_CALL_SPAN_NAME, CallClockDeps, CallClockFn, CallClockFuture, CallClockParams,
+    CallClockPayload, CallClockReturn, ClockPortHandle, ClockPortMemberTable, WiredClockMember,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    ClockConsumerContractDeps, ClockConsumerContractFuture, ClockConsumerContractParams,
+    ClockConsumerContractPayload, ClockConsumerContractReport, ClockConsumerContractReturn,
+    ClockContractViolation, ClockProducerContractDeps, ClockProducerContractFuture,
+    ClockProducerContractParams, ClockProducerContractPayload, ClockProducerContractReport,
+    ClockProducerContractReturn, DEFAULT_CLOCK_CONTRACT_SAMPLES_PER_FORM,
+    DEFAULT_CLOCK_CONTRACT_SEED, RunClockConsumerContractFn, RunClockProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CallClockDepsOverrides, CallClockParamsOverrides, CallClockPayloadOverrides,
+    ClockConsumerContractDepsOverrides, ClockConsumerContractParamsOverrides,
+    ClockConsumerContractPayloadOverrides, ClockConsumerContractReportOverrides,
+    ClockProducerContractDepsOverrides, ClockProducerContractParamsOverrides,
+    ClockProducerContractPayloadOverrides, ClockProducerContractReportOverrides,
+    WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
+    build_call_clock_payload, build_clock_consumer_contract_deps,
+    build_clock_consumer_contract_params, build_clock_consumer_contract_payload,
+    build_clock_consumer_contract_report, build_clock_producer_contract_deps,
+    build_clock_producer_contract_params, build_clock_producer_contract_payload,
+    build_clock_producer_contract_report, build_wired_clock_member, mock_call_clock,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_clock_producer_contract;
+
+const LOWERCASE_HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
+
+impl fmt::Debug for WiredClockMember {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WiredClockMember")
+            .field("declaration", &self.declaration)
+            .finish_non_exhaustive()
+    }
+}
+
+fn encode_lowercase_hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len().saturating_mul(2_usize));
+    for &byte in bytes {
+        let high = usize::from(byte.checked_div(16_u8).unwrap_or(0_u8));
+        let low = usize::from(byte.checked_rem(16_u8).unwrap_or(0_u8));
+        if let Some(&digit) = LOWERCASE_HEX_DIGITS.get(high) {
+            out.push(char::from(digit));
+        }
+        if let Some(&digit) = LOWERCASE_HEX_DIGITS.get(low) {
+            out.push(char::from(digit));
+        }
+    }
+    out
+}
+
+fn format_run_key(idempotency_key: &StageIdempotencyKey) -> String {
+    format!(
+        "{}:{}:{}",
+        idempotency_key.scope_kind().name(),
+        encode_lowercase_hex(idempotency_key.correlation_id()),
+        idempotency_key.issued_at_unix_millis()
+    )
+}
+
+fn format_request_form_descriptor(form: ClockRequestForm) -> String {
+    let operation_name = form.operation_kind().name();
+    match form {
+        ClockRequestForm::WallClockSample | ClockRequestForm::MonotonicSample => {
+            operation_name.to_owned()
+        }
+        ClockRequestForm::FreshnessWindowCheck(bounds) => {
+            match bounds.stricter_local_cap_millis() {
+                Some(local_cap_millis) => format!(
+                    "{operation_name}(declared_window_millis={},stricter_local_cap_millis={local_cap_millis})",
+                    bounds.declared_window_millis()
+                ),
+                None => format!(
+                    "{operation_name}(declared_window_millis={},stricter_local_cap_millis=none)",
+                    bounds.declared_window_millis()
+                ),
+            }
+        }
+        ClockRequestForm::RetryBackoffWait(bounds) => format!(
+            "{operation_name}(base_delay_millis={},max_ceiling_millis={},max_attempts={})",
+            bounds.base_delay_millis(),
+            bounds.max_ceiling_millis(),
+            bounds.max_attempts()
+        ),
+    }
+}
+
+fn format_timestamp_form_descriptor(form: ClockTimestampForm) -> String {
+    match form {
+        ClockTimestampForm::WallClock => "wall_clock".to_owned(),
+        ClockTimestampForm::Monotonic => "monotonic".to_owned(),
+        ClockTimestampForm::FreshnessEvaluated(bounds) => {
+            match bounds.stricter_local_cap_millis() {
+                Some(local_cap_millis) => format!(
+                    "freshness_evaluated(declared_window_millis={},stricter_local_cap_millis={local_cap_millis})",
+                    bounds.declared_window_millis()
+                ),
+                None => format!(
+                    "freshness_evaluated(declared_window_millis={},stricter_local_cap_millis=none)",
+                    bounds.declared_window_millis()
+                ),
+            }
+        }
+        ClockTimestampForm::RetryWindowCompleted(bounds) => format!(
+            "retry_window_completed(base_delay_millis={},max_ceiling_millis={},max_attempts={})",
+            bounds.base_delay_millis(),
+            bounds.max_ceiling_millis(),
+            bounds.max_attempts()
+        ),
+    }
+}
+
+fn elapsed_duration_micros(started_at: Instant) -> u64 {
+    u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
+}
+
+fn emit_call_clock_error_event(
+    started_at: Instant,
+    requested_form: &str,
+    output_form: &str,
+    error: &ClockError,
+) {
+    let duration_micros = elapsed_duration_micros(started_at);
+    let disposition = error.disposition().name();
+    let (refusal_kind, product_slot) = match error.refusal_detail() {
+        Some(detail) => {
+            let slot = match detail {
+                ClockRefusalDetail::ReceiptFormRefusal { expected_slot } => expected_slot.name(),
+                ClockRefusalDetail::UnselectedIdentifier { .. }
+                | ClockRefusalDetail::ReplayedFailure { .. }
+                | ClockRefusalDetail::LiveLeaseConflict
+                | ClockRefusalDetail::KeyPayloadMismatch
+                | ClockRefusalDetail::AlreadyClaimedSingleUseOutput => {
+                    ClockProductSlot::RequestInput.name()
+                }
+            };
+            (detail.kind().name(), slot)
+        }
+        None => ("member_source", ClockProductSlot::RequestInput.name()),
+    };
+    tracing::warn!(
+        duration_micros,
+        requested_form,
+        output_form,
+        disposition,
+        refusal_kind,
+        product_slot,
+        "clock_port.call failed"
+    );
+}
+
+/// Dispatches one holder-scoped `clock-port` family invocation after fail-closed receipt verification inside a direct `tracing` span.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-06, XA-10, BRANCH-CALL-CLOCK-SUCCESS, BRANCH-CALL-CLOCK-RESUME-BY-KEY-REFUSED
+/// // Contract: call_clock dispatches an admitted Fresh WallClockSample invocation through the wired OsClock member and refuses ResumeByKey fail-closed on ClockProductSlot::RequestInput before port invocation.
+/// // Arrange: a unit-struct IClockPort wired via build_wired_clock_member and build_call_clock_deps, default WallClockSample CallClockParams, a matching Fresh CallClockPayload, and a ResumeByKey CallClockPayload.
+/// // Act: invoke call_clock for both payloads and poll each CallClockFuture with Waker::noop().
+/// // Assert: Fresh resolves to Ok(ClockTimestampProduct) decoding to WallClock { unix_millis: 1_700_000_005_000 }, and ResumeByKey resolves to Err(ClockError) equal to ValueRefusal ReceiptFormRefusal(RequestInput) with refusal_detail() matching RequestInput and member_source() None.
+/// # #[cfg(feature = "test-support")]
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// use std::collections::BTreeMap;
+/// use std::future::ready;
+/// use std::task::{Context, Poll, Waker};
+/// use clock_port::call::{
+///     CallClockDepsOverrides, CallClockParamsOverrides, CallClockPayloadOverrides,
+///     WiredClockMemberOverrides, build_call_clock_deps, build_call_clock_params,
+///     build_call_clock_payload, build_wired_clock_member, call_clock,
+/// };
+/// use clock_port::declaration::{
+///     ClockIdentifier, ClockTimestampForm, ClockTimestampProductOverrides, ClockTimestampView,
+///     build_clock_timestamp_product,
+/// };
+/// use clock_port::error::{
+///     ClockDisposition, ClockErrorCause, ClockErrorConstructorParamsOverrides, ClockProductSlot,
+///     ClockRefusalDetail, build_clock_error,
+/// };
+/// use clock_port::port::{
+///     ClockCallFuture, ClockInvocationEnvelope, ClockPortParams, ClockPortPayload, IClockPort,
+/// };
+///
+/// struct WallSamplePort;
+///
+/// impl IClockPort for WallSamplePort {
+///     fn invoke<'a>(
+///         &'a self,
+///         _params: ClockPortParams,
+///         _payload: ClockPortPayload,
+///     ) -> ClockCallFuture<'a> {
+///         Box::pin(ready(Ok(build_clock_timestamp_product(
+///             ClockTimestampProductOverrides::default(),
+///         ))))
+///     }
+/// }
+///
+/// // Arrange
+/// let deps = build_call_clock_deps(
+///     BTreeMap::from([(
+///         ClockIdentifier::OsClock,
+///         build_wired_clock_member(
+///             Box::new(WallSamplePort),
+///             WiredClockMemberOverrides::default(),
+///         ),
+///     )]),
+///     CallClockDepsOverrides::default(),
+/// );
+/// let params = build_call_clock_params(CallClockParamsOverrides::default());
+/// let fresh_payload = build_call_clock_payload(CallClockPayloadOverrides::default());
+/// let resume_payload = build_call_clock_payload(CallClockPayloadOverrides {
+///     idempotency_key: None,
+///     envelope: Some(ClockInvocationEnvelope::ResumeByKey),
+/// });
+/// let mut context = Context::from_waker(Waker::noop());
+///
+/// // Act
+/// let mut fresh_future = call_clock(&deps, params, fresh_payload);
+/// let fresh_poll = fresh_future.as_mut().poll(&mut context);
+/// let mut resume_future = call_clock(&deps, params, resume_payload);
+/// let resume_poll = resume_future.as_mut().poll(&mut context);
+///
+/// // Assert
+/// let emitted = match fresh_poll {
+///     Poll::Ready(Ok(product)) => product,
+///     Poll::Ready(Err(err)) => return Err(Box::new(err)),
+///     Poll::Pending => panic!("expected synchronous completion"),
+/// };
+/// assert_eq!(
+///     emitted.decode_receipt(ClockTimestampForm::WallClock)?,
+///     ClockTimestampView::WallClock {
+///         unix_millis: 1_700_000_005_000_u64,
+///     }
+/// );
+/// let expected_detail = ClockRefusalDetail::ReceiptFormRefusal {
+///     expected_slot: ClockProductSlot::RequestInput,
+/// };
+/// let expected_error = build_clock_error(ClockErrorConstructorParamsOverrides {
+///     disposition: Some(ClockDisposition::ValueRefusal),
+///     cause: Some(ClockErrorCause::RefusalDetail(expected_detail.clone())),
+/// });
+/// let actual_error = match resume_poll {
+///     Poll::Ready(Err(err)) => err,
+///     Poll::Ready(Ok(_)) | Poll::Pending => panic!("expected ResumeByKey refusal"),
+/// };
+/// assert_eq!(actual_error, expected_error);
+/// assert_eq!(actual_error.refusal_detail(), Some(&expected_detail));
+/// assert!(actual_error.member_source().is_none());
+/// # Ok(())
+/// # }
+/// # #[cfg(not(feature = "test-support"))]
+/// # fn main() {}
+/// ```
+pub fn call_clock<'a>(
+    deps: &'a CallClockDeps,
+    params: CallClockParams,
+    payload: CallClockPayload,
+) -> CallClockFuture<'a> {
+    let started_at = Instant::now();
+    let run_key = format_run_key(&payload.idempotency_key);
+    let stage_id = encode_lowercase_hex(payload.idempotency_key.stage_identity_digest());
+    let member_id = params.identifier.name();
+    let span = tracing::info_span!(
+        CLOCK_CALL_SPAN_NAME,
+        run_key = run_key.as_str(),
+        stage_id = stage_id.as_str(),
+        member_id = member_id,
+    );
+
+    Box::pin(
+        async move {
+            let requested_form_descriptor =
+                format_request_form_descriptor(params.plan_params.requested_form);
+            let planned_output_descriptor = format_timestamp_form_descriptor(
+                params.plan_params.requested_form.expected_output_form(),
+            );
+
+            let Some(wired_member) = deps.members.get(&params.identifier) else {
+                let error = ClockError::new(ClockErrorConstructorParams {
+                    disposition: ClockDisposition::ValueRefusal,
+                    cause: ClockErrorCause::RefusalDetail(
+                        ClockRefusalDetail::UnselectedIdentifier {
+                            identifier: params.identifier,
+                        },
+                    ),
+                });
+                emit_call_clock_error_event(
+                    started_at,
+                    &requested_form_descriptor,
+                    &planned_output_descriptor,
+                    &error,
+                );
+                return Err(error);
+            };
+
+            let request_product = match payload.envelope {
+                ClockInvocationEnvelope::ResumeByKey => {
+                    let expected_slot = if wired_member.declaration.performs_irreversible_effect() {
+                        ClockProductSlot::TimestampOutput
+                    } else {
+                        ClockProductSlot::RequestInput
+                    };
+                    let error = ClockError::new(ClockErrorConstructorParams {
+                        disposition: ClockDisposition::ValueRefusal,
+                        cause: ClockErrorCause::RefusalDetail(
+                            ClockRefusalDetail::ReceiptFormRefusal { expected_slot },
+                        ),
+                    });
+                    emit_call_clock_error_event(
+                        started_at,
+                        &requested_form_descriptor,
+                        &planned_output_descriptor,
+                        &error,
+                    );
+                    return Err(error);
+                }
+                ClockInvocationEnvelope::Fresh(product) => product,
+            };
+
+            let accept_deps = AcceptClockFormsDeps {};
+            let accepted_forms = match accept_clock_forms(
+                &accept_deps,
+                AcceptClockFormsParams {
+                    declaration: wired_member.declaration.clone(),
+                    plan_params: params.plan_params,
+                },
+                AcceptClockFormsPayload {
+                    request_form: request_product.form(),
+                },
+            ) {
+                Ok(accepted) => accepted,
+                Err(composition_refusal) => {
+                    let expected_slot =
+                        if composition_refusal.refused_slot() == CLOCK_TIMESTAMP_OUTPUT_SLOT {
+                            ClockProductSlot::TimestampOutput
+                        } else {
+                            ClockProductSlot::RequestInput
+                        };
+                    let error = ClockError::new(ClockErrorConstructorParams {
+                        disposition: ClockDisposition::ValueRefusal,
+                        cause: ClockErrorCause::RefusalDetail(
+                            ClockRefusalDetail::ReceiptFormRefusal { expected_slot },
+                        ),
+                    });
+                    emit_call_clock_error_event(
+                        started_at,
+                        &requested_form_descriptor,
+                        &planned_output_descriptor,
+                        &error,
+                    );
+                    return Err(error);
+                }
+            };
+
+            let timestamp_product = match wired_member
+                .port
+                .invoke(
+                    ClockPortParams {
+                        plan_params: params.plan_params,
+                    },
+                    ClockPortPayload {
+                        idempotency_key: payload.idempotency_key,
+                        envelope: ClockInvocationEnvelope::Fresh(request_product),
+                    },
+                )
+                .await
+            {
+                Ok(product) => product,
+                Err(port_error) => {
+                    emit_call_clock_error_event(
+                        started_at,
+                        &requested_form_descriptor,
+                        &planned_output_descriptor,
+                        &port_error,
+                    );
+                    return Err(port_error);
+                }
+            };
+
+            if timestamp_product.form() != accepted_forms.emitted_timestamp_form {
+                let actual_output_descriptor =
+                    format_timestamp_form_descriptor(timestamp_product.form());
+                let error = ClockError::new(ClockErrorConstructorParams {
+                    disposition: ClockDisposition::ValueRefusal,
+                    cause: ClockErrorCause::RefusalDetail(ClockRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: ClockProductSlot::TimestampOutput,
+                    }),
+                });
+                emit_call_clock_error_event(
+                    started_at,
+                    &requested_form_descriptor,
+                    &actual_output_descriptor,
+                    &error,
+                );
+                return Err(error);
+            }
+
+            let duration_micros = elapsed_duration_micros(started_at);
+            let emitted_output_descriptor =
+                format_timestamp_form_descriptor(timestamp_product.form());
+            tracing::info!(
+                duration_micros,
+                requested_form = requested_form_descriptor.as_str(),
+                output_form = emitted_output_descriptor.as_str(),
+                "clock_port.call succeeded"
+            );
+            Ok(timestamp_product)
+        }
+        .instrument(span),
+    )
+}
