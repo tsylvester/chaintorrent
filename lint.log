@@ -1,2 +1,6 @@
-    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-concrete-hashing-ct-merkle\packages\concrete-hashing-ct-merkle)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.81s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-pp-credential_forms\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-pp-credential_forms\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-pp-credential_forms\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.92s
