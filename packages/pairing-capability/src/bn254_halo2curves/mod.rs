@@ -57,7 +57,7 @@
 //!   `build_bn254_halo2curves_pairing_constructor_params`, `build_bn254_halo2curves_pairing`,
 //!   `Bn254Halo2CurvesScalarOverrides`, `build_bn254_halo2curves_scalar`, `Bn254Halo2CurvesG1ElementOverrides`,
 //!   `build_bn254_halo2curves_g1_element`, `Bn254Halo2CurvesG2ElementOverrides`, and `build_bn254_halo2curves_g2_element`
-//!   (exercised in `test.rs` via `run_pairing_capability_conformance` from [`crate::pairing_trait`] against direct
+//!   (exercised in folder unit tests via `run_pairing_capability_conformance` from [`crate::pairing_trait`] against direct
 //!   `num-bigint` `(p^12 - 1) / r` exponentiation of the `EIP-197` optimal ate Miller loop evaluated over
 //!   `halo2curves::bn256` field arithmetic on the `EIP-197` generators), paired with external `harness = false`
 //!   `criterion` microbenchmarks in `src/bn254_halo2curves/bench.rs` (never declared via `mod bench;` in `mod.rs`,
