@@ -1,6 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-proof-port-decl\packages\proof-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.42s
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-idempotency-store-port\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s
