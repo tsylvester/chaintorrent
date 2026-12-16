@@ -179,3 +179,338 @@
 //!   Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod causes_and_fmt;
+mod identifiers;
+mod interface;
+mod unconsumed;
+
+use std::error::Error;
+
+use boundary_wrappers::idempotency_primitives::{SettlementOutcomeKind, StageIdempotencyKey};
+use protocol_products::capsule_and_key_forms::SidecarWrapSuiteIdentifier;
+use protocol_products::compatibility_suite::SuiteKdfIdentifier;
+
+use crate::declaration::{KdfDomainProfile, KdfIdentifier};
+
+pub use interface::{
+    KdfCauseKind, KdfCauseKindAdmissionReturn, KdfDisposition, KdfDispositionAdmissionReturn,
+    KdfError, KdfErrorCause, KdfErrorConstructorParams, KdfErrorDomain,
+    KdfErrorDomainAdmissionReturn, KdfErrorInvariantError, KdfErrorParts, KdfErrorTryNewError,
+    KdfErrorTryNewErrorParts, KdfErrorTryNewReturn, KdfReceiptFormMismatch, KdfReceiptMismatchKind,
+    KdfReceiptMismatchKindAdmissionReturn, KdfRefusalDetail, KdfRefusalKind,
+    KdfRefusalKindAdmissionReturn, KdfUnconsumedInputs, KdfUnconsumedKeyInput,
+    OpaqueKdfMemberError,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    KdfErrorConstructorParamsOverrides, KdfErrorPartsOverrides, KdfErrorTryNewErrorPartsOverrides,
+    KdfUnconsumedInputsOverrides, SyntheticKdfMemberError, SyntheticKdfMemberErrorOverrides,
+    build_kdf_error, build_kdf_error_constructor_params, build_kdf_error_parts,
+    build_kdf_error_try_new_error, build_kdf_error_try_new_error_parts,
+    build_kdf_unconsumed_inputs, build_synthetic_kdf_member_error,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_causes_and_recovery;
+#[cfg(test)]
+mod test_kdf_error;
+#[cfg(test)]
+mod test_kdf_error_diagnostics;
+#[cfg(test)]
+mod test_mismatch_and_refusal;
+#[cfg(test)]
+mod test_unconsumed_inputs;
+
+fn unconsumed_inputs_outer_eq(lhs: &KdfUnconsumedInputs, rhs: &KdfUnconsumedInputs) -> bool {
+    #[cfg(any(test, feature = "test-support"))]
+    {
+        lhs == rhs
+    }
+    #[cfg(not(any(test, feature = "test-support")))]
+    {
+        (lhs.primary_key_form(), lhs.secondary_key_form())
+            == (rhs.primary_key_form(), rhs.secondary_key_form())
+    }
+}
+
+impl KdfError {
+    /// Validates member, cause, replayed-settlement, disposition, and single-use recovery invariants and moves inputs into [`KdfError`], returning unconsumed single-use inputs by move inside [`KdfErrorTryNewError`] on any refusal.
+    pub fn try_new(params: KdfErrorConstructorParams) -> KdfErrorTryNewReturn {
+        match (&params.cause, params.member) {
+            (KdfErrorCause::OpaqueMemberSource(_), None) => {
+                return Err(KdfErrorTryNewError {
+                    reason: KdfErrorInvariantError::MissingMemberForOpaqueSource,
+                    unconsumed_inputs: Box::new(params.unconsumed_inputs),
+                });
+            }
+            (
+                KdfErrorCause::FamilyRefusal(KdfRefusalDetail::UnselectedIdentifier { identifier }),
+                Some(member),
+            ) => {
+                return Err(KdfErrorTryNewError {
+                    reason: KdfErrorInvariantError::MemberPresentOnUnselectedIdentifier {
+                        member,
+                        unselected: *identifier,
+                    },
+                    unconsumed_inputs: Box::new(params.unconsumed_inputs),
+                });
+            }
+            (KdfErrorCause::OpaqueMemberSource(_), Some(_))
+            | (KdfErrorCause::FamilyRefusal(KdfRefusalDetail::UnselectedIdentifier { .. }), None)
+            | (
+                KdfErrorCause::FamilyRefusal(
+                    KdfRefusalDetail::ReceiptFormRefusal { .. }
+                    | KdfRefusalDetail::ReplayedFailure { .. }
+                    | KdfRefusalDetail::LiveLeaseConflict
+                    | KdfRefusalDetail::KeyPayloadMismatch
+                    | KdfRefusalDetail::AlreadyClaimedSingleUseOutput,
+                ),
+                Some(_) | None,
+            ) => {}
+        }
+
+        let is_replayed_failure = match &params.cause {
+            KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReplayedFailure { outcome }) => {
+                if outcome.outcome_kind() == SettlementOutcomeKind::OutputProducts {
+                    return Err(KdfErrorTryNewError {
+                        reason: KdfErrorInvariantError::ReplayedFailureCarriesOutputProducts,
+                        unconsumed_inputs: Box::new(params.unconsumed_inputs),
+                    });
+                }
+                true
+            }
+            KdfErrorCause::OpaqueMemberSource(_)
+            | KdfErrorCause::FamilyRefusal(
+                KdfRefusalDetail::ReceiptFormRefusal { .. }
+                | KdfRefusalDetail::UnselectedIdentifier { .. }
+                | KdfRefusalDetail::LiveLeaseConflict
+                | KdfRefusalDetail::KeyPayloadMismatch
+                | KdfRefusalDetail::AlreadyClaimedSingleUseOutput,
+            ) => false,
+        };
+
+        if !params.unconsumed_inputs.is_empty() {
+            if !params.disposition.admits_unconsumed_single_use_recovery() {
+                return Err(KdfErrorTryNewError {
+                    reason: KdfErrorInvariantError::UnconsumedInputsForbiddenForDisposition {
+                        disposition: params.disposition,
+                    },
+                    unconsumed_inputs: Box::new(params.unconsumed_inputs),
+                });
+            }
+            if is_replayed_failure {
+                return Err(KdfErrorTryNewError {
+                    reason: KdfErrorInvariantError::UnconsumedInputsForbiddenOnReplayedFailure,
+                    unconsumed_inputs: Box::new(params.unconsumed_inputs),
+                });
+            }
+        }
+
+        Ok(Self {
+            disposition: params.disposition,
+            member: params.member,
+            domain_profile: params.domain_profile,
+            stage_key: params.stage_key.map(Box::new),
+            cause: Box::new(params.cause),
+            unconsumed_inputs: Box::new(params.unconsumed_inputs),
+        })
+    }
+
+    const fn effective_kdf_identifier(&self) -> Option<KdfIdentifier> {
+        match self.member {
+            Some(member) => Some(member),
+            None => match &*self.cause {
+                KdfErrorCause::FamilyRefusal(KdfRefusalDetail::UnselectedIdentifier {
+                    identifier,
+                }) => Some(*identifier),
+                KdfErrorCause::OpaqueMemberSource(_)
+                | KdfErrorCause::FamilyRefusal(
+                    KdfRefusalDetail::ReceiptFormRefusal { .. }
+                    | KdfRefusalDetail::ReplayedFailure { .. }
+                    | KdfRefusalDetail::LiveLeaseConflict
+                    | KdfRefusalDetail::KeyPayloadMismatch
+                    | KdfRefusalDetail::AlreadyClaimedSingleUseOutput,
+                ) => None,
+            },
+        }
+    }
+
+    /// Returns this failure's concrete-independent [`KdfDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> KdfDisposition {
+        self.disposition
+    }
+
+    /// Returns the active [`KdfIdentifier`] member, or `None` when no member was active.
+    #[must_use]
+    pub const fn member(&self) -> Option<KdfIdentifier> {
+        self.member
+    }
+
+    /// Projects the active or unselected [`KdfIdentifier`] onto [`SuiteKdfIdentifier`] from [`protocol_products::compatibility_suite`].
+    #[must_use]
+    pub const fn suite_kdf_identifier(&self) -> Option<SuiteKdfIdentifier> {
+        match self.effective_kdf_identifier() {
+            Some(identifier) => Some(identifier.to_suite_kdf_identifier()),
+            None => None,
+        }
+    }
+
+    /// Projects the active or unselected [`KdfIdentifier`] onto [`SidecarWrapSuiteIdentifier`] from [`protocol_products::capsule_and_key_forms`].
+    #[must_use]
+    pub const fn sidecar_wrap_suite(&self) -> Option<SidecarWrapSuiteIdentifier> {
+        match self.effective_kdf_identifier() {
+            Some(identifier) => Some(identifier.to_sidecar_wrap_suite()),
+            None => None,
+        }
+    }
+
+    /// Returns the optional [`KdfDomainProfile`] context.
+    #[must_use]
+    pub const fn domain_profile(&self) -> Option<KdfDomainProfile> {
+        self.domain_profile
+    }
+
+    /// Borrows the optional [`StageIdempotencyKey`] context.
+    #[must_use]
+    pub const fn stage_key(&self) -> Option<&StageIdempotencyKey> {
+        match &self.stage_key {
+            Some(key) => Some(&**key),
+            None => None,
+        }
+    }
+
+    /// Borrows the uniquely owned [`KdfErrorCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &KdfErrorCause {
+        &self.cause
+    }
+
+    /// Classifies [`Self::cause`] onto [`KdfCauseKind`].
+    #[must_use]
+    pub const fn cause_kind(&self) -> KdfCauseKind {
+        self.cause.kind()
+    }
+
+    /// Borrows the [`KdfRefusalDetail`] when [`Self::cause`] is a family-level refusal, or `None` for opaque member sources.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&KdfRefusalDetail> {
+        self.cause.refusal_detail()
+    }
+
+    /// Classifies [`Self::refusal_detail`] onto [`KdfRefusalKind`], or returns `None` for opaque member sources.
+    #[must_use]
+    pub const fn refusal_kind(&self) -> Option<KdfRefusalKind> {
+        match self.cause.refusal_detail() {
+            Some(detail) => Some(detail.kind()),
+            None => None,
+        }
+    }
+
+    /// Borrows the opaque thread-safe concrete member error trait object when present.
+    #[must_use]
+    pub fn opaque_member_source(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
+        self.cause.opaque_source()
+    }
+
+    /// Downcasts the opaque concrete member error by shared reference to `E` when `E` matches the dynamic member error type.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        self.cause.downcast_member_source::<E>()
+    }
+
+    /// Borrows the move-only [`KdfUnconsumedInputs`] record.
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &KdfUnconsumedInputs {
+        &self.unconsumed_inputs
+    }
+
+    /// Reports whether at least one unconsumed single-use key input is carried for pre-effect recovery.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        !self.unconsumed_inputs.is_empty()
+    }
+
+    /// Consumes this error by value and returns [`KdfUnconsumedInputs`] by move.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> KdfUnconsumedInputs {
+        *self.unconsumed_inputs
+    }
+
+    /// Consumes this error by value and decomposes all owned fields into [`KdfErrorParts`] by move.
+    #[must_use]
+    pub fn into_parts(self) -> KdfErrorParts {
+        KdfErrorParts {
+            disposition: self.disposition,
+            member: self.member,
+            domain_profile: self.domain_profile,
+            stage_key: self.stage_key.map(|key| *key),
+            cause: *self.cause,
+            unconsumed_inputs: *self.unconsumed_inputs,
+        }
+    }
+}
+
+impl PartialEq for KdfError {
+    fn eq(&self, other: &Self) -> bool {
+        let cause_matches = match (self.cause(), other.cause()) {
+            (KdfErrorCause::OpaqueMemberSource(_), KdfErrorCause::OpaqueMemberSource(_)) => true,
+            (KdfErrorCause::FamilyRefusal(lhs), KdfErrorCause::FamilyRefusal(rhs)) => lhs == rhs,
+            (KdfErrorCause::OpaqueMemberSource(_), KdfErrorCause::FamilyRefusal(_))
+            | (KdfErrorCause::FamilyRefusal(_), KdfErrorCause::OpaqueMemberSource(_)) => false,
+        };
+        self.disposition == other.disposition
+            && self.member == other.member
+            && self.domain_profile == other.domain_profile
+            && self.stage_key() == other.stage_key()
+            && cause_matches
+            && unconsumed_inputs_outer_eq(self.unconsumed_inputs(), other.unconsumed_inputs())
+    }
+}
+
+impl Eq for KdfError {}
+
+impl KdfErrorTryNewError {
+    /// Borrows the secret-free [`KdfErrorInvariantError`] explaining why [`KdfError::try_new`] rejected construction.
+    #[must_use]
+    pub const fn reason(&self) -> &KdfErrorInvariantError {
+        &self.reason
+    }
+
+    /// Borrows the preserved [`KdfUnconsumedInputs`] record.
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &KdfUnconsumedInputs {
+        &self.unconsumed_inputs
+    }
+
+    /// Consumes this constructor refusal by value and returns [`KdfUnconsumedInputs`] by move.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> KdfUnconsumedInputs {
+        *self.unconsumed_inputs
+    }
+
+    /// Consumes this constructor refusal by value and decomposes [`KdfErrorTryNewErrorParts`] by move.
+    #[must_use]
+    pub fn into_parts(self) -> KdfErrorTryNewErrorParts {
+        KdfErrorTryNewErrorParts {
+            reason: self.reason,
+            unconsumed_inputs: *self.unconsumed_inputs,
+        }
+    }
+}
+
+impl PartialEq for KdfErrorTryNewError {
+    fn eq(&self, other: &Self) -> bool {
+        self.reason == other.reason
+            && unconsumed_inputs_outer_eq(self.unconsumed_inputs(), other.unconsumed_inputs())
+    }
+}
+
+impl Eq for KdfErrorTryNewError {}
