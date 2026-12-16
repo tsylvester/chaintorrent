@@ -1,4 +1,4 @@
-//! Unit tests for `IssuanceSecretProduct` form encoder (`try_new`) and descriptor reader (`form_descriptor`) (`CR-07@v2`, `CR-08@v2`, `XA-01@v2`).
+//! Unit tests for `IssuanceSecretProduct` form encoder (`try_new`) and descriptor reader (`form_descriptor`) (`CR-07@v2`, `CR-08@v3`, `XA-01@v3`).
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -18,7 +18,7 @@ use super::{
     build_issuance_secret_product_constructor_params,
 };
 
-/// Covers: CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-ISSUANCE-SECRET-ENCODE-FORM-MISMATCH@v2, BRANCH-ISSUANCE-SECRET-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-ISSUANCE-SECRET-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-ISSUANCE-SECRET-ENCODE-ZERO-COMPONENT@v2, BRANCH-ISSUANCE-SECRET-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Covers: CR-07@v2, CR-08@v3, XA-01@v3, BRANCH-ISSUANCE-SECRET-ENCODE-FORM-MISMATCH@v2, BRANCH-ISSUANCE-SECRET-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-ISSUANCE-SECRET-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-ISSUANCE-SECRET-ENCODE-ZERO-COMPONENT@v2, BRANCH-ISSUANCE-SECRET-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
 /// Contract: IssuanceSecretProduct::try_new refuses form mismatches, non-IssuanceSecret material kinds, out-of-bounds trapdoor/scalar byte widths, and all-zero trapdoors/scalars, and wraps all seven valid forms in V1-prefixed scoped SingleUseWrapper custody.
 /// Arrange: form-mismatched params, ProtocolWitness-wrapped scalar params, under-min/over-max trapdoor and 31-byte scalar params, all-zero trapdoor and scalar params, and valid views across all seven IssuanceSecretFormDescriptor variants.
 /// Act: invoke IssuanceSecretProduct::try_new across every refusal and valid input and inspect form_descriptor().

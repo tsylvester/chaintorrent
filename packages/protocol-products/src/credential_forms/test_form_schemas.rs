@@ -1,4 +1,4 @@
-//! Unit tests for `<*FormDescriptor>::schema` field-descriptor sequences and `EvmAbiCodec` frame ceilings across all 35 closed credential-form descriptors (`CR-08@v2`, `XA-01@v2`).
+//! Unit tests for `<*FormDescriptor>::schema` field-descriptor sequences and `EvmAbiCodec` frame ceilings across all 35 closed credential-form descriptors (`CR-08@v3`, `XA-01@v3`).
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -34,11 +34,11 @@ use super::{
     MIN_C12_MP_TRAPDOOR_T0_BYTES, ParameterSetFormDescriptor, ReissueWitnessFormDescriptor,
 };
 
-/// Covers: CR-08@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SCHEMA@v2
-/// Contract: schema(self) across all 35 closed variants of ParameterSetFormDescriptor (7), IssuanceSecretFormDescriptor (7), CredentialProductFormDescriptor (7), and ReissueWitnessFormDescriptor (14) builds a validated FieldFrameSchema with exact field descriptors and *ABI_BYTES max_encoded_bytes ceiling distinct from 1 + *ABI_BYTES *ENCODED_BYTES versioned product ceilings.
+/// Covers: CR-08@v3, XA-01@v3, BRANCH-FORM-DESCRIPTOR-SCHEMA@v3
+/// Contract: schema(self) across all 35 closed variants of ParameterSetFormDescriptor (7), IssuanceSecretFormDescriptor (7), CredentialProductFormDescriptor (7), and ReissueWitnessFormDescriptor (14) builds a validated FieldFrameSchema with exact field descriptors and *ABI_BYTES max_encoded_bytes ceiling (including 942_400 and 943_616 enclosing 786_432-byte MAX_C12_MP_MATRIX_A_BYTES) distinct from 1 + *ABI_BYTES *ENCODED_BYTES versioned product ceilings (942_401 and 943_617).
 /// Arrange: built ByteLengthBounds fixtures and ALL variants across ParameterSetFormDescriptor (7), IssuanceSecretFormDescriptor (7), CredentialProductFormDescriptor (7), and ReissueWitnessFormDescriptor (14).
 /// Act: invoke schema() on every closed form-descriptor variant.
-/// Assert: every schema() call returns Ok(FieldFrameSchema) matching its exact declared FieldDescriptor sequence and *ABI_BYTES ceiling constant, and every *ENCODED_BYTES ceiling equals ENCODING_VERSION_TAG_BYTES + *ABI_BYTES.
+/// Assert: MAX_C12_MP_MATRIX_A_BYTES equals 786_432, parameter-set ABI/versioned ceilings equal 942_400/942_401 and 943_616/943_617, every schema() call returns Ok(FieldFrameSchema) matching its exact declared FieldDescriptor sequence and *ABI_BYTES ceiling constant, and every *ENCODED_BYTES ceiling equals ENCODING_VERSION_TAG_BYTES + *ABI_BYTES.
 #[test]
 fn all_thirty_five_form_descriptors_produce_exact_evm_abi_field_frame_schemas_and_ceilings() {
     // Arrange
@@ -90,6 +90,11 @@ fn all_thirty_five_form_descriptors_produce_exact_evm_abi_field_frame_schemas_an
     let wit_schemas = ReissueWitnessFormDescriptor::ALL.map(|d| (d, d.schema()));
 
     // Assert
+    assert_eq!(MAX_C12_MP_MATRIX_A_BYTES, 786_432);
+    assert_eq!(MAX_C12_MP_PARAMETER_SET_ABI_BYTES, 942_400);
+    assert_eq!(MAX_C12_MP_PARAMETER_SET_ENCODED_BYTES, 942_401);
+    assert_eq!(MAX_ALTERNATIVE_D_PARAMETER_SET_ABI_BYTES, 943_616);
+    assert_eq!(MAX_ALTERNATIVE_D_PARAMETER_SET_ENCODED_BYTES, 943_617);
     for (desc, outcome) in param_schemas {
         let schema = outcome.expect("ParameterSetFormDescriptor::schema succeeds");
         match desc {

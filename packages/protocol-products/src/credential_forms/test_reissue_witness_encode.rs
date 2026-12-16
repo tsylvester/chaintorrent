@@ -1,4 +1,4 @@
-//! Unit tests for `ReissueWitnessProduct` form encoder (`try_new`) and descriptor reader (`form_descriptor`) (`CR-07@v2`, `CR-08@v2`, `XA-01@v2`).
+//! Unit tests for `ReissueWitnessProduct` form encoder (`try_new`) and descriptor reader (`form_descriptor`) (`CR-07@v2`, `CR-08@v3`, `XA-01@v3`).
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -20,7 +20,7 @@ use super::{
     build_reissue_witness_product_constructor_params,
 };
 
-/// Covers: CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-REISSUE-WITNESS-ENCODE-FORM-MISMATCH@v2, BRANCH-REISSUE-WITNESS-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-REISSUE-WITNESS-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-REISSUE-WITNESS-ENCODE-ZERO-COMPONENT@v2, BRANCH-REISSUE-WITNESS-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Covers: CR-07@v2, CR-08@v3, XA-01@v3, BRANCH-REISSUE-WITNESS-ENCODE-FORM-MISMATCH@v2, BRANCH-REISSUE-WITNESS-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-REISSUE-WITNESS-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-REISSUE-WITNESS-ENCODE-ZERO-COMPONENT@v2, BRANCH-REISSUE-WITNESS-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
 /// Contract: ReissueWitnessProduct::try_new refuses form mismatches, non-ProtocolWitness material kinds, out-of-bounds e_rest/coset/scalar byte widths, and all-zero witness components, and encodes all fourteen valid witness forms with V1 prefix.
 /// Arrange: form-mismatched params, DecryptedCredential-wrapped scalar params, under-min coset_perturbation_r, over-max credential_e_rest, and 33-byte scalar params, all-zero coset params, and valid views across all fourteen ReissueWitnessFormDescriptor variants.
 /// Act: invoke ReissueWitnessProduct::try_new across every refusal and valid input and inspect form_descriptor().

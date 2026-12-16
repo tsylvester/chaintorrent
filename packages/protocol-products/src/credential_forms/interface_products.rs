@@ -154,7 +154,7 @@ pub type ParameterSetProductDecodeReceiptReturn = Result<ParameterSetView, Crede
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08@v2, XA-01@v2, BRANCH-PARAMETER-SET-ENCODE-VALID@v2, BRANCH-PARAMETER-SET-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// // Covers: CR-08@v3, XA-01@v3, BRANCH-PARAMETER-SET-ENCODE-VALID@v3, BRANCH-PARAMETER-SET-DECODE-VALID@v3, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
 /// // Contract: ParameterSetProduct::try_new encodes V1-prefixed canonical EIP-2537 BLS12-381 public parameter-set material and round-trips through decode_receipt.
 /// // Arrange: canonical non-zero ParameterSetDigest and EIP-2537 BLS12-381 G1/G2 group elements under BonehBoyenBls12_381Asset.
 /// // Act: encode ParameterSetProduct via try_new, read form_descriptor, and decode via decode_receipt.
@@ -292,7 +292,7 @@ pub type IssuanceSecretCommitReturn = Result<SingleUseCommitReceipt, IssuanceSec
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v2, CR-08@v2, BRANCH-ISSUANCE-SECRET-ENCODE-VALID@v2, BRANCH-ISSUANCE-SECRET-EXPOSE-FOR-CUSTODY-ADMITTED@v2, BRANCH-ISSUANCE-SECRET-COMMIT-SUCCESS@v2
+/// // Covers: CR-07@v2, CR-08@v3, BRANCH-ISSUANCE-SECRET-ENCODE-VALID@v2, BRANCH-ISSUANCE-SECRET-EXPOSE-FOR-CUSTODY-ADMITTED@v2, BRANCH-ISSUANCE-SECRET-COMMIT-SUCCESS@v2
 /// // Contract: IssuanceSecretProduct admits encrypted custody exposure without consuming self and commits once under DurableStoreCustody.
 /// // Arrange: non-zero 32-byte Boneh-Boyen master_scalar_alpha SecretWrapper and ParameterSetDigest under BonehBoyenBls12_381Asset.
 /// // Act: encode IssuanceSecretProduct, borrow custody bytes via expose_for_custody, and consume via commit(DurableStoreCustody).

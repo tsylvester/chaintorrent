@@ -1,4 +1,4 @@
-//! Unit tests for closed domain, encoding-version, identity-scope, algebraic-capability, credential-form, and witness-origin identifiers (`CD-08@v2`, `CR-08@v2`, `XA-01@v2`).
+//! Unit tests for closed domain, encoding-version, identity-scope, algebraic-capability, credential-form, and witness-origin identifiers (`CD-08@v2`, `CR-08@v3`, `XA-01@v3`).
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -14,7 +14,7 @@ use super::{
     PAIRING_SCALAR_BYTES, ParameterSetFormDescriptor, ReissueWitnessFormDescriptor, WitnessOrigin,
 };
 
-/// Covers: CD-08@v2, CR-08@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2
+/// Covers: CD-08@v2, CR-08@v3, XA-01@v3, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2
 /// Contract: every closed variant of CredentialFormsDomain, CredentialFormsEncodingVersion, IdentityScope, AlgebraicCapabilityChoice, CredentialForm, and WitnessOrigin exposes a distinct lowercase snake-case spelling and distinct nonzero contiguous u8 wire code.
 /// Arrange: ALL slices of CredentialFormsDomain (10), CredentialFormsEncodingVersion (1), IdentityScope (2), AlgebraicCapabilityChoice (5), CredentialForm (7), and WitnessOrigin (2).
 /// Act: collect name() spellings and wire_code() values across all six closed identifier sets.
@@ -112,7 +112,7 @@ fn closed_identifiers_expose_distinct_spellings_and_nonzero_contiguous_wire_code
     assert_eq!(origin_codes, vec![1_u8, 2_u8]);
 } // closed_identifiers_expose_distinct_spellings_and_nonzero_contiguous_wire_codes
 
-/// Covers: CD-08@v2, CR-08@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
+/// Covers: CD-08@v2, CR-08@v3, XA-01@v3, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
 /// Contract: try_from_name (TryFrom<&str>) and try_from_wire_code (TryFrom<u8>) admit all declared variants across all six closed identifiers and refuse unknown spellings and zero/out-of-range wire codes with domain-tagged errors.
 /// Arrange: ALL variants across all six closed identifiers alongside unknown boundary strings and invalid wire codes (0 and out-of-range).
 /// Act: round-trip every valid variant through try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and pass invalid names and wire codes to each identifier.
@@ -328,7 +328,7 @@ fn identity_scope_gates_holder_assisted_grants_and_projects_single_use_scopes() 
     );
 } // identity_scope_gates_holder_assisted_grants_and_projects_single_use_scopes
 
-/// Covers: CD-08@v2, CR-08@v2, BRANCH-CAPABILITY-CHOICE-USES-LATTICE-ALGEBRA@v2, BRANCH-CAPABILITY-CHOICE-USES-PAIRING-ALGEBRA@v2, BRANCH-CREDENTIAL-FORM-PROJECTIONS@v2, BRANCH-CREDENTIAL-FORM-RESOLVE-ADMITTED@v2, BRANCH-CREDENTIAL-FORM-RESOLVE-UNSUPPORTED-COMBINATION@v2
+/// Covers: CD-08@v2, CR-08@v3, BRANCH-CAPABILITY-CHOICE-USES-LATTICE-ALGEBRA@v2, BRANCH-CAPABILITY-CHOICE-USES-PAIRING-ALGEBRA@v2, BRANCH-CREDENTIAL-FORM-PROJECTIONS@v2, BRANCH-CREDENTIAL-FORM-RESOLVE-ADMITTED@v2, BRANCH-CREDENTIAL-FORM-RESOLVE-UNSUPPORTED-COMBINATION@v2
 /// Contract: AlgebraicCapabilityChoice classifies lattice and pairing usage across all five choices, and CredentialForm projects capability_choice/identity_scope/admits_holder_assisted_grant while resolving the seven valid pairs and refusing (ModuleLweCat5, Entitlement), (ModuleLweCat3, Entitlement), and (DualModuleLweBls12_381, Asset).
 /// Arrange: all five AlgebraicCapabilityChoice variants and all ten (AlgebraicCapabilityChoice, IdentityScope) pairs.
 /// Act: evaluate uses_lattice_algebra and uses_pairing_algebra on all capability choices, projections on all CredentialForm::ALL variants, and CredentialForm::resolve on all ten pairs.
@@ -433,7 +433,15 @@ fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
         assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
     }
 
-    // Arrange / Act / Assert
+    // Arrange
+    let checks_all = CredentialFormsConformanceCheck::ALL;
+
+    // Act
+    let checks: BTreeSet<CredentialFormsConformanceCheck> =
+        checks_all.iter().rev().copied().collect();
+    let ordered_checks: Vec<CredentialFormsConformanceCheck> = checks.into_iter().collect();
+
+    // Assert
     assert_coded_ord(
         &CredentialFormsDomain::ALL,
         CredentialFormsDomain::wire_code,
@@ -465,18 +473,6 @@ fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
         &ReissueWitnessFormDescriptor::ALL,
         ReissueWitnessFormDescriptor::wire_code,
     );
-    assert!(
-        CredentialFormsConformanceCheck::ALL
-            .windows(2)
-            .all(|w| w[0] < w[1])
-    );
-    let checks: BTreeSet<CredentialFormsConformanceCheck> = CredentialFormsConformanceCheck::ALL
-        .iter()
-        .rev()
-        .copied()
-        .collect();
-    assert_eq!(
-        checks.into_iter().collect::<Vec<_>>(),
-        CredentialFormsConformanceCheck::ALL
-    );
+    assert!(checks_all.windows(2).all(|w| w[0] < w[1]));
+    assert_eq!(ordered_checks, checks_all);
 } // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

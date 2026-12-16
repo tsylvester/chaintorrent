@@ -1,4 +1,4 @@
-//! Unit tests for `IssuanceSecretProduct` borrow-decoding receipt decoder, custody exposure, and consuming single-use commit/recovery (`CD-08@v2`, `CR-07@v2`, `CR-08@v2`, `XA-01@v2`).
+//! Unit tests for `IssuanceSecretProduct` borrow-decoding receipt decoder, custody exposure, and consuming single-use commit/recovery (`CD-08@v2`, `CR-07@v2`, `CR-08@v3`, `XA-01@v3`).
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -27,7 +27,7 @@ use super::{
     build_issuance_secret_product_constructor_params, build_issuance_secret_product_receipt_params,
 };
 
-/// Covers: CD-08@v2, CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-ISSUANCE-SECRET-DECODE-FORM-MISMATCH@v2, BRANCH-ISSUANCE-SECRET-DECODE-WRAPPER-INSPECT-REFUSAL@v2, BRANCH-ISSUANCE-SECRET-DECODE-UNSUPPORTED-VERSION, BRANCH-ISSUANCE-SECRET-DECODE-CODEC-REFUSAL@v2, BRANCH-ISSUANCE-SECRET-DECODE-WIRE-OR-DIGEST-REFUSAL@v2, BRANCH-ISSUANCE-SECRET-DECODE-ZERO-COMPONENT@v2, BRANCH-ISSUANCE-SECRET-DECODE-VALID@v2, BRANCH-ISSUANCE-SECRET-EXPOSE-FOR-CUSTODY-ADMITTED@v2, BRANCH-ISSUANCE-SECRET-COMMIT-REFUSED@v2, BRANCH-ISSUANCE-SECRET-COMMIT-SUCCESS@v2, BRANCH-ISSUANCE-SECRET-COMMIT-ERROR-INTO-UNCONSUMED
+/// Covers: CD-08@v2, CR-07@v2, CR-08@v3, XA-01@v3, BRANCH-ISSUANCE-SECRET-DECODE-FORM-MISMATCH@v2, BRANCH-ISSUANCE-SECRET-DECODE-WRAPPER-INSPECT-REFUSAL@v2, BRANCH-ISSUANCE-SECRET-DECODE-UNSUPPORTED-VERSION, BRANCH-ISSUANCE-SECRET-DECODE-CODEC-REFUSAL@v2, BRANCH-ISSUANCE-SECRET-DECODE-WIRE-OR-DIGEST-REFUSAL@v2, BRANCH-ISSUANCE-SECRET-DECODE-ZERO-COMPONENT@v2, BRANCH-ISSUANCE-SECRET-DECODE-VALID@v2, BRANCH-ISSUANCE-SECRET-EXPOSE-FOR-CUSTODY-ADMITTED@v2, BRANCH-ISSUANCE-SECRET-COMMIT-REFUSED@v2, BRANCH-ISSUANCE-SECRET-COMMIT-SUCCESS@v2, BRANCH-ISSUANCE-SECRET-COMMIT-ERROR-INTO-UNCONSUMED
 /// Contract: IssuanceSecretProduct::decode_receipt validates accepted_form, SingleUseWrapper scope/material kind, leading V1 encoding-version tag, EVM ABI framing, wire header, non-zero digest, and non-zero secret material without consuming self, admits expose_for_custody, and recovers unconsumed self on refused commit before consuming once on admitted commit.
 /// Arrange: valid Asset and Entitlement IssuanceSecretProduct instances alongside raw products carrying wrong SingleUseWrapper scope/kind, unsupported version byte 2_u8, V1-prefixed truncated wire bytes, unknown/mismatched header wire codes, zero digest, and zero scalar.
 /// Act: invoke decode_receipt across all refusal and valid forms, call expose_for_custody, attempt HolderAssistedGrantEmission commit on Entitlement, inspect reason() and recover via into_unconsumed(), and commit under DurableStoreCustody.

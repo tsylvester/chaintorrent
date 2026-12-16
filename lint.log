@@ -1,2 +1,6 @@
     Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.44s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-pp-credential_forms\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.39s

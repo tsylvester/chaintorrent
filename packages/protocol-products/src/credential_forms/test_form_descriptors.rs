@@ -1,4 +1,4 @@
-//! Unit tests for closed bounded `*FormDescriptor` boundary admission and typed `*View` projections (`CD-08@v2`, `CR-08@v2`, `XA-01@v2`).
+//! Unit tests for closed bounded `*FormDescriptor` boundary admission and typed `*View` projections (`CD-08@v2`, `CR-08@v3`, `XA-01@v3`).
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -23,7 +23,7 @@ use crate::deployment_identity::{
     ParameterSetDigestConstructorParamsOverrides, build_parameter_set_digest,
 };
 
-/// Covers: CD-08@v2, CR-08@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN@v2
+/// Covers: CD-08@v2, CR-08@v3, XA-01@v3, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-PROJECTIONS@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN@v2
 /// Contract: all four *FormDescriptor types and *View types expose canonical spellings, nonzero wire codes, exact credential_form/capability_choice/identity_scope/witness_origin/parameter_set_digest projections across Category 5 and Category 3 forms, admit known names and wire codes, and refuse unknown boundary inputs.
 /// Arrange: ALL variants of ParameterSetFormDescriptor (7), IssuanceSecretFormDescriptor (7), CredentialProductFormDescriptor (7), ReissueWitnessFormDescriptor (14), and built *View instances (including C12MpCat5Asset* and C12MpCat3Asset*) carrying an explicit ParameterSetDigest.
 /// Act: evaluate name, wire_code, try_from_name, try_from_wire_code, from_credential_form, resolve, and *View projections across all descriptors and views, plus unknown boundary names and wire codes.

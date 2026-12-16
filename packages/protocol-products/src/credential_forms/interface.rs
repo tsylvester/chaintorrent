@@ -27,8 +27,8 @@ pub const BN254_EIP197_G2_BYTES: usize = 128;
 
 /// Inclusive minimum byte length of a `C12-MP` (`[MP12]` `Module-LWE`) public matrix `A` (`2_048`).
 pub const MIN_C12_MP_MATRIX_A_BYTES: usize = 2_048;
-/// Inclusive maximum byte length of a `C12-MP` (`[MP12]` `Module-LWE`) public matrix `A` (`655_360`).
-pub const MAX_C12_MP_MATRIX_A_BYTES: usize = 655_360;
+/// Inclusive maximum byte length of a `C12-MP` (`[MP12]` `Module-LWE`) public matrix `A` (`786_432`).
+pub const MAX_C12_MP_MATRIX_A_BYTES: usize = 786_432;
 /// Inclusive minimum byte length of a `C12-MP` target syndrome `u` (`1_024`).
 pub const MIN_C12_MP_SYNDROME_U_BYTES: usize = 1_024;
 /// Inclusive maximum byte length of a `C12-MP` target syndrome `u` (`24_576`).
@@ -50,10 +50,10 @@ pub const MIN_C12_MP_COSET_PERTURBATION_R_BYTES: usize = 256;
 /// Inclusive maximum byte length of a `C12-MP` transfer coset perturbation `r` (`4_096`).
 pub const MAX_C12_MP_COSET_PERTURBATION_R_BYTES: usize = 4_096;
 
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `C12-MP` parameter-set material (`811_328`).
-pub const MAX_C12_MP_PARAMETER_SET_ABI_BYTES: usize = 811_328;
-/// Maximum `1`-byte-prefixed versioned product ceiling for `C12-MP` parameter-set material (`811_329`).
-pub const MAX_C12_MP_PARAMETER_SET_ENCODED_BYTES: usize = 811_329;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `C12-MP` parameter-set material (`942_400`).
+pub const MAX_C12_MP_PARAMETER_SET_ABI_BYTES: usize = 942_400;
+/// Maximum `1`-byte-prefixed versioned product ceiling for `C12-MP` parameter-set material (`942_401`).
+pub const MAX_C12_MP_PARAMETER_SET_ENCODED_BYTES: usize = 942_401;
 /// Exact canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `BLS12-381` `BonehBoyen` parameter-set material (`1_344`).
 pub const BLS12_381_PARAMETER_SET_ABI_BYTES: usize = 1_344;
 /// Exact `1`-byte-prefixed versioned product ceiling for `BLS12-381` `BonehBoyen` parameter-set material (`1_345`).
@@ -62,10 +62,10 @@ pub const BLS12_381_PARAMETER_SET_ENCODED_BYTES: usize = 1_345;
 pub const BN254_PARAMETER_SET_ABI_BYTES: usize = 896;
 /// Exact `1`-byte-prefixed versioned product ceiling for `BN254` `BonehBoyen` parameter-set material (`897`).
 pub const BN254_PARAMETER_SET_ENCODED_BYTES: usize = 897;
-/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `Alternative D` dual parameter-set material (`812_544`).
-pub const MAX_ALTERNATIVE_D_PARAMETER_SET_ABI_BYTES: usize = 812_544;
-/// Maximum `1`-byte-prefixed versioned product ceiling for `Alternative D` dual parameter-set material (`812_545`).
-pub const MAX_ALTERNATIVE_D_PARAMETER_SET_ENCODED_BYTES: usize = 812_545;
+/// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `Alternative D` dual parameter-set material (`943_616`).
+pub const MAX_ALTERNATIVE_D_PARAMETER_SET_ABI_BYTES: usize = 943_616;
+/// Maximum `1`-byte-prefixed versioned product ceiling for `Alternative D` dual parameter-set material (`943_617`).
+pub const MAX_ALTERNATIVE_D_PARAMETER_SET_ENCODED_BYTES: usize = 943_617;
 /// Maximum canonical `32`-byte-word `EvmAbiCodec` frame ceiling for `C12-MP` issuance-secret material (`262_336`).
 pub const MAX_C12_MP_ISSUANCE_SECRET_ABI_BYTES: usize = 262_336;
 /// Maximum `1`-byte-prefixed versioned product ceiling for `C12-MP` issuance-secret material (`262_337`).
@@ -198,7 +198,7 @@ pub enum CredentialFormsDomain {
 /// Two-arm boundary admission return type for [`CredentialFormsDomain`].
 pub type CredentialFormsDomainAdmissionReturn = Result<CredentialFormsDomain, CredentialFormsError>;
 
-/// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
+/// Closed additive private canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CredentialFormsEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
@@ -272,7 +272,7 @@ pub type AlgebraicCapabilityChoiceAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-08@v2, CR-08@v2, BRANCH-CREDENTIAL-FORM-RESOLVE-ADMITTED@v2, BRANCH-CREDENTIAL-FORM-RESOLVE-UNSUPPORTED-COMBINATION@v2
+/// // Covers: CD-08@v2, CR-08@v3, BRANCH-CREDENTIAL-FORM-RESOLVE-ADMITTED@v2, BRANCH-CREDENTIAL-FORM-RESOLVE-UNSUPPORTED-COMBINATION@v2
 /// // Contract: CredentialForm::resolve admits supported (capability_choice, identity_scope) pairs and refuses (ModuleLweCat5, IdentityScope::Entitlement).
 /// // Arrange: (ModuleLweCat5, IdentityScope::Asset), (ModuleLweCat3, IdentityScope::Asset), and (ModuleLweCat5, IdentityScope::Entitlement).
 /// // Act: call CredentialForm::resolve on all three pairs.

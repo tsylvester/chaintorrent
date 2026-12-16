@@ -23,10 +23,11 @@ use super::interface_witness_and_error::{
     ReissueWitnessProductConstructorParams, ReissueWitnessProductReceiptParams, ReissueWitnessView,
 };
 use super::mock::{
-    C12MpIssuanceSecretMaterialViewOverrides, C12MpParameterSetMaterialViewOverrides,
-    DEFAULT_COSET_R_BYTE, DEFAULT_CREDENTIAL_E_REST_BYTE, DEFAULT_HINT_Z_PUB_BYTE,
-    DEFAULT_MATRIX_A_BYTE, DEFAULT_SYNDROME_U_BYTE, DEFAULT_TRAPDOOR_T0_BYTE,
-    IssuanceSecretProductConstructorParamsOverrides, ParameterSetProductConstructorParamsOverrides,
+    AlternativeDParameterSetMaterialViewOverrides, C12MpIssuanceSecretMaterialViewOverrides,
+    C12MpParameterSetMaterialViewOverrides, DEFAULT_COSET_R_BYTE, DEFAULT_CREDENTIAL_E_REST_BYTE,
+    DEFAULT_HINT_Z_PUB_BYTE, DEFAULT_MATRIX_A_BYTE, DEFAULT_SYNDROME_U_BYTE,
+    DEFAULT_TRAPDOOR_T0_BYTE, IssuanceSecretProductConstructorParamsOverrides,
+    ParameterSetProductConstructorParamsOverrides, build_alternative_d_parameter_set_material_view,
     build_c12_mp_issuance_secret_material_view, build_c12_mp_parameter_set_material_view,
     build_issuance_secret_product, build_parameter_set_product, wrap_decrypted_credential_bytes,
     wrap_issuance_secret_bytes, wrap_protocol_witness_bytes,
@@ -82,6 +83,31 @@ pub(super) fn in_folder_boundary_cases() -> Vec<CredentialFormsRegressionCase> {
             ParameterSetProductConstructorParamsOverrides {
                 form_descriptor: Some(ParameterSetFormDescriptor::C12MpCat3Asset),
                 view: Some(ParameterSetView::C12MpCat3Asset(max_param_material)),
+            },
+        )),
+    });
+    let max_alt_d_param_material = build_alternative_d_parameter_set_material_view(
+        AlternativeDParameterSetMaterialViewOverrides {
+            matrix_a_bytes: Some(vec![DEFAULT_MATRIX_A_BYTE; MAX_C12_MP_MATRIX_A_BYTES]),
+            target_syndrome_u_bytes: Some(vec![
+                DEFAULT_SYNDROME_U_BYTE;
+                MAX_C12_MP_SYNDROME_U_BYTES
+            ]),
+            public_hint_z_pub_bytes: Some(vec![
+                DEFAULT_HINT_Z_PUB_BYTE;
+                MAX_C12_MP_HINT_Z_PUB_BYTES
+            ]),
+            ..AlternativeDParameterSetMaterialViewOverrides::default()
+        },
+    );
+    cases.push(CredentialFormsRegressionCase {
+        check: CredentialFormsConformanceCheck::ParameterSetValidRoundTrip,
+        sample: CredentialFormsProductSample::ParameterSet(build_parameter_set_product(
+            ParameterSetProductConstructorParamsOverrides {
+                form_descriptor: Some(ParameterSetFormDescriptor::AlternativeDDualEntitlement),
+                view: Some(ParameterSetView::AlternativeDDualEntitlement(
+                    max_alt_d_param_material,
+                )),
             },
         )),
     });

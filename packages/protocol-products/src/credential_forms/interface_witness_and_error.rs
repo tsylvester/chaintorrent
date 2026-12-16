@@ -150,7 +150,7 @@ pub type ReissueWitnessCommitReturn = Result<SingleUseCommitReceipt, ReissueWitn
 /// # Examples
 ///
 /// ```
-/// // Covers: CD-08@v2, CR-07@v2, CR-08@v2, BRANCH-REISSUE-WITNESS-ENCODE-VALID@v2, BRANCH-REISSUE-WITNESS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-REISSUE-WITNESS-GRANT-REFUSED-ENTITLEMENT-SCOPE@v2
+/// // Covers: CD-08@v2, CR-07@v2, CR-08@v3, BRANCH-REISSUE-WITNESS-ENCODE-VALID@v2, BRANCH-REISSUE-WITNESS-EXPOSE-FOR-CUSTODY-REFUSED-MEMORY-ONLY, BRANCH-REISSUE-WITNESS-GRANT-REFUSED-ENTITLEMENT-SCOPE@v2
 /// // Contract: entitlement-scoped ReissueWitnessProduct refuses persistent custody exposure and holder-assisted grant admission without consuming self.
 /// // Arrange: BonehBoyenTransferWitnessMaterialView under BonehBoyenBn254EntitlementTransfer.
 /// // Act: invoke expose_for_custody and admit_holder_assisted_grant by shared reference.
@@ -240,7 +240,7 @@ pub enum CredentialFormsError {
     DeploymentIdentity(DeploymentIdentityError),
     /// Product encoding buffer was empty and lacked the leading `1`-byte [`super::interface::CredentialFormsEncodingVersion`] tag.
     EmptyProductEncoding,
-    /// Leading `1`-byte product encoding-version wire byte was unrecognized or unsupported (`XA-01@v2`).
+    /// Leading `1`-byte product encoding-version wire byte was unrecognized or unsupported (`XA-01@v3`).
     UnsupportedEncodingVersion {
         /// Unrecognized `u8` encoding-version wire byte.
         wire_code: u8,
@@ -261,7 +261,7 @@ pub enum CredentialFormsError {
     },
     /// [`boundary_wrappers::single_use_wrapper::SingleUseScope::Unscoped`] was supplied where an explicit [`IdentityScope`] is required (`CD-08@v2`).
     UnscopedSingleUseScopeNotAdmitted,
-    /// `(capability_choice, identity_scope)` has no admitted [`CredentialForm`] (`CD-08@v2`, `CR-08@v2`).
+    /// `(capability_choice, identity_scope)` has no admitted [`CredentialForm`] (`CD-08@v2`, `CR-08@v3`).
     UnsupportedCapabilityScopeCombination {
         /// Requested algebraic capability choice.
         capability_choice: AlgebraicCapabilityChoice,

@@ -434,7 +434,7 @@ impl CredentialForm {
         self.identity_scope().admits_holder_assisted_grant()
     }
 
-    /// Resolves `(capability_choice, identity_scope)` onto its unique [`CredentialForm`], refusing pure-lattice entitlement pairs and asset-scoped `Alternative D` pairs (`CD-08@v2`, `CR-08@v2`).
+    /// Resolves `(capability_choice, identity_scope)` onto its unique [`CredentialForm`], refusing pure-lattice entitlement pairs and asset-scoped `Alternative D` pairs (`CD-08@v2`, `CR-08@v3`).
     pub const fn resolve(
         capability_choice: AlgebraicCapabilityChoice,
         identity_scope: IdentityScope,

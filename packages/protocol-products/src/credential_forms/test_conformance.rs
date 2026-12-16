@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
@@ -42,7 +44,7 @@ use super::{
 
 const CONFORMANCE_SEED: [u8; 32] = [0x7A_u8; 32];
 
-/// Covers: CD-08@v2, CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Covers: CD-08@v2, CR-07@v2, CR-08@v3, XA-01@v3, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v3, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v3
 /// Contract: every multi-sample seeded arb_* form builder across all five product wrappers emits samples passing borrow-decoding decode_receipt, and every shrinking arb_malformed_* generator emits samples refused by decode_receipt.
 /// Arrange: seeded proptest TestRunner instances (16 cases per strategy) over arb_* and arb_malformed_* across ParameterSetProduct, IssuanceSecretProduct, CredentialProduct, SingleUseCredentialProduct, and ReissueWitnessProduct.
 /// Act: execute TestRunner::run over all five valid form strategies and malformed strategies across representative Category 5, Category 3, BLS12-381, BN254, and AlternativeD form descriptors.
@@ -223,11 +225,11 @@ fn arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_
     assert!(bad_witness.is_ok());
 } // arb_valid_and_malformed_strategies_satisfy_decode_receipt_conformance_across_all_five_products
 
-/// Covers: CD-08@v2, CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2
-/// Contract: run_credential_forms_conformance verifies persisted regressions, deterministic boundary extremes, and seeded proptest round-trip/refusal pairs across all 35 form variants of the five products, and returns typed CredentialFormsConformanceError on decode failure, custody-class violation, CD-08@v2 grant-scope violation, or malformed sample acceptance.
+/// Covers: CD-08@v2, CR-07@v2, CR-08@v3, XA-01@v3, BRANCH-FORM-CONFORMANCE-SUCCESS@v3, BRANCH-FORM-CONFORMANCE-VIOLATION@v2
+/// Contract: run_credential_forms_conformance verifies persisted regressions, deterministic boundary extremes (including 786_432-byte MAX_C12_MP_MATRIX_A_BYTES under 942_401 and 943_617-byte versioned parameter-set ceilings), and seeded proptest round-trip/refusal pairs across all 35 form variants of the five products, and returns typed CredentialFormsConformanceError on decode failure, custody-class violation, CD-08@v2 grant-scope violation, or malformed sample acceptance.
 /// Arrange: conformance deps/params (4 cases per form), valid persisted regressions across all five products, and four violating regressions (V1-prefixed truncated ParameterSetProduct, MemoryOnly-wrapped IssuanceSecretProduct, AssetScoped-wrapped Entitlement SingleUseCredentialProduct, and valid CredentialProduct replayed under CredentialMalformedRefusal), plus mock_run_credential_forms_conformance typed as CredentialFormsConformanceFn.
 /// Act: execute run_credential_forms_conformance over valid regressions and over each violating regression payload, and invoke mock_run_credential_forms_conformance.
-/// Assert: CredentialFormsConformanceCheck::ALL exposes 10 distinct spellings, valid conformance succeeds with exact expected cases_verified count (389), each violating regression returns its exact CredentialFormsConformanceError variant, and mock_run_credential_forms_conformance returns built default success.
+/// Assert: CredentialFormsConformanceCheck::ALL exposes 10 distinct spellings, valid conformance succeeds with exact expected cases_verified count (390), each violating regression returns its exact CredentialFormsConformanceError variant, and mock_run_credential_forms_conformance returns built default success.
 #[test]
 fn run_credential_forms_conformance_replays_regressions_and_detects_decode_custody_grant_and_malformed_violations()
  {
@@ -398,6 +400,7 @@ fn run_credential_forms_conformance_replays_regressions_and_detects_decode_custo
         .into_iter()
         .map(CredentialFormsConformanceCheck::name)
         .collect();
+    let unique_check_names: BTreeSet<&'static str> = check_names.iter().copied().collect();
     let valid_outcome = run_credential_forms_conformance(&deps, params, valid_payload);
     let decode_err = run_credential_forms_conformance(&deps, params, bad_decode_payload);
     let custody_err = run_credential_forms_conformance(&deps, params, bad_custody_payload);
@@ -406,13 +409,28 @@ fn run_credential_forms_conformance_replays_regressions_and_detects_decode_custo
     let mock_outcome = mock_fn(&deps, params, empty_payload);
 
     // Assert
-    assert_eq!(check_names.len(), 10);
-    // 3 replayed regressions + 50 in-folder boundary cases + 42 form pairs * (4 valid + 4 malformed) = 389
+    assert_eq!(unique_check_names.len(), 10);
+    assert_eq!(
+        check_names,
+        vec![
+            "parameter_set_valid_round_trip",
+            "parameter_set_malformed_refusal",
+            "issuance_secret_valid_round_trip",
+            "issuance_secret_malformed_refusal",
+            "credential_valid_round_trip",
+            "credential_malformed_refusal",
+            "single_use_credential_valid_round_trip",
+            "single_use_credential_malformed_refusal",
+            "reissue_witness_valid_round_trip",
+            "reissue_witness_malformed_refusal",
+        ]
+    );
+    // 3 replayed regressions + 51 in-folder boundary cases + 42 form pairs * (4 valid + 4 malformed) = 390
     assert_eq!(
         valid_outcome,
         Ok(build_credential_forms_conformance_success_return(
             CredentialFormsConformanceSuccessReturnOverrides {
-                cases_verified: Some(389),
+                cases_verified: Some(390),
             }
         ))
     );

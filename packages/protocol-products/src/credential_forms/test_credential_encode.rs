@@ -1,4 +1,4 @@
-//! Unit tests for `CredentialProduct` and `SingleUseCredentialProduct` form encoders (`CR-07@v2`, `CR-08@v2`, `XA-01@v2`).
+//! Unit tests for `CredentialProduct` and `SingleUseCredentialProduct` form encoders (`CR-07@v2`, `CR-08@v3`, `XA-01@v3`).
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -27,7 +27,7 @@ use super::{
     build_single_use_credential_product_constructor_params,
 };
 
-/// Covers: CR-07@v2, CR-08@v2, XA-01@v2, BRANCH-CREDENTIAL-ENCODE-FORM-MISMATCH@v2, BRANCH-CREDENTIAL-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-CREDENTIAL-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-CREDENTIAL-ENCODE-ZERO-COMPONENT@v2, BRANCH-CREDENTIAL-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-CREDENTIAL-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
+/// Covers: CR-07@v2, CR-08@v3, XA-01@v3, BRANCH-CREDENTIAL-ENCODE-FORM-MISMATCH@v2, BRANCH-CREDENTIAL-ENCODE-MATERIAL-KIND-MISMATCH@v2, BRANCH-CREDENTIAL-ENCODE-LENGTH-OUT-OF-BOUNDS@v2, BRANCH-CREDENTIAL-ENCODE-ZERO-COMPONENT@v2, BRANCH-CREDENTIAL-ENCODE-NON-CANONICAL-EIP2537-PADDING, BRANCH-CREDENTIAL-ENCODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR
 /// Contract: CredentialProduct::try_new and SingleUseCredentialProduct::try_new refuse form mismatches, non-DecryptedCredential material kinds, out-of-bounds e_rest/point widths, all-zero credential components, and non-canonical EIP-2537 BLS12-381 padding, and encode all seven valid credential forms with V1 prefix.
 /// Arrange: form-mismatched params, IssuanceSecret-wrapped credential point params, under-min/over-max e_rest and wrong-width BN254/BLS12-381 point params, all-zero point params, dirty EIP-2537 point_a_g1 params, and valid views across all seven forms.
 /// Act: invoke CredentialProduct::try_new and SingleUseCredentialProduct::try_new across every refusal and valid input.

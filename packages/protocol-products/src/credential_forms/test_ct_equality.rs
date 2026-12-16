@@ -74,8 +74,6 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_differing_s
         IssuanceSecretView::C12MpCat3Asset(build_c12_mp_issuance_secret_material_view(
             C12MpIssuanceSecretMaterialViewOverrides::default(),
         ));
-    assert_eq!(cat5_iss_view.ct_eq(&cat3_iss_view).unwrap_u8(), 0);
-    assert_ne!(cat5_iss_view, cat3_iss_view);
 
     let view_a1 = IssuanceSecretView::BonehBoyenBls12_381Asset(
         build_boneh_boyen_issuance_secret_material_view(
@@ -382,6 +380,7 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_differing_s
         });
 
     // Act
+    let cat5_vs_cat3_iss = cat5_iss_view.ct_eq(&cat3_iss_view).unwrap_u8();
     let view_match = view_a1.ct_eq(&view_a2).unwrap_u8();
     let view_form_mismatch = view_a1.ct_eq(&view_diff_form).unwrap_u8();
     let view_digest_mismatch = view_a1.ct_eq(&view_diff_digest).unwrap_u8();
@@ -426,6 +425,8 @@ fn test_support_constant_time_equality_matches_identical_and_rejects_differing_s
     let wit_err_secret_mismatch = wit_err_1.ct_eq(&wit_err_diff_secret).unwrap_u8();
 
     // Assert
+    assert_eq!(cat5_vs_cat3_iss, 0);
+    assert_ne!(cat5_iss_view, cat3_iss_view);
     assert_eq!(view_match, 1);
     assert_eq!(view_a1, view_a2);
     assert_eq!(view_form_mismatch, 0);

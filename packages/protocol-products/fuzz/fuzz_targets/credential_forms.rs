@@ -1,4 +1,4 @@
-//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::credential_forms` untrusted intakes (`CD-08@v2`, `CR-07@v2`, `CR-08@v2`, `XA-01@v2`).
+//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::credential_forms` untrusted intakes (`CD-08@v2`, `CR-07@v2`, `CR-08@v3`, `XA-01@v3`).
 
 #![no_main]
 
@@ -163,31 +163,45 @@ fn exercise_boundary_identifiers(data: &[u8]) {
     }
 }
 
-#[derive(Clone, Copy)]
-enum FuzzSecretKind {
-    Issuance,
-    Credential,
-    Witness,
-}
-
-fn wrap_secret(kind: FuzzSecretKind, secret_bytes: Vec<u8>) -> Option<SecretWrapper> {
-    let declared_byte_length = secret_bytes.len();
-    let form_descriptor = match kind {
-        FuzzSecretKind::Issuance => SecretFormDescriptor::IssuanceSecret {
-            declared_byte_length,
-        },
-        FuzzSecretKind::Credential => SecretFormDescriptor::DecryptedCredential {
-            declared_byte_length,
-        },
-        FuzzSecretKind::Witness => SecretFormDescriptor::ProtocolWitness {
-            declared_byte_length,
-        },
-    };
+fn wrap_secret_form(
+    form_descriptor: SecretFormDescriptor,
+    secret_bytes: Vec<u8>,
+) -> Option<SecretWrapper> {
     SecretWrapper::try_new(SecretWrapperConstructorParams {
         form_descriptor,
         secret_bytes,
     })
     .ok()
+}
+
+fn wrap_issuance_secret(secret_bytes: Vec<u8>) -> Option<SecretWrapper> {
+    let declared_byte_length = secret_bytes.len();
+    wrap_secret_form(
+        SecretFormDescriptor::IssuanceSecret {
+            declared_byte_length,
+        },
+        secret_bytes,
+    )
+}
+
+fn wrap_credential_secret(secret_bytes: Vec<u8>) -> Option<SecretWrapper> {
+    let declared_byte_length = secret_bytes.len();
+    wrap_secret_form(
+        SecretFormDescriptor::DecryptedCredential {
+            declared_byte_length,
+        },
+        secret_bytes,
+    )
+}
+
+fn wrap_witness_secret(secret_bytes: Vec<u8>) -> Option<SecretWrapper> {
+    let declared_byte_length = secret_bytes.len();
+    wrap_secret_form(
+        SecretFormDescriptor::ProtocolWitness {
+            declared_byte_length,
+        },
+        secret_bytes,
+    )
 }
 
 macro_rules! map_form_variants {
@@ -317,8 +331,8 @@ fn exercise_direct_product_intakes(data: &[u8]) {
     let scalar_vec = read_padded_vec(payload, PAIRING_SCALAR_BYTES, s1);
     let trapdoor_vec = read_padded_vec(payload, MIN_C12_MP_TRAPDOOR_T0_BYTES, s0);
     let iss_form = select_all(&IssuanceSecretFormDescriptor::ALL, s1);
-    if let Some(trapdoor_t0) = wrap_secret(FuzzSecretKind::Issuance, trapdoor_vec)
-        && let Some(master_scalar_alpha) = wrap_secret(FuzzSecretKind::Issuance, scalar_vec.clone())
+    if let Some(trapdoor_t0) = wrap_issuance_secret(trapdoor_vec)
+        && let Some(master_scalar_alpha) = wrap_issuance_secret(scalar_vec.clone())
     {
         let c12_iss = C12MpIssuanceSecretMaterialView {
             parameter_set_digest: digest.clone(),
@@ -365,11 +379,11 @@ fn exercise_direct_product_intakes(data: &[u8]) {
 
     let erest_vec = read_padded_vec(payload, MIN_C12_MP_CREDENTIAL_E_REST_BYTES, s0);
     let cred_form = select_all(&CredentialProductFormDescriptor::ALL, s0);
-    if let Some(e_rest) = wrap_secret(FuzzSecretKind::Credential, erest_vec.clone())
-        && let Some(bls_a) = wrap_secret(FuzzSecretKind::Credential, bls_g1.to_vec())
-        && let Some(bls_b) = wrap_secret(FuzzSecretKind::Credential, bls_g2.to_vec())
-        && let Some(bn_a) = wrap_secret(FuzzSecretKind::Credential, bn_g1.to_vec())
-        && let Some(bn_b) = wrap_secret(FuzzSecretKind::Credential, bn_g2.to_vec())
+    if let Some(e_rest) = wrap_credential_secret(erest_vec.clone())
+        && let Some(bls_a) = wrap_credential_secret(bls_g1.to_vec())
+        && let Some(bls_b) = wrap_credential_secret(bls_g2.to_vec())
+        && let Some(bn_a) = wrap_credential_secret(bn_g1.to_vec())
+        && let Some(bn_b) = wrap_credential_secret(bn_g2.to_vec())
     {
         let c12_cred = C12MpCredentialMaterialView {
             parameter_set_digest: digest.clone(),
@@ -444,11 +458,11 @@ fn exercise_direct_product_intakes(data: &[u8]) {
 
     let coset_vec = read_padded_vec(payload, MIN_C12_MP_COSET_PERTURBATION_R_BYTES, s1);
     let wit_form = select_all(&ReissueWitnessFormDescriptor::ALL, s1);
-    if let Some(w_erest) = wrap_secret(FuzzSecretKind::Witness, erest_vec)
-        && let Some(w_coset) = wrap_secret(FuzzSecretKind::Witness, coset_vec)
-        && let Some(w_alpha) = wrap_secret(FuzzSecretKind::Witness, scalar_vec.clone())
-        && let Some(w_r) = wrap_secret(FuzzSecretKind::Witness, scalar_vec.clone())
-        && let Some(w_s) = wrap_secret(FuzzSecretKind::Witness, scalar_vec)
+    if let Some(w_erest) = wrap_witness_secret(erest_vec)
+        && let Some(w_coset) = wrap_witness_secret(coset_vec)
+        && let Some(w_alpha) = wrap_witness_secret(scalar_vec.clone())
+        && let Some(w_r) = wrap_witness_secret(scalar_vec.clone())
+        && let Some(w_s) = wrap_witness_secret(scalar_vec)
     {
         let c12_mint = C12MpMintWitnessMaterialView {
             parameter_set_digest: digest.clone(),
