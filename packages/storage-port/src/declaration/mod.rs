@@ -397,3 +397,218 @@
 //!
 //! Branches (canonical closed-set ordering across all nineteen declaration identifier enums, all five form-descriptor enums, `StorageFormInheritanceRule`, `StorageStageOperationPlan`, `StoragePlanParams`, `StorageDeclaration`, and `#[cfg(any(test, feature = "test-support"))]` `StorageFormConformanceCheck`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod checkpoint_products;
+mod declarations;
+mod error_fmt;
+mod forms;
+mod forms_checkpoint;
+mod forms_projections;
+mod identifiers;
+mod interface;
+mod interface_checkpoint_products;
+mod interface_forms;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_checkpoint_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_checkpoint;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_checkpoint_and_digest;
+#[cfg(test)]
+mod test_error_and_conformance;
+#[cfg(test)]
+mod test_forms_and_declarations;
+#[cfg(test)]
+mod test_tx_products;
+#[cfg(test)]
+mod test_tx_response;
+mod tx_products;
+mod tx_validation;
+mod wire_codec;
+mod wire_reader;
+
+pub use self::interface::{
+    MAX_CHECKPOINT_TABLE_SCHEMAS, MAX_HELD_SIDECARS_PER_CIPHERTEXT, MAX_LOCATORS_PER_CIPHERTEXT,
+    MAX_SNAPSHOT_RETURNED_RECORDS, MAX_STORAGE_CHECKPOINT_REQUEST_ENCODED_BYTES,
+    MAX_STORAGE_CHECKPOINT_RESPONSE_ENCODED_BYTES, MAX_STORAGE_DIGEST_CONTEXT_BYTES,
+    MAX_STORAGE_TRANSACTION_REQUEST_ENCODED_BYTES, MAX_STORAGE_TRANSACTION_RESPONSE_ENCODED_BYTES,
+    MAX_STORED_OBJECT_BYTES, MAX_TABLE_RECORD_VALUE_BYTES, MAX_TRANSACTION_OPERATIONS,
+    MAX_TRANSACTION_OPERATIONS_U16, MIN_STORAGE_UNIX_MILLIS,
+    SINGLE_USE_CHECKPOINT_TICKET_ENCODED_BYTES, STORAGE_BYTES64_WIDTH,
+    STORAGE_DECLARATION_KEYED_DIGEST_CUSTOMIZATION, STORAGE_ENCODING_VERSION_TAG_BYTES,
+    STORAGE_PRESENCE_NONCE_BYTES, STORAGE_PRODUCT_DIGEST_HEADER_BYTES,
+    STORAGE_PRODUCT_DIGEST_LENGTH_PREFIX_BYTES, StorageBudgetDomain,
+    StorageBudgetDomainAdmissionReturn, StorageCheckpointOperationKind,
+    StorageCheckpointOperationKindAdmissionReturn, StorageCrashRepetitionBehavior,
+    StorageCrashRepetitionBehaviorAdmissionReturn, StorageCrossSlotRelation,
+    StorageCrossSlotRelationAdmissionReturn, StorageDeclarationDomain,
+    StorageDeclarationDomainAdmissionReturn, StorageDeclarationError, StorageEncodingVersion,
+    StorageEncodingVersionAdmissionReturn, StorageFinalityMode, StorageFinalityModeAdmissionReturn,
+    StorageHoldingKind, StorageHoldingKindAdmissionReturn, StorageIdentifier,
+    StorageIdentifierAdmissionReturn, StorageInheritedProperty,
+    StorageInheritedPropertyAdmissionReturn, StorageInnerBackingKind,
+    StorageInnerBackingKindAdmissionReturn, StorageInputSlot, StorageInputSlotAdmissionReturn,
+    StorageIsolationLevel, StorageIsolationLevelAdmissionReturn, StorageProductKind,
+    StorageProductKindAdmissionReturn, StorageRecordOperationKind,
+    StorageRecordOperationKindAdmissionReturn, StorageRootIdentifier,
+    StorageRootIdentifierAdmissionReturn, StorageSchemaVersion,
+    StorageSchemaVersionAdmissionReturn, StorageTableId, StorageTableIdAdmissionReturn,
+    StorageTransactionMode, StorageTransactionModeAdmissionReturn,
+};
+pub use self::interface_forms::{
+    StorageCheckpointForm, StorageCheckpointFormAdmissionReturn, StorageCheckpointResultForm,
+    StorageCheckpointResultFormAdmissionReturn, StorageDeclaration,
+    StorageDeclarationConstructorParams, StorageDeclarationTryNewReturn,
+    StorageFormInheritanceRule, StoragePlanParams, StoragePlanParamsConstructorParams,
+    StoragePlanParamsTryNewReturn, StorageStageOperationPlan, StorageTableSchemaForm,
+    StorageTableSchemaFormAdmissionReturn, StorageTransactionForm,
+    StorageTransactionFormAdmissionReturn, StorageTransactionResultForm,
+    StorageTransactionResultFormAdmissionReturn,
+};
+pub use self::interface_products::{
+    CasIndexRecordView, CiphertextHoldingRecordView, DecodeSingleUseStorageCheckpointTicketParams,
+    DecodeSingleUseStorageCheckpointTicketReturn, DecodeStorageCheckpointRequestParams,
+    DecodeStorageCheckpointRequestReturn, DecodeStorageCheckpointRequestSuccessReturn,
+    DecodeStorageCheckpointResponseParams, DecodeStorageCheckpointResponseReturn,
+    DecodeStorageCheckpointResponseSuccessReturn, DecodeStorageTransactionRequestParams,
+    DecodeStorageTransactionRequestReturn, DecodeStorageTransactionRequestSuccessReturn,
+    DecodeStorageTransactionResponseParams, DecodeStorageTransactionResponseReturn,
+    DecodeStorageTransactionResponseSuccessReturn, EntitlementStorageRecordView,
+    HeldSidecarBindingView, PrincipalScopedMetadataRecordView, SingleUseCheckpointTicketView,
+    SingleUseStorageCheckpointTicket, SingleUseStorageCheckpointTicketCommitError,
+    SingleUseStorageCheckpointTicketCommitOutcome, SingleUseStorageCheckpointTicketCommitReturn,
+    SingleUseStorageCheckpointTicketConstructorParams,
+    SingleUseStorageCheckpointTicketTryNewReturn, StorageCanonicalKeyBytesReturn,
+    StorageCheckpointInvocationInputs, StorageCheckpointRequestConstructorParams,
+    StorageCheckpointRequestProduct, StorageCheckpointRequestTryNewReturn,
+    StorageCheckpointRequestView, StorageCheckpointResponseConstructorParams,
+    StorageCheckpointResponseProduct, StorageCheckpointResponseTryNewReturn,
+    StorageCheckpointResponseView, StorageKeyedRecordEntryView, StorageProductKeyedDigestParams,
+    StorageProductKeyedDigestReturn, StorageTableKeyView, StorageTableOperationView,
+    StorageTableRecordView, StorageTransactionFencingView,
+    StorageTransactionRequestConstructorParams, StorageTransactionRequestProduct,
+    StorageTransactionRequestTryNewReturn, StorageTransactionRequestView,
+    StorageTransactionResponseConstructorParams, StorageTransactionResponseProduct,
+    StorageTransactionResponseTryNewReturn, StorageTransactionResponseView,
+    TransactionalMetadataRecordView, ValidateCheckpointInvocationReturn,
+    ValidatedCheckpointInvocationView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CasIndexRecordViewOverrides, CiphertextHoldingRecordViewOverrides,
+    EntitlementStorageRecordViewOverrides, HeldSidecarBindingViewOverrides,
+    PrincipalScopedMetadataRecordViewOverrides, StorageDeclarationConstructorParamsOverrides,
+    StorageFormInheritanceRuleOverrides, StorageKeyedRecordEntryViewOverrides,
+    StoragePlanParamsConstructorParamsOverrides, StorageProductKeyedDigestParamsOverrides,
+    StorageStageOperationPlanOverrides, StorageTableKeyViewOverrides,
+    StorageTableOperationViewOverrides, StorageTableRecordViewOverrides,
+    StorageTransactionFencingViewOverrides, TransactionalMetadataRecordViewOverrides,
+    build_cas_index_record_view, build_ciphertext_holding_record_view,
+    build_entitlement_storage_record_view, build_held_sidecar_binding_view,
+    build_principal_scoped_metadata_record_view, build_storage_declaration,
+    build_storage_declaration_constructor_params, build_storage_form_inheritance_rule,
+    build_storage_keyed_record_entry_view, build_storage_plan_params,
+    build_storage_plan_params_constructor_params, build_storage_product_keyed_digest_params,
+    build_storage_stage_operation_plan, build_storage_table_key_view,
+    build_storage_table_operation_view, build_storage_table_record_view,
+    build_storage_transaction_fencing_view, build_transactional_metadata_record_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    StorageFormConformanceCheck, StorageFormConformanceDeps, StorageFormConformanceDepsOverrides,
+    StorageFormConformanceError, StorageFormConformanceErrorOverrides, StorageFormConformanceFn,
+    StorageFormConformanceParams, StorageFormConformanceParamsOverrides,
+    StorageFormConformancePayload, StorageFormConformancePayloadOverrides,
+    StorageFormConformanceRegressionCase, StorageFormConformanceRegressionCaseOverrides,
+    StorageFormConformanceReturn, StorageFormConformanceSubject,
+    StorageFormConformanceSuccessReturn, StorageFormConformanceSuccessReturnOverrides,
+    build_storage_form_conformance_deps, build_storage_form_conformance_error,
+    build_storage_form_conformance_params, build_storage_form_conformance_payload,
+    build_storage_form_conformance_regression_case, build_storage_form_conformance_success_return,
+    mock_run_storage_declaration_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_storage_declaration_form_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_single_use_storage_checkpoint_ticket,
+    arb_malformed_single_use_storage_checkpoint_ticket_for_form,
+    arb_malformed_storage_checkpoint_request, arb_malformed_storage_checkpoint_request_for_form,
+    arb_malformed_storage_checkpoint_response, arb_malformed_storage_checkpoint_response_for_form,
+    arb_malformed_storage_transaction_request, arb_malformed_storage_transaction_request_for_form,
+    arb_malformed_storage_transaction_response,
+    arb_malformed_storage_transaction_response_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_products::{
+    DecodeSingleUseStorageCheckpointTicketParamsOverrides,
+    DecodeStorageCheckpointRequestParamsOverrides,
+    DecodeStorageCheckpointRequestSuccessReturnOverrides,
+    DecodeStorageCheckpointResponseParamsOverrides,
+    DecodeStorageCheckpointResponseSuccessReturnOverrides,
+    DecodeStorageTransactionRequestParamsOverrides,
+    DecodeStorageTransactionRequestSuccessReturnOverrides,
+    DecodeStorageTransactionResponseParamsOverrides,
+    DecodeStorageTransactionResponseSuccessReturnOverrides, SingleUseCheckpointTicketViewOverrides,
+    SingleUseStorageCheckpointTicketCommitErrorOverrides,
+    SingleUseStorageCheckpointTicketCommitOutcomeOverrides,
+    SingleUseStorageCheckpointTicketConstructorParamsOverrides,
+    StorageCheckpointInvocationInputsOverrides, StorageCheckpointRequestConstructorParamsOverrides,
+    StorageCheckpointRequestViewOverrides, StorageCheckpointResponseConstructorParamsOverrides,
+    StorageCheckpointResponseViewOverrides, StorageTransactionRequestConstructorParamsOverrides,
+    StorageTransactionRequestViewOverrides, StorageTransactionResponseConstructorParamsOverrides,
+    StorageTransactionResponseViewOverrides, ValidatedCheckpointInvocationViewOverrides,
+    build_decode_single_use_storage_checkpoint_ticket_params,
+    build_decode_storage_checkpoint_request_params,
+    build_decode_storage_checkpoint_request_success_return,
+    build_decode_storage_checkpoint_response_params,
+    build_decode_storage_checkpoint_response_success_return,
+    build_decode_storage_transaction_request_params,
+    build_decode_storage_transaction_request_success_return,
+    build_decode_storage_transaction_response_params,
+    build_decode_storage_transaction_response_success_return,
+    build_single_use_checkpoint_ticket_view, build_single_use_storage_checkpoint_ticket,
+    build_single_use_storage_checkpoint_ticket_commit_error,
+    build_single_use_storage_checkpoint_ticket_commit_outcome,
+    build_single_use_storage_checkpoint_ticket_constructor_params,
+    build_storage_checkpoint_invocation_inputs,
+    build_storage_checkpoint_request_constructor_params, build_storage_checkpoint_request_product,
+    build_storage_checkpoint_request_view, build_storage_checkpoint_response_constructor_params,
+    build_storage_checkpoint_response_product, build_storage_checkpoint_response_view,
+    build_storage_transaction_request_constructor_params,
+    build_storage_transaction_request_product, build_storage_transaction_request_view,
+    build_storage_transaction_response_constructor_params,
+    build_storage_transaction_response_product, build_storage_transaction_response_view,
+    build_validated_checkpoint_invocation_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    StorageFormSampleParams, StorageFormSampleParamsOverrides,
+    arb_single_use_storage_checkpoint_ticket, arb_single_use_storage_checkpoint_ticket_for_form,
+    arb_storage_checkpoint_request, arb_storage_checkpoint_request_for_form,
+    arb_storage_checkpoint_response, arb_storage_checkpoint_response_for_form,
+    arb_storage_transaction_request, arb_storage_transaction_request_for_form,
+    arb_storage_transaction_response, arb_storage_transaction_response_for_form,
+    build_storage_checkpoint_request_form_samples, build_storage_checkpoint_response_form_samples,
+    build_storage_form_sample_params, build_storage_transaction_request_form_samples,
+    build_storage_transaction_response_form_samples,
+};
