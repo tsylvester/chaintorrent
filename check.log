@@ -1,1 +1,5 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.58s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-pp-intent_and_voucher_forms\packages\protocol-products)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.48s

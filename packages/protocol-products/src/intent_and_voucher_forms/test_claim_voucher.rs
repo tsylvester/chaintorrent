@@ -3,8 +3,9 @@
 #![allow(clippy::expect_used)]
 
 use boundary_wrappers::single_use_wrapper::{
-    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
-    SingleUseWrapperConstructorParams, SingleUseWrapperError,
+    PublicSingleUseMaterialKind, SingleUseFormDescriptor,
+    SingleUseWrapperConstructorParamsOverrides, SingleUseWrapperError,
+    build_public_single_use_wrapper,
 };
 use canonical_codec::field_frame::{CanonicalCodecError, FieldValue};
 
@@ -361,14 +362,14 @@ fn claim_voucher_decode_receipt_round_trips_valid_products_and_refuses_wire_and_
     let dual_product = ClaimVoucherProduct::try_new(dual_params.clone()).expect("valid dual");
     let pq_product = ClaimVoucherProduct::try_new(pq_params.clone()).expect("valid pq");
 
-    let wrong_wrapper_custody = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-        form_descriptor: SingleUseFormDescriptor::PublicUnscoped {
-            material_kind: PublicSingleUseMaterialKind::SignedIntent,
-            declared_byte_length: 8,
-        },
-        material: SingleUseMaterial::Public(vec![1_u8; 8]),
-    })
-    .expect("valid SignedIntent PublicUnscoped wrapper");
+    let wrong_wrapper_custody =
+        build_public_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SingleUseFormDescriptor::PublicUnscoped {
+                material_kind: PublicSingleUseMaterialKind::SignedIntent,
+                declared_byte_length: 8,
+            }),
+            material: None,
+        });
     let wrapper_mismatch_product =
         build_claim_voucher_product_from_custody(ClaimVoucherProductOverrides {
             form_descriptor: Some(ClaimVoucherFormDescriptor::BaseDualSigned),

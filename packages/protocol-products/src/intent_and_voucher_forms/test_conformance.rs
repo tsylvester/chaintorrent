@@ -31,7 +31,7 @@ use super::{
 
 const CONFORMANCE_TEST_SEED: [u8; 32] = [0x93_u8; 32];
 
-/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
+/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
 /// Contract: arb_signed_intent_product and arb_claim_voucher_product emit valid V1-versioned PublicUnscoped single-use product instances across all closed form variants that pass decode_receipt, project canonical CAIP-2 identifiers, and emit non-empty unsigned transcript frames.
 /// Arrange: two seeded proptest TestRunner instances (20 cases each) over arb_signed_intent_product and arb_claim_voucher_product.
 /// Act: draw 20 samples from each valid form strategy, invoke decode_receipt, project caip2_chain_id on signed intents, and encode the unsigned transcript frame or voucher preimage.
@@ -102,7 +102,7 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_fram
     assert_eq!(r_voucher, Ok(()));
 } // arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_framing
 
-/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
 /// Contract: arb_malformed_signed_intent_product and arb_malformed_claim_voucher_product across all four closed *FormDescriptor variants emit instances carrying the target valid form_descriptor that always fail decode_receipt.
 /// Arrange: seeded proptest Config (24 cases per form descriptor) across both SignedIntentFormDescriptor variants and both ClaimVoucherFormDescriptor variants.
 /// Act: draw 24 malformed instances per form variant, check form_descriptor equality, and pass each to decode_receipt under that exact accepted_form.
@@ -167,7 +167,7 @@ fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_four_
     assert_eq!(voucher_runs, [Ok(()), Ok(())]);
 } // arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_four_forms
 
-/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
+/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
 /// Contract: run_intent_and_voucher_form_conformance satisfies IntentVoucherConformanceFn, replays persisted conformance and fuzz regressions, verifies all four closed form descriptors across boundary, round-trip, CAIP-2 projection, X33@v2 unsigned-transcript invariance, and malformed-refusal checks, and halts with Err(IntentVoucherConformanceError) naming the violated IntentVoucherConformanceCheck when a valid sample fails or a malformed check accepts a valid sample.
 /// Arrange: default conformance deps, seeded params (proptest_cases 8), and payload, persisted fuzz IntentAndVoucherFormsRegressionCase fixtures, defective regression cases (zero chain_id SignedIntentView under SignedIntentValidRoundTrip and valid ClaimVoucherView under ClaimVoucherMalformedRefusal), default built malformed signed-intent/claim-voucher samples and valid SignedIntentView sample, and mock_run_intent_and_voucher_form_conformance.
 /// Act: replay persisted fuzz IntentAndVoucherFormsRegressionCase fixtures across untrusted boundary intakes, collect IntentVoucherConformanceCheck::ALL spellings, and invoke run_intent_and_voucher_form_conformance (on default and defective regression payloads) and mock_run_intent_and_voucher_form_conformance.

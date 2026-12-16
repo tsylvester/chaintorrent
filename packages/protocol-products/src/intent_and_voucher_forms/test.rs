@@ -28,7 +28,7 @@ use super::{
     signature_byte_bounds_for_scheme,
 };
 
-/// Covers: BS32, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2
+/// Covers: BS32@v2, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2
 /// Contract: IntentAndVoucherDomain, IntentAndVoucherEncodingVersion, Caip2ChainNamespace, IntentActionKind, and ClaimProofClassIdentifier map every closed variant to distinct lowercase snake-case spellings, distinct nonzero u8 wire codes, LC-13@v2 control-branch flags, and PC-03@v2 strength ranks.
 /// Arrange: ALL slices of IntentAndVoucherDomain (7), IntentAndVoucherEncodingVersion (1), Caip2ChainNamespace (2), IntentActionKind (26), and ClaimProofClassIdentifier (2).
 /// Act: collect spellings, wire codes, requires_control_branch variants, and strength_rank values across all five closed sets.
@@ -92,7 +92,7 @@ fn closed_identifiers_expose_distinct_spellings_wire_codes_control_policy_and_st
     );
 } // closed_identifiers_expose_distinct_spellings_wire_codes_control_policy_and_strength_ranks
 
-/// Covers: BS32, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN@v2
+/// Covers: BS32@v2, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN@v2
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> admit every closed variant of IntentAndVoucherDomain, IntentAndVoucherEncodingVersion, Caip2ChainNamespace, IntentActionKind, and ClaimProofClassIdentifier and fail closed with UnknownIdentifierName or UnknownU8WireCode on unknown spellings or zero/out-of-range codes.
 /// Arrange: ALL variants of all five closed identifiers plus unrecognized spellings and 0_u8 / out-of-range wire codes.
 /// Act: admit every known variant by spelling and wire code, then attempt admission on unrecognized names and wire codes.
@@ -400,57 +400,74 @@ fn explicit_intent_and_voucher_nonces_enforce_replay_modes_monotonicity_and_nonz
     );
 } // explicit_intent_and_voucher_nonces_enforce_replay_modes_monotonicity_and_nonzero_voucher_bounds
 
-/// Covers: BS32, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: BS32@v2, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed identifier, form descriptor, and conformance check in intent_and_voucher_forms derives total Ord matching its ALL slice and ascending wire_code order.
 /// Arrange: ALL slices of all five identifiers, both form descriptors, and IntentVoucherConformanceCheck.
-/// Act: verify strict ascending Ord and wire_code windows and collect reversed ALL slices into BTreeSet.
+/// Act: collect reversed ALL slices across all eight closed sets into BTreeSet.
 /// Assert: every adjacent pair satisfies w[0] < w[1] and wire_code(w[0]) < wire_code(w[1]) and every BTreeSet reproduces ALL.
 #[test]
 fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
-    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+    fn collect_reversed_set<T: Copy + Ord>(all: &[T]) -> Vec<T> {
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        set.into_iter().collect()
+    }
+
+    fn assert_coded_ord<T: Copy + Ord + std::fmt::Debug>(
+        all: &[T],
+        from_set: &[T],
+        code: fn(T) -> u8,
+    ) {
         assert!(
             all.windows(2)
                 .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
         );
-        let set: BTreeSet<T> = all.iter().rev().copied().collect();
-        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+        assert_eq!(from_set, all);
     }
 
-    // Arrange / Act / Assert
+    // Arrange
+    let domains = IntentAndVoucherDomain::ALL;
+    let encoding_versions = IntentAndVoucherEncodingVersion::ALL;
+    let namespaces = Caip2ChainNamespace::ALL;
+    let actions = IntentActionKind::ALL;
+    let proof_classes = ClaimProofClassIdentifier::ALL;
+    let intent_forms = SignedIntentFormDescriptor::ALL;
+    let voucher_forms = ClaimVoucherFormDescriptor::ALL;
+    let conformance_checks = IntentVoucherConformanceCheck::ALL;
+
+    // Act
+    let domain_set = collect_reversed_set(&domains);
+    let encoding_version_set = collect_reversed_set(&encoding_versions);
+    let namespace_set = collect_reversed_set(&namespaces);
+    let action_set = collect_reversed_set(&actions);
+    let proof_class_set = collect_reversed_set(&proof_classes);
+    let intent_form_set = collect_reversed_set(&intent_forms);
+    let voucher_form_set = collect_reversed_set(&voucher_forms);
+    let check_set = collect_reversed_set(&conformance_checks);
+
+    // Assert
+    assert_coded_ord(&domains, &domain_set, IntentAndVoucherDomain::wire_code);
     assert_coded_ord(
-        &IntentAndVoucherDomain::ALL,
-        IntentAndVoucherDomain::wire_code,
-    );
-    assert_coded_ord(
-        &IntentAndVoucherEncodingVersion::ALL,
+        &encoding_versions,
+        &encoding_version_set,
         IntentAndVoucherEncodingVersion::wire_code,
     );
-    assert_coded_ord(&Caip2ChainNamespace::ALL, Caip2ChainNamespace::wire_code);
-    assert_coded_ord(&IntentActionKind::ALL, IntentActionKind::wire_code);
+    assert_coded_ord(&namespaces, &namespace_set, Caip2ChainNamespace::wire_code);
+    assert_coded_ord(&actions, &action_set, IntentActionKind::wire_code);
     assert_coded_ord(
-        &ClaimProofClassIdentifier::ALL,
+        &proof_classes,
+        &proof_class_set,
         ClaimProofClassIdentifier::wire_code,
     );
     assert_coded_ord(
-        &SignedIntentFormDescriptor::ALL,
+        &intent_forms,
+        &intent_form_set,
         SignedIntentFormDescriptor::wire_code,
     );
     assert_coded_ord(
-        &ClaimVoucherFormDescriptor::ALL,
+        &voucher_forms,
+        &voucher_form_set,
         ClaimVoucherFormDescriptor::wire_code,
     );
-    assert!(
-        IntentVoucherConformanceCheck::ALL
-            .windows(2)
-            .all(|w| w[0] < w[1])
-    );
-    let checks: BTreeSet<IntentVoucherConformanceCheck> = IntentVoucherConformanceCheck::ALL
-        .iter()
-        .rev()
-        .copied()
-        .collect();
-    assert_eq!(
-        checks.into_iter().collect::<Vec<_>>(),
-        IntentVoucherConformanceCheck::ALL
-    );
+    assert!(conformance_checks.windows(2).all(|w| w[0] < w[1]));
+    assert_eq!(check_set, conformance_checks);
 } // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

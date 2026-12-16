@@ -189,7 +189,7 @@ fn product_diagnostics_omit_payload_bytes_and_test_support_constant_time_equalit
     drop(voucher_a);
 } // product_diagnostics_omit_payload_bytes_and_test_support_constant_time_equality_holds
 
-/// Covers: BS32, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
 /// Contract: IntentAndVoucherFormsError::fmt renders secret-free diagnostics across every variant and std::error::Error::source exposes each typed inner callee error via downcast_ref on the five callee-error variants and returns None on all thirty-five local variants.
 /// Arrange: five typed inner callee errors wrapped in their IntentAndVoucherFormsError callee variants plus all thirty-five local variants of IntentAndVoucherFormsError.
 /// Act: format every variant via Display, downcast Error::source() on each of the five callee variants via downcast_ref, and evaluate Error::source() on all thirty-five local variants.

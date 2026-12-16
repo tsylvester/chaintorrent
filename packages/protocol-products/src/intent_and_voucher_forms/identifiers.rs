@@ -352,14 +352,34 @@ impl IntentActionKind {
     /// Returns `true` for control-branch account mutations (`BindHandshakeKey`, `RotatePqKeyCommitment`, `AdmitDevice`, `RescopeDevice`, and `RevokeDevice`, `LC-13`).
     #[must_use]
     pub const fn requires_control_branch(self) -> bool {
-        matches!(
-            self,
+        match self {
             Self::BindHandshakeKey
-                | Self::RotatePqKeyCommitment
-                | Self::AdmitDevice
-                | Self::RescopeDevice
-                | Self::RevokeDevice
-        )
+            | Self::RotatePqKeyCommitment
+            | Self::AdmitDevice
+            | Self::RescopeDevice
+            | Self::RevokeDevice => true,
+            Self::RegisterEnvelopeKeys
+            | Self::RequestGrants
+            | Self::WithdrawGrantRequests
+            | Self::Grant
+            | Self::Mint
+            | Self::Lock
+            | Self::Deliver
+            | Self::WithdrawLapsedLock
+            | Self::Replace
+            | Self::RegisterAsset
+            | Self::RegisterDeployment
+            | Self::AddSidecar
+            | Self::RegisterParameterSet
+            | Self::RetireParameterSet
+            | Self::RegisterEscrow
+            | Self::ClaimEscrow
+            | Self::TransferAuthority
+            | Self::RotateSourceKey
+            | Self::RevokeSourceKey
+            | Self::RotateVerifierKey
+            | Self::RevokeVerifierKey => false,
+        }
     }
 }
 
