@@ -10,7 +10,7 @@ The rules name check **categories**, never tools. Each language binds its own co
 | `lint` | read-only lint (never a `--fix` or `--write` flag) | every session |
 | `format-check` | read-only format check | every session |
 | `doc` | documentation verification over private and public items alike, unresolved cross-references denied | every session |
-| `format` | rewrites one package's layout only | the build roles the `roles` map names |
+| `format` | rewrites one package's layout only | the root session, in a unit's worktree; the build roles and `validate` the `roles` map names |
 | `test` | runs the package's tests and executable documentation examples | the root session; `implement` and `revise` in their worktree |
 | `bench` | runs the package's microbenchmarks | the root session; `implement` and `revise` in their worktree |
 | `advisory` | checks dependencies against an advisory database | the root session |

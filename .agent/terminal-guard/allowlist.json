@@ -39,6 +39,7 @@
     "@bench",
     "@advisory",
     "@fuzz",
+    "@format",
     "node --test",
     "git diff",
     "git log",
@@ -61,7 +62,8 @@
     "implement": ["@test", "@bench", "@format", "mkdir"],
     "revise": ["@test", "@bench", "@format", "mkdir"],
     "lint-complaint": ["@format"],
-    "test-failure": ["@format"]
+    "test-failure": ["@format"],
+    "validate": ["@format"]
   },
   "paths": {
     "mv": [".agent/handoffs/"],
