@@ -1,6 +1,6 @@
 # Discovery: `KdfError` in `kdf-port/error` lacks infallible lifecycle-valid constructors (and `packages/kdf-port/Cargo.toml` omits `tracing`) for `call_kdf` and `IKdfPort::derive`
 
-- **Kind:** discovery report
+- **Kind:** proposed correction
 - **Source:** `gen-kdf-port-call` (`generate` on `packages/kdf-port/src/call`):
 
   > ### Discovery
@@ -42,5 +42,5 @@
   > Model: Claude Opus 4.6 (thinking)
 
 - **Blocks:** `packages/kdf-port/src/call` (`kdf-port/call`), `concrete-kdf-kmac256`, and `concrete-kdf-blake3-keyed`
-- **Status:** `open`
-- **Resolution:** Pending owner review (`Status: released` releases the proposed correction to `kdf-port/error`, `kdf-port/port`, and `packages/kdf-port/Cargo.toml`).
+- **Status:** `released`
+- **Resolution:** Released by owner (`Approved/released.`); queued for `correction` (`applyCorrection`) and `revise` on `kdf-port/error`, `kdf-port/port`, and `packages/kdf-port/Cargo.toml` once in-flight `kdf-port/port` and `Cargo.lock` units finish.
