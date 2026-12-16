@@ -1,3 +1,5 @@
-    Blocking waiting for file lock on build directory
-    Checking proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-proof-port-error\packages\proof-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.11s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-idempotency-port-sub\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-idempotency-port-sub\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-idempotency-port-sub\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-idempotency-port-sub\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.51s
