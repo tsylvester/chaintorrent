@@ -1,88 +1,40 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.13s
-     Running unittests src\lib.rs (.agent\worktrees\tf-adapter-entropy-os-adapter\target\debug\deps\adapter_entropy_os-1ab33943caaaec51.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.45s
+     Running unittests src\lib.rs (.agent\worktrees\impl-signature-port-declaration\target\debug\deps\signature_port-062902edaf0f3e77.exe)
 
-running 55 tests
-test adapter::test::admits_draw_byte_length_enforces_holder_handle_scope_endpoints ... ok
-test adapter::test::debug_formats_non_secret_adapter_bounds_and_omits_draw_source ... ok
-test adapter::test_contracts::live_os_csprng_port_contract_runner_verifies_full_and_narrowed_kernel_handles ... ignored, out-of-band live OS CSPRNG port-contract verification executed by orchestrate
-test adapter::test::encode_drawn_entropy_output_packages_wrapper_and_frame_refusals_and_encodes_memory_only_draws ... ok
-test adapter::test::resolve_adapter_draw_forms_projects_admitted_forms_and_packages_scope_refusals ... ok
-test adapter::test::try_new_refuses_settings_wider_than_declaration_handle_scope ... ok
-test adapter::test::try_new_narrows_declaration_to_settings_and_exposes_inspection_accessors ... ok
-test adapter::test::try_narrow_handle_scope_refuses_widening_and_narrows_monotonically_preserving_draw_source ... ok
-test adapter::test::fill_os_csprng_bytes_packages_kernel_failures_and_fills_exact_byte_lengths ... ok
-test declaration::test::declaration_admits_draw_byte_length_enforces_holder_handle_scope_within_os_domain ... ok
-test declaration::test::declaration_scope_satisfies_canonical_ord_and_btreeset_ordering ... ok
-test adapter::test_invoke_draw::invoke_surfaces_confined_csprng_failure_as_pre_effect_member_source_with_warn_telemetry ... ok
-test adapter::test_invoke_draw::invoke_refuses_malformed_request_receipt_before_csprng_with_recoverable_member_error ... ok
-test declaration::test::declaration_try_new_admitted_settings_narrows_scoped_declaration_while_preserving_member_domain ... ok
-test adapter::test_invoke::invoke_refuses_unaccepted_receipt_forms_before_decode_or_csprng_and_emits_bound_telemetry ... ok
-test declaration::test::declaration_try_new_explicit_draw_bounds_admits_boundary_and_interior_intervals ... ok
-test declaration::test::declaration_try_new_explicit_draw_bounds_refuses_zero_min_ceiling_breach_and_inverted_intervals ... ok
-test adapter::test_invoke_draw::invoke_draws_memory_only_secret_wrapped_entropy_output_and_emits_secret_free_info_telemetry ... ok
-test declaration::test::declaration_try_new_full_member_domain_binds_full_static_bounds_and_metadata ... ok
-test declaration::test_declare_and_error::declare_os_entropy_refuses_invalid_explicit_bounds_and_admits_all_valid_scope_variants ... ok
-test declaration::test_declare_and_error::declaration_error_formats_secret_free_diagnostics_and_exposes_port_declaration_source ... ok
-test declaration::test_narrow_and_forms::declaration_try_narrow_draw_bounds_narrows_monotonically_and_refuses_widening ... ok
-test declaration::test_narrow_and_forms::declaration_resolve_draw_forms_refuses_zero_ceiling_breach_and_out_of_scope_widths ... ok
-test declaration::test_narrow_and_forms::declaration_resolve_draw_forms_projects_slot_and_memory_only_secret_forms_with_checked_frame_lengths ... ok
-test error::test::os_csprng_failure_from_getrandom_error_captures_width_and_live_vendor_error ... ok
-test error::test::os_csprng_failure_debug_and_display_emit_secret_free_diagnostics_without_vendor_field_layout ... ok
-test declaration::test_narrow_and_forms::declaration_try_narrow_to_settings_narrows_monotonically_and_refuses_widening ... ok
-test error::test::os_entropy_error_display_and_error_source_format_diagnostics_and_confine_vendor_error ... ok
-test error::test::os_entropy_error_identifier_kind_name_and_disposition_classify_all_closed_variants ... ok
-test error::test::os_entropy_error_kernel_csprng_from_getrandom_wraps_confined_failure ... ok
-test error::test_packaging::os_entropy_error_into_entropy_error_and_from_package_all_variants_with_matching_dispositions ... ok
-test error::test_packaging::os_entropy_error_package_getrandom_and_kernel_csprng_failures_preserve_pre_effect_member_sources ... ok
-test error::test_packaging::os_entropy_error_package_request_receipt_declaration_scope_and_output_product_separate_dispositions ... ok
-test error::test_packaging::os_entropy_error_recover_from_entropy_error_returns_none_on_refusal_details_and_foreign_member_sources ... ok
-test settings::test::json_value_kind_display_formats_canonical_kind_spellings ... ok
-test settings::test::json_value_kind_name_returns_distinct_canonical_spellings_for_all_variants ... ok
-test settings::test::json_value_kind_satisfies_canonical_ord_and_btreeset_ordering ... ok
-test settings::test::json_value_kind_try_from_name_and_try_from_admit_all_canonical_spellings ... ok
-test settings::test::json_value_kind_try_from_name_refuses_unknown_and_non_canonical_spellings ... ok
-test settings::test::payload_try_from_json_admits_empty_json_object ... ok
-test settings::test::payload_try_from_json_refuses_all_non_object_json_kinds ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_admits_empty_object_and_binds_holder_scope ... ok
-test settings::test::payload_try_from_json_refuses_unexpected_keys_in_lexicographical_order ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_invalid_draw_bounds_after_empty_object_admission ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_non_object_documents_before_checking_params ... ok
-test settings::test_admit_and_refusal::admit_os_entropy_settings_refuses_unexpected_keys_before_checking_params ... ok
-test settings::test_admit_and_refusal::configuration_refusal_formats_secret_free_diagnostics_and_chains_declaration_source ... ok
-test settings::test_settings::settings_admits_draw_byte_length_enforces_holder_interval_within_wider_os_domain ... ok
-test settings::test_settings::settings_try_narrow_handle_scope_narrows_monotonically_and_refuses_widening ... ok
-test settings::test_settings::settings_try_new_constructs_holder_scoped_settings_and_exposes_accessors ... ok
-test settings::test_settings::settings_try_new_refuses_zero_min_ceiling_breach_and_inverted_draw_bounds ... ok
-test adapter::test_contracts::producer_contract_runner_verifies_os_entropy_adapter_across_full_and_narrowed_scopes ... ok
-test adapter::test_contracts::consumer_contract_runner_verifies_os_entropy_adapter_boundaries_and_malformed_frames ... ok
-test adapter::test_contracts::deterministic_port_contract_runner_verifies_seeded_replay_narrowed_scope_and_injected_faults ... ok
-test settings::test_admit_and_refusal::proptest_generators_and_fuzz_seed_corpus_enforce_settings_admission_contracts ... ok
+running 17 tests
+test declaration::test_layers_and_descriptors::layer_context_replay_and_secret_material_policies_hold ... ok
+test declaration::test_layers_and_descriptors::replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invariants ... ok
+test declaration::test_layers_and_descriptors::layer_role_admits_exact_declared_schemes_per_layer ... ok
+test declaration::test::identifiers_round_trip_spellings_and_nonzero_wire_codes_and_refuse_unknowns ... ok
+test declaration::test_layers_and_descriptors::form_descriptors_project_static_metadata_inheritance_and_boundary_admissions ... ok
+test declaration::test_plan_declaration_and_conformance::member_declaration_validates_strictly_by_scheme_id_without_matching_member_identifier ... ok
+test declaration::test_scheme_bounds::byte_width_bounds_validate_intervals_and_membership ... ok
+test declaration::test_plan_declaration_and_conformance::stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds ... ok
+test declaration::test_scheme_bounds::scheme_collaborator_isolation_and_discrete_key_widths_hold_across_all_eight_schemes ... ok
+test declaration::test_public_products::public_products_try_new_refuse_violated_domain_invariants ... ok
+test declaration::test_public_products::public_products_encode_inspect_decode_and_refuse_malformed_wire_frames ... ok
+test declaration::test::closed_sets_and_ordered_records_ascend_deterministically ... ok
+test declaration::test_signing_key_and_single_use::signing_key_and_single_use_material_encode_inspect_decode_and_render_secret_free ... ok
+test declaration::test_signing_key_and_single_use::signing_key_try_new_refuses_violated_key_and_s40_invariants ... ok
+test declaration::test_signing_key_and_single_use::signing_key_and_single_use_keyed_digest_commit_recovery_and_slot_dispatch_hold ... ok
+test declaration::test_public_product_digests::public_products_compute_domain_separated_and_chunked_kmac256_digests_and_refuse_invalid_params ... ok
+test declaration::test_plan_declaration_and_conformance::conformance_runner_replays_regressions_detects_violations_and_passes_all_forms_and_fuzz_fixtures ... ok
 
-test result: ok. 54 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
-   Doc-tests adapter_entropy_os
+   Doc-tests signature_port
 
-running 14 tests
-test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyDeclarationError (line 68) ... ok
-test packages\adapter-entropy-os\src\error\mock.rs - error::mock::build_os_csprng_failure (line 48) ... ok
-test packages\adapter-entropy-os\src\error\interface.rs - error::interface::OsEntropyError (line 31) ... ok
-test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyResolvedForms (line 125) ... ok
-test packages\adapter-entropy-os\src\error\interface.rs - error::interface::OsEntropyError (line 83) ... ok
-test packages\adapter-entropy-os\src\declaration\interface.rs - declaration::interface::OsEntropyDeclaration (line 224) ... ok
-test packages\adapter-entropy-os\src\settings\mod.rs - settings::admit_os_entropy_settings (line 332) ... ok
-test packages\adapter-entropy-os\src\adapter\interface.rs - adapter::interface::OsEntropyAdapter (line 50) ... ok
-test packages\adapter-entropy-os\src\adapter\interface.rs - adapter::interface::OsEntropyAdapter (line 150) ... ok
-test packages\adapter-entropy-os\src\declaration\mod.rs - declaration::declare_os_entropy (line 385) ... ok
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::AdmitOsEntropySettingsPayload (line 122) ... ok
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropySettings (line 175) ... ok
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropyConfigurationRefusal (line 67) ... ok
-test packages\adapter-entropy-os\src\settings\interface.rs - settings::interface::OsEntropyJsonValueKind (line 22) ... ok
+running 5 tests
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureLayerRole (line 319) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureIdentifier (line 211) ... ok
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SingleUseSigningMaterial (line 98) ... ok
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SignatureMemberDeclaration (line 432) ... ok
+test packages\signature-port\src\declaration\interface_error.rs - declaration::interface_error::SignatureDeclarationError (line 30) ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 5.01s; merged doctests compilation took 4.84s
+all doctests ran in 18.75s; merged doctests compilation took 18.63s

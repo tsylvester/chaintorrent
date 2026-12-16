@@ -201,3 +201,177 @@
 //!
 //! Branches (canonical closed-set ordering across all thirteen identifier enums, `SignatureByteWidthBounds`, `SignatureReplayBinding`, all five form-descriptor enums, `SignatureSlotInheritance`, `SignatureOutputFormInheritance`, `SignatureStagePlanParams`, `SignatureMemberDeclaration`, and `#[cfg(any(test, feature = "test-support"))]` `SignatureDeclarationConformanceCheck`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod codec;
+mod descriptors;
+mod descriptors_message_and_outputs;
+mod error_fmt;
+mod identifiers;
+mod identifiers_layer_and_replay;
+mod interface;
+mod interface_descriptors;
+mod interface_error;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_transcript_and_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products_and_plan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod plan_and_declaration;
+mod public_products;
+mod signing_products;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_layers_and_descriptors;
+#[cfg(test)]
+mod test_plan_declaration_and_conformance;
+#[cfg(test)]
+mod test_public_product_digests;
+#[cfg(test)]
+mod test_public_products;
+#[cfg(test)]
+mod test_scheme_bounds;
+#[cfg(test)]
+mod test_signing_key_and_single_use;
+
+pub use self::interface::{
+    COMPOSITE_MLDSA65_P384_EXPANDED_SIGNING_KEY_BYTES,
+    COMPOSITE_MLDSA87_P384_EXPANDED_SIGNING_KEY_BYTES, COMPOSITE_P384_SEED_SIGNING_KEY_BYTES,
+    ECDSA_P256_SIGNING_KEY_BYTES, ECDSA_P384_SIGNING_KEY_BYTES, ED25519_SIGNING_KEY_BYTES,
+    MAX_DECLARED_COMPONENT_EXCLUSIONS, MAX_SIGNATURE_DOMAIN_CONTEXT_BYTES,
+    MAX_SIGNATURE_MESSAGE_BYTES, MESSAGE_DIGEST_CHUNK_BYTES, MIN_NON_EMPTY_DOMAIN_CONTEXT_BYTES,
+    MIN_SIGNATURE_MESSAGE_BYTES, ML_DSA_65_EXPANDED_SIGNING_KEY_BYTES,
+    ML_DSA_87_EXPANDED_SIGNING_KEY_BYTES, ML_DSA_SEED_SIGNING_KEY_BYTES,
+    SECP256K1_SIGNING_KEY_BYTES, SIGNATURE_DECLARATION_CHUNK_DIGEST_CUSTOMIZATION,
+    SIGNATURE_DECLARATION_KEYED_DIGEST_CUSTOMIZATION, SignatureByteWidthBounds,
+    SignatureByteWidthBoundsConstructorParams, SignatureByteWidthBoundsTryNewReturn,
+    SignatureCollaboratorSet, SignatureCollaboratorSetAdmissionReturn, SignatureContextPolicy,
+    SignatureContextPolicyAdmissionReturn, SignatureDeclarationDomain,
+    SignatureDeclarationDomainAdmissionReturn, SignatureEffectProfile,
+    SignatureEffectProfileAdmissionReturn, SignatureEncodingVersion,
+    SignatureEncodingVersionAdmissionReturn, SignatureIdentifier,
+    SignatureIdentifierAdmissionReturn, SignatureInheritedProperty,
+    SignatureInheritedPropertyAdmissionReturn, SignatureInputSlot,
+    SignatureInputSlotAdmissionReturn, SignatureKeyUsageIsolation,
+    SignatureKeyUsageIsolationAdmissionReturn, SignatureLayerRole,
+    SignatureLayerRoleAdmissionReturn, SignatureOperationKind,
+    SignatureOperationKindAdmissionReturn, SignatureReplayBinding, SignatureReplayBindingKind,
+    SignatureReplayBindingKindAdmissionReturn, SignatureReplayBindingValidationReturn,
+    SignatureSlotRelation, SignatureSlotRelationAdmissionReturn,
+};
+pub use self::interface_descriptors::{
+    DigitalSignatureFormDescriptor, DigitalSignatureFormDescriptorAdmissionReturn,
+    SignatureMessageFormDescriptor, SignatureMessageFormDescriptorAdmissionReturn,
+    SignatureOutputFormInheritance, SignatureSlotInheritance, SignatureVerificationFormDescriptor,
+    SignatureVerificationFormDescriptorAdmissionReturn, SigningKeyFormDescriptor,
+    SigningKeyFormDescriptorAdmissionReturn, VerifyingKeyFormDescriptor,
+    VerifyingKeyFormDescriptorAdmissionReturn,
+};
+pub use self::interface_error::SignatureDeclarationError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    DigitalSignatureProductStrategy, SignatureDeclarationConformanceCheck,
+    SignatureDeclarationConformanceDeps, SignatureDeclarationConformanceError,
+    SignatureDeclarationConformanceFn, SignatureDeclarationConformanceParams,
+    SignatureDeclarationConformancePayload, SignatureDeclarationConformanceReturn,
+    SignatureDeclarationConformanceSuccessReturn, SignatureDeclarationFuzzRegressionCase,
+    SignatureDeclarationProductSample, SignatureDeclarationRegressionCase,
+    SignatureMessageProductStrategy, SignatureVerificationProductStrategy,
+    SigningKeyProductStrategy, SingleUseSigningMaterialStrategy, VerifyingKeyProductStrategy,
+};
+pub use self::interface_products::{
+    CompositeComponentKeyCommitments, DigitalSignatureConstructorParams,
+    DigitalSignatureDecodeReceiptReturn, DigitalSignatureProduct,
+    DigitalSignatureProductTryNewReturn, DigitalSignatureReceiptParams, DigitalSignatureView,
+    SignatureMemberDeclaration, SignatureMemberDeclarationParams,
+    SignatureMemberDeclarationTryNewReturn, SignatureMessageConstructorParams,
+    SignatureMessageDecodeReceiptReturn, SignatureMessageProduct,
+    SignatureMessageProductTryNewReturn, SignatureMessageReceiptParams, SignatureMessageView,
+    SignatureProductKeyedDigestReturn, SignatureStagePlanParams, SignatureStagePlanParamsInput,
+    SignatureStagePlanParamsTryNewReturn, SignatureVerificationConstructorParams,
+    SignatureVerificationDecodeReceiptReturn, SignatureVerificationProduct,
+    SignatureVerificationProductTryNewReturn, SignatureVerificationReceiptParams,
+    SignatureVerificationView, SigningKeyConstructorParams, SigningKeyDecodeReceiptReturn,
+    SigningKeyDigestParams, SigningKeyProduct, SigningKeyProductTryNewReturn,
+    SigningKeyReceiptParams, SigningKeyView, SigningMaterialSlot, SingleUseSigningMaterial,
+    SingleUseSigningMaterialCommitError, SingleUseSigningMaterialCommitReturn,
+    SingleUseSigningMaterialTryNewReturn, VerifyingKeyConstructorParams,
+    VerifyingKeyDecodeReceiptReturn, VerifyingKeyProduct, VerifyingKeyProductTryNewReturn,
+    VerifyingKeyReceiptParams, VerifyingKeyView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompositeComponentKeyCommitmentsOverrides, SignatureByteWidthBoundsConstructorParamsOverrides,
+    SignatureOutputFormInheritanceOverrides, SignatureSlotInheritanceOverrides,
+    SigningKeyConstructorParamsOverrides, SigningKeyDigestParamsOverrides,
+    SigningKeyReceiptParamsOverrides, SigningKeyViewOverrides,
+    SingleUseSigningMaterialCommitErrorOverrides, VerifyingKeyConstructorParamsOverrides,
+    VerifyingKeyReceiptParamsOverrides, VerifyingKeyViewOverrides,
+    build_composite_component_key_commitments, build_signature_byte_width_bounds,
+    build_signature_byte_width_bounds_constructor_params, build_signature_output_form_inheritance,
+    build_signature_slot_inheritance, build_signing_key_constructor_params,
+    build_signing_key_digest_params, build_signing_key_product, build_signing_key_receipt_params,
+    build_signing_key_view, build_single_use_signing_material,
+    build_single_use_signing_material_commit_error, build_verifying_key_constructor_params,
+    build_verifying_key_product, build_verifying_key_receipt_params, build_verifying_key_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    SignatureDeclarationConformanceDepsOverrides, SignatureDeclarationConformanceParamsOverrides,
+    SignatureDeclarationConformancePayloadOverrides,
+    SignatureDeclarationConformanceSuccessReturnOverrides,
+    SignatureDeclarationFuzzRegressionCaseOverrides, SignatureDeclarationRegressionCaseOverrides,
+    build_signature_declaration_conformance_deps, build_signature_declaration_conformance_params,
+    build_signature_declaration_conformance_payload,
+    build_signature_declaration_conformance_success_return,
+    build_signature_declaration_fuzz_regression_case, build_signature_declaration_regression_case,
+    mock_run_signature_declaration_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_signature_declaration_form_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_signing_key_product, arb_malformed_single_use_signing_material,
+    arb_malformed_verifying_key_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_transcript_and_outputs::{
+    arb_malformed_digital_signature_product, arb_malformed_signature_message_product,
+    arb_malformed_signature_verification_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_products_and_plan::{
+    DigitalSignatureConstructorParamsOverrides, DigitalSignatureReceiptParamsOverrides,
+    DigitalSignatureViewOverrides, SignatureMemberDeclarationParamsOverrides,
+    SignatureMessageConstructorParamsOverrides, SignatureMessageReceiptParamsOverrides,
+    SignatureMessageViewOverrides, SignatureStagePlanParamsInputOverrides,
+    SignatureVerificationConstructorParamsOverrides, SignatureVerificationReceiptParamsOverrides,
+    SignatureVerificationViewOverrides, build_digital_signature_constructor_params,
+    build_digital_signature_product, build_digital_signature_receipt_params,
+    build_digital_signature_view, build_signature_member_declaration,
+    build_signature_member_declaration_params, build_signature_message_constructor_params,
+    build_signature_message_product, build_signature_message_receipt_params,
+    build_signature_message_view, build_signature_stage_plan_params,
+    build_signature_stage_plan_params_input, build_signature_verification_constructor_params,
+    build_signature_verification_product, build_signature_verification_receipt_params,
+    build_signature_verification_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_digital_signature_product, arb_digital_signature_product_for_form,
+    arb_signature_message_product, arb_signature_message_product_for_form,
+    arb_signature_verification_product, arb_signature_verification_product_for_form,
+    arb_signing_key_product, arb_signing_key_product_for_form, arb_single_use_signing_material,
+    arb_single_use_signing_material_for_form, arb_verifying_key_product,
+    arb_verifying_key_product_for_form,
+};
