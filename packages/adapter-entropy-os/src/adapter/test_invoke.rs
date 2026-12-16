@@ -1,23 +1,21 @@
-//! Unit tests proving `<OsEntropyAdapter as IEntropyPort>::invoke` receipt-form acceptance (`BRANCH-INVOKE-RECEIPT-FORM-REFUSAL`), malformed-receipt refusal (`BRANCH-INVOKE-MALFORMED-REQUEST-RECEIPT`), and scoped `tracing` telemetry subscriber fixtures.
+//! Unit tests proving `<OsEntropyAdapter as IEntropyPort>::invoke` receipt-form acceptance (`BRANCH-INVOKE-RECEIPT-FORM-REFUSAL`) and scoped `tracing` telemetry subscriber fixtures.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use boundary_wrappers::idempotency_primitives::{
     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
     StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
 };
 use entropy_port::declaration::{
-    ENTROPY_REQUEST_ENCODING_TAG, EntropyDeclarationError, EntropyInputOverrides,
-    EntropyPlanParamsOverrides, EntropyRequestFormDescriptor,
-    EntropyRequestFormDescriptorOverrides, build_entropy_input, build_entropy_plan_params,
-    build_entropy_request_form_descriptor, wrap_malformed_entropy_request_product,
+    EntropyInputOverrides, EntropyPlanParamsOverrides, EntropyRequestFormDescriptor,
+    build_entropy_input, build_entropy_plan_params, wrap_malformed_entropy_request_product,
 };
 use entropy_port::error::{
-    EntropyCauseKind, EntropyDisposition, EntropyError, EntropyMemberSourceParamsOverrides,
-    EntropyRefusalDetail, EntropyRefusalParamsOverrides, EntropySlot,
-    build_entropy_member_source_params, build_entropy_refusal_params,
+    EntropyCauseKind, EntropyDisposition, EntropyError, EntropyRefusalDetail,
+    EntropyRefusalParamsOverrides, EntropySlot, build_entropy_refusal_params,
 };
 use entropy_port::port::{
     EntropyInvocationEnvelope, EntropyPortParams, EntropyPortParamsOverrides, EntropyPortPayload,
@@ -25,8 +23,10 @@ use entropy_port::port::{
     build_entropy_port_payload,
 };
 use tracing::field::{Field, Visit};
+use tracing::level_filters::LevelFilter;
 use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Level, Metadata, Subscriber};
+use tracing::subscriber::Interest;
+use tracing::{Dispatch, Event, Level, Metadata, Subscriber};
 
 use crate::declaration::{
     OsEntropyDeclarationConstructorParamsOverrides, build_os_entropy_declaration,
@@ -92,14 +92,14 @@ impl AdapterTelemetrySubscriber {
             events: Mutex::new(Vec::new()),
         })
     }
-}
 
-impl Subscriber for AdapterTelemetrySubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
+    pub(super) fn with_captured_telemetry<T>(self: &Arc<Self>, operation: impl FnOnce() -> T) -> T {
+        let _ = ensure_persistent_telemetry_dispatch();
+        let _thread_guard = ThreadTelemetryCaptureGuard::enter(Arc::clone(self));
+        operation()
     }
 
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
+    fn record_new_span(&self, span: &Attributes<'_>) -> Id {
         let id = self.next_id.fetch_add(1, Ordering::SeqCst);
         let mut visitor = TelemetryFieldVisitor::default();
         span.record(&mut visitor);
@@ -116,7 +116,7 @@ impl Subscriber for AdapterTelemetrySubscriber {
         Id::from_u64(id)
     }
 
-    fn record(&self, span: &Id, values: &Record<'_>) {
+    fn record_values(&self, span: &Id, values: &Record<'_>) {
         if let Some(entry) = self
             .spans
             .lock()
@@ -127,9 +127,7 @@ impl Subscriber for AdapterTelemetrySubscriber {
         }
     }
 
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
+    fn record_event(&self, event: &Event<'_>) {
         let parent_span_id = if let Some(explicit) = event.parent() {
             Some(explicit.into_u64())
         } else if event.is_contextual() {
@@ -153,7 +151,7 @@ impl Subscriber for AdapterTelemetrySubscriber {
             });
     }
 
-    fn enter(&self, span: &Id) {
+    fn record_enter(&self, span: &Id) {
         let raw_id = span.into_u64();
         if let Some(entry) = self
             .spans
@@ -169,7 +167,7 @@ impl Subscriber for AdapterTelemetrySubscriber {
             .push(raw_id);
     }
 
-    fn exit(&self, span: &Id) {
+    fn record_exit(&self, span: &Id) {
         let raw_id = span.into_u64();
         if let Some(entry) = self
             .spans
@@ -186,6 +184,95 @@ impl Subscriber for AdapterTelemetrySubscriber {
             .pop();
         assert_eq!(popped, Some(raw_id));
     }
+}
+
+thread_local! {
+    static THREAD_ACTIVE_SUBSCRIBER: RefCell<Option<Arc<AdapterTelemetrySubscriber>>> =
+        const { RefCell::new(None) };
+}
+
+static PERSISTENT_TELEMETRY_DISPATCH: OnceLock<Dispatch> = OnceLock::new();
+
+struct ThreadTelemetryCaptureGuard {
+    previous: Option<Arc<AdapterTelemetrySubscriber>>,
+}
+
+impl ThreadTelemetryCaptureGuard {
+    fn enter(subscriber: Arc<AdapterTelemetrySubscriber>) -> Self {
+        let previous = THREAD_ACTIVE_SUBSCRIBER.with(|slot| slot.borrow_mut().replace(subscriber));
+        Self { previous }
+    }
+}
+
+impl Drop for ThreadTelemetryCaptureGuard {
+    fn drop(&mut self) {
+        let restored = self.previous.take();
+        THREAD_ACTIVE_SUBSCRIBER.with(|slot| {
+            *slot.borrow_mut() = restored;
+        });
+    }
+}
+
+struct ThreadScopedTelemetrySubscriber;
+
+impl ThreadScopedTelemetrySubscriber {
+    fn current_thread_subscriber() -> Option<Arc<AdapterTelemetrySubscriber>> {
+        THREAD_ACTIVE_SUBSCRIBER.with(|slot| slot.borrow().clone())
+    }
+}
+
+impl Subscriber for ThreadScopedTelemetrySubscriber {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::sometimes()
+    }
+
+    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
+        THREAD_ACTIVE_SUBSCRIBER.with(|slot| slot.borrow().is_some())
+    }
+
+    fn max_level_hint(&self) -> Option<LevelFilter> {
+        Some(LevelFilter::TRACE)
+    }
+
+    fn new_span(&self, span: &Attributes<'_>) -> Id {
+        Self::current_thread_subscriber()
+            .map_or_else(|| Id::from_u64(u64::MAX), |sub| sub.record_new_span(span))
+    }
+
+    fn record(&self, span: &Id, values: &Record<'_>) {
+        if let Some(sub) = Self::current_thread_subscriber() {
+            sub.record_values(span, values);
+        }
+    }
+
+    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
+
+    fn event(&self, event: &Event<'_>) {
+        if let Some(sub) = Self::current_thread_subscriber() {
+            sub.record_event(event);
+        }
+    }
+
+    fn enter(&self, span: &Id) {
+        if let Some(sub) = Self::current_thread_subscriber() {
+            sub.record_enter(span);
+        }
+    }
+
+    fn exit(&self, span: &Id) {
+        if let Some(sub) = Self::current_thread_subscriber() {
+            sub.record_exit(span);
+        }
+    }
+}
+
+pub(super) fn ensure_persistent_telemetry_dispatch() -> &'static Dispatch {
+    PERSISTENT_TELEMETRY_DISPATCH.get_or_init(|| {
+        let dispatch = Dispatch::new(ThreadScopedTelemetrySubscriber);
+        tracing::dispatcher::set_global_default(dispatch.clone())
+            .expect("global thread-scoped telemetry dispatch installs once per test binary");
+        dispatch
+    })
 }
 
 /// Covers: CR-05, BRANCH-INVOKE-RECEIPT-FORM-REFUSAL
@@ -269,17 +356,16 @@ fn invoke_refuses_unaccepted_receipt_forms_before_decode_or_csprng_and_emits_bou
         let subscriber = AdapterTelemetrySubscriber::new();
 
         // Act
-        let (stack_empty_before_poll, outcome) =
-            tracing::subscriber::with_default(subscriber.clone(), || {
-                let future = port_handle.invoke(params, payload);
-                let stack_empty = subscriber
-                    .active_stack
-                    .lock()
-                    .expect("active_stack mutex not poisoned")
-                    .is_empty();
-                let polled = poll_future_to_completion(future);
-                (stack_empty, polled)
-            });
+        let (stack_empty_before_poll, outcome) = subscriber.with_captured_telemetry(|| {
+            let future = port_handle.invoke(params, payload);
+            let stack_empty = subscriber
+                .active_stack
+                .lock()
+                .expect("active_stack mutex not poisoned")
+                .is_empty();
+            let polled = poll_future_to_completion(future);
+            (stack_empty, polled)
+        });
 
         // Assert
         assert!(stack_empty_before_poll, "{case_name}");
@@ -403,18 +489,17 @@ pub(super) fn invoke_and_assert_member_error_warn(
     params: EntropyPortParams,
     payload: EntropyPortPayload,
     expected: &ExpectedMemberWarnCase,
-) {
+) -> EntropyError {
     let subscriber = AdapterTelemetrySubscriber::new();
-    let (stack_empty_before_poll, outcome) =
-        tracing::subscriber::with_default(subscriber.clone(), || {
-            let future = adapter.invoke(params, payload);
-            let stack_empty = subscriber
-                .active_stack
-                .lock()
-                .expect("active_stack mutex not poisoned")
-                .is_empty();
-            (stack_empty, poll_future_to_completion(future))
-        });
+    let (stack_empty_before_poll, outcome) = subscriber.with_captured_telemetry(|| {
+        let future = adapter.invoke(params, payload);
+        let stack_empty = subscriber
+            .active_stack
+            .lock()
+            .expect("active_stack mutex not poisoned")
+            .is_empty();
+        (stack_empty, poll_future_to_completion(future))
+    });
 
     assert!(stack_empty_before_poll);
     let actual_error = outcome.expect_err("member-error invoke path must return Err");
@@ -471,53 +556,5 @@ pub(super) fn invoke_and_assert_member_error_warn(
             .map(String::as_str),
         Some(expected.request_form.to_string().as_str())
     );
+    actual_error
 }
-
-/// Covers: CR-05, BRANCH-INVOKE-MALFORMED-REQUEST-RECEIPT
-/// Contract: when accept_entropy admits the slot descriptors and EntropyRequestProduct::decode_receipt rejects a malformed canonical frame, <OsEntropyAdapter as IEntropyPort>::invoke packages OsEntropyError::RequestReceipt under ValueRefusal prior to any OS CSPRNG read, emits a structured WARN event, and drops the span guard synchronously.
-/// Arrange: 32..=64 InjectedFailure OsEntropyAdapter, accepted 32-byte EntropyPortParams, and a malformed 32-byte FreshDraw EntropyRequestProduct carrying invalid leading tag 0xFF.
-/// Act: invoke the adapter inside AdapterTelemetrySubscriber and poll the returned EntropyCallFuture.
-/// Assert: resolves to ValueRefusal EntropyError recovering OsEntropyError::RequestReceipt(InvalidRequestEncodingTag { expected_tag: 0xE0, actual_tag: 0xFF }), with one "entropy_port.os.invoke" span exited before polling and one child WARN event carrying duration_micros, disposition="value_refusal", cause_kind="member_source", member_error_kind="request_receipt", and request_form="entropy_request:fresh_draw:32B".
-#[test]
-fn invoke_refuses_malformed_request_receipt_before_csprng_with_recoverable_member_error() {
-    // Arrange
-    let declaration =
-        build_os_entropy_declaration(OsEntropyDeclarationConstructorParamsOverrides::default());
-    let adapter = OsEntropyAdapter::new_injected_failure_for_test(declaration, 73);
-    let params = build_entropy_port_params(EntropyPortParamsOverrides::default());
-    let request_form =
-        build_entropy_request_form_descriptor(EntropyRequestFormDescriptorOverrides::default());
-    let malformed_request =
-        wrap_malformed_entropy_request_product(request_form, vec![0xFF_u8, 1, 32, 0, 0, 0]);
-    let payload = build_entropy_port_payload(EntropyPortPayloadOverrides {
-        envelope: Some(EntropyInvocationEnvelope::Fresh(build_entropy_input(
-            EntropyInputOverrides {
-                request: Some(malformed_request),
-            },
-        ))),
-        ..Default::default()
-    });
-    let expected_member =
-        OsEntropyError::RequestReceipt(EntropyDeclarationError::InvalidRequestEncodingTag {
-            expected_tag: ENTROPY_REQUEST_ENCODING_TAG,
-            actual_tag: 0xFF_u8,
-        });
-    let expected_case = ExpectedMemberWarnCase {
-        expected_outer: EntropyError::from_member_source(build_entropy_member_source_params(
-            expected_member,
-            EntropyMemberSourceParamsOverrides {
-                disposition: Some(EntropyDisposition::ValueRefusal),
-            },
-        )),
-        expected_member,
-        disposition: "value_refusal",
-        member_error_kind: "request_receipt",
-        request_form,
-    };
-
-    // Act
-    invoke_and_assert_member_error_warn(&adapter, params, payload, &expected_case);
-
-    // Assert
-    assert_eq!(expected_case.expected_member.kind_name(), "request_receipt");
-} // invoke_refuses_malformed_request_receipt_before_csprng_with_recoverable_member_error

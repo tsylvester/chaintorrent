@@ -31,6 +31,7 @@ use crate::settings::{OsEntropySettingsConstructorParamsOverrides, build_os_entr
 use super::interface::OsEntropyAdapter;
 use super::mock::{OsEntropyAdapterConstructorParamsOverrides, build_os_entropy_adapter};
 use super::test::poll_future_to_completion;
+use super::test_invoke::ensure_persistent_telemetry_dispatch;
 
 /// Covers: CR-05, BRANCH-INVOKE-DRAW-SUCCESS
 /// Contract: run_entropy_producer_contract verifies that OsEntropyAdapter emits canonical memory-only SecretRandomBytes outputs passing decode_receipt and secret-free descriptor-only diagnostics across 1..=4096 full-domain and 32..=64 holder-scoped declarations.
@@ -40,6 +41,7 @@ use super::test::poll_future_to_completion;
 #[test]
 fn producer_contract_runner_verifies_os_entropy_adapter_across_full_and_narrowed_scopes() {
     // Arrange
+    let _ = ensure_persistent_telemetry_dispatch();
     let full_declaration =
         build_os_entropy_declaration(OsEntropyDeclarationConstructorParamsOverrides {
             scope: Some(OsEntropyDeclarationScope::FullMemberDomain),
@@ -105,6 +107,7 @@ fn producer_contract_runner_verifies_os_entropy_adapter_across_full_and_narrowed
 #[test]
 fn consumer_contract_runner_verifies_os_entropy_adapter_boundaries_and_malformed_frames() {
     // Arrange
+    let _ = ensure_persistent_telemetry_dispatch();
     let full_declaration =
         build_os_entropy_declaration(OsEntropyDeclarationConstructorParamsOverrides {
             scope: Some(OsEntropyDeclarationScope::FullMemberDomain),
@@ -176,6 +179,7 @@ fn consumer_contract_runner_verifies_os_entropy_adapter_boundaries_and_malformed
 #[test]
 fn deterministic_port_contract_runner_verifies_seeded_replay_narrowed_scope_and_injected_faults() {
     // Arrange
+    let _ = ensure_persistent_telemetry_dispatch();
     let full_declaration =
         build_os_entropy_declaration(OsEntropyDeclarationConstructorParamsOverrides {
             scope: Some(OsEntropyDeclarationScope::FullMemberDomain),
@@ -242,6 +246,7 @@ fn deterministic_port_contract_runner_verifies_seeded_replay_narrowed_scope_and_
 #[ignore = "out-of-band live OS CSPRNG port-contract verification executed by orchestrate"]
 fn live_os_csprng_port_contract_runner_verifies_full_and_narrowed_kernel_handles() {
     // Arrange
+    let _ = ensure_persistent_telemetry_dispatch();
     let full_settings = build_os_entropy_settings(OsEntropySettingsConstructorParamsOverrides {
         min_draw_byte_length: Some(1),
         max_draw_byte_length: Some(4096),

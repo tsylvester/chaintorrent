@@ -133,7 +133,7 @@ fn try_new_refuses_settings_wider_than_declaration_handle_scope() {
 /// Contract: when params.declaration encloses params.settings, OsEntropyAdapter::try_new binds the narrowed effective declaration and OperatingSystemKernel draw source and exposes EntropyIdentifier::Os, full 1..=4096 member metadata, and settings-scoped declaration, bounds, and handle_scope.
 /// Arrange: FullMemberDomain (1..=4096) OsEntropyDeclaration paired with default 32..=64 OsEntropySettings, default built OsEntropyAdapter, and settings-overridden 24..=96 built OsEntropyAdapterConstructorParams.
 /// Act: construct OsEntropyAdapter via OsEntropyAdapter::try_new over FullMemberDomain + 32..=64 settings, build default and 24..=96 instances via test-support builders, and read every inspection accessor.
-/// Assert: Send/Sync bounds hold, identifier() equals EntropyIdentifier::Os, member_declaration() and member_draw_bounds() preserve 1..=4096, declaration(), scoped_declaration(), handle_scope(), and allowed_draw_bounds() match 32..=64, and OsEntropyAdapterConstructorParams deduplicates in BTreeSet.
+/// Assert: Send/Sync bounds hold, identifier() equals EntropyIdentifier::Os, member_declaration() and member_draw_bounds() preserve 1..=4096, declaration(), scoped_declaration(), handle_scope(), and allowed_draw_bounds() match 32..=64, settings-overridden built adapter matches 24..=96 allowed_draw_bounds(), draw_source matches OperatingSystemKernel, and OsEntropyAdapterConstructorParams deduplicates in BTreeSet.
 #[test]
 fn try_new_narrows_declaration_to_settings_and_exposes_inspection_accessors() {
     // Arrange
@@ -256,7 +256,7 @@ fn admits_draw_byte_length_enforces_holder_handle_scope_endpoints() {
 /// Contract: OsEntropyAdapter::try_narrow_handle_scope narrows holder draw-width authority monotonically while preserving member_draw_bounds and the active OsCsprngSource, and refuses any widening interval with OsEntropyError::DeclarationScope.
 /// Arrange: 32..=64 SeededStream adapter advanced once at 32 bytes, valid narrower sub-interval 40..=48, and widening interval 16..=48.
 /// Act: narrow the seeded adapter to 40..=48, draw 40 bytes from both original and narrowed handles to verify preserved stream state, and attempt widening the narrowed handle to 16..=48.
-/// Assert: narrowed handle preserves 1..=4096 member_draw_bounds with 40..=48 allowed_draw_bounds and matching deterministic KMAC256 draw output at sequence 1, while widening returns Err(OsEntropyError::DeclarationScope(PortDeclaration(HandleScopeExceedsBounds))).
+/// Assert: narrowed handle preserves 1..=4096 member_draw_bounds with 40..=48 allowed_draw_bounds, scoped_declaration, and handle_scope and matching deterministic KMAC256 draw output at sequence 1, while widening returns Err(OsEntropyError::DeclarationScope(PortDeclaration(HandleScopeExceedsBounds))).
 #[test]
 fn try_narrow_handle_scope_refuses_widening_and_narrows_monotonically_preserving_draw_source() {
     // Arrange

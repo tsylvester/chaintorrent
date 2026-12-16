@@ -1,4 +1,4 @@
-//! Unit tests proving `<OsEntropyAdapter as IEntropyPort>::invoke` confined kernel CSPRNG failure surfacing (`BRANCH-INVOKE-CSPRNG-FAILURE`), memory-only secret draw output (`BRANCH-INVOKE-DRAW-SUCCESS`), and secret-free `tracing` telemetry.
+//! Unit tests proving `<OsEntropyAdapter as IEntropyPort>::invoke` confined kernel CSPRNG failure surfacing (`BRANCH-INVOKE-CSPRNG-FAILURE`), memory-only secret draw output (`BRANCH-INVOKE-DRAW-SUCCESS`), malformed-receipt refusal (`BRANCH-INVOKE-MALFORMED-REQUEST-RECEIPT`), and secret-free `tracing` telemetry.
 
 use std::sync::Arc;
 
@@ -10,10 +10,11 @@ use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretMaterialKind, SecretWrapperError,
 };
 use entropy_port::declaration::{
-    EncodeEntropyRequestParamsOverrides, EntropyDrawFormDescriptor, EntropyInputOverrides,
-    EntropyPlanParamsOverrides, EntropyRequestFormDescriptor,
-    EntropyRequestFormDescriptorOverrides, build_entropy_input, build_entropy_plan_params,
-    build_entropy_request_form_descriptor, build_entropy_request_product,
+    ENTROPY_REQUEST_ENCODING_TAG, EncodeEntropyRequestParamsOverrides, EntropyDeclarationError,
+    EntropyDrawFormDescriptor, EntropyInputOverrides, EntropyPlanParamsOverrides,
+    EntropyRequestFormDescriptor, EntropyRequestFormDescriptorOverrides, build_entropy_input,
+    build_entropy_plan_params, build_entropy_request_form_descriptor,
+    build_entropy_request_product, wrap_malformed_entropy_request_product,
 };
 use entropy_port::error::{
     EntropyDisposition, EntropyError, EntropyMemberSourceParamsOverrides,
@@ -88,10 +89,19 @@ fn invoke_surfaces_confined_csprng_failure_as_pre_effect_member_source_with_warn
     };
 
     // Act
-    invoke_and_assert_member_error_warn(&adapter, params, payload, &expected_case);
+    let actual_error =
+        invoke_and_assert_member_error_warn(&adapter, params, payload, &expected_case);
 
     // Assert
-    assert_eq!(expected_failure.requested_byte_length(), 48);
+    assert_eq!(
+        OsEntropyError::recover_from_entropy_error(&actual_error),
+        Some(&expected_member)
+    );
+    if let Some(OsEntropyError::KernelCsprng(failure)) =
+        OsEntropyError::recover_from_entropy_error(&actual_error)
+    {
+        assert_eq!(failure.requested_byte_length(), 48);
+    }
 } // invoke_surfaces_confined_csprng_failure_as_pre_effect_member_source_with_warn_telemetry
 
 /// Covers: CR-05, BRANCH-INVOKE-DRAW-SUCCESS
@@ -129,16 +139,15 @@ fn invoke_draws_memory_only_secret_wrapped_entropy_output_and_emits_secret_free_
     let subscriber = AdapterTelemetrySubscriber::new();
 
     // Act
-    let (stack_empty_before_poll, outcome) =
-        tracing::subscriber::with_default(subscriber.clone(), || {
-            let future = handle.invoke(params, payload);
-            let stack_empty = subscriber
-                .active_stack
-                .lock()
-                .expect("active_stack mutex not poisoned")
-                .is_empty();
-            (stack_empty, poll_future_to_completion(future))
-        });
+    let (stack_empty_before_poll, outcome) = subscriber.with_captured_telemetry(|| {
+        let future = handle.invoke(params, payload);
+        let stack_empty = subscriber
+            .active_stack
+            .lock()
+            .expect("active_stack mutex not poisoned")
+            .is_empty();
+        (stack_empty, poll_future_to_completion(future))
+    });
 
     // Assert
     assert!(stack_empty_before_poll);
@@ -203,3 +212,56 @@ fn invoke_draws_memory_only_secret_wrapped_entropy_output_and_emits_secret_free_
     );
     assert!(!format!("{:?}", event.fields).contains(&secret_hex));
 } // invoke_draws_memory_only_secret_wrapped_entropy_output_and_emits_secret_free_info_telemetry
+
+/// Covers: CR-05, BRANCH-INVOKE-MALFORMED-REQUEST-RECEIPT
+/// Contract: when accept_entropy admits the slot descriptors and EntropyRequestProduct::decode_receipt rejects a malformed canonical frame, <OsEntropyAdapter as IEntropyPort>::invoke packages OsEntropyError::RequestReceipt under ValueRefusal prior to any OS CSPRNG read, emits a structured WARN event, and drops the span guard synchronously.
+/// Arrange: 32..=64 InjectedFailure OsEntropyAdapter, accepted 32-byte EntropyPortParams, and a malformed 32-byte FreshDraw EntropyRequestProduct carrying invalid leading tag 0xFF.
+/// Act: invoke the adapter inside AdapterTelemetrySubscriber and poll the returned EntropyCallFuture.
+/// Assert: resolves to ValueRefusal EntropyError recovering OsEntropyError::RequestReceipt(InvalidRequestEncodingTag { expected_tag: 0xE0, actual_tag: 0xFF }), with one "entropy_port.os.invoke" span exited before polling and one child WARN event carrying duration_micros, disposition="value_refusal", cause_kind="member_source", member_error_kind="request_receipt", and request_form="entropy_request:fresh_draw:32B".
+#[test]
+fn invoke_refuses_malformed_request_receipt_before_csprng_with_recoverable_member_error() {
+    // Arrange
+    let declaration =
+        build_os_entropy_declaration(OsEntropyDeclarationConstructorParamsOverrides::default());
+    let adapter = OsEntropyAdapter::new_injected_failure_for_test(declaration, 73);
+    let params = build_entropy_port_params(EntropyPortParamsOverrides::default());
+    let request_form =
+        build_entropy_request_form_descriptor(EntropyRequestFormDescriptorOverrides::default());
+    let malformed_request =
+        wrap_malformed_entropy_request_product(request_form, vec![0xFF_u8, 1, 32, 0, 0, 0]);
+    let payload = build_entropy_port_payload(EntropyPortPayloadOverrides {
+        envelope: Some(EntropyInvocationEnvelope::Fresh(build_entropy_input(
+            EntropyInputOverrides {
+                request: Some(malformed_request),
+            },
+        ))),
+        ..Default::default()
+    });
+    let expected_member =
+        OsEntropyError::RequestReceipt(EntropyDeclarationError::InvalidRequestEncodingTag {
+            expected_tag: ENTROPY_REQUEST_ENCODING_TAG,
+            actual_tag: 0xFF_u8,
+        });
+    let expected_case = ExpectedMemberWarnCase {
+        expected_outer: EntropyError::from_member_source(build_entropy_member_source_params(
+            expected_member,
+            EntropyMemberSourceParamsOverrides {
+                disposition: Some(EntropyDisposition::ValueRefusal),
+            },
+        )),
+        expected_member,
+        disposition: "value_refusal",
+        member_error_kind: "request_receipt",
+        request_form,
+    };
+
+    // Act
+    let actual_error =
+        invoke_and_assert_member_error_warn(&adapter, params, payload, &expected_case);
+
+    // Assert
+    let recovered = OsEntropyError::recover_from_entropy_error(&actual_error);
+    let recovered_kind = recovered.map(OsEntropyError::kind_name);
+    assert_eq!(recovered, Some(&expected_member));
+    assert_eq!(recovered_kind, Some("request_receipt"));
+} // invoke_refuses_malformed_request_receipt_before_csprng_with_recoverable_member_error
