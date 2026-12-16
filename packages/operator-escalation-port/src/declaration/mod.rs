@@ -56,7 +56,7 @@
 //!   - Compensation-trail variants: `EmptyCompensationTrail`, `CompensationTrailExceedsMaximum { actual_steps: usize, max_steps: usize }`, `InvalidCompensationStepScope { scope_kind: IdempotencyScopeKind }`, and `CompensationStepCorrelationMismatch`.
 //!   - Canonical-framing and digest variants: `EmptyProductEncoding`, `ProductEncodingExceedsMaximum { actual_bytes: usize, max_bytes: usize }`, `UnsupportedEncodingVersion { wire_code: u8 }`, `TruncatedCanonicalFrame { expected_min_bytes: usize, remaining_bytes: usize }`, `MalformedCanonicalOptionTag { tag_value: u8 }`, `MalformedSecretMaterialTag { tag_value: u8 }`, `MalformedSingleUseFormTag { tag_value: u8 }`, `MalformedPublicSingleUseMaterialTag { tag_value: u8 }`, `MalformedMerkleObjectRoleWireCode { wire_code: u8 }`, `MalformedReplayWitnessTag { tag_value: u8 }`, `MalformedCanonicalUtf8 { byte_length: usize }`, `TrailingCanonicalBytes { trailing_bytes: usize }`, `CanonicalLengthArithmeticOverflow`, `DigestContextExceedsMaximum { actual_bytes: usize, max_bytes: usize }`, and `DigestTranscriptLengthOverflow { context_bytes: usize, encoding_bytes: usize }`.
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, multi-sample `proptest` form builders, shrinking malformed-encoding generators, and persisted-regression conformance runner:
-//!   - Declaration, custody, and diagnostic `Option`-override builders (`*Overrides` + `build_*`): `OperatorEscalationPlanParams`, `OperatorEscalationMemberDeclarationParams`, `OperatorEscalationMemberDeclaration`, `ContentCommitmentAnchor`, `CustodiedMaterialSummary`, `ProtocolEscalationAnchor` (plus profile-matched `build_evm_protocol_escalation_anchor` and `build_chain_pq_protocol_escalation_anchor`), `EscalationDiagnosticContext`, and `CompensationStepSummary`.
+//!   - Declaration, custody, and diagnostic `Option`-override builders (`*Overrides` + `build_*`): `EscalationOutputFieldInheritance`, `OperatorEscalationPlanParams`, `OperatorEscalationMemberDeclarationParams`, `OperatorEscalationMemberDeclaration`, `ContentCommitmentAnchor`, `CustodiedMaterialSummary`, `ProtocolEscalationAnchor` (plus profile-matched `build_evm_protocol_escalation_anchor` and `build_chain_pq_protocol_escalation_anchor`), `EscalationDiagnosticContext`, and `CompensationStepSummary`.
 //!   - View and boundary-product `Option`-override builders (`*Overrides` + `build_*`): `HostUnresolvableLeaseAlertView`, `ProtocolUnresolvableLeaseAlertView`, `HostCompensationAlertView`, `ProtocolCompensationAlertView`, `OperatorEscalationAlertProductConstructorParams`, `OperatorEscalationAlertProduct`, `OperatorEscalationAlertProductReceiptParams`, `OperatorEscalationReceiptView`, `OperatorEscalationReceiptProductConstructorParams`, `OperatorEscalationReceiptProduct`, and `OperatorEscalationReceiptProductReceiptParams`.
 //!   - Multi-sample deterministic `proptest` form strategies (`arb_operator_escalation_alert_product_for_form`, `arb_operator_escalation_alert_product`, `arb_operator_escalation_receipt_product_for_form`, `arb_operator_escalation_receipt_product`), shrinking malformed-encoding generators (`arb_malformed_operator_escalation_alert_product_for_form`, `arb_malformed_operator_escalation_receipt_product_for_form`), and persisted-regression conformance runner `run_operator_escalation_declaration_conformance_suite` replaying committed minimal failing fixtures ahead of seeded generation.
 //!
@@ -164,3 +164,149 @@
 //!
 //! Branches (canonical closed-set ordering across all seventeen closed identifier and form-descriptor enums, `EscalationOutputFieldInheritance`, `OperatorEscalationPlanParams`, and `OperatorEscalationMemberDeclaration`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod canonical_wire;
+mod canonical_wire_anchor;
+mod canonical_wire_diagnostic;
+mod error_fmt;
+mod forms_and_declaration;
+mod identifiers;
+mod identifiers_diagnostics;
+mod interface;
+mod interface_error;
+mod interface_forms_and_products;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_views_and_products;
+mod products;
+mod products_receipt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_alert_decode;
+#[cfg(test)]
+mod test_alert_product;
+#[cfg(test)]
+mod test_alert_try_new_refusals;
+#[cfg(test)]
+mod test_error_and_conformance;
+#[cfg(test)]
+mod test_forms_and_declaration;
+#[cfg(test)]
+mod test_receipt_digest_error_and_conformance;
+
+#[cfg(test)]
+use self::canonical_wire::{checked_alert_frame_append, checked_transcript_dimensions};
+
+pub use self::interface::{
+    ALERT_PRODUCT_DIGEST_TAG, BYTES64_IDENTIFIER_BYTES, CORRELATION_ID_BYTE_LENGTH,
+    DegradedDependencyKind, DegradedDependencyKindAdmissionReturn, ENCODING_VERSION_TAG_BYTES,
+    EVM_PRINCIPAL_ID_BYTES, EscalatedCapabilityKind, EscalatedCapabilityKindAdmissionReturn,
+    EscalatedDurableJobState, EscalatedDurableJobStateAdmissionReturn,
+    EscalationCompatibilityStatus, EscalationCompatibilityStatusAdmissionReturn,
+    EscalationCrashRepetition, EscalationCrashRepetitionAdmissionReturn,
+    EscalationInheritedProperty, EscalationInheritedPropertyAdmissionReturn,
+    EscalationProtocolProfile, EscalationProtocolProfileAdmissionReturn,
+    EscalationRecordDisposition, EscalationRecordDispositionAdmissionReturn,
+    MAX_COMPENSATION_TRAIL_STEPS, MAX_ESCALATION_ATTEMPT_COUNT,
+    MAX_OPERATOR_ESCALATION_ALERT_ENCODED_BYTES, MAX_OPERATOR_ESCALATION_RECEIPT_ENCODED_BYTES,
+    MAX_PRODUCT_DIGEST_CONTEXT_BYTES, MAX_SECRET_BYTE_LENGTH, MAX_SINGLE_USE_BYTE_LENGTH,
+    MERKLE_ROOT_BYTE_LENGTH, MIN_COMPENSATION_TRAIL_STEPS, MIN_ESCALATION_ATTEMPT_COUNT,
+    MIN_ISSUED_AT_UNIX_MILLIS, MIN_SECRET_BYTE_LENGTH, MIN_SINGLE_USE_BYTE_LENGTH,
+    OPERATOR_ESCALATION_KEYED_DIGEST_CUSTOMIZATION, OPERATOR_ESCALATION_RECEIPT_V1_ENCODED_BYTES,
+    OperatorEscalationDomain, OperatorEscalationDomainAdmissionReturn,
+    OperatorEscalationEncodingVersion, OperatorEscalationEncodingVersionAdmissionReturn,
+    OperatorEscalationFinalityMode, OperatorEscalationFinalityModeAdmissionReturn,
+    OperatorEscalationIdentifier, OperatorEscalationIdentifierAdmissionReturn,
+    OperatorEscalationIncidentKind, OperatorEscalationIncidentKindAdmissionReturn,
+    OperatorEscalationInputSlot, OperatorEscalationInputSlotAdmissionReturn,
+    OperatorRecoveryAction, OperatorRecoveryActionAdmissionReturn, PRODUCT_DIGEST_HEADER_BYTES,
+    PRODUCT_DIGEST_LENGTH_PREFIX_BYTES, RECEIPT_PRODUCT_DIGEST_TAG,
+    STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+};
+pub use self::interface_error::OperatorEscalationDeclarationError;
+pub use self::interface_forms_and_products::{
+    CompensationStepSummary, ContentCommitmentAnchor, CustodiedMaterialSummary,
+    EscalationDiagnosticContext, EscalationOutputFieldInheritance, EscalationReplayWitness,
+    HostCompensationAlertView, HostUnresolvableLeaseAlertView,
+    OperatorEscalationAlertFormDescriptor, OperatorEscalationAlertFormDescriptorAdmissionReturn,
+    OperatorEscalationAlertProduct, OperatorEscalationAlertProductConstructorParams,
+    OperatorEscalationAlertProductDecodeReceiptReturn, OperatorEscalationAlertProductReceiptParams,
+    OperatorEscalationAlertProductTryNewReturn, OperatorEscalationAlertView,
+    OperatorEscalationKeyedDigestReturn, OperatorEscalationMemberDeclaration,
+    OperatorEscalationMemberDeclarationParams, OperatorEscalationMemberDeclarationReturn,
+    OperatorEscalationPlanParams, OperatorEscalationReceiptFormDescriptor,
+    OperatorEscalationReceiptFormDescriptorAdmissionReturn, OperatorEscalationReceiptProduct,
+    OperatorEscalationReceiptProductConstructorParams,
+    OperatorEscalationReceiptProductDecodeReceiptReturn,
+    OperatorEscalationReceiptProductReceiptParams, OperatorEscalationReceiptProductTryNewReturn,
+    OperatorEscalationReceiptView, ProtocolCompensationAlertView, ProtocolEscalationAnchor,
+    ProtocolUnresolvableLeaseAlertView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CompensationStepSummaryOverrides, ContentCommitmentAnchorOverrides,
+    CustodiedMaterialSummaryOverrides, EscalationDiagnosticContextOverrides,
+    EscalationOutputFieldInheritanceOverrides, OperatorEscalationMemberDeclarationParamsOverrides,
+    OperatorEscalationPlanParamsOverrides, ProtocolEscalationAnchorOverrides,
+    build_chain_pq_protocol_escalation_anchor, build_compensation_step_summary,
+    build_content_commitment_anchor, build_custodied_material_summary,
+    build_escalation_diagnostic_context, build_escalation_output_field_inheritance,
+    build_evm_protocol_escalation_anchor, build_operator_escalation_member_declaration,
+    build_operator_escalation_member_declaration_params, build_operator_escalation_plan_params,
+    build_protocol_escalation_anchor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    OperatorEscalationConformanceCheck, OperatorEscalationConformanceDeps,
+    OperatorEscalationConformanceDepsOverrides, OperatorEscalationConformanceError,
+    OperatorEscalationConformanceParams, OperatorEscalationConformanceParamsOverrides,
+    OperatorEscalationConformancePayload, OperatorEscalationConformancePayloadOverrides,
+    OperatorEscalationConformanceReturn, OperatorEscalationConformanceSuccessReturn,
+    OperatorEscalationConformanceSuccessReturnOverrides, OperatorEscalationProductSample,
+    OperatorEscalationRegressionCase, OperatorEscalationRegressionCaseOverrides,
+    build_operator_escalation_conformance_deps, build_operator_escalation_conformance_params,
+    build_operator_escalation_conformance_payload,
+    build_operator_escalation_conformance_success_return,
+    build_operator_escalation_regression_case,
+    run_operator_escalation_declaration_conformance_suite,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_operator_escalation_alert_product_for_form,
+    arb_malformed_operator_escalation_receipt_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_operator_escalation_alert_product, arb_operator_escalation_alert_product_for_form,
+    arb_operator_escalation_receipt_product, arb_operator_escalation_receipt_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_views_and_products::{
+    HostCompensationAlertViewOverrides, HostUnresolvableLeaseAlertViewOverrides,
+    OperatorEscalationAlertProductConstructorParamsOverrides,
+    OperatorEscalationAlertProductReceiptParamsOverrides,
+    OperatorEscalationReceiptProductConstructorParamsOverrides,
+    OperatorEscalationReceiptProductReceiptParamsOverrides, OperatorEscalationReceiptViewOverrides,
+    ProtocolCompensationAlertViewOverrides, ProtocolUnresolvableLeaseAlertViewOverrides,
+    build_host_compensation_alert_view, build_host_unresolvable_lease_alert_view,
+    build_operator_escalation_alert_product,
+    build_operator_escalation_alert_product_constructor_params,
+    build_operator_escalation_alert_product_receipt_params,
+    build_operator_escalation_receipt_product,
+    build_operator_escalation_receipt_product_constructor_params,
+    build_operator_escalation_receipt_product_receipt_params,
+    build_operator_escalation_receipt_view, build_protocol_compensation_alert_view,
+    build_protocol_unresolvable_lease_alert_view, build_raw_operator_escalation_alert_product,
+    build_raw_operator_escalation_receipt_product,
+};
