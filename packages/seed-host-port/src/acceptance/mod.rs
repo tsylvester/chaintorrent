@@ -131,3 +131,367 @@
 //!   Decision: derived `Ord` equates fieldless `SeedHostAcceptanceDeps`, orders `SeedHostAcceptanceParams` deterministically by `declaration` then `plan_params`, and orders `SeedHostAcceptancePayload` by `input_form`.
 //!   Dependency: `Ord::cmp` over `SeedHostDeclaration`, `SeedHostPlanParams`, and `SeedHostInputForm` from [`crate::declaration`].
 //!   Outcome: returns deterministic `std::cmp::Ordering`.
+
+mod error;
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_operations;
+#[cfg(test)]
+mod test_codecs_and_input_slots;
+#[cfg(test)]
+mod test_finality_and_diagnostics;
+
+use crate::declaration::{
+    SeedHostCrashRepetitionBehavior, SeedHostFinalityMode, SeedHostObjectRole,
+};
+
+pub use interface::{
+    AcceptSeedHostFn, SeedHostAcceptanceDeps, SeedHostAcceptanceParams, SeedHostAcceptancePayload,
+    SeedHostAcceptanceReturn, SeedHostCompositionRefusal,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    SeedHostAcceptanceDepsOverrides, SeedHostAcceptanceParamsOverrides,
+    SeedHostAcceptancePayloadOverrides, build_seed_host_acceptance_deps,
+    build_seed_host_acceptance_params, build_seed_host_acceptance_payload, mock_accept_seed_host,
+};
+
+/// Evaluates deterministic pre-run DAG-fold and on-receipt form acceptance for `seed-host-port` (`IC-05`, `SW-03`, `SW-04`, `SW-05`, `SW-07`, `PR-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-ACCEPT-SEED-HOST-FORMS, BRANCH-REFUSE-OPERATION-OUTSIDE-SCOPE
+/// // Contract: accept_seed_host admits stage plan parameters and input forms within the holder's authority scope and refuses operations outside that scope.
+/// // Arrange: an Owned declaration scoped solely to InspectArchive, an InspectArchive stage plan, a ChallengeCustody stage plan, and an empty input form.
+/// // Act: invoke accept_seed_host for InspectArchive and for ChallengeCustody.
+/// // Assert: InspectArchive returns Ok(SeedHostOutputForm) with InspectArchive operation, while ChallengeCustody returns Err(OperationNotAdmittedByScope).
+/// use std::collections::BTreeSet;
+///
+/// use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
+/// use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorKind};
+/// use seed_host_port::acceptance::{
+///     SeedHostAcceptanceDeps, SeedHostAcceptanceParams, SeedHostAcceptancePayload,
+///     SeedHostCompositionRefusal, accept_seed_host,
+/// };
+/// use seed_host_port::declaration::{
+///     SeedHostAuthorityScope, SeedHostAuthorityScopeConstructorParams, SeedHostCapacityQuota,
+///     SeedHostCapacityQuotaConstructorParams, SeedHostCrashRepetitionBehavior,
+///     SeedHostDeclaration, SeedHostDeclarationConstructorParams, SeedHostDeclarationError,
+///     SeedHostEvictionPolicy, SeedHostFinalityDeclaration,
+///     SeedHostFinalityDeclarationConstructorParams, SeedHostFinalityMode, SeedHostIdentifier,
+///     SeedHostInputForm, SeedHostInputFormConstructorParams, SeedHostObjectRole,
+///     SeedHostOperationKind, SeedHostPlanParams, SeedHostPlanParamsConstructorParams,
+///     SeedHostQuotaMode, VoluntaryHoldingPolicy,
+/// };
+///
+/// // Arrange
+/// let quota = SeedHostCapacityQuota::try_new(SeedHostCapacityQuotaConstructorParams {
+///     mode: SeedHostQuotaMode::BoundedBytes,
+///     max_bytes: Some(65_536),
+/// })?;
+/// let scope = SeedHostAuthorityScope::try_new(SeedHostAuthorityScopeConstructorParams {
+///     admitted_operations: BTreeSet::from([SeedHostOperationKind::InspectArchive]),
+///     admitted_object_roles: BTreeSet::from([SeedHostObjectRole::Ciphertext]),
+///     admitted_holding_kinds: BTreeSet::new(),
+///     admitted_commitment_schemes: BTreeSet::from([CommitmentSchemeId::CtMerkle512_4kV1]),
+///     max_capacity_quota: quota,
+/// })?;
+/// let finality = SeedHostFinalityDeclaration::try_new(
+///     SeedHostFinalityDeclarationConstructorParams {
+///         admitted_custody_finality_modes: BTreeSet::from([SeedHostFinalityMode::Resumable]),
+///         crash_repetition: SeedHostCrashRepetitionBehavior::DeduplicatedByIdentity,
+///         can_refuse_after_admission: false,
+///         can_refuse_after_own_effect: false,
+///     },
+/// )?;
+/// let declaration = SeedHostDeclaration::try_new(SeedHostDeclarationConstructorParams {
+///     member_id: SeedHostIdentifier::Owned,
+///     authority_scope: scope,
+///     accepted_merkle_codecs: BTreeSet::from([MerkleCodecKind::FieldFrame]),
+///     accepted_swarm_codecs: BTreeSet::from([SwarmCodecKind::FieldFrame]),
+///     accepted_locator_kinds: BTreeSet::from([SwarmLocatorKind::BitTorrentV1]),
+///     accepted_piece_geometry_forms: BTreeSet::new(),
+///     admitted_single_use_ticket_forms: BTreeSet::new(),
+///     requires_delegated_custody_challenge: false,
+///     declared_inner_families: BTreeSet::new(),
+///     finality,
+/// })?;
+/// let inspect_plan = SeedHostPlanParams::try_new(SeedHostPlanParamsConstructorParams {
+///     operation: SeedHostOperationKind::InspectArchive,
+///     object_role: None,
+///     commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///     merkle_codec_kind: MerkleCodecKind::FieldFrame,
+///     swarm_codec_kind: SwarmCodecKind::FieldFrame,
+///     emitted_locator_kind: SwarmLocatorKind::BitTorrentV1,
+///     holding_kind: None,
+///     voluntary_policy: VoluntaryHoldingPolicy::OwnClosure,
+///     capacity_quota: quota,
+///     eviction_policy: SeedHostEvictionPolicy::RefuseOverQuota,
+///     requested_finality: None,
+///     admits_crash_repetition: false,
+/// })?;
+/// let challenge_plan = SeedHostPlanParams::try_new(SeedHostPlanParamsConstructorParams {
+///     operation: SeedHostOperationKind::ChallengeCustody,
+///     object_role: Some(SeedHostObjectRole::Ciphertext),
+///     commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///     merkle_codec_kind: MerkleCodecKind::FieldFrame,
+///     swarm_codec_kind: SwarmCodecKind::FieldFrame,
+///     emitted_locator_kind: SwarmLocatorKind::BitTorrentV1,
+///     holding_kind: None,
+///     voluntary_policy: VoluntaryHoldingPolicy::OwnClosure,
+///     capacity_quota: quota,
+///     eviction_policy: SeedHostEvictionPolicy::RefuseOverQuota,
+///     requested_finality: None,
+///     admits_crash_repetition: false,
+/// })?;
+/// let payload = SeedHostAcceptancePayload {
+///     input_form: SeedHostInputForm::try_new(SeedHostInputFormConstructorParams {
+///         target_root_form: None,
+///         deployment_id_form: None,
+///         parameter_set_digest_form: None,
+///         piece_geometry_form: None,
+///         outboard_form: None,
+///         verified_slice_form: None,
+///         locator_form: None,
+///         challenge_request_form: None,
+///         single_use_ticket_form: None,
+///     })?,
+/// };
+///
+/// // Act
+/// let accepted = accept_seed_host(
+///     &SeedHostAcceptanceDeps,
+///     SeedHostAcceptanceParams {
+///         declaration: declaration.clone(),
+///         plan_params: inspect_plan,
+///     },
+///     payload,
+/// )?;
+/// let refused = accept_seed_host(
+///     &SeedHostAcceptanceDeps,
+///     SeedHostAcceptanceParams {
+///         declaration,
+///         plan_params: challenge_plan,
+///     },
+///     payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(accepted.operation(), SeedHostOperationKind::InspectArchive);
+/// assert!(!accepted.provisional_on_return());
+/// assert_eq!(
+///     refused,
+///     Err(SeedHostCompositionRefusal::OperationNotAdmittedByScope {
+///         member_id: SeedHostIdentifier::Owned,
+///         operation: SeedHostOperationKind::ChallengeCustody,
+///     }),
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_seed_host(
+    _deps: &SeedHostAcceptanceDeps,
+    params: SeedHostAcceptanceParams,
+    payload: SeedHostAcceptancePayload,
+) -> SeedHostAcceptanceReturn {
+    let scope = params.declaration.authority_scope();
+    let member_id = params.declaration.member_id();
+    let operation = params.plan_params.operation();
+
+    if !scope.admitted_operations().contains(&operation) {
+        return Err(SeedHostCompositionRefusal::OperationNotAdmittedByScope {
+            member_id,
+            operation,
+        });
+    }
+    if let Some(object_role) = params.plan_params.object_role()
+        && !scope.admitted_object_roles().contains(&object_role)
+    {
+        return Err(SeedHostCompositionRefusal::ObjectRoleNotAdmittedByScope {
+            member_id,
+            object_role,
+        });
+    }
+    if let Some(holding_kind) = params.plan_params.holding_kind()
+        && !scope.admitted_holding_kinds().contains(&holding_kind)
+    {
+        return Err(SeedHostCompositionRefusal::HoldingKindNotAdmittedByScope {
+            member_id,
+            holding_kind,
+        });
+    }
+    let commitment_scheme_id = params.plan_params.commitment_scheme_id();
+    if !scope
+        .admitted_commitment_schemes()
+        .contains(&commitment_scheme_id)
+    {
+        return Err(
+            SeedHostCompositionRefusal::CommitmentSchemeNotAdmittedByScope {
+                member_id,
+                commitment_scheme_id,
+            },
+        );
+    }
+    let requested_quota = params.plan_params.capacity_quota();
+    let max_admitted_quota = scope.max_capacity_quota();
+    if !requested_quota.fits_within(max_admitted_quota) {
+        return Err(
+            SeedHostCompositionRefusal::CapacityQuotaExceedsAuthorityCeiling {
+                member_id,
+                requested_quota,
+                max_admitted_quota,
+            },
+        );
+    }
+
+    let merkle_codec_kind = params.plan_params.merkle_codec_kind();
+    if !params
+        .declaration
+        .accepted_merkle_codecs()
+        .contains(&merkle_codec_kind)
+    {
+        return Err(SeedHostCompositionRefusal::UnsupportedMerkleCodec {
+            member_id,
+            merkle_codec_kind,
+        });
+    }
+    let swarm_codec_kind = params.plan_params.swarm_codec_kind();
+    if !params
+        .declaration
+        .accepted_swarm_codecs()
+        .contains(&swarm_codec_kind)
+    {
+        return Err(SeedHostCompositionRefusal::UnsupportedSwarmCodec {
+            member_id,
+            swarm_codec_kind,
+        });
+    }
+    let emitted_locator_kind = params.plan_params.emitted_locator_kind();
+    if !params
+        .declaration
+        .accepted_locator_kinds()
+        .contains(&emitted_locator_kind)
+    {
+        return Err(SeedHostCompositionRefusal::UnsupportedSwarmLocatorKind {
+            member_id,
+            locator_kind: emitted_locator_kind,
+        });
+    }
+
+    let finality = params.declaration.finality();
+    if operation.is_saga_settlement_step() {
+        if !finality
+            .admitted_custody_finality_modes()
+            .contains(&SeedHostFinalityMode::Compensable)
+        {
+            return Err(
+                SeedHostCompositionRefusal::SagaSettlementRequiresCompensableMember {
+                    member_id,
+                    operation,
+                },
+            );
+        }
+    } else if operation.is_irreversible()
+        && let Some(requested_finality) = params.plan_params.requested_finality()
+    {
+        if !finality
+            .admitted_custody_finality_modes()
+            .contains(&requested_finality)
+        {
+            return Err(SeedHostCompositionRefusal::FinalityModeNotAdmitted {
+                member_id,
+                operation,
+                requested_finality,
+            });
+        }
+        if finality.can_refuse_after_own_effect()
+            && requested_finality != SeedHostFinalityMode::Compensable
+        {
+            return Err(
+                SeedHostCompositionRefusal::PostEffectRefusalRequiresCompensableFinality {
+                    member_id,
+                    operation,
+                    requested_finality,
+                },
+            );
+        }
+    }
+
+    if operation.is_irreversible()
+        && finality.crash_repetition() == SeedHostCrashRepetitionBehavior::MayRepeatAfterCrash
+        && !params.plan_params.admits_crash_repetition()
+    {
+        return Err(
+            SeedHostCompositionRefusal::CrashRepetitionNotAdmittedByPlan {
+                member_id,
+                operation,
+                crash_repetition: finality.crash_repetition(),
+            },
+        );
+    }
+
+    let output_form = payload
+        .input_form
+        .compute_output_form(&params.plan_params)
+        .map_err(SeedHostCompositionRefusal::Declaration)?;
+
+    if params.plan_params.object_role().is_none()
+        && let Some(target_root_form) = payload.input_form.target_root_form()
+    {
+        let object_role = SeedHostObjectRole::try_from_merkle_object_role(target_root_form.role())
+            .map_err(SeedHostCompositionRefusal::Declaration)?;
+        if !scope.admitted_object_roles().contains(&object_role) {
+            return Err(SeedHostCompositionRefusal::ObjectRoleNotAdmittedByScope {
+                member_id,
+                object_role,
+            });
+        }
+    }
+
+    if let Some(locator_form) = payload.input_form.locator_form() {
+        let locator_kind = locator_form.locator_kind();
+        if !params
+            .declaration
+            .accepted_locator_kinds()
+            .contains(&locator_kind)
+        {
+            return Err(SeedHostCompositionRefusal::UnsupportedSwarmLocatorKind {
+                member_id,
+                locator_kind,
+            });
+        }
+    }
+
+    if let Some(piece_geometry_form) = payload.input_form.piece_geometry_form()
+        && !params
+            .declaration
+            .accepted_piece_geometry_forms()
+            .contains(&piece_geometry_form)
+    {
+        return Err(SeedHostCompositionRefusal::UnsupportedPieceGeometryForm {
+            member_id,
+            piece_geometry_form,
+        });
+    }
+
+    if let Some(single_use_ticket_form) = payload.input_form.single_use_ticket_form()
+        && !params
+            .declaration
+            .admitted_single_use_ticket_forms()
+            .contains(&single_use_ticket_form)
+    {
+        return Err(SeedHostCompositionRefusal::SingleUseTicketFormNotAdmitted {
+            member_id,
+            single_use_ticket_form,
+        });
+    }
+
+    Ok(output_form)
+}

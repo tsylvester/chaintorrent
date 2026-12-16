@@ -1,62 +1,56 @@
-   Compiling chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-error\packages\chain-forms-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.20s
-     Running unittests src\lib.rs (.agent\worktrees\impl-chain-forms-port-error\target\debug\deps\chain_forms_port-f2d23b842f7d3f6c.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.88s
+     Running unittests src\lib.rs (.agent\worktrees\impl-seed-host-acceptance\target\debug\deps\seed_host_port-9c075823fb01fc13.exe)
 
-running 39 tests
-test declaration::test::closed_identifiers_project_distinct_canonical_spellings_and_nonzero_wire_codes ... ok
-test declaration::test::closed_identifiers_admit_every_declared_spelling_and_wire_code ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_and_reserved_or_out_of_range_wire_codes ... ok
-test declaration::test::member_identifier_projects_bijective_suite_and_chain_forms ... ok
-test declaration::test::member_identifier_enforces_capability_statement_and_signer_authority_predicates ... ok
-test declaration::test_descriptors_and_plan::delivery_transcript_form_resolve_admits_supported_pairs_and_refuses_classical_on_pq ... ok
-test declaration::test_conformance_and_errors::upstream_wrapping_declaration_errors_preserve_exact_typed_error_sources ... ok
-test declaration::test::word_layout_projects_widths_and_enforces_positive_checked_rem_alignment ... ok
-test declaration::test_descriptors_and_plan::form_descriptors_project_deterministic_layout_width_and_slot_properties ... ok
-test declaration::test_closed_set_order::all_closed_sets_and_static_declaration_tables_obey_canonical_ord_and_wire_code_order ... ok
-test declaration::test_descriptors_and_plan::form_descriptors_round_trip_spellings_and_wire_codes_and_refuse_unknown_boundaries ... ok
-test declaration::test_descriptors_and_plan::pop_transcript_form_resolve_enforces_recipient_only_and_post_quantum_rules ... ok
-test declaration::test_descriptors_and_plan::plan_params_and_member_declarations_validate_canonical_projections_and_refuse_tampering ... ok
-test declaration::test_conformance_and_errors::domain_local_declaration_and_conformance_errors_render_secret_free_messages_with_no_source ... ok
-test declaration::test_intent_transcript::intent_transcript_try_new_refuses_form_and_caip2_namespace_mismatches ... ok
-test declaration::test_intent_transcript::intent_transcript_try_new_refuses_invalid_fields_digests_bounds_and_unaligned_wire_bytes ... ok
-test error::test::closed_error_identifiers_admit_every_declared_name_and_wire_code ... ok
-test declaration::test_intent_transcript::intent_transcript_round_trips_both_forms_projects_single_use_and_refuses_malformed_wire_frames ... ok
-test error::test::closed_error_identifiers_refuse_unrecognized_names_and_invalid_wire_codes ... ok
-test declaration::test_statement_transcript::statement_transcript_try_new_refuses_form_source_and_purpose_mismatches ... ok
-test error::test::closed_error_identifiers_project_canonical_spellings_wire_codes_and_display ... ok
-test error::test::dispositions_partition_pre_effect_single_use_recovery_eligibility ... ok
-test error::test::closed_sets_and_context_descriptors_obey_canonical_ord_and_wire_code_order ... ok
-test error::test::identifier_refusal_and_sample_member_errors_render_secret_free_diagnostics_with_no_error_source ... ok
-test error::test::member_and_stage_key_contexts_project_optional_attribution ... ok
-test error::test::refusal_details_classify_single_use_recovery_eligibility ... ok
-test error::test_error_and_recovery::chain_forms_error_new_without_input_recovery_exposes_context_refusal_detail_and_none_source ... ok
-test error::test_error_and_recovery::chain_forms_error_debug_and_display_render_secret_free_context_and_descriptors ... ok
-test error::test_error_and_recovery::chain_forms_error_new_pre_effect_recovered_preserves_opaque_member_source_and_downcasting ... ok
-test error::test_error_and_recovery::outer_equality_matches_equivalent_structures_ignoring_opaque_payloads_and_detects_mismatches ... ok
-test error::test_single_use_and_causes::cause_constructors_preserve_member_errors_and_convert_pre_effect_causes ... ok
-test declaration::test_statement_transcript::statement_transcript_try_new_refuses_invalid_fields_transitions_digests_and_unaligned_slices ... ok
-test declaration::test_statement_transcript::statement_transcript_round_trips_all_ten_forms_and_refuses_malformed_wire_frames ... ok
-test error::test_single_use_and_causes::single_use_input_debug_and_display_emit_only_form_descriptors_without_payload_bytes ... ok
-test error::test_single_use_and_causes::single_use_input_projects_boundary_wrapper_signed_intent_and_claim_voucher_descriptors ... ok
-test error::test_error_and_recovery::chain_forms_error_extracts_unconsumed_single_use_inputs_and_parts_by_move ... ok
-test error::test_single_use_and_causes::single_use_input_constant_time_equality_matches_identical_wrappers_and_rejects_mismatches ... ok
-test declaration::test_conformance_and_errors::conformance_runner_replays_regressions_detects_counterexamples_and_verifies_all_twelve_forms ... ok
-test declaration::test_intent_transcript::transcript_products_compute_chunk_folded_keyed_digests_and_enforce_context_and_key_bounds ... ok
+running 34 tests
+test acceptance::test::accept_seed_host_refuses_commitment_scheme_outside_authority_scope ... ok
+test acceptance::test::accept_seed_host_refuses_plan_object_role_outside_authority_scope ... ok
+test acceptance::test::accept_seed_host_refuses_operation_outside_authority_scope_ahead_of_later_checks ... ok
+test acceptance::test::accept_seed_host_refuses_capacity_quota_exceeding_authority_ceiling ... ok
+test acceptance::test_codecs_and_input_slots::accept_seed_host_refuses_input_slot_object_role_outside_scope_on_role_unfiltered_operations ... ok
+test acceptance::test::accept_seed_host_refuses_holding_kind_outside_authority_scope ... ok
+test acceptance::test_acceptance_operations::accept_seed_host_admits_all_seven_operations_and_computes_output_forms ... ok
+test acceptance::test_codecs_and_input_slots::accept_seed_host_refuses_unsupported_merkle_swarm_and_emitted_locator_descriptors ... ok
+test acceptance::test_codecs_and_input_slots::accept_seed_host_refuses_unsupported_input_locator_piece_geometry_and_single_use_ticket_forms ... ok
+test acceptance::test_codecs_and_input_slots::accept_seed_host_propagates_declaration_input_slot_and_cross_slot_errors_unchanged ... ok
+test declaration::test::declaration_constants_and_customization_tags_match_declared_bounds ... ok
+test acceptance::test_finality_and_diagnostics::accept_seed_host_refuses_saga_settlement_finality_and_crash_repetition_mismatches ... ok
+test acceptance::test_finality_and_diagnostics::seed_host_composition_refusal_formats_canonical_diagnostics_and_error_sources ... ok
+test acceptance::test_finality_and_diagnostics::seed_host_acceptance_bundles_order_deterministically ... ok
+test declaration::test_forms_and_declarations::input_form_validates_ticket_confidentiality_material_and_deployment_slot_exclusivity ... ok
+test declaration::test_forms_and_declarations::input_form_refuses_forbidden_merkle_roles_and_audit_packet_challenge_slot ... ok
+test declaration::test_forms_and_declarations::compute_output_form_enforces_slot_presence_descriptor_alignment_and_inheritance ... ok
+test declaration::test_forms_and_declarations::output_form_finality_declaration_and_member_declaration_enforce_invariants ... ok
+test declaration::test_identifiers_and_ordering::all_sixteen_closed_identifiers_round_trip_and_refuse_unknown_boundary_values ... ok
+test declaration::test_identifiers_and_ordering::identifier_classification_predicates_and_holding_retention_lattice_hold ... ok
+test declaration::test_identifiers_and_ordering::object_role_admits_ciphertext_and_sidecar_and_refuses_plaintext_and_claim_set ... ok
+test declaration::test_quota_scope_and_plan::quota_valid_construction_containment_and_overflow_checked_addition ... ok
+test declaration::test_output_and_errors::declaration_error_display_and_error_source_preserve_upstream_errors_and_canonical_names ... ok
+test declaration::test_identifiers_and_ordering::closed_sets_and_ordered_descriptors_maintain_strict_total_order ... ok
+test declaration::test_quota_scope_and_plan::quota_try_new_refuses_bounded_mode_with_missing_or_zero_limit ... ok
+test declaration::test_quota_scope_and_plan::authority_scope_enforces_required_sets_holding_rules_and_containment ... ok
+test declaration::test_quota_scope_and_plan::plan_params_enforces_role_holding_kind_finality_and_repetition_rules ... ok
+test declaration::test_quota_scope_and_plan::quota_try_new_refuses_unbounded_mode_carrying_byte_limit ... ok
+test declaration::test_tickets_and_records::holding_record_capacity_snapshot_and_deduplication_identity_enforce_invariants ... ok
+test declaration::test_tickets_and_records::single_use_ticket_refuses_invalid_wrappers_with_move_recovery_and_admits_public_tokens ... ok
+test declaration::test_tickets_and_records::single_use_ticket_keyed_digest_and_commit_enforce_modes_and_recover_on_refusal ... ok
+test declaration::test_requests_io_and_errors::operation_requests_enforce_invariants_and_recover_single_use_tickets ... ok
+test declaration::test_requests_io_and_errors::input_envelope_fingerprinting_deduplication_and_malformed_product_refusals_hold ... ok
+test declaration::test_output_and_errors::output_try_new_enforces_bounds_visibility_audit_and_finalization_invariants ... ok
 
-test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
-   Doc-tests chain_forms_port
+   Doc-tests seed_host_port
 
 running 8 tests
-test packages\chain-forms-port\src\declaration\interface.rs - declaration::interface::ChainFormsIdentifier (line 162) ... ok
-test packages\chain-forms-port\src\declaration\interface_products.rs - declaration::interface_products::ChainIntentTranscriptProduct (line 311) ... ok
-test packages\chain-forms-port\src\error\interface.rs - error::interface::ChainFormsError (line 381) ... ok
-test packages\chain-forms-port\src\declaration\interface_plan_and_decl.rs - declaration::interface_plan_and_decl::ChainFormsPlanParams (line 92) ... ok
-test packages\chain-forms-port\src\declaration\interface.rs - declaration::interface::ChainWordLayout (line 211) ... ok
-test packages\chain-forms-port\src\error\interface.rs - error::interface::ChainFormsSingleUseInput (line 246) ... ok
-test packages\chain-forms-port\src\declaration\interface.rs - declaration::interface::ChainDeliveryTranscriptFormDescriptor (line 296) ... ok
-test packages\chain-forms-port\src\error\interface.rs - error::interface::ChainFormsDisposition (line 36) ... ok
+test packages\seed-host-port\src\acceptance\interface.rs - acceptance::interface::SeedHostAcceptanceParams (line 23) ... ok
+test packages\seed-host-port\src\acceptance\interface.rs - acceptance::interface::SeedHostCompositionRefusal (line 175) ... ok
+test packages\seed-host-port\src\acceptance\mod.rs - acceptance::accept_seed_host (line 170) ... ok
+test packages\seed-host-port\src\declaration\interface_forms.rs - declaration::interface_forms::SeedHostCapacityQuota (line 37) ... ok
+test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostIdentifier (line 81) ... ok
+test packages\seed-host-port\src\declaration\interface.rs - declaration::interface::SeedHostOutput (line 394) ... ok
+test packages\seed-host-port\src\declaration\interface_tickets_and_records.rs - declaration::interface_tickets_and_records::SeedHostSingleUseTicket (line 42) ... ok
+test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostHoldingKind (line 119) ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 3.91s; merged doctests compilation took 3.78s
+all doctests ran in 15.37s; merged doctests compilation took 15.19s

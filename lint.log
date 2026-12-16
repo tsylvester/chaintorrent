@@ -1,5 +1,2 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-error\packages\chain-forms-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.33s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.86s
