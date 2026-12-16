@@ -1,6 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-cipher-port-error\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-cipher-port-error\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-cipher-port-error\packages\protocol-products)
-    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-cipher-port-error\packages\cipher-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.42s
+    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-signature-port-acceptance\packages\signature-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.50s
