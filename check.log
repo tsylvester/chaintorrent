@@ -1,3 +1,6 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling proc-macro2 v1.0.107
    Compiling quote v1.0.47
    Compiling unicode-ident v1.0.26
@@ -5,25 +8,25 @@
    Compiling typenum v1.20.1
    Compiling paste v1.0.15
    Compiling getrandom v0.3.4
+   Compiling zerocopy v0.8.59
    Compiling unicode-segmentation v1.13.3
    Compiling cpufeatures v0.2.17
-   Compiling zerocopy v0.8.59
-   Compiling equivalent v1.0.2
-   Compiling ruint v1.21.1
+   Compiling heck v0.5.0
    Compiling dunce v1.0.5
+   Compiling equivalent v1.0.2
    Compiling autocfg v1.5.1
    Compiling unicode-xid v0.2.6
-   Compiling heck v0.5.0
+   Compiling ruint v1.21.1
    Compiling hashbrown v0.17.1
-    Checking foldhash v0.2.0
    Compiling ruint-macro v1.2.1
+    Checking foldhash v0.2.0
    Compiling crunchy v0.2.4
    Compiling tiny-keccak v2.0.2
     Checking itoa v1.0.18
     Checking bytes v1.12.1
     Checking regex-syntax v0.8.11
-    Checking bitflags v2.13.2
     Checking unarray v0.1.4
+    Checking bitflags v2.13.2
     Checking zeroize v1.9.0
     Checking subtle v2.6.1
     Checking tracing-core v0.1.37
@@ -35,22 +38,22 @@
     Checking tracing v0.1.44
    Compiling indexmap v2.14.2
    Compiling hybrid-array v0.4.15
-    Checking rand_core v0.9.5
-   Compiling crypto-common v0.2.2
    Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+    Checking rand_core v0.9.5
     Checking rand_xorshift v0.4.0
     Checking rand v0.9.5
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-port\packages\boundary-wrappers)
-    Checking digest v0.11.3
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\boundary-wrappers)
    Compiling syn v2.0.119
+    Checking digest v0.11.3
    Compiling proc-macro-error-attr3 v3.0.1
-   Compiling sha3 v0.11.0
+    Checking sha3 v0.11.0
     Checking ppv-lite86 v0.2.21
+   Compiling macro-string v0.2.0
+   Compiling syn-solidity v1.7.3
+   Compiling proc-macro-error3 v3.0.1
     Checking rand_chacha v0.9.0
     Checking proptest v1.11.0
-   Compiling syn-solidity v1.7.3
-   Compiling macro-string v0.2.0
-   Compiling proc-macro-error3 v3.0.1
    Compiling derive_more-impl v2.1.1
    Compiling alloy-sol-macro-input v1.7.3
    Compiling alloy-sol-macro-expander v1.7.3
@@ -58,7 +61,7 @@
     Checking alloy-primitives v1.7.3
    Compiling alloy-sol-macro v1.7.3
     Checking alloy-sol-types v1.7.3
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-port\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-port\packages\protocol-products)
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-port\packages\idempotency-store-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 27.11s
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 27.53s
