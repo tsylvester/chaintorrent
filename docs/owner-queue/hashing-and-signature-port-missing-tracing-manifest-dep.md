@@ -3,7 +3,8 @@
 - **Kind:** build-manifest omission routed by `validate` / proposed correction
 - **Source:** `val-impl-hashing-port-call` (`validate` on built `packages/hashing-port/src/call`) and `val-gen-signature-port-call` (`validate` on planned `packages/signature-port/src/call/mod.rs`)
 - **Blocks:** `hashing-port/call` (node commit), `signature-port/call` (documentation commit and build)
-- **Status:** `open`
+- **Status:** `released`
+- **Resolution:** Released by owner (`approved & released`); queued for `correction` (`packages/hashing-port/Cargo.toml`, `packages/signature-port/Cargo.toml`, `packages/hashing-port/src/call/mod.rs`) and `revise` (`packages/hashing-port/src/call`).
 
 ## Discovery
 
