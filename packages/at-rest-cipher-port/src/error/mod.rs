@@ -124,3 +124,436 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod error_traits;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_traits;
+#[cfg(test)]
+mod test_recovery_and_traits;
+#[cfg(test)]
+mod test_try_new;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::SampleAtRestMemberError;
+pub use self::interface::{
+    AtRestCipherCause, AtRestCipherCauseKind, AtRestCipherCauseKindAdmissionReturn,
+    AtRestCipherDisposition, AtRestCipherDispositionAdmissionReturn, AtRestCipherError,
+    AtRestCipherErrorConstructorError, AtRestCipherErrorConstructorParams, AtRestCipherErrorDomain,
+    AtRestCipherErrorDomainAdmissionReturn, AtRestCipherErrorSplit, AtRestCipherErrorTryNewReturn,
+    AtRestCipherErrorValidationReason, AtRestCipherRefusalDetail, AtRestCipherRefusalKind,
+    AtRestCipherRefusalKindAdmissionReturn, AtRestReceiptSlot, AtRestReceiptSlotAdmissionReturn,
+    AtRestRecoverableInputDescriptors, BorrowedThreadSafeErrorSource, OpaqueAtRestMemberSource,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AtRestCipherErrorConstructorErrorOverrides, AtRestCipherErrorConstructorParamsOverrides,
+    AtRestCipherErrorSplitOverrides, AtRestRecoverableInputDescriptorsOverrides,
+    SampleAtRestMemberErrorOverrides, build_at_rest_cipher_error,
+    build_at_rest_cipher_error_constructor_error, build_at_rest_cipher_error_constructor_params,
+    build_at_rest_cipher_error_split, build_at_rest_recoverable_input_descriptors,
+    build_opaque_at_rest_member_source, build_sample_at_rest_member_error,
+};
+
+use std::error::Error;
+
+use boundary_wrappers::idempotency_primitives::SettlementOutcomeKind;
+use boundary_wrappers::secret_wrapper::SecretWrapper;
+
+use crate::declaration::{
+    AtRestCipherIdentifier, AtRestCipherOperation, AtRestCustodySubject, AtRestRecoverableInput,
+};
+
+use self::interface::InternalErrorIdentifierAdmissionReturn;
+
+fn admit_error_identifier_by_name<T: Copy>(
+    all: &[T],
+    name_fn: fn(T) -> &'static str,
+    domain: AtRestCipherErrorDomain,
+    candidate: &str,
+) -> InternalErrorIdentifierAdmissionReturn<T> {
+    for variant in all {
+        if name_fn(*variant) == candidate {
+            return Ok(*variant);
+        }
+    }
+    Err(AtRestCipherErrorValidationReason::UnknownIdentifierName {
+        domain,
+        unrecognized_name: candidate.to_owned(),
+    })
+}
+
+macro_rules! impl_closed_error_identifier {
+    (
+        $ty:ident,
+        $domain:expr,
+        $ret:ty,
+        $count:expr,
+        [ $( $variant:ident => $name:literal ),+ $(,)? ]
+    ) => {
+        impl $ty {
+            /// Complete ordered array of all closed variants in strictly ascending `Ord` order.
+            pub const ALL: [Self; $count] = [ $( Self::$variant ),+ ];
+
+            /// Total canonical lowercase snake-case spelling for structured instrumentation rendering.
+            #[must_use]
+            pub const fn name(self) -> &'static str {
+                match self {
+                    $( Self::$variant => $name, )+
+                }
+            }
+
+            /// Admits boundary text matching one canonical variant spelling in [`Self::ALL`], failing closed otherwise.
+            pub fn try_from_name(name: &str) -> $ret {
+                admit_error_identifier_by_name(&Self::ALL, Self::name, $domain, name)
+            }
+        }
+
+        impl TryFrom<&str> for $ty {
+            type Error = AtRestCipherErrorValidationReason;
+
+            fn try_from(value: &str) -> $ret {
+                Self::try_from_name(value)
+            }
+        }
+    };
+}
+
+impl_closed_error_identifier!(
+    AtRestCipherErrorDomain,
+    AtRestCipherErrorDomain::Domain,
+    AtRestCipherErrorDomainAdmissionReturn,
+    5,
+    [
+        Domain => "domain",
+        Disposition => "disposition",
+        CauseKind => "cause_kind",
+        RefusalKind => "refusal_kind",
+        ReceiptSlot => "receipt_slot",
+    ]
+);
+
+impl_closed_error_identifier!(
+    AtRestCipherDisposition,
+    AtRestCipherErrorDomain::Disposition,
+    AtRestCipherDispositionAdmissionReturn,
+    4,
+    [
+        ValueRefusal => "value_refusal",
+        PreEffectFailure => "pre_effect_failure",
+        SettledPostEffectFailure => "settled_post_effect_failure",
+        AmbiguousInFlightFailure => "ambiguous_in_flight_failure",
+    ]
+);
+
+impl_closed_error_identifier!(
+    AtRestCipherCauseKind,
+    AtRestCipherErrorDomain::CauseKind,
+    AtRestCipherCauseKindAdmissionReturn,
+    2,
+    [
+        MemberSource => "member_source",
+        RefusalDetail => "refusal_detail",
+    ]
+);
+
+impl_closed_error_identifier!(
+    AtRestCipherRefusalKind,
+    AtRestCipherErrorDomain::RefusalKind,
+    AtRestCipherRefusalKindAdmissionReturn,
+    6,
+    [
+        ReceiptFormRefusal => "receipt_form_refusal",
+        UnselectedIdentifier => "unselected_identifier",
+        ReplayedFailure => "replayed_failure",
+        LiveLeaseConflict => "live_lease_conflict",
+        KeyPayloadMismatch => "key_payload_mismatch",
+        AlreadyClaimedSingleUseOutput => "already_claimed_single_use_output",
+    ]
+);
+
+impl_closed_error_identifier!(
+    AtRestReceiptSlot,
+    AtRestCipherErrorDomain::ReceiptSlot,
+    AtRestReceiptSlotAdmissionReturn,
+    6,
+    [
+        PlaintextSubject => "plaintext_subject",
+        AssociatedDataContext => "associated_data_context",
+        PairwiseSessionKey => "pairwise_session_key",
+        Ciphertext => "ciphertext",
+        ErasureReason => "erasure_reason",
+        ErasureReceipt => "erasure_receipt",
+    ]
+);
+
+impl AtRestCipherDisposition {
+    /// Reports whether this disposition admits returning unconsumed pre-effect secret and single-use custody wrappers.
+    #[must_use]
+    pub const fn admits_recoverable_input(self) -> bool {
+        match self {
+            Self::ValueRefusal | Self::PreEffectFailure => true,
+            Self::SettledPostEffectFailure | Self::AmbiguousInFlightFailure => false,
+        }
+    }
+}
+
+impl AtRestCipherRefusalDetail {
+    /// Projects the closed [`AtRestCipherRefusalKind`] without borrowing carried payload values.
+    #[must_use]
+    pub const fn kind(&self) -> AtRestCipherRefusalKind {
+        match self {
+            Self::ReceiptFormRefusal { .. } => AtRestCipherRefusalKind::ReceiptFormRefusal,
+            Self::UnselectedIdentifier { .. } => AtRestCipherRefusalKind::UnselectedIdentifier,
+            Self::ReplayedFailure { .. } => AtRestCipherRefusalKind::ReplayedFailure,
+            Self::LiveLeaseConflict => AtRestCipherRefusalKind::LiveLeaseConflict,
+            Self::KeyPayloadMismatch => AtRestCipherRefusalKind::KeyPayloadMismatch,
+            Self::AlreadyClaimedSingleUseOutput => {
+                AtRestCipherRefusalKind::AlreadyClaimedSingleUseOutput
+            }
+        }
+    }
+}
+
+impl AtRestCipherCause {
+    /// Projects the closed [`AtRestCipherCauseKind`] distinguishing opaque member sources from family refusal details.
+    #[must_use]
+    pub const fn kind(&self) -> AtRestCipherCauseKind {
+        match self {
+            Self::MemberSource { .. } => AtRestCipherCauseKind::MemberSource,
+            Self::RefusalDetail(_) => AtRestCipherCauseKind::RefusalDetail,
+        }
+    }
+}
+
+impl AtRestRecoverableInputDescriptors {
+    /// Projects closed form descriptors from `input` without reading, copying, or exposing secret bytes (`CR-07`).
+    #[must_use]
+    pub fn from_recoverable_input(input: &AtRestRecoverableInput) -> Self {
+        Self {
+            subject_form: input
+                .subject
+                .as_ref()
+                .map(AtRestCustodySubject::form_descriptor),
+            pairwise_session_key_form: input
+                .pairwise_session_key
+                .as_ref()
+                .map(SecretWrapper::form_descriptor),
+        }
+    }
+}
+
+impl AtRestCipherErrorConstructorError {
+    /// Borrows the secret-free [`AtRestCipherErrorValidationReason`] explaining why [`AtRestCipherError::try_new`] rejected construction.
+    #[must_use]
+    pub const fn reason(&self) -> &AtRestCipherErrorValidationReason {
+        &self.reason
+    }
+
+    /// Projects closed form descriptors of any preserved unconsumed custody wrappers without reading secret bytes (`CR-07`).
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> Option<AtRestRecoverableInputDescriptors> {
+        self.unconsumed_input
+            .as_deref()
+            .map(AtRestRecoverableInputDescriptors::from_recoverable_input)
+    }
+
+    /// Consumes this constructor refusal by value and extracts any preserved unconsumed custody wrappers by move.
+    #[must_use]
+    pub fn into_unconsumed_input(self) -> Option<AtRestRecoverableInput> {
+        self.unconsumed_input.map(|boxed| *boxed)
+    }
+}
+
+impl AtRestCipherError {
+    /// Validates recoverable-input invariants and `ReplayedFailure` data-only settlement arms, returning [`AtRestCipherError`] or preserving unconsumed inputs inside [`AtRestCipherErrorConstructorError`].
+    pub fn try_new(params: AtRestCipherErrorConstructorParams) -> AtRestCipherErrorTryNewReturn {
+        let AtRestCipherErrorConstructorParams {
+            disposition,
+            operation,
+            cause,
+            recoverable_input,
+        } = params;
+
+        if let Some(AtRestRecoverableInput {
+            subject: None,
+            pairwise_session_key: None,
+        }) = recoverable_input.as_ref()
+        {
+            return Err(AtRestCipherErrorConstructorError {
+                reason: AtRestCipherErrorValidationReason::EmptyRecoverableInput,
+                unconsumed_input: None,
+            });
+        }
+
+        let boxed_recoverable = recoverable_input.map(Box::new);
+
+        match &cause {
+            AtRestCipherCause::RefusalDetail(AtRestCipherRefusalDetail::ReplayedFailure {
+                outcome,
+            }) => match outcome.outcome_kind() {
+                SettlementOutcomeKind::OutputProducts => {
+                    return Err(AtRestCipherErrorConstructorError {
+                        reason:
+                            AtRestCipherErrorValidationReason::ReplayedFailureCarriesOutputProducts,
+                        unconsumed_input: boxed_recoverable,
+                    });
+                }
+                SettlementOutcomeKind::ObservedServiceSettlement => {
+                    if boxed_recoverable.is_some() {
+                        return Err(AtRestCipherErrorConstructorError {
+                            reason: AtRestCipherErrorValidationReason::ReplayedFailureCannotCarryRecoverableInput,
+                            unconsumed_input: boxed_recoverable,
+                        });
+                    }
+                }
+            },
+            AtRestCipherCause::MemberSource { .. }
+            | AtRestCipherCause::RefusalDetail(
+                AtRestCipherRefusalDetail::ReceiptFormRefusal { .. }
+                | AtRestCipherRefusalDetail::UnselectedIdentifier { .. }
+                | AtRestCipherRefusalDetail::LiveLeaseConflict
+                | AtRestCipherRefusalDetail::KeyPayloadMismatch
+                | AtRestCipherRefusalDetail::AlreadyClaimedSingleUseOutput,
+            ) => {}
+        }
+
+        if !disposition.admits_recoverable_input() && boxed_recoverable.is_some() {
+            return Err(AtRestCipherErrorConstructorError {
+                reason:
+                    AtRestCipherErrorValidationReason::RecoverableInputForbiddenForDisposition {
+                        disposition,
+                    },
+                unconsumed_input: boxed_recoverable,
+            });
+        }
+
+        Ok(Self {
+            disposition,
+            operation,
+            cause,
+            recoverable_input: boxed_recoverable,
+        })
+    }
+
+    /// Returns the concrete-independent [`AtRestCipherDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> AtRestCipherDisposition {
+        self.disposition
+    }
+
+    /// Returns the cohesive [`AtRestCipherOperation`] (`Seal`, `Open`, or `Erase`).
+    #[must_use]
+    pub const fn operation(&self) -> AtRestCipherOperation {
+        self.operation
+    }
+
+    /// Borrows the closed two-arm [`AtRestCipherCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &AtRestCipherCause {
+        &self.cause
+    }
+
+    /// Projects the closed [`AtRestCipherCauseKind`] (`MemberSource` or `RefusalDetail`).
+    #[must_use]
+    pub const fn cause_kind(&self) -> AtRestCipherCauseKind {
+        self.cause.kind()
+    }
+
+    /// Returns `Some(member_identifier)` on [`AtRestCipherCause::MemberSource`] and `None` on [`AtRestCipherCause::RefusalDetail`].
+    #[must_use]
+    pub const fn source_member_identifier(&self) -> Option<AtRestCipherIdentifier> {
+        match &self.cause {
+            AtRestCipherCause::MemberSource {
+                member_identifier, ..
+            } => Some(*member_identifier),
+            AtRestCipherCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Borrows `Some(&AtRestCipherRefusalDetail)` on [`AtRestCipherCause::RefusalDetail`] and `None` on [`AtRestCipherCause::MemberSource`].
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&AtRestCipherRefusalDetail> {
+        match &self.cause {
+            AtRestCipherCause::MemberSource { .. } => None,
+            AtRestCipherCause::RefusalDetail(detail) => Some(detail),
+        }
+    }
+
+    /// Borrows the thread-safe opaque member error source on [`AtRestCipherCause::MemberSource`], or `None` on [`AtRestCipherCause::RefusalDetail`].
+    #[must_use]
+    pub fn member_source(&self) -> BorrowedThreadSafeErrorSource<'_> {
+        match &self.cause {
+            AtRestCipherCause::MemberSource { source, .. } => Some(&**source),
+            AtRestCipherCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Downcasts an opaque [`AtRestCipherCause::MemberSource`] by shared reference to concrete or adapter error type `E`, failing closed with `None` on type mismatch or `RefusalDetail`.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        match &self.cause {
+            AtRestCipherCause::MemberSource { source, .. } => {
+                let erased: &(dyn Error + 'static) = &**source;
+                erased.downcast_ref::<E>()
+            }
+            AtRestCipherCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Reports whether an unconsumed [`AtRestRecoverableInput`] is carried inside this error.
+    #[must_use]
+    pub const fn has_recoverable_input(&self) -> bool {
+        self.recoverable_input.is_some()
+    }
+
+    /// Reports whether this error carries an unconsumed move-only single-use [`AtRestCustodySubject`].
+    #[must_use]
+    pub fn has_single_use_recoverable_subject(&self) -> bool {
+        match self.recoverable_input.as_deref() {
+            Some(recoverable) => recoverable
+                .subject
+                .as_ref()
+                .is_some_and(|subject| subject.form_descriptor().is_single_use()),
+            None => false,
+        }
+    }
+
+    /// Projects closed form descriptors of any carried [`AtRestRecoverableInput`] without reading secret bytes (`CR-07`).
+    #[must_use]
+    pub fn recoverable_input_descriptors(&self) -> Option<AtRestRecoverableInputDescriptors> {
+        self.recoverable_input
+            .as_deref()
+            .map(AtRestRecoverableInputDescriptors::from_recoverable_input)
+    }
+
+    /// Consumes this error by value and extracts any unconsumed secret and/or single-use custody wrappers by move.
+    #[must_use]
+    pub fn into_unconsumed_input(self) -> Option<AtRestRecoverableInput> {
+        self.recoverable_input.map(|boxed| *boxed)
+    }
+
+    /// Extracts any unconsumed [`AtRestRecoverableInput`] by move while preserving the stripped [`AtRestCipherError`] and its opaque [`AtRestCipherCause::MemberSource`] intact.
+    #[must_use]
+    pub fn split_unconsumed_input(self) -> AtRestCipherErrorSplit {
+        let Self {
+            disposition,
+            operation,
+            cause,
+            recoverable_input,
+        } = self;
+        AtRestCipherErrorSplit {
+            error: Self {
+                disposition,
+                operation,
+                cause,
+                recoverable_input: None,
+            },
+            unconsumed_input: recoverable_input.map(|boxed| *boxed),
+        }
+    }
+}
