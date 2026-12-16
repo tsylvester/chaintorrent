@@ -1,9 +1,6 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-admit-peers\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-admit-peers\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-admit-peers\packages\protocol-products)
-    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-admit-peers\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.84s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-sidecar-derivation_context\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-sidecar-derivation_context\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-sidecar-derivation_context\packages\protocol-products)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-sidecar-derivation_context\packages\hashing-port)
+    Checking sidecar-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-sidecar-derivation_context\packages\sidecar-stage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.31s
