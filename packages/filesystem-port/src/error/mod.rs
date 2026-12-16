@@ -112,3 +112,60 @@
 //!
 //! Branches (canonical closed-set ordering across `FilesystemErrorDomain`, `FilesystemDisposition`, `FilesystemCauseKind`, and `FilesystemRefusalKind`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `error` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod context_and_recovery;
+mod family_error;
+mod identifiers;
+mod interface;
+mod interface_identifiers;
+
+pub use self::interface::{
+    BoxedFilesystemMemberError, FilesystemCauseKind, FilesystemCauseKindAdmissionReturn,
+    FilesystemDisposition, FilesystemDispositionAdmissionReturn, FilesystemError,
+    FilesystemErrorCause, FilesystemErrorConstructionError, FilesystemErrorConstructionReason,
+    FilesystemErrorConstructorParams, FilesystemErrorDecomposedParts, FilesystemErrorDomain,
+    FilesystemErrorDomainAdmissionReturn, FilesystemErrorTryNewReturn, FilesystemRecoveredInputs,
+    FilesystemRecoveredInputsConstructorParams, FilesystemRecoveredInputsParts,
+    FilesystemRecoveredInputsTryNewReturn, FilesystemRefusalDetail, FilesystemRefusalKind,
+    FilesystemRefusalKindAdmissionReturn, FilesystemStageErrorContext,
+    FilesystemStageErrorContextConstructorParams, FilesystemStageErrorContextError,
+    FilesystemStageErrorContextTryNewReturn, FilesystemUnconsumedInputs,
+    MAX_RECOVERED_FILESYSTEM_SINGLE_USE_INPUTS, OptionalFilesystemMemberErrorRef,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FilesystemErrorConstructionErrorOverrides, FilesystemErrorConstructorParamsOverrides,
+    FilesystemErrorDecomposedPartsOverrides, FilesystemErrorOverrides,
+    FilesystemRecoveredInputsConstructorParamsOverrides, FilesystemRecoveredInputsOverrides,
+    FilesystemRecoveredInputsPartsOverrides, FilesystemStageErrorContextConstructorParamsOverrides,
+    FilesystemStageErrorContextOverrides, FilesystemUnconsumedInputsOverrides,
+    SyntheticFilesystemMemberError, SyntheticFilesystemMemberErrorOverrides,
+    build_filesystem_error, build_filesystem_error_construction_error,
+    build_filesystem_error_constructor_params, build_filesystem_error_decomposed_parts,
+    build_filesystem_recovered_inputs, build_filesystem_recovered_inputs_constructor_params,
+    build_filesystem_recovered_inputs_parts, build_filesystem_stage_error_context,
+    build_filesystem_stage_error_context_constructor_params, build_filesystem_unconsumed_inputs,
+    build_synthetic_filesystem_member_error,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_filesystem_disposition, arb_filesystem_error, arb_filesystem_refusal_detail,
+    arb_filesystem_stage_error_context,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_construction_and_proptest;
+#[cfg(test)]
+mod test_context_and_recovery;
+#[cfg(test)]
+mod test_error_and_support;
+#[cfg(test)]
+mod test_recovered_inputs;
