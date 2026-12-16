@@ -14,7 +14,7 @@ use super::{
     CipherReceiptRefusalReason, CipherRefusalDetail, CipherRefusalKind,
 };
 
-/// Covers: CR-01, CR-07, BRANCH-DISPOSITION-SPELLING-AND-DISPLAY, BRANCH-REFUSAL-AND-CAUSE-KIND-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-DISPOSITION-SPELLING-AND-DISPLAY, BRANCH-REFUSAL-AND-CAUSE-KIND-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// Contract: CipherDisposition, CipherRefusalKind, and CipherCauseKind map every variant to its distinct snake-case spelling without numeric codes, render self.name() in Display, and order strictly ascending in ALL order.
 /// Arrange: independent expected spelling arrays and reversed BTreeSet collections for CipherDisposition, CipherRefusalKind, and CipherCauseKind.
 /// Act: collect name() and to_string() across each ALL slice, check pairwise strict Ord ordering, and collect reversed BTreeSet entries.
@@ -141,7 +141,7 @@ fn closed_sets_expose_distinct_canonical_spellings_display_and_strict_ascending_
     assert_eq!(ordered_cause_kinds.as_slice(), &CipherCauseKind::ALL);
 } // closed_sets_expose_distinct_canonical_spellings_display_and_strict_ascending_order
 
-/// Covers: CR-07, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-REFUSES-POST-CUSTODY-SINGLE-USE-RECOVERY
+/// Covers: CR-07@v2, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-REFUSES-POST-CUSTODY-SINGLE-USE-RECOVERY
 /// Contract: CipherDisposition::admits_single_use_recovery returns true for ValueRefusal and PreEffectFailure and false for SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: table pairing each closed CipherDisposition variant with its expected pre-effect single-use recovery eligibility boolean.
 /// Act: evaluate CipherDisposition::admits_single_use_recovery for each case.
@@ -186,7 +186,7 @@ fn cipher_disposition_admits_single_use_recovery_only_on_pre_effect_dispositions
     }
 } // cipher_disposition_admits_single_use_recovery_only_on_pre_effect_dispositions
 
-/// Covers: CR-01, CR-07, BRANCH-REFUSAL-DETAIL-KIND-AND-DEFAULT-DISPOSITION, BRANCH-REFUSAL-DETAIL-DISPOSITION-ADMITTED, BRANCH-REFUSAL-DETAIL-DISPOSITION-REFUSED, BRANCH-REFUSAL-DETAIL-SINGLE-USE-RECOVERY-ELIGIBILITY
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-REFUSAL-DETAIL-KIND-AND-DEFAULT-DISPOSITION, BRANCH-REFUSAL-DETAIL-DISPOSITION-ADMITTED, BRANCH-REFUSAL-DETAIL-DISPOSITION-REFUSED, BRANCH-REFUSAL-DETAIL-SINGLE-USE-RECOVERY-ELIGIBILITY
 /// Contract: CipherRefusalDetail maps all eight variants to their CipherRefusalKind, default CipherDisposition, 4-disposition lifecycle admission flags, and 4-disposition single-use recovery eligibility flags (forcing false on ReplayedFailure).
 /// Arrange: eight CipherRefusalDetail fixtures covering every closed arm paired with independent expected kind, default_disposition, 4-element admits_disposition mask, and 4-element admits_single_use_recovery mask.
 /// Act: evaluate kind(), default_disposition(), admits_disposition(), and admits_single_use_recovery() across CipherDisposition::ALL for every row.

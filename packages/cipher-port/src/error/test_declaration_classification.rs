@@ -22,7 +22,7 @@ use super::{
     build_classify_declaration_error_params,
 };
 
-/// Covers: CR-01, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW
+/// Covers: CR-01@v2, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW
 /// Contract: CipherRefusalDetail::from_declaration_error maps CounterBlockOverflow, ExtentExceedsMaxAddressableBytes, BlockOffsetOutOfRange, and ArithmeticOverflow onto CipherRefusalDetail::CounterOverflow preserving every layout, block, and byte bound.
 /// Arrange: four ClassifyDeclarationErrorParams rows built via build_classify_declaration_error_params for each counter-overflow CipherDeclarationError variant.
 /// Act: classify every row through CipherRefusalDetail::from_declaration_error.
@@ -113,7 +113,7 @@ fn from_declaration_error_classifies_all_counter_overflow_variants() {
     }
 } // from_declaration_error_classifies_all_counter_overflow_variants
 
-/// Covers: CR-01, BRANCH-CLASSIFY-DECLARATION-ALIGNMENT-REFUSAL
+/// Covers: CR-01@v2, BRANCH-CLASSIFY-DECLARATION-ALIGNMENT-REFUSAL
 /// Contract: CipherRefusalDetail::from_declaration_error maps all nine 16-byte alignment, group-bound, layout-disagreement, slice-ceiling, and counter-window CipherDeclarationError variants onto CipherRefusalDetail::AlignmentRefusal.
 /// Arrange: nine ClassifyDeclarationErrorParams rows built via build_classify_declaration_error_params for every alignment-refusal CipherDeclarationError variant.
 /// Act: classify every row through CipherRefusalDetail::from_declaration_error.
@@ -294,7 +294,7 @@ fn from_declaration_error_classifies_all_alignment_refusal_variants() {
     }
 } // from_declaration_error_classifies_all_alignment_refusal_variants
 
-/// Covers: CR-01, CR-07, BRANCH-CLASSIFY-DECLARATION-RECEIPT-FORM-AND-UPSTREAM-ERRORS
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-CLASSIFY-DECLARATION-RECEIPT-FORM-AND-UPSTREAM-ERRORS
 /// Contract: CipherRefusalDetail::from_declaration_error maps slot-form mismatches, custody-mode mismatches, all six carried upstream errors, and remaining framing/declaration errors onto ReceiptFormRefusal tagged with params.slot.
 /// Arrange: ClassifyDeclarationErrorParams rows across InitializationVector, PieceGroupKey, PieceGeometry, and InputSlice covering form, custody, upstream, and declaration variants.
 /// Act: classify every row through CipherRefusalDetail::from_declaration_error.

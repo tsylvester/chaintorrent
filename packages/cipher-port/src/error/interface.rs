@@ -7,9 +7,7 @@ use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretMaterialKind, SecretWrapperError,
 };
 use boundary_wrappers::single_use_wrapper::{SingleUseFormDescriptor, SingleUseWrapperError};
-use protocol_products::capsule_and_key_forms::{
-    CapsuleAndKeyFormsError, SingleUsePieceGroupKeyProduct,
-};
+use protocol_products::capsule_and_key_forms::CapsuleAndKeyFormsError;
 use protocol_products::compatibility_suite::{
     CompatibilitySuiteError, SuitePayloadCipherIdentifier,
 };
@@ -22,7 +20,15 @@ use crate::declaration::{
     CipherDeclarationError, CipherIdentifier, CipherInputSlot, CipherIvCustodyMode,
     CipherIvFormDescriptor, CipherIvSlotFormDescriptor, CipherKeyCustodyMode,
     CipherKeySlotFormDescriptor, CipherOperation, CipherSliceFormDescriptor,
-    CipherSlicePayloadKind, SingleUseCipherIvProduct,
+    CipherSlicePayloadKind,
+};
+
+pub use super::interface_error::{
+    CipherAmbiguousInFlightCause, CipherCause, CipherCauseKind, CipherError,
+    CipherErrorConstructorParams, CipherErrorInvariantError, CipherErrorParts,
+    CipherErrorValidationError, CipherPreEffectCause, CipherRecoveredSingleUseInputs,
+    CipherReplayedDisposition, CipherSettledPostEffectCause, CipherValidErrorParams,
+    CipherValueRefusalCause,
 };
 
 /// Uniquely owned thread-safe opaque concrete or adapter member error source (`Send + Sync + 'static`, zero `Arc` or `Rc`).
@@ -37,12 +43,12 @@ pub type CipherStdErrorSourceRef<'a> = &'a (dyn Error + 'static);
 /// Direct two-arm fallible constructor return type for [`CipherError::try_new`].
 pub type CipherErrorTryNewReturn = Result<CipherError, CipherErrorValidationError>;
 
-/// Concrete-independent failure disposition for `cipher-port` invocations (`CR-01`, `CR-07`).
+/// Concrete-independent failure disposition for `cipher-port` invocations (`CR-01@v2`, `CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, CR-07, BRANCH-DISPOSITION-SPELLING-AND-DISPLAY, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-REFUSES-POST-CUSTODY-SINGLE-USE-RECOVERY, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-01@v2, CR-07@v2, BRANCH-DISPOSITION-SPELLING-AND-DISPLAY, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-REFUSES-POST-CUSTODY-SINGLE-USE-RECOVERY, BRANCH-CLOSED-SET-ORDER
 /// // Contract: CipherDisposition maps all four closed variants to distinct snake-case spellings and Display output, admits single-use recovery solely on pre-effect dispositions, and orders strictly in declaration order.
 /// // Arrange: collect CipherDisposition::ALL in reverse into a BTreeSet.
 /// // Act: query name(), Display, admits_single_use_recovery(), and BTreeSet iteration order.
@@ -343,12 +349,12 @@ pub struct ClassifyDeclarationErrorParams {
     pub error: CipherDeclarationError,
 }
 
-/// Closed family-level refusal detail where no concrete member error source exists (`CR-01`, `CR-07`).
+/// Closed family-level refusal detail where no concrete member error source exists (`CR-01@v2`, `CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-01, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW, BRANCH-REFUSAL-DETAIL-KIND-AND-DEFAULT-DISPOSITION, BRANCH-REFUSAL-DETAIL-DISPOSITION-ADMITTED, BRANCH-REFUSAL-DETAIL-DISPOSITION-REFUSED
+/// // Covers: CR-01@v2, BRANCH-CLASSIFY-DECLARATION-COUNTER-OVERFLOW, BRANCH-REFUSAL-DETAIL-KIND-AND-DEFAULT-DISPOSITION, BRANCH-REFUSAL-DETAIL-DISPOSITION-ADMITTED, BRANCH-REFUSAL-DETAIL-DISPOSITION-REFUSED
 /// // Contract: CipherRefusalDetail::from_declaration_error maps checked 64-bit counter wraparound onto CounterOverflow with default ValueRefusal disposition and refuses post-settlement dispositions.
 /// // Arrange: CipherDeclarationError::CounterBlockOverflow under CounterLayout::SixtyFourIvSixtyFour at u64::MAX across 1 block.
 /// // Act: classify via CipherRefusalDetail::from_declaration_error and query kind(), default_disposition(), and admits_disposition().
@@ -424,177 +430,4 @@ pub enum CipherRefusalDetail {
     KeyPayloadMismatch,
     /// Single-use claim-once output was already claimed and erased on a prior delivery.
     AlreadyClaimedSingleUseOutput,
-}
-
-/// Closed identifier classifying the two arms of [`CipherCause`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum CipherCauseKind {
-    /// Concrete or adapter member error carried unchanged behind [`CipherMemberErrorSource`].
-    MemberSource,
-    /// Family-level refusal detail carried as [`CipherRefusalDetail`].
-    FamilyRefusal,
-}
-
-/// Closed uniquely owned family error cause pairing either an opaque concrete member error source or a [`CipherRefusalDetail`].
-#[derive(Debug)]
-pub enum CipherCause {
-    /// Concrete or adapter member error carried unchanged behind a uniquely owned downcastable source.
-    MemberSource {
-        /// Closed [`CipherIdentifier`] of the concrete or adapter member that raised `source`.
-        member_identifier: CipherIdentifier,
-        /// Uniquely owned thread-safe opaque member error source.
-        source: CipherMemberErrorSource,
-    },
-    /// Family-level refusal detail where no concrete member error source exists.
-    FamilyRefusal(CipherRefusalDetail),
-}
-
-/// Move-only pre-effect recovery carrier returning unconsumed single-use piece-group key and initialization-vector inputs by move (`CR-07`).
-pub struct CipherRecoveredSingleUseInputs {
-    /// Unconsumed move-only [`SingleUsePieceGroupKeyProduct`], when a single-use piece-group key was supplied.
-    pub piece_group_key: Option<SingleUsePieceGroupKeyProduct>,
-    /// Unconsumed move-only [`SingleUseCipherIvProduct`], when a single-use initialization-vector allocation was supplied.
-    pub initialization_vector: Option<SingleUseCipherIvProduct>,
-}
-
-/// Closed constructor invariant violation classifying why [`CipherError::try_new`] rejected a `(disposition, cause, unconsumed_inputs)` triple.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CipherErrorInvariantError {
-    /// `disposition` contradicted the lifecycle stage of a [`CipherCause::FamilyRefusal`] detail.
-    DispositionIncompatibleWithRefusalDetail {
-        /// Rejected [`CipherDisposition`].
-        disposition: CipherDisposition,
-        /// [`CipherRefusalKind`] of the incompatible [`CipherRefusalDetail`].
-        refusal_kind: CipherRefusalKind,
-    },
-    /// Non-empty unconsumed single-use inputs were attached to a post-custody or post-settlement [`CipherDisposition`].
-    SingleUseRecoveryDisallowedForDisposition {
-        /// Post-custody or post-settlement [`CipherDisposition`] forbidding single-use recovery.
-        disposition: CipherDisposition,
-    },
-    /// Non-empty unconsumed single-use inputs were attached to [`CipherRefusalDetail::ReplayedFailure`].
-    SingleUseRecoveryDisallowedOnReplayedFailure,
-}
-
-/// Move-only validation error returned by [`CipherError::try_new`] preserving unconsumed single-use inputs intact (`CR-07`).
-pub struct CipherErrorValidationError {
-    pub(super) reason: CipherErrorInvariantError,
-    pub(super) unconsumed_inputs: Box<CipherRecoveredSingleUseInputs>,
-}
-
-/// Owned constructor input parameters moved into [`CipherError::try_new`].
-#[derive(Debug)]
-pub struct CipherErrorConstructorParams {
-    /// Concrete-independent failure disposition.
-    pub disposition: CipherDisposition,
-    /// Uniquely owned opaque member source or closed family refusal detail.
-    pub cause: CipherCause,
-    /// Unconsumed move-only single-use piece-group key and initialization-vector wrappers returned on pre-effect refusal.
-    pub unconsumed_inputs: CipherRecoveredSingleUseInputs,
-}
-
-/// Decomposed owned fields extracted from [`CipherError::into_parts`].
-#[derive(Debug)]
-#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
-pub struct CipherErrorParts {
-    /// Concrete-independent failure disposition.
-    pub disposition: CipherDisposition,
-    /// Uniquely owned opaque member source or closed family refusal detail.
-    pub cause: CipherCause,
-    /// Unconsumed move-only single-use piece-group key and initialization-vector wrappers.
-    pub unconsumed_inputs: CipherRecoveredSingleUseInputs,
-}
-
-/// Uniquely owned thread-safe secret-safe `cipher-port` family error (`CR-01`, `CR-07`).
-///
-/// # Examples
-///
-/// ```
-/// // Covers: CR-01, CR-07, BRANCH-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-AND-OPAQUE-MEMBER-DOWNCAST, BRANCH-ERROR-INTO-UNCONSUMED-SINGLE-USE-AND-PARTS, BRANCH-ERROR-STD-SOURCE-AND-SECRET-SAFE-DIAGNOSTICS
-/// // Contract: CipherError::try_new preserves an opaque member error for typed reference downcasting, formats descriptor-only diagnostics, and returns unconsumed single-use inputs intact by move on pre-effect refusal.
-/// // Arrange: local member error type, non-zero DeploymentId, and SingleUseCipherIvProduct carrying ASCII IV bytes b"IV_64BIT".
-/// // Act: construct CipherError via try_new, inspect metadata and downcast member error, format Debug and Display, and extract unconsumed inputs by move.
-/// // Assert: accessors report ValueRefusal, MemberSource, Some(Aes256Ctr), and present single-use inputs, direct and Error::source() downcasts recover LocalMemberError { rejected_block: 99 }, Debug and Display omit "IV_64BIT" while Display names "cipher_iv_64_bit", and extracted SingleUseCipherIvProduct decodes to the original CipherIvView.
-/// use std::error::Error;
-/// use std::fmt::{Display, Formatter};
-/// use cipher_port::declaration::{
-///     CipherIdentifier, CipherIvFormDescriptor, CipherIvReceiptParams, CipherIvView,
-///     SingleUseCipherIvProduct, SingleUseCipherIvProductConstructorParams,
-/// };
-/// use cipher_port::error::{
-///     CipherCause, CipherCauseKind, CipherDisposition, CipherError, CipherErrorConstructorParams,
-///     CipherRecoveredSingleUseInputs,
-/// };
-/// use protocol_products::compatibility_suite::{PayloadCipherIv, PayloadCipherIvConstructorParams};
-/// use protocol_products::deployment_identity::{
-///     BYTES64_IDENTIFIER_BYTES, DeploymentId, DeploymentIdConstructorParams,
-///     DeploymentIdFormDescriptor, DeploymentIdView,
-/// };
-/// use protocol_products::piece_geometry::CounterLayout;
-///
-/// #[derive(Debug, PartialEq, Eq)]
-/// struct LocalMemberError {
-///     rejected_block: u64,
-/// }
-/// impl Display for LocalMemberError {
-///     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-///         write!(f, "member rejected block {}", self.rejected_block)
-///     }
-/// }
-/// impl Error for LocalMemberError {}
-///
-/// // Arrange
-/// let deployment_id = DeploymentId::try_new(DeploymentIdConstructorParams {
-///     form_descriptor: DeploymentIdFormDescriptor::CanonicalBytes64,
-///     view: DeploymentIdView { bytes: [0x21_u8; BYTES64_IDENTIFIER_BYTES] },
-/// })?;
-/// let iv = PayloadCipherIv::try_new(PayloadCipherIvConstructorParams {
-///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
-///     bytes: b"IV_64BIT",
-/// })?;
-/// let expected_view = CipherIvView { deployment_id, initialization_vector: iv };
-/// let single_use_iv = SingleUseCipherIvProduct::try_new(SingleUseCipherIvProductConstructorParams {
-///     form_descriptor: CipherIvFormDescriptor::SixtyFourBit,
-///     view: expected_view.clone(),
-/// })?;
-///
-/// // Act
-/// let error = CipherError::try_new(CipherErrorConstructorParams {
-///     disposition: CipherDisposition::ValueRefusal,
-///     cause: CipherCause::MemberSource {
-///         member_identifier: CipherIdentifier::Aes256Ctr,
-///         source: Box::new(LocalMemberError { rejected_block: 99 }),
-///     },
-///     unconsumed_inputs: CipherRecoveredSingleUseInputs {
-///         piece_group_key: None,
-///         initialization_vector: Some(single_use_iv),
-///     },
-/// })?;
-/// let debug_text = format!("{error:?}");
-/// let display_text = error.to_string();
-/// let downcast = error.downcast_member_source_ref::<LocalMemberError>();
-/// let std_downcast = error.source().and_then(|src| src.downcast_ref::<LocalMemberError>());
-///
-/// // Assert
-/// assert_eq!(error.disposition(), CipherDisposition::ValueRefusal);
-/// assert_eq!(error.cause_kind(), CipherCauseKind::MemberSource);
-/// assert_eq!(error.member_identifier(), Some(CipherIdentifier::Aes256Ctr));
-/// assert!(error.has_unconsumed_single_use_inputs());
-/// assert_eq!(downcast, Some(&LocalMemberError { rejected_block: 99 }));
-/// assert_eq!(std_downcast, Some(&LocalMemberError { rejected_block: 99 }));
-/// assert!(!debug_text.contains("IV_64BIT"));
-/// assert!(!display_text.contains("IV_64BIT"));
-/// assert!(display_text.contains("cipher_iv_64_bit"));
-/// let recovered = error.into_unconsumed_single_use_inputs();
-/// let recovered_iv = recovered.initialization_vector.ok_or("missing recovered single-use IV")?;
-/// let decoded = recovered_iv.decode_receipt(CipherIvReceiptParams {
-///     accepted_form: CipherIvFormDescriptor::SixtyFourBit,
-/// })?;
-/// assert_eq!(decoded, expected_view);
-/// # Ok::<(), Box<dyn std::error::Error>>(())
-/// ```
-pub struct CipherError {
-    pub(super) disposition: CipherDisposition,
-    pub(super) cause: Box<CipherCause>,
-    pub(super) unconsumed_inputs: Box<CipherRecoveredSingleUseInputs>,
 }

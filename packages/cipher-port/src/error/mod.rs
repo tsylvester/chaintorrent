@@ -198,6 +198,7 @@
 
 mod cause_and_recovery;
 mod interface;
+mod interface_error;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod refusal;
@@ -209,9 +210,14 @@ mod test_cipher_error;
 #[cfg(test)]
 mod test_declaration_classification;
 #[cfg(test)]
+mod test_from_valid;
+#[cfg(test)]
 mod test_recovery_and_error;
 #[cfg(test)]
 mod test_refusal_and_cause;
+#[cfg(test)]
+mod test_valid_lifecycle;
+mod valid_lifecycle;
 
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
@@ -219,12 +225,14 @@ use std::fmt::{Debug, Display, Formatter};
 use crate::declaration::CipherIdentifier;
 
 pub use self::interface::{
-    CipherAlignmentRefusalReason, CipherCause, CipherCauseKind, CipherCounterOverflowReason,
-    CipherDisposition, CipherError, CipherErrorConstructorParams, CipherErrorInvariantError,
-    CipherErrorParts, CipherErrorTryNewReturn, CipherErrorValidationError, CipherMemberErrorRef,
-    CipherMemberErrorSource, CipherReceiptRefusalReason, CipherRecoveredSingleUseInputs,
-    CipherRefusalDetail, CipherRefusalKind, CipherStdErrorSourceRef,
-    ClassifyDeclarationErrorParams,
+    CipherAlignmentRefusalReason, CipherAmbiguousInFlightCause, CipherCause, CipherCauseKind,
+    CipherCounterOverflowReason, CipherDisposition, CipherError, CipherErrorConstructorParams,
+    CipherErrorInvariantError, CipherErrorParts, CipherErrorTryNewReturn,
+    CipherErrorValidationError, CipherMemberErrorRef, CipherMemberErrorSource,
+    CipherPreEffectCause, CipherReceiptRefusalReason, CipherRecoveredSingleUseInputs,
+    CipherRefusalDetail, CipherRefusalKind, CipherReplayedDisposition,
+    CipherSettledPostEffectCause, CipherStdErrorSourceRef, CipherValidErrorParams,
+    CipherValueRefusalCause, ClassifyDeclarationErrorParams,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
@@ -319,6 +327,18 @@ impl PartialEq for CipherErrorValidationError {
 impl Eq for CipherErrorValidationError {}
 
 impl CipherError {
+    pub(super) fn from_unchecked(
+        disposition: CipherDisposition,
+        cause: CipherCause,
+        unconsumed_inputs: CipherRecoveredSingleUseInputs,
+    ) -> Self {
+        Self {
+            disposition,
+            cause: Box::new(cause),
+            unconsumed_inputs: Box::new(unconsumed_inputs),
+        }
+    }
+
     /// Validates `(disposition, cause, unconsumed_inputs)` lifecycle invariants and constructs [`CipherError`], preserving unconsumed single-use inputs by move inside [`CipherErrorValidationError`] on invariant failure.
     pub fn try_new(params: CipherErrorConstructorParams) -> CipherErrorTryNewReturn {
         if !params.cause.admits_disposition(params.disposition)
@@ -348,11 +368,11 @@ impl CipherError {
                 });
             }
         }
-        Ok(Self {
-            disposition: params.disposition,
-            cause: Box::new(params.cause),
-            unconsumed_inputs: Box::new(params.unconsumed_inputs),
-        })
+        Ok(Self::from_unchecked(
+            params.disposition,
+            params.cause,
+            params.unconsumed_inputs,
+        ))
     }
 
     /// Returns the concrete-independent [`CipherDisposition`].

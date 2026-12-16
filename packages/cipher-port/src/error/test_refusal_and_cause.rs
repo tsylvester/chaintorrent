@@ -51,7 +51,7 @@ impl Display for UnrelatedMemberError {
 
 impl Error for UnrelatedMemberError {}
 
-/// Covers: CR-01, CR-07, BRANCH-REFUSAL-SOURCE-UPSTREAM-OR-NONE
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-REFUSAL-SOURCE-UPSTREAM-OR-NONE
 /// Contract: CipherReceiptRefusalReason::source and CipherRefusalDetail::source borrow Some(inner) on the seven carried upstream error arms and return None on all direct refusal arms while Display formats canonical identifiers and metadata with zero raw payload bytes.
 /// Arrange: all seven upstream-error CipherReceiptRefusalReason arms, all fourteen direct CipherReceiptRefusalReason arms, and direct CipherRefusalDetail variants including ReplayedFailure carrying b"RAW_SETTLED_SLOT_BYTES".
 /// Act: evaluate source(), downcast carried upstream error references, and format Display strings across upstream and direct refusals.
@@ -285,7 +285,7 @@ fn refusal_sources_and_display_surface_upstream_errors_and_omit_raw_bytes() {
     }
 } // refusal_sources_and_display_surface_upstream_errors_and_omit_raw_bytes
 
-/// Covers: CR-01, CR-07, BRANCH-CAUSE-INSPECT-AND-DOWNCAST-MEMBER-SOURCE
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-CAUSE-INSPECT-AND-DOWNCAST-MEMBER-SOURCE
 /// Contract: CipherCause::MemberSource projects MemberSource kind, Some(member_identifier), None refusal_detail, Some member_source, Some(&E) on matching downcast and None on mismatched type, admits all dispositions, delegates single-use recovery to CipherDisposition, and formats member_identifier.name() with source.
 /// Arrange: CipherCause::MemberSource wrapping SampleCipherMemberError { failure_sequence: 42 } under CipherIdentifier::Aes256Ctr.
 /// Act: query kind(), member_identifier(), refusal_detail(), member_source(), downcast_member_source_ref for SampleCipherMemberError and UnrelatedMemberError, admits_disposition(), admits_single_use_recovery(), and Display.
@@ -326,7 +326,7 @@ fn cipher_cause_member_source_projects_and_downcasts_concrete_type() {
     assert!(rendered.contains("42"));
 } // cipher_cause_member_source_projects_and_downcasts_concrete_type
 
-/// Covers: CR-01, CR-07, BRANCH-CAUSE-INSPECT-FAMILY-REFUSAL
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-CAUSE-INSPECT-FAMILY-REFUSAL
 /// Contract: CipherCause::FamilyRefusal projects FamilyRefusal kind, None member_identifier, Some(&detail), and None for member_source and downcast_member_source_ref (even when detail carries an upstream error), delegates disposition and single-use checks to CipherRefusalDetail, and formats detail.
 /// Arrange: CipherCause::FamilyRefusal carrying ReceiptFormRefusal(SecretWrapper(EmptyDigestKey)) and CipherCause::FamilyRefusal carrying ReplayedFailure.
 /// Act: query kind(), member_identifier(), refusal_detail(), member_source(), downcast_member_source_ref::<SecretWrapperError>(), admits_disposition(), admits_single_use_recovery(), and Display.

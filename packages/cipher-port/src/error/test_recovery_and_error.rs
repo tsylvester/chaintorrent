@@ -31,7 +31,7 @@ use super::{
     build_cipher_error_validation_error, build_cipher_recovered_single_use_inputs,
 };
 
-/// Covers: CR-07, BRANCH-RECOVERED-INPUTS-PRESENCE-AND-FORM-PROJECTIONS, BRANCH-RECOVERED-INPUTS-DESCRIPTOR-ONLY-DIAGNOSTICS, BRANCH-RECOVERED-INPUTS-TEST-CONSTANT-TIME-EQUALITY
+/// Covers: CR-07@v2, BRANCH-RECOVERED-INPUTS-PRESENCE-AND-FORM-PROJECTIONS, BRANCH-RECOVERED-INPUTS-DESCRIPTOR-ONLY-DIAGNOSTICS, BRANCH-RECOVERED-INPUTS-TEST-CONSTANT-TIME-EQUALITY
 /// Contract: CipherRecoveredSingleUseInputs projects presence and form descriptors across all four Option combinations, renders form-descriptor-only Debug and Display without leaking secret key or IV bytes, and evaluates constant-time equality over slot presence, form descriptors, and wrapped bytes.
 /// Arrange: four CipherRecoveredSingleUseInputs presence combinations plus sentinel key bytes b"SECRET_PIECE_GROUP_KEY_BYTES_32!" and IV bytes b"IV_64BIT" and an alternate key differing in one byte.
 /// Act: evaluate is_empty, has_piece_group_key, has_initialization_vector, piece_group_key_form, initialization_vector_form, Debug, Display, and ct_eq / PartialEq.
@@ -224,7 +224,7 @@ fn recovered_single_use_inputs_project_presence_forms_descriptor_diagnostics_and
     assert_eq!(empty_equal_choice, 1_u8);
 } // recovered_single_use_inputs_project_presence_forms_descriptor_diagnostics_and_constant_time_equality
 
-/// Covers: CR-01, CR-07, BRANCH-TRY-NEW-INCOMPATIBLE-REFUSAL-DISPOSITION
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-TRY-NEW-INCOMPATIBLE-REFUSAL-DISPOSITION
 /// Contract: CipherError::try_new refuses lifecycle-contradictory (disposition, CipherRefusalDetail) pairings and returns Err(CipherErrorValidationError) preserving unconsumed single-use inputs intact by move.
 /// Arrange: CipherErrorConstructorParams pairing SettledPostEffectFailure with CounterOverflow and ValueRefusal with LiveLeaseConflict, each carrying populated single-use inputs.
 /// Act: invoke CipherError::try_new on both contradictory parameter structs.
@@ -284,7 +284,7 @@ fn cipher_error_try_new_refuses_incompatible_dispositions_and_preserves_unconsum
     assert_eq!(lease_result, Err(expected_lease_err));
 } // cipher_error_try_new_refuses_incompatible_dispositions_and_preserves_unconsumed_inputs
 
-/// Covers: CR-07, BRANCH-TRY-NEW-POST-CUSTODY-SINGLE-USE-DISALLOWED, BRANCH-TRY-NEW-REPLAYED-FAILURE-SINGLE-USE-DISALLOWED, BRANCH-VALIDATION-ERROR-RECOVERY-AND-DIAGNOSTICS
+/// Covers: CR-07@v2, BRANCH-TRY-NEW-POST-CUSTODY-SINGLE-USE-DISALLOWED, BRANCH-TRY-NEW-REPLAYED-FAILURE-SINGLE-USE-DISALLOWED, BRANCH-VALIDATION-ERROR-RECOVERY-AND-DIAGNOSTICS
 /// Contract: CipherError::try_new refuses non-empty single-use inputs under post-custody dispositions (SettledPostEffectFailure, AmbiguousInFlightFailure) and under ReplayedFailure, returning CipherErrorValidationError exposing reason(), unconsumed_inputs(), into_unconsumed_single_use_inputs(), Error::source, and secret-free diagnostics.
 /// Arrange: three CipherErrorConstructorParams values carrying populated single-use inputs under SettledPostEffectFailure MemberSource, AmbiguousInFlightFailure LiveLeaseConflict, and ValueRefusal ReplayedFailure (with sentinel IV bytes b"IV_64BIT").
 /// Act: invoke CipherError::try_new on all three, inspect reason(), unconsumed_inputs(), Error::source, Debug, and Display on the ReplayedFailure validation error, and extract its unconsumed inputs by move.

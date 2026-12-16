@@ -41,7 +41,7 @@ impl Error for NestedMemberError {
     }
 }
 
-/// Covers: CR-01, CR-07, BRANCH-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-AND-OPAQUE-MEMBER-DOWNCAST, BRANCH-ERROR-INTO-UNCONSUMED-SINGLE-USE-AND-PARTS, BRANCH-ERROR-OUTER-EQUALITY, BRANCH-ERROR-STD-SOURCE-AND-SECRET-SAFE-DIAGNOSTICS
+/// Covers: CR-01@v2, CR-07@v2, BRANCH-TRY-NEW-VALID@v2, BRANCH-ERROR-INSPECT-AND-OPAQUE-MEMBER-DOWNCAST, BRANCH-ERROR-INTO-UNCONSUMED-SINGLE-USE-AND-PARTS, BRANCH-ERROR-OUTER-EQUALITY, BRANCH-ERROR-STD-SOURCE-AND-SECRET-SAFE-DIAGNOSTICS
 /// Contract: CipherError::try_new constructs valid MemberSource and FamilyRefusal errors, downcasts nested opaque member sources and Error::source references, renders secret-free diagnostics, compares outer equality by disposition, cause, and slot form descriptors while CipherErrorParts compares constant-time wrapped contents, and moves unconsumed single-use inputs out via into_unconsumed_single_use_inputs and into_parts.
 /// Arrange: nested MemberSource CipherError wrapping SampleCipherMemberError(77) with sentinel secret key b"SECRET_PIECE_GROUP_KEY_BYTES_32!", a second MemberSource CipherError with SampleCipherMemberError(88) and alternate secret key bytes under the same form, and a FamilyRefusal CipherError carrying SecretWrapperError::EmptyDigestKey.
 /// Act: construct via CipherError::try_new, inspect all accessors, downcast NestedMemberError and nested SampleCipherMemberError, inspect Error::source, format Debug and Display, evaluate outer PartialEq on CipherError, CipherCause, and CipherErrorParts, and consume via into_unconsumed_single_use_inputs and into_parts.
