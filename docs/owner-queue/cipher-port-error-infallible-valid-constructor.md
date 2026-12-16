@@ -1,0 +1,39 @@
+# Discovery: `CipherError` in `cipher-port/error` lacks an infallible lifecycle-valid constructor for `call_cipher` and `ICipherPort::invoke`
+
+- **Kind:** discovery report
+- **Source:** `gen-cipher-port-call` (`generate` on `packages/cipher-port/src/call`):
+
+  > ### Discovery Report
+  >
+  > - **Discovery:** Cross-referenced committed module documentation in `packages/cipher-port/src/error/mod.rs` (lines 51, 204–212, and 318–470) conflicts with `docs/agents/standards/code/composition/family-port-acceptance-signatures.md`, `packages/cipher-port/src/port/mod.rs`, `Cargo.toml` (`[workspace.lints]`), and `docs/agents/process/proof/linting-proof/declared-lint-scope.md`, making `cipher-port/call`'s production family-call branch contract (`call_cipher`) unimplementable without first amending `cipher-port/error`:
+  >   - `packages/cipher-port/src/error/mod.rs` declares `CipherError` as a struct with private fields (`disposition`, `cause`, `unconsumed_inputs`) and exports solely the fallible constructor `CipherError::try_new(params: CipherErrorConstructorParams) -> CipherErrorTryNewReturn` (`Result<CipherError, CipherErrorValidationError>`), with zero infallible producer returning `CipherError` directly.
+  >   - `docs/agents/standards/code/composition/family-port-acceptance-signatures.md` and `packages/cipher-port/src/port/mod.rs` require `call_cipher` (and `ICipherPort::invoke`) to return `Result<CipherOutput, CipherError>` directly with no per-function return wrapper and no `CipherErrorValidationError` arm.
+  >   - `Cargo.toml` enforces `unsafe_code = "forbid"`, `clippy::unwrap_used = "deny"`, `clippy::expect_used = "deny"`, and `clippy::panic = "deny"`, and `docs/agents/process/proof/linting-proof/declared-lint-scope.md` prohibits `#[allow(...)]` outside test modules, `mock.rs`, and `bench.rs`.
+  >   - When `call_cipher` refuses an unselected `CipherIdentifier` (`deps.members.get(&params.identifier)` returning `None`), refuses `CipherInvocationEnvelope::ResumeByKey` under `CipherEffectPosture::PureInProcessTransform`, or maps a pre-decode `accept_cipher_forms` `CipherCompositionRefusal` into a runtime `ValueRefusal` (`packages/cipher-port/src/acceptance/mod.rs` line 4), no `CipherError` or `CipherOutput` value exists in the caller's inputs, and every constructor of `CipherError` and `CipherSliceProduct` returns a `Result`. In total safe Rust without `unwrap`, `expect`, `panic!`, or `#[allow(...)]`, no terminating expression outside `cipher-port/error` can handle the `Err(CipherErrorValidationError)` arm of `CipherError::try_new` to produce `Result<CipherOutput, CipherError>`.
+  >
+  > - **Impact:**
+  >   - Blocks `cipher-port/call` (`packages/cipher-port/src/call`) from declaring and implementing total panic-free production refusal branches (`UnselectedIdentifier`, `KeyPayloadMismatch` on `ResumeByKey`, and pre-decode `accept_cipher_forms` `ReceiptFormRefusal` / `AlignmentRefusal` with move recovery of `CipherRecoveredSingleUseInputs`) returning `Result<CipherOutput, CipherError>`.
+  >   - Blocks downstream `concrete-cipher-aes-256-ctr` (`ICipherPort::invoke` returning `CipherPortReturn = Result<CipherOutput, CipherError>`) and stage concretes invoking or implementing `cipher-port` from constructing `CipherError` in production code without forbidden lint suppressions.
+  >   - `packages/cipher-port/src/port` is unaffected in its existing type declarations (`CipherPortReturn = Result<CipherOutput, CipherError>`) so long as `CipherError` preserves its existing type identity and inspection/recovery methods.
+  >   - `packages/cipher-port/src/call/mod.rs` in `.agent/worktrees/gen-cipher-port-call` has been left unmodified.
+  >
+  > - **Proposed planning update:**
+  >   - Amend built folder `packages/cipher-port/src/error` (`cipher-port/error`, requiring no new `Cargo.toml` dependencies and no new module-documentation cross-references beyond its existing links to `crate::declaration`, `boundary_wrappers::secret_wrapper`, `boundary_wrappers::single_use_wrapper`, `boundary_wrappers::idempotency_primitives`, `protocol_products::deployment_identity`, `protocol_products::piece_geometry`, `protocol_products::capsule_and_key_forms`, and `protocol_products::compatibility_suite`) so illegal `(disposition, cause, unconsumed_inputs)` combinations are unrepresentable at compile time per `docs/agents/standards/best-practices/correctness/illegal-states-are-unrepresentable.md`:
+  >     - Version requirement tags in `packages/cipher-port/src/error/mod.rs` to `CR-01@v2` and `CR-07@v2`.
+  >     - Declare narrow lifecycle-valid constructor parameter types in `packages/cipher-port/src/error/interface.rs` (with corresponding `*Overrides` and `build_*` builders in `packages/cipher-port/src/error/mock.rs`):
+  >       - `CipherValueRefusalCause` (`MemberSource { member_identifier: CipherIdentifier, source: CipherMemberErrorSource }`, `ReceiptFormRefusal { slot: CipherInputSlot, reason: CipherReceiptRefusalReason }`, `CounterOverflow { reason: CipherCounterOverflowReason }`, `AlignmentRefusal { reason: CipherAlignmentRefusalReason }`, `UnselectedIdentifier { identifier: CipherIdentifier }`, `KeyPayloadMismatch`) and `CipherPreEffectCause` (the six pre-effect causes above plus `LiveLeaseConflict`);
+  >       - `CipherSettledPostEffectCause` (`MemberSource { member_identifier: CipherIdentifier, source: CipherMemberErrorSource }`, `AlreadyClaimedSingleUseOutput`), `CipherAmbiguousInFlightCause` (`MemberSource { member_identifier: CipherIdentifier, source: CipherMemberErrorSource }`, `LiveLeaseConflict`), and `CipherReplayedDisposition` (`ValueRefusal`, `PreEffectFailure`, `SettledPostEffectFailure`, with `ALL` and `const fn name`);
+  >       - Closed lifecycle sum `CipherValidErrorParams` (`ValueRefusal { cause: CipherValueRefusalCause, unconsumed_inputs: CipherRecoveredSingleUseInputs }`, `PreEffectFailure { cause: CipherPreEffectCause, unconsumed_inputs: CipherRecoveredSingleUseInputs }`, `ReplayedFailure { disposition: CipherReplayedDisposition, outcome: SettlementOutcomeEnvelope }`, `SettledPostEffectFailure { cause: CipherSettledPostEffectCause }`, `AmbiguousInFlightFailure { cause: CipherAmbiguousInFlightCause }`), omitting `unconsumed_inputs` on `ReplayedFailure`, `SettledPostEffectFailure`, and `AmbiguousInFlightFailure` at the type level.
+  >     - Expose total infallible conversion `CipherError::from_valid(params: CipherValidErrorParams) -> CipherError` (and `From<CipherValidErrorParams> for CipherError`) alongside existing `CipherError::try_new` (which validates unconstrained `CipherErrorConstructorParams` into the same private `CipherError` representation, preserving backward compatibility with `cipher-port/port`).
+  >     - Add branch tag `BRANCH-FROM-VALID-LIFECYCLE-CONSTRUCTION` on `CipherError::from_valid` / `From<CipherValidErrorParams>`:
+  >       Condition: any closed `CipherValidErrorParams` variant is converted into `CipherError`.
+  >       Decision: exhaustive `match` maps the compile-time-admitted disposition, cause, and optional `CipherRecoveredSingleUseInputs` directly into `CipherError` with zero runtime validation failure arm, zero secret copies, and empty `CipherRecoveredSingleUseInputs` on `ReplayedFailure`, `SettledPostEffectFailure`, and `AmbiguousInFlightFailure`.
+  >       Dependency: none.
+  >       Outcome: returns `CipherError` directly.
+  >     - Version `BRANCH-TRY-NEW-VALID@v2` to delegate admitted triples through the shared valid representation, then re-dispatch `generate` on `cipher-port/call`.
+  >
+  > Model: Claude Opus 4.6 (anthropic/claude-opus-4-6)
+
+- **Blocks:** `packages/cipher-port/src/call` (`cipher-port/call`) and downstream `concrete-cipher-aes-256-ctr`
+- **Status:** `open`
+- **Resolution:** Pending owner review (`Status: released` releases the proposed correction to `correction` and `revise` on `cipher-port/error`).
