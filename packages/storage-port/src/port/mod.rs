@@ -8,7 +8,7 @@
 //! - `SW-05`
 //!
 //! Architectural surface and owned types:
-//! - Port call parameters `StoragePortParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`):
+//! - Port call parameters `StoragePortParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):
 //!   - Carries `pub plan_params: StoragePlanParams` (from [`crate::declaration`], encapsulating `StorageStageOperationPlan::Transaction { expected_table_schema, required_mode, requires_fencing_token, max_batch_operations }` or `StorageStageOperationPlan::Checkpoint { target_store_root, operation_kind, source_or_active_version, target_version }`).
 //!   - Rationale: holds `StoragePlanParams` alone without `StorageIdentifier`, per-call deadlines, or collaborator handles because `storage-port/call` already resolves member selection onto the `&dyn IStoragePort` receiver, deadlines and cache bounds belong to each adapter's constructor-admitted settings rather than per-call arguments, and `StoragePlanParams` already fixes every fold-admitted table-schema, store-root, transaction-mode, fencing, batch-ceiling, and schema-version constraint.
 //! - Move-only fresh transaction bundle `StorageTransactionInvocationInputs`, constructor parameters `StorageTransactionInvocationInputsConstructorParams`, decomposed parts `StorageTransactionInvocationInputsParts`, move-preserving refusal error `StorageTransactionInvocationInputsError`, and named constructor return alias `StorageTransactionInvocationInputsReturn`:
