@@ -58,3 +58,52 @@
 //!     - Encapsulate and decapsulate: `KemEncapsulateInputOverrides`, `build_kem_encapsulate_input`, `KemEncapsulatePayloadOverrides`, `build_kem_encapsulate_payload`, `KemDecapsulateInputOverrides`, `build_kem_decapsulate_input`, `KemDecapsulatePayloadOverrides`, and `build_kem_decapsulate_payload`.
 //!   - Output builders: `KemSetupOutputOverrides`, `build_kem_setup_output`, `KemIssueOutputOverrides`, `build_kem_issue_output`, `KemReissueOutputOverrides`, `build_kem_reissue_output`, `KemEncapsulateOutputOverrides`, `build_kem_encapsulate_output`, and `KemDecapsulateOutputOverrides`, `build_kem_decapsulate_output` (composing `build_single_use_commit_receipt` from [`boundary_wrappers::single_use_wrapper`] under `SingleUseFormDescriptor::AssetScoped` and `SingleUseCommitMode::OutputEmission` alongside `WitnessOrigin::MintIssuance` on `KemIssueOutput` and `WitnessOrigin::TransferReissue` on `KemReissueOutput`).
 //! - Obligation proof surface: as a public interface- and type-only folder holding zero standalone or inherent production functions, this module omits a function branch contract and proves `CD-08` and `CR-08` through `Covers:`-tagged `///` executable documentation examples over `&dyn IKemPort` dispatch and boundary types alongside `Covers:`-tagged `test.rs` unit tests verifying object-safe trait dispatch, scope-typed `KemIdentityBinding` and `KemStagePlanParams` surfaces, form-descriptor-only `Debug` secret redaction, pre-effect move-only single-use recovery through `KemError`, and `test-support` builder defaults.
+
+mod interface;
+mod interface_types;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_recovery;
+#[cfg(test)]
+mod test_redaction_and_builders;
+
+pub use self::interface::{
+    IKemPort, KemAssetIdentityBinding, KemDecapsulateCallFuture, KemDecapsulateInput,
+    KemDecapsulateOutput, KemDecapsulateParams, KemDecapsulatePayload, KemDecapsulateReturn,
+    KemEncapsulateCallFuture, KemEncapsulateCoinSource, KemEncapsulateInput, KemEncapsulateOutput,
+    KemEncapsulateParams, KemEncapsulatePayload, KemEncapsulateReturn,
+    KemEntitlementIdentityBinding, KemIdentityBinding, KemIssueCallFuture, KemIssueInput,
+    KemIssueOutput, KemIssueParams, KemIssuePayload, KemIssueReturn, KemPortCallFuture,
+    KemPortInput, KemPortOutput, KemPortReturn, KemPublisherCapsuleSeed, KemPublisherSetupSeed,
+    KemReissueCallFuture, KemReissueInput, KemReissueOutput, KemReissueParams, KemReissuePayload,
+    KemReissueReturn, KemSetupCallFuture, KemSetupInput, KemSetupOutput, KemSetupParams,
+    KemSetupPayload, KemSetupReturn, KemSetupSeedSource,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    KemAssetIdentityBindingOverrides, KemDecapsulateInputOverrides, KemDecapsulateParamsOverrides,
+    KemDecapsulatePayloadOverrides, KemEncapsulateInputOverrides, KemEncapsulateParamsOverrides,
+    KemEncapsulatePayloadOverrides, KemEntitlementIdentityBindingOverrides, KemIssueInputOverrides,
+    KemIssueParamsOverrides, KemIssuePayloadOverrides, KemPublisherCapsuleSeedOverrides,
+    KemPublisherSetupSeedOverrides, KemReissueInputOverrides, KemReissueParamsOverrides,
+    KemReissuePayloadOverrides, KemSetupInputOverrides, KemSetupParamsOverrides,
+    KemSetupPayloadOverrides, build_kem_asset_identity_binding, build_kem_decapsulate_input,
+    build_kem_decapsulate_params, build_kem_decapsulate_payload, build_kem_encapsulate_input,
+    build_kem_encapsulate_params, build_kem_encapsulate_payload,
+    build_kem_entitlement_identity_binding, build_kem_issue_input, build_kem_issue_params,
+    build_kem_issue_payload, build_kem_publisher_capsule_seed, build_kem_publisher_setup_seed,
+    build_kem_reissue_input, build_kem_reissue_params, build_kem_reissue_payload,
+    build_kem_setup_input, build_kem_setup_params, build_kem_setup_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    KemDecapsulateOutputOverrides, KemEncapsulateOutputOverrides, KemIssueOutputOverrides,
+    KemReissueOutputOverrides, KemSetupOutputOverrides, build_kem_decapsulate_output,
+    build_kem_encapsulate_output, build_kem_issue_output, build_kem_reissue_output,
+    build_kem_setup_output,
+};
