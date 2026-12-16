@@ -224,3 +224,248 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod cause_and_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cause_and_unconsumed;
+#[cfg(test)]
+mod test_kem_error;
+
+use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
+
+pub use self::interface::{
+    KemBorrowedMemberSource, KemDisposition, KemError, KemErrorCause, KemErrorCauseKind,
+    KemErrorParts, KemExtractIssuanceSecretReturn, KemExtractReissueWitnessReturn,
+    KemExtractSingleUseCredentialReturn, KemExtractSingleUseEncapsulatedKeyReturn,
+    KemOpaqueMemberSource, KemRefusalDetail, KemRefusalKind, KemSingleUseProductKind,
+    KemStdErrorSource, KemUnconsumedInput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    KemErrorOverrides, KemErrorPartsOverrides, SampleKemMemberError, build_kem_error,
+    build_kem_error_parts, build_kem_unconsumed_input_for_kind,
+};
+
+impl KemDisposition {
+    /// Complete ordered array of all four closed [`KemDisposition`] variants in ascending `Ord` order.
+    pub const ALL: [Self; 4] = [
+        Self::ValueRefusal,
+        Self::PreEffectFailure,
+        Self::SettledPostEffectFailure,
+        Self::AmbiguousInFlightFailure,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this failure disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+            Self::SettledPostEffectFailure => "settled_post_effect_failure",
+            Self::AmbiguousInFlightFailure => "ambiguous_in_flight_failure",
+        }
+    }
+
+    /// Reports whether this failure occurred before any irreversible side effect entered in-flight store custody.
+    #[must_use]
+    pub const fn is_pre_effect(self) -> bool {
+        match self {
+            Self::ValueRefusal | Self::PreEffectFailure => true,
+            Self::SettledPostEffectFailure | Self::AmbiguousInFlightFailure => false,
+        }
+    }
+
+    /// Reports whether this failure disposition admits by-move pre-effect single-use input recovery.
+    #[must_use]
+    pub const fn admits_single_use_recovery(self) -> bool {
+        match self {
+            Self::ValueRefusal | Self::PreEffectFailure => true,
+            Self::SettledPostEffectFailure | Self::AmbiguousInFlightFailure => false,
+        }
+    }
+}
+
+impl std::fmt::Display for KemDisposition {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl KemRefusalKind {
+    /// Complete ordered array of all six closed [`KemRefusalKind`] variants in ascending `Ord` order.
+    pub const ALL: [Self; 6] = [
+        Self::ReceiptFormRefusal,
+        Self::UnselectedIdentifier,
+        Self::ReplayedFailure,
+        Self::LiveLeaseConflict,
+        Self::KeyPayloadMismatch,
+        Self::AlreadyClaimedSingleUseOutput,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this family refusal kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ReceiptFormRefusal => "receipt_form_refusal",
+            Self::UnselectedIdentifier => "unselected_identifier",
+            Self::ReplayedFailure => "replayed_failure",
+            Self::LiveLeaseConflict => "live_lease_conflict",
+            Self::KeyPayloadMismatch => "key_payload_mismatch",
+            Self::AlreadyClaimedSingleUseOutput => "already_claimed_single_use_output",
+        }
+    }
+
+    /// Reports whether this family refusal kind admits by-move pre-effect single-use input recovery.
+    #[must_use]
+    pub const fn admits_single_use_recovery(self) -> bool {
+        match self {
+            Self::ReceiptFormRefusal
+            | Self::UnselectedIdentifier
+            | Self::LiveLeaseConflict
+            | Self::KeyPayloadMismatch => true,
+            Self::ReplayedFailure | Self::AlreadyClaimedSingleUseOutput => false,
+        }
+    }
+}
+
+impl std::fmt::Display for KemRefusalKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl KemErrorCauseKind {
+    /// Complete ordered array of both closed [`KemErrorCauseKind`] variants in ascending `Ord` order.
+    pub const ALL: [Self; 2] = [Self::MemberSource, Self::RefusalDetail];
+
+    /// Total canonical lowercase snake-case spelling for this cause classification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::MemberSource => "member_source",
+            Self::RefusalDetail => "refusal_detail",
+        }
+    }
+}
+
+impl std::fmt::Display for KemErrorCauseKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl KemSingleUseProductKind {
+    /// Complete ordered array of all four closed [`KemSingleUseProductKind`] variants in ascending `Ord` order.
+    pub const ALL: [Self; 4] = [
+        Self::IssuanceSecret,
+        Self::Credential,
+        Self::ReissueWitness,
+        Self::EncapsulatedKey,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this single-use product kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::IssuanceSecret => "issuance_secret",
+            Self::Credential => "single_use_credential",
+            Self::ReissueWitness => "reissue_witness",
+            Self::EncapsulatedKey => "single_use_encapsulated_key",
+        }
+    }
+
+    /// Maps this single-use product kind onto its underlying [`SecretMaterialKind`].
+    #[must_use]
+    pub const fn secret_material_kind(self) -> SecretMaterialKind {
+        match self {
+            Self::IssuanceSecret => SecretMaterialKind::IssuanceSecret,
+            Self::Credential => SecretMaterialKind::DecryptedCredential,
+            Self::ReissueWitness => SecretMaterialKind::ProtocolWitness,
+            Self::EncapsulatedKey => SecretMaterialKind::DerivedKeyMaterial,
+        }
+    }
+
+    /// Maps this single-use product kind onto its [`SecretCustodyClass`] via [`SecretMaterialKind::custody_class`].
+    #[must_use]
+    pub const fn secret_custody_class(self) -> SecretCustodyClass {
+        self.secret_material_kind().custody_class()
+    }
+}
+
+impl std::fmt::Display for KemSingleUseProductKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl KemRefusalDetail {
+    /// Projects the closed [`KemRefusalKind`] classifier for this refusal detail.
+    #[must_use]
+    pub const fn kind(&self) -> KemRefusalKind {
+        match self {
+            Self::ReceiptFormRefusal { .. } => KemRefusalKind::ReceiptFormRefusal,
+            Self::UnselectedIdentifier { .. } => KemRefusalKind::UnselectedIdentifier,
+            Self::ReplayedFailure { .. } => KemRefusalKind::ReplayedFailure,
+            Self::LiveLeaseConflict => KemRefusalKind::LiveLeaseConflict,
+            Self::KeyPayloadMismatch => KemRefusalKind::KeyPayloadMismatch,
+            Self::AlreadyClaimedSingleUseOutput => KemRefusalKind::AlreadyClaimedSingleUseOutput,
+        }
+    }
+
+    /// Reports whether this refusal detail admits by-move pre-effect single-use input recovery.
+    #[must_use]
+    pub const fn admits_single_use_recovery(&self) -> bool {
+        self.kind().admits_single_use_recovery()
+    }
+}
+
+impl std::fmt::Display for KemRefusalDetail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ReceiptFormRefusal {
+                operation,
+                expected_slot: Some(slot),
+            } => write!(
+                f,
+                "{}: operation={} expected_slot={}",
+                self.kind().name(),
+                operation.name(),
+                slot.name()
+            ),
+            Self::ReceiptFormRefusal {
+                operation,
+                expected_slot: None,
+            } => write!(
+                f,
+                "{}: operation={} stage_scope_or_purpose",
+                self.kind().name(),
+                operation.name()
+            ),
+            Self::UnselectedIdentifier { identifier } => {
+                write!(
+                    f,
+                    "{}: identifier={}",
+                    self.kind().name(),
+                    identifier.name()
+                )
+            }
+            Self::ReplayedFailure { outcome } => write!(
+                f,
+                "{}: record_version={} outcome_kind={} fencing_token={} settled_at_unix_millis={}",
+                self.kind().name(),
+                outcome.record_version().name(),
+                outcome.outcome_kind().name(),
+                outcome.fencing_token(),
+                outcome.settled_at_unix_millis()
+            ),
+            Self::LiveLeaseConflict
+            | Self::KeyPayloadMismatch
+            | Self::AlreadyClaimedSingleUseOutput => f.write_str(self.kind().name()),
+        }
+    }
+}
