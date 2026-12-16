@@ -1,1 +1,3 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.34s
+    Blocking waiting for file lock on package cache
+    Checking kem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-kem-port-call\packages\kem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.61s
