@@ -1,6 +1,9 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-pp-credential_forms\packages\protocol-products)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.39s
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-lc-c12_mp_kem\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-lc-c12_mp_kem\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-lc-c12_mp_kem\packages\protocol-products)
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-lc-c12_mp_kem\packages\lattice-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.28s
