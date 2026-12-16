@@ -1,2 +1,4 @@
-    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\packages\filesystem-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.45s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\packages\operator-escalation-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.63s
