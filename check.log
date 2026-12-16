@@ -3,5 +3,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-hashing-port-declaration\packages\hashing-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 40.93s
+    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-decl\packages\cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.64s

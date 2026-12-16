@@ -296,3 +296,126 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod counter_and_declaration;
+mod descriptors;
+mod descriptors_key_slice_and_plan;
+mod identifiers;
+mod identifiers_slots_and_posture;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_products;
+mod keyed_digest_and_error;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_verifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod products_iv;
+mod products_slice;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance_and_order;
+#[cfg(test)]
+mod test_counter_and_window;
+#[cfg(test)]
+mod test_descriptors_and_declaration;
+#[cfg(test)]
+mod test_digest_and_error;
+#[cfg(test)]
+mod test_products_iv;
+#[cfg(test)]
+mod test_products_slice_and_digest;
+
+pub use self::interface::{
+    AES_256_KEY_BYTES, AES_CTR_64_64_MAX_COUNTER_VALUE, AES_CTR_96_32_MAX_COUNTER_VALUE,
+    AES_CTR_COUNTER_BLOCK_BYTES, CIPHER_BLOCK_BYTES,
+    CIPHER_DECLARATION_ENCODING_CHUNK_DIGEST_CUSTOMIZATION,
+    CIPHER_DECLARATION_KEYED_DIGEST_CUSTOMIZATION, CIPHER_DIGEST_HEADER_BYTES,
+    CIPHER_DIGEST_LENGTH_PREFIX_BYTES, CIPHER_IV_64_ENCODED_BYTES, CIPHER_IV_96_ENCODED_BYTES,
+    CIPHER_SLICE_V1_HEADER_BYTES, CIPHER_SLICE_V1_PREFIX_BYTES, CipherBlockCountReturn,
+    CipherBlockIndexReturn, CipherCounterBlock, CipherCounterBlockConstructorParams,
+    CipherCounterBlockTryNewReturn, CipherCounterWindow, CipherCounterWindowCheckReturn,
+    CipherCrashRepetitionBehavior, CipherCrashRepetitionBehaviorAdmissionReturn,
+    CipherCrossSlotRelation, CipherCrossSlotRelationAdmissionReturn, CipherDeclarationDomain,
+    CipherDeclarationDomainAdmissionReturn, CipherDeclarationError,
+    CipherDeclarationInvariantViolation, CipherDeclarationInvariantViolationAdmissionReturn,
+    CipherEffectPosture, CipherEffectPostureAdmissionReturn, CipherEncodingVersion,
+    CipherEncodingVersionAdmissionReturn, CipherIdentifier, CipherIdentifierAdmissionReturn,
+    CipherInheritedProperty, CipherInheritedPropertyAdmissionReturn, CipherInnerSelectionPolicy,
+    CipherInnerSelectionPolicyAdmissionReturn, CipherInputSlot, CipherInputSlotAdmissionReturn,
+    CipherIvCustodyMode, CipherIvCustodyModeAdmissionReturn, CipherIvDecodeReceiptReturn,
+    CipherIvFormDescriptor, CipherIvFormDescriptorAdmissionReturn, CipherIvProduct,
+    CipherIvProductConstructorParams, CipherIvProductTryNewReturn, CipherIvReceiptParams,
+    CipherIvSlotFormDescriptor, CipherIvSlotFormDescriptorAdmissionReturn, CipherIvView,
+    CipherKeyCustodyMode, CipherKeyCustodyModeAdmissionReturn, CipherKeySlotFormDescriptor,
+    CipherKeySlotFormDescriptorAdmissionReturn, CipherKeyedDigestReturn, CipherMemberDeclaration,
+    CipherMemberDeclarationConstructorParams, CipherMemberDeclarationTryNewReturn, CipherOperation,
+    CipherOperationAdmissionReturn, CipherOutputInheritanceRule, CipherOutputSlot,
+    CipherOutputSlotAdmissionReturn, CipherPlanParams, CipherPublicKeyedDigestParams,
+    CipherSingleUseKeyedDigestParams, CipherSliceDecodeReceiptReturn, CipherSliceFormDescriptor,
+    CipherSliceFormDescriptorAdmissionReturn, CipherSlicePayloadKind,
+    CipherSlicePayloadKindAdmissionReturn, CipherSliceProduct, CipherSliceProductConstructorParams,
+    CipherSliceProductTryNewReturn, CipherSliceReceiptParams, CipherSliceView,
+    ENCODING_VERSION_TAG_BYTES, MAX_CIPHER_DECLARATION_DIGEST_CONTEXT_BYTES,
+    MAX_CIPHER_IV_ENCODED_BYTES, MAX_CIPHER_SLICE_BYTES, MAX_CIPHER_SLICE_ENCODED_BYTES,
+    MAX_PIECE_GROUP_SIZE_BYTES, MIN_CIPHER_SLICE_BYTES, ResolveCipherCounterWindowParams,
+    ResolveCipherCounterWindowReturn, SingleUseCipherIvCommitError, SingleUseCipherIvCommitOutcome,
+    SingleUseCipherIvCommitReturn, SingleUseCipherIvProduct,
+    SingleUseCipherIvProductConstructorParams, SingleUseCipherIvProductTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    CipherDeclarationConformanceCheck, CipherDeclarationConformanceDeps,
+    CipherDeclarationConformanceError, CipherDeclarationConformanceFn,
+    CipherDeclarationConformanceParams, CipherDeclarationConformancePayload,
+    CipherDeclarationConformanceReturn, CipherDeclarationConformanceSuccessReturn,
+    CipherDeclarationProductSample, CipherDeclarationRegressionCase, CipherIvProductStrategy,
+    CipherSliceProductStrategy, RelatedCipherWindowAndSliceSample,
+    RelatedCipherWindowAndSliceSampleStrategy, SingleUseCipherIvProductStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CipherCounterBlockConstructorParamsOverrides, CipherCounterWindowOverrides,
+    CipherDeclarationConformanceDepsOverrides, CipherDeclarationConformanceParamsOverrides,
+    CipherDeclarationConformancePayloadOverrides,
+    CipherDeclarationConformanceSuccessReturnOverrides, CipherDeclarationRegressionCaseOverrides,
+    CipherIvProductConstructorParamsOverrides, CipherIvReceiptParamsOverrides,
+    CipherIvViewOverrides, CipherMemberDeclarationConstructorParamsOverrides,
+    CipherOutputInheritanceRuleOverrides, CipherPlanParamsOverrides,
+    CipherPublicKeyedDigestParamsOverrides, CipherSingleUseKeyedDigestParamsOverrides,
+    CipherSliceProductConstructorParamsOverrides, CipherSliceReceiptParamsOverrides,
+    CipherSliceViewOverrides, RelatedCipherWindowAndSliceSampleOverrides,
+    ResolveCipherCounterWindowParamsOverrides, SingleUseCipherIvCommitErrorOverrides,
+    SingleUseCipherIvCommitOutcomeOverrides, SingleUseCipherIvProductConstructorParamsOverrides,
+    arb_cipher_iv_product, arb_cipher_iv_product_for_form, arb_cipher_slice_product,
+    arb_cipher_slice_product_for_form, arb_malformed_cipher_iv_product,
+    arb_malformed_cipher_slice_product, arb_malformed_single_use_cipher_iv_product,
+    arb_related_cipher_window_and_slice_sample, arb_single_use_cipher_iv_product,
+    arb_single_use_cipher_iv_product_for_form, build_cipher_counter_block,
+    build_cipher_counter_block_constructor_params, build_cipher_counter_window,
+    build_cipher_declaration_conformance_deps, build_cipher_declaration_conformance_params,
+    build_cipher_declaration_conformance_payload,
+    build_cipher_declaration_conformance_success_return, build_cipher_declaration_regression_case,
+    build_cipher_iv_product, build_cipher_iv_product_constructor_params,
+    build_cipher_iv_receipt_params, build_cipher_iv_view, build_cipher_member_declaration,
+    build_cipher_member_declaration_constructor_params, build_cipher_output_inheritance_rule,
+    build_cipher_plan_params, build_cipher_public_keyed_digest_params,
+    build_cipher_single_use_keyed_digest_params, build_cipher_slice_product,
+    build_cipher_slice_product_constructor_params, build_cipher_slice_receipt_params,
+    build_cipher_slice_view, build_related_cipher_window_and_slice_sample,
+    build_resolve_cipher_counter_window_params, build_single_use_cipher_iv_commit_error,
+    build_single_use_cipher_iv_commit_outcome, build_single_use_cipher_iv_product,
+    build_single_use_cipher_iv_product_constructor_params,
+    mock_run_cipher_declaration_form_conformance, run_cipher_declaration_form_conformance,
+};
