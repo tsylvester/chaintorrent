@@ -15,7 +15,7 @@
 //!   - `EnvelopeAcceptanceParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): `{ pub declaration: EnvelopeMemberDeclaration, pub plan_params: EnvelopeStagePlanParams }` over [`crate::declaration`], pairing the selected member's validated static declaration with the stage's pre-run plan parameters.
 //!   - `EnvelopeAcceptancePayload` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): `{ pub input_forms: EnvelopeInputForms }` over [`crate::declaration`], carrying the upstream-emitted or receipt-inspected closed slot form descriptors.
 //!   - `EnvelopeAcceptanceReturn` (`Result<EnvelopeOutputForms, EnvelopeCompositionRefusal>`, returning `EnvelopeOutputForms` from [`crate::declaration`] or `EnvelopeCompositionRefusal` directly with zero per-function return wrapper), `EnvelopeAcceptanceFn` (`fn(&EnvelopeAcceptanceDeps, EnvelopeAcceptanceParams, EnvelopeAcceptancePayload) -> EnvelopeAcceptanceReturn`), and `accept_envelope(deps: &EnvelopeAcceptanceDeps, params: EnvelopeAcceptanceParams, payload: EnvelopeAcceptancePayload) -> EnvelopeAcceptanceReturn`.
-//!   - Evaluation checks channel-role alignment (`declaration` vs `plan_params`), stage bundle alignment (`plan_params` vs `input_forms`), operation plan-parameter admission, and input slot descriptors in `EnvelopeOperationSlotDeclaration::input_slots` order, matching single-variant `CompatibilitySuiteIdFormDescriptor::CanonicalBytes64` and `ParameterSetDigestFormDescriptor::CanonicalBytes64` from [`protocol_products::deployment_identity`] exhaustively without wildcard arms and verifying tag-inclusive `Q17g` pairwise ciphertext bounds via `usize::checked_add` over `AES_256_GCM_TAG_BYTES` from [`protocol_products::envelope_and_pop_forms`].
+//!   - Evaluation checks channel-role alignment (`declaration` vs `plan_params`), stage bundle alignment (`plan_params` vs `input_forms`), operation plan-parameter admission, and input slot descriptors in `EnvelopeInputForms` field order, matching single-variant `CompatibilitySuiteIdFormDescriptor::CanonicalBytes64` and `ParameterSetDigestFormDescriptor::CanonicalBytes64` from [`protocol_products::deployment_identity`] exhaustively without wildcard arms and verifying tag-inclusive `Q17g` pairwise ciphertext bounds via `usize::checked_add` over `AES_256_GCM_TAG_BYTES` from [`protocol_products::envelope_and_pop_forms`].
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - `EnvelopeAcceptanceDepsOverrides` (`Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`, `Hash`) and `build_envelope_acceptance_deps(overrides: EnvelopeAcceptanceDepsOverrides) -> EnvelopeAcceptanceDeps`.
 //!   - `EnvelopeAcceptanceParamsOverrides` (`Clone`, `Debug`, `Default`, `PartialEq`, `Eq`, `Hash`; `{ pub declaration: Option<EnvelopeMemberDeclaration>, pub plan_params: Option<EnvelopeStagePlanParams> }`) and `build_envelope_acceptance_params(overrides: EnvelopeAcceptanceParamsOverrides) -> EnvelopeAcceptanceParams`, defaulting `declaration` via `build_envelope_member_declaration` and `plan_params` via `EnvelopeStagePlanParams::RecipientGenerateKeys(build_recipient_generate_keys_plan_params(Default::default()))` from [`crate::declaration`].
@@ -194,3 +194,351 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic rendering every closed identifier and form descriptor via its `name()` method (never `Debug` text or raw secret bytes) and returns `None` from `source()` because every composition refusal originates directly in `envelope-port/acceptance`.
 //!   Dependency: `name()` on closed identifiers and form descriptors across [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], and [`protocol_products::compatibility_suite`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: `fmt` writes the secret-free diagnostic message and returns `std::fmt::Result`, and `source` returns `None`.
+
+mod error_fmt;
+mod evaluation;
+mod evaluation_stages;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_accept_and_display;
+#[cfg(test)]
+mod test_chain_and_signer_plan_refusals;
+#[cfg(test)]
+mod test_commitment_and_anchor_refusals;
+#[cfg(test)]
+mod test_error_fmt;
+#[cfg(test)]
+mod test_payload_and_envelope_refusals;
+#[cfg(test)]
+mod test_plan_param_refusals;
+#[cfg(test)]
+mod test_slot_refusals;
+#[cfg(test)]
+mod test_wrap_unwrap_and_pairwise_accept;
+
+use crate::declaration::{EnvelopeIdentifier, EnvelopeInputForms, EnvelopeStagePlanParams};
+
+use self::evaluation_stages::{
+    accept_pairwise_generate_keys, accept_pairwise_unwrap, accept_pairwise_verify_pop,
+    accept_pairwise_wrap, accept_recipient_generate_keys, accept_recipient_unwrap,
+    accept_recipient_verify_pop, accept_recipient_wrap,
+};
+pub use self::interface::{
+    EnvelopeAcceptanceDeps, EnvelopeAcceptanceFn, EnvelopeAcceptanceParams,
+    EnvelopeAcceptancePayload, EnvelopeAcceptanceReturn, EnvelopeCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EnvelopeAcceptanceDepsOverrides, EnvelopeAcceptanceParamsOverrides,
+    EnvelopeAcceptancePayloadOverrides, build_envelope_acceptance_deps,
+    build_envelope_acceptance_params, build_envelope_acceptance_payload, mock_accept_envelope,
+};
+
+const fn stage_bundle_disagreement(
+    member: EnvelopeIdentifier,
+    plan_params: &EnvelopeStagePlanParams,
+    input_forms: &EnvelopeInputForms,
+) -> EnvelopeCompositionRefusal {
+    EnvelopeCompositionRefusal::StageBundleDisagreement {
+        member,
+        plan_role: plan_params.channel_role(),
+        plan_operation: plan_params.operation(),
+        input_role: input_forms.channel_role(),
+        input_operation: input_forms.operation(),
+    }
+}
+
+/// Evaluates `envelope-port` stage channel-role alignment, bundle alignment, stage plan parameters, and closed input-slot form descriptors ahead of member construction or receipt decoding.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, LC-08, BRANCH-ACCEPT-RECIPIENT-GENERATE-KEYS, BRANCH-ACCEPT-PAIRWISE-WRAP, BRANCH-REFUSE-INCOMPATIBLE-CREDENTIAL-ALGEBRA
+/// // Contract: accept_envelope computes recipient and Q17g pairwise output form descriptors from static declarations, plan parameters, and closed form descriptors alone while refusing cross-category lattice credential wrapping.
+/// // Arrange: validated MlweCat5 and MlKem1024 declarations paired with RecipientGenerateKeys, PairwiseWrap, and cross-category C12MpCat3Asset RecipientWrap plan/input forms.
+/// // Act: invoke accept_envelope on all three form-descriptor stage configurations.
+/// // Assert: MlweCat5 generate_keys returns ModuleLweCat5Recipient/MlweCat5T1ShortKeyPop forms, MlKem1024 wrap returns MlKem1024PairwiseSecretSync with Unscoped commit scope, and cross-category wrap returns Err(IncompatibleCredentialAlgebra).
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseScope};
+/// use envelope_port::acceptance::{
+///     EnvelopeAcceptanceDeps, EnvelopeAcceptanceParams, EnvelopeAcceptancePayload,
+///     EnvelopeCompositionRefusal, accept_envelope,
+/// };
+/// use envelope_port::declaration::{
+///     EnvelopeCrossSlotRelation, EnvelopeDeclarationError, EnvelopeIdentifier,
+///     EnvelopeInputForms, EnvelopeMemberDeclaration, EnvelopeOperation, EnvelopeOutputForms,
+///     EnvelopeStagePlanParams, PairwiseHpkeKemId, PairwiseWrapInputForms,
+///     PairwiseWrapOutputForms, PairwiseWrapPlanParams, RecipientGenerateKeysInputForms,
+///     RecipientGenerateKeysOutputForms, RecipientGenerateKeysPlanParams,
+///     RecipientWrapInputForms, RecipientWrapPlanParams,
+/// };
+/// use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+/// use protocol_products::credential_forms::{CredentialForm, CredentialProductFormDescriptor};
+/// use protocol_products::deployment_identity::{
+///     CompatibilitySuiteIdFormDescriptor, ParameterSetDigestFormDescriptor,
+///     PrincipalIdFormDescriptor,
+/// };
+/// use protocol_products::envelope_and_pop_forms::{
+///     EnvelopeAlgebraIdentifier, EnvelopeProductFormDescriptor, EnvelopePublicKeyFormDescriptor,
+///     EnvelopeSecretKeyFormDescriptor, PopStatementFormDescriptor, WrapCoinsFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let deps = EnvelopeAcceptanceDeps;
+/// let cat5_decl =
+///     EnvelopeMemberDeclaration::try_new(EnvelopeIdentifier::MlweCat5.declaration_params())?;
+/// let pairwise_decl =
+///     EnvelopeMemberDeclaration::try_new(EnvelopeIdentifier::MlKem1024.declaration_params())?;
+///
+/// // Act
+/// let cat5_gen = accept_envelope(
+///     &deps,
+///     EnvelopeAcceptanceParams {
+///         declaration: cat5_decl.clone(),
+///         plan_params: EnvelopeStagePlanParams::RecipientGenerateKeys(
+///             RecipientGenerateKeysPlanParams {
+///                 chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///                 signer_commitment_form:
+///                     HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///             },
+///         ),
+///     },
+///     EnvelopeAcceptancePayload {
+///         input_forms: EnvelopeInputForms::RecipientGenerateKeys(
+///             RecipientGenerateKeysInputForms {
+///                 key_generation_seed_form: SecretFormDescriptor::DerivedKeyMaterial {
+///                     declared_byte_length: 32,
+///                 },
+///                 compatibility_suite_form: CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
+///                 recipient_principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///                 signer_key_commitment_form:
+///                     HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///             },
+///         ),
+///     },
+/// );
+/// let pairwise_wrap = accept_envelope(
+///     &deps,
+///     EnvelopeAcceptanceParams {
+///         declaration: pairwise_decl,
+///         plan_params: EnvelopeStagePlanParams::PairwiseWrap(PairwiseWrapPlanParams {
+///             hpke_kem_id: PairwiseHpkeKemId::PureMlKem1024,
+///             commit_mode: SingleUseCommitMode::OutputEmission,
+///         }),
+///     },
+///     EnvelopeAcceptancePayload {
+///         input_forms: EnvelopeInputForms::PairwiseWrap(PairwiseWrapInputForms {
+///             recipient_public_key_form:
+///                 EnvelopePublicKeyFormDescriptor::MlKem1024PairwiseEphemeral,
+///             root_pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///             reader_pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///             pairwise_secrets_form: SecretFormDescriptor::RecipientEnvelopeSecret {
+///                 declared_byte_length: 64,
+///             },
+///             wrap_coins_form: WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+///         }),
+///     },
+/// );
+/// let cross_category_refusal = accept_envelope(
+///     &deps,
+///     EnvelopeAcceptanceParams {
+///         declaration: cat5_decl,
+///         plan_params: EnvelopeStagePlanParams::RecipientWrap(RecipientWrapPlanParams {
+///             credential_form: CredentialForm::C12MpCat3Asset,
+///             commit_mode: SingleUseCommitMode::OutputEmission,
+///         }),
+///     },
+///     EnvelopeAcceptancePayload {
+///         input_forms: EnvelopeInputForms::RecipientWrap(RecipientWrapInputForms {
+///             recipient_public_key_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///             parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///             credential_payload_form: CredentialProductFormDescriptor::C12MpCat3Asset,
+///             wrap_coins_form: WrapCoinsFormDescriptor::C12MpCat3AssetMlwe,
+///         }),
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     cat5_gen,
+///     Ok(EnvelopeOutputForms::RecipientGenerateKeys(
+///         RecipientGenerateKeysOutputForms {
+///             public_key_form: EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+///             secret_key_form: EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient,
+///             pop_statement_form: PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+///         }
+///     ))
+/// );
+/// assert_eq!(
+///     pairwise_wrap,
+///     Ok(EnvelopeOutputForms::PairwiseWrap(PairwiseWrapOutputForms {
+///         envelope_form: EnvelopeProductFormDescriptor::MlKem1024PairwiseSecretSync,
+///         wrap_coins_commit_scope: SingleUseScope::Unscoped,
+///     }))
+/// );
+/// assert_eq!(
+///     cross_category_refusal,
+///     Err(EnvelopeCompositionRefusal::IncompatibleCredentialAlgebra {
+///         member: EnvelopeIdentifier::MlweCat5,
+///         operation: EnvelopeOperation::Wrap,
+///         relation: EnvelopeCrossSlotRelation::CredentialMatchesEnvelopeAlgebra,
+///         member_algebra: EnvelopeAlgebraIdentifier::ModuleLweCat5,
+///         attempted_credential_form: CredentialForm::C12MpCat3Asset,
+///     })
+/// );
+/// # Ok::<(), EnvelopeDeclarationError>(())
+/// ```
+pub fn accept_envelope(
+    deps: &EnvelopeAcceptanceDeps,
+    params: EnvelopeAcceptanceParams,
+    payload: EnvelopeAcceptancePayload,
+) -> EnvelopeAcceptanceReturn {
+    let EnvelopeAcceptanceDeps = *deps;
+    let member = params.declaration.identifier();
+    let declared_role = params.declaration.channel_role();
+    let attempted_role = params.plan_params.channel_role();
+    if attempted_role != declared_role {
+        return Err(EnvelopeCompositionRefusal::ChannelRoleMismatch {
+            member,
+            declared_role,
+            attempted_role,
+        });
+    }
+    match params.plan_params {
+        EnvelopeStagePlanParams::RecipientGenerateKeys(plan) => match payload.input_forms {
+            EnvelopeInputForms::RecipientGenerateKeys(input) => {
+                accept_recipient_generate_keys(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::PairwiseGenerateKeys(_)
+            | EnvelopeInputForms::RecipientVerifyPop(_)
+            | EnvelopeInputForms::PairwiseVerifyPop(_)
+            | EnvelopeInputForms::RecipientWrap(_)
+            | EnvelopeInputForms::PairwiseWrap(_)
+            | EnvelopeInputForms::RecipientUnwrap(_)
+            | EnvelopeInputForms::PairwiseUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+        EnvelopeStagePlanParams::PairwiseGenerateKeys(plan) => match payload.input_forms {
+            EnvelopeInputForms::PairwiseGenerateKeys(input) => {
+                accept_pairwise_generate_keys(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::RecipientGenerateKeys(_)
+            | EnvelopeInputForms::RecipientVerifyPop(_)
+            | EnvelopeInputForms::PairwiseVerifyPop(_)
+            | EnvelopeInputForms::RecipientWrap(_)
+            | EnvelopeInputForms::PairwiseWrap(_)
+            | EnvelopeInputForms::RecipientUnwrap(_)
+            | EnvelopeInputForms::PairwiseUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+        EnvelopeStagePlanParams::RecipientVerifyPop(plan) => match payload.input_forms {
+            EnvelopeInputForms::RecipientVerifyPop(input) => {
+                accept_recipient_verify_pop(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::RecipientGenerateKeys(_)
+            | EnvelopeInputForms::PairwiseGenerateKeys(_)
+            | EnvelopeInputForms::PairwiseVerifyPop(_)
+            | EnvelopeInputForms::RecipientWrap(_)
+            | EnvelopeInputForms::PairwiseWrap(_)
+            | EnvelopeInputForms::RecipientUnwrap(_)
+            | EnvelopeInputForms::PairwiseUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+        EnvelopeStagePlanParams::PairwiseVerifyPop(plan) => match payload.input_forms {
+            EnvelopeInputForms::PairwiseVerifyPop(input) => {
+                accept_pairwise_verify_pop(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::RecipientGenerateKeys(_)
+            | EnvelopeInputForms::PairwiseGenerateKeys(_)
+            | EnvelopeInputForms::RecipientVerifyPop(_)
+            | EnvelopeInputForms::RecipientWrap(_)
+            | EnvelopeInputForms::PairwiseWrap(_)
+            | EnvelopeInputForms::RecipientUnwrap(_)
+            | EnvelopeInputForms::PairwiseUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+        EnvelopeStagePlanParams::RecipientWrap(plan) => match payload.input_forms {
+            EnvelopeInputForms::RecipientWrap(input) => {
+                accept_recipient_wrap(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::RecipientGenerateKeys(_)
+            | EnvelopeInputForms::PairwiseGenerateKeys(_)
+            | EnvelopeInputForms::RecipientVerifyPop(_)
+            | EnvelopeInputForms::PairwiseVerifyPop(_)
+            | EnvelopeInputForms::PairwiseWrap(_)
+            | EnvelopeInputForms::RecipientUnwrap(_)
+            | EnvelopeInputForms::PairwiseUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+        EnvelopeStagePlanParams::PairwiseWrap(plan) => match payload.input_forms {
+            EnvelopeInputForms::PairwiseWrap(input) => {
+                accept_pairwise_wrap(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::RecipientGenerateKeys(_)
+            | EnvelopeInputForms::PairwiseGenerateKeys(_)
+            | EnvelopeInputForms::RecipientVerifyPop(_)
+            | EnvelopeInputForms::PairwiseVerifyPop(_)
+            | EnvelopeInputForms::RecipientWrap(_)
+            | EnvelopeInputForms::RecipientUnwrap(_)
+            | EnvelopeInputForms::PairwiseUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+        EnvelopeStagePlanParams::RecipientUnwrap(plan) => match payload.input_forms {
+            EnvelopeInputForms::RecipientUnwrap(input) => {
+                accept_recipient_unwrap(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::RecipientGenerateKeys(_)
+            | EnvelopeInputForms::PairwiseGenerateKeys(_)
+            | EnvelopeInputForms::RecipientVerifyPop(_)
+            | EnvelopeInputForms::PairwiseVerifyPop(_)
+            | EnvelopeInputForms::RecipientWrap(_)
+            | EnvelopeInputForms::PairwiseWrap(_)
+            | EnvelopeInputForms::PairwiseUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+        EnvelopeStagePlanParams::PairwiseUnwrap(plan) => match payload.input_forms {
+            EnvelopeInputForms::PairwiseUnwrap(input) => {
+                accept_pairwise_unwrap(&params.declaration, plan, input)
+            }
+            EnvelopeInputForms::RecipientGenerateKeys(_)
+            | EnvelopeInputForms::PairwiseGenerateKeys(_)
+            | EnvelopeInputForms::RecipientVerifyPop(_)
+            | EnvelopeInputForms::PairwiseVerifyPop(_)
+            | EnvelopeInputForms::RecipientWrap(_)
+            | EnvelopeInputForms::PairwiseWrap(_)
+            | EnvelopeInputForms::RecipientUnwrap(_) => Err(stage_bundle_disagreement(
+                member,
+                &params.plan_params,
+                &payload.input_forms,
+            )),
+        },
+    }
+}

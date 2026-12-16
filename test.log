@@ -1,63 +1,83 @@
-    Blocking waiting for file lock on package cache
-   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-port-error\packages\kdf-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.35s
-     Running unittests src\lib.rs (.agent\worktrees\impl-kdf-port-error\target\debug\deps\kdf_port-4cf3729ce4319869.exe)
+   Compiling envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-envelope-port-acceptance\packages\envelope-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.26s
+     Running unittests src\lib.rs (.agent\worktrees\impl-envelope-port-acceptance\target\debug\deps\envelope_port-5baee16689525186.exe)
 
-running 40 tests
-test declaration::test::operation_mode_and_domain_profiles_project_deterministic_protocol_rules ... ok
-test declaration::test::kdf_identifier_projects_suites_and_confines_blake3_to_classical_single_key_forms ... ok
-test declaration::test_context_and_output_forms::context_form_descriptor_validates_dual_capsule_and_sidecar_suite_compatibility ... ok
-test declaration::test_context_and_output_forms::output_form_descriptor_validates_material_bounds_and_slot_provenance ... ok
-test declaration::test::closed_identifier_sets_enforce_spellings_wire_codes_and_boundary_admissions ... ok
-test declaration::test_values_and_forms::bounded_stream_width_and_output_width_descriptors_enforce_bounds_and_projections ... ok
-test declaration::test_plan_and_declaration::plan_params_enforce_mode_policy_width_and_profile_output_alignment ... ok
-test declaration::test_values_and_forms::custom_domain_label_enforces_bounds_ascii_hygiene_and_reserved_prefixes ... ok
-test declaration::test_error_display::declaration_error_display_is_secret_free_and_has_no_inner_source ... ok
-test declaration::test_values_and_forms::key_input_form_descriptor_validates_confidentiality_bounds_and_projections ... ok
-test error::test::disposition_classifies_pre_effect_vs_post_custody_single_use_recovery ... ok
-test declaration::test_ordering_and_fuzz::closed_sets_and_form_descriptors_order_strictly_by_all_wire_code_and_fields ... ok
-test error::test::closed_sets_maintain_strict_ascending_declaration_and_wire_code_order ... ok
-test error::test::identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets ... ok
-test error::test::identifier_admission_round_trips_known_names_and_wire_codes ... ok
-test error::test::identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_codes ... ok
-test error::test_causes_and_recovery::error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source ... ok
-test declaration::test_member_declaration::member_declaration_enforces_capability_bounds_effect_invariants_and_canonical_tables ... ok
-test error::test_causes_and_recovery::error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type ... ok
-test error::test_causes_and_recovery::error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_type ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposing_bytes ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_encapsulated_key_projects_product_metadata_without_exposing_bytes ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret_bytes ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_constant_time_equality_discriminates_variant_form_and_payload ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsumed_inputs ... ok
-test error::test_kdf_error::kdf_error_try_new_admits_valid_member_and_family_refusal_configurations ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_unconsumed_inputs ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_replayed_failure_carrying_output_products_and_returns_unconsumed_inputs ... ok
-test error::test_kdf_error::kdf_error_into_unconsumed_inputs_and_into_parts_recover_single_use_wrappers_by_move ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure ... ok
-test error::test_kdf_error_diagnostics::invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equality_and_recovery ... ok
-test error::test_kdf_error_diagnostics::kdf_error_debug_display_and_error_source_are_secret_free_and_preserve_member_chain ... ok
-test error::test_kdf_error_diagnostics::kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_payload ... ok
-test error::test_mismatch_and_refusal::receipt_form_mismatch_projects_kind_and_formats_secret_free_display ... ok
-test error::test_mismatch_and_refusal::refusal_detail_projects_kind_and_formats_secret_free_display ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_constant_time_equality_compares_both_slots_pairwise ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows ... ok
-test declaration::test_ordering_and_fuzz::persisted_regression_fixtures_and_seeded_malformed_intakes_fail_closed ... ok
+running 61 tests
+test acceptance::test::accept_envelope_refuses_channel_role_mismatch_in_both_directions ... ok
+test acceptance::test_chain_and_signer_plan_refusals::accept_envelope_refuses_classical_signer_commitment_forms_on_post_quantum_chain ... ok
+test acceptance::test::default_builders_and_mock_accept_envelope_align_on_mlwe_cat5_recipient_generate_keys ... ok
+test acceptance::test::accept_envelope_refuses_stage_bundle_disagreement_across_all_eight_plan_variants ... ok
+test acceptance::test_accept_and_display::accept_envelope_projects_recipient_generate_keys_and_verify_pop_output_forms ... ok
+test acceptance::test_error_fmt::envelope_composition_refusal_formats_all_variants_via_canonical_names_with_no_error_source ... ok
+test acceptance::test_plan_param_refusals::accept_envelope_enforces_member_and_scope_wrap_commit_mode_rules ... ok
+test acceptance::test_commitment_and_anchor_refusals::accept_envelope_refuses_principal_signer_commitment_and_rotated_pairwise_pq_anchors_in_slot_order ... ok
+test declaration::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_errors ... ok
+test acceptance::test_slot_refusals::accept_envelope_enforces_seed_material_kind_and_byte_length_bounds ... ok
+test acceptance::test_payload_and_envelope_refusals::accept_envelope_enforces_payload_pairwise_secrets_wrap_coins_and_wrapped_envelope_slots ... ok
+test acceptance::test_wrap_unwrap_and_pairwise_accept::accept_envelope_projects_recipient_wrap_and_unwrap_output_forms ... ok
+test declaration::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
+test declaration::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
+test declaration::test_compatibility_and_accessors::member_admits_compatible_credential_forms_and_refuses_cross_category_or_pairwise ... ok
+test acceptance::test_plan_param_refusals::accept_envelope_refuses_pairwise_kem_code_point_disagreement_across_all_pairwise_operations ... ok
+test acceptance::test_chain_and_signer_plan_refusals::accept_envelope_refuses_disallowed_chain_forms_for_classical_elgamal_on_pq_chain ... ok
+test acceptance::test_slot_refusals::accept_envelope_refuses_secret_key_public_key_and_pop_statement_form_disagreements_in_slot_order ... ok
+test declaration::test::pairwise_hpke_kem_id_projects_and_admits_iana_code_points_and_refuses_unknown_codes ... ok
+test acceptance::test_plan_param_refusals::accept_envelope_refuses_incompatible_credential_algebra_across_wrap_and_unwrap ... ok
+test declaration::test_bundles_and_effects::envelope_declared_effect_projects_stateless_and_irreversible_postures ... ok
+test acceptance::test_wrap_unwrap_and_pairwise_accept::accept_envelope_projects_all_four_pairwise_operations_across_pure_and_hybrid_ml_kem_1024 ... ok
+test declaration::test_bundles_and_effects::envelope_input_slot_classifies_wrap_coins_alone_as_single_use ... ok
+test declaration::test_compatibility_and_accessors::member_admits_chain_forms_by_quantum_posture_and_refuses_classical_elgamal_on_chain_pq ... ok
+test declaration::test_bundles_and_effects::auxiliary_descriptors_and_stage_bundles_project_roles_operations_algebras_and_bounds ... ok
+test declaration::test_declaration_errors::try_new_refuses_holder_seed_in_key_generation_seeds_or_pairwise_synced_secrets ... ok
+test declaration::test_declaration_errors::try_new_refuses_algebra_role_capability_suite_kem_and_did_projection_mismatches ... ok
+test declaration::test_bundles_and_effects::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test declaration::test_declaration_errors::try_new_refuses_invalid_seed_bounds_and_pairwise_plaintext_secret_bounds ... ok
+test declaration::test_declaration_errors::try_new_refuses_key_pop_and_secret_key_custody_mismatches ... ok
+test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_irreversible_effect_wrong_crash_policy_and_disabled_refusal_flag ... ok
+test declaration::test_member_and_declaration::recipient_delivery_members_project_algebras_forms_custody_collaborators_and_slots ... ok
+test declaration::test_member_and_declaration::pairwise_pairing_members_project_ephemeral_memory_only_custody_and_exclude_credentials ... ok
+test declaration::test_error_display::declaration_error_formats_secret_free_diagnostics_via_canonical_names_and_has_no_source ... ok
+test error::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
+test error::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
+test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slots ... ok
+test error::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_failures ... ok
+test error::test::envelope_disposition_classifies_pre_effect_and_post_effect_single_use_recovery ... ok
+test error::test::closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering ... ok
+test error::test_cause_and_single_use::error_cause_downcasts_matching_member_source_and_returns_none_on_mismatch_or_refusal ... ok
+test declaration::test_compatibility_and_accessors::declaration_params_and_try_new_construct_valid_declarations_and_expose_accessors ... ok
+test error::test_cause_and_single_use::error_cause_member_source_boxes_typed_error_projects_kind_and_formats_display ... ok
+test error::test_cause_and_single_use::error_cause_outer_equality_matches_member_source_arm_presence_and_compares_refusal_details ... ok
+test error::test_cause_and_single_use::error_cause_refusal_detail_projects_family_refusal_and_delegates_display ... ok
+test error::test_descriptors_and_refusals::receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_identifiers ... ok
+test error::test_descriptors_and_refusals::receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identifiers ... ok
+test error::test_cause_and_single_use::unconsumed_single_use_inputs_inspect_extract_and_format_without_secret_leakage ... ok
+test error::test_descriptors_and_refusals::refusal_details_project_refusal_kinds_and_format_metadata_only_summaries ... ok
+test error::test_descriptors_and_refusals::slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_domain_pairs ... ok
+test error::test_cause_and_single_use::unconsumed_single_use_inputs_compare_constant_time_form_and_content_in_tests ... ok
+test error::test_descriptors_and_refusals::slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_output_products_settlement_inside_replayed_failure ... ok
+test error::test_envelope_error::envelope_error_inspects_projections_and_downcasts_opaque_member_source_by_reference ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_cross_domain_slot_form_mismatch_preserving_coins ... ok
+test error::test_envelope_error::envelope_error_try_new_admits_valid_errors_and_recovers_single_use_inputs_and_parts ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_replayed_failure_preserving_coins ... ok
+test error::test_error_diagnostics_and_surface::envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_coins_form ... ok
+test error::test_error_diagnostics_and_surface::envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_source ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_post_effect_or_in_flight_dispositions_preserving_coins ... ok
+test error::test_error_diagnostics_and_surface::validation_failure_and_construction_error_expose_secret_free_diagnostics_equality_and_recovery ... ok
 
-test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-   Doc-tests kdf_port
+   Doc-tests envelope_port
 
 running 7 tests
-test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfPlanParams (line 237) ... ok
-test packages\kdf-port\src\declaration\interface.rs - declaration::interface::KdfIdentifier (line 134) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfErrorTryNewError (line 506) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfDisposition (line 47) ... ok
-test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfMemberDeclaration (line 326) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfError (line 379) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfUnconsumedInputs (line 272) ... ok
+test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeDisposition (line 52) ... ok
+test packages\envelope-port\src\declaration\interface.rs - declaration::interface::EnvelopeIdentifier (line 58) ... ok
+test packages\envelope-port\src\acceptance\interface.rs - acceptance::interface::EnvelopeCompositionRefusal (line 58) ... ok
+test packages\envelope-port\src\acceptance\mod.rs - acceptance::accept_envelope (line 259) ... ok
+test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeError (line 334) ... ok
+test packages\envelope-port\src\declaration\interface_declaration_and_error.rs - declaration::interface_declaration_and_error::EnvelopeMemberDeclaration (line 107) ... ok
+test packages\envelope-port\src\declaration\interface.rs - declaration::interface::PairwiseHpkeKemId (line 140) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.42s; merged doctests compilation took 2.25s
+all doctests ran in 1.85s; merged doctests compilation took 1.68s
