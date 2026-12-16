@@ -29,5 +29,5 @@
   > - **Re-dispatch `generate` on `idempotency-store-port/call` (`packages/idempotency-store-port/src/call/mod.rs`):**
   >   - Once the `packages/idempotency-store-port/Cargo.toml` and `idempotency-store-port/error` updates are validated and committed, re-dispatch `generate` on `idempotency-store-port/call` to author its `Requirements: XA-03` tag, `IdempotencyStoreCallDeps` (`BTreeMap<IdempotencyStoreIdentifier, IdempotencyStoreMemberBinding>`), `call_idempotency_store` branch contract (covering `UnselectedIdentifier`, pre-decode `accept_idempotency_store_forms` and borrow-only single-use custody product receipt conformance `ReceiptFormRefusal` with full move recovery, `IIdempotencyStorePort::invoke` dispatch inside a direct `tracing` span, and post-call `EmittedOutputForm` verification), and `test-support` producer and consumer contract runner branch contracts.
 - **Blocks:** `packages/idempotency-store-port/src/call`
-- **Status:** `open`
-- **Resolution:** Pending owner review / release (`frame` on `idempotency-store-port` for `tracing = "0.1"` and `correction` on `idempotency-store-port/error`).
+- **Status:** `released`
+- **Resolution:** Released by owner for `correction` on `packages/idempotency-store-port/Cargo.toml` and `packages/idempotency-store-port/src/error/mod.rs`.
