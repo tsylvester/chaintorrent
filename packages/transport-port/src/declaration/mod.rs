@@ -69,7 +69,7 @@
 //!   - Unified family output `TransportFamilyOutput` (`LocatorTranslated(TransportLocatorTranslationProduct)`, `VerifiedPiecesAcquired(VerifiedPieceAcquisitionOutput)`, `ObjectStagedForSeeding(VerifiedSeedStagingOutput)`) exposing `form(&self) -> TransportVerifiedOutputForm`, `operation_kind(&self) -> TransportOperationKind`, and `validate_receipt(&self, params: ValidateTransportFamilyOutputParams) -> ValidateTransportFamilyOutputReturn` (`Result<TransportFamilyOutputView, TransportDeclarationError>`).
 //! - Stage plan parameters, per-call execution context, holder-scoped least-authority capabilities, and static member declaration:
 //!   - `TransportStagePlanParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; constructed via `TransportStagePlanParams::try_new(params: TransportStagePlanParamsConstructorParams) -> TransportStagePlanParamsTryNewReturn`), holding private `operation_kind: TransportOperationKind`, `target_form: TransportObjectTargetForm`, `locator_kind: SwarmLocatorKind`, `swarm_codec_kind: SwarmCodecKind`, and `peer_dial_policy: Option<CandidatePeerPolicy>` (requiring `None` on `TranslateRootToLocator` and `Some(LocalNetworkAdmitted | GlobalUnicastAdmitted)` on `AcquireVerifiedPieces` and `StageVerifiedObjectForSeeding`), and projecting `expected_input_form(self) -> TransportTransferEnvelopeForm` and `computed_output_form(self) -> TransportVerifiedOutputForm`.
-//!   - `TransportExecutionContext { pub idempotency_key: StageIdempotencyKey }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`) carrying the caller-issued `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`].
+//!   - `TransportExecutionContext { pub idempotency_key: StageIdempotencyKey }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) carrying the caller-issued `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`].
 //!   - `TransportHolderScope` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; constructed via `TransportHolderScope::try_new(params: TransportHolderScopeConstructorParams) -> TransportHolderScopeTryNewReturn`):
 //!     Scopes each constructed adapter handle to a holder's non-empty `allowed_operations: BTreeSet<TransportOperationKind>`, `allowed_object_kinds: BTreeSet<TransportObjectKind>`, `allowed_locator_kinds: BTreeSet<SwarmLocatorKind>`, and `allowed_peer_dial_policies: BTreeSet<CandidatePeerPolicy>` (required empty when `allowed_operations` contains solely `TranslateRootToLocator`, required non-empty within `{LocalNetworkAdmitted, GlobalUnicastAdmitted}` when network operations are permitted), exposing `permits_operation`, `permits_stage_plan_params`, and `is_narrower_or_equal_to(&self, parent: &TransportHolderScope) -> bool` so holders never widen their handle's authority.
 //!   - `TransportDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; constructed via `TransportDeclaration::try_new(params: TransportDeclarationConstructorParams) -> TransportDeclarationTryNewReturn`):
@@ -342,3 +342,188 @@
 //!
 //! Branches (canonical closed-set ordering across all eleven identifier enums, `TransportFieldOrigin`, `TransportOutputFieldInheritance`, `TransportObjectTargetForm`, `TransportLocatorTranslationForm`, `TransportTransferEnvelopeForm`, `TransportVerifiedOutputForm`, `TransportStagePlanParams`, `TransportHolderScope`, and `TransportDeclaration`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod batches_and_translation;
+mod envelopes_and_outputs;
+mod error_fmt;
+mod forms;
+mod identifiers_and_forms;
+mod interface;
+mod interface_declaration;
+mod interface_envelopes;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_pieces_and_translation;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_seeding_and_fingerprint;
+mod outputs_and_fingerprint;
+mod plan_and_error;
+mod seeding_envelope;
+mod targets_and_pieces;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acquisition_and_seeding;
+#[cfg(test)]
+mod test_batches_and_translation;
+#[cfg(test)]
+mod test_declaration_and_error;
+#[cfg(test)]
+mod test_envelopes_and_outputs;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_forms_and_order;
+#[cfg(test)]
+mod test_outputs_and_fingerprint;
+#[cfg(test)]
+mod test_pieces;
+#[cfg(test)]
+mod test_targets_and_pieces;
+mod verified_outputs;
+
+pub use self::interface::{
+    MAX_TRANSPORT_CANDIDATE_PEERS, MAX_TRANSPORT_LOCATOR_SET_COUNT,
+    MAX_TRANSPORT_PIECE_BATCH_COUNT, MAX_TRANSPORT_PIECE_PAYLOAD_BYTES,
+    MAX_VERIFIED_SLICES_PER_PIECE, TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,
+    TransportCapabilityField, TransportCapabilityFieldAdmissionReturn,
+    TransportCrashRepetitionPolicy, TransportCrashRepetitionPolicyAdmissionReturn, TransportDomain,
+    TransportDomainAdmissionReturn, TransportFieldOrigin, TransportFinalityProfile,
+    TransportFinalityProfileAdmissionReturn, TransportIdentifier,
+    TransportIdentifierAdmissionReturn, TransportInputSlot, TransportInputSlotAdmissionReturn,
+    TransportLocatorTranslationForm, TransportObjectKind, TransportObjectKindAdmissionReturn,
+    TransportObjectTargetForm, TransportOperationKind, TransportOperationKindAdmissionReturn,
+    TransportOutputFieldInheritance, TransportPieceVerificationAuthority,
+    TransportPieceVerificationAuthorityAdmissionReturn, TransportPostAdmissionRefusalCapability,
+    TransportPostAdmissionRefusalCapabilityAdmissionReturn, TransportSlotRelation,
+    TransportSlotRelationAdmissionReturn, TransportTransferEnvelopeForm,
+    TransportVerifiedOutputForm,
+};
+pub use self::interface_declaration::{
+    TransportDeclaration, TransportDeclarationConstructorParams, TransportDeclarationError,
+    TransportDeclarationTryNewReturn, TransportExecutionContext, TransportHolderScope,
+    TransportHolderScopeConstructorParams, TransportHolderScopeTryNewReturn,
+    TransportStagePlanParams, TransportStagePlanParamsConstructorParams,
+    TransportStagePlanParamsTryNewReturn,
+};
+pub use self::interface_envelopes::{
+    ObjectSeedingEnvelopeConstructorParams, ObjectSeedingEnvelopeTryNewReturn,
+    ObjectSeedingEnvelopeView, ObjectSeedingTransferEnvelope,
+    PieceAcquisitionEnvelopeConstructorParams, PieceAcquisitionEnvelopeTryNewReturn,
+    PieceAcquisitionEnvelopeView, PieceAcquisitionSelection, PieceAcquisitionTransferEnvelope,
+    RootToLocatorTranslationEnvelope, RootToLocatorTranslationEnvelopeConstructorParams,
+    RootToLocatorTranslationEnvelopeTryNewReturn, RootToLocatorTranslationEnvelopeView,
+    TransportFamilyOutput, TransportFamilyOutputView, TransportFingerprintParams,
+    TransportFingerprintReturn, TransportTransferEnvelope, TransportTransferEnvelopeView,
+    ValidateAcquisitionOutputAgainstRequestParams, ValidateObjectSeedingEnvelopeParams,
+    ValidateObjectSeedingEnvelopeReturn, ValidatePieceAcquisitionEnvelopeParams,
+    ValidatePieceAcquisitionEnvelopeReturn, ValidateRootToLocatorEnvelopeParams,
+    ValidateRootToLocatorEnvelopeReturn, ValidateSeedStagingOutputAgainstRequestParams,
+    ValidateTransportFamilyOutputParams, ValidateTransportFamilyOutputReturn,
+    ValidateTransportTransferEnvelopeParams, ValidateTransportTransferEnvelopeReturn,
+    ValidateVerifiedPieceAcquisitionOutputParams, ValidateVerifiedPieceAcquisitionOutputReturn,
+    ValidateVerifiedSeedStagingOutputParams, ValidateVerifiedSeedStagingOutputReturn,
+    VerifiedPieceAcquisitionOutput, VerifiedPieceAcquisitionOutputConstructorParams,
+    VerifiedPieceAcquisitionOutputTryNewReturn, VerifiedPieceAcquisitionOutputView,
+    VerifiedSeedStagingOutput, VerifiedSeedStagingOutputConstructorParams,
+    VerifiedSeedStagingOutputTryNewReturn, VerifiedSeedStagingOutputView,
+};
+pub use self::interface_products::{
+    ReassembleVerifiedPieceReturn, SwarmObjectIdentity, SwarmObjectTarget,
+    SwarmObjectTargetConstructorParams, SwarmObjectTargetTryNewReturn, SwarmObjectTargetView,
+    TransportLocatorTranslationConstructorParams, TransportLocatorTranslationProduct,
+    TransportLocatorTranslationTryNewReturn, TransportLocatorTranslationView,
+    ValidateSwarmObjectTargetParams, ValidateSwarmObjectTargetReturn,
+    ValidateTransportLocatorTranslationParams, ValidateTransportLocatorTranslationReturn,
+    ValidateVerifiedPieceBatchParams, ValidateVerifiedPieceBatchReturn,
+    ValidateVerifiedTransportPieceParams, ValidateVerifiedTransportPieceReturn,
+    VerifiedPieceBatchPayload, VerifiedPieceBatchPayloadView, VerifiedTransportPiece,
+    VerifiedTransportPieceConstructorParams, VerifiedTransportPieceTryNewReturn,
+    VerifiedTransportPieceView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SwarmObjectTargetConstructorParamsOverrides, SwarmObjectTargetOverrides,
+    SwarmObjectTargetViewOverrides, TransportLocatorTranslationFormOverrides,
+    TransportObjectTargetFormOverrides, TransportOutputFieldInheritanceOverrides,
+    ValidateSwarmObjectTargetParamsOverrides, build_swarm_object_target,
+    build_swarm_object_target_constructor_params, build_swarm_object_target_view,
+    build_transport_locator_translation_form, build_transport_object_target_form,
+    build_transport_output_field_inheritance, build_validate_swarm_object_target_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_declaration::{
+    TransportDeclarationConstructorParamsOverrides, TransportDeclarationOverrides,
+    TransportExecutionContextOverrides, TransportHolderScopeConstructorParamsOverrides,
+    TransportHolderScopeOverrides, TransportStagePlanParamsConstructorParamsOverrides,
+    TransportStagePlanParamsOverrides, build_transport_declaration,
+    build_transport_declaration_constructor_params, build_transport_execution_context,
+    build_transport_holder_scope, build_transport_holder_scope_constructor_params,
+    build_transport_stage_plan_params, build_transport_stage_plan_params_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_envelopes::{
+    PieceAcquisitionEnvelopeConstructorParamsOverrides, PieceAcquisitionEnvelopeViewOverrides,
+    PieceAcquisitionTransferEnvelopeOverrides,
+    RootToLocatorTranslationEnvelopeConstructorParamsOverrides,
+    RootToLocatorTranslationEnvelopeOverrides, RootToLocatorTranslationEnvelopeViewOverrides,
+    ValidatePieceAcquisitionEnvelopeParamsOverrides, ValidateRootToLocatorEnvelopeParamsOverrides,
+    build_piece_acquisition_envelope_constructor_params, build_piece_acquisition_envelope_view,
+    build_piece_acquisition_transfer_envelope, build_root_to_locator_translation_envelope,
+    build_root_to_locator_translation_envelope_constructor_params,
+    build_root_to_locator_translation_envelope_view,
+    build_validate_piece_acquisition_envelope_params,
+    build_validate_root_to_locator_envelope_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    ValidateAcquisitionOutputAgainstRequestParamsOverrides,
+    ValidateSeedStagingOutputAgainstRequestParamsOverrides,
+    ValidateTransportFamilyOutputParamsOverrides,
+    ValidateVerifiedPieceAcquisitionOutputParamsOverrides,
+    ValidateVerifiedSeedStagingOutputParamsOverrides,
+    VerifiedPieceAcquisitionOutputConstructorParamsOverrides,
+    VerifiedPieceAcquisitionOutputOverrides, VerifiedPieceAcquisitionOutputViewOverrides,
+    VerifiedSeedStagingOutputConstructorParamsOverrides, VerifiedSeedStagingOutputOverrides,
+    VerifiedSeedStagingOutputViewOverrides,
+    build_validate_acquisition_output_against_request_params,
+    build_validate_seed_staging_output_against_request_params,
+    build_validate_transport_family_output_params,
+    build_validate_verified_piece_acquisition_output_params,
+    build_validate_verified_seed_staging_output_params, build_verified_piece_acquisition_output,
+    build_verified_piece_acquisition_output_constructor_params,
+    build_verified_piece_acquisition_output_view, build_verified_seed_staging_output,
+    build_verified_seed_staging_output_constructor_params, build_verified_seed_staging_output_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_pieces_and_translation::{
+    TransportLocatorTranslationConstructorParamsOverrides,
+    TransportLocatorTranslationProductOverrides, TransportLocatorTranslationViewOverrides,
+    ValidateTransportLocatorTranslationParamsOverrides, ValidateVerifiedPieceBatchParamsOverrides,
+    ValidateVerifiedTransportPieceParamsOverrides,
+    VerifiedTransportPieceConstructorParamsOverrides, VerifiedTransportPieceOverrides,
+    VerifiedTransportPieceViewOverrides, build_transport_locator_translation_constructor_params,
+    build_transport_locator_translation_product, build_transport_locator_translation_view,
+    build_validate_transport_locator_translation_params,
+    build_validate_verified_piece_batch_params, build_validate_verified_transport_piece_params,
+    build_verified_transport_piece, build_verified_transport_piece_constructor_params,
+    build_verified_transport_piece_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_seeding_and_fingerprint::{
+    ObjectSeedingEnvelopeConstructorParamsOverrides, ObjectSeedingEnvelopeViewOverrides,
+    ObjectSeedingTransferEnvelopeOverrides, TransportFingerprintParamsOverrides,
+    ValidateObjectSeedingEnvelopeParamsOverrides, ValidateTransportTransferEnvelopeParamsOverrides,
+    build_object_seeding_envelope_constructor_params, build_object_seeding_envelope_view,
+    build_object_seeding_transfer_envelope, build_transport_fingerprint_params,
+    build_validate_object_seeding_envelope_params,
+    build_validate_transport_transfer_envelope_params,
+};
