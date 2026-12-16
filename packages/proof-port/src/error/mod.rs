@@ -142,3 +142,363 @@
 //!   Decision: formats `self.disposition.name()`, `self.context`, the cause (`Debug` or `Display` of the opaque member source or `DeliveryProofRefusalDetail`), and `self.unconsumed_inputs.descriptors()` alone, never reading, encoding, summarizing, or emitting any byte of wrapped secret material.
 //!   Dependency: `DeliveryProofDisposition::name`, `DeliveryProofRefusalDetail::fmt`, `DeliveryProofUnconsumedInputs::descriptors`, and `std::fmt::Formatter`.
 //!   Outcome: writes secret-free diagnostic output safe for direct workspace instrumentation and returns `std::fmt::Result`.
+
+mod diagnostics_and_equality;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_error_diagnostics_and_equality;
+#[cfg(test)]
+mod test_unconsumed_inputs;
+
+use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
+use protocol_products::credential_forms::{ReissueWitnessProduct, SingleUseCredentialProduct};
+use protocol_products::envelope_and_pop_forms::WrapCoinsProduct;
+
+pub use self::interface::{
+    DeliveryProofCauseView, DeliveryProofDisposition, DeliveryProofError,
+    DeliveryProofErrorConstructorParams, DeliveryProofErrorContext, DeliveryProofFailureEnvelope,
+    DeliveryProofMemberSource, DeliveryProofMemberSourceRef, DeliveryProofPreEffectDisposition,
+    DeliveryProofRefusalDetail, DeliveryProofSlotFormDescriptor, DeliveryProofStdErrorRef,
+    DeliveryProofUnconsumedInputDescriptors, DeliveryProofUnconsumedInputs,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeliveryProofErrorConstructorParamsOverrides, DeliveryProofErrorContextOverrides,
+    DeliveryProofErrorOverrides, DeliveryProofSampleMemberError,
+    DeliveryProofSampleMemberErrorOverrides, DeliveryProofUnconsumedInputDescriptorsOverrides,
+    DeliveryProofUnconsumedInputsOverrides, build_delivery_proof_error,
+    build_delivery_proof_error_constructor_params, build_delivery_proof_error_context,
+    build_delivery_proof_sample_member_error, build_delivery_proof_unconsumed_input_descriptors,
+    build_delivery_proof_unconsumed_inputs,
+};
+
+use self::interface::InternalDeliveryProofCause;
+
+impl DeliveryProofDisposition {
+    /// All four closed [`DeliveryProofDisposition`] variants in canonical ascending `Ord` order.
+    pub const ALL: [Self; 4] = [
+        Self::ValueRefusal,
+        Self::PreEffectFailure,
+        Self::SettledPostEffectFailure,
+        Self::AmbiguousInFlightFailure,
+    ];
+
+    /// Returns the total canonical lowercase snake-case spelling for this failure disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+            Self::SettledPostEffectFailure => "settled_post_effect_failure",
+            Self::AmbiguousInFlightFailure => "ambiguous_in_flight_failure",
+        }
+    }
+
+    /// Returns `true` when unconsumed move-only single-use inputs remain recoverable (`ValueRefusal` and `PreEffectFailure`).
+    #[must_use]
+    pub const fn preserves_unconsumed_single_use_inputs(self) -> bool {
+        match self {
+            Self::ValueRefusal | Self::PreEffectFailure => true,
+            Self::SettledPostEffectFailure | Self::AmbiguousInFlightFailure => false,
+        }
+    }
+
+    /// Returns `true` once single-use inputs have entered durable in-flight custody or an effect has settled.
+    #[must_use]
+    pub const fn is_post_custody_or_effect(self) -> bool {
+        match self {
+            Self::ValueRefusal | Self::PreEffectFailure => false,
+            Self::SettledPostEffectFailure | Self::AmbiguousInFlightFailure => true,
+        }
+    }
+}
+
+impl DeliveryProofPreEffectDisposition {
+    /// Both closed [`DeliveryProofPreEffectDisposition`] variants in canonical ascending `Ord` order.
+    pub const ALL: [Self; 2] = [Self::ValueRefusal, Self::PreEffectFailure];
+
+    /// Returns the total canonical lowercase snake-case spelling for this pre-effect disposition.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::ValueRefusal => "value_refusal",
+            Self::PreEffectFailure => "pre_effect_failure",
+        }
+    }
+
+    /// Converts this pre-effect disposition into its matching [`DeliveryProofDisposition`].
+    #[must_use]
+    pub const fn to_disposition(self) -> DeliveryProofDisposition {
+        match self {
+            Self::ValueRefusal => DeliveryProofDisposition::ValueRefusal,
+            Self::PreEffectFailure => DeliveryProofDisposition::PreEffectFailure,
+        }
+    }
+}
+
+impl DeliveryProofSlotFormDescriptor {
+    /// Returns the canonical snake-case slot kind spelling without reading payload bytes.
+    #[must_use]
+    pub const fn kind_name(self) -> &'static str {
+        match self {
+            Self::ParameterSet(_) => "parameter_set",
+            Self::DeliveryStatement(_) => "delivery_statement",
+            Self::ReissueWitness(_) => "reissue_witness",
+            Self::SingleUseCredential(_) => "single_use_credential",
+            Self::WrapCoins(_) => "wrap_coins",
+            Self::AuthorEnvelopeSecretKey(_) => "author_envelope_secret_key",
+            Self::DeliveryProof(_) => "delivery_proof",
+            Self::SecretEnvelope(_) => "secret_envelope",
+            Self::SingleUseCustody(_) => "single_use_custody",
+        }
+    }
+}
+
+impl DeliveryProofErrorContext {
+    /// Constructs an explicit empty stage context before member selection or stage resolution.
+    #[must_use]
+    pub const fn none() -> Self {
+        Self {
+            member_identifier: None,
+            operation: None,
+            purpose: None,
+            verifier_form: None,
+        }
+    }
+}
+
+impl DeliveryProofUnconsumedInputs {
+    /// Constructs an empty single-use recovery bundle holding zero wrappers.
+    #[must_use]
+    pub const fn none() -> Self {
+        Self {
+            witness: None,
+            credential: None,
+            wrap_coins: None,
+            single_use_wrapper: None,
+        }
+    }
+
+    /// Returns `true` when every optional single-use input slot is `None`.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.witness.is_none()
+            && self.credential.is_none()
+            && self.wrap_coins.is_none()
+            && self.single_use_wrapper.is_none()
+    }
+
+    /// Returns `true` when at least one single-use input slot holds an unconsumed wrapper.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        !self.is_empty()
+    }
+
+    /// Projects the closed form descriptors of all populated single-use slots without reading secret bytes or consuming `self`.
+    #[must_use]
+    pub fn descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        DeliveryProofUnconsumedInputDescriptors {
+            witness_form: self
+                .witness
+                .as_ref()
+                .map(ReissueWitnessProduct::form_descriptor),
+            credential_form: self
+                .credential
+                .as_ref()
+                .map(SingleUseCredentialProduct::form_descriptor),
+            wrap_coins_form: self
+                .wrap_coins
+                .as_ref()
+                .map(WrapCoinsProduct::form_descriptor),
+            single_use_wrapper_form: self
+                .single_use_wrapper
+                .as_ref()
+                .map(SingleUseWrapper::form_descriptor),
+        }
+    }
+}
+
+impl DeliveryProofError {
+    /// Constructs [`DeliveryProofError`] infallibly from `params`, pairing disposition, stage context, cause, and pre-effect single-use input recovery.
+    #[must_use]
+    pub fn new(params: DeliveryProofErrorConstructorParams) -> Self {
+        let context = params.context;
+        match params.envelope {
+            DeliveryProofFailureEnvelope::ValueRefusalWithMember {
+                source,
+                unconsumed_inputs,
+            } => Self {
+                disposition: DeliveryProofDisposition::ValueRefusal,
+                context,
+                cause: InternalDeliveryProofCause::MemberSource(source),
+                unconsumed_inputs,
+            },
+            DeliveryProofFailureEnvelope::PreEffectWithMember {
+                source,
+                unconsumed_inputs,
+            } => Self {
+                disposition: DeliveryProofDisposition::PreEffectFailure,
+                context,
+                cause: InternalDeliveryProofCause::MemberSource(source),
+                unconsumed_inputs,
+            },
+            DeliveryProofFailureEnvelope::SettledPostEffectWithMember { source } => Self {
+                disposition: DeliveryProofDisposition::SettledPostEffectFailure,
+                context,
+                cause: InternalDeliveryProofCause::MemberSource(source),
+                unconsumed_inputs: DeliveryProofUnconsumedInputs::none(),
+            },
+            DeliveryProofFailureEnvelope::AmbiguousInFlightWithMember { source } => Self {
+                disposition: DeliveryProofDisposition::AmbiguousInFlightFailure,
+                context,
+                cause: InternalDeliveryProofCause::MemberSource(source),
+                unconsumed_inputs: DeliveryProofUnconsumedInputs::none(),
+            },
+            DeliveryProofFailureEnvelope::ReceiptForm {
+                expected_slot,
+                violated_relation,
+                expected_form,
+                actual_form,
+                unconsumed_inputs,
+            } => Self {
+                disposition: DeliveryProofDisposition::ValueRefusal,
+                context,
+                cause: InternalDeliveryProofCause::RefusalDetail(
+                    DeliveryProofRefusalDetail::ReceiptFormRefusal {
+                        expected_slot,
+                        violated_relation,
+                        expected_form,
+                        actual_form,
+                    },
+                ),
+                unconsumed_inputs,
+            },
+            DeliveryProofFailureEnvelope::UnselectedMember {
+                disposition,
+                identifier,
+                unconsumed_inputs,
+            } => Self {
+                disposition: disposition.to_disposition(),
+                context,
+                cause: InternalDeliveryProofCause::RefusalDetail(
+                    DeliveryProofRefusalDetail::UnselectedIdentifier { identifier },
+                ),
+                unconsumed_inputs,
+            },
+            DeliveryProofFailureEnvelope::ReplayedOutcome {
+                disposition,
+                outcome,
+            } => Self {
+                disposition,
+                context,
+                cause: InternalDeliveryProofCause::RefusalDetail(
+                    DeliveryProofRefusalDetail::ReplayedFailure { outcome },
+                ),
+                unconsumed_inputs: DeliveryProofUnconsumedInputs::none(),
+            },
+            DeliveryProofFailureEnvelope::LeaseConflict { unconsumed_inputs } => Self {
+                disposition: DeliveryProofDisposition::PreEffectFailure,
+                context,
+                cause: InternalDeliveryProofCause::RefusalDetail(
+                    DeliveryProofRefusalDetail::LiveLeaseConflict,
+                ),
+                unconsumed_inputs,
+            },
+            DeliveryProofFailureEnvelope::PayloadKeyMismatch { unconsumed_inputs } => Self {
+                disposition: DeliveryProofDisposition::ValueRefusal,
+                context,
+                cause: InternalDeliveryProofCause::RefusalDetail(
+                    DeliveryProofRefusalDetail::KeyPayloadMismatch,
+                ),
+                unconsumed_inputs,
+            },
+            DeliveryProofFailureEnvelope::ClaimedSingleUseOutput => Self {
+                disposition: DeliveryProofDisposition::ValueRefusal,
+                context,
+                cause: InternalDeliveryProofCause::RefusalDetail(
+                    DeliveryProofRefusalDetail::AlreadyClaimedSingleUseOutput,
+                ),
+                unconsumed_inputs: DeliveryProofUnconsumedInputs::none(),
+            },
+        }
+    }
+
+    /// Returns the concrete-independent [`DeliveryProofDisposition`] classifying this failure.
+    #[must_use]
+    pub const fn disposition(&self) -> DeliveryProofDisposition {
+        self.disposition
+    }
+
+    /// Returns the [`DeliveryProofErrorContext`] attached to this failure.
+    #[must_use]
+    pub const fn context(&self) -> DeliveryProofErrorContext {
+        self.context
+    }
+
+    /// Borrows the underlying member error source or [`DeliveryProofRefusalDetail`] without consuming `self`.
+    #[must_use]
+    pub fn cause(&self) -> DeliveryProofCauseView<'_> {
+        match &self.cause {
+            InternalDeliveryProofCause::MemberSource(source) => {
+                DeliveryProofCauseView::MemberSource(source.as_ref())
+            }
+            InternalDeliveryProofCause::RefusalDetail(detail) => {
+                DeliveryProofCauseView::RefusalDetail(detail)
+            }
+        }
+    }
+
+    /// Borrows [`DeliveryProofRefusalDetail`] when this error carries a family-level refusal cause.
+    #[must_use]
+    pub fn refusal_detail(&self) -> Option<&DeliveryProofRefusalDetail> {
+        match &self.cause {
+            InternalDeliveryProofCause::MemberSource(_) => None,
+            InternalDeliveryProofCause::RefusalDetail(detail) => Some(detail),
+        }
+    }
+
+    /// Borrows the thread-safe opaque member error source when this error originated in a concrete or adapter member.
+    #[must_use]
+    pub fn member_source(&self) -> Option<DeliveryProofMemberSourceRef<'_>> {
+        match &self.cause {
+            InternalDeliveryProofCause::MemberSource(source) => Some(source.as_ref()),
+            InternalDeliveryProofCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Downcasts an opaque member error source by reference to concrete error type `E` when present and matching.
+    #[must_use]
+    pub fn downcast_member_source<E: std::error::Error + 'static>(&self) -> Option<&E> {
+        match &self.cause {
+            InternalDeliveryProofCause::MemberSource(source) => {
+                let std_error: DeliveryProofStdErrorRef<'_> = source.as_ref();
+                std_error.downcast_ref::<E>()
+            }
+            InternalDeliveryProofCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Returns `true` when at least one unconsumed single-use input is recoverable from `self`.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        self.unconsumed_inputs.has_unconsumed_inputs()
+    }
+
+    /// Projects the closed form descriptors of all populated unconsumed single-use slots without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        self.unconsumed_inputs.descriptors()
+    }
+
+    /// Consumes `self`, drops the underlying cause, and returns all unconsumed single-use inputs by move.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        self.unconsumed_inputs
+    }
+}
