@@ -4,5 +4,5 @@
     "worktreeRoot": ".agent/worktrees", 
     "maxConcurrentRuns": 8, 
     "handoffEveryCommits": 25, 
-    "authors": [{ "name": "default" }], 
+    "authors": [{ "name": "default" }] 
 }
