@@ -181,3 +181,289 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod cause_and_recovery;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+mod refusal_detail;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cipher_error;
+#[cfg(test)]
+mod test_declaration_classification;
+#[cfg(test)]
+mod test_recovery_and_error;
+#[cfg(test)]
+mod test_refusal_and_cause;
+
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
+
+use crate::declaration::CipherIdentifier;
+
+pub use self::interface::{
+    CipherAlignmentRefusalReason, CipherCause, CipherCauseKind, CipherCounterOverflowReason,
+    CipherDisposition, CipherError, CipherErrorConstructorParams, CipherErrorInvariantError,
+    CipherErrorParts, CipherErrorTryNewReturn, CipherErrorValidationError, CipherMemberErrorRef,
+    CipherMemberErrorSource, CipherReceiptRefusalReason, CipherRecoveredSingleUseInputs,
+    CipherRefusalDetail, CipherRefusalKind, CipherStdErrorSourceRef,
+    ClassifyDeclarationErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CipherErrorConstructorParamsOverrides, CipherErrorPartsOverrides,
+    CipherErrorValidationErrorOverrides, CipherRecoveredSingleUseInputsOverrides,
+    ClassifyDeclarationErrorParamsOverrides, SampleCipherMemberError,
+    SampleCipherMemberErrorOverrides, build_cipher_error, build_cipher_error_constructor_params,
+    build_cipher_error_parts, build_cipher_error_validation_error,
+    build_cipher_recovered_single_use_inputs, build_classify_declaration_error_params,
+    build_sample_cipher_member_error,
+};
+
+impl Display for CipherErrorInvariantError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DispositionIncompatibleWithRefusalDetail {
+                disposition,
+                refusal_kind,
+            } => write!(
+                f,
+                "cipher disposition {} is incompatible with refusal detail {}",
+                disposition.name(),
+                refusal_kind.name()
+            ),
+            Self::SingleUseRecoveryDisallowedForDisposition { disposition } => write!(
+                f,
+                "unconsumed single-use recovery is disallowed for cipher disposition {}",
+                disposition.name()
+            ),
+            Self::SingleUseRecoveryDisallowedOnReplayedFailure => {
+                f.write_str("unconsumed single-use recovery is disallowed on replayed_failure")
+            }
+        }
+    }
+}
+
+impl Error for CipherErrorInvariantError {}
+
+impl CipherErrorValidationError {
+    /// Borrows the closed [`CipherErrorInvariantError`] invariant violation reason.
+    #[must_use]
+    pub const fn reason(&self) -> &CipherErrorInvariantError {
+        &self.reason
+    }
+
+    /// Borrows the preserved unconsumed [`CipherRecoveredSingleUseInputs`].
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &CipherRecoveredSingleUseInputs {
+        &self.unconsumed_inputs
+    }
+
+    /// Consumes `self` and moves out the preserved [`CipherRecoveredSingleUseInputs`] intact.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> CipherRecoveredSingleUseInputs {
+        *self.unconsumed_inputs
+    }
+}
+
+impl Debug for CipherErrorValidationError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CipherErrorValidationError")
+            .field("reason", &self.reason)
+            .field("unconsumed_inputs", &*self.unconsumed_inputs)
+            .finish()
+    }
+}
+
+impl Display for CipherErrorValidationError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "cipher error invariant violation: {} (unconsumed_inputs={})",
+            self.reason, self.unconsumed_inputs
+        )
+    }
+}
+
+impl Error for CipherErrorValidationError {
+    fn source(&self) -> Option<CipherStdErrorSourceRef<'_>> {
+        Some(&self.reason)
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl PartialEq for CipherErrorValidationError {
+    fn eq(&self, other: &Self) -> bool {
+        self.reason == other.reason && *self.unconsumed_inputs == *other.unconsumed_inputs
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Eq for CipherErrorValidationError {}
+
+impl CipherError {
+    /// Validates `(disposition, cause, unconsumed_inputs)` lifecycle invariants and constructs [`CipherError`], preserving unconsumed single-use inputs by move inside [`CipherErrorValidationError`] on invariant failure.
+    pub fn try_new(params: CipherErrorConstructorParams) -> CipherErrorTryNewReturn {
+        if !params.cause.admits_disposition(params.disposition)
+            && let CipherCause::FamilyRefusal(detail) = &params.cause
+        {
+            return Err(CipherErrorValidationError {
+                reason: CipherErrorInvariantError::DispositionIncompatibleWithRefusalDetail {
+                    disposition: params.disposition,
+                    refusal_kind: detail.kind(),
+                },
+                unconsumed_inputs: Box::new(params.unconsumed_inputs),
+            });
+        }
+        if !params.unconsumed_inputs.is_empty() {
+            if !params.disposition.admits_single_use_recovery() {
+                return Err(CipherErrorValidationError {
+                    reason: CipherErrorInvariantError::SingleUseRecoveryDisallowedForDisposition {
+                        disposition: params.disposition,
+                    },
+                    unconsumed_inputs: Box::new(params.unconsumed_inputs),
+                });
+            }
+            if !params.cause.admits_single_use_recovery(params.disposition) {
+                return Err(CipherErrorValidationError {
+                    reason: CipherErrorInvariantError::SingleUseRecoveryDisallowedOnReplayedFailure,
+                    unconsumed_inputs: Box::new(params.unconsumed_inputs),
+                });
+            }
+        }
+        Ok(Self {
+            disposition: params.disposition,
+            cause: Box::new(params.cause),
+            unconsumed_inputs: Box::new(params.unconsumed_inputs),
+        })
+    }
+
+    /// Returns the concrete-independent [`CipherDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> CipherDisposition {
+        self.disposition
+    }
+
+    /// Borrows the closed [`CipherCause`].
+    #[must_use]
+    pub const fn cause(&self) -> &CipherCause {
+        &self.cause
+    }
+
+    /// Projects the closed [`CipherCauseKind`].
+    #[must_use]
+    pub const fn cause_kind(&self) -> CipherCauseKind {
+        self.cause.kind()
+    }
+
+    /// Projects the concrete or adapter [`CipherIdentifier`] when caused by [`CipherCause::MemberSource`].
+    #[must_use]
+    pub const fn member_identifier(&self) -> Option<CipherIdentifier> {
+        self.cause.member_identifier()
+    }
+
+    /// Borrows the [`CipherRefusalDetail`] when caused by [`CipherCause::FamilyRefusal`].
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&CipherRefusalDetail> {
+        self.cause.refusal_detail()
+    }
+
+    /// Projects the closed [`CipherRefusalKind`] when caused by [`CipherCause::FamilyRefusal`].
+    #[must_use]
+    pub const fn refusal_kind(&self) -> Option<CipherRefusalKind> {
+        match self.cause.refusal_detail() {
+            Some(detail) => Some(detail.kind()),
+            None => None,
+        }
+    }
+
+    /// Borrows the opaque [`CipherMemberErrorRef`] when caused by [`CipherCause::MemberSource`].
+    #[must_use]
+    pub fn member_source(&self) -> Option<CipherMemberErrorRef<'_>> {
+        self.cause.member_source()
+    }
+
+    /// Reference-downcasts the opaque member error source to concrete member error type `E` when caused by [`CipherCause::MemberSource`].
+    #[must_use]
+    pub fn downcast_member_source_ref<E: Error + 'static>(&self) -> Option<&E> {
+        self.cause.downcast_member_source_ref::<E>()
+    }
+
+    /// Borrows the unconsumed [`CipherRecoveredSingleUseInputs`] without consuming `self`.
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &CipherRecoveredSingleUseInputs {
+        &self.unconsumed_inputs
+    }
+
+    /// Returns `true` when at least one unconsumed single-use wrapper is carried for pre-effect recovery.
+    #[must_use]
+    pub const fn has_unconsumed_single_use_inputs(&self) -> bool {
+        !self.unconsumed_inputs.is_empty()
+    }
+
+    /// Consumes `self` and moves out [`CipherRecoveredSingleUseInputs`] intact with zero secret byte copies.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> CipherRecoveredSingleUseInputs {
+        *self.unconsumed_inputs
+    }
+
+    /// Consumes `self` and returns its owned [`CipherErrorParts`].
+    #[must_use]
+    pub fn into_parts(self) -> CipherErrorParts {
+        CipherErrorParts {
+            disposition: self.disposition,
+            cause: *self.cause,
+            unconsumed_inputs: *self.unconsumed_inputs,
+        }
+    }
+}
+
+impl Debug for CipherError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CipherError")
+            .field("disposition", &self.disposition.name())
+            .field("cause", &format_args!("{}", self.cause))
+            .field("unconsumed_inputs", &*self.unconsumed_inputs)
+            .finish()
+    }
+}
+
+impl Display for CipherError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "cipher error ({}): {} [{}]",
+            self.disposition.name(),
+            self.cause,
+            self.unconsumed_inputs
+        )
+    }
+}
+
+impl Error for CipherError {
+    fn source(&self) -> Option<CipherStdErrorSourceRef<'_>> {
+        match &*self.cause {
+            CipherCause::MemberSource { source, .. } => {
+                let err_ref: CipherStdErrorSourceRef<'_> = &**source;
+                Some(err_ref)
+            }
+            CipherCause::FamilyRefusal(detail) => detail.source(),
+        }
+    }
+}
+
+impl PartialEq for CipherError {
+    fn eq(&self, other: &Self) -> bool {
+        self.disposition == other.disposition
+            && self.cause == other.cause
+            && self.unconsumed_inputs.piece_group_key_form()
+                == other.unconsumed_inputs.piece_group_key_form()
+            && self.unconsumed_inputs.initialization_vector_form()
+                == other.unconsumed_inputs.initialization_vector_form()
+    }
+}
+
+impl Eq for CipherError {}

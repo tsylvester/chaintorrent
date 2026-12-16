@@ -1,57 +1,60 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-acceptance\packages\cipher-port)
+   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-error\packages\cipher-port)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 49s
-     Running unittests src\lib.rs (.agent\worktrees\impl-cipher-port-acceptance\target\debug\deps\cipher_port-b1b97dd6e0ab5247.exe)
+     Running unittests src\lib.rs (.agent\worktrees\impl-cipher-port-error\target\debug\deps\cipher_port-b1b97dd6e0ab5247.exe)
 
-running 32 tests
-test acceptance::test_provenance_and_refusal_diagnostics::provenance_id_admits_nonzero_values_and_projects_raw_u64 ... ok
-test acceptance::test_provenance_and_refusal_diagnostics::provenance_id_refuses_zero_raw_identifier ... ok
+running 35 tests
 test declaration::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
-test declaration::test_counter_and_window::counter_window_bounds_guard_refuses_extent_and_counter_overflows ... ok
 test declaration::test_counter_and_window::counter_block_refuses_32bit_counter_overflow_under_96_32_layout ... ok
-test declaration::test_counter_and_window::counter_block_packs_disjoint_iv_and_big_endian_counter_fields_across_layouts ... ok
+test declaration::test_counter_and_window::counter_window_bounds_guard_refuses_extent_and_counter_overflows ... ok
 test declaration::test_counter_and_window::counter_block_advance_preserves_iv_bytes_and_refuses_layout_wraparound ... ok
+test declaration::test_counter_and_window::counter_block_packs_disjoint_iv_and_big_endian_counter_fields_across_layouts ... ok
 test declaration::test_counter_and_window::counter_window_resolves_2_pow_68_ceiling_and_final_truncation_and_guards_block_offsets ... ok
 test declaration::test::closed_identifiers_refuse_unknown_names_and_reserved_or_out_of_range_wire_codes ... ok
 test declaration::test_counter_and_window::counter_window_refuses_layout_length_group_range_offset_alignment_and_containment_violations ... ok
 test declaration::test_descriptors_and_declaration::form_descriptors_and_plan_params_project_metadata_and_admit_or_refuse_boundaries ... ok
-test acceptance::test_provenance_and_refusal_diagnostics::composition_refusal_formats_all_variants_without_secrets_and_has_no_source ... ok
-test acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_multi_use_key_across_fold_and_receipt ... ok
-test acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_single_use_key_across_fold_and_receipt ... ok
-test acceptance::test::accept_cipher_forms_admits_single_use_iv_allocation_on_encrypt_across_key_custodies ... ok
-test acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_input_slice_and_cross_slot_dag_provenance_conflicts ... ok
 test declaration::test::closed_identifiers_expose_distinct_spellings_nonzero_wire_codes_and_projections ... ok
-test acceptance::test_refusals::accept_cipher_forms_refuses_iv_operation_slot_custody_and_single_use_wrapper_conflicts ... ok
-test acceptance::test_refusals::accept_cipher_forms_refuses_plan_layout_suite_expectations_and_geometry_slot_conflicts ... ok
-test acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_key_slot_and_key_wrapper_conflicts ... ok
+test error::test::cipher_disposition_admits_single_use_recovery_only_on_pre_effect_dispositions ... ok
+test error::test::cipher_refusal_detail_projects_kind_default_disposition_and_lifecycle_admission_matrix ... ok
 test declaration::test_products_iv::single_use_cipher_iv_encode_and_borrow_decode_preserve_move_only_custody ... ok
+test error::test::closed_sets_expose_distinct_canonical_spellings_display_and_strict_ascending_order ... ok
 test declaration::test_products_iv::cipher_iv_product_decode_receipt_enforces_framing_and_domain_invariants ... ok
-test declaration::test_descriptors_and_declaration::member_declaration_enforces_invariants_and_operation_slot_admissions ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_all_counter_overflow_variants ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_all_alignment_refusal_variants ... ok
 test declaration::test_digest_and_error::declaration_and_conformance_errors_format_secret_free_diagnostics_and_preserve_sources ... ok
-test declaration::test_conformance_and_order::closed_sets_and_ordered_records_obey_canonical_derived_total_order ... ok
 test declaration::test_products_iv::single_use_cipher_iv_commit_recovers_unconsumed_on_refusal_and_omits_payload_in_diagnostics ... ok
+test error::test_recovery_and_error::cipher_error_try_new_refuses_incompatible_dispositions_and_preserves_unconsumed_inputs ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_receipt_forms_custody_upstream_and_framing_errors ... ok
 test declaration::test_products_iv::cipher_iv_product_try_new_validates_form_and_deployment_id_and_encodes_v1_frames ... ok
+test error::test_refusal_and_cause::cipher_cause_family_refusal_projects_detail_and_blocks_member_downcast ... ok
+test error::test_refusal_and_cause::cipher_cause_member_source_projects_and_downcasts_concrete_type ... ok
+test error::test_recovery_and_error::cipher_error_try_new_refuses_post_custody_and_replayed_failure_single_use_inputs ... ok
+test error::test_cipher_error::cipher_error_inspects_nested_downcast_recovers_single_use_and_compares_outer_equality ... ok
+test error::test_recovery_and_error::recovered_single_use_inputs_project_presence_forms_descriptor_diagnostics_and_constant_time_equality ... ok
+test error::test_refusal_and_cause::refusal_sources_and_display_surface_upstream_errors_and_omit_raw_bytes ... ok
 test declaration::test_products_slice_and_digest::cipher_slice_decode_receipt_and_view_window_validation_enforce_all_wire_and_counter_rules ... ok
 test declaration::test_products_slice_and_digest::cipher_slice_product_try_new_enforces_identity_alignment_group_and_counter_bounds ... ok
+test declaration::test_conformance_and_order::closed_sets_and_ordered_records_obey_canonical_derived_total_order ... ok
+test declaration::test_descriptors_and_declaration::member_declaration_enforces_invariants_and_operation_slot_admissions ... ok
 test declaration::test_digest_and_error::product_keyed_digest_chunks_large_slices_and_enforces_context_and_key_bounds ... ok
-test declaration::test_conformance_and_order::proptest_valid_and_malformed_generators_satisfy_form_contracts ... ok
 test declaration::test_conformance_and_order::form_conformance_runner_replays_regressions_and_verifies_all_product_forms ... ok
+test declaration::test_conformance_and_order::proptest_valid_and_malformed_generators_satisfy_form_contracts ... ok
 
-test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
    Doc-tests cipher_port
 
 running 7 tests
-test packages\cipher-port\src\acceptance\interface.rs - acceptance::interface::CipherProvenanceId (line 36) ... ok
-test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherIvProduct (line 116) ... ok
 test packages\cipher-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CipherIdentifier (line 67) ... ok
+test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherIvProduct (line 116) ... ok
 test packages\cipher-port\src\declaration\interface.rs - declaration::interface::CipherCounterBlock (line 195) ... ok
-test packages\cipher-port\src\acceptance\mod.rs - acceptance::accept_cipher_forms (line 226) ... ok
-test packages\cipher-port\src\acceptance\interface.rs - acceptance::interface::CipherCompositionRefusal (line 253) ... ok
+test packages\cipher-port\src\error\interface.rs - error::interface::CipherError (line 512) ... ok
+test packages\cipher-port\src\error\interface.rs - error::interface::CipherRefusalDetail (line 350) ... ok
+test packages\cipher-port\src\error\interface.rs - error::interface::CipherDisposition (line 44) ... ok
 test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherSliceProduct (line 272) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 7.13s; merged doctests compilation took 6.97s
+all doctests ran in 6.70s; merged doctests compilation took 6.47s

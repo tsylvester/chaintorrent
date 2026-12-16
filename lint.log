@@ -1,5 +1,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-acceptance\packages\cipher-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.79s
+    Blocking waiting for file lock on package cache
+    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-error\packages\cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.83s
