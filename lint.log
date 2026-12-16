@@ -1,5 +1,5 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\protocol-products)
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-idempotency-store-port-acceptance\packages\idempotency-store-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.32s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-at-rest-cipher-port\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-at-rest-cipher-port\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-at-rest-cipher-port\packages\protocol-products)
+    Checking at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-at-rest-cipher-port\packages\at-rest-cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.88s
