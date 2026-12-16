@@ -94,3 +94,350 @@
 //!   Decision: exhaustive `match` returns `Some(error)` on `AtRestCipherCompositionRefusal::Declaration(error)` so callers recover `AtRestCipherDeclarationError` (and any upstream wrapper or product error in its source chain) intact by reference, and returns `None` on the eight local composition-refusal variants.
 //!   Dependency: none.
 //!   Outcome: returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_computed_and_refusal;
+#[cfg(test)]
+mod test_outcomes_and_diagnostics;
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use crate::declaration::{
+    AtRestCipherDeclarationError, AtRestCiphertextFormDescriptor, AtRestComputedOutputForms,
+    AtRestErasureReceiptFormDescriptor, AtRestInputSlotForms,
+};
+
+pub use self::interface::{
+    AtRestCipherAcceptanceDeps, AtRestCipherAcceptanceFn, AtRestCipherAcceptanceParams,
+    AtRestCipherAcceptancePayload, AtRestCipherAcceptanceReturn, AtRestCipherCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AtRestCipherAcceptanceDepsOverrides, AtRestCipherAcceptanceParamsOverrides,
+    AtRestCipherAcceptancePayloadOverrides, build_at_rest_cipher_acceptance_deps,
+    build_at_rest_cipher_acceptance_params, build_at_rest_cipher_acceptance_payload,
+    mock_accept_at_rest_cipher_forms,
+};
+
+/// Evaluates pre-run DAG fold and pre-decode receipt slot-form admission for `at-rest-cipher-port`, returning computed output forms or a composition refusal directly (`CR-07`, `IW-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-07, IW-05, BRANCH-ACCEPT-SEAL-COMPUTED-FORM
+/// // Contract: accept_at_rest_cipher_forms admits a valid Root HolderKeyring Seal stage and computes its SealedCiphertext output form.
+/// // Arrange: canonical Aes256Gcm declaration, Root HolderKeyring Seal plan parameters, and 32-byte WrappingKey Seal input slots.
+/// // Act: invoke accept_at_rest_cipher_forms.
+/// // Assert: returns Ok(AtRestComputedOutputForms::SealedCiphertext) carrying HolderKeyringBlob with inherited suite, context_form, and plaintext_form.
+/// use at_rest_cipher_port::acceptance::{
+///     AtRestCipherAcceptanceDeps, AtRestCipherAcceptanceParams, AtRestCipherAcceptancePayload,
+///     AtRestCipherCompositionRefusal, accept_at_rest_cipher_forms,
+/// };
+/// use at_rest_cipher_port::declaration::{
+///     AT_REST_AES_256_KEY_BYTES, AtRestCipherDeclaration, AtRestCipherIdentifier,
+///     AtRestCipherOperation, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
+///     AtRestCiphertextFormDescriptor, AtRestComputedOutputForms, AtRestContextFormDescriptor,
+///     AtRestCustodyPurpose, AtRestInputSlotForms, AtRestKeyBindingMode,
+///     AtRestPlaintextFormDescriptor, AtRestSealInputSlots, DeviceCustodyRole,
+/// };
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+///
+/// // Arrange
+/// let declaration = AtRestCipherDeclaration::try_canonical_for_member(
+///     AtRestCipherIdentifier::Aes256Gcm,
+/// )
+/// .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+/// let plaintext_form = AtRestPlaintextFormDescriptor::SecretBuffer {
+///     secret_form: SecretFormDescriptor::WrappingKey {
+///         declared_byte_length: AT_REST_AES_256_KEY_BYTES,
+///     },
+/// };
+/// let params = AtRestCipherAcceptanceParams {
+///     declaration,
+///     plan_params: AtRestCipherPlanParams {
+///         operation: AtRestCipherOperation::Seal,
+///         purpose: AtRestCustodyPurpose::HolderKeyring,
+///         suite: AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag,
+///         key_binding_mode: AtRestKeyBindingMode::HolderManagedSlot,
+///         device_role: Some(DeviceCustodyRole::Root),
+///     },
+/// };
+/// let payload = AtRestCipherAcceptancePayload {
+///     input_slot_forms: AtRestInputSlotForms::Seal(AtRestSealInputSlots {
+///         plaintext_form,
+///         context_form: AtRestContextFormDescriptor::HolderKeyringRootEvm,
+///         pairwise_session_key_form: None,
+///     }),
+/// };
+///
+/// // Act
+/// let computed = accept_at_rest_cipher_forms(&AtRestCipherAcceptanceDeps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(
+///     computed,
+///     AtRestComputedOutputForms::SealedCiphertext {
+///         ciphertext_form: AtRestCiphertextFormDescriptor::HolderKeyringBlob {
+///             suite: AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag,
+///             context_form: AtRestContextFormDescriptor::HolderKeyringRootEvm,
+///             plaintext_form,
+///         },
+///     }
+/// );
+/// Ok::<(), AtRestCipherCompositionRefusal>(())
+/// ```
+pub fn accept_at_rest_cipher_forms(
+    deps: &AtRestCipherAcceptanceDeps,
+    params: AtRestCipherAcceptanceParams,
+    payload: AtRestCipherAcceptancePayload,
+) -> AtRestCipherAcceptanceReturn {
+    let _ = deps;
+    let validated_plan = params
+        .plan_params
+        .validate()
+        .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+
+    let slot_operation = payload.input_slot_forms.operation();
+    if validated_plan.operation != slot_operation {
+        return Err(AtRestCipherCompositionRefusal::OperationSlotMismatch {
+            plan_operation: validated_plan.operation,
+            slot_operation,
+        });
+    }
+
+    let context_form = payload.input_slot_forms.context_form();
+    if context_form.purpose() != validated_plan.purpose {
+        return Err(AtRestCipherCompositionRefusal::ContextPurposeMismatch {
+            plan_purpose: validated_plan.purpose,
+            context_form,
+        });
+    }
+
+    if context_form.device_role() != validated_plan.device_role {
+        return Err(AtRestCipherCompositionRefusal::ContextDeviceRoleMismatch {
+            plan_device_role: validated_plan.device_role,
+            context_form,
+        });
+    }
+
+    if !params.declaration.admits_context_form(context_form) {
+        return Err(AtRestCipherCompositionRefusal::UnacceptedContextForm {
+            member: params.declaration.member_identifier(),
+            context_form,
+        });
+    }
+
+    let plaintext_form = match payload.input_slot_forms {
+        AtRestInputSlotForms::Seal(slots) => {
+            let _ = validated_plan
+                .key_binding_mode
+                .validate_session_key_form(slots.pairwise_session_key_form)
+                .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+            slots
+                .plaintext_form
+                .validate_for_context_form(slots.context_form)
+                .map_err(AtRestCipherCompositionRefusal::Declaration)?
+        }
+        AtRestInputSlotForms::Open(slots) => {
+            let _ = validated_plan
+                .key_binding_mode
+                .validate_session_key_form(slots.pairwise_session_key_form)
+                .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+            let validated_ciphertext = slots
+                .ciphertext_form
+                .validate()
+                .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+            if validated_ciphertext.context_form() != slots.context_form {
+                return Err(AtRestCipherCompositionRefusal::CiphertextContextMismatch {
+                    ciphertext_context_form: validated_ciphertext.context_form(),
+                    context_slot_form: slots.context_form,
+                });
+            }
+            validated_ciphertext.plaintext_form()
+        }
+        AtRestInputSlotForms::Erase(slots) => {
+            let validated_ciphertext = slots
+                .ciphertext_form
+                .validate()
+                .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+            if validated_ciphertext.context_form() != slots.context_form {
+                return Err(AtRestCipherCompositionRefusal::CiphertextContextMismatch {
+                    ciphertext_context_form: validated_ciphertext.context_form(),
+                    context_slot_form: slots.context_form,
+                });
+            }
+            validated_ciphertext.plaintext_form()
+        }
+    };
+
+    if !params
+        .declaration
+        .admits_plaintext_target_kind(plaintext_form.target_kind())
+    {
+        return Err(AtRestCipherCompositionRefusal::UnacceptedPlaintextTarget {
+            member: params.declaration.member_identifier(),
+            target_kind: plaintext_form.target_kind(),
+        });
+    }
+
+    let bounds = plaintext_form
+        .declared_plaintext_byte_bounds()
+        .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+    let declared_max_bytes = params.declaration.max_plaintext_bytes();
+    if bounds.max_bytes > declared_max_bytes {
+        return Err(
+            AtRestCipherCompositionRefusal::PlaintextExceedsDeclaredCeiling {
+                declared_max_bytes,
+                form_max_bytes: bounds.max_bytes,
+                plaintext_form,
+            },
+        );
+    }
+
+    match payload.input_slot_forms {
+        AtRestInputSlotForms::Seal(slots) => {
+            let ciphertext_form = AtRestCiphertextFormDescriptor::resolve(
+                validated_plan.suite,
+                slots.context_form,
+                plaintext_form,
+            )
+            .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+            Ok(AtRestComputedOutputForms::SealedCiphertext { ciphertext_form })
+        }
+        AtRestInputSlotForms::Open(_) => {
+            Ok(AtRestComputedOutputForms::OpenedPlaintext { plaintext_form })
+        }
+        AtRestInputSlotForms::Erase(slots) => {
+            if !slots
+                .erasure_reason
+                .is_admitted_for_purpose(validated_plan.purpose)
+            {
+                return Err(AtRestCipherCompositionRefusal::IncompatibleErasureReason {
+                    purpose: validated_plan.purpose,
+                    erasure_reason: slots.erasure_reason,
+                });
+            }
+            let erasure_receipt_form = AtRestErasureReceiptFormDescriptor::resolve(
+                validated_plan.suite,
+                slots.context_form,
+            )
+            .validate()
+            .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+            Ok(AtRestComputedOutputForms::ErasureConfirmed {
+                erasure_receipt_form,
+            })
+        }
+    }
+}
+
+impl Display for AtRestCipherCompositionRefusal {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Declaration(error) => AtRestCipherDeclarationError::fmt(error, f),
+            Self::OperationSlotMismatch {
+                plan_operation,
+                slot_operation,
+            } => write!(
+                f,
+                "at-rest cipher operation slot mismatch (plan operation {}, input slot operation {})",
+                plan_operation.name(),
+                slot_operation.name()
+            ),
+            Self::ContextPurposeMismatch {
+                plan_purpose,
+                context_form,
+            } => write!(
+                f,
+                "at-rest context form {} purpose {} disagrees with plan purpose {}",
+                context_form.name(),
+                context_form.purpose().name(),
+                plan_purpose.name()
+            ),
+            Self::ContextDeviceRoleMismatch {
+                plan_device_role,
+                context_form,
+            } => {
+                let context_role = match context_form.device_role() {
+                    Some(role) => role.name(),
+                    None => "none",
+                };
+                let plan_role = match plan_device_role {
+                    Some(role) => role.name(),
+                    None => "none",
+                };
+                write!(
+                    f,
+                    "at-rest context form {} device role {context_role} disagrees with plan device role {plan_role}",
+                    context_form.name()
+                )
+            }
+            Self::UnacceptedContextForm {
+                member,
+                context_form,
+            } => write!(
+                f,
+                "at-rest cipher member {} does not accept context form {}",
+                member.name(),
+                context_form.name()
+            ),
+            Self::CiphertextContextMismatch {
+                ciphertext_context_form,
+                context_slot_form,
+            } => write!(
+                f,
+                "at-rest ciphertext context form {} disagrees with stage context slot form {}",
+                ciphertext_context_form.name(),
+                context_slot_form.name()
+            ),
+            Self::UnacceptedPlaintextTarget {
+                member,
+                target_kind,
+            } => write!(
+                f,
+                "at-rest cipher member {} does not accept plaintext target kind {}",
+                member.name(),
+                target_kind.name()
+            ),
+            Self::PlaintextExceedsDeclaredCeiling {
+                declared_max_bytes,
+                form_max_bytes,
+                plaintext_form,
+            } => write!(
+                f,
+                "at-rest plaintext target {} declared maximum {form_max_bytes}B exceeds member ceiling {declared_max_bytes}B",
+                plaintext_form.target_kind().name()
+            ),
+            Self::IncompatibleErasureReason {
+                purpose,
+                erasure_reason,
+            } => write!(
+                f,
+                "at-rest erasure reason {} is not admitted for custody purpose {}",
+                erasure_reason.name(),
+                purpose.name()
+            ),
+        }
+    }
+}
+
+impl Error for AtRestCipherCompositionRefusal {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Declaration(error) => Some(error),
+            Self::OperationSlotMismatch { .. }
+            | Self::ContextPurposeMismatch { .. }
+            | Self::ContextDeviceRoleMismatch { .. }
+            | Self::UnacceptedContextForm { .. }
+            | Self::CiphertextContextMismatch { .. }
+            | Self::UnacceptedPlaintextTarget { .. }
+            | Self::PlaintextExceedsDeclaredCeiling { .. }
+            | Self::IncompatibleErasureReason { .. } => None,
+        }
+    }
+}
