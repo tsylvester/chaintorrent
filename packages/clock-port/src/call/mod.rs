@@ -108,6 +108,8 @@ mod test_contracts;
 mod test_refusals_and_propagation;
 #[cfg(test)]
 mod test_telemetry;
+#[cfg(test)]
+mod test_telemetry_errors;
 
 use std::fmt;
 use std::time::Instant;
