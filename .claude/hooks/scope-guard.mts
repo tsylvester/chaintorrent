@@ -14,7 +14,7 @@ import {
   readStdin,
   roleOf,
 } from "../../.agent/scope-guard/engine.mts";
-import type { Call, Decision, Env, PolicyReader, SettingsReader } from "../../.agent/scope-guard/engine.mts";
+import type { Call, CallKind, Decision, Env, PolicyReader, SettingsReader } from "../../.agent/scope-guard/engine.mts";
 
 export interface HookResponse {
   hookSpecificOutput: {
@@ -27,28 +27,38 @@ export interface HookResponse {
 const READ_TOOLS: ReadonlySet<string> = new Set(["Read", "Grep", "Glob"]);
 const WRITE_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 
-// GitHub Copilot names a write tool's target in `path`, after Claude Code's `file_path` and `notebook_path`.
-const WRITE_KEYS: readonly string[] = ["file_path", "notebook_path", "path"];
-const READ_KEYS: readonly string[] = ["file_path", "notebook_path"];
-const OTHER_KEYS: readonly string[] = ["path"];
+// GitHub Copilot reports its tools under the Claude names but keeps its own input shape: a file tool
+// (`view`, `edit`, `create`) names its target in `path`, after Claude Code's `file_path` and `notebook_path`,
+// and a search tool (`grep`, `glob`) names its targets in `paths`, a string or an array, after Claude Code's `path`.
+const FILE_KEYS: readonly string[] = ["file_path", "notebook_path", "path"];
+const SEARCH_KEYS: readonly string[] = ["path", "paths"];
 
-export function targetOf(tool: string, input: Record<string, unknown>): string | null {
-  let keys = OTHER_KEYS;
-  if (WRITE_TOOLS.has(tool)) keys = WRITE_KEYS;
-  else if (tool === "Read") keys = READ_KEYS;
-  for (const key of keys) {
-    const value = input[key];
-    if (typeof value === "string" && value.trim() !== "") return value;
-  }
-  return null;
+function nonBlank(value: unknown): string[] {
+  const entries = Array.isArray(value) ? value : [value];
+  return entries.filter((entry): entry is string => typeof entry === "string" && entry.trim() !== "");
 }
 
-export function classify(record: Record<string, unknown>): Call {
+// Every path the first key naming one holds; empty when no key names a path.
+export function targetsOf(tool: string, input: Record<string, unknown>): string[] {
+  const keys = WRITE_TOOLS.has(tool) || tool === "Read" ? FILE_KEYS : SEARCH_KEYS;
+  for (const key of keys) {
+    const found = nonBlank(input[key]);
+    if (found.length > 0) return found;
+  }
+  return [];
+}
+
+// One call per named path; a read or write naming none is one call with no target.
+export function classify(record: Record<string, unknown>): Call[] {
   const tool = typeof record.tool_name === "string" ? record.tool_name : "";
   const input = isPlainObject(record.tool_input) ? record.tool_input : {};
-  if (WRITE_TOOLS.has(tool)) return { kind: "write", label: tool, target: targetOf(tool, input) };
-  if (READ_TOOLS.has(tool)) return { kind: "read", label: tool, target: targetOf(tool, input) };
-  return { kind: "other", label: tool, target: null };
+  let kind: CallKind = "other";
+  if (WRITE_TOOLS.has(tool)) kind = "write";
+  else if (READ_TOOLS.has(tool)) kind = "read";
+  if (kind === "other") return [{ kind, label: tool, target: null }];
+  const targets = targetsOf(tool, input);
+  if (targets.length === 0) return [{ kind, label: tool, target: null }];
+  return targets.map((target) => ({ kind, label: tool, target }));
 }
 
 export function projectDirOf(record: Record<string, unknown>, env: Env): string {
@@ -82,7 +92,11 @@ export function evaluate(
   if (role === null) return null; // the root session, where the orchestrator runs: no decision
   const projectDir = projectDirOf(record, env);
   if (projectDir === "") return responseBody({ allowed: false, reason: "the project directory is unknown" });
-  return responseBody(decideCall(role, projectDir, classify(record), readPolicyText, readSettingsText, platform));
+  for (const call of classify(record)) {
+    const decision = decideCall(role, projectDir, call, readPolicyText, readSettingsText, platform);
+    if (!decision.allowed) return responseBody(decision);
+  }
+  return null;
 }
 
 async function main(): Promise<void> {

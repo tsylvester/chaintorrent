@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { classify, evaluate, projectDirOf, responseBody, targetOf } from "./scope-guard.mts";
+import { classify, evaluate, projectDirOf, responseBody, targetsOf } from "./scope-guard.mts";
 
 const PROJECT = path.resolve("/repo");
 const POLICY_TEXT = JSON.stringify({
@@ -28,64 +28,68 @@ function denyBody(reason: string): object {
   };
 }
 
-// --- targetOf ------------------------------------------------------------------
+// --- targetsOf -----------------------------------------------------------------
 
 /**
- * Contract: write tools and Read take file_path, else notebook_path, ahead of path; blank values are skipped; Read never takes path.
+ * Contract: write tools and Read take file_path, else notebook_path, else path; blank values are skipped.
  * Arrange: an Edit with a file_path and a path, a NotebookEdit with a blank file_path and a notebook_path, a Read with only a path.
- * Act:     targetOf on each.
- * Assert:  the file_path, the notebook_path, and null.
+ * Act:     targetsOf on each.
+ * Assert:  the file_path, the notebook_path, and the path.
  */
-test("targetOf reads file_path then notebook_path for write tools and Read", () => {
+test("targetsOf reads file_path, then notebook_path, then path for write tools and Read", () => {
   // Arrange
   const cases: Array<[string, Record<string, unknown>]> = [
     ["Edit", { file_path: "a.rs", path: "b.rs" }],
     ["NotebookEdit", { file_path: " ", notebook_path: "n.ipynb" }],
-    ["Read", { path: "docs" }],
+    ["Read", { path: "docs/a.md" }],
   ];
   // Act
-  const results = cases.map(([tool, input]) => targetOf(tool, input));
+  const results = cases.map(([tool, input]) => targetsOf(tool, input));
   // Assert
-  assert.deepEqual(results, ["a.rs", "n.ipynb", null]);
-}); // targetOf reads file_path then notebook_path for write tools and Read
+  assert.deepEqual(results, [["a.rs"], ["n.ipynb"], ["docs/a.md"]]);
+}); // targetsOf reads file_path, then notebook_path, then path for write tools and Read
 
 /**
- * Contract: a write tool with no file_path or notebook_path takes path, as GitHub Copilot names it; a blank path is null.
- * Arrange: an Edit and a Write shaped as Copilot sends them, each naming only a path, and a Write with a blank path.
- * Act:     targetOf on each.
- * Assert:  the Edit's path, the Write's path, and null.
+ * Contract: a file tool shaped as GitHub Copilot sends it names its target in path; a blank path names none.
+ * Arrange: a Copilot edit, create, and view, sent as Edit, Write, and Read, each naming only a path; a Write with a blank path.
+ * Act:     targetsOf on each.
+ * Assert:  each path, and an empty list.
  */
-test("targetOf reads path for write tools after file_path and notebook_path", () => {
+test("targetsOf reads path for Copilot-shaped file tools", () => {
   // Arrange
   const cases: Array<[string, Record<string, unknown>]> = [
     ["Edit", { old_str: "a", new_str: "b", path: "Cargo.toml" }],
     ["Write", { path: "packages/p/src/lib.rs", file_text: "//! p\n" }],
+    ["Read", { path: "I:\\repo\\docs\\planning\\a.md" }],
     ["Write", { path: " ", file_text: "//! p\n" }],
   ];
   // Act
-  const results = cases.map(([tool, input]) => targetOf(tool, input));
+  const results = cases.map(([tool, input]) => targetsOf(tool, input));
   // Assert
-  assert.deepEqual(results, ["Cargo.toml", "packages/p/src/lib.rs", null]);
-}); // targetOf reads path for write tools after file_path and notebook_path
+  assert.deepEqual(results, [["Cargo.toml"], ["packages/p/src/lib.rs"], ["I:\\repo\\docs\\planning\\a.md"], []]);
+}); // targetsOf reads path for Copilot-shaped file tools
 
 /**
- * Contract: other tools take path; a missing or blank path is null.
- * Arrange: a Grep with a path, a Glob with a blank path, and a Glob with only a file_path.
- * Act:     targetOf on each.
- * Assert:  the path, null, and null.
+ * Contract: search tools take path, else paths as a string or each non-blank string of an array; none names no target.
+ * Arrange: a Grep with a path and paths, a Grep with a string paths, a Glob with an array paths holding a blank and a number,
+ *          a Glob with a blank path, and a Glob with only a file_path.
+ * Act:     targetsOf on each.
+ * Assert:  the path, the string, the two non-blank strings, and two empty lists.
  */
-test("targetOf reads path for other tools", () => {
+test("targetsOf reads path, then paths, for search tools", () => {
   // Arrange
   const cases: Array<[string, Record<string, unknown>]> = [
-    ["Grep", { path: "docs", pattern: "x" }],
+    ["Grep", { path: "docs", paths: ["src"], pattern: "x" }],
+    ["Grep", { paths: "docs/planning/a.md", pattern: "x" }],
+    ["Glob", { paths: ["docs/agents", " ", 3, "docs/planning"], pattern: "*.md" }],
     ["Glob", { path: "  " }],
     ["Glob", { file_path: "docs/a.md" }],
   ];
   // Act
-  const results = cases.map(([tool, input]) => targetOf(tool, input));
+  const results = cases.map(([tool, input]) => targetsOf(tool, input));
   // Assert
-  assert.deepEqual(results, ["docs", null, null]);
-}); // targetOf reads path for other tools
+  assert.deepEqual(results, [["docs"], ["docs/planning/a.md"], ["docs/agents", "docs/planning"], [], []]);
+}); // targetsOf reads path, then paths, for search tools
 
 // --- classify ------------------------------------------------------------------
 
@@ -93,7 +97,7 @@ test("targetOf reads path for other tools", () => {
  * Contract: Write, Edit, MultiEdit, and NotebookEdit are writes labelled by tool.
  * Arrange: one record per write tool, each naming a file_path.
  * Act:     classify on each.
- * Assert:  writes labelled by tool, targeting the path.
+ * Assert:  one write per record, labelled by tool, targeting the path.
  */
 test("classify reads the write tools as writes", () => {
   // Arrange
@@ -102,38 +106,40 @@ test("classify reads the write tools as writes", () => {
   const results = tools.map((tool) => classify({ tool_name: tool, tool_input: { file_path: "a.rs" } }));
   // Assert
   assert.deepEqual(results, [
-    { kind: "write", label: "Write", target: "a.rs" },
-    { kind: "write", label: "Edit", target: "a.rs" },
-    { kind: "write", label: "MultiEdit", target: "a.rs" },
-    { kind: "write", label: "NotebookEdit", target: "a.rs" },
+    [{ kind: "write", label: "Write", target: "a.rs" }],
+    [{ kind: "write", label: "Edit", target: "a.rs" }],
+    [{ kind: "write", label: "MultiEdit", target: "a.rs" }],
+    [{ kind: "write", label: "NotebookEdit", target: "a.rs" }],
   ]);
 }); // classify reads the write tools as writes
 
 /**
- * Contract: Read, Grep, and Glob are reads labelled by tool; a tool_input that is not an object names no target.
- * Arrange: a Read with a file_path, a Grep with a path, and a Glob whose tool_input is a string.
+ * Contract: Read, Grep, and Glob are reads labelled by tool, one per named path; a tool_input that is not an object names no target.
+ * Arrange: a Read with a file_path, a Grep with a path, a Grep with two paths, and a Glob whose tool_input is a string.
  * Act:     classify on each.
- * Assert:  reads targeting the path, the path, and null.
+ * Assert:  one read targeting the path, one targeting the path, two targeting each path, and one with no target.
  */
-test("classify reads the read tools as reads", () => {
+test("classify reads the read tools as reads, one per named path", () => {
   // Arrange
   const records = [
     { tool_name: "Read", tool_input: { file_path: "docs/a.md" } },
     { tool_name: "Grep", tool_input: { path: "docs" } },
+    { tool_name: "Grep", tool_input: { paths: ["docs/a.md", "docs/b.md"] } },
     { tool_name: "Glob", tool_input: "{\"path\":\"docs\"}" },
   ];
   // Act
   const results = records.map((record) => classify(record));
   // Assert
   assert.deepEqual(results, [
-    { kind: "read", label: "Read", target: "docs/a.md" },
-    { kind: "read", label: "Grep", target: "docs" },
-    { kind: "read", label: "Glob", target: null },
+    [{ kind: "read", label: "Read", target: "docs/a.md" }],
+    [{ kind: "read", label: "Grep", target: "docs" }],
+    [{ kind: "read", label: "Grep", target: "docs/a.md" }, { kind: "read", label: "Grep", target: "docs/b.md" }],
+    [{ kind: "read", label: "Glob", target: null }],
   ]);
-}); // classify reads the read tools as reads
+}); // classify reads the read tools as reads, one per named path
 
 /**
- * Contract: any other tool, or none, is a call of another kind.
+ * Contract: any other tool, or none, is one call of another kind.
  * Arrange: a Bash record and a record naming no tool.
  * Act:     classify on each.
  * Assert:  kind other with the tool's label, and with an empty label.
@@ -145,8 +151,8 @@ test("classify reads any other tool as another kind", () => {
   const results = records.map((record) => classify(record));
   // Assert
   assert.deepEqual(results, [
-    { kind: "other", label: "Bash", target: null },
-    { kind: "other", label: "", target: null },
+    [{ kind: "other", label: "Bash", target: null }],
+    [{ kind: "other", label: "", target: null }],
   ]);
 }); // classify reads any other tool as another kind
 
@@ -262,6 +268,63 @@ test("evaluate decides a write that names its target in path through the engine"
   assert.equal(admitted, null);
   assert.deepEqual(refused, denyBody("the refine role may not write docs/research/a.md"));
 }); // evaluate decides a write that names its target in path through the engine
+
+/**
+ * Contract: Copilot-shaped reads naming their targets in path or paths are decided by the role's read list, not as root reads.
+ * Arrange: agent_type refine; a view sent as Read with an absolute path, a grep sent as Grep with a string paths,
+ *          and a glob sent as Glob with an array paths, each in docs.
+ * Act:     evaluate each.
+ * Assert:  null for all three.
+ */
+test("evaluate admits Copilot-shaped reads that name their targets in path or paths", () => {
+  // Arrange
+  const env = { CLAUDE_PROJECT_DIR: PROJECT };
+  const raws = [
+    { tool_name: "Read", tool_input: { path: inProject("docs", "planning", "system-architecture.md") } },
+    { tool_name: "Grep", tool_input: { pattern: "^.{1001,}", paths: "docs/planning/system-architecture.md" } },
+    { tool_name: "Glob", tool_input: { pattern: "*.md", paths: ["docs/agents", inProject("docs", "planning")] } },
+  ].map((record) => JSON.stringify({ agent_type: "refine", ...record }));
+  // Act
+  const results = raws.map((raw) => evaluate(raw, env, READ_POLICY, READ_SETTINGS, "linux"));
+  // Assert
+  assert.deepEqual(results, [null, null, null]);
+}); // evaluate admits Copilot-shaped reads that name their targets in path or paths
+
+/**
+ * Contract: a call naming several paths is admitted only when every path is; the first refused path decides the deny.
+ * Arrange: agent_type refine; a Grep whose paths hold a docs path, an adapters path, and a src path.
+ * Act:     evaluate.
+ * Assert:  the deny naming the adapters path.
+ */
+test("evaluate denies a call naming several paths when any path is refused", () => {
+  // Arrange
+  const env = { CLAUDE_PROJECT_DIR: PROJECT };
+  const raw = JSON.stringify({
+    agent_type: "refine",
+    tool_name: "Grep",
+    tool_input: { pattern: "x", paths: ["docs", "adapters", "src"] },
+  });
+  // Act
+  const result = evaluate(raw, env, READ_POLICY, READ_SETTINGS, "linux");
+  // Assert
+  assert.deepEqual(result, denyBody("the refine role may not read adapters"));
+}); // evaluate denies a call naming several paths when any path is refused
+
+/**
+ * Contract: a read naming no path in any key reads from the project root, which a listed read scope refuses.
+ * Arrange: agent_type refine; a Grep with only a pattern.
+ * Act:     evaluate.
+ * Assert:  the deny naming the project root.
+ */
+test("evaluate denies a read that names no path as a project-root read", () => {
+  // Arrange
+  const env = { CLAUDE_PROJECT_DIR: PROJECT };
+  const raw = JSON.stringify({ agent_type: "refine", tool_name: "Grep", tool_input: { pattern: "x" } });
+  // Act
+  const result = evaluate(raw, env, READ_POLICY, READ_SETTINGS, "linux");
+  // Assert
+  assert.deepEqual(result, denyBody("the refine role may not read the project root"));
+}); // evaluate denies a read that names no path as a project-root read
 
 /**
  * Contract: the settings reader's worktree root is handed to the engine, so a write beneath a worktree is judged within it.

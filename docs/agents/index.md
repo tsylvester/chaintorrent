@@ -20,7 +20,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [traceability](process/turn/traceability.md) — model signature, required report elements, canary mechanism
 - [output](process/turn/output.md) — no code in chat, no unbidden writes, files written unit by unit, safe edit boundaries
 - [fidelity](process/turn/fidelity.md) — no whole-file rewrites on built files, preserve behavior on refactor, no unrequested renames
-- [environment](process/environment.md) — tools / MCPs, language-server, worktrees, tests/live-verification run only in `orchestrate`, commits only by `orchestrate`
+- [environment](process/environment.md) — tools / MCPs, language-server, worktrees, tests/live-verification run only in the `run-checks` runs `orchestrate` dispatches, commits only by `orchestrate`
 - [terminal-policy](process/terminal-policy.md) — terminal denied by default; two-gate allowlist including documentation verification; per-env enforcement
 - [linting-proof](process/proof/linting-proof.md) — type-check, lint, and private+public doc-check, once after the edits; plan-only CLI flag allowances vs zero-exemption completed packages; RED proof
 - [debugging](process/proof/debugging.md) — debug by logging, believe failures literally

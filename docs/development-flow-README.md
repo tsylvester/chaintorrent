@@ -63,6 +63,7 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 | [test-failure](agents/process/roles/implementation/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
 | [correction](agents/process/roles/planning/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
 | [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | an owner-queue item whose proposed correction the owner has released |
+| [run-checks](agents/process/roles/orchestrators/run-checks.md) | `runChecks` | `run-checks` | a worktree and the exact check and test commands to run in it, in order |
 
 ### Interactive prompts
 
@@ -80,11 +81,11 @@ These prompts serve the owner working by hand inside a folder or a test file. No
 
 ## Guards and who does what
 
-The orchestrator runs as a root session, which carries no role. Every run it dispatches carries its role into the tool hooks, so the scope guard limits it to its role's paths and the terminal guard admits only read-only checks; see [.agent/scope-guard/README.md](../.agent/scope-guard/README.md), "Environment contract", and [terminal-policy](agents/process/terminal-policy.md).
+The orchestrator runs as a root session, which carries no role. Every run it dispatches carries its role into the tool hooks, so the scope guard limits it to its role's paths and the terminal guard admits only read-only checks and the categories its role's entry in the allowlist names (tests, benchmarks, advisory, fuzz, and format for `run-checks`); see [.agent/scope-guard/README.md](../.agent/scope-guard/README.md), "Environment contract", and [terminal-policy](agents/process/terminal-policy.md).
 
 When hand-feeding, carry the role the same way so the guards still apply: in Claude Code, start the session with `claude --agent <role>`; in Cursor, set `AGENT_ROLE` in the session's environment. A session started with no role is a root session, and the scope guard makes no decision for it.
 
-Only the `orchestrate` role runs tests and makes planning and node commits, and no agent makes a document commit. When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
+Only the `run-checks` runs the `orchestrate` role dispatches confirm tests, only `orchestrate` makes planning and node commits, and no agent makes a document commit. When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
 
 ## Find your drop-in point
 
@@ -128,7 +129,7 @@ To add a feature to a project already planned, invoke `orchestratePlanning`, ask
 
 ### Building
 
-Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, runs the checks and tests, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean.
+Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, hands the checks and tests to `run-checks` runs, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean.
 
 Its report lists every run, every commit, and the open owner-queue items. It writes its handoff to `.agent/handoffs/<role>@<entry sha>.md` at a few signals (after a compaction, at milestone boundaries, at owner-queue changes, every `handoffEveryCommits` commits, and at wrap-up); the next session validates that handoff against disk and takes it as its entry state ([handoff](agents/process/orchestration/handoff.md)). Both orchestrators dispatch each run the moment its path opens, up to `maxConcurrentRuns` (default 8, at most 32) in `.agent/orchestrate/settings.json`.
 

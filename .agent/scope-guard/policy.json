@@ -45,6 +45,10 @@
       "read": "any",
       "write": "any"
     },
+    "run-checks": {
+      "read": [".cursor/commands/runChecks.prompt.md"],
+      "write": []
+    },
     "planning-correction": {
       "read": "any",
       "write": ["docs/planning/"]

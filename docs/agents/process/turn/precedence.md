@@ -25,7 +25,9 @@ A deliverable is invalid if either the way it was produced or its resulting cont
 
 ## Answering questions
 
-When the user asks a question, answer **that question** and halt. A question is not an assignment. The only work it authorizes is the reasoning needed to produce the answer — and then the answer, and nothing else.
+This rule, and the explain-and-halt rule above, govern an interactive session. In an orchestration session, the owner's question or request for an explanation is answered and does not halt the session; the orchestrator keeps walking, dispatching, and routing, and halts only as [the orchestrator](../orchestration/the-orchestrator.md) states. A message that tells the orchestrator to stop, hold, or change its work is an instruction, not a question, and is obeyed as one.
+
+In an interactive session, when the user asks a question, answer **that question** and halt. A question is not an assignment. The only work it authorizes is the reasoning needed to produce the answer — and then the answer, and nothing else.
 
 Two failures both amount to answering a question you were not asked.
 
