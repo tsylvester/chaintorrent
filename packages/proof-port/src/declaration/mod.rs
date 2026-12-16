@@ -68,7 +68,7 @@
 //!
 //! Branches (`wire_code`, `try_from_wire_code`, and `TryFrom<u8>` across owned closed identifiers):
 //! - `BRANCH-IDENTIFIER-WIRE-CODE`: Condition: any closed variant of an owned identifier enum (`1_u8..=11_u8` on `DeliveryProofDeclarationDomain`, `1_u8..=7_u8` on `DeliveryProofIdentifier` and `DeliveryProofInheritedProperty`, `1_u8..=6_u8` on `DeliveryProofInputSlot` and `DeliveryProofCollaboratorRole`, `1_u8..=5_u8` on `DeliveryProofCrossSlotRelation`, `1_u8..=3_u8` on `DeliveryProofOperationKind`, `DeliveryProofChainingMode`, and `DeliveryProofSoundnessMode`, `1_u8..=2_u8` on `DeliveryProofCrashRepetitionPolicy`, and `1_u8` on `DeliveryProofFinalityPosture`) is queried via `wire_code(self)`. Decision: exhaustive `match` maps each closed variant to its distinct nonzero `u8` wire code (`0_u8` reserved against zeroed memory and ABI zero-padding). Dependency: none. Outcome: returns the variant's nonzero `u8` wire code.
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE`: Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target identifier's `ALL` slice. Decision: exhaustive `match` maps `wire_code` to its owning variant. Dependency: `<Identifier>::wire_code`. Outcome: returns `Ok(variant)`.
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE`: Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target identifier's `ALL` slice. Decision: total wire-code comparison across `ALL` locates the unique identifier variant owning `wire_code`. Dependency: `<Identifier>::wire_code`. Outcome: returns `Ok(variant)`.
 //! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE`: Condition: boundary `wire_code` matches no variant in the target identifier's `ALL` slice (including `0_u8` and out-of-range codes). Decision: boundary wire-code check fails closed on unrecognized `u8` code. Dependency: `<Identifier>::wire_code`. Outcome: returns `Err(DeliveryProofDeclarationError::UnknownWireCode { domain, wire_code })`.
 //!
 //! Branches (`DeliveryProofIdentifier` algebra, suite-construction, chaining, soundness, and collaborator projections):
@@ -145,3 +145,86 @@
 //!
 //! Branches (canonical closed-set ordering across all eleven declaration identifier enums, `Lnp22QromSoundnessProfile`, slot expectations, constraints, `DeliveryProofStagePlanParams`, `DeliveryProofInputFormSet`, `DeliveryProofOutputForm`, `DeliveryProofOutputInheritance`, `DeliveryProofSlotProfile`, and `DeliveryProofMemberDeclaration`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod identifiers;
+mod identifiers_modes_and_slots;
+mod interface;
+mod interface_declarations;
+mod interface_error;
+mod member_declaration;
+mod member_declaration_params;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+mod slot_profile;
+mod soundness_and_slots;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declarations;
+#[cfg(test)]
+mod test_errors;
+#[cfg(test)]
+mod test_ordering;
+#[cfg(test)]
+mod test_posture_and_soundness;
+#[cfg(test)]
+mod test_proptest;
+#[cfg(test)]
+mod test_resolution_and_errors;
+
+pub use self::interface::{
+    CANONICAL_LNP22_QROM_SOUNDNESS_PROFILE_PARAMS, DeliveryProofChainingMode,
+    DeliveryProofChainingModeAdmissionReturn, DeliveryProofCollaboratorRole,
+    DeliveryProofCollaboratorRoleAdmissionReturn, DeliveryProofCrashRepetitionPolicy,
+    DeliveryProofCrashRepetitionPolicyAdmissionReturn, DeliveryProofCrossSlotRelation,
+    DeliveryProofCrossSlotRelationAdmissionReturn, DeliveryProofDeclarationDomain,
+    DeliveryProofDeclarationDomainAdmissionReturn, DeliveryProofFinalityPosture,
+    DeliveryProofFinalityPostureAdmissionReturn, DeliveryProofIdentifier,
+    DeliveryProofIdentifierAdmissionReturn, DeliveryProofInheritedProperty,
+    DeliveryProofInheritedPropertyAdmissionReturn, DeliveryProofInputSlot,
+    DeliveryProofInputSlotAdmissionReturn, DeliveryProofOperationKind,
+    DeliveryProofOperationKindAdmissionReturn, DeliveryProofSoundnessMode,
+    DeliveryProofSoundnessModeAdmissionReturn, EXACT_LNP22_NORM_RELAXATION_C_BAR,
+    EXACT_LNP22_NORM_SLACK_ALPHA, FORBIDDEN_OUTER_PARALLEL_REPETITIONS,
+    LNP22_QROM_CHALLENGE_DIGEST_BITS, LNP22_QROM_FIAT_SHAMIR_ROUNDS, Lnp22QromSoundnessProfile,
+    Lnp22QromSoundnessProfileParams, Lnp22QromSoundnessProfileReturn,
+};
+pub use self::interface_declarations::{
+    DeliveryProofAuthorSecretSlotExpectation, DeliveryProofCollaboratorExpectation,
+    DeliveryProofCrossSlotConstraint, DeliveryProofDeclarationError, DeliveryProofInputFormSet,
+    DeliveryProofIntervalSlotForms, DeliveryProofMemberDeclaration,
+    DeliveryProofMemberDeclarationParams, DeliveryProofMemberDeclarationParamsReturn,
+    DeliveryProofMemberDeclarationReturn, DeliveryProofOutputForm, DeliveryProofOutputInheritance,
+    DeliveryProofSlotProfile, DeliveryProofSlotProfileReturn, DeliveryProofStagePlanParams,
+    DeliveryProofWitnessSlotExpectation, DeliveryProofWrapCoinsSlotExpectation,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_declarations::{
+    DeliveryProofIdentifierStrategy, DeliveryProofStagePlanParamsStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeliveryProofAuthorSecretSlotExpectationOverrides,
+    DeliveryProofCollaboratorExpectationOverrides, DeliveryProofCrossSlotConstraintOverrides,
+    DeliveryProofInputFormSetOverrides, DeliveryProofIntervalSlotFormsOverrides,
+    DeliveryProofOutputInheritanceOverrides, DeliveryProofStagePlanParamsOverrides,
+    DeliveryProofWitnessSlotExpectationOverrides, DeliveryProofWrapCoinsSlotExpectationOverrides,
+    Lnp22QromSoundnessProfileOverrides, Lnp22QromSoundnessProfileParamsOverrides,
+    build_delivery_proof_author_secret_slot_expectation,
+    build_delivery_proof_collaborator_expectation, build_delivery_proof_cross_slot_constraint,
+    build_delivery_proof_input_form_set, build_delivery_proof_interval_slot_forms,
+    build_delivery_proof_output_inheritance, build_delivery_proof_stage_plan_params,
+    build_delivery_proof_witness_slot_expectation,
+    build_delivery_proof_wrap_coins_slot_expectation, build_lnp22_qrom_soundness_profile,
+    build_lnp22_qrom_soundness_profile_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_declarations::{
+    DeliveryProofMemberDeclarationOverrides, DeliveryProofMemberDeclarationParamsOverrides,
+    DeliveryProofSlotProfileOverrides, arb_delivery_proof_identifier,
+    arb_delivery_proof_stage_plan_params, arb_delivery_proof_stage_plan_params_for_member,
+    build_delivery_proof_member_declaration, build_delivery_proof_member_declaration_params,
+    build_delivery_proof_slot_profile,
+};

@@ -1,44 +1,35 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-seed-host-port-declaration\packages\seed-host-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.04s
-     Running unittests src\lib.rs (.agent\worktrees\impl-seed-host-port-declaration\target\debug\deps\seed_host_port-b7afe0583cf71fdb.exe)
+    Blocking waiting for file lock on build directory
+   Compiling proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-proof-port-decl\packages\proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.75s
+     Running unittests src\lib.rs (.agent\worktrees\impl-proof-port-decl\target\debug\deps\proof_port-1b2f0adcd5852c2d.exe)
 
-running 21 tests
-test declaration::test_identifiers_and_ordering::object_role_admits_ciphertext_and_sidecar_and_refuses_plaintext_and_claim_set ... ok
-test declaration::test_forms_and_declarations::input_form_validates_ticket_confidentiality_material_and_deployment_slot_exclusivity ... ok
-test declaration::test_forms_and_declarations::input_form_refuses_forbidden_merkle_roles_and_audit_packet_challenge_slot ... ok
-test declaration::test_identifiers_and_ordering::identifier_classification_predicates_and_holding_retention_lattice_hold ... ok
-test declaration::test_quota_scope_and_plan::quota_try_new_refuses_bounded_mode_with_missing_or_zero_limit ... ok
-test declaration::test_quota_scope_and_plan::quota_try_new_refuses_unbounded_mode_carrying_byte_limit ... ok
-test declaration::test_quota_scope_and_plan::plan_params_enforces_role_holding_kind_finality_and_repetition_rules ... ok
-test declaration::test_quota_scope_and_plan::quota_valid_construction_containment_and_overflow_checked_addition ... ok
-test declaration::test::declaration_constants_and_customization_tags_match_declared_bounds ... ok
-test declaration::test_forms_and_declarations::compute_output_form_enforces_slot_presence_descriptor_alignment_and_inheritance ... ok
-test declaration::test_forms_and_declarations::output_form_finality_declaration_and_member_declaration_enforce_invariants ... ok
-test declaration::test_quota_scope_and_plan::authority_scope_enforces_required_sets_holding_rules_and_containment ... ok
-test declaration::test_identifiers_and_ordering::all_sixteen_closed_identifiers_round_trip_and_refuse_unknown_boundary_values ... ok
-test declaration::test_output_and_errors::declaration_error_display_and_error_source_preserve_upstream_errors_and_canonical_names ... ok
-test declaration::test_tickets_and_records::single_use_ticket_refuses_invalid_wrappers_with_move_recovery_and_admits_public_tokens ... ok
-test declaration::test_identifiers_and_ordering::closed_sets_and_ordered_descriptors_maintain_strict_total_order ... ok
-test declaration::test_tickets_and_records::holding_record_capacity_snapshot_and_deduplication_identity_enforce_invariants ... ok
-test declaration::test_tickets_and_records::single_use_ticket_keyed_digest_and_commit_enforce_modes_and_recover_on_refusal ... ok
-test declaration::test_requests_io_and_errors::operation_requests_enforce_invariants_and_recover_single_use_tickets ... ok
-test declaration::test_requests_io_and_errors::input_envelope_fingerprinting_deduplication_and_malformed_product_refusals_hold ... ok
-test declaration::test_output_and_errors::output_try_new_enforces_bounds_visibility_audit_and_finalization_invariants ... ok
+running 11 tests
+test declaration::test::delivery_proof_identifier_projects_algebra_constructions_collaborators_and_transfer_secrets ... ok
+test declaration::test_posture_and_soundness::delivery_proof_operation_kind_gates_purposes_and_projects_execution_posture ... ok
+test declaration::test_posture_and_soundness::lnp22_qrom_soundness_profile_enforces_unit_relaxation_four_rounds_512_bits_and_zero_outer_repetition ... ok
+test declaration::test_errors::declaration_error_display_and_source_cover_all_twenty_one_variants_and_thread_safety ... ok
+test declaration::test::closed_declaration_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns ... ok
+test declaration::test_declarations::member_declaration_try_new_refuses_soundness_algebra_empty_set_construction_and_collaborator_violations ... ok
+test declaration::test_resolution_and_errors::resolve_slot_profile_refuses_unadmitted_forms_chain_pq_on_classical_entitlement_grant_and_purpose_mismatches ... ok
+test declaration::test_resolution_and_errors::resolve_slot_profile_resolves_unchained_chained_conjunctive_and_verify_profiles_and_output_projections ... ok
+test declaration::test_declarations::canonical_member_declarations_project_getters_form_membership_intervals_and_wrapper_descriptors ... ok
+test declaration::test_ordering::closed_set_identifiers_and_ordered_declaration_records_obey_canonical_ord ... ok
+test declaration::test_proptest::seeded_stage_plan_strategies_resolve_valid_slot_profiles_across_all_members ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-   Doc-tests seed_host_port
+   Doc-tests proof_port
 
 running 5 tests
-test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostHoldingKind (line 119) ... ok
-test packages\seed-host-port\src\declaration\interface.rs - declaration::interface::SeedHostOutput (line 394) ... ok
-test packages\seed-host-port\src\declaration\interface_tickets_and_records.rs - declaration::interface_tickets_and_records::SeedHostSingleUseTicket (line 42) ... ok
-test packages\seed-host-port\src\declaration\interface_forms.rs - declaration::interface_forms::SeedHostCapacityQuota (line 37) ... ok
-test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostIdentifier (line 81) ... ok
+test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofIdentifier (line 136) ... ok
+test packages\proof-port\src\declaration\interface.rs - declaration::interface::Lnp22QromSoundnessProfile (line 52) ... ok
+test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofOperationKind (line 192) ... ok
+test packages\proof-port\src\declaration\interface_error.rs - declaration::interface_error::DeliveryProofDeclarationError (line 21) ... ok
+test packages\proof-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::DeliveryProofMemberDeclaration (line 301) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 8.01s; merged doctests compilation took 7.90s
+all doctests ran in 2.24s; merged doctests compilation took 2.07s

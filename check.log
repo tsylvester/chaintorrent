@@ -1,3 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-seed-host-port-declaration\packages\seed-host-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.97s
+    Checking proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-proof-port-decl\packages\proof-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s
