@@ -210,3 +210,384 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+use std::collections::BTreeSet;
+
+use protocol_products::deployment_identity::{
+    DeploymentIdFormDescriptor, SettlementTierIdentifier,
+};
+use protocol_products::swarm_locators::{
+    CandidatePeerEndpointKind, CandidatePeerPolicy, SwarmCodecKind, SwarmLocatorForm,
+    SwarmLocatorScope,
+};
+
+mod boundary_values;
+mod error;
+mod forms;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod output_forms;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_boundary_values;
+#[cfg(test)]
+mod test_forms;
+#[cfg(test)]
+mod test_forms_and_declarations;
+
+pub use self::interface::{
+    ComputeMemberOutputFormParams, DiscoveryAdmittedPeerPolicy,
+    DiscoveryAdmittedPeerPolicyAdmissionReturn, DiscoveryCandidatePeerSet,
+    DiscoveryCandidatePeerSetConstructorParams, DiscoveryCandidatePeerSetForm,
+    DiscoveryCandidatePeerSetTryNewReturn, DiscoveryCrashRepetition,
+    DiscoveryCrashRepetitionAdmissionReturn, DiscoveryDeclaration,
+    DiscoveryDeclarationConstructorParams, DiscoveryDeclarationDomain,
+    DiscoveryDeclarationDomainAdmissionReturn, DiscoveryDeclarationError,
+    DiscoveryDeclarationTryNewReturn, DiscoveryEffectPosture,
+    DiscoveryEffectPostureAdmissionReturn, DiscoveryIdentifier, DiscoveryIdentifierAdmissionReturn,
+    DiscoveryInnerServiceExpectation, DiscoveryInputSlot, DiscoveryInputSlotAdmissionReturn,
+    DiscoveryInvocationEnvelope, DiscoveryInvocationPayload, DiscoveryLocatorQuery,
+    DiscoveryLocatorQueryConstructorParams, DiscoveryLocatorQueryForm,
+    DiscoveryLocatorQueryTryNewReturn, DiscoveryMemberCandidateBatch,
+    DiscoveryMemberCandidateBatchConstructorParams, DiscoveryMemberCandidateBatchTryNewReturn,
+    DiscoveryMemberOutputForm, DiscoveryOutputSlot, DiscoveryOutputSlotAdmissionReturn,
+    DiscoveryStagePlanParams, DiscoveryStagePlanParamsConstructorParams,
+    DiscoveryStagePlanParamsTryNewReturn, MAX_ACCEPTED_LOCATOR_FORMS_PER_MEMBER,
+    MAX_AGGREGATED_CANDIDATE_PEERS, MAX_CANDIDATES_PER_SOURCE_LIMIT,
+    MAX_CONFIGURED_DISCOVERY_SOURCES, MAX_DISCOVERY_LOCATORS_PER_QUERY,
+    MIN_CANDIDATES_PER_SOURCE_LIMIT, MIN_CONFIGURED_DISCOVERY_SOURCES,
+    MIN_DISCOVERY_LOCATORS_PER_QUERY, SeederMapInnerChainReadExpectation,
+    SeederMapInnerChainReadExpectationConstructorParams,
+    SeederMapInnerChainReadExpectationTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ComputeMemberOutputFormParamsOverrides, DiscoveryCandidatePeerSetConstructorParamsOverrides,
+    DiscoveryCandidatePeerSetOverrides, DiscoveryDeclarationConstructorParamsOverrides,
+    DiscoveryDeclarationOverrides, DiscoveryInvocationPayloadOverrides,
+    DiscoveryLocatorQueryConstructorParamsOverrides, DiscoveryLocatorQueryOverrides,
+    DiscoveryMemberCandidateBatchConstructorParamsOverrides,
+    DiscoveryMemberCandidateBatchOverrides, DiscoveryStagePlanParamsConstructorParamsOverrides,
+    DiscoveryStagePlanParamsOverrides,
+    SeederMapInnerChainReadExpectationConstructorParamsOverrides,
+    SeederMapInnerChainReadExpectationOverrides, build_compute_member_output_form_params,
+    build_discovery_candidate_peer_set, build_discovery_candidate_peer_set_constructor_params,
+    build_discovery_declaration, build_discovery_declaration_constructor_params,
+    build_discovery_invocation_payload, build_discovery_locator_query,
+    build_discovery_locator_query_constructor_params, build_discovery_member_candidate_batch,
+    build_discovery_member_candidate_batch_constructor_params, build_discovery_stage_plan_params,
+    build_discovery_stage_plan_params_constructor_params,
+    build_seeder_map_inner_chain_read_expectation,
+    build_seeder_map_inner_chain_read_expectation_constructor_params,
+};
+
+impl SeederMapInnerChainReadExpectation {
+    /// Validates and constructs a Layer-2 `seeder_map` (`BS16`, `BS20`) `Deployment.locators` inner read expectation.
+    pub fn try_new(
+        params: SeederMapInnerChainReadExpectationConstructorParams,
+    ) -> SeederMapInnerChainReadExpectationTryNewReturn {
+        if params.expected_chain_locator_forms.is_empty() {
+            return Err(DiscoveryDeclarationError::EmptyExpectedChainLocatorForms);
+        }
+        for &form in &params.expected_chain_locator_forms {
+            if form.scope() == SwarmLocatorScope::RootOnly {
+                return Err(
+                    DiscoveryDeclarationError::RootOnlyLocatorInChainDeploymentExpectation {
+                        offending_form: form,
+                    },
+                );
+            }
+        }
+        if params.supported_endpoint_kinds.is_empty() {
+            return Err(DiscoveryDeclarationError::EmptySupportedEndpointKinds);
+        }
+        if !params
+            .supported_endpoint_kinds
+            .contains(&CandidatePeerEndpointKind::OverlayRelay)
+        {
+            return Err(DiscoveryDeclarationError::MissingOverlayRelaySupportOnSeederMap);
+        }
+        Ok(Self {
+            deployment_id_form: params.deployment_id_form,
+            minimum_settlement_tier: params.minimum_settlement_tier,
+            expected_chain_locator_forms: params.expected_chain_locator_forms,
+            supported_endpoint_kinds: params.supported_endpoint_kinds,
+        })
+    }
+
+    /// Returns the expected [`DeploymentIdFormDescriptor`].
+    #[must_use]
+    pub const fn deployment_id_form(&self) -> DeploymentIdFormDescriptor {
+        self.deployment_id_form
+    }
+
+    /// Returns the minimum required [`SettlementTierIdentifier`] for on-chain locator reads.
+    #[must_use]
+    pub const fn minimum_settlement_tier(&self) -> SettlementTierIdentifier {
+        self.minimum_settlement_tier
+    }
+
+    /// Borrows the non-empty deployment-scoped [`SwarmLocatorForm`] set expected from `Deployment.locators`.
+    #[must_use]
+    pub const fn expected_chain_locator_forms(&self) -> &BTreeSet<SwarmLocatorForm> {
+        &self.expected_chain_locator_forms
+    }
+
+    /// Borrows the non-empty [`CandidatePeerEndpointKind`] set supported by `seeder_map` (guaranteed to include `OverlayRelay`).
+    #[must_use]
+    pub const fn supported_endpoint_kinds(&self) -> &BTreeSet<CandidatePeerEndpointKind> {
+        &self.supported_endpoint_kinds
+    }
+}
+
+impl DiscoveryDeclaration {
+    /// Validates and constructs a static `discovery-port` member declaration.
+    pub fn try_new(
+        params: DiscoveryDeclarationConstructorParams,
+    ) -> DiscoveryDeclarationTryNewReturn {
+        if params.accepted_query_forms.is_empty() {
+            return Err(DiscoveryDeclarationError::EmptyAcceptedQueryForms);
+        }
+        if params.supported_output_codecs.is_empty() {
+            return Err(DiscoveryDeclarationError::EmptySupportedOutputCodecs);
+        }
+        if params.max_candidates_per_query < MIN_CANDIDATES_PER_SOURCE_LIMIT
+            || params.max_candidates_per_query > MAX_CANDIDATES_PER_SOURCE_LIMIT
+        {
+            return Err(DiscoveryDeclarationError::CandidateLimitOutOfBounds {
+                actual_limit: params.max_candidates_per_query,
+                min_limit: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+                max_limit: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+            });
+        }
+        match (params.identifier, &params.inner_service_expectation) {
+            (
+                DiscoveryIdentifier::Local
+                | DiscoveryIdentifier::Dht
+                | DiscoveryIdentifier::Pex
+                | DiscoveryIdentifier::Tracker,
+                DiscoveryInnerServiceExpectation::SeederMapChainLocators(_),
+            ) => {
+                return Err(
+                    DiscoveryDeclarationError::UnexpectedInnerServiceOnNonSeederMap {
+                        member: params.identifier,
+                    },
+                );
+            }
+            (DiscoveryIdentifier::SeederMap, DiscoveryInnerServiceExpectation::None) => {
+                return Err(DiscoveryDeclarationError::MissingSeederMapInnerChainExpectation);
+            }
+            (
+                DiscoveryIdentifier::Local
+                | DiscoveryIdentifier::Dht
+                | DiscoveryIdentifier::Pex
+                | DiscoveryIdentifier::Tracker,
+                DiscoveryInnerServiceExpectation::None,
+            )
+            | (
+                DiscoveryIdentifier::SeederMap,
+                DiscoveryInnerServiceExpectation::SeederMapChainLocators(_),
+            ) => {}
+        }
+        if !params.can_raise_post_admission_failure {
+            return Err(
+                DiscoveryDeclarationError::PostAdmissionFailureFlagDisabled {
+                    member: params.identifier,
+                },
+            );
+        }
+        Ok(Self {
+            identifier: params.identifier,
+            accepted_query_forms: params.accepted_query_forms,
+            emission_policy: params.emission_policy,
+            supported_output_codecs: params.supported_output_codecs,
+            max_candidates_per_query: params.max_candidates_per_query,
+            inner_service_expectation: params.inner_service_expectation,
+            effect_posture: params.effect_posture,
+            crash_repetition: params.crash_repetition,
+            can_raise_post_admission_failure: params.can_raise_post_admission_failure,
+        })
+    }
+
+    /// Returns this declaration's [`DiscoveryIdentifier`].
+    #[must_use]
+    pub const fn identifier(&self) -> DiscoveryIdentifier {
+        self.identifier
+    }
+
+    /// Borrows the non-empty accepted [`DiscoveryLocatorQueryForm`] set.
+    #[must_use]
+    pub const fn accepted_query_forms(&self) -> &BTreeSet<DiscoveryLocatorQueryForm> {
+        &self.accepted_query_forms
+    }
+
+    /// Returns this member's candidate emission [`CandidatePeerPolicy`].
+    #[must_use]
+    pub const fn emission_policy(&self) -> CandidatePeerPolicy {
+        self.emission_policy
+    }
+
+    /// Borrows the non-empty supported output [`SwarmCodecKind`] set.
+    #[must_use]
+    pub const fn supported_output_codecs(&self) -> &BTreeSet<SwarmCodecKind> {
+        &self.supported_output_codecs
+    }
+
+    /// Returns this member's per-query candidate ceiling (`1..=MAX_CANDIDATES_PER_SOURCE_LIMIT`).
+    #[must_use]
+    pub const fn max_candidates_per_query(&self) -> usize {
+        self.max_candidates_per_query
+    }
+
+    /// Borrows this member's [`DiscoveryInnerServiceExpectation`].
+    #[must_use]
+    pub const fn inner_service_expectation(&self) -> &DiscoveryInnerServiceExpectation {
+        &self.inner_service_expectation
+    }
+
+    /// Returns this member's [`DiscoveryEffectPosture`].
+    #[must_use]
+    pub const fn effect_posture(&self) -> DiscoveryEffectPosture {
+        self.effect_posture
+    }
+
+    /// Returns this member's [`DiscoveryCrashRepetition`] posture.
+    #[must_use]
+    pub const fn crash_repetition(&self) -> DiscoveryCrashRepetition {
+        self.crash_repetition
+    }
+
+    /// Returns `true` when this member can raise post-admission value refusals or pre-effect failures.
+    #[must_use]
+    pub const fn can_raise_post_admission_failure(&self) -> bool {
+        self.can_raise_post_admission_failure
+    }
+
+    /// Returns `true` when `query_form` belongs to `self.accepted_query_forms`.
+    #[must_use]
+    pub fn accepts_query_form(&self, query_form: DiscoveryLocatorQueryForm) -> bool {
+        self.accepted_query_forms.contains(&query_form)
+    }
+
+    /// Returns `true` when `codec_kind` belongs to `self.supported_output_codecs`.
+    #[must_use]
+    pub fn supports_output_codec(&self, codec_kind: SwarmCodecKind) -> bool {
+        self.supported_output_codecs.contains(&codec_kind)
+    }
+
+    /// Computes [`DiscoveryMemberOutputForm`] inheriting `query_form.scheme_id()` when `query_form` and `output_codec_kind` are accepted.
+    #[must_use]
+    pub fn compute_member_output_form(
+        &self,
+        params: ComputeMemberOutputFormParams,
+    ) -> Option<DiscoveryMemberOutputForm> {
+        if !self.accepts_query_form(params.query_form)
+            || !self.supports_output_codec(params.output_codec_kind)
+        {
+            return None;
+        }
+        Some(DiscoveryMemberOutputForm::from_member_policy(
+            self.identifier,
+            self.emission_policy,
+            params.query_form.scheme_id(),
+            params.output_codec_kind,
+        ))
+    }
+}
+
+impl DiscoveryStagePlanParams {
+    /// Validates and constructs stage plan parameters for non-authoritative multi-source peer discovery.
+    pub fn try_new(
+        params: DiscoveryStagePlanParamsConstructorParams,
+    ) -> DiscoveryStagePlanParamsTryNewReturn {
+        if params.configured_sources.is_empty() {
+            return Err(DiscoveryDeclarationError::EmptyConfiguredSources);
+        }
+        if params.max_candidates_per_source < MIN_CANDIDATES_PER_SOURCE_LIMIT
+            || params.max_candidates_per_source > MAX_CANDIDATES_PER_SOURCE_LIMIT
+        {
+            return Err(DiscoveryDeclarationError::CandidateLimitOutOfBounds {
+                actual_limit: params.max_candidates_per_source,
+                min_limit: MIN_CANDIDATES_PER_SOURCE_LIMIT,
+                max_limit: MAX_CANDIDATES_PER_SOURCE_LIMIT,
+            });
+        }
+        if params.max_aggregated_candidates < 1
+            || params.max_aggregated_candidates > MAX_AGGREGATED_CANDIDATE_PEERS
+        {
+            return Err(
+                DiscoveryDeclarationError::AggregatedCandidateLimitOutOfBounds {
+                    actual_limit: params.max_aggregated_candidates,
+                    min_limit: 1,
+                    max_limit: MAX_AGGREGATED_CANDIDATE_PEERS,
+                },
+            );
+        }
+        Ok(Self {
+            configured_sources: params.configured_sources,
+            admitted_peer_policy: params.admitted_peer_policy,
+            output_codec_kind: params.output_codec_kind,
+            max_candidates_per_source: params.max_candidates_per_source,
+            max_aggregated_candidates: params.max_aggregated_candidates,
+            minimum_seeder_map_settlement_tier: params.minimum_seeder_map_settlement_tier,
+        })
+    }
+
+    /// Borrows the non-empty configured [`DiscoveryIdentifier`] set.
+    #[must_use]
+    pub const fn configured_sources(&self) -> &BTreeSet<DiscoveryIdentifier> {
+        &self.configured_sources
+    }
+
+    /// Returns the stage-admitted [`DiscoveryAdmittedPeerPolicy`].
+    #[must_use]
+    pub const fn admitted_peer_policy(&self) -> DiscoveryAdmittedPeerPolicy {
+        self.admitted_peer_policy
+    }
+
+    /// Returns the stage output [`SwarmCodecKind`].
+    #[must_use]
+    pub const fn output_codec_kind(&self) -> SwarmCodecKind {
+        self.output_codec_kind
+    }
+
+    /// Returns the per-source candidate ceiling (`1..=MAX_CANDIDATES_PER_SOURCE_LIMIT`).
+    #[must_use]
+    pub const fn max_candidates_per_source(&self) -> usize {
+        self.max_candidates_per_source
+    }
+
+    /// Returns the aggregated multi-source candidate ceiling (`1..=MAX_AGGREGATED_CANDIDATE_PEERS`).
+    #[must_use]
+    pub const fn max_aggregated_candidates(&self) -> usize {
+        self.max_aggregated_candidates
+    }
+
+    /// Returns the minimum required [`SettlementTierIdentifier`] when `SeederMap` is configured.
+    #[must_use]
+    pub const fn minimum_seeder_map_settlement_tier(&self) -> SettlementTierIdentifier {
+        self.minimum_seeder_map_settlement_tier
+    }
+
+    /// Returns `true` when `identifier` belongs to `self.configured_sources`.
+    #[must_use]
+    pub fn includes_source(&self, identifier: DiscoveryIdentifier) -> bool {
+        self.configured_sources.contains(&identifier)
+    }
+
+    /// Computes [`DiscoveryCandidatePeerSetForm`] inheriting `query_form.scheme_id()` from [`DiscoveryInputSlot::LocatorQuery`].
+    #[must_use]
+    pub const fn compute_stage_output_form(
+        &self,
+        query_form: DiscoveryLocatorQueryForm,
+    ) -> DiscoveryCandidatePeerSetForm {
+        DiscoveryCandidatePeerSetForm::from_stage_and_query(
+            self.admitted_peer_policy,
+            query_form,
+            self.output_codec_kind,
+        )
+    }
+}
