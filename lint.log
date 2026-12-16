@@ -2,8 +2,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-forms-port-call\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-forms-port-call\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-forms-port-call\packages\protocol-products)
-    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-forms-port-call\packages\chain-forms-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.54s
+    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-kdf-port-acceptance\packages\kdf-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.49s
