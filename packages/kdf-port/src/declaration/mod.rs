@@ -218,3 +218,85 @@
 //!   Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod descriptors;
+mod error_fmt;
+mod identifiers;
+mod identifiers_kinds_and_policies;
+mod interface;
+mod interface_error;
+mod interface_forms_and_error;
+mod plan_and_declaration;
+mod profiles_and_values;
+
+pub use interface::{
+    ALL_KEY_INPUT_KINDS, ASSET_SEED_CUSTOMIZATION, BLAKE3_KEYED_ACCEPTED_CONTEXT_KINDS,
+    BLAKE3_KEYED_ACCEPTED_DOMAIN_PROFILES, BLAKE3_KEYED_ACCEPTED_OPERATION_MODES,
+    BLAKE3_KEYED_CROSS_SLOT_RELATIONS, BoundedStreamWidth, BoundedStreamWidthConstructorParams,
+    BoundedStreamWidthTryNewReturn, CAPSULE_COINS_CUSTOMIZATION, CustomDomainLabel,
+    CustomDomainLabelConstructorParams, CustomDomainLabelTryNewReturn,
+    DUAL_KEM_COMBINER_CUSTOMIZATION, ENVELOPE_STREAM_MASK_CUSTOMIZATION,
+    HOLDER_CUSTODY_CUSTOMIZATION, KDF_OUTPUT_256_BYTES, KDF_OUTPUT_384_BYTES, KDF_OUTPUT_512_BYTES,
+    KEM_ENCAPS_CUSTOMIZATION, KMAC256_ACCEPTED_CONTEXT_KINDS, KMAC256_ACCEPTED_DOMAIN_PROFILES,
+    KMAC256_ACCEPTED_OPERATION_MODES, KMAC256_CROSS_SLOT_RELATIONS, KdfContextFormDescriptor,
+    KdfContextFormValidationReturn, KdfContextKind, KdfContextKindAdmissionReturn,
+    KdfCrashRepetition, KdfCrashRepetitionAdmissionReturn, KdfCrossSlotRelation,
+    KdfCrossSlotRelationAdmissionReturn, KdfCustomizationPolicy, KdfDeclarationDomain,
+    KdfDeclarationDomainAdmissionReturn, KdfDeclarationError, KdfDomainProfile,
+    KdfDomainProfileAdmissionReturn, KdfFinalityDeclaration, KdfFinalityDeclarationAdmissionReturn,
+    KdfIdentifier, KdfIdentifierAdmissionReturn, KdfInheritedSlotProperty,
+    KdfInheritedSlotPropertyAdmissionReturn, KdfInputSlot, KdfInputSlotAdmissionReturn,
+    KdfKeyInputFormDescriptor, KdfKeyInputFormValidationReturn, KdfKeyInputKind,
+    KdfKeyInputKindAdmissionReturn, KdfMemberDeclaration, KdfMemberDeclarationConstructorParams,
+    KdfMemberDeclarationTryNewReturn, KdfOperationMode, KdfOperationModeAdmissionReturn,
+    KdfOutputFormDescriptor, KdfOutputFormValidationReturn, KdfOutputKind,
+    KdfOutputKindAdmissionReturn, KdfOutputSlotInheritance, KdfOutputWidthDescriptor,
+    KdfOutputWidthKind, KdfOutputWidthKindAdmissionReturn, KdfPlanParams,
+    KdfPlanParamsConstructorParams, KdfPlanParamsTryNewReturn, KdfSlotForms, MAX_KDF_CONTEXT_BYTES,
+    MAX_KDF_CUSTOMIZATION_BYTES, MAX_KDF_KEY_BYTES, MAX_KDF_OUTPUT_BYTES,
+    MIN_KDF_CUSTOMIZATION_BYTES, MIN_KDF_KEY_BYTES, MIN_KDF_OUTPUT_BYTES,
+    PAIRING_KEM_HEDGE_CUSTOMIZATION, PARAMETER_SET_ISSUANCE_CUSTOMIZATION,
+    PARAMETER_SET_PUBLIC_CUSTOMIZATION, PIECE_GROUP_KEY_CUSTOMIZATION,
+    PLAINTEXT_ROOT_KEY_CUSTOMIZATION, PUBLISHER_ROOT_CUSTOMIZATION,
+    Q17G_ENVELOPE_WRAP_CUSTOMIZATION, Q17G_HYBRID_KEM_COMBINER_CUSTOMIZATION,
+    RESERVED_PROTOCOL_DOMAIN_PREFIX, SIDECAR_WRAP_CUSTOMIZATION,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fuzz;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    BoundedStreamWidthConstructorParamsOverrides, CustomDomainLabelConstructorParamsOverrides,
+    KdfMemberDeclarationConstructorParamsOverrides, KdfOutputSlotInheritanceOverrides,
+    KdfPlanParamsConstructorParamsOverrides, KdfSlotFormsOverrides, build_bounded_stream_width,
+    build_bounded_stream_width_constructor_params, build_custom_domain_label,
+    build_custom_domain_label_constructor_params, build_kdf_member_declaration,
+    build_kdf_member_declaration_constructor_params, build_kdf_output_slot_inheritance,
+    build_kdf_plan_params, build_kdf_plan_params_constructor_params, build_kdf_slot_forms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_fuzz::{
+    arb_malformed_custom_domain_label, arb_malformed_identifier_name,
+    arb_malformed_stream_width_bytes, arb_malformed_wire_code,
+    malformed_custom_domain_label_regression_fixtures,
+    malformed_identifier_name_regression_fixtures, malformed_stream_width_regression_fixtures,
+    malformed_wire_code_regression_fixtures,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_context_and_output_forms;
+#[cfg(test)]
+mod test_error_display;
+#[cfg(test)]
+mod test_member_declaration;
+#[cfg(test)]
+mod test_ordering_and_fuzz;
+#[cfg(test)]
+mod test_plan_and_declaration;
+#[cfg(test)]
+mod test_values_and_forms;
