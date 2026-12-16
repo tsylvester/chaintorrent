@@ -115,3 +115,363 @@
 //!   Decision: `Display` formats `"fresh:<operation_kind>"` or `"resume_by_key"` on `HashingInvocationEnvelope` and `"HashingPortPayload(scope=<scope_kind>, envelope=<envelope>)"` (from `self.idempotency_key.scope_kind().name()`) on `HashingPortPayload`, while `Debug` delegates to `StageIdempotencyKey` and `HashingInput` (whose secret and single-use products render closed form descriptors alone), never reading or emitting raw secret or single-use payload bytes; under test/test-support configuration, `PartialEq::eq` compares `StageIdempotencyKey` and `HashingInvocationEnvelope` using constant-time wrapper equality on secret and single-use products.
 //!   Dependency: `HashingInvocationKind::name`, `HashingOperationKind::name`, `StageIdempotencyKey::scope_kind`, `IdempotencyScopeKind::name`, `HashingInput::fmt`, `HashingInput::eq`, `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free diagnostic output safe for direct workspace instrumentation (`std::fmt::Result`) or returns deterministic `bool` equality under `#[cfg(any(test, feature = "test-support"))]`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_envelope_and_payload;
+#[cfg(test)]
+mod test_port_dispatch;
+#[cfg(test)]
+mod test_recovery_and_diagnostics;
+
+use std::fmt::{Display, Formatter};
+
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::{SingleUseFormDescriptor, SingleUseWrapper};
+use protocol_products::merkle_commitment::{
+    CommitmentSchemeId, MerkleCodecKind, MerkleRootForm, PlaintextRootDisclosureMode,
+};
+
+use crate::declaration::{
+    HashingDigestSourceInput, HashingInput, HashingInputForm, HashingOperationKind,
+    HashingStagePlanParams, HashingXofOutputTarget,
+};
+
+pub use self::interface::{
+    BorrowedHashingPort, BoxedHashingPort, HashingInvocationEnvelope, HashingInvocationKind,
+    HashingPortParams, HashingPortPayload, HashingPortReturn, IHashingPort, SharedHashingPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    HashingPortParamsOverrides, HashingPortPayloadOverrides, build_hashing_port_params,
+    build_hashing_port_payload,
+};
+
+impl HashingInvocationKind {
+    /// Complete ordered list of all closed [`HashingInvocationKind`] variants in ascending `Ord` and `wire_code`
+    /// (`1_u8..=2_u8`) order.
+    pub const ALL: [Self; 2] = [Self::Fresh, Self::ResumeByKey];
+
+    /// Returns the total canonical snake-case spelling for this stage-invocation mode.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Fresh => "fresh",
+            Self::ResumeByKey => "resume_by_key",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` discriminant (`1_u8`, `2_u8`, reserving `0_u8`) for this stage-invocation
+    /// mode.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Fresh => 1_u8,
+            Self::ResumeByKey => 2_u8,
+        }
+    }
+
+    /// Classifies whether pure in-process deterministic `hashing-port` concretes admit this invocation mode (`true`
+    /// for [`Self::Fresh`]; `false` for [`Self::ResumeByKey`]).
+    #[must_use]
+    pub const fn admits_in_process_hashing(self) -> bool {
+        match self {
+            Self::Fresh => true,
+            Self::ResumeByKey => false,
+        }
+    }
+}
+
+impl HashingPortParams {
+    /// Projects the [`HashingOperationKind`] selected by `self.plan_params`.
+    #[must_use]
+    pub const fn operation_kind(&self) -> HashingOperationKind {
+        self.plan_params.operation_kind()
+    }
+
+    /// Projects `Some(MerkleRootForm)` on [`HashingStagePlanParams::CommitMerkle`] and `None` on all other operations.
+    #[must_use]
+    pub const fn target_root_form(&self) -> Option<MerkleRootForm> {
+        match &self.plan_params {
+            HashingStagePlanParams::CommitMerkle {
+                target_root_form, ..
+            } => Some(*target_root_form),
+            HashingStagePlanParams::ExtractVerifiedSlice { .. }
+            | HashingStagePlanParams::VerifySliceProof { .. }
+            | HashingStagePlanParams::AnswerCustodyChallenge { .. }
+            | HashingStagePlanParams::AuditCustodyResponse
+            | HashingStagePlanParams::DigestBytes64 { .. }
+            | HashingStagePlanParams::ExpandXof { .. } => None,
+        }
+    }
+
+    /// Projects the target [`CommitmentSchemeId`] on root-bearing [`HashingStagePlanParams::CommitMerkle`] plans, or
+    /// `None` on `PlaintextAbsent` and non-`CommitMerkle` operations.
+    #[must_use]
+    pub const fn target_commitment_scheme_id(&self) -> Option<CommitmentSchemeId> {
+        match &self.plan_params {
+            HashingStagePlanParams::CommitMerkle {
+                target_root_form, ..
+            } => target_root_form.scheme_id(),
+            HashingStagePlanParams::ExtractVerifiedSlice { .. }
+            | HashingStagePlanParams::VerifySliceProof { .. }
+            | HashingStagePlanParams::AnswerCustodyChallenge { .. }
+            | HashingStagePlanParams::AuditCustodyResponse
+            | HashingStagePlanParams::DigestBytes64 { .. }
+            | HashingStagePlanParams::ExpandXof { .. } => None,
+        }
+    }
+
+    /// Projects the [`PlaintextRootDisclosureMode`] on plaintext-role [`HashingStagePlanParams::CommitMerkle`] plans,
+    /// or `None` on non-plaintext roles and non-`CommitMerkle` operations.
+    #[must_use]
+    pub const fn target_disclosure_mode(&self) -> Option<PlaintextRootDisclosureMode> {
+        match &self.plan_params {
+            HashingStagePlanParams::CommitMerkle {
+                target_root_form, ..
+            } => target_root_form.disclosure_mode(),
+            HashingStagePlanParams::ExtractVerifiedSlice { .. }
+            | HashingStagePlanParams::VerifySliceProof { .. }
+            | HashingStagePlanParams::AnswerCustodyChallenge { .. }
+            | HashingStagePlanParams::AuditCustodyResponse
+            | HashingStagePlanParams::DigestBytes64 { .. }
+            | HashingStagePlanParams::ExpandXof { .. } => None,
+        }
+    }
+
+    /// Projects the emitted [`MerkleCodecKind`] on [`HashingStagePlanParams::CommitMerkle`] and
+    /// [`HashingStagePlanParams::AnswerCustodyChallenge`], or `None` on operations without plan-selected Merkle framing.
+    #[must_use]
+    pub const fn merkle_codec_kind(&self) -> Option<MerkleCodecKind> {
+        match &self.plan_params {
+            HashingStagePlanParams::CommitMerkle {
+                target_root_form, ..
+            } => Some(target_root_form.codec_kind()),
+            HashingStagePlanParams::AnswerCustodyChallenge { output_codec_kind } => {
+                Some(*output_codec_kind)
+            }
+            HashingStagePlanParams::ExtractVerifiedSlice { .. }
+            | HashingStagePlanParams::VerifySliceProof { .. }
+            | HashingStagePlanParams::AuditCustodyResponse
+            | HashingStagePlanParams::DigestBytes64 { .. }
+            | HashingStagePlanParams::ExpandXof { .. } => None,
+        }
+    }
+
+    /// Projects `Some(SecretFormDescriptor)` when `self.plan_params` emits a secret-wrapped `bytes64` digest or secret
+    /// `XOF` output, or `None` on public-output and Merkle/slice/custody operations.
+    #[must_use]
+    pub const fn secret_output_descriptor(&self) -> Option<SecretFormDescriptor> {
+        match &self.plan_params {
+            HashingStagePlanParams::DigestBytes64 {
+                secret_output_form: Some(secret_form),
+                ..
+            }
+            | HashingStagePlanParams::ExpandXof {
+                output_target:
+                    HashingXofOutputTarget::SecretMaterial {
+                        output_secret_form: secret_form,
+                    },
+                ..
+            } => Some(*secret_form),
+            HashingStagePlanParams::CommitMerkle { .. }
+            | HashingStagePlanParams::ExtractVerifiedSlice { .. }
+            | HashingStagePlanParams::VerifySliceProof { .. }
+            | HashingStagePlanParams::AnswerCustodyChallenge { .. }
+            | HashingStagePlanParams::AuditCustodyResponse
+            | HashingStagePlanParams::DigestBytes64 {
+                secret_output_form: None,
+                ..
+            }
+            | HashingStagePlanParams::ExpandXof {
+                output_target: HashingXofOutputTarget::PublicBytes { .. },
+                ..
+            } => None,
+        }
+    }
+}
+
+impl HashingInvocationEnvelope {
+    /// Classifies this stage invocation envelope into its closed [`HashingInvocationKind`].
+    #[must_use]
+    pub const fn kind(&self) -> HashingInvocationKind {
+        match self {
+            Self::Fresh(_) => HashingInvocationKind::Fresh,
+            Self::ResumeByKey => HashingInvocationKind::ResumeByKey,
+        }
+    }
+
+    /// Borrows the carried [`HashingInput`] in place on [`Self::Fresh`] without copying secrets or consuming single-use
+    /// custody, or returns `None` on [`Self::ResumeByKey`].
+    #[must_use]
+    pub const fn input(&self) -> Option<&HashingInput> {
+        match self {
+            Self::Fresh(input) => Some(input),
+            Self::ResumeByKey => None,
+        }
+    }
+
+    /// Projects `Some(HashingInputForm)` on [`Self::Fresh`] without reading payload bytes or consuming single-use
+    /// custody, or returns `None` on [`Self::ResumeByKey`].
+    #[must_use]
+    pub fn input_form(&self) -> Option<HashingInputForm> {
+        match self {
+            Self::Fresh(input) => Some(input.form()),
+            Self::ResumeByKey => None,
+        }
+    }
+
+    /// Projects `Some(HashingOperationKind)` from the carried [`HashingInputForm`] on [`Self::Fresh`], or `None` on
+    /// [`Self::ResumeByKey`].
+    #[must_use]
+    pub fn operation_kind(&self) -> Option<HashingOperationKind> {
+        match self {
+            Self::Fresh(input) => Some(input.form().operation_kind()),
+            Self::ResumeByKey => None,
+        }
+    }
+
+    /// Projects `Some(SingleUseFormDescriptor)` when [`Self::Fresh`] carries a `DigestBytes64` or `ExpandXof`
+    /// single-use input product without exposing or consuming the underlying [`SingleUseWrapper`], or `None` otherwise.
+    #[must_use]
+    pub const fn single_use_input_descriptor(&self) -> Option<SingleUseFormDescriptor> {
+        match self {
+            Self::Fresh(
+                HashingInput::DigestBytes64 {
+                    source: HashingDigestSourceInput::SingleUseMaterial(product),
+                    ..
+                }
+                | HashingInput::ExpandXof {
+                    source: HashingDigestSourceInput::SingleUseMaterial(product),
+                    ..
+                },
+            ) => Some(product.form().single_use_form),
+            Self::Fresh(
+                HashingInput::CommitMerkle { .. }
+                | HashingInput::ExtractVerifiedSlice { .. }
+                | HashingInput::VerifySliceProof { .. }
+                | HashingInput::AnswerCustodyChallenge { .. }
+                | HashingInput::AuditCustodyResponse { .. }
+                | HashingInput::DigestBytes64 {
+                    source:
+                        HashingDigestSourceInput::PublicBytes(_)
+                        | HashingDigestSourceInput::SecretMaterial(_),
+                    ..
+                }
+                | HashingInput::ExpandXof {
+                    source:
+                        HashingDigestSourceInput::PublicBytes(_)
+                        | HashingDigestSourceInput::SecretMaterial(_),
+                    ..
+                },
+            )
+            | Self::ResumeByKey => None,
+        }
+    }
+
+    /// Consumes this envelope on a pre-effect refusal path and moves out all unconsumed [`SingleUseWrapper`] inputs
+    /// without cloning, copying, or committing single-use custody.
+    #[must_use]
+    pub fn into_unconsumed_single_use_wrappers(self) -> Vec<SingleUseWrapper> {
+        match self {
+            Self::Fresh(input) => input.into_unconsumed_single_use_wrappers(),
+            Self::ResumeByKey => Vec::new(),
+        }
+    }
+}
+
+impl HashingPortPayload {
+    /// Copies this stage invocation's [`StageIdempotencyKey`].
+    #[must_use]
+    pub const fn idempotency_key(&self) -> StageIdempotencyKey {
+        self.idempotency_key
+    }
+
+    /// Classifies `self.envelope` into its closed [`HashingInvocationKind`].
+    #[must_use]
+    pub const fn kind(&self) -> HashingInvocationKind {
+        self.envelope.kind()
+    }
+
+    /// Projects `Some(HashingInputForm)` when `self.envelope` is [`HashingInvocationEnvelope::Fresh`], or `None` on
+    /// [`HashingInvocationEnvelope::ResumeByKey`].
+    #[must_use]
+    pub fn input_form(&self) -> Option<HashingInputForm> {
+        self.envelope.input_form()
+    }
+
+    /// Projects `Some(HashingOperationKind)` when `self.envelope` is [`HashingInvocationEnvelope::Fresh`], or `None` on
+    /// [`HashingInvocationEnvelope::ResumeByKey`].
+    #[must_use]
+    pub fn operation_kind(&self) -> Option<HashingOperationKind> {
+        self.envelope.operation_kind()
+    }
+
+    /// Projects `Some(SingleUseFormDescriptor)` when `self.envelope` carries a single-use `DigestBytes64` or
+    /// `ExpandXof` source product without consuming custody, or `None` otherwise.
+    #[must_use]
+    pub const fn single_use_input_descriptor(&self) -> Option<SingleUseFormDescriptor> {
+        self.envelope.single_use_input_descriptor()
+    }
+
+    /// Consumes this payload on a pre-effect refusal path and moves out all unconsumed [`SingleUseWrapper`] inputs
+    /// without cloning, copying, or committing single-use custody.
+    #[must_use]
+    pub fn into_unconsumed_single_use_wrappers(self) -> Vec<SingleUseWrapper> {
+        self.envelope.into_unconsumed_single_use_wrappers()
+    }
+}
+
+impl Display for HashingInvocationEnvelope {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Fresh(input) => write!(
+                f,
+                "{}:{}",
+                HashingInvocationKind::Fresh.name(),
+                input.form().operation_kind().name()
+            ),
+            Self::ResumeByKey => write!(f, "{}", HashingInvocationKind::ResumeByKey.name()),
+        }
+    }
+}
+
+impl Display for HashingPortPayload {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "HashingPortPayload(scope={}, envelope={})",
+            self.idempotency_key.scope_kind().name(),
+            self.envelope
+        )
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl PartialEq for HashingInvocationEnvelope {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Fresh(left), Self::Fresh(right)) => left == right,
+            (Self::ResumeByKey, Self::ResumeByKey) => true,
+            (Self::Fresh(_), Self::ResumeByKey) | (Self::ResumeByKey, Self::Fresh(_)) => false,
+        }
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Eq for HashingInvocationEnvelope {}
+
+#[cfg(any(test, feature = "test-support"))]
+impl PartialEq for HashingPortPayload {
+    fn eq(&self, other: &Self) -> bool {
+        self.idempotency_key == other.idempotency_key && self.envelope == other.envelope
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Eq for HashingPortPayload {}
