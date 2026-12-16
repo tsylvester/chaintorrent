@@ -1,4 +1,5 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking envelope-port v0.1.0 (I:\Coding\ChainTorrent\packages\envelope-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.79s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\packages\hashing-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.88s
