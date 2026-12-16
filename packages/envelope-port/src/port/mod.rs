@@ -51,7 +51,7 @@
 //!     `{ pub recipient_public_key: EnvelopePublicKeyProduct, pub parameter_set_digest: ParameterSetDigest, pub credential_payload: CredentialProduct, pub wrap_coins: WrapCoinsProduct }` over [`protocol_products::envelope_and_pop_forms`], [`protocol_products::deployment_identity`], and [`protocol_products::credential_forms`].
 //!   - `PairwiseWrapInput` (move-only `!Clone`, `!Copy`, `Debug`, and `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`):
 //!     `{ pub recipient_public_key: EnvelopePublicKeyProduct, pub root_pq_anchor: PqKeyCommitment, pub reader_pq_anchor: PqKeyCommitment, pub pairwise_secrets_payload: SecretWrapper, pub wrap_coins: WrapCoinsProduct }` over [`protocol_products::envelope_and_pop_forms`], [`protocol_products::key_commitment`], and [`boundary_wrappers::secret_wrapper`].
-//!   - `EnvelopeWrapInput` (`RecipientDelivery(RecipientWrapInput)` and `PairwiseDevicePairing(PairwiseWrapInput)`), `EnvelopeWrapInvocation` (`Fresh(EnvelopeWrapInput)` and `ResumeByKey`), and `EnvelopeWrapPayload { pub idempotency_key: StageIdempotencyKey, pub invocation: EnvelopeWrapInvocation }` (over `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], all move-only `!Clone`, `!Copy`, deriving `Debug` and `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`).
+//!   - `EnvelopeWrapInput` (`RecipientDelivery(RecipientWrapInput)` and `PairwiseDevicePairing(PairwiseWrapInput)`), `EnvelopeWrapInvocation` (`Fresh(Box<EnvelopeWrapInput>)` and `ResumeByKey`), and `EnvelopeWrapPayload { pub idempotency_key: StageIdempotencyKey, pub invocation: EnvelopeWrapInvocation }` (over `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], all move-only `!Clone`, `!Copy`, deriving `Debug` and `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`).
 //!   - `RecipientWrapOutput` (`{ pub wrapped_envelope: EnvelopeProduct, pub wrap_coins_commit_receipt: SingleUseCommitReceipt }`), `PairwiseWrapOutput` (`{ pub wrapped_envelope: EnvelopeProduct, pub wrap_coins_commit_receipt: SingleUseCommitReceipt }`), and `EnvelopeWrapOutput` (`RecipientDelivery(RecipientWrapOutput)` and `PairwiseDevicePairing(PairwiseWrapOutput)`) over `EnvelopeProduct` from [`protocol_products::envelope_and_pop_forms`] and `SingleUseCommitReceipt` from [`boundary_wrappers::single_use_wrapper`], all deriving `Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`.
 //!   - Rationale: omitting `Clone` and `Copy` across `RecipientWrapInput`, `PairwiseWrapInput`, `EnvelopeWrapInput`, `EnvelopeWrapInvocation`, and `EnvelopeWrapPayload` enforces single-use custody of `WrapCoinsProduct` (`CR-04` recipient wrap randomness and `IW-05` `Q17g` hedged coin `m`) at compile time; concretes validate and decode every slot before committing `WrapCoinsProduct`, returning unconsumed `WrapCoinsProduct` by move inside `EnvelopeError` from [`crate::error`] on pre-effect refusal and recording `SingleUseCommitReceipt` (whose `form_descriptor.scope()` matches `wrap_coins_commit_scope` in [`crate::declaration`]) on success.
 //! - Credential-delivery and `Q17g` pairwise secret-sync unwrapping boundary types (`unwrap`):
@@ -63,11 +63,76 @@
 //!   - `EnvelopeUnwrapInput` (`RecipientDelivery(RecipientUnwrapInput)` and `PairwiseDevicePairing(PairwiseUnwrapInput)`), `EnvelopeUnwrapInvocation` (`Fresh(EnvelopeUnwrapInput)` and `ResumeByKey`), and `EnvelopeUnwrapPayload { pub idempotency_key: StageIdempotencyKey, pub invocation: EnvelopeUnwrapInvocation }` (over `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], each deriving `Clone`, `Debug`, and `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`).
 //!   - `RecipientUnwrapOutput` (`{ pub decrypted_credential: CredentialProduct }` over `CredentialProduct` from [`protocol_products::credential_forms`]), `PairwiseUnwrapOutput` (`{ pub synced_secrets_form: PairwiseSyncedSecretsFormDescriptor, pub synced_envelope_secrets: SecretWrapper }` over `PairwiseSyncedSecretsFormDescriptor` from [`crate::declaration`] and `SecretWrapper` from [`boundary_wrappers::secret_wrapper`]), and `EnvelopeUnwrapOutput` (`RecipientDelivery(RecipientUnwrapOutput)` and `PairwiseDevicePairing(PairwiseUnwrapOutput)`), each deriving `Clone`, `Debug`, and `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`.
 //!   - Rationale: `RecipientUnwrapOutput` yields memory-only `CredentialProduct` (`DecryptedCredential` refusing at-rest persistence), whereas `PairwiseUnwrapOutput` pairs `PairwiseSyncedSecretsFormDescriptor` (`RecipientEnvelopeSecretBundle`) with custody-protected `SecretWrapper` (`RecipientEnvelopeSecret` bounded to `16..=262_128` bytes, never `HolderSeed` and keeping `dk_pair` memory-only per `IW-05`); carrying `StageIdempotencyKey` and `Fresh` / `ResumeByKey` across all four `*Payload` structs preserves the uniform stage invocation contract while enabling pre-effect `UnsupportedKeyOnlyResume` refusal in [`crate::error`], and deriving `Debug` unconditionally alongside test-only `PartialEq, Eq` delegates diagnostics to form-descriptor-only `Debug` with zero secret-byte leakage or production variable-time secret comparison.
-//! - Behind `#[cfg(any(test, feature = "test-support"))]` (`mock.rs`, providing `<StructName>Overrides` with `#[derive(Default)]` and `build_<struct_name>` for every owned struct, zero builders on closed enums, zero stateless port stub because `envelope-port` is an in-process concrete family rather than an outside-service port, and zero mock variant on `EnvelopeIdentifier`):
+//! - Behind `#[cfg(any(test, feature = "test-support"))]` (`mock.rs`, `mock_inputs.rs`, and `mock_outputs.rs`, providing `<StructName>Overrides` with `#[derive(Default)]` and `build_<struct_name>` for every owned struct, zero builders on closed enums, zero stateless port stub because `envelope-port` is an in-process concrete family rather than an outside-service port, and zero mock variant on `EnvelopeIdentifier`):
 //!   - Operation `Params` and `Payload` builders: `EnvelopeGenerateKeysParamsOverrides` / `build_envelope_generate_keys_params`, `EnvelopeGenerateKeysPayloadOverrides` / `build_envelope_generate_keys_payload`, `EnvelopeVerifyPopParamsOverrides` / `build_envelope_verify_pop_params`, `EnvelopeVerifyPopPayloadOverrides` / `build_envelope_verify_pop_payload`, `EnvelopeWrapParamsOverrides` / `build_envelope_wrap_params`, `EnvelopeWrapPayloadOverrides` / `build_envelope_wrap_payload`, `EnvelopeUnwrapParamsOverrides` / `build_envelope_unwrap_params`, and `EnvelopeUnwrapPayloadOverrides` / `build_envelope_unwrap_payload`, composing plan-parameter builders from [`crate::declaration`] and `build_stage_idempotency_key` from [`boundary_wrappers::idempotency_primitives`].
 //!   - Per-role `Input` builders: `RecipientGenerateKeysInputOverrides` / `build_recipient_generate_keys_input`, `PairwiseGenerateKeysInputOverrides` / `build_pairwise_generate_keys_input`, `RecipientVerifyPopInputOverrides` / `build_recipient_verify_pop_input`, `PairwiseVerifyPopInputOverrides` / `build_pairwise_verify_pop_input`, `RecipientWrapInputOverrides` / `build_recipient_wrap_input`, `PairwiseWrapInputOverrides` / `build_pairwise_wrap_input`, `RecipientUnwrapInputOverrides` / `build_recipient_unwrap_input`, and `PairwiseUnwrapInputOverrides` / `build_pairwise_unwrap_input`.
 //!     - Per-role `Input` builder defaults: compose upstream builders from [`boundary_wrappers::secret_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], and [`protocol_products::envelope_and_pop_forms`] with `MIN_KEY_GENERATION_SEED_BYTES` `DerivedKeyMaterial` seeds, `MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES` `RecipientEnvelopeSecret` bundles, and distinct `InitialMlDsa87Anchor` `root_pq_anchor` and `reader_pq_anchor` commitments.
 //!   - Per-role `Output` builders: `RecipientGenerateKeysOutputOverrides` / `build_recipient_generate_keys_output`, `PairwiseGenerateKeysOutputOverrides` / `build_pairwise_generate_keys_output`, `RecipientVerifyPopOutputOverrides` / `build_recipient_verify_pop_output`, `PairwiseVerifyPopOutputOverrides` / `build_pairwise_verify_pop_output`, `RecipientWrapOutputOverrides` / `build_recipient_wrap_output`, `PairwiseWrapOutputOverrides` / `build_pairwise_wrap_output`, `RecipientUnwrapOutputOverrides` / `build_recipient_unwrap_output`, and `PairwiseUnwrapOutputOverrides` / `build_pairwise_unwrap_output`, composing product and `SingleUseCommitReceipt` builders from [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], and [`protocol_products::envelope_and_pop_forms`].
 //! - Verification obligations (interface-only folder, omitting any function branch contract):
-//!   - Proves `CR-04`, `LC-08`, and `IW-05` through `///` executable documentation examples on the public trait and boundary surface and tagged `#[cfg(test)]` `test.rs` unit tests exercising `&dyn IEnvelopePort`, `Box<dyn IEnvelopePort>`, and `Arc<dyn IEnvelopePort>` dynamic dispatch (`Send + Sync`) and `Send` `*CallFuture` polling, recipient and `Q17g` pairwise channel-role boundary construction, secret-free form-descriptor-only `Debug` rendering, and pre-effect move-only `WrapCoinsProduct` recovery through `EnvelopeError` from [`crate::error`].
+//!   - Proves `CR-04`, `LC-08`, and `IW-05` through `///` executable documentation examples on the public trait and boundary surface and tagged `#[cfg(test)]` unit tests (`test.rs` and `test_*.rs`) exercising `&dyn IEnvelopePort`, `Box<dyn IEnvelopePort>`, and `Arc<dyn IEnvelopePort>` dynamic dispatch (`Send + Sync`) and `Send` `*CallFuture` polling, recipient and `Q17g` pairwise channel-role boundary construction, secret-free form-descriptor-only `Debug` rendering, and pre-effect move-only `WrapCoinsProduct` recovery through `EnvelopeError` from [`crate::error`].
 //!   - Proves derived `Ord` ordering on parameterized closed-set `EnvelopeGenerateKeysPlanParams`, `EnvelopeVerifyPopPlanParams`, `EnvelopeWrapPlanParams`, and `EnvelopeUnwrapPlanParams` (verifying one value of each variant in declared `RecipientDelivery` then `PairwiseDevicePairing` order is strictly ascending under `Ord`, and two values of one variant differing in a single field order by that field).
+
+mod interface;
+mod interface_keygen_and_pop;
+mod interface_wrap_and_unwrap;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders;
+#[cfg(test)]
+mod test_builders_pairwise;
+#[cfg(test)]
+mod test_dispatch_and_recovery;
+#[cfg(test)]
+mod test_dispatch_wrap_and_unwrap;
+#[cfg(test)]
+mod test_port_lifecycle;
+#[cfg(test)]
+mod test_wrap_recovery;
+
+pub use self::interface::{
+    EnvelopeGenerateKeysCallFuture, EnvelopeGenerateKeysInput, EnvelopeGenerateKeysInvocation,
+    EnvelopeGenerateKeysOutput, EnvelopeGenerateKeysParams, EnvelopeGenerateKeysPayload,
+    EnvelopeGenerateKeysPlanParams, EnvelopeGenerateKeysReturn, EnvelopeUnwrapCallFuture,
+    EnvelopeUnwrapInput, EnvelopeUnwrapInvocation, EnvelopeUnwrapOutput, EnvelopeUnwrapParams,
+    EnvelopeUnwrapPayload, EnvelopeUnwrapPlanParams, EnvelopeUnwrapReturn,
+    EnvelopeVerifyPopCallFuture, EnvelopeVerifyPopInput, EnvelopeVerifyPopInvocation,
+    EnvelopeVerifyPopOutput, EnvelopeVerifyPopParams, EnvelopeVerifyPopPayload,
+    EnvelopeVerifyPopPlanParams, EnvelopeVerifyPopReturn, EnvelopeWrapCallFuture,
+    EnvelopeWrapInput, EnvelopeWrapInvocation, EnvelopeWrapOutput, EnvelopeWrapParams,
+    EnvelopeWrapPayload, EnvelopeWrapPlanParams, EnvelopeWrapReturn, IEnvelopePort,
+    PairwiseGenerateKeysInput, PairwiseGenerateKeysOutput, PairwiseUnwrapInput,
+    PairwiseUnwrapOutput, PairwiseVerifyPopInput, PairwiseVerifyPopOutput, PairwiseWrapInput,
+    PairwiseWrapOutput, RecipientGenerateKeysInput, RecipientGenerateKeysOutput,
+    RecipientUnwrapInput, RecipientUnwrapOutput, RecipientVerifyPopInput, RecipientVerifyPopOutput,
+    RecipientWrapInput, RecipientWrapOutput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EnvelopeGenerateKeysParamsOverrides, EnvelopeGenerateKeysPayloadOverrides,
+    EnvelopeUnwrapParamsOverrides, EnvelopeUnwrapPayloadOverrides,
+    EnvelopeVerifyPopParamsOverrides, EnvelopeVerifyPopPayloadOverrides,
+    EnvelopeWrapParamsOverrides, EnvelopeWrapPayloadOverrides, PairwiseGenerateKeysInputOverrides,
+    PairwiseGenerateKeysOutputOverrides, PairwiseUnwrapInputOverrides,
+    PairwiseUnwrapOutputOverrides, PairwiseVerifyPopInputOverrides,
+    PairwiseVerifyPopOutputOverrides, PairwiseWrapInputOverrides, PairwiseWrapOutputOverrides,
+    RecipientGenerateKeysInputOverrides, RecipientGenerateKeysOutputOverrides,
+    RecipientUnwrapInputOverrides, RecipientUnwrapOutputOverrides,
+    RecipientVerifyPopInputOverrides, RecipientVerifyPopOutputOverrides,
+    RecipientWrapInputOverrides, RecipientWrapOutputOverrides, build_envelope_generate_keys_params,
+    build_envelope_generate_keys_payload, build_envelope_unwrap_params,
+    build_envelope_unwrap_payload, build_envelope_verify_pop_params,
+    build_envelope_verify_pop_payload, build_envelope_wrap_params, build_envelope_wrap_payload,
+    build_pairwise_generate_keys_input, build_pairwise_generate_keys_output,
+    build_pairwise_unwrap_input, build_pairwise_unwrap_output, build_pairwise_verify_pop_input,
+    build_pairwise_verify_pop_output, build_pairwise_wrap_input, build_pairwise_wrap_output,
+    build_recipient_generate_keys_input, build_recipient_generate_keys_output,
+    build_recipient_unwrap_input, build_recipient_unwrap_output, build_recipient_verify_pop_input,
+    build_recipient_verify_pop_output, build_recipient_wrap_input, build_recipient_wrap_output,
+};

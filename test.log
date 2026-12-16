@@ -1,67 +1,74 @@
-   Compiling hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-hashing-port-acceptance\packages\hashing-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.61s
-     Running unittests src\lib.rs (.agent\worktrees\impl-hashing-port-acceptance\target\debug\deps\hashing_port-4e88bf72e8962a1d.exe)
+   Compiling envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-envelope-port-port\packages\envelope-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 32s
+     Running unittests src\lib.rs (.agent\worktrees\impl-envelope-port-port\target\debug\deps\envelope_port-5baee16689525186.exe)
 
-running 43 tests
-test declaration::test_admissions_and_domain::domain_tag_enforces_customization_mode_and_256_byte_bound ... ok
-test declaration::test_admissions_and_domain::boundary_identifiers_and_encoding_version_admit_known_and_refuse_unknown ... ok
-test declaration::test_envelopes::input_envelopes_recover_unconsumed_single_use_wrappers_only_when_present ... ok
-test declaration::test_admissions_and_domain::declaration_error_display_and_source_render_secret_free_diagnostics_for_all_variants ... ok
-test acceptance::test::accept_hashing_forms_refuses_mismatched_stage_and_input_operation_kinds ... ok
-test declaration::test_envelopes::verified_bytes_form_projects_closed_role_scheme_disclosure_and_wire_codes ... ok
-test acceptance::test::accept_hashing_forms_refuses_commitment_scheme_mismatches_across_merkle_targets_and_slots ... ok
-test acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_expand_xof_output_forms ... ok
-test acceptance::test_verify_slice_proof::accept_hashing_forms_inherits_verified_bytes_form_and_allows_cross_codec_slice_verification ... ok
-test acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_missing_expected_root_slice_relation_or_mismatched_root_and_slice_forms ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_slice_max_bytes_out_of_range_and_slice_range_exceeding_stage_limit ... ok
-test acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_byte_input_slot_unaccepted_role_payload_bound_and_role_mismatch ... ok
-test acceptance::test_digest_outputs_and_display::accept_hashing_forms_refuses_out_of_range_or_non_64_byte_digest_and_xof_output_widths ... ok
-test acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unexpected_missing_or_out_of_bound_verification_secret_slots ... ok
-test acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_secret_or_single_use_source_byte_bounds ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_computes_custody_audit_outcome_form_for_unkeyed_and_keyed_audit_custody_response ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_computes_audit_packet_form_for_keyed_and_unkeyed_answer_custody_challenge ... ok
-test acceptance::test::accept_hashing_forms_enforces_option_c1_universal_ct_merkle_512_ahead_of_capability_slices ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_outboard_emission_on_plaintext_absent_and_claim_set_roots ... ok
-test acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_plaintext_absent_and_claim_set_expected_roots_on_verify_slice_proof ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_refuses_unkeyed_audit_custody_response_when_no_unkeyed_role_is_declared ... ok
-test acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_digest_bytes64_output_forms ... ok
-test acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unaccepted_merkle_object_roles_disclosure_modes_and_codec_kinds ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_refuses_missing_custody_relation_or_invalid_custody_challenge_slot_phase ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_inherits_verified_slice_form_from_outboard_on_extract_verified_slice ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_computes_commit_merkle_output_forms_across_root_and_outboard_combinations ... ok
-test acceptance::test_digest_source_refusals::accept_hashing_forms_enforces_confidential_and_public_source_output_custody_alignment ... ok
-test acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_security_tier_customization_mode_and_domain_tag_bounds ... ok
-test declaration::test::parameterized_closed_set_forms_and_declarations_order_by_variant_then_fields ... ok
-test declaration::test_conformance::form_conformance_runner_reports_exact_failed_check_on_regression_violations ... ok
-test declaration::test_envelopes::output_form_declares_exact_slot_inheritance_and_plan_fixed_empty_sets ... ok
-test acceptance::test_refusal_display::hashing_composition_refusal_formats_all_variants_secret_free_and_implements_error_and_mock_fn ... ok
-test declaration::test::closed_set_enums_order_all_strictly_ascending_with_nonzero_wire_codes ... ok
-test declaration::test_member_declaration::member_declaration_enforces_option_c1_non_empty_sets_and_capacity_bounds ... ok
-test declaration::test_public_products::slice_range_product_enforces_checked_u64_extents_and_17_byte_v1_frames ... ok
-test declaration::test_verified_and_digest_products::custody_audit_outcome_product_enforces_nonce_leaf_geometry_and_118_byte_v1_frame ... ok
-test declaration::test_single_use_products::single_use_input_product_preserves_unconsumed_custody_and_secret_free_diagnostics ... ok
-test declaration::test_envelopes::stage_input_and_output_envelopes_project_operation_kinds_forms_and_equality ... ok
-test declaration::test_verified_and_digest_products::public_digest_and_xof_products_round_trip_and_refuse_bound_and_header_mismatches ... ok
-test declaration::test_verified_and_digest_products::verified_bytes_product_enforces_option_c1_slice_bounds_and_91_byte_v1_header ... ok
-test declaration::test_public_products::byte_input_product_round_trips_and_refuses_precheck_and_frame_violations ... ok
-test declaration::test_secret_and_single_use::secret_input_and_secret_xof_products_enforce_custody_bounds_and_secret_free_diagnostics ... ok
-test declaration::test_conformance::form_conformance_runner_verifies_all_nine_product_families ... ok
+running 52 tests
+test declaration::test::pairwise_hpke_kem_id_projects_and_admits_iana_code_points_and_refuses_unknown_codes ... ok
+test declaration::test_bundles_and_effects::envelope_declared_effect_projects_stateless_and_irreversible_postures ... ok
+test declaration::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_errors ... ok
+test declaration::test_bundles_and_effects::auxiliary_descriptors_and_stage_bundles_project_roles_operations_algebras_and_bounds ... ok
+test declaration::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
+test declaration::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
+test declaration::test_compatibility_and_accessors::member_admits_chain_forms_by_quantum_posture_and_refuses_classical_elgamal_on_chain_pq ... ok
+test declaration::test_bundles_and_effects::envelope_input_slot_classifies_wrap_coins_alone_as_single_use ... ok
+test declaration::test_compatibility_and_accessors::member_admits_compatible_credential_forms_and_refuses_cross_category_or_pairwise ... ok
+test declaration::test_member_and_declaration::pairwise_pairing_members_project_ephemeral_memory_only_custody_and_exclude_credentials ... ok
+test declaration::test_member_and_declaration::recipient_delivery_members_project_algebras_forms_custody_collaborators_and_slots ... ok
+test error::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
+test error::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_failures ... ok
+test error::test::envelope_disposition_classifies_pre_effect_and_post_effect_single_use_recovery ... ok
+test error::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
+test declaration::test_declaration_errors::try_new_refuses_holder_seed_in_key_generation_seeds_or_pairwise_synced_secrets ... ok
+test declaration::test_declaration_errors::try_new_refuses_key_pop_and_secret_key_custody_mismatches ... ok
+test declaration::test_declaration_errors::try_new_refuses_algebra_role_capability_suite_kem_and_did_projection_mismatches ... ok
+test error::test_cause_and_single_use::error_cause_downcasts_matching_member_source_and_returns_none_on_mismatch_or_refusal ... ok
+test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_irreversible_effect_wrong_crash_policy_and_disabled_refusal_flag ... ok
+test declaration::test_error_display::declaration_error_formats_secret_free_diagnostics_via_canonical_names_and_has_no_source ... ok
+test declaration::test_declaration_errors::try_new_refuses_invalid_seed_bounds_and_pairwise_plaintext_secret_bounds ... ok
+test error::test_cause_and_single_use::error_cause_member_source_boxes_typed_error_projects_kind_and_formats_display ... ok
+test declaration::test_bundles_and_effects::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test error::test_cause_and_single_use::error_cause_outer_equality_matches_member_source_arm_presence_and_compares_refusal_details ... ok
+test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slots ... ok
+test error::test_cause_and_single_use::error_cause_refusal_detail_projects_family_refusal_and_delegates_display ... ok
+test error::test::closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering ... ok
+test declaration::test_compatibility_and_accessors::declaration_params_and_try_new_construct_valid_declarations_and_expose_accessors ... ok
+test error::test_descriptors_and_refusals::receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_identifiers ... ok
+test error::test_descriptors_and_refusals::receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identifiers ... ok
+test error::test_descriptors_and_refusals::refusal_details_project_refusal_kinds_and_format_metadata_only_summaries ... ok
+test error::test_descriptors_and_refusals::slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_domain_pairs ... ok
+test error::test_cause_and_single_use::unconsumed_single_use_inputs_inspect_extract_and_format_without_secret_leakage ... ok
+test error::test_descriptors_and_refusals::slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries ... ok
+test error::test_envelope_error::envelope_error_inspects_projections_and_downcasts_opaque_member_source_by_reference ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_output_products_settlement_inside_replayed_failure ... ok
+test error::test_cause_and_single_use::unconsumed_single_use_inputs_compare_constant_time_form_and_content_in_tests ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_cross_domain_slot_form_mismatch_preserving_coins ... ok
+test error::test_envelope_error::envelope_error_try_new_admits_valid_errors_and_recovers_single_use_inputs_and_parts ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_replayed_failure_preserving_coins ... ok
+test error::test_error_diagnostics_and_surface::envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_source ... ok
+test error::test_error_diagnostics_and_surface::envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_coins_form ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_post_effect_or_in_flight_dispositions_preserving_coins ... ok
+test error::test_error_diagnostics_and_surface::validation_failure_and_construction_error_expose_secret_free_diagnostics_equality_and_recovery ... ok
+test port::test::plan_params_closed_sets_order_variants_and_fields_canonically ... ok
+test port::test_wrap_recovery::wrap_pre_effect_refusals_preserve_move_only_wrap_coins_and_downcast_opaque_member_sources ... ok
+test port::test_port_lifecycle::dyn_envelope_port_dispatches_pairwise_device_pairing_lifecycle_and_refuses_holder_seed ... ok
+test port::test_port_lifecycle::dyn_envelope_port_dispatches_recipient_lifecycle_across_ref_box_and_arc_handles ... ok
+test port::test::secret_and_single_use_boundary_types_render_form_descriptors_without_leaking_secret_bytes ... ok
+test port::test_builders::recipient_builders_construct_aligned_channel_boundaries_and_apply_overrides ... ok
+test port::test_builders_pairwise::operation_and_pairwise_builders_construct_aligned_boundaries_and_apply_overrides ... ok
 
-test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-   Doc-tests hashing_port
+   Doc-tests envelope_port
 
-running 9 tests
-test packages\hashing-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::HashingMemberDeclaration (line 420) ... ok
-test packages\hashing-port\src\acceptance\interface.rs - acceptance::interface::HashingCompositionRefusal (line 42) ... ok
-test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingByteInputRole (line 122) ... ok
-test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingIdentifier (line 69) ... ok
-test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingVerifiedBytesProduct (line 444) ... ok
-test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingDomainTag (line 340) ... ok
-test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingByteInputProduct (line 76) ... ok
-test packages\hashing-port\src\acceptance\mod.rs - acceptance::accept_hashing_forms (line 194) ... ok
-test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingSingleUseInputProduct (line 219) ... ok
+running 7 tests
+test packages\envelope-port\src\declaration\interface_declaration_and_error.rs - declaration::interface_declaration_and_error::EnvelopeMemberDeclaration (line 107) ... ok
+test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeError (line 334) ... ok
+test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeDisposition (line 52) ... ok
+test packages\envelope-port\src\port\interface_keygen_and_pop.rs - port::interface_keygen_and_pop::EnvelopeGenerateKeysPlanParams (line 20) ... ok
+test packages\envelope-port\src\declaration\interface.rs - declaration::interface::EnvelopeIdentifier (line 58) ... ok
+test packages\envelope-port\src\declaration\interface.rs - declaration::interface::PairwiseHpkeKemId (line 140) ... ok
+test packages\envelope-port\src\port\interface.rs - port::interface::IEnvelopePort (line 56) ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-all doctests ran in 7.01s; merged doctests compilation took 6.85s
+all doctests ran in 5.64s; merged doctests compilation took 5.44s
