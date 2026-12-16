@@ -1,4 +1,7 @@
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\packages\operator-escalation-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.72s
+    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\packages\seed-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.94s

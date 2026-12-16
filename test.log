@@ -1,15 +1,16 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\packages\operator-escalation-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
-     Running unittests src\lib.rs (target\debug\deps\operator_escalation_port-cf00773b6727546f.exe)
+    Blocking waiting for file lock on build directory
+   Compiling seed-host-port v0.1.0 (I:\Coding\ChainTorrent\packages\seed-host-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.65s
+     Running unittests src\lib.rs (target\debug\deps\seed_host_port-b7afe0583cf71fdb.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests operator_escalation_port
+   Doc-tests seed_host_port
 
 running 0 tests
 
