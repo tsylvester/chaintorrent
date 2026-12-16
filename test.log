@@ -1,35 +1,59 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-   Compiling proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-proof-port-decl\packages\proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.75s
-     Running unittests src\lib.rs (.agent\worktrees\impl-proof-port-decl\target\debug\deps\proof_port-1b2f0adcd5852c2d.exe)
+   Compiling hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-hashing-port-error\packages\hashing-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.95s
+     Running unittests src\lib.rs (.agent\worktrees\impl-hashing-port-error\target\debug\deps\hashing_port-4e88bf72e8962a1d.exe)
 
-running 11 tests
-test declaration::test::delivery_proof_identifier_projects_algebra_constructions_collaborators_and_transfer_secrets ... ok
-test declaration::test_posture_and_soundness::delivery_proof_operation_kind_gates_purposes_and_projects_execution_posture ... ok
-test declaration::test_posture_and_soundness::lnp22_qrom_soundness_profile_enforces_unit_relaxation_four_rounds_512_bits_and_zero_outer_repetition ... ok
-test declaration::test_errors::declaration_error_display_and_source_cover_all_twenty_one_variants_and_thread_safety ... ok
-test declaration::test::closed_declaration_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns ... ok
-test declaration::test_declarations::member_declaration_try_new_refuses_soundness_algebra_empty_set_construction_and_collaborator_violations ... ok
-test declaration::test_resolution_and_errors::resolve_slot_profile_refuses_unadmitted_forms_chain_pq_on_classical_entitlement_grant_and_purpose_mismatches ... ok
-test declaration::test_resolution_and_errors::resolve_slot_profile_resolves_unchained_chained_conjunctive_and_verify_profiles_and_output_projections ... ok
-test declaration::test_declarations::canonical_member_declarations_project_getters_form_membership_intervals_and_wrapper_descriptors ... ok
-test declaration::test_ordering::closed_set_identifiers_and_ordered_declaration_records_obey_canonical_ord ... ok
-test declaration::test_proptest::seeded_stage_plan_strategies_resolve_valid_slot_profiles_across_all_members ... ok
+running 33 tests
+test declaration::test_admissions_and_domain::boundary_identifiers_and_encoding_version_admit_known_and_refuse_unknown ... ok
+test declaration::test_admissions_and_domain::domain_tag_enforces_customization_mode_and_256_byte_bound ... ok
+test declaration::test_envelopes::input_envelopes_recover_unconsumed_single_use_wrappers_only_when_present ... ok
+test declaration::test_envelopes::verified_bytes_form_projects_closed_role_scheme_disclosure_and_wire_codes ... ok
+test declaration::test_envelopes::output_form_declares_exact_slot_inheritance_and_plan_fixed_empty_sets ... ok
+test declaration::test_admissions_and_domain::declaration_error_display_and_source_render_secret_free_diagnostics_for_all_variants ... ok
+test declaration::test_conformance::form_conformance_runner_reports_exact_failed_check_on_regression_violations ... ok
+test declaration::test_verified_and_digest_products::custody_audit_outcome_product_enforces_nonce_leaf_geometry_and_118_byte_v1_frame ... ok
+test declaration::test::parameterized_closed_set_forms_and_declarations_order_by_variant_then_fields ... ok
+test declaration::test::closed_set_enums_order_all_strictly_ascending_with_nonzero_wire_codes ... ok
+test error::test::closed_disposition_sets_ascend_in_ord_all_wire_code_and_btreeset ... ok
+test error::test::hashing_disposition_projects_canonical_spellings_wire_codes_and_recovery_flags ... ok
+test declaration::test_member_declaration::member_declaration_enforces_option_c1_non_empty_sets_and_capacity_bounds ... ok
+test error::test::receipt_slot_projects_kind_target_and_display_across_all_variants ... ok
+test declaration::test_public_products::slice_range_product_enforces_checked_u64_extents_and_17_byte_v1_frames ... ok
+test error::test::recoverable_and_post_custody_dispositions_project_spellings_wire_codes_and_outer_dispositions ... ok
+test error::test::receipt_slot_and_slot_form_order_by_variant_then_carried_fields ... ok
+test declaration::test_single_use_products::single_use_input_product_preserves_unconsumed_custody_and_secret_free_diagnostics ... ok
+test declaration::test_verified_and_digest_products::public_digest_and_xof_products_round_trip_and_refuse_bound_and_header_mismatches ... ok
+test error::test_error::new_and_from_construct_pre_effect_member_and_refusal_preserving_single_use_inputs ... ok
+test error::test::recoverable_refusal_detail_lifts_into_hashing_refusal_detail_without_alteration ... ok
+test declaration::test_envelopes::stage_input_and_output_envelopes_project_operation_kinds_forms_and_equality ... ok
+test error::test_diagnostics_and_equality::debug_and_display_render_secret_free_metadata_across_all_error_and_refusal_types ... ok
+test error::test_error::into_unconsumed_single_use_inputs_and_into_parts_move_wrappers_once_for_commit ... ok
+test declaration::test_verified_and_digest_products::verified_bytes_product_enforces_option_c1_slice_bounds_and_91_byte_v1_header ... ok
+test error::test_error::dropping_unrecovered_error_and_parts_invokes_drop_across_unconsumed_single_use_inputs ... ok
+test error::test_diagnostics_and_equality::outer_equality_compares_disposition_cause_and_single_use_inputs_while_ignoring_opaque_source ... ok
+test error::test_error::new_constructs_replayed_already_claimed_and_post_custody_origins_with_zero_single_use_inputs ... ok
+test error::test_error::opaque_member_source_std_error_source_and_downcast_preserve_concrete_and_nested_errors ... ok
+test error::test_slot_forms::slot_form_projects_distinct_kind_names_and_secret_free_display_across_all_21_variants ... ok
+test declaration::test_public_products::byte_input_product_round_trips_and_refuses_precheck_and_frame_violations ... ok
+test declaration::test_secret_and_single_use::secret_input_and_secret_xof_products_enforce_custody_bounds_and_secret_free_diagnostics ... ok
+test declaration::test_conformance::form_conformance_runner_verifies_all_nine_product_families ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
 
-   Doc-tests proof_port
+   Doc-tests hashing_port
 
-running 5 tests
-test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofIdentifier (line 136) ... ok
-test packages\proof-port\src\declaration\interface.rs - declaration::interface::Lnp22QromSoundnessProfile (line 52) ... ok
-test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofOperationKind (line 192) ... ok
-test packages\proof-port\src\declaration\interface_error.rs - declaration::interface_error::DeliveryProofDeclarationError (line 21) ... ok
-test packages\proof-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::DeliveryProofMemberDeclaration (line 301) ... ok
+running 10 tests
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingDomainTag (line 340) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingSingleUseInputProduct (line 219) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingByteInputProduct (line 76) ... ok
+test packages\hashing-port\src\error\interface.rs - error::interface::HashingReceiptSlot (line 86) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingIdentifier (line 69) ... ok
+test packages\hashing-port\src\error\interface.rs - error::interface::HashingDisposition (line 24) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingVerifiedBytesProduct (line 444) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingByteInputRole (line 122) ... ok
+test packages\hashing-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::HashingMemberDeclaration (line 420) ... ok
+test packages\hashing-port\src\error\interface.rs - error::interface::HashingError (line 312) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 2.24s; merged doctests compilation took 2.07s
+all doctests ran in 5.24s; merged doctests compilation took 5.06s

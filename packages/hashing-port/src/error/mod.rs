@@ -158,3 +158,353 @@
 //!   Decision: detects the mismatch across outer fields or single-use wrappers, using constant-time `SingleUseWrapper::eq` under test/test-support configuration and form-descriptor metadata equality in production without reading raw secret bytes.
 //!   Dependency: `HashingRefusalDetail::eq`, `SingleUseWrapper::eq` (under `#[cfg(any(test, feature = "test-support"))]`) or `SingleUseWrapper::form_descriptor` (under `#[cfg(not(any(test, feature = "test-support")))]`).
 //!   Outcome: returns `false`.
+
+mod descriptors;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_slot_forms;
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
+
+use crate::declaration::HashingIdentifier;
+
+pub use self::interface::{
+    BorrowedHashingMemberSource, BorrowedStdErrorSource, HashingDisposition, HashingError,
+    HashingErrorCause, HashingErrorConstructorParams, HashingErrorOrigin, HashingErrorParts,
+    HashingPostCustodyDisposition, HashingReceiptSlot, HashingRecoverableDisposition,
+    HashingRecoverableRefusalDetail, HashingRefusalDetail, HashingSlotForm,
+    OpaqueHashingMemberError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    HashingErrorConstructorParamsOverrides, HashingErrorPartsOverrides,
+    HashingSyntheticMemberError, HashingSyntheticMemberErrorOverrides, build_hashing_error,
+    build_hashing_error_constructor_params, build_hashing_error_parts,
+    build_hashing_synthetic_member_error,
+};
+
+impl HashingError {
+    /// Constructs a [`HashingError`] from compile-time-valid [`HashingErrorConstructorParams`] without panicking or
+    /// fallible error-of-error recursion.
+    #[must_use]
+    pub fn new(params: HashingErrorConstructorParams) -> Self {
+        match params.origin {
+            HashingErrorOrigin::PreEffectMember {
+                disposition,
+                member_identifier,
+                source,
+                unconsumed_single_use_inputs,
+            } => Self {
+                disposition: disposition.into_disposition(),
+                cause: HashingErrorCause::MemberSource {
+                    member_identifier,
+                    source,
+                },
+                unconsumed_single_use_inputs,
+            },
+            HashingErrorOrigin::PreEffectRefusal {
+                disposition,
+                detail,
+                unconsumed_single_use_inputs,
+            } => Self {
+                disposition: disposition.into_disposition(),
+                cause: HashingErrorCause::RefusalDetail(detail.into_refusal_detail()),
+                unconsumed_single_use_inputs,
+            },
+            HashingErrorOrigin::ReplayedSettlement {
+                disposition,
+                outcome,
+            } => Self {
+                disposition,
+                cause: HashingErrorCause::RefusalDetail(HashingRefusalDetail::ReplayedFailure {
+                    outcome,
+                }),
+                unconsumed_single_use_inputs: Vec::new(),
+            },
+            HashingErrorOrigin::AlreadyClaimedOutput { disposition } => Self {
+                disposition,
+                cause: HashingErrorCause::RefusalDetail(
+                    HashingRefusalDetail::AlreadyClaimedSingleUseOutput,
+                ),
+                unconsumed_single_use_inputs: Vec::new(),
+            },
+            HashingErrorOrigin::PostCustodyMember {
+                disposition,
+                member_identifier,
+                source,
+            } => Self {
+                disposition: disposition.into_disposition(),
+                cause: HashingErrorCause::MemberSource {
+                    member_identifier,
+                    source,
+                },
+                unconsumed_single_use_inputs: Vec::new(),
+            },
+            HashingErrorOrigin::PostCustodyRefusal {
+                disposition,
+                detail,
+            } => Self {
+                disposition: disposition.into_disposition(),
+                cause: HashingErrorCause::RefusalDetail(detail),
+                unconsumed_single_use_inputs: Vec::new(),
+            },
+        }
+    }
+
+    /// Returns this error's concrete-independent [`HashingDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> HashingDisposition {
+        self.disposition
+    }
+
+    /// Borrows this error's closed [`HashingErrorCause`] in place.
+    #[must_use]
+    pub const fn cause(&self) -> &HashingErrorCause {
+        &self.cause
+    }
+
+    /// Projects `Some(HashingIdentifier)` when `self.cause` is [`HashingErrorCause::MemberSource`], or `None` on a
+    /// family-level refusal detail.
+    #[must_use]
+    pub const fn member_identifier(&self) -> Option<HashingIdentifier> {
+        match &self.cause {
+            HashingErrorCause::MemberSource {
+                member_identifier, ..
+            } => Some(*member_identifier),
+            HashingErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Borrows `Some(&HashingRefusalDetail)` when `self.cause` is [`HashingErrorCause::RefusalDetail`], or `None` on a
+    /// concrete member error source.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&HashingRefusalDetail> {
+        match &self.cause {
+            HashingErrorCause::RefusalDetail(detail) => Some(detail),
+            HashingErrorCause::MemberSource { .. } => None,
+        }
+    }
+
+    /// Borrows the uniquely owned thread-safe opaque concrete member error trait object when present.
+    #[must_use]
+    pub fn member_source(&self) -> BorrowedHashingMemberSource<'_> {
+        match &self.cause {
+            HashingErrorCause::MemberSource { source, .. } => Some(source.as_ref()),
+            HashingErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Recovers a typed shared reference `Some(&E)` when `self.cause` carries a concrete member error of runtime type
+    /// `E`, or `None` on refusal details and non-matching concrete error types.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        match &self.cause {
+            HashingErrorCause::MemberSource { source, .. } => source.as_ref().downcast_ref::<E>(),
+            HashingErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Borrows the slice of unconsumed [`SingleUseWrapper`] inputs preserved inside this error without consuming them.
+    #[must_use]
+    pub fn unconsumed_single_use_inputs(&self) -> &[SingleUseWrapper] {
+        &self.unconsumed_single_use_inputs
+    }
+
+    /// Consumes this error and extracts all unconsumed [`SingleUseWrapper`] inputs by move for caller recovery.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> Vec<SingleUseWrapper> {
+        self.unconsumed_single_use_inputs
+    }
+
+    /// Consumes this error into its owned [`HashingErrorParts`] decomposition.
+    #[must_use]
+    pub fn into_parts(self) -> HashingErrorParts {
+        HashingErrorParts {
+            disposition: self.disposition,
+            cause: self.cause,
+            unconsumed_single_use_inputs: self.unconsumed_single_use_inputs,
+        }
+    }
+}
+
+impl From<HashingErrorConstructorParams> for HashingError {
+    fn from(params: HashingErrorConstructorParams) -> Self {
+        Self::new(params)
+    }
+}
+
+impl Error for HashingError {
+    fn source(&self) -> BorrowedStdErrorSource<'_> {
+        match &self.cause {
+            HashingErrorCause::MemberSource { source, .. } => Some(source.as_ref()),
+            HashingErrorCause::RefusalDetail(_) => None,
+        }
+    }
+}
+
+impl Display for HashingRefusalDetail {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ReceiptFormRefusal {
+                slot,
+                expected_form: Some(expected),
+                received_form,
+            } => write!(
+                f,
+                "receipt_form_refusal(slot={slot}, expected={expected}, received={received_form})"
+            ),
+            Self::ReceiptFormRefusal {
+                slot,
+                expected_form: None,
+                received_form,
+            } => write!(
+                f,
+                "receipt_form_refusal(slot={slot}, expected=none, received={received_form})"
+            ),
+            Self::UnselectedIdentifier { identifier } => {
+                write!(f, "unselected_identifier(identifier={})", identifier.name())
+            }
+            Self::ReplayedFailure { outcome } => write!(
+                f,
+                "replayed_failure(record_version={}, outcome_kind={}, fencing_token={}, settled_at_unix_millis={})",
+                outcome.record_version().name(),
+                outcome.outcome_kind().name(),
+                outcome.fencing_token(),
+                outcome.settled_at_unix_millis()
+            ),
+            Self::LiveLeaseConflict => write!(f, "live_lease_conflict"),
+            Self::KeyPayloadMismatch => write!(f, "key_payload_mismatch"),
+            Self::AlreadyClaimedSingleUseOutput => write!(f, "already_claimed_single_use_output"),
+        }
+    }
+}
+
+impl Display for HashingErrorCause {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MemberSource {
+                member_identifier,
+                source,
+            } => write!(
+                f,
+                "member_source(member_identifier={}, source={source})",
+                member_identifier.name()
+            ),
+            Self::RefusalDetail(detail) => write!(f, "refusal_detail({detail})"),
+        }
+    }
+}
+
+fn fmt_single_use_slice(inputs: &[SingleUseWrapper], f: &mut Formatter<'_>) -> std::fmt::Result {
+    write!(f, "[")?;
+    for (index, wrapper) in inputs.iter().enumerate() {
+        if index > 0 {
+            write!(f, ", ")?;
+        }
+        write!(f, "{wrapper}")?;
+    }
+    write!(f, "]")
+}
+
+impl Display for HashingError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "HashingError(disposition={}, cause={}, unconsumed_single_use_inputs=",
+            self.disposition.name(),
+            self.cause
+        )?;
+        fmt_single_use_slice(&self.unconsumed_single_use_inputs, f)?;
+        write!(f, ")")
+    }
+}
+
+impl Display for HashingErrorParts {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "HashingErrorParts(disposition={}, cause={}, unconsumed_single_use_inputs=",
+            self.disposition.name(),
+            self.cause
+        )?;
+        fmt_single_use_slice(&self.unconsumed_single_use_inputs, f)?;
+        write!(f, ")")
+    }
+}
+
+impl PartialEq for HashingErrorCause {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (
+                Self::MemberSource {
+                    member_identifier: left_id,
+                    ..
+                },
+                Self::MemberSource {
+                    member_identifier: right_id,
+                    ..
+                },
+            ) => left_id == right_id,
+            (Self::RefusalDetail(left_detail), Self::RefusalDetail(right_detail)) => {
+                left_detail == right_detail
+            }
+            (Self::MemberSource { .. }, Self::RefusalDetail(_))
+            | (Self::RefusalDetail(_), Self::MemberSource { .. }) => false,
+        }
+    }
+}
+
+impl Eq for HashingErrorCause {}
+
+#[cfg(any(test, feature = "test-support"))]
+fn single_use_inputs_eq(left: &[SingleUseWrapper], right: &[SingleUseWrapper]) -> bool {
+    left == right
+}
+
+#[cfg(not(any(test, feature = "test-support")))]
+fn single_use_inputs_eq(left: &[SingleUseWrapper], right: &[SingleUseWrapper]) -> bool {
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right.iter())
+            .all(|(left_item, right_item)| {
+                left_item.form_descriptor() == right_item.form_descriptor()
+            })
+}
+
+impl PartialEq for HashingError {
+    fn eq(&self, other: &Self) -> bool {
+        self.disposition == other.disposition
+            && self.cause == other.cause
+            && single_use_inputs_eq(
+                &self.unconsumed_single_use_inputs,
+                &other.unconsumed_single_use_inputs,
+            )
+    }
+}
+
+impl Eq for HashingError {}
+
+impl PartialEq for HashingErrorParts {
+    fn eq(&self, other: &Self) -> bool {
+        self.disposition == other.disposition
+            && self.cause == other.cause
+            && single_use_inputs_eq(
+                &self.unconsumed_single_use_inputs,
+                &other.unconsumed_single_use_inputs,
+            )
+    }
+}
+
+impl Eq for HashingErrorParts {}
