@@ -151,3 +151,111 @@
 //!   Decision: derived `Ord` (with zero hand-written `Ord` implementations) orders each of the eight parameterless identifier enums in declared variant and ascending `wire_code` order matching its `ALL` slice, and orders `FilesystemReceivedSlotDescriptors` by its declared closed-set descriptor fields in declaration order.
 //!   Dependency: `Ord::cmp` and `<Identifier>::wire_code`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` where every `ALL` slice is strictly ascending under `Ord` with `wire_code` strictly ascending over `ALL`, and two `FilesystemReceivedSlotDescriptors` values differing in a single field order by that field.
+
+mod diagnostics_and_equality;
+mod diagnostics_outputs;
+mod envelopes_and_context;
+mod error_fmt;
+mod identifiers;
+mod identifiers_settlement;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_inputs;
+mod outputs;
+mod paths_and_payload;
+
+pub use self::interface::{
+    BoxedFilesystemPort, CompensableRollbackMode, CompensableRollbackModePortAdmissionReturn,
+    ContentAddressedArtifactKind, ContentAddressedArtifactKindPortAdmissionReturn,
+    FilesystemAtomicWriteOutcome, FilesystemAtomicWriteOutcomeParams,
+    FilesystemAtomicWriteOutcomeReturn, FilesystemAtomicWriteSettlement,
+    FilesystemAtomicWriteSettlementPortAdmissionReturn, FilesystemEntryKind,
+    FilesystemEntryKindPortAdmissionReturn, FilesystemExecutionContextReturn, FilesystemFreshInput,
+    FilesystemFreshInputError, FilesystemFreshInputParams, FilesystemFreshInputParts,
+    FilesystemFreshInputReturn, FilesystemFreshOperationDirective, FilesystemInvocationEnvelope,
+    FilesystemMissingEntryPolicy, FilesystemMissingEntryPolicyPortAdmissionReturn,
+    FilesystemOperationOutput, FilesystemOutput, FilesystemOutputParams, FilesystemOutputReturn,
+    FilesystemPortCallFuture, FilesystemPortCallParams, FilesystemPortCallPayload,
+    FilesystemPortCallResult, FilesystemPortDomain, FilesystemPortDomainPortAdmissionReturn,
+    FilesystemPortError, FilesystemReadContent, FilesystemReadEntry, FilesystemReadEntryParams,
+    FilesystemReadEntryReturn, FilesystemReadOutcome, FilesystemReceivedSlotDescriptors,
+    FilesystemReceivedSlotFormsReturn, FilesystemResumeInput, FilesystemResumeInputParams,
+    FilesystemResumeInputReturn, FilesystemResumeOperationDirective, FilesystemSingleUseToken,
+    FilesystemTargetPath, FilesystemTargetPathParams, FilesystemTargetPathReturn,
+    FilesystemTargetPathSpec, FilesystemWriteContent, FilesystemWritePayload,
+    FilesystemWritePayloadParams, FilesystemWritePayloadReturn, IFilesystemPort,
+    ProvisionalBackupOutcome, ProvisionalBackupOutcomePortAdmissionReturn,
+    RESERVED_STAGING_DIRECTORY_SEGMENT, ScopedRelativePath, ScopedRelativePathParams,
+    ScopedRelativePathReturn, SharedFilesystemPortRef, StagingArtifactRole,
+    StagingArtifactRolePortAdmissionReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_output;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_plan;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FilesystemReceivedSlotDescriptorsOverrides, FilesystemTargetPathOverrides,
+    FilesystemTargetPathParamsOverrides, FilesystemWritePayloadOverrides,
+    FilesystemWritePayloadParamsOverrides, ScopedRelativePathOverrides,
+    ScopedRelativePathParamsOverrides, build_filesystem_received_slot_descriptors,
+    build_filesystem_target_path, build_filesystem_target_path_params,
+    build_filesystem_write_payload, build_filesystem_write_payload_params,
+    build_scoped_relative_path, build_scoped_relative_path_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_envelopes::{
+    FilesystemFreshInputErrorOverrides, FilesystemFreshInputOverrides,
+    FilesystemFreshInputParamsOverrides, FilesystemFreshInputPartsOverrides,
+    FilesystemPortCallParamsOverrides, FilesystemPortCallPayloadOverrides,
+    FilesystemResumeInputOverrides, FilesystemResumeInputParamsOverrides,
+    build_filesystem_fresh_input, build_filesystem_fresh_input_error,
+    build_filesystem_fresh_input_params, build_filesystem_fresh_input_parts,
+    build_filesystem_port_call_params, build_filesystem_port_call_payload,
+    build_filesystem_resume_input, build_filesystem_resume_input_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    FilesystemAtomicWriteOutcomeOverrides, FilesystemAtomicWriteOutcomeParamsOverrides,
+    FilesystemOutputOverrides, FilesystemOutputParamsOverrides, FilesystemReadEntryOverrides,
+    FilesystemReadEntryParamsOverrides, build_filesystem_atomic_write_outcome,
+    build_filesystem_atomic_write_outcome_params, build_filesystem_output,
+    build_filesystem_output_params, build_filesystem_read_entry,
+    build_filesystem_read_entry_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_filesystem_target_path, arb_filesystem_write_payload, arb_scoped_relative_path,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_output::arb_filesystem_output_for_plan;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_plan::{
+    arb_filesystem_fresh_input_for_plan, arb_filesystem_resume_input_for_plan,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_context_and_outputs;
+#[cfg(test)]
+mod test_diagnostics_and_support;
+#[cfg(test)]
+mod test_envelopes;
+#[cfg(test)]
+mod test_inputs;
+#[cfg(test)]
+mod test_paths;
+#[cfg(test)]
+mod test_write_and_port_output;

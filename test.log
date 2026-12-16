@@ -1,102 +1,104 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-hashing-port-port\packages\hashing-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 11s
-     Running unittests src\lib.rs (.agent\worktrees\impl-hashing-port-port\target\debug\deps\hashing_port-4e88bf72e8962a1d.exe)
+   Compiling filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-port-port\packages\filesystem-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 15s
+     Running unittests src\lib.rs (.agent\worktrees\impl-filesystem-port-port\target\debug\deps\filesystem_port-3bae913af958c0da.exe)
 
-running 68 tests
-test declaration::test_admissions_and_domain::domain_tag_enforces_customization_mode_and_256_byte_bound ... ok
-test declaration::test_admissions_and_domain::boundary_identifiers_and_encoding_version_admit_known_and_refuse_unknown ... ok
-test declaration::test_envelopes::input_envelopes_recover_unconsumed_single_use_wrappers_only_when_present ... ok
-test acceptance::test_verify_slice_proof::accept_hashing_forms_inherits_verified_bytes_form_and_allows_cross_codec_slice_verification ... ok
-test acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_expand_xof_output_forms ... ok
-test acceptance::test_digest_outputs_and_display::accept_hashing_forms_computes_public_and_secret_digest_bytes64_output_forms ... ok
-test acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_plaintext_absent_and_claim_set_expected_roots_on_verify_slice_proof ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_outboard_emission_on_plaintext_absent_and_claim_set_roots ... ok
-test acceptance::test::accept_hashing_forms_refuses_mismatched_stage_and_input_operation_kinds ... ok
-test acceptance::test_digest_source_refusals::accept_hashing_forms_enforces_confidential_and_public_source_output_custody_alignment ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_inherits_verified_slice_form_from_outboard_on_extract_verified_slice ... ok
-test acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unaccepted_merkle_object_roles_disclosure_modes_and_codec_kinds ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_refuses_slice_max_bytes_out_of_range_and_slice_range_exceeding_stage_limit ... ok
-test acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_unexpected_missing_or_out_of_bound_verification_secret_slots ... ok
-test acceptance::test::accept_hashing_forms_refuses_commitment_scheme_mismatches_across_merkle_targets_and_slots ... ok
-test acceptance::test_commit_and_extract_slice::accept_hashing_forms_computes_commit_merkle_output_forms_across_root_and_outboard_combinations ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_computes_audit_packet_form_for_keyed_and_unkeyed_answer_custody_challenge ... ok
-test acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_security_tier_customization_mode_and_domain_tag_bounds ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_refuses_unkeyed_audit_custody_response_when_no_unkeyed_role_is_declared ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_computes_custody_audit_outcome_form_for_unkeyed_and_keyed_audit_custody_response ... ok
-test acceptance::test_digest_outputs_and_display::accept_hashing_forms_refuses_out_of_range_or_non_64_byte_digest_and_xof_output_widths ... ok
-test acceptance::test_verify_slice_proof::accept_hashing_forms_refuses_missing_expected_root_slice_relation_or_mismatched_root_and_slice_forms ... ok
-test acceptance::test_digest_source_refusals::accept_hashing_forms_refuses_digest_and_xof_secret_or_single_use_source_byte_bounds ... ok
-test acceptance::test_custody_and_digest::accept_hashing_forms_refuses_missing_custody_relation_or_invalid_custody_challenge_slot_phase ... ok
-test acceptance::test_merkle_slot_refusals::accept_hashing_forms_refuses_byte_input_slot_unaccepted_role_payload_bound_and_role_mismatch ... ok
-test acceptance::test::accept_hashing_forms_enforces_option_c1_universal_ct_merkle_512_ahead_of_capability_slices ... ok
-test declaration::test_envelopes::output_form_declares_exact_slot_inheritance_and_plan_fixed_empty_sets ... ok
-test declaration::test::parameterized_closed_set_forms_and_declarations_order_by_variant_then_fields ... ok
-test declaration::test_admissions_and_domain::declaration_error_display_and_source_render_secret_free_diagnostics_for_all_variants ... ok
-test acceptance::test_refusal_display::hashing_composition_refusal_formats_all_variants_secret_free_and_implements_error_and_mock_fn ... ok
-test declaration::test_conformance::form_conformance_runner_reports_exact_failed_check_on_regression_violations ... ok
-test declaration::test::closed_set_enums_order_all_strictly_ascending_with_nonzero_wire_codes ... ok
-test declaration::test_envelopes::verified_bytes_form_projects_closed_role_scheme_disclosure_and_wire_codes ... ok
-test declaration::test_public_products::slice_range_product_enforces_checked_u64_extents_and_17_byte_v1_frames ... ok
-test declaration::test_member_declaration::member_declaration_enforces_option_c1_non_empty_sets_and_capacity_bounds ... ok
-test declaration::test_verified_and_digest_products::custody_audit_outcome_product_enforces_nonce_leaf_geometry_and_118_byte_v1_frame ... ok
-test declaration::test_envelopes::stage_input_and_output_envelopes_project_operation_kinds_forms_and_equality ... ok
-test declaration::test_single_use_products::single_use_input_product_preserves_unconsumed_custody_and_secret_free_diagnostics ... ok
-test error::test::hashing_disposition_projects_canonical_spellings_wire_codes_and_recovery_flags ... ok
-test error::test::closed_disposition_sets_ascend_in_ord_all_wire_code_and_btreeset ... ok
-test error::test::receipt_slot_projects_kind_target_and_display_across_all_variants ... ok
-test error::test::receipt_slot_and_slot_form_order_by_variant_then_carried_fields ... ok
-test error::test::recoverable_and_post_custody_dispositions_project_spellings_wire_codes_and_outer_dispositions ... ok
-test declaration::test_verified_and_digest_products::public_digest_and_xof_products_round_trip_and_refuse_bound_and_header_mismatches ... ok
-test error::test::recoverable_refusal_detail_lifts_into_hashing_refusal_detail_without_alteration ... ok
-test declaration::test_verified_and_digest_products::verified_bytes_product_enforces_option_c1_slice_bounds_and_91_byte_v1_header ... ok
-test error::test_diagnostics_and_equality::debug_and_display_render_secret_free_metadata_across_all_error_and_refusal_types ... ok
-test error::test_diagnostics_and_equality::outer_equality_compares_disposition_cause_and_single_use_inputs_while_ignoring_opaque_source ... ok
-test error::test_error::into_unconsumed_single_use_inputs_and_into_parts_move_wrappers_once_for_commit ... ok
-test error::test_error::new_and_from_construct_pre_effect_member_and_refusal_preserving_single_use_inputs ... ok
-test error::test_error::new_constructs_replayed_already_claimed_and_post_custody_origins_with_zero_single_use_inputs ... ok
-test error::test_error::opaque_member_source_std_error_source_and_downcast_preserve_concrete_and_nested_errors ... ok
-test port::test::invocation_kind_and_port_params_satisfy_strict_canonical_closed_set_ordering ... ok
-test port::test::invocation_kind_projects_canonical_spellings_nonzero_wire_codes_and_in_process_admission ... ok
-test error::test_slot_forms::slot_form_projects_distinct_kind_names_and_secret_free_display_across_all_21_variants ... ok
-test port::test::port_params_projects_custody_codec_slice_audit_and_digest_or_xof_secret_descriptors ... ok
-test port::test::port_params_projects_operation_kind_and_commit_merkle_option_c1_metadata ... ok
-test error::test_error::dropping_unrecovered_error_and_parts_invokes_drop_across_unconsumed_single_use_inputs ... ok
-test port::test_port_dispatch::borrowed_hashing_port_refuses_resume_by_key_with_value_refusal_and_empty_single_use_recovery ... ok
-test port::test_port_dispatch::boxed_hashing_port_recovers_unconsumed_single_use_custody_by_move_on_pre_effect_refusal ... ok
-test port::test_envelope_and_payload::envelope_and_payload_inspect_fresh_and_resume_by_key_metadata_across_all_operations ... ok
-test port::test_port_dispatch::shared_hashing_port_borrows_and_commits_single_use_custody_upon_fresh_output_emission ... ok
-test port::test_envelope_and_payload::envelope_and_payload_project_single_use_input_descriptor_only_on_single_use_digest_and_xof_sources ... ok
-test port::test_recovery_and_diagnostics::into_unconsumed_single_use_wrappers_recovers_single_use_custody_by_move_on_fresh_and_returns_empty_on_non_single_use_or_resume ... ok
-test port::test_recovery_and_diagnostics::debug_display_and_test_equality_render_secret_free_diagnostics_and_compare_constant_time_custody ... ok
-test declaration::test_public_products::byte_input_product_round_trips_and_refuses_precheck_and_frame_violations ... ok
-test declaration::test_secret_and_single_use::secret_input_and_secret_xof_products_enforce_custody_bounds_and_secret_free_diagnostics ... ok
-test declaration::test_conformance::form_conformance_runner_verifies_all_nine_product_families ... ok
+running 74 tests
+test declaration::test_finality_and_slots::compensable_wiring_descriptor_enforces_exact_finalizer_and_compensation_legs ... ok
+test declaration::test_finality_and_slots::finality_declaration_enforces_wiring_and_post_effect_refusal_rules ... ok
+test declaration::test::scope_operation_permission_persistence_and_effect_predicates_classify_all_variants ... ok
+test declaration::test_declaration::output_form_descriptor_projects_fields_and_exact_slot_inheritance_provenance ... ok
+test declaration::test_finality_and_slots::input_slot_forms_enforce_path_permission_memory_only_and_cross_slot_agreement ... ok
+test declaration::test_paths_and_writes::staging_temp_key_descriptor_refuses_saga_run_and_formats_bounded_fenced_filenames ... ok
+test declaration::test_atomic_write::atomic_write_form_descriptor_enforces_all_permission_secret_custody_and_merkle_invariants ... ok
+test declaration::test_paths_and_writes::derive_merkle_shard_path_projects_lowercase_hex_prefixes_for_both_layouts ... ok
+test error::test::closed_error_identifiers_refuse_unrecognized_names_fail_closed ... ok
+test error::test::closed_error_identifiers_refuse_zero_and_out_of_range_wire_codes ... ok
+test declaration::test::all_thirteen_identifiers_round_trip_known_names_and_wire_codes_and_refuse_unknowns ... ok
+test declaration::test_paths_and_writes::path_form_descriptor_validates_depths_scopes_merkle_layouts_and_staging_scopes ... ok
+test declaration::test_plan_and_declaration::stage_plan_params_enforce_scope_effect_write_policy_io_bytes_and_deadline_bounds ... ok
+test error::test::closed_error_identifiers_round_trip_canonical_names_and_wire_codes ... ok
+test declaration::test_error_and_support::declaration_error_formats_secret_free_diagnostics_and_delegates_idempotency_source ... ok
+test error::test::filesystem_disposition_classifies_pre_custody_recovery_eligibility ... ok
+test error::test::filesystem_refusal_kind_enforces_disposition_matrix_and_recovery_eligibility ... ok
+test error::test_construction_and_proptest::construction_reason_formats_all_variants_and_surfaces_stage_context_source ... ok
+test error::test::filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_free ... ok
+test error::test::closed_error_identifier_enums_order_strictly_with_all_and_wire_codes ... ok
+test error::test_context_and_recovery::stage_error_context_refuses_fencing_token_on_read_only_operation ... ok
+test error::test_context_and_recovery::stage_error_context_refuses_fencing_token_without_idempotency_key ... ok
+test declaration::test::parameterized_enums_and_ordered_structs_order_by_variant_and_declared_fields ... ok
+test error::test_construction_and_proptest::construction_error_exposes_reason_source_secret_free_formatting_equality_and_unconsumed_extraction ... ok
+test error::test_context_and_recovery::stage_error_context_refuses_merkle_root_outside_content_addressed_scopes ... ok
+test error::test_context_and_recovery::stage_error_context_refuses_non_ct_merkle_512_root_on_plaintext_cas_store ... ok
+test error::test_context_and_recovery::stage_error_context_admits_valid_scopes_and_formats_secret_free_diagnostics ... ok
+test declaration::test::closed_identifier_enums_order_strictly_with_all_and_wire_codes ... ok
+test error::test_context_and_recovery::stage_error_context_refuses_principal_id_outside_identity_partitioned_scopes ... ok
+test declaration::test_declaration::filesystem_declaration_enforces_single_scope_confinement_bounds_and_operation_requirements ... ok
+test error::test_context_and_recovery::stage_error_context_refuses_saga_run_idempotency_key ... ok
+test error::test_error_and_support::filesystem_error_extracts_recovered_inputs_directly_and_via_into_parts_retaining_member_source ... ok
+test error::test_error_and_support::filesystem_error_member_source_downcast_returns_none_for_non_matching_error_type ... ok
+test error::test_error_and_support::filesystem_error_debug_and_display_render_identifiers_and_form_descriptors_without_secret_bytes ... ok
+test error::test_error_and_support::filesystem_error_member_source_exposes_error_source_and_downcasts_matching_type ... ok
+test error::test_error_and_support::filesystem_error_outer_equality_matches_opaque_member_sources_and_compares_outer_fields ... ok
+test error::test_error_and_support::filesystem_error_refusal_detail_inspectors_return_detail_and_none_for_member_source ... ok
+test error::test_error_and_support::filesystem_error_try_new_refuses_ambiguous_disposition_on_settled_refusals_and_recovers_inputs ... ok
+test error::test_error_and_support::filesystem_error_try_new_refuses_non_value_refusal_on_receipt_form_and_recovers_inputs ... ok
+test error::test_error_and_support::filesystem_error_try_new_refuses_post_effect_dispositions_on_pre_effect_refusals_and_recovers_inputs ... ok
+test error::test_error_and_support::filesystem_error_try_new_refuses_recovered_inputs_on_post_custody_dispositions_and_preserves_inputs ... ok
+test error::test_error_and_support::filesystem_error_try_new_refuses_recovered_inputs_on_replayed_or_already_claimed_refusals ... ok
+test error::test_recovered_inputs::recovered_inputs_debug_and_display_emit_only_form_descriptors_without_secret_bytes ... ok
+test error::test_recovered_inputs::recovered_inputs_equality_compares_wrappers_and_distinguishes_divergent_material ... ok
+test error::test_recovered_inputs::recovered_inputs_refuses_vacuous_all_empty_bundle ... ok
+test error::test_recovered_inputs::recovered_inputs_admits_bounded_wrappers_and_decomposes_by_move ... ok
+test error::test_recovered_inputs::recovered_inputs_refuses_oversized_deployment_ids_and_preserves_all_unconsumed ... ok
+test error::test_recovered_inputs::recovered_inputs_refuses_oversized_single_use_wrappers_and_preserves_all_unconsumed ... ok
+test port::test::closed_port_identifiers_refuse_unknown_names_and_wire_codes ... ok
+test port::test::closed_port_identifiers_round_trip_canonical_names_and_wire_codes ... ok
+test port::test::closed_port_identifiers_and_received_slot_descriptors_order_canonically ... ok
+test port::test_context_and_outputs::payload_validates_execution_context_derives_staging_key_and_recovers_inputs ... ok
+test port::test_context_and_outputs::read_entry_enforces_directory_and_regular_file_permission_length_and_custody_invariants ... ok
+test port::test_diagnostics_and_support::port_error_and_fresh_input_error_surface_sources_slot_attributions_and_recovered_inputs ... ok
+test port::test_envelopes::fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_valid_paths ... ok
+test port::test_diagnostics_and_support::boundary_payloads_envelopes_and_outputs_format_metadata_only_and_compare_cleanly ... ok
+test port::test_envelopes::fresh_input_validates_received_slot_forms_and_attributes_offending_slots ... ok
+test port::test_envelopes::resume_input_enforces_byte_and_merkle_invariants_and_envelope_projects_custody ... ok
+test port::test_inputs::fresh_and_resume_directives_project_exact_operation_kinds ... ok
+test port::test_inputs::single_use_token_projects_descriptor_formats_metadata_only_and_compares_constant_time ... ok
+test port::test_inputs::write_payload_evaluates_persistence_and_byte_bounds_and_extracts_secret_wrappers ... ok
+test port::test_inputs::write_payload_refuses_public_bytes_exceeding_absolute_maximum ... ok
+test port::test_paths::scoped_relative_path_refuses_empty_and_oversized_byte_lengths ... ok
+test port::test_paths::scoped_relative_path_refuses_forbidden_separators_and_control_bytes ... ok
+test port::test_paths::scoped_relative_path_refuses_empty_oversized_traversal_trailing_and_excess_depth_segments ... ok
+test port::test_paths::scoped_relative_path_reserves_leading_tmp_and_exposes_valid_inspectors ... ok
+test port::test_paths::target_path_constructs_all_five_arms_and_projects_descriptors_and_merkle_shards ... ok
+test port::test_paths::target_path_refuses_invalid_form_excess_relative_depth_and_staging_scope_mismatch ... ok
+test port::test_write_and_port_output::atomic_write_outcome_enforces_byte_bounds_and_single_use_receipt_agreement ... ok
+test port::test_write_and_port_output::filesystem_output_enforces_form_agreement_and_dispatches_via_boxed_port ... ok
+test declaration::test_plan_and_declaration::stage_plan_derive_input_fingerprint_enforces_bounds_and_frames_injective_transcript ... ok
+test error::test_construction_and_proptest::test_support_builders_and_proptest_strategies_emit_valid_error_domain_values ... ok
+test declaration::test_error_and_support::test_support_builders_and_seeded_proptest_strategies_emit_valid_descriptors_and_declarations ... ok
+test port::test_diagnostics_and_support::test_support_port_builders_and_proptest_strategies_generate_valid_instances ... ok
 
-test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
 
-   Doc-tests hashing_port
+   Doc-tests filesystem_port
 
-running 16 tests
-test packages\hashing-port\src\error\interface.rs - error::interface::HashingError (line 312) ... ok
-test packages\hashing-port\src\error\interface.rs - error::interface::HashingDisposition (line 24) ... ok
-test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingSingleUseInputProduct (line 219) ... ok
-test packages\hashing-port\src\acceptance\mod.rs - acceptance::accept_hashing_forms (line 194) ... ok
-test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingByteInputProduct (line 76) ... ok
-test packages\hashing-port\src\acceptance\interface.rs - acceptance::interface::HashingCompositionRefusal (line 42) ... ok
-test packages\hashing-port\src\port\interface.rs - port::interface::HashingPortParams (line 56) ... ok
-test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingVerifiedBytesProduct (line 444) ... ok
-test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingDomainTag (line 340) ... ok
-test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingIdentifier (line 69) ... ok
-test packages\hashing-port\src\port\interface.rs - port::interface::IHashingPort (line 358) ... ok
-test packages\hashing-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::HashingMemberDeclaration (line 420) ... ok
-test packages\hashing-port\src\port\interface.rs - port::interface::HashingInvocationKind (line 16) ... ok
-test packages\hashing-port\src\port\interface.rs - port::interface::HashingPortPayload (line 194) ... ok
-test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingByteInputRole (line 122) ... ok
-test packages\hashing-port\src\error\interface.rs - error::interface::HashingReceiptSlot (line 86) ... ok
+running 12 tests
+test packages\filesystem-port\src\declaration\interface.rs - declaration::interface::MerkleShardRelativePath (line 58) ... ok
+test packages\filesystem-port\src\error\interface.rs - error::interface::FilesystemStageErrorContext (line 91) ... ok
+test packages\filesystem-port\src\error\interface.rs - error::interface::FilesystemRecoveredInputs (line 215) ... ok
+test packages\filesystem-port\src\port\interface_inputs.rs - port::interface_inputs::FilesystemFreshInput (line 328) ... ok
+test packages\filesystem-port\src\port\interface.rs - port::interface::IFilesystemPort (line 247) ... ok
+test packages\filesystem-port\src\declaration\interface.rs - declaration::interface::FilesystemDeclaration (line 467) ... ok
+test packages\filesystem-port\src\error\interface.rs - error::interface::FilesystemError (line 306) ... ok
+test packages\filesystem-port\src\error\interface_identifiers.rs - error::interface_identifiers::FilesystemRefusalKind (line 93) ... ok
+test packages\filesystem-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FilesystemHolderScope (line 107) ... ok
+test packages\filesystem-port\src\error\interface_identifiers.rs - error::interface_identifiers::FilesystemDisposition (line 31) ... ok
+test packages\filesystem-port\src\port\interface_inputs.rs - port::interface_inputs::ScopedRelativePath (line 34) ... ok
+test packages\filesystem-port\src\port\interface_inputs.rs - port::interface_inputs::FilesystemTargetPath (line 146) ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-all doctests ran in 5.38s; merged doctests compilation took 5.22s
+all doctests ran in 9.43s; merged doctests compilation took 9.24s
