@@ -1,6 +1,6 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\packages\idempotency-store-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.84s
+    Blocking waiting for file lock on package cache
+    Checking kdf-port v0.1.0 (I:\Coding\ChainTorrent\packages\kdf-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.79s
