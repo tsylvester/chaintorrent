@@ -7,7 +7,7 @@ use protocol_products::compatibility_suite::{
 use super::interface::KemDeclarationError;
 
 /// Closed identifier naming every declaration identifier domain in [`super`] for typed boundary refusals (`1_u8..=14_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemDeclarationDomain {
     /// Domain identifier set itself (`"domain"`, wire code `1_u8`).
     Domain,
@@ -82,7 +82,7 @@ pub type KemDeclarationDomainAdmissionReturn = Result<KemDeclarationDomain, KemD
 /// );
 /// # Ok::<(), KemDeclarationError>(())
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemIdentifier {
     /// Pure post-quantum `C12-MP` (`[MP12]` `Module-LWE`) Category 5 member (`"c12_mp_cat5"`, wire code `1_u8`).
     C12MpCat5,
@@ -104,7 +104,7 @@ pub enum KemIdentifier {
 pub type KemIdentifierAdmissionReturn = Result<KemIdentifier, KemDeclarationError>;
 
 /// Closed identifier naming all five cohesive `kem-port` transforms (`1_u8..=5_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemOperation {
     /// Trapdoor or master-secret setup emitting parameter set, issuance secret, and digest (`"setup"`, wire code `1_u8`).
     Setup,
@@ -122,7 +122,7 @@ pub enum KemOperation {
 pub type KemOperationAdmissionReturn = Result<KemOperation, KemDeclarationError>;
 
 /// Closed supply-independent `O(1)` capsule geometry classification (`R01`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemCapsuleGeometry {
     /// Supply-independent `O(1)` per-piece-group capsule and header-sidecar entry geometry (`"o1_supply_independent_capsule"`, wire code `1_u8`).
     SupplyIndependentConstant,
@@ -132,7 +132,7 @@ pub enum KemCapsuleGeometry {
 pub type KemCapsuleGeometryAdmissionReturn = Result<KemCapsuleGeometry, KemDeclarationError>;
 
 /// Closed holder `reissue` hop-bound classification (`R09`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemReissueHopBound {
     /// Constant-size holder `reissue` without the issuance secret across unbounded secondary hops (`"unbounded_reissue_hops"`, wire code `1_u8`).
     Unbounded,
@@ -177,7 +177,7 @@ pub type KemReissueHopBoundAdmissionReturn = Result<KemReissueHopBound, KemDecla
 /// assert!(!asset_grant_on_entitlement_only);
 /// assert!(!entitlement_grant_on_entitlement_only);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemSupportedScopes {
     /// Supports solely [`protocol_products::credential_forms::IdentityScope::Asset`] (`"asset_only"`, wire code `1_u8`).
     AssetOnly,
@@ -191,7 +191,7 @@ pub enum KemSupportedScopes {
 pub type KemSupportedScopesAdmissionReturn = Result<KemSupportedScopes, KemDeclarationError>;
 
 /// Closed algebraic collaborator-set classification (`1_u8..=3_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemCollaboratorSet {
     /// Pure post-quantum lattice XOF collaborator usage (`"lattice_xof"`, wire code `1_u8`).
     LatticeXof,
@@ -205,7 +205,7 @@ pub enum KemCollaboratorSet {
 pub type KemCollaboratorSetAdmissionReturn = Result<KemCollaboratorSet, KemDeclarationError>;
 
 /// Closed collaborator profile carrying pairing collaborator identifiers strictly on pairing-backed members.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemCollaboratorProfile {
     /// Pure post-quantum lattice member carrying zero pairing or hash-to-scalar slots.
     LatticeXofOnly,
@@ -226,7 +226,7 @@ pub enum KemCollaboratorProfile {
 }
 
 /// Closed side-effect posture declaring that `kem-port` members perform zero irreversible side effects.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemEffectPosture {
     /// Pure in-process transform performing zero irreversible side effects (`"pure_in_process_zero_irreversible_effects"`, wire code `1_u8`).
     PureInProcessZeroIrreversibleEffects,
@@ -236,7 +236,7 @@ pub enum KemEffectPosture {
 pub type KemEffectPostureAdmissionReturn = Result<KemEffectPosture, KemDeclarationError>;
 
 /// Closed crash-repetition posture across stateless `kem-port` transforms.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemCrashRepetition {
     /// Stateless transform admitting safe crash-repetition reruns (`"stateless_safe_rerun"`, wire code `1_u8`).
     StatelessSafeRerun,
@@ -246,7 +246,7 @@ pub enum KemCrashRepetition {
 pub type KemCrashRepetitionAdmissionReturn = Result<KemCrashRepetition, KemDeclarationError>;
 
 /// Closed post-admission runtime failure and single-use input recovery posture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemRuntimeFailurePosture {
     /// Post-admission refusals occur strictly before output emission and return unconsumed single-use inputs by move (`"pre_output_refusal_with_single_use_move_recovery"`, wire code `1_u8`).
     PreOutputRefusalWithSingleUseMoveRecovery,
@@ -257,7 +257,7 @@ pub type KemRuntimeFailurePostureAdmissionReturn =
     Result<KemRuntimeFailurePosture, KemDeclarationError>;
 
 /// Closed cross-slot descriptor and decoded-digest relation enforced per [`KemOperation`] (`1_u8..=3_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemCrossSlotRelation {
     /// Zero cross-slot relation required (`Setup`, `"none_required"`, wire code `1_u8`).
     NoneRequired,
@@ -271,7 +271,7 @@ pub enum KemCrossSlotRelation {
 pub type KemCrossSlotRelationAdmissionReturn = Result<KemCrossSlotRelation, KemDeclarationError>;
 
 /// Closed input-slot identifier across `kem-port` operations (`1_u8..=7_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemInputSlot {
     /// Public parameter-set product slot (`"parameter_set"`, wire code `1_u8`).
     ParameterSet,
@@ -293,7 +293,7 @@ pub enum KemInputSlot {
 pub type KemInputSlotAdmissionReturn = Result<KemInputSlot, KemDeclarationError>;
 
 /// Closed output-slot identifier across `kem-port` operations (`1_u8..=9_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemOutputSlot {
     /// Public parameter-set product emitted by `Setup` (`"parameter_set"`, wire code `1_u8`).
     ParameterSet,
@@ -319,7 +319,7 @@ pub enum KemOutputSlot {
 pub type KemOutputSlotAdmissionReturn = Result<KemOutputSlot, KemDeclarationError>;
 
 /// Closed provenance property inherited by an output slot from a named upstream input slot (`1_u8..=5_u8`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemInheritedProperty {
     /// Closed [`protocol_products::credential_forms::CredentialForm`] suite alignment (`"credential_form"`, wire code `1_u8`).
     CredentialForm,

@@ -1,6 +1,6 @@
 //! Unit tests covering closed declaration identifier spellings, wire codes, known boundary admissions, and unknown-spelling / unknown-wire-code refusals across all fourteen declaration identifier enums.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use super::interface::{
     KemCapsuleGeometry, KemCollaboratorSet, KemCrashRepetition, KemCrossSlotRelation,
@@ -16,8 +16,8 @@ fn assert_distinct_spellings_and_contiguous_codes<T: Copy>(
     expected_names: &[&str],
 ) {
     assert_eq!(all.len(), expected_names.len());
-    let mut seen_names = HashSet::new();
-    let mut seen_codes = HashSet::new();
+    let mut seen_names = BTreeSet::new();
+    let mut seen_codes = BTreeSet::new();
     for (idx, &variant) in all.iter().enumerate() {
         let spelling = name_of(variant);
         let code = code_of(variant);
@@ -343,3 +343,129 @@ fn closed_identifiers_refuse_unknown_names_and_wire_codes_with_typed_domain() {
         6_u8
     );
 } // closed_identifiers_refuse_unknown_names_and_wire_codes_with_typed_domain
+
+/// Covers: CD-08, CR-08, R01, R09, S32, BRANCH-CLOSED-SET-ORDER
+/// Contract: every closed identifier, collaborator profile, identity-binding form, stage plan-parameter struct, slot-form descriptor, and slot-inheritance rule in kem-port/declaration derives total Ord matching ALL and ascending wire_code order.
+/// Arrange: ALL slices of all fourteen parameterless closed sets plus parameterized KemCollaboratorProfile, KemIdentityBindingForm, KemStagePlanParams, KemInputSlotForms, KemSlotInheritanceRule, and KemOutputSlotForms samples.
+/// Act: check adjacent Ord and wire_code windows and collect reversed samples into BTreeSet.
+/// Assert: every ALL slice is strictly ascending in Ord and wire_code, and every BTreeSet reproduces the ascending samples.
+#[test]
+fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
+    use protocol_products::compatibility_suite::{
+        SuiteHashToScalarIdentifier, SuiteTargetGroupEncodingIdentifier,
+    };
+    use protocol_products::credential_forms::{
+        CredentialForm, IdentityScope, IssuanceSecretFormDescriptor, ParameterSetFormDescriptor,
+    };
+    use protocol_products::deployment_identity::{
+        DeploymentIdFormDescriptor, EntitlementIdFormDescriptor,
+    };
+
+    use super::interface::{
+        KemCollaboratorProfile, KemIdentityBindingForm, KemInputSlotForms, KemOutputSlotForms,
+    };
+    use super::mock::{
+        KemSlotInheritanceRuleOverrides, KemStagePlanParamsOverrides,
+        build_kem_slot_inheritance_rule, build_kem_stage_plan_params,
+    };
+
+    fn assert_ord_and_code<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
+        assert!(
+            all.windows(2)
+                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
+        );
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    }
+
+    // Arrange / Act / Assert
+    assert_ord_and_code(&KemDeclarationDomain::ALL, KemDeclarationDomain::wire_code);
+    assert_ord_and_code(&KemIdentifier::ALL, KemIdentifier::wire_code);
+    assert_ord_and_code(&KemOperation::ALL, KemOperation::wire_code);
+    assert_ord_and_code(&KemCapsuleGeometry::ALL, KemCapsuleGeometry::wire_code);
+    assert_ord_and_code(&KemReissueHopBound::ALL, KemReissueHopBound::wire_code);
+    assert_ord_and_code(&KemSupportedScopes::ALL, KemSupportedScopes::wire_code);
+    assert_ord_and_code(&KemCollaboratorSet::ALL, KemCollaboratorSet::wire_code);
+    assert_ord_and_code(&KemEffectPosture::ALL, KemEffectPosture::wire_code);
+    assert_ord_and_code(&KemCrashRepetition::ALL, KemCrashRepetition::wire_code);
+    assert_ord_and_code(
+        &KemRuntimeFailurePosture::ALL,
+        KemRuntimeFailurePosture::wire_code,
+    );
+    assert_ord_and_code(&KemCrossSlotRelation::ALL, KemCrossSlotRelation::wire_code);
+    assert_ord_and_code(&KemInputSlot::ALL, KemInputSlot::wire_code);
+    assert_ord_and_code(&KemOutputSlot::ALL, KemOutputSlot::wire_code);
+    assert_ord_and_code(&KemInheritedProperty::ALL, KemInheritedProperty::wire_code);
+
+    let profiles = [
+        KemCollaboratorProfile::LatticeXofOnly,
+        KemCollaboratorProfile::ClassicalPairing {
+            hash_to_scalar: SuiteHashToScalarIdentifier::Keccak256,
+            target_group_encoding: SuiteTargetGroupEncodingIdentifier::Bn254Eip197,
+        },
+        KemCollaboratorProfile::DualCombiner {
+            hash_to_scalar: SuiteHashToScalarIdentifier::CShake256Wide,
+            target_group_encoding: SuiteTargetGroupEncodingIdentifier::Bls12_381CfrgEip2537,
+        },
+    ];
+    assert!(profiles.windows(2).all(|w| w[0] < w[1]));
+
+    let bindings = [
+        KemIdentityBindingForm::AssetDeployment {
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        KemIdentityBindingForm::EntitlementToken {
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            entitlement_id_form: EntitlementIdFormDescriptor::EvmUint256,
+        },
+    ];
+    assert!(bindings[0] < bindings[1]);
+
+    let plans = [
+        build_kem_stage_plan_params(KemStagePlanParamsOverrides {
+            operation: Some(KemOperation::Setup),
+            identity_scope: Some(IdentityScope::Asset),
+            ..Default::default()
+        }),
+        build_kem_stage_plan_params(KemStagePlanParamsOverrides {
+            operation: Some(KemOperation::Issue),
+            identity_scope: Some(IdentityScope::Asset),
+            ..Default::default()
+        }),
+    ];
+    assert!(plans[0] < plans[1]);
+
+    let inputs = [
+        KemInputSlotForms::Setup,
+        KemInputSlotForms::Issue {
+            parameter_set_form: ParameterSetFormDescriptor::C12MpCat5Asset,
+            issuance_secret_form: IssuanceSecretFormDescriptor::C12MpCat5Asset,
+            identity_binding: bindings[0],
+        },
+    ];
+    assert!(inputs[0] < inputs[1]);
+
+    let rules = [
+        build_kem_slot_inheritance_rule(KemSlotInheritanceRuleOverrides {
+            output_slot: Some(KemOutputSlot::ParameterSet),
+            ..Default::default()
+        }),
+        build_kem_slot_inheritance_rule(KemSlotInheritanceRuleOverrides {
+            output_slot: Some(KemOutputSlot::EncapsulatedKey),
+            ..Default::default()
+        }),
+    ];
+    assert!(rules[0] < rules[1]);
+
+    let outputs = [
+        KemOutputSlotForms::resolve_for_operation(
+            KemOperation::Setup,
+            CredentialForm::C12MpCat5Asset,
+        ),
+        KemOutputSlotForms::resolve_for_operation(
+            KemOperation::Decapsulate,
+            CredentialForm::C12MpCat5Asset,
+        ),
+    ];
+    assert!(outputs[0] < outputs[1]);
+} // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

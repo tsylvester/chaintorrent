@@ -1,5 +1,7 @@
 //! Implementations for `KemIdentityBindingForm`, `KemStagePlanParams`, `KemInputSlotForms`, and `KemMemberDeclaration`.
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
 use protocol_products::capsule_and_key_forms::SidecarWrapSuiteIdentifier;
 use protocol_products::compatibility_suite::{
@@ -256,11 +258,16 @@ impl KemMemberDeclaration {
             });
         }
 
-        let expected_forms = params.identifier.admitted_credential_forms();
-        if params.admitted_credential_forms.as_slice() != expected_forms {
+        let expected_forms: BTreeSet<CredentialForm> = params
+            .identifier
+            .admitted_credential_forms()
+            .iter()
+            .copied()
+            .collect();
+        if params.admitted_credential_forms != expected_forms {
             return Err(KemDeclarationError::AdmittedCredentialFormsMismatch {
                 identifier: params.identifier,
-                expected: expected_forms.to_vec(),
+                expected: expected_forms,
                 actual: params.admitted_credential_forms,
             });
         }
@@ -353,10 +360,10 @@ impl KemMemberDeclaration {
         self.runtime_failure_posture
     }
 
-    /// Borrows the ordered slice of closed [`CredentialForm`] variants admitted by this member.
+    /// Borrows the set of closed [`CredentialForm`] variants admitted by this member.
     #[must_use]
-    pub fn admitted_credential_forms(&self) -> &[CredentialForm] {
-        self.admitted_credential_forms.as_slice()
+    pub const fn admitted_credential_forms(&self) -> &BTreeSet<CredentialForm> {
+        &self.admitted_credential_forms
     }
 
     /// Reports whether `identity_scope` is supported by this member (`CD-08`, `S32`).

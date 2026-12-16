@@ -1,5 +1,7 @@
 //! Public declaration, stage-plan, slot-form, inheritance, return-alias, and secret-free error types for [`super`].
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::single_use_wrapper::SingleUseScope;
 use protocol_products::capsule_and_key_forms::{
     CapsuleFormDescriptor, EncapsulatedKeyFormDescriptor,
@@ -31,7 +33,7 @@ pub use super::interface_identifiers::{
 };
 
 /// Closed identity-binding form modeling asset-scoped deployment bindings without an unused entitlement slot while requiring an entitlement slot on entitlement-scoped operations.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemIdentityBindingForm {
     /// Asset-scoped deployment binding (`IdentityScope::Asset`).
     AssetDeployment {
@@ -92,7 +94,7 @@ pub enum KemIdentityBindingForm {
 /// assert!(!asset_flagged);
 /// assert!(entitlement_flagged);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KemStagePlanParams {
     /// Target `kem-port` transform selected for the stage.
     pub operation: KemOperation,
@@ -103,7 +105,7 @@ pub struct KemStagePlanParams {
 }
 
 /// Closed per-operation input slot form descriptor sets across all five cohesive `kem-port` transforms.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemInputSlotForms {
     /// Trapdoor or master-secret setup taking zero upstream product slots.
     Setup,
@@ -148,7 +150,7 @@ pub enum KemInputSlotForms {
 }
 
 /// Provenance rule declaring that `output_slot` inherits `property` from `source_input_slot` during DAG fold tracking.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KemSlotInheritanceRule {
     /// Emitted output slot receiving the inherited property.
     pub output_slot: KemOutputSlot,
@@ -159,7 +161,7 @@ pub struct KemSlotInheritanceRule {
 }
 
 /// Closed per-operation output slot form descriptor sets resolved from `(KemOperation, CredentialForm)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KemOutputSlotForms {
     /// Setup output forms emitting parameter set, single-use issuance secret, and canonical parameter-set digest.
     Setup {
@@ -201,7 +203,7 @@ pub enum KemOutputSlotForms {
 }
 
 /// Constructor input parameters validated by [`KemMemberDeclaration::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KemMemberDeclarationConstructorParams {
     /// Plan-selectable `kem-port` member identifier.
     pub identifier: KemIdentifier,
@@ -225,8 +227,8 @@ pub struct KemMemberDeclarationConstructorParams {
     pub crash_repetition: KemCrashRepetition,
     /// Closed pre-output refusal and single-use move recovery posture.
     pub runtime_failure_posture: KemRuntimeFailurePosture,
-    /// Ordered closed [`CredentialForm`] variants admitted by `identifier`.
-    pub admitted_credential_forms: Vec<CredentialForm>,
+    /// Closed [`CredentialForm`] set admitted by `identifier`.
+    pub admitted_credential_forms: BTreeSet<CredentialForm>,
 }
 
 /// Validated static member declaration for a selectable `kem-port` concrete member.
@@ -234,7 +236,7 @@ pub struct KemMemberDeclarationConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, R01, R09, S32, BRANCH-KEM-IDENTIFIER-CANONICAL-DECLARATION, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID, BRANCH-MEMBER-DECLARATION-ACCESSORS-AND-COMPUTE-OUTPUTS
+/// // Covers: CR-08, R01, R09, S32, BRANCH-KEM-IDENTIFIER-CANONICAL-DECLARATION@v2, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID, BRANCH-MEMBER-DECLARATION-ACCESSORS-AND-COMPUTE-OUTPUTS@v2
 /// // Contract: canonical_declaration validates member invariants via KemMemberDeclaration::try_new and computes exact operation output slot forms for supported scopes.
 /// // Arrange: canonical KemMemberDeclaration for KemIdentifier::C12MpCat5.
 /// // Act: inspect geometry, hop-bound, and execution postures, and compute Encapsulate output forms under IdentityScope::Asset.
@@ -279,7 +281,7 @@ pub struct KemMemberDeclarationConstructorParams {
 /// );
 /// # Ok::<(), KemDeclarationError>(())
 /// ```
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KemMemberDeclaration {
     pub(super) identifier: KemIdentifier,
     pub(super) capability_choice: AlgebraicCapabilityChoice,
@@ -292,7 +294,7 @@ pub struct KemMemberDeclaration {
     pub(super) effect_posture: KemEffectPosture,
     pub(super) crash_repetition: KemCrashRepetition,
     pub(super) runtime_failure_posture: KemRuntimeFailurePosture,
-    pub(super) admitted_credential_forms: Vec<CredentialForm>,
+    pub(super) admitted_credential_forms: BTreeSet<CredentialForm>,
 }
 
 /// Two-arm return type for [`KemIdentifier::resolve_credential_form`] and [`KemMemberDeclaration::resolve_credential_form`].
@@ -417,10 +419,10 @@ pub enum KemDeclarationError {
     AdmittedCredentialFormsMismatch {
         /// Selected member identifier.
         identifier: KemIdentifier,
-        /// Canonical ordered credential forms required by `identifier`.
-        expected: Vec<CredentialForm>,
-        /// Mismatched credential-form list supplied to construction.
-        actual: Vec<CredentialForm>,
+        /// Canonical credential-form set required by `identifier`.
+        expected: BTreeSet<CredentialForm>,
+        /// Mismatched credential-form set supplied to construction.
+        actual: BTreeSet<CredentialForm>,
     },
     /// Requested `attempted_scope` is not supported by `identifier` (`CD-08`, `S32`).
     UnsupportedIdentityScopeForMember {

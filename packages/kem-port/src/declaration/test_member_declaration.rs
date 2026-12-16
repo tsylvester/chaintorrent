@@ -1,5 +1,6 @@
 //! Unit tests covering `KemMemberDeclaration` invariant checking, getters, compatibility predicates, output-slot form computation, and `KemDeclarationError` secret-free formatting and `Error::source` delegation.
 
+use std::collections::BTreeSet;
 use std::error::Error;
 
 use protocol_products::capsule_and_key_forms::{
@@ -124,33 +125,23 @@ fn kem_member_declaration_try_new_refuses_capability_construction_statement_coll
     );
 } // kem_member_declaration_try_new_refuses_capability_construction_statement_collaborator_and_scope_mismatches
 
-/// Covers: CR-08, R01, R09, S32, BRANCH-MEMBER-DECLARATION-GEOMETRY-POSTURE-OR-FORMS-MISMATCH
-/// Contract: KemMemberDeclaration::try_new refuses declarations whose ordered admitted_credential_forms slice disagrees with params.identifier.admitted_credential_forms().
-/// Arrange: empty, foreign-form, and reversed-order admitted_credential_forms fixtures built via build_kem_member_declaration_constructor_params.
+/// Covers: CR-08, R01, R09, S32, BRANCH-MEMBER-DECLARATION-GEOMETRY-POSTURE-OR-FORMS-MISMATCH@v2
+/// Contract: KemMemberDeclaration::try_new refuses declarations whose admitted_credential_forms set disagrees with params.identifier.admitted_credential_forms().
+/// Arrange: empty and foreign-form admitted_credential_forms fixtures built via build_kem_member_declaration_constructor_params.
 /// Act: invoke KemMemberDeclaration::try_new on each mismatched credential-forms fixture.
-/// Assert: all three calls fail with Err(AdmittedCredentialFormsMismatch) carrying the exact expected and actual CredentialForm vectors.
+/// Assert: both calls fail with Err(AdmittedCredentialFormsMismatch) carrying the exact expected and actual CredentialForm sets.
 #[test]
 fn kem_member_declaration_try_new_refuses_mismatched_admitted_credential_forms() {
     // Arrange
     let empty_forms = build_kem_member_declaration_constructor_params(
         KemMemberDeclarationConstructorParamsOverrides {
-            admitted_credential_forms: Some(vec![]),
+            admitted_credential_forms: Some(BTreeSet::new()),
             ..Default::default()
         },
     );
     let wrong_form = build_kem_member_declaration_constructor_params(
         KemMemberDeclarationConstructorParamsOverrides {
-            admitted_credential_forms: Some(vec![CredentialForm::C12MpCat3Asset]),
-            ..Default::default()
-        },
-    );
-    let reversed_forms = build_kem_member_declaration_constructor_params(
-        KemMemberDeclarationConstructorParamsOverrides {
-            identifier: Some(KemIdentifier::Bb1Bls12_381Arkworks),
-            admitted_credential_forms: Some(vec![
-                CredentialForm::BonehBoyenBls12_381Entitlement,
-                CredentialForm::BonehBoyenBls12_381Asset,
-            ]),
+            admitted_credential_forms: Some(BTreeSet::from([CredentialForm::C12MpCat3Asset])),
             ..Default::default()
         },
     );
@@ -158,42 +149,27 @@ fn kem_member_declaration_try_new_refuses_mismatched_admitted_credential_forms()
     // Act
     let empty_res = KemMemberDeclaration::try_new(empty_forms);
     let wrong_res = KemMemberDeclaration::try_new(wrong_form);
-    let reversed_res = KemMemberDeclaration::try_new(reversed_forms);
 
     // Assert
     assert_eq!(
         empty_res,
         Err(KemDeclarationError::AdmittedCredentialFormsMismatch {
             identifier: KemIdentifier::C12MpCat5,
-            expected: vec![CredentialForm::C12MpCat5Asset],
-            actual: vec![],
+            expected: BTreeSet::from([CredentialForm::C12MpCat5Asset]),
+            actual: BTreeSet::new(),
         })
     );
     assert_eq!(
         wrong_res,
         Err(KemDeclarationError::AdmittedCredentialFormsMismatch {
             identifier: KemIdentifier::C12MpCat5,
-            expected: vec![CredentialForm::C12MpCat5Asset],
-            actual: vec![CredentialForm::C12MpCat3Asset],
-        })
-    );
-    assert_eq!(
-        reversed_res,
-        Err(KemDeclarationError::AdmittedCredentialFormsMismatch {
-            identifier: KemIdentifier::Bb1Bls12_381Arkworks,
-            expected: vec![
-                CredentialForm::BonehBoyenBls12_381Asset,
-                CredentialForm::BonehBoyenBls12_381Entitlement,
-            ],
-            actual: vec![
-                CredentialForm::BonehBoyenBls12_381Entitlement,
-                CredentialForm::BonehBoyenBls12_381Asset,
-            ],
+            expected: BTreeSet::from([CredentialForm::C12MpCat5Asset]),
+            actual: BTreeSet::from([CredentialForm::C12MpCat3Asset]),
         })
     );
 } // kem_member_declaration_try_new_refuses_mismatched_admitted_credential_forms
 
-/// Covers: CD-08, CR-08, R01, R09, S32, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID, BRANCH-MEMBER-DECLARATION-ACCESSORS-AND-COMPUTE-OUTPUTS
+/// Covers: CD-08, CR-08, R01, R09, S32, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID, BRANCH-MEMBER-DECLARATION-ACCESSORS-AND-COMPUTE-OUTPUTS@v2
 /// Contract: validated KemMemberDeclaration instances expose read-only getters, compatibility predicates, credential-form resolution, and per-operation output slot form computation while refusing mismatched suites and unsupported scopes.
 /// Arrange: C12MpCat5, DualC12Bls12_381, and Bb1Bn254Halo2curves declarations built via build_kem_member_declaration.
 /// Act: query getters, admits_* predicates across admitted and counterfactual refused inputs, resolve_credential_form, and compute_output_slot_forms across supported and unsupported scopes.
@@ -262,7 +238,7 @@ fn kem_member_declaration_try_new_constructs_valid_declarations_and_computes_out
     );
     assert_eq!(
         cat5.admitted_credential_forms(),
-        &[CredentialForm::C12MpCat5Asset]
+        &BTreeSet::from([CredentialForm::C12MpCat5Asset])
     );
     assert!(cat5.admits_identity_scope(IdentityScope::Asset));
     assert!(!cat5.admits_identity_scope(IdentityScope::Entitlement));
@@ -412,8 +388,8 @@ fn kem_declaration_error_formats_secret_free_display_and_delegates_error_source(
         },
         KemDeclarationError::AdmittedCredentialFormsMismatch {
             identifier: KemIdentifier::C12MpCat5,
-            expected: vec![CredentialForm::C12MpCat5Asset],
-            actual: vec![CredentialForm::C12MpCat3Asset],
+            expected: BTreeSet::from([CredentialForm::C12MpCat5Asset]),
+            actual: BTreeSet::from([CredentialForm::C12MpCat3Asset]),
         },
         KemDeclarationError::UnsupportedIdentityScopeForMember {
             identifier: KemIdentifier::DualC12Bls12_381,

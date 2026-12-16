@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeSet;
+
 use protocol_products::compatibility_suite::{
     CompatibilityStatementFormDescriptor, SuiteKemConstructionIdentifier,
 };
@@ -98,8 +100,8 @@ pub struct KemMemberDeclarationConstructorParamsOverrides {
     pub crash_repetition: Option<KemCrashRepetition>,
     /// Optional replacement [`KemRuntimeFailurePosture`].
     pub runtime_failure_posture: Option<KemRuntimeFailurePosture>,
-    /// Optional replacement ordered [`CredentialForm`] vector.
-    pub admitted_credential_forms: Option<Vec<CredentialForm>>,
+    /// Optional replacement [`CredentialForm`] set.
+    pub admitted_credential_forms: Option<BTreeSet<CredentialForm>>,
 }
 
 /// Builds [`KemMemberDeclarationConstructorParams`] defaulting unoverridden fields to `identifier`'s canonical declaration invariants.
@@ -140,9 +142,13 @@ pub fn build_kem_member_declaration_constructor_params(
         runtime_failure_posture: overrides
             .runtime_failure_posture
             .unwrap_or(KemRuntimeFailurePosture::PreOutputRefusalWithSingleUseMoveRecovery),
-        admitted_credential_forms: overrides
-            .admitted_credential_forms
-            .unwrap_or_else(|| identifier.admitted_credential_forms().to_vec()),
+        admitted_credential_forms: overrides.admitted_credential_forms.unwrap_or_else(|| {
+            identifier
+                .admitted_credential_forms()
+                .iter()
+                .copied()
+                .collect()
+        }),
     }
 }
 

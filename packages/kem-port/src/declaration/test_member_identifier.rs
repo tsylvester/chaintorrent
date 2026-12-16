@@ -409,7 +409,7 @@ fn resolve_upstream_credential_form_surfaces_credential_forms_error_intact() {
     }
 } // resolve_upstream_credential_form_surfaces_credential_forms_error_intact
 
-/// Covers: CR-08, R01, R09, S32, BRANCH-KEM-IDENTIFIER-CANONICAL-DECLARATION
+/// Covers: CR-08, R01, R09, S32, BRANCH-KEM-IDENTIFIER-CANONICAL-DECLARATION@v2
 /// Contract: KemIdentifier::canonical_declaration constructs a validated KemMemberDeclaration for every closed member identifier.
 /// Arrange: independent seven-row literal expectation table across all seven closed KemIdentifier variants and all seven projected declaration fields.
 /// Act: invoke canonical_declaration() on each variant.
@@ -433,6 +433,7 @@ fn kem_identifier_canonical_declaration_constructs_valid_declaration_for_every_m
     };
     use KemSupportedScopes::{AssetAndEntitlement, AssetOnly, EntitlementOnly};
     use SuiteKemConstructionIdentifier::{AlternativeDDualC12MpBb1, Bb1DepthOne, C12Mp};
+    use std::collections::BTreeSet;
 
     // Arrange
     let dual_profile = KemCollaboratorProfile::DualCombiner {
@@ -564,6 +565,10 @@ fn kem_identifier_canonical_declaration_constructs_valid_declaration_for_every_m
             KemRuntimeFailurePosture::PreOutputRefusalWithSingleUseMoveRecovery,
             "{label}"
         );
-        assert_eq!(decl.admitted_credential_forms(), expected_forms, "{label}");
+        assert_eq!(
+            decl.admitted_credential_forms(),
+            &expected_forms.iter().copied().collect::<BTreeSet<_>>(),
+            "{label}"
+        );
     }
 } // kem_identifier_canonical_declaration_constructs_valid_declaration_for_every_member

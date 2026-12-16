@@ -443,7 +443,7 @@ impl KemIdentifier {
             crash_repetition: KemCrashRepetition::StatelessSafeRerun,
             runtime_failure_posture:
                 KemRuntimeFailurePosture::PreOutputRefusalWithSingleUseMoveRecovery,
-            admitted_credential_forms: self.admitted_credential_forms().to_vec(),
+            admitted_credential_forms: self.admitted_credential_forms().iter().copied().collect(),
         })
     }
 }

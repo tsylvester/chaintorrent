@@ -1,5 +1,6 @@
 //! Secret-free `std::fmt::Display` and `std::error::Error` implementations for [`KemDeclarationError`].
 
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
@@ -32,9 +33,9 @@ fn format_collaborator_profile(
     }
 }
 
-fn format_credential_form_list(
+fn format_credential_form_set(
     f: &mut Formatter<'_>,
-    forms: &[CredentialForm],
+    forms: &BTreeSet<CredentialForm>,
 ) -> std::fmt::Result {
     write!(f, "[")?;
     for (idx, form) in forms.iter().enumerate() {
@@ -184,9 +185,9 @@ impl Display for KemDeclarationError {
                     "kem member {} requires admitted credential forms ",
                     identifier.name()
                 )?;
-                format_credential_form_list(f, expected)?;
+                format_credential_form_set(f, expected)?;
                 write!(f, ", received ")?;
-                format_credential_form_list(f, actual)
+                format_credential_form_set(f, actual)
             }
             Self::UnsupportedIdentityScopeForMember {
                 identifier,

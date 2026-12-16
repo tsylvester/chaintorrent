@@ -8,7 +8,7 @@
 //! - `CR-08`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
-//! - Closed failure-classification identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`, `Display`), each exposing `ALL` and total lowercase snake-case `const fn name(self) -> &'static str` without declaring wire codes or boundary decoders (because error classifications are in-memory failure values that are never persisted in outcome records or reconstructed from stored codes):
+//! - Closed failure-classification identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`), each exposing `ALL` in strictly ascending `Ord` order and total lowercase snake-case `const fn name(self) -> &'static str` without declaring wire codes or boundary decoders (because error classifications are in-memory failure values that are never persisted in outcome records or reconstructed from stored codes):
 //!   - `KemDisposition` (`ValueRefusal`, `PreEffectFailure`, `SettledPostEffectFailure`, `AmbiguousInFlightFailure`, spellings `"value_refusal"`, `"pre_effect_failure"`, `"settled_post_effect_failure"`, `"ambiguous_in_flight_failure"`), exposing `const fn is_pre_effect(self) -> bool` and `const fn admits_single_use_recovery(self) -> bool` returning `true` on `ValueRefusal` and `PreEffectFailure` and `false` on `SettledPostEffectFailure` and `AmbiguousInFlightFailure`.
 //!   - `KemRefusalKind` (`ReceiptFormRefusal`, `UnselectedIdentifier`, `ReplayedFailure`, `LiveLeaseConflict`, `KeyPayloadMismatch`, `AlreadyClaimedSingleUseOutput`, spellings `"receipt_form_refusal"`, `"unselected_identifier"`, `"replayed_failure"`, `"live_lease_conflict"`, `"key_payload_mismatch"`, `"already_claimed_single_use_output"`), exposing `const fn admits_single_use_recovery(self) -> bool` returning `true` on `ReceiptFormRefusal`, `UnselectedIdentifier`, `LiveLeaseConflict`, and `KeyPayloadMismatch`, and `false` on `ReplayedFailure` and `AlreadyClaimedSingleUseOutput` (because `ReplayedFailure` returned any unconsumed single-use wrappers on the initial refusal and `AlreadyClaimedSingleUseOutput` arises only after a committed settlement erased the custodied input and delivered the recorded single-use output once).
 //!   - `KemErrorCauseKind` (`MemberSource`, `RefusalDetail`, spellings `"member_source"`, `"refusal_detail"`) classifying the two closed family-level cause arms without text comparison.
@@ -217,3 +217,10 @@
 //!   Decision: compares `disposition`, outer `cause` (`KemErrorCause::eq`, ignoring opaque member error payloads while comparing `KemErrorCauseKind` and `KemRefusalDetail`), and `unconsumed_single_use` (via `KemUnconsumedInput`'s constant-time `PartialEq`).
 //!   Dependency: `KemDisposition::eq`, `KemErrorCause::eq`, and `KemUnconsumedInput::eq`.
 //!   Outcome: returns `true` if and only if `disposition`, outer `cause`, and `unconsumed_single_use` all compare equal, and `false` otherwise.
+//!
+//! Branches (canonical closed-set ordering across `KemDisposition`, `KemRefusalKind`, `KemErrorCauseKind`, and `KemSingleUseProductKind`):
+//! - `BRANCH-CLOSED-SET-ORDER`:
+//!   Condition: closed-set values in `error` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`.
+//!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice.
+//!   Dependency: none.
+//!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
