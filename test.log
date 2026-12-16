@@ -1,55 +1,62 @@
-   Compiling proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-proof-port-error\packages\proof-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.96s
-     Running unittests src\lib.rs (.agent\worktrees\impl-proof-port-error\target\debug\deps\proof_port-1b2f0adcd5852c2d.exe)
+   Compiling chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-error\packages\chain-forms-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.20s
+     Running unittests src\lib.rs (.agent\worktrees\impl-chain-forms-port-error\target\debug\deps\chain_forms_port-f2d23b842f7d3f6c.exe)
 
-running 32 tests
-test declaration::test_posture_and_soundness::lnp22_qrom_soundness_profile_enforces_unit_relaxation_four_rounds_512_bits_and_zero_outer_repetition ... ok
-test declaration::test_posture_and_soundness::delivery_proof_operation_kind_gates_purposes_and_projects_execution_posture ... ok
-test declaration::test::closed_declaration_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns ... ok
-test declaration::test::delivery_proof_identifier_projects_algebra_constructions_collaborators_and_transfer_secrets ... ok
-test error::test::error_context_none_sets_every_optional_stage_field_to_none ... ok
-test declaration::test_errors::declaration_error_display_and_source_cover_all_twenty_one_variants_and_thread_safety ... ok
-test error::test::dispositions_project_distinct_canonical_snake_case_spellings ... ok
-test error::test::closed_dispositions_order_strictly_across_all_and_btreeset ... ok
-test declaration::test_resolution_and_errors::resolve_slot_profile_refuses_unadmitted_forms_chain_pq_on_classical_entitlement_grant_and_purpose_mismatches ... ok
-test error::test::parameterized_slot_forms_and_optional_records_order_deterministically ... ok
-test declaration::test_declarations::member_declaration_try_new_refuses_soundness_algebra_empty_set_construction_and_collaborator_violations ... ok
-test declaration::test_resolution_and_errors::resolve_slot_profile_resolves_unchained_chained_conjunctive_and_verify_profiles_and_output_projections ... ok
-test error::test::post_custody_dispositions_report_zero_single_use_inputs_and_active_or_settled_effect ... ok
-test declaration::test_ordering::closed_set_identifiers_and_ordered_declaration_records_obey_canonical_ord ... ok
-test declaration::test_declarations::canonical_member_declarations_project_getters_form_membership_intervals_and_wrapper_descriptors ... ok
-test error::test::pre_effect_dispositions_preserve_single_use_inputs_and_report_zero_effect ... ok
-test error::test::refusal_detail_display_renders_secret_free_closed_identifiers_and_outcome_metadata ... ok
-test error::test::slot_form_descriptors_project_kind_names_and_secret_free_display_summaries ... ok
-test error::test_error::error_new_post_custody_member_source_binds_empty_unconsumed_inputs ... ok
-test error::test_error::error_new_replayed_and_claimed_refusals_yield_zero_single_use_wrappers ... ok
-test error::test_error::family_refusal_cause_borrows_detail_and_reports_no_opaque_member_source ... ok
-test error::test_error::opaque_member_cause_exposes_std_error_source_and_typed_downcasting ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_none_reports_empty_and_all_none_descriptors ... ok
-test error::test_unconsumed_inputs::populated_unconsumed_inputs_project_slot_form_descriptors_without_consuming_wrappers ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_emit_form_descriptors_without_secret_bytes ... ok
-test error::test_error_diagnostics_and_equality::error_debug_and_display_render_secret_free_diagnostics_for_member_and_refusal_causes ... ok
-test error::test_error_diagnostics_and_equality::outer_error_equality_matches_across_distinct_opaque_sources_and_identical_refusal_details ... ok
-test error::test_error_diagnostics_and_equality::outer_error_equality_detects_disposition_context_descriptor_cause_arm_and_detail_mismatches ... ok
-test error::test_error::error_new_pre_effect_member_source_preserves_opaque_source_and_unconsumed_inputs ... ok
-test error::test_error::error_new_pre_effect_family_refusals_map_dispositions_details_and_unconsumed_inputs ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_ct_eq_matches_identical_bundles_and_rejects_presence_form_or_secret_differences ... ok
-test declaration::test_proptest::seeded_stage_plan_strategies_resolve_valid_slot_profiles_across_all_members ... ok
+running 39 tests
+test declaration::test::closed_identifiers_project_distinct_canonical_spellings_and_nonzero_wire_codes ... ok
+test declaration::test::closed_identifiers_admit_every_declared_spelling_and_wire_code ... ok
+test declaration::test::closed_identifiers_refuse_unknown_spellings_and_reserved_or_out_of_range_wire_codes ... ok
+test declaration::test::member_identifier_projects_bijective_suite_and_chain_forms ... ok
+test declaration::test::member_identifier_enforces_capability_statement_and_signer_authority_predicates ... ok
+test declaration::test_descriptors_and_plan::delivery_transcript_form_resolve_admits_supported_pairs_and_refuses_classical_on_pq ... ok
+test declaration::test_conformance_and_errors::upstream_wrapping_declaration_errors_preserve_exact_typed_error_sources ... ok
+test declaration::test::word_layout_projects_widths_and_enforces_positive_checked_rem_alignment ... ok
+test declaration::test_descriptors_and_plan::form_descriptors_project_deterministic_layout_width_and_slot_properties ... ok
+test declaration::test_closed_set_order::all_closed_sets_and_static_declaration_tables_obey_canonical_ord_and_wire_code_order ... ok
+test declaration::test_descriptors_and_plan::form_descriptors_round_trip_spellings_and_wire_codes_and_refuse_unknown_boundaries ... ok
+test declaration::test_descriptors_and_plan::pop_transcript_form_resolve_enforces_recipient_only_and_post_quantum_rules ... ok
+test declaration::test_descriptors_and_plan::plan_params_and_member_declarations_validate_canonical_projections_and_refuse_tampering ... ok
+test declaration::test_conformance_and_errors::domain_local_declaration_and_conformance_errors_render_secret_free_messages_with_no_source ... ok
+test declaration::test_intent_transcript::intent_transcript_try_new_refuses_form_and_caip2_namespace_mismatches ... ok
+test declaration::test_intent_transcript::intent_transcript_try_new_refuses_invalid_fields_digests_bounds_and_unaligned_wire_bytes ... ok
+test error::test::closed_error_identifiers_admit_every_declared_name_and_wire_code ... ok
+test declaration::test_intent_transcript::intent_transcript_round_trips_both_forms_projects_single_use_and_refuses_malformed_wire_frames ... ok
+test error::test::closed_error_identifiers_refuse_unrecognized_names_and_invalid_wire_codes ... ok
+test declaration::test_statement_transcript::statement_transcript_try_new_refuses_form_source_and_purpose_mismatches ... ok
+test error::test::closed_error_identifiers_project_canonical_spellings_wire_codes_and_display ... ok
+test error::test::dispositions_partition_pre_effect_single_use_recovery_eligibility ... ok
+test error::test::closed_sets_and_context_descriptors_obey_canonical_ord_and_wire_code_order ... ok
+test error::test::identifier_refusal_and_sample_member_errors_render_secret_free_diagnostics_with_no_error_source ... ok
+test error::test::member_and_stage_key_contexts_project_optional_attribution ... ok
+test error::test::refusal_details_classify_single_use_recovery_eligibility ... ok
+test error::test_error_and_recovery::chain_forms_error_new_without_input_recovery_exposes_context_refusal_detail_and_none_source ... ok
+test error::test_error_and_recovery::chain_forms_error_debug_and_display_render_secret_free_context_and_descriptors ... ok
+test error::test_error_and_recovery::chain_forms_error_new_pre_effect_recovered_preserves_opaque_member_source_and_downcasting ... ok
+test error::test_error_and_recovery::outer_equality_matches_equivalent_structures_ignoring_opaque_payloads_and_detects_mismatches ... ok
+test error::test_single_use_and_causes::cause_constructors_preserve_member_errors_and_convert_pre_effect_causes ... ok
+test declaration::test_statement_transcript::statement_transcript_try_new_refuses_invalid_fields_transitions_digests_and_unaligned_slices ... ok
+test declaration::test_statement_transcript::statement_transcript_round_trips_all_ten_forms_and_refuses_malformed_wire_frames ... ok
+test error::test_single_use_and_causes::single_use_input_debug_and_display_emit_only_form_descriptors_without_payload_bytes ... ok
+test error::test_single_use_and_causes::single_use_input_projects_boundary_wrapper_signed_intent_and_claim_voucher_descriptors ... ok
+test error::test_error_and_recovery::chain_forms_error_extracts_unconsumed_single_use_inputs_and_parts_by_move ... ok
+test error::test_single_use_and_causes::single_use_input_constant_time_equality_matches_identical_wrappers_and_rejects_mismatches ... ok
+test declaration::test_conformance_and_errors::conformance_runner_replays_regressions_detects_counterexamples_and_verifies_all_twelve_forms ... ok
+test declaration::test_intent_transcript::transcript_products_compute_chunk_folded_keyed_digests_and_enforce_context_and_key_bounds ... ok
 
-test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-   Doc-tests proof_port
+   Doc-tests chain_forms_port
 
 running 8 tests
-test packages\proof-port\src\error\interface.rs - error::interface::DeliveryProofError (line 307) ... ok
-test packages\proof-port\src\declaration\interface_error.rs - declaration::interface_error::DeliveryProofDeclarationError (line 21) ... ok
-test packages\proof-port\src\error\interface.rs - error::interface::DeliveryProofDisposition (line 35) ... ok
-test packages\proof-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::DeliveryProofMemberDeclaration (line 301) ... ok
-test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofIdentifier (line 136) ... ok
-test packages\proof-port\src\error\interface.rs - error::interface::DeliveryProofSlotFormDescriptor (line 86) ... ok
-test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofOperationKind (line 192) ... ok
-test packages\proof-port\src\declaration\interface.rs - declaration::interface::Lnp22QromSoundnessProfile (line 52) ... ok
+test packages\chain-forms-port\src\declaration\interface.rs - declaration::interface::ChainFormsIdentifier (line 162) ... ok
+test packages\chain-forms-port\src\declaration\interface_products.rs - declaration::interface_products::ChainIntentTranscriptProduct (line 311) ... ok
+test packages\chain-forms-port\src\error\interface.rs - error::interface::ChainFormsError (line 381) ... ok
+test packages\chain-forms-port\src\declaration\interface_plan_and_decl.rs - declaration::interface_plan_and_decl::ChainFormsPlanParams (line 92) ... ok
+test packages\chain-forms-port\src\declaration\interface.rs - declaration::interface::ChainWordLayout (line 211) ... ok
+test packages\chain-forms-port\src\error\interface.rs - error::interface::ChainFormsSingleUseInput (line 246) ... ok
+test packages\chain-forms-port\src\declaration\interface.rs - declaration::interface::ChainDeliveryTranscriptFormDescriptor (line 296) ... ok
+test packages\chain-forms-port\src\error\interface.rs - error::interface::ChainFormsDisposition (line 36) ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 4.60s; merged doctests compilation took 4.40s
+all doctests ran in 3.91s; merged doctests compilation took 3.78s

@@ -224,3 +224,286 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod diagnostics_and_equality;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_and_recovery;
+#[cfg(test)]
+mod test_single_use_and_causes;
+
+use std::error::Error;
+
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
+use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretFormDescriptor};
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use protocol_products::intent_and_voucher_forms::{
+    ClaimVoucherFormDescriptor, SignedIntentFormDescriptor,
+};
+
+use crate::declaration::{ChainFormsIdentifier, ChainFormsOperationKind};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::SampleChainFormsMemberError;
+pub use self::interface::{
+    ChainFormsDisposition, ChainFormsDispositionAdmissionReturn, ChainFormsError,
+    ChainFormsErrorCause, ChainFormsErrorContext, ChainFormsErrorDomain,
+    ChainFormsErrorDomainAdmissionReturn, ChainFormsErrorIdentifierError, ChainFormsErrorParams,
+    ChainFormsErrorParts, ChainFormsFailureClassification, ChainFormsInputSlot,
+    ChainFormsInputSlotAdmissionReturn, ChainFormsMemberContext, ChainFormsPreEffectCause,
+    ChainFormsPreEffectDisposition, ChainFormsPreEffectDispositionAdmissionReturn,
+    ChainFormsRefusalDetail, ChainFormsSingleUseInput, ChainFormsSingleUseInputKind,
+    ChainFormsSingleUseInputKindAdmissionReturn, ChainFormsStageKeyContext,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChainFormsErrorContextOverrides, ChainFormsErrorParamsOverrides, ChainFormsErrorPartsOverrides,
+    SampleChainFormsMemberErrorOverrides, build_chain_forms_error, build_chain_forms_error_context,
+    build_chain_forms_error_params, build_chain_forms_error_parts,
+    build_sample_chain_forms_member_error,
+};
+
+impl ChainFormsMemberContext {
+    /// Projects the selected [`ChainFormsIdentifier`] when bound, or `None` for [`Self::Unbound`].
+    #[must_use]
+    pub const fn identifier(self) -> Option<ChainFormsIdentifier> {
+        match self {
+            Self::Unbound => None,
+            Self::Selected(identifier) => Some(identifier),
+        }
+    }
+}
+
+impl ChainFormsStageKeyContext {
+    /// Borrows the bound [`StageIdempotencyKey`] when present, or `None` for [`Self::Absent`].
+    #[must_use]
+    pub const fn stage_key(&self) -> Option<&StageIdempotencyKey> {
+        match self {
+            Self::Absent => None,
+            Self::Bound(key) => Some(key),
+        }
+    }
+}
+
+impl ChainFormsRefusalDetail {
+    /// Evaluates whether this family refusal detail occurred prior to durable input custody and therefore admits single-use input recovery.
+    #[must_use]
+    pub const fn admits_single_use_recovery(&self) -> bool {
+        match self {
+            Self::ReceiptFormRefusal { .. }
+            | Self::UnselectedIdentifier { .. }
+            | Self::LiveLeaseConflict
+            | Self::KeyPayloadMismatch => true,
+            Self::ReplayedFailure { .. } | Self::AlreadyClaimedSingleUseOutput => false,
+        }
+    }
+}
+
+impl ChainFormsSingleUseInput {
+    /// Classifies which single-use input container variant `self` holds without consuming `self`.
+    #[must_use]
+    pub const fn kind(&self) -> ChainFormsSingleUseInputKind {
+        match self {
+            Self::BoundaryWrapper(_) => ChainFormsSingleUseInputKind::BoundaryWrapper,
+            Self::SignedIntent(_) => ChainFormsSingleUseInputKind::SignedIntent,
+            Self::ClaimVoucher(_) => ChainFormsSingleUseInputKind::ClaimVoucher,
+        }
+    }
+
+    /// Projects the raw boundary [`SingleUseFormDescriptor`] on [`Self::BoundaryWrapper`], or `None` on product variants.
+    #[must_use]
+    pub fn single_use_form_descriptor(&self) -> Option<SingleUseFormDescriptor> {
+        match self {
+            Self::BoundaryWrapper(wrapper) => Some(wrapper.form_descriptor()),
+            Self::SignedIntent(_) | Self::ClaimVoucher(_) => None,
+        }
+    }
+
+    /// Projects the underlying [`SecretFormDescriptor`] on a secret-backed [`Self::BoundaryWrapper`], or `None` otherwise.
+    #[must_use]
+    pub fn secret_form_descriptor(&self) -> Option<SecretFormDescriptor> {
+        match self {
+            Self::BoundaryWrapper(wrapper) => wrapper.form_descriptor().secret_form(),
+            Self::SignedIntent(_) | Self::ClaimVoucher(_) => None,
+        }
+    }
+
+    /// Projects the [`SecretCustodyClass`] on a secret-backed [`Self::BoundaryWrapper`], or `None` otherwise.
+    #[must_use]
+    pub fn secret_custody_class(&self) -> Option<SecretCustodyClass> {
+        match self {
+            Self::BoundaryWrapper(wrapper) => wrapper.form_descriptor().custody_class(),
+            Self::SignedIntent(_) | Self::ClaimVoucher(_) => None,
+        }
+    }
+
+    /// Projects the [`SignedIntentFormDescriptor`] on [`Self::SignedIntent`], or `None` on other variants.
+    #[must_use]
+    pub const fn signed_intent_form_descriptor(&self) -> Option<SignedIntentFormDescriptor> {
+        match self {
+            Self::SignedIntent(product) => Some(product.form_descriptor()),
+            Self::BoundaryWrapper(_) | Self::ClaimVoucher(_) => None,
+        }
+    }
+
+    /// Projects the [`ClaimVoucherFormDescriptor`] on [`Self::ClaimVoucher`], or `None` on other variants.
+    #[must_use]
+    pub const fn claim_voucher_form_descriptor(&self) -> Option<ClaimVoucherFormDescriptor> {
+        match self {
+            Self::ClaimVoucher(product) => Some(product.form_descriptor()),
+            Self::BoundaryWrapper(_) | Self::SignedIntent(_) => None,
+        }
+    }
+}
+
+impl ChainFormsErrorCause {
+    /// Boxes any thread-safe concrete member error intact without lossy conversion or `Arc`/`Rc` reference sharing.
+    #[must_use]
+    pub fn from_member_error<E: Error + Send + Sync + 'static>(error: E) -> Self {
+        Self::MemberSource(Box::new(error))
+    }
+}
+
+impl ChainFormsPreEffectCause {
+    /// Boxes any thread-safe concrete pre-effect member error intact without lossy conversion or `Arc`/`Rc` reference sharing.
+    #[must_use]
+    pub fn from_member_error<E: Error + Send + Sync + 'static>(error: E) -> Self {
+        Self::MemberSource(Box::new(error))
+    }
+
+    /// Converts this compile-time pre-effect cause into its equivalent [`ChainFormsErrorCause`].
+    #[must_use]
+    pub fn into_error_cause(self) -> ChainFormsErrorCause {
+        match self {
+            Self::MemberSource(source) => ChainFormsErrorCause::MemberSource(source),
+            Self::ReceiptFormRefusal { expected_slot } => {
+                ChainFormsErrorCause::RefusalDetail(ChainFormsRefusalDetail::ReceiptFormRefusal {
+                    expected_slot,
+                })
+            }
+            Self::UnselectedIdentifier { identifier } => {
+                ChainFormsErrorCause::RefusalDetail(ChainFormsRefusalDetail::UnselectedIdentifier {
+                    identifier,
+                })
+            }
+            Self::LiveLeaseConflict => {
+                ChainFormsErrorCause::RefusalDetail(ChainFormsRefusalDetail::LiveLeaseConflict)
+            }
+            Self::KeyPayloadMismatch => {
+                ChainFormsErrorCause::RefusalDetail(ChainFormsRefusalDetail::KeyPayloadMismatch)
+            }
+        }
+    }
+}
+
+impl ChainFormsError {
+    /// Constructs a [`ChainFormsError`] totally from compile-time partitioned [`ChainFormsErrorParams`].
+    #[must_use]
+    pub fn new(params: ChainFormsErrorParams) -> Self {
+        match params.classification {
+            ChainFormsFailureClassification::WithoutInputRecovery { disposition, cause } => Self {
+                disposition,
+                context: params.context,
+                cause,
+                unconsumed_inputs: Vec::new(),
+            },
+            ChainFormsFailureClassification::PreEffectRecovered {
+                disposition,
+                cause,
+                unconsumed_inputs,
+            } => Self {
+                disposition: disposition.into_disposition(),
+                context: params.context,
+                cause: cause.into_error_cause(),
+                unconsumed_inputs,
+            },
+        }
+    }
+
+    /// Returns the concrete-independent [`ChainFormsDisposition`] classifying this failure.
+    #[must_use]
+    pub const fn disposition(&self) -> ChainFormsDisposition {
+        self.disposition
+    }
+
+    /// Returns the complete [`ChainFormsErrorContext`] attributing member, operation, and stage key.
+    #[must_use]
+    pub const fn context(&self) -> ChainFormsErrorContext {
+        self.context
+    }
+
+    /// Returns the [`ChainFormsMemberContext`] attributing member selection (`Unbound` or `Selected`).
+    #[must_use]
+    pub const fn member(&self) -> ChainFormsMemberContext {
+        self.context.member
+    }
+
+    /// Returns the [`ChainFormsOperationKind`] during which this failure occurred.
+    #[must_use]
+    pub const fn operation(&self) -> ChainFormsOperationKind {
+        self.context.operation
+    }
+
+    /// Returns the [`ChainFormsStageKeyContext`] (`Absent` or `Bound`) attached to this failure.
+    #[must_use]
+    pub const fn stage_key(&self) -> ChainFormsStageKeyContext {
+        self.context.stage_key
+    }
+
+    /// Borrows the [`ChainFormsRefusalDetail`] when this failure originated in a family-level refusal, or `None` when backed by a member error source.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&ChainFormsRefusalDetail> {
+        match &self.cause {
+            ChainFormsErrorCause::MemberSource(_) => None,
+            ChainFormsErrorCause::RefusalDetail(detail) => Some(detail),
+        }
+    }
+
+    /// Borrows the opaque concrete member error when present, or `None` when backed by a [`ChainFormsRefusalDetail`].
+    #[must_use]
+    pub fn member_source(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
+        match &self.cause {
+            ChainFormsErrorCause::MemberSource(source) => Some(&**source),
+            ChainFormsErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Recovers the concrete member error `&E` by shared reference when `self` carries a [`ChainFormsErrorCause::MemberSource`] of runtime type `E`.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        match &self.cause {
+            ChainFormsErrorCause::MemberSource(source) => {
+                <dyn Error + 'static>::downcast_ref::<E>(&**source)
+            }
+            ChainFormsErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Borrows the slice of unconsumed move-only single-use inputs preserved across pre-effect refusals without consuming them.
+    #[must_use]
+    pub fn unconsumed_single_use_inputs(&self) -> &[ChainFormsSingleUseInput] {
+        &self.unconsumed_inputs
+    }
+
+    /// Consumes `self` by value and returns all unconsumed move-only single-use inputs intact.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> Vec<ChainFormsSingleUseInput> {
+        self.unconsumed_inputs
+    }
+
+    /// Decomposes `self` by value into [`ChainFormsErrorParts`] preserving disposition, context, cause, and unconsumed single-use inputs together.
+    #[must_use]
+    pub fn into_parts(self) -> ChainFormsErrorParts {
+        ChainFormsErrorParts {
+            disposition: self.disposition,
+            context: self.context,
+            cause: self.cause,
+            unconsumed_inputs: self.unconsumed_inputs,
+        }
+    }
+}
