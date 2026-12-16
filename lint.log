@@ -1,2 +1,9 @@
     Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.45s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-port-call\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-port-call\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-port-call\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-port-call\packages\idempotency-store-port)
+    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-filesystem-port-call\packages\filesystem-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.19s
