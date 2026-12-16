@@ -24,6 +24,7 @@ idempotency-store-port = { path = "../idempotency-store-port" }
 proptest = { version = "1.11", optional = true, default-features = false, features = ["std"] }
 protocol-products = { path = "../protocol-products" }
 subtle = { version = "2.6", optional = true }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 boundary-wrappers = { path = "../boundary-wrappers", features = ["test-support"] }
