@@ -1,3 +1,5 @@
     Blocking waiting for file lock on package cache
-    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-port-port\packages\filesystem-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.36s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.85s
