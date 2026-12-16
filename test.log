@@ -1,45 +1,41 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-decl\packages\cipher-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.97s
-     Running unittests src\lib.rs (.agent\worktrees\impl-cipher-port-decl\target\debug\deps\cipher_port-b1b97dd6e0ab5247.exe)
+   Compiling idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-decl\packages\idempotency-store-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 31s
+     Running unittests src\lib.rs (.agent\worktrees\impl-idempotency-store-port-decl\target\debug\deps\idempotency_store_port-30cb39b9b8853db5.exe)
 
-running 22 tests
-test declaration::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
-test declaration::test::closed_identifiers_refuse_unknown_names_and_reserved_or_out_of_range_wire_codes ... ok
-test declaration::test_counter_and_window::counter_block_refuses_32bit_counter_overflow_under_96_32_layout ... ok
-test declaration::test_counter_and_window::counter_block_packs_disjoint_iv_and_big_endian_counter_fields_across_layouts ... ok
-test declaration::test_counter_and_window::counter_window_bounds_guard_refuses_extent_and_counter_overflows ... ok
-test declaration::test_counter_and_window::counter_block_advance_preserves_iv_bytes_and_refuses_layout_wraparound ... ok
-test declaration::test_counter_and_window::counter_window_refuses_layout_length_group_range_offset_alignment_and_containment_violations ... ok
-test declaration::test::closed_identifiers_expose_distinct_spellings_nonzero_wire_codes_and_projections ... ok
-test declaration::test_counter_and_window::counter_window_resolves_2_pow_68_ceiling_and_final_truncation_and_guards_block_offsets ... ok
-test declaration::test_descriptors_and_declaration::form_descriptors_and_plan_params_project_metadata_and_admit_or_refuse_boundaries ... ok
-test declaration::test_conformance_and_order::closed_sets_and_ordered_records_obey_canonical_derived_total_order ... ok
-test declaration::test_products_iv::cipher_iv_product_decode_receipt_enforces_framing_and_domain_invariants ... ok
-test declaration::test_digest_and_error::declaration_and_conformance_errors_format_secret_free_diagnostics_and_preserve_sources ... ok
-test declaration::test_products_iv::single_use_cipher_iv_encode_and_borrow_decode_preserve_move_only_custody ... ok
-test declaration::test_products_iv::single_use_cipher_iv_commit_recovers_unconsumed_on_refusal_and_omits_payload_in_diagnostics ... ok
-test declaration::test_descriptors_and_declaration::member_declaration_enforces_invariants_and_operation_slot_admissions ... ok
-test declaration::test_products_iv::cipher_iv_product_try_new_validates_form_and_deployment_id_and_encodes_v1_frames ... ok
-test declaration::test_products_slice_and_digest::cipher_slice_decode_receipt_and_view_window_validation_enforce_all_wire_and_counter_rules ... ok
-test declaration::test_products_slice_and_digest::cipher_slice_product_try_new_enforces_identity_alignment_group_and_counter_bounds ... ok
-test declaration::test_digest_and_error::product_keyed_digest_chunks_large_slices_and_enforces_context_and_key_bounds ... ok
-test declaration::test_conformance_and_order::proptest_valid_and_malformed_generators_satisfy_form_contracts ... ok
-test declaration::test_conformance_and_order::form_conformance_runner_replays_regressions_and_verifies_all_product_forms ... ok
+running 17 tests
+test declaration::test::table_scope_isolation_and_operation_fixed_table_projections_hold ... ok
+test declaration::test_custody_and_dedup::encrypted_custody_slot_record_enforces_at_rest_encryption_and_length_bounds ... ok
+test declaration::test_custody_and_dedup::single_use_custody_slot_form_enforces_custody_class_and_projects_encryption_and_scope ... ok
+test declaration::test_outcomes_and_saga::outcome_output_slot_declarations_and_record_forms_enforce_custody_and_slot_ordering ... ok
+test declaration::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs ... ok
+test declaration::test_forms_and_declaration::input_output_form_projections_and_holder_plan_params_enforce_table_consistency ... ok
+test declaration::test_timing_and_fingerprint::idempotency_namespace_enforces_length_and_canonical_syntax ... ok
+test declaration::test_timing_and_fingerprint::input_fingerprint_forms_slots_and_records_enforce_bounds_and_ascending_indices ... ok
+test declaration::test_timing_and_fingerprint::lease_and_retention_bounds_enforce_ceilings_and_admit_inclusive_windows ... ok
+test declaration::test_deduplication::service_deduplication_forms_and_identities_enforce_authority_and_project_metadata ... ok
+test declaration::test_outcomes_and_saga::idempotency_outcome_record_enforces_scope_causality_slot_alignment_and_form_matching ... ok
+test declaration::test_timing_and_fingerprint::retention_and_lease_policy_enforces_bounds_and_checked_deadline_addition ... ok
+test declaration::test_forms_and_declaration::idempotency_store_declaration_enforces_capabilities_ceilings_and_mandatory_encryption ... ok
+test declaration::test::closed_set_types_maintain_canonical_total_order_and_btree_reproducibility ... ok
+test declaration::test_saga::saga_stage_entries_and_run_progress_records_enforce_scopes_correlation_and_escalation ... ok
+test declaration::test_custody_and_dedup::single_use_custody_value_and_slot_preserve_secret_safety_and_pre_custody_move_recovery ... ok
+test declaration::test_forms_and_declaration::seeded_proptest_strategies_emit_valid_multi_sample_forms_and_records ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-   Doc-tests cipher_port
+   Doc-tests idempotency_store_port
 
 running 4 tests
-test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherIvProduct (line 116) ... ok
-test packages\cipher-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CipherIdentifier (line 67) ... ok
-test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherSliceProduct (line 272) ... ok
-test packages\cipher-port\src\declaration\interface.rs - declaration::interface::CipherCounterBlock (line 195) ... ok
+test packages\idempotency-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IdempotencyNamespace (line 192) ... ok
+test packages\idempotency-store-port\src\declaration\interface_records_and_error.rs - declaration::interface_records_and_error::IdempotencyOutcomeRecord (line 92) ... ok
+test packages\idempotency-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IdempotencyStoreIdentifier (line 74) ... ok
+test packages\idempotency-store-port\src\declaration\interface_slots_and_dedup.rs - declaration::interface_slots_and_dedup::SingleUseCustodySlot (line 121) ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 3.58s; merged doctests compilation took 3.44s
+all doctests ran in 5.71s; merged doctests compilation took 5.58s

@@ -26,20 +26,22 @@
 //!   - `LeaseDurationBounds` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `min_millis: u64`, `max_millis: u64`, constructed via `LeaseDurationBounds::try_new(params: LeaseDurationBoundsConstructorParams) -> LeaseDurationBoundsReturn` enforcing `MIN_LEASE_DURATION_MILLIS <= min_millis <= max_millis <= MAX_LEASE_DURATION_MILLIS`, exposing `const fn min_millis(self) -> u64`, `const fn max_millis(self) -> u64`, and `const fn admits(self, lease_duration_millis: u64) -> bool`).
 //!   - `RetentionBounds` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `min_millis: u64`, `max_millis: u64`, constructed via `RetentionBounds::try_new(params: RetentionBoundsConstructorParams) -> RetentionBoundsReturn` enforcing `MIN_RETENTION_DURATION_MILLIS <= min_millis <= max_millis <= MAX_RETENTION_DURATION_MILLIS`, exposing `const fn min_millis(self) -> u64`, `const fn max_millis(self) -> u64`, and `const fn admits(self, retention_duration_millis: u64) -> bool`).
 //!   - `RetentionAndLeasePolicy` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `lease_duration_millis: u64`, `retention_duration_millis: u64`), constructed via `RetentionAndLeasePolicy::try_new(params: RetentionAndLeasePolicyConstructorParams) -> RetentionAndLeasePolicyReturn`:
-//!     Enforces global lease and retention ceilings plus `retention_duration_millis >= lease_duration_millis` (preventing retention expiry from evicting a record or its single-use custody while its in-flight fencing lease remains live), and exposes `lease_duration_millis`, `retention_duration_millis`, `validate_against_bounds`, `lease_expires_at_unix_millis(self, granted_at_unix_millis: u64) -> TimestampDeadlineReturn`, and `retention_expires_at_unix_millis(self, settled_at_unix_millis: u64) -> TimestampDeadlineReturn` (`Result<u64, IdempotencyStoreDeclarationError>`, refusing timestamps below `MIN_ISSUED_AT_UNIX_MILLIS` from [`boundary_wrappers::idempotency_primitives`] and computing deadlines via `u64::checked_add`).
+//!     - Enforces global lease and retention ceilings plus `retention_duration_millis >= lease_duration_millis` (preventing retention expiry from evicting a record or its single-use custody while its in-flight fencing lease remains live), exposing `const fn lease_duration_millis(self) -> u64`, `const fn retention_duration_millis(self) -> u64`, and `const` `RetentionAndLeasePolicy::validate_against_bounds(self, lease_bounds: LeaseDurationBounds, retention_bounds: RetentionBounds) -> RetentionAndLeasePolicyReturn`.
+//!     - Computes checked expiry deadlines via `const fn lease_expires_at_unix_millis(self, granted_at_unix_millis: u64) -> TimestampDeadlineReturn` and `const fn retention_expires_at_unix_millis(self, settled_at_unix_millis: u64) -> TimestampDeadlineReturn` (`Result<u64, IdempotencyStoreDeclarationError>`, refusing timestamps below `MIN_ISSUED_AT_UNIX_MILLIS` from [`boundary_wrappers::idempotency_primitives`] and computing deadlines via `u64::checked_add`).
 //! - Keyed-digest input fingerprint slot declarations over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`boundary_wrappers::idempotency_primitives`]:
 //!   - Closed slot-source form descriptor `InputFingerprintSlotForm` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) enumerating `PublicProductEncoding { declared_max_encoded_bytes: usize }` (bounded to `1..=MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH`), `SecretWrapperDigest { secret_form: SecretFormDescriptor }` (over `SecretFormDescriptor` from [`boundary_wrappers::secret_wrapper`], fingerprinted via `SecretWrapper::keyed_digest` without exposing raw secret bytes), and `SingleUseWrapperDigest { single_use_form: SingleUseFormDescriptor }` (over `SingleUseFormDescriptor` from [`boundary_wrappers::single_use_wrapper`], fingerprinted via borrow-only `SingleUseWrapper::keyed_digest` without consuming custody), exposing `validate_bounds(self) -> FingerprintSlotFormValidationReturn` (`Result<InputFingerprintSlotForm, IdempotencyStoreDeclarationError>`).
 //!   - Validated slot entry `InputFingerprintSlot` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`; private `slot_index: u16`, `slot_form: InputFingerprintSlotForm`, `slot_digest: KeyedDigest`), constructed via `InputFingerprintSlot::try_new(params: InputFingerprintSlotConstructorParams) -> InputFingerprintSlotReturn` refusing out-of-bounds `slot_form` descriptors and all-zero `[0_u8; KEYED_DIGEST_BYTE_LENGTH]` digests, and aggregate `InputFingerprintRecord` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `composite_fingerprint: InputFingerprint`, `slots: Vec<InputFingerprintSlot>`), constructed via `InputFingerprintRecord::try_new(params: InputFingerprintRecordConstructorParams) -> InputFingerprintRecordReturn` enforcing `1..=MAX_INPUT_FINGERPRINT_SLOTS` in strictly ascending `slot_index` order and exposing `composite_fingerprint`, `slots`, and `slot_forms`.
 //! - Encrypted and move-only single-use custody slot declarations over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], and [`protocol_products::intent_and_voucher_forms`]:
 //!   - Closed custody-slot form descriptor `SingleUseCustodySlotForm` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) enumerating `RawWrapper(SingleUseFormDescriptor)`, `DeploymentAllocation(DeploymentIdFormDescriptor)`, `IssuanceSecret(IssuanceSecretFormDescriptor)`, `SignedIntent(SignedIntentFormDescriptor)`, and `ClaimVoucher(ClaimVoucherFormDescriptor)`:
 //!     Exposes `validate_custody_eligibility(self) -> CustodySlotFormValidationReturn` (`Result<SingleUseCustodySlotForm, IdempotencyStoreDeclarationError>`, refusing `SecretCustodyClass::MemoryOnly` `SecretFormDescriptor` variants such as `DecryptedCredential`, `PieceGroupKey`, and `ProtocolWitness` alongside out-of-bounds byte lengths so memory-only runtime secrets can never enter durable store custody), `const fn requires_at_rest_encryption(self) -> bool` (`true` for `IssuanceSecret(_)` and `SingleUsePayloadKind::Secret` `RawWrapper` forms; `false` for public single-use artifacts), and `const fn single_use_scope(self) -> SingleUseScope` (mapping `IssuanceSecret` through `IdentityScope::to_single_use_scope` from [`protocol_products::credential_forms`]).
-//!   - Move-only live custody payload `SingleUseCustodyValue` (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, form-descriptor-only `Debug` and `Display`, test-configuration `PartialEq` and `Eq`) enumerating `RawWrapper(SingleUseWrapper)`, `DeploymentAllocation(SingleUseDeploymentId)`, `IssuanceSecret(IssuanceSecretProduct)`, `SignedIntent(SignedIntentProduct)`, and `ClaimVoucher(ClaimVoucherProduct)` with `slot_form(&self) -> SingleUseCustodySlotForm`.
-//!   - Move-only indexed custody slot `SingleUseCustodySlot` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, test-configuration `PartialEq` and `Eq`; private `slot_index: u16`, `slot_form: SingleUseCustodySlotForm`, `value: SingleUseCustodyValue`), constructed via `SingleUseCustodySlot::try_new(params: SingleUseCustodySlotConstructorParams) -> SingleUseCustodySlotReturn` (`Result<SingleUseCustodySlot, SingleUseCustodySlotRejectedError>`), exposing `slot_index`, `slot_form`, `borrow_value`, and consuming `into_value(self) -> SingleUseCustodyValue`:
-//!     Move-only `SingleUseCustodySlotRejectedError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, `std::error::Error::source` returning `Some(&self.reason)`) carries private `reason: IdempotencyStoreDeclarationError` and `unconsumed: SingleUseCustodyValue` and exposes `reason(&self) -> &IdempotencyStoreDeclarationError` and consuming `into_unconsumed(self) -> SingleUseCustodyValue` so pre-custody validation failures recover unconsumed single-use inputs by move.
+//!   - Move-only live custody payload `SingleUseCustodyValue` (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`) enumerating `RawWrapper(SingleUseWrapper)`, `DeploymentAllocation(SingleUseDeploymentId)`, `IssuanceSecret(IssuanceSecretProduct)`, `SignedIntent(SignedIntentProduct)`, and `ClaimVoucher(ClaimVoucherProduct)` with `const fn slot_form(&self) -> SingleUseCustodySlotForm`.
+//!   - Move-only indexed custody slot `SingleUseCustodySlot` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`; private `slot_index: u16`, `slot_form: SingleUseCustodySlotForm`, `value: SingleUseCustodyValue`), constructed via `SingleUseCustodySlot::try_new(params: SingleUseCustodySlotConstructorParams) -> SingleUseCustodySlotReturn` (`Result<SingleUseCustodySlot, SingleUseCustodySlotRejectedError>`), exposing `slot_index`, `slot_form`, `borrow_value`, and consuming `into_value(self) -> SingleUseCustodyValue`:
+//!     - Move-only `SingleUseCustodySlotConstructorParams` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`; `pub slot_index: u16`, `pub slot_form: SingleUseCustodySlotForm`, `pub value: SingleUseCustodyValue`).
+//!     - Move-only `SingleUseCustodySlotRejectedError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, form-descriptor-only `Debug` and `Display`, `std::error::Error::source` returning `Some(&self.reason)`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`) carries private `reason: IdempotencyStoreDeclarationError` and `unconsumed: Box<SingleUseCustodyValue>` and exposes `reason(&self) -> &IdempotencyStoreDeclarationError` and consuming `into_unconsumed(self) -> SingleUseCustodyValue` so pre-custody validation failures recover unconsumed single-use inputs by move.
 //!   - Persisted custody record declaration `CustodyStorageEnvelope` (`AtRestEncryptedCiphertext { ciphertext_bytes: Vec<u8> }`, `CanonicalPublicBytes { encoded_bytes: Vec<u8> }`) and `EncryptedCustodySlotRecord` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `slot_index: u16`, `slot_form: SingleUseCustodySlotForm`, `payload_digest: KeyedDigest`, `storage_envelope: CustodyStorageEnvelope`), constructed via `EncryptedCustodySlotRecord::try_new(params: EncryptedCustodySlotRecordConstructorParams) -> EncryptedCustodySlotRecordReturn` requiring `AtRestEncryptedCiphertext` bounded to `MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES..=MAX_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES` whenever `slot_form.requires_at_rest_encryption()` is `true` and `CanonicalPublicBytes` bounded to `MIN_SINGLE_USE_BYTE_LENGTH..=MAX_SINGLE_USE_BYTE_LENGTH` otherwise (making unencrypted persistence of secret-bearing custody slots unrepresentable).
 //! - Signature-byte-independent service deduplication identities over [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], and [`protocol_products::intent_and_voucher_forms`]:
 //!   - Closed form descriptor `ServiceDeduplicationForm` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) enumerating `ChainIntentNonce { principal_form: PrincipalIdFormDescriptor }`, `ClaimVoucherIdentifier`, `KeyRotationCounter { principal_form: PrincipalIdFormDescriptor, pq_commitment_form: PqKeyCommitmentFormDescriptor, signer_scheme: SignatureSchemeId }`, `RegistryDeploymentAllocation { deployment_id_form: DeploymentIdFormDescriptor, minimum_tier: SettlementTierIdentifier }`, `MerkleArtifactRoot { commitment_scheme: CommitmentSchemeId }`, and `HostScopedLabel`, exposing `validate_authority(self) -> DeduplicationFormValidationReturn` (refusing `KeyRotationCounter` unless `signer_scheme.has_pq_rotation_and_migration_authority()` is `true`).
-//!   - Validated value `ServiceDeduplicationIdentity` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`), constructed via `ServiceDeduplicationIdentity::try_new(params: ServiceDeduplicationIdentityConstructorParams) -> ServiceDeduplicationIdentityReturn` and exposing `form_descriptor(&self) -> ServiceDeduplicationForm` and `replay_keying_mode(&self) -> Option<ReplayKeyingModeIdentifier>`:
+//!   - Six-variant candidate enum `ServiceDeduplicationIdentityConstructorParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`) consumed by `ServiceDeduplicationIdentity::try_new(params: ServiceDeduplicationIdentityConstructorParams) -> ServiceDeduplicationIdentityReturn` to construct validated `ServiceDeduplicationIdentity` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, exposing `const fn form_descriptor(&self) -> ServiceDeduplicationForm` and `const fn replay_keying_mode(&self) -> Option<ReplayKeyingModeIdentifier>`), both enumerating:
 //!     - Chain-scoped explicit-nonce and rotation variants: `ChainIntent { chain_id: Caip2ChainId, acting_principal: PrincipalId, action_kind: IntentActionKind, intent_nonce: IntentNonce }`, `ClaimVoucher { chain_id: Caip2ChainId, verifier_key_id: [u8; BYTES64_IDENTIFIER_BYTES], voucher_nonce: VoucherNonce }`, and `KeyRotation { acting_principal: PrincipalId, pq_commitment_form: PqKeyCommitmentFormDescriptor, signer_scheme: SignatureSchemeId, replay_mode: ReplayKeyingModeIdentifier, rotation_counter: u64 }`.
 //!     - Settlement-registry, content-addressed Merkle, and host-scoped variants: `RegistryDeployment { deployment_id: DeploymentId, entitlement_id: Option<EntitlementId>, interval_index: Option<IntervalIndex>, minimum_tier: SettlementTierIdentifier }`, `MerkleArtifact { artifact_root: MerkleRoot }`, and `HostResource { resource_label: String }`.
 //! - Additive-versioned data-only settlement outcome-record and run-level `saga_runs` progress declarations over [`boundary_wrappers::idempotency_primitives`]:
@@ -51,15 +53,24 @@
 //!     - `SagaStageProgressEntry` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`; private `topological_index: u16`, `stage_key: StageIdempotencyKey`, `compensation_key: Option<StageIdempotencyKey>`, `finalizer_key: Option<StageIdempotencyKey>`, `progress_state: SagaStageProgressState`), constructed via `SagaStageProgressEntry::try_new(params: SagaStageProgressEntryConstructorParams) -> SagaStageProgressEntryReturn`.
 //!     - `SagaRunProgressRecord` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `record_version: SettlementOutcomeRecordVersion`, `namespace: IdempotencyNamespace`, `run_key: StageIdempotencyKey`, `fencing_token: FencingToken`, `updated_at_unix_millis: u64`, `lifecycle_state: SagaRunLifecycleState`, `escalation_state: SagaEscalationState`, `compensable_stages: Vec<SagaStageProgressEntry>`), constructed via `SagaRunProgressRecord::try_new(params: SagaRunProgressRecordConstructorParams) -> SagaRunProgressRecordReturn`.
 //! - Store operation form descriptors, holder plan parameters, member declaration, typed error, and `test-support` builders/generators:
-//!   - Closed input and output form descriptors `IdempotencyStoreInputForm` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `AcquireStageLease`, `ResumeStageByKey`, `RenewStageLease`, `SettleStageOutcome`, `ClaimSingleUseOutputs`, `CheckpointSagaRun`, `ListLapsedRecords`, `PurgeExpiredRecords`, exposing `operation_kind(&self) -> IdempotencyStoreOperationKind` and `target_table_kind(&self) -> IdempotencyRecordTableKind`) and `IdempotencyStoreOutputForm` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `StageLeaseOrReplay`, `StageResumedOrReplay`, `StageLeaseRenewed`, `StageOutcomeSettled`, `SingleUseOutputsClaimed`, `SagaRunCheckpointed`, `LapsedRecordsListed`, `ExpiredRecordsPurged`, exposing `operation_kind(&self) -> IdempotencyStoreOperationKind` and `namespace(&self) -> &IdempotencyNamespace`) so family `acceptance` computes output forms from declarations and plan parameters alone without reading payload bytes.
+//!   - Closed input form descriptor `IdempotencyStoreInputForm` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), exposing `const fn operation_kind(&self) -> IdempotencyStoreOperationKind` and `const fn target_table_kind(&self) -> IdempotencyRecordTableKind` so family `acceptance` classifies each operation without reading payload bytes (each `Vec<InputFingerprintSlotForm>` and `Vec<SingleUseCustodySlotForm>` field is an ordered `0..slot_count` positional slot sequence where identical slot-form descriptors may repeat across distinct positional slots):
+//!     - Stage-lease and replay variants: `AcquireStageLease { scope_kind: IdempotencyScopeKind, fingerprint_slots: Vec<InputFingerprintSlotForm>, custody_slots: Vec<SingleUseCustodySlotForm>, deduplication_form: Option<ServiceDeduplicationForm>, expected_outcome_form: IdempotencyOutcomeRecordForm }`, `ResumeStageByKey { scope_kind: IdempotencyScopeKind, custodied_input_slots: Vec<SingleUseCustodySlotForm>, expected_outcome_form: IdempotencyOutcomeRecordForm }`, and `RenewStageLease { scope_kind: IdempotencyScopeKind }`.
+//!     - Stage-settlement and output-claim variants: `SettleStageOutcome { scope_kind: IdempotencyScopeKind, record_version: SettlementOutcomeRecordVersion, outcome_form: IdempotencyOutcomeRecordForm, observed_fact_kind: Option<ObservedSettlementFactKind> }` and `ClaimSingleUseOutputs { scope_kind: IdempotencyScopeKind, claimed_output_slots: Vec<SingleUseCustodySlotForm> }`.
+//!     - Saga-checkpoint and bounded-scan variants: `CheckpointSagaRun { scope_kind: IdempotencyScopeKind, record_version: SettlementOutcomeRecordVersion, compensable_stage_count: u16 }`, `ListLapsedRecords { table_kind: IdempotencyRecordTableKind, max_records: u16 }`, and `PurgeExpiredRecords { table_kind: IdempotencyRecordTableKind, max_records: u16 }`.
+//!   - Closed output form descriptor `IdempotencyStoreOutputForm` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), exposing `const fn operation_kind(&self) -> IdempotencyStoreOperationKind` and `const fn namespace(&self) -> &IdempotencyNamespace` so family `acceptance` computes output forms from declarations, plan parameters, and input descriptors alone without reading payload bytes (each `Vec<SingleUseCustodySlotForm>` field is an ordered `0..slot_count` positional slot sequence where identical slot-form descriptors may repeat across distinct positional slots):
+//!     - Stage-lease and replay variants: `StageLeaseOrReplay { namespace: IdempotencyNamespace, scope_kind: IdempotencyScopeKind, custody_slots: Vec<SingleUseCustodySlotForm>, expected_outcome_form: IdempotencyOutcomeRecordForm }`, `StageResumedOrReplay { namespace: IdempotencyNamespace, scope_kind: IdempotencyScopeKind, custodied_input_slots: Vec<SingleUseCustodySlotForm>, expected_outcome_form: IdempotencyOutcomeRecordForm }`, and `StageLeaseRenewed { namespace: IdempotencyNamespace, scope_kind: IdempotencyScopeKind }`.
+//!     - Stage-settlement and output-claim variants: `StageOutcomeSettled { namespace: IdempotencyNamespace, scope_kind: IdempotencyScopeKind, record_version: SettlementOutcomeRecordVersion, outcome_form: IdempotencyOutcomeRecordForm }` and `SingleUseOutputsClaimed { namespace: IdempotencyNamespace, scope_kind: IdempotencyScopeKind, claimed_output_slots: Vec<SingleUseCustodySlotForm> }`.
+//!     - Saga-checkpoint and bounded-scan variants: `SagaRunCheckpointed { namespace: IdempotencyNamespace, scope_kind: IdempotencyScopeKind, record_version: SettlementOutcomeRecordVersion, compensable_stage_count: u16 }`, `LapsedRecordsListed { namespace: IdempotencyNamespace, table_kind: IdempotencyRecordTableKind, max_records: u16 }`, and `ExpiredRecordsPurged { namespace: IdempotencyNamespace, table_kind: IdempotencyRecordTableKind, max_records: u16 }`.
 //!   - Holder plan parameters `IdempotencyStorePlanParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `namespace: IdempotencyNamespace`, `timing_policy: RetentionAndLeasePolicy`, `admitted_tables: BTreeSet<IdempotencyRecordTableKind>`, `admitted_operations: BTreeSet<IdempotencyStoreOperationKind>`), constructed via `IdempotencyStorePlanParams::try_new(params: IdempotencyStorePlanParamsConstructorParams) -> IdempotencyStorePlanParamsReturn` enforcing non-empty `BTreeSet` sets and verifying every `admitted_operations` entry with a `fixed_table_kind` is covered by `admitted_tables`.
 //!   - Adapter member declaration `IdempotencyStoreDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `identifier: IdempotencyStoreIdentifier`, `supported_tables: BTreeSet<IdempotencyRecordTableKind>`, `supported_operations: BTreeSet<IdempotencyStoreOperationKind>`, `supported_record_versions: BTreeSet<SettlementOutcomeRecordVersion>`, `lease_duration_bounds: LeaseDurationBounds`, `retention_bounds: RetentionBounds`, `max_fingerprint_slots: usize`, `max_single_use_custody_slots: usize`, `max_saga_compensable_stages: u16`, `max_scan_batch_records: u16`, `enforces_at_rest_secret_encryption: bool`, `can_raise_post_admission_failure: bool`), constructed via `IdempotencyStoreDeclaration::try_new(params: IdempotencyStoreDeclarationConstructorParams) -> IdempotencyStoreDeclarationReturn`.
-//!   - Uniquely owned secret-free thread-safe error `IdempotencyStoreDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc` handles and zero raw secret bytes, delegating `std::error::Error::source` solely on `IdempotencyPrimitive(IdempotencyPrimitiveError)`):
+//!   - Uniquely owned secret-free thread-safe error `IdempotencyStoreDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `From<IdempotencyPrimitiveError> for IdempotencyStoreDeclarationError`, `Send + Sync + 'static`, zero `Arc`/`Rc` handles and zero raw secret bytes, delegating `std::error::Error::source` solely on `IdempotencyPrimitive(IdempotencyPrimitiveError)`):
 //!     - Upstream callee, identifier-boundary, namespace, and timing variants: `IdempotencyPrimitive(IdempotencyPrimitiveError)`, `UnknownIdentifierName { domain, unrecognized_name }`, `UnknownWireCode { domain, wire_code }`, `NamespaceLengthOutOfBounds { min_bytes, max_bytes, actual_bytes }`, `InvalidNamespaceSyntax`, `LeaseBoundsInvalid { min_millis, max_millis }`, `RetentionBoundsInvalid { min_millis, max_millis }`, `LeaseDurationOutOfBounds { min_millis, max_millis, actual_millis }`, `RetentionDurationOutOfBounds { min_millis, max_millis, actual_millis }`, `RetentionShorterThanLease { lease_duration_millis, retention_duration_millis }`, `ZeroGrantOrSettlementTimestamp`, and `TimestampDeadlineOverflow { base_unix_millis, duration_millis }`.
 //!     - Fingerprint-slot and single-use custody-slot variants: `PublicFingerprintByteCeilingOutOfBounds { actual_bytes, max_bytes }`, `ZeroSlotKeyedDigest`, `EmptyFingerprintSlotList`, `FingerprintSlotCountExceedsMaximum { actual_count, max_count }`, `NonAscendingSlotIndex { previous_slot_index, offending_slot_index }`, `MemoryOnlyCustodyForbidden { material_kind }`, `SingleUseByteLengthOutOfBounds { min_bytes, max_bytes, actual_bytes }`, `CustodySlotFormMismatch { expected_form, actual_form }`, `SecretCustodyRequiresAtRestCiphertext`, `PublicCustodyRejectsCiphertextEnvelope`, and `EncryptedCiphertextLengthOutOfBounds { min_bytes, max_bytes, actual_bytes }`.
 //!     - Service-deduplication and settlement outcome-record variants: `Caip2PrincipalFormMismatch { namespace, principal_form }`, `ZeroVerifierKeyIdentifier`, `NonAuthoritativeRotationScheme { signer_scheme }`, `InvalidReplayKeyingMode { expected_mode, actual_mode }`, `ZeroRotationCounter`, `InvalidHostDeduplicationLabel`, `SingleUseOutputRequiresCustodyForm`, `MultiUseOutputRejectsSingleUseCustodyForm`, `OutputEncryptionModeMismatch`, `EmptyOutcomeOutputSlots`, `OutcomeOutputSlotCountExceedsMaximum { actual_count, max_count }`, `ScopeNotAdmittedByTable { table_kind, scope_kind }`, `SettlementPrecedesKeyIssue { issued_at_unix_millis, settled_at_unix_millis }`, and `OutcomeSlotDeclarationMismatch`.
 //!     - Saga-progress, holder-plan, and member-declaration variants: `SagaStageCountExceedsMaximum { actual_count, max_count }`, `SagaCorrelationMismatch`, `MissingSagaTransitionChildKey`, `UnresolvableSagaRequiresEscalation`, `EmptyAdmittedSet`, `OperationTableNotAdmitted { operation_kind, required_table }`, `ScanBatchExceedsMaximum { actual_records, max_records }`, and `AtRestSecretEncryptionMandatory`.
-//!   - Behind `#[cfg(any(test, feature = "test-support"))]`: `<Type>Overrides` and `build_<type>` builders for every owned struct, constructor-params struct, move-only `SingleUseCustodyValue` / `SingleUseCustodySlot` / `SingleUseCustodySlotRejectedError`, and declaration record, plus multi-sample seeded `proptest` form and record strategies (`arb_idempotency_namespace`, `arb_retention_and_lease_policy`, `arb_input_fingerprint_slot_form`, `arb_input_fingerprint_record`, `arb_single_use_custody_slot_form`, `arb_encrypted_custody_slot_record`, `arb_service_deduplication_form`, `arb_service_deduplication_identity`, `arb_idempotency_outcome_record_form`, `arb_idempotency_outcome_record`, `arb_saga_run_progress_record`, `arb_idempotency_store_input_form`, `arb_idempotency_store_plan_params`, and `arb_idempotency_store_declaration`).
+//!   - Behind `#[cfg(any(test, feature = "test-support"))]`:
+//!     - Builders: `<Type>ConstructorParamsOverrides` structs paired with `<Type>Overrides` aliases, `build_<type>_constructor_params`, and `build_<type>` for every fallibly constructed value, custody slot, deduplication identity, outcome record, saga progress record, plan-params struct, and member declaration, alongside direct builders `SingleUseCustodyValueOverrides` / `build_single_use_custody_value`, `SingleUseCustodySlotRejectedErrorOverrides` / `build_single_use_custody_slot_rejected_error`, `IdempotencyStoreInputFormOverrides` / `build_idempotency_store_input_form`, and `IdempotencyStoreOutputFormOverrides` / `build_idempotency_store_output_form`.
+//!     - Multi-sample seeded `proptest` form and record strategies: `arb_idempotency_namespace`, `arb_retention_and_lease_policy`, `arb_input_fingerprint_slot_form`, `arb_input_fingerprint_record`, `arb_single_use_custody_slot_form`, `arb_encrypted_custody_slot_record`, `arb_service_deduplication_form`, `arb_service_deduplication_identity`, `arb_idempotency_outcome_record_form`, `arb_idempotency_outcome_record`, `arb_saga_run_progress_record`, `arb_idempotency_store_input_form`, `arb_idempotency_store_plan_params`, and `arb_idempotency_store_declaration`.
 //!
 //! Branches (`IdempotencyStoreDomain`, `IdempotencyStoreIdentifier`, `IdempotencyRecordTableKind`, `IdempotencyStoreOperationKind`, `SagaStageProgressState`, `SagaRunLifecycleState`, and `SagaEscalationState` `name` and `wire_code`):
 //! - `BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE`: Condition: any closed variant of `IdempotencyStoreDomain`, `IdempotencyStoreIdentifier` (`Redb` -> `"redb"`, `1_u8`), `IdempotencyRecordTableKind`, `IdempotencyStoreOperationKind`, `SagaStageProgressState`, `SagaRunLifecycleState`, or `SagaEscalationState` is queried via `name(self)` or `wire_code(self)`.
@@ -328,9 +339,9 @@
 //!   Decision: refuses outcome record whose slot declarations diverge from its `SettlementOutcomePayload`.
 //!   Dependency: `SettlementOutcomeEnvelope::payload`, `SettledOutputSlot::slot_index`, and `SettledOutputSlot::custody_mode`.
 //!   Outcome: returns `Err(IdempotencyStoreDeclarationError::OutcomeSlotDeclarationMismatch)`.
-//! - `BRANCH-OUTCOME-RECORD-SHORT-CIPHERTEXT`: Condition: `OutputProducts { slots }` aligns with `output_slot_declarations`, and any slot with `custody_mode.is_encrypted_at_rest()` has `payload_bytes().len() < MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES`.
+//! - `BRANCH-OUTCOME-RECORD-SHORT-CIPHERTEXT`: Condition: `OutputProducts { slots }` aligns with `output_slot_declarations`, and any slot with `custody_mode.is_encrypted_at_rest()` has `encoded_bytes().len() < MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES`.
 //!   Decision: refuses encrypted settled output slot shorter than the authenticated AEAD ciphertext floor.
-//!   Dependency: `OutputSlotCustodyMode::is_encrypted_at_rest` and `SettledOutputSlot::payload_bytes`.
+//!   Dependency: `OutputSlotCustodyMode::is_encrypted_at_rest` and `SettledOutputSlot::encoded_bytes`.
 //!   Outcome: returns `Err(IdempotencyStoreDeclarationError::EncryptedCiphertextLengthOutOfBounds { min_bytes: MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, max_bytes: MAX_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, actual_bytes })`.
 //! - `BRANCH-OUTCOME-RECORD-VALID-AND-FORM-MATCH`: Condition: stage scope, causal settlement timestamp, element-by-element slot declarations, and encrypted payload floors all hold.
 //!   Decision: constructs data-only `IdempotencyOutcomeRecord`; `matches_form` checks `self.record_version() >= expected_form.minimum_record_version()` and exact `OutputProducts` slot-declaration equality or `ObservedSettlement` `allowed_fact_kind` compatibility.
@@ -406,3 +417,144 @@
 //!   Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod custody;
+mod deduplication;
+mod error;
+mod forms_and_declaration;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_records_and_error;
+mod interface_slots_and_dedup;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_records;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_saga_and_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_records;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_saga_and_forms;
+mod outcomes_and_saga;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_custody_and_dedup;
+#[cfg(test)]
+mod test_deduplication;
+#[cfg(test)]
+mod test_forms_and_declaration;
+#[cfg(test)]
+mod test_outcomes_and_saga;
+#[cfg(test)]
+mod test_saga;
+#[cfg(test)]
+mod test_timing_and_fingerprint;
+mod timing_and_fingerprint;
+
+pub use self::interface::{
+    CustodySlotFormValidationReturn, CustodyStorageEnvelope, DeduplicationFormValidationReturn,
+    EncryptedCustodySlotRecord, EncryptedCustodySlotRecordConstructorParams,
+    EncryptedCustodySlotRecordReturn, FingerprintSlotFormValidationReturn, IdempotencyNamespace,
+    IdempotencyNamespaceConstructorParams, IdempotencyNamespaceReturn, IdempotencyOutcomeArmForm,
+    IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
+    IdempotencyOutcomeRecordForm, IdempotencyOutcomeRecordFormConstructorParams,
+    IdempotencyOutcomeRecordFormReturn, IdempotencyOutcomeRecordReturn, IdempotencyRecordTableKind,
+    IdempotencyRecordTableKindAdmissionReturn, IdempotencyStoreDeclaration,
+    IdempotencyStoreDeclarationConstructorParams, IdempotencyStoreDeclarationError,
+    IdempotencyStoreDeclarationReturn, IdempotencyStoreDomain,
+    IdempotencyStoreDomainAdmissionReturn, IdempotencyStoreIdentifier,
+    IdempotencyStoreIdentifierAdmissionReturn, IdempotencyStoreInputForm,
+    IdempotencyStoreOperationKind, IdempotencyStoreOperationKindAdmissionReturn,
+    IdempotencyStoreOutputForm, IdempotencyStorePlanParams,
+    IdempotencyStorePlanParamsConstructorParams, IdempotencyStorePlanParamsReturn,
+    InputFingerprintRecord, InputFingerprintRecordConstructorParams, InputFingerprintRecordReturn,
+    InputFingerprintSlot, InputFingerprintSlotConstructorParams, InputFingerprintSlotForm,
+    InputFingerprintSlotReturn, LeaseDurationBounds, LeaseDurationBoundsConstructorParams,
+    LeaseDurationBoundsReturn, MAX_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, MAX_INPUT_FINGERPRINT_SLOTS,
+    MAX_LEASE_DURATION_MILLIS, MAX_LOCAL_DEDUPLICATION_LABEL_BYTES, MAX_NAMESPACE_BYTE_LENGTH,
+    MAX_RETENTION_DURATION_MILLIS, MAX_SAGA_STAGE_PROGRESS_ENTRIES, MAX_SCAN_BATCH_RECORDS,
+    MAX_SINGLE_USE_CUSTODY_SLOTS, MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES,
+    MIN_LEASE_DURATION_MILLIS, MIN_LOCAL_DEDUPLICATION_LABEL_BYTES, MIN_NAMESPACE_BYTE_LENGTH,
+    MIN_RETENTION_DURATION_MILLIS, OutcomeOutputSlotDeclaration,
+    OutcomeOutputSlotDeclarationConstructorParams, OutcomeOutputSlotDeclarationReturn,
+    RetentionAndLeasePolicy, RetentionAndLeasePolicyConstructorParams,
+    RetentionAndLeasePolicyReturn, RetentionBounds, RetentionBoundsConstructorParams,
+    RetentionBoundsReturn, SagaEscalationState, SagaEscalationStateAdmissionReturn,
+    SagaRunLifecycleState, SagaRunLifecycleStateAdmissionReturn, SagaRunProgressRecord,
+    SagaRunProgressRecordConstructorParams, SagaRunProgressRecordReturn, SagaStageProgressEntry,
+    SagaStageProgressEntryConstructorParams, SagaStageProgressEntryReturn, SagaStageProgressState,
+    SagaStageProgressStateAdmissionReturn, ServiceDeduplicationForm, ServiceDeduplicationIdentity,
+    ServiceDeduplicationIdentityConstructorParams, ServiceDeduplicationIdentityReturn,
+    SingleUseCustodySlot, SingleUseCustodySlotConstructorParams, SingleUseCustodySlotForm,
+    SingleUseCustodySlotRejectedError, SingleUseCustodySlotReturn, SingleUseCustodyValue,
+    TimestampDeadlineReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EncryptedCustodySlotRecordConstructorParamsOverrides, EncryptedCustodySlotRecordOverrides,
+    IdempotencyNamespaceConstructorParamsOverrides, IdempotencyNamespaceOverrides,
+    InputFingerprintRecordConstructorParamsOverrides, InputFingerprintRecordOverrides,
+    InputFingerprintSlotConstructorParamsOverrides, InputFingerprintSlotOverrides,
+    LeaseDurationBoundsConstructorParamsOverrides, LeaseDurationBoundsOverrides,
+    RetentionAndLeasePolicyConstructorParamsOverrides, RetentionAndLeasePolicyOverrides,
+    RetentionBoundsConstructorParamsOverrides, RetentionBoundsOverrides,
+    SingleUseCustodySlotConstructorParamsOverrides, SingleUseCustodySlotOverrides,
+    SingleUseCustodySlotRejectedErrorOverrides, SingleUseCustodyValueOverrides,
+    build_encrypted_custody_slot_record, build_encrypted_custody_slot_record_constructor_params,
+    build_idempotency_namespace, build_idempotency_namespace_constructor_params,
+    build_input_fingerprint_record, build_input_fingerprint_record_constructor_params,
+    build_input_fingerprint_slot, build_input_fingerprint_slot_constructor_params,
+    build_lease_duration_bounds, build_lease_duration_bounds_constructor_params,
+    build_retention_and_lease_policy, build_retention_and_lease_policy_constructor_params,
+    build_retention_bounds, build_retention_bounds_constructor_params,
+    build_single_use_custody_slot, build_single_use_custody_slot_constructor_params,
+    build_single_use_custody_slot_rejected_error, build_single_use_custody_value,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_encrypted_custody_slot_record, arb_idempotency_namespace, arb_input_fingerprint_record,
+    arb_input_fingerprint_slot_form, arb_retention_and_lease_policy,
+    arb_service_deduplication_form, arb_single_use_custody_slot_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_records::{
+    arb_idempotency_outcome_record, arb_idempotency_outcome_record_form,
+    arb_service_deduplication_identity,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_saga_and_forms::{
+    arb_idempotency_store_declaration, arb_idempotency_store_input_form,
+    arb_idempotency_store_plan_params, arb_saga_run_progress_record,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_records::{
+    IdempotencyOutcomeRecordConstructorParamsOverrides,
+    IdempotencyOutcomeRecordFormConstructorParamsOverrides, IdempotencyOutcomeRecordFormOverrides,
+    IdempotencyOutcomeRecordOverrides, OutcomeOutputSlotDeclarationConstructorParamsOverrides,
+    OutcomeOutputSlotDeclarationOverrides, ServiceDeduplicationIdentityConstructorParamsOverrides,
+    ServiceDeduplicationIdentityOverrides, build_idempotency_outcome_record,
+    build_idempotency_outcome_record_constructor_params, build_idempotency_outcome_record_form,
+    build_idempotency_outcome_record_form_constructor_params,
+    build_outcome_output_slot_declaration,
+    build_outcome_output_slot_declaration_constructor_params, build_service_deduplication_identity,
+    build_service_deduplication_identity_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_saga_and_forms::{
+    IdempotencyStoreDeclarationConstructorParamsOverrides, IdempotencyStoreDeclarationOverrides,
+    IdempotencyStoreInputFormOverrides, IdempotencyStoreOutputFormOverrides,
+    IdempotencyStorePlanParamsConstructorParamsOverrides, IdempotencyStorePlanParamsOverrides,
+    SagaRunProgressRecordConstructorParamsOverrides, SagaRunProgressRecordOverrides,
+    SagaStageProgressEntryConstructorParamsOverrides, SagaStageProgressEntryOverrides,
+    build_idempotency_store_declaration, build_idempotency_store_declaration_constructor_params,
+    build_idempotency_store_input_form, build_idempotency_store_output_form,
+    build_idempotency_store_plan_params, build_idempotency_store_plan_params_constructor_params,
+    build_saga_run_progress_record, build_saga_run_progress_record_constructor_params,
+    build_saga_stage_progress_entry, build_saga_stage_progress_entry_constructor_params,
+};
