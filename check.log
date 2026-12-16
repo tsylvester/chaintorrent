@@ -1,2 +1,2 @@
-    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-port-acceptance\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.82s
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s
