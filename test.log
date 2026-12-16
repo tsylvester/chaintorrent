@@ -1,60 +1,72 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-error\packages\cipher-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 49s
-     Running unittests src\lib.rs (.agent\worktrees\impl-cipher-port-error\target\debug\deps\cipher_port-b1b97dd6e0ab5247.exe)
+   Compiling filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-port-acceptance\packages\filesystem-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 13s
+     Running unittests src\lib.rs (.agent\worktrees\impl-filesystem-port-acceptance\target\debug\deps\filesystem_port-f14e2911b0614e18.exe)
 
-running 35 tests
-test declaration::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
-test declaration::test_counter_and_window::counter_block_refuses_32bit_counter_overflow_under_96_32_layout ... ok
-test declaration::test_counter_and_window::counter_window_bounds_guard_refuses_extent_and_counter_overflows ... ok
-test declaration::test_counter_and_window::counter_block_advance_preserves_iv_bytes_and_refuses_layout_wraparound ... ok
-test declaration::test_counter_and_window::counter_block_packs_disjoint_iv_and_big_endian_counter_fields_across_layouts ... ok
-test declaration::test_counter_and_window::counter_window_resolves_2_pow_68_ceiling_and_final_truncation_and_guards_block_offsets ... ok
-test declaration::test::closed_identifiers_refuse_unknown_names_and_reserved_or_out_of_range_wire_codes ... ok
-test declaration::test_counter_and_window::counter_window_refuses_layout_length_group_range_offset_alignment_and_containment_violations ... ok
-test declaration::test_descriptors_and_declaration::form_descriptors_and_plan_params_project_metadata_and_admit_or_refuse_boundaries ... ok
-test declaration::test::closed_identifiers_expose_distinct_spellings_nonzero_wire_codes_and_projections ... ok
-test error::test::cipher_disposition_admits_single_use_recovery_only_on_pre_effect_dispositions ... ok
-test error::test::cipher_refusal_detail_projects_kind_default_disposition_and_lifecycle_admission_matrix ... ok
-test declaration::test_products_iv::single_use_cipher_iv_encode_and_borrow_decode_preserve_move_only_custody ... ok
-test error::test::closed_sets_expose_distinct_canonical_spellings_display_and_strict_ascending_order ... ok
-test declaration::test_products_iv::cipher_iv_product_decode_receipt_enforces_framing_and_domain_invariants ... ok
-test error::test_declaration_classification::from_declaration_error_classifies_all_counter_overflow_variants ... ok
-test error::test_declaration_classification::from_declaration_error_classifies_all_alignment_refusal_variants ... ok
-test declaration::test_digest_and_error::declaration_and_conformance_errors_format_secret_free_diagnostics_and_preserve_sources ... ok
-test declaration::test_products_iv::single_use_cipher_iv_commit_recovers_unconsumed_on_refusal_and_omits_payload_in_diagnostics ... ok
-test error::test_recovery_and_error::cipher_error_try_new_refuses_incompatible_dispositions_and_preserves_unconsumed_inputs ... ok
-test error::test_declaration_classification::from_declaration_error_classifies_receipt_forms_custody_upstream_and_framing_errors ... ok
-test declaration::test_products_iv::cipher_iv_product_try_new_validates_form_and_deployment_id_and_encodes_v1_frames ... ok
-test error::test_refusal_and_cause::cipher_cause_family_refusal_projects_detail_and_blocks_member_downcast ... ok
-test error::test_refusal_and_cause::cipher_cause_member_source_projects_and_downcasts_concrete_type ... ok
-test error::test_recovery_and_error::cipher_error_try_new_refuses_post_custody_and_replayed_failure_single_use_inputs ... ok
-test error::test_cipher_error::cipher_error_inspects_nested_downcast_recovers_single_use_and_compares_outer_equality ... ok
-test error::test_recovery_and_error::recovered_single_use_inputs_project_presence_forms_descriptor_diagnostics_and_constant_time_equality ... ok
-test error::test_refusal_and_cause::refusal_sources_and_display_surface_upstream_errors_and_omit_raw_bytes ... ok
-test declaration::test_products_slice_and_digest::cipher_slice_decode_receipt_and_view_window_validation_enforce_all_wire_and_counter_rules ... ok
-test declaration::test_products_slice_and_digest::cipher_slice_product_try_new_enforces_identity_alignment_group_and_counter_bounds ... ok
-test declaration::test_conformance_and_order::closed_sets_and_ordered_records_obey_canonical_derived_total_order ... ok
-test declaration::test_descriptors_and_declaration::member_declaration_enforces_invariants_and_operation_slot_admissions ... ok
-test declaration::test_digest_and_error::product_keyed_digest_chunks_large_slices_and_enforces_context_and_key_bounds ... ok
-test declaration::test_conformance_and_order::form_conformance_runner_replays_regressions_and_verifies_all_product_forms ... ok
-test declaration::test_conformance_and_order::proptest_valid_and_malformed_generators_satisfy_form_contracts ... ok
+running 51 tests
+test acceptance::test_refusal_and_support::filesystem_composition_refusal_projects_offending_slot_for_slot_attributable_variants ... ok
+test acceptance::test_refusal_and_support::filesystem_composition_refusal_returns_none_for_stage_wide_variants ... ok
+test acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_invalid_execution_scope_for_operation ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_deployment_id_form_mismatch ... ok
+test acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_staging_temp_scope_mismatch ... ok
+test acceptance::test_refusal_and_support::test_support_builders_and_mock_accept_filesystem_stage_align_with_declarations ... ok
+test acceptance::test_finality_and_admitted::accept_filesystem_stage_refuses_nested_compensable_finality_on_saga_legs ... ok
+test acceptance::test::accept_filesystem_stage_refuses_non_directory_permission_on_ensure_scoped_directory ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_invalid_received_target_path_form ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_memory_only_secret_persistence ... ok
+test acceptance::test::accept_filesystem_stage_refuses_permission_form_not_admitted ... ok
+test acceptance::test::accept_filesystem_stage_refuses_holder_scope_mismatch ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_principal_id_form_mismatch ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_target_path_form_mismatch ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_single_use_form_mismatch ... ok
+test acceptance::test_finality_and_admitted::accept_filesystem_stage_refuses_finality_not_admitted ... ok
+test acceptance::test_finality_and_admitted::accept_filesystem_stage_admits_plaintext_cas_ct_merkle_atomic_write ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_principal_permission_form_mismatch ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_secret_payload_form_mismatch ... ok
+test acceptance::test::accept_filesystem_stage_refuses_single_use_form_not_admitted ... ok
+test acceptance::test::accept_filesystem_stage_refuses_path_form_not_admitted ... ok
+test acceptance::test::accept_filesystem_stage_refuses_incompatible_path_forms_for_operations ... ok
+test acceptance::test::accept_filesystem_stage_refuses_io_bytes_exceeding_member_ceiling ... ok
+test acceptance::test_received_slots::accept_filesystem_stage_refuses_atomic_write_form_mismatch ... ok
+test acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_merkle_root_form_mismatch ... ok
+test acceptance::test::accept_filesystem_stage_refuses_atomic_write_form_not_admitted ... ok
+test acceptance::test::accept_filesystem_stage_refuses_operation_not_admitted ... ok
+test acceptance::test_finality_and_admitted::accept_filesystem_stage_refuses_unadmitted_crash_repetition_policy ... ok
+test acceptance::test::accept_filesystem_stage_refuses_deadline_exceeding_member_ceiling ... ok
+test acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_admits_identity_partitioned_custody_secret_single_use_and_saga_legs ... ok
+test acceptance::test_deployment_merkle_and_scopes::accept_filesystem_stage_refuses_single_use_deployment_form_disagreement ... ok
+test acceptance::test_refusal_diagnostics::filesystem_composition_refusal_source_exposes_declaration_error ... ok
+test acceptance::test_refusal_diagnostics::filesystem_composition_refusal_display_renders_canonical_secret_free_diagnostics ... ok
+test acceptance::test_refusal_diagnostics::filesystem_composition_refusal_source_returns_none_for_local_variants ... ok
+test declaration::test::all_thirteen_identifiers_round_trip_known_names_and_wire_codes_and_refuse_unknowns ... ok
+test declaration::test::scope_operation_permission_persistence_and_effect_predicates_classify_all_variants ... ok
+test declaration::test::parameterized_enums_and_ordered_structs_order_by_variant_and_declared_fields ... ok
+test declaration::test_atomic_write::atomic_write_form_descriptor_enforces_all_permission_secret_custody_and_merkle_invariants ... ok
+test declaration::test_declaration::output_form_descriptor_projects_fields_and_exact_slot_inheritance_provenance ... ok
+test declaration::test::closed_identifier_enums_order_strictly_with_all_and_wire_codes ... ok
+test declaration::test_error_and_support::declaration_error_formats_secret_free_diagnostics_and_delegates_idempotency_source ... ok
+test declaration::test_finality_and_slots::compensable_wiring_descriptor_enforces_exact_finalizer_and_compensation_legs ... ok
+test declaration::test_declaration::filesystem_declaration_enforces_single_scope_confinement_bounds_and_operation_requirements ... ok
+test declaration::test_finality_and_slots::finality_declaration_enforces_wiring_and_post_effect_refusal_rules ... ok
+test declaration::test_finality_and_slots::input_slot_forms_enforce_path_permission_memory_only_and_cross_slot_agreement ... ok
+test declaration::test_paths_and_writes::derive_merkle_shard_path_projects_lowercase_hex_prefixes_for_both_layouts ... ok
+test declaration::test_paths_and_writes::path_form_descriptor_validates_depths_scopes_merkle_layouts_and_staging_scopes ... ok
+test declaration::test_paths_and_writes::staging_temp_key_descriptor_refuses_saga_run_and_formats_bounded_fenced_filenames ... ok
+test declaration::test_plan_and_declaration::stage_plan_params_enforce_scope_effect_write_policy_io_bytes_and_deadline_bounds ... ok
+test declaration::test_plan_and_declaration::stage_plan_derive_input_fingerprint_enforces_bounds_and_frames_injective_transcript ... ok
+test declaration::test_error_and_support::test_support_builders_and_seeded_proptest_strategies_emit_valid_descriptors_and_declarations ... ok
 
-test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-   Doc-tests cipher_port
+   Doc-tests filesystem_port
 
-running 7 tests
-test packages\cipher-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CipherIdentifier (line 67) ... ok
-test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherIvProduct (line 116) ... ok
-test packages\cipher-port\src\declaration\interface.rs - declaration::interface::CipherCounterBlock (line 195) ... ok
-test packages\cipher-port\src\error\interface.rs - error::interface::CipherError (line 512) ... ok
-test packages\cipher-port\src\error\interface.rs - error::interface::CipherRefusalDetail (line 350) ... ok
-test packages\cipher-port\src\error\interface.rs - error::interface::CipherDisposition (line 44) ... ok
-test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherSliceProduct (line 272) ... ok
+running 5 tests
+test packages\filesystem-port\src\acceptance\stage_acceptance.rs - acceptance::stage_acceptance::accept_filesystem_stage (line 22) ... ok
+test packages\filesystem-port\src\acceptance\interface.rs - acceptance::interface::FilesystemCompositionRefusal (line 70) ... ok
+test packages\filesystem-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FilesystemHolderScope (line 107) ... ok
+test packages\filesystem-port\src\declaration\interface.rs - declaration::interface::FilesystemDeclaration (line 467) ... ok
+test packages\filesystem-port\src\declaration\interface.rs - declaration::interface::MerkleShardRelativePath (line 58) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
-all doctests ran in 6.70s; merged doctests compilation took 6.47s
+all doctests ran in 7.04s; merged doctests compilation took 6.84s

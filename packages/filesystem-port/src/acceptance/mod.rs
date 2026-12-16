@@ -197,3 +197,35 @@
 //!   Decision: constructs valid default and override-customized `AcceptFilesystemStageDeps`, `AcceptFilesystemStageParams<'a>` (taking handed `&'a FilesystemDeclaration` ahead of `overrides` and aligning default `FilesystemStagePlanParams` with the declaration), and `AcceptFilesystemStagePayload` matching the default `FilesystemStagePlanParams`, while `mock_accept_filesystem_stage` implements `AcceptFilesystemStageFn` with zero extra parameters and returns a built `FilesystemOutputFormDescriptor`.
 //!   Dependency: `build_filesystem_stage_plan_params` and `build_filesystem_output_form_descriptor` from [`crate::declaration`].
 //!   Outcome: returns valid production-typed `AcceptFilesystemStageDeps`, `AcceptFilesystemStageParams<'a>`, `AcceptFilesystemStagePayload`, or `Ok(FilesystemOutputFormDescriptor)`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+mod stage_acceptance;
+
+pub use self::interface::{
+    AcceptFilesystemStageDeps, AcceptFilesystemStageFn, AcceptFilesystemStageParams,
+    AcceptFilesystemStagePayload, AcceptFilesystemStageReturn, FilesystemCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcceptFilesystemStageDepsOverrides, AcceptFilesystemStageParamsOverrides,
+    AcceptFilesystemStagePayloadOverrides, build_accept_filesystem_stage_deps,
+    build_accept_filesystem_stage_params, build_accept_filesystem_stage_payload,
+    mock_accept_filesystem_stage,
+};
+pub use self::stage_acceptance::accept_filesystem_stage;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_deployment_merkle_and_scopes;
+#[cfg(test)]
+mod test_finality_and_admitted;
+#[cfg(test)]
+mod test_received_slots;
+#[cfg(test)]
+mod test_refusal_and_support;
+#[cfg(test)]
+mod test_refusal_diagnostics;
