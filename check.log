@@ -1,4 +1,4 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-transport-port-declaration\packages\transport-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.13s
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.56s

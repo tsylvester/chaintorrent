@@ -1,6 +1,6 @@
 //! Closed `AtRestCipherIdentifier` member identifier, authenticated secret-custody ciphertext form descriptors, holder and lease associated-data context descriptors, custody-subject staging and move-recovery wrappers, erasure-receipt product forms, and member declaration for `at-rest-cipher-port`.
 //!
-//! Cross-references upstream custody wrappers and idempotency context primitives in [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`boundary_wrappers::idempotency_primitives`], alongside principal, key-commitment, and secret or single-use custody product forms in [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], and [`protocol_products::intent_and_voucher_forms`].
+//! Cross-references upstream custody wrappers and idempotency context primitives in [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`boundary_wrappers::idempotency_primitives`], alongside principal, Merkle-commitment, key-commitment, and secret or single-use custody product forms in [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::envelope_and_pop_forms`], and [`protocol_products::intent_and_voucher_forms`].
 //!
 //! This leaf family-port folder owns the vendor-free boundary products, closed form descriptors, associated-data transcripts, custody-admissibility rules, and static member declaration shared across `at-rest-cipher-port`, stateful test-support substitutes, durable saga custody (`idempotency-store-port`), persistent holder keyrings (`custody-port`), and `Q17g` pairwise reader-device `envelope_secrets` synchronization (`pairing-stage-port`), with zero concrete or vendor cryptographic types.
 //! Every product crossing the family boundary pairs a closed bounded form descriptor computable from declarations and plan parameters alone with a private additive-versioned canonical binary encoding (`1`-byte `AtRestCipherEncodingVersion` wire tag ahead of deterministic big-endian fixed-width and `u32`-length-prefixed fields), is constructed in production exclusively through `try_new`, is read exclusively through `decode_receipt`, keeps all staged plaintext bytes inside zeroize-on-drop `SecretWrapper` from [`boundary_wrappers::secret_wrapper`], and preserves unconsumed move-only single-use wrappers on every pre-effect refusal.
@@ -179,7 +179,7 @@
 //! - `BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-REFUSED`: Condition: `params.plaintext_form.validate_for_context_form(params.context_form)` fails, or `params.decrypted_plaintext` bytes are truncated, carry trailing bytes, or fail upstream `try_new`. Decision: drops `params.decrypted_plaintext` (zeroizing its buffer in place) and fails closed. Dependency: `AtRestPlaintextFormDescriptor::validate_for_context_form`, `SecretWrapper::drop`, and upstream `try_new` constructors. Outcome: returns `Err(AtRestCipherDeclarationError)`.
 //! - `BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-SUCCESS`: Condition: `(params.plaintext_form, params.context_form)` is admitted and `params.decrypted_plaintext` carries a canonical custody plaintext frame for `params.plaintext_form`.
 //!   Decision: reconstructs the exact typed `AtRestCustodySubject` variant exclusively through `SecretWrapper::try_new`, `SingleUseWrapper::try_new`, `EnvelopeSecretKeyProduct::try_new`, `IssuanceSecretProduct::try_new`, `SingleUseDeploymentId::try_new`, `SignedIntentProduct::try_new`, or `ClaimVoucherProduct::try_new`, then drops `params.decrypted_plaintext` so temporary bytes zeroize.
-//!   Dependency: `try_new` on the owning wrapper in [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], or [`protocol_products::intent_and_voucher_forms`].
+//!   Dependency: `try_new` on the owning wrapper in [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], or [`protocol_products::intent_and_voucher_forms`].
 //!   Outcome: returns `Ok(AtRestCustodySubject)`.
 //!
 //! Branches (`AtRestCipherPlanParams::validate`, `AtRestInputSlotForms` projections, and `AtRestCipherDeclaration` `try_new`, `try_canonical_for_member`, and admissions):
@@ -211,3 +211,175 @@
 //!
 //! Branches (canonical closed-set ordering across all closed identifiers, form descriptors, slot bundles, and `#[cfg(any(test, feature = "test-support"))]` `AtRestDeclarationConformanceCheck`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members in `declaration` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` order matching its `ALL` slice (or canonical descriptor tuple order on parameterized descriptors). Dependency: none. Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod custody_framing;
+mod custody_framing_intents;
+mod custody_subject;
+mod declaration_and_plan;
+mod descriptors;
+mod descriptors_plaintext;
+mod descriptors_plaintext_wire;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_custody_and_decl;
+mod interface_error;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_verifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_custody_and_decl;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_and_decl;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_ciphertext_and_custody;
+mod products_ciphertext_and_erasure;
+mod products_context;
+mod products_context_impl;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_ciphertext_and_erasure;
+#[cfg(test)]
+mod test_context;
+#[cfg(test)]
+mod test_custody_subject;
+#[cfg(test)]
+mod test_declaration_and_conformance;
+#[cfg(test)]
+mod test_descriptors;
+#[cfg(test)]
+mod test_policies;
+
+pub use self::interface::{
+    AES_256_GCM_NONCE_BYTES, AES_256_GCM_TAG_BYTES, AT_REST_AAD_DOMAIN_TAG,
+    AT_REST_AES_256_KEY_BYTES, AT_REST_CIPHERTEXT_FIXED_HEADER_BYTES,
+    AT_REST_ENCODING_CHUNK_DIGEST_CUSTOMIZATION, AT_REST_ERASURE_RECEIPT_ENCODED_BYTES,
+    AT_REST_KEYED_DIGEST_CUSTOMIZATION, AT_REST_PLAINTEXT_FORM_WIRE_BYTES,
+    AtRestAadTranscriptReturn, AtRestAssociatedDataContext, AtRestAuthenticationTagReturn,
+    AtRestCipherDeclaration, AtRestCipherDeclarationConstructorParams,
+    AtRestCipherDeclarationError, AtRestCipherDeclarationTryNewReturn, AtRestCipherDomain,
+    AtRestCipherDomainAdmissionReturn, AtRestCipherEncodingVersion,
+    AtRestCipherEncodingVersionAdmissionReturn, AtRestCipherFinalityMode,
+    AtRestCipherFinalityModeAdmissionReturn, AtRestCipherIdentifier,
+    AtRestCipherIdentifierAdmissionReturn, AtRestCipherOperation,
+    AtRestCipherOperationAdmissionReturn, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
+    AtRestCipherSuiteIdentifierAdmissionReturn, AtRestCiphertextConstructorParams,
+    AtRestCiphertextDecodeReceiptReturn, AtRestCiphertextFormDescriptor, AtRestCiphertextFormKind,
+    AtRestCiphertextFormKindAdmissionReturn, AtRestCiphertextFormResolveReturn,
+    AtRestCiphertextProduct, AtRestCiphertextReceiptParams, AtRestCiphertextSliceReturn,
+    AtRestCiphertextTryNewReturn, AtRestCiphertextView, AtRestComputedOutputForms,
+    AtRestContextConstructorParams, AtRestContextDecodeReceiptReturn, AtRestContextFormDescriptor,
+    AtRestContextFormDescriptorAdmissionReturn, AtRestContextReceiptParams,
+    AtRestContextTryNewReturn, AtRestContextView, AtRestCrashRepetitionPolicy,
+    AtRestCrashRepetitionPolicyAdmissionReturn, AtRestCustodyPurpose,
+    AtRestCustodyPurposeAdmissionReturn, AtRestCustodySubject, AtRestCustodySubjectCommitError,
+    AtRestEraseInputSlots, AtRestErasureReason, AtRestErasureReasonAdmissionReturn,
+    AtRestErasureReceiptConstructorParams, AtRestErasureReceiptDecodeReceiptReturn,
+    AtRestErasureReceiptFormDescriptor, AtRestErasureReceiptFormKind,
+    AtRestErasureReceiptFormKindAdmissionReturn, AtRestErasureReceiptFormResolveReturn,
+    AtRestErasureReceiptProduct, AtRestErasureReceiptReceiptParams,
+    AtRestErasureReceiptTryNewReturn, AtRestErasureReceiptView, AtRestInnerDependencyKind,
+    AtRestInnerDependencyKindAdmissionReturn, AtRestInputSlotForms, AtRestKeyBindingMode,
+    AtRestKeyBindingModeAdmissionReturn, AtRestKeyedDigestReturn, AtRestOpenInputSlots,
+    AtRestPlaintextByteBoundsReturn, AtRestPlaintextFormAdmissionReturn,
+    AtRestPlaintextFormDescriptor, AtRestPlaintextFormWireReturn, AtRestPlaintextTargetKind,
+    AtRestPlaintextTargetKindAdmissionReturn, AtRestPlanParamsValidationReturn,
+    AtRestRecoverableInput, AtRestSealInputSlots, AtRestSessionKeyFormValidationReturn,
+    AtRestSessionKeyValidationReturn, AtRestSlotRelationRule,
+    AtRestSlotRelationRuleAdmissionReturn, BYTES64_IDENTIFIER_BYTES, CORRELATION_ID_BYTE_LENGTH,
+    CustodySubjectCommitReturn, DeviceCustodyRole, DeviceCustodyRoleAdmissionReturn,
+    ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES, HolderKeyringContextView,
+    InFlightLeaseContextView, KEYED_DIGEST_BYTE_LENGTH, MAX_AT_REST_CIPHERTEXT_AND_TAG_BYTES,
+    MAX_AT_REST_CIPHERTEXT_PRODUCT_ENCODED_BYTES, MAX_AT_REST_CONTEXT_ENCODED_BYTES,
+    MAX_AT_REST_PLAINTEXT_BYTES, MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES,
+    MAX_PAIRWISE_WRAPPED_ENVELOPE_SECRETS_BYTES, MAX_PRODUCT_DIGEST_CONTEXT_BYTES,
+    MAX_SECRET_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS, MIN_AT_REST_CIPHERTEXT_AND_TAG_BYTES,
+    MIN_AT_REST_CONTEXT_ENCODED_BYTES, MIN_AT_REST_PLAINTEXT_BYTES, MIN_ISSUED_AT_UNIX_MILLIS,
+    MIN_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES, MIN_PAIRWISE_WRAPPED_ENVELOPE_SECRETS_BYTES,
+    MIN_SECRET_BYTE_LENGTH, PRODUCT_DIGEST_HEADER_BYTES, PRODUCT_DIGEST_LENGTH_PREFIX_BYTES,
+    PairwiseReaderSyncContextView, PlaintextByteBounds, ReconstructCustodySubjectParams,
+    ReconstructCustodySubjectReturn, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+    SettledOutcomeSlotContextView, StageCustodyPlaintextParams, StageCustodyPlaintextReturn,
+    VERSIONED_BYTES64_PRODUCT_ENCODED_BYTES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    AtRestCiphertextStrategy, AtRestContextStrategy, AtRestCustodySubjectStrategy,
+    AtRestDeclarationConformanceCheck, AtRestDeclarationConformanceDeps,
+    AtRestDeclarationConformanceError, AtRestDeclarationConformanceFn,
+    AtRestDeclarationConformanceParams, AtRestDeclarationConformancePayload,
+    AtRestDeclarationConformanceReturn, AtRestDeclarationConformanceSuccessReturn,
+    AtRestDeclarationProductSample, AtRestDeclarationRegressionCase, AtRestErasureReceiptStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AtRestContextConstructorParamsOverrides, AtRestContextReceiptParamsOverrides,
+    HolderKeyringContextViewOverrides, InFlightLeaseContextViewOverrides,
+    PairwiseReaderSyncContextViewOverrides, PlaintextByteBoundsOverrides,
+    SettledOutcomeSlotContextViewOverrides, build_at_rest_associated_data_context,
+    build_at_rest_context_constructor_params, build_at_rest_context_receipt_params,
+    build_holder_keyring_context_view, build_in_flight_lease_context_view,
+    build_pairwise_reader_sync_context_view, build_plaintext_byte_bounds,
+    build_settled_outcome_slot_context_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_at_rest_cipher_declaration_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_custody_and_decl::{
+    AtRestCustodySubjectCommitErrorOverrides, AtRestCustodySubjectOverrides,
+    AtRestRecoverableInputOverrides, ReconstructCustodySubjectParamsOverrides,
+    StageCustodyPlaintextParamsOverrides, build_at_rest_custody_subject,
+    build_at_rest_custody_subject_commit_error, build_at_rest_recoverable_input,
+    build_reconstruct_custody_subject_params, build_stage_custody_plaintext_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_at_rest_associated_data_context, arb_malformed_at_rest_ciphertext_product,
+    arb_malformed_at_rest_erasure_receipt_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan_and_decl::{
+    AtRestCipherDeclarationConstructorParamsOverrides, AtRestCipherPlanParamsOverrides,
+    AtRestDeclarationConformanceDepsOverrides, AtRestDeclarationConformanceParamsOverrides,
+    AtRestDeclarationConformancePayloadOverrides,
+    AtRestDeclarationConformanceSuccessReturnOverrides, AtRestDeclarationRegressionCaseOverrides,
+    AtRestEraseInputSlotsOverrides, AtRestOpenInputSlotsOverrides, AtRestSealInputSlotsOverrides,
+    build_at_rest_cipher_declaration, build_at_rest_cipher_declaration_constructor_params,
+    build_at_rest_cipher_plan_params, build_at_rest_declaration_conformance_deps,
+    build_at_rest_declaration_conformance_params, build_at_rest_declaration_conformance_payload,
+    build_at_rest_declaration_conformance_success_return,
+    build_at_rest_declaration_regression_case, build_at_rest_erase_input_slots,
+    build_at_rest_open_input_slots, build_at_rest_seal_input_slots,
+    mock_run_at_rest_cipher_declaration_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_products::{
+    AtRestCiphertextConstructorParamsOverrides, AtRestCiphertextReceiptParamsOverrides,
+    AtRestCiphertextViewOverrides, AtRestErasureReceiptConstructorParamsOverrides,
+    AtRestErasureReceiptReceiptParamsOverrides, AtRestErasureReceiptViewOverrides,
+    build_at_rest_ciphertext_constructor_params, build_at_rest_ciphertext_product,
+    build_at_rest_ciphertext_receipt_params, build_at_rest_ciphertext_view,
+    build_at_rest_erasure_receipt_constructor_params, build_at_rest_erasure_receipt_product,
+    build_at_rest_erasure_receipt_receipt_params, build_at_rest_erasure_receipt_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_at_rest_associated_data_context, arb_at_rest_associated_data_context_for_form,
+    arb_at_rest_erasure_receipt_product, arb_at_rest_erasure_receipt_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_ciphertext_and_custody::{
+    arb_admitted_custody_subject_for_context_form, arb_at_rest_ciphertext_product,
+    arb_at_rest_ciphertext_product_for_form,
+};
