@@ -1,76 +1,45 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.09s
-     Running unittests src\lib.rs (.agent\worktrees\impl-lc-discrete_gaussian\target\debug\deps\lattice_capability-9f46020b008935d3.exe)
+    Blocking waiting for file lock on build directory
+   Compiling hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-hashing-port-declaration\packages\hashing-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 38.22s
+     Running unittests src\lib.rs (.agent\worktrees\impl-hashing-port-declaration\target\debug\deps\hashing_port-4e88bf72e8962a1d.exe)
 
-running 49 tests
-test discrete_gaussian::test::gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tailcuts ... ok
-test discrete_gaussian::test::discrete_distribution_kind_metadata_returns_distinct_canonical_spellings_and_tags ... ok
-test discrete_gaussian::test::gaussian_width_try_new_refuses_out_of_bounds_denominators_and_ratios ... ok
-test discrete_gaussian::test::discrete_distribution_kind_try_from_name_admits_known_and_refuses_unknown ... ok
-test discrete_gaussian::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test discrete_gaussian::test_cbd_ternary_and_conformance::sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomial_eta2 ... ok
-test ntt_ring::test::cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported ... ok
-test discrete_gaussian::test_secret_containers_and_errors::discrete_gaussian_error_display_is_secret_free_and_preserves_lattice_ring_source ... ok
-test ntt_ring::test::cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown ... ok
-test discrete_gaussian::test_secret_containers_and_errors::rational_coset_center_try_new_validates_denominator_and_excludes_i128_min ... ok
-test discrete_gaussian::test_secret_containers_and_errors::secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time ... ok
-test ntt_ring::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test ntt_ring::test::splitting_kind_and_signed_operation_names_are_distinct_and_canonical ... ok
-test ntt_ring::test::cyclotomic_degree_metadata_returns_distinct_canonical_dimensions ... ok
-test ntt_ring::test::composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse ... ok
-test ntt_ring::test::prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes ... ok
-test ntt_ring::test::prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes ... ok
-test discrete_gaussian::test_cbd_ternary_and_conformance::sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balanced_trits ... ok
-test ntt_ring::test_norms_packing::unsigned_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
-test ntt_ring::test_ring_ops::conjugate_embed_signed_and_center_lift_satisfy_ring_contracts ... ok
-test ntt_ring::test_crt_subring_radix::subring_split_and_join_enforce_degrees_and_interleave_isometrically ... ok
-test ntt_ring::test_norms_packing::u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip ... ok
-test ntt_ring::test_ring_ops::add_mod_enforces_ring_matching_and_computes_modular_sum ... ok
-test ntt_ring::test_crt_subring_radix::radix_2_18_decompose_and_recombine_enforce_bijective_canonical_limbs ... ok
-test ntt_ring::test_ntt::ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings ... ok
-test ntt_ring::test_ntt::ntt_inner_product_and_multiply_polynomials_enforce_bounds_and_match_direct_sum_of_products ... ok
-test ntt_ring::test_polynomials_and_errors::crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors ... ok
-test ntt_ring::test_crt_subring_radix::composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution ... ok
-test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds ... ok
-test ntt_ring::test_ring_ops::scale_mod_checks_ring_then_scalar_bound_and_reduces_products ... ok
-test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_samples_distinct_elements ... ok
-test ntt_ring::test_ring_ops::signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results ... ok
-test ntt_ring::test_polynomials_and_errors::lattice_ring_error_display_and_source_cover_all_thirty_two_variants ... ok
-test discrete_gaussian::test_cbd_ternary_and_conformance::sample_fixed_weight_ternary_polynomial_and_vector_enforce_weight_precedence_and_exact_hamming_weight ... ok
-test ntt_ring::test_polynomials_and_errors::ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound ... ok
-test ntt_ring::test_polynomials_and_errors::signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion ... ok
-test ntt_ring::test_ring_ops::sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow ... ok
-test discrete_gaussian::test_secret_containers_and_errors::coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min_index ... ok
-test ntt_ring::test_secret_conformance::signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
-test ntt_ring::test_polynomials_and_errors::polynomial_drop_zeroizes_ring_signed_and_ntt_buffers ... ok
-test ntt_ring::test_norms_packing::polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts ... ok
-test ntt_ring::test_ring_ops::signed_conjugate_and_signed_negacyclic_mul_enforce_contracts ... ok
-test ntt_ring::test_secret_conformance::secret_wrapper_polynomial_packing_and_unpacking_enforce_constant_time_bounds_and_round_trip ... ok
-test ntt_ring::test_ntt::ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds ... ok
-test discrete_gaussian::test_coset::sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regimes ... ok
-test ntt_ring::test_conformance::run_lattice_ring_conformance_verifies_all_parameter_rings_and_detects_law_violations ... ok
-test discrete_gaussian::test_coset::sample_coset_scalar_and_polynomial_delegate_and_enforce_degree_center_count ... ok
-test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes ... ok
-test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations has been running for over 60 seconds
-test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations ... ok
+running 19 tests
+test declaration::test_admissions_and_domain::domain_tag_enforces_customization_mode_and_256_byte_bound ... ok
+test declaration::test_admissions_and_domain::boundary_identifiers_and_encoding_version_admit_known_and_refuse_unknown ... ok
+test declaration::test_envelopes::input_envelopes_recover_unconsumed_single_use_wrappers_only_when_present ... ok
+test declaration::test_envelopes::verified_bytes_form_projects_closed_role_scheme_disclosure_and_wire_codes ... ok
+test declaration::test_admissions_and_domain::declaration_error_display_and_source_render_secret_free_diagnostics_for_all_variants ... ok
+test declaration::test_conformance::form_conformance_runner_reports_exact_failed_check_on_regression_violations ... ok
+test declaration::test_envelopes::output_form_declares_exact_slot_inheritance_and_plan_fixed_empty_sets ... ok
+test declaration::test_public_products::slice_range_product_enforces_checked_u64_extents_and_17_byte_v1_frames ... ok
+test declaration::test::parameterized_closed_set_forms_and_declarations_order_by_variant_then_fields ... ok
+test declaration::test::closed_set_enums_order_all_strictly_ascending_with_nonzero_wire_codes ... ok
+test declaration::test_verified_and_digest_products::custody_audit_outcome_product_enforces_nonce_leaf_geometry_and_118_byte_v1_frame ... ok
+test declaration::test_member_declaration::member_declaration_enforces_option_c1_non_empty_sets_and_capacity_bounds ... ok
+test declaration::test_single_use_products::single_use_input_product_preserves_unconsumed_custody_and_secret_free_diagnostics ... ok
+test declaration::test_verified_and_digest_products::public_digest_and_xof_products_round_trip_and_refuse_bound_and_header_mismatches ... ok
+test declaration::test_verified_and_digest_products::verified_bytes_product_enforces_option_c1_slice_bounds_and_91_byte_v1_header ... ok
+test declaration::test_envelopes::stage_input_and_output_envelopes_project_operation_kinds_forms_and_equality ... ok
+test declaration::test_public_products::byte_input_product_round_trips_and_refuses_precheck_and_frame_violations ... ok
+test declaration::test_secret_and_single_use::secret_input_and_secret_xof_products_enforce_custody_bounds_and_secret_free_diagnostics ... ok
+test declaration::test_conformance::form_conformance_runner_verifies_all_nine_product_families ... ok
 
-test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 107.78s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
 
-   Doc-tests lattice_capability
+   Doc-tests hashing_port
 
-running 8 tests
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::DiscreteDistributionKind (line 88) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface_error.rs - discrete_gaussian::interface_error::DiscreteGaussianError (line 21) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::GaussianWidth (line 155) ... ok
-test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::PrimeRingDescriptor (line 179) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface_ops.rs - discrete_gaussian::interface_ops::DiscreteGaussianEngine (line 21) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::RationalCosetCenter (line 206) ... ok
-test packages\lattice-capability\src\ntt_ring\interface_ops.rs - ntt_ring::interface_ops::LatticeRingEngine (line 31) ... ok
-test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::CyclotomicDegree (line 91) ... ok
+running 7 tests
+test packages\hashing-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::HashingMemberDeclaration (line 420) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingByteInputRole (line 122) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingDomainTag (line 340) ... ok
+test packages\hashing-port\src\declaration\interface.rs - declaration::interface::HashingIdentifier (line 69) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingVerifiedBytesProduct (line 444) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingByteInputProduct (line 76) ... ok
+test packages\hashing-port\src\declaration\interface_products.rs - declaration::interface_products::HashingSingleUseInputProduct (line 219) ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 1.65s; merged doctests compilation took 1.50s
+all doctests ran in 5.59s; merged doctests compilation took 5.46s

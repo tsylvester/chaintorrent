@@ -23,10 +23,10 @@
 //!   - `MAX_HASHING_SECRET_XOF_OUTPUT_BYTES` (`262_144`, `256 KiB`), `MAX_HASHING_SECRET_XOF_OUTPUT_ENCODED_BYTES` (`262_208`, bounding secret-wrapped extendable-output byte streams such as `C12-MP` `G_FO` derandomized noise coins inside `SecretWrapper` custody), and `HASHING_SECRET_XOF_HEADER_BYTES` (`9`, `[version_wire_tag, security_tier_wire_code, customization_mode_wire_code, material_kind_tag, custody_class_tag, u32le(declared_byte_length)]`).
 //! - Closed family, security, role, operation, encoding-version, declaration, and refusal-target identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, each exposing `ALL` in strictly ascending `Ord` and `wire_code`/`wire_tag` order, reserving `0_u8` across all wire codes and tags so zeroed bytes never masquerade as valid discriminants):
 //!   - `HashingIdentifier` (`CtMerkle`, `Blake3Bao`) with `ALL`, total canonical spelling `name(self) -> &'static str` (`"ct_merkle"`, `"blake3_bao"`), `try_from_name(name: &str) -> HashingIdentifierAdmitReturn` (`TryFrom<&str>`), nonzero `wire_code(self) -> u8` (`1_u8`, `2_u8`), and `try_from_wire_code(wire_code: u8) -> HashingIdentifierAdmitReturn` (`TryFrom<u8>`).
-//!   - `HashingSecurityTier` (`PostQuantumCategory5`, `Classical128`; `ALL`, `name` `"post_quantum_category_5"` / `"classical_128"`, `try_from_name`, `wire_code` `1_u8` / `2_u8`, `try_from_wire_code`) distinguishing Category 5 `256`-bit collision / `512`-bit preimage strength from `128`-bit classical `Base`-only strength as a closed form property checked by the DAG fold without pinning `SHAKE256` or sponge internals.
-//!   - `HashingCustomizationMode` (`Uncustomized`, `DomainSeparated`; `ALL`, `name` `"uncustomized"` / `"domain_separated"`, `try_from_name`, `wire_code` `1_u8` / `2_u8`, `try_from_wire_code`) paired with validated `HashingDomainTag` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) constructed exclusively via `HashingDomainTag::try_new(params: HashingDomainTagConstructorParams) -> HashingDomainTagTryNewReturn` (admitting `0` bytes when `Uncustomized`, refusing non-empty bytes when `Uncustomized`, refusing empty bytes when `DomainSeparated`, and refusing tags exceeding `MAX_HASHING_DOMAIN_TAG_BYTES`), exposing `customization_mode(&self) -> HashingCustomizationMode` and `as_bytes(&self) -> &[u8]`.
-//!   - `HashingByteInputRole` (`AsServedPlaintext`, `EncryptedPayload`, `HeaderSidecar`, `ClaimSetTranscript`, `DomainMessage`; `ALL`, `name`, `try_from_name`, `wire_code` `1_u8..=5_u8`, `try_from_wire_code`) classifying raw byte payloads alone with zero variant representing a package name, registry alias, or string identifier (`PR-02`).
-//!   - `HashingOperationKind` (`CommitMerkle`, `ExtractVerifiedSlice`, `VerifySliceProof`, `AnswerCustodyChallenge`, `AuditCustodyResponse`, `DigestBytes64`, `ExpandXof`; `ALL`, `name`, `try_from_name`, `wire_code` `1_u8..=7_u8`, `try_from_wire_code`).
+//!   - `HashingSecurityTier` (`PostQuantumCategory5`, `Classical128`; `ALL`, `name` `"post_quantum_category_5"` / `"classical_128"`, `try_from_name(name: &str) -> HashingSecurityTierAdmitReturn` (`TryFrom<&str>`), `wire_code` `1_u8` / `2_u8`, `try_from_wire_code(wire_code: u8) -> HashingSecurityTierAdmitReturn` (`TryFrom<u8>`)) distinguishing Category 5 `256`-bit collision / `512`-bit preimage strength from `128`-bit classical `Base`-only strength as a closed form property checked by the DAG fold without pinning `SHAKE256` or sponge internals.
+//!   - `HashingCustomizationMode` (`Uncustomized`, `DomainSeparated`; `ALL`, `name` `"uncustomized"` / `"domain_separated"`, `try_from_name(name: &str) -> HashingCustomizationModeAdmitReturn` (`TryFrom<&str>`), `wire_code` `1_u8` / `2_u8`, `try_from_wire_code(wire_code: u8) -> HashingCustomizationModeAdmitReturn` (`TryFrom<u8>`)) paired with validated `HashingDomainTag` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) constructed exclusively via `HashingDomainTag::try_new(params: HashingDomainTagConstructorParams) -> HashingDomainTagTryNewReturn` (admitting `0` bytes when `Uncustomized`, refusing non-empty bytes when `Uncustomized`, refusing empty bytes when `DomainSeparated`, and refusing tags exceeding `MAX_HASHING_DOMAIN_TAG_BYTES`), exposing `customization_mode(&self) -> HashingCustomizationMode` and `as_bytes(&self) -> &[u8]`.
+//!   - `HashingByteInputRole` (`AsServedPlaintext`, `EncryptedPayload`, `HeaderSidecar`, `ClaimSetTranscript`, `DomainMessage`; `ALL`, `name`, `try_from_name(name: &str) -> HashingByteInputRoleAdmitReturn` (`TryFrom<&str>`), `wire_code` `1_u8..=5_u8`, `try_from_wire_code(wire_code: u8) -> HashingByteInputRoleAdmitReturn` (`TryFrom<u8>`)) classifying raw byte payloads alone with zero variant representing a package name, registry alias, or string identifier (`PR-02`).
+//!   - `HashingOperationKind` (`CommitMerkle`, `ExtractVerifiedSlice`, `VerifySliceProof`, `AnswerCustodyChallenge`, `AuditCustodyResponse`, `DigestBytes64`, `ExpandXof`; `ALL`, `name`, `try_from_name(name: &str) -> HashingOperationKindAdmitReturn` (`TryFrom<&str>`), `wire_code` `1_u8..=7_u8`, `try_from_wire_code(wire_code: u8) -> HashingOperationKindAdmitReturn` (`TryFrom<u8>`)).
 //!   - `HashingEncodingVersion` (`V1`; `ALL`, `name` `"v1"`, `wire_tag` `1_u8`, `try_from_wire_tag(wire_tag: u8) -> HashingEncodingVersionAdmitReturn`, `TryFrom<u8>`) governing additive-versioned private canonical encodings across all nine single-family boundary product wrappers.
 //!   - Slot-inheritance and declaration descriptors:
 //!     - `HashingInputSlot` (`PayloadBytes`, `ObjectBytes`, `VerificationSecret`, `Outboard`, `SliceRange`, `ExpectedRoot`, `CandidateSlice`, `ChallengeRequest`, `AuditPacket`, `PublicPrefix`, `DigestSource`; `ALL`, `name`, `wire_code` `1_u8..=11_u8`) and `HashingInheritedProperty` (`ObjectRole`, `CommitmentScheme`, `DisclosureMode`, `CodecKind`; `ALL`, `name`, `wire_code` `1_u8..=4_u8`).
@@ -77,8 +77,10 @@
 //!   - `HashingDigestOutputForm` (`PublicDigest(HashingBytes64DigestForm)`, `SecretDigest(HashingSecretXofOutputForm)`) / `HashingDigestOutput` (`PublicDigest(HashingBytes64DigestProduct)`, `SecretDigest(HashingSecretXofOutputProduct)` with `declared_byte_length == BYTES64_DIGEST_BYTE_LENGTH`, exposing `form(&self) -> HashingDigestOutputForm`), and `HashingXofOutputEnvelopeForm` (`PublicStream(HashingXofOutputForm)`, `SecretStream(HashingSecretXofOutputForm)`) / `HashingXofOutputEnvelope` (`PublicStream(HashingXofOutputProduct)`, `SecretStream(HashingSecretXofOutputProduct)`, exposing `form(&self) -> HashingXofOutputEnvelopeForm`).
 //!   - `HashingFormInheritanceRule { property: HashingInheritedProperty, source_slot: HashingInputSlot }` and `HashingOutputForm` (`CommitMerkle { root: MerkleRootForm, outboard: Option<MerkleOutboardForm> }`, `ExtractVerifiedSlice { verified_slice: MerkleVerifiedSliceForm }`, `VerifySliceProof { verified_bytes: HashingVerifiedBytesForm }`, `AnswerCustodyChallenge { audit_packet: MerkleCustodyChallengeForm }`, `AuditCustodyResponse { outcome: HashingCustodyAuditOutcomeForm }`, `DigestBytes64 { digest: HashingDigestOutputForm }`, `ExpandXof { xof_output: HashingXofOutputEnvelopeForm }`), exposing `HashingOutputForm::operation_kind` and `HashingOutputForm::inherited_properties(&self) -> BTreeSet<HashingFormInheritanceRule>` (declaring exact input-slot provenance for every inherited output property).
 //!   - `HashingOutput` (`CommitMerkle { root: MerkleRootProduct, outboard: Option<MerkleOutboardProduct> }`, `ExtractVerifiedSlice { verified_slice: MerkleVerifiedSliceProduct }`, `VerifySliceProof { verified_bytes: HashingVerifiedBytesProduct }`, `AnswerCustodyChallenge { audit_packet: MerkleCustodyChallengeProduct }`, `AuditCustodyResponse { outcome: HashingCustodyAuditOutcomeProduct }`, `DigestBytes64 { digest: HashingDigestOutput }`, `ExpandXof { xof_output: HashingXofOutputEnvelope }`), exposing `HashingOutput::form(&self) -> HashingOutputForm`, with `PartialEq` and `Eq` on secret- or single-use-bearing envelopes gated behind `#[cfg(any(test, feature = "test-support"))]`.
-//!   - Uninhabited `HashingInnerSelection` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, proving at the type level that leaf in-process hashing concretes declare zero inner family calls) and `HashingMemberDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with private `BTreeSet` capability fields constructed exclusively via `HashingMemberDeclaration::try_new(params: HashingMemberDeclarationConstructorParams) -> HashingMemberDeclarationTryNewReturn`:
-//!     Enforces Option C1 exclusion of `PlaintextRootDisclosureMode::Public` and `MerkleObjectRole::ClaimSet` whenever `commitment_scheme_id != CommitmentSchemeId::CtMerkle512_4kV1`, non-empty `BTreeSet` capability sets (`accepted_object_roles: BTreeSet<MerkleObjectRole>`, `accepted_disclosure_modes: BTreeSet<PlaintextRootDisclosureMode>`, `accepted_codec_kinds: BTreeSet<MerkleCodecKind>`, `accepted_byte_input_roles: BTreeSet<HashingByteInputRole>`, `accepted_customization_modes: BTreeSet<HashingCustomizationMode>`, `cross_slot_relations: BTreeSet<HashingCrossSlotRelation>`), non-zero byte ceilings bounded by `MAX_HASHING_*` and `MAX_VERIFIED_SLICE_BYTES`, empty `inner_selections: BTreeSet<HashingInnerSelection>`, `HashingEffectProfile::PureInProcessDeterministic`, `HashingCrashRepetition::SafeDeterministicReplay`, and `HashingPostAdmissionRefusalBehavior::CanRaisePreEffectValueRefusalOnly`, exposing read-only `&BTreeSet<...>` and scalar accessors for every field.
+//!   - Uninhabited `HashingInnerSelection` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, proving at the type level that leaf in-process hashing concretes declare zero inner family calls), `HashingMemberDeclarationConstructorParams` (`Clone`, `Debug`, `PartialEq`, `Eq`), and `HashingMemberDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) constructed exclusively via `HashingMemberDeclaration::try_new(params: HashingMemberDeclarationConstructorParams) -> HashingMemberDeclarationTryNewReturn`:
+//!     - Identity, security, capability-set, and capacity-ceiling fields: `identifier: HashingIdentifier`, `commitment_scheme_id: CommitmentSchemeId`, and `security_tier: HashingSecurityTier`, non-empty `BTreeSet` capability sets (`accepted_object_roles: BTreeSet<MerkleObjectRole>`, `accepted_disclosure_modes: BTreeSet<PlaintextRootDisclosureMode>`, `accepted_codec_kinds: BTreeSet<MerkleCodecKind>`, `accepted_byte_input_roles: BTreeSet<HashingByteInputRole>`, `accepted_customization_modes: BTreeSet<HashingCustomizationMode>`, `cross_slot_relations: BTreeSet<HashingCrossSlotRelation>`), and seven non-zero `usize` capacity-ceiling fields (`max_public_input_bytes: usize`, `max_secret_input_bytes: usize`, `max_single_use_input_bytes: usize`, `max_verified_slice_bytes: usize`, `max_domain_tag_bytes: usize`, `max_xof_output_bytes: usize`, `max_secret_xof_output_bytes: usize`) bounded by `MAX_HASHING_*` and `MAX_VERIFIED_SLICE_BYTES`.
+//!     - Admission invariants and fixed leaf properties: enforces Option C1 exclusion of `PlaintextRootDisclosureMode::Public` and `MerkleObjectRole::ClaimSet` whenever `commitment_scheme_id != CommitmentSchemeId::CtMerkle512_4kV1`, non-empty `BTreeSet` capability sets, and non-zero bounded byte ceilings, and fixes private empty `inner_selections: BTreeSet<HashingInnerSelection>`, `effect_profile: HashingEffectProfile` (`PureInProcessDeterministic`), `crash_repetition: HashingCrashRepetition` (`SafeDeterministicReplay`), and `post_admission_refusal_behavior: HashingPostAdmissionRefusalBehavior` (`CanRaisePreEffectValueRefusalOnly`).
+//!     - Read-only accessors: `identifier`, `commitment_scheme_id`, `security_tier`, `accepted_object_roles`, `accepted_disclosure_modes`, `accepted_codec_kinds`, `accepted_byte_input_roles`, `accepted_customization_modes`, `cross_slot_relations`, `max_public_input_bytes`, `max_secret_input_bytes`, `max_single_use_input_bytes`, `max_verified_slice_bytes`, `max_domain_tag_bytes`, `max_xof_output_bytes`, `max_secret_xof_output_bytes`, `inner_selections`, `effect_profile`, `crash_repetition`, and `post_admission_refusal_behavior`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Standard `<Type>Overrides` and `build_<type>` builders for all owned structs, constructor params, decode params, decode return structs, views, envelopes, `HashingDomainTag`, and `HashingMemberDeclaration`.
 //!   - Multi-sample deterministic seeded `proptest` form builders and sample-batch emitters (`HashingFormSampleParams` + `Overrides` + `build_hashing_form_sample_params`) covering every closed form-descriptor variant, `0`-byte / `1`-byte / leaf / ceiling boundary extremes, and seeded interior ranges across all nine single-family boundary products:
@@ -87,7 +89,8 @@
 //!   - Shrinking malformed-encoding `proptest` generators (`arb_malformed_hashing_byte_input_product`, `arb_malformed_hashing_secret_input_product`, `arb_malformed_hashing_single_use_input_product`, `arb_malformed_hashing_slice_range_product`, `arb_malformed_hashing_verified_bytes_product`, `arb_malformed_hashing_custody_audit_outcome_product`, `arb_malformed_hashing_bytes64_digest_product`, `arb_malformed_hashing_xof_output_product`, and `arb_malformed_hashing_secret_xof_output_product`):
 //!     Composes empty encodings across the seven `Vec<u8>`-framed wrappers (including empty `header_bytes` on `HashingSingleUseInputProduct`), over-ceiling frames (including `header_bytes` exceeding `MAX_HASHING_SINGLE_USE_HEADER_ENCODED_BYTES`), unsupported `HashingEncodingVersion` wire tags (`0_u8` and `2_u8..=u8::MAX` across all nine wrappers), truncated or trailing-byte frames, invalid or mismatched header/variant/scheme wire tags (including `variant_wire_code` outside `1_u8..=4_u8` and `Blake3Bao1k` wire code on `PlaintextPublic`), length-prefix and bound violations, `u64` offset overflows, and all-zero or non-canonical `MerkleRoot` and `challenge_nonce` corruptions under valid form descriptors.
 //!   - Four-slot product-form conformance runner `run_hashing_declaration_form_conformance(deps: &HashingFormConformanceDeps, params: HashingFormConformanceParams, payload: HashingFormConformancePayload) -> HashingFormConformanceReturn` (`HashingFormConformanceFn`, `mock_run_hashing_declaration_form_conformance`):
-//!     Replays persisted `HashingFormConformanceRegressionCase` fixtures (`HashingFormConformanceCaseSubject` covering all nine single-family product wrappers) ahead of new seeded `proptest` cases alongside `FileFailurePersistence::SourceParallel("proptest-regressions")`, reporting `HashingFormConformanceSuccessReturn` or `HashingFormConformanceError` keyed by closed `HashingFormConformanceCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL`, `name`; covering valid round-trip equality, empty-encoding refusal across the seven `Vec<u8>`-framed wrappers, unsupported-version wire-tag refusal, shrinking malformed-encoding refusal, and unconsumed single-use recovery preservation with zero shared prefix or suffix across variants).
+//!     Replays persisted `HashingFormConformanceRegressionCase` fixtures (`HashingFormConformanceCaseSubject` covering all nine single-family product wrappers) ahead of new seeded `proptest` cases alongside `FileFailurePersistence::SourceParallel("proptest-regressions")`, reporting `HashingFormConformanceSuccessReturn` or `HashingFormConformanceError` keyed by closed `HashingFormConformanceCheck` (`ValidFormRoundTrip`, `EmptyEncodingRefused`, `UnsupportedVersionRejected`, `MalformedPayloadDenied`, `SingleUseRecoveryPreserved`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL`, `name`).
+//!     Covers valid round-trip equality (`ValidFormRoundTrip`), empty-encoding refusal across the seven `Vec<u8>`-framed wrappers (`EmptyEncodingRefused`), unsupported-version wire-tag refusal (`UnsupportedVersionRejected`), shrinking malformed-encoding refusal (`MalformedPayloadDenied`), and unconsumed single-use recovery preservation (`SingleUseRecoveryPreserved`) with zero shared prefix or suffix across variants.
 //! - Coverage-guided fuzz target `fuzz/fuzz_targets/declaration.rs` in `packages/hashing-port/fuzz` (`CR-02`, `CR-11`, `PR-02`):
 //!   Exercises `decode_receipt` across all nine single-family boundary product wrappers, `try_from_name` and `try_from_wire_code` across `HashingIdentifier`, `HashingSecurityTier`, `HashingCustomizationMode`, `HashingByteInputRole`, and `HashingOperationKind`, `HashingEncodingVersion::try_from_wire_tag`, `HashingDomainTag::try_new`, and `HashingMemberDeclaration::try_new` through the public and `test-support` surface alone, seeded from the nine `arb_malformed_hashing_*` generators with every reduced failing input persisted as a regression fixture replayed by the unit tests.
 //!
@@ -356,3 +359,236 @@
 //!   Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` / `wire_tag` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod custody_outcome_product;
+mod declaration_identifiers;
+mod declarations;
+mod digest_and_xof_products;
+mod domain_and_error;
+mod identifiers;
+mod interface;
+mod interface_declarations;
+mod interface_output_products;
+mod interface_products;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_digest_and_xof;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_slice_range;
+mod output_declarations;
+mod public_products;
+mod secret_and_single_use_products;
+mod secret_xof_product;
+mod single_use_products;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admissions_and_domain;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_envelopes;
+#[cfg(test)]
+mod test_member_declaration;
+#[cfg(test)]
+mod test_public_products;
+#[cfg(test)]
+mod test_secret_and_single_use;
+#[cfg(test)]
+mod test_single_use_products;
+#[cfg(test)]
+mod test_verified_and_digest_products;
+mod verified_and_custody_products;
+
+pub use self::interface::{
+    BYTES64_DIGEST_BYTE_LENGTH, DecodeHashingByteInputParams, DecodeHashingByteInputReturn,
+    DecodeHashingByteInputSuccessReturn, DecodeHashingBytes64DigestParams,
+    DecodeHashingBytes64DigestReturn, DecodeHashingBytes64DigestSuccessReturn,
+    DecodeHashingCustodyAuditOutcomeParams, DecodeHashingCustodyAuditOutcomeReturn,
+    DecodeHashingCustodyAuditOutcomeSuccessReturn, DecodeHashingSecretInputParams,
+    DecodeHashingSecretInputReturn, DecodeHashingSecretInputSuccessReturn,
+    DecodeHashingSecretXofOutputParams, DecodeHashingSecretXofOutputReturn,
+    DecodeHashingSecretXofOutputSuccessReturn, DecodeHashingSingleUseInputParams,
+    DecodeHashingSingleUseInputReturn, DecodeHashingSingleUseInputSuccessReturn,
+    DecodeHashingSliceRangeParams, DecodeHashingSliceRangeReturn,
+    DecodeHashingSliceRangeSuccessReturn, DecodeHashingVerifiedBytesParams,
+    DecodeHashingVerifiedBytesReturn, DecodeHashingVerifiedBytesSuccessReturn,
+    DecodeHashingXofOutputParams, DecodeHashingXofOutputReturn,
+    DecodeHashingXofOutputSuccessReturn, HASHING_SECRET_INPUT_HEADER_BYTES,
+    HASHING_SECRET_XOF_HEADER_BYTES, HASHING_SINGLE_USE_HEADER_BYTES, HashingBoundedField,
+    HashingByteInputForm, HashingByteInputProduct, HashingByteInputProductConstructorParams,
+    HashingByteInputProductTryNewReturn, HashingByteInputRole, HashingByteInputRoleAdmitReturn,
+    HashingByteInputView, HashingBytes64DigestForm, HashingBytes64DigestProduct,
+    HashingBytes64DigestProductConstructorParams, HashingBytes64DigestProductTryNewReturn,
+    HashingBytes64DigestView, HashingCrashRepetition, HashingCrossSlotRelation,
+    HashingCustodyAuditOutcomeForm, HashingCustodyAuditOutcomeProduct,
+    HashingCustodyAuditOutcomeProductConstructorParams,
+    HashingCustodyAuditOutcomeProductTryNewReturn, HashingCustodyAuditOutcomeView,
+    HashingCustomizationMode, HashingCustomizationModeAdmitReturn, HashingDeclarationError,
+    HashingDeclarationSetField, HashingDigestOutput, HashingDigestOutputForm,
+    HashingDigestSourceForm, HashingDigestSourceInput, HashingDomainTag,
+    HashingDomainTagConstructorParams, HashingDomainTagTryNewReturn, HashingEffectProfile,
+    HashingEncodingVersion, HashingEncodingVersionAdmitReturn, HashingFormInheritanceRule,
+    HashingIdentifier, HashingIdentifierAdmitReturn, HashingIdentifierCategory,
+    HashingInheritedProperty, HashingInnerSelection, HashingInput, HashingInputForm,
+    HashingInputSlot, HashingKeyedDigestReturn, HashingMemberDeclaration,
+    HashingMemberDeclarationConstructorParams, HashingMemberDeclarationTryNewReturn,
+    HashingOperationKind, HashingOperationKindAdmitReturn, HashingOutput, HashingOutputForm,
+    HashingPostAdmissionRefusalBehavior, HashingSecretInputForm, HashingSecretInputProduct,
+    HashingSecretInputProductConstructorParams, HashingSecretInputProductTryNewReturn,
+    HashingSecretInputView, HashingSecretXofOutputForm, HashingSecretXofOutputProduct,
+    HashingSecretXofOutputProductConstructorParams, HashingSecretXofOutputProductTryNewReturn,
+    HashingSecretXofOutputView, HashingSecurityTier, HashingSecurityTierAdmitReturn,
+    HashingSingleUseBorrowedView, HashingSingleUseEncodeError, HashingSingleUseInputForm,
+    HashingSingleUseInputProduct, HashingSingleUseInputProductConstructorParams,
+    HashingSingleUseInputProductTryNewReturn, HashingSingleUseInputView, HashingSliceRangeForm,
+    HashingSliceRangeProduct, HashingSliceRangeProductConstructorParams,
+    HashingSliceRangeProductTryNewReturn, HashingSliceRangeView, HashingStagePlanParams,
+    HashingVerifiedBytesForm, HashingVerifiedBytesProduct,
+    HashingVerifiedBytesProductConstructorParams, HashingVerifiedBytesProductTryNewReturn,
+    HashingVerifiedBytesView, HashingXofOutputEnvelope, HashingXofOutputEnvelopeForm,
+    HashingXofOutputForm, HashingXofOutputProduct, HashingXofOutputProductConstructorParams,
+    HashingXofOutputProductTryNewReturn, HashingXofOutputTarget, HashingXofOutputView,
+    MAX_HASHING_BYTES64_DIGEST_ENCODED_BYTES, MAX_HASHING_CUSTODY_OUTCOME_ENCODED_BYTES,
+    MAX_HASHING_DOMAIN_TAG_BYTES, MAX_HASHING_PUBLIC_INPUT_BYTES,
+    MAX_HASHING_PUBLIC_INPUT_ENCODED_BYTES, MAX_HASHING_SECRET_INPUT_BYTES,
+    MAX_HASHING_SECRET_INPUT_ENCODED_BYTES, MAX_HASHING_SECRET_XOF_OUTPUT_BYTES,
+    MAX_HASHING_SECRET_XOF_OUTPUT_ENCODED_BYTES, MAX_HASHING_SINGLE_USE_HEADER_ENCODED_BYTES,
+    MAX_HASHING_SINGLE_USE_INPUT_BYTES, MAX_HASHING_SLICE_RANGE_ENCODED_BYTES,
+    MAX_HASHING_VERIFIED_BYTES_ENCODED_BYTES, MAX_HASHING_XOF_OUTPUT_BYTES,
+    MAX_HASHING_XOF_OUTPUT_ENCODED_BYTES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DecodeHashingByteInputParamsOverrides, DecodeHashingByteInputSuccessReturnOverrides,
+    DecodeHashingSecretInputParamsOverrides, DecodeHashingSecretInputSuccessReturnOverrides,
+    DecodeHashingSingleUseInputParamsOverrides, DecodeHashingSingleUseInputSuccessReturnOverrides,
+    DecodeHashingSliceRangeParamsOverrides, DecodeHashingSliceRangeSuccessReturnOverrides,
+    HashingByteInputFormOverrides, HashingByteInputProductConstructorParamsOverrides,
+    HashingByteInputViewOverrides, HashingDomainTagConstructorParamsOverrides,
+    HashingFormSampleParams, HashingFormSampleParamsOverrides, HashingSecretInputFormOverrides,
+    HashingSecretInputProductConstructorParamsOverrides, HashingSecretInputViewOverrides,
+    HashingSingleUseBorrowedViewOverrides, HashingSingleUseEncodeErrorOverrides,
+    HashingSingleUseInputFormOverrides, HashingSingleUseInputProductConstructorParamsOverrides,
+    HashingSingleUseInputViewOverrides, HashingSliceRangeFormOverrides,
+    HashingSliceRangeProductConstructorParamsOverrides, HashingSliceRangeViewOverrides,
+    arb_hashing_byte_input_product, arb_hashing_bytes64_digest_product,
+    arb_hashing_custody_audit_outcome_product, arb_hashing_secret_input_product,
+    arb_hashing_secret_xof_output_product, arb_hashing_single_use_input_product,
+    arb_hashing_slice_range_product, arb_hashing_verified_bytes_product,
+    arb_hashing_xof_output_product, arb_malformed_hashing_byte_input_product,
+    arb_malformed_hashing_bytes64_digest_product,
+    arb_malformed_hashing_custody_audit_outcome_product,
+    arb_malformed_hashing_secret_input_product, arb_malformed_hashing_secret_xof_output_product,
+    arb_malformed_hashing_single_use_input_product, arb_malformed_hashing_slice_range_product,
+    arb_malformed_hashing_verified_bytes_product, arb_malformed_hashing_xof_output_product,
+    build_decode_hashing_byte_input_params, build_decode_hashing_byte_input_success_return,
+    build_decode_hashing_secret_input_params, build_decode_hashing_secret_input_success_return,
+    build_decode_hashing_single_use_input_params,
+    build_decode_hashing_single_use_input_success_return, build_decode_hashing_slice_range_params,
+    build_decode_hashing_slice_range_success_return, build_hashing_byte_input_form,
+    build_hashing_byte_input_form_samples, build_hashing_byte_input_product,
+    build_hashing_byte_input_product_constructor_params, build_hashing_byte_input_view,
+    build_hashing_bytes64_digest_form_samples, build_hashing_custody_audit_outcome_form_samples,
+    build_hashing_domain_tag, build_hashing_domain_tag_constructor_params,
+    build_hashing_form_sample_params, build_hashing_secret_input_form,
+    build_hashing_secret_input_form_samples, build_hashing_secret_input_product,
+    build_hashing_secret_input_product_constructor_params, build_hashing_secret_input_view,
+    build_hashing_secret_xof_output_form_samples, build_hashing_single_use_borrowed_view,
+    build_hashing_single_use_encode_error, build_hashing_single_use_input_form,
+    build_hashing_single_use_input_form_samples, build_hashing_single_use_input_product,
+    build_hashing_single_use_input_product_constructor_params, build_hashing_single_use_input_view,
+    build_hashing_slice_range_form, build_hashing_slice_range_form_samples,
+    build_hashing_slice_range_product, build_hashing_slice_range_product_constructor_params,
+    build_hashing_slice_range_view, build_hashing_verified_bytes_form_samples,
+    build_hashing_xof_output_form_samples,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    HashingFormConformanceCaseSubject, HashingFormConformanceCheck, HashingFormConformanceDeps,
+    HashingFormConformanceDepsOverrides, HashingFormConformanceError,
+    HashingFormConformanceErrorOverrides, HashingFormConformanceFn, HashingFormConformanceParams,
+    HashingFormConformanceParamsOverrides, HashingFormConformancePayload,
+    HashingFormConformancePayloadOverrides, HashingFormConformanceRegressionCase,
+    HashingFormConformanceRegressionCaseOverrides, HashingFormConformanceReturn,
+    HashingFormConformanceSuccessReturn, HashingFormConformanceSuccessReturnOverrides,
+    build_hashing_form_conformance_deps, build_hashing_form_conformance_error,
+    build_hashing_form_conformance_params, build_hashing_form_conformance_payload,
+    build_hashing_form_conformance_regression_case, build_hashing_form_conformance_success_return,
+    mock_run_hashing_declaration_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_hashing_declaration_form_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_declarations::{
+    HashingDigestOutputFormOverrides, HashingDigestOutputOverrides,
+    HashingDigestSourceFormOverrides, HashingDigestSourceInputOverrides,
+    HashingFormInheritanceRuleOverrides, HashingInputFormOverrides, HashingInputOverrides,
+    HashingMemberDeclarationConstructorParamsOverrides, HashingOutputFormOverrides,
+    HashingOutputOverrides, HashingStagePlanParamsOverrides, HashingXofOutputEnvelopeFormOverrides,
+    HashingXofOutputEnvelopeOverrides, HashingXofOutputTargetOverrides,
+    build_hashing_digest_output, build_hashing_digest_output_form,
+    build_hashing_digest_source_form, build_hashing_digest_source_input,
+    build_hashing_form_inheritance_rule, build_hashing_input, build_hashing_input_form,
+    build_hashing_member_declaration, build_hashing_member_declaration_constructor_params,
+    build_hashing_output, build_hashing_output_form, build_hashing_stage_plan_params,
+    build_hashing_xof_output_envelope, build_hashing_xof_output_envelope_form,
+    build_hashing_xof_output_target,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    DecodeHashingBytes64DigestParamsOverrides, DecodeHashingBytes64DigestSuccessReturnOverrides,
+    DecodeHashingCustodyAuditOutcomeParamsOverrides,
+    DecodeHashingCustodyAuditOutcomeSuccessReturnOverrides,
+    DecodeHashingSecretXofOutputParamsOverrides,
+    DecodeHashingSecretXofOutputSuccessReturnOverrides, DecodeHashingVerifiedBytesParamsOverrides,
+    DecodeHashingVerifiedBytesSuccessReturnOverrides, DecodeHashingXofOutputParamsOverrides,
+    DecodeHashingXofOutputSuccessReturnOverrides, HashingBytes64DigestFormOverrides,
+    HashingBytes64DigestProductConstructorParamsOverrides, HashingBytes64DigestViewOverrides,
+    HashingCustodyAuditOutcomeFormOverrides,
+    HashingCustodyAuditOutcomeProductConstructorParamsOverrides,
+    HashingCustodyAuditOutcomeViewOverrides, HashingSecretXofOutputFormOverrides,
+    HashingSecretXofOutputProductConstructorParamsOverrides, HashingSecretXofOutputViewOverrides,
+    HashingVerifiedBytesFormOverrides, HashingVerifiedBytesProductConstructorParamsOverrides,
+    HashingVerifiedBytesViewOverrides, HashingXofOutputFormOverrides,
+    HashingXofOutputProductConstructorParamsOverrides, HashingXofOutputViewOverrides,
+    build_decode_hashing_bytes64_digest_params, build_decode_hashing_bytes64_digest_success_return,
+    build_decode_hashing_custody_audit_outcome_params,
+    build_decode_hashing_custody_audit_outcome_success_return,
+    build_decode_hashing_secret_xof_output_params,
+    build_decode_hashing_secret_xof_output_success_return,
+    build_decode_hashing_verified_bytes_params, build_decode_hashing_verified_bytes_success_return,
+    build_decode_hashing_xof_output_params, build_decode_hashing_xof_output_success_return,
+    build_hashing_bytes64_digest_form, build_hashing_bytes64_digest_product,
+    build_hashing_bytes64_digest_product_constructor_params, build_hashing_bytes64_digest_view,
+    build_hashing_custody_audit_outcome_form, build_hashing_custody_audit_outcome_product,
+    build_hashing_custody_audit_outcome_product_constructor_params,
+    build_hashing_custody_audit_outcome_view, build_hashing_secret_xof_output_form,
+    build_hashing_secret_xof_output_product,
+    build_hashing_secret_xof_output_product_constructor_params,
+    build_hashing_secret_xof_output_view, build_hashing_verified_bytes_form,
+    build_hashing_verified_bytes_product, build_hashing_verified_bytes_product_constructor_params,
+    build_hashing_verified_bytes_view, build_hashing_xof_output_form,
+    build_hashing_xof_output_product, build_hashing_xof_output_product_constructor_params,
+    build_hashing_xof_output_view,
+};
