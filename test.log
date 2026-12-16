@@ -1,16 +1,17 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on build directory
-   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\packages\transport-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.14s
-     Running unittests src\lib.rs (target\debug\deps\transport_port-c58b753c267f2cb5.exe)
+   Compiling chain-port v0.1.0 (I:\Coding\ChainTorrent\packages\chain-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.56s
+     Running unittests src\lib.rs (target\debug\deps\chain_port-ece92d1bae1cb041.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests transport_port
+   Doc-tests chain_port
 
 running 0 tests
 
