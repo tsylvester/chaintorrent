@@ -523,12 +523,12 @@ impl SettlementTierIdentifier {
         self.wire_code() >= minimum_tier.wire_code()
     }
 
-    /// Enforces the `LC-04` rule that priced deployments declare at least [`SettlementTierIdentifier::Soft`].
+    /// Enforces the `LC-04@v2` rule that priced deployments declare at least [`SettlementTierIdentifier::Soft`].
     ///
     /// # Examples
     ///
     /// ```
-    /// // Covers: LC-04, BRANCH-SETTLEMENT-TIER-PRICED-INCLUDED-REFUSAL, BRANCH-SETTLEMENT-TIER-PRICING-ADMITTED
+    /// // Covers: LC-04@v2, BRANCH-SETTLEMENT-TIER-PRICED-INCLUDED-REFUSAL, BRANCH-SETTLEMENT-TIER-PRICING-ADMITTED
     /// // Contract: priced deployments refuse SettlementTierIdentifier::Included and admit Soft or higher tiers.
     /// // Arrange: SettlementTierIdentifier::Included and SettlementTierIdentifier::Soft under is_priced = true.
     /// // Act: validate both tiers with validate_for_deployment_pricing(true).

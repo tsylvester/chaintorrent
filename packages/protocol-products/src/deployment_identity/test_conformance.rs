@@ -8,6 +8,9 @@ use boundary_wrappers::secret_wrapper::{
     KEYED_DIGEST_BYTE_LENGTH, MAX_DIGEST_KEY_BYTE_LENGTH, SecretWrapperConstructorParamsOverrides,
     SecretWrapperError, build_secret_wrapper,
 };
+use boundary_wrappers::single_use_wrapper::{
+    SingleUseCommitParamsOverrides, build_single_use_commit_params,
+};
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
 use super::interface::CheckedTranscriptDimensions;
@@ -52,7 +55,7 @@ use super::{
 
 const CONFORMANCE_TEST_SEED: [u8; 32] = [0x6B_u8; 32];
 
-/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX@v2, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL@v2, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS@v2
+/// Covers: IC-05@v3, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX@v2, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL@v2, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS@v2
 /// Contract: keyed_digest across all nine boundary product wrappers rejects caller context > MAX_PRODUCT_DIGEST_CONTEXT_BYTES, refuses overflowing transcript dimensions via checked u32::try_from and usize::checked_add, propagates SecretWrapperError key-bound refusals unchanged, and emits deterministic 64-byte KMAC256 digests domain-separated by product tag (1..=9) and form wire_code.
 /// Arrange: built SecretWrapper, identical [0x55; 64] payloads across all bytes64-capable products (including SingleUseDeploymentId) plus GenesisZero(0) and UnconstrainedU64(0) IntervalIndex instances and ContentTermsProduct, exact 32768B and oversized 32769B contexts, overflowing transcript dimensions, and empty/oversized digest keys.
 /// Act: invoke checked_transcript_dimensions on overflowing dimensions and keyed_digest across all nine product wrappers under valid, oversized-context, and invalid-key parameters.
@@ -237,10 +240,10 @@ fn product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_nine_p
     assert_eq!(distinct.len(), 9);
 } // product_keyed_digest_enforces_context_and_key_bounds_and_separates_all_nine_product_tags
 
-/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
+/// Covers: IC-05@v3, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
 /// Contract: every multi-sample seeded arb_* form builder across all nine product wrappers emits instances whose form_descriptor is valid and whose private encoding passes decode_receipt (and commit on SingleUseDeploymentId).
 /// Arrange: seeded proptest TestRunner (32 cases per product) over arb_deployment_id, arb_single_use_deployment_id, arb_compatibility_suite_id, arb_parameter_set_digest, arb_principal_id, arb_entitlement_id, arb_interval_index, arb_payment_asset_id, and arb_content_terms_product.
-/// Act: draw 32 samples from each of the nine valid form strategies and invoke decode_receipt under each sample's own form_descriptor.
+/// Act: draw 32 samples from each of the nine valid form strategies and invoke decode_receipt under each sample's own form_descriptor (plus commit on SingleUseDeploymentId).
 /// Assert: all nine TestRunner executions complete Ok(()).
 #[test]
 fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_nine_products() {
@@ -271,6 +274,10 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_nine_p
             DeploymentIdReceiptParamsOverrides {
                 accepted_form: Some(p.form_descriptor()),
             },
+        ))
+        .map_err(|e| TestCaseError::fail(e.to_string()))?;
+        p.commit(build_single_use_commit_params(
+            SingleUseCommitParamsOverrides::default(),
         ))
         .map(|_| ())
         .map_err(|e| TestCaseError::fail(e.to_string()))
@@ -351,7 +358,7 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_nine_p
     assert_eq!(r8, Ok(()));
 } // arb_valid_form_builders_emit_samples_passing_decode_receipt_across_all_nine_products
 
-/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Covers: IC-05@v3, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
 /// Contract: every shrinking arb_malformed_* generator across all sixteen product-form combinations emits malformed product instances carrying the target valid form_descriptor that always fail decode_receipt.
 /// Arrange: seeded proptest TestRunner (32 cases per form descriptor) over all sixteen product-form combinations across all nine products.
 /// Act: draw 32 malformed instances per form variant and pass each to decode_receipt under that exact accepted_form.

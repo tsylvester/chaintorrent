@@ -382,8 +382,42 @@ pub type PrincipalIdTryNewReturn = Result<PrincipalId, DeploymentIdentityError>;
 /// Two-arm receipt-decoder return type for [`PrincipalId::decode_receipt`].
 pub type PrincipalIdDecodeReceiptReturn = Result<PrincipalIdView, DeploymentIdentityError>;
 
-/// Owned principal-identifier boundary product pairing [`PrincipalIdFormDescriptor`] with a private canonical `EvmAbiCodec` encoding.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+/// Owned principal-identifier boundary product pairing [`PrincipalIdFormDescriptor`] with a private canonical `EvmAbiCodec` encoding (`IC-05@v3`, `LC-04@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05@v3, LC-04@v2, BRANCH-PRINCIPAL-ID-CANONICAL-ORDER
+/// // Contract: derived PartialOrd and Ord on PrincipalId order EvmBytes20 strictly before ProtocolBytes64, order same-form principals by big-endian principal bytes, and deduplicate and sort deterministically in BTreeSet<PrincipalId> with subset containment.
+/// // Arrange: two EvmBytes20 principals ([0x10; 20] and [0xFF; 20]), a duplicate [0x10; 20] EvmBytes20 principal, and two ProtocolBytes64 principals ([0x01; 64] and [0x80; 64]).
+/// // Act: insert the principals in reverse and duplicate order into a BTreeSet<PrincipalId> and check subset containment for a two-member BTreeSet<PrincipalId>.
+/// // Assert: evm_high < proto_low holds, BTreeSet deduplicates to 4 principals in canonical ascending order, and subset.is_subset(&allowlist) is true.
+/// use std::collections::BTreeSet;
+/// use protocol_products::deployment_identity::{
+///     BYTES64_IDENTIFIER_BYTES, DeploymentIdentityError, EVM_PRINCIPAL_ID_BYTES,
+///     EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParams,
+///     PrincipalIdFormDescriptor, PrincipalIdView, ProtocolBytes64PrincipalView,
+/// };
+///
+/// // Arrange
+/// let evm_low = PrincipalId::try_new(PrincipalIdConstructorParams { form_descriptor: PrincipalIdFormDescriptor::EvmBytes20, view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView { bytes: [0x10_u8; EVM_PRINCIPAL_ID_BYTES] }) })?;
+/// let evm_dup = PrincipalId::try_new(PrincipalIdConstructorParams { form_descriptor: PrincipalIdFormDescriptor::EvmBytes20, view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView { bytes: [0x10_u8; EVM_PRINCIPAL_ID_BYTES] }) })?;
+/// let evm_high = PrincipalId::try_new(PrincipalIdConstructorParams { form_descriptor: PrincipalIdFormDescriptor::EvmBytes20, view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView { bytes: [0xFF_u8; EVM_PRINCIPAL_ID_BYTES] }) })?;
+/// let proto_low = PrincipalId::try_new(PrincipalIdConstructorParams { form_descriptor: PrincipalIdFormDescriptor::ProtocolBytes64, view: PrincipalIdView::ProtocolBytes64(ProtocolBytes64PrincipalView { bytes: [0x01_u8; BYTES64_IDENTIFIER_BYTES] }) })?;
+/// let proto_high = PrincipalId::try_new(PrincipalIdConstructorParams { form_descriptor: PrincipalIdFormDescriptor::ProtocolBytes64, view: PrincipalIdView::ProtocolBytes64(ProtocolBytes64PrincipalView { bytes: [0x80_u8; BYTES64_IDENTIFIER_BYTES] }) })?;
+///
+/// // Act
+/// let allowlist = BTreeSet::from([proto_high.clone(), evm_high.clone(), proto_low.clone(), evm_dup, evm_low.clone()]);
+/// let subset = BTreeSet::from([evm_low.clone(), proto_low.clone()]);
+/// let ordered: Vec<PrincipalId> = allowlist.iter().cloned().collect();
+///
+/// // Assert
+/// assert!(evm_high < proto_low);
+/// assert_eq!(ordered, vec![evm_low, evm_high, proto_low, proto_high]);
+/// assert!(subset.is_subset(&allowlist));
+/// # Ok::<(), DeploymentIdentityError>(())
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PrincipalId {
     pub(super) form_descriptor: PrincipalIdFormDescriptor,
     pub(super) encoding: Vec<u8>,

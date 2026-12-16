@@ -30,7 +30,7 @@ use super::{
     build_protocol_bytes64_entitlement_view, build_protocol_bytes64_principal_view,
 };
 
-/// Covers: IC-05@v2, IC-09@v2, XA-01@v2, BRANCH-BYTES64-PRODUCT-ENCODE-ZERO-REFUSAL, BRANCH-BYTES64-PRODUCT-ENCODE-VALID@v2, BRANCH-BYTES64-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-BYTES64-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-BYTES64-PRODUCT-DECODE-CODEC-REFUSAL@v2, BRANCH-BYTES64-PRODUCT-DECODE-ZERO-REFUSAL@v2, BRANCH-BYTES64-PRODUCT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// Covers: IC-05@v3, IC-09@v2, XA-01@v2, BRANCH-BYTES64-PRODUCT-ENCODE-ZERO-REFUSAL, BRANCH-BYTES64-PRODUCT-ENCODE-VALID@v2, BRANCH-BYTES64-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-BYTES64-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-BYTES64-PRODUCT-DECODE-CODEC-REFUSAL@v2, BRANCH-BYTES64-PRODUCT-DECODE-ZERO-REFUSAL@v2, BRANCH-BYTES64-PRODUCT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
 /// Contract: DeploymentId, CompatibilitySuiteId, and ParameterSetDigest refuse all-zero bytes64 on encode and decode, refuse empty and unsupported-version encodings, propagate EvmAbiCodec wire framing refusals unchanged, and round-trip canonical V1-prefixed non-zero 64-byte payloads.
 /// Arrange: zero and non-zero 64-byte constructor params, empty/unsupported-version/truncated/over-limit raw wrappers, and V1-prefixed canonically ABI-encoded 64-byte zero wrappers across all three bytes64 products.
 /// Act: invoke try_new, form_descriptor, and decode_receipt across valid, zero, empty, bad-version, and wire-corrupted cases.
@@ -238,7 +238,7 @@ fn bytes64_products_enforce_nonzero_invariants_propagate_codec_refusals_and_roun
     );
 } // bytes64_products_enforce_nonzero_invariants_propagate_codec_refusals_and_round_trip
 
-/// Covers: IC-05@v2, LC-04, XA-01@v2, BRANCH-PRINCIPAL-ID-ENCODE-FORM-MISMATCH, BRANCH-PRINCIPAL-ID-ENCODE-ZERO-REFUSAL, BRANCH-PRINCIPAL-ID-ENCODE-VALID@v2, BRANCH-PRINCIPAL-ID-DECODE-FORM-MISMATCH, BRANCH-PRINCIPAL-ID-DECODE-EMPTY-ENCODING, BRANCH-PRINCIPAL-ID-DECODE-UNSUPPORTED-VERSION, BRANCH-PRINCIPAL-ID-DECODE-CODEC-REFUSAL@v2, BRANCH-PRINCIPAL-ID-DECODE-ZERO-REFUSAL@v2, BRANCH-PRINCIPAL-ID-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// Covers: IC-05@v3, LC-04@v2, XA-01@v2, BRANCH-PRINCIPAL-ID-ENCODE-FORM-MISMATCH, BRANCH-PRINCIPAL-ID-ENCODE-ZERO-REFUSAL, BRANCH-PRINCIPAL-ID-ENCODE-VALID@v2, BRANCH-PRINCIPAL-ID-DECODE-FORM-MISMATCH, BRANCH-PRINCIPAL-ID-DECODE-EMPTY-ENCODING, BRANCH-PRINCIPAL-ID-DECODE-UNSUPPORTED-VERSION, BRANCH-PRINCIPAL-ID-DECODE-CODEC-REFUSAL@v2, BRANCH-PRINCIPAL-ID-DECODE-ZERO-REFUSAL@v2, BRANCH-PRINCIPAL-ID-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
 /// Contract: PrincipalId enforces descriptor-view agreement, refuses empty and unsupported-version encodings, refuses zero 20-byte and 64-byte principals, rejects dirty right-padding on EvmBytes20, and round-trips both EvmBytes20 and ProtocolBytes64 forms.
 /// Arrange: mismatched constructor/receipt descriptors, empty/unsupported-version encodings, zero 20B/64B views and V1 encodings, dirty right-padded 32B EvmBytes20 wire word, and valid 20B/64B PrincipalId views.
 /// Act: invoke PrincipalId::try_new, form_descriptor, and decode_receipt across all branches.
@@ -418,7 +418,7 @@ fn principal_id_enforces_form_agreement_nonzero_addresses_canonical_padding_and_
     );
 } // principal_id_enforces_form_agreement_nonzero_addresses_canonical_padding_and_round_trip
 
-/// Covers: IC-05@v2, LC-04, XA-01@v2, BRANCH-ENTITLEMENT-ID-ENCODE-FORM-MISMATCH, BRANCH-ENTITLEMENT-ID-ENCODE-ZERO-REFUSAL, BRANCH-ENTITLEMENT-ID-ENCODE-VALID@v2, BRANCH-ENTITLEMENT-ID-DECODE-FORM-MISMATCH, BRANCH-ENTITLEMENT-ID-DECODE-EMPTY-ENCODING, BRANCH-ENTITLEMENT-ID-DECODE-UNSUPPORTED-VERSION, BRANCH-ENTITLEMENT-ID-DECODE-CODEC-REFUSAL@v2, BRANCH-ENTITLEMENT-ID-DECODE-ZERO-REFUSAL@v2, BRANCH-ENTITLEMENT-ID-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// Covers: IC-05@v3, LC-04@v2, XA-01@v2, BRANCH-ENTITLEMENT-ID-ENCODE-FORM-MISMATCH, BRANCH-ENTITLEMENT-ID-ENCODE-ZERO-REFUSAL, BRANCH-ENTITLEMENT-ID-ENCODE-VALID@v2, BRANCH-ENTITLEMENT-ID-DECODE-FORM-MISMATCH, BRANCH-ENTITLEMENT-ID-DECODE-EMPTY-ENCODING, BRANCH-ENTITLEMENT-ID-DECODE-UNSUPPORTED-VERSION, BRANCH-ENTITLEMENT-ID-DECODE-CODEC-REFUSAL@v2, BRANCH-ENTITLEMENT-ID-DECODE-ZERO-REFUSAL@v2, BRANCH-ENTITLEMENT-ID-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
 /// Contract: EntitlementId enforces descriptor-view agreement, refuses empty and unsupported-version encodings, refuses all-zero 32-byte and 64-byte tokens on encode and decode, propagates codec wire refusals, and round-trips both EvmUint256 and ProtocolBytes64 forms.
 /// Arrange: mismatched constructor/receipt descriptors, empty/unsupported-version encodings, zero 32B/64B views and raw V1 wire wrappers, truncated V1+16B wire wrapper, and valid 32B/64B EntitlementId views.
 /// Act: invoke EntitlementId::try_new, form_descriptor, and decode_receipt across all branches.

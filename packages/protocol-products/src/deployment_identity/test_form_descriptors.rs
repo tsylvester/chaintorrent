@@ -26,7 +26,7 @@ use super::{
     build_protocol_bytes64_entitlement_view, build_protocol_bytes64_principal_view,
 };
 
-/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-WIRE-CODE@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-FORM-DESCRIPTOR-SCHEMA@v2
+/// Covers: IC-05@v3, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-AND-WIRE-CODE@v2, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN@v2, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-FORM-DESCRIPTOR-SCHEMA@v2
 /// Contract: all eight closed *FormDescriptor sets expose distinct canonical spellings, nonzero wire codes, single_use_form_descriptor, view/policy/asset_kind projections, exact boundary admission/refusal, and validated EVM ABI FieldFrameSchemas across all fifteen variants.
 /// Arrange: ALL slices of all eight *FormDescriptor types, multi-variant PrincipalIdView, EntitlementIdView, and PaymentAssetIdView instances, and unrecognized spellings and wire codes for each descriptor domain.
 /// Act: evaluate single_use_form_descriptor(), view.form_descriptor(), asset_kind(), policy(), ALL.map(name), ALL.map(wire_code), try_from_name, TryFrom<&str>, try_from_wire_code, TryFrom<u8>, unknown-name/wire-code refusals, and ALL.map(schema) across all fifteen closed descriptor variants.

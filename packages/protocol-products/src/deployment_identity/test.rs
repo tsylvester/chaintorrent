@@ -12,7 +12,7 @@ use super::{
     PaymentAssetKindIdentifier, PrincipalIdFormDescriptor, SettlementTierIdentifier,
 };
 
-/// Covers: IC-05@v2, LC-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2
+/// Covers: IC-05@v3, LC-04@v2, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-SPELLING@v2, BRANCH-DOMAIN-IDENTIFIER-WIRE-CODE@v2
 /// Contract: every closed variant of DeploymentIdentityDomain, DeploymentIdentityEncodingVersion, SettlementTierIdentifier, PaymentAssetKindIdentifier, and ContentTermsPolicyIdentifier maps to a distinct lowercase snake-case spelling and distinct nonzero wire code.
 /// Arrange: ALL slices of DeploymentIdentityDomain (13), DeploymentIdentityEncodingVersion (1), SettlementTierIdentifier (4), PaymentAssetKindIdentifier (2), and ContentTermsPolicyIdentifier (2).
 /// Act: collect name() spellings and wire_code() values across all five closed identifier sets.
@@ -76,7 +76,7 @@ fn closed_domain_and_policy_identifiers_expose_distinct_spellings_and_nonzero_wi
     assert_eq!(policy_codes, vec![1_u8, 2_u8]);
 } // closed_domain_and_policy_identifiers_expose_distinct_spellings_and_nonzero_wire_codes
 
-/// Covers: IC-05@v2, LC-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
+/// Covers: IC-05@v3, LC-04@v2, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
 /// Contract: try_from_name (and TryFrom<&str>) plus try_from_wire_code (and TryFrom<u8>) admit every declared variant across all five closed domain, version, and policy identifiers.
 /// Arrange: ALL slices of DeploymentIdentityDomain, DeploymentIdentityEncodingVersion, SettlementTierIdentifier, PaymentAssetKindIdentifier, and ContentTermsPolicyIdentifier.
 /// Act: round-trip each variant's name() and wire_code() through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
@@ -170,7 +170,7 @@ fn closed_domain_and_policy_identifiers_admit_every_known_name_and_wire_code() {
     }
 } // closed_domain_and_policy_identifiers_admit_every_known_name_and_wire_code
 
-/// Covers: LC-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
+/// Covers: LC-04@v2, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-DOMAIN-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
 /// Contract: try_from_name and try_from_wire_code refuse unrecognized spellings and zero/out-of-range wire codes with typed domain-scoped errors.
 /// Arrange: unrecognized spellings ("unknown_domain", "v2", "SOFT", "erc20", "") and invalid wire codes (0, 14, 2, 5, 3, 255) across the five closed identifiers.
 /// Act: invoke try_from_name and try_from_wire_code on each invalid input.
@@ -293,7 +293,7 @@ fn closed_domain_and_policy_identifiers_refuse_unknown_names_and_wire_codes() {
     );
 } // closed_domain_and_policy_identifiers_refuse_unknown_names_and_wire_codes
 
-/// Covers: LC-04, BRANCH-SETTLEMENT-TIER-SATISFIES-MINIMUM, BRANCH-SETTLEMENT-TIER-BELOW-MINIMUM, BRANCH-SETTLEMENT-TIER-PRICED-INCLUDED-REFUSAL, BRANCH-SETTLEMENT-TIER-PRICING-ADMITTED
+/// Covers: LC-04@v2, BRANCH-SETTLEMENT-TIER-SATISFIES-MINIMUM, BRANCH-SETTLEMENT-TIER-BELOW-MINIMUM, BRANCH-SETTLEMENT-TIER-PRICED-INCLUDED-REFUSAL, BRANCH-SETTLEMENT-TIER-PRICING-ADMITTED
 /// Contract: SettlementTierIdentifier::satisfies_minimum compares finality depth by wire_code ordering and validate_for_deployment_pricing refuses Included on priced deployments while admitting Soft..=Settled and all unpriced tiers.
 /// Arrange: exhaustive 4x4 tier-comparison pairs and 8 (tier, is_priced) deployment pricing postures.
 /// Act: evaluate satisfies_minimum across all 16 pairs and validate_for_deployment_pricing across all 8 pricing cases.
@@ -390,89 +390,95 @@ fn settlement_tier_enforces_minimum_finality_depth_and_priced_deployment_soft_fl
     }
 } // settlement_tier_enforces_minimum_finality_depth_and_priced_deployment_soft_floor
 
-/// Covers: IC-05@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: IC-05@v3, XA-01@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed identifier, form descriptor, and conformance check in deployment_identity derives total Ord matching its ALL slice and ascending wire_code order.
 /// Arrange: ALL slices of all five domain/version/policy identifiers, all eight form descriptors, and DeploymentIdentityConformanceCheck.
 /// Act: verify strict ascending Ord and wire_code windows on each ALL slice and collect reversed slices into BTreeSet.
 /// Assert: every adjacent pair satisfies w[0] < w[1] (and wire_code(w[0]) < wire_code(w[1])) and every BTreeSet matches ALL.
 #[test]
 fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
-    fn assert_ord_and_code<T: Copy + Ord + std::fmt::Debug>(all: &[T], code: fn(T) -> u8) {
-        assert!(
-            all.windows(2)
-                .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
-        );
-        let set: BTreeSet<T> = all.iter().rev().copied().collect();
-        let ordered: Vec<T> = set.into_iter().collect();
-        assert_eq!(ordered.as_slice(), all);
+    fn has_ascending_ord_and_code<T: Copy + Ord>(all: &[T], code: fn(T) -> u8) -> bool {
+        all.windows(2)
+            .all(|w| w[0] < w[1] && code(w[0]) < code(w[1]))
     }
 
-    // Arrange / Act / Assert
-    assert_ord_and_code(
-        &DeploymentIdentityDomain::ALL,
-        DeploymentIdentityDomain::wire_code,
-    );
-    assert_ord_and_code(
-        &DeploymentIdentityEncodingVersion::ALL,
-        DeploymentIdentityEncodingVersion::wire_code,
-    );
-    assert_ord_and_code(
-        &SettlementTierIdentifier::ALL,
-        SettlementTierIdentifier::wire_code,
-    );
-    assert_ord_and_code(
-        &PaymentAssetKindIdentifier::ALL,
-        PaymentAssetKindIdentifier::wire_code,
-    );
-    assert_ord_and_code(
-        &ContentTermsPolicyIdentifier::ALL,
-        ContentTermsPolicyIdentifier::wire_code,
-    );
-    assert_ord_and_code(
-        &DeploymentIdFormDescriptor::ALL,
-        DeploymentIdFormDescriptor::wire_code,
-    );
-    assert_ord_and_code(
-        &CompatibilitySuiteIdFormDescriptor::ALL,
-        CompatibilitySuiteIdFormDescriptor::wire_code,
-    );
-    assert_ord_and_code(
-        &ParameterSetDigestFormDescriptor::ALL,
-        ParameterSetDigestFormDescriptor::wire_code,
-    );
-    assert_ord_and_code(
-        &PrincipalIdFormDescriptor::ALL,
-        PrincipalIdFormDescriptor::wire_code,
-    );
-    assert_ord_and_code(
-        &EntitlementIdFormDescriptor::ALL,
-        EntitlementIdFormDescriptor::wire_code,
-    );
-    assert_ord_and_code(
-        &IntervalIndexFormDescriptor::ALL,
-        IntervalIndexFormDescriptor::wire_code,
-    );
-    assert_ord_and_code(
-        &PaymentAssetIdFormDescriptor::ALL,
-        PaymentAssetIdFormDescriptor::wire_code,
-    );
-    assert_ord_and_code(
-        &ContentTermsFormDescriptor::ALL,
-        ContentTermsFormDescriptor::wire_code,
-    );
-    assert!(
-        DeploymentIdentityConformanceCheck::ALL
-            .windows(2)
-            .all(|w| w[0] < w[1])
-    );
-    let checks: BTreeSet<DeploymentIdentityConformanceCheck> =
-        DeploymentIdentityConformanceCheck::ALL
-            .iter()
-            .rev()
-            .copied()
-            .collect();
-    assert_eq!(
-        checks.into_iter().collect::<Vec<_>>(),
-        DeploymentIdentityConformanceCheck::ALL
-    );
+    fn reversed_btreeset_order<T: Copy + Ord>(all: &[T]) -> Vec<T> {
+        let set: BTreeSet<T> = all.iter().rev().copied().collect();
+        set.into_iter().collect()
+    }
+
+    // Arrange
+    let domains = DeploymentIdentityDomain::ALL;
+    let versions = DeploymentIdentityEncodingVersion::ALL;
+    let tiers = SettlementTierIdentifier::ALL;
+    let asset_kinds = PaymentAssetKindIdentifier::ALL;
+    let policies = ContentTermsPolicyIdentifier::ALL;
+    let dep_forms = DeploymentIdFormDescriptor::ALL;
+    let suite_forms = CompatibilitySuiteIdFormDescriptor::ALL;
+    let param_forms = ParameterSetDigestFormDescriptor::ALL;
+    let principal_forms = PrincipalIdFormDescriptor::ALL;
+    let entitlement_forms = EntitlementIdFormDescriptor::ALL;
+    let interval_forms = IntervalIndexFormDescriptor::ALL;
+    let payment_forms = PaymentAssetIdFormDescriptor::ALL;
+    let terms_forms = ContentTermsFormDescriptor::ALL;
+    let conformance_checks = DeploymentIdentityConformanceCheck::ALL;
+
+    // Act
+    let ascending_windows = [
+        has_ascending_ord_and_code(&domains, DeploymentIdentityDomain::wire_code),
+        has_ascending_ord_and_code(&versions, DeploymentIdentityEncodingVersion::wire_code),
+        has_ascending_ord_and_code(&tiers, SettlementTierIdentifier::wire_code),
+        has_ascending_ord_and_code(&asset_kinds, PaymentAssetKindIdentifier::wire_code),
+        has_ascending_ord_and_code(&policies, ContentTermsPolicyIdentifier::wire_code),
+        has_ascending_ord_and_code(&dep_forms, DeploymentIdFormDescriptor::wire_code),
+        has_ascending_ord_and_code(&suite_forms, CompatibilitySuiteIdFormDescriptor::wire_code),
+        has_ascending_ord_and_code(&param_forms, ParameterSetDigestFormDescriptor::wire_code),
+        has_ascending_ord_and_code(&principal_forms, PrincipalIdFormDescriptor::wire_code),
+        has_ascending_ord_and_code(&entitlement_forms, EntitlementIdFormDescriptor::wire_code),
+        has_ascending_ord_and_code(&interval_forms, IntervalIndexFormDescriptor::wire_code),
+        has_ascending_ord_and_code(&payment_forms, PaymentAssetIdFormDescriptor::wire_code),
+        has_ascending_ord_and_code(&terms_forms, ContentTermsFormDescriptor::wire_code),
+        conformance_checks.windows(2).all(|w| w[0] < w[1]),
+    ];
+    let domains_ordered: Vec<DeploymentIdentityDomain> = reversed_btreeset_order(&domains);
+    let versions_ordered: Vec<DeploymentIdentityEncodingVersion> =
+        reversed_btreeset_order(&versions);
+    let tiers_ordered: Vec<SettlementTierIdentifier> = reversed_btreeset_order(&tiers);
+    let asset_kinds_ordered: Vec<PaymentAssetKindIdentifier> =
+        reversed_btreeset_order(&asset_kinds);
+    let policies_ordered: Vec<ContentTermsPolicyIdentifier> = reversed_btreeset_order(&policies);
+    let dep_forms_ordered: Vec<DeploymentIdFormDescriptor> = reversed_btreeset_order(&dep_forms);
+    let suite_forms_ordered: Vec<CompatibilitySuiteIdFormDescriptor> =
+        reversed_btreeset_order(&suite_forms);
+    let param_forms_ordered: Vec<ParameterSetDigestFormDescriptor> =
+        reversed_btreeset_order(&param_forms);
+    let principal_forms_ordered: Vec<PrincipalIdFormDescriptor> =
+        reversed_btreeset_order(&principal_forms);
+    let entitlement_forms_ordered: Vec<EntitlementIdFormDescriptor> =
+        reversed_btreeset_order(&entitlement_forms);
+    let interval_forms_ordered: Vec<IntervalIndexFormDescriptor> =
+        reversed_btreeset_order(&interval_forms);
+    let payment_forms_ordered: Vec<PaymentAssetIdFormDescriptor> =
+        reversed_btreeset_order(&payment_forms);
+    let terms_forms_ordered: Vec<ContentTermsFormDescriptor> =
+        reversed_btreeset_order(&terms_forms);
+    let checks_ordered: Vec<DeploymentIdentityConformanceCheck> =
+        reversed_btreeset_order(&conformance_checks);
+
+    // Assert
+    assert_eq!(ascending_windows, [true; 14]);
+    assert_eq!(domains_ordered, domains);
+    assert_eq!(versions_ordered, versions);
+    assert_eq!(tiers_ordered, tiers);
+    assert_eq!(asset_kinds_ordered, asset_kinds);
+    assert_eq!(policies_ordered, policies);
+    assert_eq!(dep_forms_ordered, dep_forms);
+    assert_eq!(suite_forms_ordered, suite_forms);
+    assert_eq!(param_forms_ordered, param_forms);
+    assert_eq!(principal_forms_ordered, principal_forms);
+    assert_eq!(entitlement_forms_ordered, entitlement_forms);
+    assert_eq!(interval_forms_ordered, interval_forms);
+    assert_eq!(payment_forms_ordered, payment_forms);
+    assert_eq!(terms_forms_ordered, terms_forms);
+    assert_eq!(checks_ordered, conformance_checks);
 } // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

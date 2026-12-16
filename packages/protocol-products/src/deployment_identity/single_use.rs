@@ -27,7 +27,7 @@ impl SingleUseDeploymentId {
     /// # Examples
     ///
     /// ```
-    /// // Covers: FF-04, IC-05@v2, XA-01@v2, BRANCH-SINGLE-USE-DEPLOYMENT-ID-ENCODE-VALID, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-VALID, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-SUCCESS
+    /// // Covers: FF-04, IC-05@v3, XA-01@v2, BRANCH-SINGLE-USE-DEPLOYMENT-ID-ENCODE-VALID, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-VALID, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-SUCCESS
     /// // Contract: SingleUseDeploymentId::try_new wraps a non-zero 64-byte DeploymentIdView in move-only custody, supports borrow-only decode_receipt, and commits once into SingleUseDeploymentIdCommitOutcome.
     /// // Arrange: non-zero 64-byte SingleUseDeploymentIdConstructorParams under DeploymentIdFormDescriptor::CanonicalBytes64.
     /// // Act: construct SingleUseDeploymentId, borrow-decode via decode_receipt, and consume via commit(DurableStoreCustody).

@@ -20,7 +20,7 @@ use super::{
     build_interval_index_receipt_params, build_interval_index_view,
 };
 
-/// Covers: IC-05@v2, XA-01@v2, BRANCH-INTERVAL-INDEX-ENCODE-NONZERO-GENESIS-REFUSAL, BRANCH-INTERVAL-INDEX-ENCODE-ZERO-POST-GENESIS-REFUSAL, BRANCH-INTERVAL-INDEX-ENCODE-VALID@v2, BRANCH-INTERVAL-INDEX-DECODE-FORM-MISMATCH, BRANCH-INTERVAL-INDEX-DECODE-EMPTY-ENCODING, BRANCH-INTERVAL-INDEX-DECODE-UNSUPPORTED-VERSION, BRANCH-INTERVAL-INDEX-DECODE-CODEC-REFUSAL@v2, BRANCH-INTERVAL-INDEX-DECODE-NONZERO-GENESIS-REFUSAL@v2, BRANCH-INTERVAL-INDEX-DECODE-ZERO-POST-GENESIS-REFUSAL@v2, BRANCH-INTERVAL-INDEX-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// Covers: IC-05@v3, XA-01@v2, BRANCH-INTERVAL-INDEX-ENCODE-NONZERO-GENESIS-REFUSAL, BRANCH-INTERVAL-INDEX-ENCODE-ZERO-POST-GENESIS-REFUSAL, BRANCH-INTERVAL-INDEX-ENCODE-VALID@v2, BRANCH-INTERVAL-INDEX-DECODE-FORM-MISMATCH, BRANCH-INTERVAL-INDEX-DECODE-EMPTY-ENCODING, BRANCH-INTERVAL-INDEX-DECODE-UNSUPPORTED-VERSION, BRANCH-INTERVAL-INDEX-DECODE-CODEC-REFUSAL@v2, BRANCH-INTERVAL-INDEX-DECODE-NONZERO-GENESIS-REFUSAL@v2, BRANCH-INTERVAL-INDEX-DECODE-ZERO-POST-GENESIS-REFUSAL@v2, BRANCH-INTERVAL-INDEX-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
 /// Contract: IntervalIndex enforces GenesisZero (interval == 0) and PostGenesisPositive (interval >= 1) on encode and decode, refuses empty and unsupported-version encodings, rejects dirty upper 24-byte padding on Uint64 words, refuses form mismatches, and round-trips all three interval forms.
 /// Arrange: invalid (GenesisZero, 5) and (PostGenesisPositive, 0) constructor params and raw V1 ABI words, empty/bad-version wrappers, dirty upper-padded 32B word, and valid boundary intervals across GenesisZero, PostGenesisPositive, and UnconstrainedU64.
 /// Act: invoke IntervalIndex::try_new, form_descriptor, and decode_receipt across all branches.
@@ -183,7 +183,7 @@ fn interval_index_enforces_genesis_and_post_genesis_bounds_canonical_uint64_padd
 
 fn assert_send_sync_static_error<T: Error + Send + Sync + 'static>() {}
 
-/// Covers: IC-05@v2, FF-04, LC-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Covers: IC-05@v3, FF-04, LC-04@v2, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
 /// Contract: Display on every DeploymentIdentityError variant renders secret-free diagnostics using canonical identifier spellings, wire codes, lengths, or inner error messages without echoing raw payload or secret bytes, and Error::source delegates exclusively on CanonicalCodec, SecretWrapper, and SingleUseWrapper.
 /// Arrange: all 30 DeploymentIdentityError variants including UnknownIdentifierName populated with sensitive sentinel "SECRET_TOKEN_DO_NOT_ECHO".
 /// Act: format each variant via std::fmt::Display and inspect std::error::Error::source across all 30 variants.

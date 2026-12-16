@@ -35,7 +35,7 @@ use super::{
     build_single_use_deployment_id_constructor_params, run_deployment_identity_form_conformance,
 };
 
-/// Covers: FF-04, IC-05@v2, XA-01@v2, BRANCH-SINGLE-USE-DEPLOYMENT-ID-ENCODE-ZERO-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-ENCODE-VALID, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-WRAPPER-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-UNSUPPORTED-VERSION, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-ZERO-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+/// Covers: FF-04, IC-05@v3, XA-01@v2, BRANCH-SINGLE-USE-DEPLOYMENT-ID-ENCODE-ZERO-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-ENCODE-VALID, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-WRAPPER-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-UNSUPPORTED-VERSION, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-ZERO-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-DECODE-VALID, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
 /// Contract: SingleUseDeploymentId::try_new refuses all-zero bytes64 and wraps non-zero allocations in PublicUnscoped DeploymentId SingleUseWrapper custody, while decode_receipt inspects without consuming and refuses wrapper mismatches, unsupported versions, and all-zero frames.
 /// Arrange: zero and non-zero constructor params, mismatched SignedIntent SingleUseWrapper, unsupported-version 65B wrapper, V1+zero 65B wrapper, and valid SingleUseDeploymentId.
 /// Act: invoke try_new, form_descriptor, single_use_form_descriptor, and decode_receipt across all encode and decode branches.
@@ -144,7 +144,7 @@ fn single_use_deployment_id_enforces_nonzero_encode_and_non_consuming_receipt_de
     );
 } // single_use_deployment_id_enforces_nonzero_encode_and_non_consuming_receipt_decode_branches
 
-/// Covers: FF-04, IC-05@v2, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-RECEIPT-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-MODE-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-SUCCESS, BRANCH-SINGLE-USE-COMMIT-ERROR-INTO-UNCONSUMED, BRANCH-SINGLE-USE-COMMIT-ERROR-SOURCE
+/// Covers: FF-04, IC-05@v3, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-RECEIPT-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-MODE-REFUSAL, BRANCH-SINGLE-USE-DEPLOYMENT-ID-COMMIT-SUCCESS, BRANCH-SINGLE-USE-COMMIT-ERROR-INTO-UNCONSUMED, BRANCH-SINGLE-USE-COMMIT-ERROR-SOURCE
 /// Contract: SingleUseDeploymentId::commit refuses receipt-invalid wrappers and HolderAssistedGrantEmission ahead of consumption while returning the intact unconsumed SingleUseDeploymentId via into_unconsumed, and consumes valid wrappers under DurableStoreCustody and OutputEmission into SingleUseDeploymentIdCommitOutcome.
 /// Arrange: corrupted zero-payload SingleUseDeploymentId, valid SingleUseDeploymentId for mode-refusal recovery into DurableStoreCustody, and valid SingleUseDeploymentId for OutputEmission.
 /// Act: attempt commit on zero-payload wrapper, attempt commit under HolderAssistedGrantEmission then recover via into_unconsumed and commit under DurableStoreCustody, and commit a fresh wrapper under OutputEmission.
@@ -366,7 +366,7 @@ fn single_use_deployment_id_and_commit_error_render_descriptor_only_and_compare_
     assert_ne!(err_a, err_diff_unconsumed);
 } // single_use_deployment_id_and_commit_error_render_descriptor_only_and_compare_constant_time
 
-/// Covers: IC-05@v2, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
+/// Covers: IC-05@v3, IC-09@v2, FF-04, LC-10@v2, LI-01@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
 /// Contract: run_deployment_identity_form_conformance replays persisted regressions, verifies all sixteen product-form combinations across boundary and seeded proptest cases on valid inputs, and halts with Err(DeploymentIdentityConformanceError) naming the violated DeploymentIdentityConformanceCheck when a valid sample fails decode or a malformed sample is accepted.
 /// Arrange: default conformance deps/params/payload (34 persisted regressions, proptest_cases 16) plus two defective regression payloads (V1 zero-byte DeploymentId under ValidRoundTrip and valid DeploymentId under MalformedRejected).
 /// Act: invoke run_deployment_identity_form_conformance on the default payload and both defective payloads, and inspect DeploymentIdentityConformanceCheck::ALL spellings.

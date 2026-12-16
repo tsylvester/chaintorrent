@@ -264,6 +264,8 @@ mod test_identifiers;
 #[cfg(test)]
 mod test_interval;
 #[cfg(test)]
+mod test_principal_order;
+#[cfg(test)]
 mod test_single_use;
 
 pub use self::interface::{

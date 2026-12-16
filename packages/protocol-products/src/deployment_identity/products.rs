@@ -224,7 +224,7 @@ impl DeploymentId {
     /// # Examples
     ///
     /// ```
-    /// // Covers: IC-05@v2, XA-01@v2, BRANCH-BYTES64-PRODUCT-ENCODE-VALID@v2, BRANCH-BYTES64-PRODUCT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
+    /// // Covers: IC-05@v3, XA-01@v2, BRANCH-BYTES64-PRODUCT-ENCODE-VALID@v2, BRANCH-BYTES64-PRODUCT-DECODE-VALID@v2, BRANCH-PRODUCT-INSPECT-FORM-DESCRIPTOR@v2
     /// // Contract: non-zero 64-byte DeploymentIdView encodes via DeploymentId::try_new, preserves CanonicalBytes64 form_descriptor, and round-trips via decode_receipt.
     /// // Arrange: non-zero 64-byte DeploymentIdConstructorParams under DeploymentIdFormDescriptor::CanonicalBytes64.
     /// // Act: encode DeploymentId via try_new, inspect form_descriptor, and decode via decode_receipt.
