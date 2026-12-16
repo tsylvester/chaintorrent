@@ -1,3 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.16s
+    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-aggregate\packages\discovery-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.16s
