@@ -282,3 +282,149 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag` on `DiscreteDistributionKind`) order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod capability_impl;
+mod descriptors;
+mod error_fmt;
+mod fixed_point_ct;
+mod gaussian_samplers;
+mod interface;
+mod interface_error;
+mod interface_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_short_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ternary;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cbd_ternary_and_conformance;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_coset;
+#[cfg(test)]
+mod test_gaussian_and_coset;
+#[cfg(test)]
+mod test_secret_containers_and_errors;
+mod transcript_framing;
+
+pub use self::interface::{
+    BEZOUT_D_TILDE_TERNARY_WEIGHT, BEZOUT_FG_TERNARY_WEIGHT, C12_CAPSULE_X0_STD_DENOMINATOR,
+    C12_CAPSULE_X0_STD_NUMERATOR, C12_REISSUE_HALF_STD_DENOMINATOR, C12_REISSUE_HALF_STD_NUMERATOR,
+    C12_SALE_STD_DENOMINATOR, C12_SALE_STD_NUMERATOR, C12_TRAPDOOR_STD_DENOMINATOR,
+    C12_TRAPDOOR_STD_NUMERATOR, CBD2_ABS_BOUND, CosetScalarSample,
+    CosetScalarSampleConstructorParams, CosetScalarSampleTryNewReturn, CosetScalarSamples,
+    CosetScalarSamplesConstructorParams, CosetScalarSamplesTryNewReturn, DIRECT_CDF_MAX_STD_DEV,
+    DiscreteDistributionKind, DiscreteDistributionKindTryFromNameReturn, DiscreteGaussianError,
+    GAUSSIAN_TAILCUT_MULTIPLIER, GaussianWidth, GaussianWidthConstructorParams,
+    GaussianWidthTryNewReturn, MAX_BATCH_SCALAR_COUNT, MAX_COSET_CENTER_DENOMINATOR,
+    MAX_DOMAIN_TAG_BYTE_LENGTH, MAX_GAUSSIAN_STD_DEV, MAX_GAUSSIAN_WIDTH_DENOMINATOR,
+    MAX_SAMPLER_SEED_BYTE_LENGTH, MAX_TRANSCRIPT_CONTEXT_BYTE_LENGTH, MIN_DOMAIN_TAG_BYTE_LENGTH,
+    MIN_GAUSSIAN_STD_DEV_RATIO_DENOMINATOR, MIN_GAUSSIAN_STD_DEV_RATIO_NUMERATOR,
+    MIN_SAMPLER_SEED_BYTE_LENGTH, RationalCosetCenter, RationalCosetCenterConstructorParams,
+    RationalCosetCenterTryNewReturn, TERNARY_ABS_BOUND, WIDE_REJECTION_TRIAL_BUDGET,
+};
+pub use self::interface_ops::{
+    DiscreteGaussianEngine, DiscreteGaussianEngineConstructorParams, IDiscreteGaussianCapability,
+    SampleCbd2PolynomialParams, SampleCbd2PolynomialPayload, SampleCbd2PolynomialReturn,
+    SampleCbd2PolynomialSuccessReturn, SampleCbd2VectorParams, SampleCbd2VectorPayload,
+    SampleCbd2VectorReturn, SampleCbd2VectorSuccessReturn, SampleCosetPolynomialParams,
+    SampleCosetPolynomialPayload, SampleCosetPolynomialReturn, SampleCosetPolynomialSuccessReturn,
+    SampleCosetScalarParams, SampleCosetScalarPayload, SampleCosetScalarReturn,
+    SampleCosetScalarSuccessReturn, SampleCosetScalarsParams, SampleCosetScalarsPayload,
+    SampleCosetScalarsReturn, SampleCosetScalarsSuccessReturn,
+    SampleFixedWeightTernaryPolynomialParams, SampleFixedWeightTernaryPolynomialPayload,
+    SampleFixedWeightTernaryPolynomialReturn, SampleFixedWeightTernaryPolynomialSuccessReturn,
+    SampleFixedWeightTernaryVectorParams, SampleFixedWeightTernaryVectorPayload,
+    SampleFixedWeightTernaryVectorReturn, SampleFixedWeightTernaryVectorSuccessReturn,
+    SampleGaussianPolynomialParams, SampleGaussianPolynomialPayload,
+    SampleGaussianPolynomialReturn, SampleGaussianPolynomialSuccessReturn,
+    SampleGaussianVectorParams, SampleGaussianVectorPayload, SampleGaussianVectorReturn,
+    SampleGaussianVectorSuccessReturn, SampleUniformTernaryPolynomialParams,
+    SampleUniformTernaryPolynomialPayload, SampleUniformTernaryPolynomialReturn,
+    SampleUniformTernaryPolynomialSuccessReturn, SampleUniformTernaryVectorParams,
+    SampleUniformTernaryVectorPayload, SampleUniformTernaryVectorReturn,
+    SampleUniformTernaryVectorSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CosetScalarSampleConstructorParamsOverrides, CosetScalarSamplesConstructorParamsOverrides,
+    DEFAULT_DISCRETE_GAUSSIAN_TEST_SEED, DEFAULT_SAMPLER_DOMAIN_TAG,
+    DEFAULT_SAMPLER_TRANSCRIPT_CONTEXT, DiscreteGaussianEngineConstructorParamsOverrides,
+    GaussianWidthConstructorParamsOverrides, RationalCosetCenterConstructorParamsOverrides,
+    SeededRationalCosetCentersParams, SeededRationalCosetCentersParamsOverrides,
+    build_coset_scalar_sample, build_coset_scalar_sample_constructor_params,
+    build_coset_scalar_samples, build_coset_scalar_samples_constructor_params,
+    build_discrete_gaussian_engine, build_discrete_gaussian_engine_constructor_params,
+    build_gaussian_width, build_gaussian_width_constructor_params, build_rational_coset_center,
+    build_rational_coset_center_constructor_params, build_seeded_rational_coset_centers,
+    build_seeded_rational_coset_centers_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    DiscreteGaussianConformanceCheck, DiscreteGaussianConformanceDeps,
+    DiscreteGaussianConformanceDepsOverrides, DiscreteGaussianConformanceError,
+    DiscreteGaussianConformanceParams, DiscreteGaussianConformanceParamsOverrides,
+    DiscreteGaussianConformancePayload, DiscreteGaussianConformancePayloadOverrides,
+    DiscreteGaussianConformanceRegressionCase, DiscreteGaussianConformanceRegressionCaseOverrides,
+    DiscreteGaussianConformanceReturn, DiscreteGaussianConformanceSuccessReturn,
+    DiscreteGaussianConformanceSuccessReturnOverrides, build_discrete_gaussian_conformance_deps,
+    build_discrete_gaussian_conformance_params, build_discrete_gaussian_conformance_payload,
+    build_discrete_gaussian_conformance_regression_case,
+    build_discrete_gaussian_conformance_success_return, run_discrete_gaussian_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ops::{
+    SampleCosetPolynomialParamsOverrides, SampleCosetPolynomialPayloadOverrides,
+    SampleCosetPolynomialSuccessReturnOverrides, SampleCosetScalarParamsOverrides,
+    SampleCosetScalarPayloadOverrides, SampleCosetScalarSuccessReturnOverrides,
+    SampleCosetScalarsParamsOverrides, SampleCosetScalarsPayloadOverrides,
+    SampleCosetScalarsSuccessReturnOverrides, SampleGaussianPolynomialParamsOverrides,
+    SampleGaussianPolynomialPayloadOverrides, SampleGaussianPolynomialSuccessReturnOverrides,
+    SampleGaussianVectorParamsOverrides, SampleGaussianVectorPayloadOverrides,
+    SampleGaussianVectorSuccessReturnOverrides, build_sample_coset_polynomial_params,
+    build_sample_coset_polynomial_payload, build_sample_coset_polynomial_success_return,
+    build_sample_coset_scalar_params, build_sample_coset_scalar_payload,
+    build_sample_coset_scalar_success_return, build_sample_coset_scalars_params,
+    build_sample_coset_scalars_payload, build_sample_coset_scalars_success_return,
+    build_sample_gaussian_polynomial_params, build_sample_gaussian_polynomial_payload,
+    build_sample_gaussian_polynomial_success_return, build_sample_gaussian_vector_params,
+    build_sample_gaussian_vector_payload, build_sample_gaussian_vector_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ternary::{
+    SampleCbd2PolynomialParamsOverrides, SampleCbd2PolynomialPayloadOverrides,
+    SampleCbd2PolynomialSuccessReturnOverrides, SampleCbd2VectorParamsOverrides,
+    SampleCbd2VectorPayloadOverrides, SampleCbd2VectorSuccessReturnOverrides,
+    SampleFixedWeightTernaryPolynomialParamsOverrides,
+    SampleFixedWeightTernaryPolynomialPayloadOverrides,
+    SampleFixedWeightTernaryPolynomialSuccessReturnOverrides,
+    SampleFixedWeightTernaryVectorParamsOverrides, SampleFixedWeightTernaryVectorPayloadOverrides,
+    SampleFixedWeightTernaryVectorSuccessReturnOverrides,
+    SampleUniformTernaryPolynomialParamsOverrides, SampleUniformTernaryPolynomialPayloadOverrides,
+    SampleUniformTernaryPolynomialSuccessReturnOverrides,
+    SampleUniformTernaryVectorParamsOverrides, SampleUniformTernaryVectorPayloadOverrides,
+    SampleUniformTernaryVectorSuccessReturnOverrides, build_sample_cbd2_polynomial_params,
+    build_sample_cbd2_polynomial_payload, build_sample_cbd2_polynomial_success_return,
+    build_sample_cbd2_vector_params, build_sample_cbd2_vector_payload,
+    build_sample_cbd2_vector_success_return, build_sample_fixed_weight_ternary_polynomial_params,
+    build_sample_fixed_weight_ternary_polynomial_payload,
+    build_sample_fixed_weight_ternary_polynomial_success_return,
+    build_sample_fixed_weight_ternary_vector_params,
+    build_sample_fixed_weight_ternary_vector_payload,
+    build_sample_fixed_weight_ternary_vector_success_return,
+    build_sample_uniform_ternary_polynomial_params,
+    build_sample_uniform_ternary_polynomial_payload,
+    build_sample_uniform_ternary_polynomial_success_return,
+    build_sample_uniform_ternary_vector_params, build_sample_uniform_ternary_vector_payload,
+    build_sample_uniform_ternary_vector_success_return,
+};
