@@ -1,2 +1,3 @@
-    Checking pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ppc-bb1_kem\packages\pairing-protocol-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.65s
+    Blocking waiting for file lock on build directory
+    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-signature-port-error\packages\signature-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.67s

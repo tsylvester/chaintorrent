@@ -126,3 +126,321 @@
 //!
 //! Branches (canonical closed-set ordering across `SignatureErrorDomain`, `SignatureDisposition`, `SignatureRefusalKind`, `SignatureCauseKind`, and `SignatureSafeRecoveryAction`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `error` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_classifications_and_order;
+#[cfg(test)]
+mod test_equality_and_diagnostics;
+#[cfg(test)]
+mod test_projections_and_downcast;
+#[cfg(test)]
+mod test_try_new_and_recovery;
+
+use std::error::Error;
+
+use boundary_wrappers::idempotency_primitives::{SettlementOutcomePayload, StageIdempotencyKey};
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use protocol_products::key_commitment::SignatureSchemeId;
+
+use crate::declaration::{
+    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind, SigningKeyFormDescriptor,
+    SingleUseSigningMaterial,
+};
+
+pub use self::interface::{
+    BorrowedSignatureMemberError, OpaqueSignatureMemberError, SignatureCauseKind,
+    SignatureCauseKindAdmissionReturn, SignatureDisposition, SignatureDispositionAdmissionReturn,
+    SignatureError, SignatureErrorBuildError, SignatureErrorCause, SignatureErrorCauseRef,
+    SignatureErrorConstructorParams, SignatureErrorDomain, SignatureErrorDomainAdmissionReturn,
+    SignatureErrorTryNewReturn, SignatureErrorValidationReason, SignatureRefusalDetail,
+    SignatureRefusalKind, SignatureRefusalKindAdmissionReturn, SignatureSafeRecoveryAction,
+    SignatureSafeRecoveryActionAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SignatureErrorBuildErrorOverrides, SignatureErrorConstructorParamsOverrides,
+    build_signature_error, build_signature_error_build_error,
+    build_signature_error_constructor_params,
+};
+
+impl SignatureError {
+    /// Validates identifier agreement, operation-to-slot membership, data-only `ObservedSettlement` replay payloads, and pre-effect single-use recovery gating, returning [`SignatureErrorBuildError`] with any unconsumed signing material intact on refusal.
+    pub fn try_new(params: SignatureErrorConstructorParams) -> SignatureErrorTryNewReturn {
+        match &params.cause {
+            SignatureErrorCause::RefusalDetail(SignatureRefusalDetail::UnselectedIdentifier {
+                identifier,
+            }) => {
+                if *identifier != params.member_identifier {
+                    return Err(SignatureErrorBuildError {
+                        reason: SignatureErrorValidationReason::UnselectedIdentifierMismatch {
+                            member_identifier: params.member_identifier,
+                            refusal_identifier: *identifier,
+                        },
+                        unconsumed_signing_material: params.unconsumed_signing_material,
+                    });
+                }
+            }
+            SignatureErrorCause::RefusalDetail(SignatureRefusalDetail::ReceiptFormRefusal {
+                expected_slot,
+            }) => {
+                let slot_allowed = match (params.operation, *expected_slot) {
+                    (
+                        SignatureOperationKind::Sign,
+                        SignatureInputSlot::SigningKey | SignatureInputSlot::MessageTranscript,
+                    )
+                    | (
+                        SignatureOperationKind::Verify,
+                        SignatureInputSlot::VerifyingKey
+                        | SignatureInputSlot::MessageTranscript
+                        | SignatureInputSlot::DigitalSignature,
+                    ) => true,
+                    (
+                        SignatureOperationKind::Sign,
+                        SignatureInputSlot::VerifyingKey | SignatureInputSlot::DigitalSignature,
+                    )
+                    | (SignatureOperationKind::Verify, SignatureInputSlot::SigningKey) => false,
+                };
+                if !slot_allowed {
+                    return Err(SignatureErrorBuildError {
+                        reason: SignatureErrorValidationReason::SlotDisallowedForOperation {
+                            operation: params.operation,
+                            expected_slot: *expected_slot,
+                        },
+                        unconsumed_signing_material: params.unconsumed_signing_material,
+                    });
+                }
+            }
+            SignatureErrorCause::RefusalDetail(SignatureRefusalDetail::ReplayedFailure {
+                outcome,
+            }) => match outcome.payload() {
+                SettlementOutcomePayload::OutputProducts { .. } => {
+                    return Err(SignatureErrorBuildError {
+                        reason:
+                            SignatureErrorValidationReason::ReplayedFailureCarriesOutputProducts,
+                        unconsumed_signing_material: params.unconsumed_signing_material,
+                    });
+                }
+                SettlementOutcomePayload::ObservedSettlement(_) => {}
+            },
+            SignatureErrorCause::MemberSource(_)
+            | SignatureErrorCause::RefusalDetail(
+                SignatureRefusalDetail::LiveLeaseConflict
+                | SignatureRefusalDetail::KeyPayloadMismatch
+                | SignatureRefusalDetail::AlreadyClaimedSingleUseOutput,
+            ) => {}
+        }
+
+        if params.unconsumed_signing_material.is_some() {
+            match params.operation {
+                SignatureOperationKind::Verify => {
+                    return Err(SignatureErrorBuildError {
+                        reason:
+                            SignatureErrorValidationReason::VerifyOperationRejectsSigningMaterial,
+                        unconsumed_signing_material: params.unconsumed_signing_material,
+                    });
+                }
+                SignatureOperationKind::Sign => {}
+            }
+            if !params.disposition.admits_single_use_recovery() {
+                return Err(SignatureErrorBuildError {
+                    reason: SignatureErrorValidationReason::DispositionForbidsSingleUseRecovery {
+                        disposition: params.disposition,
+                    },
+                    unconsumed_signing_material: params.unconsumed_signing_material,
+                });
+            }
+            if let SignatureErrorCause::RefusalDetail(detail) = &params.cause {
+                let refusal_kind = detail.kind();
+                match refusal_kind {
+                    SignatureRefusalKind::ReplayedFailure
+                    | SignatureRefusalKind::AlreadyClaimedSingleUseOutput => {
+                        return Err(SignatureErrorBuildError {
+                            reason:
+                                SignatureErrorValidationReason::RefusalKindForbidsSingleUseRecovery {
+                                    refusal_kind,
+                                },
+                            unconsumed_signing_material: params.unconsumed_signing_material,
+                        });
+                    }
+                    SignatureRefusalKind::ReceiptFormRefusal
+                    | SignatureRefusalKind::UnselectedIdentifier
+                    | SignatureRefusalKind::LiveLeaseConflict
+                    | SignatureRefusalKind::KeyPayloadMismatch => {}
+                }
+            }
+        }
+
+        Ok(Self {
+            disposition: params.disposition,
+            member_identifier: params.member_identifier,
+            operation: params.operation,
+            stage_idempotency_key: params.stage_idempotency_key,
+            cause: params.cause,
+            unconsumed_signing_material: params.unconsumed_signing_material,
+        })
+    }
+
+    /// Projects the concrete-independent [`SignatureDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> SignatureDisposition {
+        self.disposition
+    }
+
+    /// Projects the closed [`SignatureIdentifier`] associated with the failed call.
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        self.member_identifier
+    }
+
+    /// Projects the closed [`SignatureOperationKind`] (`Sign` or `Verify`).
+    #[must_use]
+    pub const fn operation(&self) -> SignatureOperationKind {
+        self.operation
+    }
+
+    /// Borrows the optional [`StageIdempotencyKey`] stage or inner-call context.
+    #[must_use]
+    pub const fn stage_idempotency_key(&self) -> Option<&StageIdempotencyKey> {
+        self.stage_idempotency_key.as_ref()
+    }
+
+    /// Projects the closed [`SignatureCauseKind`] without touching the boxed member error.
+    #[must_use]
+    pub const fn cause_kind(&self) -> SignatureCauseKind {
+        self.cause.kind()
+    }
+
+    const fn disposition_recovery_action(&self) -> SignatureSafeRecoveryAction {
+        match self.disposition {
+            SignatureDisposition::ValueRefusal => {
+                SignatureSafeRecoveryAction::RejectInputAndInspectCause
+            }
+            SignatureDisposition::PreEffectFailure => {
+                SignatureSafeRecoveryAction::RetryBeforeEffectWithRecoveredInput
+            }
+            SignatureDisposition::AmbiguousInFlightFailure => {
+                SignatureSafeRecoveryAction::AwaitOrReconcileInFlightLease
+            }
+            SignatureDisposition::SettledPostEffectFailure => {
+                SignatureSafeRecoveryAction::InspectSettledOutcomeWithoutReplay
+            }
+        }
+    }
+
+    /// Projects the fail-closed [`SignatureSafeRecoveryAction`] for `self` without suggesting verification bypasses, nonce reuse, or classical fallback.
+    #[must_use]
+    pub fn safe_recovery_action(&self) -> SignatureSafeRecoveryAction {
+        match self.cause.kind() {
+            SignatureCauseKind::MemberSource => self.disposition_recovery_action(),
+            SignatureCauseKind::RefusalDetail => match &self.cause {
+                SignatureErrorCause::MemberSource(_) => self.disposition_recovery_action(),
+                SignatureErrorCause::RefusalDetail(detail) => match detail.kind() {
+                    SignatureRefusalKind::UnselectedIdentifier => {
+                        SignatureSafeRecoveryAction::CorrectWiringOrPlanSelection
+                    }
+                    SignatureRefusalKind::LiveLeaseConflict => {
+                        SignatureSafeRecoveryAction::AwaitOrReconcileInFlightLease
+                    }
+                    SignatureRefusalKind::ReplayedFailure
+                    | SignatureRefusalKind::AlreadyClaimedSingleUseOutput => {
+                        SignatureSafeRecoveryAction::InspectSettledOutcomeWithoutReplay
+                    }
+                    SignatureRefusalKind::ReceiptFormRefusal
+                    | SignatureRefusalKind::KeyPayloadMismatch => {
+                        self.disposition_recovery_action()
+                    }
+                },
+            },
+        }
+    }
+
+    /// Borrows the underlying cause as [`SignatureErrorCauseRef`].
+    #[must_use]
+    pub fn cause(&self) -> SignatureErrorCauseRef<'_> {
+        match &self.cause {
+            SignatureErrorCause::MemberSource(source) => {
+                SignatureErrorCauseRef::MemberSource(source.as_ref())
+            }
+            SignatureErrorCause::RefusalDetail(detail) => {
+                SignatureErrorCauseRef::RefusalDetail(detail)
+            }
+        }
+    }
+
+    /// Borrows the closed [`SignatureRefusalDetail`] when `self` carries a family-level refusal.
+    #[must_use]
+    pub fn refusal_detail(&self) -> Option<&SignatureRefusalDetail> {
+        match &self.cause {
+            SignatureErrorCause::MemberSource(_) => None,
+            SignatureErrorCause::RefusalDetail(detail) => Some(detail),
+        }
+    }
+
+    /// Borrows the opaque concrete or adapter member error when `self` carries [`SignatureErrorCause::MemberSource`].
+    #[must_use]
+    pub fn member_source(&self) -> Option<BorrowedSignatureMemberError<'_>> {
+        match &self.cause {
+            SignatureErrorCause::MemberSource(source) => Some(source.as_ref()),
+            SignatureErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Downcasts the opaque member error by shared reference when `E` matches the concrete's dynamic member error type.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        match &self.cause {
+            SignatureErrorCause::MemberSource(source) => {
+                let err_ref: &(dyn Error + 'static) = source.as_ref();
+                err_ref.downcast_ref::<E>()
+            }
+            SignatureErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Returns `true` when `self` holds unconsumed [`SingleUseSigningMaterial`] eligible for move recovery.
+    #[must_use]
+    pub const fn has_unconsumed_signing_material(&self) -> bool {
+        self.unconsumed_signing_material.is_some()
+    }
+
+    /// Projects the [`SigningKeyFormDescriptor`] of any unconsumed signing material without exposing secret bytes.
+    #[must_use]
+    pub fn unconsumed_signing_key_form(&self) -> Option<SigningKeyFormDescriptor> {
+        self.unconsumed_signing_material
+            .as_ref()
+            .map(SingleUseSigningMaterial::form_descriptor)
+    }
+
+    /// Projects the [`SingleUseFormDescriptor`] of any unconsumed signing material without exposing secret bytes.
+    #[must_use]
+    pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        self.unconsumed_signing_material
+            .as_ref()
+            .map(SingleUseSigningMaterial::single_use_form_descriptor)
+    }
+
+    /// Projects the [`SignatureSchemeId`] of any unconsumed signing material without exposing secret bytes.
+    #[must_use]
+    pub fn unconsumed_signing_scheme_id(&self) -> Option<SignatureSchemeId> {
+        self.unconsumed_signing_key_form()
+            .map(SigningKeyFormDescriptor::scheme_id)
+    }
+
+    /// Extracts unconsumed [`SingleUseSigningMaterial`] once in place while leaving `self` intact as an opaque outer source.
+    pub fn take_unconsumed_signing_material(&mut self) -> Option<SingleUseSigningMaterial> {
+        self.unconsumed_signing_material.take()
+    }
+
+    /// Consumes `self` and moves out any unconsumed [`SingleUseSigningMaterial`].
+    #[must_use]
+    pub fn into_unconsumed_signing_material(self) -> Option<SingleUseSigningMaterial> {
+        self.unconsumed_signing_material
+    }
+}
