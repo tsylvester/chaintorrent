@@ -143,3 +143,359 @@
 //!   Decision: exhaustive `match` across every `HashingCompositionRefusal` variant renders canonical identifier spellings (`name`), optional slot names, and non-secret byte bounds without reading or exposing secret or single-use payload bytes.
 //!   Dependency: `HashingOperationKind::name`, `MerkleObjectRole::name`, `PlaintextRootDisclosureMode::name`, `CommitmentSchemeId::name`, `HashingSecurityTier::name`, `MerkleCodecKind::name`, `HashingByteInputRole::name`, `HashingCustomizationMode::name`, `HashingCrossSlotRelation::name`, `HashingInputSlot::name`, `HashingBoundedField::name`, `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free composition-refusal diagnostic message and returns `std::fmt::Result`.
+
+mod custody_operations;
+mod digest_operations;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod operations;
+mod refusal_display;
+mod slice_operations;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_commit_and_extract_slice;
+#[cfg(test)]
+mod test_custody_and_digest;
+#[cfg(test)]
+mod test_digest_outputs_and_display;
+#[cfg(test)]
+mod test_digest_source_refusals;
+#[cfg(test)]
+mod test_merkle_slot_refusals;
+#[cfg(test)]
+mod test_refusal_display;
+#[cfg(test)]
+mod test_verify_slice_proof;
+
+use crate::declaration::{HashingInputForm, HashingStagePlanParams};
+
+use self::custody_operations::{accept_answer_custody_challenge, accept_audit_custody_response};
+use self::digest_operations::{accept_digest_bytes64, accept_expand_xof};
+pub use self::interface::{
+    HashingAcceptanceDeps, HashingAcceptanceFn, HashingAcceptanceParams, HashingAcceptancePayload,
+    HashingAcceptanceReturn, HashingCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    HashingAcceptanceDepsOverrides, HashingAcceptanceParamsOverrides,
+    HashingAcceptancePayloadOverrides, build_hashing_acceptance_deps,
+    build_hashing_acceptance_params, build_hashing_acceptance_payload, mock_accept_hashing_forms,
+};
+use self::operations::accept_commit_merkle;
+use self::slice_operations::{accept_extract_verified_slice, accept_verify_slice_proof};
+
+/// Pure deterministic pre-run DAG fold and pre-decode on-receipt hashing slot-form, commitment-scheme, Option C1, and
+/// confidentiality acceptance entrypoint.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, CR-02, BRANCH-COMMIT-MERKLE-ACCEPTED, BRANCH-VERIFY-SLICE-PROOF-ACCEPTED
+/// // Contract: accept_hashing_forms computes CommitMerkle and cross-codec VerifySliceProof output forms from declarations, stage parameters, and input slot forms alone.
+/// // Arrange: CtMerkle512_4kV1 member declaration, CommitMerkle PlaintextPublic stage, and EvmAbi-root vs FieldFrame-slice VerifySliceProof stage.
+/// // Act: evaluate accept_hashing_forms on both (params, payload) pairs.
+/// // Assert: CommitMerkle emits root + outboard forms and VerifySliceProof inherits PlaintextPublic verified-bytes form.
+/// use hashing_port::acceptance::{
+///     HashingAcceptanceDeps, HashingAcceptanceParams, HashingAcceptancePayload,
+///     accept_hashing_forms,
+/// };
+/// use hashing_port::declaration::{
+///     HashingByteInputForm, HashingByteInputRole, HashingCrossSlotRelation,
+///     HashingCustomizationMode, HashingIdentifier, HashingInputForm, HashingMemberDeclaration,
+///     HashingMemberDeclarationConstructorParams, HashingOutputForm, HashingSecurityTier,
+///     HashingStagePlanParams, HashingVerifiedBytesForm, MAX_HASHING_DOMAIN_TAG_BYTES,
+///     MAX_HASHING_PUBLIC_INPUT_BYTES, MAX_HASHING_SECRET_INPUT_BYTES,
+///     MAX_HASHING_SECRET_XOF_OUTPUT_BYTES, MAX_HASHING_SINGLE_USE_INPUT_BYTES,
+///     MAX_HASHING_XOF_OUTPUT_BYTES,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MAX_VERIFIED_SLICE_BYTES, MerkleCodecKind, MerkleObjectRole,
+///     MerkleOutboardForm, MerkleRootForm, MerkleVerifiedSliceForm, PlaintextRootDisclosureMode,
+/// };
+/// use std::collections::BTreeSet;
+///
+/// // Arrange
+/// let declaration = HashingMemberDeclaration::try_new(
+///     HashingMemberDeclarationConstructorParams {
+///         identifier: HashingIdentifier::CtMerkle,
+///         commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         security_tier: HashingSecurityTier::PostQuantumCategory5,
+///         accepted_object_roles: BTreeSet::from(MerkleObjectRole::ALL),
+///         accepted_disclosure_modes: BTreeSet::from(PlaintextRootDisclosureMode::ALL),
+///         accepted_codec_kinds: BTreeSet::from(MerkleCodecKind::ALL),
+///         accepted_byte_input_roles: BTreeSet::from(HashingByteInputRole::ALL),
+///         accepted_customization_modes: BTreeSet::from(HashingCustomizationMode::ALL),
+///         cross_slot_relations: BTreeSet::from(HashingCrossSlotRelation::ALL),
+///         max_public_input_bytes: MAX_HASHING_PUBLIC_INPUT_BYTES,
+///         max_secret_input_bytes: MAX_HASHING_SECRET_INPUT_BYTES,
+///         max_single_use_input_bytes: MAX_HASHING_SINGLE_USE_INPUT_BYTES,
+///         max_verified_slice_bytes: MAX_VERIFIED_SLICE_BYTES,
+///         max_domain_tag_bytes: MAX_HASHING_DOMAIN_TAG_BYTES,
+///         max_xof_output_bytes: MAX_HASHING_XOF_OUTPUT_BYTES,
+///         max_secret_xof_output_bytes: MAX_HASHING_SECRET_XOF_OUTPUT_BYTES,
+///     },
+/// )?;
+/// let deps = HashingAcceptanceDeps;
+///
+/// // Act
+/// let commit_out = accept_hashing_forms(
+///     &deps,
+///     HashingAcceptanceParams {
+///         member_declaration: declaration.clone(),
+///         stage_params: HashingStagePlanParams::CommitMerkle {
+///             target_root_form: MerkleRootForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::EvmAbi,
+///             },
+///             emit_outboard: true,
+///         },
+///     },
+///     HashingAcceptancePayload {
+///         input_form: HashingInputForm::CommitMerkle {
+///             payload_bytes: HashingByteInputForm {
+///                 input_role: HashingByteInputRole::AsServedPlaintext,
+///                 max_payload_bytes: 4_096,
+///             },
+///             verification_secret: None,
+///         },
+///     },
+/// )?;
+/// let verify_out = accept_hashing_forms(
+///     &deps,
+///     HashingAcceptanceParams {
+///         member_declaration: declaration,
+///         stage_params: HashingStagePlanParams::VerifySliceProof {
+///             max_slice_bytes: 4_096,
+///         },
+///     },
+///     HashingAcceptancePayload {
+///         input_form: HashingInputForm::VerifySliceProof {
+///             expected_root: MerkleRootForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::EvmAbi,
+///             },
+///             candidate_slice: MerkleVerifiedSliceForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             },
+///             verification_secret: None,
+///         },
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     commit_out,
+///     HashingOutputForm::CommitMerkle {
+///         root: MerkleRootForm::PlaintextPublic {
+///             codec_kind: MerkleCodecKind::EvmAbi,
+///         },
+///         outboard: Some(MerkleOutboardForm::PlaintextPublic {
+///             codec_kind: MerkleCodecKind::EvmAbi,
+///         }),
+///     }
+/// );
+/// assert_eq!(
+///     verify_out,
+///     HashingOutputForm::VerifySliceProof {
+///         verified_bytes: HashingVerifiedBytesForm::PlaintextPublic {
+///             max_slice_bytes: 4_096,
+///         },
+///     }
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_hashing_forms(
+    _deps: &HashingAcceptanceDeps,
+    params: HashingAcceptanceParams,
+    payload: HashingAcceptancePayload,
+) -> HashingAcceptanceReturn {
+    let expected_operation = params.stage_params.operation_kind();
+    let actual_operation = payload.input_form.operation_kind();
+    if expected_operation != actual_operation {
+        return Err(HashingCompositionRefusal::OperationKindMismatch {
+            expected_operation,
+            actual_operation,
+        });
+    }
+
+    let decl = &params.member_declaration;
+    match (params.stage_params, payload.input_form) {
+        (
+            HashingStagePlanParams::CommitMerkle {
+                target_root_form,
+                emit_outboard,
+            },
+            HashingInputForm::CommitMerkle {
+                payload_bytes,
+                verification_secret,
+            },
+        ) => accept_commit_merkle(
+            decl,
+            target_root_form,
+            emit_outboard,
+            payload_bytes,
+            verification_secret,
+        ),
+        (
+            HashingStagePlanParams::ExtractVerifiedSlice { max_slice_bytes },
+            HashingInputForm::ExtractVerifiedSlice {
+                object_bytes,
+                outboard,
+                slice_range,
+                verification_secret,
+            },
+        ) => accept_extract_verified_slice(
+            decl,
+            max_slice_bytes,
+            object_bytes,
+            outboard,
+            slice_range,
+            verification_secret,
+        ),
+        (
+            HashingStagePlanParams::VerifySliceProof { max_slice_bytes },
+            HashingInputForm::VerifySliceProof {
+                expected_root,
+                candidate_slice,
+                verification_secret,
+            },
+        ) => accept_verify_slice_proof(
+            decl,
+            max_slice_bytes,
+            expected_root,
+            candidate_slice,
+            verification_secret,
+        ),
+        (
+            HashingStagePlanParams::AnswerCustodyChallenge { output_codec_kind },
+            HashingInputForm::AnswerCustodyChallenge {
+                object_bytes,
+                outboard,
+                challenge_request,
+                verification_secret,
+            },
+        ) => accept_answer_custody_challenge(
+            decl,
+            output_codec_kind,
+            object_bytes,
+            outboard,
+            challenge_request,
+            verification_secret,
+        ),
+        (
+            HashingStagePlanParams::AuditCustodyResponse,
+            HashingInputForm::AuditCustodyResponse {
+                challenge_request,
+                audit_packet,
+                verification_secret,
+            },
+        ) => accept_audit_custody_response(
+            decl,
+            challenge_request,
+            audit_packet,
+            verification_secret,
+        ),
+        (
+            HashingStagePlanParams::DigestBytes64 {
+                expected_security_tier,
+                domain_tag,
+                secret_output_form,
+            },
+            HashingInputForm::DigestBytes64 {
+                public_prefix,
+                source,
+            },
+        ) => accept_digest_bytes64(
+            decl,
+            expected_security_tier,
+            &domain_tag,
+            secret_output_form,
+            public_prefix,
+            source,
+        ),
+        (
+            HashingStagePlanParams::ExpandXof {
+                expected_security_tier,
+                domain_tag,
+                output_target,
+            },
+            HashingInputForm::ExpandXof {
+                public_prefix,
+                source,
+            },
+        ) => accept_expand_xof(
+            decl,
+            expected_security_tier,
+            &domain_tag,
+            output_target,
+            public_prefix,
+            source,
+        ),
+        (
+            HashingStagePlanParams::CommitMerkle { .. },
+            HashingInputForm::ExtractVerifiedSlice { .. }
+            | HashingInputForm::VerifySliceProof { .. }
+            | HashingInputForm::AnswerCustodyChallenge { .. }
+            | HashingInputForm::AuditCustodyResponse { .. }
+            | HashingInputForm::DigestBytes64 { .. }
+            | HashingInputForm::ExpandXof { .. },
+        )
+        | (
+            HashingStagePlanParams::ExtractVerifiedSlice { .. },
+            HashingInputForm::CommitMerkle { .. }
+            | HashingInputForm::VerifySliceProof { .. }
+            | HashingInputForm::AnswerCustodyChallenge { .. }
+            | HashingInputForm::AuditCustodyResponse { .. }
+            | HashingInputForm::DigestBytes64 { .. }
+            | HashingInputForm::ExpandXof { .. },
+        )
+        | (
+            HashingStagePlanParams::VerifySliceProof { .. },
+            HashingInputForm::CommitMerkle { .. }
+            | HashingInputForm::ExtractVerifiedSlice { .. }
+            | HashingInputForm::AnswerCustodyChallenge { .. }
+            | HashingInputForm::AuditCustodyResponse { .. }
+            | HashingInputForm::DigestBytes64 { .. }
+            | HashingInputForm::ExpandXof { .. },
+        )
+        | (
+            HashingStagePlanParams::AnswerCustodyChallenge { .. },
+            HashingInputForm::CommitMerkle { .. }
+            | HashingInputForm::ExtractVerifiedSlice { .. }
+            | HashingInputForm::VerifySliceProof { .. }
+            | HashingInputForm::AuditCustodyResponse { .. }
+            | HashingInputForm::DigestBytes64 { .. }
+            | HashingInputForm::ExpandXof { .. },
+        )
+        | (
+            HashingStagePlanParams::AuditCustodyResponse,
+            HashingInputForm::CommitMerkle { .. }
+            | HashingInputForm::ExtractVerifiedSlice { .. }
+            | HashingInputForm::VerifySliceProof { .. }
+            | HashingInputForm::AnswerCustodyChallenge { .. }
+            | HashingInputForm::DigestBytes64 { .. }
+            | HashingInputForm::ExpandXof { .. },
+        )
+        | (
+            HashingStagePlanParams::DigestBytes64 { .. },
+            HashingInputForm::CommitMerkle { .. }
+            | HashingInputForm::ExtractVerifiedSlice { .. }
+            | HashingInputForm::VerifySliceProof { .. }
+            | HashingInputForm::AnswerCustodyChallenge { .. }
+            | HashingInputForm::AuditCustodyResponse { .. }
+            | HashingInputForm::ExpandXof { .. },
+        )
+        | (
+            HashingStagePlanParams::ExpandXof { .. },
+            HashingInputForm::CommitMerkle { .. }
+            | HashingInputForm::ExtractVerifiedSlice { .. }
+            | HashingInputForm::VerifySliceProof { .. }
+            | HashingInputForm::AnswerCustodyChallenge { .. }
+            | HashingInputForm::AuditCustodyResponse { .. }
+            | HashingInputForm::DigestBytes64 { .. },
+        ) => Err(HashingCompositionRefusal::OperationKindMismatch {
+            expected_operation,
+            actual_operation,
+        }),
+    }
+}
