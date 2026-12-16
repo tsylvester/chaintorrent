@@ -1,6 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-decl\packages\idempotency-store-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 52s
+    Checking pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ppc-elgamal_envelope\packages\pairing-protocol-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.16s

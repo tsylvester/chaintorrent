@@ -9,7 +9,7 @@
 //! - `LC-08`
 //!
 //! Architectural surface — constants, closed identifiers, registration context, and seed intake:
-//! - Domain-separation and width constants (reusing `SCALAR_CANONICAL_BYTES` and `WIDE_SCALAR_REDUCTION_BYTES` from [`pairing_capability::pairing_trait`], `PAIRING_SCALAR_BYTES`, `BLS12_381_EIP2537_G1_BYTES`, `BLS12_381_EIP2537_G2_BYTES`, `BN254_EIP196_G1_BYTES`, and `BN254_EIP197_G2_BYTES` from [`protocol_products::credential_forms`], and `BYTES64_IDENTIFIER_BYTES` and `EVM_PRINCIPAL_ID_BYTES` from [`protocol_products::envelope_and_pop_forms`]):
+//! - Domain-separation and width constants (reusing `SCALAR_CANONICAL_BYTES` and `WIDE_SCALAR_REDUCTION_BYTES` from [`pairing_capability::pairing_trait`], `PAIRING_SCALAR_BYTES`, `BLS12_381_EIP2537_G1_BYTES`, `BLS12_381_EIP2537_G2_BYTES`, `BN254_EIP196_G1_BYTES`, and `BN254_EIP197_G2_BYTES` from [`protocol_products::credential_forms`]):
 //!   - `ELGAMAL_SCHNORR_POP_CHALLENGE_DOMAIN_TAG` (`"chaintorrent.elgamal-envelope.schnorr-pop.v1"`, visible printable ASCII `0x21..=0x7E` within `1..=MAX_SCALAR_HASH_DOMAIN_TAG_BYTES`), `BYTES64_DIGEST_LENGTH` (`64`), `EVM_PRINCIPAL_BYTE_LENGTH` (`20`), `EVM_PRINCIPAL_BYTE_LENGTH_U16` (`20_u16`), `PROTOCOL_PRINCIPAL_BYTE_LENGTH` (`64`), `PROTOCOL_PRINCIPAL_BYTE_LENGTH_U16` (`64_u16`), `EVM_PRINCIPAL_FRAME_TAG` (`1_u8`), and `PROTOCOL_PRINCIPAL_FRAME_TAG` (`2_u8`, nonzero framing tags so zero-initialized buffers never alias a valid principal width while partitioning `20`-byte EVM and `64`-byte post-quantum principals in the Fiat–Shamir registration transcript).
 //! - Closed typed identifier enums (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), never carried or compared as text between boundaries, each exposing `ALL` in strictly ascending `Ord` order, total lowercase snake-case `const fn name(self) -> &'static str`, and boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`) returning its named two-arm `*AdmissionReturn` (`Result<Self, ElGamalEnvelopeError>`):
 //!   - `ElGamalEnvelopeIdentifierDomain` (`Domain`, `SecretSlot`, `PopContextField`, `ConformanceCheck`; spellings `"domain"`, `"secret_slot"`, `"pop_context_field"`, `"conformance_check"`; admission return `ElGamalEnvelopeIdentifierDomainAdmissionReturn`) typing unknown-spelling refusals without holding closed-set domain names as text.
@@ -405,3 +405,188 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `frame_tag` on `ElGamalPopPrincipalBytes`) order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod capability_and_keygen;
+mod delivery_and_envelope;
+mod delivery_decode;
+mod delivery_unwrap;
+mod error_and_hygiene;
+mod identifiers_and_context;
+mod interface;
+mod interface_capability;
+mod interface_error;
+mod interface_material;
+mod keygen_and_key_decode;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_material;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_parity_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_payloads;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_pop_and_credential;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_product_helpers;
+mod schnorr_pop;
+mod schnorr_pop_verify;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance_runners;
+#[cfg(test)]
+mod test_envelope_roundtrip;
+#[cfg(test)]
+mod test_error_and_order;
+#[cfg(test)]
+mod test_field_math;
+#[cfg(test)]
+mod test_hygiene_and_conformance;
+#[cfg(test)]
+mod test_keygen_and_decode;
+#[cfg(test)]
+mod test_product_decoders;
+#[cfg(test)]
+mod test_schnorr_pop;
+#[cfg(test)]
+mod test_schnorr_pop_equations;
+#[cfg(test)]
+mod test_support_alt_pairing;
+#[cfg(test)]
+mod test_support_hasher;
+#[cfg(test)]
+mod test_support_models;
+#[cfg(test)]
+mod test_support_pairing_helpers;
+#[cfg(test)]
+mod test_wrap_and_unwrap;
+
+pub use self::interface::{
+    BYTES64_DIGEST_LENGTH, ELGAMAL_SCHNORR_POP_CHALLENGE_DOMAIN_TAG, EVM_PRINCIPAL_BYTE_LENGTH,
+    EVM_PRINCIPAL_BYTE_LENGTH_U16, EVM_PRINCIPAL_FRAME_TAG, ElGamalCredentialSource,
+    ElGamalEnvelopeIdentifierDomain, ElGamalEnvelopeIdentifierDomainAdmissionReturn,
+    ElGamalEnvelopeSuiteDeclaration, ElGamalPopContext, ElGamalPopContextConstructorParams,
+    ElGamalPopContextField, ElGamalPopContextFieldAdmissionReturn, ElGamalPopContextTryNewReturn,
+    ElGamalPopPrincipalBytes, ElGamalSecretSlot, ElGamalSecretSlotAdmissionReturn,
+    PROTOCOL_PRINCIPAL_BYTE_LENGTH, PROTOCOL_PRINCIPAL_BYTE_LENGTH_U16,
+    PROTOCOL_PRINCIPAL_FRAME_TAG, SecretScalarMaterialInput,
+};
+pub use self::interface_capability::{
+    DecodeCredentialMaterialParams, DecodeCredentialMaterialPayload,
+    DecodeCredentialMaterialReturn, DecodeEnvelopeProductParams, DecodeEnvelopeProductPayload,
+    DecodeEnvelopeProductReturn, DecodePopProofProductParams, DecodePopProofProductPayload,
+    DecodePopProofProductReturn, DecodePublicKeyProductParams, DecodePublicKeyProductPayload,
+    DecodePublicKeyProductReturn, DecodeSecretKeyProductParams, DecodeSecretKeyProductPayload,
+    DecodeSecretKeyProductReturn, DecodeWrapCoinsProductParams, DecodeWrapCoinsProductPayload,
+    DecodeWrapCoinsProductReturn, DeriveRecipientKeypairParams, DeriveRecipientKeypairPayload,
+    DeriveRecipientKeypairReturn, IElGamalEnvelopeCapability, ProveSchnorrPopParams,
+    ProveSchnorrPopPayload, ProveSchnorrPopReturn, SuiteDeclarationParams, SuiteDeclarationPayload,
+    UnwrapClassicalEnvelopeParams, UnwrapClassicalEnvelopePayload, UnwrapClassicalEnvelopeReturn,
+    UnwrapEnvelopeMaterialParams, UnwrapEnvelopeMaterialPayload, UnwrapEnvelopeMaterialReturn,
+    VerifyPopProductsParams, VerifyPopProductsPayload, VerifyPopProductsReturn,
+    VerifySchnorrPopParams, VerifySchnorrPopPayload, VerifySchnorrPopReturn,
+    WrapClassicalCredentialParams, WrapClassicalCredentialPayload, WrapClassicalCredentialReturn,
+    WrapCredentialMaterialParams, WrapCredentialMaterialPayload, WrapCredentialMaterialReturn,
+};
+pub use self::interface_error::ElGamalEnvelopeError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    CrossLibraryElGamalEnvelopeParityDeps, CrossLibraryElGamalEnvelopeParityParams,
+    CrossLibraryElGamalEnvelopeParityPayload, CrossLibraryElGamalEnvelopeParityReturn,
+    CrossLibraryElGamalEnvelopeParitySuccessReturn, ElGamalEnvelopeConformanceCheck,
+    ElGamalEnvelopeConformanceCheckAdmissionReturn, ElGamalEnvelopeConformanceDeps,
+    ElGamalEnvelopeConformanceError, ElGamalEnvelopeConformanceParams,
+    ElGamalEnvelopeConformancePayload, ElGamalEnvelopeConformanceReturn,
+    ElGamalEnvelopeConformanceSuccessReturn, ElGamalEnvelopeRegressionCase,
+};
+pub use self::interface_material::{
+    ElGamalCiphertextMaterial, ElGamalClassicalUnwrapOutput, ElGamalClassicalWrapOutput,
+    ElGamalCredentialMaterial, ElGamalDerivedKeypair, ElGamalEnvelopeCapability,
+    ElGamalEnvelopeCapabilityConstructorParams, ElGamalEnvelopeCapabilityTryNewReturn,
+    ElGamalPublicKeyMaterial, ElGamalSecretKeyMaterial, ElGamalWrapCoinsMaterial,
+    ElGamalWrappedMaterialOutput, SchnorrPopProofMaterial, SchnorrPopVerifiedOutput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DecodeCredentialMaterialParamsOverrides, DecodeEnvelopeProductParamsOverrides,
+    DecodePopProofProductParamsOverrides, DecodePublicKeyProductParamsOverrides,
+    DecodeSecretKeyProductParamsOverrides, DecodeWrapCoinsProductParamsOverrides,
+    DeriveRecipientKeypairParamsOverrides, ElGamalEnvelopeCapabilityConstructorParamsOverrides,
+    ElGamalEnvelopeSuiteDeclarationOverrides, ElGamalPopContextConstructorParamsOverrides,
+    ProveSchnorrPopParamsOverrides, SuiteDeclarationParamsOverrides,
+    UnwrapClassicalEnvelopeParamsOverrides, UnwrapEnvelopeMaterialParamsOverrides,
+    VerifyPopProductsParamsOverrides, VerifySchnorrPopParamsOverrides,
+    WrapClassicalCredentialParamsOverrides, WrapCredentialMaterialParamsOverrides,
+    build_decode_credential_material_params, build_decode_envelope_product_params,
+    build_decode_pop_proof_product_params, build_decode_public_key_product_params,
+    build_decode_secret_key_product_params, build_decode_wrap_coins_product_params,
+    build_derive_recipient_keypair_params, build_elgamal_envelope_capability,
+    build_elgamal_envelope_capability_constructor_params, build_elgamal_envelope_suite_declaration,
+    build_elgamal_pop_context, build_elgamal_pop_context_constructor_params,
+    build_prove_schnorr_pop_params, build_suite_declaration_params,
+    build_unwrap_classical_envelope_params, build_unwrap_envelope_material_params,
+    build_verify_pop_products_params, build_verify_schnorr_pop_params,
+    build_wrap_classical_credential_params, build_wrap_credential_material_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    CrossLibraryElGamalEnvelopeParityDepsOverrides,
+    CrossLibraryElGamalEnvelopeParityParamsOverrides,
+    CrossLibraryElGamalEnvelopeParityPayloadOverrides,
+    CrossLibraryElGamalEnvelopeParitySuccessReturnOverrides,
+    ElGamalEnvelopeConformanceDepsOverrides, ElGamalEnvelopeConformanceErrorOverrides,
+    ElGamalEnvelopeConformanceParamsOverrides, ElGamalEnvelopeConformancePayloadOverrides,
+    ElGamalEnvelopeConformanceSuccessReturnOverrides, ElGamalEnvelopeRegressionCaseOverrides,
+    build_cross_library_elgamal_envelope_parity_deps,
+    build_cross_library_elgamal_envelope_parity_params,
+    build_cross_library_elgamal_envelope_parity_payload,
+    build_cross_library_elgamal_envelope_parity_success_return,
+    build_elgamal_envelope_conformance_deps, build_elgamal_envelope_conformance_error,
+    build_elgamal_envelope_conformance_params, build_elgamal_envelope_conformance_payload,
+    build_elgamal_envelope_conformance_success_return, build_elgamal_envelope_regression_case,
+    run_cross_library_elgamal_envelope_parity, run_elgamal_envelope_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_material::{
+    ElGamalCredentialMaterialOverrides, ElGamalDerivedKeypairOverrides,
+    ElGamalPublicKeyMaterialOverrides, ElGamalSecretKeyMaterialOverrides,
+    SchnorrPopProofMaterialOverrides, SchnorrPopVerifiedOutputOverrides,
+    build_elgamal_credential_material, build_elgamal_derived_keypair,
+    build_elgamal_public_key_material, build_elgamal_secret_key_material,
+    build_schnorr_pop_proof_material, build_schnorr_pop_verified_output,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    ElGamalCiphertextMaterialOverrides, ElGamalClassicalUnwrapOutputOverrides,
+    ElGamalClassicalWrapOutputOverrides, ElGamalWrapCoinsMaterialOverrides,
+    ElGamalWrappedMaterialOutputOverrides, build_elgamal_ciphertext_material,
+    build_elgamal_classical_unwrap_output, build_elgamal_classical_wrap_output,
+    build_elgamal_wrap_coins_material, build_elgamal_wrapped_material_output,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_payloads::{
+    DecodeCredentialMaterialPayloadOverrides, DecodeEnvelopeProductPayloadOverrides,
+    DecodePopProofProductPayloadOverrides, DecodePublicKeyProductPayloadOverrides,
+    DecodeSecretKeyProductPayloadOverrides, DecodeWrapCoinsProductPayloadOverrides,
+    DeriveRecipientKeypairPayloadOverrides, ProveSchnorrPopPayloadOverrides,
+    SuiteDeclarationPayloadOverrides, UnwrapClassicalEnvelopePayloadOverrides,
+    UnwrapEnvelopeMaterialPayloadOverrides, VerifyPopProductsPayloadOverrides,
+    VerifySchnorrPopPayloadOverrides, WrapClassicalCredentialPayloadOverrides,
+    WrapCredentialMaterialPayloadOverrides, build_decode_credential_material_payload,
+    build_decode_envelope_product_payload, build_decode_pop_proof_product_payload,
+    build_decode_public_key_product_payload, build_decode_secret_key_product_payload,
+    build_decode_wrap_coins_product_payload, build_derive_recipient_keypair_payload,
+    build_prove_schnorr_pop_payload, build_suite_declaration_payload,
+    build_unwrap_classical_envelope_payload, build_unwrap_envelope_material_payload,
+    build_verify_pop_products_payload, build_verify_schnorr_pop_payload,
+    build_wrap_classical_credential_payload, build_wrap_credential_material_payload,
+};

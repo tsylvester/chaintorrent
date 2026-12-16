@@ -1,41 +1,39 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on build directory
-   Compiling idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-decl\packages\idempotency-store-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 31s
-     Running unittests src\lib.rs (.agent\worktrees\impl-idempotency-store-port-decl\target\debug\deps\idempotency_store_port-30cb39b9b8853db5.exe)
+   Compiling pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ppc-elgamal_envelope\packages\pairing-protocol-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.20s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ppc-elgamal_envelope\target\debug\deps\pairing_protocol_capability-669fa4ac7686f741.exe)
 
-running 17 tests
-test declaration::test::table_scope_isolation_and_operation_fixed_table_projections_hold ... ok
-test declaration::test_custody_and_dedup::encrypted_custody_slot_record_enforces_at_rest_encryption_and_length_bounds ... ok
-test declaration::test_custody_and_dedup::single_use_custody_slot_form_enforces_custody_class_and_projects_encryption_and_scope ... ok
-test declaration::test_outcomes_and_saga::outcome_output_slot_declarations_and_record_forms_enforce_custody_and_slot_ordering ... ok
-test declaration::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs ... ok
-test declaration::test_forms_and_declaration::input_output_form_projections_and_holder_plan_params_enforce_table_consistency ... ok
-test declaration::test_timing_and_fingerprint::idempotency_namespace_enforces_length_and_canonical_syntax ... ok
-test declaration::test_timing_and_fingerprint::input_fingerprint_forms_slots_and_records_enforce_bounds_and_ascending_indices ... ok
-test declaration::test_timing_and_fingerprint::lease_and_retention_bounds_enforce_ceilings_and_admit_inclusive_windows ... ok
-test declaration::test_deduplication::service_deduplication_forms_and_identities_enforce_authority_and_project_metadata ... ok
-test declaration::test_outcomes_and_saga::idempotency_outcome_record_enforces_scope_causality_slot_alignment_and_form_matching ... ok
-test declaration::test_timing_and_fingerprint::retention_and_lease_policy_enforces_bounds_and_checked_deadline_addition ... ok
-test declaration::test_forms_and_declaration::idempotency_store_declaration_enforces_capabilities_ceilings_and_mandatory_encryption ... ok
-test declaration::test::closed_set_types_maintain_canonical_total_order_and_btree_reproducibility ... ok
-test declaration::test_saga::saga_stage_entries_and_run_progress_records_enforce_scopes_correlation_and_escalation ... ok
-test declaration::test_custody_and_dedup::single_use_custody_value_and_slot_preserve_secret_safety_and_pre_custody_move_recovery ... ok
-test declaration::test_forms_and_declaration::seeded_proptest_strategies_emit_valid_multi_sample_forms_and_records ... ok
+running 18 tests
+test elgamal_envelope::test::pop_principal_and_context_enforce_pairing_algebra_and_nonzero_registration_components ... ok
+test elgamal_envelope::test::closed_identifiers_map_distinct_spellings_and_admit_or_refuse_boundary_names ... ok
+test elgamal_envelope::test::secret_slot_classifies_custody_and_admits_canonical_or_entropy_draw_seed_forms ... ok
+test elgamal_envelope::test::suite_declaration_projects_properties_and_isolates_curve_algebras_and_credential_forms ... ok
+test elgamal_envelope::test_keygen_and_decode::capability_try_new_enforces_collaborator_agreement_and_projects_suite_declaration ... ok
+test elgamal_envelope::test_error_and_order::closed_sets_order_strictly_ascending_and_round_trip_in_btreeset ... ok
+test elgamal_envelope::test_error_and_order::error_display_is_secret_free_and_source_delegates_only_on_callee_variants ... ok
+test elgamal_envelope::test_keygen_and_decode::derive_recipient_keypair_enforces_seed_hygiene_preserves_single_use_and_derives_valid_keys ... ok
+test elgamal_envelope::test_wrap_and_unwrap::delivery_decoders_refuse_non_pairing_cross_curve_and_incompatible_credential_forms ... ok
+test elgamal_envelope::test_schnorr_pop::prove_schnorr_pop_refuses_algebra_and_key_hygiene_violations ... ok
+test elgamal_envelope::test_hygiene_and_conformance::secret_bearing_material_redacts_debug_and_zeroizes_scalars_on_drop ... ok
+test elgamal_envelope::test_wrap_and_unwrap::delivery_decoders_preserve_single_use_custody_and_enforce_subgroup_and_coin_bounds ... ok
+test elgamal_envelope::test_product_decoders::key_and_pop_product_decoders_enforce_receipt_subgroup_and_keypair_hygiene ... ok
+test elgamal_envelope::test_envelope_roundtrip::wrap_and_unwrap_material_and_classical_products_round_trip_and_refuse_degenerate_inputs ... ok
+test elgamal_envelope::test_hygiene_and_conformance::ct_eq_and_builders_and_conformance_check_identifiers_satisfy_contracts ... ok
+test elgamal_envelope::test_schnorr_pop::verify_pop_products_enforces_suite_and_digest_binding_and_admits_valid_registration_bundle ... ok
+test elgamal_envelope::test_schnorr_pop_equations::prove_and_verify_schnorr_pop_cover_dual_nonces_zero_responses_bls_msm_and_bn254_pairing ... ok
+test elgamal_envelope::test_conformance_runners::conformance_and_cross_library_parity_runners_pass_healthy_and_detect_violations ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
 
-   Doc-tests idempotency_store_port
+   Doc-tests pairing_protocol_capability
 
-running 4 tests
-test packages\idempotency-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IdempotencyNamespace (line 192) ... ok
-test packages\idempotency-store-port\src\declaration\interface_records_and_error.rs - declaration::interface_records_and_error::IdempotencyOutcomeRecord (line 92) ... ok
-test packages\idempotency-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IdempotencyStoreIdentifier (line 74) ... ok
-test packages\idempotency-store-port\src\declaration\interface_slots_and_dedup.rs - declaration::interface_slots_and_dedup::SingleUseCustodySlot (line 121) ... ok
+running 6 tests
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalSecretSlot (line 160) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface_error.rs - elgamal_envelope::interface_error::ElGamalEnvelopeConformanceCheck (line 228) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalPopPrincipalBytes (line 238) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalPopContext (line 294) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface_error.rs - elgamal_envelope::interface_error::ElGamalEnvelopeError (line 28) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalEnvelopeIdentifierDomain (line 107) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 5.71s; merged doctests compilation took 5.58s
+all doctests ran in 4.12s; merged doctests compilation took 4.00s
