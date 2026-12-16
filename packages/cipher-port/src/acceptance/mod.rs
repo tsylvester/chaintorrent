@@ -172,3 +172,271 @@
 //!   Decision: computes `accepted_iv_single_use_form = Some(payload.iv_form.single_use_form_descriptor())`, `consumes_single_use_initialization_vector = true`, `emitted_committed_iv_form = Some(payload.iv_form)`, `committed_iv_inheritance_rules = Some([CounterLayout, DeploymentIdentity])` from `CipherInputSlot::InitializationVector` onto `CipherOutputSlot::CommittedInitializationVector`, and `emitted_committed_iv_provenance` (`Some(CipherCommittedIvProvenance)` when `dag_provenance` is `Some`; `None` when `None`), while computing `accepted_key_single_use_form` and `consumes_single_use_piece_group_key` from `params.plan_params.key_custody_mode` alongside `emitted_output_slice_form`, `output_inheritance_rules`, checked-overflow counter/extent/slice bounds, and `emitted_output_provenance`.
 //!   Dependency: `CipherPlanParams::emitted_output_slice_form`, `CipherPlanParams::emitted_committed_iv_form`, `CipherIvFormDescriptor::single_use_form_descriptor`, `CipherIvFormDescriptor::iv_byte_length`, `CipherSliceFormDescriptor::max_slice_payload_bytes`, and `CipherMemberDeclaration` accessors from [`crate::declaration`], `PIECE_GROUP_KEY_ENCODED_BYTES` from [`protocol_products::capsule_and_key_forms`], `SecretFormDescriptor::PieceGroupKey` from [`boundary_wrappers::secret_wrapper`], and `SingleUseFormDescriptor` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `Ok(CipherAcceptedOutputForms)` with `consumes_single_use_initialization_vector == true`, `accepted_iv_single_use_form == Some(payload.iv_form.single_use_form_descriptor())`, `emitted_committed_iv_form == Some(payload.iv_form)`, `committed_iv_inheritance_rules.is_some()`, and key-custody fields matching `params.plan_params.key_custody_mode`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+mod slot_validation;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_key_slice_and_provenance_refusals;
+#[cfg(test)]
+mod test_provenance_and_refusal_diagnostics;
+#[cfg(test)]
+mod test_refusals;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use protocol_products::capsule_and_key_forms::PIECE_GROUP_KEY_ENCODED_BYTES;
+
+use crate::declaration::{
+    CipherInheritedProperty, CipherInputSlot, CipherIvCustodyMode, CipherOutputInheritanceRule,
+    CipherOutputSlot,
+};
+
+pub use self::interface::{
+    AcceptCipherFormsDeps, AcceptCipherFormsFn, AcceptCipherFormsParams, AcceptCipherFormsPayload,
+    AcceptCipherFormsReturn, CipherAcceptedOutputForms, CipherCommittedIvProvenance,
+    CipherCompositionRefusal, CipherDagProvenance, CipherOutputSliceProvenance, CipherProvenanceId,
+    CipherProvenanceIdConstructorParams, CipherProvenanceIdTryNewReturn, CipherSuiteExpectations,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcceptCipherFormsDepsOverrides, AcceptCipherFormsParamsOverrides,
+    AcceptCipherFormsPayloadOverrides, CipherAcceptedOutputFormsOverrides,
+    CipherCommittedIvProvenanceOverrides, CipherDagProvenanceOverrides,
+    CipherOutputSliceProvenanceOverrides, CipherProvenanceIdConstructorParamsOverrides,
+    CipherProvenanceIdOverrides, CipherSuiteExpectationsOverrides, build_accept_cipher_forms_deps,
+    build_accept_cipher_forms_params, build_accept_cipher_forms_payload,
+    build_cipher_accepted_output_forms, build_cipher_committed_iv_provenance,
+    build_cipher_dag_provenance, build_cipher_output_slice_provenance, build_cipher_provenance_id,
+    build_cipher_provenance_id_constructor_params, build_cipher_suite_expectations,
+    mock_accept_cipher_forms,
+};
+use self::slot_validation::{
+    validate_input_slice_and_dag_provenance, validate_iv_slot_and_single_use_wrapper,
+    validate_key_slot_and_wrappers, validate_plan_suite_and_geometry_slot,
+};
+
+/// Validates payload-cipher counter layout, compatibility-suite geometry bindings, initialization-vector and piece-group key custody modes, wrapper descriptors, and optional cross-slot DAG provenance without reading runtime payload bytes (`IC-05`, `CR-01`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, CR-01, BRANCH-ACCEPT-SINGLE-USE-IV-ENCRYPT-SUCCESS, BRANCH-ACCEPT-PLAN-LAYOUT-UNSUPPORTED
+/// // Contract: accept_cipher_forms admits Encrypt SingleUseAllocation under SixtyFourIvSixtyFour projecting 2^68-byte ceilings and committed-IV lineage, and refuses NinetySixIvThirtyTwo against Aes256Ctr.
+/// // Arrange: canonical Aes256Ctr declaration, Encrypt SingleUseAllocation SingleUseMoveOnly 64/64 plan with suite expectations and DAG provenance, and a conflicting 96/32 plan.
+/// // Act: invoke accept_cipher_forms on the aligned 64/64 plan and on the unsupported 96/32 plan.
+/// // Assert: 64/64 returns Ok(CipherAcceptedOutputForms) with single-use IV and key flags, committed-IV form, and 2^68-byte extent; 96/32 returns Err(PlanCounterLayoutUnsupportedByMember).
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+/// use cipher_port::acceptance::{
+///     AcceptCipherFormsDeps, AcceptCipherFormsParams, AcceptCipherFormsPayload,
+///     CipherCompositionRefusal, CipherDagProvenance, CipherProvenanceId,
+///     CipherProvenanceIdConstructorParams, CipherSuiteExpectations, accept_cipher_forms,
+/// };
+/// use cipher_port::declaration::{
+///     CipherIdentifier, CipherIvCustodyMode, CipherIvFormDescriptor, CipherIvSlotFormDescriptor,
+///     CipherKeyCustodyMode, CipherKeySlotFormDescriptor, CipherOperation, CipherOutputSlot,
+///     CipherPlanParams, CipherSliceFormDescriptor,
+/// };
+/// use protocol_products::capsule_and_key_forms::{
+///     PIECE_GROUP_KEY_ENCODED_BYTES, PieceGroupKeyFormDescriptor,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     SuiteCanonicalCodecIdentifier, SuiteExtentWireWidthIdentifier,
+///     SuitePayloadCipherIdentifier,
+/// };
+/// use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
+/// use protocol_products::piece_geometry::{
+///     AES_CTR_64_64_MAX_ADDRESSABLE_BYTES, CounterLayout, ExtentWireWidth, GroupIndexForm,
+///     PieceGeometryForm,
+/// };
+///
+/// // Arrange
+/// let deps = AcceptCipherFormsDeps::default();
+/// let declaration = CipherIdentifier::Aes256Ctr.declaration();
+/// let source = CipherProvenanceId::try_new(CipherProvenanceIdConstructorParams { raw_id: 11 })?;
+/// let iv_form = CipherIvFormDescriptor::SixtyFourBit;
+/// let key_secret_form = SecretFormDescriptor::PieceGroupKey {
+///     declared_byte_length: PIECE_GROUP_KEY_ENCODED_BYTES,
+/// };
+/// let key_single_use_form = SingleUseFormDescriptor::Unscoped {
+///     secret_form: key_secret_form,
+/// };
+/// let payload = AcceptCipherFormsPayload {
+///     piece_geometry_form: PieceGeometryForm::FieldFrame {
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///         extent_width: ExtentWireWidth::SixtyFour,
+///     },
+///     iv_slot_form: CipherIvSlotFormDescriptor::SingleUseSixtyFourIvSixtyFour,
+///     iv_form,
+///     declared_iv_single_use_form: Some(iv_form.single_use_form_descriptor()),
+///     key_slot_form: CipherKeySlotFormDescriptor::SingleUseSixtyFourIvSixtyFour,
+///     piece_group_key_form: PieceGroupKeyFormDescriptor::SixtyFourIvSixtyFour,
+///     declared_key_secret_form: Some(key_secret_form),
+///     declared_key_single_use_form: Some(key_single_use_form),
+///     input_slice_form: CipherSliceFormDescriptor::PlaintextSixtyFourIvSixtyFour,
+///     dag_provenance: Some(CipherDagProvenance {
+///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         group_index_form: GroupIndexForm::FieldFrame,
+///         piece_geometry_source: source,
+///         iv_deployment_source: source,
+///         key_deployment_source: source,
+///         slice_deployment_source: source,
+///         key_group_index_source: source,
+///         slice_group_index_source: source,
+///         slice_geometry_window_source: source,
+///     }),
+/// };
+/// let valid_params = AcceptCipherFormsParams {
+///     declaration: declaration.clone(),
+///     plan_params: CipherPlanParams {
+///         operation: CipherOperation::Encrypt,
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///         iv_custody_mode: CipherIvCustodyMode::SingleUseAllocation,
+///         key_custody_mode: CipherKeyCustodyMode::SingleUseMoveOnly,
+///     },
+///     suite_expectations: Some(CipherSuiteExpectations {
+///         payload_cipher: SuitePayloadCipherIdentifier::Aes256Ctr,
+///         geometry_codec: SuiteCanonicalCodecIdentifier::FieldFrame,
+///         geometry_extent_width: SuiteExtentWireWidthIdentifier::SixtyFour,
+///     }),
+/// };
+/// let unsupported_params = AcceptCipherFormsParams {
+///     declaration,
+///     plan_params: CipherPlanParams {
+///         operation: CipherOperation::Encrypt,
+///         counter_layout: CounterLayout::NinetySixIvThirtyTwo,
+///         iv_custody_mode: CipherIvCustodyMode::MultiUseDeployment,
+///         key_custody_mode: CipherKeyCustodyMode::MultiUseInMemory,
+///     },
+///     suite_expectations: None,
+/// };
+///
+/// // Act
+/// let accepted = accept_cipher_forms(&deps, valid_params, payload)?;
+/// let refused = accept_cipher_forms(&deps, unsupported_params, payload);
+///
+/// // Assert
+/// assert!(accepted.consumes_single_use_initialization_vector);
+/// assert!(accepted.consumes_single_use_piece_group_key);
+/// assert_eq!(accepted.emitted_committed_iv_form, Some(CipherIvFormDescriptor::SixtyFourBit));
+/// assert_eq!(accepted.max_addressable_bytes, AES_CTR_64_64_MAX_ADDRESSABLE_BYTES);
+/// assert_eq!(
+///     accepted.emitted_committed_iv_provenance.map(|p| p.output_slot),
+///     Some(CipherOutputSlot::CommittedInitializationVector)
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(CipherCompositionRefusal::PlanCounterLayoutUnsupportedByMember {
+///         member: CipherIdentifier::Aes256Ctr,
+///         declared_layout: CounterLayout::SixtyFourIvSixtyFour,
+///         planned_layout: CounterLayout::NinetySixIvThirtyTwo,
+///     })
+/// );
+/// # Ok::<(), CipherCompositionRefusal>(())
+/// ```
+pub fn accept_cipher_forms(
+    _deps: &AcceptCipherFormsDeps,
+    params: AcceptCipherFormsParams,
+    payload: AcceptCipherFormsPayload,
+) -> AcceptCipherFormsReturn {
+    let suite_payload_cipher = validate_plan_suite_and_geometry_slot(&params, &payload)?;
+    let accepted_iv_single_use_form = validate_iv_slot_and_single_use_wrapper(&params, &payload)?;
+    let accepted_key_single_use_form = validate_key_slot_and_wrappers(&params, &payload)?;
+    validate_input_slice_and_dag_provenance(&params, &payload)?;
+
+    let output_inheritance_rules =
+        CipherInheritedProperty::ALL.map(|property| CipherOutputInheritanceRule {
+            output_slot: CipherOutputSlot::OutputSlice,
+            property,
+            source_input_slot: CipherInputSlot::InputSlice,
+        });
+
+    let emitted_committed_iv_form = params.plan_params.emitted_committed_iv_form();
+    let committed_iv_inheritance_rules = match params.plan_params.iv_custody_mode {
+        CipherIvCustodyMode::MultiUseDeployment => None,
+        CipherIvCustodyMode::SingleUseAllocation => Some([
+            CipherOutputInheritanceRule {
+                output_slot: CipherOutputSlot::CommittedInitializationVector,
+                property: CipherInheritedProperty::CounterLayout,
+                source_input_slot: CipherInputSlot::InitializationVector,
+            },
+            CipherOutputInheritanceRule {
+                output_slot: CipherOutputSlot::CommittedInitializationVector,
+                property: CipherInheritedProperty::DeploymentIdentity,
+                source_input_slot: CipherInputSlot::InitializationVector,
+            },
+        ]),
+    };
+
+    let emitted_output_provenance =
+        payload
+            .dag_provenance
+            .map(|provenance| CipherOutputSliceProvenance {
+                output_slot: CipherOutputSlot::OutputSlice,
+                deployment_id_form: provenance.deployment_id_form,
+                group_index_form: provenance.group_index_form,
+                deployment_source: provenance.slice_deployment_source,
+                group_index_source: provenance.slice_group_index_source,
+                geometry_window_source: provenance.slice_geometry_window_source,
+            });
+    let emitted_committed_iv_provenance =
+        match (params.plan_params.iv_custody_mode, payload.dag_provenance) {
+            (CipherIvCustodyMode::SingleUseAllocation, Some(provenance)) => {
+                Some(CipherCommittedIvProvenance {
+                    output_slot: CipherOutputSlot::CommittedInitializationVector,
+                    deployment_id_form: provenance.deployment_id_form,
+                    deployment_source: provenance.iv_deployment_source,
+                })
+            }
+            (CipherIvCustodyMode::MultiUseDeployment, Some(_) | None)
+            | (CipherIvCustodyMode::SingleUseAllocation, None) => None,
+        };
+
+    Ok(CipherAcceptedOutputForms {
+        member: params.declaration.identifier(),
+        suite_payload_cipher,
+        operation: params.plan_params.operation,
+        counter_layout: params.plan_params.counter_layout,
+        iv_custody_mode: params.plan_params.iv_custody_mode,
+        key_custody_mode: params.plan_params.key_custody_mode,
+        accepted_piece_geometry_form: payload.piece_geometry_form,
+        accepted_iv_slot_form: payload.iv_slot_form,
+        accepted_iv_form: payload.iv_form,
+        accepted_iv_byte_length: payload.iv_form.iv_byte_length(),
+        accepted_iv_single_use_form,
+        consumes_single_use_initialization_vector: params
+            .plan_params
+            .iv_custody_mode
+            .is_single_use(),
+        accepted_key_slot_form: payload.key_slot_form,
+        accepted_piece_group_key_form: payload.piece_group_key_form,
+        accepted_key_byte_length: params.declaration.key_byte_length(),
+        accepted_key_wrapper_secret_form: SecretFormDescriptor::PieceGroupKey {
+            declared_byte_length: PIECE_GROUP_KEY_ENCODED_BYTES,
+        },
+        accepted_key_view_secret_form: SecretFormDescriptor::PieceGroupKey {
+            declared_byte_length: params.declaration.key_byte_length(),
+        },
+        accepted_key_single_use_form,
+        consumes_single_use_piece_group_key: params.plan_params.key_custody_mode.is_single_use(),
+        accepted_input_slice_form: payload.input_slice_form,
+        emitted_output_slice_form: params.plan_params.emitted_output_slice_form(),
+        output_inheritance_rules,
+        emitted_committed_iv_form,
+        committed_iv_inheritance_rules,
+        block_byte_length: params.declaration.block_byte_length(),
+        max_blocks: params.declaration.max_blocks(),
+        max_counter_value: params.declaration.max_counter_value(),
+        max_addressable_bytes: params.declaration.max_addressable_bytes(),
+        max_slice_payload_bytes: params
+            .declaration
+            .max_slice_payload_bytes()
+            .min(payload.input_slice_form.max_slice_payload_bytes()),
+        emitted_output_provenance,
+        emitted_committed_iv_provenance,
+    })
+}
