@@ -312,3 +312,163 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod descriptors;
+mod descriptors_composite_and_intent;
+mod digest_and_wire;
+mod error_fmt;
+mod identifiers;
+mod identifiers_layout_and_ops;
+mod intent_transcript;
+mod interface;
+mod interface_error;
+mod interface_plan_and_decl;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declaration_and_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_intent;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_and_decl;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_intent;
+mod plan_and_declaration;
+mod statement_transcript;
+mod statement_transcript_decode;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_closed_set_order;
+#[cfg(test)]
+mod test_conformance_and_errors;
+#[cfg(test)]
+mod test_descriptors_and_plan;
+#[cfg(test)]
+mod test_intent_transcript;
+#[cfg(test)]
+mod test_statement_transcript;
+
+pub use self::interface::{
+    CHAIN_FORMS_ENCODING_CHUNK_DIGEST_CUSTOMIZATION, CHAIN_FORMS_KEYED_DIGEST_CUSTOMIZATION,
+    CHAIN_INTENT_TRANSCRIPT_DOMAIN_TAG, CHAIN_STATEMENT_TRANSCRIPT_DOMAIN_TAG,
+    ChainDeliveryTranscriptFormDescriptor, ChainDeliveryTranscriptFormDescriptorAdmissionReturn,
+    ChainDeliveryTranscriptFormResolveReturn, ChainFormsDomain, ChainFormsDomainAdmissionReturn,
+    ChainFormsEncodingVersion, ChainFormsEncodingVersionAdmissionReturn, ChainFormsIdentifier,
+    ChainFormsIdentifierAdmissionReturn, ChainFormsOperationKind,
+    ChainFormsOperationKindAdmissionReturn, ChainIdentityFormDescriptor,
+    ChainIdentityFormDescriptorAdmissionReturn, ChainIntentTranscriptFormDescriptor,
+    ChainIntentTranscriptFormDescriptorAdmissionReturn, ChainPopTranscriptFormDescriptor,
+    ChainPopTranscriptFormDescriptorAdmissionReturn, ChainPopTranscriptFormResolveReturn,
+    ChainStatementTranscriptFormDescriptor, ChainStatementTranscriptFormDescriptorAdmissionReturn,
+    ChainWordLayout, ChainWordLayoutAdmissionReturn, EVM_TRANSCRIPT_DIGEST_BYTES, EVM_WORD_BYTES,
+    MAX_CHAIN_INTENT_TRANSCRIPT_ENCODED_BYTES, MAX_CHAIN_STATEMENT_TRANSCRIPT_ENCODED_BYTES,
+    MAX_INTENT_TRANSCRIPT_WIRE_BYTES, MAX_STATEMENT_TRANSCRIPT_WIRE_BYTES,
+    MIN_INTENT_TRANSCRIPT_WIRE_BYTES, MIN_STATEMENT_TRANSCRIPT_WIRE_BYTES, PQ_QRVM_WORD_BYTES,
+    PQ_TRANSCRIPT_DIGEST_BYTES, StatementTranscriptKind, StatementTranscriptKindAdmissionReturn,
+};
+pub use self::interface_error::ChainFormsDeclarationError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    ChainFormsDeclarationConformanceCheck, ChainFormsDeclarationConformanceDeps,
+    ChainFormsDeclarationConformanceError, ChainFormsDeclarationConformanceFn,
+    ChainFormsDeclarationConformanceParams, ChainFormsDeclarationConformancePayload,
+    ChainFormsDeclarationConformanceReturn, ChainFormsDeclarationConformanceSuccessReturn,
+    ChainFormsDeclarationProductSample, ChainFormsDeclarationRegressionCase,
+    ChainIntentTranscriptProductStrategy, ChainStatementTranscriptProductStrategy,
+};
+pub use self::interface_plan_and_decl::{
+    ChainAssembleIntentInputForms, ChainExtractIntentInputForms, ChainFormsCrashRepetition,
+    ChainFormsDeclaration, ChainFormsDeclarationValidateReturn,
+    ChainFormsDeclarationValidatedSuccessReturn, ChainFormsEffectPosture,
+    ChainFormsInnerSelections, ChainFormsOperationInputForms, ChainFormsOperationOutputForms,
+    ChainFormsPlanConstructorParams, ChainFormsPlanParams, ChainFormsPlanParamsValidateReturn,
+    ChainFormsPlanParamsValidatedSuccessReturn, ChainIdentityInputForms,
+    ChainIntentSignerCommitmentForm, ChainStatementInputForms, ChainUnsignedIntentInputForms,
+    ContentTermsFormExpectation, DeliveryStatementInputForms, DeploymentAllocationSlotExpectation,
+    EvmIdentityInputForms, HashCardFormExpectation, PaymentAssetFormExpectation,
+    PqIdentityInputForms, RecipientPopInputForms,
+};
+pub use self::interface_products::{
+    ChainFormsKeyedDigestReturn, ChainIntentTranscriptConstructorParams,
+    ChainIntentTranscriptDecodeReceiptReturn, ChainIntentTranscriptProduct,
+    ChainIntentTranscriptReceiptParams, ChainIntentTranscriptTryNewReturn,
+    ChainIntentTranscriptView, ChainStatementTranscriptConstructorParams,
+    ChainStatementTranscriptDecodeReceiptReturn, ChainStatementTranscriptProduct,
+    ChainStatementTranscriptReceiptParams, ChainStatementTranscriptTryNewReturn,
+    ChainStatementTranscriptView, DeliveryTranscriptMetadataView,
+    EvmConjunctiveDeliveryTranscriptView, EvmIntentTranscriptView, EvmRecipientPopTranscriptView,
+    EvmStandardDeliveryTranscriptView, PqConjunctiveDeliveryTranscriptView, PqIntentTranscriptView,
+    PqRecipientPopTranscriptView, PqUnchainedDeliveryTranscriptView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChainStatementTranscriptConstructorParamsOverrides,
+    ChainStatementTranscriptReceiptParamsOverrides, DeliveryTranscriptMetadataViewOverrides,
+    EvmConjunctiveDeliveryTranscriptViewOverrides, EvmStandardDeliveryTranscriptViewOverrides,
+    PqConjunctiveDeliveryTranscriptViewOverrides, PqUnchainedDeliveryTranscriptViewOverrides,
+    build_chain_statement_transcript_constructor_params, build_chain_statement_transcript_product,
+    build_chain_statement_transcript_receipt_params, build_delivery_transcript_metadata_view,
+    build_evm_conjunctive_delivery_transcript_view, build_evm_standard_delivery_transcript_view,
+    build_pq_conjunctive_delivery_transcript_view, build_pq_unchained_delivery_transcript_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_chain_forms_declaration_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_declaration_and_conformance::{
+    ChainFormsDeclarationConformanceDepsOverrides, ChainFormsDeclarationConformanceParamsOverrides,
+    ChainFormsDeclarationConformancePayloadOverrides,
+    ChainFormsDeclarationConformanceSuccessReturnOverrides, ChainFormsDeclarationOverrides,
+    ChainFormsDeclarationRegressionCaseOverrides,
+    ChainFormsDeclarationValidatedSuccessReturnOverrides, build_chain_forms_declaration,
+    build_chain_forms_declaration_conformance_deps,
+    build_chain_forms_declaration_conformance_params,
+    build_chain_forms_declaration_conformance_payload,
+    build_chain_forms_declaration_conformance_success_return,
+    build_chain_forms_declaration_regression_case,
+    build_chain_forms_declaration_validated_success_return,
+    mock_run_chain_forms_declaration_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_intent::{
+    ChainIntentTranscriptConstructorParamsOverrides, ChainIntentTranscriptReceiptParamsOverrides,
+    EvmIntentTranscriptViewOverrides, EvmRecipientPopTranscriptViewOverrides,
+    PqIntentTranscriptViewOverrides, PqRecipientPopTranscriptViewOverrides,
+    build_chain_intent_transcript_constructor_params, build_chain_intent_transcript_product,
+    build_chain_intent_transcript_receipt_params, build_evm_intent_transcript_view,
+    build_evm_recipient_pop_transcript_view, build_pq_intent_transcript_view,
+    build_pq_recipient_pop_transcript_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_chain_intent_transcript_product, arb_malformed_chain_statement_transcript_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan_and_decl::{
+    ChainAssembleIntentInputFormsOverrides, ChainExtractIntentInputFormsOverrides,
+    ChainFormsPlanConstructorParamsOverrides, ChainFormsPlanParamsOverrides,
+    ChainFormsPlanParamsValidatedSuccessReturnOverrides, ChainUnsignedIntentInputFormsOverrides,
+    DeliveryStatementInputFormsOverrides, EvmIdentityInputFormsOverrides,
+    PqIdentityInputFormsOverrides, RecipientPopInputFormsOverrides,
+    build_chain_assemble_intent_input_forms, build_chain_extract_intent_input_forms,
+    build_chain_forms_plan_constructor_params, build_chain_forms_plan_params,
+    build_chain_forms_plan_params_validated_success_return,
+    build_chain_unsigned_intent_input_forms, build_delivery_statement_input_forms,
+    build_evm_identity_input_forms, build_pq_identity_input_forms, build_recipient_pop_input_forms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_chain_statement_transcript_product, arb_chain_statement_transcript_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_intent::{
+    arb_chain_intent_transcript_product, arb_chain_intent_transcript_product_for_form,
+};
+pub use self::plan_and_declaration::{EVM_CHAIN_FORMS_DECLARATION, PQ_CHAIN_FORMS_DECLARATION};
