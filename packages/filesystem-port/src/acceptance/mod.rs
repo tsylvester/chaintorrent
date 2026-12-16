@@ -9,9 +9,9 @@
 //!
 //! Architectural surface and owned types:
 //! - Standalone four-slot acceptance signature and input structs (omitting `Default` on all production types):
-//!   - `AcceptFilesystemStageDeps` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`): fieldless dependency struct `pub struct AcceptFilesystemStageDeps;`, preserving the uniform standalone four-slot signature while holding zero handles because family acceptance is pure and invokes zero ports.
-//!   - `AcceptFilesystemStageParams<'a>` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`): carries `pub declaration: &'a FilesystemDeclaration` and `pub plan_params: FilesystemStagePlanParams` from [`crate::declaration`], borrowing the member declaration without cloning its bounded admission slices on per-call receipt checks.
-//!   - `AcceptFilesystemStagePayload` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`): carries the individual upstream-emitted or receipt-inspected slot form descriptors prior to receipt decoding:
+//!   - `AcceptFilesystemStageDeps` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): fieldless dependency struct `pub struct AcceptFilesystemStageDeps;`, preserving the uniform standalone four-slot signature while holding zero handles because family acceptance is pure and invokes zero ports.
+//!   - `AcceptFilesystemStageParams<'a>` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): carries `pub declaration: &'a FilesystemDeclaration` and `pub plan_params: FilesystemStagePlanParams` from [`crate::declaration`], borrowing the member declaration without cloning its bounded `BTreeSet` admission sets on per-call receipt checks.
+//!   - `AcceptFilesystemStagePayload` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): carries the individual upstream-emitted or receipt-inspected slot form descriptors prior to receipt decoding:
 //!     - `pub target_path_form: FilesystemPathFormDescriptor` (`TargetPath` slot from [`crate::declaration`]);
 //!     - `pub principal_permission_form: PrincipalPermissionFormDescriptor` (`PrincipalPermission` slot from [`crate::declaration`]);
 //!     - `pub atomic_write_form: Option<AtomicWriteFormDescriptor>` (`AtomicWritePayload` slot from [`crate::declaration`]);
@@ -66,7 +66,7 @@
 //!   Dependency: `FilesystemStagePlanParams::holder_scope` and `FilesystemDeclaration::holder_scope` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::HolderScopeMismatch { declared_scope: params.declaration.holder_scope(), requested_scope: params.plan_params.holder_scope() })`.
 //! - `BRANCH-ACCEPT-OPERATION-NOT-ADMITTED`: Condition: `params.plan_params.holder_scope() == params.declaration.holder_scope()` and `!params.declaration.admitted_operations().contains(&params.plan_params.operation_kind())`.
-//!   Decision: refuses a `FilesystemOperationKind` absent from the member declaration's `admitted_operations` slice.
+//!   Decision: refuses a `FilesystemOperationKind` absent from the member declaration's `admitted_operations` `BTreeSet`.
 //!   Dependency: `FilesystemDeclaration::{identifier, holder_scope, admitted_operations}` and `FilesystemStagePlanParams::operation_kind` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::OperationNotAdmitted { member: params.declaration.identifier(), holder_scope: params.declaration.holder_scope(), requested_operation: params.plan_params.operation_kind() })`.
 //! - `BRANCH-ACCEPT-IO-BYTES-EXCEED-MEMBER-CEILING`: Condition: holder scope and operation are admitted, and `params.plan_params.max_io_bytes() > params.declaration.max_supported_io_bytes()`.
@@ -86,23 +86,23 @@
 //!   Dependency: `FilesystemInputSlotForms::principal_permission_form` and `PrincipalPermissionFormDescriptor::is_directory_posture` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::DirectoryOperationRequiresDirectoryPermission { actual_permission: params.plan_params.expected_input_forms().principal_permission_form() })`.
 //! - `BRANCH-ACCEPT-PATH-FORM-NOT-ADMITTED`: Condition: operation-level path and permission postures hold, and `!params.declaration.admitted_path_forms().contains(&params.plan_params.expected_input_forms().target_path_form())`.
-//!   Decision: refuses a stage target path form descriptor absent from the member declaration's `admitted_path_forms` slice.
+//!   Decision: refuses a stage target path form descriptor absent from the member declaration's `admitted_path_forms` `BTreeSet`.
 //!   Dependency: `FilesystemDeclaration::admitted_path_forms` and `FilesystemInputSlotForms::target_path_form` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::PathFormNotAdmitted { target_path_form: params.plan_params.expected_input_forms().target_path_form() })`.
 //! - `BRANCH-ACCEPT-PERMISSION-FORM-NOT-ADMITTED`: Condition: target path form is admitted, and `!params.declaration.admitted_permission_forms().contains(&params.plan_params.expected_input_forms().principal_permission_form())`.
-//!   Decision: refuses a principal-permission form descriptor absent from the member declaration's `admitted_permission_forms` slice (`SI-05`).
+//!   Decision: refuses a principal-permission form descriptor absent from the member declaration's `admitted_permission_forms` `BTreeSet` (`SI-05`).
 //!   Dependency: `FilesystemDeclaration::admitted_permission_forms` and `FilesystemInputSlotForms::principal_permission_form` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::PermissionFormNotAdmitted { permission_form: params.plan_params.expected_input_forms().principal_permission_form() })`.
 //! - `BRANCH-ACCEPT-ATOMIC-WRITE-FORM-NOT-ADMITTED`: Condition: target path and permission forms are admitted, `params.plan_params.expected_input_forms().atomic_write_form()` is `Some(write_form)`, and `!params.declaration.admitted_atomic_write_forms().contains(&write_form)`.
-//!   Decision: refuses an `AtomicWriteFormDescriptor` absent from the member declaration's `admitted_atomic_write_forms` slice (`PR-04`).
+//!   Decision: refuses an `AtomicWriteFormDescriptor` absent from the member declaration's `admitted_atomic_write_forms` `BTreeSet` (`PR-04`).
 //!   Dependency: `FilesystemDeclaration::admitted_atomic_write_forms` and `FilesystemInputSlotForms::atomic_write_form` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::AtomicWriteFormNotAdmitted { atomic_write_form: write_form })`.
 //! - `BRANCH-ACCEPT-SINGLE-USE-FORM-NOT-ADMITTED`: Condition: path, permission, and atomic-write forms are admitted, `params.plan_params.expected_input_forms().single_use_input_form()` is `Some(single_use_form)` (from [`boundary_wrappers::single_use_wrapper`]), and `!params.declaration.admitted_single_use_forms().contains(&single_use_form)`.
-//!   Decision: refuses a `SingleUseFormDescriptor` absent from the member declaration's `admitted_single_use_forms` slice.
+//!   Decision: refuses a `SingleUseFormDescriptor` absent from the member declaration's `admitted_single_use_forms` `BTreeSet`.
 //!   Dependency: `FilesystemDeclaration::admitted_single_use_forms` and `FilesystemInputSlotForms::single_use_input_form` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::SingleUseFormNotAdmitted { single_use_form })`.
 //! - `BRANCH-ACCEPT-FINALITY-NOT-ADMITTED`: Condition: expected input slot forms are admitted, `params.plan_params.effect_declaration()` is `FilesystemEffectDeclaration::Irreversible(finality)`, and `!params.declaration.admitted_finality_declarations().contains(&finality)`.
-//!   Decision: exhaustive `match` over `FilesystemEffectDeclaration` verifies that every irreversible stage's `FilesystemFinalityDeclaration` (covering `FilesystemFinalityMode`, `CompensableWiringDescriptor`, `FilesystemCrashRepetitionPolicy`, and `SettlementOutcomeRecordVersion` from [`boundary_wrappers::idempotency_primitives`]) is admitted by the member declaration.
+//!   Decision: exhaustive `match` over `FilesystemEffectDeclaration` verifies that every irreversible stage's `FilesystemFinalityDeclaration` (covering `FilesystemFinalityMode`, `CompensableWiringDescriptor`, `FilesystemCrashRepetitionPolicy`, and `SettlementOutcomeRecordVersion` from [`boundary_wrappers::idempotency_primitives`]) is admitted by the member declaration's `BTreeSet`.
 //!   Dependency: `FilesystemStagePlanParams::effect_declaration` and `FilesystemDeclaration::admitted_finality_declarations` from [`crate::declaration`].
 //!   Outcome: returns `Err(FilesystemCompositionRefusal::FinalityNotAdmitted { finality })`.
 //! - `BRANCH-ACCEPT-NESTED-COMPENSABLE-ON-SAGA-LEG-REFUSED`: Condition: `params.plan_params.effect_declaration()` is `FilesystemEffectDeclaration::Irreversible(finality)` admitted by `params.declaration`, `params.plan_params.operation_kind()` is `FinalizeProvisionalWrite` or `CompensateProvisionalWrite`, and `finality.finality_mode() == FilesystemFinalityMode::Compensable`.
