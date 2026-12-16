@@ -322,3 +322,162 @@
 //!
 //! Branches (canonical closed-set ordering across all sixteen identifier enums, `SeedHostCapacityQuota`, `SeedHostAuthorityScope`, `SeedHostPlanParams`, `SeedHostInputForm`, `SeedHostSlotInheritance`, `SeedHostOutputForm`, `SeedHostFinalityDeclaration`, and `SeedHostDeclaration`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod declarations;
+mod error;
+mod fingerprint_and_output;
+mod fingerprint_framing;
+mod forms;
+mod identifiers;
+mod identifiers_operations_and_slots;
+mod input_form;
+mod input_form_compute;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod interface_identifiers;
+mod interface_tickets_and_records;
+mod output;
+mod records;
+mod requests;
+mod requests_readonly_and_settlement;
+mod tickets_and_records;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_io;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_records;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_tickets_and_records;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_forms_and_declarations;
+#[cfg(test)]
+mod test_identifiers_and_ordering;
+#[cfg(test)]
+mod test_output_and_errors;
+#[cfg(test)]
+mod test_quota_scope_and_plan;
+#[cfg(test)]
+mod test_requests_io_and_errors;
+#[cfg(test)]
+mod test_tickets_and_records;
+
+pub use interface::{
+    MAX_ARCHIVE_HOLDING_RECORDS, MAX_EVICTED_ROOTS_PER_CALL, MAX_OBJECT_SWARM_LOCATORS,
+    MAX_PIN_VERIFIED_SLICES, MIN_BOUNDED_QUOTA_BYTES, ObjectSeedingDirective,
+    ObjectSeedingDirectiveAdmissionReturn, SEED_HOST_CHUNK_DIGEST_CUSTOMIZATION,
+    SEED_HOST_DEDUP_CUSTOMIZATION, SEED_HOST_DEDUPLICATION_ID_BYTES,
+    SEED_HOST_FINGERPRINT_CUSTOMIZATION, SEED_HOST_TICKET_DIGEST_CUSTOMIZATION,
+    SeedHostAuthorityScope, SeedHostAuthorityScopeConstructorParams,
+    SeedHostAuthorityScopeTryNewReturn, SeedHostCapacityQuota,
+    SeedHostCapacityQuotaConstructorParams, SeedHostCapacityQuotaTryNewReturn,
+    SeedHostCapacitySnapshot, SeedHostCapacitySnapshotConstructorParams,
+    SeedHostCapacitySnapshotTryNewReturn, SeedHostChallengeCustodyRequest,
+    SeedHostChallengeCustodyRequestConstructorParams, SeedHostChallengeCustodyRequestTryNewReturn,
+    SeedHostCommittedTicket, SeedHostComputedOutputFormReturn, SeedHostCrashRepetitionBehavior,
+    SeedHostCrashRepetitionBehaviorAdmissionReturn, SeedHostCustodyAuditStatus,
+    SeedHostCustodyAuditStatusAdmissionReturn, SeedHostCustodyState,
+    SeedHostCustodyStateAdmissionReturn, SeedHostDeclaration, SeedHostDeclarationConstructorParams,
+    SeedHostDeclarationError, SeedHostDeclarationTryNewReturn, SeedHostDeduplicationIdentity,
+    SeedHostDeduplicationIdentityConstructorParams, SeedHostDeduplicationIdentityReturn,
+    SeedHostDeduplicationIdentityTryNewReturn, SeedHostDeduplicationParams, SeedHostDomain,
+    SeedHostDomainAdmissionReturn, SeedHostEvictVoluntaryRequest,
+    SeedHostEvictVoluntaryRequestConstructorParams, SeedHostEvictVoluntaryRequestTryNewReturn,
+    SeedHostEvictionPolicy, SeedHostEvictionPolicyAdmissionReturn, SeedHostFinalityDeclaration,
+    SeedHostFinalityDeclarationConstructorParams, SeedHostFinalityDeclarationTryNewReturn,
+    SeedHostFinalityMode, SeedHostFinalityModeAdmissionReturn, SeedHostFingerprintParams,
+    SeedHostHoldingKind, SeedHostHoldingKindAdmissionReturn, SeedHostHoldingRecord,
+    SeedHostHoldingRecordConstructorParams, SeedHostHoldingRecordTryNewReturn, SeedHostIdentifier,
+    SeedHostIdentifierAdmissionReturn, SeedHostInnerFamilyKind,
+    SeedHostInnerFamilyKindAdmissionReturn, SeedHostInput, SeedHostInputConstructorParams,
+    SeedHostInputFingerprintReturn, SeedHostInputForm, SeedHostInputFormConstructorParams,
+    SeedHostInputFormTryNewReturn, SeedHostInputSlot, SeedHostInputSlotAdmissionReturn,
+    SeedHostInputTryNewReturn, SeedHostInspectArchiveRequest,
+    SeedHostInspectArchiveRequestConstructorParams, SeedHostInspectArchiveRequestTryNewReturn,
+    SeedHostInvocationEnvelope, SeedHostMoveRecoveryError, SeedHostMoveRecoveryParts,
+    SeedHostObjectRole, SeedHostObjectRoleAdmissionReturn, SeedHostObjectRoleFromMerkleReturn,
+    SeedHostOperationKind, SeedHostOperationKindAdmissionReturn, SeedHostOperationPayload,
+    SeedHostOutput, SeedHostOutputConstructorParams, SeedHostOutputForm,
+    SeedHostOutputFormConstructorParams, SeedHostOutputFormTryNewReturn, SeedHostOutputPayload,
+    SeedHostOutputSlot, SeedHostOutputSlotAdmissionReturn, SeedHostOutputTryNewReturn,
+    SeedHostPinCustodyRequest, SeedHostPinCustodyRequestConstructorParams,
+    SeedHostPinCustodyRequestTryNewReturn, SeedHostPlanParams, SeedHostPlanParamsConstructorParams,
+    SeedHostPlanParamsTryNewReturn, SeedHostQuotaAdditionParams, SeedHostQuotaAdditionReturn,
+    SeedHostQuotaMode, SeedHostQuotaModeAdmissionReturn, SeedHostSettlementRequest,
+    SeedHostSettlementRequestConstructorParams, SeedHostSettlementRequestTryNewReturn,
+    SeedHostSingleUseTicket, SeedHostSingleUseTicketConstructorParams,
+    SeedHostSingleUseTicketError, SeedHostSingleUseTicketPayload,
+    SeedHostSingleUseTicketTryNewReturn, SeedHostSlotInheritance, SeedHostTicketCommitError,
+    SeedHostTicketCommitReturn, SeedHostTicketDigestParams, SeedHostTicketKeyedDigestReturn,
+    SeedHostUpdatePolicyRequest, SeedHostUpdatePolicyRequestConstructorParams,
+    SeedHostUpdatePolicyRequestTryNewReturn, VoluntaryHoldingPolicy,
+    VoluntaryHoldingPolicyAdmissionReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    SeedHostAuthorityScopeConstructorParamsOverrides, SeedHostAuthorityScopeOverrides,
+    SeedHostCapacityQuotaConstructorParamsOverrides, SeedHostCapacityQuotaOverrides,
+    SeedHostCapacitySnapshotConstructorParamsOverrides, SeedHostCapacitySnapshotOverrides,
+    SeedHostChallengeCustodyRequestConstructorParamsOverrides,
+    SeedHostChallengeCustodyRequestOverrides, SeedHostCommittedTicketOverrides,
+    SeedHostDeclarationConstructorParamsOverrides, SeedHostDeclarationOverrides,
+    SeedHostDeduplicationIdentityConstructorParamsOverrides,
+    SeedHostDeduplicationIdentityOverrides, SeedHostDeduplicationParamsOverrides,
+    SeedHostEvictVoluntaryRequestConstructorParamsOverrides,
+    SeedHostEvictVoluntaryRequestOverrides, SeedHostFinalityDeclarationConstructorParamsOverrides,
+    SeedHostFinalityDeclarationOverrides, SeedHostFingerprintParamsOverrides,
+    SeedHostHoldingRecordConstructorParamsOverrides, SeedHostHoldingRecordOverrides,
+    SeedHostInputConstructorParamsOverrides, SeedHostInputFormConstructorParamsOverrides,
+    SeedHostInputFormOverrides, SeedHostInputOverrides,
+    SeedHostInspectArchiveRequestConstructorParamsOverrides,
+    SeedHostInspectArchiveRequestOverrides, SeedHostInvocationEnvelopeOverrides,
+    SeedHostMoveRecoveryErrorOverrides, SeedHostMoveRecoveryPartsOverrides,
+    SeedHostOutputConstructorParamsOverrides, SeedHostOutputFormConstructorParamsOverrides,
+    SeedHostOutputFormOverrides, SeedHostOutputOverrides,
+    SeedHostPinCustodyRequestConstructorParamsOverrides, SeedHostPinCustodyRequestOverrides,
+    SeedHostPlanParamsConstructorParamsOverrides, SeedHostPlanParamsOverrides,
+    SeedHostQuotaAdditionParamsOverrides, SeedHostSettlementRequestConstructorParamsOverrides,
+    SeedHostSettlementRequestOverrides, SeedHostSingleUseTicketConstructorParamsOverrides,
+    SeedHostSingleUseTicketErrorOverrides, SeedHostSingleUseTicketOverrides,
+    SeedHostSlotInheritanceOverrides, SeedHostTicketCommitErrorOverrides,
+    SeedHostTicketDigestParamsOverrides, SeedHostUpdatePolicyRequestConstructorParamsOverrides,
+    SeedHostUpdatePolicyRequestOverrides, build_seed_host_authority_scope,
+    build_seed_host_authority_scope_constructor_params, build_seed_host_capacity_quota,
+    build_seed_host_capacity_quota_constructor_params, build_seed_host_capacity_snapshot,
+    build_seed_host_capacity_snapshot_constructor_params,
+    build_seed_host_challenge_custody_request,
+    build_seed_host_challenge_custody_request_constructor_params, build_seed_host_committed_ticket,
+    build_seed_host_declaration, build_seed_host_declaration_constructor_params,
+    build_seed_host_deduplication_identity,
+    build_seed_host_deduplication_identity_constructor_params,
+    build_seed_host_deduplication_params, build_seed_host_evict_voluntary_request,
+    build_seed_host_evict_voluntary_request_constructor_params,
+    build_seed_host_finality_declaration, build_seed_host_finality_declaration_constructor_params,
+    build_seed_host_fingerprint_params, build_seed_host_holding_record,
+    build_seed_host_holding_record_constructor_params, build_seed_host_input,
+    build_seed_host_input_constructor_params, build_seed_host_input_form,
+    build_seed_host_input_form_constructor_params, build_seed_host_inspect_archive_request,
+    build_seed_host_inspect_archive_request_constructor_params,
+    build_seed_host_invocation_envelope, build_seed_host_move_recovery_error,
+    build_seed_host_move_recovery_parts, build_seed_host_output,
+    build_seed_host_output_constructor_params, build_seed_host_output_form,
+    build_seed_host_output_form_constructor_params, build_seed_host_pin_custody_request,
+    build_seed_host_pin_custody_request_constructor_params, build_seed_host_plan_params,
+    build_seed_host_plan_params_constructor_params, build_seed_host_quota_addition_params,
+    build_seed_host_settlement_request, build_seed_host_settlement_request_constructor_params,
+    build_seed_host_single_use_ticket, build_seed_host_single_use_ticket_constructor_params,
+    build_seed_host_single_use_ticket_error, build_seed_host_slot_inheritance,
+    build_seed_host_ticket_commit_error, build_seed_host_ticket_digest_params,
+    build_seed_host_update_policy_request,
+    build_seed_host_update_policy_request_constructor_params,
+};

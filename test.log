@@ -1,31 +1,44 @@
-   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-port-decl\packages\kdf-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.39s
-     Running unittests src\lib.rs (.agent\worktrees\impl-kdf-port-decl\target\debug\deps\kdf_port-4cf3729ce4319869.exe)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-seed-host-port-declaration\packages\seed-host-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.04s
+     Running unittests src\lib.rs (.agent\worktrees\impl-seed-host-port-declaration\target\debug\deps\seed_host_port-b7afe0583cf71fdb.exe)
 
-running 13 tests
-test declaration::test::operation_mode_and_domain_profiles_project_deterministic_protocol_rules ... ok
-test declaration::test::kdf_identifier_projects_suites_and_confines_blake3_to_classical_single_key_forms ... ok
-test declaration::test_context_and_output_forms::context_form_descriptor_validates_dual_capsule_and_sidecar_suite_compatibility ... ok
-test declaration::test_context_and_output_forms::output_form_descriptor_validates_material_bounds_and_slot_provenance ... ok
-test declaration::test_values_and_forms::bounded_stream_width_and_output_width_descriptors_enforce_bounds_and_projections ... ok
-test declaration::test_values_and_forms::custom_domain_label_enforces_bounds_ascii_hygiene_and_reserved_prefixes ... ok
-test declaration::test_values_and_forms::key_input_form_descriptor_validates_confidentiality_bounds_and_projections ... ok
-test declaration::test_plan_and_declaration::plan_params_enforce_mode_policy_width_and_profile_output_alignment ... ok
-test declaration::test::closed_identifier_sets_enforce_spellings_wire_codes_and_boundary_admissions ... ok
-test declaration::test_error_display::declaration_error_display_is_secret_free_and_has_no_inner_source ... ok
-test declaration::test_ordering_and_fuzz::closed_sets_and_form_descriptors_order_strictly_by_all_wire_code_and_fields ... ok
-test declaration::test_member_declaration::member_declaration_enforces_capability_bounds_effect_invariants_and_canonical_tables ... ok
-test declaration::test_ordering_and_fuzz::persisted_regression_fixtures_and_seeded_malformed_intakes_fail_closed ... ok
+running 21 tests
+test declaration::test_identifiers_and_ordering::object_role_admits_ciphertext_and_sidecar_and_refuses_plaintext_and_claim_set ... ok
+test declaration::test_forms_and_declarations::input_form_validates_ticket_confidentiality_material_and_deployment_slot_exclusivity ... ok
+test declaration::test_forms_and_declarations::input_form_refuses_forbidden_merkle_roles_and_audit_packet_challenge_slot ... ok
+test declaration::test_identifiers_and_ordering::identifier_classification_predicates_and_holding_retention_lattice_hold ... ok
+test declaration::test_quota_scope_and_plan::quota_try_new_refuses_bounded_mode_with_missing_or_zero_limit ... ok
+test declaration::test_quota_scope_and_plan::quota_try_new_refuses_unbounded_mode_carrying_byte_limit ... ok
+test declaration::test_quota_scope_and_plan::plan_params_enforces_role_holding_kind_finality_and_repetition_rules ... ok
+test declaration::test_quota_scope_and_plan::quota_valid_construction_containment_and_overflow_checked_addition ... ok
+test declaration::test::declaration_constants_and_customization_tags_match_declared_bounds ... ok
+test declaration::test_forms_and_declarations::compute_output_form_enforces_slot_presence_descriptor_alignment_and_inheritance ... ok
+test declaration::test_forms_and_declarations::output_form_finality_declaration_and_member_declaration_enforce_invariants ... ok
+test declaration::test_quota_scope_and_plan::authority_scope_enforces_required_sets_holding_rules_and_containment ... ok
+test declaration::test_identifiers_and_ordering::all_sixteen_closed_identifiers_round_trip_and_refuse_unknown_boundary_values ... ok
+test declaration::test_output_and_errors::declaration_error_display_and_error_source_preserve_upstream_errors_and_canonical_names ... ok
+test declaration::test_tickets_and_records::single_use_ticket_refuses_invalid_wrappers_with_move_recovery_and_admits_public_tokens ... ok
+test declaration::test_identifiers_and_ordering::closed_sets_and_ordered_descriptors_maintain_strict_total_order ... ok
+test declaration::test_tickets_and_records::holding_record_capacity_snapshot_and_deduplication_identity_enforce_invariants ... ok
+test declaration::test_tickets_and_records::single_use_ticket_keyed_digest_and_commit_enforce_modes_and_recover_on_refusal ... ok
+test declaration::test_requests_io_and_errors::operation_requests_enforce_invariants_and_recover_single_use_tickets ... ok
+test declaration::test_requests_io_and_errors::input_envelope_fingerprinting_deduplication_and_malformed_product_refusals_hold ... ok
+test declaration::test_output_and_errors::output_try_new_enforces_bounds_visibility_audit_and_finalization_invariants ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-   Doc-tests kdf_port
+   Doc-tests seed_host_port
 
-running 3 tests
-test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfPlanParams (line 237) ... ok
-test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfMemberDeclaration (line 326) ... ok
-test packages\kdf-port\src\declaration\interface.rs - declaration::interface::KdfIdentifier (line 134) ... ok
+running 5 tests
+test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostHoldingKind (line 119) ... ok
+test packages\seed-host-port\src\declaration\interface.rs - declaration::interface::SeedHostOutput (line 394) ... ok
+test packages\seed-host-port\src\declaration\interface_tickets_and_records.rs - declaration::interface_tickets_and_records::SeedHostSingleUseTicket (line 42) ... ok
+test packages\seed-host-port\src\declaration\interface_forms.rs - declaration::interface_forms::SeedHostCapacityQuota (line 37) ... ok
+test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostIdentifier (line 81) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 1.62s; merged doctests compilation took 1.52s
+all doctests ran in 8.01s; merged doctests compilation took 7.90s
