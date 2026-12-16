@@ -168,3 +168,110 @@
 //!   Decision: derived `Ord` (with zero hand-written `Ord` implementations) orders the thirteen parameterless identifier enums in declared variant and ascending `wire_code` order matching `ALL`, orders parameterized closed-set enums (`FilesystemPathFormDescriptor`, `PayloadPersistenceClass`, `FilesystemEffectDeclaration`) by variant in declared order and then by fields in declared order, and orders ordered structs (`AtomicWriteFormDescriptor`, `CompensableWiringDescriptor`, `FilesystemFinalityDeclaration`, `FilesystemInputSlotForms`, `FilesystemOutputFormDescriptor`, `FilesystemStagePlanParams`, `FilesystemDeclaration`) by fields in declared order.
 //!   Dependency: `Ord::cmp` and `<Identifier>::wire_code`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` where every `ALL` slice is strictly ascending under `Ord` with `wire_code` strictly ascending over `ALL`, one value of each parameterized variant in declared order is strictly ascending under `Ord`, and two values of one variant or struct differing in a single field order by that field.
+
+mod descriptors;
+mod error_fmt;
+mod finality_and_plan;
+mod identifiers;
+mod identifiers_finality_and_slots;
+mod identifiers_forms_and_finality;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod member_declaration;
+mod stage_plan;
+
+pub use interface::{
+    AtomicTargetReplacementPolicy, AtomicTargetReplacementPolicyAdmissionReturn,
+    AtomicWriteFormDescriptor, AtomicWriteFormDescriptorParams, AtomicWriteFormDescriptorReturn,
+    CompensableActionKind, CompensableActionKindAdmissionReturn, CompensableWiringDescriptor,
+    CompensableWiringDescriptorParams, CompensableWiringDescriptorReturn, ContentShardingLayout,
+    ContentShardingLayoutAdmissionReturn, DerivePlanFingerprintParams,
+    FILESYSTEM_DECLARATION_FINGERPRINT_CUSTOMIZATION, FilesystemCrashRepetitionPolicy,
+    FilesystemCrashRepetitionPolicyAdmissionReturn, FilesystemDeclaration,
+    FilesystemDeclarationDomain, FilesystemDeclarationDomainAdmissionReturn,
+    FilesystemDeclarationError, FilesystemDeclarationParams, FilesystemDeclarationReturn,
+    FilesystemEffectDeclaration, FilesystemFinalityDeclaration,
+    FilesystemFinalityDeclarationParams, FilesystemFinalityDeclarationReturn,
+    FilesystemFinalityMode, FilesystemFinalityModeAdmissionReturn, FilesystemHolderScope,
+    FilesystemHolderScopeAdmissionReturn, FilesystemIdentifier,
+    FilesystemIdentifierAdmissionReturn, FilesystemInputSlot, FilesystemInputSlotAdmissionReturn,
+    FilesystemInputSlotForms, FilesystemInputSlotFormsParams, FilesystemInputSlotFormsReturn,
+    FilesystemOperationKind, FilesystemOperationKindAdmissionReturn,
+    FilesystemOutputFormDescriptor, FilesystemPathFormDescriptor, FilesystemPathFormKind,
+    FilesystemPathFormKindAdmissionReturn, FilesystemPathFormValidationReturn,
+    FilesystemPlanFingerprintReturn, FilesystemStagePlanParams,
+    FilesystemStagePlanParamsConstructorParams, FilesystemStagePlanParamsReturn,
+    HEX_BYTES64_PATH_KEY_BYTE_LENGTH, HEX_SHARD_PREFIX_BYTE_LENGTH, MAX_ATOMIC_WRITE_PAYLOAD_BYTES,
+    MAX_DECLARED_ATOMIC_WRITE_FORMS, MAX_DECLARED_FILESYSTEM_PATH_FORMS,
+    MAX_DECLARED_FINALITY_MODES, MAX_DECLARED_SINGLE_USE_FORMS,
+    MAX_FILESYSTEM_CALL_DEADLINE_MILLIS, MAX_FILESYSTEM_FINGERPRINT_CONTEXT_BYTES,
+    MAX_PATH_SEGMENT_BYTE_LENGTH, MAX_RELATIVE_PATH_DEPTH, MAX_SCOPED_RELATIVE_PATH_BYTE_LENGTH,
+    MIN_ATOMIC_WRITE_MAX_BYTES, MIN_FILESYSTEM_CALL_DEADLINE_MILLIS, MIN_PATH_SEGMENT_BYTE_LENGTH,
+    MIN_RELATIVE_PATH_DEPTH, MerkleShardRelativePath, PayloadPersistenceClass,
+    PayloadPersistenceKind, PayloadPersistenceKindAdmissionReturn,
+    PrincipalPermissionFormAdmissionReturn, PrincipalPermissionFormDescriptor,
+    StagingTempKeyDescriptor, StagingTempKeyParams, StagingTempKeyReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_plan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_slots;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AtomicWriteFormDescriptorOverrides, AtomicWriteFormDescriptorParamsOverrides,
+    CompensableWiringDescriptorOverrides, CompensableWiringDescriptorParamsOverrides,
+    FilesystemFinalityDeclarationOverrides, FilesystemFinalityDeclarationParamsOverrides,
+    MerkleShardRelativePathOverrides, StagingTempKeyDescriptorOverrides,
+    StagingTempKeyParamsOverrides, build_atomic_write_form_descriptor,
+    build_atomic_write_form_descriptor_params, build_compensable_wiring_descriptor,
+    build_compensable_wiring_descriptor_params, build_filesystem_finality_declaration,
+    build_filesystem_finality_declaration_params, build_merkle_shard_relative_path,
+    build_staging_temp_key_descriptor, build_staging_temp_key_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_plan::{
+    DerivePlanFingerprintParamsOverrides, FilesystemDeclarationOverrides,
+    FilesystemDeclarationParamsOverrides, FilesystemOutputFormDescriptorOverrides,
+    FilesystemStagePlanParamsConstructorParamsOverrides, FilesystemStagePlanParamsOverrides,
+    build_derive_plan_fingerprint_params, build_filesystem_declaration,
+    build_filesystem_declaration_params, build_filesystem_output_form_descriptor,
+    build_filesystem_stage_plan_params, build_filesystem_stage_plan_params_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::{
+    arb_atomic_write_form_descriptor, arb_filesystem_finality_declaration,
+    arb_filesystem_path_form_descriptor, arb_principal_permission_form_descriptor_for_scope,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest_plan::{
+    arb_filesystem_declaration, arb_filesystem_input_slot_forms, arb_filesystem_stage_plan_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_slots::{
+    FilesystemInputSlotFormsOverrides, FilesystemInputSlotFormsParamsOverrides,
+    build_filesystem_input_slot_forms, build_filesystem_input_slot_forms_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_atomic_write;
+#[cfg(test)]
+mod test_declaration;
+#[cfg(test)]
+mod test_error_and_support;
+#[cfg(test)]
+mod test_finality_and_slots;
+#[cfg(test)]
+mod test_paths_and_writes;
+#[cfg(test)]
+mod test_plan_and_declaration;
