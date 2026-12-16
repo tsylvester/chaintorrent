@@ -1,6 +1,6 @@
 # Discovery: `CipherError` in `cipher-port/error` lacks an infallible lifecycle-valid constructor for `call_cipher` and `ICipherPort::invoke`
 
-- **Kind:** discovery report
+- **Kind:** proposed correction
 - **Source:** `gen-cipher-port-call` (`generate` on `packages/cipher-port/src/call`):
 
   > ### Discovery Report
@@ -35,5 +35,5 @@
   > Model: Claude Opus 4.6 (anthropic/claude-opus-4-6)
 
 - **Blocks:** `packages/cipher-port/src/call` (`cipher-port/call`) and downstream `concrete-cipher-aes-256-ctr`
-- **Status:** `open`
-- **Resolution:** Pending owner review (`Status: released` releases the proposed correction to `correction` and `revise` on `cipher-port/error`).
+- **Status:** `released`
+- **Resolution:** Released by owner (`cipher-port approved-released`); queued for `correction` (`applyCorrection`) and `revise` on `cipher-port/error`.
