@@ -1,5 +1,5 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-port-error\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-port-error\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-port-error\packages\protocol-products)
-    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-port-error\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.56s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-transport-port-acceptance\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-transport-port-acceptance\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-transport-port-acceptance\packages\protocol-products)
+    Checking transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-transport-port-acceptance\packages\transport-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.45s
