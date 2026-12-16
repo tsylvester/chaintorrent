@@ -183,3 +183,40 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `wire_code` order matching its `ALL` slice (or variant and inner descriptor order on `EnvelopeSlotFormDescriptor`).
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod cause_and_error;
+mod descriptors_and_refusal;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cause_and_single_use;
+#[cfg(test)]
+mod test_descriptors_and_refusals;
+#[cfg(test)]
+mod test_envelope_error;
+#[cfg(test)]
+mod test_error_diagnostics_and_surface;
+
+pub use self::interface::{
+    EnvelopeCauseKind, EnvelopeCauseKindAdmissionReturn, EnvelopeDisposition,
+    EnvelopeDispositionAdmissionReturn, EnvelopeError, EnvelopeErrorCause,
+    EnvelopeErrorConstructionError, EnvelopeErrorConstructorParams, EnvelopeErrorDomain,
+    EnvelopeErrorDomainAdmissionReturn, EnvelopeErrorParts, EnvelopeErrorTryNewReturn,
+    EnvelopeErrorValidationFailure, EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail,
+    EnvelopeRefusalKind, EnvelopeRefusalKindAdmissionReturn, EnvelopeSlotFormDescriptor,
+    EnvelopeSlotFormKind, EnvelopeSlotFormKindAdmissionReturn, EnvelopeUnconsumedSingleUseInputs,
+    OpaqueEnvelopeMemberSource,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EnvelopeErrorConstructionErrorOverrides, EnvelopeErrorConstructorParamsOverrides,
+    EnvelopeErrorPartsOverrides, EnvelopeUnconsumedSingleUseInputsOverrides,
+    SampleEnvelopeMemberError, SampleEnvelopeMemberErrorOverrides, build_envelope_error,
+    build_envelope_error_construction_error, build_envelope_error_constructor_params,
+    build_envelope_error_parts, build_envelope_unconsumed_single_use_inputs,
+    build_populated_envelope_unconsumed_single_use_inputs, build_sample_envelope_member_error,
+};
