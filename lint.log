@@ -1,2 +1,7 @@
-    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-lattice-lnp22_ve_verifier\packages\lattice-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.09s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-acceptance\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-acceptance\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-acceptance\packages\protocol-products)
+    Checking chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-acceptance\packages\chain-forms-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.98s

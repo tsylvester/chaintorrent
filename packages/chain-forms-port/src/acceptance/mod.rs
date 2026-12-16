@@ -211,3 +211,219 @@
 //!   Decision: derived `Ord` ranks parameterless `ChainFormsAcceptanceDomain` and `ChainFormsAcceptanceSlot` in strictly ascending `ALL` and `wire_code` order (`1_u8..=N`) and orders `ChainFormsSingleUseInspection` by variant in declared (`mode_wire_code`) order (`FoldDeclarationOnly` before `ReceiptWrapper(_)`) and then by its carried `SingleUseFormDescriptor` field.
 //!   Dependency: `Ord::cmp`, `ChainFormsAcceptanceDomain::wire_code`, `ChainFormsAcceptanceSlot::wire_code`, and `ChainFormsSingleUseInspection::mode_wire_code`.
 //!   Outcome: `ChainFormsAcceptanceDomain::ALL` and `ChainFormsAcceptanceSlot::ALL` are strictly ascending under `Ord` with strictly ascending `wire_code` and `BTreeSet` iteration reproducing `ALL`, and `ChainFormsSingleUseInspection` orders `FoldDeclarationOnly` strictly below `ReceiptWrapper(_)` with strictly ascending `mode_wire_code` across variants and orders two `ReceiptWrapper` values differing in their carried `SingleUseFormDescriptor` field by that field.
+
+mod checks;
+mod checks_intents;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_identity;
+#[cfg(test)]
+mod test_intents;
+#[cfg(test)]
+mod test_pop_statements;
+#[cfg(test)]
+mod test_signed_intents;
+#[cfg(test)]
+mod test_statement_expectations;
+#[cfg(test)]
+mod test_statements;
+
+use crate::declaration::{
+    ChainFormsOperationInputForms, ChainFormsOperationKind, ChainStatementInputForms,
+};
+
+use self::checks::{
+    accept_delivery_statement, accept_derive_principal, accept_recipient_pop_statement,
+};
+use self::checks_intents::{
+    accept_assemble_signed_intent, accept_extract_signed_intent, accept_unsigned_intent,
+};
+pub use self::interface::{
+    AcceptChainFormsFn, ChainFormsAcceptanceDeps, ChainFormsAcceptanceDomain,
+    ChainFormsAcceptanceDomainAdmissionReturn, ChainFormsAcceptanceParams,
+    ChainFormsAcceptancePayload, ChainFormsAcceptanceReturn, ChainFormsAcceptanceSlot,
+    ChainFormsAcceptanceSlotAdmissionReturn, ChainFormsCompositionRefusal,
+    ChainFormsSingleUseInspection,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChainFormsAcceptanceDepsOverrides, ChainFormsAcceptanceParamsOverrides,
+    ChainFormsAcceptancePayloadOverrides, build_chain_forms_acceptance_deps,
+    build_chain_forms_acceptance_params, build_chain_forms_acceptance_payload,
+    mock_accept_chain_forms,
+};
+
+/// Evaluates `chain-forms-port` pre-run DAG-fold and pre-decode on-receipt word-layout (`BS33`), identity/entitlement width (`LC04`), and cross-slot form acceptance (`IC-05`) without reading runtime payload bytes.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, LC04, BS33, BRANCH-ACCEPT-UNSIGNED-INTENT-VALID, BRANCH-ACCEPT-SELECTED-MEMBER-DISAGREEMENT
+/// // Contract: accept_chain_forms computes PqMlDsa87 unsigned intent output forms on Chain_PQ and refuses cross-member Evm declaration versus Pq stage plan parameters.
+/// // Arrange: PQ_CHAIN_FORMS_DECLARATION, EVM_CHAIN_FORMS_DECLARATION, Chain_PQ ChainFormsPlanParams, and a valid Chain_PQ Lock unsigned intent slot bundle.
+/// // Act: invoke accept_chain_forms with matching Chain_PQ params and with mismatched Evm declaration + Chain_PQ plan params.
+/// // Assert: matching Chain_PQ call returns UnsignedIntentTranscript(PqMlDsa87) while mismatched member wiring returns Err(SelectedMemberDisagreement).
+/// use chain_forms_port::acceptance::{
+///     ChainFormsAcceptanceDeps, ChainFormsAcceptanceParams, ChainFormsAcceptancePayload,
+///     ChainFormsCompositionRefusal, ChainFormsSingleUseInspection, accept_chain_forms,
+/// };
+/// use chain_forms_port::declaration::{
+///     ChainFormsIdentifier, ChainFormsOperationInputForms, ChainFormsOperationOutputForms,
+///     ChainFormsPlanConstructorParams, ChainFormsPlanParams,
+///     ChainIntentTranscriptFormDescriptor, ChainUnsignedIntentInputForms, ChainWordLayout,
+///     ContentTermsFormExpectation, DeploymentAllocationSlotExpectation,
+///     EVM_CHAIN_FORMS_DECLARATION, HashCardFormExpectation, PQ_CHAIN_FORMS_DECLARATION,
+///     PaymentAssetFormExpectation,
+/// };
+/// use protocol_products::compatibility_suite::ReleaseCompatibilitySetFormDescriptor;
+/// use protocol_products::deployment_identity::{
+///     PrincipalIdFormDescriptor, SettlementTierIdentifier,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     Caip2ChainNamespace, ClaimVoucherFormDescriptor, IntentActionKind,
+/// };
+/// use protocol_products::key_commitment::ReplayKeyingModeIdentifier;
+///
+/// // Arrange
+/// let deps = ChainFormsAcceptanceDeps;
+/// let pq_plan = ChainFormsPlanParams::for_identifier(ChainFormsPlanConstructorParams {
+///     identifier: ChainFormsIdentifier::Pq,
+///     release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///     expected_settlement_tier_floor: SettlementTierIdentifier::Soft,
+///     expected_hash_card_form: HashCardFormExpectation::Unconstrained,
+///     expected_content_terms_form: ContentTermsFormExpectation::Unconstrained,
+///     expected_payment_asset_form: PaymentAssetFormExpectation::Unconstrained,
+/// });
+/// let payload = ChainFormsAcceptancePayload {
+///     input_forms: ChainFormsOperationInputForms::EncodeUnsignedIntentTranscript(
+///         ChainUnsignedIntentInputForms {
+///             caip2_namespace: Caip2ChainNamespace::ChainPq,
+///             word_layout: ChainWordLayout::PqWords512,
+///             target_contract_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///             acting_identity_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+///             action_kind: IntentActionKind::Lock,
+///             replay_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///             allocation_slot: DeploymentAllocationSlotExpectation::Absent,
+///             hash_card_form: HashCardFormExpectation::Unconstrained,
+///             content_terms_form: ContentTermsFormExpectation::Unconstrained,
+///             payment_asset_form: PaymentAssetFormExpectation::Unconstrained,
+///             claim_voucher_form: ClaimVoucherFormDescriptor::PqPureMlDsa87,
+///         },
+///     ),
+///     single_use_inspection: ChainFormsSingleUseInspection::FoldDeclarationOnly,
+/// };
+///
+/// // Act
+/// let accepted = accept_chain_forms(
+///     &deps,
+///     ChainFormsAcceptanceParams {
+///         declaration: PQ_CHAIN_FORMS_DECLARATION,
+///         plan_params: pq_plan,
+///     },
+///     payload,
+/// )?;
+/// let cross_member = accept_chain_forms(
+///     &deps,
+///     ChainFormsAcceptanceParams {
+///         declaration: EVM_CHAIN_FORMS_DECLARATION,
+///         plan_params: pq_plan,
+///     },
+///     payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     accepted,
+///     ChainFormsOperationOutputForms::UnsignedIntentTranscript(
+///         ChainIntentTranscriptFormDescriptor::PqMlDsa87,
+///     )
+/// );
+/// assert_eq!(
+///     cross_member,
+///     Err(ChainFormsCompositionRefusal::SelectedMemberDisagreement {
+///         declared_member: ChainFormsIdentifier::Evm,
+///         expected_member: ChainFormsIdentifier::Pq,
+///     })
+/// );
+/// # Ok::<(), ChainFormsCompositionRefusal>(())
+/// ```
+pub fn accept_chain_forms(
+    _deps: &ChainFormsAcceptanceDeps,
+    params: ChainFormsAcceptanceParams,
+    payload: ChainFormsAcceptancePayload,
+) -> ChainFormsAcceptanceReturn {
+    params.declaration.validate().map_err(|source| {
+        ChainFormsCompositionRefusal::InvalidDeclaration {
+            slot: ChainFormsAcceptanceSlot::MemberDeclaration,
+            source,
+        }
+    })?;
+    params.plan_params.validate().map_err(|source| {
+        ChainFormsCompositionRefusal::InvalidPlanParams {
+            slot: ChainFormsAcceptanceSlot::StagePlanParams,
+            source,
+        }
+    })?;
+    let chain_forms = params.declaration.identifier;
+    if chain_forms != params.plan_params.expected_chain_forms {
+        return Err(ChainFormsCompositionRefusal::SelectedMemberDisagreement {
+            declared_member: chain_forms,
+            expected_member: params.plan_params.expected_chain_forms,
+        });
+    }
+    match payload.input_forms {
+        ChainFormsOperationInputForms::DerivePrincipal(identity_inputs) => accept_derive_principal(
+            params.plan_params,
+            identity_inputs,
+            payload.single_use_inspection,
+        ),
+        ChainFormsOperationInputForms::EncodeStatementTranscript(statement_inputs) => {
+            match payload.single_use_inspection {
+                ChainFormsSingleUseInspection::ReceiptWrapper(_) => {
+                    Err(ChainFormsCompositionRefusal::UnexpectedSingleUseWrapper {
+                        operation: ChainFormsOperationKind::EncodeStatementTranscript,
+                        slot: ChainFormsAcceptanceSlot::SingleUseCustody,
+                    })
+                }
+                ChainFormsSingleUseInspection::FoldDeclarationOnly => match statement_inputs {
+                    ChainStatementInputForms::DeliveryStatement(delivery) => {
+                        accept_delivery_statement(chain_forms, params.plan_params, delivery)
+                    }
+                    ChainStatementInputForms::RecipientPopRegistration(pop) => {
+                        accept_recipient_pop_statement(chain_forms, params.plan_params, pop)
+                    }
+                },
+            }
+        }
+        ChainFormsOperationInputForms::EncodeUnsignedIntentTranscript(unsigned) => {
+            accept_unsigned_intent(
+                chain_forms,
+                params.plan_params,
+                unsigned,
+                payload.single_use_inspection,
+            )
+        }
+        ChainFormsOperationInputForms::AssembleSignedIntent(assemble) => {
+            accept_assemble_signed_intent(
+                chain_forms,
+                params.plan_params,
+                assemble,
+                payload.single_use_inspection,
+            )
+        }
+        ChainFormsOperationInputForms::ExtractSignedIntentTranscript(extract) => {
+            accept_extract_signed_intent(
+                chain_forms,
+                params.plan_params,
+                extract,
+                payload.single_use_inspection,
+            )
+        }
+    }
+}
