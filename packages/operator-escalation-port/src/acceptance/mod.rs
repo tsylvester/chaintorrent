@@ -108,3 +108,233 @@
 //!
 //! Branches (canonical closed-set ordering across `EscalationStageRepetitionPolicy`, `EscalationFinalityOrderContext`, `OperatorEscalationAcceptanceDeps`, `OperatorEscalationAcceptanceParams`, `EscalationUpstreamDescriptorBindings`, `OperatorEscalationAcceptancePayload`, and `OperatorEscalationAcceptedForms`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `acceptance` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_and_policy;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_protocol_profiles;
+#[cfg(test)]
+mod test_stage_and_output;
+#[cfg(test)]
+mod test_upstream_bindings;
+mod upstream_checks;
+
+use crate::declaration::{
+    EscalationCrashRepetition, OperatorEscalationFinalityMode, OperatorEscalationInputSlot,
+    OperatorEscalationReceiptFormDescriptor,
+};
+
+pub use self::interface::{
+    EscalationFinalityOrderContext, EscalationStageRepetitionPolicy,
+    EscalationUpstreamDescriptorBindings, OperatorEscalationAcceptanceDeps,
+    OperatorEscalationAcceptanceFn, OperatorEscalationAcceptanceParams,
+    OperatorEscalationAcceptancePayload, OperatorEscalationAcceptanceReturn,
+    OperatorEscalationAcceptedForms, OperatorEscalationCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EscalationUpstreamDescriptorBindingsOverrides, OperatorEscalationAcceptanceDepsOverrides,
+    OperatorEscalationAcceptanceParamsOverrides, OperatorEscalationAcceptancePayloadOverrides,
+    OperatorEscalationAcceptedFormsOverrides, build_escalation_upstream_descriptor_bindings,
+    build_operator_escalation_acceptance_deps, build_operator_escalation_acceptance_params,
+    build_operator_escalation_acceptance_payload, build_operator_escalation_accepted_forms,
+    mock_accept_operator_escalation,
+};
+
+/// Validates member declaration properties, `Resumable` finality and topological ordering, crash-repetition admission, stage plan parameters, [`OperatorEscalationInputSlot::IncidentAlert`] form descriptors, and optional upstream DAG descriptor bindings, returning computed [`OperatorEscalationAcceptedForms`] or an [`OperatorEscalationCompositionRefusal`] directly.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-04, RO-05, BRANCH-ACCEPT-COMPUTE-OUTPUT-FORMS-SUCCESS, BRANCH-ACCEPT-FINALITY-MODE-MISMATCH
+/// // Contract: accept_operator_escalation admits a StrictlyDownstream Resumable stage matching plan parameters to compute output receipt forms, and refuses Compensable stage wirings with FinalityModeMismatch.
+/// // Arrange: canonical Ipc Resumable declaration, BaseEvm UnresolvableLease plan parameters, and matching EvmProtocolUnresolvableLease receipt payload, alongside a Compensable expected-finality override.
+/// // Act: invoke accept_operator_escalation on the valid Resumable configuration and the mismatched Compensable configuration.
+/// // Assert: valid configuration returns Ok(OperatorEscalationAcceptedForms) with EvmUnresolvableLeaseRecorded, while Compensable returns Err(FinalityModeMismatch).
+/// use operator_escalation_port::acceptance::{
+///     EscalationFinalityOrderContext, EscalationStageRepetitionPolicy,
+///     OperatorEscalationAcceptanceDeps, OperatorEscalationAcceptanceParams,
+///     OperatorEscalationAcceptancePayload, OperatorEscalationAcceptedForms,
+///     OperatorEscalationCompositionRefusal, accept_operator_escalation,
+/// };
+/// use operator_escalation_port::declaration::{
+///     EscalationCrashRepetition, EscalationProtocolProfile,
+///     OperatorEscalationAlertFormDescriptor, OperatorEscalationDeclarationError,
+///     OperatorEscalationFinalityMode, OperatorEscalationIdentifier,
+///     OperatorEscalationIncidentKind, OperatorEscalationMemberDeclaration,
+///     OperatorEscalationPlanParams, OperatorEscalationReceiptFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let deps = OperatorEscalationAcceptanceDeps;
+/// let declaration = OperatorEscalationMemberDeclaration::try_new(
+///     OperatorEscalationIdentifier::Ipc.canonical_declaration_params(),
+/// )?;
+/// let plan_params = OperatorEscalationPlanParams {
+///     expected_incident_kind: OperatorEscalationIncidentKind::UnresolvableLease,
+///     expected_protocol_profile: EscalationProtocolProfile::BaseEvm,
+/// };
+/// let payload = OperatorEscalationAcceptancePayload {
+///     incident_alert_form: OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
+///     upstream_descriptors: None,
+/// };
+/// let valid_params = OperatorEscalationAcceptanceParams {
+///     declaration: declaration.clone(),
+///     plan_params,
+///     stage_expected_finality: OperatorEscalationFinalityMode::Resumable,
+///     finality_order_context: EscalationFinalityOrderContext::StrictlyDownstream,
+///     repetition_policy: EscalationStageRepetitionPolicy::KeyDeduplicatedOnly,
+/// };
+/// let mismatched_params = OperatorEscalationAcceptanceParams {
+///     declaration,
+///     plan_params,
+///     stage_expected_finality: OperatorEscalationFinalityMode::Compensable,
+///     finality_order_context: EscalationFinalityOrderContext::StrictlyDownstream,
+///     repetition_policy: EscalationStageRepetitionPolicy::KeyDeduplicatedOnly,
+/// };
+///
+/// // Act
+/// let accepted = accept_operator_escalation(&deps, valid_params, payload);
+/// let refused = accept_operator_escalation(&deps, mismatched_params, payload);
+///
+/// // Assert
+/// assert_eq!(
+///     accepted,
+///     Ok(OperatorEscalationAcceptedForms {
+///         accepted_alert_form:
+///             OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
+///         emitted_receipt_form:
+///             OperatorEscalationReceiptFormDescriptor::EvmUnresolvableLeaseRecorded,
+///         finality_mode: OperatorEscalationFinalityMode::Resumable,
+///         crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
+///         inherited_output_fields:
+///             OperatorEscalationReceiptFormDescriptor::EvmUnresolvableLeaseRecorded
+///                 .inherited_field_bindings(),
+///     })
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(OperatorEscalationCompositionRefusal::FinalityModeMismatch {
+///         expected_mode: OperatorEscalationFinalityMode::Compensable,
+///         declared_mode: OperatorEscalationFinalityMode::Resumable,
+///     })
+/// );
+/// # Ok::<(), OperatorEscalationDeclarationError>(())
+/// ```
+pub fn accept_operator_escalation(
+    deps: &OperatorEscalationAcceptanceDeps,
+    params: OperatorEscalationAcceptanceParams,
+    payload: OperatorEscalationAcceptancePayload,
+) -> OperatorEscalationAcceptanceReturn {
+    let OperatorEscalationAcceptanceDeps = *deps;
+    let declared_mode = params.declaration.finality_mode();
+    match (params.stage_expected_finality, declared_mode) {
+        (
+            OperatorEscalationFinalityMode::Compensable,
+            OperatorEscalationFinalityMode::Compensable,
+        )
+        | (OperatorEscalationFinalityMode::Resumable, OperatorEscalationFinalityMode::Resumable)
+        | (OperatorEscalationFinalityMode::Terminal, OperatorEscalationFinalityMode::Terminal) => {}
+        (
+            OperatorEscalationFinalityMode::Compensable,
+            OperatorEscalationFinalityMode::Resumable | OperatorEscalationFinalityMode::Terminal,
+        )
+        | (
+            OperatorEscalationFinalityMode::Resumable,
+            OperatorEscalationFinalityMode::Compensable | OperatorEscalationFinalityMode::Terminal,
+        )
+        | (
+            OperatorEscalationFinalityMode::Terminal,
+            OperatorEscalationFinalityMode::Compensable | OperatorEscalationFinalityMode::Resumable,
+        ) => {
+            return Err(OperatorEscalationCompositionRefusal::FinalityModeMismatch {
+                expected_mode: params.stage_expected_finality,
+                declared_mode,
+            });
+        }
+    }
+
+    match params.finality_order_context {
+        EscalationFinalityOrderContext::StrictlyDownstream => {}
+        EscalationFinalityOrderContext::ConcurrentOrLaterRefusalPresent => {
+            return Err(OperatorEscalationCompositionRefusal::ResumableOrderingViolation);
+        }
+    }
+
+    match (
+        params.declaration.crash_repetition(),
+        params.repetition_policy,
+    ) {
+        (
+            EscalationCrashRepetition::KeyDeduplicated,
+            EscalationStageRepetitionPolicy::KeyDeduplicatedOnly
+            | EscalationStageRepetitionPolicy::CrashRepetitionAdmitted,
+        )
+        | (
+            EscalationCrashRepetition::MayRepeatAfterCrash,
+            EscalationStageRepetitionPolicy::CrashRepetitionAdmitted,
+        ) => {}
+        (
+            EscalationCrashRepetition::MayRepeatAfterCrash,
+            EscalationStageRepetitionPolicy::KeyDeduplicatedOnly,
+        ) => {
+            return Err(
+                OperatorEscalationCompositionRefusal::UnadmittedCrashRepetition {
+                    identifier: params.declaration.identifier(),
+                },
+            );
+        }
+    }
+
+    if !params.declaration.admits_plan_params(params.plan_params) {
+        return Err(
+            OperatorEscalationCompositionRefusal::PlanFormUnsupportedByMember {
+                identifier: params.declaration.identifier(),
+                expected_form: params.plan_params.expected_alert_form(),
+            },
+        );
+    }
+
+    if !params
+        .declaration
+        .accepts_alert_form(payload.incident_alert_form)
+    {
+        return Err(
+            OperatorEscalationCompositionRefusal::SlotFormUnsupportedByMember {
+                slot: OperatorEscalationInputSlot::IncidentAlert,
+                identifier: params.declaration.identifier(),
+                received_form: payload.incident_alert_form,
+            },
+        );
+    }
+
+    let expected_form = params.plan_params.expected_alert_form();
+    if payload.incident_alert_form != expected_form {
+        return Err(
+            OperatorEscalationCompositionRefusal::SlotFormDisagreesWithPlan {
+                slot: OperatorEscalationInputSlot::IncidentAlert,
+                expected_form,
+                received_form: payload.incident_alert_form,
+            },
+        );
+    }
+
+    if let Some(bindings) = payload.upstream_descriptors {
+        upstream_checks::validate_upstream_descriptors(payload.incident_alert_form, bindings)?;
+    }
+
+    let emitted_receipt_form =
+        OperatorEscalationReceiptFormDescriptor::from_alert_form(payload.incident_alert_form);
+    let inherited_output_fields = emitted_receipt_form.inherited_field_bindings();
+    Ok(OperatorEscalationAcceptedForms {
+        accepted_alert_form: payload.incident_alert_form,
+        emitted_receipt_form,
+        finality_mode: declared_mode,
+        crash_repetition: params.declaration.crash_repetition(),
+        inherited_output_fields,
+    })
+}
