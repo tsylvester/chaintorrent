@@ -1,74 +1,97 @@
-   Compiling envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-envelope-port-port\packages\envelope-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 32s
-     Running unittests src\lib.rs (.agent\worktrees\impl-envelope-port-port\target\debug\deps\envelope_port-5baee16689525186.exe)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.51s
+     Running unittests src\lib.rs (.agent\worktrees\impl-kem-port-acceptance\target\debug\deps\kem_port-ee6b3da34f3c91d4.exe)
 
-running 52 tests
-test declaration::test::pairwise_hpke_kem_id_projects_and_admits_iana_code_points_and_refuses_unknown_codes ... ok
-test declaration::test_bundles_and_effects::envelope_declared_effect_projects_stateless_and_irreversible_postures ... ok
-test declaration::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_errors ... ok
-test declaration::test_bundles_and_effects::auxiliary_descriptors_and_stage_bundles_project_roles_operations_algebras_and_bounds ... ok
-test declaration::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
-test declaration::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
-test declaration::test_compatibility_and_accessors::member_admits_chain_forms_by_quantum_posture_and_refuses_classical_elgamal_on_chain_pq ... ok
-test declaration::test_bundles_and_effects::envelope_input_slot_classifies_wrap_coins_alone_as_single_use ... ok
-test declaration::test_compatibility_and_accessors::member_admits_compatible_credential_forms_and_refuses_cross_category_or_pairwise ... ok
-test declaration::test_member_and_declaration::pairwise_pairing_members_project_ephemeral_memory_only_custody_and_exclude_credentials ... ok
-test declaration::test_member_and_declaration::recipient_delivery_members_project_algebras_forms_custody_collaborators_and_slots ... ok
-test error::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
-test error::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_failures ... ok
-test error::test::envelope_disposition_classifies_pre_effect_and_post_effect_single_use_recovery ... ok
-test error::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
-test declaration::test_declaration_errors::try_new_refuses_holder_seed_in_key_generation_seeds_or_pairwise_synced_secrets ... ok
-test declaration::test_declaration_errors::try_new_refuses_key_pop_and_secret_key_custody_mismatches ... ok
-test declaration::test_declaration_errors::try_new_refuses_algebra_role_capability_suite_kem_and_did_projection_mismatches ... ok
-test error::test_cause_and_single_use::error_cause_downcasts_matching_member_source_and_returns_none_on_mismatch_or_refusal ... ok
-test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_irreversible_effect_wrong_crash_policy_and_disabled_refusal_flag ... ok
-test declaration::test_error_display::declaration_error_formats_secret_free_diagnostics_via_canonical_names_and_has_no_source ... ok
-test declaration::test_declaration_errors::try_new_refuses_invalid_seed_bounds_and_pairwise_plaintext_secret_bounds ... ok
-test error::test_cause_and_single_use::error_cause_member_source_boxes_typed_error_projects_kind_and_formats_display ... ok
-test declaration::test_bundles_and_effects::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test error::test_cause_and_single_use::error_cause_outer_equality_matches_member_source_arm_presence_and_compares_refusal_details ... ok
-test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slots ... ok
-test error::test_cause_and_single_use::error_cause_refusal_detail_projects_family_refusal_and_delegates_display ... ok
-test error::test::closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering ... ok
-test declaration::test_compatibility_and_accessors::declaration_params_and_try_new_construct_valid_declarations_and_expose_accessors ... ok
-test error::test_descriptors_and_refusals::receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_identifiers ... ok
-test error::test_descriptors_and_refusals::receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identifiers ... ok
-test error::test_descriptors_and_refusals::refusal_details_project_refusal_kinds_and_format_metadata_only_summaries ... ok
-test error::test_descriptors_and_refusals::slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_domain_pairs ... ok
-test error::test_cause_and_single_use::unconsumed_single_use_inputs_inspect_extract_and_format_without_secret_leakage ... ok
-test error::test_descriptors_and_refusals::slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries ... ok
-test error::test_envelope_error::envelope_error_inspects_projections_and_downcasts_opaque_member_source_by_reference ... ok
-test error::test_envelope_error::envelope_error_try_new_refuses_output_products_settlement_inside_replayed_failure ... ok
-test error::test_cause_and_single_use::unconsumed_single_use_inputs_compare_constant_time_form_and_content_in_tests ... ok
-test error::test_envelope_error::envelope_error_try_new_refuses_cross_domain_slot_form_mismatch_preserving_coins ... ok
-test error::test_envelope_error::envelope_error_try_new_admits_valid_errors_and_recovers_single_use_inputs_and_parts ... ok
-test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_replayed_failure_preserving_coins ... ok
-test error::test_error_diagnostics_and_surface::envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_source ... ok
-test error::test_error_diagnostics_and_surface::envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_coins_form ... ok
-test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_post_effect_or_in_flight_dispositions_preserving_coins ... ok
-test error::test_error_diagnostics_and_surface::validation_failure_and_construction_error_expose_secret_free_diagnostics_equality_and_recovery ... ok
-test port::test::plan_params_closed_sets_order_variants_and_fields_canonically ... ok
-test port::test_wrap_recovery::wrap_pre_effect_refusals_preserve_move_only_wrap_coins_and_downcast_opaque_member_sources ... ok
-test port::test_port_lifecycle::dyn_envelope_port_dispatches_pairwise_device_pairing_lifecycle_and_refuses_holder_seed ... ok
-test port::test_port_lifecycle::dyn_envelope_port_dispatches_recipient_lifecycle_across_ref_box_and_arc_handles ... ok
-test port::test::secret_and_single_use_boundary_types_render_form_descriptors_without_leaking_secret_bytes ... ok
-test port::test_builders::recipient_builders_construct_aligned_channel_boundaries_and_apply_overrides ... ok
-test port::test_builders_pairwise::operation_and_pairwise_builders_construct_aligned_boundaries_and_apply_overrides ... ok
+running 68 tests
+test acceptance::test::accept_kem_forms_refuses_holder_assisted_grant_under_entitlement_scope_across_classical_and_hybrid_members ... ok
+test acceptance::test::accept_kem_forms_refuses_unsupported_member_identity_scope_before_grant_check ... ok
+test acceptance::test::accept_kem_forms_refuses_invalid_operation_delivery_purpose_pairings ... ok
+test acceptance::test_identity_bindings::accept_kem_forms_refuses_identity_binding_scope_mismatch ... ok
+test acceptance::test_identity_bindings::accept_kem_forms_refuses_entitlement_id_chain_forms_mismatch ... ok
+test acceptance::test::accept_kem_forms_refuses_operation_and_input_slots_disagreement ... ok
+test acceptance::test_identity_bindings::accept_kem_forms_refuses_identity_binding_capability_mismatch ... ok
+test acceptance::test_output_slot_forms::accept_kem_forms_computes_asset_scope_output_slot_forms_across_all_five_operations ... ok
+test acceptance::test_output_slot_forms::accept_kem_forms_computes_entitlement_scope_output_slot_forms_across_classical_and_hybrid_suites ... ok
+test acceptance::test_refusal_source::kem_composition_refusal_error_source_exposes_declaration_error_and_none_for_self_originated_variants ... ok
+test acceptance::test_slots_and_bindings::accept_kem_forms_refuses_capsule_slot_form_mismatch_on_decapsulate ... ok
+test acceptance::test_slots_and_bindings::accept_kem_forms_refuses_parameter_set_slot_form_mismatch_across_consuming_operations ... ok
+test acceptance::test_suite_expectations::accept_kem_forms_refuses_collaborator_profile_mismatch ... ok
+test acceptance::test_slots_and_bindings::accept_kem_forms_refuses_credential_slot_form_mismatch_on_reissue_and_decapsulate ... ok
+test acceptance::test_slots_and_bindings::accept_kem_forms_refuses_reissue_source_single_use_scope_mismatch ... ok
+test acceptance::test_refusal_diagnostics::kem_composition_refusal_display_renders_canonical_spellings_without_debug_or_secrets ... ok
+test acceptance::test_suite_expectations::accept_kem_forms_refuses_collaborator_set_mismatch ... ok
+test acceptance::test_suite_expectations::accept_kem_forms_refuses_compatibility_statement_form_mismatch ... ok
+test acceptance::test_slots_and_bindings::accept_kem_forms_refuses_issuance_secret_slot_form_mismatch ... ok
+test acceptance::test_suite_expectations::accept_kem_forms_refuses_suite_kem_construction_mismatch ... ok
+test acceptance::test_suite_expectations::acceptance_data_objects_satisfy_derived_ord_and_btreeset_ordering ... ok
+test acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_chain_forms ... ok
+test acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_sidecar_wrap_suite ... ok
+test acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_suite_kdf ... ok
+test acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_verifier_form_and_admits_none_on_read_only_folds ... ok
+test acceptance::test_wrapper_secret_bounds::accept_kem_forms_refuses_single_use_secret_material_or_custody_mismatch ... ok
+test acceptance::test_wrapper_secret_bounds::accept_kem_forms_refuses_single_use_byte_length_out_of_bounds_across_suite_ceilings ... ok
+test acceptance::test_wrappers_and_outputs::accept_kem_forms_refuses_public_single_use_payload_kind_on_issue_and_reissue ... ok
+test acceptance::test_wrappers_and_outputs::accept_kem_forms_refuses_single_use_wrapper_scope_mismatch_on_issue_and_reissue ... ok
+test acceptance::test_wrappers_and_outputs::accept_kem_forms_refuses_unexpected_single_use_input_on_non_consuming_operations ... ok
+test declaration::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
+test declaration::test::closed_identifiers_have_distinct_spellings_and_nonzero_wire_codes ... ok
+test declaration::test::closed_identifiers_refuse_unknown_names_and_wire_codes_with_typed_domain ... ok
+test declaration::test_forms_and_declaration::kem_identity_binding_form_projects_scope_and_slot_descriptors_and_gates_capability_choices ... ok
+test declaration::test_forms_and_declaration::kem_input_slot_forms_projects_operation_and_cross_slot_relations ... ok
+test declaration::test_forms_and_declaration::kem_stage_plan_params_evaluates_operation_purpose_commit_mode_and_entitlement_grant_detection ... ok
+test declaration::test_member_declaration::kem_declaration_error_formats_secret_free_display_and_delegates_error_source ... ok
+test declaration::test_member_declaration::kem_member_declaration_try_new_constructs_valid_declarations_and_computes_outputs ... ok
+test declaration::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test declaration::test_member_declaration::kem_member_declaration_try_new_refuses_capability_construction_statement_collaborator_and_scope_mismatches ... ok
+test declaration::test_member_declaration::kem_member_declaration_try_new_refuses_mismatched_admitted_credential_forms ... ok
+test declaration::test_member_identifier::kem_identifier_compatibility_predicates_admit_matching_and_refuse_mismatched_forms_and_suites ... ok
+test declaration::test_member_identifier::kem_identifier_canonical_declaration_constructs_valid_declaration_for_every_member ... ok
+test declaration::test_member_identifier::kem_identifier_projects_static_capability_suite_collaborator_scope_geometry_and_hop_bounds ... ok
+test declaration::test_member_identifier::kem_identifier_resolve_credential_form_admits_supported_scopes_and_refuses_unsupported_scopes ... ok
+test declaration::test_member_identifier::resolve_upstream_credential_form_surfaces_credential_forms_error_intact ... ok
+test declaration::test_operations_and_scopes::kem_collaborator_set_and_profile_project_lattice_and_pairing_collaborators ... ok
+test declaration::test_operations_and_scopes::kem_operation_projects_purpose_requirements_witness_origins_and_single_use_commit_modes ... ok
+test declaration::test_operations_and_scopes::kem_output_slot_projects_secret_material_kind_custody_class_and_single_use_wrapping ... ok
+test declaration::test_operations_and_scopes::kem_supported_scopes_projects_slices_scope_admission_and_holder_grant_gating ... ok
+test declaration::test_output_slot_forms::kem_output_slot_forms_projects_provenance_inheritance_rules_by_operation_and_scope ... ok
+test declaration::test_output_slot_forms::kem_output_slot_forms_resolves_descriptors_and_projects_operation_form_and_scopes ... ok
+test error::test::kem_disposition_classifies_pre_effect_recovery_vs_post_or_in_flight_failures ... ok
+test error::test::closed_classification_identifiers_preserve_canonical_order_spellings_and_display ... ok
+test error::test::kem_refusal_kind_admits_recovery_only_on_pre_custody_refusals ... ok
+test error::test::kem_refusal_detail_projects_kind_recovery_and_secret_free_display ... ok
+test error::test::kem_single_use_product_kind_projects_secret_material_and_custody_class ... ok
+test error::test_cause_and_unconsumed::kem_error_cause_boxes_member_source_and_downcasts_matching_error_type ... ok
+test error::test_cause_and_unconsumed::kem_error_cause_projects_refusal_detail_outer_equality_and_display ... ok
+test error::test_kem_error::kem_error_constructs_and_inspects_post_custody_and_depleted_refusals_without_single_use_recovery ... ok
+test error::test_kem_error::kem_error_and_parts_compare_outer_equality_across_disposition_cause_and_single_use_payload ... ok
+test error::test_cause_and_unconsumed::kem_unconsumed_input_projects_asset_metadata_and_admits_holder_assisted_grant ... ok
+test error::test_kem_error::kem_error_formats_secret_free_diagnostics_and_surfaces_std_error_source ... ok
+test error::test_cause_and_unconsumed::kem_unconsumed_input_refuses_holder_assisted_grant_under_entitlement_scope ... ok
+test error::test_cause_and_unconsumed::kem_unconsumed_input_formats_form_descriptors_without_leaking_secrets_and_compares_constant_time ... ok
+test error::test_kem_error::kem_error_extracts_unconsumed_single_use_and_parts_by_move_or_none_when_absent ... ok
+test error::test_cause_and_unconsumed::kem_unconsumed_input_extractors_preserve_custody_on_mismatch_and_extract_on_match ... ok
+test error::test_kem_error::kem_error_constructs_and_inspects_pre_effect_member_and_refusal_errors_with_recovery_consistency ... ok
 
-test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-   Doc-tests envelope_port
+   Doc-tests kem_port
 
-running 7 tests
-test packages\envelope-port\src\declaration\interface_declaration_and_error.rs - declaration::interface_declaration_and_error::EnvelopeMemberDeclaration (line 107) ... ok
-test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeError (line 334) ... ok
-test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeDisposition (line 52) ... ok
-test packages\envelope-port\src\port\interface_keygen_and_pop.rs - port::interface_keygen_and_pop::EnvelopeGenerateKeysPlanParams (line 20) ... ok
-test packages\envelope-port\src\declaration\interface.rs - declaration::interface::EnvelopeIdentifier (line 58) ... ok
-test packages\envelope-port\src\declaration\interface.rs - declaration::interface::PairwiseHpkeKemId (line 140) ... ok
-test packages\envelope-port\src\port\interface.rs - port::interface::IEnvelopePort (line 56) ... ok
+running 11 tests
+test packages\kem-port\src\error\interface.rs - error::interface::KemSingleUseProductKind (line 90) ... ok
+test packages\kem-port\src\error\interface.rs - error::interface::KemDisposition (line 15) ... ok
+test packages\kem-port\src\acceptance\interface.rs - acceptance::interface::KemCompositionRefusal (line 74) ... ok
+test packages\kem-port\src\declaration\interface.rs - declaration::interface::KemMemberDeclaration (line 238) ... ok
+test packages\kem-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::KemSupportedScopes (line 148) ... ok
+test packages\kem-port\src\acceptance\mod.rs - acceptance::accept_kem_forms (line 233) ... ok
+test packages\kem-port\src\declaration\interface.rs - declaration::interface::KemStagePlanParams (line 56) ... ok
+test packages\kem-port\src\error\interface.rs - error::interface::KemError (line 305) ... ok
+test packages\kem-port\src\error\interface.rs - error::interface::KemUnconsumedInput (line 206) ... ok
+test packages\kem-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::KemIdentifier (line 49) ... ok
+test packages\kem-port\src\acceptance\mod.rs - acceptance::accept_kem_forms (line 324) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 5.64s; merged doctests compilation took 5.44s
+all doctests ran in 12.87s; merged doctests compilation took 12.67s

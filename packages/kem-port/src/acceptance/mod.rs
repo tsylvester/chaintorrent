@@ -179,3 +179,295 @@
 //!   Decision: exhaustive `match` over all twenty-four non-wrapping refusal variants identifies no lower-level `std::error::Error` source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_identity_bindings;
+#[cfg(test)]
+mod test_output_slot_forms;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+#[cfg(test)]
+mod test_refusal_source;
+#[cfg(test)]
+mod test_slots_and_bindings;
+#[cfg(test)]
+mod test_suite_expectations;
+#[cfg(test)]
+mod test_suite_primitives;
+#[cfg(test)]
+mod test_wrapper_secret_bounds;
+#[cfg(test)]
+mod test_wrappers_and_outputs;
+mod validation;
+
+use protocol_products::credential_forms::IdentityScope;
+use protocol_products::delivery_statements::DeliveryPurpose;
+
+use crate::declaration::KemOutputSlotForms;
+
+pub use self::interface::{
+    KemAcceptanceDeps, KemAcceptanceFn, KemAcceptanceParams, KemAcceptancePayload,
+    KemAcceptanceReturn, KemCompositionRefusal, KemSuiteExpectations,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    KemAcceptanceDepsOverrides, KemAcceptanceParamsOverrides, KemAcceptancePayloadOverrides,
+    KemSuiteExpectationsOverrides, build_kem_acceptance_deps, build_kem_acceptance_params,
+    build_kem_acceptance_payload, build_kem_suite_expectations, mock_accept_kem_forms,
+};
+
+use self::validation::{
+    check_input_slot_forms, check_single_use_wrapper, check_suite_expectations,
+};
+
+/// Evaluates credential-KEM plan parameters, member identity-scope capability, `CD-08` holder-assisted grant posture, optional `IC-05` compatibility-suite expectations, input slot form descriptors, and optional outer single-use wrapper metadata ahead of DAG fold admission and pre-decode receipt checks.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CD-08, IC-05, BRANCH-ACCEPT-ASSET-SCOPE-OUTPUT-FORMS, BRANCH-ACCEPT-ENTITLEMENT-SCOPE-OUTPUT-FORMS
+/// // Contract: accept_kem_forms admits Asset-scoped holder-assisted Reissue Grant on C12MpCat5 and Entitlement-scoped Reissue Resale on DualC12Bls12_381, returning their computed KemOutputSlotForms.
+/// // Arrange: canonical C12MpCat5 Asset Reissue Grant and DualC12Bls12_381 Entitlement Reissue Resale params and payloads.
+/// // Act: invoke accept_kem_forms on both pre-decode receipt check payloads.
+/// // Assert: C12MpCat5 returns Asset-scoped C12MpCat5Asset Reissue outputs and DualC12Bls12_381 returns Entitlement-scoped AlternativeDDualEntitlement Reissue outputs.
+/// use boundary_wrappers::single_use_wrapper::SingleUseScope;
+/// use kem_port::acceptance::{
+///     KemAcceptanceDeps, KemAcceptanceParams, KemAcceptancePayload, accept_kem_forms,
+/// };
+/// use kem_port::declaration::{
+///     KemIdentifier, KemIdentityBindingForm, KemInputSlotForms, KemOperation,
+///     KemOutputSlotForms, KemStagePlanParams,
+/// };
+/// use protocol_products::credential_forms::{
+///     CredentialProductFormDescriptor, IdentityScope, ParameterSetFormDescriptor,
+///     ReissueWitnessFormDescriptor,
+/// };
+/// use protocol_products::delivery_statements::DeliveryPurpose;
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, EntitlementIdFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let deps = KemAcceptanceDeps {};
+/// let asset_params = KemAcceptanceParams {
+///     declaration: KemIdentifier::C12MpCat5.canonical_declaration()?,
+///     plan_params: KemStagePlanParams {
+///         operation: KemOperation::Reissue,
+///         identity_scope: IdentityScope::Asset,
+///         delivery_purpose: Some(DeliveryPurpose::Grant),
+///     },
+///     suite_expectations: None,
+/// };
+/// let asset_payload = KemAcceptancePayload {
+///     input_forms: KemInputSlotForms::Reissue {
+///         parameter_set_form: ParameterSetFormDescriptor::C12MpCat5Asset,
+///         source_credential_form: CredentialProductFormDescriptor::C12MpCat5Asset,
+///         source_single_use_scope: SingleUseScope::AssetScope,
+///         identity_binding: KemIdentityBindingForm::AssetDeployment {
+///             deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         },
+///     },
+///     single_use_input_form: None,
+/// };
+/// let entitlement_params = KemAcceptanceParams {
+///     declaration: KemIdentifier::DualC12Bls12_381.canonical_declaration()?,
+///     plan_params: KemStagePlanParams {
+///         operation: KemOperation::Reissue,
+///         identity_scope: IdentityScope::Entitlement,
+///         delivery_purpose: Some(DeliveryPurpose::Resale),
+///     },
+///     suite_expectations: None,
+/// };
+/// let entitlement_payload = KemAcceptancePayload {
+///     input_forms: KemInputSlotForms::Reissue {
+///         parameter_set_form: ParameterSetFormDescriptor::AlternativeDDualEntitlement,
+///         source_credential_form: CredentialProductFormDescriptor::AlternativeDDualEntitlement,
+///         source_single_use_scope: SingleUseScope::EntitlementScope,
+///         identity_binding: KemIdentityBindingForm::EntitlementToken {
+///             deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///             entitlement_id_form: EntitlementIdFormDescriptor::ProtocolBytes64,
+///         },
+///     },
+///     single_use_input_form: None,
+/// };
+///
+/// // Act
+/// let asset_outputs = accept_kem_forms(&deps, asset_params, asset_payload)?;
+/// let entitlement_outputs = accept_kem_forms(&deps, entitlement_params, entitlement_payload)?;
+///
+/// // Assert
+/// assert_eq!(
+///     asset_outputs,
+///     KemOutputSlotForms::Reissue {
+///         reissued_credential_form: CredentialProductFormDescriptor::C12MpCat5Asset,
+///         reissue_witness_form: ReissueWitnessFormDescriptor::C12MpCat5AssetTransfer,
+///     }
+/// );
+/// assert_eq!(
+///     entitlement_outputs,
+///     KemOutputSlotForms::Reissue {
+///         reissued_credential_form:
+///             CredentialProductFormDescriptor::AlternativeDDualEntitlement,
+///         reissue_witness_form:
+///             ReissueWitnessFormDescriptor::AlternativeDDualEntitlementTransfer,
+///     }
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// ```
+/// // Covers: CD-08, IC-05, BRANCH-ACCEPT-REFUSE-HOLDER-GRANT-ENTITLEMENT-SCOPE
+/// // Contract: accept_kem_forms refuses holder-assisted DeliveryPurpose::Grant authorship under IdentityScope::Entitlement across classical C11a and hybrid Alternative D suites.
+/// // Arrange: DualC12Bls12_381 Reissue Grant under IdentityScope::Entitlement.
+/// // Act: evaluate accept_kem_forms on the entitlement grant request.
+/// // Assert: returns Err(KemCompositionRefusal::HolderAssistedGrantUnderEntitlementScope) requiring IdentityScope::Asset.
+/// use boundary_wrappers::single_use_wrapper::SingleUseScope;
+/// use kem_port::acceptance::{
+///     KemAcceptanceDeps, KemAcceptanceParams, KemAcceptancePayload, KemCompositionRefusal,
+///     accept_kem_forms,
+/// };
+/// use kem_port::declaration::{
+///     KemIdentifier, KemIdentityBindingForm, KemInputSlotForms, KemOperation,
+///     KemStagePlanParams,
+/// };
+/// use protocol_products::credential_forms::{
+///     CredentialForm, CredentialProductFormDescriptor, IdentityScope,
+///     ParameterSetFormDescriptor,
+/// };
+/// use protocol_products::delivery_statements::DeliveryPurpose;
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, EntitlementIdFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let deps = KemAcceptanceDeps {};
+/// let params = KemAcceptanceParams {
+///     declaration: KemIdentifier::DualC12Bls12_381.canonical_declaration()?,
+///     plan_params: KemStagePlanParams {
+///         operation: KemOperation::Reissue,
+///         identity_scope: IdentityScope::Entitlement,
+///         delivery_purpose: Some(DeliveryPurpose::Grant),
+///     },
+///     suite_expectations: None,
+/// };
+/// let payload = KemAcceptancePayload {
+///     input_forms: KemInputSlotForms::Reissue {
+///         parameter_set_form: ParameterSetFormDescriptor::AlternativeDDualEntitlement,
+///         source_credential_form: CredentialProductFormDescriptor::AlternativeDDualEntitlement,
+///         source_single_use_scope: SingleUseScope::EntitlementScope,
+///         identity_binding: KemIdentityBindingForm::EntitlementToken {
+///             deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///             entitlement_id_form: EntitlementIdFormDescriptor::EvmUint256,
+///         },
+///     },
+///     single_use_input_form: None,
+/// };
+///
+/// // Act
+/// let refusal = accept_kem_forms(&deps, params, payload);
+///
+/// // Assert
+/// assert_eq!(
+///     refusal,
+///     Err(KemCompositionRefusal::HolderAssistedGrantUnderEntitlementScope {
+///         identifier: KemIdentifier::DualC12Bls12_381,
+///         operation: KemOperation::Reissue,
+///         identity_scope: IdentityScope::Entitlement,
+///         credential_form: CredentialForm::AlternativeDDualEntitlement,
+///         attempted_purpose: DeliveryPurpose::Grant,
+///         required_grant_scope: IdentityScope::Asset,
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_kem_forms(
+    _deps: &KemAcceptanceDeps,
+    params: KemAcceptanceParams,
+    payload: KemAcceptancePayload,
+) -> KemAcceptanceReturn {
+    let identifier = params.declaration.identifier();
+    let operation = params.plan_params.operation;
+    let identity_scope = params.plan_params.identity_scope;
+
+    if !params.plan_params.admits_operation_purpose() {
+        return Err(KemCompositionRefusal::InvalidOperationDeliveryPurpose {
+            identifier,
+            operation,
+            attempted_purpose: params.plan_params.delivery_purpose,
+        });
+    }
+
+    let provided_slots_operation = payload.input_forms.operation();
+    if provided_slots_operation != operation {
+        return Err(KemCompositionRefusal::OperationInputSlotsDisagreement {
+            identifier,
+            planned_operation: operation,
+            provided_slots_operation,
+        });
+    }
+
+    let credential_form = params
+        .declaration
+        .resolve_credential_form(identity_scope)
+        .map_err(KemCompositionRefusal::Declaration)?;
+
+    if params
+        .plan_params
+        .is_holder_assisted_grant_under_entitlement_scope()
+        && !params
+            .declaration
+            .supported_scopes()
+            .admits_holder_assisted_grant_for_scope(identity_scope)
+        && !credential_form.admits_holder_assisted_grant()
+    {
+        return Err(
+            KemCompositionRefusal::HolderAssistedGrantUnderEntitlementScope {
+                identifier,
+                operation,
+                identity_scope,
+                credential_form,
+                attempted_purpose: DeliveryPurpose::Grant,
+                required_grant_scope: IdentityScope::Asset,
+            },
+        );
+    }
+
+    if let Some(expectations) = params.suite_expectations {
+        check_suite_expectations(&params.declaration, credential_form, expectations)?;
+    }
+
+    check_input_slot_forms(
+        &params.declaration,
+        credential_form,
+        identity_scope,
+        params.suite_expectations,
+        payload.input_forms,
+    )?;
+
+    if let Some(single_use_form) = payload.single_use_input_form {
+        check_single_use_wrapper(
+            identifier,
+            operation,
+            identity_scope,
+            credential_form,
+            single_use_form,
+        )?;
+    }
+
+    match identity_scope {
+        IdentityScope::Asset => Ok(KemOutputSlotForms::resolve_for_operation(
+            operation,
+            credential_form,
+        )),
+        IdentityScope::Entitlement => Ok(KemOutputSlotForms::resolve_for_operation(
+            operation,
+            credential_form,
+        )),
+    }
+}
