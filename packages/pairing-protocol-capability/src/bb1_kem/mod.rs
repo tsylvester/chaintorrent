@@ -145,3 +145,151 @@
 //!
 //! Branches (canonical closed-set ordering across `Bb1KemIdentifierDomain`, `Bb1ReissuePurpose`, `Bb1CoinRole`, and `#[cfg(any(test, feature = "test-support"))]` `Bb1KemConformanceCheck`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `Bb1KemIdentifierDomain`, `Bb1ReissuePurpose`, `Bb1CoinRole`, or `Bb1KemConformanceCheck` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag` on `Bb1KemIdentifierDomain`, `Bb1ReissuePurpose`, and `Bb1CoinRole`) order matching its `ALL` slice. Dependency: none. Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod capability_capsules;
+mod capability_credentials;
+mod capability_decapsulate;
+mod capability_identity;
+mod capability_reissue;
+mod capability_setup_and_identity;
+mod identifiers_and_errors;
+mod interface;
+mod interface_capability;
+mod interface_types;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_capsule_and_conformance_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_proxy;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs_and_errors;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_params_and_payloads;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_capsule_and_conformance;
+#[cfg(test)]
+mod test_collaborators;
+#[cfg(test)]
+mod test_collaborators_codec;
+#[cfg(test)]
+mod test_conformance_runner;
+#[cfg(test)]
+mod test_identity_binding;
+#[cfg(test)]
+mod test_issuance_and_reissue;
+#[cfg(test)]
+mod test_parameter_set_decode;
+#[cfg(test)]
+mod test_reissue_and_check_credential;
+#[cfg(test)]
+mod test_scalar_hasher;
+#[cfg(test)]
+mod test_setup_and_identity;
+
+pub use self::interface::{
+    BB1_ASSET_IDENTITY_DOMAIN_TAG, BB1_ENTITLEMENT_IDENTITY_DOMAIN_TAG,
+    BLS12_381_COMPRESSED_BB1_CAPSULE_BYTES, BN254_COMPRESSED_BB1_CAPSULE_BYTES, Bb1CoinRole,
+    Bb1CoinRoleAdmissionReturn, Bb1IssueError, Bb1KemCapability, Bb1KemCapabilityConstructorParams,
+    Bb1KemCapabilityTryNewReturn, Bb1KemError, Bb1KemIdentifierDomain,
+    Bb1KemIdentifierDomainAdmissionReturn, Bb1ReissueError, Bb1ReissuePurpose,
+    Bb1ReissuePurposeAdmissionReturn, MAX_BB1_IDENTITY_COMPONENT_BYTES,
+    MIN_BB1_IDENTITY_COMPONENT_BYTES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    Bb1KemConformanceCheck, Bb1KemConformanceDeps, Bb1KemConformanceError, Bb1KemConformanceFn,
+    Bb1KemConformanceParams, Bb1KemConformancePayload, Bb1KemConformanceReturn,
+    Bb1KemConformanceSuccessReturn,
+};
+pub use self::interface_capability::{
+    Bb1BindIdentityParams, Bb1BindIdentityPayload, Bb1BindIdentityReturn, Bb1CheckCapsuleParams,
+    Bb1CheckCapsulePayload, Bb1CheckCapsuleReturn, Bb1CheckCredentialParams,
+    Bb1CheckCredentialPayload, Bb1CheckCredentialReturn, Bb1DecapsulateMaterialParams,
+    Bb1DecapsulateMaterialPayload, Bb1DecapsulateMaterialReturn, Bb1DecapsulateParams,
+    Bb1DecapsulatePayload, Bb1DecapsulateReturn, Bb1DeclarationParams, Bb1DeclarationPayload,
+    Bb1DecodeParameterSetParams, Bb1DecodeParameterSetPayload, Bb1DecodeParameterSetReturn,
+    Bb1EncapsulateMaterialParams, Bb1EncapsulateMaterialPayload, Bb1EncapsulateMaterialReturn,
+    Bb1EncapsulateParams, Bb1EncapsulatePayload, Bb1EncapsulateReturn, Bb1HashAlgorithmParams,
+    Bb1HashAlgorithmPayload, Bb1IssueMaterialParams, Bb1IssueMaterialPayload,
+    Bb1IssueMaterialReturn, Bb1IssueParams, Bb1IssuePayload, Bb1IssueReturn,
+    Bb1ReissueMaterialParams, Bb1ReissueMaterialPayload, Bb1ReissueMaterialReturn,
+    Bb1ReissueParams, Bb1ReissuePayload, Bb1ReissueReturn, Bb1SealIssuanceSecretParams,
+    Bb1SealIssuanceSecretPayload, Bb1SealIssuanceSecretReturn, Bb1SetupParams, Bb1SetupPayload,
+    Bb1SetupReturn, IBb1KemCapability,
+};
+pub use self::interface_types::{
+    Bb1BoundIdentity, Bb1CapsuleRef, Bb1CheckCapsuleSuccessReturn, Bb1CheckCredentialSuccessReturn,
+    Bb1CredentialRef, Bb1DecapsulateSuccessReturn, Bb1DecapsulatedMaterial, Bb1DecodedParameterSet,
+    Bb1EncapsulateSuccessReturn, Bb1EncapsulatedMaterial, Bb1IdentityTarget, Bb1IssueSuccessReturn,
+    Bb1IssuedMaterial, Bb1PublicGeneratorsPayload, Bb1ReissueSuccessReturn, Bb1ReissuedMaterial,
+    Bb1SetupSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Bb1BoundIdentityOverrides, Bb1DecodedParameterSetOverrides,
+    Bb1KemCapabilityConstructorParamsOverrides, Bb1SetupSuccessReturnOverrides,
+    build_bb1_bound_identity, build_bb1_decoded_parameter_set, build_bb1_kem_capability,
+    build_bb1_kem_capability_constructor_params, build_bb1_setup_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_capsule_and_conformance_builders::{
+    Bb1CheckCapsuleParamsOverrides, Bb1CheckCapsulePayloadOverrides,
+    Bb1DecapsulateMaterialParamsOverrides, Bb1DecapsulateMaterialPayloadOverrides,
+    Bb1DecapsulateParamsOverrides, Bb1DecapsulatePayloadOverrides,
+    Bb1EncapsulateMaterialParamsOverrides, Bb1EncapsulateMaterialPayloadOverrides,
+    Bb1EncapsulateParamsOverrides, Bb1EncapsulatePayloadOverrides, Bb1KemConformanceDepsOverrides,
+    Bb1KemConformanceErrorOverrides, Bb1KemConformanceParamsOverrides,
+    Bb1KemConformancePayloadOverrides, Bb1KemConformanceSuccessReturnOverrides,
+    build_bb1_check_capsule_params, build_bb1_check_capsule_payload,
+    build_bb1_decapsulate_material_params, build_bb1_decapsulate_material_payload,
+    build_bb1_decapsulate_params, build_bb1_decapsulate_payload,
+    build_bb1_encapsulate_material_params, build_bb1_encapsulate_material_payload,
+    build_bb1_encapsulate_params, build_bb1_encapsulate_payload, build_bb1_kem_conformance_deps,
+    build_bb1_kem_conformance_error, build_bb1_kem_conformance_params,
+    build_bb1_kem_conformance_payload, build_bb1_kem_conformance_success_return,
+    mock_run_bb1_kem_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_bb1_kem_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs_and_errors::{
+    Bb1CheckCapsuleSuccessReturnOverrides, Bb1CheckCredentialSuccessReturnOverrides,
+    Bb1DecapsulateSuccessReturnOverrides, Bb1DecapsulatedMaterialOverrides,
+    Bb1EncapsulateSuccessReturnOverrides, Bb1EncapsulatedMaterialOverrides, Bb1IssueErrorOverrides,
+    Bb1IssueSuccessReturnOverrides, Bb1IssuedMaterialOverrides, Bb1ReissueErrorOverrides,
+    Bb1ReissueSuccessReturnOverrides, Bb1ReissuedMaterialOverrides,
+    build_bb1_check_capsule_success_return, build_bb1_check_credential_success_return,
+    build_bb1_decapsulate_success_return, build_bb1_decapsulated_material,
+    build_bb1_encapsulate_success_return, build_bb1_encapsulated_material, build_bb1_issue_error,
+    build_bb1_issue_success_return, build_bb1_issued_material, build_bb1_reissue_error,
+    build_bb1_reissue_success_return, build_bb1_reissued_material,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_params_and_payloads::{
+    Bb1BindIdentityParamsOverrides, Bb1BindIdentityPayloadOverrides,
+    Bb1CheckCredentialParamsOverrides, Bb1CheckCredentialPayloadOverrides,
+    Bb1DeclarationParamsOverrides, Bb1DeclarationPayloadOverrides,
+    Bb1DecodeParameterSetParamsOverrides, Bb1DecodeParameterSetPayloadOverrides,
+    Bb1HashAlgorithmParamsOverrides, Bb1HashAlgorithmPayloadOverrides,
+    Bb1IssueMaterialParamsOverrides, Bb1IssueMaterialPayloadOverrides, Bb1IssueParamsOverrides,
+    Bb1IssuePayloadOverrides, Bb1ReissueMaterialParamsOverrides,
+    Bb1ReissueMaterialPayloadOverrides, Bb1ReissueParamsOverrides, Bb1ReissuePayloadOverrides,
+    Bb1SealIssuanceSecretParamsOverrides, Bb1SealIssuanceSecretPayloadOverrides,
+    Bb1SetupParamsOverrides, Bb1SetupPayloadOverrides, build_bb1_bind_identity_params,
+    build_bb1_bind_identity_payload, build_bb1_check_credential_params,
+    build_bb1_check_credential_payload, build_bb1_declaration_params,
+    build_bb1_declaration_payload, build_bb1_decode_parameter_set_params,
+    build_bb1_decode_parameter_set_payload, build_bb1_hash_algorithm_params,
+    build_bb1_hash_algorithm_payload, build_bb1_issue_material_params,
+    build_bb1_issue_material_payload, build_bb1_issue_params, build_bb1_issue_payload,
+    build_bb1_reissue_material_params, build_bb1_reissue_material_payload,
+    build_bb1_reissue_params, build_bb1_reissue_payload, build_bb1_seal_issuance_secret_params,
+    build_bb1_seal_issuance_secret_payload, build_bb1_setup_params, build_bb1_setup_payload,
+};
