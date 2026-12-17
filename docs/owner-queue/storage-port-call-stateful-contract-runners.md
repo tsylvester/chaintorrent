@@ -3,7 +3,8 @@
 - **Kind:** conflicting planning sources / proposed correction
 - **Source:** `gen-storage-port-sub` (`generate` on `packages/storage-port/src/port_substitute/mod.rs`)
 - **Blocks:** `storage-port/port_substitute`, `storage-port/call` (build), `adapter-storage-redb`
-- **Status:** `open`
+- **Status:** `released`
+- **Resolution:** Released by owner (`approved, released`) for `correction` on `packages/storage-port/src/call/mod.rs` and subsequent `generate` on `storage-port/port_substitute`.
 
 ## Discovery
 
