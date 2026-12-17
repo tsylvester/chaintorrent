@@ -271,7 +271,7 @@ impl SettlementOutcomeEnvelope {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03@v3, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS
+    /// // Covers: XA-03@v4, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS
     /// // Contract: SettlementOutcomeEnvelope::try_new admits explicit record_version and non-empty strictly ascending output slots under a valid FencingToken.
     /// // Arrange: decode SettlementOutcomeRecordVersion::V1 from tag 1_u8 and construct one SettledOutputSlot at slot_index 0.
     /// // Act: construct SettlementOutcomeEnvelope via try_new and inspect record_version(), outcome_kind(), and settled_at_unix_millis().
@@ -399,7 +399,7 @@ impl SettlementOutcomeEnvelope {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03@v3, BRANCH-ENVELOPE-TRY-NEW-OBSERVED-SETTLEMENT-VALID@v2, BRANCH-ENVELOPE-NARROW-OUTPUT-PRODUCTS, BRANCH-ENVELOPE-NARROW-OBSERVED-SETTLEMENT
+    /// // Covers: XA-03@v4, BRANCH-ENVELOPE-TRY-NEW-OBSERVED-SETTLEMENT-VALID@v2, BRANCH-ENVELOPE-NARROW-OUTPUT-PRODUCTS, BRANCH-ENVELOPE-NARROW-OBSERVED-SETTLEMENT
     /// // Contract: SettlementOutcomeEnvelope::into_narrowing partitions validated OutputProducts and ObservedSettlement envelopes into SettlementOutcomeNarrowing without fallible re-validation.
     /// // Arrange: one validated OutputProducts envelope at 1_700_000_005_000 and one validated ObservedSettlement envelope observing NoEffectObserved at 1_700_000_004_000 and settling at 1_700_000_006_000.
     /// // Act: consume both envelopes via SettlementOutcomeEnvelope::into_narrowing.
@@ -500,7 +500,7 @@ impl ObservedSettlementOutcome {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03@v3, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-OUTCOME-TRY-NEW-VALID
+    /// // Covers: XA-03@v4, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-OUTCOME-TRY-NEW-VALID
     /// // Contract: ObservedSettlementOutcome::try_new admits causal settlement timestamps and exposes record_version, fencing_token, settled_at_unix_millis, and observation.
     /// // Arrange: construct an ObservedServiceSettlement at 1_700_000_003_000 with CounterpartyStateOccupied and advance FencingToken::initial() once.
     /// // Act: construct ObservedSettlementOutcome via try_new at 1_700_000_004_000 and read all four accessors.

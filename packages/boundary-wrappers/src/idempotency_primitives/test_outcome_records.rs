@@ -19,7 +19,7 @@ use super::mock::{
     build_settled_output_slot_constructor_params,
 };
 
-/// Covers: XA-03@v3, BRANCH-OUTCOME-KIND-SPELLING, BRANCH-OUTCOME-KIND-TAG, BRANCH-OUTCOME-KIND-FROM-TAG-VALID, BRANCH-OUTCOME-KIND-FROM-TAG-UNKNOWN
+/// Covers: XA-03@v4, BRANCH-OUTCOME-KIND-SPELLING, BRANCH-OUTCOME-KIND-TAG, BRANCH-OUTCOME-KIND-FROM-TAG-VALID, BRANCH-OUTCOME-KIND-FROM-TAG-UNKNOWN
 /// Contract: SettlementOutcomeKind maps its two closed variants to canonical spellings and tags 1..=2 and refuses unknown tags.
 /// Arrange: OutputProducts and ObservedServiceSettlement plus out-of-range tags 0_u8, 3_u8, and u8::MAX.
 /// Act: evaluate name(), tag(), valid from_tag(), and invalid from_tag().
@@ -66,7 +66,7 @@ fn settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches() {
     );
 } // settlement_outcome_kind_name_tag_and_from_tag_cover_all_branches
 
-/// Covers: XA-03@v3, BRANCH-CUSTODY-MODE-SPELLING, BRANCH-CUSTODY-MODE-TAG, BRANCH-CUSTODY-MODE-FROM-TAG-VALID, BRANCH-CUSTODY-MODE-FROM-TAG-UNKNOWN, BRANCH-CUSTODY-MODE-SINGLE-USE-TRUE, BRANCH-CUSTODY-MODE-SINGLE-USE-FALSE, BRANCH-CUSTODY-MODE-ENCRYPTED-TRUE, BRANCH-CUSTODY-MODE-ENCRYPTED-FALSE
+/// Covers: XA-03@v4, BRANCH-CUSTODY-MODE-SPELLING, BRANCH-CUSTODY-MODE-TAG, BRANCH-CUSTODY-MODE-FROM-TAG-VALID, BRANCH-CUSTODY-MODE-FROM-TAG-UNKNOWN, BRANCH-CUSTODY-MODE-SINGLE-USE-TRUE, BRANCH-CUSTODY-MODE-SINGLE-USE-FALSE, BRANCH-CUSTODY-MODE-ENCRYPTED-TRUE, BRANCH-CUSTODY-MODE-ENCRYPTED-FALSE
 /// Contract: OutputSlotCustodyMode maps its four variants to canonical spellings, tags 1..=4, single-use flags, and at-rest encryption flags, refusing unknown tags.
 /// Arrange: all four closed OutputSlotCustodyMode variants and invalid tags 0_u8, 5_u8, and u8::MAX.
 /// Act: evaluate name(), tag(), from_tag(), is_single_use(), and is_encrypted_at_rest().
@@ -126,7 +126,7 @@ fn output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches
     );
 } // output_slot_custody_mode_name_tag_from_tag_and_classifiers_cover_all_branches
 
-/// Covers: XA-03@v3, BRANCH-OBSERVED-FACT-KIND-SPELLING, BRANCH-OBSERVED-FACT-KIND-TAG, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-VALID, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-UNKNOWN
+/// Covers: XA-03@v4, BRANCH-OBSERVED-FACT-KIND-SPELLING, BRANCH-OBSERVED-FACT-KIND-TAG, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-VALID, BRANCH-OBSERVED-FACT-KIND-FROM-TAG-UNKNOWN
 /// Contract: ObservedSettlementFactKind maps its four closed variants to canonical spellings and tags 1..=4 and refuses unknown tags.
 /// Arrange: all four ObservedSettlementFactKind variants and invalid tags 0_u8, 5_u8, and u8::MAX.
 /// Act: evaluate name(), tag(), valid from_tag(), and invalid from_tag().
@@ -182,7 +182,7 @@ fn observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches() {
     );
 } // observed_settlement_fact_kind_name_tag_and_from_tag_cover_all_branches
 
-/// Covers: XA-03@v3, BRANCH-OUTPUT-SLOT-TRY-NEW-EMPTY, BRANCH-OUTPUT-SLOT-TRY-NEW-EXCEEDS-MAXIMUM
+/// Covers: XA-03@v4, BRANCH-OUTPUT-SLOT-TRY-NEW-EMPTY, BRANCH-OUTPUT-SLOT-TRY-NEW-EXCEEDS-MAXIMUM
 /// Contract: SettledOutputSlot::try_new refuses empty payloads and payloads exceeding MAX_OUTCOME_PAYLOAD_BYTE_LENGTH.
 /// Arrange: one SettledOutputSlotConstructorParams with empty encoded_bytes and one with MAX_OUTCOME_PAYLOAD_BYTE_LENGTH + 1 bytes.
 /// Act: invoke SettledOutputSlot::try_new on both parameter structs.
@@ -219,7 +219,7 @@ fn settled_output_slot_try_new_refuses_empty_and_oversized_payloads() {
     );
 } // settled_output_slot_try_new_refuses_empty_and_oversized_payloads
 
-/// Covers: XA-03@v3, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-OUTPUT-SLOT-INSPECT-INDEX, BRANCH-OUTPUT-SLOT-INSPECT-CUSTODY-MODE, BRANCH-OUTPUT-SLOT-INSPECT-BYTES
+/// Covers: XA-03@v4, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-OUTPUT-SLOT-INSPECT-INDEX, BRANCH-OUTPUT-SLOT-INSPECT-CUSTODY-MODE, BRANCH-OUTPUT-SLOT-INSPECT-BYTES
 /// Contract: SettledOutputSlot::try_new moves valid bounded payload bytes into SettledOutputSlot and exposes slot_index, custody_mode, and encoded_bytes.
 /// Arrange: SettledOutputSlotConstructorParams at slot_index 3, EncryptedSingleUseClaimOnce, and ciphertext bytes b"ciphertext-slot-3".
 /// Act: construct SettledOutputSlot via try_new and inspect all three accessors.
@@ -246,7 +246,7 @@ fn settled_output_slot_try_new_admits_bounded_payload_and_exposes_accessors() {
     assert_eq!(slot.encoded_bytes(), b"ciphertext-slot-3");
 } // settled_output_slot_try_new_admits_bounded_payload_and_exposes_accessors
 
-/// Covers: XA-03@v3, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-ZERO-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-EXCEEDS-MAXIMUM
+/// Covers: XA-03@v4, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-ZERO-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-EXCEEDS-MAXIMUM
 /// Contract: ObservedServiceSettlement::try_new refuses zero observation timestamps and fact slices exceeding MAX_OBSERVED_FACT_BYTE_LENGTH.
 /// Arrange: one ObservedServiceSettlementConstructorParams with observed_at_unix_millis 0 and one with MAX_OBSERVED_FACT_BYTE_LENGTH + 1 bytes.
 /// Act: invoke ObservedServiceSettlement::try_new on both parameter structs.
@@ -285,7 +285,7 @@ fn observed_service_settlement_try_new_refuses_zero_timestamp_and_oversized_fact
     );
 } // observed_service_settlement_try_new_refuses_zero_timestamp_and_oversized_fact
 
-/// Covers: XA-03@v3, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-SETTLEMENT-INSPECT-FACT-KIND, BRANCH-OBSERVED-SETTLEMENT-INSPECT-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-INSPECT-BYTES
+/// Covers: XA-03@v4, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-SETTLEMENT-INSPECT-FACT-KIND, BRANCH-OBSERVED-SETTLEMENT-INSPECT-TIMESTAMP, BRANCH-OBSERVED-SETTLEMENT-INSPECT-BYTES
 /// Contract: ObservedServiceSettlement::try_new admits empty and bounded non-secret fact bytes and exposes fact_kind, observed_at_unix_millis, and observed_fact_bytes.
 /// Arrange: one empty-bytes observation and one CounterpartyStateOccupied observation at 9_500 ms with b"remote-slot-occupied".
 /// Act: construct both ObservedServiceSettlement records via try_new and inspect all accessors.
@@ -326,7 +326,7 @@ fn observed_service_settlement_try_new_admits_empty_and_bounded_fact_and_exposes
     );
 } // observed_service_settlement_try_new_admits_empty_and_bounded_fact_and_exposes_accessors
 
-/// Covers: XA-03@v3, BRANCH-OUTCOME-VERSION-SPELLING, BRANCH-OUTCOME-VERSION-TAG, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTCOME-VERSION-FROM-TAG-UNKNOWN
+/// Covers: XA-03@v4, BRANCH-OUTCOME-VERSION-SPELLING, BRANCH-OUTCOME-VERSION-TAG, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTCOME-VERSION-FROM-TAG-UNKNOWN
 /// Contract: SettlementOutcomeRecordVersion maps retained V1 to canonical spelling "v1" and framing tag 1_u8, admits tag 1_u8 via from_tag, and refuses unrecognized tags fail-closed.
 /// Arrange: closed variant SettlementOutcomeRecordVersion::V1 and unrecognized framing tags 0_u8, 2_u8, and u8::MAX.
 /// Act: evaluate name(), tag(), valid from_tag(1_u8), and invalid from_tag() across the unrecognized tags.
@@ -359,7 +359,7 @@ fn settlement_outcome_record_version_name_tag_and_from_tag_cover_all_branches() 
     );
 } // settlement_outcome_record_version_name_tag_and_from_tag_cover_all_branches
 
-/// Covers: XA-03@v3, BRANCH-OBSERVED-OUTCOME-TRY-NEW-ZERO-TIMESTAMP, BRANCH-OBSERVED-OUTCOME-TRY-NEW-PRECEDES-OBSERVATION
+/// Covers: XA-03@v4, BRANCH-OBSERVED-OUTCOME-TRY-NEW-ZERO-TIMESTAMP, BRANCH-OBSERVED-OUTCOME-TRY-NEW-PRECEDES-OBSERVATION
 /// Contract: ObservedSettlementOutcome::try_new refuses zero settlement timestamps and settlement timestamps preceding the underlying service observation timestamp.
 /// Arrange: table of two invalid ObservedSettlementOutcomeConstructorParams cases covering settled_at_unix_millis 0_u64 and settled_at_unix_millis 8_999_u64 preceding observed_at_unix_millis 9_000_u64.
 /// Act: invoke ObservedSettlementOutcome::try_new on each invalid parameter case.
@@ -408,7 +408,7 @@ fn observed_settlement_outcome_try_new_refuses_zero_and_pre_observation_timestam
     }
 } // observed_settlement_outcome_try_new_refuses_zero_and_pre_observation_timestamps
 
-/// Covers: XA-03@v3, BRANCH-OBSERVED-OUTCOME-TRY-NEW-VALID
+/// Covers: XA-03@v4, BRANCH-OBSERVED-OUTCOME-TRY-NEW-VALID
 /// Contract: ObservedSettlementOutcome::try_new admits settlement timestamps at or after observation and exposes record_version, fencing_token, settled_at_unix_millis, and observation.
 /// Arrange: default built ObservedSettlementOutcome alongside constructor params with FencingToken sequence 19_u64, equal 12_000_u64 observation and settlement timestamps, DeadlineElapsedUnfulfilled, and b"deadline-window-expired".
 /// Act: construct ObservedSettlementOutcome via try_new and read record_version(), fencing_token(), settled_at_unix_millis(), and observation().

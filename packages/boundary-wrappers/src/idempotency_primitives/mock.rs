@@ -8,8 +8,10 @@ use crate::secret_wrapper::{
 
 use super::interface::{
     CORRELATION_ID_BYTE_LENGTH, ChildIdempotencyKeyParams, CompositeInputFingerprintParams,
-    FencingToken, FencingTokenConstructorParams, INITIAL_FENCING_TOKEN_VALUE, IdempotencyScopeKind,
-    InputFingerprint, InputFingerprintConstructorParams, ObservedServiceSettlement,
+    ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKey,
+    ExecutionStageIdempotencyKeyConstructorParams, FencingToken, FencingTokenConstructorParams,
+    INITIAL_FENCING_TOKEN_VALUE, IdempotencyScopeKind, InputFingerprint,
+    InputFingerprintConstructorParams, ObservedServiceSettlement,
     ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
     ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams, OutputSlotCustodyMode,
     STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SecretInputFingerprintParams, SettledOutputSlot,
@@ -78,6 +80,53 @@ pub fn build_stage_idempotency_key(
 ) -> StageIdempotencyKey {
     StageIdempotencyKey::try_new(build_stage_idempotency_key_constructor_params(overrides)).expect(
         "built StageIdempotencyKeyConstructorParams satisfy non-zero identity and timestamp invariants",
+    )
+}
+
+/// Optional field overrides for [`build_execution_stage_idempotency_key_constructor_params`] and [`build_execution_stage_idempotency_key`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ExecutionStageIdempotencyKeyConstructorParamsOverrides {
+    /// Optional replacement [`ExecutionIdempotencyScopeKind`].
+    pub scope_kind: Option<ExecutionIdempotencyScopeKind>,
+    /// Optional replacement `32`-byte correlation identifier.
+    pub correlation_id: Option<[u8; CORRELATION_ID_BYTE_LENGTH]>,
+    /// Optional replacement `64`-byte stage or call identity digest.
+    pub stage_identity_digest: Option<[u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH]>,
+    /// Optional replacement clock-issued Unix timestamp in milliseconds.
+    pub issued_at_unix_millis: Option<u64>,
+}
+
+/// Builds a valid [`ExecutionStageIdempotencyKeyConstructorParams`] instance with documented defaults and field overrides.
+#[must_use]
+pub fn build_execution_stage_idempotency_key_constructor_params(
+    overrides: ExecutionStageIdempotencyKeyConstructorParamsOverrides,
+) -> ExecutionStageIdempotencyKeyConstructorParams {
+    ExecutionStageIdempotencyKeyConstructorParams {
+        scope_kind: overrides
+            .scope_kind
+            .unwrap_or(ExecutionIdempotencyScopeKind::StageExecution),
+        correlation_id: overrides
+            .correlation_id
+            .unwrap_or([DEFAULT_CORRELATION_ID_FILL_BYTE; CORRELATION_ID_BYTE_LENGTH]),
+        stage_identity_digest: overrides
+            .stage_identity_digest
+            .unwrap_or([DEFAULT_STAGE_DIGEST_FILL_BYTE; STAGE_IDENTITY_DIGEST_BYTE_LENGTH]),
+        issued_at_unix_millis: overrides
+            .issued_at_unix_millis
+            .unwrap_or(DEFAULT_ISSUED_AT_UNIX_MILLIS),
+    }
+}
+
+/// Builds a valid real [`ExecutionStageIdempotencyKey`] instance from [`build_execution_stage_idempotency_key_constructor_params`].
+#[must_use]
+pub fn build_execution_stage_idempotency_key(
+    overrides: ExecutionStageIdempotencyKeyConstructorParamsOverrides,
+) -> ExecutionStageIdempotencyKey {
+    ExecutionStageIdempotencyKey::try_new(build_execution_stage_idempotency_key_constructor_params(
+        overrides,
+    ))
+    .expect(
+        "built ExecutionStageIdempotencyKeyConstructorParams satisfy non-zero identity and timestamp invariants",
     )
 }
 

@@ -5,14 +5,16 @@
 use std::collections::BTreeSet;
 
 use super::interface::{
-    CORRELATION_ID_BYTE_LENGTH, FencingTokenComparison, IdempotencyPrimitiveError,
-    IdempotencyScopeKind, MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH, MIN_ISSUED_AT_UNIX_MILLIS,
-    ObservedSettlementFactKind, OutputSlotCustodyMode, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
-    SettlementOutcomeKind, SettlementOutcomeRecordVersion, StageIdempotencyKey,
+    CORRELATION_ID_BYTE_LENGTH, ExecutionIdempotencyScopeKind, FencingTokenComparison,
+    IdempotencyPrimitiveError, IdempotencyScopeKind, MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH,
+    MIN_ISSUED_AT_UNIX_MILLIS, ObservedSettlementFactKind, OutputSlotCustodyMode,
+    STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SettlementOutcomeKind, SettlementOutcomeRecordVersion,
+    StageIdempotencyKey, StageIdempotencyKeyNarrowing,
 };
 use super::mock::{
-    ChildIdempotencyKeyParamsOverrides, StageIdempotencyKeyConstructorParamsOverrides,
-    build_child_idempotency_key_params, build_stage_idempotency_key,
+    ChildIdempotencyKeyParamsOverrides, ExecutionStageIdempotencyKeyConstructorParamsOverrides,
+    StageIdempotencyKeyConstructorParamsOverrides, build_child_idempotency_key_params,
+    build_execution_stage_idempotency_key, build_stage_idempotency_key,
     build_stage_idempotency_key_constructor_params,
 };
 
@@ -24,7 +26,7 @@ const ALL_SCOPE_KINDS: [IdempotencyScopeKind; 5] = [
     IdempotencyScopeKind::SagaFinalizer,
 ];
 
-/// Covers: XA-03@v3, BRANCH-SCOPE-KIND-SPELLING
+/// Covers: XA-03@v4, BRANCH-SCOPE-KIND-SPELLING
 /// Contract: IdempotencyScopeKind::name maps all five closed variants to distinct canonical snake-case spellings.
 /// Arrange: all five closed IdempotencyScopeKind variants in declaration order.
 /// Act: evaluate IdempotencyScopeKind::name across every variant.
@@ -52,7 +54,7 @@ fn scope_kind_name_maps_every_variant_to_distinct_canonical_spelling() {
     assert_eq!(unique.len(), 5);
 } // scope_kind_name_maps_every_variant_to_distinct_canonical_spelling
 
-/// Covers: XA-03@v3, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
+/// Covers: XA-03@v4, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
 /// Contract: IdempotencyScopeKind::tag maps each variant to 1_u8..=5_u8 and IdempotencyScopeKind::from_tag round-trips each tag.
 /// Arrange: all five closed IdempotencyScopeKind variants.
 /// Act: read tag() for every variant and pass each tag into IdempotencyScopeKind::from_tag.
@@ -82,7 +84,7 @@ fn scope_kind_tag_and_from_tag_round_trip_all_closed_variants() {
     );
 } // scope_kind_tag_and_from_tag_round_trip_all_closed_variants
 
-/// Covers: XA-03@v3, BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN
+/// Covers: XA-03@v4, BRANCH-SCOPE-KIND-FROM-TAG-UNKNOWN
 /// Contract: IdempotencyScopeKind::from_tag refuses zero and out-of-range framing tags with UnknownScopeKindTag.
 /// Arrange: unrecognized tag bytes 0_u8, 6_u8, and 255_u8 paired with their expected UnknownScopeKindTag errors.
 /// Act: call IdempotencyScopeKind::from_tag on each unrecognized tag byte.
@@ -117,7 +119,7 @@ fn scope_kind_from_tag_refuses_zero_and_out_of_range_tags() {
     }
 } // scope_kind_from_tag_refuses_zero_and_out_of_range_tags
 
-/// Covers: XA-03@v3, BRANCH-KEY-TRY-NEW-ZERO-CORRELATION-ID, BRANCH-KEY-TRY-NEW-ZERO-STAGE-DIGEST, BRANCH-KEY-TRY-NEW-ZERO-ISSUE-TIMESTAMP
+/// Covers: XA-03@v4, BRANCH-KEY-TRY-NEW-ZERO-CORRELATION-ID, BRANCH-KEY-TRY-NEW-ZERO-STAGE-DIGEST, BRANCH-KEY-TRY-NEW-ZERO-ISSUE-TIMESTAMP
 /// Contract: StageIdempotencyKey::try_new refuses all-zero correlation_id, all-zero stage_identity_digest, and zero issue timestamp.
 /// Arrange: table of constructor params overriding correlation_id to all zeros, stage_identity_digest to all zeros, and issued_at_unix_millis to 0.
 /// Act: call StageIdempotencyKey::try_new on each invalid parameter case.
@@ -167,7 +169,7 @@ fn stage_idempotency_key_try_new_refuses_invalid_inputs() {
     }
 } // stage_idempotency_key_try_new_refuses_invalid_inputs
 
-/// Covers: XA-03@v3, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-INSPECT-SCOPE-KIND, BRANCH-KEY-INSPECT-CORRELATION-ID, BRANCH-KEY-INSPECT-STAGE-DIGEST, BRANCH-KEY-INSPECT-ISSUED-AT
+/// Covers: XA-03@v4, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-INSPECT-SCOPE-KIND, BRANCH-KEY-INSPECT-CORRELATION-ID, BRANCH-KEY-INSPECT-STAGE-DIGEST, BRANCH-KEY-INSPECT-ISSUED-AT
 /// Contract: StageIdempotencyKey::try_new admits valid boundaries and exposes scope_kind, correlation_id, stage_identity_digest, and issued_at_unix_millis.
 /// Arrange: valid constructor params at SagaRun, distinct non-zero byte arrays, and MIN_ISSUED_AT_UNIX_MILLIS.
 /// Act: construct StageIdempotencyKey via try_new and inspect all four accessor methods.
@@ -199,7 +201,7 @@ fn stage_idempotency_key_try_new_admits_valid_params_and_exposes_fields() {
     assert_eq!(key.issued_at_unix_millis(), 1_u64);
 } // stage_idempotency_key_try_new_admits_valid_params_and_exposes_fields
 
-/// Covers: XA-03@v3, BRANCH-KEY-DERIVE-CHILD-INVALID-SCOPE, BRANCH-KEY-DERIVE-CHILD-EMPTY-LABEL, BRANCH-KEY-DERIVE-CHILD-LABEL-EXCEEDS-MAXIMUM, BRANCH-KEY-DERIVE-CHILD-ZERO-TIMESTAMP, BRANCH-KEY-DERIVE-CHILD-TIMESTAMP-PRECEDES-PARENT
+/// Covers: XA-03@v4, BRANCH-KEY-DERIVE-CHILD-INVALID-SCOPE, BRANCH-KEY-DERIVE-CHILD-EMPTY-LABEL, BRANCH-KEY-DERIVE-CHILD-LABEL-EXCEEDS-MAXIMUM, BRANCH-KEY-DERIVE-CHILD-ZERO-TIMESTAMP, BRANCH-KEY-DERIVE-CHILD-TIMESTAMP-PRECEDES-PARENT
 /// Contract: StageIdempotencyKey::derive_child refuses SagaRun child scope, empty or oversized labels, zero timestamps, and timestamps preceding the parent.
 /// Arrange: parent key issued at 5_000 ms and five invalid ChildIdempotencyKeyParams cases covering each precondition failure.
 /// Act: call parent.derive_child on each invalid parameter case.
@@ -272,7 +274,7 @@ fn stage_idempotency_key_derive_child_refuses_invalid_parameters() {
     }
 } // stage_idempotency_key_derive_child_refuses_invalid_parameters
 
-/// Covers: XA-03@v3, BRANCH-KEY-DERIVE-CHILD-SUCCESS
+/// Covers: XA-03@v4, BRANCH-KEY-DERIVE-CHILD-SUCCESS
 /// Contract: StageIdempotencyKey::derive_child derives a deterministic KMAC256 child key bound to parent identity, scope, timestamp, child scope, and label.
 /// Arrange: base parent key and counterparty parent keys varying scope_kind, stage_identity_digest, and issued_at_unix_millis, plus child params at boundary label length and varying child scope/label.
 /// Act: derive child keys across base, repeated, max-label, and perturbed parent/child inputs.
@@ -396,34 +398,94 @@ fn stage_idempotency_key_derive_child_produces_domain_separated_child_key() {
     );
 } // stage_idempotency_key_derive_child_produces_domain_separated_child_key
 
-/// Covers: XA-03@v3, BRANCH-CLOSED-SET-ORDER
-/// Contract: all six closed-set enums in idempotency_primitives satisfy strictly ascending Ord and tag order across ALL and preserve sequence in BTreeSet.
-/// Arrange: ALL arrays for IdempotencyScopeKind, FencingTokenComparison, SettlementOutcomeRecordVersion, SettlementOutcomeKind, OutputSlotCustodyMode, and ObservedSettlementFactKind.
-/// Act: verify pairwise Ord and tag monotonicity across ALL and collect each ALL array into a BTreeSet.
-/// Assert: every ALL array has strictly ascending Ord and tag values and matches BTreeSet iteration order with identical cardinality.
+/// Covers: XA-03@v4, BRANCH-CLOSED-SET-ORDER@v2
+/// Contract: all seven unit closed-set enums and StageIdempotencyKeyNarrowing satisfy strictly ascending canonical Ord, tag/widening order, and BTreeSet iteration order.
+/// Arrange: ALL arrays for IdempotencyScopeKind, ExecutionIdempotencyScopeKind, FencingTokenComparison, SettlementOutcomeRecordVersion, SettlementOutcomeKind, OutputSlotCustodyMode, and ObservedSettlementFactKind, plus four scrambled StageIdempotencyKeyNarrowing values across SagaRun and Execution arms.
+/// Act: verify pairwise Ord, tag, and into_scope_kind monotonicity across ALL and collect each ALL array and the scrambled narrowing array into a BTreeSet.
+/// Assert: every ALL array has strictly ascending Ord and tag/widened order matching BTreeSet iteration order, and StageIdempotencyKeyNarrowing orders SagaRun ahead of Execution while ordering same-arm values strictly by their inner key.
 #[test]
 fn closed_sets_satisfy_canonical_ord_tag_and_btreeset_ordering() {
     // Arrange
     let scope_all = IdempotencyScopeKind::ALL;
+    let exec_scope_all = ExecutionIdempotencyScopeKind::ALL;
     let comparison_all = FencingTokenComparison::ALL;
     let version_all = SettlementOutcomeRecordVersion::ALL;
     let kind_all = SettlementOutcomeKind::ALL;
     let custody_all = OutputSlotCustodyMode::ALL;
     let fact_all = ObservedSettlementFactKind::ALL;
 
+    let saga_early = StageIdempotencyKeyNarrowing::SagaRun(build_stage_idempotency_key(
+        StageIdempotencyKeyConstructorParamsOverrides {
+            scope_kind: Some(IdempotencyScopeKind::SagaRun),
+            correlation_id: Some([0x20_u8; CORRELATION_ID_BYTE_LENGTH]),
+            issued_at_unix_millis: Some(1_000_u64),
+            ..Default::default()
+        },
+    ));
+    let saga_later = StageIdempotencyKeyNarrowing::SagaRun(build_stage_idempotency_key(
+        StageIdempotencyKeyConstructorParamsOverrides {
+            scope_kind: Some(IdempotencyScopeKind::SagaRun),
+            correlation_id: Some([0xF0_u8; CORRELATION_ID_BYTE_LENGTH]),
+            issued_at_unix_millis: Some(9_000_u64),
+            ..Default::default()
+        },
+    ));
+    let exec_early =
+        StageIdempotencyKeyNarrowing::Execution(build_execution_stage_idempotency_key(
+            ExecutionStageIdempotencyKeyConstructorParamsOverrides {
+                scope_kind: Some(ExecutionIdempotencyScopeKind::StageExecution),
+                correlation_id: Some([0x01_u8; CORRELATION_ID_BYTE_LENGTH]),
+                issued_at_unix_millis: Some(1_u64),
+                ..Default::default()
+            },
+        ));
+    let exec_later =
+        StageIdempotencyKeyNarrowing::Execution(build_execution_stage_idempotency_key(
+            ExecutionStageIdempotencyKeyConstructorParamsOverrides {
+                scope_kind: Some(ExecutionIdempotencyScopeKind::SagaFinalizer),
+                correlation_id: Some([0x02_u8; CORRELATION_ID_BYTE_LENGTH]),
+                issued_at_unix_millis: Some(2_u64),
+                ..Default::default()
+            },
+        ));
+    let scrambled_narrowings = [exec_later, saga_later, exec_early, saga_early];
+
     // Act
     let scope_set: BTreeSet<IdempotencyScopeKind> = scope_all.into_iter().collect();
+    let exec_scope_set: BTreeSet<ExecutionIdempotencyScopeKind> =
+        exec_scope_all.into_iter().collect();
     let comparison_set: BTreeSet<FencingTokenComparison> = comparison_all.into_iter().collect();
     let version_set: BTreeSet<SettlementOutcomeRecordVersion> = version_all.into_iter().collect();
     let kind_set: BTreeSet<SettlementOutcomeKind> = kind_all.into_iter().collect();
     let custody_set: BTreeSet<OutputSlotCustodyMode> = custody_all.into_iter().collect();
     let fact_set: BTreeSet<ObservedSettlementFactKind> = fact_all.into_iter().collect();
+    let narrowing_set: BTreeSet<StageIdempotencyKeyNarrowing> =
+        scrambled_narrowings.into_iter().collect();
 
     // Assert
     assert!(scope_all.windows(2).all(|w| w[0] < w[1]));
     assert!(scope_all.windows(2).all(|w| w[0].tag() < w[1].tag()));
     assert_eq!(scope_set.len(), scope_all.len());
     assert!(scope_set.into_iter().eq(scope_all));
+
+    assert!(exec_scope_all.windows(2).all(|w| w[0] < w[1]));
+    assert!(
+        exec_scope_all
+            .windows(2)
+            .all(|w| w[0].into_scope_kind() < w[1].into_scope_kind())
+    );
+    assert_eq!(exec_scope_set.len(), exec_scope_all.len());
+    assert!(exec_scope_set.into_iter().eq(exec_scope_all));
+
+    assert!(saga_early < saga_later);
+    assert!(saga_later < exec_early);
+    assert!(exec_early < exec_later);
+    assert_eq!(narrowing_set.len(), 4);
+    assert!(
+        narrowing_set
+            .into_iter()
+            .eq([saga_early, saga_later, exec_early, exec_later])
+    );
 
     assert!(comparison_all.windows(2).all(|w| w[0] < w[1]));
     assert!(comparison_all.windows(2).all(|w| w[0].tag() < w[1].tag()));

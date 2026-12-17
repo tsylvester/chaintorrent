@@ -1,6 +1,14 @@
 //! Public idempotency-key, fencing-token, input-fingerprint, settlement outcome-record, constant, and typed error surface for [`super`].
 
-use crate::secret_wrapper::{KeyedDigest, SecretWrapper, SecretWrapperError};
+use crate::secret_wrapper::{KeyedDigest, SecretWrapper};
+
+pub use super::interface_error::{
+    ExecutionStageIdempotencyKeyReturn, FencingTokenReturn, IdempotencyPrimitiveError,
+    IdempotencyScopeKindReturn, InputFingerprintReturn, ObservedServiceSettlementReturn,
+    ObservedSettlementFactKindReturn, ObservedSettlementOutcomeReturn, OutputSlotCustodyModeReturn,
+    SettledOutputSlotReturn, SettlementOutcomeEnvelopeReturn, SettlementOutcomeKindReturn,
+    SettlementOutcomeRecordVersionReturn, StageIdempotencyKeyReturn,
+};
 
 /// Fixed byte length of [`StageIdempotencyKey`] correlation identifiers (`32`).
 pub const CORRELATION_ID_BYTE_LENGTH: usize = 32;
@@ -40,7 +48,7 @@ pub const MAX_SETTLED_OUTPUT_SLOTS: usize = 16;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, BRANCH-SCOPE-KIND-SPELLING, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
+/// // Covers: XA-03@v4, BRANCH-SCOPE-KIND-SPELLING, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
 /// // Contract: IdempotencyScopeKind maps each closed variant to a canonical spelling and round-trips its nonzero framing tag.
 /// // Arrange: IdempotencyScopeKind::StageExecution.
 /// // Act: read name(), read tag(), and decode via IdempotencyScopeKind::from_tag.
@@ -110,6 +118,50 @@ pub struct StageIdempotencyKey {
     pub(super) issued_at_unix_millis: u64,
 }
 
+/// Closed non-[`IdempotencyScopeKind::SagaRun`] execution-scope subset classifying stage executions, inner family calls, compensations, and finalizers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ExecutionIdempotencyScopeKind {
+    /// Primary DAG stage execution scope.
+    StageExecution,
+    /// Inner irreversible family call derived from an enclosing stage key.
+    InnerFamilyCall,
+    /// Reverse-topological saga compensation derived from an enclosing key.
+    SagaCompensation,
+    /// Post-refusal-window saga finalizer derived from an enclosing key.
+    SagaFinalizer,
+}
+
+/// Constructor parameters for [`ExecutionStageIdempotencyKey::try_new`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ExecutionStageIdempotencyKeyConstructorParams {
+    /// Closed non-`SagaRun` execution scope classified by [`ExecutionIdempotencyScopeKind`].
+    pub scope_kind: ExecutionIdempotencyScopeKind,
+    /// Non-zero `32`-byte correlation identifier shared across a run and its derived child keys.
+    pub correlation_id: [u8; CORRELATION_ID_BYTE_LENGTH],
+    /// Non-zero `64`-byte stage or derived child call identity digest.
+    pub stage_identity_digest: [u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+    /// Clock-issued Unix timestamp in milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
+    pub issued_at_unix_millis: u64,
+}
+
+/// Narrowed non-[`IdempotencyScopeKind::SagaRun`] execution key carrying [`ExecutionIdempotencyScopeKind`], correlation identity, stage digest, and issue time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ExecutionStageIdempotencyKey {
+    pub(super) scope_kind: ExecutionIdempotencyScopeKind,
+    pub(super) correlation_id: [u8; CORRELATION_ID_BYTE_LENGTH],
+    pub(super) stage_identity_digest: [u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+    pub(super) issued_at_unix_millis: u64,
+}
+
+/// Closed consuming key-narrowing sum partitioning a validated [`StageIdempotencyKey`] into top-level `SagaRun` vs narrowed non-`SagaRun` [`ExecutionStageIdempotencyKey`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum StageIdempotencyKeyNarrowing {
+    /// Unchanged validated [`StageIdempotencyKey`] carrying [`IdempotencyScopeKind::SagaRun`].
+    SagaRun(StageIdempotencyKey),
+    /// Narrowed validated [`ExecutionStageIdempotencyKey`] carrying a non-`SagaRun` execution scope.
+    Execution(ExecutionStageIdempotencyKey),
+}
+
 /// Closed grant-ordering classification comparing a presented [`FencingToken`] against the store's current active grant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FencingTokenComparison {
@@ -133,7 +185,7 @@ pub struct FencingTokenConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v3, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-VERIFY-ACTIVE, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED, BRANCH-FENCING-TOKEN-SEQUENCE
+/// // Covers: XA-03@v4, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-VERIFY-ACTIVE, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED, BRANCH-FENCING-TOKEN-SEQUENCE
 /// // Contract: advancing a FencingToken supersedes prior lease holders and verify_active_grant refuses superseded tokens.
 /// // Arrange: create an initial FencingToken and advance it once to represent a newer lease grant.
 /// // Act: verify both the current grant and the superseded initial token against the newer grant, and read active_check.sequence().
@@ -350,228 +402,3 @@ pub enum SettlementOutcomeNarrowing {
     /// Narrowed validated [`ObservedSettlementOutcome`] carrying the settled external-service observation.
     ObservedSettlement(ObservedSettlementOutcome),
 }
-
-/// Secret-free, uniquely owned validation and fencing error returned by idempotency primitives.
-///
-/// # Examples
-///
-/// ```
-/// // Covers: XA-03@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-SECRET-WRAPPER
-/// // Contract: IdempotencyPrimitiveError::SecretWrapper renders secret-free diagnostics and exposes SecretWrapperError via Error::source.
-/// // Arrange: wrap SecretWrapperError::EmptyDigestKey in IdempotencyPrimitiveError::SecretWrapper.
-/// // Act: format Display text and downcast std::error::Error::source.
-/// // Assert: Display text contains "empty" and Error::source downcasts to Some(&SecretWrapperError::EmptyDigestKey).
-/// use std::error::Error;
-/// use boundary_wrappers::idempotency_primitives::IdempotencyPrimitiveError;
-/// use boundary_wrappers::secret_wrapper::SecretWrapperError;
-///
-/// // Arrange
-/// let error = IdempotencyPrimitiveError::SecretWrapper(SecretWrapperError::EmptyDigestKey);
-///
-/// // Act
-/// let rendered = error.to_string();
-/// let source = error
-///     .source()
-///     .and_then(|cause| cause.downcast_ref::<SecretWrapperError>());
-///
-/// // Assert
-/// assert!(rendered.contains("empty"));
-/// assert_eq!(source, Some(&SecretWrapperError::EmptyDigestKey));
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum IdempotencyPrimitiveError {
-    /// Unrecognized [`IdempotencyScopeKind`] framing tag outside `1_u8..=5_u8`.
-    UnknownScopeKindTag {
-        /// Rejected framing tag byte.
-        tag: u8,
-    },
-    /// [`StageIdempotencyKeyConstructorParams::correlation_id`] was all zeros.
-    ZeroCorrelationId,
-    /// [`StageIdempotencyKeyConstructorParams::stage_identity_digest`] was all zeros.
-    ZeroStageIdentityDigest,
-    /// Supplied key issue timestamp was `0`, below [`MIN_ISSUED_AT_UNIX_MILLIS`].
-    ZeroIssueTimestamp,
-    /// [`ChildIdempotencyKeyParams::child_scope_kind`] attempted to derive [`IdempotencyScopeKind::SagaRun`].
-    InvalidChildScopeKind {
-        /// Disallowed derived child scope kind.
-        scope_kind: IdempotencyScopeKind,
-    },
-    /// [`ChildIdempotencyKeyParams::child_identity_label`] was empty.
-    EmptyChildIdentityLabel,
-    /// [`ChildIdempotencyKeyParams::child_identity_label`] exceeded [`MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH`].
-    ChildIdentityLabelExceedsMaximum {
-        /// Actual byte length of the rejected child label.
-        actual_byte_length: usize,
-        /// Maximum permitted child label byte length ([`MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH`]).
-        max_byte_length: usize,
-    },
-    /// Child key issue timestamp causally preceded the parent key's `issued_at_unix_millis`.
-    ChildTimestampPrecedesParent {
-        /// Parent key's `issued_at_unix_millis`.
-        parent_issued_at_unix_millis: u64,
-        /// Rejected child key `issued_at_unix_millis`.
-        child_issued_at_unix_millis: u64,
-    },
-    /// [`FencingTokenConstructorParams::sequence`] was `0`, below [`INITIAL_FENCING_TOKEN_VALUE`].
-    ZeroFencingToken,
-    /// [`FencingToken::advance`] reached `u64::MAX` saturation.
-    FencingTokenOverflow,
-    /// Presented [`FencingToken`] was superseded by a newer grant.
-    SupersededFencingToken {
-        /// Stale token presented by the caller.
-        presented: FencingToken,
-        /// Store's active grant token.
-        current_grant: FencingToken,
-    },
-    /// Presented [`FencingToken`] exceeded the store's highest issued grant.
-    UnissuedFencingToken {
-        /// Unissued ahead-of-grant token presented by the caller.
-        presented: FencingToken,
-        /// Store's active grant token.
-        current_grant: FencingToken,
-    },
-    /// [`InputFingerprintConstructorParams::digest`] was all zeros.
-    ZeroInputFingerprintDigest,
-    /// [`CompositeInputFingerprintParams::digest_key`] was empty.
-    EmptyFingerprintDigestKey,
-    /// [`CompositeInputFingerprintParams::digest_key`] exceeded `MAX_DIGEST_KEY_BYTE_LENGTH`.
-    FingerprintDigestKeyExceedsMaximum {
-        /// Actual byte length of the rejected digest key.
-        actual_byte_length: usize,
-        /// Maximum permitted digest key byte length.
-        max_byte_length: usize,
-    },
-    /// [`CompositeInputFingerprintParams::customization`] was empty.
-    EmptyFingerprintCustomization,
-    /// [`CompositeInputFingerprintParams::customization`] exceeded `MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH`.
-    FingerprintCustomizationExceedsMaximum {
-        /// Actual byte length of the rejected customization tag.
-        actual_byte_length: usize,
-        /// Maximum permitted customization tag byte length.
-        max_byte_length: usize,
-    },
-    /// [`CompositeInputFingerprintParams`] carried neither public input bytes nor secret digests.
-    EmptyFingerprintInput,
-    /// [`CompositeInputFingerprintParams::public_input_bytes`] exceeded [`MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH`].
-    FingerprintPublicInputExceedsMaximum {
-        /// Actual byte length of the rejected public input slice.
-        actual_byte_length: usize,
-        /// Maximum permitted public input byte length ([`MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH`]).
-        max_byte_length: usize,
-    },
-    /// [`CompositeInputFingerprintParams::secret_digests`] exceeded [`MAX_FINGERPRINT_SECRET_DIGEST_COUNT`].
-    FingerprintSecretDigestCountExceedsMaximum {
-        /// Actual number of supplied secret digests.
-        actual_count: usize,
-        /// Maximum permitted secret digest count ([`MAX_FINGERPRINT_SECRET_DIGEST_COUNT`]).
-        max_count: usize,
-    },
-    /// Candidate [`InputFingerprint`] differed from the recorded stage fingerprint.
-    InputFingerprintMismatch,
-    /// Underlying [`SecretWrapper::keyed_digest`] validation error carried unchanged.
-    SecretWrapper(SecretWrapperError),
-    /// Unrecognized or unretained [`SettlementOutcomeRecordVersion`] framing tag.
-    UnknownSettlementOutcomeRecordVersionTag {
-        /// Rejected record-version framing tag byte.
-        tag: u8,
-    },
-    /// Unrecognized [`SettlementOutcomeKind`] framing tag outside `1_u8..=2_u8`.
-    UnknownSettlementOutcomeKindTag {
-        /// Rejected framing tag byte.
-        tag: u8,
-    },
-    /// Unrecognized [`OutputSlotCustodyMode`] framing tag outside `1_u8..=4_u8`.
-    UnknownOutputSlotCustodyModeTag {
-        /// Rejected framing tag byte.
-        tag: u8,
-    },
-    /// Unrecognized [`ObservedSettlementFactKind`] framing tag outside `1_u8..=4_u8`.
-    UnknownObservedSettlementFactKindTag {
-        /// Rejected framing tag byte.
-        tag: u8,
-    },
-    /// [`SettledOutputSlotConstructorParams::encoded_bytes`] was empty.
-    EmptyOutcomePayload,
-    /// [`SettledOutputSlotConstructorParams::encoded_bytes`] exceeded [`MAX_OUTCOME_PAYLOAD_BYTE_LENGTH`].
-    OutcomePayloadExceedsMaximum {
-        /// Actual byte length of the rejected output payload.
-        actual_byte_length: usize,
-        /// Maximum permitted output payload byte length ([`MAX_OUTCOME_PAYLOAD_BYTE_LENGTH`]).
-        max_byte_length: usize,
-    },
-    /// [`ObservedServiceSettlementConstructorParams::observed_at_unix_millis`] was `0`.
-    ZeroObservationTimestamp,
-    /// [`ObservedServiceSettlementConstructorParams::observed_fact_bytes`] exceeded [`MAX_OBSERVED_FACT_BYTE_LENGTH`].
-    ObservedFactExceedsMaximum {
-        /// Actual byte length of the rejected service fact payload.
-        actual_byte_length: usize,
-        /// Maximum permitted service fact byte length ([`MAX_OBSERVED_FACT_BYTE_LENGTH`]).
-        max_byte_length: usize,
-    },
-    /// Settlement outcome `settled_at_unix_millis` was `0`.
-    ZeroSettlementTimestamp,
-    /// [`SettlementOutcomePayload::OutputProducts`] contained zero output slots.
-    EmptyOutputSlotList,
-    /// [`SettlementOutcomePayload::OutputProducts`] exceeded [`MAX_SETTLED_OUTPUT_SLOTS`].
-    OutputSlotCountExceedsMaximum {
-        /// Actual number of supplied output slots.
-        actual_count: usize,
-        /// Maximum permitted output slot count ([`MAX_SETTLED_OUTPUT_SLOTS`]).
-        max_count: usize,
-    },
-    /// Adjacent [`SettledOutputSlot`] items were duplicate or not in strictly ascending `slot_index` order.
-    NonAscendingOutputSlotOrder {
-        /// Preceding slot index in the non-ascending pair.
-        previous_slot_index: u16,
-        /// Duplicate or lesser following slot index.
-        offending_slot_index: u16,
-    },
-    /// Settlement outcome `settled_at_unix_millis` preceded [`ObservedServiceSettlement::observed_at_unix_millis`].
-    SettlementTimestampPrecedesObservation {
-        /// Underlying service observation timestamp in milliseconds.
-        observed_at_unix_millis: u64,
-        /// Rejected envelope settlement timestamp in milliseconds.
-        settled_at_unix_millis: u64,
-    },
-}
-
-/// Two-arm outcome returned by [`IdempotencyScopeKind::from_tag`].
-pub type IdempotencyScopeKindReturn = Result<IdempotencyScopeKind, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`StageIdempotencyKey::try_new`] and [`StageIdempotencyKey::derive_child`].
-pub type StageIdempotencyKeyReturn = Result<StageIdempotencyKey, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`FencingToken::try_new`], [`FencingToken::advance`], and [`FencingToken::verify_active_grant`].
-pub type FencingTokenReturn = Result<FencingToken, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`InputFingerprint`] constructors and [`InputFingerprint::verify_matches`].
-pub type InputFingerprintReturn = Result<InputFingerprint, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`SettlementOutcomeRecordVersion::from_tag`].
-pub type SettlementOutcomeRecordVersionReturn =
-    Result<SettlementOutcomeRecordVersion, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`SettlementOutcomeKind::from_tag`].
-pub type SettlementOutcomeKindReturn = Result<SettlementOutcomeKind, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`OutputSlotCustodyMode::from_tag`].
-pub type OutputSlotCustodyModeReturn = Result<OutputSlotCustodyMode, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`ObservedSettlementFactKind::from_tag`].
-pub type ObservedSettlementFactKindReturn =
-    Result<ObservedSettlementFactKind, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`SettledOutputSlot::try_new`].
-pub type SettledOutputSlotReturn = Result<SettledOutputSlot, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`ObservedServiceSettlement::try_new`].
-pub type ObservedServiceSettlementReturn =
-    Result<ObservedServiceSettlement, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`SettlementOutcomeEnvelope::try_new`].
-pub type SettlementOutcomeEnvelopeReturn =
-    Result<SettlementOutcomeEnvelope, IdempotencyPrimitiveError>;
-
-/// Two-arm outcome returned by [`ObservedSettlementOutcome::try_new`].
-pub type ObservedSettlementOutcomeReturn =
-    Result<ObservedSettlementOutcome, IdempotencyPrimitiveError>;

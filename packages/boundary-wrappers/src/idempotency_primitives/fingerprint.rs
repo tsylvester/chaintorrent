@@ -30,7 +30,7 @@ impl InputFingerprint {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03@v3, BRANCH-FINGERPRINT-FROM-SECRET-SUCCESS, BRANCH-FINGERPRINT-VERIFY-MATCH, BRANCH-FINGERPRINT-VERIFY-MISMATCH
+    /// // Covers: XA-03@v4, BRANCH-FINGERPRINT-FROM-SECRET-SUCCESS, BRANCH-FINGERPRINT-VERIFY-MATCH, BRANCH-FINGERPRINT-VERIFY-MISMATCH
     /// // Contract: InputFingerprint::from_secret_wrapper derives a keyed fingerprint without exposing secret bytes and verify_matches detects payload divergence.
     /// // Arrange: two SecretWrapper instances holding distinct secret payloads under the same form descriptor.
     /// // Act: derive InputFingerprint values for both wrappers and verify one against the other.

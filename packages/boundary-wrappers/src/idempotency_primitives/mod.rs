@@ -280,9 +280,11 @@
 //! - `BRANCH-ERROR-SOURCE-LOCAL@v2`: Condition: `self` matches any local validation, record-version or framing tag, ordering, overflow, or mismatch variant of `IdempotencyPrimitiveError`. Decision: reports no nested error cause. Dependency: none. Outcome: returns `None`.
 
 mod error;
+mod execution_key;
 mod fencing_token;
 mod fingerprint;
 mod interface;
+mod interface_error;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 mod outcome_and_error;
@@ -290,6 +292,8 @@ mod outcome_and_error;
 mod test;
 #[cfg(test)]
 mod test_envelope_and_error;
+#[cfg(test)]
+mod test_execution_key;
 #[cfg(test)]
 mod test_fencing_token;
 #[cfg(test)]
@@ -301,34 +305,38 @@ use tiny_keccak::{Hasher, Kmac};
 
 pub use self::interface::{
     CHILD_IDEMPOTENCY_CUSTOMIZATION, CORRELATION_ID_BYTE_LENGTH, ChildIdempotencyKeyParams,
-    CompositeInputFingerprintParams, FencingToken, FencingTokenComparison,
-    FencingTokenConstructorParams, FencingTokenReturn, INITIAL_FENCING_TOKEN_VALUE,
-    IdempotencyPrimitiveError, IdempotencyScopeKind, IdempotencyScopeKindReturn, InputFingerprint,
-    InputFingerprintConstructorParams, InputFingerprintReturn,
-    MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH, MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH,
-    MAX_FINGERPRINT_SECRET_DIGEST_COUNT, MAX_OBSERVED_FACT_BYTE_LENGTH,
-    MAX_OUTCOME_PAYLOAD_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS, MIN_ISSUED_AT_UNIX_MILLIS,
-    ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
-    ObservedServiceSettlementReturn, ObservedSettlementFactKind, ObservedSettlementFactKindReturn,
-    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams,
-    ObservedSettlementOutcomeReturn, OutputSlotCustodyMode, OutputSlotCustodyModeReturn,
-    STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SecretInputFingerprintParams, SettledOutputSlot,
-    SettledOutputSlotConstructorParams, SettledOutputSlotReturn, SettlementOutcomeEnvelope,
-    SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomeEnvelopeReturn,
-    SettlementOutcomeKind, SettlementOutcomeKindReturn, SettlementOutcomeNarrowing,
-    SettlementOutcomePayload, SettlementOutcomeRecordVersion, SettlementOutcomeRecordVersionReturn,
-    StageIdempotencyKey, StageIdempotencyKeyConstructorParams, StageIdempotencyKeyReturn,
+    CompositeInputFingerprintParams, ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKey,
+    ExecutionStageIdempotencyKeyConstructorParams, ExecutionStageIdempotencyKeyReturn,
+    FencingToken, FencingTokenComparison, FencingTokenConstructorParams, FencingTokenReturn,
+    INITIAL_FENCING_TOKEN_VALUE, IdempotencyPrimitiveError, IdempotencyScopeKind,
+    IdempotencyScopeKindReturn, InputFingerprint, InputFingerprintConstructorParams,
+    InputFingerprintReturn, MAX_CHILD_IDENTITY_LABEL_BYTE_LENGTH,
+    MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH, MAX_FINGERPRINT_SECRET_DIGEST_COUNT,
+    MAX_OBSERVED_FACT_BYTE_LENGTH, MAX_OUTCOME_PAYLOAD_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS,
+    MIN_ISSUED_AT_UNIX_MILLIS, ObservedServiceSettlement,
+    ObservedServiceSettlementConstructorParams, ObservedServiceSettlementReturn,
+    ObservedSettlementFactKind, ObservedSettlementFactKindReturn, ObservedSettlementOutcome,
+    ObservedSettlementOutcomeConstructorParams, ObservedSettlementOutcomeReturn,
+    OutputSlotCustodyMode, OutputSlotCustodyModeReturn, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+    SecretInputFingerprintParams, SettledOutputSlot, SettledOutputSlotConstructorParams,
+    SettledOutputSlotReturn, SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
+    SettlementOutcomeEnvelopeReturn, SettlementOutcomeKind, SettlementOutcomeKindReturn,
+    SettlementOutcomeNarrowing, SettlementOutcomePayload, SettlementOutcomeRecordVersion,
+    SettlementOutcomeRecordVersionReturn, StageIdempotencyKey,
+    StageIdempotencyKeyConstructorParams, StageIdempotencyKeyNarrowing, StageIdempotencyKeyReturn,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
     ChildIdempotencyKeyParamsOverrides, CompositeInputFingerprintParamsOverrides,
-    FencingTokenConstructorParamsOverrides, InputFingerprintConstructorParamsOverrides,
+    ExecutionStageIdempotencyKeyConstructorParamsOverrides, FencingTokenConstructorParamsOverrides,
+    InputFingerprintConstructorParamsOverrides,
     ObservedServiceSettlementConstructorParamsOverrides,
     ObservedSettlementOutcomeConstructorParamsOverrides, SecretInputFingerprintParamsOverrides,
     SettledOutputSlotConstructorParamsOverrides,
     SettlementOutcomeEnvelopeConstructorParamsOverrides,
     StageIdempotencyKeyConstructorParamsOverrides, build_child_idempotency_key_params,
-    build_composite_input_fingerprint_params, build_fencing_token,
+    build_composite_input_fingerprint_params, build_execution_stage_idempotency_key,
+    build_execution_stage_idempotency_key_constructor_params, build_fencing_token,
     build_fencing_token_constructor_params, build_input_fingerprint,
     build_input_fingerprint_constructor_params, build_observed_service_settlement,
     build_observed_service_settlement_constructor_params, build_observed_settlement_outcome,
@@ -410,7 +418,7 @@ impl StageIdempotencyKey {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03@v3, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-DERIVE-CHILD-SUCCESS
+    /// // Covers: XA-03@v4, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-DERIVE-CHILD-SUCCESS
     /// // Contract: StageIdempotencyKey::try_new admits non-zero identities and derive_child binds a distinct child digest to the parent correlation_id.
     /// // Arrange: construct a StageExecution parent key and InnerFamilyCall ChildIdempotencyKeyParams.
     /// // Act: derive a child key via StageIdempotencyKey::derive_child.
