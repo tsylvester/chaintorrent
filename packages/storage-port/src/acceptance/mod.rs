@@ -182,3 +182,376 @@
 //!
 //! Branches (canonical closed-set ordering across `StorageOperationDomain`, `StorageTransactionInputForms`, `StorageMigrationTicketSlotForm`, `StorageCheckpointInputForms`, `StorageInputForms`, `StorageAcceptedTransactionForms`, `StorageAcceptedCheckpointForms`, `StorageAcceptedForms`, `StorageAcceptanceDeps`, and `StorageAcceptanceParams`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `acceptance` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration order matching `StorageOperationDomain::ALL`. Dependency: none. Outcome: returns `std::cmp::Ordering` with `StorageOperationDomain::ALL` strictly ascending.
+
+mod evaluate;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_checkpoint;
+#[cfg(test)]
+mod test_checkpoint_tickets;
+#[cfg(test)]
+mod test_refusal_display;
+#[cfg(test)]
+mod test_transaction;
+#[cfg(test)]
+mod test_transaction_request;
+
+use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+
+use crate::declaration::{
+    StorageIdentifier, StorageInputSlot, StorageRootIdentifier, StorageStageOperationPlan,
+};
+
+use self::evaluate::{
+    accept_checkpoint_forms, accept_transaction_forms, validate_common_stage_invariants,
+};
+use self::interface::{InternalCheckpointStagePlan, InternalTransactionStagePlan};
+
+pub use self::interface::{
+    ADMITTED_STORAGE_IDEMPOTENCY_SCOPES, STORAGE_STAGE_PLAN_SLOT_LABEL, StorageAcceptanceDeps,
+    StorageAcceptanceFn, StorageAcceptanceParams, StorageAcceptancePayload,
+    StorageAcceptanceReturn, StorageAcceptedCheckpointForms, StorageAcceptedForms,
+    StorageAcceptedTransactionForms, StorageCheckpointInputForms, StorageCompositionRefusal,
+    StorageCompositionRefusalReason, StorageInputForms, StorageMigrationTicketSlotForm,
+    StorageOperationDomain, StorageTransactionInputForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    StorageAcceptanceDepsOverrides, StorageAcceptanceParamsOverrides,
+    StorageAcceptancePayloadOverrides, StorageAcceptedCheckpointFormsOverrides,
+    StorageAcceptedFormsOverrides, StorageAcceptedTransactionFormsOverrides,
+    StorageCheckpointInputFormsOverrides, StorageCompositionRefusalOverrides,
+    StorageInputFormsOverrides, StorageMigrationTicketSlotFormOverrides,
+    StorageTransactionInputFormsOverrides, build_storage_acceptance_deps,
+    build_storage_acceptance_params, build_storage_acceptance_payload,
+    build_storage_accepted_checkpoint_forms, build_storage_accepted_forms,
+    build_storage_accepted_transaction_forms, build_storage_checkpoint_input_forms,
+    build_storage_composition_refusal, build_storage_input_forms,
+    build_storage_migration_ticket_slot_form, build_storage_transaction_input_forms,
+    mock_accept_storage_forms,
+};
+
+impl StorageOperationDomain {
+    /// Complete ordered array of all closed [`StorageOperationDomain`] variants (`1_u8..=2_u8`).
+    pub const ALL: [Self; 2] = [Self::Transaction, Self::Checkpoint];
+
+    /// Total canonical lowercase snake-case spelling for this operation domain.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Transaction => "transaction",
+            Self::Checkpoint => "checkpoint",
+        }
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8`, `2_u8`, reserving `0_u8`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Transaction => 1_u8,
+            Self::Checkpoint => 2_u8,
+        }
+    }
+}
+
+impl StorageInputForms {
+    /// Projects this input-forms descriptor onto its closed [`StorageOperationDomain`].
+    #[must_use]
+    pub const fn operation_domain(&self) -> StorageOperationDomain {
+        match self {
+            Self::Transaction(_) => StorageOperationDomain::Transaction,
+            Self::Checkpoint(_) => StorageOperationDomain::Checkpoint,
+        }
+    }
+
+    /// Reads the optional stage or child [`IdempotencyScopeKind`].
+    #[must_use]
+    pub const fn idempotency_scope(&self) -> Option<IdempotencyScopeKind> {
+        match self {
+            Self::Transaction(inner) => inner.idempotency_scope,
+            Self::Checkpoint(inner) => inner.idempotency_scope,
+        }
+    }
+}
+
+impl StorageAcceptedForms {
+    /// Projects this admitted output-forms descriptor onto its closed [`StorageOperationDomain`].
+    #[must_use]
+    pub const fn operation_domain(&self) -> StorageOperationDomain {
+        match self {
+            Self::Transaction(_) => StorageOperationDomain::Transaction,
+            Self::Checkpoint(_) => StorageOperationDomain::Checkpoint,
+        }
+    }
+
+    /// Reads the admitted [`StorageIdentifier`].
+    #[must_use]
+    pub const fn member_id(&self) -> StorageIdentifier {
+        match self {
+            Self::Transaction(inner) => inner.member_id,
+            Self::Checkpoint(inner) => inner.member_id,
+        }
+    }
+
+    /// Reads the admitted [`StorageRootIdentifier`].
+    #[must_use]
+    pub const fn store_root(&self) -> StorageRootIdentifier {
+        match self {
+            Self::Transaction(inner) => inner.store_root,
+            Self::Checkpoint(inner) => inner.store_root,
+        }
+    }
+
+    /// Returns whether executing this admitted stage consumes a single-use boundary input (`false` on transactions).
+    #[must_use]
+    pub const fn consumes_single_use_input(&self) -> bool {
+        match self {
+            Self::Transaction(_) => false,
+            Self::Checkpoint(inner) => inner.consumes_single_use_migration_ticket,
+        }
+    }
+}
+
+/// Evaluates pre-run DAG fold and on-receipt storage table-schema, transaction, and checkpoint form acceptance
+/// ahead of canonical byte decoding or single-use ticket consumption (`IC-05`, `XA-03`, `SW-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, XA-03, SW-05, BRANCH-INPUT-AND-ACCEPTED-FORMS-TRANSACTION-PROJECTIONS, BRANCH-INPUT-AND-ACCEPTED-FORMS-CHECKPOINT-PROJECTIONS, BRANCH-ACCEPT-TX-ADMITTED, BRANCH-ACCEPT-CP-ADMITTED
+/// // Contract: accept_storage_forms admits matching SW-05 CasIndex transaction and PlaintextCas migration checkpoint stages and projects operation_domain, member_id, store_root, consumes_single_use_input, and computed result forms.
+/// // Arrange: PlaintextCas-scoped StorageDeclaration accepting CasIndex ReadSnapshot and PlaintextCas PrepareMigration, with matching Transaction and Checkpoint stage plans.
+/// // Act: evaluate accept_storage_forms on both the CasIndex transaction stage and the PlaintextCas PrepareMigration checkpoint stage.
+/// // Assert: Transaction projects (Transaction, Redb, PlaintextCas, false) with SnapshotRecords result_form, and Checkpoint projects (Checkpoint, Redb, PlaintextCas, true).
+/// use std::collections::BTreeSet;
+/// use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+/// use boundary_wrappers::single_use_wrapper::{
+///     PublicSingleUseMaterialKind, SingleUseFormDescriptor,
+/// };
+/// use protocol_products::merkle_commitment::CommitmentSchemeId;
+/// use storage_port::acceptance::{
+///     StorageAcceptanceDeps, StorageAcceptanceParams, StorageAcceptancePayload,
+///     StorageAcceptedForms, StorageCheckpointInputForms, StorageInputForms,
+///     StorageMigrationTicketSlotForm, StorageOperationDomain, StorageTransactionInputForms,
+///     accept_storage_forms,
+/// };
+/// use storage_port::declaration::{
+///     MAX_TRANSACTION_OPERATIONS_U16, SINGLE_USE_CHECKPOINT_TICKET_ENCODED_BYTES,
+///     StorageBudgetDomain, StorageCheckpointForm, StorageCheckpointOperationKind,
+///     StorageCrashRepetitionBehavior, StorageCrossSlotRelation, StorageDeclaration,
+///     StorageDeclarationConstructorParams, StorageFinalityMode, StorageIdentifier,
+///     StorageInnerBackingKind, StoragePlanParams, StoragePlanParamsConstructorParams,
+///     StorageRootIdentifier, StorageSchemaVersion, StorageStageOperationPlan,
+///     StorageTableSchemaForm, StorageTransactionForm, StorageTransactionMode,
+///     StorageTransactionResultForm,
+/// };
+///
+/// // Arrange
+/// let cas_schema = StorageTableSchemaForm::CasIndex {
+///     schema_version: StorageSchemaVersion::V1,
+/// };
+/// let tx_form = StorageTransactionForm::ReadSnapshot {
+///     table_schema: cas_schema,
+/// };
+/// let cp_form = StorageCheckpointForm::PrepareMigration {
+///     store_root: StorageRootIdentifier::PlaintextCas,
+///     source_version: StorageSchemaVersion::V1,
+///     target_version: StorageSchemaVersion::V1,
+/// };
+/// let declaration = StorageDeclaration::try_new(StorageDeclarationConstructorParams {
+///     member_id: StorageIdentifier::Redb,
+///     scoped_store_roots: BTreeSet::from([StorageRootIdentifier::PlaintextCas]),
+///     accepted_table_schemas: BTreeSet::from([cas_schema]),
+///     accepted_transaction_forms: BTreeSet::from([tx_form]),
+///     accepted_checkpoint_forms: BTreeSet::from([cp_form]),
+///     min_retained_schema_version: StorageSchemaVersion::V1,
+///     max_supported_schema_version: StorageSchemaVersion::V1,
+///     max_operations_per_transaction: MAX_TRANSACTION_OPERATIONS_U16,
+///     cross_slot_relations: BTreeSet::from([
+///         StorageCrossSlotRelation::TransactionOperationsMatchTableSchema,
+///         StorageCrossSlotRelation::SeparateCasAndCiphertextBudgets,
+///         StorageCrossSlotRelation::MigrationTicketMatchesCheckpointForm,
+///         StorageCrossSlotRelation::CheckpointTablesWithinRetainedSchemaRange,
+///         StorageCrossSlotRelation::ZeroRawSecretAndZeroErrorPersistence,
+///     ]),
+///     inner_backing: StorageInnerBackingKind::ScopedFilesystem,
+///     performs_irreversible_effect: true,
+///     finality_mode: Some(StorageFinalityMode::Compensable),
+///     crash_repetition: StorageCrashRepetitionBehavior::AcidRollbackAndKeyIdempotent,
+///     can_raise_post_admission_refusal: true,
+///     refusal_can_follow_own_effect: false,
+/// })?;
+/// let tx_plan = StoragePlanParams::try_new(StoragePlanParamsConstructorParams {
+///     operation_plan: StorageStageOperationPlan::Transaction {
+///         expected_table_schema: cas_schema,
+///         required_mode: StorageTransactionMode::ReadOnlySnapshot,
+///         requires_fencing_token: false,
+///         max_batch_operations: 4,
+///     },
+/// })?;
+/// let cp_plan = StoragePlanParams::try_new(StoragePlanParamsConstructorParams {
+///     operation_plan: StorageStageOperationPlan::Checkpoint {
+///         target_store_root: StorageRootIdentifier::PlaintextCas,
+///         operation_kind: StorageCheckpointOperationKind::PrepareSchemaMigration,
+///         source_or_active_version: StorageSchemaVersion::V1,
+///         target_version: StorageSchemaVersion::V1,
+///     },
+/// })?;
+///
+/// // Act
+/// let accepted_tx = accept_storage_forms(
+///     &StorageAcceptanceDeps,
+///     StorageAcceptanceParams { plan_params: tx_plan },
+///     StorageAcceptancePayload {
+///         declaration: &declaration,
+///         input_forms: StorageInputForms::Transaction(StorageTransactionInputForms {
+///             table_schema_form: cas_schema,
+///             transaction_request_form: tx_form,
+///             expected_budget_domain: Some(StorageBudgetDomain::PlaintextCas),
+///             expected_commitment_scheme: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+///             expected_locator_kind: None,
+///             expected_principal_id_form: None,
+///             expected_entitlement_id_form: None,
+///             idempotency_scope: Some(IdempotencyScopeKind::StageExecution),
+///         }),
+///     },
+/// )?;
+/// let accepted_cp = accept_storage_forms(
+///     &StorageAcceptanceDeps,
+///     StorageAcceptanceParams { plan_params: cp_plan },
+///     StorageAcceptancePayload {
+///         declaration: &declaration,
+///         input_forms: StorageInputForms::Checkpoint(StorageCheckpointInputForms {
+///             checkpoint_request_form: cp_form,
+///             migration_ticket_form: Some(StorageMigrationTicketSlotForm {
+///                 ticket_checkpoint_form: cp_form,
+///                 single_use_form: SingleUseFormDescriptor::PublicUnscoped {
+///                     material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce,
+///                     declared_byte_length: SINGLE_USE_CHECKPOINT_TICKET_ENCODED_BYTES,
+///                 },
+///             }),
+///             idempotency_scope: Some(IdempotencyScopeKind::StageExecution),
+///         }),
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     (
+///         accepted_tx.operation_domain(),
+///         accepted_tx.member_id(),
+///         accepted_tx.store_root(),
+///         accepted_tx.consumes_single_use_input(),
+///     ),
+///     (
+///         StorageOperationDomain::Transaction,
+///         StorageIdentifier::Redb,
+///         StorageRootIdentifier::PlaintextCas,
+///         false,
+///     )
+/// );
+/// let result_form = match accepted_tx {
+///     StorageAcceptedForms::Transaction(tx) => Some(tx.result_form),
+///     StorageAcceptedForms::Checkpoint(_) => None,
+/// };
+/// assert_eq!(
+///     result_form,
+///     Some(StorageTransactionResultForm::SnapshotRecords {
+///         table_schema: cas_schema,
+///     })
+/// );
+/// assert_eq!(
+///     (
+///         accepted_cp.operation_domain(),
+///         accepted_cp.member_id(),
+///         accepted_cp.store_root(),
+///         accepted_cp.consumes_single_use_input(),
+///     ),
+///     (
+///         StorageOperationDomain::Checkpoint,
+///         StorageIdentifier::Redb,
+///         StorageRootIdentifier::PlaintextCas,
+///         true,
+///     )
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_storage_forms(
+    deps: &StorageAcceptanceDeps,
+    params: StorageAcceptanceParams,
+    payload: StorageAcceptancePayload<'_>,
+) -> StorageAcceptanceReturn {
+    let _ = deps;
+    let member_id = payload.declaration.member_id();
+    let actual_domain = payload.input_forms.operation_domain();
+
+    match (params.plan_params.operation_plan(), payload.input_forms) {
+        (StorageStageOperationPlan::Transaction { .. }, StorageInputForms::Checkpoint(_)) => {
+            Err(StorageCompositionRefusal {
+                member_id,
+                refused_slot: Some(StorageInputSlot::CheckpointRequestSlot),
+                reason: StorageCompositionRefusalReason::OperationDomainMismatch {
+                    expected_domain: StorageOperationDomain::Transaction,
+                    actual_domain,
+                },
+            })
+        }
+        (StorageStageOperationPlan::Checkpoint { .. }, StorageInputForms::Transaction(_)) => {
+            Err(StorageCompositionRefusal {
+                member_id,
+                refused_slot: Some(StorageInputSlot::TransactionRequestSlot),
+                reason: StorageCompositionRefusalReason::OperationDomainMismatch {
+                    expected_domain: StorageOperationDomain::Checkpoint,
+                    actual_domain,
+                },
+            })
+        }
+        (
+            StorageStageOperationPlan::Transaction {
+                expected_table_schema,
+                required_mode,
+                requires_fencing_token,
+                max_batch_operations,
+            },
+            StorageInputForms::Transaction(tx_inputs),
+        ) => {
+            validate_common_stage_invariants(payload.declaration, payload.input_forms)?;
+            accept_transaction_forms(
+                payload.declaration,
+                InternalTransactionStagePlan {
+                    expected_table_schema,
+                    required_mode,
+                    requires_fencing_token,
+                    max_batch_operations,
+                },
+                tx_inputs,
+            )
+        }
+        (
+            StorageStageOperationPlan::Checkpoint {
+                target_store_root,
+                operation_kind,
+                source_or_active_version,
+                target_version,
+            },
+            StorageInputForms::Checkpoint(cp_inputs),
+        ) => {
+            validate_common_stage_invariants(payload.declaration, payload.input_forms)?;
+            accept_checkpoint_forms(
+                payload.declaration,
+                InternalCheckpointStagePlan {
+                    target_store_root,
+                    operation_kind,
+                    source_or_active_version,
+                    target_version,
+                },
+                cp_inputs,
+            )
+        }
+    }
+}
