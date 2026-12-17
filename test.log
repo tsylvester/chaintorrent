@@ -1,72 +1,83 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.78s
-     Running unittests src\lib.rs (.agent\worktrees\impl-operator-escalation-port-acceptance\target\debug\deps\operator_escalation_port-0f966110f3837530.exe)
+   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-port-port\packages\kdf-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 28s
+     Running unittests src\lib.rs (.agent\worktrees\impl-kdf-port-port\target\debug\deps\kdf_port-4cf3729ce4319869.exe)
 
-running 43 tests
-test acceptance::test::policy_and_order_context_enums_expose_distinct_canonical_spellings ... ok
-test acceptance::test::composition_refusals_render_secret_free_non_debug_display_messages_with_no_source_and_send_sync_bounds ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_simultaneous_signed_intent_and_claim_voucher_witnesses ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_non_resumable_stage_expected_finality_modes ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_caip2_chain_namespaces ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_computes_output_receipt_forms_across_receipt_and_fold_profiles ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_crash_repeating_member_under_key_deduplicated_only_policy ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_entitlement_forms ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_principal_forms ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_member_supported_slot_alert_form_disagreeing_with_plan_params ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_concurrent_or_later_refusal_capable_stages ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_slot_alert_form_unsupported_by_member_declaration ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_claim_voucher_form_disagreeing_with_protocol_profile ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_incompatible_upstream_durable_job_states ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_any_protocol_anchor_field_on_host_only_profile ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_plan_params_unsupported_by_member_declaration ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_incompatible_upstream_idempotency_scopes ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_memory_only_custodied_secret_descriptors ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_memory_only_single_use_descriptors_while_admitting_protected_and_public ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_out_of_bounds_custodied_secret_byte_lengths ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_out_of_bounds_custodied_single_use_byte_lengths ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_signed_intent_form_disagreeing_with_protocol_profile ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_absent_plaintext_merkle_root_forms ... ok
-test acceptance::test::closed_sets_and_acceptance_records_order_strictly_ascending_under_ord_and_btree_set ... ok
-test declaration::test::incident_kind_protocol_profile_and_durable_job_state_enforce_closed_policy_matrices ... ok
-test declaration::test_alert_product::alert_try_new_refuses_form_view_mismatch_scope_timestamp_attempt_and_job_state_violations ... ok
-test declaration::test::closed_enums_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs ... ok
-test declaration::test_forms_and_declaration::alert_form_descriptor_projects_and_resolves_all_six_closed_pairs ... ok
-test declaration::test_forms_and_declaration::canonical_declaration_params_and_valid_member_declaration_expose_all_resumable_properties ... ok
-test declaration::test::closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set ... ok
-test declaration::test_forms_and_declaration::member_declaration_try_new_refuses_every_non_resumable_or_non_leaf_invariant_violation ... ok
-test declaration::test_forms_and_declaration::plan_params_compute_expected_alert_and_receipt_forms ... ok
-test declaration::test_forms_and_declaration::receipt_form_descriptor_maps_from_alert_forms_and_exposes_sorted_inheritance_bindings ... ok
-test declaration::test_error_and_conformance::declaration_error_formats_secret_free_messages_and_exposes_all_seven_upstream_sources ... ok
-test declaration::test_alert_product::alert_view_projects_matching_form_descriptor_and_diagnostic_across_all_six_variants ... ok
-test declaration::test_receipt_digest_error_and_conformance::receipt_try_new_and_decode_receipt_round_trip_all_six_forms_at_193_bytes ... ok
-test declaration::test_receipt_digest_error_and_conformance::receipt_decode_receipt_refuses_form_mismatch_and_malformed_or_non_conformant_frames ... ok
-test declaration::test_receipt_digest_error_and_conformance::receipt_try_new_refuses_incompatible_scope_preceding_timestamp_and_incompatible_job_state ... ok
-test declaration::test_alert_decode::alert_decode_receipt_refuses_form_mismatch_and_every_framing_tag_utf8_and_conformance_violation ... ok
-test declaration::test_alert_try_new_refusals::alert_try_new_refuses_custody_protocol_anchor_compensation_trail_and_ceiling_violations ... ok
-test declaration::test_alert_decode::alert_try_new_and_decode_receipt_round_trip_all_six_forms_and_witness_variants ... ok
-test declaration::test_receipt_digest_error_and_conformance::product_keyed_digest_enforces_context_transcript_and_key_bounds_and_separates_domains ... ok
-test declaration::test_error_and_conformance::declaration_conformance_suite_replays_regressions_and_verifies_all_forms_and_malformed_generators ... ok
+running 58 tests
+test declaration::test::operation_mode_and_domain_profiles_project_deterministic_protocol_rules ... ok
+test declaration::test::kdf_identifier_projects_suites_and_confines_blake3_to_classical_single_key_forms ... ok
+test declaration::test_context_and_output_forms::context_form_descriptor_validates_dual_capsule_and_sidecar_suite_compatibility ... ok
+test declaration::test_values_and_forms::key_input_form_descriptor_validates_confidentiality_bounds_and_projections ... ok
+test declaration::test_context_and_output_forms::output_form_descriptor_validates_material_bounds_and_slot_provenance ... ok
+test declaration::test_values_and_forms::bounded_stream_width_and_output_width_descriptors_enforce_bounds_and_projections ... ok
+test declaration::test_values_and_forms::custom_domain_label_enforces_bounds_ascii_hygiene_and_reserved_prefixes ... ok
+test declaration::test_plan_and_declaration::plan_params_enforce_mode_policy_width_and_profile_output_alignment ... ok
+test error::test::disposition_classifies_pre_effect_vs_post_custody_single_use_recovery ... ok
+test error::test::identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets ... ok
+test declaration::test::closed_identifier_sets_enforce_spellings_wire_codes_and_boundary_admissions ... ok
+test error::test::identifier_admission_round_trips_known_names_and_wire_codes ... ok
+test error::test_causes_and_recovery::error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source ... ok
+test error::test::identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_codes ... ok
+test error::test_causes_and_recovery::error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type ... ok
+test error::test_causes_and_recovery::error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_type ... ok
+test declaration::test_error_display::declaration_error_display_is_secret_free_and_has_no_inner_source ... ok
+test error::test::closed_sets_maintain_strict_ascending_declaration_and_wire_code_order ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposing_bytes ... ok
+test declaration::test_ordering_and_fuzz::closed_sets_and_form_descriptors_order_strictly_by_all_wire_code_and_fields ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsumed_inputs ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_unconsumed_inputs ... ok
+test error::test_kdf_error::kdf_error_try_new_admits_valid_member_and_family_refusal_configurations ... ok
+test declaration::test_member_declaration::member_declaration_enforces_capability_bounds_effect_invariants_and_canonical_tables ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_replayed_failure_carrying_output_products_and_returns_unconsumed_inputs ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_encapsulated_key_projects_product_metadata_without_exposing_bytes ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret_bytes ... ok
+test error::test_kdf_error::kdf_error_into_unconsumed_inputs_and_into_parts_recover_single_use_wrappers_by_move ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_constant_time_equality_discriminates_variant_form_and_payload ... ok
+test error::test_kdf_error_diagnostics::invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equality_and_recovery ... ok
+test error::test_kdf_error_diagnostics::kdf_error_debug_display_and_error_source_are_secret_free_and_preserve_member_chain ... ok
+test error::test_kdf_error_diagnostics::kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_payload ... ok
+test error::test_mismatch_and_refusal::receipt_form_mismatch_projects_kind_and_formats_secret_free_display ... ok
+test error::test_mismatch_and_refusal::refusal_detail_projects_kind_and_formats_secret_free_display ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_constant_time_equality_compares_both_slots_pairwise ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows ... ok
+test port::test::invocation_kind_metadata_wire_codes_and_closed_set_ordering ... ok
+test port::test::port_params_confines_classical_blake3_to_classical_single_key_plans ... ok
+test port::test::port_params_projects_plan_parameters_and_admits_kmac256_on_all_plans ... ok
+test port::test_derive_contract::dyn_kdf_port_derive_post_acceptance_member_refusal_preserves_opaque_source_and_single_use_inputs ... ok
+test port::test_derive_contract::dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs ... ok
+test port::test_context::context_debug_and_display_render_metadata_only_without_raw_transcripts ... ok
+test port::test_context::context_structured_product_variants_project_descriptors_and_suite_metadata ... ok
+test port::test_derive_contract::dyn_kdf_port_derive_commits_single_use_keys_and_emits_target_output ... ok
+test port::test_inputs_and_output::key_input_multi_use_variants_project_metadata_and_drop_to_none_on_recovery ... ok
+test port::test_inputs_and_output::key_input_single_use_variants_project_metadata_and_recover_by_move ... ok
+test port::test_output::output_secret_wrapper_variants_project_descriptor_custody_and_scope_metadata ... ok
+test port::test_inputs_and_output::key_input_debug_display_and_test_constant_time_equality ... ok
+test port::test_context::context_transcript_variants_project_descriptors_byte_lengths_and_ceilings ... ok
+test port::test_output::output_piece_group_and_encapsulated_key_variants_project_product_metadata ... ok
+test port::test_payload::input_and_payload_fresh_inspect_slot_forms_occupancy_and_recover_unconsumed_inputs ... ok
+test port::test_payload::invocation_envelope_and_payload_resume_by_key_report_empty_slots_and_recovery ... ok
+test port::test_output::output_debug_display_and_test_constant_time_equality ... ok
+test port::test_payload::input_envelope_and_payload_debug_display_and_test_equality ... ok
+test declaration::test_ordering_and_fuzz::persisted_regression_fixtures_and_seeded_malformed_intakes_fail_closed ... ok
 
-test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-   Doc-tests operator_escalation_port
+   Doc-tests kdf_port
 
-running 15 tests
-test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationMemberDeclaration (line 211) ... ok
-test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationAlertFormDescriptor (line 46) ... ok
-test packages\operator-escalation-port\src\declaration\interface_error.rs - declaration::interface_error::OperatorEscalationDeclarationError (line 88) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::OperatorEscalationIncidentKind (line 225) ... ok
-test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationReceiptProduct (line 345) ... ok
-test packages\operator-escalation-port\src\acceptance\mod.rs - acceptance::accept_operator_escalation (line 152) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::OperatorEscalationIdentifier (line 148) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::EscalatedDurableJobState (line 416) ... ok
-test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationKeyedDigestReturn (line 99) ... ok
-test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationReceiptFormDescriptor (line 105) ... ok
-test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationAlertProduct (line 209) ... ok
-test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::EscalationFinalityOrderContext (line 61) ... ok
-test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::EscalationStageRepetitionPolicy (line 28) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::EscalationProtocolProfile (line 266) ... ok
-test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::OperatorEscalationCompositionRefusal (line 166) ... ok
+running 10 tests
+test packages\kdf-port\src\port\interface.rs - port::interface::IKdfPort (line 291) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfUnconsumedInputs (line 272) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfErrorTryNewError (line 506) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::KdfPortParams (line 30) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfDisposition (line 47) ... ok
+test packages\kdf-port\src\declaration\interface.rs - declaration::interface::KdfIdentifier (line 134) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::KdfKeyInput (line 166) ... ok
+test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfPlanParams (line 237) ... ok
+test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfMemberDeclaration (line 326) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfError (line 379) ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 17.23s; merged doctests compilation took 17.06s
+all doctests ran in 4.39s; merged doctests compilation took 4.25s

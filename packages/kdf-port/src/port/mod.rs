@@ -23,7 +23,7 @@
 //!   - `KdfKeyInput` (`MultiUseSecret(SecretWrapper)` over [`boundary_wrappers::secret_wrapper`], `SingleUseSecret(SingleUseWrapper)` over [`boundary_wrappers::single_use_wrapper`], and `MultiUseEncapsulatedKey(EncapsulatedKeyProduct)` / `SingleUseEncapsulatedKey(SingleUseEncapsulatedKeyProduct)` over [`protocol_products::capsule_and_key_forms`]):
 //!     Exposes borrow-only `form_descriptor(&self) -> KdfKeyInputFormDescriptor`, `kind(&self) -> KdfKeyInputKind`, `is_single_use(&self) -> bool`, `declared_key_byte_length(&self) -> usize`, `secret_material_kind(&self) -> Option<SecretMaterialKind>`, `secret_custody_class(&self) -> Option<SecretCustodyClass>`, `single_use_payload_kind(&self) -> Option<SingleUsePayloadKind>`, `single_use_scope(&self) -> Option<SingleUseScope>`, `credential_form(&self) -> Option<CredentialForm>`, `capability_choice(&self) -> Option<AlgebraicCapabilityChoice>`, and `identity_scope(&self) -> Option<IdentityScope>`, consuming recovery conversion `into_unconsumed_key_input(self) -> Option<KdfUnconsumedKeyInput>` over [`crate::error`], form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`.
 //!   - `KdfInput` (`pub primary_key: KdfKeyInput`, `pub secondary_key: Option<KdfKeyInput>`, `pub derivation_context: KdfContextInput`), exposing borrow-only `slot_forms(&self) -> KdfSlotForms`, `const fn has_secondary_key(&self) -> bool`, `has_single_use_keys(&self) -> bool`, and `single_use_key_count(&self) -> usize` (exhaustive `match` returning `0_usize`, `1_usize`, or `2_usize` with zero bare integer operators), consuming pre-effect recovery conversion `into_unconsumed_inputs(self) -> KdfUnconsumedInputs`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`.
-//!   - `KdfInvocationEnvelope` (`Fresh(KdfInput)`, `ResumeByKey`, exposing `const fn kind(&self) -> KdfInvocationKind`, `const fn is_fresh(&self) -> bool`, `const fn input(&self) -> Option<&KdfInput>`, `slot_forms(&self) -> Option<KdfSlotForms>`, and `into_unconsumed_inputs(self) -> KdfUnconsumedInputs`) and `KdfPayload` (`pub stage_key: StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], `pub envelope: KdfInvocationEnvelope`, exposing `const fn stage_key(&self) -> &StageIdempotencyKey`, `const fn invocation_kind(&self) -> KdfInvocationKind`, `const fn input(&self) -> Option<&KdfInput>`, `slot_forms(&self) -> Option<KdfSlotForms>`, and `into_unconsumed_inputs(self) -> KdfUnconsumedInputs`), each implementing form-descriptor-only `Debug` and `Display` and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`.
+//!   - `KdfInvocationEnvelope` (`Fresh(Box<KdfInput>)`, `ResumeByKey`, exposing `const fn kind(&self) -> KdfInvocationKind`, `const fn is_fresh(&self) -> bool`, `const fn input(&self) -> Option<&KdfInput>`, `slot_forms(&self) -> Option<KdfSlotForms>`, and `into_unconsumed_inputs(self) -> KdfUnconsumedInputs`) and `KdfPayload` (`pub stage_key: StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], `pub envelope: KdfInvocationEnvelope`, exposing `const fn stage_key(&self) -> &StageIdempotencyKey`, `const fn invocation_kind(&self) -> KdfInvocationKind`, `const fn input(&self) -> Option<&KdfInput>`, `slot_forms(&self) -> Option<KdfSlotForms>`, and `into_unconsumed_inputs(self) -> KdfUnconsumedInputs`), each implementing form-descriptor-only `Debug` and `Display` and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`.
 //! - Move-only secret-wrapped derived-key output carrier `KdfOutput` (`!Clone`, `!Copy`, `Send + Sync + 'static`, holding zero `Arc` or `Rc` handles and zero raw secret bytes outside its owned wrapper):
 //!   - Enumerates `MultiUseSecret(SecretWrapper)`, `SingleUseSecret(SingleUseWrapper)`, `MultiUsePieceGroupKey(PieceGroupKeyProduct)`, `SingleUsePieceGroupKey(SingleUsePieceGroupKeyProduct)`, `MultiUseEncapsulatedKey(EncapsulatedKeyProduct)`, and `SingleUseEncapsulatedKey(SingleUseEncapsulatedKeyProduct)` in exact alignment with `KdfOutputFormDescriptor` in [`crate::declaration`].
 //!   - Exposes borrow-only `form_descriptor(&self) -> KdfOutputFormDescriptor`, `kind(&self) -> KdfOutputKind`, `is_single_use(&self) -> bool`, `declared_output_byte_length(&self) -> usize`, `secret_material_kind(&self) -> Option<SecretMaterialKind>`, `secret_custody_class(&self) -> Option<SecretCustodyClass>`, `single_use_scope(&self) -> Option<SingleUseScope>`, `capability_choice(&self) -> Option<AlgebraicCapabilityChoice>`, `identity_scope(&self) -> Option<IdentityScope>`, and `counter_layout(&self) -> Option<CounterLayout>`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`.
@@ -118,3 +118,42 @@
 //!   Decision: executes the deterministic domain-separated derivation or dual-PRF combine, commits any single-use key wrappers once under `SingleUseCommitMode::OutputEmission`, and encodes the derived key material through the owning wrapper or product encoder matching `params.target_output_form()`.
 //!   Dependency: `SingleUseWrapper::commit` from [`boundary_wrappers::single_use_wrapper`], `SingleUseEncapsulatedKeyProduct::commit` and derived-key encoders across [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`protocol_products::capsule_and_key_forms`].
 //!   Outcome: returns `Ok(KdfOutput)` whose `form_descriptor()` equals `params.target_output_form()` with zero residual raw secret copies.
+
+mod inputs_and_payload;
+mod interface;
+mod output;
+mod params_and_context;
+
+pub use interface::{
+    BoundedPublicTranscriptContext, DeploymentPieceGroupContext, DualKemCapsuleTranscriptContext,
+    IKdfPort, KdfContextInput, KdfInput, KdfInvocationEnvelope, KdfInvocationKind, KdfKeyInput,
+    KdfOutput, KdfPayload, KdfPortParams, KdfPortReturn, PairwiseSessionTranscriptContext,
+    SidecarParameterSetGroupContext,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    BoundedPublicTranscriptContextOverrides, DeploymentPieceGroupContextOverrides,
+    DualKemCapsuleTranscriptContextOverrides, KdfInputOverrides, KdfPayloadOverrides,
+    KdfPortParamsOverrides, PairwiseSessionTranscriptContextOverrides,
+    SidecarParameterSetGroupContextOverrides, build_bounded_public_transcript_context,
+    build_deployment_piece_group_context, build_dual_kem_capsule_transcript_context,
+    build_kdf_input, build_kdf_payload, build_kdf_port_params,
+    build_pairwise_session_transcript_context, build_sidecar_parameter_set_group_context,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_context;
+#[cfg(test)]
+mod test_derive_contract;
+#[cfg(test)]
+mod test_inputs_and_output;
+#[cfg(test)]
+mod test_output;
+#[cfg(test)]
+mod test_payload;
