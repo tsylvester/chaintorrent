@@ -1,1 +1,3 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.37s
+    Blocking waiting for file lock on package cache
+    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-signature-port-port\packages\signature-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.19s

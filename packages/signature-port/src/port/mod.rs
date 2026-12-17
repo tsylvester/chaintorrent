@@ -40,3 +40,28 @@
 //!   - `SignatureVerifyPayloadOverrides` (`#[derive(Default)]`; `pub idempotency_key: Option<StageIdempotencyKey>`, `pub input: Option<SignatureVerifyInput>`) and `build_signature_verify_payload(overrides: SignatureVerifyPayloadOverrides) -> SignatureVerifyPayload`, defaulting `idempotency_key` via `build_stage_idempotency_key` from [`boundary_wrappers::idempotency_primitives`] and `input` via `build_signature_verify_input`.
 //!
 //! Because this folder owns only types and the `dyn`-compatible `ISignaturePort` trait interface with zero production functions, it declares no branch contract and proves `CR-03` through `Covers: CR-03` executable documentation examples and unit tests.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dynamic_dispatch;
+#[cfg(test)]
+mod test_payload_and_builders;
+#[cfg(test)]
+mod test_refusal_and_recovery;
+
+pub use self::interface::{
+    ISignaturePort, SignatureSignFuture, SignatureSignInput, SignatureSignParams,
+    SignatureSignPayload, SignatureSignReturn, SignatureVerifyFuture, SignatureVerifyInput,
+    SignatureVerifyParams, SignatureVerifyPayload, SignatureVerifyReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SignatureSignInputOverrides, SignatureSignParamsOverrides, SignatureSignPayloadOverrides,
+    SignatureVerifyInputOverrides, SignatureVerifyParamsOverrides, SignatureVerifyPayloadOverrides,
+    build_signature_sign_input, build_signature_sign_params, build_signature_sign_payload,
+    build_signature_verify_input, build_signature_verify_params, build_signature_verify_payload,
+};

@@ -1,76 +1,68 @@
-   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-port\packages\cipher-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 42.96s
-     Running unittests src\lib.rs (.agent\worktrees\impl-cipher-port-port\target\debug\deps\cipher_port-b1b97dd6e0ab5247.exe)
+   Compiling signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-signature-port-port\packages\signature-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 10s
+     Running unittests src\lib.rs (.agent\worktrees\impl-signature-port-port\target\debug\deps\signature_port-062902edaf0f3e77.exe)
 
-running 49 tests
-test acceptance::test_provenance_and_refusal_diagnostics::provenance_id_admits_nonzero_values_and_projects_raw_u64 ... ok
-test acceptance::test_provenance_and_refusal_diagnostics::provenance_id_refuses_zero_raw_identifier ... ok
-test declaration::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
-test declaration::test::closed_identifiers_refuse_unknown_names_and_reserved_or_out_of_range_wire_codes ... ok
-test declaration::test_counter_and_window::counter_window_bounds_guard_refuses_extent_and_counter_overflows ... ok
-test declaration::test_counter_and_window::counter_block_refuses_32bit_counter_overflow_under_96_32_layout ... ok
-test declaration::test_counter_and_window::counter_block_packs_disjoint_iv_and_big_endian_counter_fields_across_layouts ... ok
-test declaration::test_counter_and_window::counter_block_advance_preserves_iv_bytes_and_refuses_layout_wraparound ... ok
-test declaration::test_counter_and_window::counter_window_refuses_layout_length_group_range_offset_alignment_and_containment_violations ... ok
-test declaration::test_counter_and_window::counter_window_resolves_2_pow_68_ceiling_and_final_truncation_and_guards_block_offsets ... ok
-test declaration::test_descriptors_and_declaration::form_descriptors_and_plan_params_project_metadata_and_admit_or_refuse_boundaries ... ok
-test acceptance::test_provenance_and_refusal_diagnostics::composition_refusal_formats_all_variants_without_secrets_and_has_no_source ... ok
-test declaration::test::closed_identifiers_expose_distinct_spellings_nonzero_wire_codes_and_projections ... ok
-test acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_multi_use_key_across_fold_and_receipt ... ok
-test acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_single_use_key_across_fold_and_receipt ... ok
-test acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_input_slice_and_cross_slot_dag_provenance_conflicts ... ok
-test acceptance::test::accept_cipher_forms_admits_single_use_iv_allocation_on_encrypt_across_key_custodies ... ok
-test acceptance::test_refusals::accept_cipher_forms_refuses_plan_layout_suite_expectations_and_geometry_slot_conflicts ... ok
-test acceptance::test_refusals::accept_cipher_forms_refuses_iv_operation_slot_custody_and_single_use_wrapper_conflicts ... ok
-test declaration::test_products_iv::cipher_iv_product_decode_receipt_enforces_framing_and_domain_invariants ... ok
-test acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_key_slot_and_key_wrapper_conflicts ... ok
-test declaration::test_products_iv::single_use_cipher_iv_encode_and_borrow_decode_preserve_move_only_custody ... ok
-test declaration::test_digest_and_error::declaration_and_conformance_errors_format_secret_free_diagnostics_and_preserve_sources ... ok
-test declaration::test_descriptors_and_declaration::member_declaration_enforces_invariants_and_operation_slot_admissions ... ok
-test error::test::cipher_disposition_admits_single_use_recovery_only_on_pre_effect_dispositions ... ok
-test declaration::test_products_iv::single_use_cipher_iv_commit_recovers_unconsumed_on_refusal_and_omits_payload_in_diagnostics ... ok
-test declaration::test_conformance_and_order::closed_sets_and_ordered_records_obey_canonical_derived_total_order ... ok
-test declaration::test_products_iv::cipher_iv_product_try_new_validates_form_and_deployment_id_and_encodes_v1_frames ... ok
-test error::test::cipher_refusal_detail_projects_kind_default_disposition_and_lifecycle_admission_matrix ... ok
-test error::test::closed_sets_expose_distinct_canonical_spellings_display_and_strict_ascending_order ... ok
-test error::test_declaration_classification::from_declaration_error_classifies_all_alignment_refusal_variants ... ok
-test error::test_declaration_classification::from_declaration_error_classifies_all_counter_overflow_variants ... ok
-test error::test_cipher_error::cipher_error_inspects_nested_downcast_recovers_single_use_and_compares_outer_equality ... ok
-test error::test_declaration_classification::from_declaration_error_classifies_receipt_forms_custody_upstream_and_framing_errors ... ok
-test error::test_recovery_and_error::cipher_error_try_new_refuses_incompatible_dispositions_and_preserves_unconsumed_inputs ... ok
-test error::test_refusal_and_cause::cipher_cause_family_refusal_projects_detail_and_blocks_member_downcast ... ok
-test error::test_recovery_and_error::cipher_error_try_new_refuses_post_custody_and_replayed_failure_single_use_inputs ... ok
-test error::test_refusal_and_cause::cipher_cause_member_source_projects_and_downcasts_concrete_type ... ok
-test declaration::test_products_slice_and_digest::cipher_slice_decode_receipt_and_view_window_validation_enforce_all_wire_and_counter_rules ... ok
-test error::test_recovery_and_error::recovered_single_use_inputs_project_presence_forms_descriptor_diagnostics_and_constant_time_equality ... ok
-test error::test_refusal_and_cause::refusal_sources_and_display_surface_upstream_errors_and_omit_raw_bytes ... ok
-test port::test_recovery_and_builders::dyn_cipher_port_refuses_resume_by_key_and_recovers_single_use_inputs_on_pre_effect_refusal ... ok
-test port::test::dyn_cipher_port_commits_single_use_iv_and_key_into_output_receipts ... ok
-test declaration::test_products_slice_and_digest::cipher_slice_product_try_new_enforces_identity_alignment_group_and_counter_bounds ... ok
-test port::test_recovery_and_builders::port_payload_and_builders_preserve_secret_free_debug_and_cross_slot_consistency ... ok
-test port::test::dyn_cipher_port_dispatches_multi_use_encrypt_and_decrypt_across_threads ... ok
-test declaration::test_digest_and_error::product_keyed_digest_chunks_large_slices_and_enforces_context_and_key_bounds ... ok
-test declaration::test_conformance_and_order::form_conformance_runner_replays_regressions_and_verifies_all_product_forms ... ok
-test declaration::test_conformance_and_order::proptest_valid_and_malformed_generators_satisfy_form_contracts ... ok
+running 44 tests
+test declaration::test_layers_and_descriptors::layer_context_replay_and_secret_material_policies_hold ... ok
+test declaration::test_layers_and_descriptors::layer_role_admits_exact_declared_schemes_per_layer ... ok
+test declaration::test_layers_and_descriptors::replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invariants ... ok
+test declaration::test::identifiers_round_trip_spellings_and_nonzero_wire_codes_and_refuse_unknowns ... ok
+test declaration::test_layers_and_descriptors::form_descriptors_project_static_metadata_inheritance_and_boundary_admissions ... ok
+test declaration::test_scheme_bounds::byte_width_bounds_validate_intervals_and_membership ... ok
+test declaration::test_plan_declaration_and_conformance::stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds ... ok
+test declaration::test_scheme_bounds::scheme_collaborator_isolation_and_discrete_key_widths_hold_across_all_eight_schemes ... ok
+test declaration::test_plan_declaration_and_conformance::member_declaration_validates_strictly_by_scheme_id_without_matching_member_identifier ... ok
+test declaration::test_public_products::public_products_encode_inspect_decode_and_refuse_malformed_wire_frames ... ok
+test declaration::test_signing_key_and_single_use::signing_key_and_single_use_material_encode_inspect_decode_and_render_secret_free ... ok
+test declaration::test_signing_key_and_single_use::signing_key_and_single_use_keyed_digest_commit_recovery_and_slot_dispatch_hold ... ok
+test error::test::error_identifiers_admit_every_declared_name_via_try_from_name_and_try_from_str ... ok
+test error::test::error_identifiers_admit_every_declared_u8_wire_code_via_try_from_wire_code_and_try_from_u8 ... ok
+test error::test::error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spellings ... ok
+test declaration::test::closed_sets_and_ordered_records_ascend_deterministically ... ok
+test declaration::test_signing_key_and_single_use::signing_key_try_new_refuses_violated_key_and_s40_invariants ... ok
+test error::test::error_identifiers_map_every_variant_to_distinct_nonzero_u8_wire_codes ... ok
+test error::test_classifications_and_order::refusal_detail_and_error_cause_project_exact_closed_kinds ... ok
+test error::test_classifications_and_order::signature_disposition_gates_single_use_recovery_to_pre_effect_dispositions ... ok
+test error::test_classifications_and_order::closed_set_error_identifiers_are_strictly_ascending_under_ord_and_wire_code ... ok
+test declaration::test_public_products::public_products_try_new_refuse_violated_domain_invariants ... ok
+test error::test_projections_and_downcast::signature_error_preserves_opaque_member_source_downcasting_and_refusal_detail_separation ... ok
+test error::test::error_identifiers_refuse_zero_and_out_of_range_u8_wire_codes ... ok
+test error::test_equality_and_diagnostics::signature_error_outer_equality_matches_refusal_details_opaque_boundary_and_signing_material ... ok
+test error::test::error_identifiers_refuse_unrecognized_names_under_each_owning_domain ... ok
+test error::test_equality_and_diagnostics::validation_reason_and_build_error_format_secret_free_and_recover_signing_material ... ok
+test error::test_equality_and_diagnostics::signature_error_outer_equality_detects_mismatches_across_metadata_cause_and_secret_bytes ... ok
+test error::test_projections_and_downcast::signature_error_inspects_and_recovers_single_use_signing_material_at_most_once ... ok
+test error::test_projections_and_downcast::signature_error_projects_metadata_and_exhaustive_safe_recovery_actions ... ok
+test error::test_equality_and_diagnostics::signature_error_debug_and_display_emit_identifier_spellings_and_zero_secret_bytes ... ok
+test error::test_try_new_and_recovery::try_new_admits_valid_member_source_and_refusal_detail_configurations ... ok
+test error::test_try_new_and_recovery::try_new_refuses_disallowed_input_slots_for_sign_and_verify_operations ... ok
+test error::test_try_new_and_recovery::try_new_refuses_replayed_failure_carrying_output_products_envelope ... ok
+test error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_non_recoverable_dispositions ... ok
+test error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_replayed_or_already_claimed_refusals ... ok
+test error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_verify_operation ... ok
+test error::test_try_new_and_recovery::try_new_refuses_unselected_identifier_mismatch_and_preserves_signing_material ... ok
+test port::test_payload_and_builders::port_builders_align_defaults_and_partial_overrides_across_schemes_layers_and_commitments ... ok
+test port::test_payload_and_builders::sign_and_verify_types_satisfy_send_sync_static_and_form_descriptor_only_debug ... ok
+test port::test_refusal_and_recovery::isignature_port_fails_closed_with_whole_errors_opaque_downcast_and_single_use_recovery ... ok
+test port::test_dynamic_dispatch::isignature_port_dispatches_dynamically_across_ref_box_and_arc_for_all_eight_schemes ... ok
+test declaration::test_public_product_digests::public_products_compute_domain_separated_and_chunked_kmac256_digests_and_refuse_invalid_params ... ok
+test declaration::test_plan_declaration_and_conformance::conformance_runner_replays_regressions_detects_violations_and_passes_all_forms_and_fuzz_fixtures ... ok
 
-test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
-   Doc-tests cipher_port
+   Doc-tests signature_port
 
-running 12 tests
-test packages\cipher-port\src\acceptance\mod.rs - acceptance::accept_cipher_forms (line 226) ... ok
-test packages\cipher-port\src\error\interface.rs - error::interface::CipherDisposition (line 44) ... ok
-test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherIvProduct (line 116) ... ok
-test packages\cipher-port\src\declaration\interface.rs - declaration::interface::CipherCounterBlock (line 195) ... ok
-test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherSliceProduct (line 272) ... ok
-test packages\cipher-port\src\acceptance\interface.rs - acceptance::interface::CipherCompositionRefusal (line 253) ... ok
-test packages\cipher-port\src\error\interface.rs - error::interface::CipherError (line 512) ... ok
-test packages\cipher-port\src\error\interface.rs - error::interface::CipherRefusalDetail (line 350) ... ok
-test packages\cipher-port\src\port\interface_payload.rs - port::interface_payload::CipherInput (line 35) ... ok
-test packages\cipher-port\src\acceptance\interface.rs - acceptance::interface::CipherProvenanceId (line 36) ... ok
-test packages\cipher-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CipherIdentifier (line 67) ... ok
-test packages\cipher-port\src\port\interface.rs - port::interface::ICipherPort (line 26) ... ok
+running 9 tests
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SingleUseSigningMaterial (line 98) ... ok
+test packages\signature-port\src\declaration\interface_error.rs - declaration::interface_error::SignatureDeclarationError (line 30) ... ok
+test packages\signature-port\src\port\interface.rs - port::interface::ISignaturePort (line 166) ... ok
+test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SignatureMemberDeclaration (line 432) ... ok
+test packages\signature-port\src\error\interface.rs - error::interface::SignatureDisposition (line 36) ... ok
+test packages\signature-port\src\error\interface.rs - error::interface::SignatureError (line 206) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureIdentifier (line 211) ... ok
+test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureLayerRole (line 319) ... ok
+test packages\signature-port\src\port\interface.rs - port::interface::SignatureSignPayload (line 35) ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 6.60s; merged doctests compilation took 6.38s
+all doctests ran in 116.71s; merged doctests compilation took 116.55s
