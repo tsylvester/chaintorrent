@@ -169,3 +169,319 @@
 //!   Decision: derived `Ord` orders every closed-set enum strictly by declared variant order and then lexicographically by declared fields.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: one sample of each variant in declared order is strictly ascending under `Ord`, and two values of the same variant differing in a single field order by that field.
+
+use std::collections::BTreeMap;
+
+use protocol_products::deployment_identity::DeploymentIdFormDescriptor;
+use protocol_products::swarm_locators::SwarmLocatorScope;
+
+use crate::declaration::{
+    DiscoveryCrashRepetition, DiscoveryEffectPosture, DiscoveryInnerServiceExpectation,
+    DiscoveryInputSlot, DiscoveryLocatorQueryForm, DiscoveryMemberOutputForm, DiscoveryOutputSlot,
+    DiscoveryStagePlanParams, SeederMapInnerChainReadExpectation,
+};
+
+mod error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod receipts;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_batch_receipts;
+#[cfg(test)]
+mod test_order_and_error;
+#[cfg(test)]
+mod test_receipts;
+#[cfg(test)]
+mod test_seeder_map;
+
+pub use self::interface::{
+    AcceptDiscoveryDeps, AcceptDiscoveryFn, AcceptDiscoveryParams, AcceptDiscoveryPayload,
+    AcceptDiscoveryReturn, DiscoveryAcceptanceDeclarations, DiscoveryAcceptanceMode,
+    DiscoveryAcceptedForms, DiscoveryCompositionRefusal, DiscoveryMemberBatchReceiptDescriptors,
+    DiscoveryQueryReceiptDescriptors, DiscoveryReceivedEnvelopeForms, SeederMapChainServiceForms,
+};
+use self::interface::{AcceptanceCheckReturn, EvaluatedDeclarationsMap, ResolveDeclarationsReturn};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcceptDiscoveryDepsOverrides, AcceptDiscoveryParamsOverrides, AcceptDiscoveryPayloadOverrides,
+    DiscoveryAcceptedFormsOverrides, DiscoveryMemberBatchReceiptDescriptorsOverrides,
+    DiscoveryQueryReceiptDescriptorsOverrides, SeederMapChainServiceFormsOverrides,
+    build_accept_discovery_deps, build_accept_discovery_params, build_accept_discovery_payload,
+    build_discovery_accepted_forms, build_discovery_member_batch_receipt_descriptors,
+    build_discovery_query_receipt_descriptors, build_seeder_map_chain_service_forms,
+    mock_accept_discovery,
+};
+use self::receipts::{validate_member_batch_receipt, validate_query_receipt};
+
+fn resolve_evaluated_declarations(
+    declarations: &DiscoveryAcceptanceDeclarations,
+    stage_plan_params: &DiscoveryStagePlanParams,
+) -> ResolveDeclarationsReturn {
+    match declarations {
+        DiscoveryAcceptanceDeclarations::SingleMember(declaration) => {
+            let member = declaration.identifier();
+            if !stage_plan_params.includes_source(member) {
+                return Err(DiscoveryCompositionRefusal::UnconfiguredMemberDeclaration { member });
+            }
+            Ok(BTreeMap::from([(member, declaration.clone())]))
+        }
+        DiscoveryAcceptanceDeclarations::ConfiguredStage(declarations) => {
+            for (map_key, declaration) in declarations {
+                if *map_key != declaration.identifier() {
+                    return Err(
+                        DiscoveryCompositionRefusal::DeclarationKeyIdentifierMismatch {
+                            map_key: *map_key,
+                            declared_identifier: declaration.identifier(),
+                        },
+                    );
+                }
+            }
+            for map_key in declarations.keys() {
+                if !stage_plan_params.includes_source(*map_key) {
+                    return Err(DiscoveryCompositionRefusal::UnconfiguredMemberDeclaration {
+                        member: *map_key,
+                    });
+                }
+            }
+            for &member in stage_plan_params.configured_sources() {
+                if !declarations.contains_key(&member) {
+                    return Err(
+                        DiscoveryCompositionRefusal::MissingConfiguredMemberDeclaration { member },
+                    );
+                }
+            }
+            Ok(declarations.clone())
+        }
+    }
+}
+
+fn validate_chain_service_presence_and_structure(
+    evaluated_declarations: &EvaluatedDeclarationsMap,
+    params: &AcceptDiscoveryParams,
+    mode: &DiscoveryAcceptanceMode,
+) -> AcceptanceCheckReturn {
+    let has_seeder_map_expectation = evaluated_declarations.values().any(|declaration| {
+        match declaration.inner_service_expectation() {
+            DiscoveryInnerServiceExpectation::None => false,
+            DiscoveryInnerServiceExpectation::SeederMapChainLocators(_) => true,
+        }
+    });
+    if !has_seeder_map_expectation {
+        if params.seeder_map_chain_service.is_some() {
+            return Err(
+                DiscoveryCompositionRefusal::UnexpectedSeederMapChainServiceWithoutSeederMapSource,
+            );
+        }
+        return Ok(());
+    }
+    let is_pre_run_fold = match mode {
+        DiscoveryAcceptanceMode::PreRunFold => true,
+        DiscoveryAcceptanceMode::QueryReceipt(_)
+        | DiscoveryAcceptanceMode::MemberBatchReceipt(_) => false,
+    };
+    if is_pre_run_fold && params.seeder_map_chain_service.is_none() {
+        return Err(DiscoveryCompositionRefusal::MissingSeederMapChainServiceForms);
+    }
+    if let Some(chain_service) = &params.seeder_map_chain_service {
+        if chain_service.available_settlement_tiers.is_empty() {
+            return Err(DiscoveryCompositionRefusal::EmptyChainServiceSettlementTiers);
+        }
+        if chain_service.emitted_chain_locator_forms.is_empty() {
+            return Err(DiscoveryCompositionRefusal::EmptyChainServiceLocatorForms);
+        }
+        for &offending_form in &chain_service.emitted_chain_locator_forms {
+            match offending_form.scope() {
+                SwarmLocatorScope::RootOnly => {
+                    return Err(
+                        DiscoveryCompositionRefusal::RootOnlyLocatorInChainServiceForms {
+                            offending_form,
+                        },
+                    );
+                }
+                SwarmLocatorScope::DeploymentCiphertext | SwarmLocatorScope::DeploymentSidecar => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_seeder_map_member(
+    expectation: &SeederMapInnerChainReadExpectation,
+    params: &AcceptDiscoveryParams,
+    query_form: DiscoveryLocatorQueryForm,
+) -> AcceptanceCheckReturn {
+    let query_deployment_id_form = match query_form {
+        DiscoveryLocatorQueryForm::RootOnly { .. } => {
+            return Err(
+                DiscoveryCompositionRefusal::SeederMapRequiresDeploymentScopedQuery { query_form },
+            );
+        }
+        DiscoveryLocatorQueryForm::DeploymentCiphertext {
+            deployment_id_form, ..
+        }
+        | DiscoveryLocatorQueryForm::DeploymentSidecar {
+            deployment_id_form, ..
+        } => deployment_id_form,
+    };
+    match (query_deployment_id_form, expectation.deployment_id_form()) {
+        (
+            DeploymentIdFormDescriptor::CanonicalBytes64,
+            DeploymentIdFormDescriptor::CanonicalBytes64,
+        ) => {}
+    }
+    let stage_minimum_tier = params
+        .stage_plan_params
+        .minimum_seeder_map_settlement_tier();
+    let member_minimum_tier = expectation.minimum_settlement_tier();
+    if !stage_minimum_tier.satisfies_minimum(member_minimum_tier) {
+        return Err(
+            DiscoveryCompositionRefusal::SeederMapSettlementTierBelowMemberMinimum {
+                stage_minimum_tier,
+                member_minimum_tier,
+            },
+        );
+    }
+    let query_scope = query_form.scope();
+    let query_scheme_id = query_form.scheme_id();
+    let expectation_matches_query = expectation
+        .expected_chain_locator_forms()
+        .iter()
+        .any(|form| form.scope() == query_scope && form.scheme_id() == query_scheme_id);
+    if !expectation_matches_query {
+        return Err(
+            DiscoveryCompositionRefusal::SeederMapExpectationIncompatibleWithQuery { query_form },
+        );
+    }
+    if let Some(chain_service) = &params.seeder_map_chain_service {
+        match chain_service.deployment_id_form {
+            DeploymentIdFormDescriptor::CanonicalBytes64 => {}
+        }
+        if !chain_service
+            .available_settlement_tiers
+            .contains(&stage_minimum_tier)
+        {
+            return Err(
+                DiscoveryCompositionRefusal::SeederMapSettlementTierUnsupportedByChainService {
+                    requested_tier: stage_minimum_tier,
+                },
+            );
+        }
+        for &offending_service_form in &chain_service.emitted_chain_locator_forms {
+            if !expectation
+                .expected_chain_locator_forms()
+                .contains(&offending_service_form)
+            {
+                return Err(
+                    DiscoveryCompositionRefusal::SeederMapChainLocatorFormUnaccepted {
+                        offending_service_form,
+                    },
+                );
+            }
+        }
+        let service_matches_query =
+            chain_service
+                .emitted_chain_locator_forms
+                .iter()
+                .any(|service_form| {
+                    service_form.scope() == query_scope
+                        && service_form.scheme_id() == query_scheme_id
+                });
+        if !service_matches_query {
+            return Err(
+                DiscoveryCompositionRefusal::SeederMapChainServiceLacksMatchingQueryLocatorForm {
+                    query_form,
+                },
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Validates `discovery-port` member declarations, stage plan parameters, optional pre-fold `seeder_map` chain-service forms, and pre-decode query or candidate-batch receipt descriptors, returning computed [`DiscoveryAcceptedForms`] or [`DiscoveryCompositionRefusal`].
+pub fn accept_discovery(
+    deps: &AcceptDiscoveryDeps,
+    params: AcceptDiscoveryParams,
+    payload: AcceptDiscoveryPayload,
+) -> AcceptDiscoveryReturn {
+    let AcceptDiscoveryDeps = deps;
+    let evaluated_declarations =
+        resolve_evaluated_declarations(&params.declarations, &params.stage_plan_params)?;
+    validate_chain_service_presence_and_structure(&evaluated_declarations, &params, &payload.mode)?;
+
+    let requested_codec = params.stage_plan_params.output_codec_kind();
+    let max_per_source = params.stage_plan_params.max_candidates_per_source();
+    let inherited_scheme_id = payload.query_form.scheme_id();
+    let mut member_output_forms = BTreeMap::new();
+    let mut effective_member_candidate_limits = BTreeMap::new();
+
+    for declaration in evaluated_declarations.values() {
+        match declaration.effect_posture() {
+            DiscoveryEffectPosture::ReadOnlyNonIrreversible => {}
+        }
+        match declaration.crash_repetition() {
+            DiscoveryCrashRepetition::SafeIdempotentRetry => {}
+        }
+        let member = declaration.identifier();
+        if !declaration.accepts_query_form(payload.query_form) {
+            return Err(DiscoveryCompositionRefusal::UnacceptedLocatorQueryForm {
+                member,
+                slot: DiscoveryInputSlot::LocatorQuery,
+                rejected_form: payload.query_form,
+            });
+        }
+        if !declaration.supports_output_codec(requested_codec) {
+            return Err(DiscoveryCompositionRefusal::UnsupportedMemberOutputCodec {
+                member,
+                slot: DiscoveryOutputSlot::CandidatePeerSet,
+                requested_codec,
+            });
+        }
+        match declaration.inner_service_expectation() {
+            DiscoveryInnerServiceExpectation::None => {}
+            DiscoveryInnerServiceExpectation::SeederMapChainLocators(expectation) => {
+                validate_seeder_map_member(expectation, &params, payload.query_form)?;
+            }
+        }
+        member_output_forms.insert(
+            member,
+            DiscoveryMemberOutputForm::from_member_policy(
+                member,
+                declaration.emission_policy(),
+                inherited_scheme_id,
+                requested_codec,
+            ),
+        );
+        effective_member_candidate_limits.insert(
+            member,
+            declaration.max_candidates_per_query().min(max_per_source),
+        );
+    }
+
+    let accepted_forms = DiscoveryAcceptedForms {
+        input_slot: DiscoveryInputSlot::LocatorQuery,
+        admitted_query_form: payload.query_form,
+        inherited_scheme_id,
+        deployment_id_form: payload.query_form.deployment_id_form(),
+        parameter_set_digest_form: payload.query_form.parameter_set_digest_form(),
+        member_output_forms,
+        effective_member_candidate_limits,
+        output_slot: DiscoveryOutputSlot::CandidatePeerSet,
+        stage_output_form: params
+            .stage_plan_params
+            .compute_stage_output_form(payload.query_form),
+        effective_aggregated_candidate_limit: params.stage_plan_params.max_aggregated_candidates(),
+    };
+
+    match payload.mode {
+        DiscoveryAcceptanceMode::PreRunFold => Ok(accepted_forms),
+        DiscoveryAcceptanceMode::QueryReceipt(query_receipt) => {
+            validate_query_receipt(query_receipt, payload.query_form, accepted_forms)
+        }
+        DiscoveryAcceptanceMode::MemberBatchReceipt(batch_receipt) => {
+            validate_member_batch_receipt(batch_receipt, accepted_forms)
+        }
+    }
+}
