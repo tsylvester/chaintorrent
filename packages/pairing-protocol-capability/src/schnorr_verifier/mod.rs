@@ -31,7 +31,7 @@
 //!   - `SchnorrMintVerificationReceipt<G1, G2, S>` (`Clone`, `Debug`, `PartialEq`, `Eq`: `curve`, `verifier_form`, `verification_form`, `purpose`, `context: SchnorrStatementContext`, `reconstructed_first_messages: SchnorrMintFirstMessages<G1, G2>`, `challenge_transcript: SchnorrChallengeTranscriptOutput<S>`, `mode_receipt: SchnorrVerificationModeReceipt<S>`) and `SchnorrTransferVerificationReceipt<G1, G2, S>` (`Clone`, `Debug`, `PartialEq`, `Eq`: `curve`, `verifier_form`, `verification_form`, `purpose`, `context: SchnorrStatementContext`, `reconstructed_first_messages: SchnorrTransferFirstMessages<G1, G2>`, `challenge_transcript: SchnorrChallengeTranscriptOutput<S>`, `mode_receipt: SchnorrVerificationModeReceipt<S>`).
 //!   - Closed sum `SchnorrDeliveryVerificationReceipt<G1, G2, S>` (`Clone`, `Debug`, `PartialEq`, `Eq`: `MintRelation(SchnorrMintVerificationReceipt<G1, G2, S>)`, `ChainedTransfer(SchnorrTransferVerificationReceipt<G1, G2, S>)`).
 //! - Cohesive generic algebraic-capability trait `ISchnorrVerifierCapability: Send + Sync + 'static` with associated types `Scalar: Clone + Debug + PartialEq + Eq + subtle::ConstantTimeEq + zeroize::Zeroize + Send + Sync + 'static`, `G1Element: Clone + Debug + PartialEq + Eq + Send + Sync + 'static`, and `G2Element: Clone + Debug + PartialEq + Eq + Send + Sync + 'static`:
-//!   - Implemented whole on both `BLS12-381` and `BN254` by `SchnorrVerifierCapability<P: IPairingCapability, H: IHashToScalarCapability + 'static>`, constructed via `SchnorrVerifierCapability::try_new(params: SchnorrVerifierCapabilityConstructorParams<P, H>) -> SchnorrVerifierCapabilityTryNewReturn<P, H>` over `{ expected_curve, expected_scalar_hash_algorithm, pairing, scalar_hash }` (delegating collaborator admission to `SchnorrProverCapability::try_new` from [`crate::schnorr_prover`] so zero `Clone` bound is required on `P` or `H`) or infallibly via `SchnorrVerifierCapability::from_prover(prover: SchnorrProverCapability<P, H>) -> Self`, and exposing `pairing(&self) -> &P`, `scalar_hash(&self) -> &H`, and `prover(&self) -> &SchnorrProverCapability<P, H>`.
+//!   - Implemented whole on both `BLS12-381` and `BN254` by `SchnorrVerifierCapability<P: IPairingCapability, H: IHashToScalarCapability + 'static>`, constructed via `SchnorrVerifierCapability::try_new(params: SchnorrVerifierCapabilityConstructorParams<P, H>) -> SchnorrVerifierCapabilityTryNewReturn<P, H>` over `{ expected_curve, expected_scalar_hash_algorithm, pairing, scalar_hash }` (delegating collaborator admission to `SchnorrProverCapability::try_new` from [`crate::schnorr_prover`] so zero `Clone` bound is required on `P` or `H`) or infallibly via `SchnorrVerifierCapability::from_prover(params: SchnorrVerifierCapabilityFromProverParams<P, H>) -> Self` over `{ prover }`, and exposing `pairing(&self) -> &P`, `scalar_hash(&self) -> &H`, and `prover(&self) -> &SchnorrProverCapability<P, H>`.
 //!   - Fixed 3-arity `(&self, params, payload)` methods returning named two-arm `Result` aliases (or `SchnorrVerifierSuiteDeclaration` on infallible declaration inspection):
 //!     - Suite declaration and anchor decoding: `suite_declaration` (`VerifierSuiteDeclarationParams`, `VerifierSuiteDeclarationPayload` -> `SchnorrVerifierSuiteDeclaration`) and `decode_verification_anchor` (`VerifierDecodeAnchorParams`, `VerifierDecodeAnchorPayload<'_>` -> `VerifierDecodeAnchorReturn<Self::G1Element, Self::G2Element>`).
 //!     - Proof receipt decoding (supporting classical `SchnorrG2Direct*`, classical `SchnorrBn254G2FirstMessage*`, and the `BLS12-381` `C11a` pairing half of `Alternative D` `AlternativeDConjunctive*`): `decode_proof_product` (`DecodeSchnorrProofProductParams { accepted_form: Option<DeliveryProofFormDescriptor> }`, `DecodeSchnorrProofProductPayload<'_> { proof_product, expected_statement }` -> `DecodeSchnorrProofProductReturn<Self::G2Element, Self::Scalar>`).
@@ -43,7 +43,7 @@
 //!   - Cross-slot agreement, material hygiene, and contract-state contradiction variants: `CurveDisagreement { expected_curve: PairingCurveIdentifier, actual_curve: PairingCurveIdentifier }`, `VerifierFormDisagreement { expected_form: VerifierForm, actual_form: VerifierForm }`, `PurposeDisagreement { expected_purpose: DeliveryPurpose, actual_purpose: DeliveryPurpose }`, `SharedT3ContextDigestDisagreement`, `Bn254G2FirstMessagesPresenceMismatch { verifier_form: VerifierForm }`, `IdentityProofFirstMessage { slot: SchnorrFirstMessageSlot }`, `InconsistentProofMaterialEncoding`, `WeightTranscriptLengthOverflow { component_byte_length: usize }`, `UnexpectedChainedContractStateOnMint { slot: SchnorrContractStateSlot }`, and `ContractStateMismatch { slot: SchnorrContractStateSlot }`.
 //!   - Cryptographic equation and challenge rejection variants: `ReconstructedFirstMessageIsIdentity { slot: SchnorrFirstMessageSlot }`, `ChallengeScalarMismatch`, and `Bn254WeightedPairingEquationFailed`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Owned-object `Overrides` and `build_*` builders across all constructor-params, trait-method `Params`/`Payload`, `SchnorrExpectedContractState`, decoded-proof, verification-receipt, and conformance structs (implementing manual `Default` on generic `Overrides` without `Default` bounds on `P`, `H`, or their associated types, handing borrows and generic capability instances ahead of `overrides`, and consuming `build_valid_schnorr_mint_fixture` and `build_valid_schnorr_transfer_fixture` from [`crate::schnorr_prover`]).
+//!   - Owned-object `Overrides` and `build_*` builders across all constructor-params (`SchnorrVerifierCapabilityConstructorParamsOverrides` / `build_schnorr_verifier_capability_constructor_params`, `SchnorrVerifierCapabilityFromProverParamsOverrides` / `build_schnorr_verifier_capability_from_prover_params`, and `build_schnorr_verifier_capability`), trait-method `Params`/`Payload`, `SchnorrExpectedContractState`, decoded-proof, verification-receipt, and conformance structs (implementing manual `Default` on generic `Overrides` without `Default` bounds on `P`, `H`, or their associated types, handing borrows and generic capability instances ahead of `overrides`, and consuming `build_valid_schnorr_mint_fixture` and `build_valid_schnorr_transfer_fixture` from [`crate::schnorr_prover`]).
 //!   - Closed conformance-check identifier `SchnorrVerifierConformanceCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `CollaboratorAndSuiteAdmission`, `ValidMintAndReplacementAcceptance`, `ValidChainedResaleAndAssetGrantAcceptance`, `AlternativeDConjunctivePairingHalfAcceptance`, `EntitlementScopeGrantRefusal`, `StatementAndTranscriptMutationRejection`, `FirstMessageAndResponseMutationRejection`, `ContractStateContradictionRejection`; `ALL`, `const fn name(self) -> &'static str`, `const fn tag(self) -> u8` `1_u8..=8_u8`, `try_from_name(name: &str) -> SchnorrVerifierConformanceCheckAdmissionReturn` delegated by `TryFrom<&str>`).
 //!   - Reusable single-backend four-slot conformance runner `run_schnorr_verifier_conformance` (`SchnorrVerifierConformanceFn<P, H>`, `mock_run_schnorr_verifier_conformance`) with persisted `SchnorrVerifierRegressionCase` replay, and cross-library byte- and verdict-parity four-slot runner `run_cross_library_schnorr_verifier_parity` (`CrossLibrarySchnorrVerifierParityFn<PL, HL, PR, HR>`, `mock_run_cross_library_schnorr_verifier_parity`).
 //!
@@ -90,7 +90,7 @@
 //!   Decision: fails closed ahead of constructing `SchnorrVerifierCapability<P, H>` and surfaces the typed `SchnorrProverError` unchanged without requiring `Clone` on `P` or `H`.
 //!   Dependency: `SchnorrProverCapability::try_new` from [`crate::schnorr_prover`].
 //!   Outcome: returns `Err(SchnorrVerifierError::SchnorrProver(error))` unchanged.
-//! - `BRANCH-CAPABILITY-CONSTRUCT-AND-INSPECT`: Condition: `SchnorrProverCapability::try_new` admits `params.pairing` and `params.scalar_hash`, or caller supplies an already-admitted `SchnorrProverCapability<P, H>` to `SchnorrVerifierCapability::from_prover`.
+//! - `BRANCH-CAPABILITY-CONSTRUCT-AND-INSPECT`: Condition: `SchnorrProverCapability::try_new` admits `params.pairing` and `params.scalar_hash`, or caller supplies `SchnorrVerifierCapabilityFromProverParams { prover }` carrying an already-admitted `SchnorrProverCapability<P, H>` to `SchnorrVerifierCapability::from_prover`.
 //!   Decision: constructs `SchnorrVerifierCapability<P, H>` wrapping `SchnorrProverCapability<P, H>` and its derived `SchnorrVerifierSuiteDeclaration`, exposing `pairing(&self) -> &P`, `scalar_hash(&self) -> &H`, `prover(&self) -> &SchnorrProverCapability<P, H>`, and `ISchnorrVerifierCapability::suite_declaration`.
 //!   Dependency: `SchnorrProverCapability::try_new`, `SchnorrProverCapability::pairing`, `SchnorrProverCapability::scalar_hash`, and `ISchnorrProverCapability::suite_declaration` from [`crate::schnorr_prover`].
 //!   Outcome: `try_new` returns `Ok(SchnorrVerifierCapability)`, `from_prover` returns `SchnorrVerifierCapability`, and `suite_declaration` returns `SchnorrVerifierSuiteDeclaration`.
@@ -202,3 +202,151 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration and `tag` order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and `tag`, and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod bn254_weighted_pairing;
+mod capability_and_decode;
+mod error_fmt;
+mod identifiers_and_suite;
+mod interface;
+mod interface_capability;
+mod interface_error;
+mod interface_material;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_parity_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_payloads;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_receipts;
+mod proof_decode;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders_and_conformance;
+#[cfg(test)]
+mod test_capability_and_decode;
+#[cfg(test)]
+mod test_support_fault_proxy;
+#[cfg(test)]
+mod test_support_field_math;
+#[cfg(test)]
+mod test_support_hash_model;
+#[cfg(test)]
+mod test_support_models;
+#[cfg(test)]
+mod test_verify_mint;
+#[cfg(test)]
+mod test_verify_products;
+#[cfg(test)]
+mod test_verify_transfer;
+mod verify_mint;
+mod verify_products;
+mod verify_transfer;
+
+pub use self::interface::{
+    BN254_WEIGHTED_MINT_G1_MSM_COUNT, BN254_WEIGHTED_MINT_PAIRING_TERM_COUNT,
+    BN254_WEIGHTED_TRANSFER_G1_MSM_COUNT, BN254_WEIGHTED_TRANSFER_PAIRING_TERM_COUNT,
+    G2_DIRECT_MINT_MSM_COUNT, G2_DIRECT_MINT_SCALAR_MUL_COUNT, G2_DIRECT_TRANSFER_MSM_COUNT,
+    G2_DIRECT_TRANSFER_SCALAR_MUL_COUNT, SCHNORR_BN254_PAIRING_WEIGHT_DOMAIN_TAG,
+    SHARED_T3_CONTEXT_DIGEST_BYTES, SchnorrBn254WeightSlot, SchnorrBn254WeightSlotAdmissionReturn,
+    SchnorrContractStateSlot, SchnorrContractStateSlotAdmissionReturn,
+    SchnorrExpectedContractState, SchnorrFirstMessageSlot, SchnorrFirstMessageSlotAdmissionReturn,
+    SchnorrVerificationForm, SchnorrVerificationFormAdmissionReturn,
+    SchnorrVerifierIdentifierDomain, SchnorrVerifierIdentifierDomainAdmissionReturn,
+    SchnorrVerifierSuiteDeclaration,
+};
+pub use self::interface_capability::{
+    DecodeSchnorrProofProductParams, DecodeSchnorrProofProductPayload,
+    DecodeSchnorrProofProductReturn, ISchnorrVerifierCapability, VerifierDecodeAnchorParams,
+    VerifierDecodeAnchorPayload, VerifierDecodeAnchorReturn, VerifierSuiteDeclarationParams,
+    VerifierSuiteDeclarationPayload, VerifyDeliveryProductsParams, VerifyDeliveryProductsPayload,
+    VerifyDeliveryReturn, VerifyMintMaterialParams, VerifyMintMaterialPayload,
+    VerifyMintProductsParams, VerifyMintProductsPayload, VerifyMintReturn,
+    VerifyTransferMaterialParams, VerifyTransferMaterialPayload, VerifyTransferProductsParams,
+    VerifyTransferProductsPayload, VerifyTransferReturn,
+};
+pub use self::interface_error::SchnorrVerifierError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    CrossLibrarySchnorrVerifierParityDeps, CrossLibrarySchnorrVerifierParityFn,
+    CrossLibrarySchnorrVerifierParityParams, CrossLibrarySchnorrVerifierParityPayload,
+    CrossLibrarySchnorrVerifierParityReturn, CrossLibrarySchnorrVerifierParitySuccessReturn,
+    SchnorrVerifierConformanceCheck, SchnorrVerifierConformanceCheckAdmissionReturn,
+    SchnorrVerifierConformanceDeps, SchnorrVerifierConformanceError, SchnorrVerifierConformanceFn,
+    SchnorrVerifierConformanceParams, SchnorrVerifierConformancePayload,
+    SchnorrVerifierConformanceReturn, SchnorrVerifierConformanceSuccessReturn,
+    SchnorrVerifierRegressionCase,
+};
+pub use self::interface_material::{
+    SchnorrBn254WeightedPairingReceipt, SchnorrDecodedMintProof, SchnorrDecodedProof,
+    SchnorrDecodedTransferProof, SchnorrDeliveryVerificationReceipt,
+    SchnorrMintVerificationReceipt, SchnorrTransferVerificationReceipt,
+    SchnorrVerificationModeReceipt, SchnorrVerifierCapability,
+    SchnorrVerifierCapabilityConstructorParams, SchnorrVerifierCapabilityFromProverParams,
+    SchnorrVerifierCapabilityTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DecodeSchnorrProofProductParamsOverrides, SchnorrExpectedContractStateOverrides,
+    SchnorrVerifierCapabilityConstructorParamsOverrides,
+    SchnorrVerifierCapabilityFromProverParamsOverrides, SchnorrVerifierSuiteDeclarationOverrides,
+    VerifierDecodeAnchorParamsOverrides, VerifierSuiteDeclarationParamsOverrides,
+    VerifyDeliveryProductsParamsOverrides, VerifyMintMaterialParamsOverrides,
+    VerifyMintProductsParamsOverrides, VerifyTransferMaterialParamsOverrides,
+    VerifyTransferProductsParamsOverrides, build_decode_schnorr_proof_product_params,
+    build_schnorr_expected_contract_state, build_schnorr_verifier_capability,
+    build_schnorr_verifier_capability_constructor_params,
+    build_schnorr_verifier_capability_from_prover_params, build_schnorr_verifier_suite_declaration,
+    build_verifier_decode_anchor_params, build_verifier_suite_declaration_params,
+    build_verify_delivery_products_params, build_verify_mint_material_params,
+    build_verify_mint_products_params, build_verify_transfer_material_params,
+    build_verify_transfer_products_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    CrossLibrarySchnorrVerifierParityDepsOverrides,
+    CrossLibrarySchnorrVerifierParityParamsOverrides,
+    CrossLibrarySchnorrVerifierParityPayloadOverrides,
+    CrossLibrarySchnorrVerifierParitySuccessReturnOverrides,
+    SchnorrVerifierConformanceDepsOverrides, SchnorrVerifierConformanceErrorOverrides,
+    SchnorrVerifierConformanceParamsOverrides, SchnorrVerifierConformancePayloadOverrides,
+    SchnorrVerifierConformanceSuccessReturnOverrides, SchnorrVerifierRegressionCaseOverrides,
+    build_cross_library_schnorr_verifier_parity_deps,
+    build_cross_library_schnorr_verifier_parity_params,
+    build_cross_library_schnorr_verifier_parity_payload,
+    build_cross_library_schnorr_verifier_parity_success_return,
+    build_schnorr_verifier_conformance_deps, build_schnorr_verifier_conformance_error,
+    build_schnorr_verifier_conformance_params, build_schnorr_verifier_conformance_payload,
+    build_schnorr_verifier_conformance_success_return, build_schnorr_verifier_regression_case,
+    mock_run_cross_library_schnorr_verifier_parity, mock_run_schnorr_verifier_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_schnorr_verifier_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_parity_runner::run_cross_library_schnorr_verifier_parity;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_payloads::{
+    DecodeSchnorrProofProductPayloadOverrides, VerifierDecodeAnchorPayloadOverrides,
+    VerifierSuiteDeclarationPayloadOverrides, VerifyDeliveryProductsPayloadOverrides,
+    VerifyMintMaterialPayloadOverrides, VerifyMintProductsPayloadOverrides,
+    VerifyTransferMaterialPayloadOverrides, VerifyTransferProductsPayloadOverrides,
+    build_decode_schnorr_proof_product_payload, build_verifier_decode_anchor_payload,
+    build_verifier_suite_declaration_payload, build_verify_delivery_products_payload,
+    build_verify_mint_material_payload, build_verify_mint_products_payload,
+    build_verify_transfer_material_payload, build_verify_transfer_products_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_receipts::{
+    SchnorrBn254WeightedPairingReceiptOverrides, SchnorrDecodedMintProofOverrides,
+    SchnorrDecodedTransferProofOverrides, SchnorrMintVerificationReceiptOverrides,
+    SchnorrTransferVerificationReceiptOverrides, build_schnorr_bn254_weighted_pairing_receipt,
+    build_schnorr_decoded_mint_proof, build_schnorr_decoded_transfer_proof,
+    build_schnorr_mint_verification_receipt, build_schnorr_transfer_verification_receipt,
+};
