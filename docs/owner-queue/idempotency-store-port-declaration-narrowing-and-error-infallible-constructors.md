@@ -54,5 +54,5 @@
   > - **`idempotency-store-port/port_substitute` (`packages/idempotency-store-port/src/port_substitute/mod.rs`):** Replace typed-state `::try_new` calls across `IIdempotencyStorePort::invoke` with `crate::declaration` narrowings/witnesses and `crate::error` infallible `from_*` constructors, and add infallible `IdempotencyStorePortSubstitute::from_subject_factory(SubstituteFromFactoryParams)`.
 
 - **Blocks:** `packages/idempotency-store-port/src/declaration` (`idempotency-store-port/declaration`), `packages/idempotency-store-port/src/error` (`idempotency-store-port/error`), `packages/idempotency-store-port/src/port` (`idempotency-store-port/port`), `packages/idempotency-store-port/src/call` (`idempotency-store-port/call`), and `packages/idempotency-store-port/src/port_substitute` (`idempotency-store-port/port_substitute`)
-- **Status:** `open`
-- **Resolution:** pending owner review and release.
+- **Status:** `released`
+- **Resolution:** owner accepted and released in-turn; awaiting `correction` application and validation.

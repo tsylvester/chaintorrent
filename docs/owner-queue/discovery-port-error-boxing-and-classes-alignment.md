@@ -55,5 +55,5 @@
   > - Update `BRANCH-CALL-SINGLE-MEMBER-PROPAGATE-ERROR` and `BRANCH-CALL-SINGLE-MEMBER-SUCCESS` to construct the narrowed `{selected_member}` stage plan infallibly via `DiscoveryStagePlanParams::from_single_source_of_plan(SingleSourceDiscoveryStagePlanParams { base_plan: params.stage_plan, selected_source: selected_member })` instead of calling fallible `DiscoveryStagePlanParams::try_new` inside production `call_discovery`.
 
 - **Blocks:** `packages/discovery-port/src/declaration` (`discovery-port/declaration`), `packages/discovery-port/src/error` (`discovery-port/error`), `packages/discovery-port/src/admit_peers` (`discovery-port/admit_peers`), `packages/discovery-port/src/aggregate` (`discovery-port/aggregate`), `packages/discovery-port/src/call` (`discovery-port/call`), and `packages/discovery-port/src/port_substitute` (`discovery-port/port_substitute`)
-- **Status:** `open`
-- **Resolution:** pending owner review and release.
+- **Status:** `released`
+- **Resolution:** owner accepted and released in-turn; awaiting `correction` application and validation.
