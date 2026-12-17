@@ -1,2 +1,2 @@
-    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-discovery-port-sub\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.77s
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-acceptance\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.75s

@@ -191,3 +191,228 @@
 //!   Decision: derived `Ord` orders `IdempotencyStoreOperationSlotForms` deterministically by variant declaration order and carried slot-form fields.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering`.
+
+mod interface;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_helpers;
+mod slots_and_refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_display_and_proptest;
+#[cfg(test)]
+mod test_operations;
+#[cfg(test)]
+mod test_protocol_relations;
+#[cfg(test)]
+mod test_slots_and_custody;
+mod validation;
+
+use crate::declaration::{IdempotencyStoreOutputForm, MAX_SINGLE_USE_CUSTODY_SLOTS};
+
+use self::validation::{
+    collect_combined_custody_slots, count_claim_once_output_slots,
+    validate_artifact_commitment_scheme, validate_cross_chain_custody_principals,
+    validate_custody_count, validate_custody_slot_eligibility, validate_deduplication_authority,
+    validate_deduplication_principals, validate_fingerprint_slots,
+    validate_issuance_and_raw_scopes, validate_member_and_holder_capabilities,
+    validate_observed_settlement_fact, validate_payload_and_holder_authority,
+    validate_replay_keying_mode, validate_saga_stage_ceiling, validate_scan_batch_count,
+    validate_settlement_tier, validate_table_scope_kind,
+};
+
+pub use self::interface::{
+    AcceptIdempotencyStoreFormsFn, IdempotencyStoreAcceptanceDeps,
+    IdempotencyStoreAcceptanceParams, IdempotencyStoreAcceptancePayload,
+    IdempotencyStoreAcceptanceReturn, IdempotencyStoreCompositionRefusal,
+    IdempotencyStoreOperationSlotForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdempotencyStoreAcceptanceDepsOverrides, IdempotencyStoreAcceptanceParamsOverrides,
+    IdempotencyStoreAcceptancePayloadOverrides, IdempotencyStoreOperationSlotFormsOverrides,
+    build_idempotency_store_acceptance_deps, build_idempotency_store_acceptance_params,
+    build_idempotency_store_acceptance_payload, build_idempotency_store_operation_slot_forms,
+    mock_accept_idempotency_store_forms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_idempotency_store_acceptance_payload, arb_idempotency_store_operation_slot_forms,
+};
+
+/// Evaluates durable idempotency-store member capabilities, timing bounds, holder least authority, slot bounds, custody eligibility, and cross-slot protocol descriptor relations without reading payload bytes.
+pub fn accept_idempotency_store_forms(
+    deps: &IdempotencyStoreAcceptanceDeps,
+    params: IdempotencyStoreAcceptanceParams,
+    payload: IdempotencyStoreAcceptancePayload,
+) -> IdempotencyStoreAcceptanceReturn {
+    let &IdempotencyStoreAcceptanceDeps = deps;
+    validate_member_and_holder_capabilities(&params)?;
+    validate_payload_and_holder_authority(&params, &payload)?;
+
+    let target_table_kind = payload.operation_slots.target_table_kind();
+    let max_custody_slots = params
+        .declaration
+        .max_single_use_custody_slots()
+        .min(MAX_SINGLE_USE_CUSTODY_SLOTS);
+    let namespace = params.plan_params.namespace().clone();
+
+    match payload.operation_slots {
+        IdempotencyStoreOperationSlotForms::AcquireStageLease {
+            scope_kind,
+            fingerprint_slots,
+            custody_slots,
+            deduplication_form,
+            expected_outcome_form,
+            expected_issuance_scope,
+            expected_artifact_commitment_scheme,
+            expected_replay_keying_mode,
+            required_minimum_settlement_tier,
+        } => {
+            validate_table_scope_kind(target_table_kind, scope_kind)?;
+            validate_fingerprint_slots(
+                &fingerprint_slots,
+                params.declaration.max_fingerprint_slots(),
+            )?;
+            validate_custody_count(0, max_custody_slots, custody_slots.len())?;
+            validate_custody_count(
+                0,
+                max_custody_slots,
+                count_claim_once_output_slots(&expected_outcome_form),
+            )?;
+            validate_custody_slot_eligibility(&custody_slots)?;
+            validate_deduplication_authority(deduplication_form)?;
+            validate_artifact_commitment_scheme(
+                expected_artifact_commitment_scheme,
+                deduplication_form,
+            )?;
+            validate_replay_keying_mode(expected_replay_keying_mode, deduplication_form)?;
+            let combined_custody =
+                collect_combined_custody_slots(&custody_slots, Some(&expected_outcome_form));
+            validate_issuance_and_raw_scopes(expected_issuance_scope, &combined_custody)?;
+            validate_cross_chain_custody_principals(&combined_custody)?;
+            validate_deduplication_principals(deduplication_form, &combined_custody)?;
+            validate_settlement_tier(required_minimum_settlement_tier, deduplication_form)?;
+            Ok(IdempotencyStoreOutputForm::StageLeaseOrReplay {
+                namespace,
+                scope_kind,
+                custody_slots,
+                expected_outcome_form,
+            })
+        }
+        IdempotencyStoreOperationSlotForms::ResumeStageByKey {
+            scope_kind,
+            custodied_input_slots,
+            expected_outcome_form,
+        } => {
+            validate_table_scope_kind(target_table_kind, scope_kind)?;
+            validate_custody_count(0, max_custody_slots, custodied_input_slots.len())?;
+            validate_custody_count(
+                0,
+                max_custody_slots,
+                count_claim_once_output_slots(&expected_outcome_form),
+            )?;
+            validate_custody_slot_eligibility(&custodied_input_slots)?;
+            let combined_custody = collect_combined_custody_slots(
+                &custodied_input_slots,
+                Some(&expected_outcome_form),
+            );
+            validate_cross_chain_custody_principals(&combined_custody)?;
+            Ok(IdempotencyStoreOutputForm::StageResumedOrReplay {
+                namespace,
+                scope_kind,
+                custodied_input_slots,
+                expected_outcome_form,
+            })
+        }
+        IdempotencyStoreOperationSlotForms::RenewStageLease { scope_kind } => {
+            validate_table_scope_kind(target_table_kind, scope_kind)?;
+            Ok(IdempotencyStoreOutputForm::StageLeaseRenewed {
+                namespace,
+                scope_kind,
+            })
+        }
+        IdempotencyStoreOperationSlotForms::SettleStageOutcome {
+            scope_kind,
+            record_version,
+            outcome_form,
+            observed_fact_kind,
+        } => {
+            validate_table_scope_kind(target_table_kind, scope_kind)?;
+            validate_custody_count(
+                0,
+                max_custody_slots,
+                count_claim_once_output_slots(&outcome_form),
+            )?;
+            validate_observed_settlement_fact(&outcome_form, observed_fact_kind)?;
+            let combined_custody = collect_combined_custody_slots(&[], Some(&outcome_form));
+            validate_cross_chain_custody_principals(&combined_custody)?;
+            Ok(IdempotencyStoreOutputForm::StageOutcomeSettled {
+                namespace,
+                scope_kind,
+                record_version,
+                outcome_form,
+            })
+        }
+        IdempotencyStoreOperationSlotForms::ClaimSingleUseOutputs {
+            scope_kind,
+            claimed_output_slots,
+        } => {
+            validate_table_scope_kind(target_table_kind, scope_kind)?;
+            validate_custody_count(1, max_custody_slots, claimed_output_slots.len())?;
+            validate_custody_slot_eligibility(&claimed_output_slots)?;
+            validate_cross_chain_custody_principals(&claimed_output_slots)?;
+            Ok(IdempotencyStoreOutputForm::SingleUseOutputsClaimed {
+                namespace,
+                scope_kind,
+                claimed_output_slots,
+            })
+        }
+        IdempotencyStoreOperationSlotForms::CheckpointSagaRun {
+            scope_kind,
+            record_version,
+            compensable_stage_count,
+        } => {
+            validate_table_scope_kind(target_table_kind, scope_kind)?;
+            validate_saga_stage_ceiling(
+                compensable_stage_count,
+                params.declaration.max_saga_compensable_stages(),
+            )?;
+            Ok(IdempotencyStoreOutputForm::SagaRunCheckpointed {
+                namespace,
+                scope_kind,
+                record_version,
+                compensable_stage_count,
+            })
+        }
+        IdempotencyStoreOperationSlotForms::ListLapsedRecords {
+            table_kind,
+            max_records,
+        } => {
+            validate_scan_batch_count(max_records, params.declaration.max_scan_batch_records())?;
+            Ok(IdempotencyStoreOutputForm::LapsedRecordsListed {
+                namespace,
+                table_kind,
+                max_records,
+            })
+        }
+        IdempotencyStoreOperationSlotForms::PurgeExpiredRecords {
+            table_kind,
+            max_records,
+        } => {
+            validate_scan_batch_count(max_records, params.declaration.max_scan_batch_records())?;
+            Ok(IdempotencyStoreOutputForm::ExpiredRecordsPurged {
+                namespace,
+                table_kind,
+                max_records,
+            })
+        }
+    }
+}
+
+const _: AcceptIdempotencyStoreFormsFn = accept_idempotency_store_forms;
