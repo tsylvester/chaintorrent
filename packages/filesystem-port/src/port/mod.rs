@@ -3,8 +3,8 @@
 //! This port folder of `filesystem-port` defines the cohesive, vendor-free, `dyn`-compatible `IFilesystemPort` trait together with the validated relative-path, holder-scoped target-path, secret-preserving atomic-write payload, move-only single-use token, `Fresh` and `ResumeByKey` invocation-envelope, call parameter and payload, and operation-output boundary types shared across sibling `filesystem-port` folders (`call`, `reconcile`, and `port_substitute`), `adapter-filesystem-os`, downstream adapters, and `plan-orchestrator` without exposing operating-system file descriptors, `std::path::PathBuf` buffers, POSIX mode bits, Windows ACL handles, or `idempotency-store-port` dependencies across the filesystem port boundary.
 //!
 //! Requirements:
-//! - `SI-05`
-//! - `PR-04`
+//! - `SI-05@v2`
+//! - `PR-04@v2`
 //!
 //! Architectural surface and owned types:
 //! - Reserved staging-directory segment constant:
@@ -95,13 +95,13 @@
 //!   Dependency: `SingleUseWrapper::{form_descriptor, fmt, eq}` from [`boundary_wrappers::single_use_wrapper`] and `SingleUseDeploymentId::{single_use_form_descriptor, fmt, eq}` from [`protocol_products::deployment_identity`].
 //!   Outcome: returns `SingleUseFormDescriptor`, secret-free formatted output, or constant-time test equality.
 //! - `BRANCH-DIRECTIVE-OPERATION-KIND-PROJECTION`: Condition: `FilesystemFreshOperationDirective::operation_kind` or `FilesystemResumeOperationDirective::operation_kind` is queried across its closed variants. Decision: exhaustive `match` maps each directive variant to its corresponding `FilesystemOperationKind` from [`crate::declaration`]. Dependency: none. Outcome: returns `FilesystemOperationKind`.
-//! - `BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED`: Condition: `params.directive` is `FilesystemFreshOperationDirective::ReadEntry { optional_expected_secret_form: Some(secret_form), .. }` with `secret_form.custody_class() == SecretCustodyClass::MemoryOnly`.
-//!   Decision: refuses requesting disk reads wrapped into memory-only secret classes and moves any `params.optional_single_use_token` and `params.optional_write_payload` `SecretWrapper` into `FilesystemFreshInputError` via `FilesystemRecoveredInputs::try_new`.
-//!   Dependency: `SecretFormDescriptor::{custody_class, material_kind}` from [`boundary_wrappers::secret_wrapper`] and `FilesystemRecoveredInputs::try_new` from [`crate::error`].
+//! - `BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED@v2`: Condition: `params.directive` is `FilesystemFreshOperationDirective::ReadEntry { optional_expected_secret_form: Some(secret_form), .. }` with `secret_form.custody_class() == SecretCustodyClass::MemoryOnly`.
+//!   Decision: refuses requesting disk reads wrapped into memory-only secret classes and moves any `params.optional_single_use_token` and `params.optional_write_payload` `SecretWrapper` into `FilesystemFreshInputError` via exhaustive `match` over `(params.optional_single_use_token, optional_custody_secret_payload)` calling `FilesystemRecoveredInputs::from_stage_inputs` (`None` when both are absent, with zero `try_new` calls).
+//!   Dependency: `SecretFormDescriptor::{custody_class, material_kind}` from [`boundary_wrappers::secret_wrapper`], `FilesystemWritePayload::into_optional_secret_wrapper`, and `FilesystemRecoveredInputs::from_stage_inputs` from [`crate::error`].
 //!   Outcome: returns `Err(FilesystemFreshInputError)` with `reason: FilesystemPortError::MemoryOnlyReadSecretFormRefused { material_kind: secret_form.material_kind() }` and intact `optional_recovered_inputs`.
-//! - `BRANCH-FRESH-INPUT-VALID-AND-RECOVERY-EXTRACTION`: Condition: `params.directive` is not a `ReadEntry` requesting a `MemoryOnly` secret form.
-//!   Decision: constructs move-only `FilesystemFreshInput`, projects `received_slot_descriptors` without reading payload bytes, decomposes by move via `into_parts`, and packages any carried `SingleUseWrapper`, `SingleUseDeploymentId`, and `SecretWrapper` into `Option<FilesystemRecoveredInputs>` on `into_recovered_inputs(self)`.
-//!   Dependency: `FilesystemTargetPath::path_form_descriptor`, `FilesystemWritePayload::{write_form, into_optional_secret_wrapper}`, `FilesystemSingleUseToken::single_use_form_descriptor`, `MerkleRootProduct::form` from [`protocol_products::merkle_commitment`], and `FilesystemRecoveredInputs::try_new` from [`crate::error`].
+//! - `BRANCH-FRESH-INPUT-VALID-AND-RECOVERY-EXTRACTION@v2`: Condition: `params.directive` is not a `ReadEntry` requesting a `MemoryOnly` secret form.
+//!   Decision: constructs move-only `FilesystemFreshInput`, projects `received_slot_descriptors` without reading payload bytes, decomposes by move via `into_parts`, and packages any carried `SingleUseWrapper`, `SingleUseDeploymentId`, and `SecretWrapper` into `Option<FilesystemRecoveredInputs>` on `into_recovered_inputs(self)` via exhaustive `match` calling `FilesystemRecoveredInputs::from_stage_inputs` (`None` when zero wrappers are present, with zero `try_new` calls).
+//!   Dependency: `FilesystemTargetPath::path_form_descriptor`, `FilesystemWritePayload::{write_form, into_optional_secret_wrapper}`, `FilesystemSingleUseToken::single_use_form_descriptor`, `MerkleRootProduct::form` from [`protocol_products::merkle_commitment`], and `FilesystemRecoveredInputs::from_stage_inputs` from [`crate::error`].
 //!   Outcome: `try_new` returns `Ok(FilesystemFreshInput)` and `into_recovered_inputs` returns `Option<FilesystemRecoveredInputs>` (`None` when zero wrappers are present, `Some(_)` otherwise).
 //! - `BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-MISMATCH`: Condition: `FilesystemFreshInput::validate_received_slot_forms(&self)` finds that `optional_write_payload` fails `matches_persistence_form()`, or `FilesystemInputSlotForms::try_new` over `self.received_slot_descriptors()` returns `Err(declaration_error)`.
 //!   Decision: rejects mismatched write payload persistence with `FilesystemPortError::WritePayloadPersistenceFormMismatch { write_form }` and propagates `FilesystemInputSlotForms::try_new` failures unchanged in `FilesystemPortError::Declaration(declaration_error)`.
