@@ -1,60 +1,76 @@
-   Compiling idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-acceptance\packages\idempotency-store-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 42.15s
-     Running unittests src\lib.rs (.agent\worktrees\impl-idempotency-store-port-acceptance\target\debug\deps\idempotency_store_port-6c5705a5e067e4ad.exe)
+   Compiling cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-port\packages\cipher-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 42.96s
+     Running unittests src\lib.rs (.agent\worktrees\impl-cipher-port-port\target\debug\deps\cipher_port-b1b97dd6e0ab5247.exe)
 
-running 39 tests
-test acceptance::test::accept_forms_refuses_holder_admitted_table_unsupported_by_member_declaration ... ok
-test acceptance::test::accept_forms_enforces_holder_least_authority_and_table_scope_isolation ... ok
-test acceptance::test::accept_forms_refuses_holder_lease_duration_outside_member_bounds ... ok
-test acceptance::test::accept_forms_refuses_holder_admitted_operation_unsupported_by_member_declaration ... ok
-test acceptance::test_display_and_proptest::composition_refusal_formats_all_twenty_seven_variants_with_secret_free_canonical_spellings ... ok
-test acceptance::test::operation_slot_forms_order_strictly_by_variant_declaration_and_carried_fields ... ok
-test acceptance::test::operation_slot_forms_project_operation_table_and_input_form_across_all_variants ... ok
-test acceptance::test_display_and_proptest::mock_accept_idempotency_store_forms_conforms_to_production_function_signature ... ok
-test acceptance::test_protocol_relations::accept_forms_refuses_issuance_and_raw_custody_scope_mismatches_across_combined_sequence ... ok
-test acceptance::test_slots_and_custody::accept_forms_refuses_input_claim_once_output_and_claimed_custody_counts_outside_bounds ... ok
-test acceptance::test_protocol_relations::accept_forms_refuses_rotation_authority_commitment_scheme_and_replay_keying_mismatches ... ok
-test acceptance::test_slots_and_custody::accept_forms_refuses_memory_only_secrets_in_durable_custody_slots ... ok
-test declaration::test::table_scope_isolation_and_operation_fixed_table_projections_hold ... ok
-test declaration::test_custody_and_dedup::single_use_custody_slot_form_enforces_custody_class_and_projects_encryption_and_scope ... ok
-test declaration::test_custody_and_dedup::encrypted_custody_slot_record_enforces_at_rest_encryption_and_length_bounds ... ok
-test declaration::test_custody_and_dedup::single_use_custody_value_and_slot_preserve_secret_safety_and_pre_custody_move_recovery ... ok
-test acceptance::test::accept_forms_refuses_holder_retention_duration_outside_member_bounds ... ok
-test acceptance::test::accept_forms_refuses_input_form_slot_descriptor_mismatch ... ok
-test acceptance::test_operations::accept_forms_emits_namespace_bound_output_forms_across_all_eight_admitted_operations ... ok
-test acceptance::test_slots_and_custody::accept_forms_validates_fingerprint_slot_counts_public_ceilings_and_secret_lengths ... ok
-test declaration::test_deduplication::service_deduplication_forms_and_identities_enforce_authority_and_project_metadata ... ok
-test acceptance::test::accept_forms_refuses_operation_form_and_slot_operation_mismatch ... ok
-test acceptance::test::accept_forms_refuses_target_table_slot_mismatch_on_matching_operation ... ok
-test acceptance::test_protocol_relations::accept_forms_refuses_cross_chain_principal_deduplication_principal_and_settlement_tier_mismatches ... ok
-test declaration::test::closed_set_types_maintain_canonical_total_order_and_btree_reproducibility ... ok
-test acceptance::test_slots_and_custody::accept_forms_refuses_out_of_bounds_single_use_byte_lengths_across_fingerprint_and_custody_slots ... ok
-test declaration::test_forms_and_declaration::idempotency_store_declaration_enforces_capabilities_ceilings_and_mandatory_encryption ... ok
-test acceptance::test_operations::accept_forms_refuses_disallowed_observed_facts_excess_saga_stages_and_out_of_bounds_scan_batches ... ok
-test declaration::test_forms_and_declaration::input_output_form_projections_and_holder_plan_params_enforce_table_consistency ... ok
-test declaration::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs ... ok
-test declaration::test_outcomes_and_saga::idempotency_outcome_record_enforces_scope_causality_slot_alignment_and_form_matching ... ok
-test declaration::test_timing_and_fingerprint::input_fingerprint_forms_slots_and_records_enforce_bounds_and_ascending_indices ... ok
-test declaration::test_timing_and_fingerprint::lease_and_retention_bounds_enforce_ceilings_and_admit_inclusive_windows ... ok
-test declaration::test_timing_and_fingerprint::retention_and_lease_policy_enforces_bounds_and_checked_deadline_addition ... ok
-test declaration::test_saga::saga_stage_entries_and_run_progress_records_enforce_scopes_correlation_and_escalation ... ok
-test declaration::test_timing_and_fingerprint::idempotency_namespace_enforces_length_and_canonical_syntax ... ok
-test declaration::test_outcomes_and_saga::outcome_output_slot_declarations_and_record_forms_enforce_custody_and_slot_ordering ... ok
-test declaration::test_forms_and_declaration::seeded_proptest_strategies_emit_valid_multi_sample_forms_and_records ... ok
-test acceptance::test_display_and_proptest::proptest_generated_operation_slots_and_acceptance_payloads_pass_acceptance ... ok
+running 49 tests
+test acceptance::test_provenance_and_refusal_diagnostics::provenance_id_admits_nonzero_values_and_projects_raw_u64 ... ok
+test acceptance::test_provenance_and_refusal_diagnostics::provenance_id_refuses_zero_raw_identifier ... ok
+test declaration::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
+test declaration::test::closed_identifiers_refuse_unknown_names_and_reserved_or_out_of_range_wire_codes ... ok
+test declaration::test_counter_and_window::counter_window_bounds_guard_refuses_extent_and_counter_overflows ... ok
+test declaration::test_counter_and_window::counter_block_refuses_32bit_counter_overflow_under_96_32_layout ... ok
+test declaration::test_counter_and_window::counter_block_packs_disjoint_iv_and_big_endian_counter_fields_across_layouts ... ok
+test declaration::test_counter_and_window::counter_block_advance_preserves_iv_bytes_and_refuses_layout_wraparound ... ok
+test declaration::test_counter_and_window::counter_window_refuses_layout_length_group_range_offset_alignment_and_containment_violations ... ok
+test declaration::test_counter_and_window::counter_window_resolves_2_pow_68_ceiling_and_final_truncation_and_guards_block_offsets ... ok
+test declaration::test_descriptors_and_declaration::form_descriptors_and_plan_params_project_metadata_and_admit_or_refuse_boundaries ... ok
+test acceptance::test_provenance_and_refusal_diagnostics::composition_refusal_formats_all_variants_without_secrets_and_has_no_source ... ok
+test declaration::test::closed_identifiers_expose_distinct_spellings_nonzero_wire_codes_and_projections ... ok
+test acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_multi_use_key_across_fold_and_receipt ... ok
+test acceptance::test::accept_cipher_forms_admits_multi_use_iv_and_single_use_key_across_fold_and_receipt ... ok
+test acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_input_slice_and_cross_slot_dag_provenance_conflicts ... ok
+test acceptance::test::accept_cipher_forms_admits_single_use_iv_allocation_on_encrypt_across_key_custodies ... ok
+test acceptance::test_refusals::accept_cipher_forms_refuses_plan_layout_suite_expectations_and_geometry_slot_conflicts ... ok
+test acceptance::test_refusals::accept_cipher_forms_refuses_iv_operation_slot_custody_and_single_use_wrapper_conflicts ... ok
+test declaration::test_products_iv::cipher_iv_product_decode_receipt_enforces_framing_and_domain_invariants ... ok
+test acceptance::test_key_slice_and_provenance_refusals::accept_cipher_forms_refuses_key_slot_and_key_wrapper_conflicts ... ok
+test declaration::test_products_iv::single_use_cipher_iv_encode_and_borrow_decode_preserve_move_only_custody ... ok
+test declaration::test_digest_and_error::declaration_and_conformance_errors_format_secret_free_diagnostics_and_preserve_sources ... ok
+test declaration::test_descriptors_and_declaration::member_declaration_enforces_invariants_and_operation_slot_admissions ... ok
+test error::test::cipher_disposition_admits_single_use_recovery_only_on_pre_effect_dispositions ... ok
+test declaration::test_products_iv::single_use_cipher_iv_commit_recovers_unconsumed_on_refusal_and_omits_payload_in_diagnostics ... ok
+test declaration::test_conformance_and_order::closed_sets_and_ordered_records_obey_canonical_derived_total_order ... ok
+test declaration::test_products_iv::cipher_iv_product_try_new_validates_form_and_deployment_id_and_encodes_v1_frames ... ok
+test error::test::cipher_refusal_detail_projects_kind_default_disposition_and_lifecycle_admission_matrix ... ok
+test error::test::closed_sets_expose_distinct_canonical_spellings_display_and_strict_ascending_order ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_all_alignment_refusal_variants ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_all_counter_overflow_variants ... ok
+test error::test_cipher_error::cipher_error_inspects_nested_downcast_recovers_single_use_and_compares_outer_equality ... ok
+test error::test_declaration_classification::from_declaration_error_classifies_receipt_forms_custody_upstream_and_framing_errors ... ok
+test error::test_recovery_and_error::cipher_error_try_new_refuses_incompatible_dispositions_and_preserves_unconsumed_inputs ... ok
+test error::test_refusal_and_cause::cipher_cause_family_refusal_projects_detail_and_blocks_member_downcast ... ok
+test error::test_recovery_and_error::cipher_error_try_new_refuses_post_custody_and_replayed_failure_single_use_inputs ... ok
+test error::test_refusal_and_cause::cipher_cause_member_source_projects_and_downcasts_concrete_type ... ok
+test declaration::test_products_slice_and_digest::cipher_slice_decode_receipt_and_view_window_validation_enforce_all_wire_and_counter_rules ... ok
+test error::test_recovery_and_error::recovered_single_use_inputs_project_presence_forms_descriptor_diagnostics_and_constant_time_equality ... ok
+test error::test_refusal_and_cause::refusal_sources_and_display_surface_upstream_errors_and_omit_raw_bytes ... ok
+test port::test_recovery_and_builders::dyn_cipher_port_refuses_resume_by_key_and_recovers_single_use_inputs_on_pre_effect_refusal ... ok
+test port::test::dyn_cipher_port_commits_single_use_iv_and_key_into_output_receipts ... ok
+test declaration::test_products_slice_and_digest::cipher_slice_product_try_new_enforces_identity_alignment_group_and_counter_bounds ... ok
+test port::test_recovery_and_builders::port_payload_and_builders_preserve_secret_free_debug_and_cross_slot_consistency ... ok
+test port::test::dyn_cipher_port_dispatches_multi_use_encrypt_and_decrypt_across_threads ... ok
+test declaration::test_digest_and_error::product_keyed_digest_chunks_large_slices_and_enforces_context_and_key_bounds ... ok
+test declaration::test_conformance_and_order::form_conformance_runner_replays_regressions_and_verifies_all_product_forms ... ok
+test declaration::test_conformance_and_order::proptest_valid_and_malformed_generators_satisfy_form_contracts ... ok
 
-test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-   Doc-tests idempotency_store_port
+   Doc-tests cipher_port
 
-running 6 tests
-test packages\idempotency-store-port\src\acceptance\interface_refusal.rs - acceptance::interface_refusal::IdempotencyStoreCompositionRefusal (line 27) ... ok
-test packages\idempotency-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IdempotencyStoreIdentifier (line 74) ... ok
-test packages\idempotency-store-port\src\acceptance\interface.rs - acceptance::interface::IdempotencyStoreOperationSlotForms (line 38) ... ok
-test packages\idempotency-store-port\src\declaration\interface_slots_and_dedup.rs - declaration::interface_slots_and_dedup::SingleUseCustodySlot (line 121) ... ok
-test packages\idempotency-store-port\src\declaration\interface_records_and_error.rs - declaration::interface_records_and_error::IdempotencyOutcomeRecord (line 92) ... ok
-test packages\idempotency-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IdempotencyNamespace (line 192) ... ok
+running 12 tests
+test packages\cipher-port\src\acceptance\mod.rs - acceptance::accept_cipher_forms (line 226) ... ok
+test packages\cipher-port\src\error\interface.rs - error::interface::CipherDisposition (line 44) ... ok
+test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherIvProduct (line 116) ... ok
+test packages\cipher-port\src\declaration\interface.rs - declaration::interface::CipherCounterBlock (line 195) ... ok
+test packages\cipher-port\src\declaration\interface_products.rs - declaration::interface_products::CipherSliceProduct (line 272) ... ok
+test packages\cipher-port\src\acceptance\interface.rs - acceptance::interface::CipherCompositionRefusal (line 253) ... ok
+test packages\cipher-port\src\error\interface.rs - error::interface::CipherError (line 512) ... ok
+test packages\cipher-port\src\error\interface.rs - error::interface::CipherRefusalDetail (line 350) ... ok
+test packages\cipher-port\src\port\interface_payload.rs - port::interface_payload::CipherInput (line 35) ... ok
+test packages\cipher-port\src\acceptance\interface.rs - acceptance::interface::CipherProvenanceId (line 36) ... ok
+test packages\cipher-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CipherIdentifier (line 67) ... ok
+test packages\cipher-port\src\port\interface.rs - port::interface::ICipherPort (line 26) ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
-all doctests ran in 10.80s; merged doctests compilation took 10.66s
+all doctests ran in 6.60s; merged doctests compilation took 6.38s

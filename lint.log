@@ -1,3 +1,2 @@
-    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-hashing-signature-tracing\packages\signature-port)
-    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-hashing-signature-tracing\packages\hashing-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.77s
+    Checking cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cipher-port-port\packages\cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.19s
