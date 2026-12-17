@@ -410,3 +410,237 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag`/`round_prefix`) order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod big_uint_ct;
+mod capability_impl;
+mod commitment_ops;
+mod containers;
+mod descriptors;
+mod error_fmt;
+mod fiat_shamir_ops;
+mod frame_codec_ops;
+mod gadget_ops;
+mod interface;
+mod interface_engine;
+mod interface_error;
+mod interface_gadget_fs;
+mod interface_ops;
+mod masked_round_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fs_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fiat_shamir;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_gadget_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_gadget_fs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops;
+mod opening_frame_ops;
+mod parameter_set;
+mod range_garbage_ops;
+mod rejection_ct;
+mod residue_decompose_ct;
+mod ring_element_ops;
+mod ring_helpers;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_commitment_and_opening;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_fiat_shamir;
+#[cfg(test)]
+mod test_gadget_and_garbage;
+#[cfg(test)]
+mod test_masked_round_and_rejection;
+#[cfg(test)]
+mod test_opening_and_frame;
+#[cfg(test)]
+mod test_parameters_and_containers;
+#[cfg(test)]
+mod test_range_and_trace_garbage;
+#[cfg(test)]
+mod test_verify_opening_and_frame;
+mod verify_opening_ops;
+
+pub use self::interface::{
+    ABDLOP_MATRIX_SEED_BYTES, AbdlopBindingRegime, AbdlopBindingRegimeTryFromNameReturn,
+    AbdlopCommitment, AbdlopCommitmentEngine, AbdlopCommitmentEngineConstructorParams,
+    AbdlopCommitmentError, AbdlopCommitmentOpening, AbdlopMaskedRound, AbdlopModulusRing,
+    AbdlopModulusRingConstructorParams, AbdlopModulusRingSource, AbdlopModulusRingTryNewReturn,
+    AbdlopOpeningResponse, AbdlopParameterSet, AbdlopParameterSetConstructorParams,
+    AbdlopParameterSetTryNewReturn, AbdlopPolynomialRepresentation, AbdlopProjectionMatrix,
+    AbdlopProjectionMatrixConstructorParams, AbdlopProjectionMatrixTryNewReturn,
+    AbdlopPublicMatrix, AbdlopRingElement, AbdlopRingElementConstructorParams,
+    AbdlopRingElementTryNewReturn, AbdlopSampledMasks, AbdlopSymmetricChallenge,
+    CHALLENGE_NORM_EXPONENT, CHALLENGE_NORM_POWER_K, CSHAKE256_512_DIGEST_BYTES,
+    E84_QROM_STAGE_COUNT, ExactNormClaim, ExactNormSlackGadget, FiatShamirStage,
+    FiatShamirStageTryFromNameReturn, MAX_BATCHED_QUADRATIC_RELATIONS, MAX_CHALLENGE_ETA,
+    MAX_CHALLENGE_KAPPA, MAX_CHALLENGE_SAMPLE_TRIALS, MAX_EVALUATION_RELATIONS,
+    MAX_EXACT_NORM_CLAIMS, MAX_GARBAGE_BOOST_LAMBDA, MAX_PROJECTED_COLUMNS, MAX_PROJECTION_ROWS,
+    MIN_GARBAGE_BOOST_LAMBDA, QromChainingDigest, RejectionSamplingMode,
+    RejectionSamplingModeTryFromNameReturn, SINGLE_PROTOCOL_EXECUTION_COUNT,
+};
+pub use self::interface_gadget_fs::{
+    ConjugateInnerProductParams, ConjugateInnerProductPayload, ConjugateInnerProductReturn,
+    ConjugateInnerProductSuccessReturn, DecomposeExactL2NormSlackParams,
+    DecomposeExactL2NormSlackPayload, DecomposeExactL2NormSlackReturn,
+    DecomposeExactL2NormSlackSuccessReturn, DeriveAggregationStageChallengeParams,
+    DeriveAggregationStageChallengePayload, DeriveAggregationStageChallengeReturn,
+    DeriveAggregationStageChallengeSuccessReturn, DeriveBatchingStageChallengeParams,
+    DeriveBatchingStageChallengePayload, DeriveBatchingStageChallengeReturn,
+    DeriveBatchingStageChallengeSuccessReturn, DeriveChallengeStageSymmetricParams,
+    DeriveChallengeStageSymmetricPayload, DeriveChallengeStageSymmetricReturn,
+    DeriveChallengeStageSymmetricSuccessReturn, DeriveProjectionStageChallengeParams,
+    DeriveProjectionStageChallengePayload, DeriveProjectionStageChallengeReturn,
+    DeriveProjectionStageChallengeSuccessReturn, EvaluateExactNormResidualsParams,
+    EvaluateExactNormResidualsPayload, EvaluateExactNormResidualsReturn,
+    EvaluateExactNormResidualsSuccessReturn, IAbdlopCommitmentCapability,
+    PackTraceGarbageEvaluationsParams, PackTraceGarbageEvaluationsPayload,
+    PackTraceGarbageEvaluationsReturn, PackTraceGarbageEvaluationsSuccessReturn,
+    ProjectApproximateRangeParams, ProjectApproximateRangePayload, ProjectApproximateRangeReturn,
+    ProjectApproximateRangeSuccessReturn, ValidateSymmetricChallengeParams,
+    ValidateSymmetricChallengePayload, ValidateSymmetricChallengeReturn,
+    ValidateSymmetricChallengeSuccessReturn, VerifyApproximateRangeBoundParams,
+    VerifyApproximateRangeBoundPayload, VerifyApproximateRangeBoundReturn,
+    VerifyApproximateRangeBoundSuccessReturn, VerifyTraceGarbageVanishingParams,
+    VerifyTraceGarbageVanishingPayload, VerifyTraceGarbageVanishingReturn,
+    VerifyTraceGarbageVanishingSuccessReturn,
+};
+pub use self::interface_ops::{
+    CommitMessagesParams, CommitMessagesPayload, CommitMessagesReturn, CommitMessagesSuccessReturn,
+    ComputeMaskedRoundParams, ComputeMaskedRoundPayload, ComputeMaskedRoundReturn,
+    ComputeMaskedRoundSuccessReturn, ComputeOpeningResponseParams, ComputeOpeningResponsePayload,
+    ComputeOpeningResponseReturn, ComputeOpeningResponseSuccessReturn, DecodeCommitmentFrameParams,
+    DecodeCommitmentFramePayload, DecodeCommitmentFrameReturn, DecodeCommitmentFrameSuccessReturn,
+    EncodeCommitmentFrameParams, EncodeCommitmentFramePayload, EncodeCommitmentFrameReturn,
+    EncodeCommitmentFrameSuccessReturn, EvaluateRejectionSampleParams,
+    EvaluateRejectionSamplePayload, EvaluateRejectionSampleReturn,
+    EvaluateRejectionSampleSuccessReturn, ExpandPublicMatrixParams, ExpandPublicMatrixPayload,
+    ExpandPublicMatrixReturn, ExpandPublicMatrixSuccessReturn, SampleAbdlopMasksParams,
+    SampleAbdlopMasksPayload, SampleAbdlopMasksReturn, SampleAbdlopMasksSuccessReturn,
+    VerifyOpeningRelationParams, VerifyOpeningRelationPayload, VerifyOpeningRelationReturn,
+    VerifyOpeningRelationSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AbdlopCommitmentEngineConstructorParamsOverrides, AbdlopCommitmentOpeningOverrides,
+    AbdlopCommitmentOverrides, AbdlopMaskedRoundOverrides,
+    AbdlopModulusRingConstructorParamsOverrides, AbdlopOpeningResponseOverrides,
+    AbdlopParameterSetConstructorParamsOverrides, AbdlopProjectionMatrixConstructorParamsOverrides,
+    AbdlopPublicMatrixOverrides, AbdlopRingElementConstructorParamsOverrides,
+    AbdlopSampledMasksOverrides, AbdlopSymmetricChallengeOverrides, DEFAULT_ABDLOP_DOMAIN_TAG,
+    DEFAULT_ABDLOP_TEST_SEED, DEFAULT_ABDLOP_TRANSCRIPT_CONTEXT, ExactNormClaimOverrides,
+    ExactNormSlackGadgetOverrides, QromChainingDigestOverrides, SeededAbdlopWitnessParams,
+    SeededAbdlopWitnessParamsOverrides, build_abdlop_commitment, build_abdlop_commitment_engine,
+    build_abdlop_commitment_engine_constructor_params, build_abdlop_commitment_opening,
+    build_abdlop_masked_round, build_abdlop_modulus_ring,
+    build_abdlop_modulus_ring_constructor_params, build_abdlop_opening_response,
+    build_abdlop_parameter_set, build_abdlop_parameter_set_constructor_params,
+    build_abdlop_projection_matrix, build_abdlop_projection_matrix_constructor_params,
+    build_abdlop_public_matrix, build_abdlop_ring_element,
+    build_abdlop_ring_element_constructor_params, build_abdlop_sampled_masks,
+    build_abdlop_symmetric_challenge, build_exact_norm_claim, build_exact_norm_slack_gadget,
+    build_qrom_chaining_digest, build_seeded_abdlop_witness_params,
+    build_seeded_abdlop_witness_vector,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    AbdlopCommitmentConformanceCheck, AbdlopCommitmentConformanceDeps,
+    AbdlopCommitmentConformanceDepsOverrides, AbdlopCommitmentConformanceError,
+    AbdlopCommitmentConformanceParams, AbdlopCommitmentConformanceParamsOverrides,
+    AbdlopCommitmentConformancePayload, AbdlopCommitmentConformancePayloadOverrides,
+    AbdlopCommitmentConformanceRegressionCase, AbdlopCommitmentConformanceRegressionCaseOverrides,
+    AbdlopCommitmentConformanceReturn, AbdlopCommitmentConformanceSuccessReturn,
+    AbdlopCommitmentConformanceSuccessReturnOverrides, build_abdlop_commitment_conformance_deps,
+    build_abdlop_commitment_conformance_params, build_abdlop_commitment_conformance_payload,
+    build_abdlop_commitment_conformance_regression_case,
+    build_abdlop_commitment_conformance_success_return, run_abdlop_commitment_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_gadget_fs::{
+    ConjugateInnerProductParamsOverrides, ConjugateInnerProductPayloadOverrides,
+    ConjugateInnerProductSuccessReturnOverrides, DecomposeExactL2NormSlackParamsOverrides,
+    DecomposeExactL2NormSlackPayloadOverrides, DecomposeExactL2NormSlackSuccessReturnOverrides,
+    DeriveAggregationStageChallengeParamsOverrides,
+    DeriveAggregationStageChallengePayloadOverrides,
+    DeriveAggregationStageChallengeSuccessReturnOverrides,
+    DeriveBatchingStageChallengeParamsOverrides, DeriveBatchingStageChallengePayloadOverrides,
+    DeriveBatchingStageChallengeSuccessReturnOverrides,
+    DeriveChallengeStageSymmetricParamsOverrides, DeriveChallengeStageSymmetricPayloadOverrides,
+    DeriveChallengeStageSymmetricSuccessReturnOverrides,
+    DeriveProjectionStageChallengeParamsOverrides, DeriveProjectionStageChallengePayloadOverrides,
+    DeriveProjectionStageChallengeSuccessReturnOverrides,
+    EvaluateExactNormResidualsParamsOverrides, EvaluateExactNormResidualsPayloadOverrides,
+    EvaluateExactNormResidualsSuccessReturnOverrides, PackTraceGarbageEvaluationsParamsOverrides,
+    PackTraceGarbageEvaluationsPayloadOverrides, PackTraceGarbageEvaluationsSuccessReturnOverrides,
+    ProjectApproximateRangeParamsOverrides, ProjectApproximateRangePayloadOverrides,
+    ProjectApproximateRangeSuccessReturnOverrides, ValidateSymmetricChallengeParamsOverrides,
+    ValidateSymmetricChallengePayloadOverrides, ValidateSymmetricChallengeSuccessReturnOverrides,
+    VerifyApproximateRangeBoundParamsOverrides, VerifyApproximateRangeBoundPayloadOverrides,
+    VerifyApproximateRangeBoundSuccessReturnOverrides, VerifyTraceGarbageVanishingParamsOverrides,
+    VerifyTraceGarbageVanishingPayloadOverrides, VerifyTraceGarbageVanishingSuccessReturnOverrides,
+    build_conjugate_inner_product_params, build_conjugate_inner_product_payload,
+    build_conjugate_inner_product_success_return, build_decompose_exact_l2_norm_slack_params,
+    build_decompose_exact_l2_norm_slack_payload,
+    build_decompose_exact_l2_norm_slack_success_return,
+    build_derive_aggregation_stage_challenge_params,
+    build_derive_aggregation_stage_challenge_payload,
+    build_derive_aggregation_stage_challenge_success_return,
+    build_derive_batching_stage_challenge_params, build_derive_batching_stage_challenge_payload,
+    build_derive_batching_stage_challenge_success_return,
+    build_derive_challenge_stage_symmetric_params, build_derive_challenge_stage_symmetric_payload,
+    build_derive_challenge_stage_symmetric_success_return,
+    build_derive_projection_stage_challenge_params,
+    build_derive_projection_stage_challenge_payload,
+    build_derive_projection_stage_challenge_success_return,
+    build_evaluate_exact_norm_residuals_params, build_evaluate_exact_norm_residuals_payload,
+    build_evaluate_exact_norm_residuals_success_return,
+    build_pack_trace_garbage_evaluations_params, build_pack_trace_garbage_evaluations_payload,
+    build_pack_trace_garbage_evaluations_success_return, build_project_approximate_range_params,
+    build_project_approximate_range_payload, build_project_approximate_range_success_return,
+    build_validate_symmetric_challenge_params, build_validate_symmetric_challenge_payload,
+    build_validate_symmetric_challenge_success_return, build_verify_approximate_range_bound_params,
+    build_verify_approximate_range_bound_payload,
+    build_verify_approximate_range_bound_success_return,
+    build_verify_trace_garbage_vanishing_params, build_verify_trace_garbage_vanishing_payload,
+    build_verify_trace_garbage_vanishing_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ops::{
+    CommitMessagesParamsOverrides, CommitMessagesPayloadOverrides,
+    CommitMessagesSuccessReturnOverrides, ComputeMaskedRoundParamsOverrides,
+    ComputeMaskedRoundPayloadOverrides, ComputeMaskedRoundSuccessReturnOverrides,
+    ComputeOpeningResponseParamsOverrides, ComputeOpeningResponsePayloadOverrides,
+    ComputeOpeningResponseSuccessReturnOverrides, DecodeCommitmentFrameParamsOverrides,
+    DecodeCommitmentFramePayloadOverrides, DecodeCommitmentFrameSuccessReturnOverrides,
+    EncodeCommitmentFrameParamsOverrides, EncodeCommitmentFramePayloadOverrides,
+    EncodeCommitmentFrameSuccessReturnOverrides, EvaluateRejectionSampleParamsOverrides,
+    EvaluateRejectionSamplePayloadOverrides, EvaluateRejectionSampleSuccessReturnOverrides,
+    ExpandPublicMatrixParamsOverrides, ExpandPublicMatrixPayloadOverrides,
+    ExpandPublicMatrixSuccessReturnOverrides, SampleAbdlopMasksParamsOverrides,
+    SampleAbdlopMasksPayloadOverrides, SampleAbdlopMasksSuccessReturnOverrides,
+    VerifyOpeningRelationParamsOverrides, VerifyOpeningRelationPayloadOverrides,
+    VerifyOpeningRelationSuccessReturnOverrides, build_commit_messages_params,
+    build_commit_messages_payload, build_commit_messages_success_return,
+    build_compute_masked_round_params, build_compute_masked_round_payload,
+    build_compute_masked_round_success_return, build_compute_opening_response_params,
+    build_compute_opening_response_payload, build_compute_opening_response_success_return,
+    build_decode_commitment_frame_params, build_decode_commitment_frame_payload,
+    build_decode_commitment_frame_success_return, build_encode_commitment_frame_params,
+    build_encode_commitment_frame_payload, build_encode_commitment_frame_success_return,
+    build_evaluate_rejection_sample_params, build_evaluate_rejection_sample_payload,
+    build_evaluate_rejection_sample_success_return, build_expand_public_matrix_params,
+    build_expand_public_matrix_payload, build_expand_public_matrix_success_return,
+    build_sample_abdlop_masks_params, build_sample_abdlop_masks_payload,
+    build_sample_abdlop_masks_success_return, build_verify_opening_relation_params,
+    build_verify_opening_relation_payload, build_verify_opening_relation_success_return,
+};

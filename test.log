@@ -1,65 +1,107 @@
-   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-transport-port-error\packages\transport-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.62s
-     Running unittests src\lib.rs (.agent\worktrees\impl-transport-port-error\target\debug\deps\transport_port-c58b753c267f2cb5.exe)
+   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-abdlop_commitment\packages\lattice-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 04s
+     Running unittests src\lib.rs (.agent\worktrees\impl-lattice-abdlop_commitment\target\debug\deps\lattice_capability-9f46020b008935d3.exe)
 
-running 43 tests
-test declaration::test::closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes ... ok
-test declaration::test_declaration_and_error::stage_plan_params_refuse_invalid_peer_dial_policies_and_project_deterministic_forms ... ok
-test declaration::test_declaration_and_error::transport_declaration_enforces_cohesive_operations_complete_slot_relations_and_capability_sets ... ok
-test declaration::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
-test declaration::test_declaration_and_error::holder_scope_refuses_empty_unfiltered_or_inconsistent_sets_and_enforces_non_widening_authority ... ok
-test declaration::test_forms_and_order::output_form_descriptors_project_input_slot_and_stage_plan_field_inheritance ... ok
-test declaration::test_forms_and_order::form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_combinations ... ok
-test error::test::closed_identifiers_refuse_unknown_spellings_and_wire_codes_with_owning_domain ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_refuses_extents_above_u64_ceiling_and_oversized_piece_widths ... ok
-test declaration::test_error::transport_declaration_error_formats_secret_free_diagnostics_and_exposes_delegated_sources ... ok
-test error::test::object_error_scope_projects_object_kind_locator_scope_root_and_optional_identities ... ok
-test error::test::transport_disposition_classifies_resumable_pre_effect_state ... ok
-test error::test::receipt_form_mismatch_projects_boundary_and_implied_operation_kind ... ok
-test error::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_admits_ciphertext_sidecar_and_root_scoped_targets_and_projects_views ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_refuses_mismatched_receipt_form_and_identity_kind ... ok
-test declaration::test_forms_and_order::closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_types ... ok
-test error::test_progress_and_refusal::refusal_detail_projects_default_dispositions_and_admitted_dispositions ... ok
-test error::test_progress_and_refusal::closed_sets_order_strictly_ascending_across_all_and_parameterized_variants ... ok
-test error::test_progress_and_refusal::refusal_detail_projects_implied_operation_kind_and_idempotency_key ... ok
-test error::test_progress_and_refusal::resumable_window_progress_constructs_and_inspects_complete_and_incomplete_windows ... ok
-test error::test_progress_and_refusal::resumable_window_progress_refuses_verified_exceeding_total_and_invalid_cursors ... ok
-test error::test_error_fmt::transport_error_and_validation_error_format_secret_free_diagnostics_and_expose_error_sources ... ok
-test error::test_transport_error::transport_error_member_source_constructs_inspects_and_downcasts_opaque_member_error ... ok
-test error::test_transport_error::transport_error_outer_equality_omits_opaque_member_payload_and_compares_outer_and_refusal_fields ... ok
-test error::test_transport_error::transport_error_refusal_detail_backfills_implied_context_and_inspects_all_accessors ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piece_index ... ok
-test declaration::test_batches_and_translation::transport_locator_translation_product_enforces_form_decode_and_target_identity_binding ... ok
-test error::test_transport_error::transport_error_try_new_refuses_incompatible_disposition_and_conflicting_outer_context ... ok
-test error::test_transport_error::transport_error_try_new_refuses_contradictory_refusal_detail_invariants ... ok
-test declaration::test_envelopes_and_outputs::piece_acquisition_envelope_refuses_mismatched_form_unfiltered_policy_and_invalid_locator_sets ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_empty_and_oversized_slice_vectors ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_propagates_malformed_identity_merkle_root_and_geometry_product_refusals ... ok
-test declaration::test_acquisition_and_seeding::piece_acquisition_envelope_enforces_resumable_selection_candidate_peer_deduplication_and_valid_projection ... ok
-test declaration::test_pieces::verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice_payloads ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagreements ... ok
-test declaration::test_outputs_and_fingerprint::verified_seed_staging_output_and_family_output_enforce_progress_invariants_and_receipt_delegation ... ok
-test declaration::test_outputs_and_fingerprint::verified_piece_acquisition_output_enforces_receipt_bounds_and_request_selection_matching ... ok
-test declaration::test_acquisition_and_seeding::object_seeding_envelope_refuses_invalid_inputs_and_admits_resumed_verified_batches ... ok
-test declaration::test_outputs_and_fingerprint::unified_transfer_envelope_validates_form_delegates_receipts_and_computes_secret_safe_fingerprints ... ok
-test declaration::test_envelopes_and_outputs::root_to_locator_translation_envelope_enforces_form_outboard_complete_pieces_and_relay_hints ... ok
-test declaration::test_batches_and_translation::verified_piece_batch_payload_enforces_empty_object_root_leaf_and_non_empty_batch_partitioning ... ok
+running 76 tests
+test abdlop_commitment::test::abdlop_binding_regime_metadata_and_name_admission_cover_known_and_unknown ... ok
+test abdlop_commitment::test::rejection_sampling_mode_metadata_and_name_admission_cover_known_and_unknown ... ok
+test abdlop_commitment::test::fiat_shamir_stage_metadata_and_name_admission_cover_known_and_unknown ... ok
+test abdlop_commitment::test::abdlop_modulus_ring_try_new_enforces_five_mod_eight_and_computes_single_and_crt_metadata ... ok
+test abdlop_commitment::test_parameters_and_containers::qrom_chaining_digest_projects_to_field_value_bytes64_and_qrvm_uint512_word ... ok
+test abdlop_commitment::test_parameters_and_containers::abdlop_parameter_set_try_new_enforces_regime_a_statistical_binding_and_regime_b_compression ... ok
+test abdlop_commitment::test_parameters_and_containers::abdlop_commitment_error_display_is_secret_free_and_preserves_callee_error_sources ... ok
+test abdlop_commitment::test_parameters_and_containers::abdlop_parameter_set_try_new_refuses_invalid_dimensions_challenge_projection_garbage_and_ceilings ... ok
+test abdlop_commitment::test::closed_sets_satisfy_canonical_ord_tags_and_btreeset_reproduction ... ok
+test discrete_gaussian::test::discrete_distribution_kind_metadata_returns_distinct_canonical_spellings_and_tags ... ok
+test discrete_gaussian::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test discrete_gaussian::test::discrete_distribution_kind_try_from_name_admits_known_and_refuses_unknown ... ok
+test abdlop_commitment::test::abdlop_ring_element_try_new_refuses_descriptor_mismatches_and_admits_matching_representations ... ok
+test discrete_gaussian::test::gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tailcuts ... ok
+test discrete_gaussian::test::gaussian_width_try_new_refuses_out_of_bounds_denominators_and_ratios ... ok
+test discrete_gaussian::test_cbd_ternary_and_conformance::sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomial_eta2 ... ok
+test discrete_gaussian::test_secret_containers_and_errors::discrete_gaussian_error_display_is_secret_free_and_preserves_lattice_ring_source ... ok
+test discrete_gaussian::test_secret_containers_and_errors::rational_coset_center_try_new_validates_denominator_and_excludes_i128_min ... ok
+test discrete_gaussian::test_secret_containers_and_errors::secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time ... ok
+test ntt_ring::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test ntt_ring::test::cyclotomic_degree_metadata_returns_distinct_canonical_dimensions ... ok
+test ntt_ring::test::cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported ... ok
+test ntt_ring::test::cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes ... ok
+test ntt_ring::test::composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes ... ok
+test abdlop_commitment::test_verify_opening_and_frame::commitment_frame_encode_and_decode_round_trip_and_surface_codec_endian_and_header_refusals ... ok
+test discrete_gaussian::test_cbd_ternary_and_conformance::sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balanced_trits ... ok
+test abdlop_commitment::test_gadget_and_garbage::conjugate_inner_product_enforces_lengths_and_rings_and_places_inner_product_at_constant_term ... ok
+test abdlop_commitment::test_fiat_shamir::derive_aggregation_and_batching_stages_enforce_e84_chaining_order_and_expand_ro2_and_ro3 ... ok
+test abdlop_commitment::test_range_and_trace_garbage::trace_garbage_packing_and_vanishing_enforce_anchor_zeros_and_detect_nonzero_middle_evaluation ... ok
+test abdlop_commitment::test_parameters_and_containers::secret_containers_redact_diagnostics_zeroize_buffers_on_drop_and_compare_in_constant_time ... ok
+test abdlop_commitment::test_fiat_shamir::derive_projection_stage_challenge_forbids_parallel_repetition_checks_bounds_and_expands_ro1 ... ok
+test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds ... ok
+test ntt_ring::test::splitting_kind_and_signed_operation_names_are_distinct_and_canonical ... ok
+test abdlop_commitment::test_range_and_trace_garbage::approximate_range_projection_and_verification_enforce_bimodal_sign_dimensions_and_l2_bounds ... ok
+test abdlop_commitment::test_masked_round_and_rejection::evaluate_rejection_sample_validates_inputs_aborts_negative_rej2_and_accepts_all_three_modes ... ok
+test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_samples_distinct_elements ... ok
+test ntt_ring::test_crt_subring_radix::radix_2_18_decompose_and_recombine_enforce_bijective_canonical_limbs ... ok
+test ntt_ring::test_crt_subring_radix::subring_split_and_join_enforce_degrees_and_interleave_isometrically ... ok
+test ntt_ring::test_crt_subring_radix::composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution ... ok
+test ntt_ring::test_norms_packing::u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip ... ok
+test discrete_gaussian::test_cbd_ternary_and_conformance::sample_fixed_weight_ternary_polynomial_and_vector_enforce_weight_precedence_and_exact_hamming_weight ... ok
+test abdlop_commitment::test_commitment_and_opening::expand_public_matrix_validates_domain_tag_and_expands_deterministic_separated_matrices ... ok
+test ntt_ring::test_norms_packing::polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts ... ok
+test ntt_ring::test_norms_packing::unsigned_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_polynomials_and_errors::signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion ... ok
+test ntt_ring::test_ring_ops::add_mod_enforces_ring_matching_and_computes_modular_sum ... ok
+test discrete_gaussian::test_secret_containers_and_errors::coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min_index ... ok
+test ntt_ring::test_ring_ops::scale_mod_checks_ring_then_scalar_bound_and_reduces_products ... ok
+test ntt_ring::test_ring_ops::conjugate_embed_signed_and_center_lift_satisfy_ring_contracts ... ok
+test abdlop_commitment::test_gadget_and_garbage::exact_binary_norm_slack_and_residuals_enforce_wrap_free_zero_slack_and_constant_term_vanishing ... ok
+test ntt_ring::test_ring_ops::signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results ... ok
+test ntt_ring::test_polynomials_and_errors::crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors ... ok
+test ntt_ring::test_ntt::ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings ... ok
+test abdlop_commitment::test_masked_round_and_rejection::compute_masked_commitment_round_validates_shapes_and_evaluates_uncompressed_and_decomposed_w ... ok
+test ntt_ring::test_polynomials_and_errors::lattice_ring_error_display_and_source_cover_all_thirty_two_variants ... ok
+test abdlop_commitment::test_commitment_and_opening::commit_messages_enforces_shapes_and_constant_time_randomness_bound_across_uncompressed_and_compressed ... ok
+test ntt_ring::test_polynomials_and_errors::polynomial_drop_zeroizes_ring_signed_and_ntt_buffers ... ok
+test ntt_ring::test_ring_ops::signed_conjugate_and_signed_negacyclic_mul_enforce_contracts ... ok
+test ntt_ring::test_secret_conformance::signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_ntt::ntt_inner_product_and_multiply_polynomials_enforce_bounds_and_match_direct_sum_of_products ... ok
+test ntt_ring::test_ring_ops::sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow ... ok
+test ntt_ring::test_polynomials_and_errors::ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound ... ok
+test ntt_ring::test_secret_conformance::secret_wrapper_polynomial_packing_and_unpacking_enforce_constant_time_bounds_and_round_trip ... ok
+test ntt_ring::test_ntt::ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds ... ok
+test discrete_gaussian::test_coset::sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regimes ... ok
+test ntt_ring::test_conformance::run_lattice_ring_conformance_verifies_all_parameter_rings_and_detects_law_violations ... ok
+test discrete_gaussian::test_coset::sample_coset_scalar_and_polynomial_delegate_and_enforce_degree_center_count ... ok
+test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes ... ok
+test abdlop_commitment::test_fiat_shamir::challenge_stage_and_symmetric_validator_enforce_stage_budget_amplitude_symmetry_and_exact_operator_norm ... ok
+test abdlop_commitment::test_commitment_and_opening::sample_abdlop_randomness_and_masks_surfaces_delegation_errors_and_samples_ternary_and_cbd2 ... ok
+test abdlop_commitment::test_verify_opening_and_frame::verify_opening_relation_enforces_half_open_hint_bijection_norm_ceilings_and_use_ghint_equation ... ok
+test abdlop_commitment::test_conformance::run_abdlop_commitment_conformance_verifies_engine_and_detects_all_seven_law_violations has been running for over 60 seconds
+test abdlop_commitment::test_opening_and_frame::compute_opening_response_enforces_shapes_norm_bounds_and_emits_uncompressed_and_compressed_openings has been running for over 60 seconds
+test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations has been running for over 60 seconds
+test abdlop_commitment::test_opening_and_frame::compute_opening_response_enforces_shapes_norm_bounds_and_emits_uncompressed_and_compressed_openings ... ok
+test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations ... ok
+test abdlop_commitment::test_conformance::run_abdlop_commitment_conformance_verifies_engine_and_detects_all_seven_law_violations ... ok
 
-test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 725.08s
 
-   Doc-tests transport_port
+   Doc-tests lattice_capability
 
-running 7 tests
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectKind (line 73) ... ok
-test packages\transport-port\src\error\interface.rs - error::interface::TransportDisposition (line 50) ... ok
-test packages\transport-port\src\error\interface.rs - error::interface::TransportError (line 429) ... ok
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectTargetForm (line 281) ... ok
-test packages\transport-port\src\declaration\interface_declaration.rs - declaration::interface_declaration::TransportDeclaration (line 126) ... ok
-test packages\transport-port\src\declaration\interface_products.rs - declaration::interface_products::SwarmObjectTarget (line 81) ... ok
-test packages\transport-port\src\error\interface.rs - error::interface::TransportResumableWindowProgress (line 222) ... ok
+running 13 tests
+test packages\lattice-capability\src\abdlop_commitment\interface.rs - abdlop_commitment::interface::FiatShamirStage (line 112) ... ok
+test packages\lattice-capability\src\abdlop_commitment\interface_error.rs - abdlop_commitment::interface_error::AbdlopCommitmentError (line 19) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::DiscreteDistributionKind (line 88) ... ok
+test packages\lattice-capability\src\abdlop_commitment\interface.rs - abdlop_commitment::interface::AbdlopBindingRegime (line 70) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface_error.rs - discrete_gaussian::interface_error::DiscreteGaussianError (line 21) ... ok
+test packages\lattice-capability\src\abdlop_commitment\interface_engine.rs - abdlop_commitment::interface_engine::AbdlopCommitmentEngine (line 131) ... ok
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::CyclotomicDegree (line 91) ... ok
+test packages\lattice-capability\src\abdlop_commitment\interface_engine.rs - abdlop_commitment::interface_engine::QromChainingDigest (line 71) ... ok
+test packages\lattice-capability\src\ntt_ring\interface_ops.rs - ntt_ring::interface_ops::LatticeRingEngine (line 31) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::GaussianWidth (line 155) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::RationalCosetCenter (line 206) ... ok
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::PrimeRingDescriptor (line 179) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface_ops.rs - discrete_gaussian::interface_ops::DiscreteGaussianEngine (line 21) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 1.92s; merged doctests compilation took 1.73s
+all doctests ran in 8.36s; merged doctests compilation took 8.22s

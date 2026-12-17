@@ -1,1 +1,3 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.34s
+    Blocking waiting for file lock on package cache
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-abdlop_commitment\packages\lattice-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.79s
