@@ -1,4 +1,4 @@
-//! Dynamically dispatchable `IDiscoveryPort` trait consuming swarm-locator data products and returning source-tagged candidate-peer products inside a heap-allocated `Send` future with zero shared transport engine handle over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].
+//! Dynamically dispatchable `IDiscoveryPort` trait consuming swarm-locator data products and returning source-tagged candidate-peer products inside a heap-allocated `Send` future with zero shared transport engine handle over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].
 //!
 //! This interface-only folder sits immediately above [`crate::declaration`] and [`crate::error`] inside `discovery-port` with zero concrete, adapter, or transport-engine dependencies and owns the per-call parameter struct `DiscoveryPortParams`, the direct two-arm port return alias `DiscoveryPortReturn`, the heap-allocated sendable future alias `DiscoveryPortCallFuture`, the dynamically dispatchable `IDiscoveryPort` trait, and `#[cfg(any(test, feature = "test-support"))]` parameter builders.
 //! Returning a per-member `DiscoveryMemberCandidateBatch` rather than the stage-aggregated `DiscoveryCandidatePeerSet` separates single-source process-boundary observation (`ObservedUnfiltered`, `LocalNetworkAdmitted`, or `GlobalUnicastAdmitted`) from family-owned peer admission and multi-source union (`SW-02`), preventing any single discovery adapter from bypassing bogon filtering or asserting authority over sibling configured sources.
@@ -10,7 +10,7 @@
 //!
 //! Architectural surface and owned types:
 //! - Per-call control and plan parameter carrier `DiscoveryPortParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):
-//!   - Public-field struct `DiscoveryPortParams { pub plan_params: DiscoveryStagePlanParams }` wrapping the validated `DiscoveryStagePlanParams` from [`crate::declaration`], carrying `configured_sources`, `admitted_peer_policy`, `output_codec_kind` (`SwarmCodecKind` from [`protocol_products::swarm_locators`]), `max_candidates_per_source`, `max_aggregated_candidates`, and `minimum_seeder_map_settlement_tier` with zero unvalidated raw bounds or hidden defaults.
+//!   - Public-field struct `DiscoveryPortParams { pub plan_params: DiscoveryStagePlanParams }` wrapping the validated `DiscoveryStagePlanParams` from [`crate::declaration`], carrying `configured_sources`, `admitted_peer_policy`, `output_codec_kind` (`SwarmCodecKind` from [`protocol_products::swarm_locators`]), `max_candidates_per_source`, `max_aggregated_candidates`, and `minimum_seeder_map_settlement_tier` (`SettlementTierIdentifier` from [`protocol_products::deployment_identity`]) with zero unvalidated raw bounds or hidden defaults.
 //! - Named direct outcome and sendable future type aliases (with zero per-function `<Fn>SuccessReturn` or `<Fn>ErrorReturn` wrapper structs and zero inline nested generics):
 //!   - `DiscoveryPortReturn` (`Result<DiscoveryMemberCandidateBatch, DiscoveryError>`), returning the member's source-attributed `DiscoveryMemberCandidateBatch` from [`crate::declaration`] or uniquely owned thread-safe `DiscoveryError` from [`crate::error`] directly.
 //!   - `DiscoveryPortCallFuture<'a>` (`Pin<Box<dyn Future<Output = DiscoveryPortReturn> + Send + 'a>>` over `std::pin::Pin` and `std::future::Future`), tying the heap-allocated `Send` future's lifetime `'a` strictly to `&'a self` while taking `params` and `payload` by value so zero caller borrows outside the port receiver span `.await`.
@@ -27,4 +27,18 @@
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - `DiscoveryPortParamsOverrides { pub plan_params: Option<DiscoveryStagePlanParams> }` (`Clone`, `Debug`, `Default`, `PartialEq`, `Eq`) and `build_discovery_port_params(overrides: DiscoveryPortParamsOverrides) -> DiscoveryPortParams` defaulting `plan_params` via `build_discovery_stage_plan_params(Default::default())` from [`crate::declaration`] (while callers build `DiscoveryInvocationPayload` via `build_discovery_invocation_payload` from [`crate::declaration`], avoiding duplicate payload builders or a duplicate port substitute ahead of `port_substitute`).
 //! - Interface-only obligation verification surface (omitting a branch contract because this folder holds only interface types and `IDiscoveryPort` with zero production functions):
-//!   - Public `///` executable documentation examples (`Covers: SW-02`) and in-folder unit tests (`test.rs`, `Covers: SW-02`) prove `dyn IDiscoveryPort` object safety (`&dyn IDiscoveryPort`, `Box<dyn IDiscoveryPort>`, `Arc<dyn IDiscoveryPort>`), compile-time `Send + Sync` bounds on `dyn IDiscoveryPort` and `Send` on `DiscoveryPortCallFuture<'_>`, `DiscoveryPortParams` and `build_discovery_port_params` override fidelity, source-tagged `DiscoveryMemberCandidateBatch` delivery over `SwarmLocatorProduct` and `CandidatePeerProduct` from [`protocol_products::swarm_locators`] committed to `MerkleRoot` from [`protocol_products::merkle_commitment`], and `DiscoveryError` propagation across `UnsupportedResumeEnvelope` (`StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`]) and opaque member-source downcasting from [`crate::error`].
+//!   - Public `///` executable documentation examples (`Covers: SW-02`) and in-folder unit tests (`test.rs` and `test_delivery_and_errors.rs`, `Covers: SW-02`) prove `dyn IDiscoveryPort` object safety (`&dyn IDiscoveryPort`, `Box<dyn IDiscoveryPort>`, `Arc<dyn IDiscoveryPort>`), compile-time `Send + Sync` bounds on `dyn IDiscoveryPort` and `Send` on `DiscoveryPortCallFuture<'_>`, `DiscoveryPortParams` and `build_discovery_port_params` override fidelity, source-tagged `DiscoveryMemberCandidateBatch` delivery over `SwarmLocatorProduct` and `CandidatePeerProduct` from [`protocol_products::swarm_locators`] committed to `MerkleRoot` from [`protocol_products::merkle_commitment`], and `DiscoveryError` propagation across `UnsupportedResumeEnvelope` (`StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`]) and opaque member-source downcasting from [`crate::error`].
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_delivery_and_errors;
+
+pub use self::interface::{
+    DiscoveryPortCallFuture, DiscoveryPortParams, DiscoveryPortReturn, IDiscoveryPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{DiscoveryPortParamsOverrides, build_discovery_port_params};
