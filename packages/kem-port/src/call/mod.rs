@@ -1,6 +1,6 @@
 //! Single credential key-encapsulation family call entrypoint and `test-support` contract runners over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::delivery_statements`], and [`protocol_products::compatibility_suite`].
 //!
-//! This entry family-port folder owns the sole production call router into `kem-port` (`call_kem`), keeping stage concretes, workflows, and composition roots isolated from concrete packages and algebraic pairing or lattice types while enforcing deterministic `BTreeMap<KemIdentifier, Arc<dyn IKemPort>>` member lookup, pre-dispatch receipt acceptance via [`crate::acceptance`], and move-only pre-effect recovery of single-use `IssuanceSecretProduct` and `SingleUseCredentialProduct` inputs on every refusal.
+//! This entry family-port folder owns the sole production call router into `kem-port` (`call_kem`), keeping stage concretes, workflows, and composition roots isolated from concrete packages and algebraic pairing or lattice types while enforcing deterministic `BTreeMap<KemIdentifier, Arc<dyn IKemPort>>` member lookup, pre-dispatch receipt acceptance via [`crate::acceptance`], move-only pre-effect recovery of single-use `IssuanceSecretProduct` and `SingleUseCredentialProduct` inputs on every refusal, and secret-free structured `tracing` boundary span and outcome-event observability across pre-dispatch refusal and member invocation boundaries.
 //! Behind `#[cfg(any(test, feature = "test-support"))]`, it owns `KemCall*` builders, a concrete-independent deterministic `IKemPort` test member, `proptest` valid related-tuple and unaccepted/malformed input generators, and reusable async producer and consumer contract test runners (`run_kem_producer_contract` and `run_kem_consumer_contract`) with deterministic shrinking and persisted regression replay executed by every `concrete-kem-*` package.
 //!
 //! Requirements:
@@ -18,6 +18,17 @@
 //!   - `KemCallPayload` (move-only `!Clone`, `!Copy`, `Debug`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`; `{ pub idempotency_key: StageIdempotencyKey, pub envelope: KemInvocationEnvelope }` over `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`] and `KemInvocationEnvelope`).
 //!   - Sole production family call function `call_kem<'a>(deps: &'a KemCallDeps, params: KemCallParams, payload: KemCallPayload) -> KemPortCallFuture<'a>`:
 //!     - Verifies `params.identifier` is present in `deps.members` (refusing unselected members as `KemDisposition::PreEffectFailure` with `KemRefusalDetail::UnselectedIdentifier` while returning any single-use input unconsumed by move), runs pre-dispatch receipt acceptance via `accept_kem_forms` from [`crate::acceptance`] (refusing invalid operation-purpose pairs, operation-envelope mismatches, unsupported member scopes, `CD-08` `IdentityScope::Entitlement` `DeliveryPurpose::Grant` attempts, and mismatched input slot descriptors as `KemDisposition::ValueRefusal` with `KemRefusalDetail::ReceiptFormRefusal` and single-use move recovery), dispatches the matching `IKemPort` operation (`setup`, `issue`, `reissue`, `encapsulate`, or `decapsulate`), and surfaces `Ok(KemPortOutput)` or `Err(KemError)` intact.
+//!     - Executes every invocation — across both pre-dispatch refusals and async `IKemPort` member invocations — inside a direct workspace `tracing` family-call boundary span attached across `KemPortCallFuture` via `tracing::Instrument::instrument` (holding zero non-`Send` span enter guard, zero lock guard, and zero borrowed cell across `.await`), carrying exclusively secret-free closed canonical identifiers and stage metadata:
+//!       - `identifier`: `params.identifier.name()` (`KemIdentifier::name` from [`crate::declaration`]);
+//!       - `operation`: `params.plan_params.operation.name()` (`KemOperation::name` from [`crate::declaration`], alongside envelope operation `payload.envelope.operation().name()`);
+//!       - `identity_scope`: `params.plan_params.identity_scope.name()` (`IdentityScope::name` from [`protocol_products::credential_forms`]);
+//!       - `delivery_purpose`: `params.plan_params.delivery_purpose.map(DeliveryPurpose::name)` (`DeliveryPurpose::name` from [`protocol_products::delivery_statements`], with zero `Debug` formatting);
+//!       - `idempotency_key`: secret-free run correlation key (`payload.idempotency_key.correlation_id()`), stage scope (`payload.idempotency_key.scope_kind().name()`), stage identity digest (`payload.idempotency_key.stage_identity_digest()`), and caller-supplied `payload.idempotency_key.issued_at_unix_millis()` from `StageIdempotencyKey` in [`boundary_wrappers::idempotency_primitives`].
+//!     - Emits one structured secret-free `tracing` outcome event inside that boundary span on every exit path (pre-dispatch unselected-member refusal, pre-dispatch stage/grant-scope or slot-form acceptance refusal, `IKemPort` member completion across all five operations, and `IKemPort` member error propagation) with zero raw secret bytes, zero single-use or public payload material, and zero opaque member-error payload dumps:
+//!       - monotonic write-only telemetry duration (`#[cfg(not(target_arch = "wasm32"))]` `std::time::Instant::now().elapsed()` and `#[cfg(target_arch = "wasm32")]` zero-duration fallback, measured strictly for outcome-event telemetry without influencing any branch decision, return value, or error payload; rationale: `kem-port` is a pure in-process cryptographic family port whose `KemCallDeps` holds zero `clock-port` collaborator);
+//!       - closed stage and correlation fields (`identifier`, `operation`, `identity_scope`, `delivery_purpose`, and `idempotency_key` metadata);
+//!       - on `Ok(KemPortOutput)`, success outcome disposition metadata and closed emitted output product `*FormDescriptor::name` spellings for the completed operation (`ParameterSetFormDescriptor::name`, `IssuanceSecretFormDescriptor::name`, `ParameterSetDigestFormDescriptor::name`, `CredentialProductFormDescriptor::name`, `ReissueWitnessFormDescriptor::name`, `CapsuleFormDescriptor::name`, and `EncapsulatedKeyFormDescriptor::name` across [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], and [`protocol_products::capsule_and_key_forms`]);
+//!       - on `Err(KemError)`, refusal/failure disposition metadata (`error.disposition().name()` via `KemDisposition::name`, `error.cause_kind().name()` via `KemErrorCauseKind::name`, optional `error.refusal_detail().map(|detail| detail.kind().name())` via `KemRefusalKind::name`, optional `expected_slot` via `KemInputSlot::name` on `KemRefusalDetail::ReceiptFormRefusal`, `error.has_unconsumed_single_use()`, and optional `error.unconsumed_single_use().map(|item| item.kind().name())` via `KemSingleUseProductKind::name` from [`crate::error`]).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Family-call builders, function mock, and concrete-independent deterministic `IKemPort` test member:
 //!     - `KemCallDepsOverrides`, `build_kem_call_deps` (defaulting `members` across all seven `KemIdentifier::ALL` variants to `DeterministicTestKemMember::new(id)`), `KemCallParamsOverrides`, `build_kem_call_params` (defaulting to `KemIdentifier::C12MpCat5` and `KemOperation::Setup` under `IdentityScope::Asset`), `KemCallPayloadOverrides`, `build_kem_call_payload` (composing `build_stage_idempotency_key` from [`boundary_wrappers::idempotency_primitives`] and `build_kem_setup_input` from [`crate::port`]), and standalone function mock `mock_call_kem` implementing `KemCallFn`.
@@ -75,49 +86,49 @@
 //! Branches (`call_kem`):
 //! - `BRANCH-CALL-UNSELECTED-IDENTIFIER`:
 //!   Condition: `deps.members.get(&params.identifier)` returns `None`.
-//!   Decision: refuses family dispatch before invoking any member and extracts any move-only single-use `IssuanceSecretProduct` or `SingleUseCredentialProduct` from `payload.envelope` via `KemInvocationEnvelope::into_unconsumed_single_use`.
-//!   Dependency: `BTreeMap::get`, `KemInvocationEnvelope::into_unconsumed_single_use`, and `KemError::from_unselected_identifier` from [`crate::error`].
-//!   Outcome: returns a `KemPortCallFuture` resolving directly to `Err(KemError)` (`KemDisposition::PreEffectFailure`, `KemRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, carrying any unconsumed single-use input intact by move).
+//!   Decision: enters the secret-free `call_kem` `tracing` boundary span (recording canonical `identifier`, `operation`, `identity_scope`, `delivery_purpose`, and `idempotency_key` metadata with zero raw secret bytes or payload material), refuses family dispatch before invoking any member, extracts any move-only single-use `IssuanceSecretProduct` or `SingleUseCredentialProduct` from `payload.envelope` via `KemInvocationEnvelope::into_unconsumed_single_use`, and emits a structured secret-free `tracing` refusal event inside that span recording telemetry duration, `KemDisposition::PreEffectFailure`, `KemRefusalKind::UnselectedIdentifier`, and optional single-use recovery-kind metadata.
+//!   Dependency: `BTreeMap::get`, `KemIdentifier::name` and `KemOperation::name` from [`crate::declaration`], `IdentityScope::name` from [`protocol_products::credential_forms`], `DeliveryPurpose::name` from [`protocol_products::delivery_statements`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], `KemInvocationEnvelope::operation`, `KemInvocationEnvelope::into_unconsumed_single_use`, `KemError::from_unselected_identifier` and failure-classification `.name()` accessors from [`crate::error`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` refusal event inside the `call_kem` boundary span and returns an instrumented `KemPortCallFuture` resolving directly to `Err(KemError)` (`KemDisposition::PreEffectFailure`, `KemRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, carrying any unconsumed single-use input intact by move).
 //! - `BRANCH-CALL-STAGE-OR-GRANT-SCOPE-REFUSAL`:
 //!   Condition: `params.identifier` is present in `deps.members`, and `params.identifier.canonical_declaration()` or `accept_kem_forms` (with `suite_expectations: None` and `single_use_input_form: None` over `payload.envelope.input_slot_forms()`) refuses stage-level plan parameters (`InvalidOperationDeliveryPurpose`), operation-envelope disagreement (`OperationInputSlotsDisagreement`), unsupported member `IdentityScope` (`Declaration`), or holder-assisted `DeliveryPurpose::Grant` under `IdentityScope::Entitlement` (`HolderAssistedGrantUnderEntitlementScope`, `CD-08`).
-//!   Decision: exhaustive `match` over all twenty-five closed `KemCompositionRefusal` variants classifies stage-level and `CD-08` grant-scope refusals with `expected_slot: None` before invoking `IKemPort` and recovers any move-only single-use input via `payload.envelope.into_unconsumed_single_use()`.
-//!   Dependency: `KemIdentifier::canonical_declaration` from [`crate::declaration`], `accept_kem_forms` from [`crate::acceptance`], `KemInvocationEnvelope::input_slot_forms`, `KemInvocationEnvelope::into_unconsumed_single_use`, and `KemError::from_receipt_form_refusal` from [`crate::error`].
-//!   Outcome: returns a `KemPortCallFuture` resolving directly to `Err(KemError)` (`KemDisposition::ValueRefusal`, `KemRefusalDetail::ReceiptFormRefusal { operation: params.plan_params.operation, expected_slot: None }`, carrying any unconsumed single-use input intact by move).
+//!   Decision: inside the secret-free `call_kem` `tracing` boundary span, exhaustive `match` over all twenty-five closed `KemCompositionRefusal` variants classifies stage-level and `CD-08` grant-scope refusals with `expected_slot: None` before invoking `IKemPort`, recovers any move-only single-use input via `payload.envelope.into_unconsumed_single_use()`, and emits a structured secret-free `tracing` refusal event recording telemetry duration, `KemDisposition::ValueRefusal`, `KemRefusalKind::ReceiptFormRefusal` (`expected_slot: None`), and optional single-use recovery-kind metadata.
+//!   Dependency: `KemIdentifier::canonical_declaration`, `KemIdentifier::name`, and `KemOperation::name` from [`crate::declaration`], `IdentityScope::name` from [`protocol_products::credential_forms`], `DeliveryPurpose::name` from [`protocol_products::delivery_statements`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], `accept_kem_forms` from [`crate::acceptance`], `KemInvocationEnvelope::operation`, `KemInvocationEnvelope::input_slot_forms`, `KemInvocationEnvelope::into_unconsumed_single_use`, `KemError::from_receipt_form_refusal` and failure-classification `.name()` accessors from [`crate::error`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` refusal event inside the `call_kem` boundary span and returns an instrumented `KemPortCallFuture` resolving directly to `Err(KemError)` (`KemDisposition::ValueRefusal`, `KemRefusalDetail::ReceiptFormRefusal { operation: params.plan_params.operation, expected_slot: None }`, carrying any unconsumed single-use input intact by move).
 //! - `BRANCH-CALL-SLOT-FORM-REFUSAL`:
 //!   Condition: `params.identifier` is present in `deps.members`, stage-level plan parameters, member scope, and `CD-08` grant posture pass, and `accept_kem_forms` refuses an individual input slot's received form descriptor (`ParameterSet`, `IssuanceSecret`, `SourceCredential`, `Credential`, `Capsule`, or `IdentityBinding`).
-//!   Decision: exhaustive `match` over `KemCompositionRefusal` extracts `Some(slot)` for the offending `KemInputSlot` before invoking `IKemPort` and recovers any move-only single-use input via `payload.envelope.into_unconsumed_single_use()`.
-//!   Dependency: `KemIdentifier::canonical_declaration` from [`crate::declaration`], `accept_kem_forms` from [`crate::acceptance`], `KemInvocationEnvelope::input_slot_forms`, `KemInvocationEnvelope::into_unconsumed_single_use`, and `KemError::from_receipt_form_refusal` from [`crate::error`].
-//!   Outcome: returns a `KemPortCallFuture` resolving directly to `Err(KemError)` (`KemDisposition::ValueRefusal`, `KemRefusalDetail::ReceiptFormRefusal { operation: params.plan_params.operation, expected_slot: Some(slot) }`, carrying any unconsumed single-use input intact by move).
+//!   Decision: inside the secret-free `call_kem` `tracing` boundary span, exhaustive `match` over `KemCompositionRefusal` extracts `Some(slot)` for the offending `KemInputSlot` before invoking `IKemPort`, recovers any move-only single-use input via `payload.envelope.into_unconsumed_single_use()`, and emits a structured secret-free `tracing` refusal event recording telemetry duration, `KemDisposition::ValueRefusal`, `KemRefusalKind::ReceiptFormRefusal`, `slot.name()`, and optional single-use recovery-kind metadata.
+//!   Dependency: `KemIdentifier::canonical_declaration`, `KemIdentifier::name`, `KemOperation::name`, and `KemInputSlot::name` from [`crate::declaration`], `IdentityScope::name` from [`protocol_products::credential_forms`], `DeliveryPurpose::name` from [`protocol_products::delivery_statements`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], `accept_kem_forms` from [`crate::acceptance`], `KemInvocationEnvelope::operation`, `KemInvocationEnvelope::input_slot_forms`, `KemInvocationEnvelope::into_unconsumed_single_use`, `KemError::from_receipt_form_refusal` and failure-classification `.name()` accessors from [`crate::error`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` refusal event inside the `call_kem` boundary span and returns an instrumented `KemPortCallFuture` resolving directly to `Err(KemError)` (`KemDisposition::ValueRefusal`, `KemRefusalDetail::ReceiptFormRefusal { operation: params.plan_params.operation, expected_slot: Some(slot) }`, carrying any unconsumed single-use input intact by move).
 //! - `BRANCH-CALL-DISPATCH-SETUP`:
 //!   Condition: `params.identifier` is selected in `deps.members`, pre-dispatch `accept_kem_forms` succeeds, `payload.envelope` is `KemInvocationEnvelope::Fresh(KemPortInput::Setup(input))`, and the selected member's `IKemPort::setup` resolves to `Ok(output)`.
-//!   Decision: forwards `KemSetupParams { plan_params: params.plan_params }` and `KemSetupPayload { idempotency_key: payload.idempotency_key, input }` to `IKemPort::setup` (`CR-08`).
-//!   Dependency: `IKemPort::setup` from [`crate::port`].
-//!   Outcome: resolves to `Ok(KemPortOutput::Setup(output))`.
+//!   Decision: forwards `KemSetupParams { plan_params: params.plan_params }` and `KemSetupPayload { idempotency_key: payload.idempotency_key, input }` to `IKemPort::setup` inside the `tracing::Instrument::instrument`-attached `call_kem` boundary span (`CR-08`), and on `Ok(output)` emits a structured secret-free `tracing` success event recording telemetry duration, success disposition, and emitted `ParameterSetFormDescriptor::name`, `IssuanceSecretFormDescriptor::name`, and `ParameterSetDigestFormDescriptor::name` spellings with zero raw secret or seed bytes.
+//!   Dependency: `IKemPort::setup` from [`crate::port`], `KemIdentifier::name` and `KemOperation::name` from [`crate::declaration`], `IdentityScope::name`, `ParameterSetFormDescriptor::name`, and `IssuanceSecretFormDescriptor::name` from [`protocol_products::credential_forms`], `ParameterSetDigestFormDescriptor::name` from [`protocol_products::deployment_identity`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` success event inside the `call_kem` boundary span and resolves to `Ok(KemPortOutput::Setup(output))`.
 //! - `BRANCH-CALL-DISPATCH-ISSUE`:
 //!   Condition: `params.identifier` is selected in `deps.members`, pre-dispatch `accept_kem_forms` succeeds (`DeliveryPurpose::Mint` or `Replacement`), `payload.envelope` is `KemInvocationEnvelope::Fresh(KemPortInput::Issue(input))`, and the selected member's `IKemPort::issue` resolves to `Ok(output)`.
-//!   Decision: forwards `KemIssueParams { plan_params: params.plan_params }` and `KemIssuePayload { idempotency_key: payload.idempotency_key, input }` by move to `IKemPort::issue` (`CR-08`, `CD-08`).
-//!   Dependency: `IKemPort::issue` from [`crate::port`].
-//!   Outcome: resolves to `Ok(KemPortOutput::Issue(output))`.
+//!   Decision: forwards `KemIssueParams { plan_params: params.plan_params }` and `KemIssuePayload { idempotency_key: payload.idempotency_key, input }` by move to `IKemPort::issue` inside the `tracing::Instrument::instrument`-attached `call_kem` boundary span (`CR-08`, `CD-08`), and on `Ok(output)` emits a structured secret-free `tracing` success event recording telemetry duration, success disposition, and emitted `IssuanceSecretFormDescriptor::name`, `CredentialProductFormDescriptor::name`, and `ReissueWitnessFormDescriptor::name` spellings with zero raw secret, credential, or witness bytes.
+//!   Dependency: `IKemPort::issue` from [`crate::port`], `KemIdentifier::name` and `KemOperation::name` from [`crate::declaration`], `IdentityScope::name`, `IssuanceSecretFormDescriptor::name`, `CredentialProductFormDescriptor::name`, and `ReissueWitnessFormDescriptor::name` from [`protocol_products::credential_forms`], `DeliveryPurpose::name` from [`protocol_products::delivery_statements`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` success event inside the `call_kem` boundary span and resolves to `Ok(KemPortOutput::Issue(output))`.
 //! - `BRANCH-CALL-DISPATCH-REISSUE`:
 //!   Condition: `params.identifier` is selected in `deps.members`, pre-dispatch `accept_kem_forms` succeeds (`DeliveryPurpose::Resale` under `IdentityScope::Asset` or `Entitlement`, or `DeliveryPurpose::Grant` under `IdentityScope::Asset` per `CD-08`), `payload.envelope` is `KemInvocationEnvelope::Fresh(KemPortInput::Reissue(input))`, and the selected member's `IKemPort::reissue` resolves to `Ok(output)`.
-//!   Decision: forwards `KemReissueParams { plan_params: params.plan_params }` and `KemReissuePayload { idempotency_key: payload.idempotency_key, input }` by move to `IKemPort::reissue` (`CR-08`, `CD-08`).
-//!   Dependency: `IKemPort::reissue` from [`crate::port`].
-//!   Outcome: resolves to `Ok(KemPortOutput::Reissue(output))`.
+//!   Decision: forwards `KemReissueParams { plan_params: params.plan_params }` and `KemReissuePayload { idempotency_key: payload.idempotency_key, input }` by move to `IKemPort::reissue` inside the `tracing::Instrument::instrument`-attached `call_kem` boundary span (`CR-08`, `CD-08`), and on `Ok(output)` emits a structured secret-free `tracing` success event recording telemetry duration, success disposition, and emitted `CredentialProductFormDescriptor::name` and `ReissueWitnessFormDescriptor::name` spellings with zero raw credential or witness bytes.
+//!   Dependency: `IKemPort::reissue` from [`crate::port`], `KemIdentifier::name` and `KemOperation::name` from [`crate::declaration`], `IdentityScope::name`, `CredentialProductFormDescriptor::name`, and `ReissueWitnessFormDescriptor::name` from [`protocol_products::credential_forms`], `DeliveryPurpose::name` from [`protocol_products::delivery_statements`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` success event inside the `call_kem` boundary span and resolves to `Ok(KemPortOutput::Reissue(output))`.
 //! - `BRANCH-CALL-DISPATCH-ENCAPSULATE`:
 //!   Condition: `params.identifier` is selected in `deps.members`, pre-dispatch `accept_kem_forms` succeeds, `payload.envelope` is `KemInvocationEnvelope::Fresh(KemPortInput::Encapsulate(input))`, and the selected member's `IKemPort::encapsulate` resolves to `Ok(output)`.
-//!   Decision: forwards `KemEncapsulateParams { plan_params: params.plan_params }` and `KemEncapsulatePayload { idempotency_key: payload.idempotency_key, input }` to `IKemPort::encapsulate` (`CR-08`).
-//!   Dependency: `IKemPort::encapsulate` from [`crate::port`].
-//!   Outcome: resolves to `Ok(KemPortOutput::Encapsulate(output))`.
+//!   Decision: forwards `KemEncapsulateParams { plan_params: params.plan_params }` and `KemEncapsulatePayload { idempotency_key: payload.idempotency_key, input }` to `IKemPort::encapsulate` inside the `tracing::Instrument::instrument`-attached `call_kem` boundary span (`CR-08`), and on `Ok(output)` emits a structured secret-free `tracing` success event recording telemetry duration, success disposition, and emitted `CapsuleFormDescriptor::name` and `EncapsulatedKeyFormDescriptor::name` spellings with zero raw seed, capsule, or key bytes.
+//!   Dependency: `IKemPort::encapsulate` from [`crate::port`], `KemIdentifier::name` and `KemOperation::name` from [`crate::declaration`], `IdentityScope::name` from [`protocol_products::credential_forms`], `CapsuleFormDescriptor::name` and `EncapsulatedKeyFormDescriptor::name` from [`protocol_products::capsule_and_key_forms`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` success event inside the `call_kem` boundary span and resolves to `Ok(KemPortOutput::Encapsulate(output))`.
 //! - `BRANCH-CALL-DISPATCH-DECAPSULATE`:
 //!   Condition: `params.identifier` is selected in `deps.members`, pre-dispatch `accept_kem_forms` succeeds, `payload.envelope` is `KemInvocationEnvelope::Fresh(KemPortInput::Decapsulate(input))`, and the selected member's `IKemPort::decapsulate` resolves to `Ok(output)`.
-//!   Decision: forwards `KemDecapsulateParams { plan_params: params.plan_params }` and `KemDecapsulatePayload { idempotency_key: payload.idempotency_key, input }` to `IKemPort::decapsulate` (`CR-08`).
-//!   Dependency: `IKemPort::decapsulate` from [`crate::port`].
-//!   Outcome: resolves to `Ok(KemPortOutput::Decapsulate(output))`.
+//!   Decision: forwards `KemDecapsulateParams { plan_params: params.plan_params }` and `KemDecapsulatePayload { idempotency_key: payload.idempotency_key, input }` to `IKemPort::decapsulate` inside the `tracing::Instrument::instrument`-attached `call_kem` boundary span (`CR-08`), and on `Ok(output)` emits a structured secret-free `tracing` success event recording telemetry duration, success disposition, and emitted `EncapsulatedKeyFormDescriptor::name` spelling with zero raw credential, capsule, or key bytes.
+//!   Dependency: `IKemPort::decapsulate` from [`crate::port`], `KemIdentifier::name` and `KemOperation::name` from [`crate::declaration`], `IdentityScope::name` from [`protocol_products::credential_forms`], `EncapsulatedKeyFormDescriptor::name` from [`protocol_products::capsule_and_key_forms`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` success event inside the `call_kem` boundary span and resolves to `Ok(KemPortOutput::Decapsulate(output))`.
 //! - `BRANCH-CALL-PROPAGATE-MEMBER-ERROR`:
 //!   Condition: `params.identifier` is selected in `deps.members`, pre-dispatch `accept_kem_forms` succeeds, and the dispatched `IKemPort` operation (`setup`, `issue`, `reissue`, `encapsulate`, or `decapsulate`) resolves to `Err(error)`.
-//!   Decision: surfaces `error` unchanged without wrapping, rewriting, or dropping its `KemDisposition`, opaque member error source (`std::error::Error::source` and `downcast_member_source_ref`), or move-recovered `KemUnconsumedInput`.
-//!   Dependency: `IKemPort` operation on the selected member from [`crate::port`].
-//!   Outcome: resolves to `Err(error)` unchanged.
+//!   Decision: inside the `tracing::Instrument::instrument`-attached `call_kem` boundary span, emits a structured secret-free `tracing` failure event recording telemetry duration, `error.disposition().name()`, `error.cause_kind().name()`, optional `error.refusal_detail().map(|detail| detail.kind().name())`, optional `expected_slot` via `KemInputSlot::name`, `error.has_unconsumed_single_use()`, and optional `error.unconsumed_single_use().map(|item| item.kind().name())` without formatting opaque member error payloads or raw secret bytes, and surfaces `error` unchanged without wrapping, rewriting, or dropping its `KemDisposition`, opaque member error source (`std::error::Error::source` and `downcast_member_source_ref`), or move-recovered `KemUnconsumedInput`.
+//!   Dependency: `IKemPort` operation on the selected member from [`crate::port`], `KemIdentifier::name`, `KemOperation::name`, and `KemInputSlot::name` from [`crate::declaration`], `IdentityScope::name` from [`protocol_products::credential_forms`], `DeliveryPurpose::name` from [`protocol_products::delivery_statements`], `StageIdempotencyKey` and `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], `KemError` non-consuming classification accessors (`disposition`, `cause_kind`, `refusal_detail`, `has_unconsumed_single_use`, `unconsumed_single_use`) from [`crate::error`], and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Outcome: emits the structured secret-free `tracing` failure event inside the `call_kem` boundary span and resolves to `Err(error)` unchanged.
 //!
 //! Branches (`arb_*`, `arb_unaccepted_*`, `arb_malformed_*`, `run_kem_producer_contract`, `run_kem_consumer_contract`, and `test-support` diagnostics, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-TEST-SUPPORT-FORM-GENERATORS`:
@@ -167,3 +178,380 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration order matching its `ALL` slice and orders composite records deterministically by declared field order.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod envelope_and_deps;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_test_support;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_diagnostics;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_generators;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_generators;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_member;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_member_capsule;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_member_port;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_negative_generators;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_contract_lifecycle;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_and_diagnostics;
+#[cfg(test)]
+mod test_contracts_and_generators;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_dispatch_capsule_and_suspension;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_slot_and_member_errors;
+#[cfg(test)]
+mod test_telemetry;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    DeterministicTestKemMember, KemConsumerContractCheck, KemConsumerContractDeps,
+    KemConsumerContractError, KemConsumerContractFn, KemConsumerContractFuture,
+    KemConsumerContractParams, KemConsumerContractPayload, KemConsumerContractReturn,
+    KemConsumerContractSuccessReturn, KemContractCaseKind, KemContractRegressionCase,
+    KemProducerContractCheck, KemProducerContractDeps, KemProducerContractError,
+    KemProducerContractFn, KemProducerContractFuture, KemProducerContractParams,
+    KemProducerContractPayload, KemProducerContractReturn, KemProducerContractSuccessReturn,
+    TestKemFaultMode,
+};
+pub use self::interface::{
+    KemCallDeps, KemCallFn, KemCallParams, KemCallPayload, KemInvocationEnvelope, KemMemberMap,
+    KemPortMember,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    KemCallDepsOverrides, KemCallParamsOverrides, KemCallPayloadOverrides,
+    KemConsumerContractDepsOverrides, KemConsumerContractParamsOverrides,
+    KemConsumerContractPayloadOverrides, KemConsumerContractSuccessReturnOverrides,
+    KemContractRegressionCaseOverrides, KemProducerContractDepsOverrides,
+    KemProducerContractParamsOverrides, KemProducerContractPayloadOverrides,
+    KemProducerContractSuccessReturnOverrides, build_kem_call_deps, build_kem_call_params,
+    build_kem_call_payload, build_kem_consumer_contract_deps, build_kem_consumer_contract_params,
+    build_kem_consumer_contract_payload, build_kem_consumer_contract_success_return,
+    build_kem_contract_regression_case, build_kem_producer_contract_deps,
+    build_kem_producer_contract_params, build_kem_producer_contract_payload,
+    build_kem_producer_contract_success_return, mock_call_kem, mock_run_kem_consumer_contract,
+    mock_run_kem_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_contract::run_kem_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_generators::{
+    arb_kem_encapsulate_input_for_form, arb_kem_identifier,
+    arb_kem_identity_binding_for_member_scope, arb_kem_port_input_for_plan,
+    arb_kem_related_decapsulate_input_for_form, arb_kem_related_issue_input_for_form,
+    arb_kem_related_reissue_input_for_form, arb_kem_setup_input,
+    arb_kem_stage_plan_params_for_member, arb_unaccepted_kem_stage_plan_params_for_member,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_generators::arb_malformed_kem_port_input_for_plan;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_negative_generators::arb_unaccepted_descriptor_kem_port_input_for_plan;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer_contract::run_kem_producer_contract;
+
+use tracing::Instrument;
+
+use self::envelope_and_deps::{KemCallTelemetryContext, TelemetryTimer, execute_call_kem_inner};
+use crate::port::KemPortCallFuture;
+
+/// Routes a credential key-encapsulation invocation through deterministic `BTreeMap` member lookup and pre-dispatch [`crate::acceptance::accept_kem_forms`] validation into the selected [`crate::port::IKemPort`] member, preserving single-use move recovery on every refusal (`CD-08`, `CR-08`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CD-08, CR-08, BRANCH-CALL-STAGE-OR-GRANT-SCOPE-REFUSAL, BRANCH-CALL-DISPATCH-SETUP
+/// // Contract: call_kem refuses CD-08 holder-assisted Grant under IdentityScope::Entitlement before invoking the member while returning SingleUseCredentialProduct unconsumed by move, and dispatches accepted calls to the wired IKemPort member.
+/// // Arrange: wire Bb1Bn254Arkworks in KemCallDeps, build an Entitlement-scoped Grant Reissue payload carrying a SingleUseCredentialProduct, and build an Asset-scoped Setup payload.
+/// // Act: invoke call_kem on the Entitlement Grant Reissue payload, recover the SingleUseCredentialProduct from KemError, and invoke call_kem on the Asset Setup payload.
+/// // Assert: Entitlement Grant resolves to ValueRefusal ReceiptFormRefusal { expected_slot: None } returning the credential intact, and Asset Setup resolves to Ok(KemPortOutput::Setup).
+/// use std::collections::BTreeMap;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use kem_port::call::{
+///     KemCallDeps, KemCallParams, KemCallPayload, KemInvocationEnvelope, KemPortMember, call_kem,
+/// };
+/// use kem_port::declaration::{KemIdentifier, KemOperation, KemStagePlanParams};
+/// use kem_port::error::{KemDisposition, KemError, KemRefusalDetail};
+/// use kem_port::port::{
+///     IKemPort, KemDecapsulateCallFuture, KemDecapsulateParams, KemDecapsulatePayload,
+///     KemEncapsulateCallFuture, KemEncapsulateParams, KemEncapsulatePayload,
+///     KemEntitlementIdentityBinding, KemIdentityBinding, KemIssueCallFuture, KemIssueParams,
+///     KemIssuePayload, KemPortInput, KemPortOutput, KemReissueCallFuture, KemReissueInput,
+///     KemReissueParams, KemReissuePayload, KemSetupCallFuture, KemSetupInput, KemSetupOutput,
+///     KemSetupParams, KemSetupPayload, KemSetupSeedSource,
+/// };
+/// use protocol_products::credential_forms::{
+///     BN254_EIP196_G1_BYTES, BN254_EIP197_G2_BYTES, BonehBoyenBn254CredentialMaterialView,
+///     BonehBoyenBn254ParameterSetMaterialView, BonehBoyenIssuanceSecretMaterialView,
+///     CredentialProductFormDescriptor, CredentialView, IdentityScope,
+///     IssuanceSecretFormDescriptor, IssuanceSecretProduct,
+///     IssuanceSecretProductConstructorParams, IssuanceSecretView, PAIRING_SCALAR_BYTES,
+///     ParameterSetFormDescriptor, ParameterSetProduct, ParameterSetProductConstructorParams,
+///     ParameterSetView, SingleUseCredentialProduct, SingleUseCredentialProductConstructorParams,
+/// };
+/// use protocol_products::delivery_statements::DeliveryPurpose;
+/// use protocol_products::deployment_identity::{
+///     BYTES64_IDENTIFIER_BYTES, DeploymentId, DeploymentIdConstructorParams,
+///     DeploymentIdFormDescriptor, DeploymentIdView, EVM_UINT256_ENTITLEMENT_ID_BYTES,
+///     EntitlementId, EntitlementIdConstructorParams, EntitlementIdFormDescriptor,
+///     EntitlementIdView, EvmUint256EntitlementView, ParameterSetDigest,
+///     ParameterSetDigestConstructorParams, ParameterSetDigestFormDescriptor,
+///     ParameterSetDigestView,
+/// };
+///
+/// struct Bn254StubMember {
+///     parameter_set: ParameterSetProduct,
+///     digest: ParameterSetDigest,
+/// }
+///
+/// impl IKemPort for Bn254StubMember {
+///     fn setup<'a>(&'a self, _p: KemSetupParams, _pl: KemSetupPayload) -> KemSetupCallFuture<'a> {
+///         let alpha = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///             form_descriptor: SecretFormDescriptor::IssuanceSecret {
+///                 declared_byte_length: PAIRING_SCALAR_BYTES,
+///             },
+///             secret_bytes: vec![0x6C_u8; PAIRING_SCALAR_BYTES],
+///         })
+///         .expect("32-byte alpha");
+///         let issuance_secret = IssuanceSecretProduct::try_new(
+///             IssuanceSecretProductConstructorParams {
+///                 form_descriptor: IssuanceSecretFormDescriptor::BonehBoyenBn254Asset,
+///                 view: IssuanceSecretView::BonehBoyenBn254Asset(
+///                     BonehBoyenIssuanceSecretMaterialView {
+///                         parameter_set_digest: self.digest.clone(),
+///                         master_scalar_alpha: alpha,
+///                     },
+///                 ),
+///             },
+///         )
+///         .expect("valid issuance secret");
+///         Box::pin(std::future::ready(Ok(KemSetupOutput {
+///             parameter_set: self.parameter_set.clone(),
+///             issuance_secret,
+///             parameter_set_digest: self.digest.clone(),
+///         })))
+///     }
+///     fn issue<'a>(&'a self, _p: KemIssueParams, _pl: KemIssuePayload) -> KemIssueCallFuture<'a> {
+///         Box::pin(std::future::ready(Err(KemError::from_receipt_form_refusal(
+///             KemOperation::Issue,
+///             None,
+///             None,
+///         ))))
+///     }
+///     fn reissue<'a>(&'a self, _p: KemReissueParams, _pl: KemReissuePayload) -> KemReissueCallFuture<'a> {
+///         Box::pin(std::future::ready(Err(KemError::from_receipt_form_refusal(
+///             KemOperation::Reissue,
+///             None,
+///             None,
+///         ))))
+///     }
+///     fn encapsulate<'a>(&'a self, _p: KemEncapsulateParams, _pl: KemEncapsulatePayload) -> KemEncapsulateCallFuture<'a> {
+///         Box::pin(std::future::ready(Err(KemError::from_receipt_form_refusal(
+///             KemOperation::Encapsulate,
+///             None,
+///             None,
+///         ))))
+///     }
+///     fn decapsulate<'a>(&'a self, _p: KemDecapsulateParams, _pl: KemDecapsulatePayload) -> KemDecapsulateCallFuture<'a> {
+///         Box::pin(std::future::ready(Err(KemError::from_receipt_form_refusal(
+///             KemOperation::Decapsulate,
+///             None,
+///             None,
+///         ))))
+///     }
+/// }
+///
+/// // Arrange
+/// let digest = ParameterSetDigest::try_new(ParameterSetDigestConstructorParams {
+///     form_descriptor: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///     view: ParameterSetDigestView { bytes: [0x33_u8; BYTES64_IDENTIFIER_BYTES] },
+/// })?;
+/// let asset_ps = ParameterSetProduct::try_new(ParameterSetProductConstructorParams {
+///     form_descriptor: ParameterSetFormDescriptor::BonehBoyenBn254Asset,
+///     view: ParameterSetView::BonehBoyenBn254Asset(BonehBoyenBn254ParameterSetMaterialView {
+///         parameter_set_digest: digest.clone(),
+///         g1: [0x71_u8; BN254_EIP196_G1_BYTES],
+///         u0: [0x72_u8; BN254_EIP196_G1_BYTES],
+///         u1: [0x73_u8; BN254_EIP196_G1_BYTES],
+///         g2: [0x84_u8; BN254_EIP197_G2_BYTES],
+///         hpub: [0x85_u8; BN254_EIP197_G2_BYTES],
+///     }),
+/// })?;
+/// let ent_ps = ParameterSetProduct::try_new(ParameterSetProductConstructorParams {
+///     form_descriptor: ParameterSetFormDescriptor::BonehBoyenBn254Entitlement,
+///     view: ParameterSetView::BonehBoyenBn254Entitlement(BonehBoyenBn254ParameterSetMaterialView {
+///         parameter_set_digest: digest.clone(),
+///         g1: [0x71_u8; BN254_EIP196_G1_BYTES],
+///         u0: [0x72_u8; BN254_EIP196_G1_BYTES],
+///         u1: [0x73_u8; BN254_EIP196_G1_BYTES],
+///         g2: [0x84_u8; BN254_EIP197_G2_BYTES],
+///         hpub: [0x85_u8; BN254_EIP197_G2_BYTES],
+///     }),
+/// })?;
+/// let source_credential = SingleUseCredentialProduct::try_new(
+///     SingleUseCredentialProductConstructorParams {
+///         form_descriptor: CredentialProductFormDescriptor::BonehBoyenBn254Entitlement,
+///         view: CredentialView::BonehBoyenBn254Entitlement(
+///             BonehBoyenBn254CredentialMaterialView {
+///                 parameter_set_digest: digest.clone(),
+///                 point_a_g1: SecretWrapper::try_new(SecretWrapperConstructorParams {
+///                     form_descriptor: SecretFormDescriptor::DecryptedCredential {
+///                         declared_byte_length: BN254_EIP196_G1_BYTES,
+///                     },
+///                     secret_bytes: vec![0x71_u8; BN254_EIP196_G1_BYTES],
+///                 })?,
+///                 point_b_g2: SecretWrapper::try_new(SecretWrapperConstructorParams {
+///                     form_descriptor: SecretFormDescriptor::DecryptedCredential {
+///                         declared_byte_length: BN254_EIP197_G2_BYTES,
+///                     },
+///                     secret_bytes: vec![0x84_u8; BN254_EIP197_G2_BYTES],
+///                 })?,
+///             },
+///         ),
+///     },
+/// )?;
+/// let deployment_id = DeploymentId::try_new(DeploymentIdConstructorParams {
+///     form_descriptor: DeploymentIdFormDescriptor::CanonicalBytes64,
+///     view: DeploymentIdView { bytes: [0x11_u8; BYTES64_IDENTIFIER_BYTES] },
+/// })?;
+/// let entitlement_id = EntitlementId::try_new(EntitlementIdConstructorParams {
+///     form_descriptor: EntitlementIdFormDescriptor::EvmUint256,
+///     view: EntitlementIdView::EvmUint256(EvmUint256EntitlementView {
+///         bytes: [0x22_u8; EVM_UINT256_ENTITLEMENT_ID_BYTES],
+///     }),
+/// })?;
+/// let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let member: KemPortMember = Arc::new(Bn254StubMember { parameter_set: asset_ps, digest });
+/// let deps = KemCallDeps {
+///     members: BTreeMap::from([(KemIdentifier::Bb1Bn254Arkworks, member)]),
+/// };
+/// let mut cx = Context::from_waker(Waker::noop());
+///
+/// // Act
+/// let mut refused_future = call_kem(
+///     &deps,
+///     KemCallParams {
+///         identifier: KemIdentifier::Bb1Bn254Arkworks,
+///         plan_params: KemStagePlanParams {
+///             operation: KemOperation::Reissue,
+///             identity_scope: IdentityScope::Entitlement,
+///             delivery_purpose: Some(DeliveryPurpose::Grant),
+///         },
+///     },
+///     KemCallPayload {
+///         idempotency_key,
+///         envelope: KemInvocationEnvelope::Fresh(KemPortInput::Reissue(KemReissueInput {
+///             parameter_set: ent_ps,
+///             source_credential,
+///             identity_binding: KemIdentityBinding::EntitlementToken(
+///                 KemEntitlementIdentityBinding {
+///                     deployment_id,
+///                     entitlement_id,
+///                 },
+///             ),
+///         })),
+///     },
+/// );
+/// let Poll::Ready(Err(refusal)) = refused_future.as_mut().poll(&mut cx) else {
+///     return Err("entitlement grant must resolve to Ready(Err)".into());
+/// };
+/// let refusal_disp = refusal.disposition();
+/// let refusal_detail = refusal.refusal_detail().cloned();
+/// let recovered = refusal
+///     .into_unconsumed_single_use()
+///     .ok_or("single-use credential must be recovered")?
+///     .try_into_credential()
+///     .map_err(|_| "expected SingleUseCredentialProduct")?;
+/// let mut setup_future = call_kem(
+///     &deps,
+///     KemCallParams {
+///         identifier: KemIdentifier::Bb1Bn254Arkworks,
+///         plan_params: KemStagePlanParams {
+///             operation: KemOperation::Setup,
+///             identity_scope: IdentityScope::Asset,
+///             delivery_purpose: None,
+///         },
+///     },
+///     KemCallPayload {
+///         idempotency_key,
+///         envelope: KemInvocationEnvelope::Fresh(KemPortInput::Setup(KemSetupInput {
+///             seed_source: KemSetupSeedSource::FreshEntropy,
+///         })),
+///     },
+/// );
+/// let Poll::Ready(Ok(KemPortOutput::Setup(setup_out))) = setup_future.as_mut().poll(&mut cx) else {
+///     return Err("asset setup must resolve to Ready(Ok(Setup))".into());
+/// };
+///
+/// // Assert
+/// assert_eq!(refusal_disp, KemDisposition::ValueRefusal);
+/// assert_eq!(
+///     refusal_detail,
+///     Some(KemRefusalDetail::ReceiptFormRefusal {
+///         operation: KemOperation::Reissue,
+///         expected_slot: None,
+///     })
+/// );
+/// assert_eq!(
+///     recovered.form_descriptor(),
+///     CredentialProductFormDescriptor::BonehBoyenBn254Entitlement
+/// );
+/// assert_eq!(
+///     setup_out.parameter_set.form_descriptor(),
+///     ParameterSetFormDescriptor::BonehBoyenBn254Asset
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_kem<'a>(
+    deps: &'a KemCallDeps,
+    params: KemCallParams,
+    payload: KemCallPayload,
+) -> KemPortCallFuture<'a> {
+    let telemetry_ctx = KemCallTelemetryContext::from_call(&params, &payload);
+    let span = telemetry_ctx.build_span();
+    let selected_member = deps.members.get(&params.identifier);
+
+    Box::pin(
+        async move {
+            let timer = TelemetryTimer::start();
+            let outcome = execute_call_kem_inner(selected_member, params, payload).await;
+            telemetry_ctx.emit_outcome_event(timer.elapsed_micros(), &outcome);
+            outcome
+        }
+        .instrument(span),
+    )
+}
