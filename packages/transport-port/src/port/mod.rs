@@ -36,3 +36,23 @@
 //! - Bounded deadlines, lock-free `.await`, cancel safety, and resumable piece-window failure semantics (`SW-06`): implementers execute process-boundary calls under declared deadlines and intake bounds (`MAX_TRANSPORT_LOCATOR_SET_COUNT`, `MAX_TRANSPORT_CANDIDATE_PEERS`, `MAX_TRANSPORT_PIECE_BATCH_COUNT`, `MAX_VERIFIED_SLICES_PER_PIECE`, and `MAX_TRANSPORT_PIECE_PAYLOAD_BYTES` from [`crate::declaration`]), hold zero lock guard or borrowed cell across `.await` points, and preserve cancel safety.
 //!   Peer disconnects, elapsed call deadlines, transfer cancellations, or exhausted reachable candidate peers halt cleanly at a verified piece boundary without exposing unauthenticated partial bytes, returning `TransportError` ([`crate::error`]) with `TransportDisposition::PreEffectFailure` (`preserves_resumable_pre_effect_state() == true`) and `TransportRefusalDetail::ResumableTransferInterrupted` carrying `TransportResumableWindowProgress` (or `TransportErrorCause::MemberSource` carrying the adapter's uniquely owned `Send + Sync + 'static` error recoverable by shared reference via `TransportError::downcast_member_source_ref`) so callers resume remaining `PieceAcquisitionSelection::MissingPieces` windows cleanly.
 //! - Interface-only verification posture: because this folder holds only types and the `ITransportPort` trait interface with zero production functions, it declares no branch contract and proves `SW-01` and `SW-06` through `Covers:`-tagged executable `///` documentation examples on its public surface (paired with tagged in-folder unit tests) exercising `dyn ITransportPort` object safety, polymorphic `Send` future dispatch across `BorrowedTransportPort`, `OwnedTransportPort`, and `SharedTransportPort`, streaming-Merkle-verified locator and piece exchange (`SW-01`), and resumable pre-effect interruption reporting with zero unauthenticated partial byte exposure (`SW-06`).
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_invariants;
+#[cfg(test)]
+mod test_resumable;
+
+pub use self::interface::{
+    BorrowedTransportPort, ITransportPort, OwnedTransportPort, SharedTransportPort,
+    TransportPortCallFuture, TransportPortParams, TransportPortPayload, TransportPortReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    TransportPortParamsOverrides, TransportPortPayloadOverrides, build_transport_port_params,
+    build_transport_port_payload,
+};
