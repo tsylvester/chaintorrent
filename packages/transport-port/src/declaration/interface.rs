@@ -50,6 +50,10 @@ pub enum TransportDomain {
     PostAdmissionRefusalCapability,
     /// Closed [`TransportCapabilityField`] domain (`"capability_field"`, wire code `11`).
     CapabilityField,
+    /// Closed [`TransportPeerDialPolicy`] domain (`"peer_dial_policy"`, wire code `12`).
+    PeerDialPolicy,
+    /// Closed [`TransportDialingOperationKind`] domain (`"dialing_operation_kind"`, wire code `13`).
+    DialingOperationKind,
 }
 
 /// Two-arm boundary admission return type for [`TransportDomain`].
@@ -71,7 +75,7 @@ pub type TransportIdentifierAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-DOMAIN-PROJECTION, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// // Covers: SW-01@v2, EC-02@v2, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
 /// // Contract: TransportObjectKind maps each variant to distinct canonical spellings, nonzero wire codes, Merkle roles, and locator scopes that round-trip boundary admission.
 /// // Arrange: TransportObjectKind::DeploymentCiphertext, HeaderSidecar, and RootScopedCiphertext.
 /// // Act: project name, wire_code, merkle_object_role, and locator_scope, and admit via try_from_name and try_from_wire_code.
@@ -246,6 +250,167 @@ pub enum TransportCapabilityField {
 pub type TransportCapabilityFieldAdmissionReturn =
     Result<TransportCapabilityField, TransportDeclarationError>;
 
+/// Closed bogon-filtered peer dial policy identifier making `CandidatePeerPolicy::ObservedUnfiltered` unrepresentable in typed transport constructors.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-INFALLIBLE
+/// // Contract: TransportDeclaration::from_admitted constructs a cohesive bogon-filtered member declaration infallibly with zero runtime checks.
+/// // Arrange: AdmittedTransportDeclarationParams for TransportIdentifier::Rqbit with GlobalUnicastAdmitted peer dial policy.
+/// // Act: construct TransportDeclaration via TransportDeclaration::from_admitted.
+/// // Assert: declaration covers all cohesive TransportOperationKind::ALL operations, all TransportSlotRelation::ALL relations, and GlobalUnicastAdmitted policy.
+/// use std::collections::BTreeSet;
+/// use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
+/// use protocol_products::piece_geometry::{CounterLayout, ExtentWireWidth, PieceGeometryForm};
+/// use protocol_products::swarm_locators::{
+///     CandidatePeerPolicy, SwarmCodecKind, SwarmLocatorKind,
+/// };
+/// use transport_port::declaration::{
+///     AdmittedTransportDeclarationParams, TransportCrashRepetitionPolicy, TransportDeclaration,
+///     TransportFinalityProfile, TransportIdentifier, TransportObjectKind, TransportOperationKind,
+///     TransportPeerDialPolicy, TransportPieceVerificationAuthority,
+///     TransportPostAdmissionRefusalCapability, TransportSlotRelation,
+/// };
+///
+/// // Arrange
+/// let geometry_form = PieceGeometryForm::FieldFrame {
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///     extent_width: ExtentWireWidth::SixtyFour,
+/// };
+///
+/// // Act
+/// let declaration = TransportDeclaration::from_admitted(AdmittedTransportDeclarationParams {
+///     identifier: TransportIdentifier::Rqbit,
+///     first_object_kind: TransportObjectKind::DeploymentCiphertext,
+///     additional_object_kinds: BTreeSet::new(),
+///     first_commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///     additional_commitment_schemes: BTreeSet::new(),
+///     first_locator_kind: SwarmLocatorKind::BitTorrentV1,
+///     additional_locator_kinds: BTreeSet::new(),
+///     first_merkle_codec: MerkleCodecKind::FieldFrame,
+///     additional_merkle_codecs: BTreeSet::new(),
+///     first_swarm_codec: SwarmCodecKind::FieldFrame,
+///     additional_swarm_codecs: BTreeSet::new(),
+///     first_geometry_form: geometry_form,
+///     additional_geometry_forms: BTreeSet::new(),
+///     first_peer_dial_policy: TransportPeerDialPolicy::GlobalUnicastAdmitted,
+///     additional_peer_dial_policies: BTreeSet::new(),
+///     verification_authority: TransportPieceVerificationAuthority::StreamingMerkleRootOnly,
+///     finality_profile: TransportFinalityProfile::NonIrreversible,
+///     crash_repetition_policy: TransportCrashRepetitionPolicy::IdempotentRetryableByPieceWindow,
+///     post_admission_refusal_capability:
+///         TransportPostAdmissionRefusalCapability::CanRaiseValueOrPreEffectFailure,
+/// });
+///
+/// // Assert
+/// assert_eq!(declaration.supported_operations().len(), TransportOperationKind::ALL.len());
+/// assert_eq!(declaration.required_slot_relations().len(), TransportSlotRelation::ALL.len());
+/// assert!(
+///     declaration
+///         .accepted_peer_dial_policies()
+///         .contains(&CandidatePeerPolicy::GlobalUnicastAdmitted)
+/// );
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TransportPeerDialPolicy {
+    /// Admits loopback, private/LAN, and global-unicast peers while blocking bogons (`"local_network_admitted"`, wire code `1`).
+    LocalNetworkAdmitted,
+    /// Admits strictly global-unicast peers and non-local DNS relay authorities (`"global_unicast_admitted"`, wire code `2`).
+    GlobalUnicastAdmitted,
+}
+
+/// Two-arm boundary admission return type for [`TransportPeerDialPolicy`].
+pub type TransportPeerDialPolicyAdmissionReturn =
+    Result<TransportPeerDialPolicy, TransportDeclarationError>;
+
+/// Closed network-peer dialing transport operation identifier excluding [`TransportOperationKind::TranslateRootToLocator`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-01@v2, SW-06@v2, BRANCH-DIALING-OPERATION-NARROWING, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2, BRANCH-CLOSED-SET-ORDER@v2
+/// // Contract: TransportDialingOperationKind narrows TransportOperationKind without runtime re-checks, projects into bogon-filtered operations/policies, refuses unknown boundary names and zero wire codes, and orders strictly ascending across ALL.
+/// // Arrange: TranslateRootToLocator and AcquireVerifiedPieces operations, GlobalUnicastAdmitted peer dial policy, and invalid name/wire-code boundary inputs.
+/// // Act: invoke narrow, into_operation_kind, into_candidate_peer_policy, try_from_name, try_from_wire_code, and Ord comparisons.
+/// // Assert: narrowing partitions translation from dialing, domain projections match, invalid boundary inputs return UnknownIdentifierName and UnknownWireCode, and ALL slices ascend strictly.
+/// use protocol_products::swarm_locators::CandidatePeerPolicy;
+/// use transport_port::declaration::{
+///     TransportDeclarationError, TransportDialingOperationKind,
+///     TransportDialingOperationNarrowing, TransportDomain, TransportOperationKind,
+///     TransportPeerDialPolicy,
+/// };
+///
+/// // Arrange
+/// let translate = TransportOperationKind::TranslateRootToLocator;
+/// let acquire = TransportOperationKind::AcquireVerifiedPieces;
+/// let policy = TransportPeerDialPolicy::GlobalUnicastAdmitted;
+///
+/// // Act
+/// let narrowed_translate = TransportDialingOperationKind::narrow(translate);
+/// let narrowed_acquire = TransportDialingOperationKind::narrow(acquire);
+/// let bad_name = TransportPeerDialPolicy::try_from_name("observed_unfiltered");
+/// let bad_code = TransportDialingOperationKind::try_from_wire_code(0_u8);
+///
+/// // Assert
+/// assert_eq!(
+///     narrowed_translate,
+///     TransportDialingOperationNarrowing::TranslationOnly(
+///         TransportOperationKind::TranslateRootToLocator
+///     )
+/// );
+/// assert_eq!(
+///     narrowed_acquire,
+///     TransportDialingOperationNarrowing::Dialing(
+///         TransportDialingOperationKind::AcquireVerifiedPieces
+///     )
+/// );
+/// assert_eq!(
+///     TransportDialingOperationKind::AcquireVerifiedPieces.into_operation_kind(),
+///     TransportOperationKind::AcquireVerifiedPieces
+/// );
+/// assert_eq!(
+///     policy.into_candidate_peer_policy(),
+///     CandidatePeerPolicy::GlobalUnicastAdmitted
+/// );
+/// assert_eq!(
+///     bad_name,
+///     Err(TransportDeclarationError::UnknownIdentifierName {
+///         domain: TransportDomain::PeerDialPolicy,
+///         unrecognized_name: String::from("observed_unfiltered"),
+///     })
+/// );
+/// assert_eq!(
+///     bad_code,
+///     Err(TransportDeclarationError::UnknownWireCode {
+///         domain: TransportDomain::DialingOperationKind,
+///         wire_code: 0_u8,
+///     })
+/// );
+/// assert!(TransportPeerDialPolicy::ALL[0] < TransportPeerDialPolicy::ALL[1]);
+/// assert!(TransportDialingOperationKind::ALL[0] < TransportDialingOperationKind::ALL[1]);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TransportDialingOperationKind {
+    /// Resumable swarm piece acquisition over network peers (`"acquire_verified_pieces"`, wire code `1`).
+    AcquireVerifiedPieces,
+    /// Verified swarm object staging for peer seeding (`"stage_verified_object_for_seeding"`, wire code `2`).
+    StageVerifiedObjectForSeeding,
+}
+
+/// Two-arm boundary admission return type for [`TransportDialingOperationKind`].
+pub type TransportDialingOperationKindAdmissionReturn =
+    Result<TransportDialingOperationKind, TransportDeclarationError>;
+
+/// Closed total narrowing outcome returned by [`TransportDialingOperationKind::narrow`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TransportDialingOperationNarrowing {
+    /// Non-dialing root-to-locator translation operation (`TransportOperationKind::TranslateRootToLocator`).
+    TranslationOnly(TransportOperationKind),
+    /// Network-peer dialing operation narrowed to [`TransportDialingOperationKind`].
+    Dialing(TransportDialingOperationKind),
+}
+
 /// Closed field-origin descriptor recording whether an output form property is inherited from an input slot, fixed by stage plan parameters, or fixed by member declaration.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TransportFieldOrigin {
@@ -279,7 +444,7 @@ pub struct TransportOutputFieldInheritance {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION, BRANCH-OUTPUT-FORM-INHERITANCE
+/// // Covers: SW-01@v2, EC-02@v2, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION, BRANCH-OUTPUT-FORM-INHERITANCE
 /// // Contract: TransportObjectTargetForm and TransportLocatorTranslationForm deterministically project slot form descriptors and input-slot inheritance without runtime payload values.
 /// // Arrange: a HeaderSidecar TransportObjectTargetForm and a BitTorrentV1 TransportLocatorTranslationForm.
 /// // Act: project deployment_id_form, parameter_set_digest_form, merkle_root_form, swarm_locator_form, and field_inheritance.

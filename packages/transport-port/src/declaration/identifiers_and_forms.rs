@@ -1,16 +1,18 @@
 //! Closed identifier spellings, nonzero wire codes, boundary admissions, and `ALL` enumerations for [`super`].
 
 use protocol_products::merkle_commitment::MerkleObjectRole;
-use protocol_products::swarm_locators::SwarmLocatorScope;
+use protocol_products::swarm_locators::{CandidatePeerPolicy, SwarmLocatorScope};
 
 use super::interface::{
     TransportCapabilityField, TransportCapabilityFieldAdmissionReturn,
-    TransportCrashRepetitionPolicy, TransportCrashRepetitionPolicyAdmissionReturn, TransportDomain,
-    TransportDomainAdmissionReturn, TransportFinalityProfile,
-    TransportFinalityProfileAdmissionReturn, TransportIdentifier,
+    TransportCrashRepetitionPolicy, TransportCrashRepetitionPolicyAdmissionReturn,
+    TransportDialingOperationKind, TransportDialingOperationKindAdmissionReturn,
+    TransportDialingOperationNarrowing, TransportDomain, TransportDomainAdmissionReturn,
+    TransportFinalityProfile, TransportFinalityProfileAdmissionReturn, TransportIdentifier,
     TransportIdentifierAdmissionReturn, TransportInputSlot, TransportInputSlotAdmissionReturn,
     TransportObjectKind, TransportObjectKindAdmissionReturn, TransportOperationKind,
-    TransportOperationKindAdmissionReturn, TransportPieceVerificationAuthority,
+    TransportOperationKindAdmissionReturn, TransportPeerDialPolicy,
+    TransportPeerDialPolicyAdmissionReturn, TransportPieceVerificationAuthority,
     TransportPieceVerificationAuthorityAdmissionReturn, TransportPostAdmissionRefusalCapability,
     TransportPostAdmissionRefusalCapabilityAdmissionReturn, TransportSlotRelation,
     TransportSlotRelationAdmissionReturn,
@@ -80,9 +82,42 @@ macro_rules! impl_closed_identifier_admissions {
     };
 }
 
+macro_rules! impl_closed_identifier {
+    (
+        $ty:ty,
+        $ret:ty,
+        $domain:expr,
+        $count:literal,
+        [$(($variant:ident, $name:literal, $code:literal)),+ $(,)?]
+    ) => {
+        impl $ty {
+            /// Complete ordered array of all closed variants in ascending wire-code order.
+            pub const ALL: [Self; $count] = [$(Self::$variant),+];
+
+            /// Total canonical lowercase snake-case spelling for this closed identifier.
+            #[must_use]
+            pub const fn name(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $name,)+
+                }
+            }
+
+            /// Distinct nonzero `u8` wire code (`0_u8` reserved outside [`Self::ALL`]).
+            #[must_use]
+            pub const fn wire_code(self) -> u8 {
+                match self {
+                    $(Self::$variant => $code,)+
+                }
+            }
+        }
+
+        impl_closed_identifier_admissions!($ty, $ret, $domain);
+    };
+}
+
 impl TransportDomain {
-    /// Complete ordered array of all eleven closed [`TransportDomain`] variants.
-    pub const ALL: [Self; 11] = [
+    /// Complete ordered array of all thirteen closed [`TransportDomain`] variants.
+    pub const ALL: [Self; 13] = [
         Self::Domain,
         Self::MemberIdentifier,
         Self::ObjectKind,
@@ -94,6 +129,8 @@ impl TransportDomain {
         Self::CrashRepetitionPolicy,
         Self::PostAdmissionRefusalCapability,
         Self::CapabilityField,
+        Self::PeerDialPolicy,
+        Self::DialingOperationKind,
     ];
 
     /// Total canonical lowercase snake-case spelling for this identifier domain.
@@ -111,10 +148,12 @@ impl TransportDomain {
             Self::CrashRepetitionPolicy => "crash_repetition_policy",
             Self::PostAdmissionRefusalCapability => "post_admission_refusal_capability",
             Self::CapabilityField => "capability_field",
+            Self::PeerDialPolicy => "peer_dial_policy",
+            Self::DialingOperationKind => "dialing_operation_kind",
         }
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=11_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=13_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -129,6 +168,8 @@ impl TransportDomain {
             Self::CrashRepetitionPolicy => 9_u8,
             Self::PostAdmissionRefusalCapability => 10_u8,
             Self::CapabilityField => 11_u8,
+            Self::PeerDialPolicy => 12_u8,
+            Self::DialingOperationKind => 13_u8,
         }
     }
 }
@@ -139,31 +180,12 @@ impl_closed_identifier_admissions!(
     TransportDomain::Domain
 );
 
-impl TransportIdentifier {
-    /// Complete ordered array of all closed shipped [`TransportIdentifier`] variants.
-    pub const ALL: [Self; 1] = [Self::Rqbit];
-
-    /// Total canonical lowercase snake-case spelling for this transport member identifier.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Rqbit => "rqbit",
-        }
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8`).
-    #[must_use]
-    pub const fn wire_code(self) -> u8 {
-        match self {
-            Self::Rqbit => 1_u8,
-        }
-    }
-}
-
-impl_closed_identifier_admissions!(
+impl_closed_identifier!(
     TransportIdentifier,
     TransportIdentifierAdmissionReturn,
-    TransportDomain::MemberIdentifier
+    TransportDomain::MemberIdentifier,
+    1,
+    [(Rqbit, "rqbit", 1_u8)]
 );
 
 impl TransportObjectKind {
@@ -356,53 +378,23 @@ impl_closed_identifier_admissions!(
     TransportDomain::SlotRelation
 );
 
-impl TransportPieceVerificationAuthority {
-    /// Complete ordered array of all closed [`TransportPieceVerificationAuthority`] variants.
-    pub const ALL: [Self; 1] = [Self::StreamingMerkleRootOnly];
-
-    /// Total canonical lowercase snake-case spelling for this verification authority.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::StreamingMerkleRootOnly => "streaming_merkle_root_only",
-        }
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8`).
-    #[must_use]
-    pub const fn wire_code(self) -> u8 {
-        match self {
-            Self::StreamingMerkleRootOnly => 1_u8,
-        }
-    }
-}
-
-impl_closed_identifier_admissions!(
+impl_closed_identifier!(
     TransportPieceVerificationAuthority,
     TransportPieceVerificationAuthorityAdmissionReturn,
-    TransportDomain::VerificationAuthority
+    TransportDomain::VerificationAuthority,
+    1,
+    [(StreamingMerkleRootOnly, "streaming_merkle_root_only", 1_u8)]
+);
+
+impl_closed_identifier!(
+    TransportFinalityProfile,
+    TransportFinalityProfileAdmissionReturn,
+    TransportDomain::FinalityProfile,
+    1,
+    [(NonIrreversible, "non_irreversible", 1_u8)]
 );
 
 impl TransportFinalityProfile {
-    /// Complete ordered array of all closed [`TransportFinalityProfile`] variants.
-    pub const ALL: [Self; 1] = [Self::NonIrreversible];
-
-    /// Total canonical lowercase snake-case spelling for this finality profile.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::NonIrreversible => "non_irreversible",
-        }
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8`).
-    #[must_use]
-    pub const fn wire_code(self) -> u8 {
-        match self {
-            Self::NonIrreversible => 1_u8,
-        }
-    }
-
     /// Returns whether `transport-port` performs durable irreversible side effects (`false`).
     #[must_use]
     pub const fn performs_irreversible_side_effect(self) -> bool {
@@ -412,59 +404,31 @@ impl TransportFinalityProfile {
     }
 }
 
-impl_closed_identifier_admissions!(
-    TransportFinalityProfile,
-    TransportFinalityProfileAdmissionReturn,
-    TransportDomain::FinalityProfile
-);
-
-impl TransportCrashRepetitionPolicy {
-    /// Complete ordered array of all closed [`TransportCrashRepetitionPolicy`] variants.
-    pub const ALL: [Self; 1] = [Self::IdempotentRetryableByPieceWindow];
-
-    /// Total canonical lowercase snake-case spelling for this crash-repetition policy.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::IdempotentRetryableByPieceWindow => "idempotent_retryable_by_piece_window",
-        }
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8`).
-    #[must_use]
-    pub const fn wire_code(self) -> u8 {
-        match self {
-            Self::IdempotentRetryableByPieceWindow => 1_u8,
-        }
-    }
-}
-
-impl_closed_identifier_admissions!(
+impl_closed_identifier!(
     TransportCrashRepetitionPolicy,
     TransportCrashRepetitionPolicyAdmissionReturn,
-    TransportDomain::CrashRepetitionPolicy
+    TransportDomain::CrashRepetitionPolicy,
+    1,
+    [(
+        IdempotentRetryableByPieceWindow,
+        "idempotent_retryable_by_piece_window",
+        1_u8
+    )]
+);
+
+impl_closed_identifier!(
+    TransportPostAdmissionRefusalCapability,
+    TransportPostAdmissionRefusalCapabilityAdmissionReturn,
+    TransportDomain::PostAdmissionRefusalCapability,
+    1,
+    [(
+        CanRaiseValueOrPreEffectFailure,
+        "can_raise_value_or_pre_effect_failure",
+        1_u8
+    )]
 );
 
 impl TransportPostAdmissionRefusalCapability {
-    /// Complete ordered array of all closed [`TransportPostAdmissionRefusalCapability`] variants.
-    pub const ALL: [Self; 1] = [Self::CanRaiseValueOrPreEffectFailure];
-
-    /// Total canonical lowercase snake-case spelling for this post-admission refusal capability.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::CanRaiseValueOrPreEffectFailure => "can_raise_value_or_pre_effect_failure",
-        }
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8`).
-    #[must_use]
-    pub const fn wire_code(self) -> u8 {
-        match self {
-            Self::CanRaiseValueOrPreEffectFailure => 1_u8,
-        }
-    }
-
     /// Returns whether an adapter can raise `ValueRefusal` or `PreEffectFailure` after plan admission (`true`).
     #[must_use]
     pub const fn can_raise_post_admission_refusal(self) -> bool {
@@ -473,12 +437,6 @@ impl TransportPostAdmissionRefusalCapability {
         }
     }
 }
-
-impl_closed_identifier_admissions!(
-    TransportPostAdmissionRefusalCapability,
-    TransportPostAdmissionRefusalCapabilityAdmissionReturn,
-    TransportDomain::PostAdmissionRefusalCapability
-);
 
 impl TransportCapabilityField {
     /// Complete ordered array of all thirteen closed [`TransportCapabilityField`] variants.
@@ -544,3 +502,73 @@ impl_closed_identifier_admissions!(
     TransportCapabilityFieldAdmissionReturn,
     TransportDomain::CapabilityField
 );
+
+impl_closed_identifier!(
+    TransportPeerDialPolicy,
+    TransportPeerDialPolicyAdmissionReturn,
+    TransportDomain::PeerDialPolicy,
+    2,
+    [
+        (LocalNetworkAdmitted, "local_network_admitted", 1_u8),
+        (GlobalUnicastAdmitted, "global_unicast_admitted", 2_u8),
+    ]
+);
+
+impl TransportPeerDialPolicy {
+    /// Maps this bogon-filtered transport peer dial policy infallibly onto [`CandidatePeerPolicy`].
+    #[must_use]
+    pub const fn into_candidate_peer_policy(self) -> CandidatePeerPolicy {
+        match self {
+            Self::LocalNetworkAdmitted => CandidatePeerPolicy::LocalNetworkAdmitted,
+            Self::GlobalUnicastAdmitted => CandidatePeerPolicy::GlobalUnicastAdmitted,
+        }
+    }
+}
+
+impl_closed_identifier!(
+    TransportDialingOperationKind,
+    TransportDialingOperationKindAdmissionReturn,
+    TransportDomain::DialingOperationKind,
+    2,
+    [
+        (AcquireVerifiedPieces, "acquire_verified_pieces", 1_u8),
+        (
+            StageVerifiedObjectForSeeding,
+            "stage_verified_object_for_seeding",
+            2_u8
+        ),
+    ]
+);
+
+impl TransportDialingOperationKind {
+    /// Maps this dialing operation identifier infallibly onto [`TransportOperationKind`].
+    #[must_use]
+    pub const fn into_operation_kind(self) -> TransportOperationKind {
+        match self {
+            Self::AcquireVerifiedPieces => TransportOperationKind::AcquireVerifiedPieces,
+            Self::StageVerifiedObjectForSeeding => {
+                TransportOperationKind::StageVerifiedObjectForSeeding
+            }
+        }
+    }
+
+    /// Consumes [`TransportOperationKind`] and partitions translation-only from dialing operations in a single exhaustive match.
+    #[must_use]
+    pub const fn narrow(
+        operation_kind: TransportOperationKind,
+    ) -> TransportDialingOperationNarrowing {
+        match operation_kind {
+            TransportOperationKind::TranslateRootToLocator => {
+                TransportDialingOperationNarrowing::TranslationOnly(
+                    TransportOperationKind::TranslateRootToLocator,
+                )
+            }
+            TransportOperationKind::AcquireVerifiedPieces => {
+                TransportDialingOperationNarrowing::Dialing(Self::AcquireVerifiedPieces)
+            }
+            TransportOperationKind::StageVerifiedObjectForSeeding => {
+                TransportDialingOperationNarrowing::Dialing(Self::StageVerifiedObjectForSeeding)
+            }
+        }
+    }
+}

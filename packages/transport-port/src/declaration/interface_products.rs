@@ -79,7 +79,7 @@ pub type ValidateSwarmObjectTargetReturn = Result<SwarmObjectTargetView, Transpo
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-TARGET-VALID
+/// // Covers: SW-01@v2, EC-02@v2, BRANCH-TARGET-VALID
 /// // Contract: SwarmObjectTarget::try_new validates root-scoped ciphertext targets against canonical root and piece-geometry wrappers and projects SwarmObjectTargetView.
 /// // Arrange: construct canonical CtMerkle512_4kV1 Ciphertext MerkleRootProduct and 16 KiB PieceGeometryProduct for a 32 KiB object.
 /// // Act: construct SwarmObjectTarget via try_new and validate via validate_receipt.

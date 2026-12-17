@@ -14,12 +14,100 @@ use protocol_products::swarm_locators::{
 };
 
 use super::interface::{
-    TransportCapabilityField, TransportCrashRepetitionPolicy, TransportDomain,
-    TransportFinalityProfile, TransportIdentifier, TransportLocatorTranslationForm,
-    TransportObjectKind, TransportObjectTargetForm, TransportOperationKind,
-    TransportPieceVerificationAuthority, TransportPostAdmissionRefusalCapability,
-    TransportSlotRelation, TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
+    TransportCapabilityField, TransportCrashRepetitionPolicy, TransportDialingOperationKind,
+    TransportDomain, TransportFinalityProfile, TransportIdentifier,
+    TransportLocatorTranslationForm, TransportObjectKind, TransportObjectTargetForm,
+    TransportOperationKind, TransportPeerDialPolicy, TransportPieceVerificationAuthority,
+    TransportPostAdmissionRefusalCapability, TransportSlotRelation, TransportTransferEnvelopeForm,
+    TransportVerifiedOutputForm,
 };
+
+/// Closed operation-plan sum pairing dialing operations with bogon-filtered [`TransportPeerDialPolicy`] by construction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TransportStageOperationPlan {
+    /// Root-to-locator translation requiring zero network peer dial policy.
+    TranslateRootToLocator,
+    /// Network dialing operation paired with an admitted bogon-filtered peer dial policy.
+    Dialing {
+        /// Network-peer dialing operation (`AcquireVerifiedPieces` or `StageVerifiedObjectForSeeding`).
+        operation_kind: TransportDialingOperationKind,
+        /// Bogon-filtered peer dial policy (`LocalNetworkAdmitted` or `GlobalUnicastAdmitted`).
+        peer_dial_policy: TransportPeerDialPolicy,
+    },
+}
+
+/// Compile-time-valid parameters for [`TransportStagePlanParams::from_operation_plan`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-PLAN-PARAMS-INFALLIBLE, BRANCH-HOLDER-SCOPE-INFALLIBLE
+/// // Contract: TransportStagePlanParams::from_operation_plan and TransportHolderScope::from_admitted construct valid bogon-filtered stage plans and holder scopes infallibly with zero runtime checks.
+/// // Arrange: AdmittedTransportStagePlanParams and AdmittedTransportHolderScopeParams for AcquireVerifiedPieces under GlobalUnicastAdmitted.
+/// // Act: construct TransportStagePlanParams and TransportHolderScope through their infallible constructors.
+/// // Assert: stage plan projects GlobalUnicastAdmitted policy and holder scope permits the stage plan.
+/// use std::collections::BTreeSet;
+/// use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
+/// use protocol_products::piece_geometry::{CounterLayout, ExtentWireWidth, PieceGeometryForm};
+/// use protocol_products::swarm_locators::{
+///     CandidatePeerPolicy, SwarmCodecKind, SwarmLocatorKind,
+/// };
+/// use transport_port::declaration::{
+///     AdmittedTransportHolderScopeParams, AdmittedTransportStagePlanParams,
+///     TransportDialingOperationKind, TransportHolderOperationScope, TransportHolderScope,
+///     TransportObjectKind, TransportObjectTargetForm, TransportPeerDialPolicy,
+///     TransportStageOperationPlan, TransportStagePlanParams,
+/// };
+///
+/// // Arrange
+/// let target_form = TransportObjectTargetForm {
+///     object_kind: TransportObjectKind::DeploymentCiphertext,
+///     commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///     merkle_codec_kind: MerkleCodecKind::FieldFrame,
+///     geometry_form: PieceGeometryForm::FieldFrame {
+///         counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///         extent_width: ExtentWireWidth::SixtyFour,
+///     },
+/// };
+///
+/// // Act
+/// let plan_params = TransportStagePlanParams::from_operation_plan(AdmittedTransportStagePlanParams {
+///     operation_plan: TransportStageOperationPlan::Dialing {
+///         operation_kind: TransportDialingOperationKind::AcquireVerifiedPieces,
+///         peer_dial_policy: TransportPeerDialPolicy::GlobalUnicastAdmitted,
+///     },
+///     target_form,
+///     locator_kind: SwarmLocatorKind::BitTorrentV1,
+///     swarm_codec_kind: SwarmCodecKind::FieldFrame,
+/// });
+/// let holder_scope = TransportHolderScope::from_admitted(AdmittedTransportHolderScopeParams {
+///     operation_scope: TransportHolderOperationScope::Dialing {
+///         first_dialing_operation: TransportDialingOperationKind::AcquireVerifiedPieces,
+///         additional_operations: BTreeSet::new(),
+///         first_peer_dial_policy: TransportPeerDialPolicy::GlobalUnicastAdmitted,
+///         additional_peer_dial_policies: BTreeSet::new(),
+///     },
+///     first_object_kind: TransportObjectKind::DeploymentCiphertext,
+///     additional_object_kinds: BTreeSet::new(),
+///     first_locator_kind: SwarmLocatorKind::BitTorrentV1,
+///     additional_locator_kinds: BTreeSet::new(),
+/// });
+///
+/// // Assert
+/// assert_eq!(plan_params.peer_dial_policy(), Some(CandidatePeerPolicy::GlobalUnicastAdmitted));
+/// assert!(holder_scope.permits_stage_plan_params(plan_params));
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AdmittedTransportStagePlanParams {
+    /// Operation and bogon-filtered peer dial policy matched by construction.
+    pub operation_plan: TransportStageOperationPlan,
+    /// Expected swarm object target form descriptor.
+    pub target_form: TransportObjectTargetForm,
+    /// Emitted or accepted swarm locator kind.
+    pub locator_kind: SwarmLocatorKind,
+    /// Canonical swarm-locator and candidate-peer wire codec kind.
+    pub swarm_codec_kind: SwarmCodecKind,
+}
 
 /// Constructor parameters for [`TransportStagePlanParams::try_new`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -58,6 +146,39 @@ pub struct TransportExecutionContext {
     pub idempotency_key: StageIdempotencyKey,
 }
 
+/// Closed holder operation-authority sum enforcing peer-dial-policy presence iff dialing operations are permitted.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TransportHolderOperationScope {
+    /// Permits solely [`TransportOperationKind::TranslateRootToLocator`] with empty peer dial policies.
+    TranslationOnly,
+    /// Permits at least one [`TransportDialingOperationKind`] and at least one [`TransportPeerDialPolicy`].
+    Dialing {
+        /// Guaranteed first dialing operation permitted to this holder.
+        first_dialing_operation: TransportDialingOperationKind,
+        /// Optional additional permitted operations (including `TranslateRootToLocator` or other dialing operations).
+        additional_operations: BTreeSet<TransportOperationKind>,
+        /// Guaranteed first bogon-filtered peer dial policy permitted to this holder.
+        first_peer_dial_policy: TransportPeerDialPolicy,
+        /// Optional additional bogon-filtered peer dial policies permitted to this holder.
+        additional_peer_dial_policies: BTreeSet<TransportPeerDialPolicy>,
+    },
+}
+
+/// Compile-time-valid non-empty parameters for [`TransportHolderScope::from_admitted`].
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AdmittedTransportHolderScopeParams {
+    /// Operation and peer-dial-policy scope matched by construction.
+    pub operation_scope: TransportHolderOperationScope,
+    /// Guaranteed first permitted swarm object kind.
+    pub first_object_kind: TransportObjectKind,
+    /// Optional additional permitted swarm object kinds.
+    pub additional_object_kinds: BTreeSet<TransportObjectKind>,
+    /// Guaranteed first permitted swarm locator kind.
+    pub first_locator_kind: SwarmLocatorKind,
+    /// Optional additional permitted swarm locator kinds.
+    pub additional_locator_kinds: BTreeSet<SwarmLocatorKind>,
+}
+
 /// Constructor parameters for [`TransportHolderScope::try_new`].
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TransportHolderScopeConstructorParams {
@@ -81,6 +202,49 @@ pub struct TransportHolderScope {
     pub(super) allowed_object_kinds: BTreeSet<TransportObjectKind>,
     pub(super) allowed_locator_kinds: BTreeSet<SwarmLocatorKind>,
     pub(super) allowed_peer_dial_policies: BTreeSet<CandidatePeerPolicy>,
+}
+
+/// Compile-time-valid parameters for [`TransportDeclaration::from_admitted`].
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AdmittedTransportDeclarationParams {
+    /// Shipped transport adapter member identifier.
+    pub identifier: TransportIdentifier,
+    /// Guaranteed first accepted swarm object kind.
+    pub first_object_kind: TransportObjectKind,
+    /// Optional additional accepted swarm object kinds.
+    pub additional_object_kinds: BTreeSet<TransportObjectKind>,
+    /// Guaranteed first accepted Merkle commitment scheme.
+    pub first_commitment_scheme: CommitmentSchemeId,
+    /// Optional additional accepted Merkle commitment schemes.
+    pub additional_commitment_schemes: BTreeSet<CommitmentSchemeId>,
+    /// Guaranteed first accepted swarm locator kind.
+    pub first_locator_kind: SwarmLocatorKind,
+    /// Optional additional accepted swarm locator kinds.
+    pub additional_locator_kinds: BTreeSet<SwarmLocatorKind>,
+    /// Guaranteed first accepted Merkle wire codec.
+    pub first_merkle_codec: MerkleCodecKind,
+    /// Optional additional accepted Merkle wire codecs.
+    pub additional_merkle_codecs: BTreeSet<MerkleCodecKind>,
+    /// Guaranteed first accepted swarm wire codec.
+    pub first_swarm_codec: SwarmCodecKind,
+    /// Optional additional accepted swarm wire codecs.
+    pub additional_swarm_codecs: BTreeSet<SwarmCodecKind>,
+    /// Guaranteed first accepted piece geometry form.
+    pub first_geometry_form: PieceGeometryForm,
+    /// Optional additional accepted piece geometry forms.
+    pub additional_geometry_forms: BTreeSet<PieceGeometryForm>,
+    /// Guaranteed first accepted bogon-filtered peer dial policy.
+    pub first_peer_dial_policy: TransportPeerDialPolicy,
+    /// Optional additional accepted bogon-filtered peer dial policies.
+    pub additional_peer_dial_policies: BTreeSet<TransportPeerDialPolicy>,
+    /// Authoritative piece verification mode (`StreamingMerkleRootOnly`).
+    pub verification_authority: TransportPieceVerificationAuthority,
+    /// Stage finality profile (`NonIrreversible`).
+    pub finality_profile: TransportFinalityProfile,
+    /// Crash-repetition policy (`IdempotentRetryableByPieceWindow`).
+    pub crash_repetition_policy: TransportCrashRepetitionPolicy,
+    /// Post-admission refusal capability (`CanRaiseValueOrPreEffectFailure`).
+    pub post_admission_refusal_capability: TransportPostAdmissionRefusalCapability,
 }
 
 /// Constructor parameters for [`TransportDeclaration::try_new`].
@@ -120,99 +284,6 @@ pub struct TransportDeclarationConstructorParams {
 pub type TransportDeclarationTryNewReturn = Result<TransportDeclaration, TransportDeclarationError>;
 
 /// Static or pre-fold member declaration describing a `transport-port` adapter's accepted forms, mandatory slot relations, and execution semantics.
-///
-/// # Examples
-///
-/// ```
-/// // Covers: SW-01, SW-06, EC-02, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-PLAN-PARAMS-VALID-AND-PROJECTIONS, BRANCH-HOLDER-SCOPE-VALID-AND-CHECKS
-/// // Contract: TransportDeclaration, TransportStagePlanParams, and TransportHolderScope validate cohesive operations, bogon-filtered peer dial policies, and non-widening holder authority.
-/// // Arrange: cohesive capability BTreeSets for TransportIdentifier::Rqbit, AcquireVerifiedPieces stage plan params, and a narrower holder scope.
-/// // Act: construct TransportDeclaration, TransportStagePlanParams, and parent/child TransportHolderScope instances.
-/// // Assert: declaration exposes StreamingMerkleRootOnly authority, child holder scope permits the stage plan params, and child is narrower than parent.
-/// use std::collections::BTreeSet;
-/// use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
-/// use protocol_products::piece_geometry::{CounterLayout, ExtentWireWidth, PieceGeometryForm};
-/// use protocol_products::swarm_locators::{
-///     CandidatePeerPolicy, SwarmCodecKind, SwarmLocatorKind,
-/// };
-/// use transport_port::declaration::{
-///     TransportCrashRepetitionPolicy, TransportDeclaration,
-///     TransportDeclarationConstructorParams, TransportDeclarationError,
-///     TransportFinalityProfile, TransportHolderScope, TransportHolderScopeConstructorParams,
-///     TransportIdentifier, TransportObjectKind, TransportObjectTargetForm,
-///     TransportOperationKind, TransportPieceVerificationAuthority,
-///     TransportPostAdmissionRefusalCapability, TransportSlotRelation, TransportStagePlanParams,
-///     TransportStagePlanParamsConstructorParams,
-/// };
-///
-/// // Arrange
-/// let geometry_form = PieceGeometryForm::FieldFrame {
-///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
-///     extent_width: ExtentWireWidth::SixtyFour,
-/// };
-/// let target_form = TransportObjectTargetForm {
-///     object_kind: TransportObjectKind::DeploymentCiphertext,
-///     commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
-///     merkle_codec_kind: MerkleCodecKind::FieldFrame,
-///     geometry_form,
-/// };
-///
-/// // Act
-/// let declaration = TransportDeclaration::try_new(TransportDeclarationConstructorParams {
-///     identifier: TransportIdentifier::Rqbit,
-///     supported_operations: TransportOperationKind::ALL.into_iter().collect(),
-///     accepted_object_kinds: TransportObjectKind::ALL.into_iter().collect(),
-///     accepted_commitment_schemes: CommitmentSchemeId::ALL.into_iter().collect(),
-///     accepted_locator_kinds: [SwarmLocatorKind::BitTorrentV1].into_iter().collect(),
-///     accepted_merkle_codecs: MerkleCodecKind::ALL.into_iter().collect(),
-///     accepted_swarm_codecs: SwarmCodecKind::ALL.into_iter().collect(),
-///     accepted_geometry_forms: BTreeSet::from([geometry_form]),
-///     accepted_peer_dial_policies: BTreeSet::from([CandidatePeerPolicy::GlobalUnicastAdmitted]),
-///     required_slot_relations: TransportSlotRelation::ALL.into_iter().collect(),
-///     verification_authority: TransportPieceVerificationAuthority::StreamingMerkleRootOnly,
-///     finality_profile: TransportFinalityProfile::NonIrreversible,
-///     crash_repetition_policy: TransportCrashRepetitionPolicy::IdempotentRetryableByPieceWindow,
-///     post_admission_refusal_capability:
-///         TransportPostAdmissionRefusalCapability::CanRaiseValueOrPreEffectFailure,
-/// })?;
-/// let plan_params = TransportStagePlanParams::try_new(TransportStagePlanParamsConstructorParams {
-///     operation_kind: TransportOperationKind::AcquireVerifiedPieces,
-///     target_form,
-///     locator_kind: SwarmLocatorKind::BitTorrentV1,
-///     swarm_codec_kind: SwarmCodecKind::FieldFrame,
-///     peer_dial_policy: Some(CandidatePeerPolicy::GlobalUnicastAdmitted),
-/// })?;
-/// let parent_scope = TransportHolderScope::try_new(TransportHolderScopeConstructorParams {
-///     allowed_operations: TransportOperationKind::ALL.into_iter().collect(),
-///     allowed_object_kinds: TransportObjectKind::ALL.into_iter().collect(),
-///     allowed_locator_kinds: SwarmLocatorKind::ALL.into_iter().collect(),
-///     allowed_peer_dial_policies: BTreeSet::from([
-///         CandidatePeerPolicy::LocalNetworkAdmitted,
-///         CandidatePeerPolicy::GlobalUnicastAdmitted,
-///     ]),
-/// })?;
-/// let child_scope = TransportHolderScope::try_new(TransportHolderScopeConstructorParams {
-///     allowed_operations: BTreeSet::from([TransportOperationKind::AcquireVerifiedPieces]),
-///     allowed_object_kinds: BTreeSet::from([TransportObjectKind::DeploymentCiphertext]),
-///     allowed_locator_kinds: BTreeSet::from([SwarmLocatorKind::BitTorrentV1]),
-///     allowed_peer_dial_policies: BTreeSet::from([CandidatePeerPolicy::GlobalUnicastAdmitted]),
-/// })?;
-///
-/// // Assert
-/// assert_eq!(declaration.identifier(), TransportIdentifier::Rqbit);
-/// assert_eq!(
-///     declaration.verification_authority(),
-///     TransportPieceVerificationAuthority::StreamingMerkleRootOnly
-/// );
-/// assert_eq!(
-///     plan_params.expected_input_form().operation_kind(),
-///     TransportOperationKind::AcquireVerifiedPieces
-/// );
-/// assert!(child_scope.permits_stage_plan_params(plan_params));
-/// assert!(child_scope.is_narrower_or_equal_to(&parent_scope));
-/// assert!(!parent_scope.is_narrower_or_equal_to(&child_scope));
-/// # Ok::<(), TransportDeclarationError>(())
-/// ```
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TransportDeclaration {
     pub(super) identifier: TransportIdentifier,
@@ -525,3 +596,5 @@ pub(super) struct DecodedTargetComponents {
 
 pub(super) type InternalDecodedTargetReturn =
     Result<DecodedTargetComponents, TransportDeclarationError>;
+#[cfg(test)]
+pub(super) type InternalProptestRunReturn<T> = Result<(), proptest::test_runner::TestError<T>>;

@@ -29,6 +29,42 @@ use super::mock::{
     build_transport_locator_translation_form,
 };
 
+pub(super) fn build_slices_for_piece_span(
+    target: &SwarmObjectTarget,
+    piece_byte_offset: u64,
+    piece_byte_length: usize,
+    desired_slice_count: usize,
+    fill_byte: u8,
+) -> Vec<MerkleVerifiedSliceProduct> {
+    let min_slices = piece_byte_length
+        .div_ceil(protocol_products::merkle_commitment::MAX_VERIFIED_SLICE_BYTES)
+        .max(1);
+    let max_slices = piece_byte_length
+        .min(super::interface::MAX_VERIFIED_SLICES_PER_PIECE)
+        .max(min_slices);
+    let slice_count = desired_slice_count.clamp(min_slices, max_slices);
+    let base_len = piece_byte_length / slice_count;
+    let remainder = piece_byte_length % slice_count;
+    let mut slices = Vec::with_capacity(slice_count);
+    let mut running_offset = piece_byte_offset;
+    for idx in 0..slice_count {
+        let chunk_len = if idx < remainder {
+            base_len + 1
+        } else {
+            base_len
+        };
+        let slice_fill = fill_byte.wrapping_add(u8::try_from(idx).unwrap_or(0));
+        slices.push(build_slice_for_target_window(
+            target,
+            running_offset,
+            chunk_len,
+            slice_fill,
+        ));
+        running_offset += u64::try_from(chunk_len).expect("chunk length fits u64");
+    }
+    slices
+}
+
 /// Optional field overrides for [`build_verified_transport_piece_constructor_params`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct VerifiedTransportPieceConstructorParamsOverrides {
@@ -73,12 +109,7 @@ pub fn build_verified_transport_piece_constructor_params(
             .expect("default piece_index lies within target piece_count");
         let offset_u64 = u64::try_from(span.byte_offset).expect("target byte offset fits u64");
         let len_usize = usize::try_from(span.byte_length).expect("piece byte length fits usize");
-        vec![build_slice_for_target_window(
-            &target,
-            offset_u64,
-            len_usize,
-            DEFAULT_SLICE_FILL_BYTE,
-        )]
+        build_slices_for_piece_span(&target, offset_u64, len_usize, 1, DEFAULT_SLICE_FILL_BYTE)
     });
     VerifiedTransportPieceConstructorParams {
         expected_target_form,

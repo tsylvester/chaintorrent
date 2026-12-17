@@ -17,7 +17,7 @@
 //!   - `MAX_TRANSPORT_PIECE_PAYLOAD_BYTES` (`16_777_216`, `16 MiB`, exact product `MAX_VERIFIED_SLICES_PER_PIECE * MAX_VERIFIED_SLICE_BYTES`, capping single-piece verified byte buffering and matching `MAX_OUTCOME_PAYLOAD_BYTE_LENGTH` from [`boundary_wrappers::idempotency_primitives`]).
 //!   - `TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION` (`b"chaintorrent.transport-port.envelope.v1"`, non-empty `39`-byte `NIST SP 800-185` `KMAC256` customization label within `MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH` (`256`) from [`boundary_wrappers::secret_wrapper`] isolating `transport-port` envelope fingerprints from all other family ports).
 //! - Closed identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL`, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str) -> <Identifier>AdmissionReturn` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (reserving `0_u8` outside `ALL` so zero-initialized memory never aliases a valid closed variant), and boundary wire-code admission `try_from_wire_code(wire_code: u8) -> <Identifier>AdmissionReturn` (delegated by `TryFrom<u8>`):
-//!   - `TransportDomain` (`Domain`, `MemberIdentifier`, `ObjectKind`, `OperationKind`, `InputSlot`, `SlotRelation`, `VerificationAuthority`, `FinalityProfile`, `CrashRepetitionPolicy`, `PostAdmissionRefusalCapability`, `CapabilityField`; spellings `"domain"`, `"member_identifier"`, `"object_kind"`, `"operation_kind"`, `"input_slot"`, `"slot_relation"`, `"verification_authority"`, `"finality_profile"`, `"crash_repetition_policy"`, `"post_admission_refusal_capability"`, `"capability_field"`, wire codes `1_u8..=11_u8`) typing unknown-spelling and unknown-wire-code boundary refusals without holding closed-set domain names as raw text.
+//!   - `TransportDomain` (`Domain`, `MemberIdentifier`, `ObjectKind`, `OperationKind`, `InputSlot`, `SlotRelation`, `VerificationAuthority`, `FinalityProfile`, `CrashRepetitionPolicy`, `PostAdmissionRefusalCapability`, `CapabilityField`, `PeerDialPolicy`, `DialingOperationKind`; spellings `"domain"`, `"member_identifier"`, `"object_kind"`, `"operation_kind"`, `"input_slot"`, `"slot_relation"`, `"verification_authority"`, `"finality_profile"`, `"crash_repetition_policy"`, `"post_admission_refusal_capability"`, `"capability_field"`, `"peer_dial_policy"`, `"dialing_operation_kind"`, wire codes `1_u8..=13_u8`) typing unknown-spelling and unknown-wire-code boundary refusals without holding closed-set domain names as raw text.
 //!   - `TransportIdentifier` (`Rqbit`, spelling `"rqbit"`, wire code `1_u8`; enumerating solely real shipped `transport-port` adapter members with zero mock or unshipped placeholder variants so every composition-root exhaustive `match` wires a cohesive `ITransportPort` package, while `SwarmLocatorKind::MerkleStreamNative` from [`protocol_products::swarm_locators`] reserves native Merkle-streaming locator forms on form descriptors and declarations without future port-surface breakage).
 //!   - `TransportObjectKind` (`DeploymentCiphertext`, `HeaderSidecar`, `RootScopedCiphertext`; spellings `"deployment_ciphertext"`, `"header_sidecar"`, `"root_scoped_ciphertext"`, wire codes `1_u8..=3_u8`, with `const fn merkle_object_role(self) -> MerkleObjectRole` mapping `DeploymentCiphertext` and `RootScopedCiphertext` to `MerkleObjectRole::Ciphertext` and `HeaderSidecar` to `MerkleObjectRole::Sidecar`, and `const fn locator_scope(self) -> SwarmLocatorScope` mapping onto `DeploymentCiphertext`, `DeploymentSidecar`, and `RootOnly`; restricting swarm transport strictly to opaque ciphertext and independent per-live-parameter-set header-sidecar objects so unencrypted plaintext or claim-set roots never cross `transport-port`).
 //!   - `TransportOperationKind` (`TranslateRootToLocator`, `AcquireVerifiedPieces`, `StageVerifiedObjectForSeeding`; spellings `"translate_root_to_locator"`, `"acquire_verified_pieces"`, `"stage_verified_object_for_seeding"`, wire codes `1_u8..=3_u8`, naming the cohesive capabilities every `ITransportPort` implementer provides whole, with `const fn uses_network_peers(self) -> bool` returning `false` on `TranslateRootToLocator` and `true` on `AcquireVerifiedPieces` and `StageVerifiedObjectForSeeding`).
@@ -29,7 +29,9 @@
 //!   - `TransportPostAdmissionRefusalCapability` (`CanRaiseValueOrPreEffectFailure`, spelling `"can_raise_value_or_pre_effect_failure"`, wire code `1_u8`, with `const fn can_raise_post_admission_refusal(self) -> bool` returning `true` because untrusted remote peers can serve corrupted pieces or disconnect after plan admission, raising `ValueRefusal` or `PreEffectFailure` with zero unauthenticated partial data exposed).
 //!   - `TransportCapabilityField` (`AllowedOperations`, `AllowedObjectKinds`, `AllowedLocatorKinds`, `AllowedPeerDialPolicies`, `SupportedOperations`, `AcceptedObjectKinds`, `AcceptedCommitmentSchemes`, `AcceptedLocatorKinds`, `AcceptedMerkleCodecs`, `AcceptedSwarmCodecs`, `AcceptedGeometryForms`, `AcceptedPeerDialPolicies`, `RequiredSlotRelations`):
 //!     Carries spellings `"allowed_operations"`, `"allowed_object_kinds"`, `"allowed_locator_kinds"`, `"allowed_peer_dial_policies"`, `"supported_operations"`, `"accepted_object_kinds"`, `"accepted_commitment_schemes"`, `"accepted_locator_kinds"`, `"accepted_merkle_codecs"`, `"accepted_swarm_codecs"`, `"accepted_geometry_forms"`, `"accepted_peer_dial_policies"`, and `"required_slot_relations"` with wire codes `1_u8..=13_u8`, naming the holder-scope and member-declaration capability-set fields as a closed identifier.
-//!   - Public named two-arm admission return aliases (`Result<<Identifier>, TransportDeclarationError>`): `TransportDomainAdmissionReturn`, `TransportIdentifierAdmissionReturn`, `TransportObjectKindAdmissionReturn`, `TransportOperationKindAdmissionReturn`, `TransportInputSlotAdmissionReturn`, `TransportSlotRelationAdmissionReturn`, `TransportPieceVerificationAuthorityAdmissionReturn`, `TransportFinalityProfileAdmissionReturn`, `TransportCrashRepetitionPolicyAdmissionReturn`, `TransportPostAdmissionRefusalCapabilityAdmissionReturn`, and `TransportCapabilityFieldAdmissionReturn`.
+//!   - `TransportPeerDialPolicy` (`LocalNetworkAdmitted`, `GlobalUnicastAdmitted`; spellings `"local_network_admitted"`, `"global_unicast_admitted"`, wire codes `1_u8`, `2_u8`, domain `TransportDomain::PeerDialPolicy`, with `const fn into_candidate_peer_policy(self) -> CandidatePeerPolicy` mapping infallibly onto bogon-filtered `CandidatePeerPolicy` variants from [`protocol_products::swarm_locators`] so `CandidatePeerPolicy::ObservedUnfiltered` is unrepresentable in typed stage-plan, holder-scope, and member-declaration constructors).
+//!   - `TransportDialingOperationKind` (`AcquireVerifiedPieces`, `StageVerifiedObjectForSeeding`; spellings `"acquire_verified_pieces"`, `"stage_verified_object_for_seeding"`, wire codes `1_u8`, `2_u8`, domain `TransportDomain::DialingOperationKind`, with `const fn into_operation_kind(self) -> TransportOperationKind` and total consuming narrowing `const fn narrow(operation_kind: TransportOperationKind) -> TransportDialingOperationNarrowing` over closed sum `TransportDialingOperationNarrowing` — `TranslationOnly(TransportOperationKind)` on `TranslateRootToLocator` and `Dialing(TransportDialingOperationKind)` on `AcquireVerifiedPieces` and `StageVerifiedObjectForSeeding`).
+//!   - Public named two-arm admission return aliases (`Result<<Identifier>, TransportDeclarationError>`): `TransportDomainAdmissionReturn`, `TransportIdentifierAdmissionReturn`, `TransportObjectKindAdmissionReturn`, `TransportOperationKindAdmissionReturn`, `TransportInputSlotAdmissionReturn`, `TransportSlotRelationAdmissionReturn`, `TransportPieceVerificationAuthorityAdmissionReturn`, `TransportFinalityProfileAdmissionReturn`, `TransportCrashRepetitionPolicyAdmissionReturn`, `TransportPostAdmissionRefusalCapabilityAdmissionReturn`, `TransportCapabilityFieldAdmissionReturn`, `TransportPeerDialPolicyAdmissionReturn`, and `TransportDialingOperationKindAdmissionReturn`.
 //! - Closed bounded form descriptors and explicit input-slot inheritance projections (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), computable strictly from member declarations and `TransportStagePlanParams` with zero runtime payload values:
 //!   - `TransportFieldOrigin` (`InputSlot(TransportInputSlot)`, `StagePlanParams`, `MemberDeclaration`) and `TransportOutputFieldInheritance { pub object_kind_origin: TransportFieldOrigin, pub commitment_scheme_origin: TransportFieldOrigin, pub merkle_codec_origin: TransportFieldOrigin, pub geometry_form_origin: TransportFieldOrigin, pub locator_kind_origin: TransportFieldOrigin, pub swarm_codec_origin: TransportFieldOrigin }` recording per output form which input slot (`TransportInputSlot::ObjectTarget` or `TransportInputSlot::SwarmLocators`) or plan parameter fixes each output form property.
 //!   - `TransportObjectTargetForm { pub object_kind: TransportObjectKind, pub commitment_scheme_id: CommitmentSchemeId, pub merkle_codec_kind: MerkleCodecKind, pub geometry_form: PieceGeometryForm }` (`ALL` of `96` closed combinations across [`protocol_products::piece_geometry`] and [`protocol_products::merkle_commitment`]) exposing deterministic slot-form projections:
@@ -67,12 +69,13 @@
 //!   - `VerifiedSeedStagingOutput` (`VerifiedSeedStagingOutputConstructorParams`, `ValidateVerifiedSeedStagingOutputParams`, `ValidateSeedStagingOutputAgainstRequestParams<'a>`, `VerifiedSeedStagingOutputView`, `VerifiedSeedStagingOutputTryNewReturn`, `ValidateVerifiedSeedStagingOutputReturn`):
 //!     Holds `form: TransportVerifiedOutputForm` (`StagedSeedReceipt`), `target: SwarmObjectTarget`, deduplicated `registered_locators: Vec<SwarmLocatorProduct>` (`1..=MAX_TRANSPORT_LOCATOR_SET_COUNT`), `staged_piece_count: u64` (`<= target.piece_count()`), and `complete_object_staged: bool` (`staged_piece_count == target.piece_count()`), with `validate_against_request` confirming `target` and `registered_locators` match `request` and `staged_piece_count` is at least the batch's staged piece count.
 //!   - Unified family output `TransportFamilyOutput` (`LocatorTranslated(TransportLocatorTranslationProduct)`, `VerifiedPiecesAcquired(VerifiedPieceAcquisitionOutput)`, `ObjectStagedForSeeding(VerifiedSeedStagingOutput)`) exposing `form(&self) -> TransportVerifiedOutputForm`, `operation_kind(&self) -> TransportOperationKind`, and `validate_receipt(&self, params: ValidateTransportFamilyOutputParams) -> ValidateTransportFamilyOutputReturn` (`Result<TransportFamilyOutputView, TransportDeclarationError>`).
-//! - Stage plan parameters, per-call execution context, holder-scoped least-authority capabilities, and static member declaration:
-//!   - `TransportStagePlanParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; constructed via `TransportStagePlanParams::try_new(params: TransportStagePlanParamsConstructorParams) -> TransportStagePlanParamsTryNewReturn`), holding private `operation_kind: TransportOperationKind`, `target_form: TransportObjectTargetForm`, `locator_kind: SwarmLocatorKind`, `swarm_codec_kind: SwarmCodecKind`, and `peer_dial_policy: Option<CandidatePeerPolicy>` (requiring `None` on `TranslateRootToLocator` and `Some(LocalNetworkAdmitted | GlobalUnicastAdmitted)` on `AcquireVerifiedPieces` and `StageVerifiedObjectForSeeding`), and projecting `expected_input_form(self) -> TransportTransferEnvelopeForm` and `computed_output_form(self) -> TransportVerifiedOutputForm`.
+//! - Stage plan parameters, per-call execution context, holder-scoped least-authority capabilities, and static member declaration (exposing both fallible boundary `try_new` constructors and compile-time-valid infallible typed-state constructors with zero runtime checks, `unwrap`, `expect`, or `panic!`):
+//!   - `TransportStagePlanParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; boundary `TransportStagePlanParams::try_new(params: TransportStagePlanParamsConstructorParams) -> TransportStagePlanParamsTryNewReturn` and infallible `const fn TransportStagePlanParams::from_operation_plan(params: AdmittedTransportStagePlanParams) -> TransportStagePlanParams`):
+//!     Accepts `AdmittedTransportStagePlanParams { pub operation_plan: TransportStageOperationPlan, pub target_form: TransportObjectTargetForm, pub locator_kind: SwarmLocatorKind, pub swarm_codec_kind: SwarmCodecKind }` over closed sum `TransportStageOperationPlan` (`TranslateRootToLocator` and `Dialing { operation_kind: TransportDialingOperationKind, peer_dial_policy: TransportPeerDialPolicy }`), holding private `operation_kind`, `target_form`, `locator_kind`, `swarm_codec_kind`, and `peer_dial_policy` (`None` on `TranslateRootToLocator`, `Some(LocalNetworkAdmitted | GlobalUnicastAdmitted)` on dialing operations) and projecting `expected_input_form(self) -> TransportTransferEnvelopeForm` and `computed_output_form(self) -> TransportVerifiedOutputForm`.
 //!   - `TransportExecutionContext { pub idempotency_key: StageIdempotencyKey }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) carrying the caller-issued `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`].
-//!   - `TransportHolderScope` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; constructed via `TransportHolderScope::try_new(params: TransportHolderScopeConstructorParams) -> TransportHolderScopeTryNewReturn`):
+//!   - `TransportHolderScope` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; boundary `TransportHolderScope::try_new(params: TransportHolderScopeConstructorParams) -> TransportHolderScopeTryNewReturn` and infallible `TransportHolderScope::from_admitted(params: AdmittedTransportHolderScopeParams) -> TransportHolderScope` over `AdmittedTransportHolderScopeParams { pub operation_scope: TransportHolderOperationScope, pub first_object_kind: TransportObjectKind, pub additional_object_kinds: BTreeSet<TransportObjectKind>, pub first_locator_kind: SwarmLocatorKind, pub additional_locator_kinds: BTreeSet<SwarmLocatorKind> }` and closed sum `TransportHolderOperationScope` — `TranslationOnly` and `Dialing { first_dialing_operation: TransportDialingOperationKind, additional_operations: BTreeSet<TransportOperationKind>, first_peer_dial_policy: TransportPeerDialPolicy, additional_peer_dial_policies: BTreeSet<TransportPeerDialPolicy> }`):
 //!     Scopes each constructed adapter handle to a holder's non-empty `allowed_operations: BTreeSet<TransportOperationKind>`, `allowed_object_kinds: BTreeSet<TransportObjectKind>`, `allowed_locator_kinds: BTreeSet<SwarmLocatorKind>`, and `allowed_peer_dial_policies: BTreeSet<CandidatePeerPolicy>` (required empty when `allowed_operations` contains solely `TranslateRootToLocator`, required non-empty within `{LocalNetworkAdmitted, GlobalUnicastAdmitted}` when network operations are permitted), exposing `permits_operation`, `permits_stage_plan_params`, and `is_narrower_or_equal_to(&self, parent: &TransportHolderScope) -> bool` so holders never widen their handle's authority.
-//!   - `TransportDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; constructed via `TransportDeclaration::try_new(params: TransportDeclarationConstructorParams) -> TransportDeclarationTryNewReturn`):
+//!   - `TransportDeclaration` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; boundary `TransportDeclaration::try_new(params: TransportDeclarationConstructorParams) -> TransportDeclarationTryNewReturn` and infallible `TransportDeclaration::from_admitted(params: AdmittedTransportDeclarationParams) -> TransportDeclaration` over `AdmittedTransportDeclarationParams` pairing `identifier`, non-empty `(first_*, additional_*)` `BTreeSet`s for object kinds, commitment schemes, locator kinds, Merkle codecs, swarm codecs, geometry forms, and `TransportPeerDialPolicy` policies, and execution-profile identifiers while deriving `supported_operations` from `TransportOperationKind::ALL` and `required_slot_relations` from `TransportSlotRelation::ALL`):
 //!     Declares `identifier: TransportIdentifier`, cohesive `supported_operations: BTreeSet<TransportOperationKind>` (requiring all of `TransportOperationKind::ALL`), non-empty `accepted_object_kinds: BTreeSet<TransportObjectKind>`, `accepted_commitment_schemes: BTreeSet<CommitmentSchemeId>`, `accepted_locator_kinds: BTreeSet<SwarmLocatorKind>`, `accepted_merkle_codecs: BTreeSet<MerkleCodecKind>`, `accepted_swarm_codecs: BTreeSet<SwarmCodecKind>`, `accepted_geometry_forms: BTreeSet<PieceGeometryForm>`, and `accepted_peer_dial_policies: BTreeSet<CandidatePeerPolicy>` (within `{LocalNetworkAdmitted, GlobalUnicastAdmitted}`),
 //!     all mandatory `required_slot_relations: BTreeSet<TransportSlotRelation>` (`TransportSlotRelation::ALL`), `verification_authority: TransportPieceVerificationAuthority` (`StreamingMerkleRootOnly`), `finality_profile: TransportFinalityProfile` (`NonIrreversible`), `crash_repetition_policy: TransportCrashRepetitionPolicy` (`IdempotentRetryableByPieceWindow`), and `post_admission_refusal_capability: TransportPostAdmissionRefusalCapability` (`CanRaiseValueOrPreEffectFailure`).
 //! - Uniquely owned thread-safe error `TransportDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc` or `Rc`, zero raw secret bytes, zero shared variant prefix or suffix):
@@ -84,44 +87,25 @@
 //!   - Output validation variants: `VerifiedOutputFormMismatch { expected_form: TransportVerifiedOutputForm, actual_form: TransportVerifiedOutputForm }`, `OutputTargetMismatch`, `ActiveLocatorAbsentFromRequest`, `DeliveredPiecesDoNotMatchRequestedSelection`, `RemainingUnfetchedPieceCountInvalid { piece_count: u64, delivered_count: u64, reported_remaining: u64 }`, `RegisteredLocatorsMismatch`, `StagedPieceCountExceedsObjectPieceCount { piece_count: u64, staged_piece_count: u64 }`, `CompleteObjectStagedFlagInconsistent { piece_count: u64, staged_piece_count: u64, complete_object_staged: bool }`, and `StagedPieceCountBelowDelivered { staged_piece_count: u32, delivered_piece_count: u32 }`.
 //!   - Holder-scope and declaration variants: `EmptyDeclaredCapabilitySet { field: TransportCapabilityField }`, `NonCohesiveOperationSet { missing_operation: TransportOperationKind }`, `IncompleteDeclaredSlotRelations { missing_relation: TransportSlotRelation }`, `PeerDialPoliciesRequiredWhenNetworkOperationsPermitted`, and `PeerDialPoliciesForbiddenOnTranslationOnlyScope`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Standard `<Type>Overrides` and `build_<type>` builders for every owned struct, constructor-params struct, receipt-validation params struct (taking handed borrows such as `&'a SwarmObjectTarget`, `&'a PieceAcquisitionTransferEnvelope`, `&'a ObjectSeedingTransferEnvelope`, `&'a [u8]`, and `Option<&'a SecretWrapper>` ahead of `overrides`), view struct, `TransportStagePlanParams`, `TransportExecutionContext`, `TransportHolderScope`, `TransportDeclaration`, `TransportFormSampleParams { pub seed: [u8; 32], pub samples_per_form: usize }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, with `TransportFormSampleParamsOverrides` and `build_transport_form_sample_params`), plus single-instance `build_transport_transfer_envelope` and `build_transport_family_output`.
+//!   - Standard `<Type>Overrides` and `build_<type>` builders for every owned struct, boundary `try_new` constructor-params struct, infallible `Admitted*Params` struct (`AdmittedTransportStagePlanParams`, `AdmittedTransportHolderScopeParams`, `AdmittedTransportDeclarationParams`), receipt-validation params struct (taking handed borrows such as `&'a SwarmObjectTarget`, `&'a PieceAcquisitionTransferEnvelope`, `&'a ObjectSeedingTransferEnvelope`, `&'a [u8]`, and `Option<&'a SecretWrapper>` ahead of `overrides`), view struct, `TransportStagePlanParams`, `TransportExecutionContext`, `TransportHolderScope`, `TransportDeclaration`, `TransportFormSampleParams { pub seed: [u8; 32], pub samples_per_form: usize }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, with `TransportFormSampleParamsOverrides` and `build_transport_form_sample_params`), plus single-instance `build_transport_transfer_envelope` and `build_transport_family_output`.
 //!   - Multi-sample deterministic seeded `proptest` form builders and boundary-sample batch emitters (`arb_swarm_object_target_for_form`, `arb_swarm_object_target`, `arb_transport_transfer_envelope_for_form`, `arb_transport_transfer_envelope`, `arb_transport_family_output_for_form`, `arb_transport_family_output`, `arb_transport_family_output_for_envelope`, `build_transport_transfer_envelope_form_samples`, and `build_transport_family_output_form_samples`):
 //!     Cover all closed `TransportObjectTargetForm`, admitted `TransportTransferEnvelopeForm` (`CandidatePeerPolicy` in `{LocalNetworkAdmitted, GlobalUnicastAdmitted}`), and `TransportVerifiedOutputForm` variants, exact declared bounds (`0`-byte `EmptyObjectRootLeaf`, single-piece, `MAX_TRANSPORT_LOCATOR_SET_COUNT`, `MAX_TRANSPORT_CANDIDATE_PEERS`, `MAX_TRANSPORT_PIECE_BATCH_COUNT`, `MAX_VERIFIED_SLICES_PER_PIECE`, and `MAX_TRANSPORT_PIECE_PAYLOAD_BYTES` within the `u64` streaming extent ceiling), and seeded interior ranges, with `arb_transport_family_output_for_envelope` emitting request-consistent outputs for relational output checks.
 //!   - Shrinking malformed and out-of-bound `proptest` generators (`arb_malformed_swarm_object_target_for_form`, `arb_malformed_transport_transfer_envelope_for_form`, `arb_malformed_transport_transfer_envelope`, `arb_malformed_transport_family_output_for_form`, `arb_malformed_transport_family_output`, and `arb_mismatched_transport_output_for_envelope`) paired with deterministic persisted minimal regression fixtures (`malformed_transport_transfer_envelope_regression_fixtures` and `malformed_transport_family_output_regression_fixtures`) replayed ahead of seeded generation with `FileFailurePersistence`:
 //!     Wrap malformed upstream product wrappers (`arb_malformed_deployment_id` and `arb_malformed_parameter_set_digest` from [`protocol_products::deployment_identity`], `arb_malformed_piece_geometry_product` from [`protocol_products::piece_geometry`], `arb_malformed_merkle_root_product`, `arb_malformed_merkle_outboard_product`, and `arb_malformed_merkle_verified_slice_product` from [`protocol_products::merkle_commitment`], and `arb_malformed_swarm_locator_product_for_form` and `arb_malformed_candidate_peer_product_for_form` from [`protocol_products::swarm_locators`]),
 //!     `ExtentWireWidth::TwoFiftySix` extents exceeding `u64::MAX`, cross-slot root/extent/identity/locator/peer disagreements, `CandidatePeerPolicy::ObservedUnfiltered`, non-ascending or duplicate `PieceIndex` orders, forbidden or invalid relay hints, and counts just outside declared bounds (`0` or `MAX_TRANSPORT_LOCATOR_SET_COUNT + 1` locators, `MAX_TRANSPORT_CANDIDATE_PEERS + 1` peers, `0` or `MAX_TRANSPORT_PIECE_BATCH_COUNT + 1` pieces, `0` or `MAX_VERIFIED_SLICES_PER_PIECE + 1` slices, and per-piece payloads exceeding `MAX_TRANSPORT_PIECE_PAYLOAD_BYTES`) under valid `TransportObjectTargetForm`, `TransportTransferEnvelopeForm`, and `TransportVerifiedOutputForm` descriptors.
 //!
-//! Branches (closed identifier projections: `name`, `wire_code`, `merkle_object_role`, `locator_scope`, `uses_network_peers`, `performs_irreversible_side_effect`, and `can_raise_post_admission_refusal`):
-//! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of `TransportDomain`, `TransportIdentifier`, `TransportObjectKind`, `TransportOperationKind`, `TransportInputSlot`, `TransportSlotRelation`, `TransportPieceVerificationAuthority`, `TransportFinalityProfile`, `TransportCrashRepetitionPolicy`, `TransportPostAdmissionRefusalCapability`, or `TransportCapabilityField` is queried via `name(self)`.
-//!   Decision: exhaustive `match` maps each closed variant to its distinct lowercase snake-case `&'static str` spelling.
-//!   Dependency: none.
-//!   Outcome: returns the variant's canonical static spelling.
-//! - `BRANCH-IDENTIFIER-WIRE-CODE`: Condition: any closed variant of `TransportDomain`, `TransportIdentifier`, `TransportObjectKind`, `TransportOperationKind`, `TransportInputSlot`, `TransportSlotRelation`, `TransportPieceVerificationAuthority`, `TransportFinalityProfile`, `TransportCrashRepetitionPolicy`, `TransportPostAdmissionRefusalCapability`, or `TransportCapabilityField` is queried via `wire_code(self)`.
-//!   Decision: exhaustive `match` maps each variant to its distinct nonzero `u8` wire code (`0_u8` reserved outside `ALL`).
-//!   Dependency: none.
-//!   Outcome: returns the variant's nonzero `u8` wire code.
-//! - `BRANCH-IDENTIFIER-DOMAIN-PROJECTION`: Condition: `TransportObjectKind` is queried for `merkle_object_role` or `locator_scope`, `TransportOperationKind` for `uses_network_peers`, `TransportFinalityProfile` for `performs_irreversible_side_effect`, or `TransportPostAdmissionRefusalCapability` for `can_raise_post_admission_refusal`.
-//!   Decision: exhaustive `match` projects `TransportObjectKind` onto `MerkleObjectRole` (`Ciphertext` or `Sidecar`) and `SwarmLocatorScope` (`DeploymentCiphertext`, `DeploymentSidecar`, or `RootOnly`), maps `TranslateRootToLocator` to `false` and network operations to `true`, maps `NonIrreversible` to `false`, and maps `CanRaiseValueOrPreEffectFailure` to `true`.
-//!   Dependency: none.
-//!   Outcome: returns the projected `MerkleObjectRole`, `SwarmLocatorScope`, or `bool`.
+//! Branches (closed identifier projections and narrowings: `name`, `wire_code`, `merkle_object_role`, `locator_scope`, `uses_network_peers`, `performs_irreversible_side_effect`, `can_raise_post_admission_refusal`, `into_candidate_peer_policy`, `into_operation_kind`, and `TransportDialingOperationKind::narrow`):
+//! - `BRANCH-IDENTIFIER-SPELLING@v2`: Condition: any closed variant of `TransportDomain`, `TransportIdentifier`, `TransportObjectKind`, `TransportOperationKind`, `TransportInputSlot`, `TransportSlotRelation`, `TransportPieceVerificationAuthority`, `TransportFinalityProfile`, `TransportCrashRepetitionPolicy`, `TransportPostAdmissionRefusalCapability`, `TransportCapabilityField`, `TransportPeerDialPolicy`, or `TransportDialingOperationKind` is queried via `name(self)`. Decision: exhaustive `match` maps each closed variant to its distinct lowercase snake-case `&'static str` spelling. Dependency: none. Outcome: returns the variant's canonical static spelling.
+//! - `BRANCH-IDENTIFIER-WIRE-CODE@v2`: Condition: any closed variant of the thirteen closed identifier enums in `declaration` is queried via `wire_code(self)`. Decision: exhaustive `match` maps each variant to its distinct nonzero `u8` wire code (`0_u8` reserved outside `ALL`). Dependency: none. Outcome: returns the variant's nonzero `u8` wire code.
+//! - `BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2`: Condition: `TransportObjectKind` is queried for `merkle_object_role` or `locator_scope`, `TransportOperationKind` for `uses_network_peers`, `TransportFinalityProfile` for `performs_irreversible_side_effect`, `TransportPostAdmissionRefusalCapability` for `can_raise_post_admission_refusal`, `TransportPeerDialPolicy` for `into_candidate_peer_policy`, or `TransportDialingOperationKind` for `into_operation_kind`.
+//!   Decision: exhaustive `match` projects `TransportObjectKind` onto `MerkleObjectRole` (`Ciphertext` or `Sidecar`) and `SwarmLocatorScope` (`DeploymentCiphertext`, `DeploymentSidecar`, or `RootOnly`), maps `TranslateRootToLocator` to `false` and network operations to `true`, maps `NonIrreversible` to `false`, maps `CanRaiseValueOrPreEffectFailure` to `true`, maps `TransportPeerDialPolicy` onto bogon-filtered `CandidatePeerPolicy`, and maps `TransportDialingOperationKind` onto network `TransportOperationKind`. Dependency: none. Outcome: returns the projected `MerkleObjectRole`, `SwarmLocatorScope`, `bool`, `CandidatePeerPolicy`, or `TransportOperationKind`.
+//! - `BRANCH-DIALING-OPERATION-NARROWING`: Condition: `TransportDialingOperationKind::narrow(operation_kind)` consumes any `TransportOperationKind`. Decision: single exhaustive `match` partitions `TranslateRootToLocator` into `TransportDialingOperationNarrowing::TranslationOnly(TransportOperationKind::TranslateRootToLocator)` and `AcquireVerifiedPieces` / `StageVerifiedObjectForSeeding` into `TransportDialingOperationNarrowing::Dialing(TransportDialingOperationKind)` with zero runtime re-checks. Dependency: none. Outcome: returns `TransportDialingOperationNarrowing`.
 //!
-//! Branches (`try_from_name`, `TryFrom<&str>`, `try_from_wire_code`, and `TryFrom<u8>` across `TransportDomain`, `TransportIdentifier`, `TransportObjectKind`, `TransportOperationKind`, `TransportInputSlot`, `TransportSlotRelation`, `TransportPieceVerificationAuthority`, `TransportFinalityProfile`, `TransportCrashRepetitionPolicy`, `TransportPostAdmissionRefusalCapability`, and `TransportCapabilityField`):
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`: Condition: boundary `name` equals a spelling in the target identifier's `ALL` slice.
-//!   Decision: total spelling comparison across `ALL` locates the unique variant owning `name`.
-//!   Dependency: `<Identifier>::name`.
-//!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`: Condition: boundary `name` matches no spelling in the target identifier's `ALL` slice.
-//!   Decision: spelling scan exhausts `ALL` without a match.
-//!   Dependency: `<Identifier>::name`.
-//!   Outcome: returns `Err(TransportDeclarationError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE`: Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target identifier's `ALL` slice.
-//!   Decision: total wire-code comparison across `ALL` selects the owning variant.
-//!   Dependency: `<Identifier>::wire_code`.
-//!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE`: Condition: boundary `wire_code` matches no variant in the target identifier's `ALL` slice (including `0_u8` and out-of-range codes).
-//!   Decision: wire-code check refuses unrecognized code fail-closed at the boundary.
-//!   Dependency: `<Identifier>::wire_code`.
-//!   Outcome: returns `Err(TransportDeclarationError::UnknownWireCode { domain, wire_code })`.
+//! Branches (`try_from_name`, `TryFrom<&str>`, `try_from_wire_code`, and `TryFrom<u8>` across all thirteen closed identifier enums in `declaration`):
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2`: Condition: boundary `name` equals a spelling in the target identifier's `ALL` slice. Decision: total spelling comparison across `ALL` locates the unique variant owning `name`. Dependency: `<Identifier>::name`. Outcome: returns `Ok(variant)`.
+//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2`: Condition: boundary `name` matches no spelling in the target identifier's `ALL` slice. Decision: spelling scan exhausts `ALL` without a match. Dependency: `<Identifier>::name`. Outcome: returns `Err(TransportDeclarationError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2`: Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target identifier's `ALL` slice. Decision: total wire-code comparison across `ALL` selects the owning variant. Dependency: `<Identifier>::wire_code`. Outcome: returns `Ok(variant)`.
+//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2`: Condition: boundary `wire_code` matches no variant in the target identifier's `ALL` slice (including `0_u8` and out-of-range codes). Decision: wire-code check refuses unrecognized code fail-closed at the boundary. Dependency: `<Identifier>::wire_code`. Outcome: returns `Err(TransportDeclarationError::UnknownWireCode { domain, wire_code })`.
 //!
 //! Branches (form-descriptor projections and input-slot inheritance on `TransportObjectTargetForm`, `TransportLocatorTranslationForm`, `TransportTransferEnvelopeForm`, `TransportVerifiedOutputForm`, and `SwarmObjectIdentity::object_kind`):
 //! - `BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION`: Condition: any closed `TransportObjectTargetForm`, `TransportLocatorTranslationForm`, `TransportTransferEnvelopeForm`, `TransportVerifiedOutputForm`, or `SwarmObjectIdentity` value is queried for its projected slot form descriptors or operation/object kind.
@@ -301,52 +285,28 @@
 //!   Dependency: `TransportLocatorTranslationProduct::validate_receipt`, `VerifiedPieceAcquisitionOutput::validate_receipt`, `VerifiedSeedStagingOutput::validate_receipt`.
 //!   Outcome: returns `Ok(TransportFamilyOutputView)` or propagates `Err(TransportDeclarationError)`.
 //!
-//! Branches (`TransportStagePlanParams::try_new`, `expected_input_form`, and `computed_output_form`):
-//! - `BRANCH-PLAN-PARAMS-POLICY-REFUSAL`: Condition: `peer_dial_policy == Some(CandidatePeerPolicy::ObservedUnfiltered)`, `operation_kind == TransportOperationKind::TranslateRootToLocator` with `peer_dial_policy.is_some()`, or `operation_kind.uses_network_peers()` with `peer_dial_policy.is_none()`.
-//!   Decision: enforces operation-matched, bogon-filtered peer dial policy configuration before fold admission.
-//!   Dependency: `TransportOperationKind::uses_network_peers`.
-//!   Outcome: returns `Err(TransportDeclarationError::UnfilteredCandidatePeerPolicyForbidden)`, `Err(TransportDeclarationError::PeerDialPolicyForbiddenOnTranslation)`, or `Err(TransportDeclarationError::MissingPeerDialPolicyForNetworkOperation { operation_kind })`.
-//! - `BRANCH-PLAN-PARAMS-VALID-AND-PROJECTIONS`: Condition: `peer_dial_policy` is `None` on `TranslateRootToLocator` or `Some(LocalNetworkAdmitted | GlobalUnicastAdmitted)` on network operations.
-//!   Decision: constructs `TransportStagePlanParams` and deterministically computes `TransportTransferEnvelopeForm` (`expected_input_form`) and `TransportVerifiedOutputForm` (`computed_output_form`) without runtime payload values.
-//!   Dependency: `TransportOperationKind::uses_network_peers`.
-//!   Outcome: returns `Ok(TransportStagePlanParams)`, `TransportTransferEnvelopeForm`, or `TransportVerifiedOutputForm`.
+//! Branches (`TransportStagePlanParams::try_new`, `TransportStagePlanParams::from_operation_plan`, `expected_input_form`, and `computed_output_form`):
+//! - `BRANCH-PLAN-PARAMS-POLICY-REFUSAL`: Condition: `peer_dial_policy == Some(CandidatePeerPolicy::ObservedUnfiltered)`, `operation_kind == TransportOperationKind::TranslateRootToLocator` with `peer_dial_policy.is_some()`, or `operation_kind.uses_network_peers()` with `peer_dial_policy.is_none()`. Decision: enforces operation-matched, bogon-filtered peer dial policy configuration before fold admission. Dependency: `TransportOperationKind::uses_network_peers`. Outcome: returns `Err(TransportDeclarationError::UnfilteredCandidatePeerPolicyForbidden)`, `Err(TransportDeclarationError::PeerDialPolicyForbiddenOnTranslation)`, or `Err(TransportDeclarationError::MissingPeerDialPolicyForNetworkOperation { operation_kind })`.
+//! - `BRANCH-PLAN-PARAMS-VALID-AND-PROJECTIONS`: Condition: `peer_dial_policy` is `None` on `TranslateRootToLocator` or `Some(LocalNetworkAdmitted | GlobalUnicastAdmitted)` on network operations. Decision: constructs `TransportStagePlanParams` and deterministically computes `TransportTransferEnvelopeForm` (`expected_input_form`) and `TransportVerifiedOutputForm` (`computed_output_form`) without runtime payload values. Dependency: `TransportOperationKind::uses_network_peers`. Outcome: returns `Ok(TransportStagePlanParams)`, `TransportTransferEnvelopeForm`, or `TransportVerifiedOutputForm`.
+//! - `BRANCH-PLAN-PARAMS-INFALLIBLE`: Condition: `TransportStagePlanParams::from_operation_plan` receives `AdmittedTransportStagePlanParams` carrying `TransportStageOperationPlan::TranslateRootToLocator` or `TransportStageOperationPlan::Dialing { operation_kind, peer_dial_policy }`. Decision: exhaustive `match` maps `operation_plan` onto `operation_kind`, `peer_dial_policy`, and `input_form` by construction with zero runtime checks, `unwrap`, `expect`, or `panic!`. Dependency: `TransportDialingOperationKind::into_operation_kind`, `TransportPeerDialPolicy::into_candidate_peer_policy`. Outcome: returns `TransportStagePlanParams`.
 //!
-//! Branches (`TransportHolderScope::try_new`, `permits_operation`, `permits_stage_plan_params`, and `is_narrower_or_equal_to`):
-//! - `BRANCH-HOLDER-SCOPE-TRY-NEW-REFUSAL`: Condition: `allowed_operations`, `allowed_object_kinds`, or `allowed_locator_kinds` is empty, `allowed_peer_dial_policies` contains `CandidatePeerPolicy::ObservedUnfiltered`, network operations are permitted while `allowed_peer_dial_policies.is_empty()`, or only `TranslateRootToLocator` is permitted while `!allowed_peer_dial_policies.is_empty()`.
-//!   Decision: refuses empty, unfiltered, or inconsistent holder authority `BTreeSet` scopes at settings/construction time.
-//!   Dependency: `TransportOperationKind::uses_network_peers`.
-//!   Outcome: returns `Err(TransportDeclarationError::EmptyDeclaredCapabilitySet { .. })`, `Err(TransportDeclarationError::UnfilteredCandidatePeerPolicyForbidden)`, `Err(TransportDeclarationError::PeerDialPoliciesRequiredWhenNetworkOperationsPermitted)`, or `Err(TransportDeclarationError::PeerDialPoliciesForbiddenOnTranslationOnlyScope)`.
-//! - `BRANCH-HOLDER-SCOPE-VALID-AND-CHECKS`: Condition: all capability `BTreeSet`s are valid.
-//!   Decision: constructs `TransportHolderScope`; `permits_operation` and `permits_stage_plan_params` test exact `BTreeSet` membership across allowed operations, object kinds, locator kinds, and peer dial policies; `is_narrower_or_equal_to` verifies every capability set in `self` is a `BTreeSet::is_subset` of `parent` so holders never widen authority.
-//!   Dependency: none.
-//!   Outcome: returns `Ok(TransportHolderScope)` or `bool`.
+//! Branches (`TransportHolderScope::try_new`, `TransportHolderScope::from_admitted`, `permits_operation`, `permits_stage_plan_params`, and `is_narrower_or_equal_to`):
+//! - `BRANCH-HOLDER-SCOPE-TRY-NEW-REFUSAL`: Condition: `allowed_operations`, `allowed_object_kinds`, or `allowed_locator_kinds` is empty, `allowed_peer_dial_policies` contains `CandidatePeerPolicy::ObservedUnfiltered`, network operations are permitted while `allowed_peer_dial_policies.is_empty()`, or only `TranslateRootToLocator` is permitted while `!allowed_peer_dial_policies.is_empty()`. Decision: refuses empty, unfiltered, or inconsistent holder authority `BTreeSet` scopes at settings/construction time. Dependency: `TransportOperationKind::uses_network_peers`. Outcome: returns `Err(TransportDeclarationError::EmptyDeclaredCapabilitySet { .. })`, `Err(TransportDeclarationError::UnfilteredCandidatePeerPolicyForbidden)`, `Err(TransportDeclarationError::PeerDialPoliciesRequiredWhenNetworkOperationsPermitted)`, or `Err(TransportDeclarationError::PeerDialPoliciesForbiddenOnTranslationOnlyScope)`.
+//! - `BRANCH-HOLDER-SCOPE-VALID-AND-CHECKS`: Condition: all capability `BTreeSet`s are valid. Decision: constructs `TransportHolderScope`; `permits_operation` and `permits_stage_plan_params` test exact `BTreeSet` membership across allowed operations, object kinds, locator kinds, and peer dial policies; `is_narrower_or_equal_to` verifies every capability set in `self` is a `BTreeSet::is_subset` of `parent` so holders never widen authority. Dependency: none. Outcome: returns `Ok(TransportHolderScope)` or `bool`.
+//! - `BRANCH-HOLDER-SCOPE-INFALLIBLE`: Condition: `TransportHolderScope::from_admitted` receives `AdmittedTransportHolderScopeParams` carrying `TransportHolderOperationScope::TranslationOnly` or `TransportHolderOperationScope::Dialing` alongside non-empty `(first_*, additional_*)` object-kind and locator-kind capabilities. Decision: exhaustive `match` builds non-empty, bogon-filtered, operation-consistent capability `BTreeSet`s by construction with zero runtime checks, `unwrap`, `expect`, or `panic!`. Dependency: `TransportDialingOperationKind::into_operation_kind`, `TransportPeerDialPolicy::into_candidate_peer_policy`. Outcome: returns `TransportHolderScope`.
 //!
-//! Branches (`TransportDeclaration::try_new` and capability accessors):
-//! - `BRANCH-DECLARATION-TRY-NEW-REFUSAL`: Condition: any declared capability `BTreeSet` is empty, `accepted_peer_dial_policies` contains `CandidatePeerPolicy::ObservedUnfiltered`, `supported_operations` omits any variant in `TransportOperationKind::ALL`, or `required_slot_relations` omits any variant in `TransportSlotRelation::ALL`.
-//!   Decision: enforces cohesive full-trait implementation (`TransportOperationKind::ALL`), complete cross-slot relation coverage (`TransportSlotRelation::ALL`), and non-empty `BTreeSet` form capabilities with `ObservedUnfiltered` excluded.
-//!   Dependency: none.
-//!   Outcome: returns `Err(TransportDeclarationError::EmptyDeclaredCapabilitySet { .. })`, `Err(TransportDeclarationError::UnfilteredCandidatePeerPolicyForbidden)`, `Err(TransportDeclarationError::NonCohesiveOperationSet { .. })`, or `Err(TransportDeclarationError::IncompleteDeclaredSlotRelations { .. })`.
-//! - `BRANCH-DECLARATION-TRY-NEW-VALID`: Condition: `supported_operations` covers `TransportOperationKind::ALL`, `required_slot_relations` covers `TransportSlotRelation::ALL`, and all accepted object-kind, commitment-scheme, locator-kind, codec, geometry-form, and peer-dial-policy `BTreeSet`s are non-empty and free of `ObservedUnfiltered`.
-//!   Decision: constructs `TransportDeclaration` exposing `identifier`, accepted slot-form `BTreeSet`s, `required_slot_relations`, `verification_authority`, `finality_profile`, `crash_repetition_policy`, and `post_admission_refusal_capability`.
-//!   Dependency: none.
-//!   Outcome: returns `Ok(TransportDeclaration)`.
+//! Branches (`TransportDeclaration::try_new`, `TransportDeclaration::from_admitted`, and capability accessors):
+//! - `BRANCH-DECLARATION-TRY-NEW-REFUSAL`: Condition: any declared capability `BTreeSet` is empty, `accepted_peer_dial_policies` contains `CandidatePeerPolicy::ObservedUnfiltered`, `supported_operations` omits any variant in `TransportOperationKind::ALL`, or `required_slot_relations` omits any variant in `TransportSlotRelation::ALL`. Decision: enforces cohesive full-trait implementation (`TransportOperationKind::ALL`), complete cross-slot relation coverage (`TransportSlotRelation::ALL`), and non-empty `BTreeSet` form capabilities with `ObservedUnfiltered` excluded. Dependency: none. Outcome: returns `Err(TransportDeclarationError::EmptyDeclaredCapabilitySet { .. })`, `Err(TransportDeclarationError::UnfilteredCandidatePeerPolicyForbidden)`, `Err(TransportDeclarationError::NonCohesiveOperationSet { .. })`, or `Err(TransportDeclarationError::IncompleteDeclaredSlotRelations { .. })`.
+//! - `BRANCH-DECLARATION-TRY-NEW-VALID`: Condition: `supported_operations` covers `TransportOperationKind::ALL`, `required_slot_relations` covers `TransportSlotRelation::ALL`, and all accepted object-kind, commitment-scheme, locator-kind, codec, geometry-form, and peer-dial-policy `BTreeSet`s are non-empty and free of `ObservedUnfiltered`. Decision: constructs `TransportDeclaration` exposing `identifier`, accepted slot-form `BTreeSet`s, `required_slot_relations`, `verification_authority`, `finality_profile`, `crash_repetition_policy`, and `post_admission_refusal_capability`. Dependency: none. Outcome: returns `Ok(TransportDeclaration)`.
+//! - `BRANCH-DECLARATION-INFALLIBLE`: Condition: `TransportDeclaration::from_admitted` receives `AdmittedTransportDeclarationParams`. Decision: populates `supported_operations` from `TransportOperationKind::ALL`, `required_slot_relations` from `TransportSlotRelation::ALL`, and non-empty bogon-filtered capability `BTreeSet`s from `(first_*, additional_*)` fields with zero runtime checks, `unwrap`, `expect`, or `panic!`. Dependency: `TransportPeerDialPolicy::into_candidate_peer_policy`. Outcome: returns `TransportDeclaration`.
 //!
 //! Branches (`TransportDeclarationError::fmt` for `std::fmt::Display` and `TransportDeclarationError::source` for `std::error::Error`):
-//! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `TransportDeclarationError` variant is formatted via `std::fmt::Display`.
-//!   Decision: exhaustive `match` formats non-secret bounds, counts, indices, wire codes, canonical identifier spellings (`<Identifier>::name`), or inner dependency diagnostics with zero raw secret bytes.
-//!   Dependency: `<Identifier>::name`, `SecretWrapperError::fmt`, `IdempotencyPrimitiveError::fmt`, `DeploymentIdentityError::fmt`, `PieceGeometryError::fmt`, `MerkleCommitmentError::fmt`, `SwarmLocatorsError::fmt`.
-//!   Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
-//! - `BRANCH-ERROR-SOURCE-DELEGATE`: Condition: `self` is `SecretWrapper(inner)`, `IdempotencyPrimitives(inner)`, `DeploymentIdentity(inner)`, `PieceGeometry(inner)`, `MerkleCommitment(inner)`, or `SwarmLocators(inner)`.
-//!   Decision: exhaustive `match` exposes the wrapped upstream error reference unchanged as `std::error::Error::source`.
-//!   Dependency: none.
-//!   Outcome: returns `Some(inner)`.
-//! - `BRANCH-ERROR-SOURCE-LOCAL`: Condition: `self` is any identifier, arithmetic, target, piece, batch, translation, envelope, output, holder-scope, or declaration variant originating in `declaration`.
-//!   Decision: exhaustive `match` reports zero nested error cause.
-//!   Dependency: none.
-//!   Outcome: returns `None`.
+//! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `TransportDeclarationError` variant is formatted via `std::fmt::Display`. Decision: exhaustive `match` formats non-secret bounds, counts, indices, wire codes, canonical identifier spellings (`<Identifier>::name`), or inner dependency diagnostics with zero raw secret bytes. Dependency: `<Identifier>::name`, `SecretWrapperError::fmt`, `IdempotencyPrimitiveError::fmt`, `DeploymentIdentityError::fmt`, `PieceGeometryError::fmt`, `MerkleCommitmentError::fmt`, `SwarmLocatorsError::fmt`. Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+//! - `BRANCH-ERROR-SOURCE-DELEGATE`: Condition: `self` is `SecretWrapper(inner)`, `IdempotencyPrimitives(inner)`, `DeploymentIdentity(inner)`, `PieceGeometry(inner)`, `MerkleCommitment(inner)`, or `SwarmLocators(inner)`. Decision: exhaustive `match` exposes the wrapped upstream error reference unchanged as `std::error::Error::source`. Dependency: none. Outcome: returns `Some(inner)`.
+//! - `BRANCH-ERROR-SOURCE-LOCAL`: Condition: `self` is any identifier, arithmetic, target, piece, batch, translation, envelope, output, holder-scope, or declaration variant originating in `declaration`. Decision: exhaustive `match` reports zero nested error cause. Dependency: none. Outcome: returns `None`.
 //!
-//! Branches (canonical closed-set ordering across all eleven identifier enums, `TransportFieldOrigin`, `TransportOutputFieldInheritance`, `TransportObjectTargetForm`, `TransportLocatorTranslationForm`, `TransportTransferEnvelopeForm`, `TransportVerifiedOutputForm`, `TransportStagePlanParams`, `TransportHolderScope`, and `TransportDeclaration`):
-//! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+//! Branches (canonical closed-set ordering across all thirteen identifier enums, `TransportDialingOperationNarrowing`, `TransportFieldOrigin`, `TransportOutputFieldInheritance`, `TransportObjectTargetForm`, `TransportLocatorTranslationForm`, `TransportTransferEnvelopeForm`, `TransportVerifiedOutputForm`, `TransportStageOperationPlan`, `AdmittedTransportStagePlanParams`, `TransportStagePlanParams`, `TransportHolderOperationScope`, `AdmittedTransportHolderScopeParams`, `TransportHolderScope`, `AdmittedTransportDeclarationParams`, and `TransportDeclaration`):
+//! - `BRANCH-CLOSED-SET-ORDER@v2`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice. Dependency: none. Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
 //!
 //! Branches (`#[cfg(any(test, feature = "test-support"))]` multi-sample seeded form builders, boundary-sample batch emitters, persisted regression fixtures, and shrinking malformed or out-of-bound generators):
 //! - `BRANCH-DECLARATION-FORM-SAMPLES-PASS-RECEIPT`: Condition: `arb_swarm_object_target_for_form`, `arb_swarm_object_target`, `arb_transport_transfer_envelope_for_form`, `arb_transport_transfer_envelope`, `arb_transport_family_output_for_form`, `arb_transport_family_output`, `arb_transport_family_output_for_envelope`, `build_transport_transfer_envelope_form_samples`, or `build_transport_family_output_form_samples` emits target, transfer-envelope, or family-output samples across closed form descriptors, exact declared bounds (`0`-byte `EmptyObjectRootLeaf`, single-piece, `MAX_TRANSPORT_LOCATOR_SET_COUNT`, `MAX_TRANSPORT_CANDIDATE_PEERS`, `MAX_TRANSPORT_PIECE_BATCH_COUNT`, `MAX_VERIFIED_SLICES_PER_PIECE`, and `MAX_TRANSPORT_PIECE_PAYLOAD_BYTES`), and seeded interior ranges.
@@ -374,9 +334,25 @@ mod mock_declaration;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_envelopes;
 #[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_outputs;
+#[cfg(any(test, feature = "test-support"))]
 mod mock_outputs;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_pieces_and_translation;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_regressions;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_seeding_and_fingerprint;
 mod outputs_and_fingerprint;
@@ -396,6 +372,8 @@ mod test_envelopes_and_outputs;
 #[cfg(test)]
 mod test_error;
 #[cfg(test)]
+mod test_form_conformance;
+#[cfg(test)]
 mod test_forms_and_order;
 #[cfg(test)]
 mod test_outputs_and_fingerprint;
@@ -410,24 +388,28 @@ pub use self::interface::{
     MAX_TRANSPORT_PIECE_BATCH_COUNT, MAX_TRANSPORT_PIECE_PAYLOAD_BYTES,
     MAX_VERIFIED_SLICES_PER_PIECE, TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,
     TransportCapabilityField, TransportCapabilityFieldAdmissionReturn,
-    TransportCrashRepetitionPolicy, TransportCrashRepetitionPolicyAdmissionReturn, TransportDomain,
-    TransportDomainAdmissionReturn, TransportFieldOrigin, TransportFinalityProfile,
-    TransportFinalityProfileAdmissionReturn, TransportIdentifier,
-    TransportIdentifierAdmissionReturn, TransportInputSlot, TransportInputSlotAdmissionReturn,
-    TransportLocatorTranslationForm, TransportObjectKind, TransportObjectKindAdmissionReturn,
-    TransportObjectTargetForm, TransportOperationKind, TransportOperationKindAdmissionReturn,
-    TransportOutputFieldInheritance, TransportPieceVerificationAuthority,
-    TransportPieceVerificationAuthorityAdmissionReturn, TransportPostAdmissionRefusalCapability,
+    TransportCrashRepetitionPolicy, TransportCrashRepetitionPolicyAdmissionReturn,
+    TransportDialingOperationKind, TransportDialingOperationKindAdmissionReturn,
+    TransportDialingOperationNarrowing, TransportDomain, TransportDomainAdmissionReturn,
+    TransportFieldOrigin, TransportFinalityProfile, TransportFinalityProfileAdmissionReturn,
+    TransportIdentifier, TransportIdentifierAdmissionReturn, TransportInputSlot,
+    TransportInputSlotAdmissionReturn, TransportLocatorTranslationForm, TransportObjectKind,
+    TransportObjectKindAdmissionReturn, TransportObjectTargetForm, TransportOperationKind,
+    TransportOperationKindAdmissionReturn, TransportOutputFieldInheritance,
+    TransportPeerDialPolicy, TransportPeerDialPolicyAdmissionReturn,
+    TransportPieceVerificationAuthority, TransportPieceVerificationAuthorityAdmissionReturn,
+    TransportPostAdmissionRefusalCapability,
     TransportPostAdmissionRefusalCapabilityAdmissionReturn, TransportSlotRelation,
     TransportSlotRelationAdmissionReturn, TransportTransferEnvelopeForm,
     TransportVerifiedOutputForm,
 };
 pub use self::interface_declaration::{
-    TransportDeclaration, TransportDeclarationConstructorParams, TransportDeclarationError,
-    TransportDeclarationTryNewReturn, TransportExecutionContext, TransportHolderScope,
-    TransportHolderScopeConstructorParams, TransportHolderScopeTryNewReturn,
-    TransportStagePlanParams, TransportStagePlanParamsConstructorParams,
-    TransportStagePlanParamsTryNewReturn,
+    AdmittedTransportDeclarationParams, AdmittedTransportHolderScopeParams,
+    AdmittedTransportStagePlanParams, TransportDeclaration, TransportDeclarationConstructorParams,
+    TransportDeclarationError, TransportDeclarationTryNewReturn, TransportExecutionContext,
+    TransportHolderOperationScope, TransportHolderScope, TransportHolderScopeConstructorParams,
+    TransportHolderScopeTryNewReturn, TransportStageOperationPlan, TransportStagePlanParams,
+    TransportStagePlanParamsConstructorParams, TransportStagePlanParamsTryNewReturn,
 };
 pub use self::interface_envelopes::{
     ObjectSeedingEnvelopeConstructorParams, ObjectSeedingEnvelopeTryNewReturn,
@@ -476,10 +458,13 @@ pub use self::mock::{
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_declaration::{
-    TransportDeclarationConstructorParamsOverrides, TransportDeclarationOverrides,
-    TransportExecutionContextOverrides, TransportHolderScopeConstructorParamsOverrides,
-    TransportHolderScopeOverrides, TransportStagePlanParamsConstructorParamsOverrides,
-    TransportStagePlanParamsOverrides, build_transport_declaration,
+    AdmittedTransportDeclarationParamsOverrides, AdmittedTransportHolderScopeParamsOverrides,
+    AdmittedTransportStagePlanParamsOverrides, TransportDeclarationConstructorParamsOverrides,
+    TransportDeclarationOverrides, TransportExecutionContextOverrides,
+    TransportHolderScopeConstructorParamsOverrides, TransportHolderScopeOverrides,
+    TransportStagePlanParamsConstructorParamsOverrides, TransportStagePlanParamsOverrides,
+    build_admitted_transport_declaration_params, build_admitted_transport_holder_scope_params,
+    build_admitted_transport_stage_plan_params, build_transport_declaration,
     build_transport_declaration_constructor_params, build_transport_execution_context,
     build_transport_holder_scope, build_transport_holder_scope_constructor_params,
     build_transport_stage_plan_params, build_transport_stage_plan_params_constructor_params,
@@ -497,6 +482,16 @@ pub use self::mock_envelopes::{
     build_root_to_locator_translation_envelope_view,
     build_validate_piece_acquisition_envelope_params,
     build_validate_root_to_locator_envelope_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_swarm_object_target_for_form, arb_malformed_transport_transfer_envelope,
+    arb_malformed_transport_transfer_envelope_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed_outputs::{
+    arb_malformed_transport_family_output, arb_malformed_transport_family_output_for_form,
+    arb_mismatched_transport_output_for_envelope,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_outputs::{
@@ -531,6 +526,24 @@ pub use self::mock_pieces_and_translation::{
     build_validate_verified_piece_batch_params, build_validate_verified_transport_piece_params,
     build_verified_transport_piece, build_verified_transport_piece_constructor_params,
     build_verified_transport_piece_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    TransportFamilyOutputOverrides, TransportFormSampleParams, TransportFormSampleParamsOverrides,
+    TransportTransferEnvelopeOverrides, arb_swarm_object_target, arb_swarm_object_target_for_form,
+    arb_transport_transfer_envelope, arb_transport_transfer_envelope_for_form,
+    build_transport_family_output, build_transport_form_sample_params,
+    build_transport_transfer_envelope, build_transport_transfer_envelope_form_samples,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_outputs::{
+    arb_transport_family_output, arb_transport_family_output_for_envelope,
+    arb_transport_family_output_for_form, build_transport_family_output_form_samples,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_regressions::{
+    malformed_transport_family_output_regression_fixtures,
+    malformed_transport_transfer_envelope_regression_fixtures,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_seeding_and_fingerprint::{

@@ -41,7 +41,7 @@ fn deterministic_runner(seed_byte: u8) -> TestRunner {
     )
 }
 
-/// Covers: SW-01, SW-06, BRANCH-PIECE-TARGET-OR-INDEX-REFUSAL
+/// Covers: SW-01@v2, SW-06@v2, BRANCH-PIECE-TARGET-OR-INDEX-REFUSAL
 /// Contract: VerifiedTransportPiece::try_new and validate_receipt refuse targets failing expected_target_form and refuse piece_index >= piece_count.
 /// Arrange: constructor params with mismatched expected_target_form, constructor params with out-of-range piece_index 5 on a 2-piece target, and a valid piece validated against a mismatched expected_target_form.
 /// Act: invoke VerifiedTransportPiece::try_new and validate_receipt.
@@ -110,7 +110,7 @@ fn verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piec
     );
 } // verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piece_index
 
-/// Covers: SW-01, SW-06, BRANCH-PIECE-SLICE-COUNT-OUT-OF-BOUNDS
+/// Covers: SW-01@v2, SW-06@v2, BRANCH-PIECE-SLICE-COUNT-OUT-OF-BOUNDS
 /// Contract: VerifiedTransportPiece::try_new rejects empty verified_slices and vectors exceeding MAX_VERIFIED_SLICES_PER_PIECE (16).
 /// Arrange: constructor params with 0 verified slices and constructor params with 17 verified slices.
 /// Act: invoke VerifiedTransportPiece::try_new on both slice vectors.
@@ -154,7 +154,7 @@ fn verified_transport_piece_refuses_empty_and_oversized_slice_vectors() {
     );
 } // verified_transport_piece_refuses_empty_and_oversized_slice_vectors
 
-/// Covers: SW-01, EC-02, BRANCH-PIECE-SLICE-DECODE-OR-ROOT-REFUSAL
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-PIECE-SLICE-DECODE-OR-ROOT-REFUSAL
 /// Contract: VerifiedTransportPiece::try_new refuses malformed MerkleVerifiedSliceProduct frames and slices disagreeing with target on MerkleRoot or total_byte_length.
 /// Arrange: a malformed MerkleVerifiedSliceProduct from protocol_products, a slice committed to a different MerkleRoot, and a slice committed to a different total_byte_length.
 /// Act: invoke VerifiedTransportPiece::try_new on each slice vector.
@@ -286,7 +286,7 @@ fn verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagree
     );
 } // verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagreements
 
-/// Covers: SW-01, SW-06, BRANCH-PIECE-SLICE-WINDOW-OR-SPAN-REFUSAL, BRANCH-PIECE-VALID-AND-REASSEMBLE
+/// Covers: SW-01@v2, SW-06@v2, BRANCH-PIECE-SLICE-WINDOW-OR-SPAN-REFUSAL, BRANCH-PIECE-VALID-AND-REASSEMBLE
 /// Contract: VerifiedTransportPiece refuses gapped, overlapping, wrong-offset, or incomplete slice windows and validates and reassembles contiguous multi-slice piece payloads in exact slice order.
 /// Arrange: gapped and incomplete 4 KiB slices on a 16 KiB piece, plus four contiguous 4 KiB slices with distinct fill bytes [0x10, 0x20, 0x30, 0x40] covering piece 1 (offset 16_384..32_768).
 /// Act: invoke VerifiedTransportPiece::try_new, validate_receipt, and reassemble_verified_bytes.

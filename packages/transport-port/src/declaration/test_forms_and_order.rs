@@ -15,21 +15,26 @@ use protocol_products::swarm_locators::{
 };
 
 use super::{
-    SwarmObjectIdentity, SwarmObjectTargetOverrides, TransportCapabilityField,
-    TransportCrashRepetitionPolicy, TransportDeclarationOverrides, TransportDomain,
-    TransportFieldOrigin, TransportFinalityProfile, TransportHolderScopeOverrides,
-    TransportIdentifier, TransportInputSlot, TransportLocatorTranslationForm,
-    TransportLocatorTranslationFormOverrides, TransportObjectKind, TransportObjectTargetForm,
-    TransportObjectTargetFormOverrides, TransportOperationKind, TransportOutputFieldInheritance,
-    TransportOutputFieldInheritanceOverrides, TransportPieceVerificationAuthority,
-    TransportPostAdmissionRefusalCapability, TransportSlotRelation,
+    AdmittedTransportDeclarationParamsOverrides, AdmittedTransportHolderScopeParamsOverrides,
+    AdmittedTransportStagePlanParamsOverrides, SwarmObjectIdentity, SwarmObjectTargetOverrides,
+    TransportCapabilityField, TransportCrashRepetitionPolicy, TransportDeclarationOverrides,
+    TransportDialingOperationKind, TransportDialingOperationNarrowing, TransportDomain,
+    TransportFieldOrigin, TransportFinalityProfile, TransportHolderOperationScope,
+    TransportHolderScopeOverrides, TransportIdentifier, TransportInputSlot,
+    TransportLocatorTranslationForm, TransportLocatorTranslationFormOverrides, TransportObjectKind,
+    TransportObjectTargetForm, TransportObjectTargetFormOverrides, TransportOperationKind,
+    TransportOutputFieldInheritance, TransportOutputFieldInheritanceOverrides,
+    TransportPeerDialPolicy, TransportPieceVerificationAuthority,
+    TransportPostAdmissionRefusalCapability, TransportSlotRelation, TransportStageOperationPlan,
     TransportStagePlanParamsOverrides, TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
-    build_swarm_object_target, build_transport_declaration, build_transport_holder_scope,
+    build_admitted_transport_declaration_params, build_admitted_transport_holder_scope_params,
+    build_admitted_transport_stage_plan_params, build_swarm_object_target,
+    build_transport_declaration, build_transport_holder_scope,
     build_transport_locator_translation_form, build_transport_object_target_form,
     build_transport_output_field_inheritance, build_transport_stage_plan_params,
 };
 
-/// Covers: SW-01, EC-02, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION
 /// Contract: TransportObjectTargetForm, TransportLocatorTranslationForm, TransportTransferEnvelopeForm, TransportVerifiedOutputForm, and SwarmObjectIdentity deterministically project slot form descriptors and kinds across all closed variants.
 /// Arrange: all 96 TransportObjectTargetForm::ALL variants, all 384 TransportLocatorTranslationForm::ALL variants, all three TransportTransferEnvelopeForm arms, all 1_152 TransportVerifiedOutputForm::ALL variants, and all three SwarmObjectIdentity variants.
 /// Act: query slot projections and operation/object kinds across every closed form combination.
@@ -182,7 +187,7 @@ fn form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_comb
     );
 } // form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_combinations
 
-/// Covers: SW-01, SW-06, BRANCH-OUTPUT-FORM-INHERITANCE
+/// Covers: SW-01@v2, SW-06@v2, BRANCH-OUTPUT-FORM-INHERITANCE
 /// Contract: TransportLocatorTranslationForm::field_inheritance and TransportVerifiedOutputForm::field_inheritance bind target properties to ObjectTarget and bind locator properties to StagePlanParams on LocatorTranslation or SwarmLocators on VerifiedPieceBatch and StagedSeedReceipt.
 /// Arrange: a TransportLocatorTranslationForm and all three TransportVerifiedOutputForm arms.
 /// Act: invoke field_inheritance on each output form descriptor.
@@ -260,15 +265,99 @@ fn assert_all_strictly_ascending<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
     assert_eq!(round_tripped, all);
 }
 
-/// Covers: SW-01, SW-06, EC-02, BRANCH-CLOSED-SET-ORDER
-/// Contract: derived Ord across all eleven identifier enums, TransportFieldOrigin, TransportOutputFieldInheritance, TransportObjectTargetForm::ALL, TransportLocatorTranslationForm::ALL, TransportTransferEnvelopeForm, TransportVerifiedOutputForm::ALL, TransportStagePlanParams, TransportHolderScope, and TransportDeclaration is strictly ascending and reproducible in BTreeSet.
-/// Arrange: ALL slices for every unparameterized and enumerated closed set plus ordered variants/field variations for parameterized closed sets.
+fn assert_cloned_strictly_ascending<T: Clone + Ord + std::fmt::Debug>(items: &[T]) {
+    for pair in items.windows(2) {
+        assert!(pair[0] < pair[1], "expected {:?} < {:?}", pair[0], pair[1]);
+    }
+    let collected: BTreeSet<T> = items.iter().rev().cloned().collect();
+    let round_tripped: Vec<T> = collected.into_iter().collect();
+    assert_eq!(round_tripped, items);
+}
+
+/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-CLOSED-SET-ORDER@v2
+/// Contract: derived Ord across all thirteen identifier enums, TransportDialingOperationNarrowing, TransportFieldOrigin, TransportOutputFieldInheritance, TransportObjectTargetForm::ALL, TransportLocatorTranslationForm::ALL, TransportTransferEnvelopeForm, TransportVerifiedOutputForm::ALL, TransportStageOperationPlan, AdmittedTransportStagePlanParams, TransportStagePlanParams, TransportHolderOperationScope, AdmittedTransportHolderScopeParams, TransportHolderScope, AdmittedTransportDeclarationParams, and TransportDeclaration is strictly ascending and reproducible in BTreeSet.
+/// Arrange: ALL slices for every unparameterized and enumerated closed set plus ordered variants and single-field variations for parameterized closed-set and parameter types.
 /// Act: compare adjacent ALL elements under Ord, round-trip reversed slices through BTreeSet, and compare parameterized closed-set variants and single-field variations.
-/// Assert: every ALL slice is strictly ascending and BTreeSet round-trips reproduce exact canonical order.
+/// Assert: every ALL slice and ordered sequence is strictly ascending and BTreeSet round-trips reproduce exact canonical order.
 #[test]
 fn closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_types() {
     // Arrange
     let f0 = build_transport_object_target_form(Default::default());
+    let narrowing_variants = [
+        TransportDialingOperationNarrowing::TranslationOnly(
+            TransportOperationKind::TranslateRootToLocator,
+        ),
+        TransportDialingOperationNarrowing::Dialing(
+            TransportDialingOperationKind::AcquireVerifiedPieces,
+        ),
+        TransportDialingOperationNarrowing::Dialing(
+            TransportDialingOperationKind::StageVerifiedObjectForSeeding,
+        ),
+    ];
+    let op_plan_variants = [
+        TransportStageOperationPlan::TranslateRootToLocator,
+        TransportStageOperationPlan::Dialing {
+            operation_kind: TransportDialingOperationKind::AcquireVerifiedPieces,
+            peer_dial_policy: TransportPeerDialPolicy::LocalNetworkAdmitted,
+        },
+        TransportStageOperationPlan::Dialing {
+            operation_kind: TransportDialingOperationKind::AcquireVerifiedPieces,
+            peer_dial_policy: TransportPeerDialPolicy::GlobalUnicastAdmitted,
+        },
+        TransportStageOperationPlan::Dialing {
+            operation_kind: TransportDialingOperationKind::StageVerifiedObjectForSeeding,
+            peer_dial_policy: TransportPeerDialPolicy::LocalNetworkAdmitted,
+        },
+    ];
+    let admitted_plan_variants = [
+        build_admitted_transport_stage_plan_params(AdmittedTransportStagePlanParamsOverrides {
+            operation_plan: Some(TransportStageOperationPlan::TranslateRootToLocator),
+            ..Default::default()
+        }),
+        build_admitted_transport_stage_plan_params(AdmittedTransportStagePlanParamsOverrides {
+            locator_kind: Some(SwarmLocatorKind::BitTorrentV1),
+            ..Default::default()
+        }),
+        build_admitted_transport_stage_plan_params(AdmittedTransportStagePlanParamsOverrides {
+            locator_kind: Some(SwarmLocatorKind::MerkleStreamNative),
+            ..Default::default()
+        }),
+    ];
+    let holder_op_scope_variants = [
+        TransportHolderOperationScope::TranslationOnly,
+        TransportHolderOperationScope::Dialing {
+            first_dialing_operation: TransportDialingOperationKind::AcquireVerifiedPieces,
+            additional_operations: BTreeSet::new(),
+            first_peer_dial_policy: TransportPeerDialPolicy::LocalNetworkAdmitted,
+            additional_peer_dial_policies: BTreeSet::new(),
+        },
+        TransportHolderOperationScope::Dialing {
+            first_dialing_operation: TransportDialingOperationKind::AcquireVerifiedPieces,
+            additional_operations: BTreeSet::new(),
+            first_peer_dial_policy: TransportPeerDialPolicy::GlobalUnicastAdmitted,
+            additional_peer_dial_policies: BTreeSet::new(),
+        },
+        TransportHolderOperationScope::Dialing {
+            first_dialing_operation: TransportDialingOperationKind::StageVerifiedObjectForSeeding,
+            additional_operations: BTreeSet::new(),
+            first_peer_dial_policy: TransportPeerDialPolicy::LocalNetworkAdmitted,
+            additional_peer_dial_policies: BTreeSet::new(),
+        },
+    ];
+    let admitted_scope_variants = [
+        build_admitted_transport_holder_scope_params(AdmittedTransportHolderScopeParamsOverrides {
+            operation_scope: Some(TransportHolderOperationScope::TranslationOnly),
+            ..Default::default()
+        }),
+        build_admitted_transport_holder_scope_params(Default::default()),
+    ];
+    let admitted_decl_variants = [
+        build_admitted_transport_declaration_params(AdmittedTransportDeclarationParamsOverrides {
+            additional_locator_kinds: Some(BTreeSet::new()),
+            ..Default::default()
+        }),
+        build_admitted_transport_declaration_params(Default::default()),
+    ];
     let env_variants = [
         TransportTransferEnvelopeForm::TranslateRootToLocator {
             target_form: f0,
@@ -330,6 +419,16 @@ fn closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_type
         ..Default::default()
     });
     let decl_b = build_transport_declaration(Default::default());
+    let sample_a =
+        super::build_transport_form_sample_params(super::TransportFormSampleParamsOverrides {
+            seed: Some([0x10_u8; 32]),
+            samples_per_form: Some(1),
+        });
+    let sample_b =
+        super::build_transport_form_sample_params(super::TransportFormSampleParamsOverrides {
+            seed: Some([0x10_u8; 32]),
+            samples_per_form: Some(2),
+        });
 
     // Act
     assert_all_strictly_ascending(&TransportDomain::ALL);
@@ -343,9 +442,17 @@ fn closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_type
     assert_all_strictly_ascending(&TransportCrashRepetitionPolicy::ALL);
     assert_all_strictly_ascending(&TransportPostAdmissionRefusalCapability::ALL);
     assert_all_strictly_ascending(&TransportCapabilityField::ALL);
+    assert_all_strictly_ascending(&TransportPeerDialPolicy::ALL);
+    assert_all_strictly_ascending(&TransportDialingOperationKind::ALL);
     assert_all_strictly_ascending(&TransportObjectTargetForm::ALL);
     assert_all_strictly_ascending(&TransportLocatorTranslationForm::ALL);
     assert_all_strictly_ascending(&TransportVerifiedOutputForm::ALL);
+    assert_all_strictly_ascending(&narrowing_variants);
+    assert_all_strictly_ascending(&op_plan_variants);
+    assert_all_strictly_ascending(&admitted_plan_variants);
+    assert_cloned_strictly_ascending(&holder_op_scope_variants);
+    assert_cloned_strictly_ascending(&admitted_scope_variants);
+    assert_cloned_strictly_ascending(&admitted_decl_variants);
     assert_all_strictly_ascending(&env_variants);
     assert_all_strictly_ascending(&origin_variants);
 
@@ -354,4 +461,5 @@ fn closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_type
     assert!(plan_a < plan_b);
     assert!(scope_a < scope_b);
     assert!(decl_a < decl_b);
+    assert!(sample_a < sample_b);
 } // closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_types

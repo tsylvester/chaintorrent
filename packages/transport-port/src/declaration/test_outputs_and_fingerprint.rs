@@ -44,7 +44,7 @@ use super::{
     build_verified_seed_staging_output_constructor_params, build_verified_transport_piece,
 };
 
-/// Covers: SW-01, SW-06, EC-02, BRANCH-UNIFIED-ENVELOPE-VALIDATE-MISMATCH, BRANCH-UNIFIED-ENVELOPE-VALIDATE-DELEGATE, BRANCH-ENVELOPE-FINGERPRINT-SECRET-ERROR, BRANCH-ENVELOPE-FINGERPRINT-PRIMITIVE-OR-SUCCESS
+/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-UNIFIED-ENVELOPE-VALIDATE-MISMATCH, BRANCH-UNIFIED-ENVELOPE-VALIDATE-DELEGATE, BRANCH-ENVELOPE-FINGERPRINT-SECRET-ERROR, BRANCH-ENVELOPE-FINGERPRINT-PRIMITIVE-OR-SUCCESS
 /// Contract: TransportTransferEnvelope checks accepted_form, delegates receipt validation across all three arms, and computes deterministic domain-separated KMAC256 InputFingerprints propagating SecretWrapperError and IdempotencyPrimitiveError intact.
 /// Arrange: TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding unified envelopes, a 32-byte SecretWrapper, an empty digest key, and a valid 32-byte digest key.
 /// Act: invoke form, operation_kind, target, validate_receipt, and compute_envelope_fingerprint across valid and invalid keys with and without secret_context.
@@ -215,7 +215,7 @@ fn unified_transfer_envelope_validates_form_delegates_receipts_and_computes_secr
     assert_ne!(fp_seed_secret_a, fp_seed_secret_b);
 } // unified_transfer_envelope_validates_form_delegates_receipts_and_computes_secret_safe_fingerprints
 
-/// Covers: SW-01, SW-06, EC-02, BRANCH-ACQUISITION-OUTPUT-REFUSAL, BRANCH-ACQUISITION-OUTPUT-VALID
+/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-ACQUISITION-OUTPUT-REFUSAL, BRANCH-ACQUISITION-OUTPUT-VALID
 /// Contract: VerifiedPieceAcquisitionOutput enforces VerifiedPieceBatch form, locator binding, remaining_unfetched_piece_count bounds, and exact request target, active_locator membership, and delivered PieceAcquisitionSelection matching.
 /// Arrange: valid request and acquisition output alongside wrong-form, wrong-target-bound active_locator, excessive remaining_unfetched_piece_count, wrong-target output, unrequested active_locator, and wrong-piece-index output.
 /// Act: invoke VerifiedPieceAcquisitionOutput::try_new, validate_receipt, and validate_against_request.
@@ -386,7 +386,7 @@ fn verified_piece_acquisition_output_enforces_receipt_bounds_and_request_selecti
     assert_eq!(valid_against_req.remaining_unfetched_piece_count, 1);
 } // verified_piece_acquisition_output_enforces_receipt_bounds_and_request_selection_matching
 
-/// Covers: SW-01, SW-06, BRANCH-SEED-STAGING-OUTPUT-REFUSAL, BRANCH-SEED-STAGING-OUTPUT-VALID, BRANCH-FAMILY-OUTPUT-VALIDATE
+/// Covers: SW-01@v2, SW-06@v2, BRANCH-SEED-STAGING-OUTPUT-REFUSAL, BRANCH-SEED-STAGING-OUTPUT-VALID, BRANCH-FAMILY-OUTPUT-VALIDATE
 /// Contract: VerifiedSeedStagingOutput enforces StagedSeedReceipt form, locator bounds, staged_piece_count <= piece_count, complete_object_staged consistency, and request relation checks, and TransportFamilyOutput validates and delegates all three output arms.
 /// Arrange: valid seeding request (2 pieces) and valid outputs alongside wrong-form, empty registered_locators, staged_piece_count > piece_count, inconsistent complete_object_staged flag, mismatched registered_locators, staged_piece_count < delivered, and all three TransportFamilyOutput arms.
 /// Act: invoke VerifiedSeedStagingOutput::try_new, validate_receipt, validate_against_request, and TransportFamilyOutput::validate_receipt.

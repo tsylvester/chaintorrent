@@ -5,15 +5,16 @@
 use std::collections::BTreeSet;
 
 use protocol_products::merkle_commitment::MerkleObjectRole;
-use protocol_products::swarm_locators::SwarmLocatorScope;
+use protocol_products::swarm_locators::{CandidatePeerPolicy, SwarmLocatorScope};
 
 use super::{
     MAX_TRANSPORT_CANDIDATE_PEERS, MAX_TRANSPORT_LOCATOR_SET_COUNT,
     MAX_TRANSPORT_PIECE_BATCH_COUNT, MAX_TRANSPORT_PIECE_PAYLOAD_BYTES,
     MAX_VERIFIED_SLICES_PER_PIECE, TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,
     TransportCapabilityField, TransportCrashRepetitionPolicy, TransportDeclarationError,
-    TransportDomain, TransportFinalityProfile, TransportIdentifier, TransportInputSlot,
-    TransportObjectKind, TransportOperationKind, TransportPieceVerificationAuthority,
+    TransportDialingOperationKind, TransportDialingOperationNarrowing, TransportDomain,
+    TransportFinalityProfile, TransportIdentifier, TransportInputSlot, TransportObjectKind,
+    TransportOperationKind, TransportPeerDialPolicy, TransportPieceVerificationAuthority,
     TransportPostAdmissionRefusalCapability, TransportSlotRelation,
 };
 
@@ -23,8 +24,8 @@ fn assert_closed_identifier_surface<T>(
     expected_names: &[&'static str],
     name_of: fn(T) -> &'static str,
     code_of: fn(T) -> u8,
-    admit_name: fn(&str) -> Result<T, TransportDeclarationError>,
-    admit_code: fn(u8) -> Result<T, TransportDeclarationError>,
+    admit_name: fn(&str) -> super::interface_declaration::InternalAdmissionReturn<T>,
+    admit_code: fn(u8) -> super::interface_declaration::InternalAdmissionReturn<T>,
 ) where
     T: Copy
         + Eq
@@ -54,9 +55,9 @@ fn assert_closed_identifier_surface<T>(
     let _ = expected_domain;
 }
 
-/// Covers: SW-01, SW-06, EC-02, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
 /// Contract: every closed identifier enum in declaration maps ALL variants to distinct snake-case spellings and ascending nonzero wire codes that round-trip try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
-/// Arrange: ALL arrays and expected canonical spellings across all eleven closed identifier enums plus declared bounds constants.
+/// Arrange: ALL arrays and expected canonical spellings across all thirteen closed identifier enums plus declared bounds constants.
 /// Act: query name, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> over every variant.
 /// Assert: every variant matches its declared spelling and 1..=N wire code, 0_u8 is unmapped, and all bounds constants match specifications.
 #[test]
@@ -75,6 +76,8 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
         "crash_repetition_policy",
         "post_admission_refusal_capability",
         "capability_field",
+        "peer_dial_policy",
+        "dialing_operation_kind",
     ];
     let capability_field_names = [
         "allowed_operations",
@@ -212,6 +215,27 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
         TransportCapabilityField::try_from_name,
         TransportCapabilityField::try_from_wire_code,
     );
+    assert_closed_identifier_surface(
+        &TransportPeerDialPolicy::ALL,
+        TransportDomain::PeerDialPolicy,
+        &["local_network_admitted", "global_unicast_admitted"],
+        TransportPeerDialPolicy::name,
+        TransportPeerDialPolicy::wire_code,
+        TransportPeerDialPolicy::try_from_name,
+        TransportPeerDialPolicy::try_from_wire_code,
+    );
+    assert_closed_identifier_surface(
+        &TransportDialingOperationKind::ALL,
+        TransportDomain::DialingOperationKind,
+        &[
+            "acquire_verified_pieces",
+            "stage_verified_object_for_seeding",
+        ],
+        TransportDialingOperationKind::name,
+        TransportDialingOperationKind::wire_code,
+        TransportDialingOperationKind::try_from_name,
+        TransportDialingOperationKind::try_from_wire_code,
+    );
 
     // Assert
     assert_eq!(MAX_TRANSPORT_LOCATOR_SET_COUNT, 8);
@@ -226,10 +250,10 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
     assert_eq!(TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION.len(), 39);
 } // closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions
 
-/// Covers: SW-01, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: SW-01@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
 /// Contract: every closed identifier enum refuses unrecognized spellings with UnknownIdentifierName and refuses 0_u8 and out-of-range wire codes with UnknownWireCode.
-/// Arrange: unrecognized text "unknown_variant" and wire codes 0_u8 and u8::MAX across all eleven closed identifier domains.
-/// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across all eleven enums.
+/// Arrange: unrecognized text "unknown_variant" and wire codes 0_u8 and out-of-range codes across all thirteen closed identifier domains.
+/// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across all thirteen enums.
 /// Assert: every call returns Err(UnknownIdentifierName) or Err(UnknownWireCode) naming the exact owning TransportDomain.
 #[test]
 fn closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes() {
@@ -256,8 +280,11 @@ fn closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes()
     let crash_name_res = TransportCrashRepetitionPolicy::try_from_name(bad_name);
     let ref_name_res = TransportPostAdmissionRefusalCapability::try_from_name(bad_name);
     let cap_name_res = TransportCapabilityField::try_from_name(bad_name);
+    let dial_policy_name_res = TransportPeerDialPolicy::try_from(bad_name);
+    let dialing_op_name_res = TransportDialingOperationKind::try_from_name(bad_name);
 
     let domain_zero_res = TransportDomain::try_from_wire_code(0_u8);
+    let domain_high_res = TransportDomain::try_from_wire_code(14_u8);
     let id_high_res = TransportIdentifier::try_from(2_u8);
     let obj_zero_res = TransportObjectKind::try_from_wire_code(0_u8);
     let op_high_res = TransportOperationKind::try_from_wire_code(4_u8);
@@ -268,6 +295,10 @@ fn closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes()
     let crash_high_res = TransportCrashRepetitionPolicy::try_from_wire_code(99_u8);
     let ref_zero_res = TransportPostAdmissionRefusalCapability::try_from_wire_code(0_u8);
     let cap_high_res = TransportCapabilityField::try_from_wire_code(14_u8);
+    let dial_policy_zero_res = TransportPeerDialPolicy::try_from_wire_code(0_u8);
+    let dial_policy_high_res = TransportPeerDialPolicy::try_from(3_u8);
+    let dialing_op_zero_res = TransportDialingOperationKind::try_from_wire_code(0_u8);
+    let dialing_op_high_res = TransportDialingOperationKind::try_from(3_u8);
 
     // Assert
     assert_eq!(
@@ -370,12 +401,46 @@ fn closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes()
         cap_high_res,
         Err(expected_code_err(TransportDomain::CapabilityField, 14_u8))
     );
+    assert_eq!(
+        dial_policy_name_res,
+        Err(expected_name_err(TransportDomain::PeerDialPolicy))
+    );
+    assert_eq!(
+        dialing_op_name_res,
+        Err(expected_name_err(TransportDomain::DialingOperationKind))
+    );
+    assert_eq!(
+        domain_high_res,
+        Err(expected_code_err(TransportDomain::Domain, 14_u8))
+    );
+    assert_eq!(
+        dial_policy_zero_res,
+        Err(expected_code_err(TransportDomain::PeerDialPolicy, 0_u8))
+    );
+    assert_eq!(
+        dial_policy_high_res,
+        Err(expected_code_err(TransportDomain::PeerDialPolicy, 3_u8))
+    );
+    assert_eq!(
+        dialing_op_zero_res,
+        Err(expected_code_err(
+            TransportDomain::DialingOperationKind,
+            0_u8
+        ))
+    );
+    assert_eq!(
+        dialing_op_high_res,
+        Err(expected_code_err(
+            TransportDomain::DialingOperationKind,
+            3_u8
+        ))
+    );
 } // closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes
 
-/// Covers: SW-01, SW-06, EC-02, BRANCH-IDENTIFIER-DOMAIN-PROJECTION
-/// Contract: closed identifier domain projections map TransportObjectKind onto MerkleObjectRole and SwarmLocatorScope, TransportOperationKind onto uses_network_peers, TransportFinalityProfile onto performs_irreversible_side_effect, and TransportPostAdmissionRefusalCapability onto can_raise_post_admission_refusal.
-/// Arrange: all variants of TransportObjectKind, TransportOperationKind, TransportFinalityProfile, and TransportPostAdmissionRefusalCapability.
-/// Act: invoke merkle_object_role, locator_scope, uses_network_peers, performs_irreversible_side_effect, and can_raise_post_admission_refusal.
+/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2
+/// Contract: closed identifier domain projections map TransportObjectKind onto MerkleObjectRole and SwarmLocatorScope, TransportOperationKind onto uses_network_peers, TransportFinalityProfile onto performs_irreversible_side_effect, TransportPostAdmissionRefusalCapability onto can_raise_post_admission_refusal, TransportPeerDialPolicy onto bogon-filtered CandidatePeerPolicy, and TransportDialingOperationKind onto network TransportOperationKind.
+/// Arrange: all variants of TransportObjectKind, TransportOperationKind, TransportFinalityProfile, TransportPostAdmissionRefusalCapability, TransportPeerDialPolicy, and TransportDialingOperationKind.
+/// Act: invoke merkle_object_role, locator_scope, uses_network_peers, performs_irreversible_side_effect, can_raise_post_admission_refusal, into_candidate_peer_policy, and into_operation_kind.
 /// Assert: each variant returns its exact declared domain projection.
 #[test]
 fn closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal()
@@ -385,6 +450,8 @@ fn closed_identifier_domain_projections_map_object_roles_scopes_network_usage_fi
     let ops = TransportOperationKind::ALL;
     let finality = TransportFinalityProfile::NonIrreversible;
     let refusal = TransportPostAdmissionRefusalCapability::CanRaiseValueOrPreEffectFailure;
+    let dial_policies = TransportPeerDialPolicy::ALL;
+    let dialing_ops = TransportDialingOperationKind::ALL;
 
     // Act
     let roles: Vec<MerkleObjectRole> = kinds.iter().map(|k| k.merkle_object_role()).collect();
@@ -392,6 +459,14 @@ fn closed_identifier_domain_projections_map_object_roles_scopes_network_usage_fi
     let peer_usage: Vec<bool> = ops.iter().map(|o| o.uses_network_peers()).collect();
     let irreversible = finality.performs_irreversible_side_effect();
     let can_refuse = refusal.can_raise_post_admission_refusal();
+    let candidate_policies: Vec<CandidatePeerPolicy> = dial_policies
+        .iter()
+        .map(|p| p.into_candidate_peer_policy())
+        .collect();
+    let projected_ops: Vec<TransportOperationKind> = dialing_ops
+        .iter()
+        .map(|o| o.into_operation_kind())
+        .collect();
 
     // Assert
     assert_eq!(
@@ -413,4 +488,59 @@ fn closed_identifier_domain_projections_map_object_roles_scopes_network_usage_fi
     assert_eq!(peer_usage, vec![false, true, true]);
     assert!(!irreversible);
     assert!(can_refuse);
+    assert_eq!(
+        candidate_policies,
+        vec![
+            CandidatePeerPolicy::LocalNetworkAdmitted,
+            CandidatePeerPolicy::GlobalUnicastAdmitted,
+        ]
+    );
+    assert_eq!(
+        projected_ops,
+        vec![
+            TransportOperationKind::AcquireVerifiedPieces,
+            TransportOperationKind::StageVerifiedObjectForSeeding,
+        ]
+    );
 } // closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal
+
+/// Covers: SW-01@v2, SW-06@v2, BRANCH-DIALING-OPERATION-NARROWING
+/// Contract: TransportDialingOperationKind::narrow partitions TransportOperationKind::TranslateRootToLocator into TranslationOnly and AcquireVerifiedPieces / StageVerifiedObjectForSeeding into Dialing in a single exhaustive match.
+/// Arrange: all three closed variants of TransportOperationKind::ALL.
+/// Act: invoke TransportDialingOperationKind::narrow on each TransportOperationKind variant (including in const context).
+/// Assert: TranslateRootToLocator yields TranslationOnly(TranslateRootToLocator) and both dialing operations yield Dialing with their corresponding TransportDialingOperationKind.
+#[test]
+fn dialing_operation_kind_narrow_partitions_translation_and_dialing_operations() {
+    // Arrange
+    const CONST_TRANSLATE: TransportDialingOperationNarrowing =
+        TransportDialingOperationKind::narrow(TransportOperationKind::TranslateRootToLocator);
+    let operations = TransportOperationKind::ALL;
+
+    // Act
+    let narrowed: Vec<TransportDialingOperationNarrowing> = operations
+        .into_iter()
+        .map(TransportDialingOperationKind::narrow)
+        .collect();
+
+    // Assert
+    assert_eq!(
+        CONST_TRANSLATE,
+        TransportDialingOperationNarrowing::TranslationOnly(
+            TransportOperationKind::TranslateRootToLocator
+        )
+    );
+    assert_eq!(
+        narrowed,
+        vec![
+            TransportDialingOperationNarrowing::TranslationOnly(
+                TransportOperationKind::TranslateRootToLocator
+            ),
+            TransportDialingOperationNarrowing::Dialing(
+                TransportDialingOperationKind::AcquireVerifiedPieces
+            ),
+            TransportDialingOperationNarrowing::Dialing(
+                TransportDialingOperationKind::StageVerifiedObjectForSeeding
+            ),
+        ]
+    );
+} // dialing_operation_kind_narrow_partitions_translation_and_dialing_operations
