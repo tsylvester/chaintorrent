@@ -49,3 +49,25 @@
 //! - Bounded process-boundary calls, cancel safety, lock-free `.await`, opaque member sources, and single-use recovery:
 //!   - Runs every process-boundary operation within the adapter's configured deadline and intake size bounds without blocking the async executor thread or holding any lock guard or `RefCell` borrow across `.await`; cancellation or deadline expiry prior to in-flight store custody leaves zero effect and zero custody (`SeedHostDisposition::PreEffectFailure`), whereas deadline expiry or transport interruption while an irreversible effect is unsettled returns `SeedHostDisposition::AmbiguousInFlightFailure` for reconciliation via `seed-host-port/reconcile`.
 //!   - Carries adapter-specific failures unchanged inside `SeedHostErrorCause::MemberSource` (`Box<dyn std::error::Error + Send + Sync + 'static>` attributed to `Some(member_id)`) recoverable by reference via `SeedHostError::downcast_member_source`, and returns any unconsumed `SeedHostSingleUseTicket` by move inside `SeedHostError` (`into_unconsumed_single_use_ticket`) on every `ValueRefusal` and `PreEffectFailure` (`ReplayedFailure` and `AlreadyClaimedSingleUseOutput` excluded).
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_archive_snapshot;
+#[cfg(test)]
+mod test_challenges_and_archive;
+#[cfg(test)]
+mod test_custody_lifecycle;
+
+pub use self::interface::{
+    ISeedHostPort, SeedHostLeaseContext, SeedHostPortFuture, SeedHostPortParams,
+    SeedHostPortPayload, SeedHostPortReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SeedHostLeaseContextOverrides, SeedHostPortParamsOverrides, SeedHostPortPayloadOverrides,
+    build_seed_host_lease_context, build_seed_host_port_params, build_seed_host_port_payload,
+};
