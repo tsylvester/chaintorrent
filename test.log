@@ -1,83 +1,65 @@
-   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-port-acceptance\packages\kdf-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 55s
-     Running unittests src\lib.rs (.agent\worktrees\impl-kdf-port-acceptance\target\debug\deps\kdf_port-4cf3729ce4319869.exe)
+   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-transport-port-error\packages\transport-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.62s
+     Running unittests src\lib.rs (.agent\worktrees\impl-transport-port-error\target\debug\deps\transport_port-c58b753c267f2cb5.exe)
 
-running 58 tests
-test declaration::test::kdf_identifier_projects_suites_and_confines_blake3_to_classical_single_key_forms ... ok
-test declaration::test_context_and_output_forms::context_form_descriptor_validates_dual_capsule_and_sidecar_suite_compatibility ... ok
-test declaration::test::operation_mode_and_domain_profiles_project_deterministic_protocol_rules ... ok
-test declaration::test_context_and_output_forms::output_form_descriptor_validates_material_bounds_and_slot_provenance ... ok
-test declaration::test::closed_identifier_sets_enforce_spellings_wire_codes_and_boundary_admissions ... ok
-test declaration::test_values_and_forms::bounded_stream_width_and_output_width_descriptors_enforce_bounds_and_projections ... ok
-test declaration::test_error_display::declaration_error_display_is_secret_free_and_has_no_inner_source ... ok
-test acceptance::test_display_and_ordering::kdf_composition_refusal_formats_canonical_secret_free_diagnostics_and_exposes_declaration_source ... ok
-test declaration::test_plan_and_declaration::plan_params_enforce_mode_policy_width_and_profile_output_alignment ... ok
-test declaration::test_values_and_forms::custom_domain_label_enforces_bounds_ascii_hygiene_and_reserved_prefixes ... ok
-test declaration::test_values_and_forms::key_input_form_descriptor_validates_confidentiality_bounds_and_projections ... ok
-test error::test::disposition_classifies_pre_effect_vs_post_custody_single_use_recovery ... ok
-test error::test::identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets ... ok
-test error::test_causes_and_recovery::error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source ... ok
-test error::test::identifier_admission_round_trips_known_names_and_wire_codes ... ok
-test error::test::identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_codes ... ok
-test error::test_causes_and_recovery::error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_type ... ok
-test error::test_causes_and_recovery::error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposing_bytes ... ok
-test error::test_kdf_error::kdf_error_try_new_admits_valid_member_and_family_refusal_configurations ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsumed_inputs ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_encapsulated_key_projects_product_metadata_without_exposing_bytes ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_unconsumed_inputs ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret_bytes ... ok
-test error::test_causes_and_recovery::unconsumed_key_input_constant_time_equality_discriminates_variant_form_and_payload ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_replayed_failure_carrying_output_products_and_returns_unconsumed_inputs ... ok
-test error::test_kdf_error::kdf_error_into_unconsumed_inputs_and_into_parts_recover_single_use_wrappers_by_move ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions ... ok
-test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure ... ok
-test error::test_kdf_error_diagnostics::invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equality_and_recovery ... ok
-test error::test_kdf_error_diagnostics::kdf_error_debug_display_and_error_source_are_secret_free_and_preserve_member_chain ... ok
-test error::test_kdf_error_diagnostics::kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_payload ... ok
-test error::test_mismatch_and_refusal::receipt_form_mismatch_projects_kind_and_formats_secret_free_display ... ok
-test error::test_mismatch_and_refusal::refusal_detail_projects_kind_and_formats_secret_free_display ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_constant_time_equality_compares_both_slots_pairwise ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes ... ok
-test error::test_unconsumed_inputs::unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows ... ok
-test declaration::test_ordering_and_fuzz::persisted_regression_fixtures_and_seeded_malformed_intakes_fail_closed ... ok
-test acceptance::test::accept_kdf_refuses_unaccepted_operation_modes_and_domain_profiles ... ok
-test acceptance::test::accept_kdf_refuses_secondary_key_presence_mismatch_across_modes ... ok
-test acceptance::test_suite_and_valid::accept_kdf_projects_accepted_forms_and_provenance_across_valid_single_and_dual_key_profiles ... ok
-test acceptance::test::accept_kdf_refuses_customization_lengths_and_output_widths_outside_member_bounds ... ok
-test acceptance::test_cross_slot_relations::accept_kdf_refuses_kem_encapsulated_lattice_slot_relation_violations ... ok
-test acceptance::test_suite_and_valid::accept_kdf_refuses_suite_slot_credential_scope_and_counter_layout_drift ... ok
-test acceptance::test_profile_rules::accept_kdf_refuses_custody_protected_ephemeral_outputs_and_disallowed_encapsulated_key_inputs ... ok
-test acceptance::test_cross_slot_relations::accept_kdf_refuses_swapped_or_non_entitlement_dual_kem_halves_and_asset_scoped_outputs ... ok
-test acceptance::test_profile_rules::accept_kdf_refuses_profile_context_kind_mismatches_and_disallowed_output_kinds ... ok
-test acceptance::test_scope_provenance::accept_kdf_enforces_q17g_hybrid_halves_single_use_scope_inheritance_and_custom_dual_prf_scope_rules ... ok
-test acceptance::test::accept_kdf_refuses_decrypted_credential_material_on_primary_and_secondary_key_slots ... ok
-test acceptance::test_member_bounds::accept_kdf_refuses_unaccepted_key_kinds_and_out_of_bounds_key_lengths_in_slot_order ... ok
-test acceptance::test_member_bounds::accept_kdf_enforces_context_kind_membership_and_deterministic_context_capacity_ceilings ... ok
-test acceptance::test_sidecar_and_piece_group::accept_kdf_enforces_classical_pq_exclusion_sidecar_agreement_and_piece_group_layout_binding ... ok
-test acceptance::test::accept_kdf_refuses_invalid_slot_descriptors_in_slot_order_and_preserves_declaration_source ... ok
-test acceptance::test_suite_posture::accept_kdf_enforces_suite_posture_coherence_member_agreement_pairwise_isolation_and_first_finder_escrow_policy ... ok
-test error::test::closed_sets_maintain_strict_ascending_declaration_and_wire_code_order ... ok
-test declaration::test_ordering_and_fuzz::closed_sets_and_form_descriptors_order_strictly_by_all_wire_code_and_fields ... ok
-test acceptance::test_display_and_ordering::acceptance_records_order_deterministically_under_ord_and_btreeset ... ok
-test declaration::test_member_declaration::member_declaration_enforces_capability_bounds_effect_invariants_and_canonical_tables ... ok
+running 43 tests
+test declaration::test::closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal ... ok
+test declaration::test::closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes ... ok
+test declaration::test_declaration_and_error::stage_plan_params_refuse_invalid_peer_dial_policies_and_project_deterministic_forms ... ok
+test declaration::test_declaration_and_error::transport_declaration_enforces_cohesive_operations_complete_slot_relations_and_capability_sets ... ok
+test declaration::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
+test declaration::test_declaration_and_error::holder_scope_refuses_empty_unfiltered_or_inconsistent_sets_and_enforces_non_widening_authority ... ok
+test declaration::test_forms_and_order::output_form_descriptors_project_input_slot_and_stage_plan_field_inheritance ... ok
+test declaration::test_forms_and_order::form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_combinations ... ok
+test error::test::closed_identifiers_refuse_unknown_spellings_and_wire_codes_with_owning_domain ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_refuses_extents_above_u64_ceiling_and_oversized_piece_widths ... ok
+test declaration::test_error::transport_declaration_error_formats_secret_free_diagnostics_and_exposes_delegated_sources ... ok
+test error::test::object_error_scope_projects_object_kind_locator_scope_root_and_optional_identities ... ok
+test error::test::transport_disposition_classifies_resumable_pre_effect_state ... ok
+test error::test::receipt_form_mismatch_projects_boundary_and_implied_operation_kind ... ok
+test error::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_admits_ciphertext_sidecar_and_root_scoped_targets_and_projects_views ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_refuses_mismatched_receipt_form_and_identity_kind ... ok
+test declaration::test_forms_and_order::closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_types ... ok
+test error::test_progress_and_refusal::refusal_detail_projects_default_dispositions_and_admitted_dispositions ... ok
+test error::test_progress_and_refusal::closed_sets_order_strictly_ascending_across_all_and_parameterized_variants ... ok
+test error::test_progress_and_refusal::refusal_detail_projects_implied_operation_kind_and_idempotency_key ... ok
+test error::test_progress_and_refusal::resumable_window_progress_constructs_and_inspects_complete_and_incomplete_windows ... ok
+test error::test_progress_and_refusal::resumable_window_progress_refuses_verified_exceeding_total_and_invalid_cursors ... ok
+test error::test_error_fmt::transport_error_and_validation_error_format_secret_free_diagnostics_and_expose_error_sources ... ok
+test error::test_transport_error::transport_error_member_source_constructs_inspects_and_downcasts_opaque_member_error ... ok
+test error::test_transport_error::transport_error_outer_equality_omits_opaque_member_payload_and_compares_outer_and_refusal_fields ... ok
+test error::test_transport_error::transport_error_refusal_detail_backfills_implied_context_and_inspects_all_accessors ... ok
+test declaration::test_pieces::verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piece_index ... ok
+test declaration::test_batches_and_translation::transport_locator_translation_product_enforces_form_decode_and_target_identity_binding ... ok
+test error::test_transport_error::transport_error_try_new_refuses_incompatible_disposition_and_conflicting_outer_context ... ok
+test error::test_transport_error::transport_error_try_new_refuses_contradictory_refusal_detail_invariants ... ok
+test declaration::test_envelopes_and_outputs::piece_acquisition_envelope_refuses_mismatched_form_unfiltered_policy_and_invalid_locator_sets ... ok
+test declaration::test_pieces::verified_transport_piece_refuses_empty_and_oversized_slice_vectors ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_propagates_malformed_identity_merkle_root_and_geometry_product_refusals ... ok
+test declaration::test_acquisition_and_seeding::piece_acquisition_envelope_enforces_resumable_selection_candidate_peer_deduplication_and_valid_projection ... ok
+test declaration::test_pieces::verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice_payloads ... ok
+test declaration::test_pieces::verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagreements ... ok
+test declaration::test_outputs_and_fingerprint::verified_seed_staging_output_and_family_output_enforce_progress_invariants_and_receipt_delegation ... ok
+test declaration::test_outputs_and_fingerprint::verified_piece_acquisition_output_enforces_receipt_bounds_and_request_selection_matching ... ok
+test declaration::test_acquisition_and_seeding::object_seeding_envelope_refuses_invalid_inputs_and_admits_resumed_verified_batches ... ok
+test declaration::test_outputs_and_fingerprint::unified_transfer_envelope_validates_form_delegates_receipts_and_computes_secret_safe_fingerprints ... ok
+test declaration::test_envelopes_and_outputs::root_to_locator_translation_envelope_enforces_form_outboard_complete_pieces_and_relay_hints ... ok
+test declaration::test_batches_and_translation::verified_piece_batch_payload_enforces_empty_object_root_leaf_and_non_empty_batch_partitioning ... ok
 
-test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-   Doc-tests kdf_port
+   Doc-tests transport_port
 
-running 10 tests
-test packages\kdf-port\src\acceptance\mod.rs - acceptance::accept_kdf (line 191) ... ok
-test packages\kdf-port\src\acceptance\interface.rs - acceptance::interface::KdfSuitePosture (line 66) ... ok
-test packages\kdf-port\src\acceptance\interface_refusal.rs - acceptance::interface_refusal::KdfCompositionRefusal (line 27) ... ok
-test packages\kdf-port\src\declaration\interface.rs - declaration::interface::KdfIdentifier (line 134) ... ok
-test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfMemberDeclaration (line 326) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfDisposition (line 47) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfError (line 379) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfErrorTryNewError (line 506) ... ok
-test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfPlanParams (line 237) ... ok
-test packages\kdf-port\src\error\interface.rs - error::interface::KdfUnconsumedInputs (line 272) ... ok
+running 7 tests
+test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectKind (line 73) ... ok
+test packages\transport-port\src\error\interface.rs - error::interface::TransportDisposition (line 50) ... ok
+test packages\transport-port\src\error\interface.rs - error::interface::TransportError (line 429) ... ok
+test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectTargetForm (line 281) ... ok
+test packages\transport-port\src\declaration\interface_declaration.rs - declaration::interface_declaration::TransportDeclaration (line 126) ... ok
+test packages\transport-port\src\declaration\interface_products.rs - declaration::interface_products::SwarmObjectTarget (line 81) ... ok
+test packages\transport-port\src\error\interface.rs - error::interface::TransportResumableWindowProgress (line 222) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-all doctests ran in 6.71s; merged doctests compilation took 6.56s
+all doctests ran in 1.92s; merged doctests compilation took 1.73s

@@ -1,4 +1,4 @@
-//! Concrete-independent swarm transport and piece-verification failure dispositions, family refusal details, and thread-safe transport family errors with opaque member sources over [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].
+//! Concrete-independent swarm transport and piece-verification failure dispositions, family refusal details, and thread-safe transport family errors with opaque member sources over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].
 //!
 //! This folder defines the single concrete-independent error surface for `transport-port` and all its adapters, holding zero concrete-specific or torrent-engine variants, zero leaked engine handles, zero reference-shared pointers (`Arc` or `Rc`), and zero raw secret bytes.
 //! Every swarm transport or piece-verification failure pairs a closed `TransportDisposition` with either a uniquely owned thread-safe opaque member error (`Box<dyn std::error::Error + Send + Sync + 'static>`, recoverable by shared reference only by callers naming that adapter's error type) or a closed `TransportRefusalDetail` recording pre-decode receipt-form mismatches, holder-scope capability violations, intact `TransportDeclarationError` validation failures, streaming Merkle piece-verification refusals before storage (`SW-01`), resumable missing-piece window interruptions with zero unauthenticated partial byte exposure (`SW-06`), and family dispatch or idempotency refusals.
@@ -38,7 +38,7 @@
 //!     - Exposes `const fn default_disposition(&self) -> TransportDisposition`, `const fn admits_disposition(&self, disposition: TransportDisposition) -> bool`, `const fn implied_operation_kind(&self) -> Option<TransportOperationKind>`, and `const fn implied_idempotency_key(&self) -> Option<StageIdempotencyKey>`.
 //! - Opaque member-source cause, thread-safe move-only family error `TransportError`, and validation error `TransportErrorValidationError`:
 //!   - Named opaque member-source aliases `OpaqueTransportMemberError` (`Box<dyn std::error::Error + Send + Sync + 'static>`), `BorrowedTransportMemberError<'a>` (`&'a (dyn std::error::Error + Send + Sync + 'static)`), and `OptionalBorrowedTransportMemberError<'a>` (`Option<BorrowedTransportMemberError<'a>>`), keeping signatures free of inline composed trait-object types.
-//!   - Move-only closed family cause `TransportErrorCause` (`!Clone`, `!Copy`, `Debug`, `Send + Sync + 'static`, zero `Arc` or `Rc`) enumerating `MemberSource { member_identifier: TransportIdentifier, source: OpaqueTransportMemberError }` and `RefusalDetail { member_identifier: Option<TransportIdentifier>, detail: TransportRefusalDetail }`, paired with borrowed `TransportErrorCauseView<'a>` (`Clone`, `Copy`, `Debug`) enumerating `MemberSource { member_identifier: TransportIdentifier, source: BorrowedTransportMemberError<'a> }` and `RefusalDetail { member_identifier: Option<TransportIdentifier>, detail: &'a TransportRefusalDetail }`.
+//!   - Move-only closed family cause `TransportErrorCause` (`!Clone`, `!Copy`, `Debug`, `Send + Sync + 'static`, zero `Arc` or `Rc`) enumerating `MemberSource { member_identifier: TransportIdentifier, source: OpaqueTransportMemberError }` and `RefusalDetail { member_identifier: Option<TransportIdentifier>, detail: Box<TransportRefusalDetail> }`, paired with borrowed `TransportErrorCauseView<'a>` (`Clone`, `Copy`, `Debug`) enumerating `MemberSource { member_identifier: TransportIdentifier, source: BorrowedTransportMemberError<'a> }` and `RefusalDetail { member_identifier: Option<TransportIdentifier>, detail: &'a TransportRefusalDetail }`.
 //!   - `TransportError` (`!Clone`, `!Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc` or `Rc`, zero raw secret bytes):
 //!     - Holds private `disposition: TransportDisposition`, `operation_kind: Option<TransportOperationKind>`, `idempotency_key: Option<StageIdempotencyKey>`, and `cause: TransportErrorCause` (`transport-port` envelopes and products carry no `SingleUseWrapper`, so pre-effect failures preserve resumable piece-window inputs without single-use by-move extraction).
 //!     - Constructed exclusively via `TransportError::try_new(params: TransportErrorConstructorParams) -> TransportErrorTryNewReturn` (`Result<TransportError, TransportErrorValidationError>` over `TransportErrorConstructorParams { pub disposition: TransportDisposition, pub operation_kind: Option<TransportOperationKind>, pub idempotency_key: Option<StageIdempotencyKey>, pub cause: TransportErrorCause }`), enforcing refusal-detail invariants, disposition compatibility, and non-conflicting `operation_kind`, `member_identifier`, and `idempotency_key` metadata (populating `operation_kind` from `detail.implied_operation_kind()` and `idempotency_key` from `detail.implied_idempotency_key()` when omitted).
@@ -46,7 +46,7 @@
 //!     - Implements outer `PartialEq` and `Eq` over `disposition`, `operation_kind`, `idempotency_key`, cause arm, `member_identifier`, and `TransportRefusalDetail` while omitting opaque `OpaqueTransportMemberError` payloads so member errors lacking equality stop at the opaque source boundary.
 //!   - `TransportErrorValidationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc` or `Rc`, zero raw secret bytes, zero shared variant prefix or suffix):
 //!     - Identifier and progress variants: `UnknownIdentifierName { domain: TransportErrorDomain, unrecognized_name: String }`, `UnknownWireCode { domain: TransportErrorDomain, wire_code: u8 }`, `VerifiedPieceCountExceedsTotal { verified_piece_count: u64, total_piece_count: u64 }`, `UnexpectedMissingPieceWhenComplete { next_missing_piece_index: PieceIndex, total_piece_count: u64 }`, `MissingNextPieceIndexForIncompleteWindow { verified_piece_count: u64, total_piece_count: u64 }`, and `NextMissingPieceIndexOutOfRange { next_missing_piece_index: PieceIndex, total_piece_count: u64 }`.
-//!     - Cause-invariant and context-consistency variants: `IdenticalInputEnvelopeForms { form: TransportTransferEnvelopeForm }`, `IdenticalOutputEnvelopeForms { form: TransportVerifiedOutputForm }`, `PieceVerificationSchemeDisagreement { root_scheme_id: CommitmentSchemeId, declared_scheme_id: CommitmentSchemeId }`, `NonNetworkOperationCannotInterruptTransfer { operation_kind: TransportOperationKind }`, `ConflictingMemberIdentifierContext { outer_identifier: TransportIdentifier, detail_identifier: TransportIdentifier }`, `ReplayedFailureCarriesOutputProducts`, `IdenticalKeyPayloadFingerprints`, `IncompatibleRefusalDisposition { disposition: TransportDisposition, default_disposition: TransportDisposition }`, `ConflictingOperationKindContext { outer_operation_kind: TransportOperationKind, detail_operation_kind: TransportOperationKind }`, and `ConflictingIdempotencyKeyContext { outer_key: StageIdempotencyKey, detail_key: StageIdempotencyKey }`.
+//!     - Cause-invariant and context-consistency variants: `IdenticalInputEnvelopeForms { form: TransportTransferEnvelopeForm }`, `IdenticalOutputEnvelopeForms { form: TransportVerifiedOutputForm }`, `PieceVerificationSchemeDisagreement { root_scheme_id: CommitmentSchemeId, declared_scheme_id: CommitmentSchemeId }`, `NonNetworkOperationCannotInterruptTransfer { operation_kind: TransportOperationKind }`, `ConflictingMemberIdentifierContext { outer_identifier: TransportIdentifier, detail_identifier: TransportIdentifier }`, `ReplayedFailureCarriesOutputProducts`, `IdenticalKeyPayloadFingerprints`, `IncompatibleRefusalDisposition { disposition: TransportDisposition, default_disposition: TransportDisposition }`, `ConflictingOperationKindContext { outer_operation_kind: TransportOperationKind, detail_operation_kind: TransportOperationKind }`, and `ConflictingIdempotencyKeyContext { outer_key: Box<StageIdempotencyKey>, detail_key: Box<StageIdempotencyKey> }`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Concrete-independent synthetic member error `SyntheticTransportMemberError { pub label: &'static str, pub detail_code: u32 }` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`) with `SyntheticTransportMemberErrorOverrides` and `build_synthetic_transport_member_error` for testing opaque `MemberSource` downcasting without importing an adapter package.
 //!   - Standard `<Type>Overrides` and `build_<type>` builders: `TransportResumableWindowProgressConstructorParamsOverrides`, `build_transport_resumable_window_progress_constructor_params`, `build_transport_resumable_window_progress`, `build_transport_object_error_scope`, `build_transport_refusal_detail`, `TransportErrorConstructorParamsOverrides`, `build_transport_error_constructor_params`, and `build_transport_error`.
@@ -162,7 +162,7 @@
 //!   Decision: exposes the boxed opaque member error reference unchanged for standard error-trait downcasting.
 //!   Dependency: none.
 //!   Outcome: returns `Some(source.as_ref())` as `Option<&(dyn std::error::Error + 'static)>`.
-//! - `BRANCH-TRANSPORT-ERROR-SOURCE-DECLARATION`: Condition: `std::error::Error::source(&self)` inspects a `TransportError` holding `TransportErrorCause::RefusalDetail { detail: TransportRefusalDetail::DeclarationValidation { error, .. }, .. }`.
+//! - `BRANCH-TRANSPORT-ERROR-SOURCE-DECLARATION`: Condition: `std::error::Error::source(&self)` inspects a `TransportError` holding `TransportErrorCause::RefusalDetail` whose boxed `detail` is `TransportRefusalDetail::DeclarationValidation { error, .. }`.
 //!   Decision: exposes the wrapped `TransportDeclarationError` reference unchanged.
 //!   Dependency: none.
 //!   Outcome: returns `Some(error)` as `Option<&(dyn std::error::Error + 'static)>`.
@@ -180,3 +180,419 @@
 //!   Decision: derived `Ord` orders every closed set strictly in declaration and ascending `wire_code` order matching its `ALL` slice (and orders parameterized variants by variant then declared fields).
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod projections;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_fmt;
+#[cfg(test)]
+mod test_progress_and_refusal;
+#[cfg(test)]
+mod test_transport_error;
+
+use boundary_wrappers::idempotency_primitives::{SettlementOutcomePayload, StageIdempotencyKey};
+use protocol_products::piece_geometry::{PieceGeometryForm, PieceIndex};
+
+use crate::declaration::{TransportIdentifier, TransportOperationKind};
+
+use self::interface::{
+    ValidateRefusalDetailInvariantsReturn, ValidateRefusalDetailInvariantsSuccessReturn,
+};
+
+pub use self::interface::{
+    BorrowedTransportMemberError, OpaqueTransportMemberError, OptionalBorrowedTransportMemberError,
+    TransportDisposition, TransportDispositionAdmissionReturn, TransportError, TransportErrorCause,
+    TransportErrorCauseView, TransportErrorConstructorParams, TransportErrorDomain,
+    TransportErrorDomainAdmissionReturn, TransportErrorTryNewReturn, TransportErrorValidationError,
+    TransportInterruptionReason, TransportInterruptionReasonAdmissionReturn,
+    TransportObjectErrorScope, TransportPieceVerificationFailureReason,
+    TransportPieceVerificationFailureReasonAdmissionReturn, TransportReceiptBoundary,
+    TransportReceiptBoundaryAdmissionReturn, TransportReceiptFormMismatch, TransportRefusalDetail,
+    TransportResumableWindowProgress, TransportResumableWindowProgressConstructorParams,
+    TransportResumableWindowProgressTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SyntheticTransportMemberError, SyntheticTransportMemberErrorOverrides,
+    TransportErrorConstructorParamsOverrides,
+    TransportResumableWindowProgressConstructorParamsOverrides,
+    build_synthetic_transport_member_error, build_transport_error,
+    build_transport_error_constructor_params, build_transport_object_error_scope,
+    build_transport_refusal_detail, build_transport_resumable_window_progress,
+    build_transport_resumable_window_progress_constructor_params,
+};
+
+impl TransportResumableWindowProgress {
+    /// Validates verified-piece accounting and missing-piece resumption cursor bounds via checked subtraction (`SW-06`).
+    pub const fn try_new(
+        params: TransportResumableWindowProgressConstructorParams,
+    ) -> TransportResumableWindowProgressTryNewReturn {
+        let Some(remaining_piece_count) = params
+            .total_piece_count
+            .checked_sub(params.verified_piece_count)
+        else {
+            return Err(
+                TransportErrorValidationError::VerifiedPieceCountExceedsTotal {
+                    verified_piece_count: params.verified_piece_count,
+                    total_piece_count: params.total_piece_count,
+                },
+            );
+        };
+        if remaining_piece_count == 0 {
+            if let Some(next_missing_piece_index) = params.next_missing_piece_index {
+                return Err(
+                    TransportErrorValidationError::UnexpectedMissingPieceWhenComplete {
+                        next_missing_piece_index,
+                        total_piece_count: params.total_piece_count,
+                    },
+                );
+            }
+        } else {
+            match params.next_missing_piece_index {
+                None => {
+                    return Err(
+                        TransportErrorValidationError::MissingNextPieceIndexForIncompleteWindow {
+                            verified_piece_count: params.verified_piece_count,
+                            total_piece_count: params.total_piece_count,
+                        },
+                    );
+                }
+                Some(index) => {
+                    if index.index() >= params.total_piece_count {
+                        return Err(
+                            TransportErrorValidationError::NextMissingPieceIndexOutOfRange {
+                                next_missing_piece_index: index,
+                                total_piece_count: params.total_piece_count,
+                            },
+                        );
+                    }
+                }
+            }
+        }
+        Ok(Self {
+            geometry_form: params.geometry_form,
+            total_piece_count: params.total_piece_count,
+            verified_piece_count: params.verified_piece_count,
+            remaining_piece_count,
+            next_missing_piece_index: params.next_missing_piece_index,
+        })
+    }
+
+    /// Returns the piece geometry form descriptor governing piece indexing.
+    #[must_use]
+    pub const fn geometry_form(&self) -> PieceGeometryForm {
+        self.geometry_form
+    }
+
+    /// Returns the declared total piece count of the target swarm object.
+    #[must_use]
+    pub const fn total_piece_count(&self) -> u64 {
+        self.total_piece_count
+    }
+
+    /// Returns the count of streaming-Merkle-verified pieces completed before interruption.
+    #[must_use]
+    pub const fn verified_piece_count(&self) -> u64 {
+        self.verified_piece_count
+    }
+
+    /// Returns the remaining unfetched piece count (`total_piece_count - verified_piece_count`).
+    #[must_use]
+    pub const fn remaining_piece_count(&self) -> u64 {
+        self.remaining_piece_count
+    }
+
+    /// Returns the next missing piece cursor (`None` when complete, `Some(PieceIndex)` when incomplete).
+    #[must_use]
+    pub const fn next_missing_piece_index(&self) -> Option<PieceIndex> {
+        self.next_missing_piece_index
+    }
+}
+
+fn validate_refusal_detail_invariants(
+    member_identifier: Option<TransportIdentifier>,
+    detail: &TransportRefusalDetail,
+) -> ValidateRefusalDetailInvariantsReturn {
+    match detail {
+        TransportRefusalDetail::ReceiptFormRefusal { mismatch } => match mismatch {
+            TransportReceiptFormMismatch::InputEnvelopeForm {
+                expected_form,
+                actual_form,
+            } => {
+                if expected_form == actual_form {
+                    return Err(TransportErrorValidationError::IdenticalInputEnvelopeForms {
+                        form: *expected_form,
+                    });
+                }
+            }
+            TransportReceiptFormMismatch::OutputEnvelopeForm {
+                expected_form,
+                actual_form,
+            } => {
+                if expected_form == actual_form {
+                    return Err(
+                        TransportErrorValidationError::IdenticalOutputEnvelopeForms {
+                            form: *expected_form,
+                        },
+                    );
+                }
+            }
+            TransportReceiptFormMismatch::InputSlotCapability { .. }
+            | TransportReceiptFormMismatch::SlotRelation { .. } => {}
+        },
+        TransportRefusalDetail::PieceMerkleVerificationRefusal {
+            object_scope,
+            commitment_scheme_id,
+            ..
+        } => {
+            let root_scheme_id = object_scope.object_root().scheme_id();
+            if root_scheme_id != *commitment_scheme_id {
+                return Err(
+                    TransportErrorValidationError::PieceVerificationSchemeDisagreement {
+                        root_scheme_id,
+                        declared_scheme_id: *commitment_scheme_id,
+                    },
+                );
+            }
+        }
+        TransportRefusalDetail::ResumableTransferInterrupted { operation_kind, .. } => {
+            if !operation_kind.uses_network_peers() {
+                return Err(
+                    TransportErrorValidationError::NonNetworkOperationCannotInterruptTransfer {
+                        operation_kind: *operation_kind,
+                    },
+                );
+            }
+        }
+        TransportRefusalDetail::UnselectedIdentifier { identifier } => {
+            if let Some(outer_identifier) = member_identifier
+                && outer_identifier != *identifier
+            {
+                return Err(
+                    TransportErrorValidationError::ConflictingMemberIdentifierContext {
+                        outer_identifier,
+                        detail_identifier: *identifier,
+                    },
+                );
+            }
+        }
+        TransportRefusalDetail::ReplayedFailure { outcome, .. } => match outcome.payload() {
+            SettlementOutcomePayload::OutputProducts { .. } => {
+                return Err(TransportErrorValidationError::ReplayedFailureCarriesOutputProducts);
+            }
+            SettlementOutcomePayload::ObservedSettlement(_) => {}
+        },
+        TransportRefusalDetail::KeyPayloadMismatch {
+            expected_fingerprint,
+            actual_fingerprint,
+            ..
+        } => {
+            if expected_fingerprint == actual_fingerprint {
+                return Err(TransportErrorValidationError::IdenticalKeyPayloadFingerprints);
+            }
+        }
+        TransportRefusalDetail::HolderScopeRefusal { .. }
+        | TransportRefusalDetail::DeclarationValidation { .. }
+        | TransportRefusalDetail::LiveLeaseConflict { .. }
+        | TransportRefusalDetail::AlreadyClaimedSingleUseOutput { .. } => {}
+    }
+    Ok(ValidateRefusalDetailInvariantsSuccessReturn)
+}
+
+impl TransportError {
+    /// Enforces refusal-detail invariants, disposition compatibility, and non-conflicting operation or idempotency-key context (`SW-01`, `SW-06`).
+    pub fn try_new(params: TransportErrorConstructorParams) -> TransportErrorTryNewReturn {
+        match &params.cause {
+            TransportErrorCause::MemberSource { .. } => Ok(Self {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                idempotency_key: params.idempotency_key,
+                cause: params.cause,
+            }),
+            TransportErrorCause::RefusalDetail {
+                member_identifier,
+                detail,
+            } => {
+                validate_refusal_detail_invariants(*member_identifier, detail)?;
+                if !detail.admits_disposition(params.disposition) {
+                    return Err(
+                        TransportErrorValidationError::IncompatibleRefusalDisposition {
+                            disposition: params.disposition,
+                            default_disposition: detail.default_disposition(),
+                        },
+                    );
+                }
+                let implied_op = detail.implied_operation_kind();
+                if let (Some(outer_operation_kind), Some(detail_operation_kind)) =
+                    (params.operation_kind, implied_op)
+                    && outer_operation_kind != detail_operation_kind
+                {
+                    return Err(
+                        TransportErrorValidationError::ConflictingOperationKindContext {
+                            outer_operation_kind,
+                            detail_operation_kind,
+                        },
+                    );
+                }
+                let implied_key = detail.implied_idempotency_key();
+                if let (Some(outer_key), Some(detail_key)) = (params.idempotency_key, implied_key)
+                    && outer_key != detail_key
+                {
+                    return Err(
+                        TransportErrorValidationError::ConflictingIdempotencyKeyContext {
+                            outer_key: Box::new(outer_key),
+                            detail_key: Box::new(detail_key),
+                        },
+                    );
+                }
+                Ok(Self {
+                    disposition: params.disposition,
+                    operation_kind: params.operation_kind.or(implied_op),
+                    idempotency_key: params.idempotency_key.or(implied_key),
+                    cause: params.cause,
+                })
+            }
+        }
+    }
+
+    /// Returns the concrete-independent failure disposition.
+    #[must_use]
+    pub const fn disposition(&self) -> TransportDisposition {
+        self.disposition
+    }
+
+    /// Returns the stage operation kind associated with this transport failure, if known.
+    #[must_use]
+    pub const fn operation_kind(&self) -> Option<TransportOperationKind> {
+        self.operation_kind
+    }
+
+    /// Returns the stage idempotency key associated with this transport failure, if known.
+    #[must_use]
+    pub const fn idempotency_key(&self) -> Option<StageIdempotencyKey> {
+        self.idempotency_key
+    }
+
+    /// Returns the selected or unselected transport member identifier associated with this failure, if any.
+    #[must_use]
+    pub const fn member_identifier(&self) -> Option<TransportIdentifier> {
+        match &self.cause {
+            TransportErrorCause::MemberSource {
+                member_identifier, ..
+            } => Some(*member_identifier),
+            TransportErrorCause::RefusalDetail {
+                member_identifier,
+                detail,
+            } => match &**detail {
+                TransportRefusalDetail::UnselectedIdentifier { identifier } => Some(*identifier),
+                TransportRefusalDetail::ReceiptFormRefusal { .. }
+                | TransportRefusalDetail::HolderScopeRefusal { .. }
+                | TransportRefusalDetail::DeclarationValidation { .. }
+                | TransportRefusalDetail::PieceMerkleVerificationRefusal { .. }
+                | TransportRefusalDetail::ResumableTransferInterrupted { .. }
+                | TransportRefusalDetail::ReplayedFailure { .. }
+                | TransportRefusalDetail::LiveLeaseConflict { .. }
+                | TransportRefusalDetail::KeyPayloadMismatch { .. }
+                | TransportRefusalDetail::AlreadyClaimedSingleUseOutput { .. } => {
+                    *member_identifier
+                }
+            },
+        }
+    }
+
+    /// Projects a borrowed view over the underlying [`TransportErrorCause`].
+    #[must_use]
+    pub fn cause(&self) -> TransportErrorCauseView<'_> {
+        match &self.cause {
+            TransportErrorCause::MemberSource {
+                member_identifier,
+                source,
+            } => TransportErrorCauseView::MemberSource {
+                member_identifier: *member_identifier,
+                source: source.as_ref(),
+            },
+            TransportErrorCause::RefusalDetail {
+                member_identifier,
+                detail,
+            } => TransportErrorCauseView::RefusalDetail {
+                member_identifier: *member_identifier,
+                detail: detail.as_ref(),
+            },
+        }
+    }
+
+    /// Borrows the [`TransportRefusalDetail`] when this error carries a family refusal detail.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&TransportRefusalDetail> {
+        match &self.cause {
+            TransportErrorCause::MemberSource { .. } => None,
+            TransportErrorCause::RefusalDetail { detail, .. } => Some(&**detail),
+        }
+    }
+
+    /// Borrows the opaque thread-safe adapter error when this error carries a `MemberSource`.
+    #[must_use]
+    pub fn member_source(&self) -> OptionalBorrowedTransportMemberError<'_> {
+        match &self.cause {
+            TransportErrorCause::MemberSource { source, .. } => Some(source.as_ref()),
+            TransportErrorCause::RefusalDetail { .. } => None,
+        }
+    }
+
+    /// Downcasts the opaque adapter error by shared reference when `E` matches the member's error type.
+    #[must_use]
+    pub fn downcast_member_source_ref<E: std::error::Error + 'static>(&self) -> Option<&E> {
+        match &self.cause {
+            TransportErrorCause::MemberSource { source, .. } => source.downcast_ref::<E>(),
+            TransportErrorCause::RefusalDetail { .. } => None,
+        }
+    }
+}
+
+impl PartialEq for TransportError {
+    fn eq(&self, other: &Self) -> bool {
+        if self.disposition != other.disposition
+            || self.operation_kind != other.operation_kind
+            || self.idempotency_key != other.idempotency_key
+        {
+            return false;
+        }
+        match (&self.cause, &other.cause) {
+            (
+                TransportErrorCause::MemberSource {
+                    member_identifier: left_member,
+                    ..
+                },
+                TransportErrorCause::MemberSource {
+                    member_identifier: right_member,
+                    ..
+                },
+            ) => left_member == right_member,
+            (
+                TransportErrorCause::RefusalDetail {
+                    member_identifier: left_member,
+                    detail: left,
+                },
+                TransportErrorCause::RefusalDetail {
+                    member_identifier: right_member,
+                    detail: right,
+                },
+            ) => left_member == right_member && left == right,
+            (
+                TransportErrorCause::MemberSource { .. },
+                TransportErrorCause::RefusalDetail { .. },
+            )
+            | (
+                TransportErrorCause::RefusalDetail { .. },
+                TransportErrorCause::MemberSource { .. },
+            ) => false,
+        }
+    }
+}
+
+impl Eq for TransportError {}
