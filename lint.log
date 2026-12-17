@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-abdlop_commitment\packages\lattice-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.68s
+    Checking transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-transport-port-port\packages\transport-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.79s
