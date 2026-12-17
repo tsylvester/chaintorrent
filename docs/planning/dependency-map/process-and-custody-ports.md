@@ -40,7 +40,7 @@ Every port enforces holder-scoped least-authority handles ([least-authority.md](
 | `filesystem-port/port` | Family: `dyn`-compatible `IFilesystemPort` for holder-scoped least-authority directories, principal-permissioned reads, and atomic temp-then-rename writes | `filesystem-port/declaration`, `filesystem-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 dynamically dispatchable least-authority filesystem port |
 | `filesystem-port/acceptance` | Family: filesystem slot form and finality acceptance function | `filesystem-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 pre-run and receipt filesystem form check |
 | `filesystem-port/call` | Family: single `filesystem-port` family call entrypoint supporting `Fresh` and `ResumeByKey` envelopes plus producer/consumer contract runners behind `test-support` | `filesystem-port/declaration`, `filesystem-port/error`, `filesystem-port/port`, `filesystem-port/acceptance`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 sole filesystem entrypoint |
-| `filesystem-port/reconcile` | Family: lapsed-lease filesystem reconciliation entrypoint over `idempotency-store-port/call` and `IFilesystemPort` staged temp paths and committed targets | `filesystem-port/declaration`, `filesystem-port/error`, `filesystem-port/port`, `idempotency-store-port/declaration`, `idempotency-store-port/error`, `idempotency-store-port/call`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-03 crash-safe atomic write reconciliation |
+| `filesystem-port/reconcile` | Family: lapsed-lease filesystem reconciliation entrypoint over `idempotency-store-port/call` and `IFilesystemPort` staged temp paths and committed targets | `filesystem-port/declaration`, `filesystem-port/error`, `filesystem-port/port`, `filesystem-port/acceptance`, `idempotency-store-port/declaration`, `idempotency-store-port/error`, `idempotency-store-port/port`, `idempotency-store-port/acceptance`, `idempotency-store-port/call`, `idempotency-store-port/port_substitute`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-03 crash-safe atomic write reconciliation |
 | `filesystem-port/port_substitute` | Family (`test-support`): in-memory permission- and crash-simulating stateful `IFilesystemPort` substitute plus port-contract runner | `filesystem-port/declaration`, `filesystem-port/error`, `filesystem-port/port`, `filesystem-port/acceptance`, `filesystem-port/call`, `filesystem-port/reconcile`, `idempotency-store-port/port_substitute`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-05, PR-04 deterministic filesystem fault and permission verification |
 | `idempotency-store-port/declaration` | See [idempotency-store-port/declaration ownership](#idempotency-store-portdeclaration-ownership) below | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-03 fencing-token lease, custody, and outcome-record declarations |
 | `idempotency-store-port/error` | Family: `IdempotencyStoreDisposition`, `IdempotencyStoreRefusalDetail` (`LiveLeaseConflict`, `KeyPayloadMismatch`, `AlreadyClaimedSingleUseOutput`, `ReplayedFailure`), and `IdempotencyStoreError` returning unconsumed single-use inputs on pre-custody failure | `idempotency-store-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-03 lease conflict, fingerprint mismatch, and single-use recovery errors |
@@ -59,7 +59,7 @@ Every port enforces holder-scoped least-authority handles ([least-authority.md](
 | `operator-escalation-port/port` | Family: `dyn`-compatible `IOperatorEscalationPort` surfacing unresolvable lapsed records and compensation failures from the background completer | `operator-escalation-port/declaration`, `operator-escalation-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-04, RO-05 driven operator-escalation port |
 | `operator-escalation-port/acceptance` | Family: operator-escalation form acceptance function | `operator-escalation-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-04, RO-05 pre-run and receipt escalation form check |
 | `operator-escalation-port/call` | Family: single `operator-escalation-port` family call entrypoint supporting `Fresh` and `ResumeByKey` envelopes plus producer/consumer contract runners behind `test-support` | `operator-escalation-port/declaration`, `operator-escalation-port/error`, `operator-escalation-port/port`, `operator-escalation-port/acceptance`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-04, RO-05 sole driven escalation entrypoint |
-| `operator-escalation-port/reconcile` | Family: lapsed-lease operator-escalation reconciliation entrypoint over `idempotency-store-port/call` and `IOperatorEscalationPort` | `operator-escalation-port/declaration`, `operator-escalation-port/error`, `operator-escalation-port/port`, `idempotency-store-port/declaration`, `idempotency-store-port/error`, `idempotency-store-port/call`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-03, XA-04 crash-safe resumable escalation reconciliation |
+| `operator-escalation-port/reconcile` | Family: lapsed-lease operator-escalation reconciliation entrypoint over `idempotency-store-port/call` and `IOperatorEscalationPort` | `operator-escalation-port/declaration`, `operator-escalation-port/error`, `operator-escalation-port/port`, `operator-escalation-port/acceptance`, `idempotency-store-port/declaration`, `idempotency-store-port/error`, `idempotency-store-port/port`, `idempotency-store-port/acceptance`, `idempotency-store-port/call`, `idempotency-store-port/port_substitute`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-03, XA-04 crash-safe resumable escalation reconciliation |
 | `operator-escalation-port/port_substitute` | Family (`test-support`): stateful in-memory `IOperatorEscalationPort` substitute recording escalated incidents plus port-contract runner | `operator-escalation-port/declaration`, `operator-escalation-port/error`, `operator-escalation-port/port`, `operator-escalation-port/acceptance`, `operator-escalation-port/call`, `operator-escalation-port/reconcile`, `idempotency-store-port/port_substitute`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-04 completer escalation verification |
 
 #### idempotency-store-port/declaration ownership
@@ -88,6 +88,7 @@ flowchart TB
         fs_d["filesystem-port/declaration"] --> fs_e["filesystem-port/error"] --> fs_p["filesystem-port/port"] --> fs_c["filesystem-port/call"] --> fs_s["filesystem-port/port_substitute"]
         fs_d --> fs_a["filesystem-port/acceptance"] --> fs_c
         fs_p --> fs_r["filesystem-port/reconcile"] --> fs_s
+        fs_a --> fs_r
     end
 
     subgraph saga_ports["Durable Idempotency, At-Rest Cipher & Operator Escalation Ports"]
@@ -101,10 +102,11 @@ flowchart TB
         esc_d["operator-escalation-port/declaration"] --> esc_e["operator-escalation-port/error"] --> esc_p["operator-escalation-port/port"] --> esc_c["operator-escalation-port/call"] --> esc_s["operator-escalation-port/port_substitute"]
         esc_d --> esc_a["operator-escalation-port/acceptance"] --> esc_c
         esc_p --> esc_r["operator-escalation-port/reconcile"] --> esc_s
+        esc_a --> esc_r
     end
 
-    ids_c --> fs_r
-    ids_c --> esc_r
+    ids_s --> fs_r
+    ids_s --> esc_r
     u_bw --> ent_d
     u_bw --> clk_d
     u_bw --> fs_d
@@ -215,3 +217,10 @@ flowchart TB
   - [cryptographic-and-process-concretes.md — Import: operator-escalation-port](./cryptographic-and-process-concretes.md#import-operator-escalation-port)
   - [workflows-and-composition.md — Import: operator-escalation-port](./workflows-and-composition.md#import-operator-escalation-port)
   - [shells-services-and-release.md — Import: operator-escalation-port](./shells-services-and-release.md#import-operator-escalation-port)
+
+---
+
+## Threshold Splits
+
+- **Folder split threshold:** All units in this subgroup are mapped at `<package>/<folder>` source-unit resolution; any folder whose responsibility grows beyond one primary function or `< 600` lines per file splits into two flat child node folders ([standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md), [file-length.md](../../agents/process/proof/file-length.md)).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever additions push this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along the strictly one-way saga-custody → OS-reconcile seam into `saga-custody-ports.md` (`idempotency-store-port`, `at-rest-cipher-port`) upstream of `os-and-escalation-ports.md` (`entropy-port`, `clock-port`, `filesystem-port`, `operator-escalation-port`).

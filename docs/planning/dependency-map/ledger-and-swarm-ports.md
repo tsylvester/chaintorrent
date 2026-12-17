@@ -205,3 +205,10 @@ flowchart TB
   - [host-custody-and-submission-adapters.md — Import: seed-host-port](./host-custody-and-submission-adapters.md#import-seed-host-port)
   - [workflows-and-composition.md — Import: seed-host-port](./workflows-and-composition.md#import-seed-host-port)
   - [shells-services-and-release.md — Import: seed-host-port](./shells-services-and-release.md#import-seed-host-port)
+
+---
+
+## Threshold Splits
+
+- **Folder split threshold:** All units in this subgroup are mapped at `<package>/<folder>` source-unit resolution; any folder whose responsibility grows beyond one primary function or `< 600` lines per file splits into two flat child node folders ([standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md), [file-length.md](../../agents/process/proof/file-length.md)).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever additions push this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along the zero-edge parallel port seam into `ledger-and-storage-ports.md` (`chain-port`, `storage-port`) and `swarm-and-seed-host-ports.md` (`transport-port`, `discovery-port`, `seed-host-port`).

@@ -6,6 +6,23 @@ Every authoring pass, resolution refinement, and future file split in this direc
 
 ---
 
+## Declared Subgroup Files
+
+| Subgroup file | Held clusters & refined source-unit packages |
+| --- | --- |
+| [foundation-and-core-primitives.md](./foundation-and-core-primitives.md) | Refined `<package>/<folder>` source-unit rows across `boundary-wrappers`, `canonical-codec`, `protocol-products`, `lattice-capability`, `pairing-capability`, `hash-to-scalar-capability`, and `pairing-protocol-capability` |
+| [process-and-custody-ports.md](./process-and-custody-ports.md) | Refined `<package>/<folder>` source-unit rows across `entropy-port`, `clock-port`, `filesystem-port`, `idempotency-store-port`, `at-rest-cipher-port`, and `operator-escalation-port` |
+| [cryptographic-delivery-families.md](./cryptographic-delivery-families.md) | Refined `<package>/<folder>` source-unit rows across `hashing-port`, `kdf-port`, `signature-port`, `chain-forms-port`, `kem-port`, `envelope-port`, and `proof-port` |
+| [ledger-and-swarm-ports.md](./ledger-and-swarm-ports.md) | Refined `<package>/<folder>` source-unit rows across `chain-port`, `storage-port`, `transport-port`, `discovery-port`, and `seed-host-port` |
+| [host-and-stage-ports.md](./host-and-stage-ports.md) | Refined `<package>/<folder>` source-unit rows across `cipher-port` and `sidecar-stage-port`; family-port clusters `platform-paths-port`, `ipc-port`, `lifecycle-port`, `credential-store-port`, `firewall-port`, `artifact-verifier-port`, `redirect-port`, `cas-port`, `package-host-port`, `ingest-port`, `custody-port`, `pairing-stage-port`, `wallet-port`, `identity-port`, `payment-port`, `submission-port`, `publisher-proof-port`, `claim-verifier-port`, `consumption-stage-port`, `delivery-stage-port`, `identity-stage-port`, `first-finder-stage-port`, `resolution-stage-port`, `install-stage-port`, `publish-stage-port`, and `claim-stage-port` |
+| [cryptographic-and-process-concretes.md](./cryptographic-and-process-concretes.md) | Refined `<package>/<folder>` source-unit rows across `adapter-entropy-os`, `concrete-hashing-ct-merkle`, `concrete-kdf-kmac256`, `concrete-signature-ml-dsa-87`, and `concrete-kem-c12-mp-cat5`; thin-package clusters `adapter-{clock,filesystem}-os`, `adapter-idempotency-store-redb`, `adapter-at-rest-cipher-aes-gcm`, `adapter-operator-escalation-ipc`, `concrete-hashing-blake3-bao`, `concrete-kdf-blake3-keyed`, `concrete-signature-{ml-dsa-65,composite-mldsa87-p384,composite-mldsa65-p384,ed25519,secp256k1,p256,p384}`, `concrete-chain-forms-{evm,pq}`, `concrete-cipher-aes-256-ctr`, `concrete-kem-{c12-mp-cat3,dual-c12-bls12-381,bb1-*}`, `concrete-envelope-{mlwe-cat5,mlwe-cat3,ml-kem-1024,ml-kem-1024-p384,dual-mlwe-elgamal-bls12-381,elgamal-*}`, and `concrete-proof-{lnp22-ve-cat5,lnp22-ve-cat3,dual-lnp22-schnorr-bls12-381,schnorr-*}` |
+| [swarm-and-storage-adapters.md](./swarm-and-storage-adapters.md) | Refined `<package>/<folder>` source-unit rows across `adapter-storage-redb`, `adapter-transport-rqbit`, `adapter-discovery-{local,dht,pex,tracker,seeder-map}`, and `adapter-seed-host-{owned,rqbit}` |
+| [host-custody-and-submission-adapters.md](./host-custody-and-submission-adapters.md) | Refined `<package>/<folder>` source-unit rows across `adapter-chain-base`, `adapter-chain-pq`, and `concrete-sidecar-stage`; concrete/adapter clusters `adapter-platform-paths-*`, `adapter-ipc-*`, `adapter-lifecycle-*`, `adapter-credential-store-*`, `adapter-firewall-*`, `adapter-artifact-verifier-*`, `adapter-redirect-npm`, `adapter-cas-filesystem`, `adapter-package-host-npm`, `adapter-ingest-npm`, `adapter-custody-keyring`, `concrete-q17g-pairing-stage`, `adapter-wallet-*`, `concrete-identity-*`, `adapter-payment-*`, `adapter-submission-*`, `adapter-publisher-proof-*`, `adapter-claim-verifier-attestor`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-install-stage`, `concrete-publish-stage`, and `concrete-claim-stage` |
+| [workflows-and-composition.md](./workflows-and-composition.md) | Refined `<package>/<folder>` source-unit rows across `plan-orchestrator` and `settings-catalogue`; composition-root clusters `apps/installer` and `apps/daemon` |
+| [shells-services-and-release.md](./shells-services-and-release.md) | Composition-root clusters `shells/vscode-extension`, `shells/npm-bootstrap`, `apps/desktop`, `apps/cli`, `apps/relayer`, `apps/claim-verifier`, `apps/seed-host` (`+ site`), `apps/wasm-demo`, `apps/calibration` (`apps/harness-crypto`), and `apps/harness-demo` |
+
+---
+
 ## Core Partitioning Principles
 
 ### Package Dependency Boundary & Flat Node-Folder Anatomy
@@ -32,7 +49,7 @@ Every authoring pass, resolution refinement, and future file split in this direc
 
 - The parent dependency map (`../dependency-map.md`) serves as the **Macro Hub Document**, implementing the top-level dependency map structure at the inter-subgroup condensation level and linking explicitly to each peer subgroup file in this directory.
 - Every subgroup file in this directory is named strictly by its **architectural and dependency role** using a descriptive kebab-case filename (`<dependency-role>.md`).
-- **Nothing is numbered by ordinal** — neither filenames, section headings, packages, node folders, nor graph node identifiers. Existing upstream requirement and risk identifiers from `docs/research/` and `../risk-register.md` are cited verbatim without inventing new numbered labels.
+- **Nothing is numbered by ordinal** — neither filenames, section headings, packages, node folders, nor graph node identifiers. Existing upstream requirement and risk identifiers from `docs/research/`, `../system-architecture.md`, and `../master-plan.md` are cited verbatim without inventing new numbered labels.
 
 ---
 
@@ -119,8 +136,8 @@ Subdivide a subgroup file into role-named peer files whenever an addition or `re
   Move each unit, its `#### <unit> ownership` bullets, and its internal Mermaid subgraph into its new file. Convert every dependency edge that crossed the cut seam into a paired `### Export: <surface-id>` entry in the upstream half and `### Import: <surface-id>` entry in the downstream half, updating both files' Mermaid boundary port bands to match.
 - **Update Only Adjacent Peer Links:**
   In directly connected upstream and downstream peer files whose `#import-...` or `#export-...` links pointed to the split file, re-point those links to whichever of the new peer files now owns that port. Non-adjacent subgroup files require **zero** edits.
-- **Update the Macro Hub Condensation Graph:**
-  Replace the split subgroup's single row and Mermaid node in `../dependency-map.md` with the new role-named subgroup entries and their condensation edges.
+- **Update the Declared Subgroup Registry & Macro Hub Condensation Graph:**
+  Replace the split subgroup's single row in `./README.md` (`## Declared Subgroup Files`) and single row and Mermaid node in `../dependency-map.md` with the new role-named subgroup entries and their condensation edges.
 - **Verify Structural Invariants Before Closing:**
   Confirm across the hub and all active peer files that:
   - `0` lines reach or exceed `1,000` characters;

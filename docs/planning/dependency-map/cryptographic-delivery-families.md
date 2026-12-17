@@ -216,3 +216,10 @@ flowchart TB
   - [host-custody-and-submission-adapters.md — Import: proof-port](./host-custody-and-submission-adapters.md#import-proof-port)
   - [workflows-and-composition.md — Import: proof-port](./workflows-and-composition.md#import-proof-port)
   - [shells-services-and-release.md — Import: proof-port](./shells-services-and-release.md#import-proof-port)
+
+---
+
+## Threshold Splits
+
+- **Folder split threshold:** All units in this subgroup are mapped at `<package>/<folder>` source-unit resolution; any folder whose responsibility grows beyond one primary function or `< 600` lines per file splits into two flat child node folders ([standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md), [file-length.md](../../agents/process/proof/file-length.md)).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever additions push this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along the zero-edge parallel port seam into `foundational-cryptographic-ports.md` (`hashing-port`, `kdf-port`, `signature-port`, `chain-forms-port`) and `credential-delivery-ports.md` (`kem-port`, `envelope-port`, `proof-port`).

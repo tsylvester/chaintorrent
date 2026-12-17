@@ -51,11 +51,11 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 
 ### Import: signature-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: signature-port](./cryptographic-delivery-families.md#export-signature-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: chain-forms-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: chain-forms-port](./cryptographic-delivery-families.md#export-chain-forms-port)
-- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/calibration`, `apps/harness-demo`
+- **Consumed by:** `apps/relayer`, `apps/claim-verifier`, `apps/seed-host`, `apps/calibration`, `apps/harness-demo`
 
 ### Import: kem-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: kem-port](./cryptographic-delivery-families.md#export-kem-port)
@@ -143,7 +143,7 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 
 ### Import: settings-catalogue
 - **Upstream source:** [workflows-and-composition.md — Export: settings-catalogue](./workflows-and-composition.md#export-settings-catalogue)
-- **Consumed by:** `shells/vscode-extension`, `shells/npm-bootstrap`, `apps/desktop`, `apps/cli`
+- **Consumed by:** `shells/vscode-extension`, `shells/npm-bootstrap`, `apps/desktop`, `apps/cli`, `apps/harness-demo`
 
 ### Import: installer-and-daemon-roots
 - **Upstream source:** [workflows-and-composition.md — Export: installer-and-daemon-roots](./workflows-and-composition.md#export-installer-and-daemon-roots)
@@ -186,7 +186,7 @@ Also maps the unshipped developer-only empirical calibration composition root (`
 
 #### apps/seed-host ownership
 
-- Upstream product, process & cryptographic port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), and [proof-port](#import-proof-port).
+- Upstream product, process & cryptographic port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), [kem-port](#import-kem-port), [envelope-port](#import-envelope-port), and [proof-port](#import-proof-port).
 - Upstream ledger, swarm, host & stage port imports: [chain-port](#import-chain-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [cipher-port](#import-cipher-port), [sidecar-stage-port](#import-sidecar-stage-port), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-identity-and-settlement-ports](#import-custody-identity-and-settlement-ports), and [application-stage-ports](#import-application-stage-ports).
 - Upstream implementation & orchestrator imports: [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), [application-stage-concretes](#import-application-stage-concretes), and [plan-orchestrator](#import-plan-orchestrator).
 - Rust service composition root + static education `site` (`SW-08`, `LI-01`, `0-RTT`-rejecting `XA-11` TLS 1.3, reverse-order teardown `NF-R13`): non-authoritative persistent first seeder and credential-holding asset-scope grantor of the core package closure (`FF-09`) with **zero client dependency (`SW-08`)**.
@@ -256,3 +256,10 @@ flowchart TB
 ## Outbound Peer Connections
 
 None (terminal subgroup).
+
+---
+
+## Threshold Splits
+
+- **Cluster split threshold:** Under `refine`, each composition-root cluster expands in place into flat `<package>/<folder>` source-unit rows (one primary function per node folder and `< 600` lines per file per [standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md) and [file-length.md](../../agents/process/proof/file-length.md); any folder serving multiple concerns splits into two leaf-to-entry folders).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever `refine` pushes this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along atomic composition-root seams into `onboarding-shells-and-control-surfaces.md` (`shells/{vscode-extension,npm-bootstrap}`, `apps/{desktop,cli}`), `off-read-path-services-and-wasm-demo.md` (`apps/{relayer,claim-verifier,seed-host,wasm-demo}`, `site`), and `calibration-and-e2e-runners.md` (`apps/{calibration,harness-demo}`).

@@ -286,3 +286,10 @@ flowchart TB
 - **Producers:** `pairing-protocol-capability/bb1_kem`, `pairing-protocol-capability/elgamal_envelope`, `pairing-protocol-capability/schnorr_prover`, `pairing-protocol-capability/schnorr_verifier`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: pairing-protocol-capability](./cryptographic-and-process-concretes.md#import-pairing-protocol-capability)
+
+---
+
+## Threshold Splits
+
+- **Folder split threshold:** All units in this subgroup are mapped at `<package>/<folder>` source-unit resolution; any folder whose responsibility grows beyond one primary function or `< 600` lines per file splits into two flat child node folders ([standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md), [file-length.md](../../agents/process/proof/file-length.md)).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever additions push this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along the strictly one-way product → concrete-only algebraic-capability seam into `shared-products-and-canonical-codecs.md` (`boundary-wrappers`, `canonical-codec`, `protocol-products`) upstream of `algebraic-capabilities.md` (`lattice-capability`, `pairing-capability`, `hash-to-scalar-capability`, `pairing-protocol-capability`).

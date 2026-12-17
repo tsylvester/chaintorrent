@@ -237,3 +237,10 @@ flowchart TB
 - **Producers:** `apps/installer`, `apps/daemon`
 - **Downstream consumers:**
   - [shells-services-and-release.md — Import: installer-and-daemon-roots](./shells-services-and-release.md#import-installer-and-daemon-roots)
+
+---
+
+## Threshold Splits
+
+- **Cluster split threshold:** Under `refine`, `apps/installer` and `apps/daemon` expand in place into flat `<package>/<folder>` source-unit rows (one primary function per node folder and `< 600` lines per file per [standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md) and [file-length.md](../../agents/process/proof/file-length.md)).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever `refine` pushes this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along the strictly one-way Ring 2b → Ring 3b seam into `workflow-orchestrators-and-settings.md` (`plan-orchestrator`, `settings-catalogue`) upstream of `installer-and-daemon-composition-roots.md` (`apps/installer`, `apps/daemon`).

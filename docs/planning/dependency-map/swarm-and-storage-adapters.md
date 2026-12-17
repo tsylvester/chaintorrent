@@ -178,3 +178,10 @@ flowchart TB
 - **Downstream consumers:**
   - [workflows-and-composition.md — Import: swarm-and-storage-adapters](./workflows-and-composition.md#import-swarm-and-storage-adapters)
   - [shells-services-and-release.md — Import: swarm-and-storage-adapters](./shells-services-and-release.md#import-swarm-and-storage-adapters)
+
+---
+
+## Threshold Splits
+
+- **Folder split threshold:** All units in this subgroup are mapped at `<package>/<folder>` source-unit resolution; any folder whose responsibility grows beyond one primary function or `< 600` lines per file splits into two flat child node folders ([standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md), [file-length.md](../../agents/process/proof/file-length.md)).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever additions push this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along the zero-edge parallel adapter seam into `storage-transport-and-seed-host-adapters.md` (`adapter-storage-redb`, `adapter-transport-rqbit`, `adapter-seed-host-{owned,rqbit}`) and `peer-discovery-adapters.md` (`adapter-discovery-{local,dht,pex,tracker,seeder-map}`).
