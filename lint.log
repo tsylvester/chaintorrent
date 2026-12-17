@@ -1,3 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-envelope-port-error\packages\envelope-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.69s
+    Checking chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-chain-port\packages\chain-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.26s
