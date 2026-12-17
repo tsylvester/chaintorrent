@@ -1,2 +1,3 @@
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-acceptance\packages\idempotency-store-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.22s
+    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-hashing-signature-tracing\packages\signature-port)
+    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-hashing-signature-tracing\packages\hashing-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.77s
