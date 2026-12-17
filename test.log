@@ -1,57 +1,84 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.07s
-     Running unittests src\lib.rs (.agent\worktrees\impl-storage-port-error\target\debug\deps\storage_port-9cfc6e5b66afc473.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ppc-schnorr_prover\target\debug\deps\pairing_protocol_capability-669fa4ac7686f741.exe)
 
-running 33 tests
-test declaration::test::schema_version_holding_kind_and_table_operation_projections_cover_all_branches ... ok
-test declaration::test::closed_sets_and_ordered_declarations_obey_canonical_ord_and_wire_code_order ... ok
-test declaration::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns ... ok
-test declaration::test_forms_and_declarations::closed_form_descriptors_project_metadata_round_trip_and_compute_output_inheritance ... ok
-test declaration::test_error_and_conformance::storage_declaration_error_formats_secret_free_diagnostics_and_delegates_error_sources ... ok
-test declaration::test_tx_products::tx_request_try_new_enforces_read_only_range_schema_and_sw05_domain_invariants ... ok
-test declaration::test_tx_products::tx_request_try_new_refuses_fencing_mismatch_and_batch_bounds_violations ... ok
-test error::test_refusal_details::storage_refusal_detail_projects_kind_and_renders_secret_free_canonical_display ... ok
-test error::test_single_use_and_causes::storage_error_cause_compares_outer_fields_excluding_opaque_source_and_formats_secret_free ... ok
-test declaration::test_tx_response::tx_response_encode_and_decode_enforce_snapshot_order_inheritance_and_receipt_bounds ... ok
-test declaration::test_checkpoint_and_digest::checkpoint_products_and_invocation_inputs_enforce_ticket_table_and_inheritance_contracts ... ok
-test error::test_single_use_and_causes::storage_error_construction_reason_and_error_format_secret_free_expose_source_and_recover_inputs ... ok
-test declaration::test_checkpoint_and_digest::single_use_checkpoint_ticket_enforces_form_and_field_bounds_and_round_trips_borrow_decode ... ok
-test error::test_failure_context::storage_failed_operation_form_and_failure_context_refuse_contradictions_and_project_metadata ... ok
-test declaration::test_checkpoint_and_digest::single_use_ticket_decode_refusals_diagnostics_constant_time_eq_and_unconsumed_recovery ... ok
-test declaration::test_forms_and_declarations::storage_declaration_try_new_enforces_scope_closure_batch_relations_and_finality ... ok
-test declaration::test_checkpoint_and_digest::product_keyed_digest_enforces_context_and_overflow_bounds_and_separates_product_domains ... ok
-test error::test_storage_error_infallible::storage_error_infallible_constructors_build_pre_custody_zero_recovery_and_post_custody_errors ... ok
-test error::test_storage_error::storage_error_extracts_single_use_inputs_formats_secret_free_and_compares_outer_equality ... ok
-test error::test_failure_context_scope::storage_failure_context_from_scope_constructs_coherent_contexts_across_all_scope_arms ... ok
-test error::test_refusal_details::storage_refusal_detail_classifies_and_widens_recovery_partition ... ok
-test error::test_storage_error::storage_error_inspects_member_sources_downcasts_and_projects_refusal_details ... ok
-test error::test_storage_error::storage_error_try_new_admits_valid_combinations_up_to_maximum_single_use_capacity ... ok
-test error::test::closed_error_identifiers_expose_distinct_spellings_display_and_recovery_predicates ... ok
-test declaration::test_forms_and_declarations::storage_plan_params_try_new_refuses_contradictory_plans_and_admits_valid_plans ... ok
-test error::test_single_use_and_causes::storage_single_use_input_projects_descriptors_formats_descriptor_only_and_compares_in_constant_time ... ok
-test declaration::test_forms_and_declarations::table_key_canonical_sort_bytes_enforces_non_zero_and_cas_scheme_invariants ... ok
-test error::test::closed_error_sets_and_descriptors_order_strictly_by_declaration_and_carried_fields ... ok
-test error::test_storage_error::storage_error_try_new_refuses_invalid_recovery_or_member_attribution_and_preserves_inputs ... ok
-test declaration::test_tx_products::tx_request_decode_receipt_enforces_framing_version_and_invariant_checks ... ok
-test error::test_unconsumed_inputs::storage_unconsumed_inputs_constructs_infallibly_enforces_try_new_bound_and_formats_secret_free ... ok
-test declaration::test_error_and_conformance::proptest_valid_and_malformed_product_generators_pass_and_fail_decode_receipt ... ok
-test declaration::test_error_and_conformance::storage_declaration_form_conformance_runner_detects_violations_and_verifies_all_forms ... ok
+running 54 tests
+test bb1_kem::test::closed_identifier_boundary_admission_admits_known_and_refuses_unknown_names ... ok
+test bb1_kem::test::capability_try_new_enforces_collaborator_admission_and_projects_metadata ... ok
+test bb1_kem::test::closed_identifiers_map_to_distinct_spellings_and_nonzero_tags ... ok
+test bb1_kem::test::bb1_kem_error_formats_secret_free_and_preserves_callee_sources ... ok
+test bb1_kem::test::reissue_purpose_and_identity_target_enforce_cd08_scope_and_commit_modes ... ok
+test bb1_kem::test::closed_sets_order_strictly_ascending_and_round_trip_through_btreeset ... ok
+test bb1_kem::test_parameter_set_decode::decode_parameter_set_refuses_unsupported_cross_curve_and_mismatched_receipt_forms ... ok
+test elgamal_envelope::test::closed_identifiers_map_distinct_spellings_and_admit_or_refuse_boundary_names ... ok
+test elgamal_envelope::test::pop_principal_and_context_enforce_pairing_algebra_and_nonzero_registration_components ... ok
+test elgamal_envelope::test::suite_declaration_projects_properties_and_isolates_curve_algebras_and_credential_forms ... ok
+test elgamal_envelope::test::secret_slot_classifies_custody_and_admits_canonical_or_entropy_draw_seed_forms ... ok
+test elgamal_envelope::test_keygen_and_decode::capability_try_new_enforces_collaborator_agreement_and_projects_suite_declaration ... ok
+test elgamal_envelope::test_error_and_order::closed_sets_order_strictly_ascending_and_round_trip_in_btreeset ... ok
+test elgamal_envelope::test_error_and_order::error_display_is_secret_free_and_source_delegates_only_on_callee_variants ... ok
+test bb1_kem::test::recovery_errors_format_descriptor_only_compare_in_test_and_extract_unconsumed_products ... ok
+test schnorr_prover::test::closed_identifiers_map_distinct_spellings_nonzero_tags_and_boundary_admissions ... ok
+test bb1_kem::test_conformance_runner::test_support_builders_and_mock_runner_construct_valid_values_without_default_bounds ... ok
+test schnorr_prover::test::closed_set_types_maintain_strict_ascending_canonical_order ... ok
+test schnorr_prover::test::secret_slot_classifies_custody_and_admits_canonical_or_entropy_draw_seeds ... ok
+test elgamal_envelope::test_keygen_and_decode::derive_recipient_keypair_enforces_seed_hygiene_preserves_single_use_and_derives_valid_keys ... ok
+test schnorr_prover::test::identity_scope_asset_root_and_pq_anchor_projections_biject_and_refuse_invalid_combinations ... ok
+test bb1_kem::test_parameter_set_decode::decode_parameter_set_validates_subgroup_points_and_canonical_generators ... ok
+test schnorr_prover::test_anchor_statement_transcript::capability_try_new_enforces_collaborator_admission_and_exposes_accessors ... ok
+test elgamal_envelope::test_schnorr_pop::prove_schnorr_pop_refuses_algebra_and_key_hygiene_violations ... ok
+test schnorr_prover::test_error_and_hygiene::recovery_error_redacts_diagnostics_exposes_source_compares_in_tests_and_recovers_single_use_inputs ... ok
+test schnorr_prover::test::addressing_bytes_project_frame_tags_widths_slices_and_zero_detection ... ok
+test schnorr_prover::test_statement_context::statement_context_try_new_enforces_all_invariants_and_projects_validated_fields ... ok
+test schnorr_prover::test_error_and_hygiene::secret_witness_materials_redact_debug_and_zeroize_scalars_on_drop ... ok
+test schnorr_prover::test_error_and_hygiene::schnorr_prover_error_formats_secret_free_display_and_delegates_or_terminates_source ... ok
+test elgamal_envelope::test_wrap_and_unwrap::delivery_decoders_preserve_single_use_custody_and_enforce_subgroup_and_coin_bounds ... ok
+test elgamal_envelope::test_wrap_and_unwrap::delivery_decoders_refuse_non_pairing_cross_curve_and_incompatible_credential_forms ... ok
+test elgamal_envelope::test_hygiene_and_conformance::secret_bearing_material_redacts_debug_and_zeroizes_scalars_on_drop ... ok
+test schnorr_prover::test_statement_context::suite_declaration_projects_metadata_and_gates_verifier_forms_by_curve ... ok
+test elgamal_envelope::test_product_decoders::key_and_pop_product_decoders_enforce_receipt_subgroup_and_keypair_hygiene ... ok
+test bb1_kem::test_setup_and_identity::setup_and_seal_issuance_secret_enforce_all_coin_point_form_and_public_key_guards ... ok
+test schnorr_prover::test_witness_and_mint_proving::decode_witness_products_validates_digests_and_public_keys_without_consuming_single_use_inputs ... ok
+test elgamal_envelope::test_envelope_roundtrip::wrap_and_unwrap_material_and_classical_products_round_trip_and_refuse_degenerate_inputs ... ok
+test elgamal_envelope::test_hygiene_and_conformance::ct_eq_and_builders_and_conformance_check_identifiers_satisfy_contracts ... ok
+test schnorr_prover::test_anchor_statement_transcript::verification_anchor_methods_agree_with_bb1_kem_and_refuse_malformed_inputs ... ok
+test elgamal_envelope::test_schnorr_pop::verify_pop_products_enforces_suite_and_digest_binding_and_admits_valid_registration_bundle ... ok
+test bb1_kem::test_identity_binding::bind_identity_enforces_scope_bounds_and_rejects_identity_target_point ... ok
+test bb1_kem::test_capsule_and_conformance::capsule_encapsulate_check_and_decapsulate_enforce_two_equation_integrity_and_key_agreement ... ok
+test bb1_kem::test_reissue_and_check_credential::reissue_and_check_credential_enforce_cd08_non_convertibility_and_pairing_verdicts ... ok
+test schnorr_prover::test_challenge_transcript::decode_statement_products_enforces_anchor_context_and_embedded_subframe_bindings ... ok
+test bb1_kem::test_issuance_and_reissue::issue_material_and_issue_enforce_guards_reject_degenerate_points_and_recover_unconsumed_secret ... ok
+test elgamal_envelope::test_schnorr_pop_equations::prove_and_verify_schnorr_pop_cover_dual_nonces_zero_responses_bls_msm_and_bn254_pairing ... ok
+test schnorr_prover::test_mint_proving::prove_mint_enforces_five_equations_four_distinct_nonces_nonzero_responses_and_verifies_algebraically ... ok
+test schnorr_prover::test_classical_and_conformance::prove_classical_mint_and_transfer_recover_unconsumed_inputs_on_refusal_and_commit_on_emission ... ok
+test schnorr_prover::test_builders::all_exported_test_support_builders_construct_valid_values_without_default_bounds ... ok
+test schnorr_prover::test_challenge_transcript::challenge_transcript_builders_serialize_injective_frames_and_refuse_hygiene_or_hash_failures ... ok
+test schnorr_prover::test_transfer_classical_and_conformance::prove_transfer_enforces_chained_equations_pairing_validity_five_nonces_and_nonzero_responses ... ok
+test elgamal_envelope::test_conformance_runners::conformance_and_cross_library_parity_runners_pass_healthy_and_detect_violations ... ok
+test bb1_kem::test_conformance_runner::conformance_runner_detects_all_seven_check_violations_and_passes_healthy_suites ... ok
+test schnorr_prover::test_classical_and_conformance::witness_ct_eq_builders_conformance_runner_and_cross_library_parity_pass_and_detect_violations ... ok
 
-test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.47s
 
-   Doc-tests storage_port
+   Doc-tests pairing_protocol_capability
 
-running 10 tests
-test packages\storage-port\src\declaration\interface_forms.rs - declaration::interface_forms::StorageTableSchemaForm (line 32) ... ok
-test packages\storage-port\src\declaration\interface.rs - declaration::interface::StorageTableId (line 265) ... ok
-test packages\storage-port\src\error\interface_recovery.rs - error::interface_recovery::StorageError (line 257) ... ok
-test packages\storage-port\src\declaration\interface.rs - declaration::interface::StorageHoldingKind (line 219) ... ok
-test packages\storage-port\src\error\interface.rs - error::interface::StorageFailureContext (line 433) ... ok
-test packages\storage-port\src\declaration\interface_checkpoint_products.rs - declaration::interface_checkpoint_products::SingleUseStorageCheckpointTicket (line 71) ... ok
-test packages\storage-port\src\declaration\interface_products.rs - declaration::interface_products::StorageTransactionRequestProduct (line 294) ... ok
-test packages\storage-port\src\error\interface.rs - error::interface::StorageDisposition (line 59) ... ok
-test packages\storage-port\src\error\interface.rs - error::interface::StorageRefusalDetail (line 196) ... ok
-test packages\storage-port\src\declaration\interface_forms.rs - declaration::interface_forms::StorageDeclaration (line 334) ... ok
+running 16 tests
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalPopPrincipalBytes (line 238) ... ok
+test packages\pairing-protocol-capability\src\bb1_kem\interface.rs - bb1_kem::interface::Bb1KemIdentifierDomain (line 44) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface_error.rs - elgamal_envelope::interface_error::ElGamalEnvelopeError (line 28) ... ok
+test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrPrincipalBytes (line 357) ... ok
+test packages\pairing-protocol-capability\src\bb1_kem\interface_types.rs - bb1_kem::interface_types::Bb1IdentityTarget (line 91) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface_error.rs - elgamal_envelope::interface_error::ElGamalEnvelopeConformanceCheck (line 228) ... ok
+test packages\pairing-protocol-capability\src\bb1_kem\interface.rs - bb1_kem::interface::Bb1ReissuePurpose (line 95) ... ok
+test packages\pairing-protocol-capability\src\schnorr_prover\interface_error.rs - schnorr_prover::interface_error::SchnorrProverError (line 45) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalPopContext (line 294) ... ok
+test packages\pairing-protocol-capability\src\bb1_kem\interface.rs - bb1_kem::interface::Bb1KemError (line 201) ... ok
+test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrIdentityScope (line 165) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalEnvelopeIdentifierDomain (line 107) ... ok
+test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrProverIdentifierDomain (line 103) ... ok
+test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalSecretSlot (line 160) ... ok
+test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrStatementContext (line 449) ... ok
+test packages\pairing-protocol-capability\src\schnorr_prover\interface_error.rs - schnorr_prover::interface_error::SchnorrProverConformanceCheck (line 386) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-all doctests ran in 8.78s; merged doctests compilation took 8.52s
+all doctests ran in 2.56s; merged doctests compilation took 2.38s

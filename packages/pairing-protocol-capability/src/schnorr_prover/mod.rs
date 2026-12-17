@@ -310,3 +310,233 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag`/`wire_code`/`frame_tag`) order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod anchor_and_statement;
+mod capability_and_hygiene;
+mod error_and_hygiene;
+mod identifiers_and_context;
+mod identifiers_slots;
+mod interface;
+mod interface_capability;
+mod interface_error;
+mod interface_material;
+mod material_hygiene;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_proxies;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_first_messages;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_material;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_payloads;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_product_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_seed_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_statement_proof_helpers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_transfer_fixture;
+mod nonce_decode;
+mod prove_classical;
+mod prove_mint;
+mod prove_transfer_and_classical;
+mod prove_transfer_validation;
+mod statement_context_and_suite;
+mod statement_decode;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_anchor_statement_transcript;
+#[cfg(test)]
+mod test_builders;
+#[cfg(test)]
+mod test_challenge_transcript;
+#[cfg(test)]
+mod test_classical_and_conformance;
+#[cfg(test)]
+mod test_error_and_hygiene;
+#[cfg(test)]
+mod test_mint_proving;
+#[cfg(test)]
+mod test_statement_context;
+#[cfg(test)]
+mod test_support_field_math;
+#[cfg(test)]
+mod test_support_hash_model;
+#[cfg(test)]
+mod test_support_models;
+#[cfg(test)]
+mod test_transfer_classical_and_conformance;
+#[cfg(test)]
+mod test_witness_and_mint_proving;
+mod transcript_and_witness;
+mod witness_decode;
+
+pub use self::interface::{
+    EVM_ENTITLEMENT_FRAME_TAG, EVM_UINT256_ENTITLEMENT_BYTE_LENGTH_U16, MINT_NONCE_COUNT,
+    PROTOCOL_ENTITLEMENT_BYTE_LENGTH_U16, PROTOCOL_ENTITLEMENT_FRAME_TAG,
+    SCHNORR_MINT_DELIVERY_CHALLENGE_DOMAIN_TAG, SCHNORR_TRANSFER_DELIVERY_CHALLENGE_DOMAIN_TAG,
+    SHARED_T3_DIGEST_ABSENT_TAG, SHARED_T3_DIGEST_PRESENT_TAG, SchnorrAssetRootScheme,
+    SchnorrAssetRootSchemeAdmissionReturn, SchnorrContextField, SchnorrContextFieldAdmissionReturn,
+    SchnorrCredentialFormResolveReturn, SchnorrEntitlementBytes, SchnorrIdentityScope,
+    SchnorrIdentityScopeAdmissionReturn, SchnorrMintEquationSlot,
+    SchnorrMintEquationSlotAdmissionReturn, SchnorrPqAnchorScheme,
+    SchnorrPqAnchorSchemeAdmissionReturn, SchnorrPqAnchorSchemeFromSignatureReturn,
+    SchnorrPrincipalBytes, SchnorrProverIdentifierDomain,
+    SchnorrProverIdentifierDomainAdmissionReturn, SchnorrProverSuiteDeclaration, SchnorrSecretSlot,
+    SchnorrSecretSlotAdmissionReturn, SchnorrStatementContext,
+    SchnorrStatementContextConstructorParams, SchnorrStatementContextTryNewReturn,
+    SchnorrTransferEquationSlot, SchnorrTransferEquationSlotAdmissionReturn, TRANSFER_NONCE_COUNT,
+};
+pub use self::interface_capability::{
+    AnchorFromBb1MaterialParams, AnchorFromBb1MaterialPayload, BuildChallengeTranscriptReturn,
+    BuildMintChallengeTranscriptParams, BuildMintChallengeTranscriptPayload,
+    BuildTransferChallengeTranscriptParams, BuildTransferChallengeTranscriptPayload,
+    DecodeMintStatementProductParams, DecodeMintStatementProductPayload,
+    DecodeMintStatementProductReturn, DecodeMintWitnessProductsParams,
+    DecodeMintWitnessProductsPayload, DecodeMintWitnessProductsReturn,
+    DecodeTransferStatementProductParams, DecodeTransferStatementProductPayload,
+    DecodeTransferStatementProductReturn, DecodeTransferWitnessProductsParams,
+    DecodeTransferWitnessProductsPayload, DecodeTransferWitnessProductsReturn,
+    DecodeVerificationAnchorParams, DecodeVerificationAnchorPayload,
+    DecodeVerificationAnchorReturn, ISchnorrProverCapability, ProveClassicalMintParams,
+    ProveClassicalMintPayload, ProveClassicalMintReturn, ProveClassicalTransferParams,
+    ProveClassicalTransferPayload, ProveClassicalTransferReturn,
+    ProveMintFromBorrowedProductsParams, ProveMintFromBorrowedProductsPayload,
+    ProveMintMaterialParams, ProveMintMaterialPayload, ProveMintMaterialReturn,
+    ProveTransferFromBorrowedProductsParams, ProveTransferFromBorrowedProductsPayload,
+    ProveTransferMaterialParams, ProveTransferMaterialPayload, ProveTransferMaterialReturn,
+    ResolveVerificationAnchorParams, ResolveVerificationAnchorPayload,
+    ResolveVerificationAnchorReturn, SchnorrSuiteDeclarationParams, SchnorrSuiteDeclarationPayload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    CrossLibrarySchnorrProverParityDeps, CrossLibrarySchnorrProverParityFn,
+    CrossLibrarySchnorrProverParityParams, CrossLibrarySchnorrProverParityPayload,
+    CrossLibrarySchnorrProverParityReturn, CrossLibrarySchnorrProverParitySuccessReturn,
+    SchnorrProverConformanceCheck, SchnorrProverConformanceCheckAdmissionReturn,
+    SchnorrProverConformanceDeps, SchnorrProverConformanceError, SchnorrProverConformanceFn,
+    SchnorrProverConformanceParams, SchnorrProverConformancePayload,
+    SchnorrProverConformanceReturn, SchnorrProverConformanceSuccessReturn,
+    SchnorrProverRegressionCase, SchnorrValidMintFixture, SchnorrValidTransferFixture,
+};
+pub use self::interface_error::{
+    SchnorrClassicalProveError, SchnorrProverError, SchnorrUnconsumedSingleUseInputs,
+};
+pub use self::interface_material::{
+    SchnorrChallengeTranscriptOutput, SchnorrClassicalMintOutput, SchnorrClassicalTransferOutput,
+    SchnorrEnvelopePoints, SchnorrMintFirstMessages, SchnorrMintNonceSeeds,
+    SchnorrMintProofMaterial, SchnorrMintStatementMaterial, SchnorrMintWitnessMaterial,
+    SchnorrProverCapability, SchnorrProverCapabilityConstructorParams,
+    SchnorrProverCapabilityTryNewReturn, SchnorrPublicKeyPoints, SchnorrTransferFirstMessages,
+    SchnorrTransferNonceSeeds, SchnorrTransferProofMaterial, SchnorrTransferStatementMaterial,
+    SchnorrTransferWitnessMaterial, SchnorrVerificationAnchor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AnchorFromBb1MaterialParamsOverrides, BuildMintChallengeTranscriptParamsOverrides,
+    BuildTransferChallengeTranscriptParamsOverrides, DecodeMintStatementProductParamsOverrides,
+    DecodeMintWitnessProductsParamsOverrides, DecodeTransferStatementProductParamsOverrides,
+    DecodeTransferWitnessProductsParamsOverrides, DecodeVerificationAnchorParamsOverrides,
+    ProveClassicalMintParamsOverrides, ProveClassicalTransferParamsOverrides,
+    ProveMintFromBorrowedProductsParamsOverrides, ProveMintMaterialParamsOverrides,
+    ProveTransferFromBorrowedProductsParamsOverrides, ProveTransferMaterialParamsOverrides,
+    ResolveVerificationAnchorParamsOverrides, SchnorrProverCapabilityConstructorParamsOverrides,
+    SchnorrProverSuiteDeclarationOverrides, SchnorrStatementContextConstructorParamsOverrides,
+    SchnorrSuiteDeclarationParamsOverrides, build_anchor_from_bb1_material_params,
+    build_build_mint_challenge_transcript_params, build_build_transfer_challenge_transcript_params,
+    build_decode_mint_statement_product_params, build_decode_mint_witness_products_params,
+    build_decode_transfer_statement_product_params, build_decode_transfer_witness_products_params,
+    build_decode_verification_anchor_params, build_prove_classical_mint_params,
+    build_prove_classical_transfer_params, build_prove_mint_from_borrowed_products_params,
+    build_prove_mint_material_params, build_prove_transfer_from_borrowed_products_params,
+    build_prove_transfer_material_params, build_resolve_verification_anchor_params,
+    build_schnorr_prover_capability, build_schnorr_prover_capability_constructor_params,
+    build_schnorr_prover_suite_declaration, build_schnorr_statement_context,
+    build_schnorr_statement_context_constructor_params, build_schnorr_suite_declaration_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    CrossLibrarySchnorrProverParityDepsOverrides, CrossLibrarySchnorrProverParityParamsOverrides,
+    CrossLibrarySchnorrProverParityPayloadOverrides,
+    CrossLibrarySchnorrProverParitySuccessReturnOverrides, SchnorrProverConformanceDepsOverrides,
+    SchnorrProverConformanceErrorOverrides, SchnorrProverConformanceParamsOverrides,
+    SchnorrProverConformancePayloadOverrides, SchnorrProverConformanceSuccessReturnOverrides,
+    SchnorrProverRegressionCaseOverrides, build_cross_library_schnorr_prover_parity_deps,
+    build_cross_library_schnorr_prover_parity_params,
+    build_cross_library_schnorr_prover_parity_payload,
+    build_cross_library_schnorr_prover_parity_success_return,
+    build_schnorr_prover_conformance_deps, build_schnorr_prover_conformance_error,
+    build_schnorr_prover_conformance_params, build_schnorr_prover_conformance_payload,
+    build_schnorr_prover_conformance_success_return, build_schnorr_prover_regression_case,
+    mock_run_cross_library_schnorr_prover_parity, mock_run_schnorr_prover_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::{
+    run_cross_library_schnorr_prover_parity, run_schnorr_prover_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_first_messages::{
+    SchnorrChallengeTranscriptOutputOverrides, SchnorrMintFirstMessagesOverrides,
+    SchnorrMintNonceSeedsOverrides, SchnorrTransferFirstMessagesOverrides,
+    SchnorrTransferNonceSeedsOverrides, build_schnorr_challenge_transcript_output,
+    build_schnorr_mint_first_messages, build_schnorr_mint_nonce_seeds,
+    build_schnorr_transfer_first_messages, build_schnorr_transfer_nonce_seeds,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_fixtures::{SchnorrValidMintFixtureOverrides, build_valid_schnorr_mint_fixture};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_material::{
+    SchnorrEnvelopePointsOverrides, SchnorrMintStatementMaterialOverrides,
+    SchnorrPublicKeyPointsOverrides, SchnorrTransferStatementMaterialOverrides,
+    SchnorrVerificationAnchorOverrides, build_schnorr_envelope_points,
+    build_schnorr_mint_statement_material, build_schnorr_public_key_points,
+    build_schnorr_transfer_statement_material, build_schnorr_verification_anchor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    SchnorrClassicalMintOutputOverrides, SchnorrClassicalProveErrorOverrides,
+    SchnorrClassicalTransferOutputOverrides, SchnorrMintProofMaterialOverrides,
+    SchnorrMintWitnessMaterialOverrides, SchnorrTransferProofMaterialOverrides,
+    SchnorrTransferWitnessMaterialOverrides, SchnorrUnconsumedSingleUseInputsOverrides,
+    build_schnorr_classical_mint_output, build_schnorr_classical_prove_error,
+    build_schnorr_classical_transfer_output, build_schnorr_mint_proof_material,
+    build_schnorr_mint_witness_material, build_schnorr_transfer_proof_material,
+    build_schnorr_transfer_witness_material, build_schnorr_unconsumed_single_use_inputs,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_payloads::{
+    AnchorFromBb1MaterialPayloadOverrides, BuildMintChallengeTranscriptPayloadOverrides,
+    BuildTransferChallengeTranscriptPayloadOverrides, DecodeMintStatementProductPayloadOverrides,
+    DecodeMintWitnessProductsPayloadOverrides, DecodeTransferStatementProductPayloadOverrides,
+    DecodeTransferWitnessProductsPayloadOverrides, DecodeVerificationAnchorPayloadOverrides,
+    ProveClassicalMintPayloadOverrides, ProveClassicalTransferPayloadOverrides,
+    ProveMintFromBorrowedProductsPayloadOverrides, ProveMintMaterialPayloadOverrides,
+    ProveTransferFromBorrowedProductsPayloadOverrides, ProveTransferMaterialPayloadOverrides,
+    ResolveVerificationAnchorPayloadOverrides, SchnorrSuiteDeclarationPayloadOverrides,
+    build_anchor_from_bb1_material_payload, build_build_mint_challenge_transcript_payload,
+    build_build_transfer_challenge_transcript_payload, build_decode_mint_statement_product_payload,
+    build_decode_mint_witness_products_payload, build_decode_transfer_statement_product_payload,
+    build_decode_transfer_witness_products_payload, build_decode_verification_anchor_payload,
+    build_prove_classical_mint_payload, build_prove_classical_transfer_payload,
+    build_prove_mint_from_borrowed_products_payload, build_prove_mint_material_payload,
+    build_prove_transfer_from_borrowed_products_payload, build_prove_transfer_material_payload,
+    build_resolve_verification_anchor_payload, build_schnorr_suite_declaration_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_transfer_fixture::{
+    SchnorrValidTransferFixtureOverrides, build_valid_schnorr_transfer_fixture,
+};
