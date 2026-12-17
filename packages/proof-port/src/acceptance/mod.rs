@@ -181,3 +181,133 @@
 //!   Decision: derived `Ord` orders every owned struct deterministically by its declared closed-set and bounded-integer fields without hand-written `Ord` implementations (`IC-05`).
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` consistent with field declaration order and `Eq`.
+
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod projections_and_fmt;
+mod slot_and_companion_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_companions_and_projections;
+#[cfg(test)]
+mod test_declaration_and_public_slots;
+#[cfg(test)]
+mod test_fmt_order_and_proptest;
+#[cfg(test)]
+mod test_operation_slots;
+#[cfg(test)]
+mod test_slot_forms_and_wrappers;
+
+use crate::declaration::{DeliveryProofChainingMode, DeliveryProofOperationKind};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{DeliveryProofAcceptanceCase, DeliveryProofAcceptanceCaseStrategy};
+pub use self::interface::{
+    DeliveryProofAcceptanceDeps, DeliveryProofAcceptanceFn, DeliveryProofAcceptanceParams,
+    DeliveryProofAcceptancePayload, DeliveryProofAcceptanceReturn, DeliveryProofAcceptedForms,
+    DeliveryProofCompanionForms, DeliveryProofCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeliveryProofAcceptanceCaseOverrides, DeliveryProofAcceptanceDepsOverrides,
+    DeliveryProofAcceptanceParamsOverrides, DeliveryProofAcceptancePayloadOverrides,
+    DeliveryProofAcceptedFormsOverrides, DeliveryProofCompanionFormsOverrides,
+    arb_admitted_delivery_proof_acceptance_case,
+    arb_admitted_delivery_proof_acceptance_case_for_member, build_delivery_proof_acceptance_case,
+    build_delivery_proof_acceptance_deps, build_delivery_proof_acceptance_params,
+    build_delivery_proof_acceptance_payload, build_delivery_proof_accepted_forms,
+    build_delivery_proof_companion_forms, mock_accept_delivery_proof_forms,
+};
+use self::slot_and_companion_checks::{
+    validate_companion_forms, validate_operation_input_slots, validate_public_input_forms,
+};
+
+/// Validates delivery-proof stage plan parameters, mandatory and operation-conditioned input slot descriptors, pairwise envelope algebra isolation, optional wrapper-custody descriptors, and optional cross-family companion descriptors without reading runtime payload bytes (`CR-09`, `IC-05`, `S32`).
+pub fn accept_delivery_proof_forms(
+    deps: &DeliveryProofAcceptanceDeps,
+    params: DeliveryProofAcceptanceParams,
+    payload: DeliveryProofAcceptancePayload,
+) -> DeliveryProofAcceptanceReturn {
+    let _ = deps;
+    let slot_profile = params
+        .declaration
+        .resolve_slot_profile(params.plan_params)
+        .map_err(DeliveryProofCompositionRefusal::StageDeclaration)?;
+
+    validate_public_input_forms(&params, &slot_profile, &payload.input_forms)?;
+    let accepted_wrappers =
+        validate_operation_input_slots(&params, &slot_profile, &payload.input_forms)?;
+
+    if let Some(companion) = payload.companion_forms {
+        validate_companion_forms(&params, &slot_profile, companion)?;
+    }
+
+    let (chaining_mode, requires_prover_entropy) = match (
+        params.plan_params.operation,
+        params.declaration.chaining_mode(),
+    ) {
+        (
+            DeliveryProofOperationKind::ProveMint | DeliveryProofOperationKind::ProveTransfer,
+            DeliveryProofChainingMode::OneStepUnchainedEn,
+        ) => (
+            DeliveryProofChainingMode::OneStepUnchainedEn,
+            params
+                .declaration
+                .requires_entropy_for_operation(params.plan_params.operation),
+        ),
+        (
+            DeliveryProofOperationKind::ProveMint | DeliveryProofOperationKind::ProveTransfer,
+            DeliveryProofChainingMode::ConjunctiveHybridSharedT3Context,
+        ) => (
+            DeliveryProofChainingMode::ConjunctiveHybridSharedT3Context,
+            params
+                .declaration
+                .requires_entropy_for_operation(params.plan_params.operation),
+        ),
+        (
+            DeliveryProofOperationKind::ProveMint | DeliveryProofOperationKind::ProveTransfer,
+            DeliveryProofChainingMode::PreviousEnvelopeEoChainedTransfer,
+        ) => (
+            DeliveryProofChainingMode::PreviousEnvelopeEoChainedTransfer,
+            params
+                .declaration
+                .requires_entropy_for_operation(params.plan_params.operation),
+        ),
+        (
+            DeliveryProofOperationKind::Verify,
+            mode @ (DeliveryProofChainingMode::OneStepUnchainedEn
+            | DeliveryProofChainingMode::ConjunctiveHybridSharedT3Context
+            | DeliveryProofChainingMode::PreviousEnvelopeEoChainedTransfer),
+        ) => (
+            mode,
+            params
+                .declaration
+                .requires_entropy_for_operation(DeliveryProofOperationKind::Verify),
+        ),
+    };
+
+    Ok(DeliveryProofAcceptedForms {
+        slot_profile,
+        compatibility_statement_form: params.declaration.compatibility_statement_form(),
+        kem_construction: params.declaration.kem_construction(),
+        envelope_construction: params.declaration.envelope_construction(),
+        proof_construction: params.declaration.proof_construction(),
+        capability_choice: params.declaration.capability_choice(),
+        identity_scope: params.plan_params.credential_form.identity_scope(),
+        envelope_algebra: params.declaration.envelope_algebra(),
+        statement_version: params.declaration.statement_version(),
+        chaining_mode,
+        soundness_mode: params.declaration.soundness_mode(),
+        lnp22_soundness_profile: params.declaration.lnp22_soundness_profile(),
+        hash_to_scalar: params.declaration.hash_to_scalar(),
+        target_group_encoding: params.declaration.target_group_encoding(),
+        accepted_witness_single_use_descriptor: accepted_wrappers.witness,
+        accepted_wrap_coins_single_use_descriptor: accepted_wrappers.wrap_coins,
+        accepted_author_secret_descriptor: accepted_wrappers.author_secret,
+        finality_posture: params.declaration.finality_posture(),
+        requires_prover_entropy,
+    })
+}
