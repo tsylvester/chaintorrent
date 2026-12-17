@@ -123,3 +123,411 @@
 //!   Decision: tallies verified consumer checks across regression and seeded suites using checked integer addition (`usize::checked_add`).
 //!   Dependency: `accept_hashing_forms`, `call_hashing`, `IHashingPort::invoke`, `HashingError::disposition`, `HashingError::into_unconsumed_single_use_inputs`, `SingleUseWrapper::eq`, `proptest::test_runner::TestRunner::run`.
 //!   Outcome: returns `Ok(HashingConsumerContractSuccessReturn { cases_verified })`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds_secret_and_slice;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_corrupted_merkle;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_malformed_merkle;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_unaccepted;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_impls;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_digest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_merkle;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_runner;
+mod receipt_projection;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_outcomes;
+#[cfg(test)]
+mod test_call_telemetry;
+#[cfg(test)]
+mod test_call_telemetry_outcomes;
+#[cfg(test)]
+mod test_consumer_contracts;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_reference_bao_tree;
+#[cfg(test)]
+mod test_reference_port;
+#[cfg(test)]
+mod test_reference_port_digest;
+#[cfg(test)]
+mod test_reference_port_streaming;
+#[cfg(test)]
+mod test_telemetry_harness;
+
+use std::fmt::{Debug, Formatter};
+
+use crate::acceptance::{
+    HashingAcceptanceDeps, HashingAcceptanceParams, HashingAcceptancePayload, accept_hashing_forms,
+};
+use crate::declaration::{HashingIdentifier, HashingOperationKind};
+use crate::error::{
+    HashingError, HashingErrorConstructorParams, HashingErrorOrigin, HashingReceiptSlot,
+    HashingRecoverableDisposition, HashingRecoverableRefusalDetail, HashingSlotForm,
+};
+use crate::port::{HashingInvocationEnvelope, HashingPortParams, HashingPortPayload};
+
+use self::telemetry::{
+    TelemetryTimer, build_hashing_call_span, emit_hashing_call_err_event,
+    emit_hashing_call_ok_event,
+};
+
+pub use self::interface::{
+    HashingCallDeps, HashingCallFn, HashingCallMember, HashingCallParams, HashingCallReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    HashingCallDepsOverrides, HashingCallMemberOverrides, HashingCallParamsOverrides,
+    build_hashing_call_deps, build_hashing_call_member, build_hashing_call_params,
+    mock_call_hashing,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_runner::run_hashing_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_contract_builders::{
+    HashingConsumerContractDepsOverrides, HashingConsumerContractErrorOverrides,
+    HashingConsumerContractParamsOverrides, HashingConsumerContractPayloadOverrides,
+    HashingConsumerContractRegressionCaseOverrides, HashingConsumerContractSuccessReturnOverrides,
+    HashingProducerContractDepsOverrides, HashingProducerContractErrorOverrides,
+    HashingProducerContractParamsOverrides, HashingProducerContractPayloadOverrides,
+    HashingProducerContractRegressionCaseOverrides, HashingProducerContractSuccessReturnOverrides,
+    build_hashing_consumer_contract_deps, build_hashing_consumer_contract_error,
+    build_hashing_consumer_contract_params, build_hashing_consumer_contract_payload,
+    build_hashing_consumer_contract_regression_case,
+    build_hashing_consumer_contract_success_return, build_hashing_producer_contract_deps,
+    build_hashing_producer_contract_error, build_hashing_producer_contract_params,
+    build_hashing_producer_contract_payload, build_hashing_producer_contract_regression_case,
+    build_hashing_producer_contract_success_return, mock_run_hashing_consumer_contract,
+    mock_run_hashing_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_contract_interface::{
+    HashingConsumerContractCheck, HashingConsumerContractDeps, HashingConsumerContractError,
+    HashingConsumerContractFn, HashingConsumerContractParams, HashingConsumerContractPayload,
+    HashingConsumerContractRegressionCase, HashingConsumerContractReturn,
+    HashingConsumerContractSuccessReturn, HashingConsumerRegressionExpectation,
+    HashingProducerContractCheck, HashingProducerContractDeps, HashingProducerContractError,
+    HashingProducerContractFn, HashingProducerContractParams, HashingProducerContractPayload,
+    HashingProducerContractRegressionCase, HashingProducerContractReturn,
+    HashingProducerContractSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer_runner::run_hashing_producer_contract;
+
+impl Debug for HashingCallMember {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HashingCallMember")
+            .field("declaration", &self.declaration)
+            .finish()
+    }
+}
+
+impl HashingCallParams {
+    /// Returns the selected [`HashingIdentifier`] for this stage invocation.
+    #[must_use]
+    pub const fn identifier(&self) -> HashingIdentifier {
+        self.identifier
+    }
+
+    /// Projects the [`HashingOperationKind`] selected by `self.plan_params`.
+    #[must_use]
+    pub const fn operation_kind(&self) -> HashingOperationKind {
+        self.plan_params.operation_kind()
+    }
+
+    /// Consumes `self` and moves `plan_params` into [`HashingPortParams`] for [`crate::port::IHashingPort::invoke`].
+    #[must_use]
+    pub fn into_port_params(self) -> HashingPortParams {
+        HashingPortParams {
+            plan_params: self.plan_params,
+        }
+    }
+}
+
+fn execute_call_hashing(
+    deps: &HashingCallDeps,
+    params: HashingCallParams,
+    payload: HashingPortPayload,
+) -> HashingCallReturn {
+    let Some(member) = deps
+        .members
+        .get(&params.identifier)
+        .filter(|entry| entry.declaration.identifier() == params.identifier)
+    else {
+        return Err(HashingError::new(HashingErrorConstructorParams {
+            origin: HashingErrorOrigin::PreEffectRefusal {
+                disposition: HashingRecoverableDisposition::ValueRefusal,
+                detail: HashingRecoverableRefusalDetail::UnselectedIdentifier {
+                    identifier: params.identifier,
+                },
+                unconsumed_single_use_inputs: payload.into_unconsumed_single_use_wrappers(),
+            },
+        }));
+    };
+
+    let input_form = match (
+        &payload.envelope,
+        payload.kind().admits_in_process_hashing(),
+    ) {
+        (HashingInvocationEnvelope::Fresh(input), true) => input.form(),
+        (HashingInvocationEnvelope::ResumeByKey, _)
+        | (HashingInvocationEnvelope::Fresh(_), false) => {
+            let operation = params.operation_kind();
+            return match member.port.invoke(params.into_port_params(), payload) {
+                Err(member_error) => Err(member_error),
+                Ok(unexpected_output) => Err(HashingError::new(HashingErrorConstructorParams {
+                    origin: HashingErrorOrigin::PreEffectRefusal {
+                        disposition: HashingRecoverableDisposition::ValueRefusal,
+                        detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                            slot: HashingReceiptSlot::StageOutputEnvelope(operation),
+                            expected_form: None,
+                            received_form: HashingSlotForm::StageOutput(unexpected_output.form()),
+                        },
+                        unconsumed_single_use_inputs: Vec::new(),
+                    },
+                })),
+            };
+        }
+    };
+
+    let expected_output_form = match accept_hashing_forms(
+        &HashingAcceptanceDeps,
+        HashingAcceptanceParams {
+            member_declaration: member.declaration.clone(),
+            stage_params: params.plan_params.clone(),
+        },
+        HashingAcceptancePayload { input_form },
+    ) {
+        Ok(output_form) => output_form,
+        Err(composition_refusal) => {
+            let target = receipt_projection::project_composition_refusal_target(
+                params.plan_params.operation_kind(),
+                input_form,
+                composition_refusal,
+            );
+            return Err(HashingError::new(HashingErrorConstructorParams {
+                origin: HashingErrorOrigin::PreEffectRefusal {
+                    disposition: HashingRecoverableDisposition::ValueRefusal,
+                    detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                        slot: target.slot,
+                        expected_form: None,
+                        received_form: target.received_form,
+                    },
+                    unconsumed_single_use_inputs: payload.into_unconsumed_single_use_wrappers(),
+                },
+            }));
+        }
+    };
+
+    let output = member.port.invoke(params.into_port_params(), payload)?;
+
+    if output.form() != expected_output_form {
+        return Err(HashingError::new(HashingErrorConstructorParams {
+            origin: HashingErrorOrigin::PreEffectRefusal {
+                disposition: HashingRecoverableDisposition::ValueRefusal,
+                detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                    slot: HashingReceiptSlot::StageOutputEnvelope(
+                        expected_output_form.operation_kind(),
+                    ),
+                    expected_form: Some(HashingSlotForm::StageOutput(expected_output_form)),
+                    received_form: HashingSlotForm::StageOutput(output.form()),
+                },
+                unconsumed_single_use_inputs: Vec::new(),
+            },
+        }));
+    }
+
+    Ok(output)
+}
+
+/// Dispatches one `hashing-port` invocation to the constructed [`crate::port::IHashingPort`] member registered under
+/// `params.identifier` after receipt form verification via [`crate::acceptance::accept_hashing_forms`], executing
+/// inside a `"hashing_port.call"` `tracing` span and emitting secret-free structured outcome telemetry.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-02, CR-11, BRANCH-CALL-DISPATCH-SUCCESS, BRANCH-CALL-UNSELECTED-MEMBER
+/// // Contract: call_hashing dispatches accepted Fresh calls to the selected member returning Ok(output) and refuses unwired identifiers with ValueRefusal UnselectedIdentifier.
+/// // Arrange: a CtMerkle stub port returning a PlaintextAbsent CommitMerkle root product, HashingCallDeps wiring CtMerkle alone, and CtMerkle and unwired Blake3Bao CommitMerkle calls.
+/// // Act: invoke call_hashing for CtMerkle and for unwired Blake3Bao.
+/// // Assert: CtMerkle returns Ok(CommitMerkle) matching PlaintextAbsent, and Blake3Bao returns Err(HashingError) equal to the whole expected ValueRefusal UnselectedIdentifier { Blake3Bao } error.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::sync::Arc;
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use hashing_port::call::{HashingCallDeps, HashingCallMember, HashingCallParams, call_hashing};
+/// use hashing_port::declaration::{
+///     HashingByteInputForm, HashingByteInputProduct, HashingByteInputProductConstructorParams,
+///     HashingByteInputRole, HashingByteInputView, HashingCrossSlotRelation,
+///     HashingCustomizationMode, HashingIdentifier, HashingInput, HashingMemberDeclaration,
+///     HashingMemberDeclarationConstructorParams, HashingOutput, HashingSecurityTier,
+///     HashingStagePlanParams,
+/// };
+/// use hashing_port::error::{
+///     HashingError, HashingErrorConstructorParams, HashingErrorOrigin,
+///     HashingRecoverableDisposition, HashingRecoverableRefusalDetail,
+/// };
+/// use hashing_port::port::{
+///     HashingInvocationEnvelope, HashingPortParams, HashingPortPayload, HashingPortReturn,
+///     IHashingPort,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MerkleCodecKind, MerkleObjectRole, MerkleRootForm,
+///     MerkleRootProduct, MerkleRootProductConstructorParams, MerkleRootView,
+///     PlaintextRootDisclosureMode,
+/// };
+///
+/// struct AbsentRootPort;
+/// impl IHashingPort for AbsentRootPort {
+///     fn invoke(&self, _params: HashingPortParams, _payload: HashingPortPayload) -> HashingPortReturn {
+///         let Ok(root) = MerkleRootProduct::try_new(MerkleRootProductConstructorParams {
+///             form: MerkleRootForm::PlaintextAbsent {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             },
+///             view: MerkleRootView::PlaintextAbsent,
+///         }) else {
+///             unreachable!("valid PlaintextAbsent root")
+///         };
+///         Ok(HashingOutput::CommitMerkle { root, outboard: None })
+///     }
+/// }
+///
+/// // Arrange
+/// let declaration = HashingMemberDeclaration::try_new(HashingMemberDeclarationConstructorParams {
+///     identifier: HashingIdentifier::CtMerkle,
+///     commitment_scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///     security_tier: HashingSecurityTier::PostQuantumCategory5,
+///     accepted_object_roles: BTreeSet::from([MerkleObjectRole::Plaintext]),
+///     accepted_disclosure_modes: BTreeSet::from([PlaintextRootDisclosureMode::Absent]),
+///     accepted_codec_kinds: BTreeSet::from([MerkleCodecKind::FieldFrame]),
+///     accepted_byte_input_roles: BTreeSet::from([HashingByteInputRole::AsServedPlaintext]),
+///     accepted_customization_modes: BTreeSet::from([HashingCustomizationMode::Uncustomized]),
+///     cross_slot_relations: BTreeSet::from(HashingCrossSlotRelation::ALL),
+///     max_public_input_bytes: 4_096,
+///     max_secret_input_bytes: 64,
+///     max_single_use_input_bytes: 64,
+///     max_verified_slice_bytes: 4_096,
+///     max_domain_tag_bytes: 64,
+///     max_xof_output_bytes: 64,
+///     max_secret_xof_output_bytes: 64,
+/// })?;
+/// let deps = HashingCallDeps {
+///     members: BTreeMap::from([(
+///         HashingIdentifier::CtMerkle,
+///         HashingCallMember {
+///             declaration,
+///             port: Arc::new(AbsentRootPort),
+///         },
+///     )]),
+/// };
+/// let key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let plan_params = HashingStagePlanParams::CommitMerkle {
+///     target_root_form: MerkleRootForm::PlaintextAbsent {
+///         codec_kind: MerkleCodecKind::FieldFrame,
+///     },
+///     emit_outboard: false,
+/// };
+/// let make_payload = || -> Result<HashingPortPayload, Box<dyn std::error::Error>> {
+///     let bytes = HashingByteInputProduct::try_new(HashingByteInputProductConstructorParams {
+///         form: HashingByteInputForm {
+///             input_role: HashingByteInputRole::AsServedPlaintext,
+///             max_payload_bytes: 64,
+///         },
+///         view: HashingByteInputView {
+///             input_role: HashingByteInputRole::AsServedPlaintext,
+///             payload_bytes: b"chunk".to_vec(),
+///         },
+///     })?;
+///     Ok(HashingPortPayload {
+///         idempotency_key: key,
+///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::CommitMerkle {
+///             payload_bytes: bytes,
+///             verification_secret: None,
+///         }),
+///     })
+/// };
+///
+/// // Act
+/// let ok_out = call_hashing(
+///     &deps,
+///     HashingCallParams {
+///         identifier: HashingIdentifier::CtMerkle,
+///         plan_params: plan_params.clone(),
+///     },
+///     make_payload()?,
+/// )?;
+/// let unselected_err = call_hashing(
+///     &deps,
+///     HashingCallParams {
+///         identifier: HashingIdentifier::Blake3Bao,
+///         plan_params,
+///     },
+///     make_payload()?,
+/// )
+/// .expect_err("Blake3Bao is unwired");
+///
+/// // Assert
+/// assert!(matches!(ok_out, HashingOutput::CommitMerkle { outboard: None, .. }));
+/// assert_eq!(
+///     unselected_err,
+///     HashingError::new(HashingErrorConstructorParams {
+///         origin: HashingErrorOrigin::PreEffectRefusal {
+///             disposition: HashingRecoverableDisposition::ValueRefusal,
+///             detail: HashingRecoverableRefusalDetail::UnselectedIdentifier {
+///                 identifier: HashingIdentifier::Blake3Bao,
+///             },
+///             unconsumed_single_use_inputs: Vec::new(),
+///         },
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_hashing(
+    deps: &HashingCallDeps,
+    params: HashingCallParams,
+    payload: HashingPortPayload,
+) -> HashingCallReturn {
+    let span = build_hashing_call_span(&params, &payload);
+    let _span_guard = span.entered();
+    let timer = TelemetryTimer::start();
+    let outcome = execute_call_hashing(deps, params, payload);
+    let duration_micros = timer.elapsed_micros();
+    match &outcome {
+        Ok(output) => emit_hashing_call_ok_event(duration_micros, output),
+        Err(error) => emit_hashing_call_err_event(duration_micros, error),
+    }
+    outcome
+}
