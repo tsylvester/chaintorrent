@@ -1,4 +1,4 @@
-//! Cohesive dynamically dispatchable verifiable-delivery proof port trait and boundary invocation envelopes over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], and [`protocol_products::delivery_statements`].
+//! Cohesive dynamically dispatchable verifiable-delivery proof port trait and boundary invocation envelopes over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], and [`protocol_products::compatibility_suite`].
 //!
 //! This family-port interface folder sits directly above [`crate::declaration`] and [`crate::error`] inside `proof-port` with zero concrete, vendor, or algebraic-capability types on port signatures and zero direct process-boundary coupling.
 //! It owns the cohesive `dyn`-compatible `IDeliveryProofPort` (`prove_mint`, `prove_transfer`, and `verify`) trait implemented whole by `lnp22_ve_cat5`, `lnp22_ve_cat3`, `dual_lnp22_schnorr_bls12_381`, `schnorr_bls12_381_arkworks`, `schnorr_bls12_381_halo2curves`, `schnorr_bn254_arkworks`, and `schnorr_bn254_halo2curves`, together with the boundary parameter, execution-context, slot-input, invocation-envelope, payload, verified-binding, and output objects over canonical delivery-statement, delivery-proof, parameter-set, move-only single-use witness and wrap-coins, and recipient-envelope products.
@@ -36,7 +36,7 @@
 //!     - Rationale: requires `witness_commit_receipt` and `wrap_coins_commit_receipt` (`SingleUseCommitReceipt` from [`boundary_wrappers::single_use_wrapper`]) by value on `ProveMintOutput` and `ProveTransferOutput` so no prover concrete can construct a success output without committing single-use witness and wrap-coins consumption under `SingleUseCommitMode::OutputEmission`.
 //!     - Exposes `proof_form(&self) -> DeliveryProofFormDescriptor` and `matches_output_form(&self, expected: DeliveryProofOutputForm) -> bool`.
 //!   - `ProveTransferOutput` (`{ pub proof: DeliveryProofProduct, pub statement_form: DeliveryStatementFormDescriptor, pub credential_form: CredentialForm, pub witness_commit_receipt: SingleUseCommitReceipt, pub wrap_coins_commit_receipt: SingleUseCommitReceipt, pub used_author_envelope_secret_key: Option<EnvelopeSecretKeyFormDescriptor> }`), exposing `proof_form(&self) -> DeliveryProofFormDescriptor` and `matches_output_form(&self, expected: DeliveryProofOutputForm) -> bool`.
-//!   - `VerifyDeliveryOutput` (`{ pub statement_form: DeliveryStatementFormDescriptor, pub proof_form: DeliveryProofFormDescriptor, pub binding: VerifiedDeliveryBinding }`), exposing `const fn credential_form(&self) -> CredentialForm` and `const fn matches_output_form(&self, expected: DeliveryProofOutputForm) -> bool`.
+//!   - `VerifyDeliveryOutput` (`{ pub statement_form: DeliveryStatementFormDescriptor, pub proof_form: DeliveryProofFormDescriptor, pub binding: Box<VerifiedDeliveryBinding> }`), exposing `const fn credential_form(&self) -> CredentialForm` and `const fn matches_output_form(&self, expected: DeliveryProofOutputForm) -> bool`.
 //!   - `DeliveryProofOperationOutput` (enumerating `MintProof(ProveMintOutput)`, `TransferProof(ProveTransferOutput)`, and `VerifiedDelivery(VerifyDeliveryOutput)`), exposing `const fn operation_kind(&self) -> DeliveryProofOperationKind`, `statement_form(&self) -> DeliveryStatementFormDescriptor`, `proof_form(&self) -> DeliveryProofFormDescriptor`, `credential_form(&self) -> CredentialForm`, and `matches_output_form(&self, expected: DeliveryProofOutputForm) -> bool`.
 //! - Direct return aliases, sendable future aliases, dynamic-dispatch handle aliases, and cohesive `dyn`-compatible `IDeliveryProofPort` trait in `interface.rs`:
 //!   - Direct two-arm return aliases over `DeliveryProofError` from [`crate::error`] (with zero per-function return wrappers): `ProveMintPortReturn` (`Result<ProveMintOutput, DeliveryProofError>`), `ProveTransferPortReturn` (`Result<ProveTransferOutput, DeliveryProofError>`), and `VerifyDeliveryPortReturn` (`Result<VerifyDeliveryOutput, DeliveryProofError>`).
@@ -129,3 +129,412 @@
 //!   Decision: compares execution context, addressing descriptors, public products (`parameter_set`, `statement`, `proof`), and optional wrapper descriptors alongside test-configuration constant-time equality on `ReissueWitnessProduct`, `WrapCoinsProduct`, and optional `EnvelopeSecretKeyProduct`.
 //!   Dependency: `ReissueWitnessProduct::eq` from [`protocol_products::credential_forms`], and `WrapCoinsProduct::eq` and `EnvelopeSecretKeyProduct::eq` from [`protocol_products::envelope_and_pop_forms`].
 //!   Outcome: returns `true` when every variant, descriptor, public product, and secret or single-use product matches in form and content, and `false` when any field differs.
+
+mod bindings_and_outputs;
+mod diagnostics_and_equality;
+mod interface;
+mod interface_outputs_and_port;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bindings_and_outputs;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_input_form_sets;
+#[cfg(test)]
+mod test_inputs_and_recovery;
+
+use protocol_products::delivery_statements::DeliveryPurpose;
+use protocol_products::deployment_identity::{
+    EntitlementIdFormDescriptor, IntervalIndexFormDescriptor, PrincipalIdFormDescriptor,
+};
+use protocol_products::envelope_and_pop_forms::EnvelopeSecretKeyProduct;
+
+use crate::declaration::{
+    DeliveryProofInputFormSet, DeliveryProofIntervalSlotForms, DeliveryProofOperationKind,
+};
+use crate::error::{DeliveryProofUnconsumedInputDescriptors, DeliveryProofUnconsumedInputs};
+
+pub use self::interface::{
+    DeliveryProofAddressingForms, DeliveryProofExecutionContext, DeliveryProofInvocationEnvelope,
+    DeliveryProofOperationOutput, DeliveryProofPortBox, DeliveryProofPortRef, IDeliveryProofPort,
+    ProveMintInput, ProveMintOutput, ProveMintParams, ProveMintPayload, ProveMintPortFuture,
+    ProveMintPortReturn, ProveTransferInput, ProveTransferOutput, ProveTransferParams,
+    ProveTransferPayload, ProveTransferPortFuture, ProveTransferPortReturn,
+    VerifiedDeliveryBinding, VerifyDeliveryInput, VerifyDeliveryOutput, VerifyDeliveryParams,
+    VerifyDeliveryPayload, VerifyDeliveryPortFuture, VerifyDeliveryPortReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DeliveryProofAddressingFormsOverrides, DeliveryProofExecutionContextOverrides,
+    ProveMintInputOverrides, ProveMintParamsOverrides, ProveMintPayloadOverrides,
+    ProveTransferInputOverrides, ProveTransferParamsOverrides, ProveTransferPayloadOverrides,
+    VerifyDeliveryInputOverrides, VerifyDeliveryParamsOverrides, VerifyDeliveryPayloadOverrides,
+    build_delivery_proof_addressing_forms, build_delivery_proof_execution_context,
+    build_prove_mint_input, build_prove_mint_params, build_prove_mint_payload,
+    build_prove_transfer_input, build_prove_transfer_params, build_prove_transfer_payload,
+    build_verify_delivery_input, build_verify_delivery_params, build_verify_delivery_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outputs::{
+    ProveMintOutputOverrides, ProveTransferOutputOverrides, VerifiedDeliveryBindingOverrides,
+    VerifyDeliveryOutputOverrides, build_prove_mint_output, build_prove_transfer_output,
+    build_verified_delivery_binding, build_verify_delivery_output,
+};
+
+impl DeliveryProofAddressingForms {
+    /// Maps `(principal_form, entitlement_form, purpose)` onto canonical `(old_interval_form, new_interval_form)` descriptors (`CD-01`, `CD-02`).
+    #[must_use]
+    pub const fn for_purpose(
+        principal_form: PrincipalIdFormDescriptor,
+        entitlement_form: EntitlementIdFormDescriptor,
+        purpose: DeliveryPurpose,
+    ) -> Self {
+        let interval_forms = match purpose {
+            DeliveryPurpose::Mint => DeliveryProofIntervalSlotForms {
+                old_interval_form: IntervalIndexFormDescriptor::GenesisZero,
+                new_interval_form: IntervalIndexFormDescriptor::GenesisZero,
+            },
+            DeliveryPurpose::Grant => DeliveryProofIntervalSlotForms {
+                old_interval_form: IntervalIndexFormDescriptor::UnconstrainedU64,
+                new_interval_form: IntervalIndexFormDescriptor::GenesisZero,
+            },
+            DeliveryPurpose::Resale | DeliveryPurpose::Replacement => {
+                DeliveryProofIntervalSlotForms {
+                    old_interval_form: IntervalIndexFormDescriptor::UnconstrainedU64,
+                    new_interval_form: IntervalIndexFormDescriptor::PostGenesisPositive,
+                }
+            }
+        };
+        Self {
+            principal_form,
+            entitlement_form,
+            interval_forms,
+        }
+    }
+}
+
+const fn operation_kinds_equal(
+    left: DeliveryProofOperationKind,
+    right: DeliveryProofOperationKind,
+) -> bool {
+    match (left, right) {
+        (DeliveryProofOperationKind::ProveMint, DeliveryProofOperationKind::ProveMint)
+        | (DeliveryProofOperationKind::ProveTransfer, DeliveryProofOperationKind::ProveTransfer)
+        | (DeliveryProofOperationKind::Verify, DeliveryProofOperationKind::Verify) => true,
+        (
+            DeliveryProofOperationKind::ProveMint,
+            DeliveryProofOperationKind::ProveTransfer | DeliveryProofOperationKind::Verify,
+        )
+        | (
+            DeliveryProofOperationKind::ProveTransfer,
+            DeliveryProofOperationKind::ProveMint | DeliveryProofOperationKind::Verify,
+        )
+        | (
+            DeliveryProofOperationKind::Verify,
+            DeliveryProofOperationKind::ProveMint | DeliveryProofOperationKind::ProveTransfer,
+        ) => false,
+    }
+}
+
+impl ProveMintParams {
+    /// Returns the fixed [`DeliveryProofOperationKind::ProveMint`] expected by [`IDeliveryProofPort::prove_mint`].
+    #[must_use]
+    pub const fn expected_operation() -> DeliveryProofOperationKind {
+        DeliveryProofOperationKind::ProveMint
+    }
+
+    /// Checks whether `self.plan_params.operation` equals [`Self::expected_operation`].
+    #[must_use]
+    pub const fn matches_expected_operation(self) -> bool {
+        operation_kinds_equal(self.plan_params.operation, Self::expected_operation())
+    }
+}
+
+impl ProveTransferParams {
+    /// Returns the fixed [`DeliveryProofOperationKind::ProveTransfer`] expected by [`IDeliveryProofPort::prove_transfer`].
+    #[must_use]
+    pub const fn expected_operation() -> DeliveryProofOperationKind {
+        DeliveryProofOperationKind::ProveTransfer
+    }
+
+    /// Checks whether `self.plan_params.operation` equals [`Self::expected_operation`].
+    #[must_use]
+    pub const fn matches_expected_operation(self) -> bool {
+        operation_kinds_equal(self.plan_params.operation, Self::expected_operation())
+    }
+}
+
+impl VerifyDeliveryParams {
+    /// Returns the fixed [`DeliveryProofOperationKind::Verify`] expected by [`IDeliveryProofPort::verify`].
+    #[must_use]
+    pub const fn expected_operation() -> DeliveryProofOperationKind {
+        DeliveryProofOperationKind::Verify
+    }
+
+    /// Checks whether `self.plan_params.operation` equals [`Self::expected_operation`].
+    #[must_use]
+    pub const fn matches_expected_operation(self) -> bool {
+        operation_kinds_equal(self.plan_params.operation, Self::expected_operation())
+    }
+}
+
+impl ProveMintInput {
+    /// Projects the closed [`DeliveryProofInputFormSet`] across public products, addressing descriptors, and single-use mint wrappers without consuming `self`.
+    #[must_use]
+    pub fn input_form_set(&self) -> DeliveryProofInputFormSet {
+        DeliveryProofInputFormSet {
+            parameter_set_form: self.parameter_set.form_descriptor(),
+            statement_form: self.statement.form_descriptor(),
+            principal_form: self.addressing_forms.principal_form,
+            entitlement_form: self.addressing_forms.entitlement_form,
+            interval_forms: self.addressing_forms.interval_forms,
+            single_use_witness_form: Some(self.witness.form_descriptor()),
+            witness_single_use_descriptor: self.witness_single_use_descriptor,
+            single_use_wrap_coins_form: Some(self.wrap_coins.form_descriptor()),
+            wrap_coins_single_use_descriptor: self.wrap_coins_single_use_descriptor,
+            author_envelope_secret_key_form: None,
+            author_secret_descriptor: None,
+            delivery_proof_form: None,
+        }
+    }
+
+    /// Projects [`DeliveryProofUnconsumedInputDescriptors`] for the single-use mint witness and wrap-coins wrappers without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        DeliveryProofUnconsumedInputDescriptors {
+            witness_form: Some(self.witness.form_descriptor()),
+            credential_form: None,
+            wrap_coins_form: Some(self.wrap_coins.form_descriptor()),
+            single_use_wrapper_form: None,
+        }
+    }
+
+    /// Consumes `self`, drops public products, and moves single-use `witness` and `wrap_coins` intact into [`DeliveryProofUnconsumedInputs`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        let Self {
+            parameter_set: _,
+            statement: _,
+            addressing_forms: _,
+            witness,
+            witness_single_use_descriptor: _,
+            wrap_coins,
+            wrap_coins_single_use_descriptor: _,
+        } = self;
+        DeliveryProofUnconsumedInputs {
+            witness: Some(witness),
+            credential: None,
+            wrap_coins: Some(wrap_coins),
+            single_use_wrapper: None,
+        }
+    }
+}
+
+impl ProveMintPayload {
+    /// Projects the closed [`DeliveryProofInputFormSet`] from `self.input` without consuming `self`.
+    #[must_use]
+    pub fn input_form_set(&self) -> DeliveryProofInputFormSet {
+        self.input.input_form_set()
+    }
+
+    /// Projects [`DeliveryProofUnconsumedInputDescriptors`] from `self.input` without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        self.input.unconsumed_input_descriptors()
+    }
+
+    /// Consumes `self` and moves unconsumed single-use mint inputs into [`DeliveryProofUnconsumedInputs`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        self.input.into_unconsumed_inputs()
+    }
+}
+
+impl ProveTransferInput {
+    /// Projects the closed [`DeliveryProofInputFormSet`] across public products, addressing descriptors, single-use transfer wrappers, and optional author envelope secret key without consuming `self`.
+    #[must_use]
+    pub fn input_form_set(&self) -> DeliveryProofInputFormSet {
+        DeliveryProofInputFormSet {
+            parameter_set_form: self.parameter_set.form_descriptor(),
+            statement_form: self.statement.form_descriptor(),
+            principal_form: self.addressing_forms.principal_form,
+            entitlement_form: self.addressing_forms.entitlement_form,
+            interval_forms: self.addressing_forms.interval_forms,
+            single_use_witness_form: Some(self.witness.form_descriptor()),
+            witness_single_use_descriptor: self.witness_single_use_descriptor,
+            single_use_wrap_coins_form: Some(self.wrap_coins.form_descriptor()),
+            wrap_coins_single_use_descriptor: self.wrap_coins_single_use_descriptor,
+            author_envelope_secret_key_form: self
+                .author_envelope_secret_key
+                .as_ref()
+                .map(EnvelopeSecretKeyProduct::form_descriptor),
+            author_secret_descriptor: self.author_secret_descriptor,
+            delivery_proof_form: None,
+        }
+    }
+
+    /// Projects [`DeliveryProofUnconsumedInputDescriptors`] for the single-use transfer witness and wrap-coins wrappers without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        DeliveryProofUnconsumedInputDescriptors {
+            witness_form: Some(self.witness.form_descriptor()),
+            credential_form: None,
+            wrap_coins_form: Some(self.wrap_coins.form_descriptor()),
+            single_use_wrapper_form: None,
+        }
+    }
+
+    /// Consumes `self`, drops public products and zeroize-scrubs any `author_envelope_secret_key`, and moves single-use `witness` and `wrap_coins` intact into [`DeliveryProofUnconsumedInputs`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        let Self {
+            parameter_set: _,
+            statement: _,
+            addressing_forms: _,
+            witness,
+            witness_single_use_descriptor: _,
+            wrap_coins,
+            wrap_coins_single_use_descriptor: _,
+            author_envelope_secret_key: _,
+            author_secret_descriptor: _,
+        } = self;
+        DeliveryProofUnconsumedInputs {
+            witness: Some(witness),
+            credential: None,
+            wrap_coins: Some(wrap_coins),
+            single_use_wrapper: None,
+        }
+    }
+}
+
+impl ProveTransferPayload {
+    /// Projects the closed [`DeliveryProofInputFormSet`] from `self.input` without consuming `self`.
+    #[must_use]
+    pub fn input_form_set(&self) -> DeliveryProofInputFormSet {
+        self.input.input_form_set()
+    }
+
+    /// Projects [`DeliveryProofUnconsumedInputDescriptors`] from `self.input` without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        self.input.unconsumed_input_descriptors()
+    }
+
+    /// Consumes `self` and moves unconsumed single-use transfer inputs into [`DeliveryProofUnconsumedInputs`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        self.input.into_unconsumed_inputs()
+    }
+}
+
+impl VerifyDeliveryInput {
+    /// Projects the closed [`DeliveryProofInputFormSet`] across public parameter-set, statement, addressing, and delivery-proof descriptors with empty secret and single-use slots.
+    #[must_use]
+    pub fn input_form_set(&self) -> DeliveryProofInputFormSet {
+        DeliveryProofInputFormSet {
+            parameter_set_form: self.parameter_set.form_descriptor(),
+            statement_form: self.statement.form_descriptor(),
+            principal_form: self.addressing_forms.principal_form,
+            entitlement_form: self.addressing_forms.entitlement_form,
+            interval_forms: self.addressing_forms.interval_forms,
+            single_use_witness_form: None,
+            witness_single_use_descriptor: None,
+            single_use_wrap_coins_form: None,
+            wrap_coins_single_use_descriptor: None,
+            author_envelope_secret_key_form: None,
+            author_secret_descriptor: None,
+            delivery_proof_form: Some(self.proof.form_descriptor()),
+        }
+    }
+
+    /// Returns empty [`DeliveryProofUnconsumedInputDescriptors`] because verification consumes zero single-use wrappers.
+    #[must_use]
+    pub const fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        DeliveryProofUnconsumedInputDescriptors {
+            witness_form: None,
+            credential_form: None,
+            wrap_coins_form: None,
+            single_use_wrapper_form: None,
+        }
+    }
+
+    /// Consumes `self`, drops public products, and returns [`DeliveryProofUnconsumedInputs::none`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        let Self {
+            parameter_set: _,
+            statement: _,
+            addressing_forms: _,
+            proof: _,
+        } = self;
+        DeliveryProofUnconsumedInputs::none()
+    }
+}
+
+impl VerifyDeliveryPayload {
+    /// Projects the closed [`DeliveryProofInputFormSet`] from `self.input` without consuming `self`.
+    #[must_use]
+    pub fn input_form_set(&self) -> DeliveryProofInputFormSet {
+        self.input.input_form_set()
+    }
+
+    /// Returns empty [`DeliveryProofUnconsumedInputDescriptors`] from `self.input` without consuming `self`.
+    #[must_use]
+    pub const fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        self.input.unconsumed_input_descriptors()
+    }
+
+    /// Consumes `self` and returns [`DeliveryProofUnconsumedInputs::none`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        self.input.into_unconsumed_inputs()
+    }
+}
+
+impl DeliveryProofInvocationEnvelope {
+    /// Projects the [`DeliveryProofOperationKind`] targeted by this invocation envelope variant.
+    #[must_use]
+    pub const fn operation_kind(&self) -> DeliveryProofOperationKind {
+        match self {
+            Self::ProveMint(_) => DeliveryProofOperationKind::ProveMint,
+            Self::ProveTransfer(_) => DeliveryProofOperationKind::ProveTransfer,
+            Self::Verify(_) => DeliveryProofOperationKind::Verify,
+        }
+    }
+
+    /// Projects the closed [`DeliveryProofInputFormSet`] across the active operation arm without consuming `self`.
+    #[must_use]
+    pub fn input_form_set(&self) -> DeliveryProofInputFormSet {
+        match self {
+            Self::ProveMint(input) => input.input_form_set(),
+            Self::ProveTransfer(input) => input.input_form_set(),
+            Self::Verify(input) => input.input_form_set(),
+        }
+    }
+
+    /// Projects [`DeliveryProofUnconsumedInputDescriptors`] across the active operation arm without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_input_descriptors(&self) -> DeliveryProofUnconsumedInputDescriptors {
+        match self {
+            Self::ProveMint(input) => input.unconsumed_input_descriptors(),
+            Self::ProveTransfer(input) => input.unconsumed_input_descriptors(),
+            Self::Verify(input) => input.unconsumed_input_descriptors(),
+        }
+    }
+
+    /// Consumes `self` and moves any single-use proving wrappers intact into [`DeliveryProofUnconsumedInputs`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> DeliveryProofUnconsumedInputs {
+        match self {
+            Self::ProveMint(input) => input.into_unconsumed_inputs(),
+            Self::ProveTransfer(input) => input.into_unconsumed_inputs(),
+            Self::Verify(input) => input.into_unconsumed_inputs(),
+        }
+    }
+}
