@@ -199,3 +199,304 @@
 //!   Decision: `Display::fmt` writes canonical `disposition().name()`, `cause_kind().name()`, optional `member().map(DiscoveryIdentifier::name)`, and `detail` or `exhausted` with zero `Debug` output or raw secrets; `std::error::Error::source` delegates to `failure.source()` on `OpaqueMemberSource`, `detail.inner_error_source()` on `FamilyRefusalDetail`, and `Some(exhausted.minimum_ordered_failure())` on `ExhaustedNonAuthoritativeSources`.
 //!   Dependency: `DiscoveryDisposition::name`, `DiscoveryErrorCauseKind::name`, `DiscoveryIdentifier::name`, `DiscoverySourceFailure` `Error::source`, `DiscoveryRefusalDetail::inner_error_source`, and `NonEmptyDiscoverySourceFailures::minimum_ordered_failure`.
 //!   Outcome: renders secret-free identifier-based diagnostic text and exposes the underlying `&dyn std::error::Error` source chain.
+
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+mod source_failures;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_discovery_error;
+#[cfg(test)]
+mod test_exhausted_and_error;
+#[cfg(test)]
+mod test_refusal_and_source;
+#[cfg(test)]
+mod test_source_failure;
+#[cfg(test)]
+mod test_wire_and_policy;
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use crate::declaration::DiscoveryIdentifier;
+
+use self::interface::DiscoveryErrorRepr;
+
+pub use self::interface::{
+    DiscoveryAggregationFailurePolicy, DiscoveryAggregationFailurePolicyAdmissionReturn,
+    DiscoveryCandidateSourceFailureMap, DiscoveryDisposition, DiscoveryDispositionAdmissionReturn,
+    DiscoveryError, DiscoveryErrorCauseKind, DiscoveryErrorCauseKindAdmissionReturn,
+    DiscoveryErrorDomain, DiscoveryErrorDomainAdmissionReturn,
+    DiscoveryErrorIdentifierAdmissionError, DiscoveryMemberRefusalErrorParams,
+    DiscoveryMemberSourceErrorParams, DiscoveryReceiptSlotFormMismatch, DiscoveryRefusalDetail,
+    DiscoveryRefusalDetailErrorParams, DiscoveryRefusalKind, DiscoveryRefusalKindAdmissionReturn,
+    DiscoverySourceAggregationError, DiscoverySourceFailure, DiscoverySourceFailureMap,
+    NonEmptyDiscoverySourceFailures, NonEmptyDiscoverySourceFailuresConstructorParams,
+    NonEmptyDiscoverySourceFailuresTryNewReturn, OpaqueDiscoveryMemberSource,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DiscoveryErrorOverrides, DiscoveryMemberRefusalErrorParamsOverrides,
+    DiscoveryMemberSourceErrorParamsOverrides, DiscoveryRefusalDetailErrorParamsOverrides,
+    DiscoverySourceFailureOverrides, NonEmptyDiscoverySourceFailuresConstructorParamsOverrides,
+    NonEmptyDiscoverySourceFailuresOverrides, SampleOpaqueDiscoveryMemberError,
+    SampleOpaqueDiscoveryMemberErrorOverrides, build_discovery_error,
+    build_discovery_member_refusal_error_params, build_discovery_member_source_error_params,
+    build_discovery_refusal_detail_error_params, build_discovery_source_failure,
+    build_exhausted_discovery_error, build_non_empty_discovery_source_failures,
+    build_non_empty_discovery_source_failures_constructor_params, build_refusal_discovery_error,
+    build_sample_opaque_discovery_member_error,
+};
+
+impl DiscoveryError {
+    /// Constructs a [`DiscoveryError`] carrying a uniquely owned opaque member error (`SW-02`).
+    #[must_use]
+    pub fn from_member_source(params: DiscoveryMemberSourceErrorParams) -> Self {
+        Self {
+            repr: DiscoveryErrorRepr::OpaqueMemberSource(
+                DiscoverySourceFailure::from_member_source(params),
+            ),
+        }
+    }
+
+    /// Constructs a [`DiscoveryError`] carrying a closed family-level [`DiscoveryRefusalDetail`].
+    #[must_use]
+    pub fn from_refusal_detail(params: DiscoveryRefusalDetailErrorParams) -> Self {
+        Self {
+            repr: DiscoveryErrorRepr::FamilyRefusalDetail {
+                disposition: params.disposition,
+                member: params.member,
+                detail: params.detail,
+            },
+        }
+    }
+
+    /// Constructs a [`DiscoveryError`] carrying a validated [`NonEmptyDiscoverySourceFailures`] aggregate when every configured non-authoritative source fails.
+    #[must_use]
+    pub fn from_exhausted_sources(exhausted: NonEmptyDiscoverySourceFailures) -> Self {
+        Self {
+            repr: DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(exhausted),
+        }
+    }
+
+    /// Returns this error's concrete-independent [`DiscoveryDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> DiscoveryDisposition {
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(failure) => failure.disposition(),
+            DiscoveryErrorRepr::FamilyRefusalDetail { disposition, .. } => *disposition,
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(exhausted) => {
+                exhausted.disposition()
+            }
+        }
+    }
+
+    /// Projects this error's [`DiscoveryAggregationFailurePolicy`].
+    #[must_use]
+    pub const fn aggregation_policy(&self) -> DiscoveryAggregationFailurePolicy {
+        self.disposition().aggregation_policy()
+    }
+
+    /// Classifies this error's closed [`DiscoveryErrorCauseKind`] for structured instrumentation.
+    #[must_use]
+    pub const fn cause_kind(&self) -> DiscoveryErrorCauseKind {
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(_) => {
+                DiscoveryErrorCauseKind::OpaqueMemberSource
+            }
+            DiscoveryErrorRepr::FamilyRefusalDetail { .. } => {
+                DiscoveryErrorCauseKind::FamilyRefusalDetail
+            }
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_) => {
+                DiscoveryErrorCauseKind::ExhaustedNonAuthoritativeSources
+            }
+        }
+    }
+
+    /// Returns the single attributed [`DiscoveryIdentifier`], or `None` on stage-level refusals and multi-source aggregates.
+    #[must_use]
+    pub const fn member(&self) -> Option<DiscoveryIdentifier> {
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(failure) => Some(failure.member()),
+            DiscoveryErrorRepr::FamilyRefusalDetail { member, .. } => *member,
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_) => None,
+        }
+    }
+
+    /// Borrows the closed [`DiscoveryRefusalDetail`] on `FamilyRefusalDetail` causes.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&DiscoveryRefusalDetail> {
+        match &self.repr {
+            DiscoveryErrorRepr::FamilyRefusalDetail { detail, .. } => Some(detail),
+            DiscoveryErrorRepr::OpaqueMemberSource(_)
+            | DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_) => None,
+        }
+    }
+
+    /// Projects the closed [`DiscoveryRefusalKind`] discriminant on `FamilyRefusalDetail` causes.
+    #[must_use]
+    pub const fn refusal_kind(&self) -> Option<DiscoveryRefusalKind> {
+        match &self.repr {
+            DiscoveryErrorRepr::FamilyRefusalDetail { detail, .. } => Some(detail.kind()),
+            DiscoveryErrorRepr::OpaqueMemberSource(_)
+            | DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_) => None,
+        }
+    }
+
+    /// Borrows the validated [`NonEmptyDiscoverySourceFailures`] set on `ExhaustedNonAuthoritativeSources` causes.
+    #[must_use]
+    pub const fn exhausted_sources(&self) -> Option<&NonEmptyDiscoverySourceFailures> {
+        match &self.repr {
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(exhausted) => Some(exhausted),
+            DiscoveryErrorRepr::OpaqueMemberSource(_)
+            | DiscoveryErrorRepr::FamilyRefusalDetail { .. } => None,
+        }
+    }
+
+    /// Looks up the [`DiscoverySourceFailure`] for `member` on `OpaqueMemberSource` (iff matching) or `ExhaustedNonAuthoritativeSources`.
+    #[must_use]
+    pub fn source_failure(&self, member: DiscoveryIdentifier) -> Option<&DiscoverySourceFailure> {
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(failure) => {
+                if failure.member() == member {
+                    Some(failure)
+                } else {
+                    None
+                }
+            }
+            DiscoveryErrorRepr::FamilyRefusalDetail { .. } => None,
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(exhausted) => {
+                exhausted.get(member)
+            }
+        }
+    }
+
+    /// Downcasts a single-source `OpaqueMemberSource` error directly to `&E`.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(failure) => {
+                failure.downcast_member_source::<E>()
+            }
+            DiscoveryErrorRepr::FamilyRefusalDetail { .. }
+            | DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_) => None,
+        }
+    }
+
+    /// Downcasts `member`'s opaque source error to `&E` across both single-source `OpaqueMemberSource` and multi-source `ExhaustedNonAuthoritativeSources` arms.
+    #[must_use]
+    pub fn downcast_source_member_error<E: Error + 'static>(
+        &self,
+        member: DiscoveryIdentifier,
+    ) -> Option<&E> {
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(failure) => {
+                if failure.member() == member {
+                    failure.downcast_member_source::<E>()
+                } else {
+                    None
+                }
+            }
+            DiscoveryErrorRepr::FamilyRefusalDetail { .. } => None,
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(exhausted) => {
+                exhausted.downcast_member_source::<E>(member)
+            }
+        }
+    }
+}
+
+impl PartialEq for DiscoveryError {
+    fn eq(&self, other: &Self) -> bool {
+        match (&self.repr, &other.repr) {
+            (
+                DiscoveryErrorRepr::OpaqueMemberSource(left),
+                DiscoveryErrorRepr::OpaqueMemberSource(right),
+            ) => left == right,
+            (
+                DiscoveryErrorRepr::FamilyRefusalDetail {
+                    disposition: left_disp,
+                    member: left_member,
+                    detail: left_detail,
+                },
+                DiscoveryErrorRepr::FamilyRefusalDetail {
+                    disposition: right_disp,
+                    member: right_member,
+                    detail: right_detail,
+                },
+            ) => {
+                left_disp == right_disp
+                    && left_member == right_member
+                    && left_detail == right_detail
+            }
+            (
+                DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(left),
+                DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(right),
+            ) => left == right,
+            (
+                DiscoveryErrorRepr::OpaqueMemberSource(_),
+                DiscoveryErrorRepr::FamilyRefusalDetail { .. }
+                | DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_),
+            )
+            | (
+                DiscoveryErrorRepr::FamilyRefusalDetail { .. },
+                DiscoveryErrorRepr::OpaqueMemberSource(_)
+                | DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_),
+            )
+            | (
+                DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_),
+                DiscoveryErrorRepr::OpaqueMemberSource(_)
+                | DiscoveryErrorRepr::FamilyRefusalDetail { .. },
+            ) => false,
+        }
+    }
+}
+
+impl Eq for DiscoveryError {}
+
+impl Display for DiscoveryError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let disposition_name = self.disposition().name();
+        let cause_name = self.cause_kind().name();
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(failure) => write!(
+                f,
+                "discovery error (disposition {disposition_name}, cause {cause_name}, member {}): {failure}",
+                failure.member().name()
+            ),
+            DiscoveryErrorRepr::FamilyRefusalDetail { member, detail, .. } => {
+                if let Some(member_id) = member {
+                    write!(
+                        f,
+                        "discovery error (disposition {disposition_name}, cause {cause_name}, member {}): {detail}",
+                        member_id.name()
+                    )
+                } else {
+                    write!(
+                        f,
+                        "discovery error (disposition {disposition_name}, cause {cause_name}): {detail}"
+                    )
+                }
+            }
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(exhausted) => write!(
+                f,
+                "discovery error (disposition {disposition_name}, cause {cause_name}): {exhausted}"
+            ),
+        }
+    }
+}
+
+impl Error for DiscoveryError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match &self.repr {
+            DiscoveryErrorRepr::OpaqueMemberSource(failure) => failure.source(),
+            DiscoveryErrorRepr::FamilyRefusalDetail { detail, .. } => detail.inner_error_source(),
+            DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(exhausted) => {
+                Some(exhausted.minimum_ordered_failure())
+            }
+        }
+    }
+}
