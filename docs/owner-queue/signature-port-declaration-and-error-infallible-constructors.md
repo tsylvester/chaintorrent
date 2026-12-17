@@ -52,5 +52,5 @@
   > - Once `signature-port/declaration` and `signature-port/error` are revised and committed, specify `SignatureError::new` over `SignaturePreEffectDisposition`, `SignatureSignInputSlot`, and `SignatureVerifyInputSlot` in `BRANCH-CALL-UNSELECTED-MEMBER`, `BRANCH-CALL-RESUME-BY-KEY-UNSUPPORTED`, `BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSED`, and `DeterministicTestSignaturePort` (`packages/signature-port/src/call/mod.rs` is currently a 1-line plan-only stub on the main checkout, with its validated draft preserved in `.agent/worktrees/gen-signature-port-call-v2`).
 
 - **Blocks:** `packages/signature-port/src/declaration` (`signature-port/declaration`), `packages/signature-port/src/error` (`signature-port/error`), `packages/signature-port/src/call` (`signature-port/call`), and `packages/concrete-signature-ml-dsa-87` (`concrete-signature-ml-dsa-87`)
-- **Status:** `open`
-- **Resolution:** pending owner review and release.
+- **Status:** `released`
+- **Resolution:** approved and released by owner in turn.
