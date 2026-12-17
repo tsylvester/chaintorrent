@@ -97,3 +97,267 @@
 //!   Decision: exhaustive consuming `match` delegates `StorageInput::Transaction(tx_inputs)` to `tx_inputs.into_unconsumed_inputs()`, delegates `StorageInput::Checkpoint(cp_inputs)` to `StorageUnconsumedInputs::from_checkpoint_ticket(CheckpointTicketUnconsumedInputParams { migration_ticket: cp_inputs.migration_ticket })`, delegates `StorageInvocationEnvelope::Fresh(input)` to `input.into_unconsumed_inputs()`, and maps `StorageInvocationEnvelope::ResumeByKey` to `StorageUnconsumedInputs::from_empty(EmptyStorageUnconsumedInputsParams)` with zero runtime checks, zero cloning, and zero `unwrap`/`expect`/`panic!`.
 //!   Dependency: `StorageTransactionInvocationInputs::into_unconsumed_inputs`, `StorageUnconsumedInputs::from_checkpoint_ticket`, and `StorageUnconsumedInputs::from_empty` from [`crate::error`].
 //!   Outcome: returns bounded `StorageUnconsumedInputs` carrying all unconsumed single-use inputs from `Fresh(Transaction(..))` (`0..=MAX_UNCONSUMED_SINGLE_USE_INPUTS`) or `Fresh(Checkpoint(..))` (`0` or `1` migration ticket), or an empty `StorageUnconsumedInputs` on `ResumeByKey`, for infallible pre-custody transfer into `StorageError::from_pre_custody_refusal` or `StorageError::from_pre_custody_member`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_envelope_recovery;
+#[cfg(test)]
+mod test_port_dispatch;
+
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
+
+use crate::declaration::StorageTransactionRequestProduct;
+use crate::error::{
+    CheckpointTicketUnconsumedInputParams, EmptyStorageUnconsumedInputsParams,
+    MAX_UNCONSUMED_SINGLE_USE_INPUTS, OptionalStdErrorSource, StorageSingleUseInput,
+    StorageSingleUseInputDescriptor, StorageUnconsumedInputs,
+    StorageUnconsumedInputsConstructorParams,
+};
+
+pub use self::interface::{
+    IStoragePort, StorageCallFuture, StorageInput, StorageInvocationEnvelope, StorageOutput,
+    StoragePayload, StoragePortParams, StoragePortReturn, StorageTransactionInvocationInputs,
+    StorageTransactionInvocationInputsConstructorParams, StorageTransactionInvocationInputsError,
+    StorageTransactionInvocationInputsParts, StorageTransactionInvocationInputsReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    StorageInputOverrides, StorageInvocationEnvelopeOverrides, StorageOutputOverrides,
+    StoragePayloadOverrides, StoragePortParamsOverrides,
+    StorageTransactionInvocationInputsConstructorParamsOverrides,
+    StorageTransactionInvocationInputsErrorOverrides,
+    StorageTransactionInvocationInputsPartsOverrides, build_storage_input,
+    build_storage_invocation_envelope, build_storage_output, build_storage_payload,
+    build_storage_port_params, build_storage_transaction_invocation_inputs,
+    build_storage_transaction_invocation_inputs_constructor_params,
+    build_storage_transaction_invocation_inputs_error,
+    build_storage_transaction_invocation_inputs_parts,
+};
+
+impl StorageTransactionInvocationInputs {
+    /// Validates an unvalidated `attached_single_use_inputs` batch once at the boundary via
+    /// [`StorageUnconsumedInputs::try_new`], or returns [`StorageTransactionInvocationInputsError`] preserving every
+    /// rejected [`StorageSingleUseInput`] intact by move.
+    pub fn try_new(
+        params: StorageTransactionInvocationInputsConstructorParams,
+    ) -> StorageTransactionInvocationInputsReturn {
+        let attached_single_use_inputs =
+            match StorageUnconsumedInputs::try_new(StorageUnconsumedInputsConstructorParams {
+                inputs: params.attached_single_use_inputs,
+            }) {
+                Ok(validated) => validated,
+                Err(construction_error) => {
+                    let unconsumed_single_use_inputs =
+                        construction_error.into_unconsumed_single_use_inputs();
+                    let actual_count = unconsumed_single_use_inputs.len();
+                    return Err(StorageTransactionInvocationInputsError {
+                        actual_count,
+                        max_count: MAX_UNCONSUMED_SINGLE_USE_INPUTS,
+                        unconsumed_single_use_inputs,
+                    });
+                }
+            };
+        Ok(Self {
+            request: params.request,
+            attached_single_use_inputs,
+        })
+    }
+
+    /// Infallibly constructs [`StorageTransactionInvocationInputs`] from validated [`StorageTransactionInvocationInputsParts`]
+    /// with zero runtime checks, zero cloning, and zero `unwrap`/`expect`/`panic!`.
+    #[must_use]
+    pub fn from_parts(params: StorageTransactionInvocationInputsParts) -> Self {
+        Self {
+            request: params.request,
+            attached_single_use_inputs: params.attached_single_use_inputs,
+        }
+    }
+
+    /// Borrows the canonical [`StorageTransactionRequestProduct`] without consuming `self`.
+    #[must_use]
+    pub const fn request(&self) -> &StorageTransactionRequestProduct {
+        &self.request
+    }
+
+    /// Borrows the bounded [`StorageUnconsumedInputs`] single-use attachment carrier without consuming `self`.
+    #[must_use]
+    pub const fn attached_unconsumed_inputs(&self) -> &StorageUnconsumedInputs {
+        &self.attached_single_use_inputs
+    }
+
+    /// Borrows the attached [`StorageSingleUseInput`] slice without consuming `self`.
+    #[must_use]
+    pub fn attached_single_use_inputs(&self) -> &[StorageSingleUseInput] {
+        self.attached_single_use_inputs.as_slice()
+    }
+
+    /// Returns `true` when at least one move-only [`StorageSingleUseInput`] accompanies `request`.
+    #[must_use]
+    pub fn has_attached_single_use_inputs(&self) -> bool {
+        !self.attached_single_use_inputs.is_empty()
+    }
+
+    /// Consumes `self` and extracts the bounded [`StorageUnconsumedInputs`] carrier by move.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> StorageUnconsumedInputs {
+        self.attached_single_use_inputs
+    }
+
+    /// Consumes `self` and moves `(request, attached_single_use_inputs)` into [`StorageTransactionInvocationInputsParts`].
+    #[must_use]
+    pub fn into_parts(self) -> StorageTransactionInvocationInputsParts {
+        StorageTransactionInvocationInputsParts {
+            request: self.request,
+            attached_single_use_inputs: self.attached_single_use_inputs,
+        }
+    }
+}
+
+struct SingleUseDescriptorDebugList<'a>(&'a [StorageSingleUseInput]);
+
+impl Debug for SingleUseDescriptorDebugList<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_list()
+            .entries(self.0.iter().map(StorageSingleUseInput::descriptor))
+            .finish()
+    }
+}
+
+impl StorageTransactionInvocationInputsError {
+    /// Reads the rejected `attached_single_use_inputs` count (`> MAX_UNCONSUMED_SINGLE_USE_INPUTS`).
+    #[must_use]
+    pub const fn actual_count(&self) -> usize {
+        self.actual_count
+    }
+
+    /// Reads the maximum permitted single-use attachment count ([`MAX_UNCONSUMED_SINGLE_USE_INPUTS`]).
+    #[must_use]
+    pub const fn max_count(&self) -> usize {
+        self.max_count
+    }
+
+    /// Borrows all preserved unconsumed [`StorageSingleUseInput`] items in submission order.
+    #[must_use]
+    pub fn unconsumed_single_use_inputs(&self) -> &[StorageSingleUseInput] {
+        &self.unconsumed_single_use_inputs
+    }
+
+    /// Consumes `self` and recovers all preserved unconsumed [`StorageSingleUseInput`] items by move.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> Vec<StorageSingleUseInput> {
+        self.unconsumed_single_use_inputs
+    }
+}
+
+impl Debug for StorageTransactionInvocationInputsError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StorageTransactionInvocationInputsError")
+            .field("actual_count", &self.actual_count)
+            .field("max_count", &self.max_count)
+            .field(
+                "unconsumed_single_use_input_descriptors",
+                &SingleUseDescriptorDebugList(&self.unconsumed_single_use_inputs),
+            )
+            .finish()
+    }
+}
+
+impl Display for StorageTransactionInvocationInputsError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "storage transaction attached single-use input count {} exceeds maximum {}; preserved_single_use_inputs=[",
+            self.actual_count, self.max_count
+        )?;
+        for (idx, input) in self.unconsumed_single_use_inputs.iter().enumerate() {
+            if idx > 0 {
+                f.write_str(", ")?;
+            }
+            match input.descriptor() {
+                StorageSingleUseInputDescriptor::CheckpointTicket {
+                    checkpoint_form,
+                    single_use_form,
+                } => write!(
+                    f,
+                    "checkpoint_ticket(form={}, single_use={single_use_form})",
+                    checkpoint_form.name()
+                )?,
+                StorageSingleUseInputDescriptor::DeploymentId {
+                    deployment_id_form,
+                    single_use_form,
+                } => write!(
+                    f,
+                    "deployment_id(form={}, single_use={single_use_form})",
+                    deployment_id_form.name()
+                )?,
+                StorageSingleUseInputDescriptor::BoundaryWrapper { single_use_form } => {
+                    write!(f, "boundary_wrapper(single_use={single_use_form})")?;
+                }
+            }
+        }
+        f.write_str("]")
+    }
+}
+
+impl Error for StorageTransactionInvocationInputsError {
+    fn source(&self) -> OptionalStdErrorSource<'_> {
+        None
+    }
+}
+
+impl PartialEq for StorageTransactionInvocationInputsError {
+    fn eq(&self, other: &Self) -> bool {
+        if self.actual_count != other.actual_count || self.max_count != other.max_count {
+            return false;
+        }
+        #[cfg(any(test, feature = "test-support"))]
+        {
+            self.unconsumed_single_use_inputs == other.unconsumed_single_use_inputs
+        }
+        #[cfg(not(any(test, feature = "test-support")))]
+        {
+            self.unconsumed_single_use_inputs.len() == other.unconsumed_single_use_inputs.len()
+                && self
+                    .unconsumed_single_use_inputs
+                    .iter()
+                    .zip(other.unconsumed_single_use_inputs.iter())
+                    .all(|(lhs, rhs)| lhs.descriptor() == rhs.descriptor())
+        }
+    }
+}
+
+impl Eq for StorageTransactionInvocationInputsError {}
+
+impl StorageInput {
+    /// Consumes `self` and extracts a bounded [`StorageUnconsumedInputs`] carrier across fresh transaction and checkpoint inputs.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> StorageUnconsumedInputs {
+        match self {
+            Self::Transaction(tx_inputs) => tx_inputs.into_unconsumed_inputs(),
+            Self::Checkpoint(cp_inputs) => StorageUnconsumedInputs::from_checkpoint_ticket(
+                CheckpointTicketUnconsumedInputParams {
+                    migration_ticket: cp_inputs.migration_ticket,
+                },
+            ),
+        }
+    }
+}
+
+impl StorageInvocationEnvelope {
+    /// Consumes `self` and extracts a bounded [`StorageUnconsumedInputs`] carrier across [`StorageInvocationEnvelope::Fresh`]
+    /// and payload-free [`StorageInvocationEnvelope::ResumeByKey`].
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> StorageUnconsumedInputs {
+        match self {
+            Self::Fresh(input) => input.into_unconsumed_inputs(),
+            Self::ResumeByKey => {
+                StorageUnconsumedInputs::from_empty(EmptyStorageUnconsumedInputsParams)
+            }
+        }
+    }
+}

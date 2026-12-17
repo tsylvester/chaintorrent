@@ -1,70 +1,135 @@
-   Compiling discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-discovery-acceptance\packages\discovery-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.18s
-     Running unittests src\lib.rs (.agent\worktrees\impl-discovery-acceptance\target\debug\deps\discovery_port-3647839b3c7b3963.exe)
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.2.17
+   Compiling foldhash v0.2.0
+   Compiling itoa v1.0.18
+   Compiling bytes v1.12.1
+   Compiling regex-syntax v0.8.11
+   Compiling unarray v0.1.4
+   Compiling bitflags v2.13.2
+   Compiling zeroize v1.9.0
+   Compiling subtle v2.6.1
+   Compiling tracing-core v0.1.37
+   Compiling pin-project-lite v0.2.19
+   Compiling zerocopy v0.8.59
+   Compiling ruint v1.21.1
+   Compiling num-traits v0.2.19
+   Compiling crunchy v0.2.4
+   Compiling derive_more v2.1.1
+   Compiling keccak v0.2.2
+   Compiling getrandom v0.3.4
+   Compiling const-hex v1.19.3
+   Compiling hashbrown v0.17.1
+   Compiling tiny-keccak v2.0.2
+   Compiling rand_core v0.9.5
+   Compiling boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-storage-port-port\packages\boundary-wrappers)
+   Compiling alloy-sol-macro-input v1.7.3
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling tracing v0.1.44
+   Compiling hybrid-array v0.4.15
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling sha3 v0.11.0
+   Compiling alloy-sol-macro-expander v1.7.3
+   Compiling alloy-primitives v1.7.3
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling proptest v1.11.0
+   Compiling alloy-sol-macro v1.7.3
+   Compiling alloy-sol-types v1.7.3
+   Compiling canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-storage-port-port\packages\canonical-codec)
+   Compiling protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-storage-port-port\packages\protocol-products)
+   Compiling storage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-storage-port-port\packages\storage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.18s
+     Running unittests src\lib.rs (.agent\worktrees\impl-storage-port-port\target\debug\deps\storage_port-5b0fdbbde93a179c.exe)
 
-running 50 tests
-test acceptance::test::accept_discovery_refuses_lowest_ordered_member_unaccepted_query_form ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_initial_mismatched_candidate_form_in_batch_receipt ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_batch_receipt_with_mismatched_member_output_form ... ok
-test acceptance::test::accept_discovery_refuses_lowest_ordered_missing_configured_stage_declaration ... ok
-test acceptance::test::accept_discovery_refuses_member_unsupported_output_codec ... ok
-test acceptance::test::accept_discovery_refuses_unconfigured_single_member_declaration ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_batch_receipt_exceeding_effective_member_candidate_limit ... ok
-test acceptance::test_order_and_error::closed_set_enums_order_by_declared_variant_and_field_lexicographically ... ok
-test acceptance::test::accept_discovery_admits_pre_run_fold_and_projects_member_and_stage_forms ... ok
-test acceptance::test_batch_receipts::accept_discovery_admits_empty_and_bounded_member_batch_receipts ... ok
-test acceptance::test::accept_discovery_refuses_lowest_ordered_unconfigured_stage_declaration_entry ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_batch_receipt_from_member_outside_evaluated_scope ... ok
-test acceptance::test_receipts::accept_discovery_refuses_forbidden_idempotency_scopes_on_query_receipt ... ok
-test acceptance::test_order_and_error::mock_accept_discovery_conforms_to_accept_discovery_fn_signature ... ok
-test acceptance::test::accept_discovery_refuses_lowest_ordered_stage_declaration_key_mismatch ... ok
-test acceptance::test_receipts::accept_discovery_admits_multi_homed_query_receipt_without_chain_service_forms ... ok
-test acceptance::test_receipts::accept_discovery_refuses_query_receipt_declared_form_mismatch ... ok
-test acceptance::test_order_and_error::composition_refusal_implements_display_error_and_thread_safety ... ok
-test acceptance::test_receipts::accept_discovery_refuses_query_receipt_primary_locator_form_mismatch ... ok
-test acceptance::test_receipts::accept_discovery_refuses_query_receipt_locator_count_out_of_bounds ... ok
-test acceptance::test_receipts::accept_discovery_refuses_resume_by_key_on_read_only_discovery_family ... ok
-test acceptance::test_receipts::accept_discovery_refuses_initial_secondary_locator_disagreeing_in_scope_or_scheme ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_chain_service_lacking_query_scope_or_scheme_despite_subset_match ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_chain_service_lacking_stage_settlement_tier ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_empty_chain_service_locator_forms ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_empty_chain_service_settlement_tiers ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_lowest_ordered_root_only_locator_in_chain_service_forms ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_missing_seeder_map_chain_service_in_pre_run_fold ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_lowest_ordered_unaccepted_chain_service_locator_form ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_root_only_query_on_seeder_map_even_when_listed_in_accepted_forms ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_seeder_map_expectation_incompatible_with_query_scope_or_scheme ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_stage_settlement_tier_below_seeder_map_member_minimum ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_unexpected_seeder_map_chain_service_without_seeder_map_declaration ... ok
-test declaration::test::closed_identifiers_admit_every_known_canonical_spelling_via_try_from_name_and_try_from ... ok
-test declaration::test::closed_identifiers_assign_nonzero_wire_codes_and_admit_every_known_code ... ok
-test declaration::test::closed_identifiers_map_every_variant_to_distinct_canonical_snake_case_spellings ... ok
-test declaration::test::all_closed_sets_strictly_ascend_under_derived_ord_and_reproduce_all_in_btreeset ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_with_domain_tagged_error ... ok
-test declaration::test::closed_identifiers_refuse_zero_and_out_of_range_wire_codes ... ok
-test declaration::test::discovery_identifier_bijects_source_id_and_admitted_policy_excludes_observed_unfiltered ... ok
-test declaration::test_forms::discovery_locator_query_form_projects_root_only_and_deployment_scoped_metadata ... ok
-test declaration::test_forms::discovery_locator_query_form_bijects_all_twenty_four_swarm_locator_forms ... ok
-test declaration::test_forms::member_output_and_candidate_set_forms_inherit_locator_query_scheme_and_project_peer_forms ... ok
-test declaration::test_forms_and_declarations::discovery_declaration_computes_member_output_form_only_for_accepted_query_and_codec ... ok
-test declaration::test_boundary_values::discovery_member_candidate_batch_enforces_source_limit_and_candidate_form_parity ... ok
-test declaration::test_forms_and_declarations::discovery_declaration_try_new_validates_forms_codecs_limits_inner_service_and_failure_posture ... ok
-test declaration::test_boundary_values::discovery_locator_query_validates_bounds_primary_form_and_multi_homed_scope_and_scheme ... ok
-test declaration::test_forms_and_declarations::discovery_stage_plan_params_enforces_source_and_candidate_bounds_and_computes_stage_output_form ... ok
-test declaration::test_forms_and_declarations::seeder_map_inner_chain_read_expectation_enforces_deployment_scoped_locators_and_overlay_relay ... ok
-test declaration::test_boundary_values::discovery_candidate_peer_set_enforces_aggregated_ceiling_and_admitted_form_parity ... ok
+running 61 tests
+test acceptance::test::operation_domain_and_admitted_idempotency_scopes_expose_canonical_constants ... ok
+test acceptance::test_refusal_display::composition_refusal_projects_expected_slot_names_secret_free_display_and_none_error_source ... ok
+test acceptance::test::closed_sets_in_acceptance_order_deterministically_under_ord_and_btreeset ... ok
+test acceptance::test::input_and_accepted_forms_project_transaction_and_checkpoint_metadata ... ok
+test acceptance::test_checkpoint_tickets::accept_storage_forms_admits_non_migration_temporary_and_migration_checkpoints ... ok
+test acceptance::test_transaction_request::accept_storage_forms_admits_matching_transaction_forms_and_computes_output_projections ... ok
+test acceptance::test::accept_storage_forms_refuses_saga_run_idempotency_scope ... ok
+test acceptance::test_transaction::accept_storage_forms_refuses_transaction_table_schema_disagreeing_with_stage_plan ... ok
+test acceptance::test_transaction::accept_storage_forms_refuses_transaction_store_root_outside_scoped_store_roots ... ok
+test acceptance::test_checkpoint::accept_storage_forms_refuses_mutating_checkpoint_on_read_only_and_unaccepted_checkpoint_forms ... ok
+test acceptance::test::accept_storage_forms_refuses_declaration_missing_zero_raw_secret_persistence_relation ... ok
+test acceptance::test_checkpoint::accept_storage_forms_refuses_checkpoint_missing_required_cross_slot_relations_in_fixed_order ... ok
+test acceptance::test_transaction::accept_storage_forms_refuses_transaction_missing_required_cross_slot_relations ... ok
+test acceptance::test::accept_storage_forms_refuses_operation_domain_mismatches_before_slot_checks ... ok
+test acceptance::test_checkpoint_tickets::accept_storage_forms_enforces_zero_secret_and_single_use_migration_ticket_slot_invariants ... ok
+test acceptance::test_transaction_request::accept_storage_forms_refuses_transaction_request_slot_conflicts_and_unaccepted_forms ... ok
+test acceptance::test_checkpoint::accept_storage_forms_refuses_checkpoint_plan_disagreements_and_out_of_scope_store_roots ... ok
+test declaration::test_checkpoint_and_digest::single_use_checkpoint_ticket_enforces_form_and_field_bounds_and_round_trips_borrow_decode ... ok
+test declaration::test_checkpoint_and_digest::single_use_ticket_decode_refusals_diagnostics_constant_time_eq_and_unconsumed_recovery ... ok
+test declaration::test::schema_version_holding_kind_and_table_operation_projections_cover_all_branches ... ok
+test acceptance::test_transaction::accept_storage_forms_refuses_upstream_budget_or_protocol_product_form_conflicts_in_fixed_order ... ok
+test acceptance::test_transaction_request::accept_storage_forms_refuses_mutating_transaction_stage_on_read_only_crash_repetition ... ok
+test declaration::test_forms_and_declarations::closed_form_descriptors_project_metadata_round_trip_and_compute_output_inheritance ... ok
+test declaration::test::closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns ... ok
+test declaration::test_checkpoint_and_digest::checkpoint_products_and_invocation_inputs_enforce_ticket_table_and_inheritance_contracts ... ok
+test declaration::test_error_and_conformance::storage_declaration_error_formats_secret_free_diagnostics_and_delegates_error_sources ... ok
+test acceptance::test_transaction::accept_storage_forms_refuses_unaccepted_table_schema_form_within_scoped_store_root ... ok
+test acceptance::test_transaction_request::accept_storage_forms_refuses_transaction_batch_ceiling_exceeding_member_limit ... ok
+test declaration::test_forms_and_declarations::storage_plan_params_try_new_refuses_contradictory_plans_and_admits_valid_plans ... ok
+test declaration::test::closed_sets_and_ordered_declarations_obey_canonical_ord_and_wire_code_order ... ok
+test declaration::test_checkpoint_and_digest::product_keyed_digest_enforces_context_and_overflow_bounds_and_separates_product_domains ... ok
+test declaration::test_tx_products::tx_request_decode_receipt_enforces_framing_version_and_invariant_checks ... ok
+test declaration::test_tx_products::tx_request_try_new_refuses_fencing_mismatch_and_batch_bounds_violations ... ok
+test declaration::test_forms_and_declarations::table_key_canonical_sort_bytes_enforces_non_zero_and_cas_scheme_invariants ... ok
+test declaration::test_forms_and_declarations::storage_declaration_try_new_enforces_scope_closure_batch_relations_and_finality ... ok
+test declaration::test_tx_response::tx_response_encode_and_decode_enforce_snapshot_order_inheritance_and_receipt_bounds ... ok
+test error::test::closed_error_identifiers_expose_distinct_spellings_display_and_recovery_predicates ... ok
+test error::test_failure_context::storage_failed_operation_form_and_failure_context_refuse_contradictions_and_project_metadata ... ok
+test error::test_failure_context_scope::storage_failure_context_from_scope_constructs_coherent_contexts_across_all_scope_arms ... ok
+test error::test_refusal_details::storage_refusal_detail_classifies_and_widens_recovery_partition ... ok
+test error::test::closed_error_sets_and_descriptors_order_strictly_by_declaration_and_carried_fields ... ok
+test error::test_refusal_details::storage_refusal_detail_projects_kind_and_renders_secret_free_canonical_display ... ok
+test declaration::test_tx_products::tx_request_try_new_enforces_read_only_range_schema_and_sw05_domain_invariants ... ok
+test error::test_single_use_and_causes::storage_error_cause_compares_outer_fields_excluding_opaque_source_and_formats_secret_free ... ok
+test error::test_single_use_and_causes::storage_error_construction_reason_and_error_format_secret_free_expose_source_and_recover_inputs ... ok
+test error::test_single_use_and_causes::storage_single_use_input_projects_descriptors_formats_descriptor_only_and_compares_in_constant_time ... ok
+test error::test_storage_error::storage_error_extracts_single_use_inputs_formats_secret_free_and_compares_outer_equality ... ok
+test error::test_storage_error::storage_error_inspects_member_sources_downcasts_and_projects_refusal_details ... ok
+test error::test_storage_error::storage_error_try_new_admits_valid_combinations_up_to_maximum_single_use_capacity ... ok
+test error::test_storage_error_infallible::storage_error_infallible_constructors_build_pre_custody_zero_recovery_and_post_custody_errors ... ok
+test error::test_storage_error::storage_error_try_new_refuses_invalid_recovery_or_member_attribution_and_preserves_inputs ... ok
+test port::test::from_parts_moves_validated_request_and_bounded_unconsumed_inputs_infallibly ... ok
+test port::test::inspect_diagnostics_equality_and_into_parts_preserve_secret_safety_and_move_semantics ... ok
+test error::test_unconsumed_inputs::storage_unconsumed_inputs_constructs_infallibly_enforces_try_new_bound_and_formats_secret_free ... ok
+test port::test::try_new_with_zero_single_use_inputs_admits_empty_unconsumed_carrier ... ok
+test port::test::try_new_with_bounded_single_use_inputs_preserves_submission_order_up_to_ceiling ... ok
+test port::test::try_new_exceeding_max_single_use_inputs_refuses_and_recovers_all_inputs_by_move ... ok
+test port::test_envelope_recovery::envelope_and_input_into_unconsumed_inputs_transfer_infallibly_into_pre_custody_errors ... ok
+test port::test_port_dispatch::dyn_storage_port_dispatches_sw05_ciphertext_and_cas_index_transactions_and_resume_by_key ... ok
+test declaration::test_error_and_conformance::proptest_valid_and_malformed_product_generators_pass_and_fail_decode_receipt ... ok
+test declaration::test_error_and_conformance::storage_declaration_form_conformance_runner_detects_violations_and_verifies_all_forms ... ok
 
-test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
-   Doc-tests discovery_port
+   Doc-tests storage_port
 
-running 5 tests
-test packages\discovery-port\src\acceptance\interface.rs - acceptance::interface::AcceptDiscoveryParams (line 63) ... ok
-test packages\discovery-port\src\acceptance\interface.rs - acceptance::interface::DiscoveryAcceptedForms (line 274) ... ok
-test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DiscoveryStagePlanParams (line 356) ... ok
-test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DiscoveryIdentifier (line 59) ... ok
-test packages\discovery-port\src\declaration\interface.rs - declaration::interface::SeederMapInnerChainReadExpectation (line 224) ... ok
+running 16 tests
+test packages\storage-port\src\declaration\interface.rs - declaration::interface::StorageHoldingKind (line 219) ... ok
+test packages\storage-port\src\declaration\interface_checkpoint_products.rs - declaration::interface_checkpoint_products::SingleUseStorageCheckpointTicket (line 71) ... ok
+test packages\storage-port\src\acceptance\interface.rs - acceptance::interface::StorageCompositionRefusal (line 457) ... ok
+test packages\storage-port\src\acceptance\interface.rs - acceptance::interface::StorageInputForms (line 112) ... ok
+test packages\storage-port\src\acceptance\interface.rs - acceptance::interface::StorageOperationDomain (line 39) ... ok
+test packages\storage-port\src\error\interface.rs - error::interface::StorageFailureContext (line 433) ... ok
+test packages\storage-port\src\declaration\interface_forms.rs - declaration::interface_forms::StorageTableSchemaForm (line 32) ... ok
+test packages\storage-port\src\error\interface.rs - error::interface::StorageRefusalDetail (line 196) ... ok
+test packages\storage-port\src\acceptance\mod.rs - acceptance::accept_storage_forms (line 325) ... ok
+test packages\storage-port\src\declaration\interface_forms.rs - declaration::interface_forms::StorageDeclaration (line 334) ... ok
+test packages\storage-port\src\declaration\interface.rs - declaration::interface::StorageTableId (line 265) ... ok
+test packages\storage-port\src\port\interface.rs - port::interface::StorageTransactionInvocationInputs (line 50) ... ok
+test packages\storage-port\src\error\interface.rs - error::interface::StorageDisposition (line 59) ... ok
+test packages\storage-port\src\error\interface_recovery.rs - error::interface_recovery::StorageError (line 257) ... ok
+test packages\storage-port\src\declaration\interface_products.rs - declaration::interface_products::StorageTransactionRequestProduct (line 294) ... ok
+test packages\storage-port\src\port\interface.rs - port::interface::IStoragePort (line 222) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
-all doctests ran in 6.31s; merged doctests compilation took 6.03s
+all doctests ran in 2.71s; merged doctests compilation took 2.44s
