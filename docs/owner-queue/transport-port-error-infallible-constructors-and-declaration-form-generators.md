@@ -38,5 +38,5 @@
   > Signed: Claude Opus 4.6
 
 - **Blocks:** `packages/transport-port/src/declaration` (`transport-port/declaration`), `packages/transport-port/src/error` (`transport-port/error`), `packages/transport-port/src/call` (`transport-port/call`), `packages/transport-port/src/port_substitute` (`transport-port/port_substitute`), and `adapter-transport-rqbit`
-- **Status:** `open`
-- **Resolution:** Pending owner review (`Status: released` to amend `transport-port/declaration` and `transport-port/error`, revise both, and re-run `generate` on `transport-port/call`).
+- **Status:** `released`
+- **Resolution:** Released by owner (`approved and released`) for `correction` and `revise` on `transport-port/declaration` and `transport-port/error`, followed by `generate` on `transport-port/call`.
