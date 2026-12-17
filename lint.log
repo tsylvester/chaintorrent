@@ -1,1 +1,3 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.61s
+    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-reconcile-cross-refs\packages\filesystem-port)
+    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-reconcile-cross-refs\packages\operator-escalation-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.86s
