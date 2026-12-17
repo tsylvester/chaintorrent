@@ -1,102 +1,93 @@
-   Compiling pairing-protocol-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ppc-schnorr_verifier\packages\pairing-protocol-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 56.18s
-     Running unittests src\lib.rs (.agent\worktrees\impl-ppc-schnorr_verifier\target\debug\deps\pairing_protocol_capability-669fa4ac7686f741.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running unittests src\lib.rs (.agent\worktrees\rev-envelope-port-error\target\debug\deps\envelope_port-5baee16689525186.exe)
 
-running 67 tests
-test bb1_kem::test::reissue_purpose_and_identity_target_enforce_cd08_scope_and_commit_modes ... ok
-test bb1_kem::test::capability_try_new_enforces_collaborator_admission_and_projects_metadata ... ok
-test bb1_kem::test::closed_identifiers_map_to_distinct_spellings_and_nonzero_tags ... ok
-test bb1_kem::test::closed_identifier_boundary_admission_admits_known_and_refuses_unknown_names ... ok
-test bb1_kem::test::bb1_kem_error_formats_secret_free_and_preserves_callee_sources ... ok
-test bb1_kem::test::closed_sets_order_strictly_ascending_and_round_trip_through_btreeset ... ok
-test elgamal_envelope::test::closed_identifiers_map_distinct_spellings_and_admit_or_refuse_boundary_names ... ok
-test elgamal_envelope::test::pop_principal_and_context_enforce_pairing_algebra_and_nonzero_registration_components ... ok
-test elgamal_envelope::test::secret_slot_classifies_custody_and_admits_canonical_or_entropy_draw_seed_forms ... ok
-test elgamal_envelope::test::suite_declaration_projects_properties_and_isolates_curve_algebras_and_credential_forms ... ok
-test elgamal_envelope::test_keygen_and_decode::capability_try_new_enforces_collaborator_agreement_and_projects_suite_declaration ... ok
-test bb1_kem::test_parameter_set_decode::decode_parameter_set_refuses_unsupported_cross_curve_and_mismatched_receipt_forms ... ok
-test elgamal_envelope::test_error_and_order::closed_sets_order_strictly_ascending_and_round_trip_in_btreeset ... ok
-test elgamal_envelope::test_error_and_order::error_display_is_secret_free_and_source_delegates_only_on_callee_variants ... ok
-test bb1_kem::test::recovery_errors_format_descriptor_only_compare_in_test_and_extract_unconsumed_products ... ok
-test schnorr_prover::test::addressing_bytes_project_frame_tags_widths_slices_and_zero_detection ... ok
-test schnorr_prover::test::closed_identifiers_map_distinct_spellings_nonzero_tags_and_boundary_admissions ... ok
-test schnorr_prover::test::identity_scope_asset_root_and_pq_anchor_projections_biject_and_refuse_invalid_combinations ... ok
-test schnorr_prover::test::secret_slot_classifies_custody_and_admits_canonical_or_entropy_draw_seeds ... ok
-test bb1_kem::test_conformance_runner::test_support_builders_and_mock_runner_construct_valid_values_without_default_bounds ... ok
-test schnorr_prover::test::closed_set_types_maintain_strict_ascending_canonical_order ... ok
-test schnorr_prover::test_anchor_statement_transcript::capability_try_new_enforces_collaborator_admission_and_exposes_accessors ... ok
-test elgamal_envelope::test_keygen_and_decode::derive_recipient_keypair_enforces_seed_hygiene_preserves_single_use_and_derives_valid_keys ... ok
-test bb1_kem::test_parameter_set_decode::decode_parameter_set_validates_subgroup_points_and_canonical_generators ... ok
-test elgamal_envelope::test_schnorr_pop::prove_schnorr_pop_refuses_algebra_and_key_hygiene_violations ... ok
-test elgamal_envelope::test_wrap_and_unwrap::delivery_decoders_refuse_non_pairing_cross_curve_and_incompatible_credential_forms ... ok
-test elgamal_envelope::test_wrap_and_unwrap::delivery_decoders_preserve_single_use_custody_and_enforce_subgroup_and_coin_bounds ... ok
-test schnorr_prover::test_error_and_hygiene::schnorr_prover_error_formats_secret_free_display_and_delegates_or_terminates_source ... ok
-test schnorr_prover::test_error_and_hygiene::recovery_error_redacts_diagnostics_exposes_source_compares_in_tests_and_recovers_single_use_inputs ... ok
-test schnorr_prover::test_statement_context::suite_declaration_projects_metadata_and_gates_verifier_forms_by_curve ... ok
-test schnorr_prover::test_statement_context::statement_context_try_new_enforces_all_invariants_and_projects_validated_fields ... ok
-test schnorr_prover::test_error_and_hygiene::secret_witness_materials_redact_debug_and_zeroize_scalars_on_drop ... ok
-test elgamal_envelope::test_hygiene_and_conformance::secret_bearing_material_redacts_debug_and_zeroizes_scalars_on_drop ... ok
-test elgamal_envelope::test_product_decoders::key_and_pop_product_decoders_enforce_receipt_subgroup_and_keypair_hygiene ... ok
-test schnorr_verifier::test::closed_identifiers_round_trip_spellings_tags_refusals_and_btree_set_order ... ok
-test bb1_kem::test_setup_and_identity::setup_and_seal_issuance_secret_enforce_all_coin_point_form_and_public_key_guards ... ok
-test elgamal_envelope::test_envelope_roundtrip::wrap_and_unwrap_material_and_classical_products_round_trip_and_refuse_degenerate_inputs ... ok
-test schnorr_verifier::test::error_variants_format_secret_free_display_and_preserve_error_source_downcasting ... ok
-test schnorr_verifier::test::verification_form_slot_projections_and_suite_declaration_enforce_curve_compatibility ... ok
-test schnorr_prover::test_witness_and_mint_proving::decode_witness_products_validates_digests_and_public_keys_without_consuming_single_use_inputs ... ok
-test elgamal_envelope::test_hygiene_and_conformance::ct_eq_and_builders_and_conformance_check_identifiers_satisfy_contracts ... ok
-test schnorr_prover::test_anchor_statement_transcript::verification_anchor_methods_agree_with_bb1_kem_and_refuse_malformed_inputs ... ok
-test elgamal_envelope::test_schnorr_pop::verify_pop_products_enforces_suite_and_digest_binding_and_admits_valid_registration_bundle ... ok
-test bb1_kem::test_identity_binding::bind_identity_enforces_scope_bounds_and_rejects_identity_target_point ... ok
-test schnorr_verifier::test_capability_and_decode::capability_construction_from_prover_and_anchor_decoding_enforce_suite_hygiene ... ok
-test bb1_kem::test_capsule_and_conformance::capsule_encapsulate_check_and_decapsulate_enforce_two_equation_integrity_and_key_agreement ... ok
-test bb1_kem::test_reissue_and_check_credential::reissue_and_check_credential_enforce_cd08_non_convertibility_and_pairing_verdicts ... ok
-test schnorr_prover::test_challenge_transcript::decode_statement_products_enforces_anchor_context_and_embedded_subframe_bindings ... ok
-test schnorr_verifier::test_capability_and_decode::decode_proof_product_enforces_suite_receipt_scalar_and_bn254_g2_first_message_hygiene ... ok
-test bb1_kem::test_issuance_and_reissue::issue_material_and_issue_enforce_guards_reject_degenerate_points_and_recover_unconsumed_secret ... ok
-test schnorr_verifier::test_verify_products::product_verifiers_refuse_suite_relation_unexpected_mint_state_and_decode_failures ... ok
-test elgamal_envelope::test_schnorr_pop_equations::prove_and_verify_schnorr_pop_cover_dual_nonces_zero_responses_bls_msm_and_bn254_pairing ... ok
-test schnorr_prover::test_mint_proving::prove_mint_enforces_five_equations_four_distinct_nonces_nonzero_responses_and_verifies_algebraically ... ok
-test schnorr_verifier::test_verify_transfer::verify_transfer_material_refuses_grant_scope_unchanged_envelopes_and_hygiene_violations ... ok
-test schnorr_prover::test_builders::all_exported_test_support_builders_construct_valid_values_without_default_bounds ... ok
-test schnorr_prover::test_classical_and_conformance::prove_classical_mint_and_transfer_recover_unconsumed_inputs_on_refusal_and_commit_on_emission ... ok
-test schnorr_verifier::test_verify_mint::verify_mint_material_refuses_metadata_disagreements_and_material_hygiene_violations ... ok
-test schnorr_prover::test_transfer_classical_and_conformance::prove_transfer_enforces_chained_equations_pairing_validity_five_nonces_and_nonzero_responses ... ok
-test schnorr_prover::test_challenge_transcript::challenge_transcript_builders_serialize_injective_frames_and_refuse_hygiene_or_hash_failures ... ok
-test schnorr_verifier::test_builders_and_conformance::all_test_support_builders_and_function_mocks_construct_valid_values ... ok
-test schnorr_verifier::test_verify_transfer::verify_transfer_material_enforces_commitment_transcript_bn254_pairing_and_dual_form_acceptance ... ok
-test elgamal_envelope::test_conformance_runners::conformance_and_cross_library_parity_runners_pass_healthy_and_detect_violations ... ok
-test schnorr_verifier::test_verify_products::product_verifiers_enforce_contract_state_bindings_and_accept_valid_classical_and_alt_d_proofs ... ok
-test schnorr_verifier::test_verify_mint::verify_mint_material_enforces_commitment_transcript_bn254_pairing_and_dual_form_acceptance ... ok
-test bb1_kem::test_conformance_runner::conformance_runner_detects_all_seven_check_violations_and_passes_healthy_suites ... ok
-test schnorr_prover::test_classical_and_conformance::witness_ct_eq_builders_conformance_runner_and_cross_library_parity_pass_and_detect_violations ... ok
-test schnorr_verifier::test_builders_and_conformance::conformance_and_cross_library_parity_runners_pass_healthy_and_detect_violations ... ok
+running 68 tests
+test acceptance::test::default_builders_and_mock_accept_envelope_align_on_mlwe_cat5_recipient_generate_keys ... ok
+test acceptance::test::accept_envelope_refuses_channel_role_mismatch_in_both_directions ... ok
+test acceptance::test_plan_param_refusals::accept_envelope_refuses_pairwise_kem_code_point_disagreement_across_all_pairwise_operations ... ok
+test acceptance::test_chain_and_signer_plan_refusals::accept_envelope_refuses_classical_signer_commitment_forms_on_post_quantum_chain ... ok
+test acceptance::test_slot_refusals::accept_envelope_enforces_seed_material_kind_and_byte_length_bounds ... ok
+test acceptance::test_error_fmt::envelope_composition_refusal_formats_all_variants_via_canonical_names_with_no_error_source ... ok
+test acceptance::test::accept_envelope_refuses_stage_bundle_disagreement_across_all_eight_plan_variants ... ok
+test acceptance::test_plan_param_refusals::accept_envelope_refuses_incompatible_credential_algebra_across_wrap_and_unwrap ... ok
+test acceptance::test_chain_and_signer_plan_refusals::accept_envelope_refuses_disallowed_chain_forms_for_classical_elgamal_on_pq_chain ... ok
+test declaration::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
+test acceptance::test_wrap_unwrap_and_pairwise_accept::accept_envelope_projects_all_four_pairwise_operations_across_pure_and_hybrid_ml_kem_1024 ... ok
+test acceptance::test_payload_and_envelope_refusals::accept_envelope_enforces_payload_pairwise_secrets_wrap_coins_and_wrapped_envelope_slots ... ok
+test acceptance::test_plan_param_refusals::accept_envelope_enforces_member_and_scope_wrap_commit_mode_rules ... ok
+test acceptance::test_accept_and_display::accept_envelope_projects_recipient_generate_keys_and_verify_pop_output_forms ... ok
+test acceptance::test_commitment_and_anchor_refusals::accept_envelope_refuses_principal_signer_commitment_and_rotated_pairwise_pq_anchors_in_slot_order ... ok
+test acceptance::test_slot_refusals::accept_envelope_refuses_secret_key_public_key_and_pop_statement_form_disagreements_in_slot_order ... ok
+test declaration::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
+test declaration::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_errors ... ok
+test declaration::test::pairwise_hpke_kem_id_projects_and_admits_iana_code_points_and_refuses_unknown_codes ... ok
+test declaration::test_bundles_and_effects::auxiliary_descriptors_and_stage_bundles_project_roles_operations_algebras_and_bounds ... ok
+test acceptance::test_wrap_unwrap_and_pairwise_accept::accept_envelope_projects_recipient_wrap_and_unwrap_output_forms ... ok
+test declaration::test_bundles_and_effects::envelope_declared_effect_projects_stateless_and_irreversible_postures ... ok
+test declaration::test_bundles_and_effects::envelope_input_slot_classifies_wrap_coins_alone_as_single_use ... ok
+test declaration::test_compatibility_and_accessors::member_admits_chain_forms_by_quantum_posture_and_refuses_classical_elgamal_on_chain_pq ... ok
+test declaration::test_bundles_and_effects::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test declaration::test_compatibility_and_accessors::member_admits_compatible_credential_forms_and_refuses_cross_category_or_pairwise ... ok
+test declaration::test_declaration_errors::try_new_refuses_holder_seed_in_key_generation_seeds_or_pairwise_synced_secrets ... ok
+test declaration::test_declaration_errors::try_new_refuses_algebra_role_capability_suite_kem_and_did_projection_mismatches ... ok
+test declaration::test_declaration_errors::try_new_refuses_key_pop_and_secret_key_custody_mismatches ... ok
+test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_irreversible_effect_wrong_crash_policy_and_disabled_refusal_flag ... ok
+test declaration::test_error_display::declaration_error_formats_secret_free_diagnostics_via_canonical_names_and_has_no_source ... ok
+test declaration::test_compatibility_and_accessors::declaration_params_and_try_new_construct_valid_declarations_and_expose_accessors ... ok
+test declaration::test_member_and_declaration::pairwise_pairing_members_project_ephemeral_memory_only_custody_and_exclude_credentials ... ok
+test declaration::test_declaration_errors::try_new_refuses_invalid_seed_bounds_and_pairwise_plaintext_secret_bounds ... ok
+test declaration::test_member_and_declaration::recipient_delivery_members_project_algebras_forms_custody_collaborators_and_slots ... ok
+test declaration::test_declaration_slot_and_effect_errors::try_new_refuses_tampered_accepted_forms_suite_collaborators_and_operation_slots ... ok
+test error::test::closed_identifiers_expose_distinct_canonical_spellings_and_admit_known_names ... ok
+test error::test::closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes ... ok
+test error::test::closed_identifiers_refuse_unknown_boundary_names_with_typed_domain_failures ... ok
+test error::test::envelope_disposition_classifies_pre_effect_and_post_effect_single_use_recovery ... ok
+test error::test_cause_and_single_use::error_cause_downcasts_matching_member_source_and_returns_none_on_mismatch_or_refusal ... ok
+test error::test::closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering ... ok
+test error::test_cause_and_single_use::error_cause_member_source_boxes_typed_error_projects_kind_and_formats_display ... ok
+test error::test_cause_and_single_use::error_cause_outer_equality_matches_member_source_arm_presence_and_compares_refusal_details ... ok
+test error::test_cause_and_single_use::error_cause_refusal_detail_projects_family_refusal_and_delegates_display ... ok
+test error::test_descriptors_and_refusals::slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_domain_pairs ... ok
+test error::test_descriptors_and_refusals::slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries ... ok
+test error::test_cause_and_single_use::unconsumed_single_use_inputs_inspect_extract_and_format_without_secret_leakage ... ok
+test error::test_descriptors_and_refusals::slot_form_mismatches_project_expected_slots_and_domain_admitted_received_forms ... ok
+test error::test_cause_and_single_use::unconsumed_single_use_inputs_compare_constant_time_form_and_content_in_tests ... ok
+test error::test_envelope_error::envelope_error_inspects_projections_and_downcasts_opaque_member_source_by_reference ... ok
+test error::test_envelope_error::envelope_error_try_new_admits_valid_errors_and_recovers_single_use_inputs_and_parts ... ok
+test error::test_envelope_error::envelope_error_new_constructs_infallibly_across_all_params_and_cause_arms_matching_try_new ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_replayed_failure_preserving_coins ... ok
+test error::test_error_diagnostics_and_surface::envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_coins_form ... ok
+test error::test_error_diagnostics_and_surface::envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_source ... ok
+test error::test_refusal_reasons_and_details::receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_identifiers ... ok
+test error::test_envelope_error::envelope_error_try_new_refuses_single_use_on_post_effect_or_in_flight_dispositions_preserving_coins ... ok
+test error::test_refusal_reasons_and_details::receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identifiers ... ok
+test error::test_error_diagnostics_and_surface::validation_failure_and_construction_error_expose_secret_free_diagnostics_equality_and_recovery ... ok
+test error::test_refusal_reasons_and_details::refusal_details_project_refusal_kinds_and_format_metadata_only_summaries ... ok
+test port::test::plan_params_closed_sets_order_variants_and_fields_canonically ... ok
+test port::test_port_lifecycle::dyn_envelope_port_dispatches_pairwise_device_pairing_lifecycle_and_refuses_holder_seed ... ok
+test port::test_wrap_recovery::wrap_pre_effect_refusals_preserve_move_only_wrap_coins_and_downcast_opaque_member_sources ... ok
+test port::test_port_lifecycle::dyn_envelope_port_dispatches_recipient_lifecycle_across_ref_box_and_arc_handles ... ok
+test port::test::secret_and_single_use_boundary_types_render_form_descriptors_without_leaking_secret_bytes ... ok
+test port::test_builders::recipient_builders_construct_aligned_channel_boundaries_and_apply_overrides ... ok
+test port::test_builders_pairwise::operation_and_pairwise_builders_construct_aligned_boundaries_and_apply_overrides ... ok
 
-test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.70s
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-   Doc-tests pairing_protocol_capability
+   Doc-tests envelope_port
 
-running 20 tests
-test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalPopContext (line 294) ... ok
-test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrIdentityScope (line 165) ... ok
-test packages\pairing-protocol-capability\src\bb1_kem\interface.rs - bb1_kem::interface::Bb1KemError (line 201) ... ok
-test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrStatementContext (line 449) ... ok
-test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrProverIdentifierDomain (line 103) ... ok
-test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalSecretSlot (line 160) ... ok
-test packages\pairing-protocol-capability\src\bb1_kem\interface.rs - bb1_kem::interface::Bb1ReissuePurpose (line 95) ... ok
-test packages\pairing-protocol-capability\src\schnorr_prover\interface.rs - schnorr_prover::interface::SchnorrPrincipalBytes (line 357) ... ok
-test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalPopPrincipalBytes (line 238) ... ok
-test packages\pairing-protocol-capability\src\schnorr_verifier\interface.rs - schnorr_verifier::interface::SchnorrVerificationForm (line 148) ... ok
-test packages\pairing-protocol-capability\src\bb1_kem\interface_types.rs - bb1_kem::interface_types::Bb1IdentityTarget (line 91) ... ok
-test packages\pairing-protocol-capability\src\schnorr_verifier\interface.rs - schnorr_verifier::interface::SchnorrVerifierIdentifierDomain (line 91) ... ok
-test packages\pairing-protocol-capability\src\elgamal_envelope\interface.rs - elgamal_envelope::interface::ElGamalEnvelopeIdentifierDomain (line 107) ... ok
-test packages\pairing-protocol-capability\src\elgamal_envelope\interface_error.rs - elgamal_envelope::interface_error::ElGamalEnvelopeError (line 28) ... ok
-test packages\pairing-protocol-capability\src\elgamal_envelope\interface_error.rs - elgamal_envelope::interface_error::ElGamalEnvelopeConformanceCheck (line 228) ... ok
-test packages\pairing-protocol-capability\src\schnorr_verifier\interface_error.rs - schnorr_verifier::interface_error::SchnorrVerifierConformanceCheck (line 181) ... ok
-test packages\pairing-protocol-capability\src\schnorr_prover\interface_error.rs - schnorr_prover::interface_error::SchnorrProverError (line 45) ... ok
-test packages\pairing-protocol-capability\src\bb1_kem\interface.rs - bb1_kem::interface::Bb1KemIdentifierDomain (line 44) ... ok
-test packages\pairing-protocol-capability\src\schnorr_verifier\interface_error.rs - schnorr_verifier::interface_error::SchnorrVerifierError (line 27) ... ok
-test packages\pairing-protocol-capability\src\schnorr_prover\interface_error.rs - schnorr_prover::interface_error::SchnorrProverConformanceCheck (line 386) ... ok
+running 11 tests
+test packages\envelope-port\src\acceptance\interface.rs - acceptance::interface::EnvelopeCompositionRefusal (line 58) ... ok
+test packages\envelope-port\src\declaration\interface.rs - declaration::interface::EnvelopeIdentifier (line 58) ... ok
+test packages\envelope-port\src\port\interface.rs - port::interface::IEnvelopePort (line 56) ... ok
+test packages\envelope-port\src\error\descriptors_and_refusal.rs - error::descriptors_and_refusal::EnvelopeReceiptRefusalReason::expected_slot (line 169) ... ok
+test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeError (line 452) ... ok
+test packages\envelope-port\src\acceptance\mod.rs - acceptance::accept_envelope (line 259) ... ok
+test packages\envelope-port\src\error\interface.rs - error::interface::EnvelopeDisposition (line 53) ... ok
+test packages\envelope-port\src\declaration\interface_declaration_and_error.rs - declaration::interface_declaration_and_error::EnvelopeMemberDeclaration (line 107) ... ok
+test packages\envelope-port\src\error\cause_and_error.rs - error::cause_and_error::EnvelopeError::try_new (line 201) ... ok
+test packages\envelope-port\src\declaration\interface.rs - declaration::interface::PairwiseHpkeKemId (line 140) ... ok
+test packages\envelope-port\src\port\interface_keygen_and_pop.rs - port::interface_keygen_and_pop::EnvelopeGenerateKeysPlanParams (line 20) ... ok
 
-test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 3.50s; merged doctests compilation took 3.27s
+all doctests ran in 2.56s; merged doctests compilation took 2.36s

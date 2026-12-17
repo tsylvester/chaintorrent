@@ -163,6 +163,52 @@ impl EnvelopeSlotFormMismatch {
 
 impl EnvelopeReceiptRefusalReason {
     /// Projects `Some(mismatch.expected_slot())` on [`Self::SlotFormMismatch`] and `None` on plan or channel refusal variants.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-04@v3, IW-05@v2, BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2
+    /// // Contract: plan and chain-forms EnvelopeReceiptRefusalReason variants project None across expected_slot, received_form, and violated_relation, and format Display exclusively via canonical closed identifier spellings.
+    /// // Arrange: construct DisallowedChainForms for ElgamalBn254Arkworks on ChainPq and ClassicalSignerCommitmentOnPostQuantumChain for MlweCat5 on ChainPq with LaunchStageHandshake.
+    /// // Act: inspect expected_slot(), received_form(), violated_relation(), and Display text on both refusal reasons.
+    /// // Assert: all three slot projections return None on both reasons, and Display renders canonical member, chain-forms, and handshake key-commitment names.
+    /// use envelope_port::declaration::EnvelopeIdentifier;
+    /// use envelope_port::error::EnvelopeReceiptRefusalReason;
+    /// use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
+    /// use protocol_products::key_commitment::HandshakeKeyCommitmentFormDescriptor;
+    ///
+    /// // Arrange
+    /// let disallowed_chain = EnvelopeReceiptRefusalReason::DisallowedChainForms {
+    ///     member: EnvelopeIdentifier::ElgamalBn254Arkworks,
+    ///     chain_forms: SuiteChainFormsIdentifier::ChainPq,
+    /// };
+    /// let classical_on_pq =
+    ///     EnvelopeReceiptRefusalReason::ClassicalSignerCommitmentOnPostQuantumChain {
+    ///         member: EnvelopeIdentifier::MlweCat5,
+    ///         chain_forms: SuiteChainFormsIdentifier::ChainPq,
+    ///         signer_commitment_form: HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
+    ///     };
+    ///
+    /// // Act
+    /// let disallowed_chain_text = disallowed_chain.to_string();
+    /// let classical_on_pq_text = classical_on_pq.to_string();
+    ///
+    /// // Assert
+    /// assert_eq!(disallowed_chain.expected_slot(), None);
+    /// assert_eq!(disallowed_chain.received_form(), None);
+    /// assert_eq!(disallowed_chain.violated_relation(), None);
+    /// assert_eq!(
+    ///     disallowed_chain_text,
+    ///     "envelope member `elgamal_bn254_arkworks` refuses chain-forms profile `pq`"
+    /// );
+    /// assert_eq!(classical_on_pq.expected_slot(), None);
+    /// assert_eq!(classical_on_pq.received_form(), None);
+    /// assert_eq!(classical_on_pq.violated_relation(), None);
+    /// assert_eq!(
+    ///     classical_on_pq_text,
+    ///     "envelope member `mlwe_cat5` refuses signer commitment form `handshake_key_commitment_launch_stage` on chain-forms profile `pq`"
+    /// );
+    /// ```
     #[must_use]
     pub const fn expected_slot(self) -> Option<EnvelopeInputSlot> {
         match self {
@@ -172,6 +218,8 @@ impl EnvelopeReceiptRefusalReason {
             | Self::DisallowedCredentialForm { .. }
             | Self::DisallowedPairwiseKemId { .. }
             | Self::DisallowedWrapCommitMode { .. }
+            | Self::DisallowedChainForms { .. }
+            | Self::ClassicalSignerCommitmentOnPostQuantumChain { .. }
             | Self::UnsupportedKeyOnlyResume { .. } => None,
         }
     }
@@ -186,6 +234,8 @@ impl EnvelopeReceiptRefusalReason {
             | Self::DisallowedCredentialForm { .. }
             | Self::DisallowedPairwiseKemId { .. }
             | Self::DisallowedWrapCommitMode { .. }
+            | Self::DisallowedChainForms { .. }
+            | Self::ClassicalSignerCommitmentOnPostQuantumChain { .. }
             | Self::UnsupportedKeyOnlyResume { .. } => None,
         }
     }
@@ -202,6 +252,8 @@ impl EnvelopeReceiptRefusalReason {
             | Self::DisallowedCredentialForm { .. }
             | Self::DisallowedPairwiseKemId { .. }
             | Self::DisallowedWrapCommitMode { .. }
+            | Self::DisallowedChainForms { .. }
+            | Self::ClassicalSignerCommitmentOnPostQuantumChain { .. }
             | Self::UnsupportedKeyOnlyResume { .. } => None,
         }
     }
@@ -278,6 +330,26 @@ impl std::fmt::Display for EnvelopeReceiptRefusalReason {
                 member.name(),
                 commit_mode.name(),
                 wrap_coins_scope.name()
+            ),
+            Self::DisallowedChainForms {
+                member,
+                chain_forms,
+            } => write!(
+                f,
+                "envelope member `{}` refuses chain-forms profile `{}`",
+                member.name(),
+                chain_forms.name()
+            ),
+            Self::ClassicalSignerCommitmentOnPostQuantumChain {
+                member,
+                chain_forms,
+                signer_commitment_form,
+            } => write!(
+                f,
+                "envelope member `{}` refuses signer commitment form `{}` on chain-forms profile `{}`",
+                member.name(),
+                signer_commitment_form.name(),
+                chain_forms.name()
             ),
             Self::UnsupportedKeyOnlyResume { operation } => write!(
                 f,

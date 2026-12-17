@@ -9,8 +9,10 @@ use boundary_wrappers::idempotency_primitives::{
     build_observed_settlement_outcome,
 };
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseScope};
+use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
 use protocol_products::credential_forms::CredentialForm;
 use protocol_products::envelope_and_pop_forms::EnvelopePublicKeyFormDescriptor;
+use protocol_products::key_commitment::HandshakeKeyCommitmentFormDescriptor;
 
 use crate::declaration::{
     EnvelopeChannelRole, EnvelopeCrossSlotRelation, EnvelopeIdentifier, EnvelopeInputSlot,
@@ -22,7 +24,7 @@ use super::{
     EnvelopeSlotFormDescriptor, EnvelopeSlotFormMismatch,
 };
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-RECEIPT-REASON-SLOT-MISMATCH@v2
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-RECEIPT-REASON-SLOT-MISMATCH@v2
 /// Contract: EnvelopeReceiptRefusalReason::SlotFormMismatch projects Some(mismatch.expected_slot()), Some(mismatch.received_form()), and violated_relation, and formats Display via slot, descriptor, and optional relation canonical names.
 /// Arrange: two SlotFormMismatch instances carrying EnvelopeSlotFormMismatch::RecipientPublicKey(ElGamalBn254Recipient) (one with Some(PublicKeyMatchesMemberAlgebra) and one with None).
 /// Act: evaluate expected_slot(), received_form(), violated_relation(), and to_string() on both instances.
@@ -78,9 +80,9 @@ fn receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identif
     );
 } // receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identifiers
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2
 /// Contract: non-slot EnvelopeReceiptRefusalReason variants project None for expected_slot, received_form, and violated_relation, and format Display exclusively through closed identifier spellings.
-/// Arrange: table of all six plan/channel EnvelopeReceiptRefusalReason variants paired with their expected canonical Display strings.
+/// Arrange: table of all eight plan/channel EnvelopeReceiptRefusalReason variants paired with their expected canonical Display strings.
 /// Act: evaluate expected_slot(), received_form(), violated_relation(), and to_string() on each variant.
 /// Assert: all three slot projections return None on every row and to_string() matches the expected canonical identifier summary.
 #[test]
@@ -88,7 +90,7 @@ fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_id
     // Arrange
     let cases = [
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:ChannelRoleMismatch",
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:ChannelRoleMismatch",
             EnvelopeReceiptRefusalReason::ChannelRoleMismatch {
                 member: EnvelopeIdentifier::MlKem1024,
                 expected_role: EnvelopeChannelRole::PairwiseDevicePairing,
@@ -97,7 +99,7 @@ fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_id
             "envelope member `ml_kem_1024` expects channel role `pairwise_device_pairing`, received `recipient_delivery`",
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:OperationMismatch",
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:OperationMismatch",
             EnvelopeReceiptRefusalReason::OperationMismatch {
                 expected_operation: EnvelopeOperation::Wrap,
                 received_operation: EnvelopeOperation::Unwrap,
@@ -105,7 +107,7 @@ fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_id
             "expected envelope operation `wrap`, received `unwrap`",
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:DisallowedCredentialForm",
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:DisallowedCredentialForm",
             EnvelopeReceiptRefusalReason::DisallowedCredentialForm {
                 member: EnvelopeIdentifier::MlweCat5,
                 credential_form: CredentialForm::C12MpCat3Asset,
@@ -113,7 +115,7 @@ fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_id
             "envelope member `mlwe_cat5` refuses credential form `c12_mp_cat3_asset`",
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:DisallowedPairwiseKemId",
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:DisallowedPairwiseKemId",
             EnvelopeReceiptRefusalReason::DisallowedPairwiseKemId {
                 member: EnvelopeIdentifier::MlKem1024,
                 hpke_kem_id: PairwiseHpkeKemId::HybridMlKem1024P384,
@@ -121,7 +123,7 @@ fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_id
             "envelope member `ml_kem_1024` refuses pairwise HPKE KEM `ml_kem_1024_p384`",
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:DisallowedWrapCommitMode",
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:DisallowedWrapCommitMode",
             EnvelopeReceiptRefusalReason::DisallowedWrapCommitMode {
                 member: EnvelopeIdentifier::DualMlweElgamalBls12_381,
                 commit_mode: SingleUseCommitMode::HolderAssistedGrantEmission,
@@ -130,7 +132,24 @@ fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_id
             "envelope member `dual_mlwe_elgamal_bls12_381` refuses wrap commit mode `holder_assisted_grant_emission` for scope `entitlement_scope`",
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:UnsupportedKeyOnlyResume",
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:DisallowedChainForms",
+            EnvelopeReceiptRefusalReason::DisallowedChainForms {
+                member: EnvelopeIdentifier::ElgamalBn254Arkworks,
+                chain_forms: SuiteChainFormsIdentifier::ChainPq,
+            },
+            "envelope member `elgamal_bn254_arkworks` refuses chain-forms profile `pq`",
+        ),
+        (
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:ClassicalSignerCommitmentOnPostQuantumChain",
+            EnvelopeReceiptRefusalReason::ClassicalSignerCommitmentOnPostQuantumChain {
+                member: EnvelopeIdentifier::MlweCat5,
+                chain_forms: SuiteChainFormsIdentifier::ChainPq,
+                signer_commitment_form: HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
+            },
+            "envelope member `mlwe_cat5` refuses signer commitment form `handshake_key_commitment_launch_stage` on chain-forms profile `pq`",
+        ),
+        (
+            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION@v2:UnsupportedKeyOnlyResume",
             EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume {
                 operation: EnvelopeOperation::Wrap,
             },
@@ -152,7 +171,7 @@ fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_id
     }
 } // receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_identifiers
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-REFUSAL-DETAIL-KIND-AND-DISPLAY@v2
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-REFUSAL-DETAIL-KIND-AND-DISPLAY@v2
 /// Contract: every closed EnvelopeRefusalDetail variant maps to its matching EnvelopeRefusalKind and formats Display using closed identifiers and ObservedSettlementOutcome metadata without emitting raw payload bytes.
 /// Arrange: all six EnvelopeRefusalDetail variants, including a ReplayedFailure ObservedSettlementOutcome carrying ASCII marker "RAW_OBSERVED_SERVICE_FACT_PAYLOAD".
 /// Act: evaluate kind() and to_string() across all six refusal-detail variants.

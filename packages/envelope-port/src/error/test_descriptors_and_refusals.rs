@@ -134,7 +134,7 @@ fn sample_slot_form_descriptors() -> [(
     ]
 }
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-SLOT-FORM-KIND-AND-DISPLAY
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-SLOT-FORM-KIND-AND-DISPLAY
 /// Contract: every closed EnvelopeSlotFormDescriptor variant projects its matching EnvelopeSlotFormKind and formats <kind.name()>=<descriptor> via Display.
 /// Arrange: 14 representative EnvelopeSlotFormDescriptor values spanning Secret through WrapCoins paired with independent expected kinds and Display strings.
 /// Act: evaluate kind() and to_string() on each of the 14 descriptor variants.
@@ -152,7 +152,7 @@ fn slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries
     }
 } // slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-SLOT-FORM-ADMITS-INPUT-SLOT, BRANCH-SLOT-FORM-REFUSES-MISMATCHED-INPUT-SLOT
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-SLOT-FORM-ADMITS-INPUT-SLOT, BRANCH-SLOT-FORM-REFUSES-MISMATCHED-INPUT-SLOT
 /// Contract: admits_input_slot returns true strictly when (slot, self.kind()) matches the input slot's declared wrapper domain and returns false on every cross-domain pair.
 /// Arrange: all 14 EnvelopeSlotFormDescriptor domains and all 14 EnvelopeInputSlot variants with explicit admitted EnvelopeSlotFormKind lists per slot.
 /// Act: evaluate descriptor.admits_input_slot(slot) over the full 14x14 Cartesian product of input slots and descriptor domains.
@@ -239,7 +239,7 @@ fn slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_doma
     }
 } // slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_domain_pairs
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS
 /// Contract: every EnvelopeSlotFormMismatch arm (including all three EnvelopeWrapCoinsSlotForm arms) maps expected_slot() to its matching EnvelopeInputSlot and received_form() to its matching EnvelopeSlotFormDescriptor such that received_form().admits_input_slot(expected_slot()) is true.
 /// Arrange: 16 table rows covering all 14 EnvelopeSlotFormMismatch arms and all 3 EnvelopeWrapCoinsSlotForm sub-arms paired with their independent expected EnvelopeInputSlot and EnvelopeSlotFormDescriptor values.
 /// Act: evaluate expected_slot(), received_form(), and received_form().admits_input_slot(expected_slot()) on each row.

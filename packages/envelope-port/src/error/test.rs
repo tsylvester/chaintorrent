@@ -64,7 +64,7 @@ fn assert_closed_name_bijection<T>(
     }
 }
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: every owned closed identifier maps each variant in ALL to its distinct canonical snake-case spelling and admits that spelling via try_from_name and TryFrom<&str>.
 /// Arrange: independent canonical spelling arrays for EnvelopeErrorDomain, EnvelopeDisposition, EnvelopeCauseKind, EnvelopeRefusalKind, and EnvelopeSlotFormKind.
 /// Act: evaluate name(), try_from_name(), and TryFrom<&str> across every variant in ALL for each of the five closed identifiers.
@@ -171,7 +171,7 @@ fn assert_unknown_name_refused<T>(
     }
 }
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> fail closed with UnknownIdentifierName carrying the target EnvelopeErrorDomain and unrecognized text when no variant in ALL matches.
 /// Arrange: unrecognized boundary strings (empty strings, uppercase spellings, whitespace-padded spellings, and unknown names) across all five closed identifiers.
 /// Act: evaluate try_from_name and TryFrom<&str> over each invalid boundary string.
@@ -244,7 +244,7 @@ fn assert_wire_code_bijection_and_refusals<T>(
     }
 }
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every owned closed identifier assigns distinct nonzero 1..=N u8 wire codes, admits known codes via try_from_wire_code and TryFrom<u8>, and refuses 0_u8 and out-of-range codes with UnknownWireCode.
 /// Arrange: independent expected nonzero wire-code slices and out-of-bounds [0_u8, N + 1, u8::MAX] probes across all five closed identifiers.
 /// Act: evaluate wire_code(), try_from_wire_code(), and TryFrom<u8> across valid and invalid codes for all five closed identifiers.
@@ -302,7 +302,7 @@ fn closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_
     );
 } // closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
 /// Contract: admits_unconsumed_single_use_recovery returns true solely for ValueRefusal and PreEffectFailure and returns false for SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: table of all four EnvelopeDisposition variants paired with their expected recovery eligibility booleans.
 /// Act: evaluate admits_unconsumed_single_use_recovery on each variant.
@@ -382,7 +382,7 @@ where
     );
 }
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-CLOSED-SET-ORDER@v2
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-CLOSED-SET-ORDER@v2
 /// Contract: derived Ord orders every owned closed set in ascending ALL and wire_code order (and variant-then-field order on EnvelopeSlotFormDescriptor, EnvelopeWrapCoinsSlotForm, and EnvelopeSlotFormMismatch), and collecting reversed slices into BTreeSet reproduces canonical order.
 /// Arrange: ALL slices of the five closed identifiers, ordered variant sample arrays for EnvelopeSlotFormDescriptor (14 variants), EnvelopeWrapCoinsSlotForm (3 variants), and EnvelopeSlotFormMismatch (14 variants), and intra-variant descriptor pairs differing only in inner field values.
 /// Act: verify strict pairwise Ord and wire_code ascent and reversed BTreeSet collection across all eight closed-set types, plus intra-variant field ordering on EnvelopeSlotFormDescriptor, EnvelopeWrapCoinsSlotForm, and EnvelopeSlotFormMismatch.

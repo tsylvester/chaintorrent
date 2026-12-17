@@ -5,6 +5,7 @@ use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::{
     SingleUseCommitMode, SingleUseFormDescriptor, SingleUseScope,
 };
+use protocol_products::compatibility_suite::SuiteChainFormsIdentifier;
 use protocol_products::credential_forms::{CredentialForm, CredentialProductFormDescriptor};
 use protocol_products::deployment_identity::{
     CompatibilitySuiteIdFormDescriptor, ParameterSetDigestFormDescriptor, PrincipalIdFormDescriptor,
@@ -50,7 +51,7 @@ pub type EnvelopeErrorDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
+/// // Covers: CR-04@v3, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
 /// // Contract: EnvelopeDisposition maps each closed variant to its canonical snake-case spelling, admits known boundary spellings, and permits single-use input recovery solely on ValueRefusal and PreEffectFailure.
 /// // Arrange: all four closed EnvelopeDisposition variants and canonical boundary string "pre_effect_failure".
 /// // Act: read ValueRefusal::name(), admit "pre_effect_failure" via try_from_name, and evaluate admits_unconsumed_single_use_recovery across all four variants.
@@ -292,6 +293,22 @@ pub enum EnvelopeReceiptRefusalReason {
         /// Identity scope of the single-use `WrapCoinsProduct`.
         wrap_coins_scope: SingleUseScope,
     },
+    /// Selected member refuses the requested [`SuiteChainFormsIdentifier`] chain-forms profile (`CR-04@v3`).
+    DisallowedChainForms {
+        /// Selected [`EnvelopeIdentifier`] member.
+        member: EnvelopeIdentifier,
+        /// Rejected [`SuiteChainFormsIdentifier`] chain-forms profile.
+        chain_forms: SuiteChainFormsIdentifier,
+    },
+    /// Selected member refuses a classical-inclusive [`HandshakeKeyCommitmentFormDescriptor`] on post-quantum [`SuiteChainFormsIdentifier::ChainPq`] (`CR-04@v3`).
+    ClassicalSignerCommitmentOnPostQuantumChain {
+        /// Selected [`EnvelopeIdentifier`] member.
+        member: EnvelopeIdentifier,
+        /// Post-quantum [`SuiteChainFormsIdentifier`] chain-forms profile.
+        chain_forms: SuiteChainFormsIdentifier,
+        /// Rejected classical-inclusive [`HandshakeKeyCommitmentFormDescriptor`].
+        signer_commitment_form: HandshakeKeyCommitmentFormDescriptor,
+    },
     /// Key-only idempotency resume was presented to a stateless in-process envelope operation.
     UnsupportedKeyOnlyResume {
         /// Stateless [`EnvelopeOperation`] that refused key-only resume.
@@ -337,7 +354,7 @@ pub enum EnvelopeErrorCause {
     RefusalDetail(EnvelopeRefusalDetail),
 }
 
-/// Move-only bundle carrying unconsumed single-use [`WrapCoinsProduct`] randomness on pre-effect refusals (`CR-04@v2`, `IW-05@v2`).
+/// Move-only bundle carrying unconsumed single-use [`WrapCoinsProduct`] randomness on pre-effect refusals (`CR-04@v3`, `IW-05@v2`).
 pub struct EnvelopeUnconsumedSingleUseInputs {
     /// Optional unconsumed move-only [`WrapCoinsProduct`] corresponding to [`crate::declaration::EnvelopeInputSlot::WrapCoins`].
     pub wrap_coins: Option<WrapCoinsProduct>,
@@ -369,14 +386,14 @@ pub enum EnvelopeInfallibleErrorCause {
 /// Move-only typed constructor parameters for [`EnvelopeError::new`] encoding disposition and single-use recovery invariants by construction.
 #[derive(Debug)]
 pub enum EnvelopeInfallibleErrorParams {
-    /// Payload, form, or member refusal with zero irreversible side effects performed (`CR-04@v2`, `IW-05@v2`).
+    /// Payload, form, or member refusal with zero irreversible side effects performed (`CR-04@v3`, `IW-05@v2`).
     ValueRefusal {
         /// Non-replay member source or family refusal cause.
         cause: EnvelopeInfallibleErrorCause,
         /// Move-only unconsumed single-use [`WrapCoinsProduct`] recovery bundle.
         unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs,
     },
-    /// Failure before an irreversible effect enters in-flight durable store custody (`CR-04@v2`, `IW-05@v2`).
+    /// Failure before an irreversible effect enters in-flight durable store custody (`CR-04@v3`, `IW-05@v2`).
     PreEffectFailure {
         /// Non-replay member source or family refusal cause.
         cause: EnvelopeInfallibleErrorCause,
@@ -428,12 +445,12 @@ pub struct EnvelopeErrorParts {
 /// Two-arm return type for [`EnvelopeError::try_new`].
 pub type EnvelopeErrorTryNewReturn = Result<EnvelopeError, EnvelopeErrorConstructionError>;
 
-/// Validated concrete-independent `envelope-port` family error carrying opaque member sources and pre-effect single-use input recovery (`CR-04@v2`, `IW-05@v2`).
+/// Validated concrete-independent `envelope-port` family error carrying opaque member sources and pre-effect single-use input recovery (`CR-04@v3`, `IW-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-NEW-INFALLIBLE, BRANCH-ERROR-INSPECT-AND-DOWNCAST, BRANCH-ERROR-RECOVER-SINGLE-USE-AND-PARTS, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
+/// // Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-NEW-INFALLIBLE, BRANCH-ERROR-INSPECT-AND-DOWNCAST, BRANCH-ERROR-RECOVER-SINGLE-USE-AND-PARTS, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
 /// // Contract: EnvelopeError::new constructs a validated ValueRefusal error infallibly, preserving unconsumed single-use WrapCoinsProduct with form-descriptor-only Debug/Display output and returning the intact wrapper by move via into_unconsumed_wrap_coins.
 /// // Arrange: construct a Q17g MlKem1024PairwiseSecretSync WrapCoinsProduct holding ASCII marker "PAIRWISE_HEDGED_COIN_SECRET_32B!" and a DisallowedCredentialForm ReceiptFormRefusal under EnvelopeInfallibleErrorParams::ValueRefusal.
 /// // Act: construct EnvelopeError infallibly via EnvelopeError::new, inspect projections and Debug/Display strings, extract WrapCoinsProduct by move, and commit the recovered product under OutputEmission.

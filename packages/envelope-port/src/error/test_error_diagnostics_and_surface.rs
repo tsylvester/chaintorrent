@@ -25,7 +25,7 @@ use super::{
     build_sample_envelope_member_error,
 };
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-OUTER-EQUALITY
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-OUTER-EQUALITY
 /// Contract: outer PartialEq on EnvelopeError and EnvelopeErrorParts compares disposition, outer cause, and unconsumed_wrap_coins_form() without comparing opaque member sources or private secret bytes.
 /// Arrange: EnvelopeError and EnvelopeErrorParts pairs sharing disposition, MemberSource arm presence, and WrapCoinsFormDescriptor while differing in inner member error and secret coin bytes, alongside pairs differing in disposition, cause, or wrap_coins_form.
 /// Act: evaluate PartialEq across matching and differing EnvelopeError and EnvelopeErrorParts pairs.
@@ -122,7 +122,7 @@ fn envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_c
     assert_ne!(parts_a, parts_diff_form);
 } // envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_coins_form
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-STD-SOURCE-MEMBER, BRANCH-ERROR-STD-SOURCE-NONE-ON-FAMILY-REFUSAL
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-STD-SOURCE-MEMBER, BRANCH-ERROR-STD-SOURCE-NONE-ON-FAMILY-REFUSAL
 /// Contract: EnvelopeError formats form-descriptor-only Debug and Display with zero raw secret bytes, returns Some(member_source) from Error::source on MemberSource, and returns None from Error::source on RefusalDetail.
 /// Arrange: one MemberSource EnvelopeError carrying ASCII secret marker "ENVELOPE_ERROR_WRAP_COIN_SECRET!" inside MlKem1024PairwiseSecretSync WrapCoinsProduct, and one RefusalDetail(LiveLeaseConflict) EnvelopeError with empty single-use inputs.
 /// Act: format Debug and Display and evaluate std::error::Error::source() on both EnvelopeError instances.
@@ -194,7 +194,7 @@ fn envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_so
     assert!(refusal_std_source.is_none());
 } // envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_source
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-VALIDATION-AND-CONSTRUCTION-ERROR-SURFACE
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-VALIDATION-AND-CONSTRUCTION-ERROR-SURFACE
 /// Contract: EnvelopeErrorValidationFailure formats canonical spellings and returns None from Error::source, while EnvelopeErrorConstructionError exposes reason(), Error::source(), outer PartialEq, secret-free Debug/Display, and single-use move recovery.
 /// Arrange: all four EnvelopeErrorValidationFailure variants plus populated and empty EnvelopeErrorConstructionError instances carrying ASCII secret marker "CONSTRUCTION_ERR_COIN_SECRET_32!".
 /// Act: format Display and query Error::source on every validation failure, and inspect reason(), has_unconsumed_single_use_inputs(), unconsumed_wrap_coins_form(), Error::source(), outer equality across reason and form variations, Debug/Display, into_unconsumed_single_use_inputs(), and into_unconsumed_wrap_coins() on construction errors.

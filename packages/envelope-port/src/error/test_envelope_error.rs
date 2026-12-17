@@ -28,7 +28,7 @@ use super::{
     build_sample_envelope_member_error,
 };
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-TRY-NEW-DISPOSITION-FORBIDS-SINGLE-USE
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-TRY-NEW-DISPOSITION-FORBIDS-SINGLE-USE
 /// Contract: EnvelopeError::try_new refuses populated unconsumed single-use inputs under SettledPostEffectFailure or AmbiguousInFlightFailure with UnconsumedSingleUseDisallowedForDisposition while returning the intact WrapCoinsProduct inside EnvelopeErrorConstructionError.
 /// Arrange: SettledPostEffectFailure and AmbiguousInFlightFailure constructor params carrying recipient C12MpCat5AssetMlwe and pairwise MlKem1024PairwiseSecretSync WrapCoinsProduct bundles.
 /// Act: evaluate EnvelopeError::try_new on both post-effect/in-flight cases and extract the preserved WrapCoinsProduct by move.
@@ -95,7 +95,7 @@ fn envelope_error_try_new_refuses_single_use_on_post_effect_or_in_flight_disposi
     }
 } // envelope_error_try_new_refuses_single_use_on_post_effect_or_in_flight_dispositions_preserving_coins
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-TRY-NEW-REPLAYED-FAILURE-FORBIDS-SINGLE-USE
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-TRY-NEW-REPLAYED-FAILURE-FORBIDS-SINGLE-USE
 /// Contract: EnvelopeError::try_new refuses populated single-use inputs on ReplayedFailure even when disposition admits pre-effect recovery, preserving the WrapCoinsProduct inside EnvelopeErrorConstructionError.
 /// Arrange: ObservedSettlementOutcome inside ReplayedFailure under ValueRefusal with a populated MlKem1024PairwiseSecretSync WrapCoinsProduct.
 /// Act: invoke EnvelopeError::try_new and recover the unconsumed WrapCoinsProduct from the returned construction error.
@@ -152,7 +152,7 @@ fn envelope_error_try_new_refuses_single_use_on_replayed_failure_preserving_coin
     );
 } // envelope_error_try_new_refuses_single_use_on_replayed_failure_preserving_coins
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-TRY-NEW-VALID@v2, BRANCH-ERROR-RECOVER-SINGLE-USE-AND-PARTS
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-TRY-NEW-VALID@v2, BRANCH-ERROR-RECOVER-SINGLE-USE-AND-PARTS
 /// Contract: EnvelopeError::try_new admits valid pre-effect, domain-matched SlotFormMismatch, and ObservedSettlementOutcome ReplayedFailure parameters and returns unconsumed single-use inputs and EnvelopeErrorParts intact by move.
 /// Arrange: three valid EnvelopeError instances (PreEffectFailure with C12MpCat5AssetMlwe WrapCoinsProduct, ValueRefusal with domain-matched SlotFormMismatch and MlKem1024PairwiseSecretSync WrapCoinsProduct, and SettledPostEffectFailure with ObservedSettlementOutcome ReplayedFailure).
 /// Act: construct all three via EnvelopeError::try_new and consume them via into_unconsumed_single_use_inputs(), into_unconsumed_wrap_coins(), and into_parts().
@@ -257,7 +257,7 @@ fn envelope_error_try_new_admits_valid_errors_and_recovers_single_use_inputs_and
     );
 } // envelope_error_try_new_admits_valid_errors_and_recovers_single_use_inputs_and_parts
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-INSPECT-AND-DOWNCAST
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-INSPECT-AND-DOWNCAST
 /// Contract: non-consuming EnvelopeError accessors project disposition, cause, cause_kind, member_source, reference downcasting, refusal_detail, refusal_kind, and single-use presence/form without consuming self.
 /// Arrange: one MemberSource EnvelopeError carrying SampleEnvelopeMemberError(DualMlweElgamalBls12_381, Unwrap) with populated AlternativeDDualEntitlement WrapCoinsProduct, and one RefusalDetail EnvelopeError carrying AlreadyClaimedSingleUseOutput.
 /// Act: evaluate every non-consuming accessor and downcast_member_source_ref on both EnvelopeError values.
@@ -337,7 +337,7 @@ fn envelope_error_inspects_projections_and_downcasts_opaque_member_source_by_ref
     assert_eq!(refusal_err.unconsumed_wrap_coins_form(), None);
 } // envelope_error_inspects_projections_and_downcasts_opaque_member_source_by_reference
 
-/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-NEW-INFALLIBLE
+/// Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-NEW-INFALLIBLE
 /// Contract: EnvelopeError::new maps every EnvelopeInfallibleErrorParams arm and every EnvelopeInfallibleErrorCause arm infallibly to an EnvelopeError equal to the Ok value returned by EnvelopeError::try_new for the same disposition, cause, and single-use inputs, preserving opaque member sources and pre-effect WrapCoinsProduct recovery.
 /// Arrange: sample member errors, populated recipient and pairwise WrapCoinsProduct bundles, all six EnvelopeInfallibleErrorCause variants, and a SettlementOutcomeEnvelope carrying ObservedSettlement narrowed via into_narrowing() into ObservedSettlementOutcome.
 /// Act: construct EnvelopeError values via EnvelopeError::new across ValueRefusal, PreEffectFailure, SettledPostEffectFailure, AmbiguousInFlightFailure, and ReplayedFailure, alongside matching EnvelopeError::try_new baselines.

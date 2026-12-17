@@ -199,7 +199,7 @@ impl EnvelopeError {
     /// # Examples
     ///
     /// ```
-    /// // Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-TRY-NEW-VALID@v2
+    /// // Covers: CR-04@v3, IW-05@v2, BRANCH-ERROR-TRY-NEW-VALID@v2
     /// // Contract: EnvelopeError::try_new admits a narrowed ObservedSettlementOutcome ReplayedFailure with empty single-use inputs and matches EnvelopeError::new over EnvelopeInfallibleErrorParams::ReplayedFailure.
     /// // Arrange: construct an ObservedSettlement SettlementOutcomeEnvelope and narrow it via into_narrowing() into ObservedSettlementOutcome.
     /// // Act: construct ReplayedFailure EnvelopeError values via EnvelopeError::try_new and EnvelopeError::new.
@@ -299,7 +299,7 @@ impl EnvelopeError {
         })
     }
 
-    /// Constructs [`EnvelopeError`] infallibly from [`EnvelopeInfallibleErrorParams`] whose arms satisfy disposition, replay, and slot-domain invariants by construction (`CR-04@v2`, `IW-05@v2`).
+    /// Constructs [`EnvelopeError`] infallibly from [`EnvelopeInfallibleErrorParams`] whose arms satisfy disposition, replay, and slot-domain invariants by construction (`CR-04@v3`, `IW-05@v2`).
     #[must_use]
     pub fn new(params: EnvelopeInfallibleErrorParams) -> Self {
         match params {
