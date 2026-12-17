@@ -288,11 +288,11 @@ impl Display for KdfRefusalDetail {
             }
             Self::ReplayedFailure { outcome } => write!(
                 f,
-                "{kind_name}(record_version={}, fencing_token={}, settled_at_unix_millis={}, outcome_kind={})",
+                "{kind_name}(record_version={}, fencing_token={}, settled_at_unix_millis={}, fact_kind={})",
                 outcome.record_version().name(),
                 outcome.fencing_token().sequence(),
                 outcome.settled_at_unix_millis(),
-                outcome.outcome_kind().name()
+                outcome.observation().fact_kind().name()
             ),
             Self::LiveLeaseConflict
             | Self::KeyPayloadMismatch
@@ -418,10 +418,6 @@ impl Display for KdfErrorInvariantError {
                 "KdfError unselected_identifier refusal ({}) cannot carry active member {}",
                 unselected.name(),
                 member.name()
-            ),
-            Self::ReplayedFailureCarriesOutputProducts => write!(
-                f,
-                "KdfError replayed_failure refusal cannot wrap an output_products settlement record"
             ),
             Self::UnconsumedInputsForbiddenForDisposition { disposition } => write!(
                 f,

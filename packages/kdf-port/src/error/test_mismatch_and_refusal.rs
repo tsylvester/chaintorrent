@@ -2,9 +2,9 @@
 
 use boundary_wrappers::idempotency_primitives::{
     FencingTokenConstructorParamsOverrides, ObservedServiceSettlementConstructorParamsOverrides,
-    ObservedSettlementFactKind, SettlementOutcomeEnvelopeConstructorParamsOverrides,
-    SettlementOutcomeKind, SettlementOutcomePayload, SettlementOutcomeRecordVersion,
-    build_fencing_token, build_observed_service_settlement, build_settlement_outcome_envelope,
+    ObservedSettlementFactKind, ObservedSettlementOutcomeConstructorParamsOverrides,
+    SettlementOutcomeRecordVersion, build_fencing_token, build_observed_service_settlement,
+    build_observed_settlement_outcome,
 };
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
@@ -29,7 +29,7 @@ use crate::declaration::{
 
 use super::{KdfReceiptFormMismatch, KdfReceiptMismatchKind, KdfRefusalDetail, KdfRefusalKind};
 
-/// Covers: CR-05, CR-07, BRANCH-RECEIPT-MISMATCH-KIND-AND-DISPLAY
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-RECEIPT-MISMATCH-KIND-AND-DISPLAY
 /// Contract: every closed KdfReceiptFormMismatch variant maps to its matching KdfReceiptMismatchKind and formats a secret-free Display summary strictly from canonical identifier name() spellings and form descriptors.
 /// Arrange: all nine closed KdfReceiptFormMismatch variants spanning key-slot, context-slot, deployment/parameter-set, piece-group geometry, sidecar/capsule suite, output-target, and cross-slot relation mismatches.
 /// Act: evaluate kind() and format via std::fmt::Display across every mismatch variant (including Some and None optional sub-descriptors).
@@ -161,11 +161,11 @@ fn receipt_form_mismatch_projects_kind_and_formats_secret_free_display() {
     }
 } // receipt_form_mismatch_projects_kind_and_formats_secret_free_display
 
-/// Covers: CR-05, CR-07, BRANCH-REFUSAL-DETAIL-KIND-AND-DISPLAY
-/// Contract: every closed KdfRefusalDetail variant maps to its matching KdfRefusalKind and formats a secret-free Display summary including expected_slot, identifier, or non-secret SettlementOutcomeEnvelope metadata.
-/// Arrange: all six KdfRefusalDetail variants, with ReplayedFailure carrying ObservedServiceSettlement (version v1, fencing sequence 7, timestamp 1_700_000_099_000, and sentinel fact bytes).
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-REFUSAL-DETAIL-KIND-AND-DISPLAY@v2
+/// Contract: every closed KdfRefusalDetail variant maps to its matching KdfRefusalKind and formats a secret-free Display summary including expected_slot, identifier, or non-secret ObservedSettlementOutcome metadata.
+/// Arrange: all six KdfRefusalDetail variants, with ReplayedFailure carrying ObservedSettlementOutcome (version v1, fencing sequence 7, timestamp 1_700_000_099_000, NoEffectObserved, and sentinel fact bytes).
 /// Act: evaluate kind() and format via std::fmt::Display on each variant.
-/// Assert: kind() matches expected KdfRefusalKind, ReplayedFailure formats record_version, fencing sequence, settlement timestamp, and SettlementOutcomeKind::name without raw fact bytes, and all six summaries are canonical.
+/// Assert: kind() matches expected KdfRefusalKind, ReplayedFailure formats record_version, fencing sequence, settlement timestamp, and ObservedSettlementFactKind::name without raw fact bytes, and all six summaries are canonical.
 #[test]
 fn refusal_detail_projects_kind_and_formats_secret_free_display() {
     // Arrange
@@ -178,12 +178,12 @@ fn refusal_detail_projects_kind_and_formats_secret_free_display() {
             observed_at_unix_millis: Some(1_700_000_050_000_u64),
             observed_fact_bytes: Some(b"FACT_PAYLOAD_SENTINEL".to_vec()),
         });
-    let envelope =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
+    let outcome =
+        build_observed_settlement_outcome(ObservedSettlementOutcomeConstructorParamsOverrides {
             record_version: Some(SettlementOutcomeRecordVersion::V1),
             fencing_token: Some(fencing),
             settled_at_unix_millis: Some(1_700_000_099_000_u64),
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(observed)),
+            observation: Some(observed),
         });
     let cases = [
         (
@@ -204,9 +204,9 @@ fn refusal_detail_projects_kind_and_formats_secret_free_display() {
             "blake3_keyed",
         ),
         (
-            KdfRefusalDetail::ReplayedFailure { outcome: envelope },
+            KdfRefusalDetail::ReplayedFailure { outcome },
             KdfRefusalKind::ReplayedFailure,
-            SettlementOutcomeKind::ObservedServiceSettlement.name(),
+            ObservedSettlementFactKind::NoEffectObserved.name(),
         ),
         (
             KdfRefusalDetail::LiveLeaseConflict,

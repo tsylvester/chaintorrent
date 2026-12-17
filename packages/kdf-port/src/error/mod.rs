@@ -209,12 +209,14 @@
 
 mod causes_and_fmt;
 mod identifiers;
+mod infallible_error;
 mod interface;
+mod interface_infallible;
 mod unconsumed;
 
 use std::error::Error;
 
-use boundary_wrappers::idempotency_primitives::{SettlementOutcomeKind, StageIdempotencyKey};
+use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use protocol_products::capsule_and_key_forms::SidecarWrapSuiteIdentifier;
 use protocol_products::compatibility_suite::SuiteKdfIdentifier;
 
@@ -224,10 +226,13 @@ pub use interface::{
     KdfCauseKind, KdfCauseKindAdmissionReturn, KdfDisposition, KdfDispositionAdmissionReturn,
     KdfError, KdfErrorCause, KdfErrorConstructorParams, KdfErrorDomain,
     KdfErrorDomainAdmissionReturn, KdfErrorInvariantError, KdfErrorParts, KdfErrorTryNewError,
-    KdfErrorTryNewErrorParts, KdfErrorTryNewReturn, KdfReceiptFormMismatch, KdfReceiptMismatchKind,
+    KdfErrorTryNewErrorParts, KdfErrorTryNewReturn, KdfPostCustodyDisposition,
+    KdfPostCustodyMemberErrorParams, KdfPreEffectDisposition, KdfPreEffectMemberErrorParams,
+    KdfPreEffectProtocolRefusalKind, KdfPreEffectProtocolRefusalParams, KdfReceiptFormMismatch,
+    KdfReceiptFormRefusalErrorParams, KdfReceiptMismatchKind,
     KdfReceiptMismatchKindAdmissionReturn, KdfRefusalDetail, KdfRefusalKind,
-    KdfRefusalKindAdmissionReturn, KdfUnconsumedInputs, KdfUnconsumedKeyInput,
-    OpaqueKdfMemberError,
+    KdfRefusalKindAdmissionReturn, KdfReplayedFailureErrorParams, KdfUnconsumedInputs,
+    KdfUnconsumedKeyInput, KdfUnselectedIdentifierErrorParams, OpaqueKdfMemberError,
 };
 
 #[cfg(any(test, feature = "test-support"))]
@@ -236,16 +241,26 @@ mod mock;
 #[cfg(any(test, feature = "test-support"))]
 pub use mock::{
     KdfErrorConstructorParamsOverrides, KdfErrorPartsOverrides, KdfErrorTryNewErrorPartsOverrides,
-    KdfUnconsumedInputsOverrides, SyntheticKdfMemberError, SyntheticKdfMemberErrorOverrides,
-    build_kdf_error, build_kdf_error_constructor_params, build_kdf_error_parts,
-    build_kdf_error_try_new_error, build_kdf_error_try_new_error_parts,
-    build_kdf_unconsumed_inputs, build_synthetic_kdf_member_error,
+    KdfPostCustodyMemberErrorParamsOverrides, KdfPreEffectMemberErrorParamsOverrides,
+    KdfPreEffectProtocolRefusalParamsOverrides, KdfReceiptFormRefusalErrorParamsOverrides,
+    KdfReplayedFailureErrorParamsOverrides, KdfUnconsumedInputsOverrides,
+    KdfUnselectedIdentifierErrorParamsOverrides, SyntheticKdfMemberError,
+    SyntheticKdfMemberErrorOverrides, build_kdf_error, build_kdf_error_constructor_params,
+    build_kdf_error_parts, build_kdf_error_try_new_error, build_kdf_error_try_new_error_parts,
+    build_kdf_post_custody_member_error_params, build_kdf_pre_effect_member_error_params,
+    build_kdf_pre_effect_protocol_refusal_params, build_kdf_receipt_form_refusal_error_params,
+    build_kdf_replayed_failure_error_params, build_kdf_unconsumed_inputs,
+    build_kdf_unselected_identifier_error_params, build_synthetic_kdf_member_error,
 };
 
 #[cfg(test)]
 mod test;
 #[cfg(test)]
 mod test_causes_and_recovery;
+#[cfg(test)]
+mod test_infallible_construction;
+#[cfg(test)]
+mod test_infallible_member_source;
 #[cfg(test)]
 mod test_kdf_error;
 #[cfg(test)]
@@ -304,15 +319,7 @@ impl KdfError {
         }
 
         let is_replayed_failure = match &params.cause {
-            KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReplayedFailure { outcome }) => {
-                if outcome.outcome_kind() == SettlementOutcomeKind::OutputProducts {
-                    return Err(KdfErrorTryNewError {
-                        reason: KdfErrorInvariantError::ReplayedFailureCarriesOutputProducts,
-                        unconsumed_inputs: Box::new(params.unconsumed_inputs),
-                    });
-                }
-                true
-            }
+            KdfErrorCause::FamilyRefusal(KdfRefusalDetail::ReplayedFailure { .. }) => true,
             KdfErrorCause::OpaqueMemberSource(_)
             | KdfErrorCause::FamilyRefusal(
                 KdfRefusalDetail::ReceiptFormRefusal { .. }

@@ -20,7 +20,7 @@ use super::{
     build_kdf_unconsumed_inputs,
 };
 
-/// Covers: CR-07, BRANCH-UNCONSUMED-INPUTS-COUNT-AND-SLOT-INSPECTION
+/// Covers: CR-07@v2, BRANCH-UNCONSUMED-INPUTS-COUNT-AND-SLOT-INSPECTION
 /// Contract: KdfUnconsumedInputs::empty, is_empty, count, primary_key_form, secondary_key_form, and slot report exact occupancy across all four (primary_key, secondary_key) presence combinations and always return None for DerivationContext.
 /// Arrange: four KdfUnconsumedInputs instances covering (None, None), (Some, None), (None, Some), and (Some, Some).
 /// Act: evaluate is_empty(), count(), primary_key_form(), secondary_key_form(), and slot() across PrimaryKey, SecondaryKey, and DerivationContext.
@@ -96,7 +96,7 @@ fn unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows() {
     assert_eq!(summaries, expected);
 } // unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows
 
-/// Covers: CR-07, BRANCH-UNCONSUMED-INPUTS-DEBUG-AND-DISPLAY-FORM-ONLY
+/// Covers: CR-07@v2, BRANCH-UNCONSUMED-INPUTS-DEBUG-AND-DISPLAY-FORM-ONLY
 /// Contract: Debug and Display on KdfUnconsumedInputs render primary_key and secondary_key slot occupancy and form descriptors alone without emitting raw secret bytes.
 /// Arrange: KdfUnconsumedInputs carrying sentinel secret payloads in both primary_key ("PRIMARY_SENTINEL_SECRET_32_BYTES") and secondary_key ("SECOND__SENTINEL_SECRET_32_BYTES").
 /// Act: format KdfUnconsumedInputs and KdfUnconsumedInputs::empty() via Debug and Display.
@@ -155,7 +155,7 @@ fn unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes() 
     assert!(!display_text.contains("SECOND__SENTINEL"));
 } // unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes
 
-/// Covers: CR-07, BRANCH-UNCONSUMED-INPUTS-TEST-CT-EQ
+/// Covers: CR-07@v2, BRANCH-UNCONSUMED-INPUTS-TEST-CT-EQ
 /// Contract: under test-support, KdfUnconsumedInputs::ct_eq and PartialEq::eq compare primary_key and secondary_key pairwise and return true iff both slots match in presence, form descriptor, and secret bytes.
 /// Arrange: two identical dual-slot KdfUnconsumedInputs records alongside records differing in primary_key presence, secondary_key presence, or secondary_key secret payload bytes.
 /// Act: compare pairs via ConstantTimeEq::ct_eq and PartialEq::eq.

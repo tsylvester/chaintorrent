@@ -6,23 +6,29 @@ use std::error::Error;
 use std::fmt::{Display, Formatter};
 
 use boundary_wrappers::idempotency_primitives::{
-    StageIdempotencyKey, StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
+    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParamsOverrides,
+    StageIdempotencyKey, StageIdempotencyKeyConstructorParamsOverrides,
+    build_observed_settlement_outcome, build_stage_idempotency_key,
 };
 use boundary_wrappers::single_use_wrapper::{
     SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
 };
 
-use crate::declaration::{KdfDomainProfile, KdfIdentifier};
+use crate::declaration::{KdfDomainProfile, KdfIdentifier, KdfInputSlot, KdfOperationMode};
 
 use super::interface::{
     KdfDisposition, KdfError, KdfErrorCause, KdfErrorConstructorParams, KdfErrorInvariantError,
-    KdfErrorParts, KdfErrorTryNewError, KdfErrorTryNewErrorParts, KdfRefusalDetail,
-    KdfUnconsumedInputs, KdfUnconsumedKeyInput,
+    KdfErrorParts, KdfErrorTryNewError, KdfErrorTryNewErrorParts, KdfPostCustodyDisposition,
+    KdfPostCustodyMemberErrorParams, KdfPreEffectDisposition, KdfPreEffectMemberErrorParams,
+    KdfPreEffectProtocolRefusalKind, KdfPreEffectProtocolRefusalParams, KdfReceiptFormMismatch,
+    KdfReceiptFormRefusalErrorParams, KdfRefusalDetail, KdfReplayedFailureErrorParams,
+    KdfUnconsumedInputs, KdfUnconsumedKeyInput, KdfUnselectedIdentifierErrorParams,
+    OpaqueKdfMemberError,
 };
 
 const DEFAULT_SYNTHETIC_DETAIL_CODE: u16 = 1_001_u16;
 
-/// Concrete-isolated synthetic member error for opaque-source downcasting proofs (`CR-05`).
+/// Concrete-isolated synthetic member error for opaque-source downcasting proofs (`CR-05@v2`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyntheticKdfMemberError {
     /// Owning closed KDF member identifier that raised the synthetic failure.
@@ -263,5 +269,267 @@ pub fn build_kdf_error_try_new_error(
     KdfErrorTryNewError {
         reason: parts.reason,
         unconsumed_inputs: Box::new(parts.unconsumed_inputs),
+    }
+}
+
+/// Optional field overrides for [`build_kdf_unselected_identifier_error_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct KdfUnselectedIdentifierErrorParamsOverrides {
+    /// Optional replacement [`KdfPreEffectDisposition`] (defaults to [`KdfPreEffectDisposition::ValueRefusal`]).
+    pub disposition: Option<KdfPreEffectDisposition>,
+    /// Optional replacement unselected [`KdfIdentifier`] (defaults to [`KdfIdentifier::Blake3Keyed`]).
+    pub identifier: Option<KdfIdentifier>,
+    /// Optional replacement nullable [`KdfDomainProfile`] context.
+    pub domain_profile: Option<Option<KdfDomainProfile>>,
+    /// Optional replacement nullable [`StageIdempotencyKey`] context.
+    pub stage_key: Option<Option<StageIdempotencyKey>>,
+    /// Optional replacement [`KdfUnconsumedInputs`].
+    pub unconsumed_inputs: Option<KdfUnconsumedInputs>,
+}
+
+/// Builds a valid [`KdfUnselectedIdentifierErrorParams`] instance with documented defaults and caller-supplied overrides.
+#[must_use]
+pub fn build_kdf_unselected_identifier_error_params(
+    overrides: KdfUnselectedIdentifierErrorParamsOverrides,
+) -> KdfUnselectedIdentifierErrorParams {
+    KdfUnselectedIdentifierErrorParams {
+        disposition: overrides
+            .disposition
+            .unwrap_or(KdfPreEffectDisposition::ValueRefusal),
+        identifier: overrides.identifier.unwrap_or(KdfIdentifier::Blake3Keyed),
+        domain_profile: overrides
+            .domain_profile
+            .unwrap_or(Some(KdfDomainProfile::PublisherRoot)),
+        stage_key: overrides.stage_key.unwrap_or_else(|| {
+            Some(build_stage_idempotency_key(
+                StageIdempotencyKeyConstructorParamsOverrides::default(),
+            ))
+        }),
+        unconsumed_inputs: overrides.unconsumed_inputs.unwrap_or_else(|| {
+            build_kdf_unconsumed_inputs(KdfUnconsumedInputsOverrides::default())
+        }),
+    }
+}
+
+/// Optional field overrides for [`build_kdf_receipt_form_refusal_error_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct KdfReceiptFormRefusalErrorParamsOverrides {
+    /// Optional replacement [`KdfPreEffectDisposition`] (defaults to [`KdfPreEffectDisposition::ValueRefusal`]).
+    pub disposition: Option<KdfPreEffectDisposition>,
+    /// Optional replacement nullable [`KdfIdentifier`] member.
+    pub member: Option<Option<KdfIdentifier>>,
+    /// Optional replacement nullable [`KdfDomainProfile`] context.
+    pub domain_profile: Option<Option<KdfDomainProfile>>,
+    /// Optional replacement nullable [`StageIdempotencyKey`] context.
+    pub stage_key: Option<Option<StageIdempotencyKey>>,
+    /// Optional replacement [`KdfInputSlot`] (defaults to [`KdfInputSlot::SecondaryKey`]).
+    pub expected_slot: Option<KdfInputSlot>,
+    /// Optional replacement [`KdfReceiptFormMismatch`].
+    pub mismatch: Option<KdfReceiptFormMismatch>,
+    /// Optional replacement [`KdfUnconsumedInputs`].
+    pub unconsumed_inputs: Option<KdfUnconsumedInputs>,
+}
+
+/// Builds a valid [`KdfReceiptFormRefusalErrorParams`] instance with documented defaults and caller-supplied overrides.
+#[must_use]
+pub fn build_kdf_receipt_form_refusal_error_params(
+    overrides: KdfReceiptFormRefusalErrorParamsOverrides,
+) -> KdfReceiptFormRefusalErrorParams {
+    KdfReceiptFormRefusalErrorParams {
+        disposition: overrides
+            .disposition
+            .unwrap_or(KdfPreEffectDisposition::ValueRefusal),
+        member: overrides.member.unwrap_or(Some(KdfIdentifier::Kmac256)),
+        domain_profile: overrides
+            .domain_profile
+            .unwrap_or(Some(KdfDomainProfile::PublisherRoot)),
+        stage_key: overrides.stage_key.unwrap_or_else(|| {
+            Some(build_stage_idempotency_key(
+                StageIdempotencyKeyConstructorParamsOverrides::default(),
+            ))
+        }),
+        expected_slot: overrides
+            .expected_slot
+            .unwrap_or(KdfInputSlot::SecondaryKey),
+        mismatch: overrides
+            .mismatch
+            .unwrap_or(KdfReceiptFormMismatch::MissingSecondaryKey {
+                operation_mode: KdfOperationMode::DualPrfCombine,
+            }),
+        unconsumed_inputs: overrides.unconsumed_inputs.unwrap_or_else(|| {
+            build_kdf_unconsumed_inputs(KdfUnconsumedInputsOverrides::default())
+        }),
+    }
+}
+
+/// Optional field overrides for [`build_kdf_pre_effect_protocol_refusal_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct KdfPreEffectProtocolRefusalParamsOverrides {
+    /// Optional replacement [`KdfPreEffectDisposition`] (defaults to [`KdfPreEffectDisposition::ValueRefusal`]).
+    pub disposition: Option<KdfPreEffectDisposition>,
+    /// Optional replacement nullable [`KdfIdentifier`] member.
+    pub member: Option<Option<KdfIdentifier>>,
+    /// Optional replacement nullable [`KdfDomainProfile`] context.
+    pub domain_profile: Option<Option<KdfDomainProfile>>,
+    /// Optional replacement nullable [`StageIdempotencyKey`] context.
+    pub stage_key: Option<Option<StageIdempotencyKey>>,
+    /// Optional replacement [`KdfPreEffectProtocolRefusalKind`] (defaults to [`KdfPreEffectProtocolRefusalKind::LiveLeaseConflict`]).
+    pub refusal_kind: Option<KdfPreEffectProtocolRefusalKind>,
+    /// Optional replacement [`KdfUnconsumedInputs`].
+    pub unconsumed_inputs: Option<KdfUnconsumedInputs>,
+}
+
+/// Builds a valid [`KdfPreEffectProtocolRefusalParams`] instance with documented defaults and caller-supplied overrides.
+#[must_use]
+pub fn build_kdf_pre_effect_protocol_refusal_params(
+    overrides: KdfPreEffectProtocolRefusalParamsOverrides,
+) -> KdfPreEffectProtocolRefusalParams {
+    KdfPreEffectProtocolRefusalParams {
+        disposition: overrides
+            .disposition
+            .unwrap_or(KdfPreEffectDisposition::ValueRefusal),
+        member: overrides.member.unwrap_or(Some(KdfIdentifier::Kmac256)),
+        domain_profile: overrides
+            .domain_profile
+            .unwrap_or(Some(KdfDomainProfile::PublisherRoot)),
+        stage_key: overrides.stage_key.unwrap_or_else(|| {
+            Some(build_stage_idempotency_key(
+                StageIdempotencyKeyConstructorParamsOverrides::default(),
+            ))
+        }),
+        refusal_kind: overrides
+            .refusal_kind
+            .unwrap_or(KdfPreEffectProtocolRefusalKind::LiveLeaseConflict),
+        unconsumed_inputs: overrides.unconsumed_inputs.unwrap_or_else(|| {
+            build_kdf_unconsumed_inputs(KdfUnconsumedInputsOverrides::default())
+        }),
+    }
+}
+
+/// Optional field overrides for [`build_kdf_replayed_failure_error_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct KdfReplayedFailureErrorParamsOverrides {
+    /// Optional replacement [`KdfDisposition`] (defaults to [`KdfDisposition::SettledPostEffectFailure`]).
+    pub disposition: Option<KdfDisposition>,
+    /// Optional replacement nullable [`KdfIdentifier`] member.
+    pub member: Option<Option<KdfIdentifier>>,
+    /// Optional replacement nullable [`KdfDomainProfile`] context.
+    pub domain_profile: Option<Option<KdfDomainProfile>>,
+    /// Optional replacement nullable [`StageIdempotencyKey`] context.
+    pub stage_key: Option<Option<StageIdempotencyKey>>,
+    /// Optional replacement narrowed [`ObservedSettlementOutcome`].
+    pub outcome: Option<ObservedSettlementOutcome>,
+}
+
+/// Builds a valid [`KdfReplayedFailureErrorParams`] instance with documented defaults and caller-supplied overrides.
+#[must_use]
+pub fn build_kdf_replayed_failure_error_params(
+    overrides: KdfReplayedFailureErrorParamsOverrides,
+) -> KdfReplayedFailureErrorParams {
+    KdfReplayedFailureErrorParams {
+        disposition: overrides
+            .disposition
+            .unwrap_or(KdfDisposition::SettledPostEffectFailure),
+        member: overrides.member.unwrap_or(Some(KdfIdentifier::Kmac256)),
+        domain_profile: overrides
+            .domain_profile
+            .unwrap_or(Some(KdfDomainProfile::PublisherRoot)),
+        stage_key: overrides.stage_key.unwrap_or_else(|| {
+            Some(build_stage_idempotency_key(
+                StageIdempotencyKeyConstructorParamsOverrides::default(),
+            ))
+        }),
+        outcome: overrides.outcome.unwrap_or_else(|| {
+            build_observed_settlement_outcome(
+                ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+            )
+        }),
+    }
+}
+
+/// Optional field overrides for [`build_kdf_pre_effect_member_error_params`].
+#[derive(Debug, Default)]
+pub struct KdfPreEffectMemberErrorParamsOverrides {
+    /// Optional replacement [`KdfPreEffectDisposition`] (defaults to [`KdfPreEffectDisposition::ValueRefusal`]).
+    pub disposition: Option<KdfPreEffectDisposition>,
+    /// Optional replacement active [`KdfIdentifier`] member (defaults to [`KdfIdentifier::Kmac256`]).
+    pub member: Option<KdfIdentifier>,
+    /// Optional replacement nullable [`KdfDomainProfile`] context.
+    pub domain_profile: Option<Option<KdfDomainProfile>>,
+    /// Optional replacement nullable [`StageIdempotencyKey`] context.
+    pub stage_key: Option<Option<StageIdempotencyKey>>,
+    /// Optional replacement uniquely owned [`OpaqueKdfMemberError`].
+    pub source: Option<OpaqueKdfMemberError>,
+    /// Optional replacement [`KdfUnconsumedInputs`].
+    pub unconsumed_inputs: Option<KdfUnconsumedInputs>,
+}
+
+/// Builds a valid [`KdfPreEffectMemberErrorParams`] instance with documented defaults and caller-supplied overrides.
+#[must_use]
+pub fn build_kdf_pre_effect_member_error_params(
+    overrides: KdfPreEffectMemberErrorParamsOverrides,
+) -> KdfPreEffectMemberErrorParams {
+    KdfPreEffectMemberErrorParams {
+        disposition: overrides
+            .disposition
+            .unwrap_or(KdfPreEffectDisposition::ValueRefusal),
+        member: overrides.member.unwrap_or(KdfIdentifier::Kmac256),
+        domain_profile: overrides
+            .domain_profile
+            .unwrap_or(Some(KdfDomainProfile::PublisherRoot)),
+        stage_key: overrides.stage_key.unwrap_or_else(|| {
+            Some(build_stage_idempotency_key(
+                StageIdempotencyKeyConstructorParamsOverrides::default(),
+            ))
+        }),
+        source: overrides.source.unwrap_or_else(|| {
+            Box::new(build_synthetic_kdf_member_error(
+                SyntheticKdfMemberErrorOverrides::default(),
+            ))
+        }),
+        unconsumed_inputs: overrides.unconsumed_inputs.unwrap_or_else(|| {
+            build_kdf_unconsumed_inputs(KdfUnconsumedInputsOverrides::default())
+        }),
+    }
+}
+
+/// Optional field overrides for [`build_kdf_post_custody_member_error_params`].
+#[derive(Debug, Default)]
+pub struct KdfPostCustodyMemberErrorParamsOverrides {
+    /// Optional replacement [`KdfPostCustodyDisposition`] (defaults to [`KdfPostCustodyDisposition::SettledPostEffect`]).
+    pub disposition: Option<KdfPostCustodyDisposition>,
+    /// Optional replacement active [`KdfIdentifier`] member (defaults to [`KdfIdentifier::Kmac256`]).
+    pub member: Option<KdfIdentifier>,
+    /// Optional replacement nullable [`KdfDomainProfile`] context.
+    pub domain_profile: Option<Option<KdfDomainProfile>>,
+    /// Optional replacement nullable [`StageIdempotencyKey`] context.
+    pub stage_key: Option<Option<StageIdempotencyKey>>,
+    /// Optional replacement uniquely owned [`OpaqueKdfMemberError`].
+    pub source: Option<OpaqueKdfMemberError>,
+}
+
+/// Builds a valid [`KdfPostCustodyMemberErrorParams`] instance with documented defaults and caller-supplied overrides.
+#[must_use]
+pub fn build_kdf_post_custody_member_error_params(
+    overrides: KdfPostCustodyMemberErrorParamsOverrides,
+) -> KdfPostCustodyMemberErrorParams {
+    KdfPostCustodyMemberErrorParams {
+        disposition: overrides
+            .disposition
+            .unwrap_or(KdfPostCustodyDisposition::SettledPostEffect),
+        member: overrides.member.unwrap_or(KdfIdentifier::Kmac256),
+        domain_profile: overrides
+            .domain_profile
+            .unwrap_or(Some(KdfDomainProfile::PublisherRoot)),
+        stage_key: overrides.stage_key.unwrap_or_else(|| {
+            Some(build_stage_idempotency_key(
+                StageIdempotencyKeyConstructorParamsOverrides::default(),
+            ))
+        }),
+        source: overrides.source.unwrap_or_else(|| {
+            Box::new(build_synthetic_kdf_member_error(
+                SyntheticKdfMemberErrorOverrides::default(),
+            ))
+        }),
     }
 }

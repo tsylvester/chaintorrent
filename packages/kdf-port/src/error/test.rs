@@ -18,7 +18,7 @@ use super::{
     KdfReceiptMismatchKind, KdfRefusalKind,
 };
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE
 /// Contract: every variant across all five closed error-identifier sets exposes its distinct canonical lowercase snake-case spelling and nonzero wire code (1..=N).
 /// Arrange: independent literal tables pairing every variant in KdfErrorDomain, KdfDisposition, KdfCauseKind, KdfRefusalKind, and KdfReceiptMismatchKind with its expected spelling and wire code.
 /// Act: evaluate name() and wire_code() over every variant in ALL for each of the five sets.
@@ -150,7 +150,7 @@ fn identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets() {
     assert_eq!(actual_mismatch_kinds, expected_mismatch_kinds);
 } // identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> admit every declared spelling and nonzero wire code across all five error-identifier sets.
 /// Arrange: ALL slices for KdfErrorDomain, KdfDisposition, KdfCauseKind, KdfRefusalKind, and KdfReceiptMismatchKind.
 /// Act: round-trip each variant's name() and wire_code() through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
@@ -244,7 +244,7 @@ fn identifier_admission_round_trips_known_names_and_wire_codes() {
     }
 } // identifier_admission_round_trips_known_names_and_wire_codes
 
-/// Covers: CR-05, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-05@v2, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: boundary text and wire-code admissions fail closed on unrecognized spellings, reserved 0_u8, and out-of-range u8 codes with domain-typed KdfErrorInvariantError variants.
 /// Arrange: invalid candidate spellings ("", "VALUE_REFUSAL", " value_refusal", "unknown_token") and invalid wire codes (0_u8, max_valid + 1, u8::MAX) across all five domains.
 /// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across all five closed error-identifier sets.
@@ -401,7 +401,7 @@ fn identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_code
     }
 } // identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_codes
 
-/// Covers: CR-07, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-RECOVERY, BRANCH-DISPOSITION-FORBIDS-POST-CUSTODY-RECOVERY
+/// Covers: CR-07@v2, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-RECOVERY, BRANCH-DISPOSITION-FORBIDS-POST-CUSTODY-RECOVERY
 /// Contract: KdfDisposition::admits_unconsumed_single_use_recovery returns true on ValueRefusal and PreEffectFailure and false on SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: all four closed KdfDisposition variants.
 /// Act: evaluate admits_unconsumed_single_use_recovery() on every variant in KdfDisposition::ALL.
@@ -426,7 +426,7 @@ fn disposition_classifies_pre_effect_vs_post_custody_single_use_recovery() {
     }
 } // disposition_classifies_pre_effect_vs_post_custody_single_use_recovery
 
-/// Covers: CR-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord across all five closed error-identifier sets and KdfReceiptFormMismatch matches declaration and ascending wire_code order and deduplicates deterministically in BTreeSet.
 /// Arrange: ALL slices for KdfErrorDomain, KdfDisposition, KdfCauseKind, KdfRefusalKind, and KdfReceiptMismatchKind, plus nine KdfReceiptFormMismatch variants in declared order and two same-variant values differing in field order.
 /// Act: check pairwise strict Ord and wire_code ascent across ALL, collect reversed inputs into BTreeSet, and compare KdfReceiptFormMismatch values.

@@ -28,7 +28,7 @@ use super::{
     SyntheticKdfMemberError, SyntheticKdfMemberErrorOverrides, build_synthetic_kdf_member_error,
 };
 
-/// Covers: CR-05, BRANCH-CAUSE-OPAQUE-MEMBER-SOURCE-AND-DOWNCAST-HIT
+/// Covers: CR-05@v2, BRANCH-CAUSE-OPAQUE-MEMBER-SOURCE-AND-DOWNCAST-HIT
 /// Contract: KdfErrorCause::OpaqueMemberSource classifies kind as OpaqueMemberSource, returns None for refusal_detail, borrows Some opaque_source, and recovers &E via downcast_member_source when E matches the boxed concrete error type.
 /// Arrange: a SyntheticKdfMemberError for Blake3Keyed with detail_code 2_048 boxed inside KdfErrorCause::OpaqueMemberSource.
 /// Act: evaluate kind(), refusal_detail(), opaque_source(), and downcast_member_source::<SyntheticKdfMemberError>().
@@ -56,7 +56,7 @@ fn error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_typ
     assert_eq!(downcast, Some(&expected_member_error));
 } // error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_type
 
-/// Covers: CR-05, BRANCH-CAUSE-OPAQUE-MEMBER-DOWNCAST-MISS
+/// Covers: CR-05@v2, BRANCH-CAUSE-OPAQUE-MEMBER-DOWNCAST-MISS
 /// Contract: KdfErrorCause::downcast_member_source returns None without panicking or altering the boxed source when queried with a mismatched error type E.
 /// Arrange: a SyntheticKdfMemberError boxed inside KdfErrorCause::OpaqueMemberSource.
 /// Act: invoke downcast_member_source::<KdfErrorInvariantError>() followed by downcast_member_source::<SyntheticKdfMemberError>().
@@ -79,7 +79,7 @@ fn error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type() {
     assert_eq!(intact, Some(&expected));
 } // error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type
 
-/// Covers: CR-05, BRANCH-CAUSE-FAMILY-REFUSAL-PROJECTIONS
+/// Covers: CR-05@v2, BRANCH-CAUSE-FAMILY-REFUSAL-PROJECTIONS
 /// Contract: KdfErrorCause::FamilyRefusal classifies kind as FamilyRefusal, borrows Some(&KdfRefusalDetail), and returns None for opaque_source and downcast_member_source.
 /// Arrange: KdfErrorCause::FamilyRefusal wrapping KdfRefusalDetail::UnselectedIdentifier { identifier: KdfIdentifier::Blake3Keyed }.
 /// Act: evaluate kind(), refusal_detail(), opaque_source(), and downcast_member_source::<SyntheticKdfMemberError>().
@@ -105,7 +105,7 @@ fn error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source() {
     assert_eq!(downcast, None);
 } // error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source
 
-/// Covers: CR-07, BRANCH-UNCONSUMED-KEY-SECRET-MATERIAL-PROJECTIONS
+/// Covers: CR-07@v2, BRANCH-UNCONSUMED-KEY-SECRET-MATERIAL-PROJECTIONS
 /// Contract: KdfUnconsumedKeyInput::SecretMaterial projects key_input_form, secret_material_kind, secret_custody_class, single_use_payload_kind, single_use_scope, and identity_scope directly from SingleUseWrapper::form_descriptor without exposing bytes.
 /// Arrange: AssetScoped CustodyProtected PublisherDerivationSeed, EntitlementScoped MemoryOnly DecryptedCredential, and Unscoped WrappingKey SingleUseWrapper instances.
 /// Act: wrap each in KdfUnconsumedKeyInput::SecretMaterial and evaluate all eight borrow-only projection accessors.
@@ -204,7 +204,7 @@ fn unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposi
     assert_eq!(actual, expected);
 } // unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposing_bytes
 
-/// Covers: CR-05, CR-07, BRANCH-UNCONSUMED-KEY-ENCAPSULATED-PROJECTIONS
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-UNCONSUMED-KEY-ENCAPSULATED-PROJECTIONS
 /// Contract: KdfUnconsumedKeyInput::EncapsulatedKey projects SingleUseEncapsulatedKey form descriptor, MemoryOnly DerivedKeyMaterial classifications, and credential/capability/scope metadata without reading secret bytes.
 /// Arrange: SingleUseEncapsulatedKeyProduct instances for C12MpCat5Asset and AlternativeDDualEntitlement.
 /// Act: wrap each in KdfUnconsumedKeyInput::EncapsulatedKey and evaluate all eight borrow-only projection accessors.
@@ -271,7 +271,7 @@ fn unconsumed_key_input_encapsulated_key_projects_product_metadata_without_expos
     assert_eq!(actual, expected);
 } // unconsumed_key_input_encapsulated_key_projects_product_metadata_without_exposing_bytes
 
-/// Covers: CR-07, BRANCH-UNCONSUMED-KEY-DEBUG-AND-DISPLAY-FORM-ONLY
+/// Covers: CR-07@v2, BRANCH-UNCONSUMED-KEY-DEBUG-AND-DISPLAY-FORM-ONLY
 /// Contract: Debug and Display on KdfUnconsumedKeyInput delegate solely to SingleUseWrapper and SingleUseEncapsulatedKeyProduct form-descriptor-only formatting without emitting raw secret bytes.
 /// Arrange: a SecretMaterial wrapper carrying ASCII secret "RAW_SECRET_KEY_MATERIAL_32_BYTES" and an EncapsulatedKey product carrying "RAW_ENCAPSULATED_SECRET_64_BYTESRAW_ENCAPSULATED_SECRET_64_BYTES".
 /// Act: format both KdfUnconsumedKeyInput values via std::fmt::Debug and std::fmt::Display.
@@ -332,7 +332,7 @@ fn unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret
     assert!(!encaps_display.contains("RAW_ENCAPSULATED"));
 } // unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret_bytes
 
-/// Covers: CR-07, BRANCH-UNCONSUMED-KEY-TEST-CT-EQ
+/// Covers: CR-07@v2, BRANCH-UNCONSUMED-KEY-TEST-CT-EQ
 /// Contract: under test-support, KdfUnconsumedKeyInput::ct_eq and PartialEq::eq return true iff variant, form descriptor, and secret payload bytes match.
 /// Arrange: matching and payload-differing SecretMaterial inputs, matching and payload-differing EncapsulatedKey inputs, and cross-variant comparisons.
 /// Act: evaluate ConstantTimeEq::ct_eq and PartialEq::eq across all pairs.

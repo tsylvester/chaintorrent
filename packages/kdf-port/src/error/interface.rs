@@ -1,6 +1,6 @@
 //! Closed failure-classification identifiers, structured receipt-form mismatch and refusal details, uniquely owned opaque member-error cause, move-only single-use input recovery carriers, thread-safe secret-safe `KdfError`, and validation error types for [`super`].
 
-use boundary_wrappers::idempotency_primitives::{SettlementOutcomeEnvelope, StageIdempotencyKey};
+use boundary_wrappers::idempotency_primitives::{ObservedSettlementOutcome, StageIdempotencyKey};
 use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
 use protocol_products::capsule_and_key_forms::{
     CapsuleFormDescriptor, PieceGroupKeyFormDescriptor, SidecarWrapSuiteIdentifier,
@@ -18,6 +18,13 @@ use protocol_products::piece_geometry::{CounterLayout, GroupIndexForm};
 use crate::declaration::{
     KdfContextFormDescriptor, KdfCrossSlotRelation, KdfDomainProfile, KdfIdentifier, KdfInputSlot,
     KdfKeyInputFormDescriptor, KdfOperationMode, KdfOutputFormDescriptor, KdfOutputWidthDescriptor,
+};
+
+pub use super::interface_infallible::{
+    KdfPostCustodyDisposition, KdfPostCustodyMemberErrorParams, KdfPreEffectDisposition,
+    KdfPreEffectMemberErrorParams, KdfPreEffectProtocolRefusalKind,
+    KdfPreEffectProtocolRefusalParams, KdfReceiptFormRefusalErrorParams,
+    KdfReplayedFailureErrorParams, KdfUnselectedIdentifierErrorParams,
 };
 
 pub(super) type InternalAdmissionReturn<T> = Result<T, KdfErrorInvariantError>;
@@ -40,12 +47,12 @@ pub enum KdfErrorDomain {
 /// Two-arm boundary admission return type for [`KdfErrorDomain`].
 pub type KdfErrorDomainAdmissionReturn = Result<KdfErrorDomain, KdfErrorInvariantError>;
 
-/// Concrete-independent `kdf-port` failure disposition (`CR-05`, `CR-07`).
+/// Concrete-independent `kdf-port` failure disposition (`CR-05@v2`, `CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-07, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-RECOVERY, BRANCH-DISPOSITION-FORBIDS-POST-CUSTODY-RECOVERY
+/// // Covers: CR-05@v2, CR-07@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-WIRE-CODE, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISPOSITION-ADMITS-PRE-EFFECT-RECOVERY, BRANCH-DISPOSITION-FORBIDS-POST-CUSTODY-RECOVERY
 /// // Contract: KdfDisposition maps each closed variant to a canonical snake-case spelling and nonzero wire code, round-trips boundary admissions, and admits single-use recovery solely on pre-effect dispositions.
 /// // Arrange: ValueRefusal, PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure.
 /// // Act: inspect name(), wire_code(), try_from_name(), try_from_wire_code(), and admits_unconsumed_single_use_recovery().
@@ -232,10 +239,10 @@ pub enum KdfRefusalDetail {
         /// Unselected closed KDF member identifier.
         identifier: KdfIdentifier,
     },
-    /// Retry encountered an already-settled failure recorded as a data-only outcome envelope.
+    /// Retry encountered an already-settled failure recorded as a narrowed data-only observed-settlement outcome record.
     ReplayedFailure {
-        /// Data-only observed-settlement outcome envelope (`SettlementOutcomeKind::ObservedServiceSettlement`).
-        outcome: SettlementOutcomeEnvelope,
+        /// Narrowed data-only observed-settlement outcome record holding zero stored errors or error codes.
+        outcome: ObservedSettlementOutcome,
     },
     /// Stage idempotency key is currently leased in flight by an active grant holder.
     LiveLeaseConflict,
@@ -257,7 +264,7 @@ pub enum KdfErrorCause {
     FamilyRefusal(KdfRefusalDetail),
 }
 
-/// Move-only single-use secret key input returned unchanged by move on pre-effect refusal (`CR-07`).
+/// Move-only single-use secret key input returned unchanged by move on pre-effect refusal (`CR-07@v2`).
 pub enum KdfUnconsumedKeyInput {
     /// Move-only [`SingleUseWrapper`] carrying secret-backed single-use key material.
     SecretMaterial(SingleUseWrapper),
@@ -265,12 +272,12 @@ pub enum KdfUnconsumedKeyInput {
     EncapsulatedKey(SingleUseEncapsulatedKeyProduct),
 }
 
-/// Move-only slot-indexed carrier returning unconsumed `PrimaryKey` and `SecondaryKey` single-use inputs by move on pre-effect refusal (`CR-07`).
+/// Move-only slot-indexed carrier returning unconsumed `PrimaryKey` and `SecondaryKey` single-use inputs by move on pre-effect refusal (`CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-UNCONSUMED-KEY-SECRET-MATERIAL-PROJECTIONS, BRANCH-UNCONSUMED-INPUTS-COUNT-AND-SLOT-INSPECTION, BRANCH-UNCONSUMED-INPUTS-DEBUG-AND-DISPLAY-FORM-ONLY
+/// // Covers: CR-07@v2, BRANCH-UNCONSUMED-KEY-SECRET-MATERIAL-PROJECTIONS, BRANCH-UNCONSUMED-INPUTS-COUNT-AND-SLOT-INSPECTION, BRANCH-UNCONSUMED-INPUTS-DEBUG-AND-DISPLAY-FORM-ONLY
 /// // Contract: KdfUnconsumedInputs tracks primary and secondary single-use key occupancy, projects slot form descriptors without reading secret bytes, and renders form descriptors alone in Display and Debug.
 /// // Arrange: construct an AssetScoped SingleUseWrapper over a 32-byte WrappingKey SecretWrapper carrying sentinel secret bytes.
 /// // Act: place the wrapper in KdfUnconsumedInputs::primary_key, query occupancy and slot projections, and format Debug and Display.
@@ -372,12 +379,12 @@ pub struct KdfErrorParts {
     pub unconsumed_inputs: KdfUnconsumedInputs,
 }
 
-/// Uniquely owned, thread-safe, secret-safe `kdf-port` family error (`CR-05`, `CR-07`).
+/// Uniquely owned, thread-safe, secret-safe `kdf-port` family error (`CR-05@v2`, `CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-07, BRANCH-KDF-ERROR-TRY-NEW-VALID, BRANCH-KDF-ERROR-CONTEXT-AND-SUITE-PROJECTIONS, BRANCH-CAUSE-OPAQUE-MEMBER-SOURCE-AND-DOWNCAST-HIT, BRANCH-KDF-ERROR-CONSUME-UNCONSUMED-AND-PARTS
+/// // Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-TRY-NEW-VALID@v2, BRANCH-KDF-ERROR-CONTEXT-AND-SUITE-PROJECTIONS, BRANCH-CAUSE-OPAQUE-MEMBER-SOURCE-AND-DOWNCAST-HIT, BRANCH-KDF-ERROR-CONSUME-UNCONSUMED-AND-PARTS
 /// // Contract: KdfError::try_new validates pre-effect error invariants, projects suite/wrap identifiers, recovers opaque member errors by reference downcasting, and returns unconsumed single-use inputs by move.
 /// // Arrange: a 32-byte single-use secret key input and an opaque member error under KdfIdentifier::Kmac256 and KdfDisposition::ValueRefusal.
 /// // Act: construct KdfError via try_new, inspect suite projections and downcast_member_source, and consume via into_unconsumed_inputs.
@@ -478,8 +485,6 @@ pub enum KdfErrorInvariantError {
         /// Unselected identifier carried inside the refusal detail.
         unselected: KdfIdentifier,
     },
-    /// [`KdfRefusalDetail::ReplayedFailure`] carried a committed `OutputProducts` settlement record rather than `ObservedServiceSettlement`.
-    ReplayedFailureCarriesOutputProducts,
     /// Non-empty [`KdfUnconsumedInputs`] were attached to a post-custody [`KdfDisposition`].
     UnconsumedInputsForbiddenForDisposition {
         /// Post-custody failure disposition that forbids returning single-use inputs.
@@ -504,7 +509,7 @@ pub struct KdfErrorTryNewErrorParts {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-05, CR-07, BRANCH-KDF-ERROR-UNCONSUMED-FORBIDDEN-FOR-DISPOSITION, BRANCH-INVARIANT-AND-TRY-NEW-ERROR-FIDELITY
+/// // Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-UNCONSUMED-FORBIDDEN-FOR-DISPOSITION, BRANCH-INVARIANT-AND-TRY-NEW-ERROR-FIDELITY@v2
 /// // Contract: KdfError::try_new refuses unconsumed single-use inputs on post-custody dispositions and returns them intact by move inside KdfErrorTryNewError.
 /// // Arrange: a 32-byte SingleUseWrapper placed in KdfErrorConstructorParams under SettledPostEffectFailure.
 /// // Act: invoke KdfError::try_new, inspect reason() and Error::source(), and recover the wrapper via into_unconsumed_inputs().

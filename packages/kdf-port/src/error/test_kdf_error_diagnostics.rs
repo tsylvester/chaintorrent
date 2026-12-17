@@ -15,13 +15,17 @@ use crate::declaration::{KDF_OUTPUT_256_BYTES, KdfIdentifier};
 use super::{
     KdfDisposition, KdfError, KdfErrorCause, KdfErrorConstructorParamsOverrides, KdfErrorDomain,
     KdfErrorInvariantError, KdfErrorTryNewError, KdfErrorTryNewErrorPartsOverrides,
-    KdfRefusalDetail, KdfUnconsumedInputs, KdfUnconsumedInputsOverrides, KdfUnconsumedKeyInput,
-    SyntheticKdfMemberError, SyntheticKdfMemberErrorOverrides, build_kdf_error,
-    build_kdf_error_try_new_error, build_kdf_error_try_new_error_parts,
-    build_kdf_unconsumed_inputs, build_synthetic_kdf_member_error,
+    KdfPostCustodyDisposition, KdfPostCustodyMemberErrorParams, KdfPreEffectDisposition,
+    KdfPreEffectMemberErrorParams, KdfPreEffectProtocolRefusalKind,
+    KdfPreEffectProtocolRefusalParams, KdfReceiptFormRefusalErrorParams, KdfRefusalDetail,
+    KdfReplayedFailureErrorParams, KdfUnconsumedInputs, KdfUnconsumedInputsOverrides,
+    KdfUnconsumedKeyInput, KdfUnselectedIdentifierErrorParams, SyntheticKdfMemberError,
+    SyntheticKdfMemberErrorOverrides, build_kdf_error, build_kdf_error_try_new_error,
+    build_kdf_error_try_new_error_parts, build_kdf_unconsumed_inputs,
+    build_synthetic_kdf_member_error,
 };
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-OUTER-EQUALITY
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-OUTER-EQUALITY
 /// Contract: KdfError PartialEq compares disposition, member, domain_profile, stage_key, outer cause (OpaqueMemberSource arm discriminant without opaque boxed-source comparison; FamilyRefusal by KdfRefusalDetail equality), and unconsumed_inputs.
 /// Arrange: pairs of KdfError values with differing opaque member detail codes, matching vs differing FamilyRefusal details, cross-arm causes, and differing outer fields or unconsumed secret bytes.
 /// Act: evaluate PartialEq::eq across all pairs.
@@ -148,7 +152,7 @@ fn kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_pay
     assert_eq!(unequal_pairs, [false; 9]);
 } // kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_payload
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-DEBUG-DISPLAY-AND-SOURCE
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-DEBUG-DISPLAY-AND-SOURCE
 /// Contract: Debug and Display on KdfError render disposition, member, domain_profile, stage_key, cause, and unconsumed_inputs form descriptors alone without secret bytes, and Error::source returns Some on OpaqueMemberSource and None on FamilyRefusal.
 /// Arrange: an OpaqueMemberSource KdfError and a FamilyRefusal KdfError each carrying unconsumed single-use inputs holding sentinel secret bytes ("KDF_ERROR_SECRET_SENTINEL_32BYTE").
 /// Act: format both errors via Debug and Display and query std::error::Error::source().
@@ -238,9 +242,9 @@ fn kdf_error_debug_display_and_error_source_are_secret_free_and_preserve_member_
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-05, CR-07, BRANCH-INVARIANT-AND-TRY-NEW-ERROR-FIDELITY
-/// Contract: KdfErrorInvariantError and KdfErrorTryNewError format secret-free diagnostics, implement Error::source (None and Some(&reason)), compare equality accurately, satisfy Send + Sync + 'static across all error carriers, and recover unconsumed single-use inputs via into_parts and into_unconsumed_inputs.
-/// Arrange: all seven KdfErrorInvariantError variants (with sentinel string on UnknownIdentifierName) and built KdfErrorTryNewError instances carrying sentinel secret bytes in unconsumed_inputs.
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-INVARIANT-AND-TRY-NEW-ERROR-FIDELITY@v2
+/// Contract: KdfErrorInvariantError and KdfErrorTryNewError format secret-free diagnostics, implement Error::source (None and Some(&reason)), compare equality accurately, satisfy Send + Sync + 'static across all error and parameter carriers, and recover unconsumed single-use inputs via into_parts and into_unconsumed_inputs.
+/// Arrange: all six KdfErrorInvariantError variants (with sentinel string on UnknownIdentifierName) and built KdfErrorTryNewError instances carrying sentinel secret bytes in unconsumed_inputs.
 /// Act: format Debug and Display, inspect Error::source(), compare PartialEq::eq, verify Send + Sync + 'static bounds, and consume KdfErrorTryNewError via into_parts() and into_unconsumed_inputs().
 /// Assert: KdfErrorInvariantError Display omits raw unrecognized_name text while Error::source returns None, KdfErrorTryNewError Display and Debug omit sentinel secret bytes while Error::source returns Some(&reason), equality distinguishes both reason and unconsumed_inputs, and single-use wrappers are recovered intact.
 #[test]
@@ -254,6 +258,15 @@ fn invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equ
     assert_send_sync_static::<KdfErrorInvariantError>();
     assert_send_sync_static::<KdfErrorTryNewError>();
     assert_send_sync_static::<SyntheticKdfMemberError>();
+    assert_send_sync_static::<KdfPreEffectDisposition>();
+    assert_send_sync_static::<KdfPostCustodyDisposition>();
+    assert_send_sync_static::<KdfPreEffectProtocolRefusalKind>();
+    assert_send_sync_static::<KdfUnselectedIdentifierErrorParams>();
+    assert_send_sync_static::<KdfReceiptFormRefusalErrorParams>();
+    assert_send_sync_static::<KdfPreEffectProtocolRefusalParams>();
+    assert_send_sync_static::<KdfReplayedFailureErrorParams>();
+    assert_send_sync_static::<KdfPreEffectMemberErrorParams>();
+    assert_send_sync_static::<KdfPostCustodyMemberErrorParams>();
 
     let invariant_variants = [
         KdfErrorInvariantError::UnknownIdentifierName {
@@ -269,7 +282,6 @@ fn invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equ
             member: KdfIdentifier::Kmac256,
             unselected: KdfIdentifier::Blake3Keyed,
         },
-        KdfErrorInvariantError::ReplayedFailureCarriesOutputProducts,
         KdfErrorInvariantError::UnconsumedInputsForbiddenForDisposition {
             disposition: KdfDisposition::AmbiguousInFlightFailure,
         },
@@ -301,7 +313,7 @@ fn invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equ
     let matching_default_b =
         build_kdf_error_try_new_error(KdfErrorTryNewErrorPartsOverrides::default());
     let differing_reason = build_kdf_error_try_new_error(KdfErrorTryNewErrorPartsOverrides {
-        reason: Some(KdfErrorInvariantError::ReplayedFailureCarriesOutputProducts),
+        reason: Some(KdfErrorInvariantError::UnconsumedInputsForbiddenOnReplayedFailure),
         unconsumed_inputs: None,
     });
     let differing_unconsumed = build_kdf_error_try_new_error(KdfErrorTryNewErrorPartsOverrides {

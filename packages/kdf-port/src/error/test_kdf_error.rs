@@ -1,10 +1,9 @@
 //! Unit tests for `KdfError::try_new` invariant refusals and valid admissions, suite/wrap projections, and consuming single-use recovery.
 
 use boundary_wrappers::idempotency_primitives::{
-    ObservedServiceSettlementConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
-    StageIdempotencyKeyConstructorParamsOverrides, build_observed_service_settlement,
-    build_settlement_outcome_envelope, build_stage_idempotency_key,
+    ObservedSettlementOutcomeConstructorParamsOverrides,
+    StageIdempotencyKeyConstructorParamsOverrides, build_observed_settlement_outcome,
+    build_stage_idempotency_key,
 };
 use protocol_products::capsule_and_key_forms::{
     EncapsulatedKeyFormDescriptor, SidecarWrapSuiteIdentifier,
@@ -25,7 +24,7 @@ use super::{
     build_synthetic_kdf_member_error,
 };
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-MISSING-MEMBER-FOR-OPAQUE-SOURCE
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-MISSING-MEMBER-FOR-OPAQUE-SOURCE
 /// Contract: KdfError::try_new refuses OpaqueMemberSource when member is None, returning KdfErrorTryNewError with MissingMemberForOpaqueSource and preserving unconsumed single-use inputs by move.
 /// Arrange: KdfErrorConstructorParams carrying OpaqueMemberSource, member: None, and one primary single-use key input, alongside the expected KdfErrorTryNewError and expected KdfUnconsumedInputs.
 /// Act: invoke KdfError::try_new and recover unconsumed_inputs via into_unconsumed_inputs().
@@ -53,7 +52,7 @@ fn kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_uncons
     assert_eq!(recovered, expected_unconsumed);
 } // kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_unconsumed_inputs
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-MEMBER-ON-UNSELECTED-IDENTIFIER
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-MEMBER-ON-UNSELECTED-IDENTIFIER
 /// Contract: KdfError::try_new refuses FamilyRefusal(UnselectedIdentifier) when member is Some(_), returning MemberPresentOnUnselectedIdentifier and preserving unconsumed single-use inputs by move.
 /// Arrange: KdfErrorConstructorParams carrying UnselectedIdentifier { identifier: Blake3Keyed }, member: Some(Kmac256), and one primary single-use key input.
 /// Act: invoke KdfError::try_new and recover unconsumed_inputs via into_unconsumed_inputs().
@@ -91,46 +90,7 @@ fn kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsu
     assert_eq!(recovered, expected_unconsumed);
 } // kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsumed_inputs
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-REPLAYED-FAILURE-OUTPUT-PRODUCTS
-/// Contract: KdfError::try_new refuses ReplayedFailure when its SettlementOutcomeEnvelope carries SettlementOutcomeKind::OutputProducts rather than ObservedServiceSettlement, returning unconsumed inputs intact.
-/// Arrange: a default OutputProducts SettlementOutcomeEnvelope inside ReplayedFailure with non-empty unconsumed_inputs.
-/// Act: invoke KdfError::try_new and recover unconsumed_inputs via into_unconsumed_inputs().
-/// Assert: result equals Err(expected_error) with ReplayedFailureCarriesOutputProducts and recovered unconsumed_inputs equals expected_unconsumed.
-#[test]
-fn kdf_error_try_new_refuses_replayed_failure_carrying_output_products_and_returns_unconsumed_inputs()
- {
-    // Arrange
-    let output_envelope = build_settlement_outcome_envelope(
-        SettlementOutcomeEnvelopeConstructorParamsOverrides::default(),
-    );
-    let params = build_kdf_error_constructor_params(KdfErrorConstructorParamsOverrides {
-        cause: Some(KdfErrorCause::FamilyRefusal(
-            KdfRefusalDetail::ReplayedFailure {
-                outcome: output_envelope,
-            },
-        )),
-        unconsumed_inputs: Some(build_kdf_unconsumed_inputs(
-            KdfUnconsumedInputsOverrides::default(),
-        )),
-        ..KdfErrorConstructorParamsOverrides::default()
-    });
-    let expected_error = build_kdf_error_try_new_error(KdfErrorTryNewErrorPartsOverrides {
-        reason: Some(KdfErrorInvariantError::ReplayedFailureCarriesOutputProducts),
-        unconsumed_inputs: None,
-    });
-    let expected_unconsumed = build_kdf_unconsumed_inputs(KdfUnconsumedInputsOverrides::default());
-
-    // Act
-    let rejected = KdfError::try_new(params)
-        .expect_err("ReplayedFailure carrying OutputProducts must be refused");
-
-    // Assert
-    assert_eq!(rejected, expected_error);
-    let recovered = rejected.into_unconsumed_inputs();
-    assert_eq!(recovered, expected_unconsumed);
-} // kdf_error_try_new_refuses_replayed_failure_carrying_output_products_and_returns_unconsumed_inputs
-
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-UNCONSUMED-FORBIDDEN-FOR-DISPOSITION
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-UNCONSUMED-FORBIDDEN-FOR-DISPOSITION
 /// Contract: KdfError::try_new refuses non-empty unconsumed_inputs on SettledPostEffectFailure and AmbiguousInFlightFailure, returning UnconsumedInputsForbiddenForDisposition and preserving single-use wrappers.
 /// Arrange: SettledPostEffectFailure and AmbiguousInFlightFailure KdfErrorConstructorParams each carrying non-empty unconsumed_inputs.
 /// Act: invoke KdfError::try_new on both post-custody dispositions and recover unconsumed_inputs by move.
@@ -185,27 +145,22 @@ fn kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions() {
     }
 } // kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-UNCONSUMED-FORBIDDEN-ON-REPLAYED-FAILURE
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-UNCONSUMED-FORBIDDEN-ON-REPLAYED-FAILURE@v2
 /// Contract: KdfError::try_new refuses non-empty unconsumed_inputs on ReplayedFailure even under a pre-effect disposition, returning UnconsumedInputsForbiddenOnReplayedFailure and preserving single-use wrappers.
-/// Arrange: ValueRefusal paired with a valid ObservedSettlement ReplayedFailure and non-empty unconsumed_inputs.
+/// Arrange: ValueRefusal paired with a valid ObservedSettlementOutcome ReplayedFailure and non-empty unconsumed_inputs.
 /// Act: invoke KdfError::try_new and recover unconsumed_inputs via into_unconsumed_inputs().
 /// Assert: returns Err(expected_error) with UnconsumedInputsForbiddenOnReplayedFailure and recovers intact single-use inputs.
 #[test]
 fn kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure() {
     // Arrange
-    let observed = build_observed_service_settlement(
-        ObservedServiceSettlementConstructorParamsOverrides::default(),
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
     );
-    let observed_envelope =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(observed)),
-            ..SettlementOutcomeEnvelopeConstructorParamsOverrides::default()
-        });
     let params = build_kdf_error_constructor_params(KdfErrorConstructorParamsOverrides {
         disposition: Some(KdfDisposition::ValueRefusal),
         cause: Some(KdfErrorCause::FamilyRefusal(
             KdfRefusalDetail::ReplayedFailure {
-                outcome: observed_envelope,
+                outcome: observed_outcome,
             },
         )),
         unconsumed_inputs: Some(build_kdf_unconsumed_inputs(
@@ -228,9 +183,9 @@ fn kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure() {
     assert_eq!(rejected.into_unconsumed_inputs(), expected_unconsumed);
 } // kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-TRY-NEW-VALID, BRANCH-KDF-ERROR-CONTEXT-AND-SUITE-PROJECTIONS
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-TRY-NEW-VALID@v2, BRANCH-KDF-ERROR-CONTEXT-AND-SUITE-PROJECTIONS
 /// Contract: KdfError::try_new admits valid OpaqueMemberSource and FamilyRefusal configurations and accurately projects disposition, member, suite_kdf_identifier, sidecar_wrap_suite, domain_profile, stage_key, cause metadata, downcast_member_source, and unconsumed_inputs occupancy.
-/// Arrange: valid OpaqueMemberSource error (Kmac256), valid UnselectedIdentifier error (Blake3Keyed, member: None), valid ReceiptFormRefusal error (member: None), and valid ReplayedFailure error (ObservedSettlement, empty unconsumed_inputs).
+/// Arrange: valid OpaqueMemberSource error (Kmac256), valid UnselectedIdentifier error (Blake3Keyed, member: None), valid ReceiptFormRefusal error (member: None), and valid ReplayedFailure error (ObservedSettlementOutcome, empty unconsumed_inputs).
 /// Act: construct all four errors via KdfError::try_new and evaluate every projection accessor.
 /// Assert: active Kmac256 and unselected Blake3Keyed both resolve suite_kdf_identifier and sidecar_wrap_suite, memberless ReceiptFormRefusal resolves None for suite projections, and cause/downcast/unconsumed accessors return exact values.
 #[test]
@@ -284,20 +239,15 @@ fn kdf_error_try_new_admits_valid_member_and_family_refusal_configurations() {
             unconsumed_inputs: Some(KdfUnconsumedInputs::empty()),
         });
 
-    let observed = build_observed_service_settlement(
-        ObservedServiceSettlementConstructorParamsOverrides::default(),
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
     );
-    let observed_envelope =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(observed)),
-            ..SettlementOutcomeEnvelopeConstructorParamsOverrides::default()
-        });
     let replayed_params = build_kdf_error_constructor_params(KdfErrorConstructorParamsOverrides {
         disposition: Some(KdfDisposition::SettledPostEffectFailure),
         member: Some(Some(KdfIdentifier::Kmac256)),
         cause: Some(KdfErrorCause::FamilyRefusal(
             KdfRefusalDetail::ReplayedFailure {
-                outcome: observed_envelope,
+                outcome: observed_outcome,
             },
         )),
         unconsumed_inputs: None,
@@ -372,7 +322,7 @@ fn kdf_error_try_new_admits_valid_member_and_family_refusal_configurations() {
     assert!(!replayed_error.has_unconsumed_inputs());
 } // kdf_error_try_new_admits_valid_member_and_family_refusal_configurations
 
-/// Covers: CR-05, CR-07, BRANCH-KDF-ERROR-CONSUME-UNCONSUMED-AND-PARTS
+/// Covers: CR-05@v2, CR-07@v2, BRANCH-KDF-ERROR-CONSUME-UNCONSUMED-AND-PARTS
 /// Contract: into_unconsumed_inputs and into_parts consume KdfError by value and return single-use key inputs and owned error fields by move with zero secret copies.
 /// Arrange: two built KdfError instances carrying dual primary and secondary single-use inputs and a SyntheticKdfMemberError cause, plus expected KdfErrorParts built via build_kdf_error_parts.
 /// Act: consume the first error via into_unconsumed_inputs() and the second error via into_parts().
