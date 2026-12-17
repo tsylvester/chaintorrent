@@ -1,2 +1,3 @@
-    Checking chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-call\packages\chain-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
+    Checking chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-quorum-and-seed-host-reconcile\packages\chain-port)
+    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-quorum-and-seed-host-reconcile\packages\seed-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.79s
