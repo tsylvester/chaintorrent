@@ -337,3 +337,186 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag` on `Mp12TrapdoorDistributionKind` and `Mp12HintColumnKind`) order matching its `ALL` slice or parameterized `GaussianWidth` tuple.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod cholesky_plan;
+mod cyclotomic_q30;
+mod descriptors;
+mod error_fmt;
+mod gentrap_and_hints;
+mod hint_columns;
+mod interface;
+mod interface_error;
+mod interface_ops;
+mod interface_packing;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_bundles_and_recovery;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_sampling_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_packing_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_sampling_packing_ops;
+mod online_sample_d;
+mod perturbation_cholesky;
+mod relation_verifiers;
+mod sample_g;
+mod secret_containers;
+mod secret_packing;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_containers_and_errors;
+#[cfg(test)]
+mod test_gentrap_and_hints;
+#[cfg(test)]
+mod test_hints;
+#[cfg(test)]
+mod test_packing;
+#[cfg(test)]
+mod test_public_bundles;
+#[cfg(test)]
+mod test_sample_g;
+#[cfg(test)]
+mod test_sampling_and_packing;
+mod uint256_widths;
+
+pub use self::interface::{
+    DEFAULT_BEZOUT_MAX_SPECTRAL_RATIO_DENOMINATOR, DEFAULT_BEZOUT_MAX_SPECTRAL_RATIO_NUMERATOR,
+    DEFAULT_M2_CONST_COEFF, DEFAULT_M2_X_COEFF, HINT_COLUMN_COUNT, MAX_BEZOUT_SPECTRAL_TRIALS,
+    MAX_GADGET_BASE, MAX_SPECTRAL_RATIO_DENOMINATOR, MAX_TRAPDOOR_COEFF_ABS_BOUND,
+    MAX_TRAPDOOR_RANK, MIN_GADGET_BASE, MIN_TRAPDOOR_RANK, Mp12ErasedRzHintBundle,
+    Mp12ErasedRzHintBundleConstructorParams, Mp12ErasedRzHintBundleTryNewReturn,
+    Mp12GadgetDescriptor, Mp12GadgetDescriptorConstructorParams, Mp12GadgetDescriptorTryNewReturn,
+    Mp12HintBundleRef, Mp12HintColumnKind, Mp12HintColumnKindTryFromNameReturn,
+    Mp12OnlineSampleError, Mp12Perturbation, Mp12PerturbationConstructorParams,
+    Mp12PerturbationTryNewReturn, Mp12PlantedBezoutHintBundle,
+    Mp12PlantedBezoutHintBundleConstructorParams, Mp12PlantedBezoutHintBundleTryNewReturn,
+    Mp12PublicParityMatrix, Mp12PublicParityMatrixConstructorParams,
+    Mp12PublicParityMatrixTryNewReturn, Mp12SingleUseCoinError, Mp12TrapdoorDistribution,
+    Mp12TrapdoorDistributionKind, Mp12TrapdoorDistributionKindTryFromNameReturn, Mp12TrapdoorError,
+    Mp12TrapdoorSecret, Mp12TrapdoorSecretConstructorParams, Mp12TrapdoorSecretTryNewReturn,
+    PACKED_TRAPDOOR_MAGIC, PERTURBATION_FINE_GRID_SHIFT, PERTURBATION_ROUNDING_STD_DENOMINATOR,
+    PERTURBATION_ROUNDING_STD_NUMERATOR, RecoveredOnlineSampleInputs, SAMPLE_G_WIDTH_SCALE,
+    SMOOTHING_STD_DENOMINATOR, SMOOTHING_STD_NUMERATOR, SpectralRatioBound,
+    SpectralRatioBoundConstructorParams, SpectralRatioBoundTryNewReturn,
+    TRAPDOOR_SEED_A_BAR_BYTE_LENGTH,
+};
+pub use self::interface_ops::{
+    CompleteSampleDParams, CompleteSampleDPayload, CompleteSampleDReturn,
+    CompleteSampleDSuccessReturn, ExpandABarPrimeParams, ExpandABarPrimePayload,
+    ExpandABarPrimeReturn, ExpandABarPrimeSuccessReturn, GenTrapParams, GenTrapPayload,
+    GenTrapReturn, GenTrapSuccessReturn, GenerateErasedRzHintColumnsParams,
+    GenerateErasedRzHintColumnsPayload, GenerateErasedRzHintColumnsReturn,
+    GenerateErasedRzHintColumnsSuccessReturn, IMp12TrapdoorCapability,
+    InspectSingleUseTrapdoorSecretParams, InspectSingleUseTrapdoorSecretPayload,
+    InspectSingleUseTrapdoorSecretReturn, InspectSingleUseTrapdoorSecretSuccessReturn,
+    Mp12TrapdoorEngine, Mp12TrapdoorEngineConstructorParams, PackSingleUseTrapdoorSecretParams,
+    PackSingleUseTrapdoorSecretPayload, PackSingleUseTrapdoorSecretReturn,
+    PackSingleUseTrapdoorSecretSuccessReturn, PackTrapdoorSecretParams, PackTrapdoorSecretPayload,
+    PackTrapdoorSecretReturn, PackTrapdoorSecretSuccessReturn, PlantBezoutHintColumnsParams,
+    PlantBezoutHintColumnsPayload, PlantBezoutHintColumnsReturn,
+    PlantBezoutHintColumnsSuccessReturn, SampleDExtendedParams, SampleDExtendedPayload,
+    SampleDExtendedReturn, SampleDExtendedSuccessReturn, SampleDParams, SampleDPayload,
+    SampleDReturn, SampleDSuccessReturn, SampleGParams, SampleGPayload, SampleGReturn,
+    SampleGSuccessReturn, SamplePerturbationParams, SamplePerturbationPayload,
+    SamplePerturbationReturn, SamplePerturbationSuccessReturn, UnpackTrapdoorSecretParams,
+    UnpackTrapdoorSecretPayload, UnpackTrapdoorSecretReturn, UnpackTrapdoorSecretSuccessReturn,
+    VerifyHintKernelRelationParams, VerifyHintKernelRelationPayload,
+    VerifyHintKernelRelationReturn, VerifyHintKernelRelationSuccessReturn,
+    VerifyTrapdoorRelationParams, VerifyTrapdoorRelationPayload, VerifyTrapdoorRelationReturn,
+    VerifyTrapdoorRelationSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Mp12ErasedRzHintBundleConstructorParamsOverrides,
+    Mp12GadgetDescriptorConstructorParamsOverrides, Mp12OnlineSampleErrorOverrides,
+    Mp12PerturbationConstructorParamsOverrides,
+    Mp12PlantedBezoutHintBundleConstructorParamsOverrides,
+    Mp12PublicParityMatrixConstructorParamsOverrides, Mp12SingleUseCoinErrorOverrides,
+    Mp12TrapdoorEngineConstructorParamsOverrides, Mp12TrapdoorSecretConstructorParamsOverrides,
+    RecoveredOnlineSampleInputsOverrides, SpectralRatioBoundConstructorParamsOverrides,
+    build_mp12_erased_rz_hint_bundle, build_mp12_erased_rz_hint_bundle_constructor_params,
+    build_mp12_gadget_descriptor, build_mp12_gadget_descriptor_constructor_params,
+    build_mp12_online_sample_error, build_mp12_perturbation,
+    build_mp12_perturbation_constructor_params, build_mp12_planted_bezout_hint_bundle,
+    build_mp12_planted_bezout_hint_bundle_constructor_params, build_mp12_public_parity_matrix,
+    build_mp12_public_parity_matrix_constructor_params, build_mp12_single_use_coin_error,
+    build_mp12_trapdoor_engine, build_mp12_trapdoor_engine_constructor_params,
+    build_mp12_trapdoor_secret, build_mp12_trapdoor_secret_constructor_params,
+    build_recovered_online_sample_inputs, build_spectral_ratio_bound,
+    build_spectral_ratio_bound_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    Mp12TrapdoorConformanceCheck, Mp12TrapdoorConformanceDeps,
+    Mp12TrapdoorConformanceDepsOverrides, Mp12TrapdoorConformanceError,
+    Mp12TrapdoorConformanceParams, Mp12TrapdoorConformanceParamsOverrides,
+    Mp12TrapdoorConformancePayload, Mp12TrapdoorConformancePayloadOverrides,
+    Mp12TrapdoorConformanceRegressionCase, Mp12TrapdoorConformanceRegressionCaseOverrides,
+    Mp12TrapdoorConformanceReturn, Mp12TrapdoorConformanceSuccessReturn,
+    Mp12TrapdoorConformanceSuccessReturnOverrides, build_mp12_trapdoor_conformance_deps,
+    build_mp12_trapdoor_conformance_params, build_mp12_trapdoor_conformance_payload,
+    build_mp12_trapdoor_conformance_regression_case,
+    build_mp12_trapdoor_conformance_success_return, run_mp12_trapdoor_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_ops::{
+    ExpandABarPrimeParamsOverrides, ExpandABarPrimePayloadOverrides,
+    ExpandABarPrimeSuccessReturnOverrides, GenTrapParamsOverrides, GenTrapPayloadOverrides,
+    GenTrapSuccessReturnOverrides, GenerateErasedRzHintColumnsParamsOverrides,
+    GenerateErasedRzHintColumnsPayloadOverrides, GenerateErasedRzHintColumnsSuccessReturnOverrides,
+    PlantBezoutHintColumnsParamsOverrides, PlantBezoutHintColumnsPayloadOverrides,
+    PlantBezoutHintColumnsSuccessReturnOverrides, SampleGParamsOverrides, SampleGPayloadOverrides,
+    SampleGSuccessReturnOverrides, VerifyHintKernelRelationParamsOverrides,
+    VerifyHintKernelRelationPayloadOverrides, VerifyHintKernelRelationSuccessReturnOverrides,
+    VerifyTrapdoorRelationParamsOverrides, VerifyTrapdoorRelationPayloadOverrides,
+    VerifyTrapdoorRelationSuccessReturnOverrides, build_expand_a_bar_prime_params,
+    build_expand_a_bar_prime_payload, build_expand_a_bar_prime_success_return,
+    build_gen_trap_params, build_gen_trap_payload, build_gen_trap_success_return,
+    build_generate_erased_rz_hint_columns_params, build_generate_erased_rz_hint_columns_payload,
+    build_generate_erased_rz_hint_columns_success_return, build_plant_bezout_hint_columns_params,
+    build_plant_bezout_hint_columns_payload, build_plant_bezout_hint_columns_success_return,
+    build_sample_g_params, build_sample_g_payload, build_sample_g_success_return,
+    build_verify_hint_kernel_relation_params, build_verify_hint_kernel_relation_payload,
+    build_verify_hint_kernel_relation_success_return, build_verify_trapdoor_relation_params,
+    build_verify_trapdoor_relation_payload, build_verify_trapdoor_relation_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_sampling_packing_ops::{
+    CompleteSampleDParamsOverrides, CompleteSampleDPayloadOverrides,
+    CompleteSampleDSuccessReturnOverrides, InspectSingleUseTrapdoorSecretParamsOverrides,
+    InspectSingleUseTrapdoorSecretPayloadOverrides,
+    InspectSingleUseTrapdoorSecretSuccessReturnOverrides,
+    PackSingleUseTrapdoorSecretParamsOverrides, PackSingleUseTrapdoorSecretPayloadOverrides,
+    PackSingleUseTrapdoorSecretSuccessReturnOverrides, PackTrapdoorSecretParamsOverrides,
+    PackTrapdoorSecretPayloadOverrides, PackTrapdoorSecretSuccessReturnOverrides,
+    SampleDExtendedParamsOverrides, SampleDExtendedPayloadOverrides,
+    SampleDExtendedSuccessReturnOverrides, SampleDParamsOverrides, SampleDPayloadOverrides,
+    SampleDSuccessReturnOverrides, SamplePerturbationParamsOverrides,
+    SamplePerturbationPayloadOverrides, SamplePerturbationSuccessReturnOverrides,
+    UnpackTrapdoorSecretParamsOverrides, UnpackTrapdoorSecretPayloadOverrides,
+    UnpackTrapdoorSecretSuccessReturnOverrides, build_complete_sample_d_params,
+    build_complete_sample_d_payload, build_complete_sample_d_success_return,
+    build_inspect_single_use_trapdoor_secret_params,
+    build_inspect_single_use_trapdoor_secret_payload,
+    build_inspect_single_use_trapdoor_secret_success_return,
+    build_pack_single_use_trapdoor_secret_params, build_pack_single_use_trapdoor_secret_payload,
+    build_pack_single_use_trapdoor_secret_success_return, build_pack_trapdoor_secret_params,
+    build_pack_trapdoor_secret_payload, build_pack_trapdoor_secret_success_return,
+    build_sample_d_extended_params, build_sample_d_extended_payload,
+    build_sample_d_extended_success_return, build_sample_d_params, build_sample_d_payload,
+    build_sample_d_success_return, build_sample_perturbation_params,
+    build_sample_perturbation_payload, build_sample_perturbation_success_return,
+    build_unpack_trapdoor_secret_params, build_unpack_trapdoor_secret_payload,
+    build_unpack_trapdoor_secret_success_return,
+};

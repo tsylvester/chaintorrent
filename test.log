@@ -1,83 +1,101 @@
-   Compiling signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-signature-port-acceptance\packages\signature-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 11s
-     Running unittests src\lib.rs (.agent\worktrees\impl-signature-port-acceptance\target\debug\deps\signature_port-062902edaf0f3e77.exe)
+   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-mp12_trapdoor\packages\lattice-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 53.91s
+     Running unittests src\lib.rs (.agent\worktrees\impl-lattice-mp12_trapdoor\target\debug\deps\lattice_capability-9f46020b008935d3.exe)
 
-running 58 tests
-test acceptance::test::input_and_emitted_output_forms_project_operation_scheme_and_inheritance ... ok
-test acceptance::test::persistent_custody_form_projects_secret_form_and_omits_single_use_form ... ok
-test acceptance::test::single_use_custody_form_projects_single_use_and_optional_secret_form ... ok
-test acceptance::test::composition_refusal_display_is_secret_free_and_source_is_none_across_all_variants ... ok
-test acceptance::test_ordering_and_success::accept_signature_forms_admits_valid_secp256k1_verify_stage_with_explicit_verifying_key ... ok
-test acceptance::test_stage_and_slot_refusals::accept_signature_forms_denies_pq_rotation_and_migration_authority_outside_mldsa87 ... ok
-test acceptance::test_bindings_and_provenance::accept_signature_forms_refuses_incompatible_protocol_form_bindings ... ok
-test acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_mismatched_or_unaccepted_signing_key_forms ... ok
-test acceptance::test_ordering_and_success::accept_signature_forms_admits_valid_sign_stage_with_single_use_custody_and_composite_provenance ... ok
-test acceptance::test_custody_verify_and_message_refusals::accept_signature_forms_refuses_invalid_signing_custody_forms ... ok
-test acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_collaborator_set_mismatch ... ok
-test acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_disallowed_context_policy_for_layer_and_scheme ... ok
-test acceptance::test_bindings_and_provenance::accept_signature_forms_enforces_s40_composite_component_provenance_and_bidirectional_non_reuse ... ok
-test acceptance::test_ordering_and_success::closed_set_enums_and_ordered_bundles_follow_canonical_derived_ord ... ok
-test acceptance::test_custody_verify_and_message_refusals::accept_signature_forms_refuses_verify_slot_and_message_transcript_mismatches ... ok
-test acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_operation_mismatch ... ok
-test acceptance::test_stage_and_slot_refusals::accept_signature_forms_refuses_scheme_disallowed_for_layer ... ok
-test declaration::test_layers_and_descriptors::form_descriptors_project_static_metadata_inheritance_and_boundary_admissions ... ok
-test declaration::test_layers_and_descriptors::layer_context_replay_and_secret_material_policies_hold ... ok
-test declaration::test::identifiers_round_trip_spellings_and_nonzero_wire_codes_and_refuse_unknowns ... ok
-test declaration::test_layers_and_descriptors::layer_role_admits_exact_declared_schemes_per_layer ... ok
-test declaration::test_layers_and_descriptors::replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invariants ... ok
-test declaration::test::closed_sets_and_ordered_records_ascend_deterministically ... ok
-test acceptance::test_bindings_and_provenance::accept_signature_forms_refuses_zero_oversized_and_signer_mismatched_provenance ... ok
-test declaration::test_plan_declaration_and_conformance::stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds ... ok
-test declaration::test_plan_declaration_and_conformance::member_declaration_validates_strictly_by_scheme_id_without_matching_member_identifier ... ok
-test declaration::test_scheme_bounds::byte_width_bounds_validate_intervals_and_membership ... ok
-test declaration::test_scheme_bounds::scheme_collaborator_isolation_and_discrete_key_widths_hold_across_all_eight_schemes ... ok
-test declaration::test_public_products::public_products_encode_inspect_decode_and_refuse_malformed_wire_frames ... ok
-test declaration::test_public_products::public_products_try_new_refuse_violated_domain_invariants ... ok
-test declaration::test_signing_key_and_single_use::signing_key_and_single_use_material_encode_inspect_decode_and_render_secret_free ... ok
-test error::test::error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spellings ... ok
-test declaration::test_signing_key_and_single_use::signing_key_try_new_refuses_violated_key_and_s40_invariants ... ok
-test error::test::error_identifiers_admit_every_declared_name_via_try_from_name_and_try_from_str ... ok
-test error::test::error_identifiers_admit_every_declared_u8_wire_code_via_try_from_wire_code_and_try_from_u8 ... ok
-test declaration::test_signing_key_and_single_use::signing_key_and_single_use_keyed_digest_commit_recovery_and_slot_dispatch_hold ... ok
-test error::test::error_identifiers_map_every_variant_to_distinct_nonzero_u8_wire_codes ... ok
-test error::test::error_identifiers_refuse_unrecognized_names_under_each_owning_domain ... ok
-test error::test::error_identifiers_refuse_zero_and_out_of_range_u8_wire_codes ... ok
-test error::test_classifications_and_order::closed_set_error_identifiers_are_strictly_ascending_under_ord_and_wire_code ... ok
-test error::test_classifications_and_order::refusal_detail_and_error_cause_project_exact_closed_kinds ... ok
-test error::test_classifications_and_order::signature_disposition_gates_single_use_recovery_to_pre_effect_dispositions ... ok
-test error::test_equality_and_diagnostics::signature_error_outer_equality_matches_refusal_details_opaque_boundary_and_signing_material ... ok
-test error::test_equality_and_diagnostics::signature_error_outer_equality_detects_mismatches_across_metadata_cause_and_secret_bytes ... ok
-test error::test_equality_and_diagnostics::signature_error_debug_and_display_emit_identifier_spellings_and_zero_secret_bytes ... ok
-test error::test_equality_and_diagnostics::validation_reason_and_build_error_format_secret_free_and_recover_signing_material ... ok
-test error::test_projections_and_downcast::signature_error_inspects_and_recovers_single_use_signing_material_at_most_once ... ok
-test error::test_projections_and_downcast::signature_error_preserves_opaque_member_source_downcasting_and_refusal_detail_separation ... ok
-test error::test_projections_and_downcast::signature_error_projects_metadata_and_exhaustive_safe_recovery_actions ... ok
-test error::test_try_new_and_recovery::try_new_admits_valid_member_source_and_refusal_detail_configurations ... ok
-test error::test_try_new_and_recovery::try_new_refuses_replayed_failure_carrying_output_products_envelope ... ok
-test error::test_try_new_and_recovery::try_new_refuses_disallowed_input_slots_for_sign_and_verify_operations ... ok
-test error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_non_recoverable_dispositions ... ok
-test error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_replayed_or_already_claimed_refusals ... ok
-test error::test_try_new_and_recovery::try_new_refuses_single_use_signing_material_on_verify_operation ... ok
-test error::test_try_new_and_recovery::try_new_refuses_unselected_identifier_mismatch_and_preserves_signing_material ... ok
-test declaration::test_public_product_digests::public_products_compute_domain_separated_and_chunked_kmac256_digests_and_refuse_invalid_params ... ok
-test declaration::test_plan_declaration_and_conformance::conformance_runner_replays_regressions_detects_violations_and_passes_all_forms_and_fuzz_fixtures ... ok
+running 67 tests
+test discrete_gaussian::test::gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tailcuts ... ok
+test discrete_gaussian::test::discrete_distribution_kind_try_from_name_admits_known_and_refuses_unknown ... ok
+test discrete_gaussian::test::gaussian_width_try_new_refuses_out_of_bounds_denominators_and_ratios ... ok
+test discrete_gaussian::test::discrete_distribution_kind_metadata_returns_distinct_canonical_spellings_and_tags ... ok
+test discrete_gaussian::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test discrete_gaussian::test_cbd_ternary_and_conformance::sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomial_eta2 ... ok
+test discrete_gaussian::test_secret_containers_and_errors::rational_coset_center_try_new_validates_denominator_and_excludes_i128_min ... ok
+test discrete_gaussian::test_secret_containers_and_errors::discrete_gaussian_error_display_is_secret_free_and_preserves_lattice_ring_source ... ok
+test discrete_gaussian::test_secret_containers_and_errors::secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time ... ok
+test mp12_trapdoor::test::hint_column_kind_exposes_metadata_and_admits_or_refuses_boundary_names ... ok
+test mp12_trapdoor::test::spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd ... ok
+test mp12_trapdoor::test::trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_names ... ok
+test mp12_trapdoor::test::gadget_descriptor_try_new_validates_rank_base_and_extended_columns ... ok
+test mp12_trapdoor::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test ntt_ring::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test ntt_ring::test::cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported ... ok
+test ntt_ring::test::cyclotomic_degree_metadata_returns_distinct_canonical_dimensions ... ok
+test ntt_ring::test::cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown ... ok
+test ntt_ring::test::composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes ... ok
+test ntt_ring::test::splitting_kind_and_signed_operation_names_are_distinct_and_canonical ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes ... ok
+test discrete_gaussian::test_cbd_ternary_and_conformance::sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balanced_trits ... ok
+test ntt_ring::test_polynomials_and_errors::crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors ... ok
+test ntt_ring::test_polynomials_and_errors::lattice_ring_error_display_and_source_cover_all_thirty_two_variants ... ok
+test ntt_ring::test_norms_packing::unsigned_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_crt_subring_radix::subring_split_and_join_enforce_degrees_and_interleave_isometrically ... ok
+test ntt_ring::test_norms_packing::u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip ... ok
+test ntt_ring::test_crt_subring_radix::radix_2_18_decompose_and_recombine_enforce_bijective_canonical_limbs ... ok
+test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds ... ok
+test ntt_ring::test_ntt::ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings ... ok
+test ntt_ring::test_crt_subring_radix::composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution ... ok
+test ntt_ring::test_ntt::ntt_inner_product_and_multiply_polynomials_enforce_bounds_and_match_direct_sum_of_products ... ok
+test mp12_trapdoor::test_gentrap_and_hints::engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism ... ok
+test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_samples_distinct_elements ... ok
+test discrete_gaussian::test_cbd_ternary_and_conformance::sample_fixed_weight_ternary_polynomial_and_vector_enforce_weight_precedence_and_exact_hamming_weight ... ok
+test ntt_ring::test_norms_packing::polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts ... ok
+test ntt_ring::test_polynomials_and_errors::polynomial_drop_zeroizes_ring_signed_and_ntt_buffers ... ok
+test ntt_ring::test_ring_ops::signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results ... ok
+test ntt_ring::test_ring_ops::add_mod_enforces_ring_matching_and_computes_modular_sum ... ok
+test ntt_ring::test_ring_ops::conjugate_embed_signed_and_center_lift_satisfy_ring_contracts ... ok
+test ntt_ring::test_polynomials_and_errors::ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound ... ok
+test ntt_ring::test_ring_ops::scale_mod_checks_ring_then_scalar_bound_and_reduces_products ... ok
+test discrete_gaussian::test_secret_containers_and_errors::coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min_index ... ok
+test ntt_ring::test_polynomials_and_errors::signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion ... ok
+test ntt_ring::test_ring_ops::signed_conjugate_and_signed_negacyclic_mul_enforce_contracts ... ok
+test ntt_ring::test_secret_conformance::signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_ring_ops::sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow ... ok
+test ntt_ring::test_secret_conformance::secret_wrapper_polynomial_packing_and_unpacking_enforce_constant_time_bounds_and_round_trip ... ok
+test ntt_ring::test_ntt::ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds ... ok
+test mp12_trapdoor::test_packing::trapdoor_secret_packing_unpacking_and_single_use_borrow_inspection_round_trip_and_refuse_malformed ... ok
+test discrete_gaussian::test_coset::sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regimes ... ok
+test mp12_trapdoor::test_containers_and_errors::trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_index ... ok
+test mp12_trapdoor::test_gentrap_and_hints::gen_trap_and_verify_trapdoor_relation_enforce_bounds_faults_and_hnf_identity ... ok
+test mp12_trapdoor::test_hints::hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts ... ok
+test mp12_trapdoor::test_public_bundles::public_parity_matrix_try_new_validates_shapes_and_ring_alignment ... ok
+test mp12_trapdoor::test_public_bundles::hint_bundles_try_new_validate_a1_columns_and_signed_polynomial_degrees ... ok
+test ntt_ring::test_conformance::run_lattice_ring_conformance_verifies_all_parameter_rings_and_detects_law_violations ... ok
+test discrete_gaussian::test_coset::sample_coset_scalar_and_polynomial_delegate_and_enforce_degree_center_count ... ok
+test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes ... ok
+test mp12_trapdoor::test_sample_g::sample_g_enforces_smoothing_syndrome_bounds_and_reconstructs_across_all_regimes ... ok
+test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations has been running for over 60 seconds
+test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations has been running for over 60 seconds
+test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings has been running for over 60 seconds
+test mp12_trapdoor::test_containers_and_errors::perturbation_try_new_validates_widths_shapes_degrees_and_rings has been running for over 60 seconds
+test mp12_trapdoor::test_containers_and_errors::secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_inputs has been running for over 60 seconds
+test mp12_trapdoor::test_sampling_and_packing::single_use_perturbation_and_sample_d_recover_on_pre_effect_refusal_and_commit_on_success has been running for over 60 seconds
+test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations ... ok
+test mp12_trapdoor::test_sampling_and_packing::single_use_perturbation_and_sample_d_recover_on_pre_effect_refusal_and_commit_on_success ... ok
+test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations ... ok
+test mp12_trapdoor::test_containers_and_errors::secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_inputs ... ok
+test mp12_trapdoor::test_containers_and_errors::perturbation_try_new_validates_widths_shapes_degrees_and_rings ... ok
+test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings ... ok
 
-test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 325.66s
 
-   Doc-tests signature_port
+   Doc-tests lattice_capability
 
-running 10 tests
-test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SingleUseSigningMaterial (line 98) ... ok
-test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureSigningCustodyForm (line 45) ... ok
-test packages\signature-port\src\declaration\interface_products.rs - declaration::interface_products::SignatureMemberDeclaration (line 432) ... ok
-test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureIdentifier (line 211) ... ok
-test packages\signature-port\src\acceptance\mod.rs - acceptance::accept_signature_forms (line 310) ... ok
-test packages\signature-port\src\declaration\interface.rs - declaration::interface::SignatureLayerRole (line 319) ... ok
-test packages\signature-port\src\acceptance\interface.rs - acceptance::interface::SignatureEmittedOutputForm (line 191) ... ok
-test packages\signature-port\src\declaration\interface_error.rs - declaration::interface_error::SignatureDeclarationError (line 30) ... ok
-test packages\signature-port\src\error\interface.rs - error::interface::SignatureError (line 206) ... ok
-test packages\signature-port\src\error\interface.rs - error::interface::SignatureDisposition (line 36) ... ok
+running 13 tests
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::CyclotomicDegree (line 91) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::GaussianWidth (line 155) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::DiscreteDistributionKind (line 88) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12HintColumnKind (line 144) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface_error.rs - discrete_gaussian::interface_error::DiscreteGaussianError (line 21) ... ok
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::PrimeRingDescriptor (line 179) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface_error.rs - mp12_trapdoor::interface_error::Mp12TrapdoorError (line 23) ... ok
+test packages\lattice-capability\src\ntt_ring\interface_ops.rs - ntt_ring::interface_ops::LatticeRingEngine (line 31) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12GadgetDescriptor (line 203) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::RationalCosetCenter (line 206) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12TrapdoorDistributionKind (line 76) ... ok
+test packages\lattice-capability\src\discrete_gaussian\interface_ops.rs - discrete_gaussian::interface_ops::DiscreteGaussianEngine (line 21) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface_ops.rs - mp12_trapdoor::interface_ops::Mp12TrapdoorEngine (line 46) ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
 
-all doctests ran in 120.33s; merged doctests compilation took 120.17s
+all doctests ran in 15.44s; merged doctests compilation took 14.10s

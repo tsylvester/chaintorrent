@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-signature-port-acceptance\packages\signature-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.21s
+    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-mp12_trapdoor\packages\lattice-capability)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 39.75s
