@@ -7,8 +7,6 @@
 //! - `CR-04@v2`
 //! - `IW-05@v2`
 //!
-//! Coupled: `envelope-port/port`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Closed domain, disposition, cause-kind, refusal-kind, and slot-form-kind identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in strictly ascending `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused so zero-initialized memory, cleared buffers, and zero-padded words never alias a valid variant), and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`) returning its named two-arm `*AdmissionReturn` alias (`Result<Self, EnvelopeErrorValidationFailure>`):
 //!   - `EnvelopeErrorDomain` (`EnvelopeErrorDomainAdmissionReturn`; `Domain`, `Disposition`, `CauseKind`, `RefusalKind`, `SlotFormKind`, spellings `"domain"`, `"disposition"`, `"cause_kind"`, `"refusal_kind"`, `"slot_form_kind"`, wire codes `1_u8..=5_u8`) typing unknown-spelling and unknown-wire-code refusals without carrying closed-set domain names as text.
@@ -214,16 +212,19 @@ mod test_descriptors_and_refusals;
 mod test_envelope_error;
 #[cfg(test)]
 mod test_error_diagnostics_and_surface;
+#[cfg(test)]
+mod test_refusal_reasons_and_details;
 
 pub use self::interface::{
     EnvelopeCauseKind, EnvelopeCauseKindAdmissionReturn, EnvelopeDisposition,
     EnvelopeDispositionAdmissionReturn, EnvelopeError, EnvelopeErrorCause,
     EnvelopeErrorConstructionError, EnvelopeErrorConstructorParams, EnvelopeErrorDomain,
     EnvelopeErrorDomainAdmissionReturn, EnvelopeErrorParts, EnvelopeErrorTryNewReturn,
-    EnvelopeErrorValidationFailure, EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail,
-    EnvelopeRefusalKind, EnvelopeRefusalKindAdmissionReturn, EnvelopeSlotFormDescriptor,
-    EnvelopeSlotFormKind, EnvelopeSlotFormKindAdmissionReturn, EnvelopeUnconsumedSingleUseInputs,
-    OpaqueEnvelopeMemberSource,
+    EnvelopeErrorValidationFailure, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams,
+    EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail, EnvelopeRefusalKind,
+    EnvelopeRefusalKindAdmissionReturn, EnvelopeSlotFormDescriptor, EnvelopeSlotFormKind,
+    EnvelopeSlotFormKindAdmissionReturn, EnvelopeSlotFormMismatch,
+    EnvelopeUnconsumedSingleUseInputs, EnvelopeWrapCoinsSlotForm, OpaqueEnvelopeMemberSource,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{

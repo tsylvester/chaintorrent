@@ -1,7 +1,5 @@
 //! Private `wrap` and `unwrap` fresh-invocation evaluation and `WrapCoinsProduct` commit-recovery helpers for [`super::test_dispatch_and_recovery::DeterministicTestEnvelopePort`].
 
-#![allow(clippy::expect_used)]
-
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretMaterialKind, SecretWrapperConstructorParamsOverrides,
     build_secret_wrapper,
@@ -19,11 +17,10 @@ use protocol_products::envelope_and_pop_forms::{
 };
 
 use crate::declaration::{
-    EnvelopeInputSlot, EnvelopeOperation, MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES,
-    PairwiseSyncedSecretsFormDescriptor,
+    EnvelopeOperation, MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES, PairwiseSyncedSecretsFormDescriptor,
 };
 use crate::error::{
-    EnvelopeError, EnvelopeReceiptRefusalReason, EnvelopeSlotFormDescriptor,
+    EnvelopeError, EnvelopeReceiptRefusalReason, EnvelopeSlotFormMismatch,
     EnvelopeUnconsumedSingleUseInputs,
 };
 
@@ -110,8 +107,7 @@ impl DeterministicTestEnvelopePort {
                 if secret_form.material_kind() != SecretMaterialKind::RecipientEnvelopeSecret {
                     return Err(Self::receipt_refusal(
                         EnvelopeReceiptRefusalReason::SlotFormMismatch {
-                            expected_slot: EnvelopeInputSlot::PairwiseSecretsPayload,
-                            received_form: EnvelopeSlotFormDescriptor::Secret(secret_form),
+                            mismatch: EnvelopeSlotFormMismatch::PairwiseSecretsPayload(secret_form),
                             violated_relation: None,
                         },
                         EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(pair_in.wrap_coins),

@@ -1,14 +1,39 @@
 //! Implementations for [`EnvelopeErrorCause`], [`EnvelopeUnconsumedSingleUseInputs`], [`EnvelopeErrorParts`], [`EnvelopeError`], [`EnvelopeErrorValidationFailure`], and [`EnvelopeErrorConstructionError`].
 
-use boundary_wrappers::idempotency_primitives::SettlementOutcomeKind;
 use protocol_products::envelope_and_pop_forms::{WrapCoinsFormDescriptor, WrapCoinsProduct};
 
 use super::interface::{
     EnvelopeCauseKind, EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause,
     EnvelopeErrorConstructionError, EnvelopeErrorConstructorParams, EnvelopeErrorParts,
-    EnvelopeErrorTryNewReturn, EnvelopeErrorValidationFailure, EnvelopeReceiptRefusalReason,
-    EnvelopeRefusalDetail, EnvelopeRefusalKind, EnvelopeUnconsumedSingleUseInputs,
+    EnvelopeErrorTryNewReturn, EnvelopeErrorValidationFailure, EnvelopeInfallibleErrorCause,
+    EnvelopeInfallibleErrorParams, EnvelopeRefusalDetail, EnvelopeRefusalKind,
+    EnvelopeUnconsumedSingleUseInputs,
 };
+
+fn into_error_cause(cause: EnvelopeInfallibleErrorCause) -> EnvelopeErrorCause {
+    match cause {
+        EnvelopeInfallibleErrorCause::MemberSource(source) => {
+            EnvelopeErrorCause::MemberSource(source)
+        }
+        EnvelopeInfallibleErrorCause::ReceiptFormRefusal { reason } => {
+            EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReceiptFormRefusal { reason })
+        }
+        EnvelopeInfallibleErrorCause::UnselectedIdentifier { identifier } => {
+            EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::UnselectedIdentifier {
+                identifier,
+            })
+        }
+        EnvelopeInfallibleErrorCause::LiveLeaseConflict => {
+            EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::LiveLeaseConflict)
+        }
+        EnvelopeInfallibleErrorCause::KeyPayloadMismatch => {
+            EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::KeyPayloadMismatch)
+        }
+        EnvelopeInfallibleErrorCause::AlreadyClaimedSingleUseOutput => {
+            EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::AlreadyClaimedSingleUseOutput)
+        }
+    }
+}
 
 impl EnvelopeErrorCause {
     /// Boxes a concrete's typed member error unchanged with unique thread-safe ownership (`Send + Sync + 'static`).
@@ -165,11 +190,70 @@ impl PartialEq for EnvelopeErrorParts {
 impl Eq for EnvelopeErrorParts {}
 
 impl EnvelopeError {
-    /// Validates single-use recovery disposition, replayed-failure outcome kind, and slot-form domain invariants and constructs [`EnvelopeError`].
+    /// Validates single-use recovery disposition and replayed-failure single-use invariants and constructs [`EnvelopeError`].
     ///
     /// # Errors
     ///
-    /// Returns [`EnvelopeErrorConstructionError`] carrying the secret-free [`EnvelopeErrorValidationFailure`] and preserving any unconsumed [`WrapCoinsProduct`] by move when single-use disposition, replayed-failure, or slot-form domain rules are violated.
+    /// Returns [`EnvelopeErrorConstructionError`] carrying the secret-free [`EnvelopeErrorValidationFailure`] and preserving any unconsumed [`WrapCoinsProduct`] by move when populated single-use inputs are attached to a post-effect/in-flight disposition or to [`EnvelopeRefusalDetail::ReplayedFailure`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-TRY-NEW-VALID@v2
+    /// // Contract: EnvelopeError::try_new admits a narrowed ObservedSettlementOutcome ReplayedFailure with empty single-use inputs and matches EnvelopeError::new over EnvelopeInfallibleErrorParams::ReplayedFailure.
+    /// // Arrange: construct an ObservedSettlement SettlementOutcomeEnvelope and narrow it via into_narrowing() into ObservedSettlementOutcome.
+    /// // Act: construct ReplayedFailure EnvelopeError values via EnvelopeError::try_new and EnvelopeError::new.
+    /// // Assert: EnvelopeError::try_new succeeds and compares outer-equal to EnvelopeError::new.
+    /// use boundary_wrappers::idempotency_primitives::{
+    ///     FencingToken, ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
+    ///     ObservedSettlementFactKind, SettlementOutcomeEnvelope,
+    ///     SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomeNarrowing,
+    ///     SettlementOutcomePayload, SettlementOutcomeRecordVersion,
+    /// };
+    /// use envelope_port::error::{
+    ///     EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause,
+    ///     EnvelopeErrorConstructorParams, EnvelopeInfallibleErrorParams, EnvelopeRefusalDetail,
+    ///     EnvelopeUnconsumedSingleUseInputs,
+    /// };
+    ///
+    /// // Arrange
+    /// let observation = ObservedServiceSettlement::try_new(
+    ///     ObservedServiceSettlementConstructorParams {
+    ///         fact_kind: ObservedSettlementFactKind::NoEffectObserved,
+    ///         observed_at_unix_millis: 1_700_000_004_000,
+    ///         observed_fact_bytes: b"dedup-absent".to_vec(),
+    ///     },
+    /// )?;
+    /// let envelope = SettlementOutcomeEnvelope::try_new(
+    ///     SettlementOutcomeEnvelopeConstructorParams {
+    ///         record_version: SettlementOutcomeRecordVersion::V1,
+    ///         fencing_token: FencingToken::initial(),
+    ///         settled_at_unix_millis: 1_700_000_005_000,
+    ///         payload: SettlementOutcomePayload::ObservedSettlement(observation),
+    ///     },
+    /// )?;
+    /// let SettlementOutcomeNarrowing::ObservedSettlement(outcome) = envelope.into_narrowing()
+    /// else {
+    ///     return Err("expected ObservedSettlement narrowing".into());
+    /// };
+    ///
+    /// // Act
+    /// let from_try_new = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
+    ///     disposition: EnvelopeDisposition::SettledPostEffectFailure,
+    ///     cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReplayedFailure {
+    ///         outcome: outcome.clone(),
+    ///     }),
+    ///     unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+    /// })?;
+    /// let from_new = EnvelopeError::new(EnvelopeInfallibleErrorParams::ReplayedFailure {
+    ///     disposition: EnvelopeDisposition::SettledPostEffectFailure,
+    ///     outcome,
+    /// });
+    ///
+    /// // Assert
+    /// assert_eq!(from_try_new, from_new);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_new(params: EnvelopeErrorConstructorParams) -> EnvelopeErrorTryNewReturn {
         if !params.disposition.admits_unconsumed_single_use_recovery()
             && let Some(wrap_coins_form) = params.unconsumed_single_use_inputs.wrap_coins_form()
@@ -187,7 +271,7 @@ impl EnvelopeError {
         match &params.cause {
             EnvelopeErrorCause::MemberSource(_) => {}
             EnvelopeErrorCause::RefusalDetail(detail) => match detail {
-                EnvelopeRefusalDetail::ReplayedFailure { outcome } => {
+                EnvelopeRefusalDetail::ReplayedFailure { .. } => {
                     if let Some(wrap_coins_form) =
                         params.unconsumed_single_use_inputs.wrap_coins_form()
                     {
@@ -199,40 +283,9 @@ impl EnvelopeError {
                             unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
                         });
                     }
-                    let actual_kind = outcome.outcome_kind();
-                    if actual_kind != SettlementOutcomeKind::ObservedServiceSettlement {
-                        return Err(EnvelopeErrorConstructionError {
-                            reason: EnvelopeErrorValidationFailure::ReplayedFailureRequiresObservedSettlement {
-                                actual_kind,
-                            },
-                            unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
-                        });
-                    }
                 }
-                EnvelopeRefusalDetail::ReceiptFormRefusal { reason } => match reason {
-                    EnvelopeReceiptRefusalReason::SlotFormMismatch {
-                        expected_slot,
-                        received_form,
-                        ..
-                    } => {
-                        if !received_form.admits_input_slot(*expected_slot) {
-                            return Err(EnvelopeErrorConstructionError {
-                                reason: EnvelopeErrorValidationFailure::SlotFormDomainMismatch {
-                                    expected_slot: *expected_slot,
-                                    received_form_kind: received_form.kind(),
-                                },
-                                unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
-                            });
-                        }
-                    }
-                    EnvelopeReceiptRefusalReason::ChannelRoleMismatch { .. }
-                    | EnvelopeReceiptRefusalReason::OperationMismatch { .. }
-                    | EnvelopeReceiptRefusalReason::DisallowedCredentialForm { .. }
-                    | EnvelopeReceiptRefusalReason::DisallowedPairwiseKemId { .. }
-                    | EnvelopeReceiptRefusalReason::DisallowedWrapCommitMode { .. }
-                    | EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume { .. } => {}
-                },
-                EnvelopeRefusalDetail::UnselectedIdentifier { .. }
+                EnvelopeRefusalDetail::ReceiptFormRefusal { .. }
+                | EnvelopeRefusalDetail::UnselectedIdentifier { .. }
                 | EnvelopeRefusalDetail::LiveLeaseConflict
                 | EnvelopeRefusalDetail::KeyPayloadMismatch
                 | EnvelopeRefusalDetail::AlreadyClaimedSingleUseOutput => {}
@@ -244,6 +297,49 @@ impl EnvelopeError {
             cause: params.cause,
             unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
         })
+    }
+
+    /// Constructs [`EnvelopeError`] infallibly from [`EnvelopeInfallibleErrorParams`] whose arms satisfy disposition, replay, and slot-domain invariants by construction (`CR-04@v2`, `IW-05@v2`).
+    #[must_use]
+    pub fn new(params: EnvelopeInfallibleErrorParams) -> Self {
+        match params {
+            EnvelopeInfallibleErrorParams::ValueRefusal {
+                cause,
+                unconsumed_single_use_inputs,
+            } => Self {
+                disposition: EnvelopeDisposition::ValueRefusal,
+                cause: into_error_cause(cause),
+                unconsumed_single_use_inputs,
+            },
+            EnvelopeInfallibleErrorParams::PreEffectFailure {
+                cause,
+                unconsumed_single_use_inputs,
+            } => Self {
+                disposition: EnvelopeDisposition::PreEffectFailure,
+                cause: into_error_cause(cause),
+                unconsumed_single_use_inputs,
+            },
+            EnvelopeInfallibleErrorParams::SettledPostEffectFailure { cause } => Self {
+                disposition: EnvelopeDisposition::SettledPostEffectFailure,
+                cause: into_error_cause(cause),
+                unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+            },
+            EnvelopeInfallibleErrorParams::AmbiguousInFlightFailure { cause } => Self {
+                disposition: EnvelopeDisposition::AmbiguousInFlightFailure,
+                cause: into_error_cause(cause),
+                unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+            },
+            EnvelopeInfallibleErrorParams::ReplayedFailure {
+                disposition,
+                outcome,
+            } => Self {
+                disposition,
+                cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReplayedFailure {
+                    outcome,
+                }),
+                unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+            },
+        }
     }
 
     /// Projects this error's concrete-independent [`EnvelopeDisposition`].
@@ -409,20 +505,6 @@ impl std::fmt::Display for EnvelopeErrorValidationFailure {
                 disposition.name(),
                 wrap_coins_form.name()
             ),
-            Self::ReplayedFailureRequiresObservedSettlement { actual_kind } => write!(
-                f,
-                "replayed failure requires observed service settlement record, got `{}`",
-                actual_kind.name()
-            ),
-            Self::SlotFormDomainMismatch {
-                expected_slot,
-                received_form_kind,
-            } => write!(
-                f,
-                "input slot `{}` does not admit slot form domain `{}`",
-                expected_slot.name(),
-                received_form_kind.name()
-            ),
         }
     }
 }
@@ -433,9 +515,7 @@ impl std::error::Error for EnvelopeErrorValidationFailure {
             Self::UnknownIdentifierName { .. }
             | Self::UnknownWireCode { .. }
             | Self::UnconsumedSingleUseDisallowedForDisposition { .. }
-            | Self::UnconsumedSingleUseDisallowedOnReplayedFailure { .. }
-            | Self::ReplayedFailureRequiresObservedSettlement { .. }
-            | Self::SlotFormDomainMismatch { .. } => None,
+            | Self::UnconsumedSingleUseDisallowedOnReplayedFailure { .. } => None,
         }
     }
 }

@@ -1,6 +1,6 @@
 //! Public closed domain/disposition/cause/refusal/slot-form identifiers, closed receipt-form descriptor sum, family refusal details, opaque member-source cause, move-only single-use input recovery bundle, validated [`EnvelopeError`], and recovery-preserving construction failure types for [`super`].
 
-use boundary_wrappers::idempotency_primitives::{SettlementOutcomeEnvelope, SettlementOutcomeKind};
+use boundary_wrappers::idempotency_primitives::ObservedSettlementOutcome;
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::{
     SingleUseCommitMode, SingleUseFormDescriptor, SingleUseScope,
@@ -19,8 +19,8 @@ use protocol_products::key_commitment::{
 };
 
 use crate::declaration::{
-    EnvelopeChannelRole, EnvelopeCrossSlotRelation, EnvelopeIdentifier, EnvelopeInputSlot,
-    EnvelopeOperation, PairwiseHpkeKemId,
+    EnvelopeChannelRole, EnvelopeCrossSlotRelation, EnvelopeIdentifier, EnvelopeOperation,
+    PairwiseHpkeKemId,
 };
 
 /// Package-internal generic boundary admission return alias avoiding inline `Result` types in helper signatures.
@@ -50,7 +50,7 @@ pub type EnvelopeErrorDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, IW-05, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
+/// // Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
 /// // Contract: EnvelopeDisposition maps each closed variant to its canonical snake-case spelling, admits known boundary spellings, and permits single-use input recovery solely on ValueRefusal and PreEffectFailure.
 /// // Arrange: all four closed EnvelopeDisposition variants and canonical boundary string "pre_effect_failure".
 /// // Act: read ValueRefusal::name(), admit "pre_effect_failure" via try_from_name, and evaluate admits_unconsumed_single_use_recovery across all four variants.
@@ -166,7 +166,7 @@ pub enum EnvelopeSlotFormKind {
 pub type EnvelopeSlotFormKindAdmissionReturn =
     Result<EnvelopeSlotFormKind, EnvelopeErrorValidationFailure>;
 
-/// Closed receipt-form descriptor sum uniting every closed form descriptor and single-use commit mode across [`EnvelopeInputSlot`].
+/// Closed receipt-form descriptor sum uniting every closed form descriptor and single-use commit mode across [`crate::declaration::EnvelopeInputSlot`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EnvelopeSlotFormDescriptor {
     /// Secret wrapper form descriptor (`KeyGenerationSeed` and `PairwiseSecretsPayload`).
@@ -199,15 +199,57 @@ pub enum EnvelopeSlotFormDescriptor {
     WrapCoins(WrapCoinsFormDescriptor),
 }
 
+/// Closed descriptor domain admitted by [`crate::declaration::EnvelopeInputSlot::WrapCoins`] inside [`EnvelopeSlotFormMismatch::WrapCoins`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum EnvelopeWrapCoinsSlotForm {
+    /// Move-only single-use [`WrapCoinsFormDescriptor`] product form descriptor.
+    WrapCoins(WrapCoinsFormDescriptor),
+    /// Boundary [`SingleUseFormDescriptor`] wrapper form descriptor.
+    SingleUse(SingleUseFormDescriptor),
+    /// Boundary [`SingleUseCommitMode`] consumption commit mode.
+    CommitMode(SingleUseCommitMode),
+}
+
+/// Slot-scoped receipt-form mismatch pairing each [`crate::declaration::EnvelopeInputSlot`] strictly with a descriptor in its declared domain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum EnvelopeSlotFormMismatch {
+    /// Mismatched [`SecretFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::KeyGenerationSeed`].
+    KeyGenerationSeed(SecretFormDescriptor),
+    /// Mismatched [`CompatibilitySuiteIdFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::CompatibilitySuite`].
+    CompatibilitySuite(CompatibilitySuiteIdFormDescriptor),
+    /// Mismatched [`PrincipalIdFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::RecipientPrincipal`].
+    RecipientPrincipal(PrincipalIdFormDescriptor),
+    /// Mismatched [`HandshakeKeyCommitmentFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::SignerKeyCommitment`].
+    SignerKeyCommitment(HandshakeKeyCommitmentFormDescriptor),
+    /// Mismatched [`PqKeyCommitmentFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::RootPqAnchor`].
+    RootPqAnchor(PqKeyCommitmentFormDescriptor),
+    /// Mismatched [`PqKeyCommitmentFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::ReaderPqAnchor`].
+    ReaderPqAnchor(PqKeyCommitmentFormDescriptor),
+    /// Mismatched [`EnvelopePublicKeyFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::RecipientPublicKey`].
+    RecipientPublicKey(EnvelopePublicKeyFormDescriptor),
+    /// Mismatched [`EnvelopeSecretKeyFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::RecipientSecretKey`].
+    RecipientSecretKey(EnvelopeSecretKeyFormDescriptor),
+    /// Mismatched [`PopStatementFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::PopStatement`].
+    PopStatement(PopStatementFormDescriptor),
+    /// Mismatched [`ParameterSetDigestFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::ParameterSetDigest`].
+    ParameterSetDigest(ParameterSetDigestFormDescriptor),
+    /// Mismatched [`CredentialProductFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::CredentialPayload`].
+    CredentialPayload(CredentialProductFormDescriptor),
+    /// Mismatched [`SecretFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::PairwiseSecretsPayload`].
+    PairwiseSecretsPayload(SecretFormDescriptor),
+    /// Mismatched [`EnvelopeWrapCoinsSlotForm`] observed on [`crate::declaration::EnvelopeInputSlot::WrapCoins`].
+    WrapCoins(EnvelopeWrapCoinsSlotForm),
+    /// Mismatched [`EnvelopeProductFormDescriptor`] observed on [`crate::declaration::EnvelopeInputSlot::WrappedEnvelope`].
+    WrappedEnvelope(EnvelopeProductFormDescriptor),
+}
+
 /// Pre-decode receipt-form or plan-compatibility refusal reason carried by [`EnvelopeRefusalDetail::ReceiptFormRefusal`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EnvelopeReceiptRefusalReason {
     /// Received slot form descriptor violated an input slot's expected form or cross-slot relation.
     SlotFormMismatch {
-        /// Named input slot whose form expectation failed.
-        expected_slot: EnvelopeInputSlot,
-        /// Closed form descriptor observed on the rejected slot input.
-        received_form: EnvelopeSlotFormDescriptor,
+        /// Domain-matched slot and descriptor mismatch.
+        mismatch: EnvelopeSlotFormMismatch,
         /// Optional cross-slot relation violated across input slots.
         violated_relation: Option<EnvelopeCrossSlotRelation>,
     },
@@ -272,8 +314,8 @@ pub enum EnvelopeRefusalDetail {
     },
     /// Data-only settled failure observation replayed from durable idempotency records.
     ReplayedFailure {
-        /// Additive-versioned data-only [`SettlementOutcomeEnvelope`] holding zero stored errors or codes.
-        outcome: SettlementOutcomeEnvelope,
+        /// Narrowed lease-fenced settled-failure [`ObservedSettlementOutcome`] holding zero stored errors or codes.
+        outcome: ObservedSettlementOutcome,
     },
     /// Active concurrent lease conflict under the stage's idempotency key.
     LiveLeaseConflict,
@@ -295,10 +337,69 @@ pub enum EnvelopeErrorCause {
     RefusalDetail(EnvelopeRefusalDetail),
 }
 
-/// Move-only bundle carrying unconsumed single-use [`WrapCoinsProduct`] randomness on pre-effect refusals (`CR-04`, `IW-05`).
+/// Move-only bundle carrying unconsumed single-use [`WrapCoinsProduct`] randomness on pre-effect refusals (`CR-04@v2`, `IW-05@v2`).
 pub struct EnvelopeUnconsumedSingleUseInputs {
-    /// Optional unconsumed move-only [`WrapCoinsProduct`] corresponding to [`EnvelopeInputSlot::WrapCoins`].
+    /// Optional unconsumed move-only [`WrapCoinsProduct`] corresponding to [`crate::declaration::EnvelopeInputSlot::WrapCoins`].
     pub wrap_coins: Option<WrapCoinsProduct>,
+}
+
+/// Move-only non-replay failure cause consumed by [`EnvelopeInfallibleErrorParams`] for [`EnvelopeError::new`].
+#[derive(Debug)]
+pub enum EnvelopeInfallibleErrorCause {
+    /// Concrete's typed member error carried unchanged with unique thread-safe ownership.
+    MemberSource(OpaqueEnvelopeMemberSource),
+    /// Pre-decode receipt-form or plan-compatibility refusal before committing single-use inputs.
+    ReceiptFormRefusal {
+        /// Specific typed pre-decode receipt refusal reason.
+        reason: EnvelopeReceiptRefusalReason,
+    },
+    /// Requested [`EnvelopeIdentifier`] was absent from the caller's registered member map.
+    UnselectedIdentifier {
+        /// Unregistered [`EnvelopeIdentifier`].
+        identifier: EnvelopeIdentifier,
+    },
+    /// Active concurrent lease conflict under the stage's idempotency key.
+    LiveLeaseConflict,
+    /// Retry payload fingerprint differed from the recorded idempotency key fingerprint.
+    KeyPayloadMismatch,
+    /// Recorded single-use output under the idempotency key was already claimed once.
+    AlreadyClaimedSingleUseOutput,
+}
+
+/// Move-only typed constructor parameters for [`EnvelopeError::new`] encoding disposition and single-use recovery invariants by construction.
+#[derive(Debug)]
+pub enum EnvelopeInfallibleErrorParams {
+    /// Payload, form, or member refusal with zero irreversible side effects performed (`CR-04@v2`, `IW-05@v2`).
+    ValueRefusal {
+        /// Non-replay member source or family refusal cause.
+        cause: EnvelopeInfallibleErrorCause,
+        /// Move-only unconsumed single-use [`WrapCoinsProduct`] recovery bundle.
+        unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs,
+    },
+    /// Failure before an irreversible effect enters in-flight durable store custody (`CR-04@v2`, `IW-05@v2`).
+    PreEffectFailure {
+        /// Non-replay member source or family refusal cause.
+        cause: EnvelopeInfallibleErrorCause,
+        /// Move-only unconsumed single-use [`WrapCoinsProduct`] recovery bundle.
+        unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs,
+    },
+    /// Observed failure after an irreversible effect settled, carrying zero single-use inputs.
+    SettledPostEffectFailure {
+        /// Non-replay member source or family refusal cause.
+        cause: EnvelopeInfallibleErrorCause,
+    },
+    /// Failure while an irreversible effect is in flight and unsettled, carrying zero single-use inputs.
+    AmbiguousInFlightFailure {
+        /// Non-replay member source or family refusal cause.
+        cause: EnvelopeInfallibleErrorCause,
+    },
+    /// Data-only settled failure observation narrowed via [`boundary_wrappers::idempotency_primitives::SettlementOutcomeEnvelope::into_narrowing`], carrying zero single-use inputs.
+    ReplayedFailure {
+        /// Concrete-independent failure disposition classifying the replayed settlement.
+        disposition: EnvelopeDisposition,
+        /// Narrowed lease-fenced [`ObservedSettlementOutcome`] record.
+        outcome: ObservedSettlementOutcome,
+    },
 }
 
 /// Constructor input moving failure disposition, cause, and unconsumed single-use inputs into [`EnvelopeError::try_new`].
@@ -327,15 +428,15 @@ pub struct EnvelopeErrorParts {
 /// Two-arm return type for [`EnvelopeError::try_new`].
 pub type EnvelopeErrorTryNewReturn = Result<EnvelopeError, EnvelopeErrorConstructionError>;
 
-/// Validated concrete-independent `envelope-port` family error carrying opaque member sources and pre-effect single-use input recovery (`CR-04`, `IW-05`).
+/// Validated concrete-independent `envelope-port` family error carrying opaque member sources and pre-effect single-use input recovery (`CR-04@v2`, `IW-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, IW-05, BRANCH-ERROR-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-AND-DOWNCAST, BRANCH-ERROR-RECOVER-SINGLE-USE-AND-PARTS, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
-/// // Contract: EnvelopeError::try_new preserves unconsumed single-use WrapCoinsProduct on ValueRefusal with form-descriptor-only Debug/Display output and returns the intact wrapper by move via into_unconsumed_wrap_coins.
-/// // Arrange: construct a Q17g MlKem1024PairwiseSecretSync WrapCoinsProduct holding ASCII marker "PAIRWISE_HEDGED_COIN_SECRET_32B!" and a DisallowedCredentialForm ReceiptFormRefusal under ValueRefusal.
-/// // Act: construct EnvelopeError via try_new, inspect projections and Debug/Display strings, extract WrapCoinsProduct by move, and commit the recovered product under OutputEmission.
+/// // Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-NEW-INFALLIBLE, BRANCH-ERROR-INSPECT-AND-DOWNCAST, BRANCH-ERROR-RECOVER-SINGLE-USE-AND-PARTS, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
+/// // Contract: EnvelopeError::new constructs a validated ValueRefusal error infallibly, preserving unconsumed single-use WrapCoinsProduct with form-descriptor-only Debug/Display output and returning the intact wrapper by move via into_unconsumed_wrap_coins.
+/// // Arrange: construct a Q17g MlKem1024PairwiseSecretSync WrapCoinsProduct holding ASCII marker "PAIRWISE_HEDGED_COIN_SECRET_32B!" and a DisallowedCredentialForm ReceiptFormRefusal under EnvelopeInfallibleErrorParams::ValueRefusal.
+/// // Act: construct EnvelopeError infallibly via EnvelopeError::new, inspect projections and Debug/Display strings, extract WrapCoinsProduct by move, and commit the recovered product under OutputEmission.
 /// // Assert: disposition is ValueRefusal, cause_kind is FamilyRefusal, refusal_kind is Some(ReceiptFormRefusal), has_unconsumed_single_use_inputs is true, unconsumed_wrap_coins_form is Some(MlKem1024PairwiseSecretSync), Debug and Display omit the secret marker, and the recovered WrapCoinsProduct commits cleanly under OutputEmission.
 /// use boundary_wrappers::secret_wrapper::{
 ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
@@ -343,9 +444,9 @@ pub type EnvelopeErrorTryNewReturn = Result<EnvelopeError, EnvelopeErrorConstruc
 /// use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
 /// use envelope_port::declaration::EnvelopeIdentifier;
 /// use envelope_port::error::{
-///     EnvelopeCauseKind, EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause,
-///     EnvelopeErrorConstructorParams, EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail,
-///     EnvelopeRefusalKind, EnvelopeUnconsumedSingleUseInputs,
+///     EnvelopeCauseKind, EnvelopeDisposition, EnvelopeError, EnvelopeInfallibleErrorCause,
+///     EnvelopeInfallibleErrorParams, EnvelopeReceiptRefusalReason, EnvelopeRefusalKind,
+///     EnvelopeUnconsumedSingleUseInputs,
 /// };
 /// use protocol_products::credential_forms::CredentialForm;
 /// use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
@@ -369,18 +470,17 @@ pub type EnvelopeErrorTryNewReturn = Result<EnvelopeError, EnvelopeErrorConstruc
 ///         hedged_mlkem_coin_m: hedged_coin,
 ///     }),
 /// })?;
-/// let error = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-///     disposition: EnvelopeDisposition::ValueRefusal,
-///     cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReceiptFormRefusal {
+/// let error = EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+///     cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
 ///         reason: EnvelopeReceiptRefusalReason::DisallowedCredentialForm {
 ///             member: EnvelopeIdentifier::MlweCat5,
 ///             credential_form: CredentialForm::C12MpCat3Asset,
 ///         },
-///     }),
+///     },
 ///     unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
 ///         wrap_coins,
 ///     ),
-/// })?;
+/// });
 ///
 /// // Act
 /// let debug_text = format!("{error:?}");
@@ -446,18 +546,6 @@ pub enum EnvelopeErrorValidationFailure {
         disposition: EnvelopeDisposition,
         /// Form descriptor of the rejected unconsumed [`WrapCoinsProduct`].
         wrap_coins_form: WrapCoinsFormDescriptor,
-    },
-    /// [`EnvelopeRefusalDetail::ReplayedFailure`] carried a committed `OutputProducts` record instead of `ObservedServiceSettlement`.
-    ReplayedFailureRequiresObservedSettlement {
-        /// Actual [`SettlementOutcomeKind`] observed on the rejected outcome envelope.
-        actual_kind: SettlementOutcomeKind,
-    },
-    /// [`EnvelopeReceiptRefusalReason::SlotFormMismatch`] paired `expected_slot` with a descriptor from an incompatible domain.
-    SlotFormDomainMismatch {
-        /// Named [`EnvelopeInputSlot`] claimed by the receipt refusal.
-        expected_slot: EnvelopeInputSlot,
-        /// Descriptor domain kind of the mismatched [`EnvelopeSlotFormDescriptor`].
-        received_form_kind: EnvelopeSlotFormKind,
     },
 }
 

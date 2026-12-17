@@ -18,14 +18,12 @@ use protocol_products::envelope_and_pop_forms::{
 };
 
 use crate::declaration::{
-    EnvelopeChannelRole, EnvelopeIdentifier, EnvelopeInputSlot, EnvelopeOperation,
-    VerifiedPopFormDescriptor,
+    EnvelopeChannelRole, EnvelopeIdentifier, EnvelopeOperation, VerifiedPopFormDescriptor,
 };
 use crate::error::{
-    EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause, EnvelopeErrorConstructorParams,
-    EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail, EnvelopeSlotFormDescriptor,
-    EnvelopeUnconsumedSingleUseInputs, SampleEnvelopeMemberErrorOverrides,
-    build_sample_envelope_member_error,
+    EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams,
+    EnvelopeReceiptRefusalReason, EnvelopeSlotFormMismatch, EnvelopeUnconsumedSingleUseInputs,
+    SampleEnvelopeMemberErrorOverrides, build_sample_envelope_member_error,
 };
 
 use super::{
@@ -123,16 +121,12 @@ impl DeterministicTestEnvelopePort {
         reason: EnvelopeReceiptRefusalReason,
         unconsumed: EnvelopeUnconsumedSingleUseInputs,
     ) -> Box<EnvelopeError> {
-        Box::new(
-            EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-                disposition: EnvelopeDisposition::ValueRefusal,
-                cause: EnvelopeErrorCause::RefusalDetail(
-                    EnvelopeRefusalDetail::ReceiptFormRefusal { reason },
-                ),
+        Box::new(EnvelopeError::new(
+            EnvelopeInfallibleErrorParams::ValueRefusal {
+                cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal { reason },
                 unconsumed_single_use_inputs: unconsumed,
-            })
-            .expect("receipt refusal parameters satisfy EnvelopeError invariants"),
-        )
+            },
+        ))
     }
 
     fn resume_refusal(operation: EnvelopeOperation) -> Box<EnvelopeError> {
@@ -147,19 +141,17 @@ impl DeterministicTestEnvelopePort {
         operation: EnvelopeOperation,
         unconsumed: EnvelopeUnconsumedSingleUseInputs,
     ) -> Box<EnvelopeError> {
-        Box::new(
-            EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-                disposition: EnvelopeDisposition::ValueRefusal,
-                cause: EnvelopeErrorCause::from_member_error(build_sample_envelope_member_error(
-                    SampleEnvelopeMemberErrorOverrides {
+        Box::new(EnvelopeError::new(
+            EnvelopeInfallibleErrorParams::ValueRefusal {
+                cause: EnvelopeInfallibleErrorCause::MemberSource(Box::new(
+                    build_sample_envelope_member_error(SampleEnvelopeMemberErrorOverrides {
                         member: Some(self.member),
                         operation: Some(operation),
-                    },
+                    }),
                 )),
                 unconsumed_single_use_inputs: unconsumed,
-            })
-            .expect("member refusal parameters satisfy EnvelopeError invariants"),
-        )
+            },
+        ))
     }
 
     fn role_mismatch(
@@ -204,8 +196,7 @@ impl DeterministicTestEnvelopePort {
         if seed_form.material_kind() == SecretMaterialKind::HolderSeed {
             return Err(Self::receipt_refusal(
                 EnvelopeReceiptRefusalReason::SlotFormMismatch {
-                    expected_slot: EnvelopeInputSlot::KeyGenerationSeed,
-                    received_form: EnvelopeSlotFormDescriptor::Secret(seed_form),
+                    mismatch: EnvelopeSlotFormMismatch::KeyGenerationSeed(seed_form),
                     violated_relation: None,
                 },
                 EnvelopeUnconsumedSingleUseInputs::empty(),

@@ -22,6 +22,7 @@ use super::interface::InternalAdmissionReturn;
 use super::{
     EnvelopeCauseKind, EnvelopeDisposition, EnvelopeErrorDomain, EnvelopeErrorValidationFailure,
     EnvelopeRefusalKind, EnvelopeSlotFormDescriptor, EnvelopeSlotFormKind,
+    EnvelopeSlotFormMismatch, EnvelopeWrapCoinsSlotForm,
 };
 
 /// Verifies canonical spelling bijection, distinctness, `try_from_name`, and `TryFrom<&str>` across an owned closed identifier's `ALL` slice.
@@ -63,7 +64,7 @@ fn assert_closed_name_bijection<T>(
     }
 }
 
-/// Covers: CR-04, IW-05, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: every owned closed identifier maps each variant in ALL to its distinct canonical snake-case spelling and admits that spelling via try_from_name and TryFrom<&str>.
 /// Arrange: independent canonical spelling arrays for EnvelopeErrorDomain, EnvelopeDisposition, EnvelopeCauseKind, EnvelopeRefusalKind, and EnvelopeSlotFormKind.
 /// Act: evaluate name(), try_from_name(), and TryFrom<&str> across every variant in ALL for each of the five closed identifiers.
@@ -170,7 +171,7 @@ fn assert_unknown_name_refused<T>(
     }
 }
 
-/// Covers: CR-04, IW-05, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> fail closed with UnknownIdentifierName carrying the target EnvelopeErrorDomain and unrecognized text when no variant in ALL matches.
 /// Arrange: unrecognized boundary strings (empty strings, uppercase spellings, whitespace-padded spellings, and unknown names) across all five closed identifiers.
 /// Act: evaluate try_from_name and TryFrom<&str> over each invalid boundary string.
@@ -243,7 +244,7 @@ fn assert_wire_code_bijection_and_refusals<T>(
     }
 }
 
-/// Covers: CR-04, IW-05, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every owned closed identifier assigns distinct nonzero 1..=N u8 wire codes, admits known codes via try_from_wire_code and TryFrom<u8>, and refuses 0_u8 and out-of-range codes with UnknownWireCode.
 /// Arrange: independent expected nonzero wire-code slices and out-of-bounds [0_u8, N + 1, u8::MAX] probes across all five closed identifiers.
 /// Act: evaluate wire_code(), try_from_wire_code(), and TryFrom<u8> across valid and invalid codes for all five closed identifiers.
@@ -301,7 +302,7 @@ fn closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_
     );
 } // closed_identifiers_expose_nonzero_wire_codes_and_refuse_zero_or_out_of_range_codes
 
-/// Covers: CR-04, IW-05, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
 /// Contract: admits_unconsumed_single_use_recovery returns true solely for ValueRefusal and PreEffectFailure and returns false for SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: table of all four EnvelopeDisposition variants paired with their expected recovery eligibility booleans.
 /// Act: evaluate admits_unconsumed_single_use_recovery on each variant.
@@ -362,11 +363,30 @@ where
     assert_eq!(collected.as_slice(), all, "{label}: BTreeSet round-trip");
 }
 
-/// Covers: CR-04, IW-05, BRANCH-CLOSED-SET-ORDER
-/// Contract: derived Ord orders every owned closed set in ascending ALL and wire_code order (and variant-then-field order on EnvelopeSlotFormDescriptor), and collecting reversed slices into BTreeSet reproduces canonical order.
-/// Arrange: ALL slices of the five closed identifiers, a 14-variant ordered sample array of EnvelopeSlotFormDescriptor, and intra-variant descriptor pairs differing only in inner field values.
-/// Act: verify strict pairwise Ord and wire_code ascent and reversed BTreeSet collection across all six closed-set types, plus intra-variant field ordering on EnvelopeSlotFormDescriptor.
-/// Assert: every ALL slice and the 14-variant descriptor sample array ascend strictly under Ord, reversed BTreeSet collection reproduces each slice, and intra-variant descriptor pairs order by their inner descriptor field.
+/// Verifies that a slice of parameterized closed-set variants is strictly ascending under `Ord` and that collecting its reversal into `BTreeSet` reproduces canonical order.
+fn assert_parameterized_closed_set_order<T>(expected_ascending: &[T], label: &str)
+where
+    T: Copy + Ord + std::fmt::Debug,
+{
+    for pair in expected_ascending.windows(2) {
+        if let [left, right] = pair {
+            assert!(left < right, "{label}: {left:?} < {right:?}");
+        }
+    }
+    let ordered_set: BTreeSet<T> = expected_ascending.iter().rev().copied().collect();
+    let collected: Vec<T> = ordered_set.into_iter().collect();
+    assert_eq!(
+        collected.as_slice(),
+        expected_ascending,
+        "{label}: BTreeSet round-trip"
+    );
+}
+
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-CLOSED-SET-ORDER@v2
+/// Contract: derived Ord orders every owned closed set in ascending ALL and wire_code order (and variant-then-field order on EnvelopeSlotFormDescriptor, EnvelopeWrapCoinsSlotForm, and EnvelopeSlotFormMismatch), and collecting reversed slices into BTreeSet reproduces canonical order.
+/// Arrange: ALL slices of the five closed identifiers, ordered variant sample arrays for EnvelopeSlotFormDescriptor (14 variants), EnvelopeWrapCoinsSlotForm (3 variants), and EnvelopeSlotFormMismatch (14 variants), and intra-variant descriptor pairs differing only in inner field values.
+/// Act: verify strict pairwise Ord and wire_code ascent and reversed BTreeSet collection across all eight closed-set types, plus intra-variant field ordering on EnvelopeSlotFormDescriptor, EnvelopeWrapCoinsSlotForm, and EnvelopeSlotFormMismatch.
+/// Assert: every ALL slice ascends strictly under Ord and wire_code, every parameterized variant sample array ascends strictly under Ord, reversed BTreeSet collection reproduces each slice, and intra-variant descriptor pairs order by their inner descriptor field.
 #[test]
 fn closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering() {
     // Arrange
@@ -376,11 +396,15 @@ fn closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering() {
     let secret_large = SecretFormDescriptor::DerivedKeyMaterial {
         declared_byte_length: 64,
     };
+    let single_use_small = SingleUseFormDescriptor::Unscoped {
+        secret_form: secret_small,
+    };
+    let single_use_large = SingleUseFormDescriptor::Unscoped {
+        secret_form: secret_large,
+    };
     let descriptor_variants_in_order = [
         EnvelopeSlotFormDescriptor::Secret(secret_small),
-        EnvelopeSlotFormDescriptor::SingleUse(SingleUseFormDescriptor::Unscoped {
-            secret_form: secret_small,
-        }),
+        EnvelopeSlotFormDescriptor::SingleUse(single_use_small),
         EnvelopeSlotFormDescriptor::CommitMode(SingleUseCommitMode::DurableStoreCustody),
         EnvelopeSlotFormDescriptor::CompatibilitySuiteId(
             CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
@@ -410,13 +434,47 @@ fn closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering() {
         ),
         EnvelopeSlotFormDescriptor::WrapCoins(WrapCoinsFormDescriptor::C12MpCat5AssetMlwe),
     ];
+    let wrap_coins_slot_forms_in_order = [
+        EnvelopeWrapCoinsSlotForm::WrapCoins(WrapCoinsFormDescriptor::C12MpCat5AssetMlwe),
+        EnvelopeWrapCoinsSlotForm::SingleUse(single_use_small),
+        EnvelopeWrapCoinsSlotForm::CommitMode(SingleUseCommitMode::DurableStoreCustody),
+    ];
+    let slot_mismatches_in_order = [
+        EnvelopeSlotFormMismatch::KeyGenerationSeed(secret_small),
+        EnvelopeSlotFormMismatch::CompatibilitySuite(
+            CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
+        ),
+        EnvelopeSlotFormMismatch::RecipientPrincipal(PrincipalIdFormDescriptor::EvmBytes20),
+        EnvelopeSlotFormMismatch::SignerKeyCommitment(
+            HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+        ),
+        EnvelopeSlotFormMismatch::RootPqAnchor(PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor),
+        EnvelopeSlotFormMismatch::ReaderPqAnchor(
+            PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+        ),
+        EnvelopeSlotFormMismatch::RecipientPublicKey(
+            EnvelopePublicKeyFormDescriptor::ModuleLweCat5Recipient,
+        ),
+        EnvelopeSlotFormMismatch::RecipientSecretKey(
+            EnvelopeSecretKeyFormDescriptor::ModuleLweCat5Recipient,
+        ),
+        EnvelopeSlotFormMismatch::PopStatement(PopStatementFormDescriptor::MlweCat5T1ShortKeyPop),
+        EnvelopeSlotFormMismatch::ParameterSetDigest(
+            ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        ),
+        EnvelopeSlotFormMismatch::CredentialPayload(
+            CredentialProductFormDescriptor::C12MpCat5Asset,
+        ),
+        EnvelopeSlotFormMismatch::PairwiseSecretsPayload(secret_small),
+        EnvelopeSlotFormMismatch::WrapCoins(EnvelopeWrapCoinsSlotForm::WrapCoins(
+            WrapCoinsFormDescriptor::C12MpCat5AssetMlwe,
+        )),
+        EnvelopeSlotFormMismatch::WrappedEnvelope(
+            EnvelopeProductFormDescriptor::C12MpCat5AssetMlwe,
+        ),
+    ];
 
     // Act
-    let reversed_descriptors_btree: BTreeSet<EnvelopeSlotFormDescriptor> =
-        descriptor_variants_in_order.iter().rev().copied().collect();
-    let collected_descriptors: Vec<EnvelopeSlotFormDescriptor> =
-        reversed_descriptors_btree.into_iter().collect();
-
     // Assert
     assert_canonical_all_order(
         &EnvelopeErrorDomain::ALL,
@@ -443,18 +501,15 @@ fn closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering() {
         EnvelopeSlotFormKind::wire_code,
         "EnvelopeSlotFormKind",
     );
-    for pair in descriptor_variants_in_order.windows(2) {
-        if let [left, right] = pair {
-            assert!(
-                left < right,
-                "EnvelopeSlotFormDescriptor: {left:?} < {right:?}"
-            );
-        }
-    }
-    assert_eq!(
-        collected_descriptors.as_slice(),
-        &descriptor_variants_in_order
+    assert_parameterized_closed_set_order(
+        &descriptor_variants_in_order,
+        "EnvelopeSlotFormDescriptor",
     );
+    assert_parameterized_closed_set_order(
+        &wrap_coins_slot_forms_in_order,
+        "EnvelopeWrapCoinsSlotForm",
+    );
+    assert_parameterized_closed_set_order(&slot_mismatches_in_order, "EnvelopeSlotFormMismatch");
     assert!(
         EnvelopeSlotFormDescriptor::Secret(secret_small)
             < EnvelopeSlotFormDescriptor::Secret(secret_large)
@@ -462,5 +517,36 @@ fn closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering() {
     assert!(
         EnvelopeSlotFormDescriptor::PrincipalId(PrincipalIdFormDescriptor::EvmBytes20)
             < EnvelopeSlotFormDescriptor::PrincipalId(PrincipalIdFormDescriptor::ProtocolBytes64)
+    );
+    assert!(
+        EnvelopeWrapCoinsSlotForm::WrapCoins(WrapCoinsFormDescriptor::C12MpCat5AssetMlwe)
+            < EnvelopeWrapCoinsSlotForm::WrapCoins(
+                WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync
+            )
+    );
+    assert!(
+        EnvelopeWrapCoinsSlotForm::SingleUse(single_use_small)
+            < EnvelopeWrapCoinsSlotForm::SingleUse(single_use_large)
+    );
+    assert!(
+        EnvelopeWrapCoinsSlotForm::CommitMode(SingleUseCommitMode::DurableStoreCustody)
+            < EnvelopeWrapCoinsSlotForm::CommitMode(SingleUseCommitMode::OutputEmission)
+    );
+    assert!(
+        EnvelopeSlotFormMismatch::KeyGenerationSeed(secret_small)
+            < EnvelopeSlotFormMismatch::KeyGenerationSeed(secret_large)
+    );
+    assert!(
+        EnvelopeSlotFormMismatch::RecipientPrincipal(PrincipalIdFormDescriptor::EvmBytes20)
+            < EnvelopeSlotFormMismatch::RecipientPrincipal(
+                PrincipalIdFormDescriptor::ProtocolBytes64
+            )
+    );
+    assert!(
+        EnvelopeSlotFormMismatch::WrapCoins(EnvelopeWrapCoinsSlotForm::WrapCoins(
+            WrapCoinsFormDescriptor::C12MpCat5AssetMlwe,
+        )) < EnvelopeSlotFormMismatch::WrapCoins(EnvelopeWrapCoinsSlotForm::SingleUse(
+            single_use_small,
+        ))
     );
 } // closed_sets_and_slot_form_descriptors_satisfy_canonical_total_ordering

@@ -28,7 +28,7 @@ use protocol_products::key_commitment::{
 };
 
 use crate::declaration::{
-    EnvelopeIdentifier, EnvelopeInputSlot, EnvelopeOperation, MIN_KEY_GENERATION_SEED_BYTES,
+    EnvelopeIdentifier, EnvelopeOperation, MIN_KEY_GENERATION_SEED_BYTES,
     PairwiseGenerateKeysPlanParamsOverrides, PairwiseHpkeKemId,
     PairwiseSyncedSecretsFormDescriptor, PairwiseUnwrapPlanParamsOverrides,
     PairwiseVerifyPopPlanParamsOverrides, PairwiseWrapPlanParamsOverrides,
@@ -37,10 +37,10 @@ use crate::declaration::{
     build_pairwise_wrap_plan_params,
 };
 use crate::error::{
-    EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause, EnvelopeErrorConstructorParams,
-    EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail, EnvelopeSlotFormDescriptor,
-    EnvelopeUnconsumedSingleUseInputs, SampleEnvelopeMemberError,
-    SampleEnvelopeMemberErrorOverrides, build_sample_envelope_member_error,
+    EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams,
+    EnvelopeReceiptRefusalReason, EnvelopeSlotFormMismatch, EnvelopeUnconsumedSingleUseInputs,
+    SampleEnvelopeMemberError, SampleEnvelopeMemberErrorOverrides,
+    build_sample_envelope_member_error,
 };
 
 use super::test_dispatch_and_recovery::{
@@ -100,12 +100,10 @@ fn dyn_envelope_port_dispatches_recipient_lifecycle_across_ref_box_and_arc_handl
             member: Some(EnvelopeIdentifier::MlweCat5),
             operation: Some(EnvelopeOperation::VerifyPop),
         });
-    let expected_verify_refusal = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-        disposition: EnvelopeDisposition::ValueRefusal,
-        cause: EnvelopeErrorCause::from_member_error(expected_member_err.clone()),
+    let expected_verify_refusal = EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+        cause: EnvelopeInfallibleErrorCause::MemberSource(Box::new(expected_member_err.clone())),
         unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
-    })
-    .expect("valid expected verify_pop refusal");
+    });
 
     // Act
     let keygen_res = assert_send_future_and_poll_two_step(dyn_ref.generate_keys(
@@ -305,18 +303,16 @@ fn dyn_envelope_port_dispatches_pairwise_device_pairing_lifecycle_and_refuses_ho
         form_descriptor: Some(holder_seed_form),
         secret_bytes: None,
     });
-    let expected_holder_seed_refusal = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-        disposition: EnvelopeDisposition::ValueRefusal,
-        cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReceiptFormRefusal {
-            reason: EnvelopeReceiptRefusalReason::SlotFormMismatch {
-                expected_slot: EnvelopeInputSlot::KeyGenerationSeed,
-                received_form: EnvelopeSlotFormDescriptor::Secret(holder_seed_form),
-                violated_relation: None,
+    let expected_holder_seed_refusal =
+        EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+            cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
+                reason: EnvelopeReceiptRefusalReason::SlotFormMismatch {
+                    mismatch: EnvelopeSlotFormMismatch::KeyGenerationSeed(holder_seed_form),
+                    violated_relation: None,
+                },
             },
-        }),
-        unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
-    })
-    .expect("valid expected HolderSeed refusal");
+            unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+        });
 
     let pairwise_in =
         build_pairwise_generate_keys_input(PairwiseGenerateKeysInputOverrides::default());
@@ -343,12 +339,13 @@ fn dyn_envelope_port_dispatches_pairwise_device_pairing_lifecycle_and_refuses_ho
             member: Some(EnvelopeIdentifier::MlKem1024),
             operation: Some(EnvelopeOperation::VerifyPop),
         });
-    let expected_wrong_anchor_refusal = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-        disposition: EnvelopeDisposition::ValueRefusal,
-        cause: EnvelopeErrorCause::from_member_error(expected_wrong_anchor_member_err.clone()),
-        unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
-    })
-    .expect("valid expected pairwise verify_pop refusal");
+    let expected_wrong_anchor_refusal =
+        EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+            cause: EnvelopeInfallibleErrorCause::MemberSource(Box::new(
+                expected_wrong_anchor_member_err.clone(),
+            )),
+            unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+        });
 
     // Act
     let holder_seed_err = assert_send_future_and_poll_two_step(dyn_ref.generate_keys(

@@ -8,8 +8,6 @@
 //! - `LC-08`
 //! - `IW-05`
 //!
-//! Coupled: `envelope-port/error`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Cohesive dynamically dispatchable port trait, direct two-arm return aliases, and named heap-allocated `Send` call-future aliases (`interface.rs`):
 //!   - Direct two-arm return aliases over `EnvelopeError` from [`crate::error`] (declaring named `Result<Output, EnvelopeError>` aliases directly in `interface.rs` with zero per-method `<Op>SuccessReturn` or `<Op>ErrorReturn` wrapper structs, avoiding inline composed `Result` signatures and `clippy::type_complexity`):

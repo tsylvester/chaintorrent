@@ -1,10 +1,13 @@
-//! Projections, input-slot domain compatibility predicates, and secret-free `std::fmt::Display` implementations for [`EnvelopeSlotFormDescriptor`], [`EnvelopeReceiptRefusalReason`], and [`EnvelopeRefusalDetail`].
+//! Projections, input-slot domain compatibility predicates, and secret-free `std::fmt::Display` implementations for [`EnvelopeSlotFormDescriptor`], [`EnvelopeSlotFormMismatch`], [`EnvelopeReceiptRefusalReason`], and [`EnvelopeRefusalDetail`].
+
+use boundary_wrappers::idempotency_primitives::SettlementOutcomeKind;
 
 use crate::declaration::{EnvelopeCrossSlotRelation, EnvelopeInputSlot};
 
 use super::interface::{
     EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail, EnvelopeRefusalKind,
-    EnvelopeSlotFormDescriptor, EnvelopeSlotFormKind,
+    EnvelopeSlotFormDescriptor, EnvelopeSlotFormKind, EnvelopeSlotFormMismatch,
+    EnvelopeWrapCoinsSlotForm,
 };
 
 impl EnvelopeSlotFormDescriptor {
@@ -98,12 +101,72 @@ impl std::fmt::Display for EnvelopeSlotFormDescriptor {
     }
 }
 
+impl EnvelopeSlotFormMismatch {
+    /// Projects the [`EnvelopeInputSlot`] whose form expectation rejected this received descriptor.
+    #[must_use]
+    pub const fn expected_slot(self) -> EnvelopeInputSlot {
+        match self {
+            Self::KeyGenerationSeed(_) => EnvelopeInputSlot::KeyGenerationSeed,
+            Self::CompatibilitySuite(_) => EnvelopeInputSlot::CompatibilitySuite,
+            Self::RecipientPrincipal(_) => EnvelopeInputSlot::RecipientPrincipal,
+            Self::SignerKeyCommitment(_) => EnvelopeInputSlot::SignerKeyCommitment,
+            Self::RootPqAnchor(_) => EnvelopeInputSlot::RootPqAnchor,
+            Self::ReaderPqAnchor(_) => EnvelopeInputSlot::ReaderPqAnchor,
+            Self::RecipientPublicKey(_) => EnvelopeInputSlot::RecipientPublicKey,
+            Self::RecipientSecretKey(_) => EnvelopeInputSlot::RecipientSecretKey,
+            Self::PopStatement(_) => EnvelopeInputSlot::PopStatement,
+            Self::ParameterSetDigest(_) => EnvelopeInputSlot::ParameterSetDigest,
+            Self::CredentialPayload(_) => EnvelopeInputSlot::CredentialPayload,
+            Self::PairwiseSecretsPayload(_) => EnvelopeInputSlot::PairwiseSecretsPayload,
+            Self::WrapCoins(_) => EnvelopeInputSlot::WrapCoins,
+            Self::WrappedEnvelope(_) => EnvelopeInputSlot::WrappedEnvelope,
+        }
+    }
+
+    /// Projects the closed [`EnvelopeSlotFormDescriptor`] observed on the rejected slot input.
+    #[must_use]
+    pub const fn received_form(self) -> EnvelopeSlotFormDescriptor {
+        match self {
+            Self::KeyGenerationSeed(desc) | Self::PairwiseSecretsPayload(desc) => {
+                EnvelopeSlotFormDescriptor::Secret(desc)
+            }
+            Self::CompatibilitySuite(desc) => {
+                EnvelopeSlotFormDescriptor::CompatibilitySuiteId(desc)
+            }
+            Self::RecipientPrincipal(desc) => EnvelopeSlotFormDescriptor::PrincipalId(desc),
+            Self::SignerKeyCommitment(desc) => {
+                EnvelopeSlotFormDescriptor::HandshakeKeyCommitment(desc)
+            }
+            Self::RootPqAnchor(desc) | Self::ReaderPqAnchor(desc) => {
+                EnvelopeSlotFormDescriptor::PqKeyCommitment(desc)
+            }
+            Self::RecipientPublicKey(desc) => EnvelopeSlotFormDescriptor::EnvelopePublicKey(desc),
+            Self::RecipientSecretKey(desc) => EnvelopeSlotFormDescriptor::EnvelopeSecretKey(desc),
+            Self::PopStatement(desc) => EnvelopeSlotFormDescriptor::PopStatement(desc),
+            Self::ParameterSetDigest(desc) => EnvelopeSlotFormDescriptor::ParameterSetDigest(desc),
+            Self::CredentialPayload(desc) => EnvelopeSlotFormDescriptor::CredentialProduct(desc),
+            Self::WrapCoins(wrap_form) => match wrap_form {
+                EnvelopeWrapCoinsSlotForm::WrapCoins(desc) => {
+                    EnvelopeSlotFormDescriptor::WrapCoins(desc)
+                }
+                EnvelopeWrapCoinsSlotForm::SingleUse(desc) => {
+                    EnvelopeSlotFormDescriptor::SingleUse(desc)
+                }
+                EnvelopeWrapCoinsSlotForm::CommitMode(mode) => {
+                    EnvelopeSlotFormDescriptor::CommitMode(mode)
+                }
+            },
+            Self::WrappedEnvelope(desc) => EnvelopeSlotFormDescriptor::EnvelopeProduct(desc),
+        }
+    }
+}
+
 impl EnvelopeReceiptRefusalReason {
-    /// Projects `Some(expected_slot)` on [`Self::SlotFormMismatch`] and `None` on plan or channel refusal variants.
+    /// Projects `Some(mismatch.expected_slot())` on [`Self::SlotFormMismatch`] and `None` on plan or channel refusal variants.
     #[must_use]
     pub const fn expected_slot(self) -> Option<EnvelopeInputSlot> {
         match self {
-            Self::SlotFormMismatch { expected_slot, .. } => Some(expected_slot),
+            Self::SlotFormMismatch { mismatch, .. } => Some(mismatch.expected_slot()),
             Self::ChannelRoleMismatch { .. }
             | Self::OperationMismatch { .. }
             | Self::DisallowedCredentialForm { .. }
@@ -113,11 +176,11 @@ impl EnvelopeReceiptRefusalReason {
         }
     }
 
-    /// Projects `Some(received_form)` on [`Self::SlotFormMismatch`] and `None` on plan or channel refusal variants.
+    /// Projects `Some(mismatch.received_form())` on [`Self::SlotFormMismatch`] and `None` on plan or channel refusal variants.
     #[must_use]
     pub const fn received_form(self) -> Option<EnvelopeSlotFormDescriptor> {
         match self {
-            Self::SlotFormMismatch { received_form, .. } => Some(received_form),
+            Self::SlotFormMismatch { mismatch, .. } => Some(mismatch.received_form()),
             Self::ChannelRoleMismatch { .. }
             | Self::OperationMismatch { .. }
             | Self::DisallowedCredentialForm { .. }
@@ -148,22 +211,25 @@ impl std::fmt::Display for EnvelopeReceiptRefusalReason {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::SlotFormMismatch {
-                expected_slot,
-                received_form,
+                mismatch,
                 violated_relation,
-            } => match violated_relation {
-                Some(relation) => write!(
-                    f,
-                    "slot `{}` rejected received form `{received_form}` (violated relation `{}`)",
-                    expected_slot.name(),
-                    relation.name()
-                ),
-                None => write!(
-                    f,
-                    "slot `{}` rejected received form `{received_form}`",
-                    expected_slot.name()
-                ),
-            },
+            } => {
+                let expected_slot = mismatch.expected_slot();
+                let received_form = mismatch.received_form();
+                match violated_relation {
+                    Some(relation) => write!(
+                        f,
+                        "slot `{}` rejected received form `{received_form}` (violated relation `{}`)",
+                        expected_slot.name(),
+                        relation.name()
+                    ),
+                    None => write!(
+                        f,
+                        "slot `{}` rejected received form `{received_form}`",
+                        expected_slot.name()
+                    ),
+                }
+            }
             Self::ChannelRoleMismatch {
                 member,
                 expected_role,
@@ -251,7 +317,7 @@ impl std::fmt::Display for EnvelopeRefusalDetail {
                 f,
                 "{kind_name}: version={} kind={} fencing_sequence={} settled_at_unix_millis={}",
                 outcome.record_version().name(),
-                outcome.outcome_kind().name(),
+                SettlementOutcomeKind::ObservedServiceSettlement.name(),
                 outcome.fencing_token().sequence(),
                 outcome.settled_at_unix_millis()
             ),

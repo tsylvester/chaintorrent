@@ -1,18 +1,12 @@
-//! Unit tests for [`EnvelopeSlotFormDescriptor`], [`EnvelopeReceiptRefusalReason`], and [`EnvelopeRefusalDetail`] projections, slot-domain admission predicates, and secret-free `Display` formatting.
+//! Unit tests for [`EnvelopeSlotFormDescriptor`] and [`EnvelopeSlotFormMismatch`] projections, slot-domain admission predicates, and secret-free `Display` formatting.
 
 #![allow(clippy::expect_used)]
 
-use boundary_wrappers::idempotency_primitives::{
-    FencingTokenConstructorParamsOverrides, ObservedServiceSettlementConstructorParamsOverrides,
-    ObservedSettlementFactKind, SettlementOutcomeEnvelopeConstructorParamsOverrides,
-    SettlementOutcomePayload, SettlementOutcomeRecordVersion, build_fencing_token,
-    build_observed_service_settlement, build_settlement_outcome_envelope,
-};
+use std::collections::BTreeSet;
+
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
-use boundary_wrappers::single_use_wrapper::{
-    SingleUseCommitMode, SingleUseFormDescriptor, SingleUseScope,
-};
-use protocol_products::credential_forms::{CredentialForm, CredentialProductFormDescriptor};
+use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseFormDescriptor};
+use protocol_products::credential_forms::CredentialProductFormDescriptor;
 use protocol_products::deployment_identity::{
     CompatibilitySuiteIdFormDescriptor, ParameterSetDigestFormDescriptor, PrincipalIdFormDescriptor,
 };
@@ -24,14 +18,11 @@ use protocol_products::key_commitment::{
     HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor,
 };
 
-use crate::declaration::{
-    EnvelopeChannelRole, EnvelopeCrossSlotRelation, EnvelopeIdentifier, EnvelopeInputSlot,
-    EnvelopeOperation, PairwiseHpkeKemId,
-};
+use crate::declaration::EnvelopeInputSlot;
 
 use super::{
-    EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail, EnvelopeRefusalKind,
-    EnvelopeSlotFormDescriptor, EnvelopeSlotFormKind,
+    EnvelopeSlotFormDescriptor, EnvelopeSlotFormKind, EnvelopeSlotFormMismatch,
+    EnvelopeWrapCoinsSlotForm,
 };
 
 /// Returns one representative [`EnvelopeSlotFormDescriptor`] per [`EnvelopeSlotFormKind`] variant alongside its expected `<kind>=<descriptor>` summary.
@@ -143,7 +134,7 @@ fn sample_slot_form_descriptors() -> [(
     ]
 }
 
-/// Covers: CR-04, IW-05, BRANCH-SLOT-FORM-KIND-AND-DISPLAY
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-SLOT-FORM-KIND-AND-DISPLAY
 /// Contract: every closed EnvelopeSlotFormDescriptor variant projects its matching EnvelopeSlotFormKind and formats <kind.name()>=<descriptor> via Display.
 /// Arrange: 14 representative EnvelopeSlotFormDescriptor values spanning Secret through WrapCoins paired with independent expected kinds and Display strings.
 /// Act: evaluate kind() and to_string() on each of the 14 descriptor variants.
@@ -161,7 +152,7 @@ fn slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries
     }
 } // slot_form_descriptors_project_matching_kinds_and_format_secret_free_summaries
 
-/// Covers: CR-04, IW-05, BRANCH-SLOT-FORM-ADMITS-INPUT-SLOT, BRANCH-SLOT-FORM-REFUSES-MISMATCHED-INPUT-SLOT
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-SLOT-FORM-ADMITS-INPUT-SLOT, BRANCH-SLOT-FORM-REFUSES-MISMATCHED-INPUT-SLOT
 /// Contract: admits_input_slot returns true strictly when (slot, self.kind()) matches the input slot's declared wrapper domain and returns false on every cross-domain pair.
 /// Arrange: all 14 EnvelopeSlotFormDescriptor domains and all 14 EnvelopeInputSlot variants with explicit admitted EnvelopeSlotFormKind lists per slot.
 /// Act: evaluate descriptor.admits_input_slot(slot) over the full 14x14 Cartesian product of input slots and descriptor domains.
@@ -248,202 +239,185 @@ fn slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_doma
     }
 } // slot_form_descriptors_admit_matching_input_slot_domains_and_refuse_cross_domain_pairs
 
-/// Covers: CR-04, IW-05, BRANCH-RECEIPT-REASON-SLOT-MISMATCH
-/// Contract: EnvelopeReceiptRefusalReason::SlotFormMismatch projects Some(expected_slot), Some(received_form), and violated_relation, and formats Display via slot, descriptor, and optional relation canonical names.
-/// Arrange: two SlotFormMismatch instances (one with Some(PublicKeyMatchesMemberAlgebra) and one with None).
-/// Act: evaluate expected_slot(), received_form(), violated_relation(), and to_string() on both instances.
-/// Assert: projections match Some(RecipientPublicKey), Some(received_form), and the arranged Option<EnvelopeCrossSlotRelation>, and Display renders canonical spellings with and without the relation clause.
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS
+/// Contract: every EnvelopeSlotFormMismatch arm (including all three EnvelopeWrapCoinsSlotForm arms) maps expected_slot() to its matching EnvelopeInputSlot and received_form() to its matching EnvelopeSlotFormDescriptor such that received_form().admits_input_slot(expected_slot()) is true.
+/// Arrange: 16 table rows covering all 14 EnvelopeSlotFormMismatch arms and all 3 EnvelopeWrapCoinsSlotForm sub-arms paired with their independent expected EnvelopeInputSlot and EnvelopeSlotFormDescriptor values.
+/// Act: evaluate expected_slot(), received_form(), and received_form().admits_input_slot(expected_slot()) on each row.
+/// Assert: every row equals its expected EnvelopeInputSlot and EnvelopeSlotFormDescriptor and satisfies admits_input_slot, and distinct slots cover all 14 variants in EnvelopeInputSlot::ALL.
 #[test]
-fn receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identifiers() {
+fn slot_form_mismatches_project_expected_slots_and_domain_admitted_received_forms() {
     // Arrange
-    let received_form = EnvelopeSlotFormDescriptor::EnvelopePublicKey(
-        EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient,
-    );
-    let with_relation = EnvelopeReceiptRefusalReason::SlotFormMismatch {
-        expected_slot: EnvelopeInputSlot::RecipientPublicKey,
-        received_form,
-        violated_relation: Some(EnvelopeCrossSlotRelation::PublicKeyMatchesMemberAlgebra),
+    let seed_secret = SecretFormDescriptor::HolderSeed {
+        declared_byte_length: 32,
     };
-    let without_relation = EnvelopeReceiptRefusalReason::SlotFormMismatch {
-        expected_slot: EnvelopeInputSlot::RecipientPublicKey,
-        received_form,
-        violated_relation: None,
+    let pairwise_secret = SecretFormDescriptor::HolderSeed {
+        declared_byte_length: 64,
     };
-
-    // Act
-    let with_relation_text = with_relation.to_string();
-    let without_relation_text = without_relation.to_string();
-
-    // Assert
-    assert_eq!(
-        with_relation.expected_slot(),
-        Some(EnvelopeInputSlot::RecipientPublicKey)
-    );
-    assert_eq!(with_relation.received_form(), Some(received_form));
-    assert_eq!(
-        with_relation.violated_relation(),
-        Some(EnvelopeCrossSlotRelation::PublicKeyMatchesMemberAlgebra)
-    );
-    assert_eq!(
-        with_relation_text,
-        "slot `recipient_public_key` rejected received form `envelope_public_key=envelope_public_key_elgamal_bn254_recipient` (violated relation `public_key_matches_member_algebra`)"
-    );
-    assert_eq!(
-        without_relation.expected_slot(),
-        Some(EnvelopeInputSlot::RecipientPublicKey)
-    );
-    assert_eq!(without_relation.received_form(), Some(received_form));
-    assert_eq!(without_relation.violated_relation(), None);
-    assert_eq!(
-        without_relation_text,
-        "slot `recipient_public_key` rejected received form `envelope_public_key=envelope_public_key_elgamal_bn254_recipient`"
-    );
-} // receipt_refusal_reason_slot_mismatch_projects_slot_fields_and_formats_identifiers
-
-/// Covers: CR-04, IW-05, BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION
-/// Contract: non-slot EnvelopeReceiptRefusalReason variants project None for expected_slot, received_form, and violated_relation, and format Display exclusively through closed identifier spellings.
-/// Arrange: table of all six plan/channel EnvelopeReceiptRefusalReason variants paired with their expected canonical Display strings.
-/// Act: evaluate expected_slot(), received_form(), violated_relation(), and to_string() on each variant.
-/// Assert: all three slot projections return None on every row and to_string() matches the expected canonical identifier summary.
-#[test]
-fn receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_identifiers() {
-    // Arrange
+    let single_use_form = SingleUseFormDescriptor::AssetScoped {
+        secret_form: SecretFormDescriptor::ProtocolWitness {
+            declared_byte_length: 64,
+        },
+    };
     let cases = [
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:ChannelRoleMismatch",
-            EnvelopeReceiptRefusalReason::ChannelRoleMismatch {
-                member: EnvelopeIdentifier::MlKem1024,
-                expected_role: EnvelopeChannelRole::PairwiseDevicePairing,
-                received_role: EnvelopeChannelRole::RecipientDelivery,
-            },
-            "envelope member `ml_kem_1024` expects channel role `pairwise_device_pairing`, received `recipient_delivery`",
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:KeyGenerationSeed",
+            EnvelopeSlotFormMismatch::KeyGenerationSeed(seed_secret),
+            EnvelopeInputSlot::KeyGenerationSeed,
+            EnvelopeSlotFormDescriptor::Secret(seed_secret),
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:OperationMismatch",
-            EnvelopeReceiptRefusalReason::OperationMismatch {
-                expected_operation: EnvelopeOperation::Wrap,
-                received_operation: EnvelopeOperation::Unwrap,
-            },
-            "expected envelope operation `wrap`, received `unwrap`",
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:CompatibilitySuite",
+            EnvelopeSlotFormMismatch::CompatibilitySuite(
+                CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
+            ),
+            EnvelopeInputSlot::CompatibilitySuite,
+            EnvelopeSlotFormDescriptor::CompatibilitySuiteId(
+                CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
+            ),
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:DisallowedCredentialForm",
-            EnvelopeReceiptRefusalReason::DisallowedCredentialForm {
-                member: EnvelopeIdentifier::MlweCat5,
-                credential_form: CredentialForm::C12MpCat3Asset,
-            },
-            "envelope member `mlwe_cat5` refuses credential form `c12_mp_cat3_asset`",
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:RecipientPrincipal",
+            EnvelopeSlotFormMismatch::RecipientPrincipal(PrincipalIdFormDescriptor::EvmBytes20),
+            EnvelopeInputSlot::RecipientPrincipal,
+            EnvelopeSlotFormDescriptor::PrincipalId(PrincipalIdFormDescriptor::EvmBytes20),
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:DisallowedPairwiseKemId",
-            EnvelopeReceiptRefusalReason::DisallowedPairwiseKemId {
-                member: EnvelopeIdentifier::MlKem1024,
-                hpke_kem_id: PairwiseHpkeKemId::HybridMlKem1024P384,
-            },
-            "envelope member `ml_kem_1024` refuses pairwise HPKE KEM `ml_kem_1024_p384`",
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:SignerKeyCommitment",
+            EnvelopeSlotFormMismatch::SignerKeyCommitment(
+                HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
+            ),
+            EnvelopeInputSlot::SignerKeyCommitment,
+            EnvelopeSlotFormDescriptor::HandshakeKeyCommitment(
+                HandshakeKeyCommitmentFormDescriptor::LaunchStageHandshake,
+            ),
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:DisallowedWrapCommitMode",
-            EnvelopeReceiptRefusalReason::DisallowedWrapCommitMode {
-                member: EnvelopeIdentifier::DualMlweElgamalBls12_381,
-                commit_mode: SingleUseCommitMode::HolderAssistedGrantEmission,
-                wrap_coins_scope: SingleUseScope::EntitlementScope,
-            },
-            "envelope member `dual_mlwe_elgamal_bls12_381` refuses wrap commit mode `holder_assisted_grant_emission` for scope `entitlement_scope`",
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:RootPqAnchor",
+            EnvelopeSlotFormMismatch::RootPqAnchor(
+                PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+            ),
+            EnvelopeInputSlot::RootPqAnchor,
+            EnvelopeSlotFormDescriptor::PqKeyCommitment(
+                PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+            ),
         ),
         (
-            "BRANCH-RECEIPT-REASON-PLAN-OR-CHANNEL-VIOLATION:UnsupportedKeyOnlyResume",
-            EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume {
-                operation: EnvelopeOperation::Wrap,
-            },
-            "stateless envelope operation `wrap` refuses key-only idempotency resume",
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:ReaderPqAnchor",
+            EnvelopeSlotFormMismatch::ReaderPqAnchor(
+                PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+            ),
+            EnvelopeInputSlot::ReaderPqAnchor,
+            EnvelopeSlotFormDescriptor::PqKeyCommitment(
+                PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+            ),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:RecipientPublicKey",
+            EnvelopeSlotFormMismatch::RecipientPublicKey(
+                EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient,
+            ),
+            EnvelopeInputSlot::RecipientPublicKey,
+            EnvelopeSlotFormDescriptor::EnvelopePublicKey(
+                EnvelopePublicKeyFormDescriptor::ElGamalBn254Recipient,
+            ),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:RecipientSecretKey",
+            EnvelopeSlotFormMismatch::RecipientSecretKey(
+                EnvelopeSecretKeyFormDescriptor::MlKem1024PairwiseEphemeral,
+            ),
+            EnvelopeInputSlot::RecipientSecretKey,
+            EnvelopeSlotFormDescriptor::EnvelopeSecretKey(
+                EnvelopeSecretKeyFormDescriptor::MlKem1024PairwiseEphemeral,
+            ),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:PopStatement",
+            EnvelopeSlotFormMismatch::PopStatement(
+                PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+            ),
+            EnvelopeInputSlot::PopStatement,
+            EnvelopeSlotFormDescriptor::PopStatement(
+                PopStatementFormDescriptor::MlweCat5T1ShortKeyPop,
+            ),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:ParameterSetDigest",
+            EnvelopeSlotFormMismatch::ParameterSetDigest(
+                ParameterSetDigestFormDescriptor::CanonicalBytes64,
+            ),
+            EnvelopeInputSlot::ParameterSetDigest,
+            EnvelopeSlotFormDescriptor::ParameterSetDigest(
+                ParameterSetDigestFormDescriptor::CanonicalBytes64,
+            ),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:CredentialPayload",
+            EnvelopeSlotFormMismatch::CredentialPayload(
+                CredentialProductFormDescriptor::C12MpCat3Asset,
+            ),
+            EnvelopeInputSlot::CredentialPayload,
+            EnvelopeSlotFormDescriptor::CredentialProduct(
+                CredentialProductFormDescriptor::C12MpCat3Asset,
+            ),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:PairwiseSecretsPayload",
+            EnvelopeSlotFormMismatch::PairwiseSecretsPayload(pairwise_secret),
+            EnvelopeInputSlot::PairwiseSecretsPayload,
+            EnvelopeSlotFormDescriptor::Secret(pairwise_secret),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:WrapCoins::WrapCoins",
+            EnvelopeSlotFormMismatch::WrapCoins(EnvelopeWrapCoinsSlotForm::WrapCoins(
+                WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+            )),
+            EnvelopeInputSlot::WrapCoins,
+            EnvelopeSlotFormDescriptor::WrapCoins(
+                WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+            ),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:WrapCoins::SingleUse",
+            EnvelopeSlotFormMismatch::WrapCoins(EnvelopeWrapCoinsSlotForm::SingleUse(
+                single_use_form,
+            )),
+            EnvelopeInputSlot::WrapCoins,
+            EnvelopeSlotFormDescriptor::SingleUse(single_use_form),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:WrapCoins::CommitMode",
+            EnvelopeSlotFormMismatch::WrapCoins(EnvelopeWrapCoinsSlotForm::CommitMode(
+                SingleUseCommitMode::DurableStoreCustody,
+            )),
+            EnvelopeInputSlot::WrapCoins,
+            EnvelopeSlotFormDescriptor::CommitMode(SingleUseCommitMode::DurableStoreCustody),
+        ),
+        (
+            "BRANCH-SLOT-FORM-MISMATCH-PROJECTIONS:WrappedEnvelope",
+            EnvelopeSlotFormMismatch::WrappedEnvelope(
+                EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe,
+            ),
+            EnvelopeInputSlot::WrappedEnvelope,
+            EnvelopeSlotFormDescriptor::EnvelopeProduct(
+                EnvelopeProductFormDescriptor::C12MpCat3AssetMlwe,
+            ),
         ),
     ];
 
     // Act
     // Assert
-    for (case_name, reason, expected_display) in cases {
-        assert_eq!(reason.expected_slot(), None, "{case_name}: expected_slot");
-        assert_eq!(reason.received_form(), None, "{case_name}: received_form");
-        assert_eq!(
-            reason.violated_relation(),
-            None,
-            "{case_name}: violated_relation"
+    let mut distinct_slots = BTreeSet::new();
+    for (case_name, mismatch, expected_slot, expected_form) in cases {
+        let actual_slot = mismatch.expected_slot();
+        let actual_form = mismatch.received_form();
+        distinct_slots.insert(actual_slot);
+        assert_eq!(actual_slot, expected_slot, "{case_name}: expected_slot");
+        assert_eq!(actual_form, expected_form, "{case_name}: received_form");
+        assert!(
+            actual_form.admits_input_slot(actual_slot),
+            "{case_name}: admits_input_slot"
         );
-        assert_eq!(reason.to_string(), expected_display, "{case_name}: Display");
     }
-} // receipt_refusal_reason_plan_and_channel_violations_project_none_and_format_identifiers
-
-/// Covers: CR-04, IW-05, BRANCH-REFUSAL-DETAIL-KIND-AND-DISPLAY
-/// Contract: every closed EnvelopeRefusalDetail variant maps to its matching EnvelopeRefusalKind and formats Display using closed identifiers and SettlementOutcomeEnvelope metadata without emitting raw payload bytes.
-/// Arrange: all six EnvelopeRefusalDetail variants, including a ReplayedFailure outcome carrying ASCII marker "RAW_OBSERVED_SERVICE_FACT_PAYLOAD".
-/// Act: evaluate kind() and to_string() across all six refusal-detail variants.
-/// Assert: every variant projects its exact EnvelopeRefusalKind, matches its expected Display summary, and omits the raw observed-fact payload marker.
-#[test]
-fn refusal_details_project_refusal_kinds_and_format_metadata_only_summaries() {
-    // Arrange
-    let observed_settlement =
-        build_observed_service_settlement(ObservedServiceSettlementConstructorParamsOverrides {
-            fact_kind: Some(ObservedSettlementFactKind::NoEffectObserved),
-            observed_at_unix_millis: Some(1_700_000_008_000),
-            observed_fact_bytes: Some(b"RAW_OBSERVED_SERVICE_FACT_PAYLOAD".to_vec()),
-        });
-    let outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            record_version: Some(SettlementOutcomeRecordVersion::V1),
-            fencing_token: Some(build_fencing_token(
-                FencingTokenConstructorParamsOverrides { sequence: Some(7) },
-            )),
-            settled_at_unix_millis: Some(1_700_000_009_000),
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                observed_settlement,
-            )),
-        });
-    let cases = [
-        (
-            EnvelopeRefusalDetail::ReceiptFormRefusal {
-                reason: EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume {
-                    operation: EnvelopeOperation::Wrap,
-                },
-            },
-            EnvelopeRefusalKind::ReceiptFormRefusal,
-            "receipt_form_refusal: stateless envelope operation `wrap` refuses key-only idempotency resume",
-        ),
-        (
-            EnvelopeRefusalDetail::UnselectedIdentifier {
-                identifier: EnvelopeIdentifier::MlKem1024P384,
-            },
-            EnvelopeRefusalKind::UnselectedIdentifier,
-            "unselected_identifier: `ml_kem_1024_p384`",
-        ),
-        (
-            EnvelopeRefusalDetail::ReplayedFailure { outcome },
-            EnvelopeRefusalKind::ReplayedFailure,
-            "replayed_failure: version=v1 kind=observed_service_settlement fencing_sequence=7 settled_at_unix_millis=1700000009000",
-        ),
-        (
-            EnvelopeRefusalDetail::LiveLeaseConflict,
-            EnvelopeRefusalKind::LiveLeaseConflict,
-            "live_lease_conflict",
-        ),
-        (
-            EnvelopeRefusalDetail::KeyPayloadMismatch,
-            EnvelopeRefusalKind::KeyPayloadMismatch,
-            "key_payload_mismatch",
-        ),
-        (
-            EnvelopeRefusalDetail::AlreadyClaimedSingleUseOutput,
-            EnvelopeRefusalKind::AlreadyClaimedSingleUseOutput,
-            "already_claimed_single_use_output",
-        ),
-    ];
-
-    // Act
-    // Assert
-    for (detail, expected_kind, expected_display) in cases {
-        let rendered = detail.to_string();
-        assert_eq!(detail.kind(), expected_kind);
-        assert_eq!(rendered, expected_display);
-        assert!(!rendered.contains("RAW_OBSERVED_SERVICE_FACT_PAYLOAD"));
-    }
-} // refusal_details_project_refusal_kinds_and_format_metadata_only_summaries
+    assert_eq!(distinct_slots, BTreeSet::from(EnvelopeInputSlot::ALL));
+} // slot_form_mismatches_project_expected_slots_and_domain_admitted_received_forms

@@ -17,15 +17,14 @@ use protocol_products::envelope_and_pop_forms::{
 };
 
 use crate::declaration::{
-    EnvelopeIdentifier, EnvelopeInputSlot, EnvelopeOperation, MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES,
+    EnvelopeIdentifier, EnvelopeOperation, MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES,
     PairwiseWrapPlanParamsOverrides, build_pairwise_wrap_plan_params,
 };
 use crate::error::{
-    EnvelopeCauseKind, EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause,
-    EnvelopeErrorConstructorParams, EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail,
-    EnvelopeRefusalKind, EnvelopeSlotFormDescriptor, EnvelopeUnconsumedSingleUseInputs,
-    SampleEnvelopeMemberError, SampleEnvelopeMemberErrorOverrides,
-    build_sample_envelope_member_error,
+    EnvelopeCauseKind, EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams,
+    EnvelopeReceiptRefusalReason, EnvelopeRefusalKind, EnvelopeSlotFormMismatch,
+    EnvelopeUnconsumedSingleUseInputs, SampleEnvelopeMemberError,
+    SampleEnvelopeMemberErrorOverrides, build_sample_envelope_member_error,
 };
 
 use super::test_dispatch_and_recovery::{
@@ -71,65 +70,62 @@ fn wrap_pre_effect_refusals_preserve_move_only_wrap_coins_and_downcast_opaque_me
         )),
     });
 
-    let expected_cross_cat_err = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-        disposition: EnvelopeDisposition::ValueRefusal,
-        cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReceiptFormRefusal {
+    let expected_cross_cat_err = EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+        cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
             reason: EnvelopeReceiptRefusalReason::DisallowedCredentialForm {
                 member: EnvelopeIdentifier::MlweCat5,
                 credential_form: CredentialForm::C12MpCat3Asset,
             },
-        }),
+        },
         unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
             build_wrap_coins_product(WrapCoinsProductConstructorParamsOverrides {
                 form_descriptor: Some(WrapCoinsFormDescriptor::C12MpCat5AssetMlwe),
                 view: None,
             }),
         ),
-    })
-    .expect("valid expected cross-category error");
-    let expected_holder_seed_err = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-        disposition: EnvelopeDisposition::ValueRefusal,
-        cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReceiptFormRefusal {
-            reason: EnvelopeReceiptRefusalReason::SlotFormMismatch {
-                expected_slot: EnvelopeInputSlot::PairwiseSecretsPayload,
-                received_form: EnvelopeSlotFormDescriptor::Secret(holder_seed_bundle_form),
-                violated_relation: None,
+    });
+    let expected_holder_seed_err =
+        EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+            cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
+                reason: EnvelopeReceiptRefusalReason::SlotFormMismatch {
+                    mismatch: EnvelopeSlotFormMismatch::PairwiseSecretsPayload(
+                        holder_seed_bundle_form,
+                    ),
+                    violated_relation: None,
+                },
             },
-        }),
-        unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
-            build_wrap_coins_product(WrapCoinsProductConstructorParamsOverrides {
-                form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
-                view: None,
-            }),
-        ),
-    })
-    .expect("valid expected HolderSeed wrap error");
+            unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
+                build_wrap_coins_product(WrapCoinsProductConstructorParamsOverrides {
+                    form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
+                    view: None,
+                }),
+            ),
+        });
     let expected_member_source =
         build_sample_envelope_member_error(SampleEnvelopeMemberErrorOverrides {
             member: Some(EnvelopeIdentifier::MlKem1024),
             operation: Some(EnvelopeOperation::Wrap),
         });
-    let expected_member_wrap_err = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-        disposition: EnvelopeDisposition::ValueRefusal,
-        cause: EnvelopeErrorCause::from_member_error(expected_member_source.clone()),
-        unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
-            build_wrap_coins_product(WrapCoinsProductConstructorParamsOverrides {
-                form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
-                view: None,
-            }),
-        ),
-    })
-    .expect("valid expected member wrap error");
-    let expected_resume_err = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-        disposition: EnvelopeDisposition::ValueRefusal,
-        cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReceiptFormRefusal {
+    let expected_member_wrap_err =
+        EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+            cause: EnvelopeInfallibleErrorCause::MemberSource(Box::new(
+                expected_member_source.clone(),
+            )),
+            unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
+                build_wrap_coins_product(WrapCoinsProductConstructorParamsOverrides {
+                    form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
+                    view: None,
+                }),
+            ),
+        });
+    let expected_resume_err = EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+        cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
             reason: EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume {
                 operation: EnvelopeOperation::Wrap,
             },
-        }),
+        },
         unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
-    })
-    .expect("valid expected ResumeByKey wrap error");
+    });
 
     // Act
     let cross_cat_err = assert_send_future_and_poll_two_step(dyn_recipient.wrap(

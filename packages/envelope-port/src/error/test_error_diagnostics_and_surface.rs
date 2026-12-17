@@ -4,7 +4,6 @@
 
 use std::error::Error;
 
-use boundary_wrappers::idempotency_primitives::SettlementOutcomeKind;
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
@@ -15,18 +14,18 @@ use protocol_products::envelope_and_pop_forms::{
     build_ml_kem_1024_pairwise_wrap_coins_view, build_wrap_coins_product,
 };
 
-use crate::declaration::{EnvelopeIdentifier, EnvelopeInputSlot, EnvelopeOperation};
+use crate::declaration::{EnvelopeIdentifier, EnvelopeOperation};
 
 use super::{
     EnvelopeDisposition, EnvelopeErrorCause, EnvelopeErrorConstructionErrorOverrides,
     EnvelopeErrorConstructorParamsOverrides, EnvelopeErrorDomain, EnvelopeErrorValidationFailure,
-    EnvelopeRefusalDetail, EnvelopeSlotFormKind, EnvelopeUnconsumedSingleUseInputs,
-    SampleEnvelopeMemberError, SampleEnvelopeMemberErrorOverrides, build_envelope_error,
+    EnvelopeRefusalDetail, EnvelopeUnconsumedSingleUseInputs, SampleEnvelopeMemberError,
+    SampleEnvelopeMemberErrorOverrides, build_envelope_error,
     build_envelope_error_construction_error, build_populated_envelope_unconsumed_single_use_inputs,
     build_sample_envelope_member_error,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-ERROR-OUTER-EQUALITY
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-OUTER-EQUALITY
 /// Contract: outer PartialEq on EnvelopeError and EnvelopeErrorParts compares disposition, outer cause, and unconsumed_wrap_coins_form() without comparing opaque member sources or private secret bytes.
 /// Arrange: EnvelopeError and EnvelopeErrorParts pairs sharing disposition, MemberSource arm presence, and WrapCoinsFormDescriptor while differing in inner member error and secret coin bytes, alongside pairs differing in disposition, cause, or wrap_coins_form.
 /// Act: evaluate PartialEq across matching and differing EnvelopeError and EnvelopeErrorParts pairs.
@@ -88,6 +87,18 @@ fn envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_c
         )),
         ..EnvelopeErrorConstructorParamsOverrides::default()
     });
+    let err_diff_cause = build_envelope_error(EnvelopeErrorConstructorParamsOverrides {
+        disposition: Some(EnvelopeDisposition::ValueRefusal),
+        cause: Some(EnvelopeErrorCause::RefusalDetail(
+            EnvelopeRefusalDetail::LiveLeaseConflict,
+        )),
+        unconsumed_single_use_inputs: Some(build_populated_envelope_unconsumed_single_use_inputs(
+            WrapCoinsProductConstructorParamsOverrides {
+                form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
+                ..WrapCoinsProductConstructorParamsOverrides::default()
+            },
+        )),
+    });
     let err_diff_form = build_envelope_error(EnvelopeErrorConstructorParamsOverrides {
         disposition: Some(EnvelopeDisposition::ValueRefusal),
         ..EnvelopeErrorConstructorParamsOverrides::default()
@@ -97,20 +108,25 @@ fn envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_c
     // Assert
     assert_eq!(err_a, err_b);
     assert_ne!(err_a, err_diff_disp);
+    assert_ne!(err_a, err_diff_cause);
     assert_ne!(err_a, err_diff_form);
 
     let parts_a = err_a.into_parts();
     let parts_b = err_b.into_parts();
-    let parts_diff = err_diff_form.into_parts();
+    let parts_diff_disp = err_diff_disp.into_parts();
+    let parts_diff_cause = err_diff_cause.into_parts();
+    let parts_diff_form = err_diff_form.into_parts();
     assert_eq!(parts_a, parts_b);
-    assert_ne!(parts_a, parts_diff);
+    assert_ne!(parts_a, parts_diff_disp);
+    assert_ne!(parts_a, parts_diff_cause);
+    assert_ne!(parts_a, parts_diff_form);
 } // envelope_error_and_parts_outer_equality_compares_disposition_cause_and_wrap_coins_form
 
-/// Covers: CR-04, IW-05, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-STD-SOURCE-MEMBER, BRANCH-ERROR-STD-SOURCE-NONE-ON-FAMILY-REFUSAL
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE, BRANCH-ERROR-STD-SOURCE-MEMBER, BRANCH-ERROR-STD-SOURCE-NONE-ON-FAMILY-REFUSAL
 /// Contract: EnvelopeError formats form-descriptor-only Debug and Display with zero raw secret bytes, returns Some(member_source) from Error::source on MemberSource, and returns None from Error::source on RefusalDetail.
 /// Arrange: one MemberSource EnvelopeError carrying ASCII secret marker "ENVELOPE_ERROR_WRAP_COIN_SECRET!" inside MlKem1024PairwiseSecretSync WrapCoinsProduct, and one RefusalDetail(LiveLeaseConflict) EnvelopeError with empty single-use inputs.
 /// Act: format Debug and Display and evaluate std::error::Error::source() on both EnvelopeError instances.
-/// Assert: Debug and Display contain canonical disposition and descriptor names while omitting the secret marker; Error::source downcasts to Some(&expected_member_err) on MemberSource and returns None on RefusalDetail.
+/// Assert: Debug renders disposition and unconsumed_wrap_coins_form variants and Display renders canonical disposition and descriptor names while both omit the secret marker; Error::source downcasts to Some(&expected_member_err) on MemberSource and returns None on RefusalDetail.
 #[test]
 fn envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_source() {
     // Arrange
@@ -162,7 +178,9 @@ fn envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_so
 
     // Assert
     assert!(!member_debug.contains("ENVELOPE_ERROR_WRAP_COIN_SECRET!"));
+    assert!(member_debug.contains("ValueRefusal"));
     assert!(member_debug.contains("unconsumed_wrap_coins_form"));
+    assert!(member_debug.contains("MlKem1024PairwiseSecretSync"));
     assert!(!member_display.contains("ENVELOPE_ERROR_WRAP_COIN_SECRET!"));
     assert_eq!(
         member_display,
@@ -176,11 +194,11 @@ fn envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_so
     assert!(refusal_std_source.is_none());
 } // envelope_error_formats_secret_free_debug_and_display_and_exposes_std_error_source
 
-/// Covers: CR-04, IW-05, BRANCH-VALIDATION-AND-CONSTRUCTION-ERROR-SURFACE
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-VALIDATION-AND-CONSTRUCTION-ERROR-SURFACE
 /// Contract: EnvelopeErrorValidationFailure formats canonical spellings and returns None from Error::source, while EnvelopeErrorConstructionError exposes reason(), Error::source(), outer PartialEq, secret-free Debug/Display, and single-use move recovery.
-/// Arrange: all six EnvelopeErrorValidationFailure variants plus populated and empty EnvelopeErrorConstructionError instances carrying ASCII secret marker "CONSTRUCTION_ERR_COIN_SECRET_32!".
-/// Act: format Display and query Error::source on every validation failure, and inspect reason(), has_unconsumed_single_use_inputs(), unconsumed_wrap_coins_form(), Error::source(), outer equality, Debug/Display, and into_unconsumed_wrap_coins() on construction errors.
-/// Assert: all six validation failures render canonical names with None source; construction error borrows reason via reason() and Error::source(), projects single-use presence and WrapCoinsFormDescriptor across populated and empty instances, omits the secret marker in Debug/Display with canonical Display output, satisfies outer equality and inequality, and returns the intact WrapCoinsProduct by move with constant-time content equality.
+/// Arrange: all four EnvelopeErrorValidationFailure variants plus populated and empty EnvelopeErrorConstructionError instances carrying ASCII secret marker "CONSTRUCTION_ERR_COIN_SECRET_32!".
+/// Act: format Display and query Error::source on every validation failure, and inspect reason(), has_unconsumed_single_use_inputs(), unconsumed_wrap_coins_form(), Error::source(), outer equality across reason and form variations, Debug/Display, into_unconsumed_single_use_inputs(), and into_unconsumed_wrap_coins() on construction errors.
+/// Assert: all four validation failures render canonical names with None source; construction error borrows reason via reason() and Error::source(), projects single-use presence and WrapCoinsFormDescriptor across populated and empty instances, omits the secret marker in Debug/Display with canonical Display output, satisfies outer equality and single-field reason/form inequalities, and returns intact EnvelopeUnconsumedSingleUseInputs and WrapCoinsProduct values by move with constant-time content equality.
 #[test]
 fn validation_failure_and_construction_error_expose_secret_free_diagnostics_equality_and_recovery()
 {
@@ -213,19 +231,6 @@ fn validation_failure_and_construction_error_expose_secret_free_diagnostics_equa
                 wrap_coins_form: WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
             },
             "replayed failure under disposition `value_refusal` forbids carrying unconsumed single-use wrap coins `wrap_coins_ml_kem_1024_pairwise_secret_sync`",
-        ),
-        (
-            EnvelopeErrorValidationFailure::ReplayedFailureRequiresObservedSettlement {
-                actual_kind: SettlementOutcomeKind::OutputProducts,
-            },
-            "replayed failure requires observed service settlement record, got `output_products`",
-        ),
-        (
-            EnvelopeErrorValidationFailure::SlotFormDomainMismatch {
-                expected_slot: EnvelopeInputSlot::RecipientPublicKey,
-                received_form_kind: EnvelopeSlotFormKind::Secret,
-            },
-            "input slot `recipient_public_key` does not admit slot form domain `secret`",
         ),
     ];
     let secret = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
@@ -285,6 +290,28 @@ fn validation_failure_and_construction_error_expose_secret_free_diagnostics_equa
                 ),
             ),
         });
+    let diff_reason_same_form_err =
+        build_envelope_error_construction_error(EnvelopeErrorConstructionErrorOverrides {
+            reason: Some(
+                EnvelopeErrorValidationFailure::UnconsumedSingleUseDisallowedOnReplayedFailure {
+                    disposition: EnvelopeDisposition::ValueRefusal,
+                    wrap_coins_form: WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+                },
+            ),
+            unconsumed_single_use_inputs: Some(
+                build_populated_envelope_unconsumed_single_use_inputs(
+                    WrapCoinsProductConstructorParamsOverrides {
+                        form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
+                        ..WrapCoinsProductConstructorParamsOverrides::default()
+                    },
+                ),
+            ),
+        });
+    let same_reason_diff_form_err =
+        build_envelope_error_construction_error(EnvelopeErrorConstructionErrorOverrides {
+            reason: Some(expected_reason.clone()),
+            unconsumed_single_use_inputs: Some(EnvelopeUnconsumedSingleUseInputs::empty()),
+        });
     let empty_err =
         build_envelope_error_construction_error(EnvelopeErrorConstructionErrorOverrides {
             unconsumed_single_use_inputs: Some(EnvelopeUnconsumedSingleUseInputs::empty()),
@@ -312,6 +339,8 @@ fn validation_failure_and_construction_error_expose_secret_free_diagnostics_equa
     );
     assert_eq!(std_source, Some(&expected_reason));
     assert_eq!(populated_err, outer_equal_populated_err);
+    assert_ne!(populated_err, diff_reason_same_form_err);
+    assert_ne!(populated_err, same_reason_diff_form_err);
     assert_ne!(populated_err, empty_err);
     assert!(!populated_debug.contains("CONSTRUCTION_ERR_COIN_SECRET_32!"));
     assert!(!populated_display.contains("CONSTRUCTION_ERR_COIN_SECRET_32!"));
@@ -323,7 +352,17 @@ fn validation_failure_and_construction_error_expose_secret_free_diagnostics_equa
     assert_eq!(empty_err.unconsumed_wrap_coins_form(), None);
     assert_eq!(
         empty_display,
-        "envelope error construction refused: replayed failure requires observed service settlement record, got `output_products`"
+        "envelope error construction refused: unrecognized wire code `0` in envelope error domain `disposition`"
+    );
+    let recovered_bundle = outer_equal_populated_err.into_unconsumed_single_use_inputs();
+    assert_eq!(
+        recovered_bundle,
+        build_populated_envelope_unconsumed_single_use_inputs(
+            WrapCoinsProductConstructorParamsOverrides {
+                form_descriptor: Some(WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync),
+                ..WrapCoinsProductConstructorParamsOverrides::default()
+            }
+        )
     );
     let recovered = populated_err
         .into_unconsumed_wrap_coins()

@@ -74,13 +74,12 @@ pub type EnvelopeUnwrapCallFuture<'a> =
 ///     SingleUseCommitMode, SingleUseCommitParams, SingleUseScope,
 /// };
 /// use envelope_port::declaration::{
-///     EnvelopeInputSlot, EnvelopeOperation, MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES,
-///     PairwiseHpkeKemId, PairwiseVerifyPopPlanParams, PairwiseWrapPlanParams,
-///     VerifiedPopFormDescriptor,
+///     EnvelopeOperation, MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES, PairwiseHpkeKemId,
+///     PairwiseVerifyPopPlanParams, PairwiseWrapPlanParams, VerifiedPopFormDescriptor,
 /// };
 /// use envelope_port::error::{
-///     EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause, EnvelopeErrorConstructorParams,
-///     EnvelopeReceiptRefusalReason, EnvelopeRefusalDetail, EnvelopeSlotFormDescriptor,
+///     EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams,
+///     EnvelopeReceiptRefusalReason, EnvelopeSlotFormMismatch,
 ///     EnvelopeUnconsumedSingleUseInputs,
 /// };
 /// use envelope_port::port::{
@@ -118,22 +117,12 @@ pub type EnvelopeUnwrapCallFuture<'a> =
 ///
 /// impl DocPairwisePort {
 ///     fn unsupported_err(operation: EnvelopeOperation) -> EnvelopeError {
-///         match EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-///             disposition: EnvelopeDisposition::ValueRefusal,
-///             cause: EnvelopeErrorCause::RefusalDetail(
-///                 EnvelopeRefusalDetail::ReceiptFormRefusal {
-///                     reason: EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume {
-///                         operation,
-///                     },
-///                 },
-///             ),
+///         EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+///             cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
+///                 reason: EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume { operation },
+///             },
 ///             unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
-///         }) {
-///             Ok(err) => err,
-///             Err(construction_err) => {
-///                 panic!("valid static refusal parameters: {construction_err}")
-///             }
-///         }
+///         })
 ///     }
 /// }
 ///
@@ -194,26 +183,23 @@ pub type EnvelopeUnwrapCallFuture<'a> =
 ///                         if secret_form.material_kind()
 ///                             != SecretMaterialKind::RecipientEnvelopeSecret
 ///                         {
-///                             Err(EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-///                                 disposition: EnvelopeDisposition::ValueRefusal,
-///                                 cause: EnvelopeErrorCause::RefusalDetail(
-///                                     EnvelopeRefusalDetail::ReceiptFormRefusal {
+///                             Err(EnvelopeError::new(
+///                                 EnvelopeInfallibleErrorParams::ValueRefusal {
+///                                     cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
 ///                                         reason: EnvelopeReceiptRefusalReason::SlotFormMismatch {
-///                                             expected_slot:
-///                                                 EnvelopeInputSlot::PairwiseSecretsPayload,
-///                                             received_form: EnvelopeSlotFormDescriptor::Secret(
-///                                                 secret_form,
-///                                             ),
+///                                             mismatch:
+///                                                 EnvelopeSlotFormMismatch::PairwiseSecretsPayload(
+///                                                     secret_form,
+///                                                 ),
 ///                                             violated_relation: None,
 ///                                         },
 ///                                     },
-///                                 ),
-///                                 unconsumed_single_use_inputs:
-///                                     EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
-///                                         input.wrap_coins,
-///                                     ),
-///                             })
-///                             .expect("ValueRefusal with PairwiseSecretsPayload Secret form is valid"))
+///                                     unconsumed_single_use_inputs:
+///                                         EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
+///                                             input.wrap_coins,
+///                                         ),
+///                                 },
+///                             ))
 ///                         } else {
 ///                             match input.wrap_coins.commit(SingleUseCommitParams {
 ///                                 mode: plan.commit_mode,
@@ -224,15 +210,15 @@ pub type EnvelopeUnwrapCallFuture<'a> =
 ///                                         wrap_coins_commit_receipt: receipt,
 ///                                     },
 ///                                 )),
-///                                 Err(commit_err) => Err(
-///                                     EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-///                                         disposition: EnvelopeDisposition::ValueRefusal,
-///                                         cause: EnvelopeErrorCause::from_member_error(commit_err),
+///                                 Err(commit_err) => Err(EnvelopeError::new(
+///                                     EnvelopeInfallibleErrorParams::ValueRefusal {
+///                                         cause: EnvelopeInfallibleErrorCause::MemberSource(
+///                                             Box::new(commit_err),
+///                                         ),
 ///                                         unconsumed_single_use_inputs:
 ///                                             EnvelopeUnconsumedSingleUseInputs::empty(),
-///                                     })
-///                                     .expect("ValueRefusal with opaque commit error is valid"),
-///                                 ),
+///                                     },
+///                                 )),
 ///                             }
 ///                         }
 ///                     }
@@ -361,19 +347,19 @@ pub type EnvelopeUnwrapCallFuture<'a> =
 ///     form_descriptor: disallowed_holder_seed_form,
 ///     secret_bytes: vec![0xAA_u8; MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES],
 /// })?;
-/// let expected_refusal_err = EnvelopeError::try_new(EnvelopeErrorConstructorParams {
-///     disposition: EnvelopeDisposition::ValueRefusal,
-///     cause: EnvelopeErrorCause::RefusalDetail(EnvelopeRefusalDetail::ReceiptFormRefusal {
+/// let expected_refusal_err = EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+///     cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
 ///         reason: EnvelopeReceiptRefusalReason::SlotFormMismatch {
-///             expected_slot: EnvelopeInputSlot::PairwiseSecretsPayload,
-///             received_form: EnvelopeSlotFormDescriptor::Secret(disallowed_holder_seed_form),
+///             mismatch: EnvelopeSlotFormMismatch::PairwiseSecretsPayload(
+///                 disallowed_holder_seed_form,
+///             ),
 ///             violated_relation: None,
 ///         },
-///     }),
+///     },
 ///     unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
 ///         expected_unconsumed_coins,
 ///     ),
-/// })?;
+/// });
 /// let admitted_envelope_secrets = SecretWrapper::try_new(SecretWrapperConstructorParams {
 ///     form_descriptor: SecretFormDescriptor::RecipientEnvelopeSecret {
 ///         declared_byte_length: MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES,

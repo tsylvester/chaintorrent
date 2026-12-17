@@ -22,7 +22,7 @@ use super::{
     build_populated_envelope_unconsumed_single_use_inputs, build_sample_envelope_member_error,
 };
 
-/// Covers: CR-04, IW-05, BRANCH-CAUSE-MEMBER-SOURCE
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-CAUSE-MEMBER-SOURCE
 /// Contract: EnvelopeErrorCause::from_member_error boxes a concrete member error with unique ownership, projects MemberSource and Some(member_source), returns None for refusal accessors, and formats member_source ahead of the inner Display text.
 /// Arrange: build a SampleEnvelopeMemberError for MlweCat5 during Wrap.
 /// Act: wrap via EnvelopeErrorCause::from_member_error and query cause_kind(), member_source(), refusal_detail(), refusal_kind(), and to_string().
@@ -53,7 +53,7 @@ fn error_cause_member_source_boxes_typed_error_projects_kind_and_formats_display
     );
 } // error_cause_member_source_boxes_typed_error_projects_kind_and_formats_display
 
-/// Covers: CR-04, IW-05, BRANCH-CAUSE-FAMILY-REFUSAL
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-CAUSE-FAMILY-REFUSAL
 /// Contract: EnvelopeErrorCause::RefusalDetail projects FamilyRefusal, None for member_source, Some(detail), Some(detail.kind()), and delegates Display directly to EnvelopeRefusalDetail::fmt.
 /// Arrange: construct EnvelopeErrorCause::RefusalDetail carrying UnselectedIdentifier(MlKem1024).
 /// Act: query cause_kind(), member_source(), refusal_detail(), refusal_kind(), and to_string().
@@ -84,7 +84,7 @@ fn error_cause_refusal_detail_projects_family_refusal_and_delegates_display() {
     assert_eq!(rendered, "unselected_identifier: `ml_kem_1024`");
 } // error_cause_refusal_detail_projects_family_refusal_and_delegates_display
 
-/// Covers: CR-04, IW-05, BRANCH-CAUSE-DOWNCAST-MATCH, BRANCH-CAUSE-DOWNCAST-MISMATCH-OR-REFUSAL
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-CAUSE-DOWNCAST-MATCH, BRANCH-CAUSE-DOWNCAST-MISMATCH-OR-REFUSAL
 /// Contract: downcast_member_source_ref borrows Some(&E) when MemberSource holds runtime type E, and returns None when E does not match or when self is RefusalDetail.
 /// Arrange: one MemberSource wrapping SampleEnvelopeMemberError(MlKem1024P384, Unwrap) and one RefusalDetail(LiveLeaseConflict).
 /// Act: downcast the MemberSource as SampleEnvelopeMemberError and as EnvelopeErrorValidationFailure, and downcast the RefusalDetail as SampleEnvelopeMemberError.
@@ -111,7 +111,7 @@ fn error_cause_downcasts_matching_member_source_and_returns_none_on_mismatch_or_
     assert_eq!(from_refusal, None);
 } // error_cause_downcasts_matching_member_source_and_returns_none_on_mismatch_or_refusal
 
-/// Covers: CR-04, IW-05, BRANCH-CAUSE-OUTER-EQUALITY
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-CAUSE-OUTER-EQUALITY
 /// Contract: outer PartialEq on EnvelopeErrorCause matches any two MemberSource arms regardless of opaque inner payload, compares RefusalDetail arms by value, and returns false across differing arms.
 /// Arrange: two MemberSource causes carrying distinct concrete error types, two equal RefusalDetail causes, and a third distinct RefusalDetail cause.
 /// Act: compare pairs across (MemberSource, MemberSource), matching and non-matching (RefusalDetail, RefusalDetail), and mixed arms.
@@ -143,7 +143,7 @@ fn error_cause_outer_equality_matches_member_source_arm_presence_and_compares_re
     assert_ne!(refusal_a1, first_member);
 } // error_cause_outer_equality_matches_member_source_arm_presence_and_compares_refusal_details
 
-/// Covers: CR-04, IW-05, BRANCH-UNCONSUMED-INPUTS-INSPECT-AND-EXTRACT
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-UNCONSUMED-INPUTS-INSPECT-AND-EXTRACT
 /// Contract: EnvelopeUnconsumedSingleUseInputs::empty and from_wrap_coins expose non-consuming presence and form-descriptor checks, render form-descriptor-only Debug and Display, and return the intact WrapCoinsProduct by move on into_wrap_coins.
 /// Arrange: an empty EnvelopeUnconsumedSingleUseInputs and a populated bundle carrying Q17g MlKem1024PairwiseSecretSync hedged coin m with ASCII marker "UNCONSUMED_WRAP_COINS_SECRET_32!".
 /// Act: inspect has_any() and wrap_coins_form(), format Debug and Display on both bundles, and extract WrapCoinsProduct by move via into_wrap_coins().
@@ -218,7 +218,7 @@ fn unconsumed_single_use_inputs_inspect_extract_and_format_without_secret_leakag
     assert_eq!(extracted_populated, Some(expected_coins));
 } // unconsumed_single_use_inputs_inspect_extract_and_format_without_secret_leakage
 
-/// Covers: CR-04, IW-05, BRANCH-UNCONSUMED-INPUTS-TEST-EQUALITY
+/// Covers: CR-04@v2, IW-05@v2, BRANCH-UNCONSUMED-INPUTS-TEST-EQUALITY
 /// Contract: under test and test-support configurations, EnvelopeUnconsumedSingleUseInputs::eq compares both form descriptor and secret content in constant time.
 /// Arrange: two empty bundles, two identically populated MlKem1024PairwiseSecretSync bundles, one MlKem1024PairwiseSecretSync bundle differing in secret coin bytes, and one recipient C12MpCat5AssetMlwe bundle.
 /// Act: compare empty-vs-empty, matching populated, same-form different-secret, different-form, and empty-vs-populated bundles.

@@ -2,7 +2,6 @@
 
 #![allow(clippy::expect_used)]
 
-use boundary_wrappers::idempotency_primitives::SettlementOutcomeKind;
 use protocol_products::envelope_and_pop_forms::{
     WrapCoinsProduct, WrapCoinsProductConstructorParamsOverrides, build_wrap_coins_product,
 };
@@ -11,8 +10,8 @@ use crate::declaration::{EnvelopeIdentifier, EnvelopeOperation};
 
 use super::interface::{
     EnvelopeDisposition, EnvelopeError, EnvelopeErrorCause, EnvelopeErrorConstructionError,
-    EnvelopeErrorConstructorParams, EnvelopeErrorParts, EnvelopeErrorValidationFailure,
-    EnvelopeUnconsumedSingleUseInputs,
+    EnvelopeErrorConstructorParams, EnvelopeErrorDomain, EnvelopeErrorParts,
+    EnvelopeErrorValidationFailure, EnvelopeUnconsumedSingleUseInputs,
 };
 
 /// Deterministic sample concrete member error used to verify [`EnvelopeErrorCause::MemberSource`] boxing and reference downcasting.
@@ -184,8 +183,9 @@ pub fn build_envelope_error_construction_error(
                         wrap_coins_form,
                     }
                 }
-                None => EnvelopeErrorValidationFailure::ReplayedFailureRequiresObservedSettlement {
-                    actual_kind: SettlementOutcomeKind::OutputProducts,
+                None => EnvelopeErrorValidationFailure::UnknownWireCode {
+                    domain: EnvelopeErrorDomain::Disposition,
+                    wire_code: 0,
                 },
             });
     EnvelopeErrorConstructionError {
