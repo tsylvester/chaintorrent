@@ -1,62 +1,94 @@
-   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-transport-port-acceptance\packages\transport-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 17s
-     Running unittests src\lib.rs (.agent\worktrees\impl-transport-port-acceptance\target\debug\deps\transport_port-c58b753c267f2cb5.exe)
+   Compiling at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-at-rest-cipher-port\packages\at-rest-cipher-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 26s
+     Running unittests src\lib.rs (.agent\worktrees\impl-at-rest-cipher-port\target\debug\deps\at_rest_cipher_port-d5a4bff590c0ebb0.exe)
 
-running 40 tests
-test acceptance::test::closed_acceptance_identifiers_refuse_unknown_spellings_and_unmapped_wire_codes ... ok
-test acceptance::test::closed_acceptance_identifiers_project_spellings_and_nonzero_wire_codes_and_round_trip ... ok
-test acceptance::test::provenance_token_refuses_zero_lineage_id_and_admits_nonzero_lineages ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_unsupported_saga_execution_scopes ... ok
-test declaration::test::closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_stage_plan_params_disallowed_by_holder_scope ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_stage_plan_params_not_accepted_by_member_declaration ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes ... ok
-test acceptance::test_provenance_and_admitted::accept_transport_composition_refuses_provenance_shape_presence_and_relation_violations ... ok
-test acceptance::test_provenance_and_admitted::accept_transport_composition_admits_pre_fold_and_receipt_compositions_across_all_operations ... ok
-test acceptance::test_refusal_fmt::composition_refusal_formats_secret_free_diagnostics_and_exposes_no_nested_source ... ok
-test acceptance::test_slots_and_provenance::accept_transport_composition_refuses_slot_form_and_coverage_mismatches ... ok
-test acceptance::test_slots_and_provenance::accept_transport_composition_refuses_missing_unexpected_and_empty_input_slots ... ok
-test declaration::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_envelope_and_object_target_form_mismatches ... ok
-test declaration::test_declaration_and_error::stage_plan_params_refuse_invalid_peer_dial_policies_and_project_deterministic_forms ... ok
-test declaration::test_declaration_and_error::holder_scope_refuses_empty_unfiltered_or_inconsistent_sets_and_enforces_non_widening_authority ... ok
-test declaration::test_declaration_and_error::transport_declaration_enforces_cohesive_operations_complete_slot_relations_and_capability_sets ... ok
-test declaration::test_forms_and_order::output_form_descriptors_project_input_slot_and_stage_plan_field_inheritance ... ok
-test acceptance::test::closed_sets_provenance_bundles_and_acceptance_records_order_deterministically ... ok
-test declaration::test_forms_and_order::form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_combinations ... ok
-test declaration::test_error::transport_declaration_error_formats_secret_free_diagnostics_and_exposes_delegated_sources ... ok
-test declaration::test_forms_and_order::closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_types ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_admits_ciphertext_sidecar_and_root_scoped_targets_and_projects_views ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_refuses_extents_above_u64_ceiling_and_oversized_piece_widths ... ok
-test declaration::test_envelopes_and_outputs::piece_acquisition_envelope_refuses_mismatched_form_unfiltered_policy_and_invalid_locator_sets ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_refuses_mismatched_receipt_form_and_identity_kind ... ok
-test declaration::test_batches_and_translation::transport_locator_translation_product_enforces_form_decode_and_target_identity_binding ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_propagates_malformed_identity_merkle_root_and_geometry_product_refusals ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_empty_and_oversized_slice_vectors ... ok
-test declaration::test_acquisition_and_seeding::piece_acquisition_envelope_enforces_resumable_selection_candidate_peer_deduplication_and_valid_projection ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piece_index ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagreements ... ok
-test declaration::test_pieces::verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice_payloads ... ok
-test declaration::test_outputs_and_fingerprint::verified_seed_staging_output_and_family_output_enforce_progress_invariants_and_receipt_delegation ... ok
-test declaration::test_outputs_and_fingerprint::verified_piece_acquisition_output_enforces_receipt_bounds_and_request_selection_matching ... ok
-test declaration::test_acquisition_and_seeding::object_seeding_envelope_refuses_invalid_inputs_and_admits_resumed_verified_batches ... ok
-test declaration::test_envelopes_and_outputs::root_to_locator_translation_envelope_enforces_form_outboard_complete_pieces_and_relay_hints ... ok
-test declaration::test_batches_and_translation::verified_piece_batch_payload_enforces_empty_object_root_leaf_and_non_empty_batch_partitioning ... ok
-test declaration::test_outputs_and_fingerprint::unified_transfer_envelope_validates_form_delegates_receipts_and_computes_secret_safe_fingerprints ... ok
+running 70 tests
+test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_ciphertext_context_mismatch ... ok
+test acceptance::test::accept_at_rest_cipher_forms_refuses_seal_plaintext_policy_or_bounds_violations ... ok
+test acceptance::test_outcomes_and_diagnostics::accept_at_rest_cipher_forms_computes_sealed_ciphertext_forms_across_purposes ... ok
+test declaration::test::suite_purpose_target_and_context_projections_match_declared_contracts ... ok
+test declaration::test_ciphertext_and_erasure::ciphertext_round_trips_projects_payload_and_tag_and_rejects_corrupt_wire_frames ... ok
+test acceptance::test_outcomes_and_diagnostics::accept_at_rest_cipher_forms_projects_opened_plaintext_forms_across_key_modes ... ok
+test declaration::test_context::context_try_new_round_trips_all_forms_and_frames_exact_min_max_aad_transcripts ... ok
+test declaration::test_custody_subject::custody_subject_commit_after_seal_handles_multi_use_single_use_and_recoverable_refusal ... ok
+test declaration::test_descriptors::ciphertext_and_erasure_form_descriptors_resolve_validate_and_reject_purpose_mismatch ... ok
+test acceptance::test::accept_at_rest_cipher_forms_refuses_context_purpose_mismatch ... ok
+test acceptance::test::accept_at_rest_cipher_forms_refuses_inconsistent_plan_params ... ok
+test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_plaintext_exceeding_declared_ceiling_across_operations ... ok
+test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_unaccepted_context_form ... ok
+test declaration::test::closed_identifiers_map_distinct_spellings_and_admit_known_names ... ok
+test declaration::test::closed_identifiers_refuse_unknown_boundary_names ... ok
+test declaration::test_context::context_decode_receipt_refuses_form_mismatch_and_malformed_wire_frames ... ok
+test declaration::test_declaration_and_conformance::declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_and_finality ... ok
+test declaration::test_custody_subject::stage_custody_plaintext_refuses_mismatch_memory_only_and_role_violations_non_consumingly ... ok
+test acceptance::test::accept_at_rest_cipher_forms_refuses_invalid_session_key_form ... ok
+test acceptance::test::accept_at_rest_cipher_forms_refuses_operation_slot_mismatch ... ok
+test acceptance::test_outcomes_and_diagnostics::accept_at_rest_cipher_forms_computes_erasure_receipt_forms_across_purposes ... ok
+test declaration::test::closed_sets_order_strictly_by_all_wire_code_and_variant_fields ... ok
+test declaration::test_context::context_try_new_refuses_purpose_mismatch_and_upstream_principal_mismatch ... ok
+test declaration::test_declaration_and_conformance::plan_params_and_input_slot_forms_validate_and_project_accurately ... ok
+test declaration::test::closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown ... ok
+test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_unaccepted_plaintext_target_across_operations ... ok
+test declaration::test_context::context_try_new_enforces_keyring_settled_and_pairwise_domain_invariants ... ok
+test declaration::test_declaration_and_conformance::diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers ... ok
+test declaration::test_ciphertext_and_erasure::product_keyed_digest_enforces_bounds_and_folds_large_encodings_deterministically ... ok
+test declaration::test_declaration_and_conformance::proptest_strategies_and_declaration_conformance_runner_prove_valid_and_failing_paths ... ok
+test acceptance::test::accept_at_rest_cipher_forms_refuses_context_device_role_mismatch ... ok
+test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_incompatible_erasure_reason ... ok
+test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_invalid_ciphertext_descriptor ... ok
+test acceptance::test_outcomes_and_diagnostics::composition_refusal_display_formats_secret_free_canonical_identifiers_and_bounds ... ok
+test acceptance::test_outcomes_and_diagnostics::composition_refusal_error_source_delegates_solely_on_declaration_variant ... ok
+test declaration::test_ciphertext_and_erasure::ciphertext_try_new_refuses_mismatched_forms_zero_fields_and_wrong_lengths ... ok
+test declaration::test_ciphertext_and_erasure::erasure_receipt_enforces_zeroization_and_purpose_rules_and_round_trips_198_bytes ... ok
+test declaration::test_custody_subject::custody_subject_projects_all_fifteen_variant_form_descriptors ... ok
+test declaration::test_descriptors::plaintext_form_bounds_reject_zero_and_oversized_and_add_tag_bytes ... ok
+test declaration::test_custody_subject::custody_subjects_stage_and_reconstruct_across_all_seven_custody_capable_targets ... ok
+test declaration::test_descriptors::plaintext_form_descriptors_project_target_multiplicity_and_custody_classes ... ok
+test declaration::test_descriptors::plaintext_form_wire_bytes_round_trip_and_reject_non_canonical_frames ... ok
+test declaration::test_descriptors::validate_plaintext_for_context_enforces_memory_only_role_multiplicity_and_pairwise_bounds ... ok
+test declaration::test_policies::device_custody_role_enforces_memory_only_and_reader_keyring_isolation ... ok
+test error::test::closed_sets_and_recoverable_input_descriptors_order_canonically ... ok
+test error::test::dispositions_classify_recoverable_input_eligibility ... ok
+test error::test_recovery_and_traits::recoverable_input_absent_reports_none_and_preserves_error_across_split ... ok
+test error::test_error_traits::debug_and_display_render_zero_secret_bytes_and_expose_error_sources ... ok
+test error::test::refusal_detail_cause_and_recoverable_input_project_closed_kinds_and_descriptors ... ok
+test error::test::closed_error_identifiers_expose_distinct_spellings_and_admit_known_names ... ok
+test error::test::closed_error_identifiers_refuse_unknown_boundary_names_fail_closed ... ok
+test declaration::test_policies::erasure_reason_admits_only_purpose_compatible_transitions ... ok
+test error::test_error_traits::outer_and_constant_time_wrapper_equality_detects_field_and_secret_content_mismatches ... ok
+test error::test_recovery_and_traits::downcast_member_source_returns_none_for_mismatched_error_type ... ok
+test error::test_recovery_and_traits::member_source_error_inspects_metadata_and_downcasts_matching_member_error ... ok
+test declaration::test_policies::key_binding_mode_validates_session_key_presence_form_and_nonzero_bytes ... ok
+test error::test_error_traits::outer_and_constant_time_wrapper_equality_matches_equal_errors_regardless_of_opaque_source ... ok
+test error::test_recovery_and_traits::recoverable_input_present_inspects_descriptors_and_extracts_or_splits_wrappers_intact ... ok
+test error::test_try_new::try_new_refuses_empty_recoverable_input_ahead_of_cause_and_disposition ... ok
+test error::test_try_new::try_new_refuses_replayed_failure_carrying_output_products_and_preserves_unconsumed_input ... ok
+test error::test_try_new::try_new_refuses_replayed_failure_with_recoverable_input_and_returns_wrapper ... ok
+test error::test_try_new::try_new_refuses_recoverable_input_for_post_effect_and_ambiguous_dispositions ... ok
+test port::test::boundary_requests_envelopes_and_outputs_format_descriptors_without_secret_bytes ... ok
+test port::test_port_dispatch::cohesive_dyn_port_seals_opens_and_erases_custody_subjects_across_borrowed_boxed_and_shared_handles ... ok
+test port::test::erase_input_seal_output_erase_output_and_port_params_preserve_structural_equality_and_alignment ... ok
+test port::test_port_recovery::dyn_port_preserves_opaque_member_source_and_unconsumed_single_use_wrappers_on_pre_effect_refusals ... ok
+test error::test_recovery_and_traits::refusal_detail_error_projects_detail_without_member_source ... ok
+test error::test_try_new::try_new_admits_valid_member_source_refusal_detail_and_pre_effect_recoverable_inputs ... ok
+test port::test::open_input_clone_and_test_equality_discriminate_secret_and_variant_differences ... ok
+test port::test_custody_and_roles::seal_input_represents_custody_capable_and_memory_only_upstream_products_across_roles ... ok
 
-test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
 
-   Doc-tests transport_port
+   Doc-tests at_rest_cipher_port
 
-running 7 tests
-test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportPieceCoverageMode (line 48) ... ok
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectTargetForm (line 281) ... ok
-test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportProvenanceToken (line 100) ... ok
-test packages\transport-port\src\declaration\interface_declaration.rs - declaration::interface_declaration::TransportDeclaration (line 126) ... ok
-test packages\transport-port\src\declaration\interface_products.rs - declaration::interface_products::SwarmObjectTarget (line 81) ... ok
-test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportAcceptedComposition (line 246) ... ok
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectKind (line 73) ... ok
+running 9 tests
+test packages\at-rest-cipher-port\src\declaration\interface_custody_and_decl.rs - declaration::interface_custody_and_decl::AtRestCipherDeclaration (line 230) ... ok
+test packages\at-rest-cipher-port\src\error\interface.rs - error::interface::AtRestCipherError (line 246) ... ok
+test packages\at-rest-cipher-port\src\error\interface.rs - error::interface::AtRestCipherDisposition (line 39) ... ok
+test packages\at-rest-cipher-port\src\port\interface.rs - port::interface::AtRestSealInput (line 20) ... ok
+test packages\at-rest-cipher-port\src\declaration\interface_products.rs - declaration::interface_products::AtRestErasureReceiptProduct (line 461) ... ok
+test packages\at-rest-cipher-port\src\acceptance\interface.rs - acceptance::interface::AtRestCipherCompositionRefusal (line 34) ... ok
+test packages\at-rest-cipher-port\src\acceptance\mod.rs - acceptance::accept_at_rest_cipher_forms (line 132) ... ok
+test packages\at-rest-cipher-port\src\declaration\interface.rs - declaration::interface::DeviceCustodyRole (line 240) ... ok
+test packages\at-rest-cipher-port\src\port\interface.rs - port::interface::IAtRestCipherPort (line 235) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 34.43s; merged doctests compilation took 34.17s
+all doctests ran in 5.89s; merged doctests compilation took 5.70s

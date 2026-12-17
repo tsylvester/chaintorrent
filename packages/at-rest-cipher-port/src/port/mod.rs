@@ -47,3 +47,34 @@
 //!   - `Default`-deriving `<Type>Overrides` structs and `build_<type>` builders for every owned struct in this folder:
 //!     - Input and call parameter/payload builders: `AtRestSealInputOverrides`, `build_at_rest_seal_input`, `AtRestOpenInputOverrides`, `build_at_rest_open_input`, `AtRestEraseInputOverrides`, `build_at_rest_erase_input`, `AtRestCipherPortParamsOverrides`, `build_at_rest_cipher_port_params`, `AtRestCipherPayloadOverrides`, and `build_at_rest_cipher_payload`.
 //!     - Output builders: `AtRestSealOutputOverrides`, `build_at_rest_seal_output`, `AtRestOpenOutputOverrides`, `build_at_rest_open_output`, `AtRestEraseOutputOverrides`, and `build_at_rest_erase_output`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod port_traits;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_custody_and_roles;
+#[cfg(test)]
+mod test_port_dispatch;
+#[cfg(test)]
+mod test_port_harness;
+#[cfg(test)]
+mod test_port_recovery;
+
+pub use self::interface::{
+    AtRestCipherCallFuture, AtRestCipherCallReturn, AtRestCipherInput,
+    AtRestCipherInvocationEnvelope, AtRestCipherOutput, AtRestCipherPayload,
+    AtRestCipherPortParams, AtRestEraseInput, AtRestEraseOutput, AtRestOpenInput, AtRestOpenOutput,
+    AtRestSealInput, AtRestSealOutput, IAtRestCipherPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AtRestCipherPayloadOverrides, AtRestCipherPortParamsOverrides, AtRestEraseInputOverrides,
+    AtRestEraseOutputOverrides, AtRestOpenInputOverrides, AtRestOpenOutputOverrides,
+    AtRestSealInputOverrides, AtRestSealOutputOverrides, build_at_rest_cipher_payload,
+    build_at_rest_cipher_port_params, build_at_rest_erase_input, build_at_rest_erase_output,
+    build_at_rest_open_input, build_at_rest_open_output, build_at_rest_seal_input,
+    build_at_rest_seal_output,
+};
