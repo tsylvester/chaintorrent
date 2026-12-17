@@ -177,3 +177,404 @@
 //!   Decision: computes `emitted = params.declaration.emitted_verification_form()` (`SignatureVerificationFormDescriptor::for_scheme(params.declaration.scheme_id())`) and `output_inheritance = emitted.output_inheritance()` (inheriting `SchemeId` and `VerifiedKeyCommitment` from `VerifyingKey` and `LayerRole`, `ContextPolicy`, and `ReplayBinding` from `MessageTranscript` with zero signature bytes per `X33`) from declarations and plan parameters alone.
 //!   Dependency: `SignatureMemberDeclaration::emitted_verification_form`, `SignatureVerificationFormDescriptor::output_inheritance`, and `SignatureStagePlanParams` accessors from [`crate::declaration`].
 //!   Outcome: returns `Ok(SignatureAcceptedForms)` carrying `emitted_form: SignatureEmittedOutputForm::VerificationReceipt(emitted)` and `output_inheritance`.
+
+mod checks;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bindings_and_provenance;
+#[cfg(test)]
+mod test_custody_verify_and_message_refusals;
+#[cfg(test)]
+mod test_ordering_and_success;
+#[cfg(test)]
+mod test_stage_and_slot_refusals;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use protocol_products::key_commitment::SignatureSchemeId;
+
+use crate::declaration::{
+    SignatureLayerRole, SignatureOperationKind, SignatureOutputFormInheritance,
+    SigningKeyFormDescriptor,
+};
+
+use self::checks::{
+    is_protocol_binding_compatible, validate_key_provenance, validate_sign_slot_forms,
+    validate_verify_slot_forms,
+};
+
+pub use self::interface::{
+    AcceptSignatureFormsFn, SignatureAcceptanceDeps, SignatureAcceptanceParams,
+    SignatureAcceptancePayload, SignatureAcceptanceReturn, SignatureAcceptedForms,
+    SignatureCompositionRefusal, SignatureEmittedOutputForm, SignatureInputForms,
+    SignatureKeyProvenance, SignatureProtocolFormBinding, SignatureSignInputForms,
+    SignatureSigningCustodyForm, SignatureVerifyInputForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SignatureAcceptanceDepsOverrides, SignatureAcceptanceParamsOverrides,
+    SignatureAcceptancePayloadOverrides, SignatureAcceptedFormsOverrides,
+    SignatureKeyProvenanceOverrides, SignatureSignInputFormsOverrides,
+    SignatureVerifyInputFormsOverrides, build_signature_acceptance_deps,
+    build_signature_acceptance_params, build_signature_acceptance_payload,
+    build_signature_accepted_forms, build_signature_key_provenance,
+    build_signature_sign_input_forms, build_signature_verify_input_forms,
+    mock_accept_signature_forms,
+};
+
+impl SignatureSigningCustodyForm {
+    /// Projects `form.secret_form_descriptor()` into [`Self::Persistent`] custody (`CR-03`).
+    #[must_use]
+    pub const fn for_persistent_key(form: SigningKeyFormDescriptor) -> Self {
+        Self::Persistent {
+            secret_form: form.secret_form_descriptor(),
+        }
+    }
+
+    /// Projects `form.single_use_form_descriptor()` into [`Self::SingleUse`] custody (`CR-03`).
+    #[must_use]
+    pub const fn for_single_use_key(form: SigningKeyFormDescriptor) -> Self {
+        Self::SingleUse {
+            single_use_form: form.single_use_form_descriptor(),
+        }
+    }
+
+    /// Extracts the underlying [`SecretFormDescriptor`], or `None` when wrapping non-secret public single-use material.
+    #[must_use]
+    pub const fn secret_form(self) -> Option<SecretFormDescriptor> {
+        match self {
+            Self::Persistent { secret_form } => Some(secret_form),
+            Self::SingleUse { single_use_form } => single_use_form.secret_form(),
+        }
+    }
+
+    /// Extracts the [`SingleUseFormDescriptor`] on [`Self::SingleUse`], or `None` on [`Self::Persistent`].
+    #[must_use]
+    pub const fn single_use_form(self) -> Option<SingleUseFormDescriptor> {
+        match self {
+            Self::Persistent { .. } => None,
+            Self::SingleUse { single_use_form } => Some(single_use_form),
+        }
+    }
+}
+
+impl SignatureInputForms {
+    /// Returns [`SignatureOperationKind::Sign`] for [`Self::Sign`] and [`SignatureOperationKind::Verify`] for [`Self::Verify`].
+    #[must_use]
+    pub const fn operation(self) -> SignatureOperationKind {
+        match self {
+            Self::Sign(_) => SignatureOperationKind::Sign,
+            Self::Verify(_) => SignatureOperationKind::Verify,
+        }
+    }
+}
+
+impl SignatureEmittedOutputForm {
+    /// Returns the [`SignatureOperationKind`] (`Sign` or `Verify`) that emits this output form.
+    #[must_use]
+    pub const fn operation(self) -> SignatureOperationKind {
+        match self {
+            Self::DigitalSignature(_) => SignatureOperationKind::Sign,
+            Self::VerificationReceipt(_) => SignatureOperationKind::Verify,
+        }
+    }
+
+    /// Returns the cryptographic [`SignatureSchemeId`] of the carried output form descriptor.
+    #[must_use]
+    pub const fn scheme_id(self) -> SignatureSchemeId {
+        match self {
+            Self::DigitalSignature(form) => form.scheme_id(),
+            Self::VerificationReceipt(form) => form.scheme_id(),
+        }
+    }
+
+    /// Returns the static strictly ascending [`SignatureOutputFormInheritance`] table of the carried output form descriptor.
+    #[must_use]
+    pub const fn output_inheritance(self) -> SignatureOutputFormInheritance {
+        match self {
+            Self::DigitalSignature(form) => form.output_inheritance(),
+            Self::VerificationReceipt(form) => form.output_inheritance(),
+        }
+    }
+}
+
+/// Validates collaborator wiring, operation agreement, `X33` layer authority, `CR-03` domain-context policy, input-slot forms, optional cross-family protocol bindings, and optional `S40` DAG key provenance, computing the emitted output form from declarations and plan parameters alone.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-03, S40, X33, BRANCH-ACCEPT-SIGN-SUCCESS, BRANCH-ACCEPT-PQ-ROTATION-AUTHORITY-DENIED
+/// // Contract: accept_signature_forms admits MlDsa87 on PqAnchorRotationAndMigration under PostQuantumAnchorKey custody and denies Secp256k1 zero rotation authority.
+/// // Arrange: MlDsa87 and Secp256k1 declarations paired with PqAnchorRotationAndMigration Sign stage plan parameters.
+/// // Act: invoke accept_signature_forms for MlDsa87 and for Secp256k1.
+/// // Assert: MlDsa87 succeeds with SingleSchemeIsolated isolation, RotationCounter replay mode, and DigitalSignature(MlDsa87), while Secp256k1 returns Err(PqRotationAndMigrationAuthorityDenied).
+/// use std::collections::BTreeSet;
+/// use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
+/// use signature_port::acceptance::{
+///     SignatureAcceptanceDeps, SignatureAcceptanceParams, SignatureAcceptancePayload,
+///     SignatureCompositionRefusal, SignatureEmittedOutputForm, SignatureInputForms,
+///     SignatureSignInputForms, SignatureSigningCustodyForm, accept_signature_forms,
+/// };
+/// use signature_port::declaration::{
+///     DigitalSignatureFormDescriptor, SignatureByteWidthBounds,
+///     SignatureByteWidthBoundsConstructorParams, SignatureCollaboratorSet,
+///     SignatureContextPolicy, SignatureEffectProfile, SignatureIdentifier,
+///     SignatureKeyUsageIsolation, SignatureLayerRole, SignatureMemberDeclaration,
+///     SignatureMemberDeclarationParams, SignatureMessageFormDescriptor, SignatureOperationKind,
+///     SignatureStagePlanParams, SignatureStagePlanParamsInput,
+///     SignatureVerificationFormDescriptor, SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
+/// };
+///
+/// // Arrange
+/// let deps = SignatureAcceptanceDeps {};
+/// let bounds = SignatureByteWidthBounds::try_new(SignatureByteWidthBoundsConstructorParams {
+///     min_bytes: 1,
+///     max_bytes: 255,
+/// })?;
+/// let plan_params = SignatureStagePlanParams::try_new(SignatureStagePlanParamsInput {
+///     operation: SignatureOperationKind::Sign,
+///     layer_role: SignatureLayerRole::PqAnchorRotationAndMigration,
+///     context_policy: SignatureContextPolicy::RequiredNonEmpty,
+///     declared_context_bounds: bounds,
+///     required_replay_mode: Some(ReplayKeyingModeIdentifier::RotationCounter),
+///     disallowed_component_commitments: BTreeSet::new(),
+/// })?;
+/// let mldsa_decl = SignatureMemberDeclaration::try_new(SignatureMemberDeclarationParams {
+///     member_identifier: SignatureIdentifier::MlDsa87,
+///     scheme_id: SignatureSchemeId::MlDsa87,
+///     collaborator_set: SignatureCollaboratorSet::RandomSource,
+///     key_usage_isolation: SignatureKeyUsageIsolation::SingleSchemeIsolated,
+///     has_pq_rotation_and_migration_authority: true,
+///     exposes_address_derivation: false,
+///     exposes_public_key_recovery: false,
+///     effect_profile: SignatureEffectProfile::PureInProcessTransform,
+///     accepted_signing_key_forms: BTreeSet::from([SigningKeyFormDescriptor::MlDsa87PqAnchorSeed]),
+///     accepted_verifying_key_forms: BTreeSet::from([VerifyingKeyFormDescriptor::MlDsa87]),
+///     accepted_message_forms: BTreeSet::from([
+///         SignatureMessageFormDescriptor::PqAnchorRotationNonEmptyContext,
+///     ]),
+///     accepted_signature_forms: BTreeSet::from([DigitalSignatureFormDescriptor::MlDsa87]),
+///     emitted_signature_form: DigitalSignatureFormDescriptor::MlDsa87,
+///     emitted_verification_form: SignatureVerificationFormDescriptor::MlDsa87,
+/// })?;
+/// let secp_decl = SignatureMemberDeclaration::try_new(SignatureMemberDeclarationParams {
+///     member_identifier: SignatureIdentifier::Secp256k1,
+///     scheme_id: SignatureSchemeId::Secp256k1,
+///     collaborator_set: SignatureCollaboratorSet::None,
+///     key_usage_isolation: SignatureKeyUsageIsolation::SingleSchemeIsolated,
+///     has_pq_rotation_and_migration_authority: false,
+///     exposes_address_derivation: false,
+///     exposes_public_key_recovery: false,
+///     effect_profile: SignatureEffectProfile::PureInProcessTransform,
+///     accepted_signing_key_forms: BTreeSet::from([
+///         SigningKeyFormDescriptor::Secp256k1IdentityScalar,
+///     ]),
+///     accepted_verifying_key_forms: BTreeSet::from([VerifyingKeyFormDescriptor::Secp256k1]),
+///     accepted_message_forms: BTreeSet::from([
+///         SignatureMessageFormDescriptor::BaseChainExplicitContextIntent,
+///     ]),
+///     accepted_signature_forms: BTreeSet::from([DigitalSignatureFormDescriptor::Secp256k1]),
+///     emitted_signature_form: DigitalSignatureFormDescriptor::Secp256k1,
+///     emitted_verification_form: SignatureVerificationFormDescriptor::Secp256k1,
+/// })?;
+/// let mldsa_payload = SignatureAcceptancePayload {
+///     input_forms: SignatureInputForms::Sign(SignatureSignInputForms {
+///         signing_key_form: SigningKeyFormDescriptor::MlDsa87PqAnchorSeed,
+///         signing_custody_form: SignatureSigningCustodyForm::for_persistent_key(
+///             SigningKeyFormDescriptor::MlDsa87PqAnchorSeed,
+///         ),
+///         message_form: SignatureMessageFormDescriptor::PqAnchorRotationNonEmptyContext,
+///     }),
+///     protocol_binding: None,
+///     provenance: None,
+/// };
+///
+/// // Act
+/// let accepted = accept_signature_forms(
+///     &deps,
+///     SignatureAcceptanceParams {
+///         declaration: mldsa_decl,
+///         plan_params: plan_params.clone(),
+///         collaborator_set: SignatureCollaboratorSet::RandomSource,
+///     },
+///     mldsa_payload.clone(),
+/// )?;
+/// let secp_refusal = accept_signature_forms(
+///     &deps,
+///     SignatureAcceptanceParams {
+///         declaration: secp_decl,
+///         plan_params,
+///         collaborator_set: SignatureCollaboratorSet::None,
+///     },
+///     mldsa_payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     accepted.key_usage_isolation,
+///     SignatureKeyUsageIsolation::SingleSchemeIsolated
+/// );
+/// assert_eq!(
+///     accepted.required_replay_mode,
+///     Some(ReplayKeyingModeIdentifier::RotationCounter)
+/// );
+/// assert_eq!(
+///     accepted.emitted_form,
+///     SignatureEmittedOutputForm::DigitalSignature(DigitalSignatureFormDescriptor::MlDsa87)
+/// );
+/// assert_eq!(
+///     secp_refusal,
+///     Err(
+///         SignatureCompositionRefusal::PqRotationAndMigrationAuthorityDenied {
+///             member_identifier: SignatureIdentifier::Secp256k1,
+///             scheme_id: SignatureSchemeId::Secp256k1,
+///             layer_role: SignatureLayerRole::PqAnchorRotationAndMigration,
+///         }
+///     )
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_signature_forms(
+    _deps: &SignatureAcceptanceDeps,
+    params: SignatureAcceptanceParams,
+    payload: SignatureAcceptancePayload,
+) -> SignatureAcceptanceReturn {
+    let member_identifier = params.declaration.member_identifier();
+    let scheme_id = params.declaration.scheme_id();
+    let expected_set = params.declaration.collaborator_set();
+    if params.collaborator_set != expected_set {
+        return Err(SignatureCompositionRefusal::CollaboratorSetMismatch {
+            member_identifier,
+            scheme_id,
+            expected_set,
+            actual_set: params.collaborator_set,
+        });
+    }
+
+    let planned_operation = params.plan_params.operation();
+    let actual_operation = payload.input_forms.operation();
+    if actual_operation != planned_operation {
+        return Err(SignatureCompositionRefusal::OperationMismatch {
+            planned_operation,
+            actual_operation,
+        });
+    }
+
+    let layer_role = params.plan_params.layer_role();
+    if layer_role == SignatureLayerRole::PqAnchorRotationAndMigration
+        && (!params.declaration.has_pq_rotation_and_migration_authority()
+            || !scheme_id.has_pq_rotation_and_migration_authority())
+    {
+        return Err(
+            SignatureCompositionRefusal::PqRotationAndMigrationAuthorityDenied {
+                member_identifier,
+                scheme_id,
+                layer_role: SignatureLayerRole::PqAnchorRotationAndMigration,
+            },
+        );
+    }
+
+    if layer_role != SignatureLayerRole::PqAnchorRotationAndMigration
+        && !layer_role.admits_scheme(scheme_id)
+    {
+        return Err(SignatureCompositionRefusal::SchemeDisallowedForLayer {
+            member_identifier,
+            scheme_id,
+            layer_role,
+        });
+    }
+
+    let context_policy = params.plan_params.context_policy();
+    if !layer_role.admits_context_policy(scheme_id, context_policy) {
+        return Err(
+            SignatureCompositionRefusal::ContextPolicyDisallowedForLayerAndScheme {
+                scheme_id,
+                layer_role,
+                context_policy,
+            },
+        );
+    }
+
+    let message_form = match payload.input_forms {
+        SignatureInputForms::Sign(sign_forms) => {
+            validate_sign_slot_forms(&params.declaration, layer_role, sign_forms)?
+        }
+        SignatureInputForms::Verify(verify_forms) => {
+            validate_verify_slot_forms(&params.declaration, verify_forms)?
+        }
+    };
+
+    let planned_replay_mode = params.plan_params.required_replay_mode();
+    let message_layer_role = message_form.layer_role();
+    let message_context_policy = message_form.context_policy();
+    let message_replay_mode = message_form.required_replay_keying_mode();
+    if message_layer_role != layer_role
+        || message_context_policy != context_policy
+        || message_replay_mode != planned_replay_mode
+    {
+        return Err(SignatureCompositionRefusal::MessageLayerOrContextMismatch {
+            planned_layer_role: layer_role,
+            message_layer_role,
+            planned_context_policy: context_policy,
+            message_context_policy,
+            planned_replay_mode,
+            message_replay_mode,
+        });
+    }
+
+    if !params
+        .declaration
+        .accepted_message_forms()
+        .contains(&message_form)
+        || !message_form.admits_scheme(scheme_id)
+    {
+        return Err(SignatureCompositionRefusal::UnacceptedMessageForm {
+            member_identifier,
+            form_descriptor: message_form,
+        });
+    }
+
+    if let Some(binding) = payload.protocol_binding
+        && !is_protocol_binding_compatible(layer_role, scheme_id, binding)
+    {
+        return Err(
+            SignatureCompositionRefusal::IncompatibleProtocolFormBinding {
+                layer_role,
+                scheme_id,
+                binding,
+            },
+        );
+    }
+
+    if let Some(provenance) = payload.provenance.as_ref() {
+        validate_key_provenance(&params.declaration, &params.plan_params, provenance)?;
+    }
+
+    let emitted_form = match planned_operation {
+        SignatureOperationKind::Sign => SignatureEmittedOutputForm::DigitalSignature(
+            params.declaration.emitted_signature_form(),
+        ),
+        SignatureOperationKind::Verify => SignatureEmittedOutputForm::VerificationReceipt(
+            params.declaration.emitted_verification_form(),
+        ),
+    };
+    let output_inheritance = emitted_form.output_inheritance();
+
+    Ok(SignatureAcceptedForms {
+        member_identifier,
+        scheme_id,
+        collaborator_set: params.collaborator_set,
+        key_usage_isolation: params.declaration.key_usage_isolation(),
+        layer_role,
+        context_policy,
+        declared_context_bounds: params.plan_params.declared_context_bounds(),
+        required_replay_mode: planned_replay_mode,
+        emitted_form,
+        output_inheritance,
+    })
+}
