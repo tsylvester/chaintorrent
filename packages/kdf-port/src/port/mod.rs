@@ -6,7 +6,7 @@
 //! Structured derivation-context and derived-key product wrappers bind `DeploymentId` and `ParameterSetDigest` from [`protocol_products::deployment_identity`], `GroupIndexProduct`, `GroupIndexForm`, and `CounterLayout` from [`protocol_products::piece_geometry`], `CredentialForm`, `AlgebraicCapabilityChoice`, and `IdentityScope` from [`protocol_products::credential_forms`], `CapsuleProduct`, `EncapsulatedKeyProduct`, `SingleUseEncapsulatedKeyProduct`, `PieceGroupKeyProduct`, `SingleUsePieceGroupKeyProduct`, and `SidecarWrapSuiteIdentifier` from [`protocol_products::capsule_and_key_forms`], and `SuiteKdfIdentifier` from [`protocol_products::compatibility_suite`].
 //!
 //! Requirements:
-//! - `CR-05`
+//! - `CR-05@v2`
 //! - `CR-11`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
@@ -106,13 +106,13 @@
 //!   Outcome: writes form-descriptor-only diagnostics (`std::fmt::Result`) and returns constant-time `subtle::Choice` / `bool` in test configurations.
 //!
 //! Branches (`dyn IKdfPort::derive` port contract across synchronous in-process concretes):
-//! - `BRANCH-DERIVE-PRE-DECODE-REFUSAL-RECOVERING-SINGLE-USE-INPUTS`: Condition: `IKdfPort::derive(&self, params, payload)` is invoked through `dyn IKdfPort` with `KdfInvocationEnvelope::ResumeByKey` or with `Fresh(input)` whose plan parameters or `input.slot_forms()` fail member acceptance before any input wrapper is decoded or committed.
-//!   Decision: refuses the unaccepted receipt or stateless key-only resume before decoding any product or committing any single-use input, extracting all single-use key inputs by move via `payload.into_unconsumed_inputs()` into `KdfError` (`KdfDisposition::ValueRefusal`, `KdfErrorCause::FamilyRefusal`).
-//!   Dependency: `KdfPayload::{slot_forms, into_unconsumed_inputs}` and `KdfError::try_new` from [`crate::error`].
+//! - `BRANCH-DERIVE-PRE-DECODE-REFUSAL-RECOVERING-SINGLE-USE-INPUTS@v2`: Condition: `IKdfPort::derive(&self, params, payload)` is invoked through `dyn IKdfPort` with `KdfInvocationEnvelope::ResumeByKey` or with `Fresh(input)` whose plan parameters or `input.slot_forms()` fail member acceptance before any input wrapper is decoded or committed.
+//!   Decision: refuses the unaccepted receipt or stateless key-only resume before decoding any product or committing any single-use input, extracting all single-use key inputs by move via `payload.into_unconsumed_inputs()` into infallible `KdfError::receipt_form_refusal` or `KdfError::pre_effect_protocol_refusal` (`KdfPreEffectDisposition::ValueRefusal`, `KdfErrorCause::FamilyRefusal`).
+//!   Dependency: `KdfPayload::{slot_forms, into_unconsumed_inputs}` and `KdfError::{receipt_form_refusal, pre_effect_protocol_refusal}` (`KdfPreEffectDisposition`, `KdfPreEffectProtocolRefusalKind`, `KdfReceiptFormRefusalErrorParams`, `KdfPreEffectProtocolRefusalParams`) from [`crate::error`].
 //!   Outcome: returns `Err(KdfError)` with `KdfDisposition::ValueRefusal`, `KdfRefusalDetail`, and all unconsumed single-use inputs recoverable by move via `KdfError::into_unconsumed_inputs`.
-//! - `BRANCH-DERIVE-POST-ACCEPTANCE-MEMBER-REFUSAL-OPAQUE-SOURCE`: Condition: `IKdfPort::derive(&self, params, payload)` passes pre-decode form acceptance on `Fresh(input)` and encounters a receipt-decode conformance failure, context byte-bound violation, or member domain-validation failure before committing single-use consumption.
-//!   Decision: aborts derivation prior to single-use commit, wraps the concrete's typed member error unchanged inside `KdfErrorCause::OpaqueMemberSource` (recoverable by reference via `KdfError::downcast_member_source::<E>()`), and moves all unconsumed single-use inputs into `KdfError` under `KdfDisposition::ValueRefusal`.
-//!   Dependency: `KdfPayload::into_unconsumed_inputs` and `KdfError::try_new` from [`crate::error`].
+//! - `BRANCH-DERIVE-POST-ACCEPTANCE-MEMBER-REFUSAL-OPAQUE-SOURCE@v2`: Condition: `IKdfPort::derive(&self, params, payload)` passes pre-decode form acceptance on `Fresh(input)` and encounters a receipt-decode conformance failure, context byte-bound violation, or member domain-validation failure before committing single-use consumption.
+//!   Decision: aborts derivation prior to single-use commit, wraps the concrete's typed member error unchanged inside `KdfErrorCause::OpaqueMemberSource` (recoverable by reference via `KdfError::downcast_member_source::<E>()`), and moves all unconsumed single-use inputs into infallible `KdfError::pre_effect_member_source` under `KdfPreEffectDisposition::ValueRefusal`.
+//!   Dependency: `KdfPayload::into_unconsumed_inputs` and `KdfError::pre_effect_member_source` (`KdfPreEffectDisposition`, `KdfPreEffectMemberErrorParams`) from [`crate::error`].
 //!   Outcome: returns `Err(KdfError)` carrying `KdfDisposition::ValueRefusal`, the concrete's `KdfIdentifier`, its uniquely owned opaque member source, and all unconsumed single-use inputs by move.
 //! - `BRANCH-DERIVE-COMMIT-SINGLE-USE-AND-EMIT-TARGET-OUTPUT`: Condition: `IKdfPort::derive(&self, params, payload)` receives an accepted `Fresh(input)` whose wrappers and context products pass receipt decoding and all declared cross-slot and width invariants.
 //!   Decision: executes the deterministic domain-separated derivation or dual-PRF combine, commits any single-use key wrappers once under `SingleUseCommitMode::OutputEmission`, and encodes the derived key material through the owning wrapper or product encoder matching `params.target_output_form()`.
