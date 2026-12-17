@@ -6,11 +6,9 @@ use std::error::Error;
 
 use boundary_wrappers::idempotency_primitives::{
     FencingTokenConstructorParamsOverrides, InputFingerprintConstructorParamsOverrides,
-    ObservedServiceSettlementConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
+    ObservedSettlementOutcomeConstructorParamsOverrides,
     StageIdempotencyKeyConstructorParamsOverrides, build_fencing_token, build_input_fingerprint,
-    build_observed_service_settlement, build_settlement_outcome_envelope,
-    build_stage_idempotency_key,
+    build_observed_settlement_outcome, build_stage_idempotency_key,
 };
 use boundary_wrappers::secret_wrapper::{KeyedDigestOverrides, build_keyed_digest};
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
@@ -40,9 +38,9 @@ struct FormattedOutcome {
     source_is_none: bool,
 }
 
-/// Covers: SW-01, SW-06, BRANCH-TRANSPORT-ERROR-DISPLAY-SECRET-FREE, BRANCH-TRANSPORT-ERROR-SOURCE-DECLARATION, BRANCH-TRANSPORT-ERROR-SOURCE-NONE, BRANCH-VALIDATION-ERROR-DISPLAY-AND-SOURCE
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-TRANSPORT-ERROR-SOURCE-DECLARATION, BRANCH-TRANSPORT-ERROR-SOURCE-NONE, BRANCH-VALIDATION-ERROR-DISPLAY-AND-SOURCE@v2
 /// Contract: Display formats secret-free canonical diagnostics across TransportError and TransportErrorValidationError, while Error::source exposes Some(&TransportDeclarationError) on DeclarationValidation and None on all other RefusalDetail variants and on TransportErrorValidationError.
-/// Arrange: MemberSource and all ten TransportRefusalDetail variants wrapped in TransportError plus all sixteen TransportErrorValidationError variants.
+/// Arrange: MemberSource and all ten TransportRefusalDetail variants wrapped in TransportError plus all fifteen TransportErrorValidationError variants.
 /// Act: format every error via to_string() and inspect Error::source() and downcast_ref.
 /// Assert: MemberSource, DeclarationValidation, every non-declaration RefusalDetail TransportError, and every TransportErrorValidationError render their expected canonical secret-free Display diagnostics (omitting "SECRET_SHOULD_NOT_ECHO"), DeclarationValidation downcasts Error::source() to Some(&expected_decl_err), and non-declaration RefusalDetail variants and TransportErrorValidationError return None from Error::source().
 #[test]
@@ -55,15 +53,9 @@ fn transport_error_and_validation_error_format_secret_free_diagnostics_and_expos
         wire_code: 0_u8,
     };
     let key = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
-    let observed_outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                build_observed_service_settlement(
-                    ObservedServiceSettlementConstructorParamsOverrides::default(),
-                ),
-            )),
-            ..Default::default()
-        });
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
     let fp_a = build_input_fingerprint(InputFingerprintConstructorParamsOverrides::default());
     let fp_b = build_input_fingerprint(InputFingerprintConstructorParamsOverrides {
         digest: Some(build_keyed_digest(KeyedDigestOverrides {
@@ -201,7 +193,7 @@ fn transport_error_and_validation_error_format_secret_free_diagnostics_and_expos
                 idempotency_key: key,
                 outcome: observed_outcome,
             },
-            "replayed settled failure (v1, token 1)",
+            "replayed settled failure (v1, fact no_effect_observed, token 1)",
         ),
         (
             TransportRefusalDetail::LiveLeaseConflict {
@@ -310,10 +302,6 @@ fn transport_error_and_validation_error_format_secret_free_diagnostics_and_expos
                 detail_identifier: TransportIdentifier::Rqbit,
             },
             "outer member_identifier rqbit conflicted with UnselectedIdentifier rqbit",
-        ),
-        (
-            TransportErrorValidationError::ReplayedFailureCarriesOutputProducts,
-            "ReplayedFailure outcome envelope must carry ObservedSettlement rather than OutputProducts",
         ),
         (
             TransportErrorValidationError::IdenticalKeyPayloadFingerprints,

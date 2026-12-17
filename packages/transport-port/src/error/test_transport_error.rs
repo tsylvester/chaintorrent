@@ -6,9 +6,9 @@ use std::error::Error;
 
 use boundary_wrappers::idempotency_primitives::{
     FencingTokenConstructorParamsOverrides, InputFingerprintConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides,
+    ObservedSettlementOutcomeConstructorParamsOverrides,
     StageIdempotencyKeyConstructorParamsOverrides, build_fencing_token, build_input_fingerprint,
-    build_settlement_outcome_envelope, build_stage_idempotency_key,
+    build_observed_settlement_outcome, build_stage_idempotency_key,
 };
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
 use protocol_products::swarm_locators::{CandidatePeerPolicy, SwarmCodecKind, SwarmLocatorKind};
@@ -32,9 +32,9 @@ use super::{
     build_transport_resumable_window_progress,
 };
 
-/// Covers: SW-01, SW-06, BRANCH-TRANSPORT-ERROR-REFUSAL-INVARIANT-VIOLATION
-/// Contract: TransportError::try_new fails closed when a RefusalDetail carries identical expected/actual forms, scheme disagreement with object_root, non-network transfer interruption, OutputProducts on ReplayedFailure, or identical fingerprints on KeyPayloadMismatch.
-/// Arrange: six invalid TransportErrorConstructorParams instances exercising each detail-level invariant violation.
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-REFUSAL-INVARIANT-VIOLATION@v2
+/// Contract: TransportError::try_new fails closed when a RefusalDetail carries identical expected/actual forms, scheme disagreement with object_root, non-network transfer interruption, or identical fingerprints on KeyPayloadMismatch.
+/// Arrange: five invalid TransportErrorConstructorParams instances exercising each triggerable detail-level invariant violation.
 /// Act: invoke TransportError::try_new on each invalid constructor parameter set.
 /// Assert: each call returns the exact expected TransportErrorValidationError variant.
 #[test]
@@ -51,9 +51,6 @@ fn transport_error_try_new_refuses_contradictory_refusal_detail_invariants() {
         TransportVerifiedOutputForm::LocatorTranslation(build_transport_locator_translation_form(
             TransportLocatorTranslationFormOverrides::default(),
         ));
-    let output_products_envelope = build_settlement_outcome_envelope(
-        SettlementOutcomeEnvelopeConstructorParamsOverrides::default(),
-    );
     let same_fp = build_input_fingerprint(InputFingerprintConstructorParamsOverrides::default());
     let key = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
 
@@ -114,17 +111,6 @@ fn transport_error_try_new_refuses_contradictory_refusal_detail_invariants() {
             }),
             ..Default::default()
         });
-    let replayed_output_products_params =
-        build_transport_error_constructor_params(TransportErrorConstructorParamsOverrides {
-            cause: Some(TransportErrorCause::RefusalDetail {
-                member_identifier: None,
-                detail: Box::new(TransportRefusalDetail::ReplayedFailure {
-                    idempotency_key: key,
-                    outcome: output_products_envelope,
-                }),
-            }),
-            ..Default::default()
-        });
     let identical_fp_params =
         build_transport_error_constructor_params(TransportErrorConstructorParamsOverrides {
             cause: Some(TransportErrorCause::RefusalDetail {
@@ -143,7 +129,6 @@ fn transport_error_try_new_refuses_contradictory_refusal_detail_invariants() {
     let identical_output_res = TransportError::try_new(identical_output_params);
     let scheme_disagreement_res = TransportError::try_new(scheme_disagreement_params);
     let non_network_interrupt_res = TransportError::try_new(non_network_interrupt_params);
-    let replayed_output_res = TransportError::try_new(replayed_output_products_params);
     let identical_fp_res = TransportError::try_new(identical_fp_params);
 
     // Assert
@@ -179,16 +164,12 @@ fn transport_error_try_new_refuses_contradictory_refusal_detail_invariants() {
         )
     );
     assert_eq!(
-        replayed_output_res,
-        Err(TransportErrorValidationError::ReplayedFailureCarriesOutputProducts)
-    );
-    assert_eq!(
         identical_fp_res,
         Err(TransportErrorValidationError::IdenticalKeyPayloadFingerprints)
     );
 } // transport_error_try_new_refuses_contradictory_refusal_detail_invariants
 
-/// Covers: SW-01, SW-06, BRANCH-TRANSPORT-ERROR-DISPOSITION-OR-CONTEXT-CONFLICT
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-DISPOSITION-OR-CONTEXT-CONFLICT
 /// Contract: TransportError::try_new refuses dispositions disallowed by detail.admits_disposition and refuses explicit outer operation_kind or idempotency_key values contradicting detail.implied_operation_kind or detail.implied_idempotency_key.
 /// Arrange: valid RefusalDetail payloads paired respectively with an incompatible TransportDisposition, a conflicting outer TransportOperationKind, and a conflicting outer StageIdempotencyKey.
 /// Act: invoke TransportError::try_new on all three conflicting parameter sets.
@@ -274,7 +255,7 @@ fn transport_error_try_new_refuses_incompatible_disposition_and_conflicting_oute
     );
 } // transport_error_try_new_refuses_incompatible_disposition_and_conflicting_outer_context
 
-/// Covers: SW-01, SW-06, BRANCH-TRANSPORT-ERROR-MEMBER-SOURCE-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-AND-DOWNCAST-MEMBER, BRANCH-TRANSPORT-ERROR-SOURCE-MEMBER
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-MEMBER-SOURCE-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-AND-DOWNCAST-MEMBER, BRANCH-TRANSPORT-ERROR-SOURCE-MEMBER
 /// Contract: TransportError::try_new preserves an opaque MemberSource unchanged, exposes outer metadata and TransportErrorCauseView::MemberSource, downcasts to Some(&E) for matching member error types and None for mismatched error types, and returns Some(source) from std::error::Error::source.
 /// Arrange: a SyntheticTransportMemberError wrapped in TransportErrorCause::MemberSource under PreEffectFailure, StageVerifiedObjectForSeeding, and a built StageIdempotencyKey.
 /// Act: construct TransportError via try_new and query disposition, operation_kind, idempotency_key, member_identifier, cause, refusal_detail, member_source, downcast_member_source_ref, and Error::source.
@@ -337,11 +318,11 @@ fn transport_error_member_source_constructs_inspects_and_downcasts_opaque_member
     }
 } // transport_error_member_source_constructs_inspects_and_downcasts_opaque_member_error
 
-/// Covers: SW-01, SW-06, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL
-/// Contract: TransportError::try_new backfills operation_kind and idempotency_key from TransportRefusalDetail when omitted, projects member_identifier from UnselectedIdentifier or outer RefusalDetail context, and returns None on member-source queries.
-/// Arrange: a ResumableTransferInterrupted RefusalDetail with omitted operation_kind, a LiveLeaseConflict RefusalDetail with omitted idempotency_key, and an UnselectedIdentifier RefusalDetail with outer member_identifier None.
-/// Act: construct all three TransportError instances via try_new and inspect their accessors and TransportErrorCauseView::RefusalDetail.
-/// Assert: omitted operation_kind and idempotency_key are backfilled, member_identifier projects outer context (Some(TransportIdentifier::Rqbit) or None) and Some(TransportIdentifier::Rqbit) on UnselectedIdentifier, refusal_detail and TransportErrorCauseView::RefusalDetail expose each exact detail, and member_source and downcast_member_source_ref return None.
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL
+/// Contract: TransportError::try_new backfills operation_kind and idempotency_key from TransportRefusalDetail when omitted, projects member_identifier from UnselectedIdentifier or outer RefusalDetail context, projects ReplayedFailure over ObservedSettlementOutcome, and returns None on member-source queries.
+/// Arrange: a ResumableTransferInterrupted RefusalDetail with omitted operation_kind, a LiveLeaseConflict RefusalDetail with omitted idempotency_key, a ReplayedFailure RefusalDetail carrying ObservedSettlementOutcome with omitted idempotency_key, and an UnselectedIdentifier RefusalDetail with outer member_identifier None.
+/// Act: construct all four TransportError instances via try_new and inspect their accessors and TransportErrorCauseView::RefusalDetail.
+/// Assert: omitted operation_kind and idempotency_key are backfilled, member_identifier projects outer context (Some(TransportIdentifier::Rqbit) or None) and Some(TransportIdentifier::Rqbit) on UnselectedIdentifier, refusal_detail and TransportErrorCauseView::RefusalDetail expose each exact detail (including ReplayedFailure over ObservedSettlementOutcome), and member_source and downcast_member_source_ref return None.
 #[test]
 fn transport_error_refusal_detail_backfills_implied_context_and_inspects_all_accessors() {
     // Arrange
@@ -358,6 +339,12 @@ fn transport_error_refusal_detail_backfills_implied_context_and_inspects_all_acc
     let lease_detail = TransportRefusalDetail::LiveLeaseConflict {
         idempotency_key: key,
         active_fencing_token: build_fencing_token(FencingTokenConstructorParamsOverrides::default()),
+    };
+    let replayed_detail = TransportRefusalDetail::ReplayedFailure {
+        idempotency_key: key,
+        outcome: build_observed_settlement_outcome(
+            ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+        ),
     };
     let unselected_detail = TransportRefusalDetail::UnselectedIdentifier {
         identifier: TransportIdentifier::Rqbit,
@@ -381,6 +368,15 @@ fn transport_error_refusal_detail_backfills_implied_context_and_inspects_all_acc
             }),
             ..Default::default()
         });
+    let replayed_params =
+        build_transport_error_constructor_params(TransportErrorConstructorParamsOverrides {
+            idempotency_key: Some(None),
+            cause: Some(TransportErrorCause::RefusalDetail {
+                member_identifier: None,
+                detail: Box::new(replayed_detail.clone()),
+            }),
+            ..Default::default()
+        });
     let unselected_params =
         build_transport_error_constructor_params(TransportErrorConstructorParamsOverrides {
             cause: Some(TransportErrorCause::RefusalDetail {
@@ -395,6 +391,8 @@ fn transport_error_refusal_detail_backfills_implied_context_and_inspects_all_acc
         .expect("valid interrupted detail constructs cleanly");
     let lease_err = TransportError::try_new(lease_params)
         .expect("valid lease conflict detail constructs cleanly");
+    let replayed_err = TransportError::try_new(replayed_params)
+        .expect("valid replayed failure detail over ObservedSettlementOutcome constructs cleanly");
     let unselected_err = TransportError::try_new(unselected_params)
         .expect("valid unselected identifier detail constructs cleanly");
 
@@ -420,6 +418,13 @@ fn transport_error_refusal_detail_backfills_implied_context_and_inspects_all_acc
     assert_eq!(lease_err.refusal_detail(), Some(&lease_detail));
 
     assert_eq!(
+        replayed_err.disposition(),
+        TransportDisposition::SettledPostEffectFailure
+    );
+    assert_eq!(replayed_err.idempotency_key(), Some(key));
+    assert_eq!(replayed_err.refusal_detail(), Some(&replayed_detail));
+
+    assert_eq!(
         unselected_err.member_identifier(),
         Some(TransportIdentifier::Rqbit)
     );
@@ -438,7 +443,7 @@ fn transport_error_refusal_detail_backfills_implied_context_and_inspects_all_acc
     }
 } // transport_error_refusal_detail_backfills_implied_context_and_inspects_all_accessors
 
-/// Covers: SW-01, SW-06, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
 /// Contract: PartialEq on TransportError compares disposition, operation_kind, idempotency_key, cause arm, owned member_identifier, and TransportRefusalDetail while omitting opaque OpaqueTransportMemberError payloads.
 /// Arrange: two MemberSource errors differing only in SyntheticTransportMemberError payload, a MemberSource error with a different disposition, RefusalDetail errors with identical and distinct details, and two UnselectedIdentifier RefusalDetail errors differing only in owned outer member_identifier (None versus Some).
 /// Act: compare the TransportError pairs with == and !=.

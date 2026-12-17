@@ -25,10 +25,12 @@ use crate::declaration::{
 };
 
 use super::{
-    TransportDisposition, TransportErrorDomain, TransportErrorValidationError,
-    TransportInterruptionReason, TransportObjectErrorScope,
+    TransportAlreadyClaimedDisposition, TransportDisposition, TransportErrorDomain,
+    TransportErrorValidationError, TransportInterruptionReason, TransportLiveLeaseDisposition,
+    TransportNetworkOperationKind, TransportObjectErrorScope, TransportOperationKindNarrowing,
     TransportPieceVerificationFailureReason, TransportReceiptBoundary,
-    TransportReceiptFormMismatch,
+    TransportReceiptFormMismatch, TransportReplayedFailureDisposition,
+    TransportUnselectedIdentifierDisposition,
 };
 
 fn assert_closed_error_identifier_surface<T>(
@@ -66,10 +68,10 @@ fn assert_closed_error_identifier_surface<T>(
     }
 }
 
-/// Covers: SW-01, SW-06, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
-/// Contract: all five closed error identifier enums map ALL variants to distinct snake-case spellings and ascending nonzero wire codes that round-trip try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
-/// Arrange: ALL slices and canonical spellings across TransportErrorDomain, TransportDisposition, TransportReceiptBoundary, TransportPieceVerificationFailureReason, and TransportInterruptionReason.
-/// Act: project name and wire_code and admit every canonical spelling and wire code across all five identifier types.
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
+/// Contract: all ten closed error identifier and subset enums map ALL variants to distinct snake-case spellings and ascending nonzero wire codes that round-trip try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
+/// Arrange: ALL slices and canonical spellings across all ten closed identifier and subset enums.
+/// Act: project name and wire_code and admit every canonical spelling and wire code across all ten identifier and subset types.
 /// Assert: every variant matches its declared spelling and 1..=N wire code with 0_u8 unmapped and round-trips all admission entry points.
 #[test]
 fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions()
@@ -81,6 +83,11 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
         "receipt_boundary",
         "piece_verification_failure_reason",
         "interruption_reason",
+        "unselected_identifier_disposition",
+        "live_lease_disposition",
+        "already_claimed_disposition",
+        "replayed_failure_disposition",
+        "network_operation_kind",
     ];
     let disposition_names = [
         "value_refusal",
@@ -100,6 +107,14 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
         "call_deadline_elapsed",
         "transfer_cancelled",
         "no_reachable_candidate_peers",
+    ];
+    let unselected_disp_names = ["value_refusal", "pre_effect_failure"];
+    let live_lease_disp_names = ["pre_effect_failure", "ambiguous_in_flight_failure"];
+    let already_claimed_disp_names = ["value_refusal", "settled_post_effect_failure"];
+    let replayed_failure_disp_names = ["value_refusal", "settled_post_effect_failure"];
+    let network_op_names = [
+        "acquire_verified_pieces",
+        "stage_verified_object_for_seeding",
     ];
 
     // Act
@@ -143,21 +158,66 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
         TransportInterruptionReason::try_from_name,
         TransportInterruptionReason::try_from_wire_code,
     );
+    assert_closed_error_identifier_surface(
+        &TransportUnselectedIdentifierDisposition::ALL,
+        &unselected_disp_names,
+        TransportUnselectedIdentifierDisposition::name,
+        TransportUnselectedIdentifierDisposition::wire_code,
+        TransportUnselectedIdentifierDisposition::try_from_name,
+        TransportUnselectedIdentifierDisposition::try_from_wire_code,
+    );
+    assert_closed_error_identifier_surface(
+        &TransportLiveLeaseDisposition::ALL,
+        &live_lease_disp_names,
+        TransportLiveLeaseDisposition::name,
+        TransportLiveLeaseDisposition::wire_code,
+        TransportLiveLeaseDisposition::try_from_name,
+        TransportLiveLeaseDisposition::try_from_wire_code,
+    );
+    assert_closed_error_identifier_surface(
+        &TransportAlreadyClaimedDisposition::ALL,
+        &already_claimed_disp_names,
+        TransportAlreadyClaimedDisposition::name,
+        TransportAlreadyClaimedDisposition::wire_code,
+        TransportAlreadyClaimedDisposition::try_from_name,
+        TransportAlreadyClaimedDisposition::try_from_wire_code,
+    );
+    assert_closed_error_identifier_surface(
+        &TransportReplayedFailureDisposition::ALL,
+        &replayed_failure_disp_names,
+        TransportReplayedFailureDisposition::name,
+        TransportReplayedFailureDisposition::wire_code,
+        TransportReplayedFailureDisposition::try_from_name,
+        TransportReplayedFailureDisposition::try_from_wire_code,
+    );
+    assert_closed_error_identifier_surface(
+        &TransportNetworkOperationKind::ALL,
+        &network_op_names,
+        TransportNetworkOperationKind::name,
+        TransportNetworkOperationKind::wire_code,
+        TransportNetworkOperationKind::try_from_name,
+        TransportNetworkOperationKind::try_from_wire_code,
+    );
     let zero_code_unmapped = [
         TransportErrorDomain::try_from_wire_code(0_u8).is_err(),
         TransportDisposition::try_from_wire_code(0_u8).is_err(),
         TransportReceiptBoundary::try_from_wire_code(0_u8).is_err(),
         TransportPieceVerificationFailureReason::try_from_wire_code(0_u8).is_err(),
         TransportInterruptionReason::try_from_wire_code(0_u8).is_err(),
+        TransportUnselectedIdentifierDisposition::try_from_wire_code(0_u8).is_err(),
+        TransportLiveLeaseDisposition::try_from_wire_code(0_u8).is_err(),
+        TransportAlreadyClaimedDisposition::try_from_wire_code(0_u8).is_err(),
+        TransportReplayedFailureDisposition::try_from_wire_code(0_u8).is_err(),
+        TransportNetworkOperationKind::try_from_wire_code(0_u8).is_err(),
     ];
 
     // Assert
-    assert_eq!(zero_code_unmapped, [true; 5]);
+    assert_eq!(zero_code_unmapped, [true; 10]);
 } // closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions
 
-/// Covers: SW-01, SW-06, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
-/// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> fail closed on unrecognized spellings, 0_u8, and out-of-range wire codes with UnknownIdentifierName or UnknownWireCode naming the owning TransportErrorDomain.
-/// Arrange: unrecognized boundary spelling "unknown_variant", reserved 0_u8, and out-of-range 99_u8 across all five closed identifier enums.
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
+/// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> fail closed on unrecognized spellings, 0_u8, and out-of-range wire codes with UnknownIdentifierName or UnknownWireCode naming the owning TransportErrorDomain across all ten identifier and subset enums.
+/// Arrange: unrecognized boundary spelling "unknown_variant", reserved 0_u8, and out-of-range 99_u8 across all ten closed identifier and subset enums.
 /// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code(0_u8), and TryFrom::<u8>::try_from(99_u8) on each enum.
 /// Assert: every call returns the exact UnknownIdentifierName or UnknownWireCode variant with the owning TransportErrorDomain.
 #[test]
@@ -166,151 +226,110 @@ fn closed_identifiers_refuse_unknown_spellings_and_wire_codes_with_owning_domain
     let bad_name = "unknown_variant";
 
     // Act
-    let domain_name_refusals = [
-        TransportErrorDomain::try_from_name(bad_name),
-        TransportErrorDomain::try_from(bad_name),
+    let name_refusals = [
+        TransportErrorDomain::try_from_name(bad_name).err(),
+        TransportErrorDomain::try_from(bad_name).err(),
+        TransportDisposition::try_from_name(bad_name).err(),
+        TransportDisposition::try_from(bad_name).err(),
+        TransportReceiptBoundary::try_from_name(bad_name).err(),
+        TransportReceiptBoundary::try_from(bad_name).err(),
+        TransportPieceVerificationFailureReason::try_from_name(bad_name).err(),
+        TransportPieceVerificationFailureReason::try_from(bad_name).err(),
+        TransportInterruptionReason::try_from_name(bad_name).err(),
+        TransportInterruptionReason::try_from(bad_name).err(),
+        TransportUnselectedIdentifierDisposition::try_from_name(bad_name).err(),
+        TransportUnselectedIdentifierDisposition::try_from(bad_name).err(),
+        TransportLiveLeaseDisposition::try_from_name(bad_name).err(),
+        TransportLiveLeaseDisposition::try_from(bad_name).err(),
+        TransportAlreadyClaimedDisposition::try_from_name(bad_name).err(),
+        TransportAlreadyClaimedDisposition::try_from(bad_name).err(),
+        TransportReplayedFailureDisposition::try_from_name(bad_name).err(),
+        TransportReplayedFailureDisposition::try_from(bad_name).err(),
+        TransportNetworkOperationKind::try_from_name(bad_name).err(),
+        TransportNetworkOperationKind::try_from(bad_name).err(),
     ];
-    let domain_code_refusals = [
-        TransportErrorDomain::try_from_wire_code(0_u8),
-        TransportErrorDomain::try_from(99_u8),
-    ];
-    let disp_name_refusals = [
-        TransportDisposition::try_from_name(bad_name),
-        TransportDisposition::try_from(bad_name),
-    ];
-    let disp_code_refusals = [
-        TransportDisposition::try_from_wire_code(0_u8),
-        TransportDisposition::try_from(99_u8),
-    ];
-    let boundary_name_refusals = [
-        TransportReceiptBoundary::try_from_name(bad_name),
-        TransportReceiptBoundary::try_from(bad_name),
-    ];
-    let boundary_code_refusals = [
-        TransportReceiptBoundary::try_from_wire_code(0_u8),
-        TransportReceiptBoundary::try_from(99_u8),
-    ];
-    let piece_name_refusals = [
-        TransportPieceVerificationFailureReason::try_from_name(bad_name),
-        TransportPieceVerificationFailureReason::try_from(bad_name),
-    ];
-    let piece_code_refusals = [
-        TransportPieceVerificationFailureReason::try_from_wire_code(0_u8),
-        TransportPieceVerificationFailureReason::try_from(99_u8),
-    ];
-    let interrupt_name_refusals = [
-        TransportInterruptionReason::try_from_name(bad_name),
-        TransportInterruptionReason::try_from(bad_name),
-    ];
-    let interrupt_code_refusals = [
-        TransportInterruptionReason::try_from_wire_code(0_u8),
-        TransportInterruptionReason::try_from(99_u8),
+    let code_refusals = [
+        TransportErrorDomain::try_from_wire_code(0_u8).err(),
+        TransportErrorDomain::try_from(99_u8).err(),
+        TransportDisposition::try_from_wire_code(0_u8).err(),
+        TransportDisposition::try_from(99_u8).err(),
+        TransportReceiptBoundary::try_from_wire_code(0_u8).err(),
+        TransportReceiptBoundary::try_from(99_u8).err(),
+        TransportPieceVerificationFailureReason::try_from_wire_code(0_u8).err(),
+        TransportPieceVerificationFailureReason::try_from(99_u8).err(),
+        TransportInterruptionReason::try_from_wire_code(0_u8).err(),
+        TransportInterruptionReason::try_from(99_u8).err(),
+        TransportUnselectedIdentifierDisposition::try_from_wire_code(0_u8).err(),
+        TransportUnselectedIdentifierDisposition::try_from(99_u8).err(),
+        TransportLiveLeaseDisposition::try_from_wire_code(0_u8).err(),
+        TransportLiveLeaseDisposition::try_from(99_u8).err(),
+        TransportAlreadyClaimedDisposition::try_from_wire_code(0_u8).err(),
+        TransportAlreadyClaimedDisposition::try_from(99_u8).err(),
+        TransportReplayedFailureDisposition::try_from_wire_code(0_u8).err(),
+        TransportReplayedFailureDisposition::try_from(99_u8).err(),
+        TransportNetworkOperationKind::try_from_wire_code(0_u8).err(),
+        TransportNetworkOperationKind::try_from(99_u8).err(),
     ];
 
     // Assert
-    let expected_name_err =
-        |domain: TransportErrorDomain| TransportErrorValidationError::UnknownIdentifierName {
+    let expected_name_err = |domain: TransportErrorDomain| {
+        Some(TransportErrorValidationError::UnknownIdentifierName {
             domain,
             unrecognized_name: String::from(bad_name),
-        };
-    let expected_code_err = |domain: TransportErrorDomain, wire_code: u8| {
-        TransportErrorValidationError::UnknownWireCode { domain, wire_code }
+        })
     };
-    assert_eq!(
-        domain_name_refusals,
-        [
-            Err(expected_name_err(TransportErrorDomain::Domain)),
-            Err(expected_name_err(TransportErrorDomain::Domain)),
-        ]
-    );
-    assert_eq!(
-        domain_code_refusals,
-        [
-            Err(expected_code_err(TransportErrorDomain::Domain, 0_u8)),
-            Err(expected_code_err(TransportErrorDomain::Domain, 99_u8)),
-        ]
-    );
-    assert_eq!(
-        disp_name_refusals,
-        [
-            Err(expected_name_err(TransportErrorDomain::Disposition)),
-            Err(expected_name_err(TransportErrorDomain::Disposition)),
-        ]
-    );
-    assert_eq!(
-        disp_code_refusals,
-        [
-            Err(expected_code_err(TransportErrorDomain::Disposition, 0_u8)),
-            Err(expected_code_err(TransportErrorDomain::Disposition, 99_u8)),
-        ]
-    );
-    assert_eq!(
-        boundary_name_refusals,
-        [
-            Err(expected_name_err(TransportErrorDomain::ReceiptBoundary)),
-            Err(expected_name_err(TransportErrorDomain::ReceiptBoundary)),
-        ]
-    );
-    assert_eq!(
-        boundary_code_refusals,
-        [
-            Err(expected_code_err(
-                TransportErrorDomain::ReceiptBoundary,
-                0_u8
-            )),
-            Err(expected_code_err(
-                TransportErrorDomain::ReceiptBoundary,
-                99_u8
-            )),
-        ]
-    );
-    assert_eq!(
-        piece_name_refusals,
-        [
-            Err(expected_name_err(
-                TransportErrorDomain::PieceVerificationFailureReason
-            )),
-            Err(expected_name_err(
-                TransportErrorDomain::PieceVerificationFailureReason
-            )),
-        ]
-    );
-    assert_eq!(
-        piece_code_refusals,
-        [
-            Err(expected_code_err(
-                TransportErrorDomain::PieceVerificationFailureReason,
-                0_u8
-            )),
-            Err(expected_code_err(
-                TransportErrorDomain::PieceVerificationFailureReason,
-                99_u8
-            )),
-        ]
-    );
-    assert_eq!(
-        interrupt_name_refusals,
-        [
-            Err(expected_name_err(TransportErrorDomain::InterruptionReason)),
-            Err(expected_name_err(TransportErrorDomain::InterruptionReason)),
-        ]
-    );
-    assert_eq!(
-        interrupt_code_refusals,
-        [
-            Err(expected_code_err(
-                TransportErrorDomain::InterruptionReason,
-                0_u8
-            )),
-            Err(expected_code_err(
-                TransportErrorDomain::InterruptionReason,
-                99_u8
-            )),
-        ]
-    );
+    let expected_code_err = |domain: TransportErrorDomain, wire_code: u8| {
+        Some(TransportErrorValidationError::UnknownWireCode { domain, wire_code })
+    };
+    let expected_names: [Option<TransportErrorValidationError>; 20] = [
+        expected_name_err(TransportErrorDomain::Domain),
+        expected_name_err(TransportErrorDomain::Domain),
+        expected_name_err(TransportErrorDomain::Disposition),
+        expected_name_err(TransportErrorDomain::Disposition),
+        expected_name_err(TransportErrorDomain::ReceiptBoundary),
+        expected_name_err(TransportErrorDomain::ReceiptBoundary),
+        expected_name_err(TransportErrorDomain::PieceVerificationFailureReason),
+        expected_name_err(TransportErrorDomain::PieceVerificationFailureReason),
+        expected_name_err(TransportErrorDomain::InterruptionReason),
+        expected_name_err(TransportErrorDomain::InterruptionReason),
+        expected_name_err(TransportErrorDomain::UnselectedIdentifierDisposition),
+        expected_name_err(TransportErrorDomain::UnselectedIdentifierDisposition),
+        expected_name_err(TransportErrorDomain::LiveLeaseDisposition),
+        expected_name_err(TransportErrorDomain::LiveLeaseDisposition),
+        expected_name_err(TransportErrorDomain::AlreadyClaimedDisposition),
+        expected_name_err(TransportErrorDomain::AlreadyClaimedDisposition),
+        expected_name_err(TransportErrorDomain::ReplayedFailureDisposition),
+        expected_name_err(TransportErrorDomain::ReplayedFailureDisposition),
+        expected_name_err(TransportErrorDomain::NetworkOperationKind),
+        expected_name_err(TransportErrorDomain::NetworkOperationKind),
+    ];
+    let expected_codes: [Option<TransportErrorValidationError>; 20] = [
+        expected_code_err(TransportErrorDomain::Domain, 0_u8),
+        expected_code_err(TransportErrorDomain::Domain, 99_u8),
+        expected_code_err(TransportErrorDomain::Disposition, 0_u8),
+        expected_code_err(TransportErrorDomain::Disposition, 99_u8),
+        expected_code_err(TransportErrorDomain::ReceiptBoundary, 0_u8),
+        expected_code_err(TransportErrorDomain::ReceiptBoundary, 99_u8),
+        expected_code_err(TransportErrorDomain::PieceVerificationFailureReason, 0_u8),
+        expected_code_err(TransportErrorDomain::PieceVerificationFailureReason, 99_u8),
+        expected_code_err(TransportErrorDomain::InterruptionReason, 0_u8),
+        expected_code_err(TransportErrorDomain::InterruptionReason, 99_u8),
+        expected_code_err(TransportErrorDomain::UnselectedIdentifierDisposition, 0_u8),
+        expected_code_err(TransportErrorDomain::UnselectedIdentifierDisposition, 99_u8),
+        expected_code_err(TransportErrorDomain::LiveLeaseDisposition, 0_u8),
+        expected_code_err(TransportErrorDomain::LiveLeaseDisposition, 99_u8),
+        expected_code_err(TransportErrorDomain::AlreadyClaimedDisposition, 0_u8),
+        expected_code_err(TransportErrorDomain::AlreadyClaimedDisposition, 99_u8),
+        expected_code_err(TransportErrorDomain::ReplayedFailureDisposition, 0_u8),
+        expected_code_err(TransportErrorDomain::ReplayedFailureDisposition, 99_u8),
+        expected_code_err(TransportErrorDomain::NetworkOperationKind, 0_u8),
+        expected_code_err(TransportErrorDomain::NetworkOperationKind, 99_u8),
+    ];
+    assert_eq!(name_refusals, expected_names);
+    assert_eq!(code_refusals, expected_codes);
 } // closed_identifiers_refuse_unknown_spellings_and_wire_codes_with_owning_domain
 
-/// Covers: SW-01, SW-06, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE
 /// Contract: TransportDisposition::preserves_resumable_pre_effect_state returns true on ValueRefusal and PreEffectFailure and false on SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: all four closed TransportDisposition variants paired with their expected boolean verdicts.
 /// Act: evaluate preserves_resumable_pre_effect_state on every variant.
@@ -328,7 +347,7 @@ fn transport_disposition_classifies_resumable_pre_effect_state() {
     assert_eq!(actual, expected);
 } // transport_disposition_classifies_resumable_pre_effect_state
 
-/// Covers: SW-01, SW-06, BRANCH-RECEIPT-MISMATCH-PROJECTION
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-RECEIPT-MISMATCH-PROJECTION
 /// Contract: TransportReceiptFormMismatch projects boundary and implied_operation_kind across InputEnvelopeForm, InputSlotCapability, SlotRelation, and OutputEnvelopeForm.
 /// Arrange: distinct input-envelope, input-slot capability, slot-relation, and output-envelope mismatch descriptors across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding.
 /// Act: query boundary() and implied_operation_kind() on all four TransportReceiptFormMismatch variants.
@@ -402,7 +421,7 @@ fn receipt_form_mismatch_projects_boundary_and_implied_operation_kind() {
     );
 } // receipt_form_mismatch_projects_boundary_and_implied_operation_kind
 
-/// Covers: SW-01, BRANCH-OBJECT-SCOPE-PROJECTION
+/// Covers: SW-01@v2, BRANCH-OBJECT-SCOPE-PROJECTION
 /// Contract: TransportObjectErrorScope isolates DeploymentCiphertext, HeaderSidecar, and RootScopedCiphertext targets across object_kind, locator_scope, object_root, deployment_id, and parameter_set_digest.
 /// Arrange: distinct DeploymentId, ParameterSetDigest, and three distinct MerkleRoot values across all three TransportObjectErrorScope variants.
 /// Act: project object_kind, locator_scope, object_root, deployment_id, and parameter_set_digest on each variant.
@@ -486,3 +505,78 @@ fn object_error_scope_projects_object_kind_locator_scope_root_and_optional_ident
         [None, Some(&parameter_set_digest), None]
     );
 } // object_error_scope_projects_object_kind_locator_scope_root_and_optional_identities
+
+/// Covers: SW-06@v3, BRANCH-NARROW-NETWORK-OPERATION-KIND
+/// Contract: TransportNetworkOperationKind::narrow partitions TransportOperationKind::ALL into NonNetwork and Network without runtime checks, and into_operation_kind and into_disposition widen every subset variant back identically.
+/// Arrange: TransportOperationKind::ALL, TransportNetworkOperationKind::ALL, and ALL slices of TransportUnselectedIdentifierDisposition, TransportLiveLeaseDisposition, TransportAlreadyClaimedDisposition, and TransportReplayedFailureDisposition.
+/// Act: evaluate TransportNetworkOperationKind::narrow over TransportOperationKind::ALL, into_operation_kind over TransportNetworkOperationKind::ALL, and into_disposition over each disposition subset.
+/// Assert: TranslateRootToLocator maps to NonNetwork(TranslateRootToLocator), AcquireVerifiedPieces and StageVerifiedObjectForSeeding map to Network and widen back identically, and each disposition subset maps onto its exact TransportDisposition variants.
+#[test]
+fn network_operation_kind_and_disposition_subsets_narrow_and_widen_infallibly() {
+    // Arrange
+    let ops = TransportOperationKind::ALL;
+
+    // Act
+    let narrowed_ops = ops.map(TransportNetworkOperationKind::narrow);
+    let widened_network_ops =
+        TransportNetworkOperationKind::ALL.map(TransportNetworkOperationKind::into_operation_kind);
+    let widened_unselected = TransportUnselectedIdentifierDisposition::ALL
+        .map(TransportUnselectedIdentifierDisposition::into_disposition);
+    let widened_live_lease =
+        TransportLiveLeaseDisposition::ALL.map(TransportLiveLeaseDisposition::into_disposition);
+    let widened_already_claimed = TransportAlreadyClaimedDisposition::ALL
+        .map(TransportAlreadyClaimedDisposition::into_disposition);
+    let widened_replayed = TransportReplayedFailureDisposition::ALL
+        .map(TransportReplayedFailureDisposition::into_disposition);
+
+    // Assert
+    assert_eq!(
+        narrowed_ops,
+        [
+            TransportOperationKindNarrowing::NonNetwork(
+                TransportOperationKind::TranslateRootToLocator
+            ),
+            TransportOperationKindNarrowing::Network(
+                TransportNetworkOperationKind::AcquireVerifiedPieces
+            ),
+            TransportOperationKindNarrowing::Network(
+                TransportNetworkOperationKind::StageVerifiedObjectForSeeding
+            ),
+        ]
+    );
+    assert_eq!(
+        widened_network_ops,
+        [
+            TransportOperationKind::AcquireVerifiedPieces,
+            TransportOperationKind::StageVerifiedObjectForSeeding,
+        ]
+    );
+    assert_eq!(
+        widened_unselected,
+        [
+            TransportDisposition::ValueRefusal,
+            TransportDisposition::PreEffectFailure,
+        ]
+    );
+    assert_eq!(
+        widened_live_lease,
+        [
+            TransportDisposition::PreEffectFailure,
+            TransportDisposition::AmbiguousInFlightFailure,
+        ]
+    );
+    assert_eq!(
+        widened_already_claimed,
+        [
+            TransportDisposition::ValueRefusal,
+            TransportDisposition::SettledPostEffectFailure,
+        ]
+    );
+    assert_eq!(
+        widened_replayed,
+        [
+            TransportDisposition::ValueRefusal,
+            TransportDisposition::SettledPostEffectFailure,
+        ]
+    );
+} // network_operation_kind_and_disposition_subsets_narrow_and_widen_infallibly

@@ -16,7 +16,7 @@ use super::interface::{
     TransportReceiptBoundaryAdmissionReturn, TransportReceiptFormMismatch, TransportRefusalDetail,
 };
 
-fn admit_by_name<T: Copy>(
+pub(super) fn admit_by_name<T: Copy>(
     all: &[T],
     name_of: fn(T) -> &'static str,
     domain: TransportErrorDomain,
@@ -33,7 +33,7 @@ fn admit_by_name<T: Copy>(
     })
 }
 
-fn admit_by_wire_code<T: Copy>(
+pub(super) fn admit_by_wire_code<T: Copy>(
     all: &[T],
     code_of: fn(T) -> u8,
     domain: TransportErrorDomain,
@@ -80,13 +80,18 @@ macro_rules! impl_closed_error_identifier_admissions {
 }
 
 impl TransportErrorDomain {
-    /// Complete ordered array of all five closed [`TransportErrorDomain`] variants.
-    pub const ALL: [Self; 5] = [
+    /// Complete ordered array of all ten closed [`TransportErrorDomain`] variants.
+    pub const ALL: [Self; 10] = [
         Self::Domain,
         Self::Disposition,
         Self::ReceiptBoundary,
         Self::PieceVerificationFailureReason,
         Self::InterruptionReason,
+        Self::UnselectedIdentifierDisposition,
+        Self::LiveLeaseDisposition,
+        Self::AlreadyClaimedDisposition,
+        Self::ReplayedFailureDisposition,
+        Self::NetworkOperationKind,
     ];
 
     /// Total canonical lowercase snake-case spelling for this error identifier domain.
@@ -98,10 +103,15 @@ impl TransportErrorDomain {
             Self::ReceiptBoundary => "receipt_boundary",
             Self::PieceVerificationFailureReason => "piece_verification_failure_reason",
             Self::InterruptionReason => "interruption_reason",
+            Self::UnselectedIdentifierDisposition => "unselected_identifier_disposition",
+            Self::LiveLeaseDisposition => "live_lease_disposition",
+            Self::AlreadyClaimedDisposition => "already_claimed_disposition",
+            Self::ReplayedFailureDisposition => "replayed_failure_disposition",
+            Self::NetworkOperationKind => "network_operation_kind",
         }
     }
 
-    /// Distinct nonzero `u8` wire code (`1_u8..=5_u8`).
+    /// Distinct nonzero `u8` wire code (`1_u8..=10_u8`).
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -110,6 +120,11 @@ impl TransportErrorDomain {
             Self::ReceiptBoundary => 3_u8,
             Self::PieceVerificationFailureReason => 4_u8,
             Self::InterruptionReason => 5_u8,
+            Self::UnselectedIdentifierDisposition => 6_u8,
+            Self::LiveLeaseDisposition => 7_u8,
+            Self::AlreadyClaimedDisposition => 8_u8,
+            Self::ReplayedFailureDisposition => 9_u8,
+            Self::NetworkOperationKind => 10_u8,
         }
     }
 }

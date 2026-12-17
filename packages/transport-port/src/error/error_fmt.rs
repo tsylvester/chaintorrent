@@ -132,8 +132,9 @@ impl Display for TransportError {
                 ),
                 TransportRefusalDetail::ReplayedFailure { outcome, .. } => write!(
                     f,
-                    "replayed settled failure ({}, token {})",
+                    "replayed settled failure ({}, fact {}, token {})",
                     outcome.record_version().name(),
+                    outcome.observation().fact_kind().name(),
                     outcome.fencing_token().sequence()
                 ),
                 TransportRefusalDetail::LiveLeaseConflict {
@@ -259,10 +260,6 @@ impl Display for TransportErrorValidationError {
                 outer_identifier.name(),
                 detail_identifier.name()
             ),
-            Self::ReplayedFailureCarriesOutputProducts => write!(
-                f,
-                "ReplayedFailure outcome envelope must carry ObservedSettlement rather than OutputProducts"
-            ),
             Self::IdenticalKeyPayloadFingerprints => write!(
                 f,
                 "KeyPayloadMismatch carried identical expected and actual input fingerprints"
@@ -307,7 +304,6 @@ impl std::error::Error for TransportErrorValidationError {
             | Self::PieceVerificationSchemeDisagreement { .. }
             | Self::NonNetworkOperationCannotInterruptTransfer { .. }
             | Self::ConflictingMemberIdentifierContext { .. }
-            | Self::ReplayedFailureCarriesOutputProducts
             | Self::IdenticalKeyPayloadFingerprints
             | Self::IncompatibleRefusalDisposition { .. }
             | Self::ConflictingOperationKindContext { .. }

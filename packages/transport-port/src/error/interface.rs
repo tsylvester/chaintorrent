@@ -1,7 +1,7 @@
 //! Closed swarm transport failure identifiers, receipt-form mismatch and object-scope descriptors, resumable piece-window progress, family refusal details, move-only opaque member-source error [`TransportError`], and [`TransportErrorValidationError`] for [`super`].
 
 use boundary_wrappers::idempotency_primitives::{
-    FencingToken, InputFingerprint, SettlementOutcomeEnvelope, StageIdempotencyKey,
+    FencingToken, InputFingerprint, ObservedSettlementOutcome, StageIdempotencyKey,
 };
 use protocol_products::deployment_identity::{DeploymentId, ParameterSetDigest};
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind, MerkleRoot};
@@ -37,18 +37,28 @@ pub enum TransportErrorDomain {
     PieceVerificationFailureReason,
     /// Closed [`TransportInterruptionReason`] domain (`"interruption_reason"`, wire code `5`).
     InterruptionReason,
+    /// Closed [`super::TransportUnselectedIdentifierDisposition`] domain (`"unselected_identifier_disposition"`, wire code `6`).
+    UnselectedIdentifierDisposition,
+    /// Closed [`super::TransportLiveLeaseDisposition`] domain (`"live_lease_disposition"`, wire code `7`).
+    LiveLeaseDisposition,
+    /// Closed [`super::TransportAlreadyClaimedDisposition`] domain (`"already_claimed_disposition"`, wire code `8`).
+    AlreadyClaimedDisposition,
+    /// Closed [`super::TransportReplayedFailureDisposition`] domain (`"replayed_failure_disposition"`, wire code `9`).
+    ReplayedFailureDisposition,
+    /// Closed [`super::TransportNetworkOperationKind`] domain (`"network_operation_kind"`, wire code `10`).
+    NetworkOperationKind,
 }
 
 /// Two-arm boundary admission return type for [`TransportErrorDomain`].
 pub type TransportErrorDomainAdmissionReturn =
     Result<TransportErrorDomain, TransportErrorValidationError>;
 
-/// Concrete-independent failure disposition classifying swarm transport and piece-verification failures (`SW-01`, `SW-06`).
+/// Concrete-independent failure disposition classifying swarm transport and piece-verification failures (`SW-01@v2`, `SW-06@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, SW-06, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// // Covers: SW-01@v2, SW-06@v3, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-DISPOSITION-RESUMABLE-PRE-EFFECT-STATE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
 /// // Contract: TransportDisposition maps each closed variant to a distinct canonical spelling, nonzero wire code, and pre-effect resumability verdict that round-trips boundary admission.
 /// // Arrange: TransportDisposition::ValueRefusal, PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure.
 /// // Act: project name, wire_code, and preserves_resumable_pre_effect_state, and admit back via try_from_name and try_from_wire_code.
@@ -215,12 +225,12 @@ pub struct TransportResumableWindowProgressConstructorParams {
 pub type TransportResumableWindowProgressTryNewReturn =
     Result<TransportResumableWindowProgress, TransportErrorValidationError>;
 
-/// Validated resumable piece-window progress accounting at a clean verified piece boundary (`SW-06`).
+/// Validated resumable piece-window progress accounting at a clean verified piece boundary (`SW-06@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-06, BRANCH-PROGRESS-VALID-AND-INSPECT
+/// // Covers: SW-06@v3, BRANCH-PROGRESS-VALID-AND-INSPECT
 /// // Contract: TransportResumableWindowProgress::try_new derives remaining_piece_count via checked subtraction and preserves the next missing PieceIndex cursor.
 /// // Arrange: a 6-piece FieldFrame geometry window with 2 verified pieces and PieceIndex(2) as the next missing piece.
 /// // Act: construct TransportResumableWindowProgress via try_new and inspect its accessors.
@@ -329,12 +339,12 @@ pub enum TransportRefusalDetail {
         /// Unwired member identifier requested by stage plan parameters.
         identifier: TransportIdentifier,
     },
-    /// Settled-failure replay carrying the data-only [`SettlementOutcomeEnvelope`] without stored error strings or codes.
+    /// Settled-failure replay carrying the narrowed lease-fenced data-only [`ObservedSettlementOutcome`] without stored error strings or codes.
     ReplayedFailure {
         /// Stage idempotency key under which the settled observation was recorded.
         idempotency_key: StageIdempotencyKey,
-        /// Data-only observed-settlement outcome envelope.
-        outcome: SettlementOutcomeEnvelope,
+        /// Narrowed lease-fenced data-only observed-settlement outcome record.
+        outcome: ObservedSettlementOutcome,
     },
     /// Active in-flight lease conflict under `active_fencing_token`.
     LiveLeaseConflict {
@@ -422,12 +432,12 @@ pub struct TransportErrorConstructorParams {
 /// Two-arm outcome returned by [`TransportError::try_new`].
 pub type TransportErrorTryNewReturn = Result<TransportError, TransportErrorValidationError>;
 
-/// Uniquely owned, move-only, thread-safe family error for `transport-port` and all its adapters (`SW-01`, `SW-06`).
+/// Uniquely owned, move-only, thread-safe family error for `transport-port` and all its adapters (`SW-01@v2`, `SW-06@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, SW-06, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
+/// // Covers: SW-01@v2, SW-06@v3, BRANCH-TRANSPORT-ERROR-REFUSAL-DETAIL-VALID, BRANCH-TRANSPORT-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-TRANSPORT-ERROR-OUTER-EQUALITY
 /// // Contract: TransportError::try_new validates PieceMerkleVerificationRefusal against the target MerkleRoot scheme, exposes refusal_detail, and compares outer fields by value.
 /// // Arrange: a RootScopedCiphertext CtMerkle512_4kV1 MerkleRoot and two matching PieceMerkleVerificationRefusal constructor payloads.
 /// // Act: construct both TransportError values via try_new and inspect disposition, member_identifier, refusal_detail, and outer equality.
@@ -495,103 +505,4 @@ pub struct TransportError {
     pub(super) cause: TransportErrorCause,
 }
 
-/// Secret-free, uniquely owned, thread-safe validation error for [`super`] identifiers, progress windows, and [`TransportError::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TransportErrorValidationError {
-    /// Boundary text matched no closed variant in `domain`.
-    UnknownIdentifierName {
-        /// Closed error identifier domain scanned.
-        domain: TransportErrorDomain,
-        /// Unrecognized boundary spelling.
-        unrecognized_name: String,
-    },
-    /// Boundary wire code matched no closed variant in `domain` (including `0_u8`).
-    UnknownWireCode {
-        /// Closed error identifier domain scanned.
-        domain: TransportErrorDomain,
-        /// Rejected wire code byte.
-        wire_code: u8,
-    },
-    /// `verified_piece_count` exceeded `total_piece_count` on [`TransportResumableWindowProgress::try_new`].
-    VerifiedPieceCountExceedsTotal {
-        /// Rejected verified piece count.
-        verified_piece_count: u64,
-        /// Declared total piece count.
-        total_piece_count: u64,
-    },
-    /// `next_missing_piece_index` was `Some(_)` when `verified_piece_count == total_piece_count`.
-    UnexpectedMissingPieceWhenComplete {
-        /// Unexpected missing-piece cursor supplied on a complete window.
-        next_missing_piece_index: PieceIndex,
-        /// Declared total piece count.
-        total_piece_count: u64,
-    },
-    /// `next_missing_piece_index` was `None` while `verified_piece_count < total_piece_count`.
-    MissingNextPieceIndexForIncompleteWindow {
-        /// Completed verified piece count.
-        verified_piece_count: u64,
-        /// Declared total piece count.
-        total_piece_count: u64,
-    },
-    /// `next_missing_piece_index.index()` was `>= total_piece_count` on an incomplete window.
-    NextMissingPieceIndexOutOfRange {
-        /// Out-of-bounds missing-piece cursor.
-        next_missing_piece_index: PieceIndex,
-        /// Declared total piece count.
-        total_piece_count: u64,
-    },
-    /// `InputEnvelopeForm` carried `expected_form == actual_form`.
-    IdenticalInputEnvelopeForms {
-        /// Duplicated [`TransportTransferEnvelopeForm`].
-        form: TransportTransferEnvelopeForm,
-    },
-    /// `OutputEnvelopeForm` carried `expected_form == actual_form`.
-    IdenticalOutputEnvelopeForms {
-        /// Duplicated [`TransportVerifiedOutputForm`].
-        form: TransportVerifiedOutputForm,
-    },
-    /// `PieceMerkleVerificationRefusal` declared `commitment_scheme_id` disagreeing with `object_scope.object_root().scheme_id()`.
-    PieceVerificationSchemeDisagreement {
-        /// Commitment scheme carried by `object_scope.object_root()`.
-        root_scheme_id: CommitmentSchemeId,
-        /// Contradictory declared `commitment_scheme_id`.
-        declared_scheme_id: CommitmentSchemeId,
-    },
-    /// `ResumableTransferInterrupted` named a non-network operation (`!operation_kind.uses_network_peers()`).
-    NonNetworkOperationCannotInterruptTransfer {
-        /// Non-network operation kind (`TranslateRootToLocator`).
-        operation_kind: TransportOperationKind,
-    },
-    /// `UnselectedIdentifier` disagreed with an explicit outer `member_identifier`.
-    ConflictingMemberIdentifierContext {
-        /// Outer `member_identifier` supplied on `RefusalDetail`.
-        outer_identifier: TransportIdentifier,
-        /// Inner `identifier` carried by `UnselectedIdentifier`.
-        detail_identifier: TransportIdentifier,
-    },
-    /// `ReplayedFailure` carried `SettlementOutcomePayload::OutputProducts` instead of `ObservedSettlement`.
-    ReplayedFailureCarriesOutputProducts,
-    /// `KeyPayloadMismatch` carried `expected_fingerprint == actual_fingerprint`.
-    IdenticalKeyPayloadFingerprints,
-    /// `params.disposition` is not admitted by `detail.admits_disposition(params.disposition)`.
-    IncompatibleRefusalDisposition {
-        /// Rejected outer disposition.
-        disposition: TransportDisposition,
-        /// Canonical default disposition of `detail`.
-        default_disposition: TransportDisposition,
-    },
-    /// Explicit outer `params.operation_kind` disagreed with `detail.implied_operation_kind()`.
-    ConflictingOperationKindContext {
-        /// Explicit outer operation kind.
-        outer_operation_kind: TransportOperationKind,
-        /// Operation kind implied by `detail`.
-        detail_operation_kind: TransportOperationKind,
-    },
-    /// Explicit outer `params.idempotency_key` disagreed with `detail.implied_idempotency_key()`.
-    ConflictingIdempotencyKeyContext {
-        /// Explicit outer stage idempotency key.
-        outer_key: Box<StageIdempotencyKey>,
-        /// Stage idempotency key implied by `detail`.
-        detail_key: Box<StageIdempotencyKey>,
-    },
-}
+pub use super::interface_validation_error::TransportErrorValidationError;

@@ -1,16 +1,12 @@
-//! Unit tests for `TransportResumableWindowProgress`, `TransportRefusalDetail` disposition and context projections, and closed-set canonical ordering.
+//! Unit tests for `TransportResumableWindowProgress` boundary construction and `TransportRefusalDetail` disposition and implied-context projections.
 
 #![allow(clippy::expect_used)]
 
-use std::collections::BTreeSet;
-
 use boundary_wrappers::idempotency_primitives::{
     FencingTokenConstructorParamsOverrides, InputFingerprintConstructorParamsOverrides,
-    ObservedServiceSettlementConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
+    ObservedSettlementOutcomeConstructorParamsOverrides,
     StageIdempotencyKeyConstructorParamsOverrides, build_fencing_token, build_input_fingerprint,
-    build_observed_service_settlement, build_settlement_outcome_envelope,
-    build_stage_idempotency_key,
+    build_observed_settlement_outcome, build_stage_idempotency_key,
 };
 use boundary_wrappers::secret_wrapper::{KeyedDigestOverrides, build_keyed_digest};
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
@@ -22,22 +18,21 @@ use protocol_products::swarm_locators::{CandidatePeerPolicy, SwarmCodecKind, Swa
 
 use crate::declaration::{
     TransportCapabilityField, TransportDeclarationError, TransportDomain, TransportIdentifier,
-    TransportInputSlot, TransportLocatorTranslationFormOverrides, TransportObjectKind,
-    TransportObjectTargetFormOverrides, TransportOperationKind, TransportSlotRelation,
-    TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
-    build_transport_locator_translation_form, build_transport_object_target_form,
+    TransportInputSlot, TransportObjectKind, TransportObjectTargetFormOverrides,
+    TransportOperationKind, TransportSlotRelation, TransportTransferEnvelopeForm,
+    build_transport_object_target_form,
 };
 
 use super::{
-    TransportDisposition, TransportErrorDomain, TransportErrorValidationError,
-    TransportInterruptionReason, TransportPieceVerificationFailureReason, TransportReceiptBoundary,
+    TransportDisposition, TransportErrorValidationError, TransportInterruptionReason,
+    TransportPieceVerificationFailureReason, TransportReceiptBoundary,
     TransportReceiptFormMismatch, TransportRefusalDetail, TransportResumableWindowProgress,
     TransportResumableWindowProgressConstructorParamsOverrides, build_transport_object_error_scope,
     build_transport_resumable_window_progress,
     build_transport_resumable_window_progress_constructor_params,
 };
 
-/// Covers: SW-06, BRANCH-PROGRESS-VERIFIED-EXCEEDS-TOTAL, BRANCH-PROGRESS-UNEXPECTED-MISSING-WHEN-COMPLETE, BRANCH-PROGRESS-MISSING-NEXT-INDEX-OR-OUT-OF-RANGE
+/// Covers: SW-06@v3, BRANCH-PROGRESS-VERIFIED-EXCEEDS-TOTAL, BRANCH-PROGRESS-UNEXPECTED-MISSING-WHEN-COMPLETE, BRANCH-PROGRESS-MISSING-NEXT-INDEX-OR-OUT-OF-RANGE
 /// Contract: TransportResumableWindowProgress::try_new refuses verified_piece_count > total_piece_count, Some(next_missing_piece_index) when complete, and None or out-of-range next_missing_piece_index when incomplete.
 /// Arrange: four boundary constructor parameter sets covering verified > total, complete window with Some(cursor), incomplete window with None cursor, and incomplete window with index >= total_piece_count.
 /// Act: invoke TransportResumableWindowProgress::try_new on all four invalid parameter sets.
@@ -125,7 +120,7 @@ fn resumable_window_progress_refuses_verified_exceeding_total_and_invalid_cursor
     );
 } // resumable_window_progress_refuses_verified_exceeding_total_and_invalid_cursors
 
-/// Covers: SW-06, BRANCH-PROGRESS-VALID-AND-INSPECT
+/// Covers: SW-06@v3, BRANCH-PROGRESS-VALID-AND-INSPECT
 /// Contract: TransportResumableWindowProgress::try_new derives remaining_piece_count via checked subtraction for both incomplete and complete windows and exposes exact field values on inspection.
 /// Arrange: an incomplete 8-piece EvmAbi window with 3 verified pieces and cursor PieceIndex(5), plus a complete 0-piece empty-object window with None cursor.
 /// Act: construct both TransportResumableWindowProgress instances and inspect all five const accessors.
@@ -174,7 +169,7 @@ fn resumable_window_progress_constructs_and_inspects_complete_and_incomplete_win
     assert_eq!(complete.next_missing_piece_index(), None);
 } // resumable_window_progress_constructs_and_inspects_complete_and_incomplete_windows
 
-/// Covers: SW-01, SW-06, BRANCH-REFUSAL-DETAIL-DISPOSITION-RULES
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-REFUSAL-DETAIL-DISPOSITION-RULES
 /// Contract: TransportRefusalDetail assigns each closed variant its canonical default_disposition and admits strictly its declared TransportDisposition subset via admits_disposition.
 /// Arrange: all ten closed TransportRefusalDetail variants paired with expected default disposition and full 4-element admission bitmap over TransportDisposition::ALL.
 /// Act: evaluate default_disposition() and admits_disposition(d) across all ten variants and all four TransportDisposition values.
@@ -184,15 +179,9 @@ fn refusal_detail_projects_default_dispositions_and_admitted_dispositions() {
     // Arrange
     let idempotency_key =
         build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
-    let observed_outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                build_observed_service_settlement(
-                    ObservedServiceSettlementConstructorParamsOverrides::default(),
-                ),
-            )),
-            ..Default::default()
-        });
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
     let fp_a = build_input_fingerprint(InputFingerprintConstructorParamsOverrides::default());
     let fp_b = build_input_fingerprint(InputFingerprintConstructorParamsOverrides {
         digest: Some(build_keyed_digest(KeyedDigestOverrides {
@@ -325,7 +314,7 @@ fn refusal_detail_projects_default_dispositions_and_admitted_dispositions() {
     }
 } // refusal_detail_projects_default_dispositions_and_admitted_dispositions
 
-/// Covers: SW-01, SW-06, BRANCH-REFUSAL-DETAIL-IMPLIED-CONTEXT
+/// Covers: SW-01@v2, SW-06@v3, BRANCH-REFUSAL-DETAIL-IMPLIED-CONTEXT
 /// Contract: TransportRefusalDetail projects implied_operation_kind from ReceiptFormRefusal, HolderScopeRefusal, and ResumableTransferInterrupted and implied_idempotency_key from ReplayedFailure, LiveLeaseConflict, KeyPayloadMismatch, and AlreadyClaimedSingleUseOutput.
 /// Arrange: representative TransportRefusalDetail variants with and without operation kinds and idempotency keys.
 /// Act: evaluate implied_operation_kind() and implied_idempotency_key() on every variant.
@@ -336,15 +325,9 @@ fn refusal_detail_projects_implied_operation_kind_and_idempotency_key() {
     let target_form =
         build_transport_object_target_form(TransportObjectTargetFormOverrides::default());
     let key = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
-    let observed_outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                build_observed_service_settlement(
-                    ObservedServiceSettlementConstructorParamsOverrides::default(),
-                ),
-            )),
-            ..Default::default()
-        });
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
     let fp_a = build_input_fingerprint(InputFingerprintConstructorParamsOverrides::default());
     let fp_b = build_input_fingerprint(InputFingerprintConstructorParamsOverrides {
         digest: Some(build_keyed_digest(KeyedDigestOverrides {
@@ -472,111 +455,3 @@ fn refusal_detail_projects_implied_operation_kind_and_idempotency_key() {
         ]
     );
 } // refusal_detail_projects_implied_operation_kind_and_idempotency_key
-
-fn round_trip_reversed_btreeset<T: Copy + Ord>(items: &[T]) -> Vec<T> {
-    let collected: BTreeSet<T> = items.iter().rev().copied().collect();
-    collected.into_iter().collect()
-}
-
-fn assert_strictly_ascending_slice<T: Copy + Ord + std::fmt::Debug>(items: &[T], ordered: &[T]) {
-    for window in items.windows(2) {
-        if let [left, right] = window {
-            assert!(left < right, "expected {left:?} < {right:?}");
-        }
-    }
-    assert_eq!(ordered, items);
-}
-
-/// Covers: SW-01, SW-06, BRANCH-CLOSED-SET-ORDER
-/// Contract: derived Ord orders all five closed error identifier ALL slices strictly ascending in declaration and wire_code order and orders parameterized TransportReceiptFormMismatch and TransportResumableWindowProgress values deterministically by variant then fields.
-/// Arrange: ALL slices of all five error identifier types plus ordered sequences of TransportReceiptFormMismatch and TransportResumableWindowProgress differing by variant and by single fields.
-/// Act: compare adjacent items via Ord and collect each sequence into BTreeSet.
-/// Assert: every sequence is strictly ascending under Ord and BTreeSet iteration preserves exact declaration and field order.
-#[test]
-fn closed_sets_order_strictly_ascending_across_all_and_parameterized_variants() {
-    // Arrange
-    let target_form =
-        build_transport_object_target_form(TransportObjectTargetFormOverrides::default());
-    let mismatches = [
-        TransportReceiptFormMismatch::InputEnvelopeForm {
-            expected_form: TransportTransferEnvelopeForm::TranslateRootToLocator {
-                target_form,
-                emitted_locator_kind: SwarmLocatorKind::BitTorrentV1,
-                emitted_swarm_codec_kind: SwarmCodecKind::FieldFrame,
-            },
-            actual_form: TransportTransferEnvelopeForm::AcquireVerifiedPieces {
-                target_form,
-                accepted_locator_kind: SwarmLocatorKind::BitTorrentV1,
-                swarm_codec_kind: SwarmCodecKind::FieldFrame,
-                candidate_peer_policy: CandidatePeerPolicy::GlobalUnicastAdmitted,
-            },
-        },
-        TransportReceiptFormMismatch::InputSlotCapability {
-            slot: TransportInputSlot::ObjectTarget,
-            capability_field: TransportCapabilityField::AllowedOperations,
-        },
-        TransportReceiptFormMismatch::InputSlotCapability {
-            slot: TransportInputSlot::Outboard,
-            capability_field: TransportCapabilityField::AllowedOperations,
-        },
-        TransportReceiptFormMismatch::SlotRelation {
-            violated_relation: TransportSlotRelation::TargetAndOutboardShareSchemeAndRoot,
-        },
-        TransportReceiptFormMismatch::OutputEnvelopeForm {
-            expected_form: TransportVerifiedOutputForm::LocatorTranslation(
-                build_transport_locator_translation_form(
-                    TransportLocatorTranslationFormOverrides::default(),
-                ),
-            ),
-            actual_form: TransportVerifiedOutputForm::VerifiedPieceBatch {
-                target_form,
-                locator_kind: SwarmLocatorKind::BitTorrentV1,
-                swarm_codec_kind: SwarmCodecKind::FieldFrame,
-            },
-        },
-    ];
-    let progress_a = build_transport_resumable_window_progress(
-        TransportResumableWindowProgressConstructorParamsOverrides {
-            total_piece_count: Some(4),
-            verified_piece_count: Some(1),
-            ..Default::default()
-        },
-    );
-    let progress_b = build_transport_resumable_window_progress(
-        TransportResumableWindowProgressConstructorParamsOverrides {
-            total_piece_count: Some(4),
-            verified_piece_count: Some(2),
-            ..Default::default()
-        },
-    );
-    let progress_c = build_transport_resumable_window_progress(
-        TransportResumableWindowProgressConstructorParamsOverrides {
-            total_piece_count: Some(6),
-            verified_piece_count: Some(2),
-            ..Default::default()
-        },
-    );
-    let progresses = [progress_a, progress_b, progress_c];
-
-    // Act
-    let ordered_domains = round_trip_reversed_btreeset(&TransportErrorDomain::ALL);
-    let ordered_dispositions = round_trip_reversed_btreeset(&TransportDisposition::ALL);
-    let ordered_boundaries = round_trip_reversed_btreeset(&TransportReceiptBoundary::ALL);
-    let ordered_piece_reasons =
-        round_trip_reversed_btreeset(&TransportPieceVerificationFailureReason::ALL);
-    let ordered_interruptions = round_trip_reversed_btreeset(&TransportInterruptionReason::ALL);
-    let ordered_mismatches = round_trip_reversed_btreeset(&mismatches);
-    let ordered_progresses = round_trip_reversed_btreeset(&progresses);
-
-    // Assert
-    assert_strictly_ascending_slice(&TransportErrorDomain::ALL, &ordered_domains);
-    assert_strictly_ascending_slice(&TransportDisposition::ALL, &ordered_dispositions);
-    assert_strictly_ascending_slice(&TransportReceiptBoundary::ALL, &ordered_boundaries);
-    assert_strictly_ascending_slice(
-        &TransportPieceVerificationFailureReason::ALL,
-        &ordered_piece_reasons,
-    );
-    assert_strictly_ascending_slice(&TransportInterruptionReason::ALL, &ordered_interruptions);
-    assert_strictly_ascending_slice(&mismatches, &ordered_mismatches);
-    assert_strictly_ascending_slice(&progresses, &ordered_progresses);
-} // closed_sets_order_strictly_ascending_across_all_and_parameterized_variants
