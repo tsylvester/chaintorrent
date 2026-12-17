@@ -78,7 +78,7 @@ pub const MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES: usize = 65_536;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, XA-01@v2, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
+/// // Covers: CR-02@v3, XA-01@v3, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
 /// // Contract: CommitmentSchemeId maps CtMerkle512_4kV1 and Blake3Bao1k to distinct spellings, wire codes, and Bao widths.
 /// // Arrange: both closed CommitmentSchemeId variants.
 /// // Act: inspect name, wire_code, leaf_byte_length, chaining_value_byte_length, and parent_node_byte_length.
@@ -142,7 +142,7 @@ pub struct SliceGeometryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-02@v2, XA-01@v2, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN
+/// // Covers: EC-02@v2, XA-01@v3, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN
 /// // Contract: PlaintextRootDisclosureMode maps Public, Keyed, and Absent to distinct spellings and wire codes round-trip.
 /// // Arrange: PlaintextRootDisclosureMode::ALL.
 /// // Act: project name and wire_code and admit back through try_from_name and try_from_wire_code.
@@ -225,7 +225,7 @@ pub struct MerkleRootFromFieldValueParams<'a> {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, XA-01@v2, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
+/// // Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
 /// // Contract: MerkleRoot::try_new admits canonical non-zero CtMerkle512_4kV1 and zero-padded Blake3Bao1k roots and round-trips FieldValue::Bytes64.
 /// // Arrange: 64-byte CtMerkle512_4kV1 payload and 32-byte-active zero-padded Blake3Bao1k payload.
 /// // Act: construct both MerkleRoot values and round-trip through to_field_value and try_from_field_value.
@@ -285,7 +285,7 @@ pub struct PlaintextRootCommitmentConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-02@v2, CR-02@v2, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
+/// // Covers: EC-02@v2, CR-02@v3, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
 /// // Contract: PlaintextRootCommitment enforces CtMerkle512_4kV1 under Public regardless of deployment_scheme_id and zero sentinel under Absent.
 /// // Arrange: non-zero 64-byte root paired with Blake3Bao1k deployment_scheme_id under Public, and all-zero bytes under Absent.
 /// // Act: construct both PlaintextRootCommitment instances.
@@ -566,3 +566,8 @@ pub type MerkleCustodyChallengeProductTryNewReturn =
 /// Two-arm outcome returned by [`MerkleCustodyChallengeProduct::decode_receipt`].
 pub type DecodeMerkleCustodyChallengeReturn =
     Result<DecodeMerkleCustodyChallengeSuccessReturn, MerkleCommitmentError>;
+
+pub use super::interface_ct_root::{
+    CtMerkle512Root, CtMerkle512RootConstructorParams, CtMerkle512RootTryNewReturn,
+    MerkleRootNarrowing,
+};

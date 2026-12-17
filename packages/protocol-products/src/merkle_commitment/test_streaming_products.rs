@@ -18,7 +18,7 @@ use super::{
     build_merkle_verified_slice_product_constructor_params, build_merkle_verified_slice_view,
 };
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-OUTBOARD-PRODUCT-VALIDATION-REFUSAL@v2
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-OUTBOARD-PRODUCT-VALIDATION-REFUSAL@v2
 /// Contract: MerkleOutboardProduct::try_new refuses Option C1 non-CtMerkle512 Public scheme, view mismatch, <8B short header, prefix mismatch, >MAX_OUTBOARD_PAYLOAD_BYTES, and wrong outboard length.
 /// Arrange: Blake3Bao1k Public outboard, disclosure mismatch, 3-byte short header, wrong u64le prefix, 16,377-leaf over-ceiling length, and wrong byte length.
 /// Act: invoke MerkleOutboardProduct::try_new on each invalid fixture.
@@ -145,7 +145,7 @@ fn merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_
     );
 } // merkle_outboard_product_try_new_refuses_invalid_option_c1_prefix_ceiling_and_length
 
-/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-OUTBOARD-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-OUTBOARD-PRODUCT-DECODE-SUCCESS@v2, BRANCH-OUTBOARD-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-OUTBOARD-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-OUTBOARD-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL@v2
+/// Covers: CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-OUTBOARD-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-OUTBOARD-PRODUCT-DECODE-SUCCESS@v2, BRANCH-OUTBOARD-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-OUTBOARD-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-OUTBOARD-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL@v2
 /// Contract: MerkleOutboardProduct round-trips all 14 closed forms (including 0-byte objects) and refuses mismatched forms, empty encodings, unsupported versions, and corrupt V1 wire bytes.
 /// Arrange: valid outboard products across all 14 MerkleOutboardForm::ALL variants plus mismatched form, empty, unsupported-version, and V1-prefixed truncated wrappers.
 /// Act: encode and decode each valid product, decode with wrong form, and decode empty, unsupported-version, and truncated wrappers.
@@ -249,7 +249,7 @@ fn merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_error
     );
 } // merkle_outboard_product_round_trips_all_forms_and_refuses_form_or_codec_errors
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-SLICE-PRODUCT-VALIDATION-REFUSAL@v2
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-SLICE-PRODUCT-VALIDATION-REFUSAL@v2
 /// Contract: MerkleVerifiedSliceProduct::try_new refuses Option C1 violations, OOB ranges, leaf geometry mismatch, pre-EOF final-leaf mismatch, <8B proof header, and proof prefix/length errors.
 /// Arrange: seven invalid slice constructor fixtures targeting each distinct slice refusal variant.
 /// Act: invoke MerkleVerifiedSliceProduct::try_new on each fixture.
@@ -428,7 +428,7 @@ fn merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_p
     );
 } // merkle_verified_slice_product_try_new_refuses_range_geometry_final_leaf_and_proof_mismatches
 
-/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-SLICE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SLICE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SLICE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-SLICE-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-SLICE-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL@v2
+/// Covers: CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-SLICE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SLICE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SLICE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-SLICE-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-SLICE-PRODUCT-DECODE-FORM-OR-CODEC-REFUSAL@v2
 /// Contract: MerkleVerifiedSliceProduct round-trips all 14 closed forms (including 0-byte root-leaf and 1,416B 16 KiB/4 MiB proofs) and refuses form, empty, unsupported-version, and codec mismatches.
 /// Arrange: valid slices across all 14 forms, a 16 KiB slice in a 4 MiB CtMerkle512_4kV1 object, and empty, unsupported-version, and V1-prefixed truncated slice wrappers.
 /// Act: encode and decode each valid slice, inspect 16 KiB/4 MiB proof_bytes.len(), and decode form-mismatched, empty, unsupported-version, and truncated wrappers.

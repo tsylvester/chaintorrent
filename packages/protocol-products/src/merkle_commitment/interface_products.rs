@@ -114,7 +114,7 @@ pub struct DecodeMerkleRootSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS@v2
+/// // Covers: CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS@v2
 /// // Contract: MerkleRootProduct::try_new and decode_receipt round-trip a valid MerkleRootView under EvmAbi framing.
 /// // Arrange: CtMerkle512_4kV1 MerkleRoot, MerkleRootForm::PlaintextPublic (EvmAbi), and matching MerkleRootView.
 /// // Act: encode MerkleRootProduct via try_new and decode it via decode_receipt.

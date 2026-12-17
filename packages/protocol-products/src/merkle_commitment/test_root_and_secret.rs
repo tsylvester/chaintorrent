@@ -24,7 +24,7 @@ use super::{
     build_merkle_verification_secret_view,
 };
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-ROOT-PRODUCT-ENCODE-VIEW-MISMATCH
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-ROOT-PRODUCT-ENCODE-VIEW-MISMATCH
 /// Contract: MerkleRootProduct::try_new refuses Option C1 non-CtMerkle512_4kV1 Public roots and mismatched (form, view) pairs.
 /// Arrange: Blake3Bao1k root paired with PlaintextPublic, Blake3Bao1k root paired with ClaimSet, and PlaintextAbsent view paired with Ciphertext form.
 /// Act: invoke MerkleRootProduct::try_new on each mismatched parameter set.
@@ -78,7 +78,7 @@ fn merkle_root_product_try_new_refuses_option_c1_and_form_view_mismatches() {
     );
 } // merkle_root_product_try_new_refuses_option_c1_and_form_view_mismatches
 
-/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-FORM-MISMATCH, BRANCH-ROOT-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-ROOT-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-ROOT-PRODUCT-DECODE-CODEC-ERROR@v2
+/// Covers: CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-FORM-MISMATCH, BRANCH-ROOT-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-ROOT-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-ROOT-PRODUCT-DECODE-CODEC-ERROR@v2
 /// Contract: MerkleRootProduct round-trips all 18 closed forms across FieldFrame and EvmAbi and refuses mismatched forms, empty encodings, unsupported version tags, and truncated V1 wire bytes.
 /// Arrange: valid built MerkleRootProduct for every variant in MerkleRootForm::ALL plus empty, unsupported-version (wire tag 2), and V1-prefixed truncated wrappers.
 /// Act: decode each valid wrapper against its form, decode against a distinct form, and decode empty, unsupported-version, and truncated wrappers.
@@ -176,7 +176,7 @@ fn merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors()
     );
 } // merkle_root_product_round_trips_all_forms_and_refuses_form_and_codec_errors
 
-/// Covers: CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-ROOT-PRODUCT-DECODE-DOMAIN-OR-CANONICAL-REFUSAL@v2
+/// Covers: CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-ROOT-PRODUCT-DECODE-DOMAIN-OR-CANONICAL-REFUSAL@v2
 /// Contract: MerkleRootProduct::decode_receipt refuses mismatched wire header tags, non-zero PlaintextAbsent roots, and all-zero or dirty-padded roots.
 /// Arrange: 4-field FieldFrame wrappers carrying altered role tag, non-zero PlaintextAbsent root, all-zero CtMerkle512 root, and dirty-padded Blake3Bao1k root.
 /// Act: invoke decode_receipt on each domain-corrupted MerkleRootProduct.
@@ -372,7 +372,7 @@ fn merkle_verification_secret_product_try_new_refuses_mismatched_descriptor_and_
     );
 } // merkle_verification_secret_product_try_new_refuses_mismatched_descriptor_and_zero_keys
 
-/// Covers: SW-04@v2, EC-02@v2, XA-01@v2, BRANCH-SECRET-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-KEYED-DIGEST, BRANCH-SECRET-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-DEBUG-DISPLAY-AND-TEST-CT-EQ
+/// Covers: SW-04@v2, EC-02@v2, XA-01@v3, BRANCH-SECRET-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-KEYED-DIGEST, BRANCH-SECRET-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-DEBUG-DISPLAY-AND-TEST-CT-EQ
 /// Contract: MerkleVerificationSecretProduct round-trips all 4 closed forms, computes keyed_digest, formats without secret leakage, and implements constant-time PartialEq.
 /// Arrange: ASCII secret payload wrapped in VerificationSecret across all 4 MerkleVerificationSecretForm::ALL variants (plus alternate-key and opposite-codec-form products) and empty-key digest params.
 /// Act: encode, format Debug/Display, evaluate keyed_digest (valid and empty key), decode_receipt, and compare via PartialEq.
@@ -476,7 +476,7 @@ fn merkle_verification_secret_product_round_trips_digests_renders_safely_and_com
     }
 } // merkle_verification_secret_product_round_trips_digests_renders_safely_and_compares_ct
 
-/// Covers: SW-04@v2, XA-01@v2, BRANCH-SECRET-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-SECRET-PRODUCT-DECODE-REFUSAL@v2
+/// Covers: SW-04@v2, XA-01@v3, BRANCH-SECRET-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-SECRET-PRODUCT-DECODE-REFUSAL@v2
 /// Contract: MerkleVerificationSecretProduct::decode_receipt refuses mismatched forms, wrong inner SecretMaterialKind, unsupported version tags, corrupt V1 frames, wrong scheme tag, and zero keys.
 /// Arrange: valid secret product decoded under wrong form, PieceGroupKey inner wrapper, unsupported-version wrapper, V1-prefixed truncated frame wrapper, wrong scheme_tag frame, and zero-key frame.
 /// Act: invoke decode_receipt on all six refusal wrappers.

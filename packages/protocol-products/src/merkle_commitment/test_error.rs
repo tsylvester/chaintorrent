@@ -21,7 +21,7 @@ use super::{
     mock_run_merkle_commitment_form_conformance, run_merkle_commitment_form_conformance,
 };
 
-/// Covers: SW-04@v2, CR-02@v2, EC-02@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
+/// Covers: SW-04@v2, CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
 /// Contract: every MerkleCommitmentError variant formats secret-free diagnostics, preserves Error::source, and is Send + Sync + 'static.
 /// Arrange: sample list covering all 36 MerkleCommitmentError variants.
 /// Act: format every variant via Display, inspect Error::source, and verify Send + Sync + 'static bound.
@@ -155,7 +155,7 @@ fn merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_sta
     }
 } // merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_static
 
-/// Covers: CR-02@v2, EC-02@v2, SW-04@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-RUNNER-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-RUNNER-VIOLATION@v2
+/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-FORM-CONFORMANCE-RUNNER-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-RUNNER-VIOLATION@v2
 /// Contract: run_merkle_commitment_form_conformance passes across all closed form variants and halts immediately when a persisted regression case violates polarity.
 /// Arrange: default conformance deps/params/payload, an expected-valid regression with wrong accepted_form, and an expected-malformed regression carrying a valid product.
 /// Act: invoke run_merkle_commitment_form_conformance on valid payload and both failing regression payloads, project MerkleFormConformanceCheck::ALL names, and invoke mock_run_merkle_commitment_form_conformance.

@@ -23,7 +23,7 @@ use super::{
     build_merkle_root_form_samples, build_related_custody_challenge_strategy_params,
 };
 
-/// Covers: SW-04@v2, CR-02@v2, BRANCH-CHALLENGE-PRODUCT-VALIDATION-REFUSAL@v2
+/// Covers: SW-04@v2, CR-02@v3, BRANCH-CHALLENGE-PRODUCT-VALIDATION-REFUSAL@v2
 /// Contract: MerkleCustodyChallengeProduct::try_new refuses phase/scheme mismatch, zero nonce, OOB leaf index, leaf-length mismatch, <8B path header, and path prefix/length errors.
 /// Arrange: seven invalid Request and AuditPacket constructor fixtures targeting each distinct challenge refusal variant.
 /// Act: invoke MerkleCustodyChallengeProduct::try_new on all seven fixtures.
@@ -193,7 +193,7 @@ fn merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mi
     );
 } // merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mismatches
 
-/// Covers: SW-04@v2, CR-02@v2, XA-01@v2, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-CHALLENGE-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-CHALLENGE-PRODUCT-DECODE-FORM-CODEC-OR-RELATION-REFUSAL@v2
+/// Covers: SW-04@v2, CR-02@v3, XA-01@v3, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-CHALLENGE-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-CHALLENGE-PRODUCT-DECODE-FORM-CODEC-OR-RELATION-REFUSAL@v2
 /// Contract: MerkleCustodyChallengeProduct round-trips all 8 forms (including 5,256B 9-level audit packet and relational matching) and refuses form, empty, unsupported-version, codec, and relation mismatches.
 /// Arrange: valid products for all 8 challenge forms, a 9-level 512-leaf Request+AuditPacket pair, a nonce-mismatched Request, and empty, unsupported-version (wire tag 3), and V1-prefixed truncated wrappers.
 /// Act: round-trip all 8 forms, verify relational decode (matching and mismatched), verify expected_request on a Request form, and decode form-mismatched, empty, unsupported-version, and truncated wrappers.
@@ -379,7 +379,7 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
     );
 } // merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching
 
-/// Covers: CR-02@v2, EC-02@v2, SW-04@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
 /// Contract: proptest valid form builders and sample emitters always pass decode_receipt while shrinking malformed and mismatched generators always fail decode_receipt.
 /// Arrange: deterministic seeded TestRunner, MerkleRootForm::PlaintextPublic (EvmAbi), 5-sample root batch, and RelatedCustodyChallengeStrategyParams.
 /// Act: decode the 5-sample root batch and run seeded proptest cases over arb_merkle_root_product, arb_malformed_merkle_root_product, arb_related_merkle_custody_challenge_pair, and arb_mismatched_merkle_custody_challenge_pair.

@@ -1,5 +1,5 @@
-//! Reusable `test-support` builders for geometry parameters, [`MerkleRoot`], [`PlaintextRootCommitment`],
-//! [`MerkleRootProduct`], and [`MerkleVerificationSecretProduct`].
+//! Reusable `test-support` builders for geometry parameters, [`MerkleRoot`], [`CtMerkle512Root`],
+//! [`PlaintextRootCommitment`], [`MerkleRootProduct`], and [`MerkleVerificationSecretProduct`].
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
@@ -10,8 +10,9 @@ use boundary_wrappers::secret_wrapper::{
 use canonical_codec::field_frame::FieldValue;
 
 use super::interface::{
-    CommitmentSchemeId, LeafGeometryParams, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleRoot,
-    MerkleRootConstructorParams, MerkleRootFromFieldValueParams, PlaintextRootCommitment,
+    CommitmentSchemeId, CtMerkle512Root, CtMerkle512RootConstructorParams, LeafGeometryParams,
+    MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleRoot, MerkleRootConstructorParams,
+    MerkleRootFromFieldValueParams, PlaintextRootCommitment,
     PlaintextRootCommitmentConstructorParams, PlaintextRootDisclosureMode, SliceGeometryParams,
     VERIFICATION_SECRET_BYTE_LENGTH,
 };
@@ -120,6 +121,34 @@ pub fn build_merkle_root_constructor_params(
 pub fn build_merkle_root(overrides: MerkleRootConstructorParamsOverrides) -> MerkleRoot {
     MerkleRoot::try_new(build_merkle_root_constructor_params(overrides))
         .expect("built MerkleRootConstructorParams satisfy MerkleRoot invariants")
+}
+
+/// Optional field overrides for [`build_ct_merkle_512_root_constructor_params`] and [`build_ct_merkle_512_root`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct CtMerkle512RootConstructorParamsOverrides {
+    /// Optional replacement `64`-byte `CT-MERKLE-512-4K-V1` root buffer.
+    pub bytes: Option<[u8; MERKLE_ROOT_BYTE_LENGTH]>,
+}
+
+/// Builds a valid [`CtMerkle512RootConstructorParams`] with canonical non-zero `CT-MERKLE-512-4K-V1` root defaults.
+pub fn build_ct_merkle_512_root_constructor_params(
+    overrides: CtMerkle512RootConstructorParamsOverrides,
+) -> CtMerkle512RootConstructorParams {
+    let bytes = overrides.bytes.unwrap_or_else(|| {
+        canonical_root_bytes_for_scheme(
+            CommitmentSchemeId::CtMerkle512_4kV1,
+            DEFAULT_ROOT_FILL_BYTE,
+        )
+    });
+    CtMerkle512RootConstructorParams { bytes }
+}
+
+/// Builds a valid real [`CtMerkle512Root`] instance via [`CtMerkle512Root::try_new`].
+pub fn build_ct_merkle_512_root(
+    overrides: CtMerkle512RootConstructorParamsOverrides,
+) -> CtMerkle512Root {
+    CtMerkle512Root::try_new(build_ct_merkle_512_root_constructor_params(overrides))
+        .expect("built CtMerkle512RootConstructorParams satisfy CtMerkle512Root invariants")
 }
 
 /// Optional field overrides for [`build_merkle_root_from_field_value_params`].

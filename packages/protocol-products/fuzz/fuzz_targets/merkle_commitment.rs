@@ -1,4 +1,4 @@
-//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::merkle_commitment` untrusted intakes (`CR-02@v2`, `EC-02@v2`, `SW-04@v2`, `XA-01@v2`).
+//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::merkle_commitment` untrusted intakes (`CR-02@v3`, `EC-02@v2`, `SW-04@v2`, `XA-01@v3`).
 
 #![no_main]
 
@@ -7,13 +7,14 @@ use libfuzzer_sys::fuzz_target;
 use proptest::strategy::{Strategy, ValueTree};
 use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
 use protocol_products::merkle_commitment::{
-    CommitmentSchemeId, DecodeMerkleCustodyChallengeParams, DecodeMerkleOutboardParams,
-    DecodeMerkleRootParams, DecodeMerkleVerificationSecretParams, DecodeMerkleVerifiedSliceParams,
-    LeafGeometryParams, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCommitmentEncodingVersion,
+    CommitmentSchemeId, CtMerkle512Root, CtMerkle512RootConstructorParams,
+    DecodeMerkleCustodyChallengeParams, DecodeMerkleOutboardParams, DecodeMerkleRootParams,
+    DecodeMerkleVerificationSecretParams, DecodeMerkleVerifiedSliceParams, LeafGeometryParams,
+    MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCommitmentEncodingVersion,
     MerkleCustodyChallengeForm, MerkleCustodyChallengeProduct,
     MerkleCustodyChallengeProductConstructorParams, MerkleOutboardForm, MerkleOutboardProduct,
     MerkleOutboardProductConstructorParams, MerkleRoot, MerkleRootConstructorParams,
-    MerkleRootForm, MerkleRootFromFieldValueParams, MerkleRootProduct,
+    MerkleRootForm, MerkleRootFromFieldValueParams, MerkleRootNarrowing, MerkleRootProduct,
     MerkleRootProductConstructorParams, MerkleVerificationSecretForm,
     MerkleVerificationSecretProduct, MerkleVerificationSecretProductConstructorParams,
     MerkleVerifiedSliceForm, MerkleVerifiedSliceProduct,
@@ -115,6 +116,16 @@ fn exercise_boundary_admissions_and_roots(data: &[u8]) {
         })
         .is_err()
     );
+
+    if let Ok(ct_root) =
+        CtMerkle512Root::try_new(CtMerkle512RootConstructorParams { bytes: root_bytes })
+    {
+        assert_eq!(ct_root.to_bytes(), root_bytes);
+        assert_eq!(
+            ct_root.into_merkle_root().into_narrowing(),
+            MerkleRootNarrowing::CtMerkle512_4kV1(ct_root)
+        );
+    }
 
     if let Ok(commitment) =
         PlaintextRootCommitment::try_new(PlaintextRootCommitmentConstructorParams {

@@ -1,4 +1,5 @@
-//! Unit tests for [`MerkleRoot`], [`PlaintextRootCommitment`], and closed form-descriptor metadata projections.
+//! Unit tests for [`MerkleRoot`], [`CtMerkle512Root`], [`MerkleRootNarrowing`], [`PlaintextRootCommitment`], and
+//! closed form-descriptor metadata projections.
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -7,17 +8,19 @@ use std::collections::BTreeSet;
 use canonical_codec::field_frame::{FieldKind, FieldValue};
 
 use super::{
-    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCommitmentEncodingVersion,
+    CommitmentSchemeId, CtMerkle512Root, CtMerkle512RootConstructorParamsOverrides,
+    MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCommitmentEncodingVersion,
     MerkleCommitmentError, MerkleCustodyChallengeForm, MerkleFormConformanceCheck,
     MerkleObjectRole, MerkleOutboardForm, MerkleRoot, MerkleRootConstructorParamsOverrides,
-    MerkleRootForm, MerkleRootFromFieldValueParamsOverrides, MerkleVerificationSecretForm,
-    MerkleVerifiedSliceForm, PlaintextRootCommitment,
+    MerkleRootForm, MerkleRootFromFieldValueParamsOverrides, MerkleRootNarrowing,
+    MerkleVerificationSecretForm, MerkleVerifiedSliceForm, PlaintextRootCommitment,
     PlaintextRootCommitmentConstructorParamsOverrides, PlaintextRootDisclosureMode,
-    build_merkle_root, build_merkle_root_constructor_params,
-    build_merkle_root_from_field_value_params, build_plaintext_root_commitment_constructor_params,
+    build_ct_merkle_512_root, build_ct_merkle_512_root_constructor_params, build_merkle_root,
+    build_merkle_root_constructor_params, build_merkle_root_from_field_value_params,
+    build_plaintext_root_commitment_constructor_params,
 };
 
-/// Covers: CR-02@v2, XA-01@v2, BRANCH-MERKLE-ROOT-ALL-ZERO-REFUSED, BRANCH-MERKLE-ROOT-BLAKE3-PADDING-REFUSED, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-WRONG-KIND, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
+/// Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-ALL-ZERO-REFUSED, BRANCH-MERKLE-ROOT-BLAKE3-PADDING-REFUSED, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-WRONG-KIND, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
 /// Contract: MerkleRoot refuses all-zero active bytes, non-zero Blake3Bao1k trailing padding, and non-Bytes64 FieldValue, while admitting canonical roots.
 /// Arrange: all-zero CtMerkle512 and Blake3Bao1k params, dirty-padded Blake3Bao1k params, valid roots (explicit 0x37 CtMerkle512 bytes and Blake3Bao1k), and FieldValue::Bytes32 vs Bytes64.
 /// Act: invoke MerkleRoot::try_new, scheme_id/as_bytes/to_bytes projections, ordering comparisons, to_field_value, and try_from_field_value.
@@ -98,7 +101,121 @@ fn merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind() {
     assert!(valid_ct < valid_bao);
 } // merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind
 
-/// Covers: EC-02@v2, CR-02@v2, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-KEYED-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-NON-ZERO-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
+/// Covers: CR-02@v3, XA-01@v3, BRANCH-CT-MERKLE-512-ROOT-ALL-ZERO-REFUSED
+/// Contract: CtMerkle512Root::try_new refuses all-zero 64-byte root buffers with AllZeroMerkleRoot under CtMerkle512_4kV1.
+/// Arrange: CtMerkle512RootConstructorParams carrying [0_u8; MERKLE_ROOT_BYTE_LENGTH].
+/// Act: invoke CtMerkle512Root::try_new on the all-zero parameters.
+/// Assert: returns Err(MerkleCommitmentError::AllZeroMerkleRoot { scheme_id: CommitmentSchemeId::CtMerkle512_4kV1 }).
+#[test]
+fn ct_merkle_512_root_try_new_refuses_all_zero_root_bytes() {
+    // Arrange
+    let zero_params =
+        build_ct_merkle_512_root_constructor_params(CtMerkle512RootConstructorParamsOverrides {
+            bytes: Some([0_u8; MERKLE_ROOT_BYTE_LENGTH]),
+        });
+
+    // Act
+    let outcome = CtMerkle512Root::try_new(zero_params);
+
+    // Assert
+    assert_eq!(
+        outcome,
+        Err(MerkleCommitmentError::AllZeroMerkleRoot {
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+        })
+    );
+} // ct_merkle_512_root_try_new_refuses_all_zero_root_bytes
+
+/// Covers: CR-02@v3, XA-01@v3, BRANCH-CT-MERKLE-512-ROOT-VALID-AND-WIDENING
+/// Contract: CtMerkle512Root::try_new seals non-zero 64-byte commitments, projects CtMerkle512_4kV1 and root bytes, and widens infallibly to MerkleRoot.
+/// Arrange: trailing-nonzero 64-byte buffer ([0_u8; 32] prefix with non-zero byte 63), full non-zero [0x5A_u8; 64] built CtMerkle512Root, and expected MerkleRoot.
+/// Act: construct via CtMerkle512Root::try_new, query scheme_id, as_bytes, and to_bytes, compare Ord, and widen via into_merkle_root.
+/// Assert: scheme_id equals CtMerkle512_4kV1, as_bytes and to_bytes preserve all 64 bytes, Ord orders trailing_only < built_default, and into_merkle_root equals expected MerkleRoot.
+#[test]
+fn ct_merkle_512_root_admits_nonzero_bytes_projects_metadata_and_widens_infallibly() {
+    // Arrange
+    let mut trailing_nonzero_bytes = [0_u8; MERKLE_ROOT_BYTE_LENGTH];
+    trailing_nonzero_bytes[MERKLE_ROOT_BYTE_LENGTH - 1] = 0x01_u8;
+    let params =
+        build_ct_merkle_512_root_constructor_params(CtMerkle512RootConstructorParamsOverrides {
+            bytes: Some(trailing_nonzero_bytes),
+        });
+    let built_default =
+        build_ct_merkle_512_root(CtMerkle512RootConstructorParamsOverrides { bytes: None });
+    let expected_merkle_root = build_merkle_root(MerkleRootConstructorParamsOverrides {
+        scheme_id: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+        bytes: Some(trailing_nonzero_bytes),
+    });
+
+    // Act
+    let ct_root = CtMerkle512Root::try_new(params).expect("non-zero 64-byte CtMerkle512Root valid");
+    let widened = ct_root.into_merkle_root();
+
+    // Assert
+    assert_eq!(ct_root.scheme_id(), CommitmentSchemeId::CtMerkle512_4kV1);
+    assert_eq!(ct_root.as_bytes(), &trailing_nonzero_bytes);
+    assert_eq!(ct_root.to_bytes(), trailing_nonzero_bytes);
+    assert!(ct_root < built_default);
+    assert_eq!(widened, expected_merkle_root);
+} // ct_merkle_512_root_admits_nonzero_bytes_projects_metadata_and_widens_infallibly
+
+/// Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-NARROW-CT-MERKLE-512
+/// Contract: MerkleRoot::into_narrowing returns MerkleRootNarrowing::CtMerkle512_4kV1(CtMerkle512Root) preserving bytes when scheme_id is CtMerkle512_4kV1.
+/// Arrange: validated CtMerkle512_4kV1 MerkleRoot with pattern [0xC9_u8; MERKLE_ROOT_BYTE_LENGTH].
+/// Act: consume the MerkleRoot via MerkleRoot::into_narrowing.
+/// Assert: returns MerkleRootNarrowing::CtMerkle512_4kV1 carrying CtMerkle512Root whose bytes equal [0xC9_u8; 64] and whose into_merkle_root equals the original MerkleRoot.
+#[test]
+fn merkle_root_into_narrowing_constructs_ct_merkle_512_root_preserving_bytes() {
+    // Arrange
+    let ct_bytes = [0xC9_u8; MERKLE_ROOT_BYTE_LENGTH];
+    let root = build_merkle_root(MerkleRootConstructorParamsOverrides {
+        scheme_id: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+        bytes: Some(ct_bytes),
+    });
+
+    // Act
+    let narrowed = root.into_narrowing();
+
+    // Assert
+    match narrowed {
+        MerkleRootNarrowing::CtMerkle512_4kV1(ct_root) => {
+            assert_eq!(ct_root.scheme_id(), CommitmentSchemeId::CtMerkle512_4kV1);
+            assert_eq!(ct_root.to_bytes(), ct_bytes);
+            assert_eq!(ct_root.into_merkle_root(), root);
+        }
+        MerkleRootNarrowing::Blake3Bao1k(other) => {
+            panic!("expected MerkleRootNarrowing::CtMerkle512_4kV1, got {other:?}");
+        }
+    }
+} // merkle_root_into_narrowing_constructs_ct_merkle_512_root_preserving_bytes
+
+/// Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-NARROW-BLAKE3-BAO
+/// Contract: MerkleRoot::into_narrowing returns MerkleRootNarrowing::Blake3Bao1k(self) unchanged when scheme_id is Blake3Bao1k, ordering after CtMerkle512_4kV1 under Ord.
+/// Arrange: validated Blake3Bao1k MerkleRoot and narrowed CtMerkle512_4kV1 MerkleRootNarrowing.
+/// Act: consume the Blake3Bao1k MerkleRoot via MerkleRoot::into_narrowing and compare Ord across arms.
+/// Assert: returns MerkleRootNarrowing::Blake3Bao1k(bao_root) unchanged and CtMerkle512_4kV1 orders strictly before Blake3Bao1k.
+#[test]
+fn merkle_root_into_narrowing_preserves_blake3_bao_merkle_root_unchanged() {
+    // Arrange
+    let mut bao_bytes = [0_u8; MERKLE_ROOT_BYTE_LENGTH];
+    bao_bytes[..32].copy_from_slice(&[0x82_u8; 32]);
+    let bao_root = build_merkle_root(MerkleRootConstructorParamsOverrides {
+        scheme_id: Some(CommitmentSchemeId::Blake3Bao1k),
+        bytes: Some(bao_bytes),
+    });
+    let ct_narrowed = MerkleRootNarrowing::CtMerkle512_4kV1(build_ct_merkle_512_root(
+        CtMerkle512RootConstructorParamsOverrides::default(),
+    ));
+
+    // Act
+    let narrowed = bao_root.into_narrowing();
+
+    // Assert
+    assert_eq!(narrowed, MerkleRootNarrowing::Blake3Bao1k(bao_root));
+    assert!(ct_narrowed < narrowed);
+} // merkle_root_into_narrowing_preserves_blake3_bao_merkle_root_unchanged
+
+/// Covers: EC-02@v2, CR-02@v3, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-KEYED-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-NON-ZERO-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
 /// Contract: PlaintextRootCommitment enforces Option C1 Public=CtMerkle512_4kV1, Keyed=deployment_scheme_id, and Absent=[0_u8; 64].
 /// Arrange: Public (valid + all-zero under Blake3Bao1k deployment), Keyed (valid + dirty-padded Blake3Bao1k), and Absent (non-zero + all-zero).
 /// Act: construct PlaintextRootCommitment via try_new for all six cases.
@@ -185,7 +302,7 @@ fn plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules() 
     assert_eq!(absent_ok.wire_root_bytes(), [0_u8; MERKLE_ROOT_BYTE_LENGTH]);
 } // plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules
 
-/// Covers: CR-02@v2, EC-02@v2, SW-04@v2, XA-01@v2, BRANCH-FORM-DESCRIPTOR-METADATA
+/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-FORM-DESCRIPTOR-METADATA
 /// Contract: closed form descriptors project role, scheme_id, disclosure_mode, codec_kind, and is_audit_packet exhaustively across ALL arrays.
 /// Arrange: MerkleRootForm::ALL (18), MerkleOutboardForm::ALL (14), MerkleVerifiedSliceForm::ALL (14), and MerkleCustodyChallengeForm::ALL (8).
 /// Act: inspect metadata projections across all 54 variants.
@@ -290,7 +407,7 @@ fn form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metada
     assert_eq!(audit_form.codec_kind(), MerkleCodecKind::EvmAbi);
 } // form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metadata
 
-/// Covers: CR-02@v2, EC-02@v2, SW-04@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed identifier, form descriptor, and conformance check in merkle_commitment derives total Ord matching its ALL slice and ascending wire_code/wire_tag order.
 /// Arrange: ALL slices of all five identifiers, all five form descriptors, and MerkleFormConformanceCheck.
 /// Act: verify strict ascending Ord windows (and ascending wire_code/wire_tag on coded identifiers) and collect reversed ALL slices into BTreeSet.

@@ -389,11 +389,13 @@
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members of `CommitmentSchemeId`, `PlaintextRootDisclosureMode`, `MerkleCodecKind`, `MerkleObjectRole`, `MerkleCommitmentEncodingVersion`, `MerkleRootForm`, `MerkleVerificationSecretForm`, `MerkleOutboardForm`, `MerkleVerifiedSliceForm`, `MerkleCustodyChallengeForm`, or `#[cfg(any(test, feature = "test-support"))]` `MerkleFormConformanceCheck` are compared via `PartialOrd`/`Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `wire_code`/`wire_tag` where present) order matching its `ALL` slice. Dependency: none. Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
 
 mod codec_framing;
+mod ct_merkle_root;
 mod custody_challenge;
 mod form_descriptors;
 mod identifiers;
 mod interface;
 mod interface_challenge;
+mod interface_ct_root;
 mod interface_products;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
@@ -430,7 +432,8 @@ pub use self::interface::{
     BLAKE3_BAO_1K_LEAF_BYTES, BLAKE3_BAO_CHAINING_VALUE_BYTES, BLAKE3_BAO_PARENT_NODE_BYTES,
     CT_MERKLE_512_4K_LEAF_BYTES, CT_MERKLE_512_CHAINING_VALUE_BYTES,
     CT_MERKLE_512_PARENT_NODE_BYTES, CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId,
-    CommitmentSchemeIdAdmitReturn, DecodeMerkleCustodyChallengeReturn, DecodeMerkleOutboardReturn,
+    CommitmentSchemeIdAdmitReturn, CtMerkle512Root, CtMerkle512RootConstructorParams,
+    CtMerkle512RootTryNewReturn, DecodeMerkleCustodyChallengeReturn, DecodeMerkleOutboardReturn,
     DecodeMerkleRootReturn, DecodeMerkleVerificationSecretReturn, DecodeMerkleVerifiedSliceReturn,
     LeafGeometryParams, MAX_CHALLENGE_LEAF_BYTES, MAX_CHALLENGE_PATH_BYTES,
     MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES, MAX_CUSTODY_CHALLENGE_REQUEST_ENCODED_BYTES,
@@ -441,11 +444,12 @@ pub use self::interface::{
     MerkleCommitmentEncodingVersionAdmitReturn, MerkleCommitmentError,
     MerkleCustodyChallengeProductTryNewReturn, MerkleKeyedDigestReturn, MerkleObjectRole,
     MerkleOutboardProductTryNewReturn, MerkleRoot, MerkleRootConstructorParams,
-    MerkleRootFromFieldValueParams, MerkleRootProductTryNewReturn, MerkleRootTryNewReturn,
-    MerkleVerificationSecretProductTryNewReturn, MerkleVerifiedSliceProductTryNewReturn,
-    PlaintextRootCommitment, PlaintextRootCommitmentConstructorParams,
-    PlaintextRootCommitmentTryNewReturn, PlaintextRootDisclosureMode,
-    PlaintextRootDisclosureModeAdmitReturn, SliceGeometryParams, VERIFICATION_SECRET_BYTE_LENGTH,
+    MerkleRootFromFieldValueParams, MerkleRootNarrowing, MerkleRootProductTryNewReturn,
+    MerkleRootTryNewReturn, MerkleVerificationSecretProductTryNewReturn,
+    MerkleVerifiedSliceProductTryNewReturn, PlaintextRootCommitment,
+    PlaintextRootCommitmentConstructorParams, PlaintextRootCommitmentTryNewReturn,
+    PlaintextRootDisclosureMode, PlaintextRootDisclosureModeAdmitReturn, SliceGeometryParams,
+    VERIFICATION_SECRET_BYTE_LENGTH,
 };
 pub use self::interface_products::{
     DecodeMerkleCustodyChallengeParams, DecodeMerkleCustodyChallengeSuccessReturn,
@@ -464,14 +468,15 @@ pub use self::interface_products::{
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
-    DecodeMerkleRootParamsOverrides, DecodeMerkleRootSuccessReturnOverrides,
-    DecodeMerkleVerificationSecretParamsOverrides,
+    CtMerkle512RootConstructorParamsOverrides, DecodeMerkleRootParamsOverrides,
+    DecodeMerkleRootSuccessReturnOverrides, DecodeMerkleVerificationSecretParamsOverrides,
     DecodeMerkleVerificationSecretSuccessReturnOverrides, LeafGeometryParamsOverrides,
     MerkleRootConstructorParamsOverrides, MerkleRootFromFieldValueParamsOverrides,
     MerkleRootProductConstructorParamsOverrides, MerkleVerificationSecretFormOverrides,
     MerkleVerificationSecretProductConstructorParamsOverrides,
     MerkleVerificationSecretViewOverrides, PlaintextRootCommitmentConstructorParamsOverrides,
-    SliceGeometryParamsOverrides, build_decode_merkle_root_params,
+    SliceGeometryParamsOverrides, build_ct_merkle_512_root,
+    build_ct_merkle_512_root_constructor_params, build_decode_merkle_root_params,
     build_decode_merkle_root_success_return, build_decode_merkle_verification_secret_params,
     build_decode_merkle_verification_secret_success_return, build_leaf_geometry_params,
     build_merkle_root, build_merkle_root_constructor_params,
