@@ -40,7 +40,7 @@ pub const MAX_SETTLED_OUTPUT_SLOTS: usize = 16;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-SCOPE-KIND-SPELLING, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
+/// // Covers: XA-03@v3, BRANCH-SCOPE-KIND-SPELLING, BRANCH-SCOPE-KIND-TAG, BRANCH-SCOPE-KIND-FROM-TAG-VALID
 /// // Contract: IdempotencyScopeKind maps each closed variant to a canonical spelling and round-trips its nonzero framing tag.
 /// // Arrange: IdempotencyScopeKind::StageExecution.
 /// // Act: read name(), read tag(), and decode via IdempotencyScopeKind::from_tag.
@@ -133,7 +133,7 @@ pub struct FencingTokenConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-VERIFY-ACTIVE, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED, BRANCH-FENCING-TOKEN-SEQUENCE
+/// // Covers: XA-03@v3, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-VERIFY-ACTIVE, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED, BRANCH-FENCING-TOKEN-SEQUENCE
 /// // Contract: advancing a FencingToken supersedes prior lease holders and verify_active_grant refuses superseded tokens.
 /// // Arrange: create an initial FencingToken and advance it once to represent a newer lease grant.
 /// // Act: verify both the current grant and the superseded initial token against the newer grant, and read active_check.sequence().
@@ -320,12 +320,43 @@ pub struct SettlementOutcomeEnvelope {
     pub(super) payload: SettlementOutcomePayload,
 }
 
+/// Constructor parameters for [`ObservedSettlementOutcome::try_new`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ObservedSettlementOutcomeConstructorParams {
+    /// Explicit additive [`SettlementOutcomeRecordVersion`] governing durable outcome-record decoding.
+    pub record_version: SettlementOutcomeRecordVersion,
+    /// Authoritative [`FencingToken`] under which the lease holder settled the record.
+    pub fencing_token: FencingToken,
+    /// Unix timestamp in milliseconds when the observed failure settled (`>= MIN_ISSUED_AT_UNIX_MILLIS` and `>= observation.observed_at_unix_millis()`).
+    pub settled_at_unix_millis: u64,
+    /// Objective external-service settlement observation recorded without error objects or codes.
+    pub observation: ObservedServiceSettlement,
+}
+
+/// Owned lease-fenced, additive-versioned, strictly data-only settled-failure outcome record narrowed to an external-service observation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ObservedSettlementOutcome {
+    pub(super) record_version: SettlementOutcomeRecordVersion,
+    pub(super) fencing_token: FencingToken,
+    pub(super) settled_at_unix_millis: u64,
+    pub(super) observation: ObservedServiceSettlement,
+}
+
+/// Closed consuming outcome-narrowing sum partitioning a validated [`SettlementOutcomeEnvelope`] by settlement arm without fallible re-validation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SettlementOutcomeNarrowing {
+    /// Unchanged validated [`SettlementOutcomeEnvelope`] carrying [`SettlementOutcomePayload::OutputProducts`].
+    OutputProducts(SettlementOutcomeEnvelope),
+    /// Narrowed validated [`ObservedSettlementOutcome`] carrying the settled external-service observation.
+    ObservedSettlement(ObservedSettlementOutcome),
+}
+
 /// Secret-free, uniquely owned validation and fencing error returned by idempotency primitives.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-SECRET-WRAPPER
+/// // Covers: XA-03@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-SECRET-WRAPPER
 /// // Contract: IdempotencyPrimitiveError::SecretWrapper renders secret-free diagnostics and exposes SecretWrapperError via Error::source.
 /// // Arrange: wrap SecretWrapperError::EmptyDigestKey in IdempotencyPrimitiveError::SecretWrapper.
 /// // Act: format Display text and downcast std::error::Error::source.
@@ -477,7 +508,7 @@ pub enum IdempotencyPrimitiveError {
         /// Maximum permitted service fact byte length ([`MAX_OBSERVED_FACT_BYTE_LENGTH`]).
         max_byte_length: usize,
     },
-    /// [`SettlementOutcomeEnvelopeConstructorParams::settled_at_unix_millis`] was `0`.
+    /// Settlement outcome `settled_at_unix_millis` was `0`.
     ZeroSettlementTimestamp,
     /// [`SettlementOutcomePayload::OutputProducts`] contained zero output slots.
     EmptyOutputSlotList,
@@ -495,7 +526,7 @@ pub enum IdempotencyPrimitiveError {
         /// Duplicate or lesser following slot index.
         offending_slot_index: u16,
     },
-    /// Envelope `settled_at_unix_millis` preceded [`ObservedServiceSettlement::observed_at_unix_millis`].
+    /// Settlement outcome `settled_at_unix_millis` preceded [`ObservedServiceSettlement::observed_at_unix_millis`].
     SettlementTimestampPrecedesObservation {
         /// Underlying service observation timestamp in milliseconds.
         observed_at_unix_millis: u64,
@@ -540,3 +571,7 @@ pub type ObservedServiceSettlementReturn =
 /// Two-arm outcome returned by [`SettlementOutcomeEnvelope::try_new`].
 pub type SettlementOutcomeEnvelopeReturn =
     Result<SettlementOutcomeEnvelope, IdempotencyPrimitiveError>;
+
+/// Two-arm outcome returned by [`ObservedSettlementOutcome::try_new`].
+pub type ObservedSettlementOutcomeReturn =
+    Result<ObservedSettlementOutcome, IdempotencyPrimitiveError>;

@@ -12,7 +12,7 @@ use super::mock::{
     build_fencing_token_constructor_params,
 };
 
-/// Covers: XA-03@v2, BRANCH-FENCING-COMPARISON-SPELLING, BRANCH-FENCING-COMPARISON-TAG
+/// Covers: XA-03@v3, BRANCH-FENCING-COMPARISON-SPELLING, BRANCH-FENCING-COMPARISON-TAG
 /// Contract: FencingTokenComparison::name and FencingTokenComparison::tag map all three variants to distinct canonical spellings and nonzero tags.
 /// Arrange: Superseded, Current, and AheadOfGrant in declaration order.
 /// Act: evaluate name() and tag() on all three variants.
@@ -39,7 +39,7 @@ fn fencing_token_comparison_name_and_tag_cover_all_variants() {
     assert_eq!(unique_tags.len(), 3);
 } // fencing_token_comparison_name_and_tag_cover_all_variants
 
-/// Covers: XA-03@v2, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-SEQUENCE
+/// Covers: XA-03@v3, BRANCH-FENCING-TOKEN-INITIAL, BRANCH-FENCING-TOKEN-SEQUENCE
 /// Contract: FencingToken::initial constructs the starting grant sequence INITIAL_FENCING_TOKEN_VALUE (1_u64).
 /// Arrange: INITIAL_FENCING_TOKEN_VALUE constant.
 /// Act: invoke FencingToken::initial() and read sequence().
@@ -58,7 +58,7 @@ fn fencing_token_initial_and_sequence_return_unit_start_value() {
     assert_eq!(configured_initial, 1_u64);
 } // fencing_token_initial_and_sequence_return_unit_start_value
 
-/// Covers: XA-03@v2, BRANCH-FENCING-TOKEN-TRY-NEW-ZERO
+/// Covers: XA-03@v3, BRANCH-FENCING-TOKEN-TRY-NEW-ZERO
 /// Contract: FencingToken::try_new refuses sequence 0_u64 with IdempotencyPrimitiveError::ZeroFencingToken.
 /// Arrange: FencingTokenConstructorParams built with sequence overridden to 0_u64.
 /// Act: call FencingToken::try_new.
@@ -77,7 +77,7 @@ fn fencing_token_try_new_refuses_zero_sequence() {
     assert_eq!(outcome, Err(IdempotencyPrimitiveError::ZeroFencingToken));
 } // fencing_token_try_new_refuses_zero_sequence
 
-/// Covers: XA-03@v2, BRANCH-FENCING-TOKEN-TRY-NEW-VALID, BRANCH-FENCING-TOKEN-DISPLAY
+/// Covers: XA-03@v3, BRANCH-FENCING-TOKEN-TRY-NEW-VALID, BRANCH-FENCING-TOKEN-DISPLAY
 /// Contract: FencingToken::try_new admits nonzero sequences and Display formats FencingToken(<sequence>).
 /// Arrange: FencingTokenConstructorParams built with sequence overridden to 42_u64.
 /// Act: construct FencingToken via try_new and format via std::fmt::Display.
@@ -98,7 +98,7 @@ fn fencing_token_try_new_admits_nonzero_sequences_and_formats_display() {
     assert_eq!(rendered, "FencingToken(42)");
 } // fencing_token_try_new_admits_nonzero_sequences_and_formats_display
 
-/// Covers: XA-03@v2, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-ADVANCE-OVERFLOW
+/// Covers: XA-03@v3, BRANCH-FENCING-TOKEN-ADVANCE-SUCCESS, BRANCH-FENCING-TOKEN-ADVANCE-OVERFLOW
 /// Contract: FencingToken::advance increments below u64::MAX and refuses wrap-around at u64::MAX with FencingTokenOverflow.
 /// Arrange: one token at sequence 9_u64 and one saturated token at u64::MAX.
 /// Act: call advance() on both tokens.
@@ -127,7 +127,7 @@ fn fencing_token_advance_increments_monotonically_and_refuses_u64_max_overflow()
     );
 } // fencing_token_advance_increments_monotonically_and_refuses_u64_max_overflow
 
-/// Covers: XA-03@v2, BRANCH-FENCING-TOKEN-COMPARE-SUPERSEDED, BRANCH-FENCING-TOKEN-COMPARE-CURRENT, BRANCH-FENCING-TOKEN-COMPARE-AHEAD, BRANCH-FENCING-TOKEN-IS-SUPERSEDED-TRUE, BRANCH-FENCING-TOKEN-IS-SUPERSEDED-FALSE
+/// Covers: XA-03@v3, BRANCH-FENCING-TOKEN-COMPARE-SUPERSEDED, BRANCH-FENCING-TOKEN-COMPARE-CURRENT, BRANCH-FENCING-TOKEN-COMPARE-AHEAD, BRANCH-FENCING-TOKEN-IS-SUPERSEDED-TRUE, BRANCH-FENCING-TOKEN-IS-SUPERSEDED-FALSE
 /// Contract: compare_to_grant and is_superseded_by classify tokens below, equal to, and above current_grant.
 /// Arrange: current_grant at sequence 5_u64 alongside table of presented tokens at 4_u64, 5_u64, and 6_u64.
 /// Act: evaluate compare_to_grant(current_grant) and is_superseded_by(current_grant) for each row.
@@ -176,7 +176,7 @@ fn fencing_token_compare_and_is_superseded_classify_grant_ordering() {
     }
 } // fencing_token_compare_and_is_superseded_classify_grant_ordering
 
-/// Covers: XA-03@v2, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED, BRANCH-FENCING-TOKEN-VERIFY-UNISSUED, BRANCH-FENCING-TOKEN-VERIFY-ACTIVE
+/// Covers: XA-03@v3, BRANCH-FENCING-TOKEN-VERIFY-SUPERSEDED, BRANCH-FENCING-TOKEN-VERIFY-UNISSUED, BRANCH-FENCING-TOKEN-VERIFY-ACTIVE
 /// Contract: verify_active_grant admits only current_grant and refuses superseded or unissued ahead-of-grant tokens.
 /// Arrange: current_grant at sequence 5_u64 alongside table of presented tokens at 4_u64, 6_u64, and 5_u64.
 /// Act: invoke verify_active_grant(current_grant) on each presented token.

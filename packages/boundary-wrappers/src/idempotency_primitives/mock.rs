@@ -10,7 +10,8 @@ use super::interface::{
     CORRELATION_ID_BYTE_LENGTH, ChildIdempotencyKeyParams, CompositeInputFingerprintParams,
     FencingToken, FencingTokenConstructorParams, INITIAL_FENCING_TOKEN_VALUE, IdempotencyScopeKind,
     InputFingerprint, InputFingerprintConstructorParams, ObservedServiceSettlement,
-    ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind, OutputSlotCustodyMode,
+    ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
+    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams, OutputSlotCustodyMode,
     STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SecretInputFingerprintParams, SettledOutputSlot,
     SettledOutputSlotConstructorParams, SettlementOutcomeEnvelope,
     SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomePayload,
@@ -350,4 +351,51 @@ pub fn build_settlement_outcome_envelope(
         overrides,
     ))
     .expect("built SettlementOutcomeEnvelopeConstructorParams satisfy timestamp and canonical slot invariants")
+}
+
+/// Optional field overrides for [`build_observed_settlement_outcome_constructor_params`] and [`build_observed_settlement_outcome`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ObservedSettlementOutcomeConstructorParamsOverrides {
+    /// Optional replacement [`SettlementOutcomeRecordVersion`].
+    pub record_version: Option<SettlementOutcomeRecordVersion>,
+    /// Optional replacement authoritative [`FencingToken`].
+    pub fencing_token: Option<FencingToken>,
+    /// Optional replacement settlement Unix timestamp in milliseconds.
+    pub settled_at_unix_millis: Option<u64>,
+    /// Optional replacement [`ObservedServiceSettlement`].
+    pub observation: Option<ObservedServiceSettlement>,
+}
+
+/// Builds a valid [`ObservedSettlementOutcomeConstructorParams`] instance with documented defaults.
+#[must_use]
+pub fn build_observed_settlement_outcome_constructor_params(
+    overrides: ObservedSettlementOutcomeConstructorParamsOverrides,
+) -> ObservedSettlementOutcomeConstructorParams {
+    ObservedSettlementOutcomeConstructorParams {
+        record_version: overrides
+            .record_version
+            .unwrap_or(SettlementOutcomeRecordVersion::V1),
+        fencing_token: overrides
+            .fencing_token
+            .unwrap_or_else(|| build_fencing_token(Default::default())),
+        settled_at_unix_millis: overrides
+            .settled_at_unix_millis
+            .unwrap_or(DEFAULT_SETTLED_AT_UNIX_MILLIS),
+        observation: overrides
+            .observation
+            .unwrap_or_else(|| build_observed_service_settlement(Default::default())),
+    }
+}
+
+/// Builds a valid real [`ObservedSettlementOutcome`] instance from [`build_observed_settlement_outcome_constructor_params`].
+#[must_use]
+pub fn build_observed_settlement_outcome(
+    overrides: ObservedSettlementOutcomeConstructorParamsOverrides,
+) -> ObservedSettlementOutcome {
+    ObservedSettlementOutcome::try_new(build_observed_settlement_outcome_constructor_params(
+        overrides,
+    ))
+    .expect(
+        "built ObservedSettlementOutcomeConstructorParams satisfy timestamp and observation causality invariants",
+    )
 }

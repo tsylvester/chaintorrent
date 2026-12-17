@@ -5,11 +5,13 @@ use super::interface::{
     MAX_OUTCOME_PAYLOAD_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS, MIN_ISSUED_AT_UNIX_MILLIS,
     ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
     ObservedServiceSettlementReturn, ObservedSettlementFactKind, ObservedSettlementFactKindReturn,
-    OutputSlotCustodyMode, OutputSlotCustodyModeReturn, SettledOutputSlot,
-    SettledOutputSlotConstructorParams, SettledOutputSlotReturn, SettlementOutcomeEnvelope,
-    SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomeEnvelopeReturn,
-    SettlementOutcomeKind, SettlementOutcomeKindReturn, SettlementOutcomePayload,
-    SettlementOutcomeRecordVersion, SettlementOutcomeRecordVersionReturn,
+    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams,
+    ObservedSettlementOutcomeReturn, OutputSlotCustodyMode, OutputSlotCustodyModeReturn,
+    SettledOutputSlot, SettledOutputSlotConstructorParams, SettledOutputSlotReturn,
+    SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
+    SettlementOutcomeEnvelopeReturn, SettlementOutcomeKind, SettlementOutcomeKindReturn,
+    SettlementOutcomeNarrowing, SettlementOutcomePayload, SettlementOutcomeRecordVersion,
+    SettlementOutcomeRecordVersionReturn,
 };
 
 impl SettlementOutcomeRecordVersion {
@@ -269,7 +271,7 @@ impl SettlementOutcomeEnvelope {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03@v2, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS
+    /// // Covers: XA-03@v3, BRANCH-OUTCOME-VERSION-FROM-TAG-VALID, BRANCH-OUTPUT-SLOT-TRY-NEW-VALID, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS
     /// // Contract: SettlementOutcomeEnvelope::try_new admits explicit record_version and non-empty strictly ascending output slots under a valid FencingToken.
     /// // Arrange: decode SettlementOutcomeRecordVersion::V1 from tag 1_u8 and construct one SettledOutputSlot at slot_index 0.
     /// // Act: construct SettlementOutcomeEnvelope via try_new and inspect record_version(), outcome_kind(), and settled_at_unix_millis().
@@ -390,5 +392,200 @@ impl SettlementOutcomeEnvelope {
     #[must_use]
     pub const fn payload(&self) -> &SettlementOutcomePayload {
         &self.payload
+    }
+
+    /// Consumes this validated [`SettlementOutcomeEnvelope`] and narrows its [`SettlementOutcomePayload`] arm into [`SettlementOutcomeNarrowing`] without re-checking invariants.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-03@v3, BRANCH-ENVELOPE-TRY-NEW-OBSERVED-SETTLEMENT-VALID@v2, BRANCH-ENVELOPE-NARROW-OUTPUT-PRODUCTS, BRANCH-ENVELOPE-NARROW-OBSERVED-SETTLEMENT
+    /// // Contract: SettlementOutcomeEnvelope::into_narrowing partitions validated OutputProducts and ObservedSettlement envelopes into SettlementOutcomeNarrowing without fallible re-validation.
+    /// // Arrange: one validated OutputProducts envelope at 1_700_000_005_000 and one validated ObservedSettlement envelope observing NoEffectObserved at 1_700_000_004_000 and settling at 1_700_000_006_000.
+    /// // Act: consume both envelopes via SettlementOutcomeEnvelope::into_narrowing.
+    /// // Assert: the output envelope narrows to OutputProducts with outcome_kind OutputProducts and timestamp 1_700_000_005_000, and the observed envelope narrows to ObservedSettlement with NoEffectObserved, b"dedup-absent", and timestamp 1_700_000_006_000.
+    /// use boundary_wrappers::idempotency_primitives::{
+    ///     FencingToken, IdempotencyPrimitiveError, ObservedServiceSettlement,
+    ///     ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
+    ///     OutputSlotCustodyMode, SettledOutputSlot, SettledOutputSlotConstructorParams,
+    ///     SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
+    ///     SettlementOutcomeKind, SettlementOutcomeNarrowing, SettlementOutcomePayload,
+    ///     SettlementOutcomeRecordVersion,
+    /// };
+    ///
+    /// // Arrange
+    /// let slot = SettledOutputSlot::try_new(SettledOutputSlotConstructorParams {
+    ///     slot_index: 0,
+    ///     custody_mode: OutputSlotCustodyMode::PublicMultiUse,
+    ///     encoded_bytes: vec![0xAA, 0xBB],
+    /// })?;
+    /// let output_envelope = SettlementOutcomeEnvelope::try_new(
+    ///     SettlementOutcomeEnvelopeConstructorParams {
+    ///         record_version: SettlementOutcomeRecordVersion::V1,
+    ///         fencing_token: FencingToken::initial(),
+    ///         settled_at_unix_millis: 1_700_000_005_000,
+    ///         payload: SettlementOutcomePayload::OutputProducts { slots: vec![slot] },
+    ///     },
+    /// )?;
+    /// let observation = ObservedServiceSettlement::try_new(
+    ///     ObservedServiceSettlementConstructorParams {
+    ///         fact_kind: ObservedSettlementFactKind::NoEffectObserved,
+    ///         observed_at_unix_millis: 1_700_000_004_000,
+    ///         observed_fact_bytes: b"dedup-absent".to_vec(),
+    ///     },
+    /// )?;
+    /// let observed_envelope = SettlementOutcomeEnvelope::try_new(
+    ///     SettlementOutcomeEnvelopeConstructorParams {
+    ///         record_version: SettlementOutcomeRecordVersion::V1,
+    ///         fencing_token: FencingToken::initial(),
+    ///         settled_at_unix_millis: 1_700_000_006_000,
+    ///         payload: SettlementOutcomePayload::ObservedSettlement(observation),
+    ///     },
+    /// )?;
+    ///
+    /// // Act
+    /// let narrowed_output = output_envelope.into_narrowing();
+    /// let narrowed_observed = observed_envelope.into_narrowing();
+    ///
+    /// // Assert
+    /// match narrowed_output {
+    ///     SettlementOutcomeNarrowing::OutputProducts(returned) => {
+    ///         assert_eq!(returned.outcome_kind(), SettlementOutcomeKind::OutputProducts);
+    ///         assert_eq!(returned.settled_at_unix_millis(), 1_700_000_005_000);
+    ///     }
+    ///     SettlementOutcomeNarrowing::ObservedSettlement(_) => {
+    ///         return Err(IdempotencyPrimitiveError::EmptyOutputSlotList);
+    ///     }
+    /// }
+    /// match narrowed_observed {
+    ///     SettlementOutcomeNarrowing::ObservedSettlement(outcome) => {
+    ///         assert_eq!(outcome.settled_at_unix_millis(), 1_700_000_006_000);
+    ///         assert_eq!(
+    ///             outcome.observation().fact_kind(),
+    ///             ObservedSettlementFactKind::NoEffectObserved
+    ///         );
+    ///         assert_eq!(outcome.observation().observed_fact_bytes(), b"dedup-absent");
+    ///     }
+    ///     SettlementOutcomeNarrowing::OutputProducts(_) => {
+    ///         return Err(IdempotencyPrimitiveError::EmptyOutputSlotList);
+    ///     }
+    /// }
+    /// Ok::<(), IdempotencyPrimitiveError>(())
+    /// ```
+    #[must_use]
+    pub fn into_narrowing(self) -> SettlementOutcomeNarrowing {
+        match self {
+            envelope @ Self {
+                payload: SettlementOutcomePayload::OutputProducts { .. },
+                ..
+            } => SettlementOutcomeNarrowing::OutputProducts(envelope),
+            Self {
+                record_version,
+                fencing_token,
+                settled_at_unix_millis,
+                payload: SettlementOutcomePayload::ObservedSettlement(observation),
+            } => SettlementOutcomeNarrowing::ObservedSettlement(ObservedSettlementOutcome {
+                record_version,
+                fencing_token,
+                settled_at_unix_millis,
+                observation,
+            }),
+        }
+    }
+}
+
+impl ObservedSettlementOutcome {
+    /// Validates settlement timestamp and settlement-after-observation causality and constructs [`ObservedSettlementOutcome`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: XA-03@v3, BRANCH-OBSERVED-SETTLEMENT-TRY-NEW-VALID, BRANCH-OBSERVED-OUTCOME-TRY-NEW-VALID
+    /// // Contract: ObservedSettlementOutcome::try_new admits causal settlement timestamps and exposes record_version, fencing_token, settled_at_unix_millis, and observation.
+    /// // Arrange: construct an ObservedServiceSettlement at 1_700_000_003_000 with CounterpartyStateOccupied and advance FencingToken::initial() once.
+    /// // Act: construct ObservedSettlementOutcome via try_new at 1_700_000_004_000 and read all four accessors.
+    /// // Assert: record_version equals V1, fencing_token().sequence() equals 2_u64, settled_at_unix_millis equals 1_700_000_004_000, and observation().fact_kind() equals CounterpartyStateOccupied.
+    /// use boundary_wrappers::idempotency_primitives::{
+    ///     FencingToken, IdempotencyPrimitiveError, ObservedServiceSettlement,
+    ///     ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
+    ///     ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams,
+    ///     SettlementOutcomeRecordVersion,
+    /// };
+    ///
+    /// // Arrange
+    /// let grant = FencingToken::initial().advance()?;
+    /// let observation = ObservedServiceSettlement::try_new(
+    ///     ObservedServiceSettlementConstructorParams {
+    ///         fact_kind: ObservedSettlementFactKind::CounterpartyStateOccupied,
+    ///         observed_at_unix_millis: 1_700_000_003_000,
+    ///         observed_fact_bytes: b"slot-already-claimed".to_vec(),
+    ///     },
+    /// )?;
+    ///
+    /// // Act
+    /// let outcome = ObservedSettlementOutcome::try_new(
+    ///     ObservedSettlementOutcomeConstructorParams {
+    ///         record_version: SettlementOutcomeRecordVersion::V1,
+    ///         fencing_token: grant,
+    ///         settled_at_unix_millis: 1_700_000_004_000,
+    ///         observation,
+    ///     },
+    /// )?;
+    ///
+    /// // Assert
+    /// assert_eq!(outcome.record_version(), SettlementOutcomeRecordVersion::V1);
+    /// assert_eq!(outcome.fencing_token().sequence(), 2_u64);
+    /// assert_eq!(outcome.settled_at_unix_millis(), 1_700_000_004_000);
+    /// assert_eq!(
+    ///     outcome.observation().fact_kind(),
+    ///     ObservedSettlementFactKind::CounterpartyStateOccupied
+    /// );
+    /// Ok::<(), IdempotencyPrimitiveError>(())
+    /// ```
+    pub fn try_new(
+        params: ObservedSettlementOutcomeConstructorParams,
+    ) -> ObservedSettlementOutcomeReturn {
+        if params.settled_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(IdempotencyPrimitiveError::ZeroSettlementTimestamp);
+        }
+        let observed_at_unix_millis = params.observation.observed_at_unix_millis();
+        if params.settled_at_unix_millis < observed_at_unix_millis {
+            return Err(
+                IdempotencyPrimitiveError::SettlementTimestampPrecedesObservation {
+                    observed_at_unix_millis,
+                    settled_at_unix_millis: params.settled_at_unix_millis,
+                },
+            );
+        }
+        Ok(Self {
+            record_version: params.record_version,
+            fencing_token: params.fencing_token,
+            settled_at_unix_millis: params.settled_at_unix_millis,
+            observation: params.observation,
+        })
+    }
+
+    /// Returns the explicit additive [`SettlementOutcomeRecordVersion`] under which this observed failure settled.
+    #[must_use]
+    pub const fn record_version(&self) -> SettlementOutcomeRecordVersion {
+        self.record_version
+    }
+
+    /// Returns the authoritative [`FencingToken`] under which this observed failure settled.
+    #[must_use]
+    pub const fn fencing_token(&self) -> FencingToken {
+        self.fencing_token
+    }
+
+    /// Returns the Unix timestamp in milliseconds when this observed failure settled.
+    #[must_use]
+    pub const fn settled_at_unix_millis(&self) -> u64 {
+        self.settled_at_unix_millis
+    }
+
+    /// Borrows the private data-only [`ObservedServiceSettlement`] in place.
+    #[must_use]
+    pub const fn observation(&self) -> &ObservedServiceSettlement {
+        &self.observation
     }
 }

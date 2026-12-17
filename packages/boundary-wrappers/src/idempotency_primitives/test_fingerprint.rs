@@ -19,7 +19,7 @@ use super::mock::{
     build_secret_input_fingerprint_params,
 };
 
-/// Covers: XA-03@v2, BRANCH-FINGERPRINT-TRY-NEW-ZERO-DIGEST
+/// Covers: XA-03@v3, BRANCH-FINGERPRINT-TRY-NEW-ZERO-DIGEST
 /// Contract: InputFingerprint::try_new refuses an all-zero 64-byte KeyedDigest with ZeroInputFingerprintDigest.
 /// Arrange: InputFingerprintConstructorParams built with an all-zero KeyedDigest.
 /// Act: call InputFingerprint::try_new.
@@ -45,7 +45,7 @@ fn input_fingerprint_try_new_refuses_all_zero_digest() {
     );
 } // input_fingerprint_try_new_refuses_all_zero_digest
 
-/// Covers: XA-03@v2, BRANCH-FINGERPRINT-TRY-NEW-VALID, BRANCH-FINGERPRINT-INSPECT-KEYED-DIGEST, BRANCH-FINGERPRINT-AS-BYTES
+/// Covers: XA-03@v3, BRANCH-FINGERPRINT-TRY-NEW-VALID, BRANCH-FINGERPRINT-INSPECT-KEYED-DIGEST, BRANCH-FINGERPRINT-AS-BYTES
 /// Contract: InputFingerprint::try_new wraps a non-zero KeyedDigest and exposes it via keyed_digest() and as_bytes().
 /// Arrange: InputFingerprintConstructorParams built with 64 bytes filled with 0x4D_u8.
 /// Act: construct InputFingerprint via try_new and inspect keyed_digest() and as_bytes().
@@ -73,7 +73,7 @@ fn input_fingerprint_try_new_admits_nonzero_digest_and_exposes_views() {
     assert_eq!(fingerprint.as_bytes(), &[0x4D_u8; KEYED_DIGEST_BYTE_LENGTH]);
 } // input_fingerprint_try_new_admits_nonzero_digest_and_exposes_views
 
-/// Covers: XA-03@v2, BRANCH-FINGERPRINT-FROM-SECRET-DIGEST-ERROR
+/// Covers: XA-03@v3, BRANCH-FINGERPRINT-FROM-SECRET-DIGEST-ERROR
 /// Contract: InputFingerprint::from_secret_wrapper propagates SecretWrapper::keyed_digest validation errors unchanged inside IdempotencyPrimitiveError::SecretWrapper.
 /// Arrange: valid SecretWrapper and SecretInputFingerprintParams built with empty digest_key.
 /// Act: invoke InputFingerprint::from_secret_wrapper.
@@ -102,7 +102,7 @@ fn input_fingerprint_from_secret_wrapper_propagates_secret_wrapper_digest_errors
     );
 } // input_fingerprint_from_secret_wrapper_propagates_secret_wrapper_digest_errors
 
-/// Covers: XA-03@v2, BRANCH-FINGERPRINT-FROM-SECRET-SUCCESS
+/// Covers: XA-03@v3, BRANCH-FINGERPRINT-FROM-SECRET-SUCCESS
 /// Contract: InputFingerprint::from_secret_wrapper computes a deterministic domain-separated KMAC256 fingerprint without exposing raw secret bytes.
 /// Arrange: two SecretWrapper instances holding distinct 20-byte ASCII secrets under PieceGroupKey.
 /// Act: derive InputFingerprint values for both wrappers and for an altered public_context.
@@ -156,7 +156,7 @@ fn input_fingerprint_from_secret_wrapper_derives_secret_safe_digest() {
     assert!(!debug_rendered.contains("SECRET_ALPHA"));
 } // input_fingerprint_from_secret_wrapper_derives_secret_safe_digest
 
-/// Covers: XA-03@v2, BRANCH-FINGERPRINT-COMPONENTS-EMPTY-KEY, BRANCH-FINGERPRINT-COMPONENTS-KEY-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-COMPONENTS-EMPTY-CUSTOMIZATION, BRANCH-FINGERPRINT-COMPONENTS-CUSTOMIZATION-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-COMPONENTS-EMPTY-INPUT, BRANCH-FINGERPRINT-COMPONENTS-PUBLIC-INPUT-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-COMPONENTS-SECRET-COUNT-EXCEEDS-MAXIMUM
+/// Covers: XA-03@v3, BRANCH-FINGERPRINT-COMPONENTS-EMPTY-KEY, BRANCH-FINGERPRINT-COMPONENTS-KEY-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-COMPONENTS-EMPTY-CUSTOMIZATION, BRANCH-FINGERPRINT-COMPONENTS-CUSTOMIZATION-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-COMPONENTS-EMPTY-INPUT, BRANCH-FINGERPRINT-COMPONENTS-PUBLIC-INPUT-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-COMPONENTS-SECRET-COUNT-EXCEEDS-MAXIMUM
 /// Contract: InputFingerprint::from_components refuses empty/oversized keys, empty/oversized customizations, vacuous inputs, oversized public bytes, and oversized secret digest slices.
 /// Arrange: table of seven CompositeInputFingerprintParams cases exercising each bound violation.
 /// Act: invoke InputFingerprint::from_components on each case.
@@ -251,7 +251,7 @@ fn input_fingerprint_from_components_refuses_invalid_bounds() {
     }
 } // input_fingerprint_from_components_refuses_invalid_bounds
 
-/// Covers: XA-03@v2, BRANCH-FINGERPRINT-COMPONENTS-SUCCESS
+/// Covers: XA-03@v3, BRANCH-FINGERPRINT-COMPONENTS-SUCCESS
 /// Contract: InputFingerprint::from_components derives a deterministic KMAC256 fingerprint across public bytes and ordered secret digests.
 /// Arrange: public-only, secret-only, max-64-secret, and ordered two-secret CompositeInputFingerprintParams instances.
 /// Act: compute composite fingerprints across identical, reordered, and domain-varied inputs.
@@ -337,7 +337,7 @@ fn input_fingerprint_from_components_derives_domain_separated_composite_digest()
     assert_ne!(forward, alternate_customization);
 } // input_fingerprint_from_components_derives_domain_separated_composite_digest
 
-/// Covers: XA-03@v2, BRANCH-FINGERPRINT-VERIFY-MATCH, BRANCH-FINGERPRINT-VERIFY-MISMATCH
+/// Covers: XA-03@v3, BRANCH-FINGERPRINT-VERIFY-MATCH, BRANCH-FINGERPRINT-VERIFY-MISMATCH
 /// Contract: InputFingerprint::verify_matches returns Ok(*self) on matching candidates and Err(InputFingerprintMismatch) on divergent candidates.
 /// Arrange: recorded and matching fingerprints with 0x31 bytes and a divergent fingerprint with 0x32 bytes.
 /// Act: evaluate recorded.verify_matches(&matching) and recorded.verify_matches(&divergent).

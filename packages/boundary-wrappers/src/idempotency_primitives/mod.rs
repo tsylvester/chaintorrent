@@ -262,6 +262,7 @@
 //! - `BRANCH-ERROR-SOURCE-LOCAL@v2`: Condition: `self` matches any local validation, record-version or framing tag, ordering, overflow, or mismatch variant of `IdempotencyPrimitiveError`. Decision: reports no nested error cause. Dependency: none. Outcome: returns `None`.
 
 mod error;
+mod fencing_token;
 mod fingerprint;
 mod interface;
 #[cfg(any(test, feature = "test-support"))]
@@ -291,10 +292,12 @@ pub use self::interface::{
     MAX_OUTCOME_PAYLOAD_BYTE_LENGTH, MAX_SETTLED_OUTPUT_SLOTS, MIN_ISSUED_AT_UNIX_MILLIS,
     ObservedServiceSettlement, ObservedServiceSettlementConstructorParams,
     ObservedServiceSettlementReturn, ObservedSettlementFactKind, ObservedSettlementFactKindReturn,
-    OutputSlotCustodyMode, OutputSlotCustodyModeReturn, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
-    SecretInputFingerprintParams, SettledOutputSlot, SettledOutputSlotConstructorParams,
-    SettledOutputSlotReturn, SettlementOutcomeEnvelope, SettlementOutcomeEnvelopeConstructorParams,
-    SettlementOutcomeEnvelopeReturn, SettlementOutcomeKind, SettlementOutcomeKindReturn,
+    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams,
+    ObservedSettlementOutcomeReturn, OutputSlotCustodyMode, OutputSlotCustodyModeReturn,
+    STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SecretInputFingerprintParams, SettledOutputSlot,
+    SettledOutputSlotConstructorParams, SettledOutputSlotReturn, SettlementOutcomeEnvelope,
+    SettlementOutcomeEnvelopeConstructorParams, SettlementOutcomeEnvelopeReturn,
+    SettlementOutcomeKind, SettlementOutcomeKindReturn, SettlementOutcomeNarrowing,
     SettlementOutcomePayload, SettlementOutcomeRecordVersion, SettlementOutcomeRecordVersionReturn,
     StageIdempotencyKey, StageIdempotencyKeyConstructorParams, StageIdempotencyKeyReturn,
 };
@@ -302,14 +305,16 @@ pub use self::interface::{
 pub use self::mock::{
     ChildIdempotencyKeyParamsOverrides, CompositeInputFingerprintParamsOverrides,
     FencingTokenConstructorParamsOverrides, InputFingerprintConstructorParamsOverrides,
-    ObservedServiceSettlementConstructorParamsOverrides, SecretInputFingerprintParamsOverrides,
+    ObservedServiceSettlementConstructorParamsOverrides,
+    ObservedSettlementOutcomeConstructorParamsOverrides, SecretInputFingerprintParamsOverrides,
     SettledOutputSlotConstructorParamsOverrides,
     SettlementOutcomeEnvelopeConstructorParamsOverrides,
     StageIdempotencyKeyConstructorParamsOverrides, build_child_idempotency_key_params,
     build_composite_input_fingerprint_params, build_fencing_token,
     build_fencing_token_constructor_params, build_input_fingerprint,
     build_input_fingerprint_constructor_params, build_observed_service_settlement,
-    build_observed_service_settlement_constructor_params, build_secret_input_fingerprint_params,
+    build_observed_service_settlement_constructor_params, build_observed_settlement_outcome,
+    build_observed_settlement_outcome_constructor_params, build_secret_input_fingerprint_params,
     build_settled_output_slot, build_settled_output_slot_constructor_params,
     build_settlement_outcome_envelope, build_settlement_outcome_envelope_constructor_params,
     build_stage_idempotency_key, build_stage_idempotency_key_constructor_params,
@@ -387,7 +392,7 @@ impl StageIdempotencyKey {
     /// # Examples
     ///
     /// ```
-    /// // Covers: XA-03@v2, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-DERIVE-CHILD-SUCCESS
+    /// // Covers: XA-03@v3, BRANCH-KEY-TRY-NEW-VALID, BRANCH-KEY-DERIVE-CHILD-SUCCESS
     /// // Contract: StageIdempotencyKey::try_new admits non-zero identities and derive_child binds a distinct child digest to the parent correlation_id.
     /// // Arrange: construct a StageExecution parent key and InnerFamilyCall ChildIdempotencyKeyParams.
     /// // Act: derive a child key via StageIdempotencyKey::derive_child.
@@ -498,106 +503,5 @@ impl StageIdempotencyKey {
     #[must_use]
     pub const fn issued_at_unix_millis(&self) -> u64 {
         self.issued_at_unix_millis
-    }
-}
-
-impl FencingTokenComparison {
-    /// All closed [`FencingTokenComparison`] variants in canonical ascending `tag` (`1_u8..=3_u8`) and `Ord` order.
-    pub const ALL: [Self; 3] = [Self::Superseded, Self::Current, Self::AheadOfGrant];
-
-    /// Returns the total canonical snake-case spelling for this grant-ordering classification.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Superseded => "superseded",
-            Self::Current => "current",
-            Self::AheadOfGrant => "ahead_of_grant",
-        }
-    }
-
-    /// Returns the distinct nonzero `u8` tag (`1_u8..=3_u8`) for this grant-ordering classification.
-    #[must_use]
-    pub const fn tag(self) -> u8 {
-        match self {
-            Self::Superseded => 1_u8,
-            Self::Current => 2_u8,
-            Self::AheadOfGrant => 3_u8,
-        }
-    }
-}
-
-impl FencingToken {
-    /// Constructs the initial lease grant token at [`INITIAL_FENCING_TOKEN_VALUE`] (`1`).
-    #[must_use]
-    pub const fn initial() -> Self {
-        Self {
-            sequence: INITIAL_FENCING_TOKEN_VALUE,
-        }
-    }
-
-    /// Validates that `params.sequence >= INITIAL_FENCING_TOKEN_VALUE` and constructs [`FencingToken`].
-    pub const fn try_new(params: FencingTokenConstructorParams) -> FencingTokenReturn {
-        if params.sequence < INITIAL_FENCING_TOKEN_VALUE {
-            Err(IdempotencyPrimitiveError::ZeroFencingToken)
-        } else {
-            Ok(Self {
-                sequence: params.sequence,
-            })
-        }
-    }
-
-    /// Returns the private nonzero `u64` grant sequence.
-    #[must_use]
-    pub const fn sequence(self) -> u64 {
-        self.sequence
-    }
-
-    /// Computes the strictly greater successor grant token, refusing wrap-around at `u64::MAX`.
-    pub const fn advance(self) -> FencingTokenReturn {
-        match self.sequence.checked_add(1) {
-            Some(sequence) => Ok(Self { sequence }),
-            None => Err(IdempotencyPrimitiveError::FencingTokenOverflow),
-        }
-    }
-
-    /// Orders this token against the store's `current_grant` via [`Ord::cmp`].
-    #[must_use]
-    pub fn compare_to_grant(self, current_grant: Self) -> FencingTokenComparison {
-        match self.cmp(&current_grant) {
-            std::cmp::Ordering::Less => FencingTokenComparison::Superseded,
-            std::cmp::Ordering::Equal => FencingTokenComparison::Current,
-            std::cmp::Ordering::Greater => FencingTokenComparison::AheadOfGrant,
-        }
-    }
-
-    /// Returns `true` when this token's sequence is strictly less than `current_grant`.
-    #[must_use]
-    pub fn is_superseded_by(self, current_grant: Self) -> bool {
-        self.compare_to_grant(current_grant) == FencingTokenComparison::Superseded
-    }
-
-    /// Confirms this token equals `current_grant`, refusing superseded or unissued tokens fail-closed.
-    pub fn verify_active_grant(self, current_grant: Self) -> FencingTokenReturn {
-        match self.compare_to_grant(current_grant) {
-            FencingTokenComparison::Superseded => {
-                Err(IdempotencyPrimitiveError::SupersededFencingToken {
-                    presented: self,
-                    current_grant,
-                })
-            }
-            FencingTokenComparison::AheadOfGrant => {
-                Err(IdempotencyPrimitiveError::UnissuedFencingToken {
-                    presented: self,
-                    current_grant,
-                })
-            }
-            FencingTokenComparison::Current => Ok(self),
-        }
-    }
-}
-
-impl std::fmt::Display for FencingToken {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "FencingToken({})", self.sequence())
     }
 }

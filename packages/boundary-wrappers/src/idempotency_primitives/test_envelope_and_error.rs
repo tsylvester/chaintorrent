@@ -7,8 +7,9 @@ use std::error::Error;
 use crate::secret_wrapper::{SecretMaterialKind, SecretWrapperError};
 
 use super::interface::{
-    IdempotencyPrimitiveError, IdempotencyScopeKind, SettlementOutcomeEnvelope,
-    SettlementOutcomeKind, SettlementOutcomePayload, SettlementOutcomeRecordVersion,
+    IdempotencyPrimitiveError, IdempotencyScopeKind, ObservedSettlementFactKind,
+    OutputSlotCustodyMode, SettlementOutcomeEnvelope, SettlementOutcomeKind,
+    SettlementOutcomeNarrowing, SettlementOutcomePayload, SettlementOutcomeRecordVersion,
 };
 use super::mock::{
     FencingTokenConstructorParamsOverrides, ObservedServiceSettlementConstructorParamsOverrides,
@@ -20,7 +21,7 @@ use super::mock::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-03@v2, BRANCH-ENVELOPE-TRY-NEW-ZERO-TIMESTAMP, BRANCH-ENVELOPE-TRY-NEW-EMPTY-SLOTS, BRANCH-ENVELOPE-TRY-NEW-SLOTS-EXCEED-MAXIMUM, BRANCH-ENVELOPE-TRY-NEW-NON-ASCENDING-SLOTS, BRANCH-ENVELOPE-TRY-NEW-PRECEDES-OBSERVATION
+/// Covers: XA-03@v3, BRANCH-ENVELOPE-TRY-NEW-ZERO-TIMESTAMP, BRANCH-ENVELOPE-TRY-NEW-EMPTY-SLOTS, BRANCH-ENVELOPE-TRY-NEW-SLOTS-EXCEED-MAXIMUM, BRANCH-ENVELOPE-TRY-NEW-NON-ASCENDING-SLOTS, BRANCH-ENVELOPE-TRY-NEW-PRECEDES-OBSERVATION
 /// Contract: SettlementOutcomeEnvelope::try_new refuses zero timestamps, empty or oversized slot lists, duplicate/descending slot indices, and settlement timestamps preceding observation.
 /// Arrange: six invalid SettlementOutcomeEnvelopeConstructorParams cases covering zero timestamp, empty slots, 17 slots, duplicate slots [2, 2], descending slots [4, 1], and settled_at < observed_at.
 /// Act: invoke SettlementOutcomeEnvelope::try_new on each invalid case.
@@ -155,7 +156,7 @@ fn settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invar
     }
 } // settlement_outcome_envelope_try_new_refuses_invalid_timestamps_and_slot_invariants
 
-/// Covers: XA-03@v2, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS, BRANCH-ENVELOPE-INSPECT-FENCING-TOKEN, BRANCH-ENVELOPE-INSPECT-SETTLED-AT, BRANCH-ENVELOPE-INSPECT-PAYLOAD
+/// Covers: XA-03@v3, BRANCH-ENVELOPE-TRY-NEW-OUTPUT-PRODUCTS-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OUTPUT-PRODUCTS, BRANCH-ENVELOPE-INSPECT-FENCING-TOKEN, BRANCH-ENVELOPE-INSPECT-SETTLED-AT, BRANCH-ENVELOPE-INSPECT-PAYLOAD
 /// Contract: SettlementOutcomeEnvelope::try_new admits explicit record_version and strictly ascending output slots and exposes record_version, outcome_kind, fencing_token, settled_at_unix_millis, and payload.
 /// Arrange: SettlementOutcomeRecordVersion::V1, FencingToken at sequence 12_u64, settled_at_unix_millis 20_000_u64, and ascending output slots [0, 3], plus default builder envelope.
 /// Act: construct SettlementOutcomeEnvelope via try_new and inspect all five accessors.
@@ -215,7 +216,7 @@ fn settlement_outcome_envelope_admits_output_products_and_exposes_accessors() {
     assert_eq!(envelope.payload(), &expected_payload);
 } // settlement_outcome_envelope_admits_output_products_and_exposes_accessors
 
-/// Covers: XA-03@v2, BRANCH-ENVELOPE-TRY-NEW-OBSERVED-SETTLEMENT-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OBSERVED-SETTLEMENT
+/// Covers: XA-03@v3, BRANCH-ENVELOPE-TRY-NEW-OBSERVED-SETTLEMENT-VALID@v2, BRANCH-ENVELOPE-INSPECT-RECORD-VERSION, BRANCH-ENVELOPE-KIND-OBSERVED-SETTLEMENT
 /// Contract: SettlementOutcomeEnvelope::try_new admits explicit record_version and ObservedSettlement when settled_at_unix_millis >= observed_at_unix_millis and classifies outcome_kind as ObservedServiceSettlement.
 /// Arrange: SettlementOutcomeRecordVersion::V1, ObservedServiceSettlement at 15_000_u64, and envelope params at settled_at_unix_millis 15_000_u64.
 /// Act: construct SettlementOutcomeEnvelope via try_new and inspect record_version(), outcome_kind(), and payload().
@@ -254,7 +255,7 @@ fn settlement_outcome_envelope_admits_observed_settlement_and_classifies_kind() 
     assert_eq!(envelope.payload(), &expected_payload);
 } // settlement_outcome_envelope_admits_observed_settlement_and_classifies_kind
 
-/// Covers: XA-03@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-SECRET-WRAPPER, BRANCH-ERROR-SOURCE-LOCAL@v2
+/// Covers: XA-03@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-SECRET-WRAPPER, BRANCH-ERROR-SOURCE-LOCAL@v2
 /// Contract: IdempotencyPrimitiveError formats secret-free Display text across all 35 variants, returns None from Error::source on all 34 local variants, and downcasts Error::source to SecretWrapperError on SecretWrapper.
 /// Arrange: all 34 local IdempotencyPrimitiveError variants with expected diagnostic substrings plus one SecretWrapper(SecretWrapperError) variant.
 /// Act: format Display text and query Error::source() across every variant, downcasting the wrapped SecretWrapperError by reference.
@@ -452,3 +453,119 @@ fn idempotency_primitive_error_display_and_source_cover_all_variants_secret_free
     assert!(wrapped_message.contains("piece_group_key"));
     assert_eq!(recovered_source, Some(&inner_secret_error));
 } // idempotency_primitive_error_display_and_source_cover_all_variants_secret_free
+
+/// Covers: XA-03@v3, BRANCH-ENVELOPE-NARROW-OUTPUT-PRODUCTS
+/// Contract: SettlementOutcomeEnvelope::into_narrowing returns SettlementOutcomeNarrowing::OutputProducts carrying the envelope unchanged when its payload is OutputProducts.
+/// Arrange: OutputProducts SettlementOutcomeEnvelope built at FencingToken sequence 14_u64, settled_at_unix_millis 25_000_u64, and one EncryptedMultiUse slot at slot_index 2_u16 with bytes b"narrowed-slot-2".
+/// Act: consume the envelope via SettlementOutcomeEnvelope::into_narrowing.
+/// Assert: returns SettlementOutcomeNarrowing::OutputProducts preserving V1, fencing token sequence 14_u64, settled_at_unix_millis 25_000_u64, and the single slot's index, custody mode, and encoded bytes.
+#[test]
+fn settlement_outcome_envelope_into_narrowing_preserves_output_products_envelope() {
+    // Arrange
+    let envelope =
+        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
+            record_version: Some(SettlementOutcomeRecordVersion::V1),
+            fencing_token: Some(build_fencing_token(
+                FencingTokenConstructorParamsOverrides {
+                    sequence: Some(14_u64),
+                },
+            )),
+            settled_at_unix_millis: Some(25_000_u64),
+            payload: Some(SettlementOutcomePayload::OutputProducts {
+                slots: vec![build_settled_output_slot(
+                    SettledOutputSlotConstructorParamsOverrides {
+                        slot_index: Some(2_u16),
+                        custody_mode: Some(OutputSlotCustodyMode::EncryptedMultiUse),
+                        encoded_bytes: Some(b"narrowed-slot-2".to_vec()),
+                    },
+                )],
+            }),
+        });
+
+    // Act
+    let narrowed = envelope.into_narrowing();
+
+    // Assert
+    match narrowed {
+        SettlementOutcomeNarrowing::OutputProducts(returned_envelope) => {
+            assert_eq!(
+                returned_envelope.record_version(),
+                SettlementOutcomeRecordVersion::V1
+            );
+            assert_eq!(returned_envelope.fencing_token().sequence(), 14_u64);
+            assert_eq!(returned_envelope.settled_at_unix_millis(), 25_000_u64);
+            match returned_envelope.payload() {
+                SettlementOutcomePayload::OutputProducts { slots } => {
+                    assert_eq!(slots.len(), 1);
+                    assert_eq!(slots[0].slot_index(), 2_u16);
+                    assert_eq!(
+                        slots[0].custody_mode(),
+                        OutputSlotCustodyMode::EncryptedMultiUse
+                    );
+                    assert_eq!(slots[0].encoded_bytes(), b"narrowed-slot-2");
+                }
+                SettlementOutcomePayload::ObservedSettlement(observation) => {
+                    panic!("expected OutputProducts payload, got {observation:?}");
+                }
+            }
+        }
+        SettlementOutcomeNarrowing::ObservedSettlement(outcome) => {
+            panic!("expected SettlementOutcomeNarrowing::OutputProducts, got {outcome:?}");
+        }
+    }
+} // settlement_outcome_envelope_into_narrowing_preserves_output_products_envelope
+
+/// Covers: XA-03@v3, BRANCH-ENVELOPE-NARROW-OBSERVED-SETTLEMENT
+/// Contract: SettlementOutcomeEnvelope::into_narrowing moves record_version, fencing_token, settled_at_unix_millis, and observation into SettlementOutcomeNarrowing::ObservedSettlement(ObservedSettlementOutcome) when its payload is ObservedSettlement.
+/// Arrange: ObservedSettlement SettlementOutcomeEnvelope built at FencingToken sequence 21_u64, settled_at_unix_millis 30_500_u64, RevertedOnServiceState, observed_at_unix_millis 30_000_u64, and b"revert-receipt-42".
+/// Act: consume the envelope via SettlementOutcomeEnvelope::into_narrowing.
+/// Assert: returns SettlementOutcomeNarrowing::ObservedSettlement exposing V1, fencing token sequence 21_u64, settled_at_unix_millis 30_500_u64, RevertedOnServiceState, observed_at_unix_millis 30_000_u64, and b"revert-receipt-42".
+#[test]
+fn settlement_outcome_envelope_into_narrowing_constructs_observed_settlement_outcome() {
+    // Arrange
+    let envelope =
+        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
+            record_version: Some(SettlementOutcomeRecordVersion::V1),
+            fencing_token: Some(build_fencing_token(
+                FencingTokenConstructorParamsOverrides {
+                    sequence: Some(21_u64),
+                },
+            )),
+            settled_at_unix_millis: Some(30_500_u64),
+            payload: Some(SettlementOutcomePayload::ObservedSettlement(
+                build_observed_service_settlement(
+                    ObservedServiceSettlementConstructorParamsOverrides {
+                        fact_kind: Some(ObservedSettlementFactKind::RevertedOnServiceState),
+                        observed_at_unix_millis: Some(30_000_u64),
+                        observed_fact_bytes: Some(b"revert-receipt-42".to_vec()),
+                    },
+                ),
+            )),
+        });
+
+    // Act
+    let narrowed = envelope.into_narrowing();
+
+    // Assert
+    match narrowed {
+        SettlementOutcomeNarrowing::ObservedSettlement(outcome) => {
+            assert_eq!(outcome.record_version(), SettlementOutcomeRecordVersion::V1);
+            assert_eq!(outcome.fencing_token().sequence(), 21_u64);
+            assert_eq!(outcome.settled_at_unix_millis(), 30_500_u64);
+            assert_eq!(
+                outcome.observation().fact_kind(),
+                ObservedSettlementFactKind::RevertedOnServiceState
+            );
+            assert_eq!(outcome.observation().observed_at_unix_millis(), 30_000_u64);
+            assert_eq!(
+                outcome.observation().observed_fact_bytes(),
+                b"revert-receipt-42"
+            );
+        }
+        SettlementOutcomeNarrowing::OutputProducts(returned_envelope) => {
+            panic!(
+                "expected SettlementOutcomeNarrowing::ObservedSettlement, got {returned_envelope:?}"
+            );
+        }
+    }
+} // settlement_outcome_envelope_into_narrowing_constructs_observed_settlement_outcome
