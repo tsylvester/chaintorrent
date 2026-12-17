@@ -168,3 +168,166 @@
 //!   Decision: derived `Ord` orders every record deterministically by its declared fields in ascending closed-set order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` consistent with `BTreeSet` iteration order.
+
+mod evaluate;
+mod evaluate_relations;
+mod evaluate_suite;
+mod interface;
+mod interface_refusal;
+mod refusal_fmt;
+
+pub use interface::{
+    BOUNDED_PUBLIC_TRANSCRIPT_MIN_CONTEXT_BYTES, DEPLOYMENT_PIECE_GROUP_MIN_CONTEXT_BYTES,
+    DUAL_KEM_CAPSULE_TRANSCRIPT_MIN_CONTEXT_BYTES, KdfAcceptanceDeps, KdfAcceptanceFn,
+    KdfAcceptanceParams, KdfAcceptancePayload, KdfAcceptanceReturn, KdfAcceptedForms,
+    KdfCompositionRefusal, KdfSuitePosture, PAIRWISE_SESSION_TRANSCRIPT_MIN_CONTEXT_BYTES,
+    SIDECAR_PARAMETER_SET_GROUP_MIN_CONTEXT_BYTES,
+};
+
+/// Pure deterministic pre-run DAG fold and receipt KDF slot-form, capability-suite posture, and output-width acceptance function.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, CR-05, CR-11, BRANCH-ACCEPT-KDF-VALID
+/// // Contract: accept_kdf admits a coherent ExplicitPublisher Category 5 KemEncapsulatedKey stage and projects MemoryOnly output custody, ParameterSetDigestBinding provenance, and agreed suite bindings.
+/// // Arrange: canonical Kmac256 declaration, 512-bit KemEncapsulatedKey plan emitting C12MpCat5Asset EncapsulatedKey, coherent PurePostQuantumLattice ExplicitPublisher posture, and 256-bit MemoryOnly PrimaryKey over SidecarParameterSetGroup.
+/// // Act: invoke accept_kdf over KdfAcceptanceDeps, KdfAcceptanceParams, and KdfAcceptancePayload.
+/// // Assert: returns Ok(KdfAcceptedForms) with MemoryOnly custody, ParameterSetDigestBinding provenance, and bound C12MpCat5Asset / ModuleLweCat5 / Asset / Kmac256OptionH1 descriptors.
+/// use std::error::Error;
+/// use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretFormDescriptor};
+/// use kdf_port::acceptance::{
+///     KdfAcceptanceDeps, KdfAcceptanceParams, KdfAcceptancePayload, KdfSuitePosture, accept_kdf,
+/// };
+/// use kdf_port::declaration::{
+///     KDF_OUTPUT_256_BYTES, KdfContextFormDescriptor, KdfCustomizationPolicy, KdfDomainProfile,
+///     KdfIdentifier, KdfInheritedSlotProperty, KdfInputSlot, KdfKeyInputFormDescriptor,
+///     KdfOperationMode, KdfOutputFormDescriptor, KdfOutputSlotInheritance,
+///     KdfOutputWidthDescriptor, KdfPlanParams, KdfPlanParamsConstructorParams, KdfSlotForms,
+/// };
+/// use protocol_products::capsule_and_key_forms::{
+///     EncapsulatedKeyFormDescriptor, SidecarWrapSuiteIdentifier,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     CompatibilityStatementFormDescriptor, DeploymentAuthorityPosture, SuiteKdfIdentifier,
+/// };
+/// use protocol_products::credential_forms::{
+///     AlgebraicCapabilityChoice, CredentialForm, IdentityScope,
+/// };
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, ParameterSetDigestFormDescriptor,
+/// };
+/// use protocol_products::piece_geometry::{CounterLayout, GroupIndexForm};
+///
+/// // Arrange
+/// let declaration = KdfIdentifier::Kmac256.canonical_declaration()?;
+/// let plan_params = KdfPlanParams::try_new(KdfPlanParamsConstructorParams {
+///     operation_mode: KdfOperationMode::DomainSeparatedDerivation,
+///     domain_profile: KdfDomainProfile::KemEncapsulatedKey,
+///     customization_policy: KdfCustomizationPolicy::ProtocolDefault,
+///     output_width: KdfOutputWidthDescriptor::Bits512,
+///     target_output_form: KdfOutputFormDescriptor::MultiUseEncapsulatedKey {
+///         encapsulated_key_form: EncapsulatedKeyFormDescriptor::C12MpCat5Asset,
+///     },
+/// })?;
+/// let posture = KdfSuitePosture {
+///     statement_form: CompatibilityStatementFormDescriptor::PurePostQuantumLattice,
+///     suite_kdf: SuiteKdfIdentifier::Kmac256,
+///     capability_choice: AlgebraicCapabilityChoice::ModuleLweCat5,
+///     credential_form: CredentialForm::C12MpCat5Asset,
+///     authority_posture: Some(DeploymentAuthorityPosture::ExplicitPublisher),
+///     counter_layout: Some(CounterLayout::SixtyFourIvSixtyFour),
+/// };
+/// let payload = KdfAcceptancePayload {
+///     slot_forms: KdfSlotForms {
+///         primary_key: KdfKeyInputFormDescriptor::MultiUseSecret {
+///             secret_form: SecretFormDescriptor::DerivedKeyMaterial {
+///                 declared_byte_length: KDF_OUTPUT_256_BYTES,
+///             },
+///         },
+///         secondary_key: None,
+///         derivation_context: KdfContextFormDescriptor::SidecarParameterSetGroup {
+///             deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///             parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///             group_index_form: GroupIndexForm::EvmAbi,
+///             counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///             credential_form: CredentialForm::C12MpCat5Asset,
+///             wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
+///         },
+///     },
+/// };
+///
+/// // Act
+/// let accepted = accept_kdf(
+///     &KdfAcceptanceDeps,
+///     KdfAcceptanceParams {
+///         declaration,
+///         plan_params,
+///         suite_posture: Some(posture),
+///     },
+///     payload,
+/// )?;
+///
+/// // Assert
+/// assert_eq!(accepted.output_custody_class, SecretCustodyClass::MemoryOnly);
+/// assert_eq!(
+///     accepted.inherited_slot_provenance,
+///     &[KdfOutputSlotInheritance {
+///         source_slot: KdfInputSlot::DerivationContext,
+///         property: KdfInheritedSlotProperty::ParameterSetDigestBinding,
+///     }]
+/// );
+/// assert_eq!(accepted.bound_credential_form, Some(CredentialForm::C12MpCat5Asset));
+/// assert_eq!(accepted.bound_capability_choice, Some(AlgebraicCapabilityChoice::ModuleLweCat5));
+/// assert_eq!(accepted.bound_identity_scope, Some(IdentityScope::Asset));
+/// assert_eq!(accepted.bound_wrap_suite, Some(SidecarWrapSuiteIdentifier::Kmac256OptionH1));
+/// Ok::<(), Box<dyn Error>>(())
+/// ```
+pub fn accept_kdf(
+    _deps: &KdfAcceptanceDeps,
+    params: KdfAcceptanceParams,
+    payload: KdfAcceptancePayload,
+) -> KdfAcceptanceReturn {
+    evaluate::check_slots_and_member_bounds(&params, payload.slot_forms)?;
+    evaluate::check_profile_rules(
+        params.plan_params.domain_profile(),
+        params.plan_params.target_output_form(),
+        payload.slot_forms,
+    )?;
+    evaluate_relations::check_cross_slot_relations(&params, payload.slot_forms)?;
+    evaluate_suite::check_suite_posture(&params, payload.slot_forms)?;
+    Ok(evaluate_suite::project_accepted_forms(
+        &params,
+        payload.slot_forms,
+    ))
+}
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    KdfAcceptanceDepsOverrides, KdfAcceptanceParamsOverrides, KdfAcceptancePayloadOverrides,
+    KdfAcceptedFormsOverrides, KdfSuitePostureOverrides, build_kdf_acceptance_deps,
+    build_kdf_acceptance_params, build_kdf_acceptance_payload, build_kdf_accepted_forms,
+    build_kdf_suite_posture, mock_accept_kdf,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cross_slot_relations;
+#[cfg(test)]
+mod test_display_and_ordering;
+#[cfg(test)]
+mod test_member_bounds;
+#[cfg(test)]
+mod test_profile_rules;
+#[cfg(test)]
+mod test_scope_provenance;
+#[cfg(test)]
+mod test_sidecar_and_piece_group;
+#[cfg(test)]
+mod test_suite_and_valid;
+#[cfg(test)]
+mod test_suite_posture;
