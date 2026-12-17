@@ -1,101 +1,62 @@
-   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-mp12_trapdoor\packages\lattice-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 53.91s
-     Running unittests src\lib.rs (.agent\worktrees\impl-lattice-mp12_trapdoor\target\debug\deps\lattice_capability-9f46020b008935d3.exe)
+   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-transport-port-acceptance\packages\transport-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 17s
+     Running unittests src\lib.rs (.agent\worktrees\impl-transport-port-acceptance\target\debug\deps\transport_port-c58b753c267f2cb5.exe)
 
-running 67 tests
-test discrete_gaussian::test::gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tailcuts ... ok
-test discrete_gaussian::test::discrete_distribution_kind_try_from_name_admits_known_and_refuses_unknown ... ok
-test discrete_gaussian::test::gaussian_width_try_new_refuses_out_of_bounds_denominators_and_ratios ... ok
-test discrete_gaussian::test::discrete_distribution_kind_metadata_returns_distinct_canonical_spellings_and_tags ... ok
-test discrete_gaussian::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test discrete_gaussian::test_cbd_ternary_and_conformance::sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomial_eta2 ... ok
-test discrete_gaussian::test_secret_containers_and_errors::rational_coset_center_try_new_validates_denominator_and_excludes_i128_min ... ok
-test discrete_gaussian::test_secret_containers_and_errors::discrete_gaussian_error_display_is_secret_free_and_preserves_lattice_ring_source ... ok
-test discrete_gaussian::test_secret_containers_and_errors::secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time ... ok
-test mp12_trapdoor::test::hint_column_kind_exposes_metadata_and_admits_or_refuses_boundary_names ... ok
-test mp12_trapdoor::test::spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd ... ok
-test mp12_trapdoor::test::trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_names ... ok
-test mp12_trapdoor::test::gadget_descriptor_try_new_validates_rank_base_and_extended_columns ... ok
-test mp12_trapdoor::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test ntt_ring::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test ntt_ring::test::cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported ... ok
-test ntt_ring::test::cyclotomic_degree_metadata_returns_distinct_canonical_dimensions ... ok
-test ntt_ring::test::cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown ... ok
-test ntt_ring::test::composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse ... ok
-test ntt_ring::test::prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes ... ok
-test ntt_ring::test::splitting_kind_and_signed_operation_names_are_distinct_and_canonical ... ok
-test ntt_ring::test::prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes ... ok
-test discrete_gaussian::test_cbd_ternary_and_conformance::sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balanced_trits ... ok
-test ntt_ring::test_polynomials_and_errors::crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors ... ok
-test ntt_ring::test_polynomials_and_errors::lattice_ring_error_display_and_source_cover_all_thirty_two_variants ... ok
-test ntt_ring::test_norms_packing::unsigned_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
-test ntt_ring::test_crt_subring_radix::subring_split_and_join_enforce_degrees_and_interleave_isometrically ... ok
-test ntt_ring::test_norms_packing::u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip ... ok
-test ntt_ring::test_crt_subring_radix::radix_2_18_decompose_and_recombine_enforce_bijective_canonical_limbs ... ok
-test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds ... ok
-test ntt_ring::test_ntt::ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings ... ok
-test ntt_ring::test_crt_subring_radix::composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution ... ok
-test ntt_ring::test_ntt::ntt_inner_product_and_multiply_polynomials_enforce_bounds_and_match_direct_sum_of_products ... ok
-test mp12_trapdoor::test_gentrap_and_hints::engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism ... ok
-test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_samples_distinct_elements ... ok
-test discrete_gaussian::test_cbd_ternary_and_conformance::sample_fixed_weight_ternary_polynomial_and_vector_enforce_weight_precedence_and_exact_hamming_weight ... ok
-test ntt_ring::test_norms_packing::polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts ... ok
-test ntt_ring::test_polynomials_and_errors::polynomial_drop_zeroizes_ring_signed_and_ntt_buffers ... ok
-test ntt_ring::test_ring_ops::signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results ... ok
-test ntt_ring::test_ring_ops::add_mod_enforces_ring_matching_and_computes_modular_sum ... ok
-test ntt_ring::test_ring_ops::conjugate_embed_signed_and_center_lift_satisfy_ring_contracts ... ok
-test ntt_ring::test_polynomials_and_errors::ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound ... ok
-test ntt_ring::test_ring_ops::scale_mod_checks_ring_then_scalar_bound_and_reduces_products ... ok
-test discrete_gaussian::test_secret_containers_and_errors::coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min_index ... ok
-test ntt_ring::test_polynomials_and_errors::signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion ... ok
-test ntt_ring::test_ring_ops::signed_conjugate_and_signed_negacyclic_mul_enforce_contracts ... ok
-test ntt_ring::test_secret_conformance::signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
-test ntt_ring::test_ring_ops::sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow ... ok
-test ntt_ring::test_secret_conformance::secret_wrapper_polynomial_packing_and_unpacking_enforce_constant_time_bounds_and_round_trip ... ok
-test ntt_ring::test_ntt::ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds ... ok
-test mp12_trapdoor::test_packing::trapdoor_secret_packing_unpacking_and_single_use_borrow_inspection_round_trip_and_refuse_malformed ... ok
-test discrete_gaussian::test_coset::sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regimes ... ok
-test mp12_trapdoor::test_containers_and_errors::trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_index ... ok
-test mp12_trapdoor::test_gentrap_and_hints::gen_trap_and_verify_trapdoor_relation_enforce_bounds_faults_and_hnf_identity ... ok
-test mp12_trapdoor::test_hints::hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts ... ok
-test mp12_trapdoor::test_public_bundles::public_parity_matrix_try_new_validates_shapes_and_ring_alignment ... ok
-test mp12_trapdoor::test_public_bundles::hint_bundles_try_new_validate_a1_columns_and_signed_polynomial_degrees ... ok
-test ntt_ring::test_conformance::run_lattice_ring_conformance_verifies_all_parameter_rings_and_detects_law_violations ... ok
-test discrete_gaussian::test_coset::sample_coset_scalar_and_polynomial_delegate_and_enforce_degree_center_count ... ok
-test discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes ... ok
-test mp12_trapdoor::test_sample_g::sample_g_enforces_smoothing_syndrome_bounds_and_reconstructs_across_all_regimes ... ok
-test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations has been running for over 60 seconds
-test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations has been running for over 60 seconds
-test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings has been running for over 60 seconds
-test mp12_trapdoor::test_containers_and_errors::perturbation_try_new_validates_widths_shapes_degrees_and_rings has been running for over 60 seconds
-test mp12_trapdoor::test_containers_and_errors::secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_inputs has been running for over 60 seconds
-test mp12_trapdoor::test_sampling_and_packing::single_use_perturbation_and_sample_d_recover_on_pre_effect_refusal_and_commit_on_success has been running for over 60 seconds
-test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations ... ok
-test mp12_trapdoor::test_sampling_and_packing::single_use_perturbation_and_sample_d_recover_on_pre_effect_refusal_and_commit_on_success ... ok
-test discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations ... ok
-test mp12_trapdoor::test_containers_and_errors::secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_inputs ... ok
-test mp12_trapdoor::test_containers_and_errors::perturbation_try_new_validates_widths_shapes_degrees_and_rings ... ok
-test mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings ... ok
+running 40 tests
+test acceptance::test::closed_acceptance_identifiers_refuse_unknown_spellings_and_unmapped_wire_codes ... ok
+test acceptance::test::closed_acceptance_identifiers_project_spellings_and_nonzero_wire_codes_and_round_trip ... ok
+test acceptance::test::provenance_token_refuses_zero_lineage_id_and_admits_nonzero_lineages ... ok
+test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_unsupported_saga_execution_scopes ... ok
+test declaration::test::closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal ... ok
+test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_stage_plan_params_disallowed_by_holder_scope ... ok
+test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_stage_plan_params_not_accepted_by_member_declaration ... ok
+test declaration::test::closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes ... ok
+test acceptance::test_provenance_and_admitted::accept_transport_composition_refuses_provenance_shape_presence_and_relation_violations ... ok
+test acceptance::test_provenance_and_admitted::accept_transport_composition_admits_pre_fold_and_receipt_compositions_across_all_operations ... ok
+test acceptance::test_refusal_fmt::composition_refusal_formats_secret_free_diagnostics_and_exposes_no_nested_source ... ok
+test acceptance::test_slots_and_provenance::accept_transport_composition_refuses_slot_form_and_coverage_mismatches ... ok
+test acceptance::test_slots_and_provenance::accept_transport_composition_refuses_missing_unexpected_and_empty_input_slots ... ok
+test declaration::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
+test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_envelope_and_object_target_form_mismatches ... ok
+test declaration::test_declaration_and_error::stage_plan_params_refuse_invalid_peer_dial_policies_and_project_deterministic_forms ... ok
+test declaration::test_declaration_and_error::holder_scope_refuses_empty_unfiltered_or_inconsistent_sets_and_enforces_non_widening_authority ... ok
+test declaration::test_declaration_and_error::transport_declaration_enforces_cohesive_operations_complete_slot_relations_and_capability_sets ... ok
+test declaration::test_forms_and_order::output_form_descriptors_project_input_slot_and_stage_plan_field_inheritance ... ok
+test acceptance::test::closed_sets_provenance_bundles_and_acceptance_records_order_deterministically ... ok
+test declaration::test_forms_and_order::form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_combinations ... ok
+test declaration::test_error::transport_declaration_error_formats_secret_free_diagnostics_and_exposes_delegated_sources ... ok
+test declaration::test_forms_and_order::closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_types ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_admits_ciphertext_sidecar_and_root_scoped_targets_and_projects_views ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_refuses_extents_above_u64_ceiling_and_oversized_piece_widths ... ok
+test declaration::test_envelopes_and_outputs::piece_acquisition_envelope_refuses_mismatched_form_unfiltered_policy_and_invalid_locator_sets ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_refuses_mismatched_receipt_form_and_identity_kind ... ok
+test declaration::test_batches_and_translation::transport_locator_translation_product_enforces_form_decode_and_target_identity_binding ... ok
+test declaration::test_targets_and_pieces::swarm_object_target_propagates_malformed_identity_merkle_root_and_geometry_product_refusals ... ok
+test declaration::test_pieces::verified_transport_piece_refuses_empty_and_oversized_slice_vectors ... ok
+test declaration::test_acquisition_and_seeding::piece_acquisition_envelope_enforces_resumable_selection_candidate_peer_deduplication_and_valid_projection ... ok
+test declaration::test_pieces::verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piece_index ... ok
+test declaration::test_pieces::verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagreements ... ok
+test declaration::test_pieces::verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice_payloads ... ok
+test declaration::test_outputs_and_fingerprint::verified_seed_staging_output_and_family_output_enforce_progress_invariants_and_receipt_delegation ... ok
+test declaration::test_outputs_and_fingerprint::verified_piece_acquisition_output_enforces_receipt_bounds_and_request_selection_matching ... ok
+test declaration::test_acquisition_and_seeding::object_seeding_envelope_refuses_invalid_inputs_and_admits_resumed_verified_batches ... ok
+test declaration::test_envelopes_and_outputs::root_to_locator_translation_envelope_enforces_form_outboard_complete_pieces_and_relay_hints ... ok
+test declaration::test_batches_and_translation::verified_piece_batch_payload_enforces_empty_object_root_leaf_and_non_empty_batch_partitioning ... ok
+test declaration::test_outputs_and_fingerprint::unified_transfer_envelope_validates_form_delegates_receipts_and_computes_secret_safe_fingerprints ... ok
 
-test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 325.66s
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-   Doc-tests lattice_capability
+   Doc-tests transport_port
 
-running 13 tests
-test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::CyclotomicDegree (line 91) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::GaussianWidth (line 155) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::DiscreteDistributionKind (line 88) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12HintColumnKind (line 144) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface_error.rs - discrete_gaussian::interface_error::DiscreteGaussianError (line 21) ... ok
-test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::PrimeRingDescriptor (line 179) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface_error.rs - mp12_trapdoor::interface_error::Mp12TrapdoorError (line 23) ... ok
-test packages\lattice-capability\src\ntt_ring\interface_ops.rs - ntt_ring::interface_ops::LatticeRingEngine (line 31) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12GadgetDescriptor (line 203) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::RationalCosetCenter (line 206) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12TrapdoorDistributionKind (line 76) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface_ops.rs - discrete_gaussian::interface_ops::DiscreteGaussianEngine (line 21) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface_ops.rs - mp12_trapdoor::interface_ops::Mp12TrapdoorEngine (line 46) ... ok
+running 7 tests
+test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportPieceCoverageMode (line 48) ... ok
+test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectTargetForm (line 281) ... ok
+test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportProvenanceToken (line 100) ... ok
+test packages\transport-port\src\declaration\interface_declaration.rs - declaration::interface_declaration::TransportDeclaration (line 126) ... ok
+test packages\transport-port\src\declaration\interface_products.rs - declaration::interface_products::SwarmObjectTarget (line 81) ... ok
+test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportAcceptedComposition (line 246) ... ok
+test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectKind (line 73) ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 15.44s; merged doctests compilation took 14.10s
+all doctests ran in 34.43s; merged doctests compilation took 34.17s

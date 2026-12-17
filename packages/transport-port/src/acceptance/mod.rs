@@ -200,3 +200,304 @@
 //!   Decision: deterministically computes `computed_output_form = params.stage_plan_params.computed_output_form()` and `output_field_inheritance = computed_output_form.field_inheritance()` without reading runtime payload bytes and constructs `TransportAcceptedComposition` with `declaration`'s verification authority, finality profile, crash-repetition policy, and post-admission refusal capability (`IC-05`, `SW-01`).
 //!   Dependency: `TransportStagePlanParams::expected_input_form`, `TransportStagePlanParams::computed_output_form`, `TransportVerifiedOutputForm::field_inheritance`, `TransportDeclaration::verification_authority`, `TransportDeclaration::finality_profile`, `TransportDeclaration::crash_repetition_policy`, `TransportDeclaration::post_admission_refusal_capability` from [`crate::declaration`].
 //!   Outcome: returns `Ok(TransportAcceptedComposition)`.
+
+mod identifiers;
+mod interface;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+mod slot_and_provenance_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_provenance_and_admitted;
+#[cfg(test)]
+mod test_refusal_fmt;
+#[cfg(test)]
+mod test_scope_and_capabilities;
+#[cfg(test)]
+mod test_slots_and_provenance;
+
+use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+
+use crate::declaration::{
+    TransportCapabilityField, TransportDeclaration, TransportHolderScope, TransportIdentifier,
+    TransportObjectTargetForm, TransportStagePlanParams,
+};
+
+use self::interface::InternalAcceptanceCheckReturn;
+use self::slot_and_provenance_checks::{check_dag_provenance, check_operation_slots};
+
+pub use self::interface::{
+    AcceptTransportCompositionDeps, AcceptTransportCompositionFn, AcceptTransportCompositionParams,
+    AcceptTransportCompositionPayload, AcceptTransportCompositionReturn, MIN_PROVENANCE_LINEAGE_ID,
+    TransportAcceptanceDomain, TransportAcceptanceDomainAdmissionReturn,
+    TransportAcceptedComposition, TransportCompositionRefusal, TransportDagSlotProvenance,
+    TransportLocatorSetProvenance, TransportObjectTargetSlotForms, TransportPieceCoverageMode,
+    TransportPieceCoverageModeAdmissionReturn, TransportProvenanceToken,
+    TransportProvenanceTokenConstructorParams, TransportProvenanceTokenTryNewReturn,
+    TransportTargetProvenance, TransportVerifiedPiecesProvenance, TransportVerifiedPiecesSlotForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcceptTransportCompositionDepsOverrides, AcceptTransportCompositionParamsOverrides,
+    AcceptTransportCompositionPayloadOverrides, TransportAcceptedCompositionOverrides,
+    TransportDagSlotProvenanceOverrides, TransportLocatorSetProvenanceOverrides,
+    TransportObjectTargetSlotFormsOverrides, TransportProvenanceTokenConstructorParamsOverrides,
+    TransportProvenanceTokenOverrides, TransportTargetProvenanceOverrides,
+    TransportVerifiedPiecesProvenanceOverrides, TransportVerifiedPiecesSlotFormsOverrides,
+    build_accept_transport_composition_deps, build_accept_transport_composition_params,
+    build_accept_transport_composition_payload, build_transport_accepted_composition,
+    build_transport_dag_slot_provenance, build_transport_locator_set_provenance,
+    build_transport_object_target_slot_forms, build_transport_provenance_token,
+    build_transport_provenance_token_constructor_params, build_transport_target_provenance,
+    build_transport_verified_pieces_provenance, build_transport_verified_pieces_slot_forms,
+    mock_accept_transport_composition,
+};
+
+fn check_holder_scope(
+    member: TransportIdentifier,
+    holder_scope: &TransportHolderScope,
+    stage_plan_params: TransportStagePlanParams,
+) -> InternalAcceptanceCheckReturn {
+    let operation_kind = stage_plan_params.operation_kind();
+    if !holder_scope.allowed_operations().contains(&operation_kind) {
+        return Err(TransportCompositionRefusal::HolderScopeDisallowsOperation {
+            member,
+            capability_field: TransportCapabilityField::AllowedOperations,
+            operation_kind,
+        });
+    }
+    let object_kind = stage_plan_params.target_form().object_kind;
+    if !holder_scope.allowed_object_kinds().contains(&object_kind) {
+        return Err(
+            TransportCompositionRefusal::HolderScopeDisallowsObjectKind {
+                member,
+                capability_field: TransportCapabilityField::AllowedObjectKinds,
+                object_kind,
+            },
+        );
+    }
+    let locator_kind = stage_plan_params.locator_kind();
+    if !holder_scope.allowed_locator_kinds().contains(&locator_kind) {
+        return Err(
+            TransportCompositionRefusal::HolderScopeDisallowsLocatorKind {
+                member,
+                capability_field: TransportCapabilityField::AllowedLocatorKinds,
+                locator_kind,
+            },
+        );
+    }
+    if let Some(policy) = stage_plan_params.peer_dial_policy()
+        && !holder_scope.allowed_peer_dial_policies().contains(&policy)
+    {
+        return Err(
+            TransportCompositionRefusal::HolderScopeDisallowsPeerDialPolicy {
+                member,
+                capability_field: TransportCapabilityField::AllowedPeerDialPolicies,
+                peer_dial_policy: policy,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn check_member_capabilities(
+    declaration: &TransportDeclaration,
+    stage_plan_params: TransportStagePlanParams,
+) -> InternalAcceptanceCheckReturn {
+    let member = declaration.identifier();
+    let target_form = stage_plan_params.target_form();
+    if !declaration
+        .accepted_object_kinds()
+        .contains(&target_form.object_kind)
+    {
+        return Err(TransportCompositionRefusal::ObjectKindNotAcceptedByMember {
+            member,
+            capability_field: TransportCapabilityField::AcceptedObjectKinds,
+            object_kind: target_form.object_kind,
+        });
+    }
+    if !declaration
+        .accepted_commitment_schemes()
+        .contains(&target_form.commitment_scheme_id)
+    {
+        return Err(
+            TransportCompositionRefusal::CommitmentSchemeNotAcceptedByMember {
+                member,
+                capability_field: TransportCapabilityField::AcceptedCommitmentSchemes,
+                commitment_scheme_id: target_form.commitment_scheme_id,
+            },
+        );
+    }
+    if !declaration
+        .accepted_merkle_codecs()
+        .contains(&target_form.merkle_codec_kind)
+    {
+        return Err(
+            TransportCompositionRefusal::MerkleCodecNotAcceptedByMember {
+                member,
+                capability_field: TransportCapabilityField::AcceptedMerkleCodecs,
+                merkle_codec_kind: target_form.merkle_codec_kind,
+            },
+        );
+    }
+    if !declaration
+        .accepted_geometry_forms()
+        .contains(&target_form.geometry_form)
+    {
+        return Err(
+            TransportCompositionRefusal::PieceGeometryFormNotAcceptedByMember {
+                member,
+                capability_field: TransportCapabilityField::AcceptedGeometryForms,
+                geometry_form: target_form.geometry_form,
+            },
+        );
+    }
+    let locator_kind = stage_plan_params.locator_kind();
+    if !declaration.accepted_locator_kinds().contains(&locator_kind) {
+        return Err(
+            TransportCompositionRefusal::LocatorKindNotAcceptedByMember {
+                member,
+                capability_field: TransportCapabilityField::AcceptedLocatorKinds,
+                locator_kind,
+            },
+        );
+    }
+    let swarm_codec_kind = stage_plan_params.swarm_codec_kind();
+    if !declaration
+        .accepted_swarm_codecs()
+        .contains(&swarm_codec_kind)
+    {
+        return Err(TransportCompositionRefusal::SwarmCodecNotAcceptedByMember {
+            member,
+            capability_field: TransportCapabilityField::AcceptedSwarmCodecs,
+            swarm_codec_kind,
+        });
+    }
+    if let Some(policy) = stage_plan_params.peer_dial_policy()
+        && !declaration.accepted_peer_dial_policies().contains(&policy)
+    {
+        return Err(
+            TransportCompositionRefusal::PeerDialPolicyNotAcceptedByMember {
+                member,
+                capability_field: TransportCapabilityField::AcceptedPeerDialPolicies,
+                peer_dial_policy: policy,
+            },
+        );
+    }
+    Ok(())
+}
+
+fn check_object_target_slot(
+    member: TransportIdentifier,
+    expected_target_form: TransportObjectTargetForm,
+    object_target: TransportObjectTargetSlotForms,
+) -> InternalAcceptanceCheckReturn {
+    if object_target.target_form != expected_target_form {
+        return Err(TransportCompositionRefusal::ObjectTargetFormMismatch {
+            member,
+            expected_form: expected_target_form,
+            actual_form: object_target.target_form,
+        });
+    }
+    let expected_deployment_id_form = expected_target_form.deployment_id_form();
+    if object_target.deployment_id_form != expected_deployment_id_form {
+        return Err(
+            TransportCompositionRefusal::TargetDeploymentIdFormMismatch {
+                member,
+                object_kind: expected_target_form.object_kind,
+                expected_form: expected_deployment_id_form,
+                actual_form: object_target.deployment_id_form,
+            },
+        );
+    }
+    let expected_parameter_set_digest_form = expected_target_form.parameter_set_digest_form();
+    if object_target.parameter_set_digest_form != expected_parameter_set_digest_form {
+        return Err(
+            TransportCompositionRefusal::TargetParameterSetDigestFormMismatch {
+                member,
+                object_kind: expected_target_form.object_kind,
+                expected_form: expected_parameter_set_digest_form,
+                actual_form: object_target.parameter_set_digest_form,
+            },
+        );
+    }
+    let expected_root_form = expected_target_form.merkle_root_form();
+    if object_target.object_root_form != expected_root_form {
+        return Err(TransportCompositionRefusal::TargetMerkleRootFormMismatch {
+            member,
+            expected_role: expected_target_form.object_kind.merkle_object_role(),
+            expected_form: expected_root_form,
+            actual_form: object_target.object_root_form,
+        });
+    }
+    if object_target.piece_geometry_form != expected_target_form.geometry_form {
+        return Err(
+            TransportCompositionRefusal::TargetPieceGeometryFormMismatch {
+                member,
+                expected_form: expected_target_form.geometry_form,
+                actual_form: object_target.piece_geometry_form,
+            },
+        );
+    }
+    Ok(())
+}
+
+/// Validates execution scope, optional holder least-authority scope, member-declaration capabilities, transfer-envelope and per-slot form descriptors, and optional pre-fold DAG slot-lineage provenance with zero runtime payload bytes read (`IC-05`, `SW-01`).
+pub fn accept_transport_composition(
+    deps: &AcceptTransportCompositionDeps,
+    params: AcceptTransportCompositionParams,
+    payload: AcceptTransportCompositionPayload,
+) -> AcceptTransportCompositionReturn {
+    let _ = deps;
+    let member = params.declaration.identifier();
+    let finality_profile = params.declaration.finality_profile();
+    match params.execution_scope {
+        IdempotencyScopeKind::StageExecution | IdempotencyScopeKind::InnerFamilyCall => {}
+        IdempotencyScopeKind::SagaRun
+        | IdempotencyScopeKind::SagaCompensation
+        | IdempotencyScopeKind::SagaFinalizer => {
+            return Err(TransportCompositionRefusal::UnsupportedExecutionScope {
+                member,
+                execution_scope: params.execution_scope,
+                finality_profile,
+            });
+        }
+    }
+    if let Some(ref holder_scope) = params.holder_scope {
+        check_holder_scope(member, holder_scope, params.stage_plan_params)?;
+    }
+    check_member_capabilities(&params.declaration, params.stage_plan_params)?;
+
+    let expected_input_form = params.stage_plan_params.expected_input_form();
+    if payload.envelope_form != expected_input_form {
+        return Err(TransportCompositionRefusal::EnvelopeFormMismatch {
+            member,
+            expected_form: expected_input_form,
+            actual_form: payload.envelope_form,
+        });
+    }
+    let target_form = params.stage_plan_params.target_form();
+    check_object_target_slot(member, target_form, payload.object_target)?;
+    check_operation_slots(member, params.stage_plan_params, &payload)?;
+    if let Some(provenance) = payload.dag_provenance {
+        check_dag_provenance(member, params.stage_plan_params, &payload, provenance)?;
+    }
+
+    let computed_output_form = params.stage_plan_params.computed_output_form();
+    let output_field_inheritance = computed_output_form.field_inheritance();
+    Ok(TransportAcceptedComposition {
+        accepted_member: member,
+        operation_kind: params.stage_plan_params.operation_kind(),
+        execution_scope: params.execution_scope,
+        accepted_envelope_form: expected_input_form,
+        computed_output_form,
+        output_field_inheritance,
+        verification_authority: params.declaration.verification_authority(),
+        finality_profile,
+        crash_repetition_policy: params.declaration.crash_repetition_policy(),
+        post_admission_refusal_capability: params.declaration.post_admission_refusal_capability(),
+    })
+}
