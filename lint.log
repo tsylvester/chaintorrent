@@ -1,3 +1,2 @@
-    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-fs-op-esc-sub-edges\packages\operator-escalation-port)
-    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-fs-op-esc-sub-edges\packages\filesystem-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.47s
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-error-v2\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.98s

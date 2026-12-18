@@ -277,3 +277,147 @@
 //!   Decision: derived `Ord` orders every unit-variant closed set strictly in declaration order matching its `ALL` slice (and strictly ascending `wire_code` order on wire-coded identifier sets), and orders `OperationScopedReceiptSlot` and ordered records by variant in declaration order (`Universal`, `StageTable`, `SagaProgressCheckpoint`) then by fields in declared order.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending and parameterized `OperationScopedReceiptSlot` variants and single-field variations strictly ascending in declared order.
+
+mod contexts_lease_and_receipt;
+mod contexts_payload_and_lifecycle;
+mod contexts_settled_and_refusal_detail;
+mod identifiers;
+mod interface;
+mod interface_contexts;
+mod interface_error;
+mod interface_identifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_lease_and_receipt;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_payload_and_lifecycle;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_recovery;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_settled_and_refusal_detail;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_store_error;
+mod recovery_and_cause;
+mod selectors_and_build_reason;
+mod store_error;
+mod store_error_params_and_rejected;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_cause_and_recovery;
+#[cfg(test)]
+mod test_lease_and_fencing_try_new;
+#[cfg(test)]
+mod test_lease_and_receipt_contexts;
+#[cfg(test)]
+mod test_lifecycle_and_refusal_detail;
+#[cfg(test)]
+mod test_payload_and_lifecycle_contexts;
+#[cfg(test)]
+mod test_selectors_and_ordering;
+#[cfg(test)]
+mod test_store_error_behavior_and_ordering;
+#[cfg(test)]
+mod test_store_error_construction;
+
+pub use self::interface::{
+    AlreadyClaimedOutputContext, AlreadyClaimedOutputContextConstructorParams,
+    AlreadyClaimedOutputContextReturn, AlreadyClaimedOutputFromSlotParams, BoxedMemberError,
+    DeduplicationConflictProjection, DeduplicationDescriptorSummary, DynErrorSourceRef,
+    DynSendSyncErrorRef, IdempotencyStoreCause, IdempotencyStoreCauseKind,
+    IdempotencyStoreCauseKindAdmissionReturn, IdempotencyStoreDisposition,
+    IdempotencyStoreDispositionAdmissionReturn, IdempotencyStoreError,
+    IdempotencyStoreErrorBuildReason, IdempotencyStoreErrorConstructorParams,
+    IdempotencyStoreErrorDomain, IdempotencyStoreErrorDomainAdmissionReturn,
+    IdempotencyStoreErrorInstrumentationView, IdempotencyStoreErrorRejectedError,
+    IdempotencyStoreErrorRejectedParams, IdempotencyStoreErrorSplit,
+    IdempotencyStoreErrorTryNewReturn, IdempotencyStorePostCustodyDisposition,
+    IdempotencyStorePreCustodyDisposition, IdempotencyStorePreCustodyRefusal,
+    IdempotencyStoreRefusalDetail, IdempotencyStoreRefusalDetailReturn,
+    IdempotencyStoreRefusalKind, IdempotencyStoreRefusalKindAdmissionReturn,
+    IdempotencyStoreSlotKind, IdempotencyStoreSlotKindAdmissionReturn,
+    IdempotencyStoreStageOperationKind, IdempotencyStoreStageSlotKind,
+    IdempotencyStoreUniversalSlotKind, KeyPayloadMismatchContext,
+    KeyPayloadMismatchContextConstructorParams, KeyPayloadMismatchContextReturn,
+    KeyPayloadMismatchFromWitnessParams, LeaseLapsedContext, LeaseLapsedContextConstructorParams,
+    LeaseLapsedContextReturn, LeaseLapsedFromWitnessParams, LiveLeaseConflictContext,
+    LiveLeaseConflictContextConstructorParams, LiveLeaseConflictContextReturn,
+    LiveLeaseConflictFromLeaseParams, OperationScopedReceiptSlot,
+    PostCustodyEmittedOutputRefusalParams, PostCustodyMemberErrorParams,
+    PreCustodyMemberErrorParams, PreCustodyReceiptRefusalErrorParams, PreCustodyRefusalErrorParams,
+    ReceiptFormRefusalContext, ReceiptFormRefusalContextConstructorParams,
+    ReceiptFormRefusalContextReturn, RecordAlreadySettledContext,
+    RecordAlreadySettledContextConstructorParams, RecordAlreadySettledContextReturn,
+    RecordAlreadySettledFromRecordParams, RecordNotFoundContext,
+    RecordNotFoundContextConstructorParams, RecordNotFoundContextReturn,
+    RecordNotFoundFromKeyParams, RecordNotSettledContext, RecordNotSettledContextConstructorParams,
+    RecordNotSettledContextReturn, RecordNotSettledFromStageLeaseParams, RecoveredClaimVoucherSlot,
+    RecoveredDeploymentAllocationSlot, RecoveredIssuanceSecretSlot, RecoveredRawWrapperSlot,
+    RecoveredSignedIntentSlot, RecoveredSingleUseInputs, RecoveredSingleUseSlotSummary,
+    ReplayedFailureErrorParams, ScopedReceiptFormRefusalParams, SettledRecordConflictSource,
+    SingleUseOutputCustodyMode, SupersededFencingTokenContext,
+    SupersededFencingTokenContextConstructorParams, SupersededFencingTokenContextReturn,
+    SupersededTokenFromWitnessParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlreadyClaimedOutputContextConstructorParamsOverrides, AlreadyClaimedOutputContextOverrides,
+    AlreadyClaimedOutputFromSlotParamsOverrides, DeduplicationConflictProjectionOverrides,
+    DeduplicationDescriptorSummaryOverrides, IdempotencyStoreCauseOverrides,
+    IdempotencyStoreErrorConstructorParamsOverrides,
+    IdempotencyStoreErrorInstrumentationViewOverrides, IdempotencyStoreErrorOverrides,
+    IdempotencyStoreErrorRejectedErrorOverrides, IdempotencyStoreErrorRejectedParamsOverrides,
+    IdempotencyStoreErrorSplitOverrides, IdempotencyStorePreCustodyRefusalOverrides,
+    IdempotencyStoreRefusalDetailOverrides, KeyPayloadMismatchContextConstructorParamsOverrides,
+    KeyPayloadMismatchContextOverrides, KeyPayloadMismatchFromWitnessParamsOverrides,
+    LeaseLapsedContextConstructorParamsOverrides, LeaseLapsedContextOverrides,
+    LeaseLapsedFromWitnessParamsOverrides, LiveLeaseConflictContextConstructorParamsOverrides,
+    LiveLeaseConflictContextOverrides, LiveLeaseConflictFromLeaseParamsOverrides,
+    OperationScopedReceiptSlotOverrides, PostCustodyEmittedOutputRefusalParamsOverrides,
+    PostCustodyMemberErrorParamsOverrides, PreCustodyMemberErrorParamsOverrides,
+    PreCustodyReceiptRefusalErrorParamsOverrides, PreCustodyRefusalErrorParamsOverrides,
+    ReceiptFormRefusalContextConstructorParamsOverrides, ReceiptFormRefusalContextOverrides,
+    RecordAlreadySettledContextConstructorParamsOverrides, RecordAlreadySettledContextOverrides,
+    RecordAlreadySettledFromRecordParamsOverrides, RecordNotFoundContextConstructorParamsOverrides,
+    RecordNotFoundContextOverrides, RecordNotFoundFromKeyParamsOverrides,
+    RecordNotSettledContextConstructorParamsOverrides, RecordNotSettledContextOverrides,
+    RecordNotSettledFromStageLeaseParamsOverrides, RecoveredClaimVoucherSlotOverrides,
+    RecoveredDeploymentAllocationSlotOverrides, RecoveredIssuanceSecretSlotOverrides,
+    RecoveredRawWrapperSlotOverrides, RecoveredSignedIntentSlotOverrides,
+    RecoveredSingleUseInputsOverrides, RecoveredSingleUseSlotSummaryOverrides,
+    ReplayedFailureErrorParamsOverrides, SampleIdempotencyMemberError,
+    SampleIdempotencyMemberErrorOverrides, ScopedReceiptFormRefusalParamsOverrides,
+    SettledRecordConflictSourceOverrides, SupersededFencingTokenContextConstructorParamsOverrides,
+    SupersededFencingTokenContextOverrides, SupersededTokenFromWitnessParamsOverrides,
+    build_already_claimed_output_context, build_already_claimed_output_context_constructor_params,
+    build_already_claimed_output_from_slot_params, build_deduplication_conflict_projection,
+    build_deduplication_descriptor_summary, build_idempotency_store_cause,
+    build_idempotency_store_error, build_idempotency_store_error_constructor_params,
+    build_idempotency_store_error_instrumentation_view,
+    build_idempotency_store_error_rejected_error, build_idempotency_store_error_rejected_params,
+    build_idempotency_store_error_split, build_idempotency_store_pre_custody_refusal,
+    build_idempotency_store_refusal_detail, build_key_payload_mismatch_context,
+    build_key_payload_mismatch_context_constructor_params,
+    build_key_payload_mismatch_from_witness_params, build_lease_lapsed_context,
+    build_lease_lapsed_context_constructor_params, build_lease_lapsed_from_witness_params,
+    build_live_lease_conflict_context, build_live_lease_conflict_context_constructor_params,
+    build_live_lease_conflict_from_lease_params, build_operation_scoped_receipt_slot,
+    build_post_custody_emitted_output_refusal_params, build_post_custody_member_error_params,
+    build_pre_custody_member_error_params, build_pre_custody_receipt_refusal_error_params,
+    build_pre_custody_refusal_error_params, build_receipt_form_refusal_context,
+    build_receipt_form_refusal_context_constructor_params, build_record_already_settled_context,
+    build_record_already_settled_context_constructor_params,
+    build_record_already_settled_from_record_params, build_record_not_found_context,
+    build_record_not_found_context_constructor_params, build_record_not_found_from_key_params,
+    build_record_not_settled_context, build_record_not_settled_context_constructor_params,
+    build_record_not_settled_from_stage_lease_params, build_recovered_claim_voucher_slot,
+    build_recovered_deployment_allocation_slot, build_recovered_issuance_secret_slot,
+    build_recovered_raw_wrapper_slot, build_recovered_signed_intent_slot,
+    build_recovered_single_use_inputs, build_recovered_single_use_slot_summary,
+    build_replayed_failure_error_params, build_sample_idempotency_member_error,
+    build_scoped_receipt_form_refusal_params, build_settled_record_conflict_source,
+    build_superseded_fencing_token_context,
+    build_superseded_fencing_token_context_constructor_params,
+    build_superseded_token_from_witness_params,
+};
