@@ -29,7 +29,7 @@ use super::{
     build_seeder_map_inner_chain_read_expectation_constructor_params,
 };
 
-/// Covers: BS16, BS20, BRANCH-SEEDER-MAP-CHAIN-READ-EMPTY-LOCATORS, BRANCH-SEEDER-MAP-CHAIN-READ-ROOT-ONLY-LOCATOR, BRANCH-SEEDER-MAP-CHAIN-READ-INVALID-ENDPOINT-KINDS, BRANCH-SEEDER-MAP-CHAIN-READ-VALID
+/// Covers: BS16@v2, BS20@v2, BRANCH-SEEDER-MAP-CHAIN-READ-EMPTY-LOCATORS, BRANCH-SEEDER-MAP-CHAIN-READ-ROOT-ONLY-LOCATOR, BRANCH-SEEDER-MAP-CHAIN-READ-INVALID-ENDPOINT-KINDS, BRANCH-SEEDER-MAP-CHAIN-READ-VALID
 /// Contract: SeederMapInnerChainReadExpectation::try_new refuses empty locator sets, RootOnly locators (in ascending BTreeSet order), empty endpoint sets, and sets omitting OverlayRelay, while admitting deployment-scoped locators with OverlayRelay.
 /// Arrange: four invalid parameter overrides (empty locators, mixed RootOnly + DeploymentCiphertext locators, empty endpoint kinds, Ipv4/Ipv6-only endpoint kinds) and one valid deployment-scoped OverlayRelay expectation.
 /// Act: invoke SeederMapInnerChainReadExpectation::try_new on all five parameter sets.
@@ -147,7 +147,7 @@ fn seeder_map_inner_chain_read_expectation_enforces_deployment_scoped_locators_a
     assert_eq!(expected.supported_endpoint_kinds(), &valid_endpoints);
 } // seeder_map_inner_chain_read_expectation_enforces_deployment_scoped_locators_and_overlay_relay
 
-/// Covers: SW-02, BS16, BS20, BRANCH-DECLARATION-EMPTY-ACCEPTED-QUERY-FORMS, BRANCH-DECLARATION-INVALID-OUTPUT-CODECS-OR-LIMIT, BRANCH-DECLARATION-INNER-SERVICE-OR-FAILURE-POSTURE-MISMATCH, BRANCH-DECLARATION-TRY-NEW-VALID
+/// Covers: SW-02@v2, BS16@v2, BS20@v2, BRANCH-DECLARATION-EMPTY-ACCEPTED-QUERY-FORMS, BRANCH-DECLARATION-INVALID-OUTPUT-CODECS-OR-LIMIT, BRANCH-DECLARATION-INNER-SERVICE-OR-FAILURE-POSTURE-MISMATCH, BRANCH-DECLARATION-TRY-NEW-VALID
 /// Contract: DiscoveryDeclaration::try_new refuses empty query forms, empty output codecs, out-of-bounds candidate ceilings, inner-service mismatches across SeederMap and non-SeederMap members, and disabled post-admission failure flags, while admitting valid declarations.
 /// Arrange: invalid parameter sets for each refusal condition and valid declarations for Tracker (None inner expectation) and SeederMap (SeederMapChainLocators expectation).
 /// Act: invoke DiscoveryDeclaration::try_new on every parameter set and inspect accessors on admitted declarations.
@@ -291,7 +291,7 @@ fn discovery_declaration_try_new_validates_forms_codecs_limits_inner_service_and
     assert_eq!(seeder_decl.supported_output_codecs().len(), 2);
 } // discovery_declaration_try_new_validates_forms_codecs_limits_inner_service_and_failure_posture
 
-/// Covers: SW-02, BS20, BRANCH-DECLARATION-COMPUTE-MEMBER-OUTPUT-UNSUPPORTED, BRANCH-DECLARATION-COMPUTE-MEMBER-OUTPUT-ACCEPTED
+/// Covers: SW-02@v2, BS20@v2, BRANCH-DECLARATION-COMPUTE-MEMBER-OUTPUT-UNSUPPORTED, BRANCH-DECLARATION-COMPUTE-MEMBER-OUTPUT-ACCEPTED
 /// Contract: DiscoveryDeclaration::compute_member_output_form returns None for unaccepted query forms or unsupported output codecs and Some(DiscoveryMemberOutputForm) inheriting query_form.scheme_id() when both match.
 /// Arrange: a Local declaration accepting only Blake3Bao1k RootOnly queries and FieldFrame output, paired with accepted, wrong-query-form, and wrong-codec parameter sets.
 /// Act: evaluate accepts_query_form, supports_output_codec, and compute_member_output_form across all three combinations.
@@ -354,7 +354,7 @@ fn discovery_declaration_computes_member_output_form_only_for_accepted_query_and
     );
 } // discovery_declaration_computes_member_output_form_only_for_accepted_query_and_codec
 
-/// Covers: SW-02, BS20, BRANCH-STAGE-PLAN-EMPTY-CONFIGURED-SOURCES, BRANCH-STAGE-PLAN-CANDIDATE-LIMITS-OUT-OF-BOUNDS, BRANCH-STAGE-PLAN-VALID-AND-OUTPUT-FORM
+/// Covers: SW-02@v2, BS20@v2, BRANCH-STAGE-PLAN-EMPTY-CONFIGURED-SOURCES, BRANCH-STAGE-PLAN-CANDIDATE-LIMITS-OUT-OF-BOUNDS, BRANCH-STAGE-PLAN-VALID-AND-OUTPUT-FORM
 /// Contract: DiscoveryStagePlanParams::try_new refuses empty configured sources and out-of-bounds per-source or aggregated candidate ceilings, while admitting valid multi-source plans and computing inherited stage output forms.
 /// Arrange: empty-source, zero/257 per-source limit, and zero/1281 aggregated limit overrides alongside a valid LocalNetwork stage plan.
 /// Act: invoke DiscoveryStagePlanParams::try_new on each parameter set and evaluate includes_source, accessors, and compute_stage_output_form on the valid plan.

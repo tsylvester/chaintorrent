@@ -20,15 +20,22 @@ use super::{
     DiscoveryLocatorQueryOverrides, DiscoveryMemberCandidateBatch,
     DiscoveryMemberCandidateBatchConstructorParamsOverrides,
     DiscoveryMemberCandidateBatchOverrides, DiscoveryMemberOutputForm,
-    MAX_AGGREGATED_CANDIDATE_PEERS, MAX_CANDIDATES_PER_SOURCE_LIMIT,
-    MAX_DISCOVERY_LOCATORS_PER_QUERY, MIN_CANDIDATES_PER_SOURCE_LIMIT,
-    build_discovery_candidate_peer_set, build_discovery_candidate_peer_set_constructor_params,
-    build_discovery_invocation_payload, build_discovery_locator_query,
-    build_discovery_locator_query_constructor_params, build_discovery_member_candidate_batch,
+    EmptyDiscoveryCandidatePeerSetParamsOverrides,
+    EmptyDiscoveryMemberCandidateBatchParamsOverrides, MAX_AGGREGATED_CANDIDATE_PEERS,
+    MAX_CANDIDATES_PER_SOURCE_LIMIT, MAX_DISCOVERY_LOCATORS_PER_QUERY,
+    MIN_CANDIDATES_PER_SOURCE_LIMIT, SingleDiscoveryLocatorQueryParamsOverrides,
+    SingleDiscoveryMemberCandidateBatchParamsOverrides, build_discovery_candidate_peer_set,
+    build_discovery_candidate_peer_set_constructor_params, build_discovery_invocation_payload,
+    build_discovery_locator_query, build_discovery_locator_query_constructor_params,
+    build_discovery_member_candidate_batch,
     build_discovery_member_candidate_batch_constructor_params,
+    build_empty_discovery_candidate_peer_set_params,
+    build_empty_discovery_member_candidate_batch_params,
+    build_single_discovery_locator_query_params,
+    build_single_discovery_member_candidate_batch_params,
 };
 
-/// Covers: BS20, BRANCH-LOCATOR-QUERY-COUNT-OUT-OF-BOUNDS, BRANCH-LOCATOR-QUERY-FORM-OR-MULTI-HOMED-MISMATCH, BRANCH-LOCATOR-QUERY-VALID
+/// Covers: BS20@v2, BRANCH-LOCATOR-QUERY-COUNT-OUT-OF-BOUNDS, BRANCH-LOCATOR-QUERY-FORM-OR-MULTI-HOMED-MISMATCH, BRANCH-LOCATOR-QUERY-VALID
 /// Contract: DiscoveryLocatorQuery::try_new refuses empty or over-16 locator lists, primary locator form mismatches, and secondary multi-homed scope or scheme mismatches, while admitting valid multi-homed locator queries and wrapping them in DiscoveryInvocationPayload.
 /// Arrange: empty, 17-item, wrong-primary-form, wrong-secondary-scope, and wrong-secondary-scheme locator lists alongside a valid 2-locator multi-homed DeploymentCiphertext query and Fresh/ResumeByKey invocation payloads.
 /// Act: invoke DiscoveryLocatorQuery::try_new on each parameter set and construct DiscoveryInvocationPayload envelopes.
@@ -186,7 +193,7 @@ fn discovery_locator_query_validates_bounds_primary_form_and_multi_homed_scope_a
     );
 } // discovery_locator_query_validates_bounds_primary_form_and_multi_homed_scope_and_scheme
 
-/// Covers: SW-02, BS16, BRANCH-MEMBER-BATCH-INVALID, BRANCH-MEMBER-BATCH-VALID
+/// Covers: SW-02@v2, BS16@v2, BRANCH-MEMBER-BATCH-INVALID, BRANCH-MEMBER-BATCH-VALID
 /// Contract: DiscoveryMemberCandidateBatch::try_new refuses candidate counts over 256 and candidate form mismatches while admitting 0..=256 batches (including repeated observed endpoints) matching output_form.candidate_peer_form().
 /// Arrange: an ObservedUnfiltered Tracker output form, matching and mismatched CandidatePeerProduct instances, an oversized 257-item vector, a mismatched-form vector, an empty batch, and a repeated-endpoint batch.
 /// Act: invoke DiscoveryMemberCandidateBatch::try_new on all four parameter sets and read source(), output_form(), and candidates().
@@ -267,7 +274,7 @@ fn discovery_member_candidate_batch_enforces_source_limit_and_candidate_form_par
 
 fn assert_error_send_sync_static<E: Error + Send + Sync + 'static>() {}
 
-/// Covers: SW-02, BS16, BRANCH-CANDIDATE-PEER-SET-INVALID, BRANCH-CANDIDATE-PEER-SET-VALID
+/// Covers: SW-02@v2, BS16@v2, BRANCH-CANDIDATE-PEER-SET-INVALID, BRANCH-CANDIDATE-PEER-SET-VALID
 /// Contract: DiscoveryCandidatePeerSet::try_new refuses candidate counts over 1280 and candidate form mismatches (including ObservedUnfiltered candidates) while admitting 0..=1280 admitted candidate sets and surfacing thread-safe source-free DiscoveryDeclarationError diagnostics.
 /// Arrange: a GlobalUnicast stage output form, matching GlobalUnicastAdmitted and unaccepted ObservedUnfiltered CandidatePeerProduct values, an oversized 1281-item vector, and representative DiscoveryDeclarationError variants.
 /// Act: invoke DiscoveryCandidatePeerSet::try_new on oversized, mismatched, empty, and max-capacity sets, and inspect Display and Error::source() on DiscoveryDeclarationError.
@@ -376,3 +383,92 @@ fn discovery_candidate_peer_set_enforces_aggregated_ceiling_and_admitted_form_pa
         assert!(!err.to_string().is_empty());
     }
 } // discovery_candidate_peer_set_enforces_aggregated_ceiling_and_admitted_form_parity
+
+/// Covers: SW-02@v2, BS16@v2, BS20@v2, BRANCH-BOUNDARY-VALUES-INFALLIBLE-CONSTRUCTORS
+/// Contract: DiscoveryLocatorQuery::from_single_locator, DiscoveryMemberCandidateBatch::empty, DiscoveryMemberCandidateBatch::from_single_candidate, and DiscoveryCandidatePeerSet::empty derive exact descriptors and construct valid boundary values with zero runtime failure.
+/// Arrange: a MerkleStreamDeploymentSidecar SwarmLocatorProduct, a Pex LocalNetwork DiscoveryMemberOutputForm, a SeederMap LocalNetworkAdmitted Blake3Bao1k EvmAbi CandidatePeerProduct, and a LocalNetwork DiscoveryCandidatePeerSetForm.
+/// Act: invoke from_single_locator, DiscoveryMemberCandidateBatch::empty, from_single_candidate, and DiscoveryCandidatePeerSet::empty via built parameter structs.
+/// Assert: from_single_locator derives the exact DeploymentSidecar query form over [locator], empty batch and set hold empty slices/sources with their exact output forms, and from_single_candidate derives SeederMap LocalNetwork Blake3Bao1k EvmAbi output form over [candidate].
+#[test]
+fn infallible_boundary_value_constructors_derive_descriptors_and_empty_collections() {
+    // Arrange
+    let sidecar_swarm_form = SwarmLocatorForm::MerkleStreamDeploymentSidecar {
+        scheme_id: CommitmentSchemeId::Blake3Bao1k,
+        codec_kind: SwarmCodecKind::EvmAbi,
+    };
+    let sidecar_locator =
+        build_swarm_locator_product(SwarmLocatorProductConstructorParamsOverrides {
+            form: Some(sidecar_swarm_form),
+            view: None,
+        });
+    let single_query_params =
+        build_single_discovery_locator_query_params(SingleDiscoveryLocatorQueryParamsOverrides {
+            locator: Some(sidecar_locator.clone()),
+        });
+
+    let pex_empty_form = DiscoveryMemberOutputForm::LocalNetwork {
+        source: DiscoveryIdentifier::Pex,
+        scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+        codec_kind: SwarmCodecKind::FieldFrame,
+    };
+    let empty_batch_params = build_empty_discovery_member_candidate_batch_params(
+        EmptyDiscoveryMemberCandidateBatchParamsOverrides {
+            output_form: Some(pex_empty_form),
+        },
+    );
+
+    let seeder_peer_form = CandidatePeerForm::LocalNetworkAdmitted {
+        scheme_id: CommitmentSchemeId::Blake3Bao1k,
+        codec_kind: SwarmCodecKind::EvmAbi,
+    };
+    let seeder_peer =
+        build_candidate_peer_product(CandidatePeerProductConstructorParamsOverrides {
+            form: Some(seeder_peer_form),
+            view: None,
+        });
+    let single_batch_params = build_single_discovery_member_candidate_batch_params(
+        SingleDiscoveryMemberCandidateBatchParamsOverrides {
+            source: Some(DiscoveryIdentifier::SeederMap),
+            candidate: Some(seeder_peer.clone()),
+        },
+    );
+
+    let stage_empty_form = DiscoveryCandidatePeerSetForm::LocalNetwork {
+        scheme_id: CommitmentSchemeId::Blake3Bao1k,
+        codec_kind: SwarmCodecKind::EvmAbi,
+    };
+    let empty_set_params = build_empty_discovery_candidate_peer_set_params(
+        EmptyDiscoveryCandidatePeerSetParamsOverrides {
+            output_form: Some(stage_empty_form),
+        },
+    );
+
+    // Act
+    let single_query = DiscoveryLocatorQuery::from_single_locator(single_query_params);
+    let empty_batch = DiscoveryMemberCandidateBatch::empty(empty_batch_params);
+    let single_batch = DiscoveryMemberCandidateBatch::from_single_candidate(single_batch_params);
+    let empty_set = DiscoveryCandidatePeerSet::empty(empty_set_params);
+
+    // Assert
+    assert_eq!(
+        single_query.query_form(),
+        DiscoveryLocatorQueryForm::from_swarm_locator_form(sidecar_swarm_form)
+    );
+    assert_eq!(single_query.locators(), &[sidecar_locator]);
+    assert_eq!(empty_batch.source(), DiscoveryIdentifier::Pex);
+    assert_eq!(empty_batch.output_form(), pex_empty_form);
+    assert!(empty_batch.candidates().is_empty());
+    assert_eq!(single_batch.source(), DiscoveryIdentifier::SeederMap);
+    assert_eq!(
+        single_batch.output_form(),
+        DiscoveryMemberOutputForm::LocalNetwork {
+            source: DiscoveryIdentifier::SeederMap,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::EvmAbi,
+        }
+    );
+    assert_eq!(single_batch.candidates(), &[seeder_peer]);
+    assert_eq!(empty_set.output_form(), stage_empty_form);
+    assert!(empty_set.contributing_sources().is_empty());
+    assert!(empty_set.candidates().is_empty());
+} // infallible_boundary_value_constructors_derive_descriptors_and_empty_collections

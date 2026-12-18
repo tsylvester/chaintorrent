@@ -1,21 +1,37 @@
 //! Public constants, closed domain/member/policy/slot/posture identifiers, closed bounded form descriptors, static member declarations, stage plan parameters, boundary query/batch/set value objects, return type aliases, and typed error surface for [`super`].
 
-use std::collections::BTreeSet;
+use std::num::NonZeroU8;
 
-use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use protocol_products::deployment_identity::{
-    DeploymentIdFormDescriptor, ParameterSetDigestFormDescriptor, SettlementTierIdentifier,
+    DeploymentIdFormDescriptor, ParameterSetDigestFormDescriptor,
 };
 use protocol_products::merkle_commitment::CommitmentSchemeId;
-use protocol_products::swarm_locators::{
-    CandidatePeerEndpointKind, CandidatePeerForm, CandidatePeerPolicy, CandidatePeerProduct,
-    SwarmCodecKind, SwarmLocatorForm, SwarmLocatorKind, SwarmLocatorProduct, SwarmLocatorScope,
+use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorForm, SwarmLocatorKind};
+
+pub use super::interface_boundary::{
+    DiscoveryCandidatePeerSet, DiscoveryCandidatePeerSetConstructorParams,
+    DiscoveryCandidatePeerSetTryNewReturn, DiscoveryDeclarationError, DiscoveryInvocationEnvelope,
+    DiscoveryInvocationPayload, DiscoveryLocatorQuery, DiscoveryLocatorQueryConstructorParams,
+    DiscoveryLocatorQueryTryNewReturn, DiscoveryMemberCandidateBatch,
+    DiscoveryMemberCandidateBatchConstructorParams, DiscoveryMemberCandidateBatchTryNewReturn,
+    EmptyDiscoveryCandidatePeerSetParams, EmptyDiscoveryMemberCandidateBatchParams,
+    SingleDiscoveryLocatorQueryParams, SingleDiscoveryMemberCandidateBatchParams,
+};
+pub use super::interface_declarations::{
+    ComputeMemberOutputFormParams, DiscoveryDeclaration, DiscoveryDeclarationConstructorParams,
+    DiscoveryDeclarationSpecParams, DiscoveryDeclarationTryNewReturn, DiscoveryDeclaredMember,
+    DiscoveryInnerServiceExpectation, DiscoveryStagePlanParams,
+    DiscoveryStagePlanParamsConstructorParams, DiscoveryStagePlanParamsTryNewReturn,
+    DiscoveryStagePlanSpecParams, SeederMapInnerChainReadExpectation,
+    SeederMapInnerChainReadExpectationConstructorParams,
+    SeederMapInnerChainReadExpectationSpecParams, SeederMapInnerChainReadExpectationTryNewReturn,
+    SingleSourceDiscoveryStagePlanParams,
 };
 
-/// Minimum required transport-independent [`SwarmLocatorProduct`] count per [`DiscoveryLocatorQuery`] (`1`).
+/// Minimum required transport-independent [`SwarmLocatorProduct`](protocol_products::swarm_locators::SwarmLocatorProduct) count per [`DiscoveryLocatorQuery`] (`1`).
 pub const MIN_DISCOVERY_LOCATORS_PER_QUERY: usize = 1;
 
-/// Maximum multi-homed [`SwarmLocatorProduct`] count per [`DiscoveryLocatorQuery`] (`16`).
+/// Maximum multi-homed [`SwarmLocatorProduct`](protocol_products::swarm_locators::SwarmLocatorProduct) count per [`DiscoveryLocatorQuery`] (`16`).
 pub const MAX_DISCOVERY_LOCATORS_PER_QUERY: usize = 16;
 
 /// Maximum distinct [`DiscoveryLocatorQueryForm`] entries in a member's accepted-form set (`24`, matching `SwarmLocatorForm::ALL`).
@@ -36,6 +52,89 @@ pub const MAX_CANDIDATES_PER_SOURCE_LIMIT: usize = 256;
 /// Maximum deduplicated multi-source candidate-peer union ceiling (`1_280`, `5 * 256`).
 pub const MAX_AGGREGATED_CANDIDATE_PEERS: usize = 1_280;
 
+/// Constructor parameters for [`DiscoveryPerSourceCandidateLimit::try_new`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DiscoveryPerSourceCandidateLimitConstructorParams {
+    pub limit: usize,
+}
+
+/// Two-arm return type for [`DiscoveryPerSourceCandidateLimit::try_new`].
+pub type DiscoveryPerSourceCandidateLimitTryNewReturn =
+    Result<DiscoveryPerSourceCandidateLimit, DiscoveryDeclarationError>;
+
+/// Infallible `NonZeroU8` widening parameters for [`DiscoveryPerSourceCandidateLimit::from_non_zero_u8`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct NonZeroU8PerSourceCandidateLimitParams {
+    pub limit: NonZeroU8,
+}
+
+/// Validated per-source candidate-peer intake ceiling bounded to `1..=256` (`SW-02@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02@v2, BRANCH-CANDIDATE-LIMIT-VALID-AND-INFALLIBLE
+/// // Contract: DiscoveryPerSourceCandidateLimit and DiscoveryAggregatedCandidateLimit widen NonZeroU8 and per-source bounds infallibly with exact get() projections.
+/// // Arrange: NonZeroU8::MAX (255) and DiscoveryPerSourceCandidateLimit::MAX (256).
+/// // Act: construct per-source and aggregated limits via from_non_zero_u8 and from_per_source_limit and read get().
+/// // Assert: per-source get() equals 255, aggregated from per-source MAX equals 256, and DiscoveryAggregatedCandidateLimit::MAX.get() equals 1280.
+/// use std::num::NonZeroU8;
+/// use discovery_port::declaration::{
+///     DiscoveryAggregatedCandidateLimit, DiscoveryPerSourceCandidateLimit,
+///     NonZeroU8PerSourceCandidateLimitParams, PerSourceAggregatedCandidateLimitParams,
+/// };
+///
+/// // Arrange
+/// let nz_max = NonZeroU8::MAX;
+///
+/// // Act
+/// let per_source = DiscoveryPerSourceCandidateLimit::from_non_zero_u8(
+///     NonZeroU8PerSourceCandidateLimitParams { limit: nz_max },
+/// );
+/// let widened_agg = DiscoveryAggregatedCandidateLimit::from_per_source_limit(
+///     PerSourceAggregatedCandidateLimitParams {
+///         per_source_limit: DiscoveryPerSourceCandidateLimit::MAX,
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(per_source.get(), 255);
+/// assert_eq!(widened_agg.get(), 256);
+/// assert_eq!(DiscoveryAggregatedCandidateLimit::MAX.get(), 1_280);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DiscoveryPerSourceCandidateLimit {
+    pub(super) limit: usize,
+}
+
+/// Constructor parameters for [`DiscoveryAggregatedCandidateLimit::try_new`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DiscoveryAggregatedCandidateLimitConstructorParams {
+    pub limit: usize,
+}
+
+/// Two-arm return type for [`DiscoveryAggregatedCandidateLimit::try_new`].
+pub type DiscoveryAggregatedCandidateLimitTryNewReturn =
+    Result<DiscoveryAggregatedCandidateLimit, DiscoveryDeclarationError>;
+
+/// Infallible per-source widening parameters for [`DiscoveryAggregatedCandidateLimit::from_per_source_limit`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PerSourceAggregatedCandidateLimitParams {
+    pub per_source_limit: DiscoveryPerSourceCandidateLimit,
+}
+
+/// Infallible `NonZeroU8` widening parameters for [`DiscoveryAggregatedCandidateLimit::from_non_zero_u8`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct NonZeroU8AggregatedCandidateLimitParams {
+    pub limit: NonZeroU8,
+}
+
+/// Validated multi-source candidate-peer union ceiling bounded to `1..=1_280` (`SW-02@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DiscoveryAggregatedCandidateLimit {
+    pub(super) limit: usize,
+}
+
 /// Closed identifier naming every identifier domain in [`super`] for typed unknown-name and unknown-wire-code refusals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DiscoveryDeclarationDomain {
@@ -52,12 +151,12 @@ pub enum DiscoveryDeclarationDomain {
 pub type DiscoveryDeclarationDomainAdmissionReturn =
     Result<DiscoveryDeclarationDomain, DiscoveryDeclarationError>;
 
-/// Closed non-authoritative discovery member identifier (`SW-02`, `BS16`) over real declared adapters only.
+/// Closed non-authoritative discovery member identifier (`SW-02@v2`, `BS16@v2`) over real declared adapters only.
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BS16, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISCOVERY-SOURCE-ID-BIJECTION
+/// // Covers: SW-02@v2, BS16@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISCOVERY-SOURCE-ID-BIJECTION
 /// // Contract: DiscoveryIdentifier maps each declared source to a canonical spelling, nonzero wire code, and bijective DiscoverySourceId tag.
 /// // Arrange: DiscoveryIdentifier::SeederMap.
 /// // Act: inspect name(), wire_code(), source_id(), and round-trip through try_from_name, try_from_wire_code, and from_source_id.
@@ -138,7 +237,7 @@ pub enum DiscoveryEffectPosture {
 pub type DiscoveryEffectPostureAdmissionReturn =
     Result<DiscoveryEffectPosture, DiscoveryDeclarationError>;
 
-/// Closed crash-repetition posture identifier declaring safe idempotent retry under [`StageIdempotencyKey`].
+/// Closed crash-repetition posture identifier declaring safe idempotent retry under [`StageIdempotencyKey`](boundary_wrappers::idempotency_primitives::StageIdempotencyKey).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DiscoveryCrashRepetition {
     SafeIdempotentRetry,
@@ -147,6 +246,70 @@ pub enum DiscoveryCrashRepetition {
 /// Two-arm boundary admission return type for [`DiscoveryCrashRepetition`].
 pub type DiscoveryCrashRepetitionAdmissionReturn =
     Result<DiscoveryCrashRepetition, DiscoveryDeclarationError>;
+
+/// Closed deployment-scoped locator form descriptor (`16` variants excluding `RootOnly` by type, `BS16@v2`, `BS20@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: BS16@v2, BS20@v2, BRANCH-DEPLOYMENT-SCOPED-LOCATOR-FORM-BIJECTION-AND-NARROWING
+/// // Contract: DeploymentScopedLocatorForm::narrow_swarm_locator_form partitions SwarmLocatorForm into RootOnly and DeploymentScoped variants and round-trips deployment-scoped forms.
+/// // Arrange: one BitTorrentV1RootOnly SwarmLocatorForm and one MerkleStreamDeploymentSidecar SwarmLocatorForm.
+/// // Act: narrow both via narrow_swarm_locator_form and project the narrowed deployment form back to SwarmLocatorForm and DiscoveryLocatorQueryForm.
+/// // Assert: root-only narrows to SwarmLocatorFormNarrowing::RootOnly, while deployment-sidecar narrows to DeploymentScoped and round-trips identically.
+/// use discovery_port::declaration::{
+///     DeploymentScopedLocatorForm, DiscoveryLocatorQueryForm, SwarmLocatorFormNarrowing,
+/// };
+/// use protocol_products::merkle_commitment::CommitmentSchemeId;
+/// use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorForm};
+///
+/// // Arrange
+/// let root_form = SwarmLocatorForm::BitTorrentV1RootOnly {
+///     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///     codec_kind: SwarmCodecKind::FieldFrame,
+/// };
+/// let sidecar_form = SwarmLocatorForm::MerkleStreamDeploymentSidecar {
+///     scheme_id: CommitmentSchemeId::Blake3Bao1k,
+///     codec_kind: SwarmCodecKind::EvmAbi,
+/// };
+///
+/// // Act
+/// let root_narrowed = DeploymentScopedLocatorForm::narrow_swarm_locator_form(root_form);
+/// let sidecar_narrowed = DeploymentScopedLocatorForm::narrow_swarm_locator_form(sidecar_form);
+///
+/// // Assert
+/// assert_eq!(root_narrowed, SwarmLocatorFormNarrowing::RootOnly(root_form));
+/// assert!(matches!(
+///     sidecar_narrowed,
+///     SwarmLocatorFormNarrowing::DeploymentScoped(scoped)
+///         if scoped.to_swarm_locator_form() == sidecar_form
+///             && scoped.to_discovery_query_form()
+///                 == DiscoveryLocatorQueryForm::from_swarm_locator_form(sidecar_form)
+/// ));
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum DeploymentScopedLocatorForm {
+    DeploymentCiphertext {
+        locator_kind: SwarmLocatorKind,
+        scheme_id: CommitmentSchemeId,
+        codec_kind: SwarmCodecKind,
+        deployment_id_form: DeploymentIdFormDescriptor,
+    },
+    DeploymentSidecar {
+        locator_kind: SwarmLocatorKind,
+        scheme_id: CommitmentSchemeId,
+        codec_kind: SwarmCodecKind,
+        deployment_id_form: DeploymentIdFormDescriptor,
+        parameter_set_digest_form: ParameterSetDigestFormDescriptor,
+    },
+}
+
+/// Closed consuming sum returned by [`DeploymentScopedLocatorForm::narrow_swarm_locator_form`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SwarmLocatorFormNarrowing {
+    RootOnly(SwarmLocatorForm),
+    DeploymentScoped(DeploymentScopedLocatorForm),
+}
 
 /// Closed bounded locator-query input form descriptor (`24` variants in bijection with [`SwarmLocatorForm`], `BS20`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -201,355 +364,5 @@ pub enum DiscoveryCandidatePeerSetForm {
     GlobalUnicast {
         scheme_id: CommitmentSchemeId,
         codec_kind: SwarmCodecKind,
-    },
-}
-
-/// Constructor parameters for [`SeederMapInnerChainReadExpectation::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SeederMapInnerChainReadExpectationConstructorParams {
-    pub deployment_id_form: DeploymentIdFormDescriptor,
-    pub minimum_settlement_tier: SettlementTierIdentifier,
-    pub expected_chain_locator_forms: BTreeSet<SwarmLocatorForm>,
-    pub supported_endpoint_kinds: BTreeSet<CandidatePeerEndpointKind>,
-}
-
-/// Two-arm return type for [`SeederMapInnerChainReadExpectation::try_new`].
-pub type SeederMapInnerChainReadExpectationTryNewReturn =
-    Result<SeederMapInnerChainReadExpectation, DiscoveryDeclarationError>;
-
-/// Validated Layer-2 `seeder_map` (`BS16`, `BS20`) read-only `Deployment.locators` inner form expectation.
-///
-/// # Examples
-///
-/// ```
-/// // Covers: BS16, BS20, BRANCH-SEEDER-MAP-CHAIN-READ-VALID, BRANCH-SEEDER-MAP-CHAIN-READ-ROOT-ONLY-LOCATOR
-/// // Contract: SeederMapInnerChainReadExpectation admits deployment-scoped chain locators with OverlayRelay support and refuses RootOnly locators.
-/// // Arrange: one deployment-scoped BitTorrentV1DeploymentCiphertext locator set with OverlayRelay, and one RootOnly locator set.
-/// // Act: call SeederMapInnerChainReadExpectation::try_new on both parameter sets.
-/// // Assert: the deployment-scoped expectation succeeds with Soft tier and OverlayRelay, while the RootOnly expectation fails with RootOnlyLocatorInChainDeploymentExpectation.
-/// use std::collections::BTreeSet;
-/// use discovery_port::declaration::{
-///     DiscoveryDeclarationError, SeederMapInnerChainReadExpectation,
-///     SeederMapInnerChainReadExpectationConstructorParams,
-/// };
-/// use protocol_products::deployment_identity::{
-///     DeploymentIdFormDescriptor, SettlementTierIdentifier,
-/// };
-/// use protocol_products::merkle_commitment::CommitmentSchemeId;
-/// use protocol_products::swarm_locators::{
-///     CandidatePeerEndpointKind, SwarmCodecKind, SwarmLocatorForm,
-/// };
-///
-/// // Arrange
-/// let deployment_form = SwarmLocatorForm::BitTorrentV1DeploymentCiphertext {
-///     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
-///     codec_kind: SwarmCodecKind::FieldFrame,
-/// };
-/// let root_only_form = SwarmLocatorForm::BitTorrentV1RootOnly {
-///     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
-///     codec_kind: SwarmCodecKind::FieldFrame,
-/// };
-///
-/// // Act
-/// let admitted = SeederMapInnerChainReadExpectation::try_new(
-///     SeederMapInnerChainReadExpectationConstructorParams {
-///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
-///         minimum_settlement_tier: SettlementTierIdentifier::Soft,
-///         expected_chain_locator_forms: BTreeSet::from([deployment_form]),
-///         supported_endpoint_kinds: BTreeSet::from([CandidatePeerEndpointKind::OverlayRelay]),
-///     },
-/// )?;
-/// let refused = SeederMapInnerChainReadExpectation::try_new(
-///     SeederMapInnerChainReadExpectationConstructorParams {
-///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
-///         minimum_settlement_tier: SettlementTierIdentifier::Soft,
-///         expected_chain_locator_forms: BTreeSet::from([root_only_form]),
-///         supported_endpoint_kinds: BTreeSet::from([CandidatePeerEndpointKind::OverlayRelay]),
-///     },
-/// );
-///
-/// // Assert
-/// assert_eq!(admitted.minimum_settlement_tier(), SettlementTierIdentifier::Soft);
-/// assert!(admitted
-///     .supported_endpoint_kinds()
-///     .contains(&CandidatePeerEndpointKind::OverlayRelay));
-/// assert_eq!(
-///     refused,
-///     Err(DiscoveryDeclarationError::RootOnlyLocatorInChainDeploymentExpectation {
-///         offending_form: root_only_form,
-///     })
-/// );
-/// # Ok::<(), DiscoveryDeclarationError>(())
-/// ```
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SeederMapInnerChainReadExpectation {
-    pub(super) deployment_id_form: DeploymentIdFormDescriptor,
-    pub(super) minimum_settlement_tier: SettlementTierIdentifier,
-    pub(super) expected_chain_locator_forms: BTreeSet<SwarmLocatorForm>,
-    pub(super) supported_endpoint_kinds: BTreeSet<CandidatePeerEndpointKind>,
-}
-
-/// Closed inner-service expectation carried by [`DiscoveryDeclaration`].
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum DiscoveryInnerServiceExpectation {
-    None,
-    SeederMapChainLocators(SeederMapInnerChainReadExpectation),
-}
-
-/// Constructor parameters for [`DiscoveryDeclaration::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DiscoveryDeclarationConstructorParams {
-    pub identifier: DiscoveryIdentifier,
-    pub accepted_query_forms: BTreeSet<DiscoveryLocatorQueryForm>,
-    pub emission_policy: CandidatePeerPolicy,
-    pub supported_output_codecs: BTreeSet<SwarmCodecKind>,
-    pub max_candidates_per_query: usize,
-    pub inner_service_expectation: DiscoveryInnerServiceExpectation,
-    pub effect_posture: DiscoveryEffectPosture,
-    pub crash_repetition: DiscoveryCrashRepetition,
-    pub can_raise_post_admission_failure: bool,
-}
-
-/// Two-arm return type for [`DiscoveryDeclaration::try_new`].
-pub type DiscoveryDeclarationTryNewReturn = Result<DiscoveryDeclaration, DiscoveryDeclarationError>;
-
-/// Parameters consumed by [`DiscoveryDeclaration::compute_member_output_form`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ComputeMemberOutputFormParams {
-    pub query_form: DiscoveryLocatorQueryForm,
-    pub output_codec_kind: SwarmCodecKind,
-}
-
-/// Validated static member declaration for a `discovery-port` adapter.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DiscoveryDeclaration {
-    pub(super) identifier: DiscoveryIdentifier,
-    pub(super) accepted_query_forms: BTreeSet<DiscoveryLocatorQueryForm>,
-    pub(super) emission_policy: CandidatePeerPolicy,
-    pub(super) supported_output_codecs: BTreeSet<SwarmCodecKind>,
-    pub(super) max_candidates_per_query: usize,
-    pub(super) inner_service_expectation: DiscoveryInnerServiceExpectation,
-    pub(super) effect_posture: DiscoveryEffectPosture,
-    pub(super) crash_repetition: DiscoveryCrashRepetition,
-    pub(super) can_raise_post_admission_failure: bool,
-}
-
-/// Constructor parameters for [`DiscoveryStagePlanParams::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DiscoveryStagePlanParamsConstructorParams {
-    pub configured_sources: BTreeSet<DiscoveryIdentifier>,
-    pub admitted_peer_policy: DiscoveryAdmittedPeerPolicy,
-    pub output_codec_kind: SwarmCodecKind,
-    pub max_candidates_per_source: usize,
-    pub max_aggregated_candidates: usize,
-    pub minimum_seeder_map_settlement_tier: SettlementTierIdentifier,
-}
-
-/// Two-arm return type for [`DiscoveryStagePlanParams::try_new`].
-pub type DiscoveryStagePlanParamsTryNewReturn =
-    Result<DiscoveryStagePlanParams, DiscoveryDeclarationError>;
-
-/// Validated stage plan parameters configuring non-authoritative multi-source discovery (`SW-02`).
-///
-/// # Examples
-///
-/// ```
-/// // Covers: SW-02, BS20, BRANCH-STAGE-PLAN-VALID-AND-OUTPUT-FORM, BRANCH-CANDIDATE-SET-FORM-INHERITANCE-AND-PROJECTIONS
-/// // Contract: DiscoveryStagePlanParams validates multi-source ceilings and inherits CommitmentSchemeId from DiscoveryInputSlot::LocatorQuery.
-/// // Arrange: configured Dht and SeederMap sources under GlobalUnicast policy, EvmAbi output codec, and a Blake3Bao1k DiscoveryLocatorQueryForm.
-/// // Act: construct DiscoveryStagePlanParams via try_new, query includes_source, and compute_stage_output_form.
-/// // Assert: Dht is included, Local is excluded, and the stage output form is GlobalUnicast with Blake3Bao1k and EvmAbi inherited from LocatorQuery.
-/// use std::collections::BTreeSet;
-/// use discovery_port::declaration::{
-///     DiscoveryAdmittedPeerPolicy, DiscoveryCandidatePeerSetForm, DiscoveryDeclarationError,
-///     DiscoveryIdentifier, DiscoveryInputSlot, DiscoveryLocatorQueryForm,
-///     DiscoveryStagePlanParams, DiscoveryStagePlanParamsConstructorParams,
-/// };
-/// use protocol_products::deployment_identity::SettlementTierIdentifier;
-/// use protocol_products::merkle_commitment::CommitmentSchemeId;
-/// use protocol_products::swarm_locators::{SwarmCodecKind, SwarmLocatorKind};
-///
-/// // Arrange
-/// let query_form = DiscoveryLocatorQueryForm::RootOnly {
-///     locator_kind: SwarmLocatorKind::MerkleStreamNative,
-///     scheme_id: CommitmentSchemeId::Blake3Bao1k,
-///     codec_kind: SwarmCodecKind::FieldFrame,
-/// };
-///
-/// // Act
-/// let stage_plan = DiscoveryStagePlanParams::try_new(
-///     DiscoveryStagePlanParamsConstructorParams {
-///         configured_sources: BTreeSet::from([
-///             DiscoveryIdentifier::Dht,
-///             DiscoveryIdentifier::SeederMap,
-///         ]),
-///         admitted_peer_policy: DiscoveryAdmittedPeerPolicy::GlobalUnicast,
-///         output_codec_kind: SwarmCodecKind::EvmAbi,
-///         max_candidates_per_source: 128,
-///         max_aggregated_candidates: 512,
-///         minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Hard,
-///     },
-/// )?;
-/// let output_form = stage_plan.compute_stage_output_form(query_form);
-///
-/// // Assert
-/// assert!(stage_plan.includes_source(DiscoveryIdentifier::Dht));
-/// assert!(!stage_plan.includes_source(DiscoveryIdentifier::Local));
-/// assert_eq!(
-///     output_form,
-///     DiscoveryCandidatePeerSetForm::GlobalUnicast {
-///         scheme_id: CommitmentSchemeId::Blake3Bao1k,
-///         codec_kind: SwarmCodecKind::EvmAbi,
-///     }
-/// );
-/// assert_eq!(output_form.inherited_scheme_slot(), DiscoveryInputSlot::LocatorQuery);
-/// # Ok::<(), DiscoveryDeclarationError>(())
-/// ```
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DiscoveryStagePlanParams {
-    pub(super) configured_sources: BTreeSet<DiscoveryIdentifier>,
-    pub(super) admitted_peer_policy: DiscoveryAdmittedPeerPolicy,
-    pub(super) output_codec_kind: SwarmCodecKind,
-    pub(super) max_candidates_per_source: usize,
-    pub(super) max_aggregated_candidates: usize,
-    pub(super) minimum_seeder_map_settlement_tier: SettlementTierIdentifier,
-}
-
-/// Constructor parameters for [`DiscoveryLocatorQuery::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DiscoveryLocatorQueryConstructorParams {
-    pub query_form: DiscoveryLocatorQueryForm,
-    pub locators: Vec<SwarmLocatorProduct>,
-}
-
-/// Two-arm return type for [`DiscoveryLocatorQuery::try_new`].
-pub type DiscoveryLocatorQueryTryNewReturn =
-    Result<DiscoveryLocatorQuery, DiscoveryDeclarationError>;
-
-/// Validated multi-homed locator query (`1..=MAX_DISCOVERY_LOCATORS_PER_QUERY`) entering `discovery-port`.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DiscoveryLocatorQuery {
-    pub(super) query_form: DiscoveryLocatorQueryForm,
-    pub(super) locators: Vec<SwarmLocatorProduct>,
-}
-
-/// Closed invocation envelope distinguishing fresh locator queries from key-only stage resumes.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum DiscoveryInvocationEnvelope {
-    Fresh(DiscoveryLocatorQuery),
-    ResumeByKey,
-}
-
-/// Family-call and port invocation payload pairing [`StageIdempotencyKey`] with [`DiscoveryInvocationEnvelope`].
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DiscoveryInvocationPayload {
-    pub idempotency_key: StageIdempotencyKey,
-    pub envelope: DiscoveryInvocationEnvelope,
-}
-
-/// Constructor parameters for [`DiscoveryMemberCandidateBatch::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DiscoveryMemberCandidateBatchConstructorParams {
-    pub output_form: DiscoveryMemberOutputForm,
-    pub candidates: Vec<CandidatePeerProduct>,
-}
-
-/// Two-arm return type for [`DiscoveryMemberCandidateBatch::try_new`].
-pub type DiscoveryMemberCandidateBatchTryNewReturn =
-    Result<DiscoveryMemberCandidateBatch, DiscoveryDeclarationError>;
-
-/// Validated per-member source-tagged candidate peer batch (`0..=MAX_CANDIDATES_PER_SOURCE_LIMIT`).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DiscoveryMemberCandidateBatch {
-    pub(super) output_form: DiscoveryMemberOutputForm,
-    pub(super) candidates: Vec<CandidatePeerProduct>,
-}
-
-/// Constructor parameters for [`DiscoveryCandidatePeerSet::try_new`].
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DiscoveryCandidatePeerSetConstructorParams {
-    pub output_form: DiscoveryCandidatePeerSetForm,
-    pub contributing_sources: BTreeSet<DiscoveryIdentifier>,
-    pub candidates: Vec<CandidatePeerProduct>,
-}
-
-/// Two-arm return type for [`DiscoveryCandidatePeerSet::try_new`].
-pub type DiscoveryCandidatePeerSetTryNewReturn =
-    Result<DiscoveryCandidatePeerSet, DiscoveryDeclarationError>;
-
-/// Validated stage-admitted multi-source candidate peer set (`0..=MAX_AGGREGATED_CANDIDATE_PEERS`).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DiscoveryCandidatePeerSet {
-    pub(super) output_form: DiscoveryCandidatePeerSetForm,
-    pub(super) contributing_sources: BTreeSet<DiscoveryIdentifier>,
-    pub(super) candidates: Vec<CandidatePeerProduct>,
-}
-
-/// Uniquely owned thread-safe error surfaced by [`super`] identifier, form, declaration, plan, query, batch, and candidate-set constructors.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum DiscoveryDeclarationError {
-    UnknownIdentifierName {
-        domain: DiscoveryDeclarationDomain,
-        unrecognized_name: String,
-    },
-    UnknownWireCode {
-        domain: DiscoveryDeclarationDomain,
-        wire_code: u8,
-    },
-    EmptyExpectedChainLocatorForms,
-    RootOnlyLocatorInChainDeploymentExpectation {
-        offending_form: SwarmLocatorForm,
-    },
-    EmptySupportedEndpointKinds,
-    MissingOverlayRelaySupportOnSeederMap,
-    EmptyAcceptedQueryForms,
-    EmptySupportedOutputCodecs,
-    CandidateLimitOutOfBounds {
-        actual_limit: usize,
-        min_limit: usize,
-        max_limit: usize,
-    },
-    UnexpectedInnerServiceOnNonSeederMap {
-        member: DiscoveryIdentifier,
-    },
-    MissingSeederMapInnerChainExpectation,
-    PostAdmissionFailureFlagDisabled {
-        member: DiscoveryIdentifier,
-    },
-    EmptyConfiguredSources,
-    AggregatedCandidateLimitOutOfBounds {
-        actual_limit: usize,
-        min_limit: usize,
-        max_limit: usize,
-    },
-    EmptyQueryLocators,
-    TooManyQueryLocators {
-        actual_count: usize,
-        max_count: usize,
-    },
-    PrimaryQueryLocatorFormMismatch {
-        expected_form: SwarmLocatorForm,
-        actual_form: SwarmLocatorForm,
-    },
-    SecondaryQueryLocatorScopeOrSchemeMismatch {
-        expected_scope: SwarmLocatorScope,
-        expected_scheme_id: CommitmentSchemeId,
-        actual_form: SwarmLocatorForm,
-    },
-    MemberBatchExceedsSourceLimit {
-        actual_count: usize,
-        max_count: usize,
-    },
-    MemberCandidateFormMismatch {
-        expected_form: CandidatePeerForm,
-        actual_form: CandidatePeerForm,
-    },
-    AggregatedCandidateCountExceedsMaximum {
-        actual_count: usize,
-        max_count: usize,
-    },
-    AggregatedCandidateFormMismatch {
-        expected_form: CandidatePeerForm,
-        actual_form: CandidatePeerForm,
     },
 }

@@ -8,7 +8,244 @@ use protocol_products::swarm_locators::{
     SwarmCodecKind, SwarmLocatorForm, SwarmLocatorKind, SwarmLocatorScope,
 };
 
-use super::interface::DiscoveryLocatorQueryForm;
+use super::interface::{
+    DeploymentScopedLocatorForm, DiscoveryLocatorQueryForm, SwarmLocatorFormNarrowing,
+};
+
+impl DeploymentScopedLocatorForm {
+    /// Complete ordered array of all `16` closed [`DeploymentScopedLocatorForm`] variants in derived `Ord` order.
+    pub const ALL: [Self; 16] = [
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentCiphertext {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::BitTorrentV1,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::FieldFrame,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+        Self::DeploymentSidecar {
+            locator_kind: SwarmLocatorKind::MerkleStreamNative,
+            scheme_id: CommitmentSchemeId::Blake3Bao1k,
+            codec_kind: SwarmCodecKind::EvmAbi,
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+        },
+    ];
+
+    /// Widens this deployment-scoped descriptor onto its paired [`SwarmLocatorForm`] (never `RootOnly`).
+    #[must_use]
+    pub const fn to_swarm_locator_form(self) -> SwarmLocatorForm {
+        match self {
+            Self::DeploymentCiphertext {
+                locator_kind: SwarmLocatorKind::BitTorrentV1,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            } => SwarmLocatorForm::BitTorrentV1DeploymentCiphertext {
+                scheme_id,
+                codec_kind,
+            },
+            Self::DeploymentCiphertext {
+                locator_kind: SwarmLocatorKind::MerkleStreamNative,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            } => SwarmLocatorForm::MerkleStreamDeploymentCiphertext {
+                scheme_id,
+                codec_kind,
+            },
+            Self::DeploymentSidecar {
+                locator_kind: SwarmLocatorKind::BitTorrentV1,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+                parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+            } => SwarmLocatorForm::BitTorrentV1DeploymentSidecar {
+                scheme_id,
+                codec_kind,
+            },
+            Self::DeploymentSidecar {
+                locator_kind: SwarmLocatorKind::MerkleStreamNative,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+                parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+            } => SwarmLocatorForm::MerkleStreamDeploymentSidecar {
+                scheme_id,
+                codec_kind,
+            },
+        }
+    }
+
+    /// Widens this deployment-scoped descriptor onto its paired [`DiscoveryLocatorQueryForm`] (never `RootOnly`).
+    #[must_use]
+    pub const fn to_discovery_query_form(self) -> DiscoveryLocatorQueryForm {
+        match self {
+            Self::DeploymentCiphertext {
+                locator_kind,
+                scheme_id,
+                codec_kind,
+                deployment_id_form,
+            } => DiscoveryLocatorQueryForm::DeploymentCiphertext {
+                locator_kind,
+                scheme_id,
+                codec_kind,
+                deployment_id_form,
+            },
+            Self::DeploymentSidecar {
+                locator_kind,
+                scheme_id,
+                codec_kind,
+                deployment_id_form,
+                parameter_set_digest_form,
+            } => DiscoveryLocatorQueryForm::DeploymentSidecar {
+                locator_kind,
+                scheme_id,
+                codec_kind,
+                deployment_id_form,
+                parameter_set_digest_form,
+            },
+        }
+    }
+
+    /// Partitions [`SwarmLocatorForm`] in one exhaustive `match` into [`SwarmLocatorFormNarrowing::RootOnly`] (`8` variants) or [`SwarmLocatorFormNarrowing::DeploymentScoped`] (`16` variants).
+    #[must_use]
+    pub const fn narrow_swarm_locator_form(form: SwarmLocatorForm) -> SwarmLocatorFormNarrowing {
+        match form {
+            SwarmLocatorForm::BitTorrentV1RootOnly { .. }
+            | SwarmLocatorForm::MerkleStreamRootOnly { .. } => {
+                SwarmLocatorFormNarrowing::RootOnly(form)
+            }
+            SwarmLocatorForm::BitTorrentV1DeploymentCiphertext {
+                scheme_id,
+                codec_kind,
+            } => SwarmLocatorFormNarrowing::DeploymentScoped(Self::DeploymentCiphertext {
+                locator_kind: SwarmLocatorKind::BitTorrentV1,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            }),
+            SwarmLocatorForm::MerkleStreamDeploymentCiphertext {
+                scheme_id,
+                codec_kind,
+            } => SwarmLocatorFormNarrowing::DeploymentScoped(Self::DeploymentCiphertext {
+                locator_kind: SwarmLocatorKind::MerkleStreamNative,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            }),
+            SwarmLocatorForm::BitTorrentV1DeploymentSidecar {
+                scheme_id,
+                codec_kind,
+            } => SwarmLocatorFormNarrowing::DeploymentScoped(Self::DeploymentSidecar {
+                locator_kind: SwarmLocatorKind::BitTorrentV1,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+                parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+            }),
+            SwarmLocatorForm::MerkleStreamDeploymentSidecar {
+                scheme_id,
+                codec_kind,
+            } => SwarmLocatorFormNarrowing::DeploymentScoped(Self::DeploymentSidecar {
+                locator_kind: SwarmLocatorKind::MerkleStreamNative,
+                scheme_id,
+                codec_kind,
+                deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+                parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+            }),
+        }
+    }
+}
 
 impl DiscoveryLocatorQueryForm {
     /// Complete ordered array of all `24` closed [`DiscoveryLocatorQueryForm`] variants in derived `Ord` order.

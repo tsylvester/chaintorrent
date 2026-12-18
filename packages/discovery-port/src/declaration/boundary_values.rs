@@ -11,8 +11,10 @@ use super::interface::{
     DiscoveryLocatorQueryConstructorParams, DiscoveryLocatorQueryForm,
     DiscoveryLocatorQueryTryNewReturn, DiscoveryMemberCandidateBatch,
     DiscoveryMemberCandidateBatchConstructorParams, DiscoveryMemberCandidateBatchTryNewReturn,
-    DiscoveryMemberOutputForm, MAX_AGGREGATED_CANDIDATE_PEERS, MAX_CANDIDATES_PER_SOURCE_LIMIT,
-    MAX_DISCOVERY_LOCATORS_PER_QUERY,
+    DiscoveryMemberOutputForm, EmptyDiscoveryCandidatePeerSetParams,
+    EmptyDiscoveryMemberCandidateBatchParams, MAX_AGGREGATED_CANDIDATE_PEERS,
+    MAX_CANDIDATES_PER_SOURCE_LIMIT, MAX_DISCOVERY_LOCATORS_PER_QUERY,
+    SingleDiscoveryLocatorQueryParams, SingleDiscoveryMemberCandidateBatchParams,
 };
 
 impl DiscoveryLocatorQuery {
@@ -70,6 +72,16 @@ impl DiscoveryLocatorQuery {
     pub fn locators(&self) -> &[SwarmLocatorProduct] {
         &self.locators
     }
+
+    /// Constructs a single-locator [`DiscoveryLocatorQuery`] infallibly by deriving `query_form` from `params.locator.form()`.
+    #[must_use]
+    pub fn from_single_locator(params: SingleDiscoveryLocatorQueryParams) -> Self {
+        let query_form = DiscoveryLocatorQueryForm::from_swarm_locator_form(params.locator.form());
+        Self {
+            query_form,
+            locators: vec![params.locator],
+        }
+    }
 }
 
 impl DiscoveryMemberCandidateBatch {
@@ -115,6 +127,31 @@ impl DiscoveryMemberCandidateBatch {
     #[must_use]
     pub fn candidates(&self) -> &[CandidatePeerProduct] {
         &self.candidates
+    }
+
+    /// Constructs an empty `0`-candidate [`DiscoveryMemberCandidateBatch`] infallibly under `params.output_form`.
+    #[must_use]
+    pub const fn empty(params: EmptyDiscoveryMemberCandidateBatchParams) -> Self {
+        Self {
+            output_form: params.output_form,
+            candidates: Vec::new(),
+        }
+    }
+
+    /// Constructs a single-candidate [`DiscoveryMemberCandidateBatch`] infallibly by deriving `output_form` from `params.source` and `params.candidate.form()`.
+    #[must_use]
+    pub fn from_single_candidate(params: SingleDiscoveryMemberCandidateBatchParams) -> Self {
+        let candidate_form = params.candidate.form();
+        let output_form = DiscoveryMemberOutputForm::from_member_policy(
+            params.source,
+            candidate_form.policy(),
+            candidate_form.scheme_id(),
+            candidate_form.codec_kind(),
+        );
+        Self {
+            output_form,
+            candidates: vec![params.candidate],
+        }
     }
 }
 
@@ -164,5 +201,15 @@ impl DiscoveryCandidatePeerSet {
     #[must_use]
     pub fn candidates(&self) -> &[CandidatePeerProduct] {
         &self.candidates
+    }
+
+    /// Constructs an empty `0`-candidate / `0`-source [`DiscoveryCandidatePeerSet`] infallibly under `params.output_form`.
+    #[must_use]
+    pub const fn empty(params: EmptyDiscoveryCandidatePeerSetParams) -> Self {
+        Self {
+            output_form: params.output_form,
+            contributing_sources: BTreeSet::new(),
+            candidates: Vec::new(),
+        }
     }
 }
