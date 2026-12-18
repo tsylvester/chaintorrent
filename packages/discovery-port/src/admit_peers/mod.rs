@@ -1,4 +1,4 @@
-//! Candidate peer-address validation and first-arrival deduplication helper refusing bogon, disallowed-reachability, and malformed endpoints over [`crate::declaration`], [`crate::error`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].
+//! Candidate peer-address validation and first-arrival deduplication helper refusing bogon, disallowed-reachability, and malformed endpoints over [`crate::declaration`], [`crate::error`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`].
 //!
 //! This folder sits above [`crate::declaration`] and [`crate::error`] inside `discovery-port` as a pure deterministic synchronous peer-admission helper with zero injected process-boundary ports and zero concrete or adapter dependencies.
 //! Receipt-decoding member candidate batches (`ObservedUnfiltered`, `LocalNetwork`, or `GlobalUnicast`) and enforcing the stage's `DiscoveryAdmittedPeerPolicy` (`LocalNetwork` or `GlobalUnicast`) at family admission lets untrusted wire observations cross `discovery-port` with source attribution intact (so concurrent non-authoritative aggregation isolates a failing or poisoned source under `DiscoveryDisposition::ValueRefusal` without losing honest sibling sources) while guaranteeing that IANA bogons, zero-port sockets, all-zero `OverlayRelay` commitments, malformed encodings or URIs, spoofed `DiscoverySourceId` attributions, cross-scheme descriptors, and wrong-object `MerkleRoot` announcements never enter `DiscoveryCandidatePeerSet` or exit the family.
@@ -97,3 +97,306 @@
 //!   Decision: encodes each newly admitted unique `CandidatePeerView` under `stage_output_form.candidate_peer_form()` via `CandidatePeerProduct::try_new` (propagating `DiscoveryRefusalDetail::SwarmLocators(error)` if encoding refused), increments `newly_admitted_count` via `usize::saturating_add(1)`, unions every non-empty validated batch's `DiscoveryIdentifier` into `contributing_sources`, and constructs `DiscoveryCandidatePeerSet::try_new` (propagating `DiscoveryRefusalDetail::Declaration(error)` if construction refused).
 //!   Dependency: `DiscoveryStagePlanParams::compute_stage_output_form`, `DiscoveryCandidatePeerSetForm::candidate_peer_form`, `DiscoveryCandidatePeerSet::try_new` from [`crate::declaration`], `CandidatePeerProduct::try_new` from [`protocol_products::swarm_locators`].
 //!   Outcome: returns `Ok(AdmitPeersSuccessReturn { candidate_peer_set, expected_object_root: expected_root, newly_admitted_count, duplicate_count: 0, capacity_dropped_count: 0 })`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_batch_headers;
+#[cfg(test)]
+mod test_candidate_refusals;
+#[cfg(test)]
+mod test_dedup_and_admission;
+#[cfg(test)]
+mod test_unique_admission;
+mod validation;
+
+use protocol_products::swarm_locators::{
+    CandidatePeerProduct, CandidatePeerProductConstructorParams,
+};
+
+use crate::declaration::{DiscoveryCandidatePeerSet, DiscoveryCandidatePeerSetConstructorParams};
+use crate::error::DiscoveryRefusalDetail;
+
+use self::interface::ValidatedExistingPeerSeed;
+pub use self::interface::{
+    AdmitPeersDeps, AdmitPeersFn, AdmitPeersParams, AdmitPeersPayload, AdmitPeersReturn,
+    AdmitPeersSuccessReturn, ExpectedDiscoveryMemberOutputFormMap,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitPeersDepsOverrides, AdmitPeersParamsOverrides, AdmitPeersPayloadOverrides,
+    AdmitPeersSuccessReturnOverrides, build_admit_peers_deps, build_admit_peers_params,
+    build_admit_peers_payload, build_admit_peers_success_return, mock_admit_peers,
+};
+use self::validation::{
+    decode_and_validate_batch_candidate, validate_batch_header, validate_existing_peer_set,
+    validate_query_locators, value_refusal_error,
+};
+
+/// Validates multi-homed query locators, optional prior stage candidates, and arrival-ordered per-source candidate batches while deduplicating distinct `(object_root, endpoint)` pairs in first-arrival order (`SW-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02, BRANCH-CANDIDATE-BOGON-OR-DISALLOWED-REACHABILITY-REFUSAL, BRANCH-ADMIT-PEERS-UNIQUE-SUCCESS
+/// // Contract: admit_peers admits valid BS16 OverlayRelay candidates transcoded to the stage output form while refusing IANA bogon IPv4 observations under GlobalUnicast.
+/// // Arrange: GlobalUnicast + EvmAbi stage plan for SeederMap and Dht, MerkleStreamRootOnly Blake3Bao1k query, one valid 64-byte BS16 SeederMap OverlayRelay batch, and one ObservedUnfiltered Dht batch carrying bogon 0.0.0.0:6881.
+/// // Act: invoke admit_peers on the valid SeederMap batch and then on the bogon Dht batch.
+/// // Assert: the valid SeederMap batch returns newly_admitted_count == 1 and 1 admitted candidate with output_form GlobalUnicast + EvmAbi, while the bogon Dht batch fails closed with ValueRefusal and DisallowedCandidatePeerEndpoint (ip_reachability: Some(Bogon)).
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use discovery_port::admit_peers::{
+///     AdmitPeersDeps, AdmitPeersParams, AdmitPeersPayload, admit_peers,
+/// };
+/// use discovery_port::declaration::{
+///     DiscoveryAdmittedPeerPolicy, DiscoveryCandidatePeerSetForm, DiscoveryIdentifier,
+///     DiscoveryLocatorQuery, DiscoveryMemberCandidateBatch, DiscoveryStagePlanParams,
+///     DiscoveryStagePlanParamsConstructorParams, SingleDiscoveryLocatorQueryParams,
+///     SingleDiscoveryMemberCandidateBatchParams,
+/// };
+/// use discovery_port::error::{
+///     DiscoveryDisposition, DiscoveryError, DiscoveryRefusalDetail,
+///     DiscoveryRefusalDetailErrorParams,
+/// };
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleRoot, MerkleRootConstructorParams,
+/// };
+/// use protocol_products::swarm_locators::{
+///     CandidatePeerEndpoint, CandidatePeerEndpointKind, CandidatePeerForm, CandidatePeerPolicy,
+///     CandidatePeerProduct, CandidatePeerProductConstructorParams, CandidatePeerView,
+///     DiscoverySourceId, Ipv4PeerEndpoint, MerkleStreamLocatorView, OVERLAY_ENDPOINT_ID_BYTES,
+///     OverlayRelayPeerEndpoint, PeerIpReachability, SwarmCodecKind, SwarmLocatorForm,
+///     SwarmLocatorPayloadView, SwarmLocatorProduct, SwarmLocatorProductConstructorParams,
+///     SwarmLocatorTargetView, SwarmLocatorView,
+/// };
+///
+/// // Arrange
+/// let mut bao_root_bytes = [0_u8; MERKLE_ROOT_BYTE_LENGTH];
+/// bao_root_bytes[..32].copy_from_slice(&[0x4D_u8; 32]);
+/// let object_root = MerkleRoot::try_new(MerkleRootConstructorParams {
+///     scheme_id: CommitmentSchemeId::Blake3Bao1k,
+///     bytes: bao_root_bytes,
+/// })?;
+/// let locator = SwarmLocatorProduct::try_new(SwarmLocatorProductConstructorParams {
+///     form: SwarmLocatorForm::MerkleStreamRootOnly {
+///         scheme_id: CommitmentSchemeId::Blake3Bao1k,
+///         codec_kind: SwarmCodecKind::FieldFrame,
+///     },
+///     view: SwarmLocatorView {
+///         target: SwarmLocatorTargetView::RootOnly { object_root },
+///         addressing: SwarmLocatorPayloadView::MerkleStreamNative(MerkleStreamLocatorView {
+///             relay_hint_uri: Some(String::from("iroh://relay.chaintorrent.example:4433")),
+///         }),
+///     },
+/// })?;
+/// let query = DiscoveryLocatorQuery::from_single_locator(SingleDiscoveryLocatorQueryParams {
+///     locator,
+/// });
+/// let stage_plan = DiscoveryStagePlanParams::try_new(
+///     DiscoveryStagePlanParamsConstructorParams {
+///         configured_sources: BTreeSet::from([
+///             DiscoveryIdentifier::Dht,
+///             DiscoveryIdentifier::SeederMap,
+///         ]),
+///         admitted_peer_policy: DiscoveryAdmittedPeerPolicy::GlobalUnicast,
+///         output_codec_kind: SwarmCodecKind::EvmAbi,
+///         max_candidates_per_source: 16,
+///         max_aggregated_candidates: 32,
+///         minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Soft,
+///     },
+/// )?;
+/// let raw_form = CandidatePeerForm::ObservedUnfiltered {
+///     scheme_id: CommitmentSchemeId::Blake3Bao1k,
+///     codec_kind: SwarmCodecKind::FieldFrame,
+/// };
+/// let seeder_candidate = CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
+///     form: raw_form,
+///     view: CandidatePeerView {
+///         source_id: DiscoverySourceId::SeederMap,
+///         object_root,
+///         endpoint: CandidatePeerEndpoint::OverlayRelay(OverlayRelayPeerEndpoint {
+///             endpoint_id: [0x6E_u8; OVERLAY_ENDPOINT_ID_BYTES],
+///             relay_uri: String::from("iroh://seeder.chaintorrent.example:4433"),
+///         }),
+///     },
+/// })?;
+/// let bogon_candidate = CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
+///     form: raw_form,
+///     view: CandidatePeerView {
+///         source_id: DiscoverySourceId::Dht,
+///         object_root,
+///         endpoint: CandidatePeerEndpoint::Ipv4(Ipv4PeerEndpoint {
+///             octets: [0, 0, 0, 0],
+///             port: 6_881,
+///         }),
+///     },
+/// })?;
+///
+/// // Act
+/// let admitted = admit_peers(
+///     &AdmitPeersDeps,
+///     AdmitPeersParams {
+///         stage_plan: stage_plan.clone(),
+///         expected_member_forms: BTreeMap::new(),
+///     },
+///     AdmitPeersPayload {
+///         query: query.clone(),
+///         existing_peer_set: None,
+///         batches: vec![DiscoveryMemberCandidateBatch::from_single_candidate(
+///             SingleDiscoveryMemberCandidateBatchParams {
+///                 source: DiscoveryIdentifier::SeederMap,
+///                 candidate: seeder_candidate,
+///             },
+///         )],
+///     },
+/// )?;
+/// let bogon_refusal = admit_peers(
+///     &AdmitPeersDeps,
+///     AdmitPeersParams {
+///         stage_plan,
+///         expected_member_forms: BTreeMap::new(),
+///     },
+///     AdmitPeersPayload {
+///         query,
+///         existing_peer_set: None,
+///         batches: vec![DiscoveryMemberCandidateBatch::from_single_candidate(
+///             SingleDiscoveryMemberCandidateBatchParams {
+///                 source: DiscoveryIdentifier::Dht,
+///                 candidate: bogon_candidate,
+///             },
+///         )],
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(admitted.newly_admitted_count, 1);
+/// assert_eq!(admitted.candidate_peer_set.candidates().len(), 1);
+/// assert_eq!(
+///     admitted.candidate_peer_set.output_form(),
+///     DiscoveryCandidatePeerSetForm::GlobalUnicast {
+///         scheme_id: CommitmentSchemeId::Blake3Bao1k,
+///         codec_kind: SwarmCodecKind::EvmAbi,
+///     }
+/// );
+/// assert_eq!(
+///     bogon_refusal,
+///     Err(DiscoveryError::from_refusal_detail(
+///         DiscoveryRefusalDetailErrorParams {
+///             disposition: DiscoveryDisposition::ValueRefusal,
+///             member: Some(DiscoveryIdentifier::Dht),
+///             detail: DiscoveryRefusalDetail::DisallowedCandidatePeerEndpoint {
+///                 source: DiscoveryIdentifier::Dht,
+///                 required_policy: CandidatePeerPolicy::GlobalUnicastAdmitted,
+///                 endpoint_kind: CandidatePeerEndpointKind::Ipv4,
+///                 ip_reachability: Some(PeerIpReachability::Bogon),
+///             },
+///         }
+///     ))
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_peers(
+    deps: &AdmitPeersDeps,
+    params: AdmitPeersParams,
+    payload: AdmitPeersPayload,
+) -> AdmitPeersReturn {
+    let _ = deps;
+    let expected_root = validate_query_locators(&payload.query)?;
+
+    let query_form = payload.query.query_form();
+    let expected_scheme_id = query_form.scheme_id();
+    let stage_output_form = params.stage_plan.compute_stage_output_form(query_form);
+    let stage_candidate_form = stage_output_form.candidate_peer_form();
+    let required_policy = params
+        .stage_plan
+        .admitted_peer_policy()
+        .to_candidate_peer_policy();
+    let max_aggregated = params.stage_plan.max_aggregated_candidates();
+
+    let ValidatedExistingPeerSeed {
+        mut seen_keys,
+        mut contributing_sources,
+        mut admitted_candidates,
+    } = validate_existing_peer_set(
+        &params.stage_plan,
+        stage_output_form,
+        expected_root,
+        payload.existing_peer_set,
+    )?;
+
+    let mut newly_admitted_count = 0_usize;
+    let mut duplicate_count = 0_usize;
+    let mut capacity_dropped_count = 0_usize;
+
+    for batch in &payload.batches {
+        validate_batch_header(&params, expected_scheme_id, batch)?;
+        let source = batch.source();
+        let batch_candidate_form = batch.output_form().candidate_peer_form();
+
+        for candidate in batch.candidates() {
+            let view = decode_and_validate_batch_candidate(
+                source,
+                batch_candidate_form,
+                expected_root,
+                required_policy,
+                candidate,
+            )?;
+
+            let dedup_key = view.deduplication_key();
+            if !seen_keys.insert(dedup_key) {
+                duplicate_count = duplicate_count.saturating_add(1);
+                continue;
+            }
+
+            if admitted_candidates.len() >= max_aggregated {
+                capacity_dropped_count = capacity_dropped_count.saturating_add(1);
+                tracing::warn!(
+                    setting = "max_aggregated_candidates",
+                    source = source.name(),
+                    admitted_count = admitted_candidates.len(),
+                    max_count = max_aggregated,
+                    capacity_dropped_count,
+                    admitted_peer_policy = params.stage_plan.admitted_peer_policy().name(),
+                    scheme_id = expected_scheme_id.name(),
+                    output_codec_kind = stage_output_form.codec_kind().name(),
+                    "admitted candidate peer set reached max_aggregated_candidates; omitting unique candidate"
+                );
+                continue;
+            }
+
+            let stage_encoded_candidate =
+                CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
+                    form: stage_candidate_form,
+                    view,
+                })
+                .map_err(|error| {
+                    value_refusal_error(Some(source), DiscoveryRefusalDetail::SwarmLocators(error))
+                })?;
+            admitted_candidates.push(stage_encoded_candidate);
+            newly_admitted_count = newly_admitted_count.saturating_add(1);
+        }
+
+        if !batch.candidates().is_empty() {
+            contributing_sources.insert(source);
+        }
+    }
+
+    let candidate_peer_set =
+        DiscoveryCandidatePeerSet::try_new(DiscoveryCandidatePeerSetConstructorParams {
+            output_form: stage_output_form,
+            contributing_sources,
+            candidates: admitted_candidates,
+        })
+        .map_err(|error| value_refusal_error(None, DiscoveryRefusalDetail::Declaration(error)))?;
+
+    Ok(AdmitPeersSuccessReturn {
+        candidate_peer_set,
+        expected_object_root: expected_root,
+        newly_admitted_count,
+        duplicate_count,
+        capacity_dropped_count,
+    })
+}
