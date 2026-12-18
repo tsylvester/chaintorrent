@@ -27,7 +27,8 @@
 //!   - `pub fn call_seed_host<'a>(deps: &'a SeedHostCallDeps, params: SeedHostCallParams, payload: SeedHostCallPayload) -> SeedHostCallFuture<'a>`:
 //!     Resolves `deps.members.get(&params.identifier)` by cloning `SeedHostMemberHandle` before entering the async future (holding zero lock guard or borrowed cell across `.await`), forwards selected calls to `ISeedHostPort::invoke` with `lease_context: None`, and surfaces member `SeedHostError` values unchanged.
 //!     Constructs `UnselectedIdentifier` refusals infallibly via `SeedHostError::new` (`SeedHostErrorParams` over `SeedHostInfallibleCause` from [`crate::error`], never `SeedHostError::try_new` on typed production state) while recovering any `SeedHostSingleUseTicket` by move via `SeedHostInvocationEnvelope::into_single_use_ticket`.
-//!     Instruments every invocation inside a `tracing` span carrying stage `idempotency_key` metadata, `params.plan_params.operation().name()`, and `params.identifier.name()` with secret-free structured outcome events rendering canonical identifier `name()` spellings and `SingleUseFormDescriptor` metadata alone (never raw secret or single-use bytes from [`boundary_wrappers::secret_wrapper`] or [`boundary_wrappers::single_use_wrapper`]).
+//!     Instruments every invocation inside a `tracing` span carrying secret-free `(run_key, stage_id, member_id)` correlation fields (lowercase-hex `payload.idempotency_key.correlation_id()`, `<scope_kind>:<lowercase_hex_stage_identity_digest>`, `params.identifier.name()`, and `params.plan_params.operation().name()`, with zero `Debug` formatting) and emits one structured outcome event per call carrying monotonic write-only telemetry `duration_micros: u64`, canonical identifier `name()` and optional `SeedHostSlotBoundary` slot spellings, and `SingleUseFormDescriptor` metadata alone (never raw secret or single-use bytes from [`boundary_wrappers::secret_wrapper`] or [`boundary_wrappers::single_use_wrapper`]).
+//!     Rationale: `seed-host-port/call` is a family-call dispatch folder whose `SeedHostCallDeps` holds only `SeedHostMemberMap` with zero `clock-port` collaborator, so `#[cfg(not(target_arch = "wasm32"))]` `std::time::Instant` (`0_u64` on `wasm32`) measures write-only `tracing` outcome-event telemetry duration alone without influencing any branch decision, return value, or error payload.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]` (`interface.rs` for named types and aliases; `mock.rs` for builders, function mocks, structural Merkle fixture helper, and stateful contract runners):
 //!   - Closed-set contract identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`), each exposing `ALL` in strictly ascending `Ord` and `wire_code` order, `const fn name(self) -> &'static str`, `try_from_name(name: &str)` (`TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved outside `ALL`), and `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`) returning its public named admission return alias (`Result<<Identifier>, SeedHostContractError>`), with zero shared variant prefix or suffix:
 //!     - `SeedHostContractDomain` (`SeedHostContractDomainAdmissionReturn`; `Domain`, `EntryMode`, `CheckKind`, spellings `"domain"`, `"entry_mode"`, `"check_kind"`, wire codes `1_u8..=3_u8`).
@@ -49,24 +50,26 @@
 //!       - `run_seed_host_consumer_contract<'a>(deps: &'a SeedHostContractRunnerDeps, params: SeedHostContractRunnerParams, payload: SeedHostConsumerContractPayload) -> SeedHostConsumerContractFuture<'a>` (`RunSeedHostConsumerContractFn`, `SeedHostConsumerContractReturn = Result<SeedHostConsumerContractSuccessReturn, SeedHostContractError>`):
 //!         Verifies across `FamilyCall` (including `UnselectedIdentifier` refusal) and `DirectPort` that every accepted relational input combination succeeds, every unaccepted closed form-descriptor variant and out-of-scope authority parameter is refused, and acceptance holds at declared quota, locator (`MAX_OBJECT_SWARM_LOCATORS`), verified-slice (`MAX_PIN_VERIFIED_SLICES`), and challenge-leaf bounds while refusal holds just outside each bound.
 //!         Verifies that shrinking malformed product encodings (`arb_malformed_*` across `protocol-products`, covering both port-decoded wrappers reaching `call_seed_host` / `ISeedHostPort::invoke` and pre-invocation request-decoded wrappers converting infallibly via `SeedHostError::from_move_recovery`) fail with `SeedHostDisposition::ValueRefusal` while returning every unconsumed `SeedHostSingleUseTicket` intact by move.
-//!   - Builders and function mocks (`mock.rs`): `<Type>Overrides` (`Default`) and `build_<type>` builders for `SeedHostCallDeps`, `SeedHostCallParams`, `SeedHostCallPayload`, `ReadHarnessDeclarationParams`, `ReadHarnessDeclarationPayload`, `SpawnHarnessMemberParams`, `SpawnHarnessMemberPayload`, `MaterializeMerkleFixtureParams`, `MaterializeMerkleFixturePayload`, `SeedHostMerkleObjectFixture`, `SeedHostContractRegressionCase`, `SeedHostContractRunnerDeps` (`build_seed_host_contract_runner_deps` taking handed `SeedHostContractHarnessHandle` ahead of `SeedHostContractRunnerDepsOverrides`), `SeedHostContractRunnerParams`, `SeedHostProducerContractPayload`, `SeedHostConsumerContractPayload`, `SeedHostProducerContractSuccessReturn`, and `SeedHostConsumerContractSuccessReturn`, plus `mock_call_seed_host`, `mock_run_seed_host_producer_contract`, and `mock_run_seed_host_consumer_contract`.
+//!   - Builders and function mocks (`mock.rs`, `<Type>Overrides` implementing `Default` and `build_<type>` builders):
+//!     - Family-call and harness builders: `SeedHostCallDeps` (`build_seed_host_call_deps` taking handed `SeedHostMemberMap` ahead of fieldless `SeedHostCallDepsOverrides`, exporting zero stateless `ISeedHostPort` stub from `call` because `seed-host-port/port_substitute` owns the stateful `ISeedHostPort` substitute), `SeedHostCallParams`, `SeedHostCallPayload`, `ReadHarnessDeclarationParams`, `ReadHarnessDeclarationPayload`, `SpawnHarnessMemberParams`, `SpawnHarnessMemberPayload`, `MaterializeMerkleFixtureParams`, `MaterializeMerkleFixturePayload`, and `SeedHostMerkleObjectFixture`.
+//!     - Contract-runner builders and function mocks: `SeedHostContractRegressionCase`, `SeedHostContractRunnerDeps` (`build_seed_host_contract_runner_deps` taking handed `SeedHostContractHarnessHandle` ahead of `SeedHostContractRunnerDepsOverrides`), `SeedHostContractRunnerParams`, `SeedHostProducerContractPayload`, `SeedHostConsumerContractPayload`, `SeedHostProducerContractSuccessReturn`, and `SeedHostConsumerContractSuccessReturn`, plus `mock_call_seed_host`, `mock_run_seed_host_producer_contract`, and `mock_run_seed_host_consumer_contract`.
 //!
 //! Branches (`call_seed_host`):
 //! - `BRANCH-CALL-UNSELECTED-MEMBER-REFUSED`: Condition: `deps.members.get(&params.identifier)` returns `None` (`params.identifier` is absent from `deps.members`) for either `SeedHostInvocationEnvelope::Fresh(input)` (carrying `Some(ticket)` or `None` `SeedHostSingleUseTicket`) or `SeedHostInvocationEnvelope::ResumeByKey`.
-//!   Decision: refuses dispatch prior to any port call, extracts any unconsumed `SeedHostSingleUseTicket` by move via `payload.envelope.into_single_use_ticket()`, constructs `SeedHostError` infallibly via `SeedHostError::new` (`SeedHostErrorParams` over `SeedHostInfallibleCause` from [`crate::error`], never `SeedHostError::try_new` on typed production state) under `SeedHostDisposition::ValueRefusal`, `operation: Some(params.plan_params.operation())`, and `SeedHostRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, and emits a secret-free structured `tracing` refusal event inside the family-call span rendering canonical `name()` spellings and any `SingleUseFormDescriptor` metadata alone.
-//!   Dependency: `BTreeMap::get`, `SeedHostInvocationEnvelope::into_single_use_ticket`, `SeedHostPlanParams::operation`, `SeedHostIdentifier::name`, `SeedHostOperationKind::name` from [`crate::declaration`], `SeedHostError::new` and `SeedHostDisposition::name` from [`crate::error`], `SingleUseFormDescriptor` from [`boundary_wrappers::single_use_wrapper`], and `tracing` span/event instrumentation.
+//!   Decision: refuses dispatch prior to any port call, extracts any unconsumed `SeedHostSingleUseTicket` by move via `payload.envelope.into_single_use_ticket()`, constructs `SeedHostError` infallibly via `SeedHostError::new` (`SeedHostErrorParams` over `SeedHostInfallibleCause` from [`crate::error`], never `SeedHostError::try_new` on typed production state) under `SeedHostDisposition::ValueRefusal`, `operation: Some(params.plan_params.operation())`, and `SeedHostRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`, and emits a secret-free structured `tracing` refusal event inside the `(run_key, stage_id, member_id)` family-call span carrying `duration_micros`, canonical `name()` spellings, and any `SingleUseFormDescriptor` metadata alone.
+//!   Dependency: `BTreeMap::get`, `SeedHostInvocationEnvelope::into_single_use_ticket`, `SeedHostPlanParams::operation`, `SeedHostIdentifier::name`, `SeedHostOperationKind::name` from [`crate::declaration`], `SeedHostError::new` and `SeedHostDisposition::name` from [`crate::error`], `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], `SingleUseFormDescriptor` from [`boundary_wrappers::single_use_wrapper`], and `tracing` span/event instrumentation.
 //!   Outcome: returns `SeedHostCallFuture` resolving directly to `Err(SeedHostError)` with `disposition() == SeedHostDisposition::ValueRefusal`, `operation() == Some(params.plan_params.operation())`, `refusal_detail() == Some(&SeedHostRefusalDetail::UnselectedIdentifier { identifier: params.identifier })`, and `into_unconsumed_single_use_ticket()` yielding the handed `Option<SeedHostSingleUseTicket>` by move.
 //! - `BRANCH-CALL-FRESH-DISPATCH-SUCCESS`: Condition: `deps.members.get(&params.identifier)` returns `Some(member)`, `payload.envelope` is `SeedHostInvocationEnvelope::Fresh(input)`, and `member.invoke` resolves to `Ok(output)`.
-//!   Decision: clones the `SeedHostMemberHandle` without holding any lock guard or borrowed cell across `.await`, wraps `params.plan_params` into `SeedHostPortParams { plan_params: params.plan_params }` and moves `payload.idempotency_key` and `Fresh(input)` into `SeedHostPortPayload { idempotency_key: payload.idempotency_key, lease_context: None, envelope: SeedHostInvocationEnvelope::Fresh(input) }` (`lease_context: None` designating standard stage lease acquisition rather than external reconciliation), awaits `ISeedHostPort::invoke` inside a `tracing` span carrying `StageIdempotencyKey` metadata, `params.plan_params.operation().name()`, and `params.identifier.name()`, and emits a structured completion event inside that span.
+//!   Decision: clones the `SeedHostMemberHandle` without holding any lock guard or borrowed cell across `.await`, wraps `params.plan_params` into `SeedHostPortParams { plan_params: params.plan_params }` and moves `payload.idempotency_key` and `Fresh(input)` into `SeedHostPortPayload { idempotency_key: payload.idempotency_key, lease_context: None, envelope: SeedHostInvocationEnvelope::Fresh(input) }` (`lease_context: None` designating standard stage lease acquisition rather than external reconciliation), awaits `ISeedHostPort::invoke` inside a `tracing` span carrying `(run_key, stage_id, member_id)` and `params.plan_params.operation().name()`, and emits a structured completion event carrying `duration_micros` inside that span.
 //!   Dependency: `BTreeMap::get`, `ISeedHostPort::invoke`, `SeedHostPortParams`, `SeedHostPortPayload` from [`crate::port`], `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], `SeedHostIdentifier::name`, `SeedHostOperationKind::name` from [`crate::declaration`], and `tracing::Instrument`.
 //!   Outcome: returns `SeedHostCallFuture` resolving directly to `Ok(output)` (`SeedHostOutput`).
 //! - `BRANCH-CALL-RESUME-BY-KEY-DISPATCH-SUCCESS`: Condition: `deps.members.get(&params.identifier)` returns `Some(member)`, `payload.envelope` is `SeedHostInvocationEnvelope::ResumeByKey` for a stage key whose inputs and any single-use stage ticket reside in durable idempotency-store custody, and `member.invoke` resolves to `Ok(output)`.
-//!   Decision: clones the `SeedHostMemberHandle` without holding any lock guard across `.await`, forwards `SeedHostPortParams { plan_params: params.plan_params }` and `SeedHostPortPayload { idempotency_key: payload.idempotency_key, lease_context: None, envelope: SeedHostInvocationEnvelope::ResumeByKey }` to `ISeedHostPort::invoke` inside the instrumented `tracing` span without re-supplying moved inputs, and emits a structured completion event on settlement.
+//!   Decision: clones the `SeedHostMemberHandle` without holding any lock guard across `.await`, forwards `SeedHostPortParams { plan_params: params.plan_params }` and `SeedHostPortPayload { idempotency_key: payload.idempotency_key, lease_context: None, envelope: SeedHostInvocationEnvelope::ResumeByKey }` to `ISeedHostPort::invoke` inside the `(run_key, stage_id, member_id)` `tracing` span without re-supplying moved inputs, and emits a structured completion event carrying `duration_micros` on settlement.
 //!   Dependency: `BTreeMap::get`, `ISeedHostPort::invoke`, `SeedHostPortParams`, `SeedHostPortPayload` from [`crate::port`], `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`], and `tracing::Instrument`.
 //!   Outcome: returns `SeedHostCallFuture` resolving directly to `Ok(output)` (`SeedHostOutput`).
 //! - `BRANCH-CALL-MEMBER-ERROR-SURFACED-UNCHANGED`: Condition: `deps.members.get(&params.identifier)` returns `Some(member)` for either `Fresh(input)` or `ResumeByKey`, and `member.invoke` resolves to `Err(error)` across any `SeedHostDisposition` (`ValueRefusal`, `PreEffectFailure`, `SettledPostEffectFailure`, or `AmbiguousInFlightFailure`) and either `SeedHostErrorCause` (`MemberSource` or `RefusalDetail`).
-//!   Decision: surfaces `error: SeedHostError` verbatim without wrapping, rewriting, or dropping opaque `MemberSource` reference recovery (`downcast_member_source::<E>()`) or pre-effect `SeedHostSingleUseTicket` move recovery (`into_unconsumed_single_use_ticket()`), and emits a secret-free structured `tracing` failure event inside the family-call span recording canonical `disposition().name()`, cause and refusal-detail identifiers, and any `unconsumed_single_use_ticket_form()` descriptor metadata alone.
-//!   Dependency: `BTreeMap::get`, `ISeedHostPort::invoke` from [`crate::port`], `SeedHostError` inspection accessors and `SeedHostDisposition::name` from [`crate::error`], `SingleUseFormDescriptor` from [`boundary_wrappers::single_use_wrapper`], and `tracing::Instrument`.
+//!   Decision: surfaces `error: SeedHostError` verbatim without wrapping, rewriting, or dropping opaque `MemberSource` reference recovery (`downcast_member_source::<E>()`) or pre-effect `SeedHostSingleUseTicket` move recovery (`into_unconsumed_single_use_ticket()`), and emits a secret-free structured `tracing` failure event inside the `(run_key, stage_id, member_id)` family-call span recording `duration_micros`, canonical `disposition().name()`, cause, refusal-detail, and optional `SeedHostSlotBoundary` slot identifiers, and any `unconsumed_single_use_ticket_form()` descriptor metadata alone.
+//!   Dependency: `BTreeMap::get`, `ISeedHostPort::invoke` from [`crate::port`], `SeedHostError` inspection accessors, `SeedHostDisposition::name`, and `SeedHostSlotBoundary` from [`crate::error`], `SingleUseFormDescriptor` from [`boundary_wrappers::single_use_wrapper`], and `tracing::Instrument`.
 //!   Outcome: returns `SeedHostCallFuture` resolving directly to `Err(error)` unchanged.
 //!
 //! Branches (`SeedHostCallDeps` `Debug`, `SeedHostCallParams` canonical `Ord`, and `SeedHostCallPayload` `Debug` and test-configuration `PartialEq`/`Eq`):
@@ -96,3 +99,321 @@
 //!   Decision: replays `payload.regression_cases` ahead of seeded `proptest` valid, boundary-edge, unaccepted-descriptor, and malformed-encoding suites (covering both port-decoded malformed wrappers reaching `call_seed_host` / `ISeedHostPort::invoke` and pre-invocation request-decoded malformed wrappers converting infallibly via `SeedHostError::from_move_recovery`), verifying `ValueRefusal` dispositions and constant-time equality on recovered `SeedHostSingleUseTicket` values.
 //!   Dependency: `accept_seed_host` from [`crate::acceptance`], `call_seed_host`, `ISeedHostPort::invoke` from [`crate::port`], `SeedHostError::from_move_recovery` and `SeedHostError::into_unconsumed_single_use_ticket` from [`crate::error`], `ISeedHostContractHarness`, `arb_*` / `arb_malformed_*` generators across [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], and [`protocol_products::swarm_locators`], and `SingleUseWrapper` builders from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `SeedHostConsumerContractFuture` resolving to `Ok(SeedHostConsumerContractSuccessReturn)`.
+
+use std::fmt::{Debug, Formatter, Write};
+
+use tracing::Instrument;
+
+use crate::declaration::{SeedHostIdentifier, SeedHostOperationKind, SeedHostSingleUseTicket};
+use crate::error::{
+    SeedHostDisposition, SeedHostError, SeedHostErrorCauseKind, SeedHostErrorParams,
+    SeedHostInfallibleCause, SeedHostRefusalDetail, SeedHostSlotBoundary,
+};
+use crate::port::{SeedHostPortParams, SeedHostPortPayload};
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_identifiers_and_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds_and_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_descriptors;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_merkle_and_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_output_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_lifecycle;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_sample_reconstruction;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract_harness_ops;
+#[cfg(test)]
+mod test_contract_harness_queries;
+#[cfg(test)]
+mod test_contract_harness_support;
+#[cfg(test)]
+mod test_contract_identifiers_and_fixture;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_errors_and_bundles;
+
+pub use self::interface::{
+    CallSeedHostFn, SeedHostCallDeps, SeedHostCallFuture, SeedHostCallParams, SeedHostCallPayload,
+    SeedHostCallReturn, SeedHostMemberHandle, SeedHostMemberMap,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    ISeedHostContractHarness, MaterializeMerkleFixtureFuture, MaterializeMerkleFixtureParams,
+    MaterializeMerkleFixturePayload, MaterializeMerkleFixtureReturn, ReadHarnessDeclarationParams,
+    ReadHarnessDeclarationPayload, RunSeedHostConsumerContractFn, RunSeedHostProducerContractFn,
+    SeedHostConsumerContractFuture, SeedHostConsumerContractPayload,
+    SeedHostConsumerContractReturn, SeedHostConsumerContractSuccessReturn,
+    SeedHostContractCheckKind, SeedHostContractCheckKindAdmissionReturn, SeedHostContractDomain,
+    SeedHostContractDomainAdmissionReturn, SeedHostContractEntryMode,
+    SeedHostContractEntryModeAdmissionReturn, SeedHostContractError, SeedHostContractHarnessHandle,
+    SeedHostContractRegressionCase, SeedHostContractRunnerDeps, SeedHostContractRunnerParams,
+    SeedHostMerkleObjectFixture, SeedHostProducerContractFuture, SeedHostProducerContractPayload,
+    SeedHostProducerContractReturn, SeedHostProducerContractSuccessReturn,
+    SpawnHarnessMemberFuture, SpawnHarnessMemberParams, SpawnHarnessMemberPayload,
+    SpawnHarnessMemberReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    MaterializeMerkleFixtureParamsOverrides, MaterializeMerkleFixturePayloadOverrides,
+    ReadHarnessDeclarationParamsOverrides, ReadHarnessDeclarationPayloadOverrides,
+    SeedHostCallDepsOverrides, SeedHostCallParamsOverrides, SeedHostCallPayloadOverrides,
+    SeedHostConsumerContractPayloadOverrides, SeedHostConsumerContractSuccessReturnOverrides,
+    SeedHostContractRegressionCaseOverrides, SeedHostContractRunnerDepsOverrides,
+    SeedHostContractRunnerParamsOverrides, SeedHostMerkleObjectFixtureOverrides,
+    SeedHostProducerContractPayloadOverrides, SeedHostProducerContractSuccessReturnOverrides,
+    SpawnHarnessMemberParamsOverrides, SpawnHarnessMemberPayloadOverrides,
+    build_materialize_merkle_fixture_params, build_materialize_merkle_fixture_payload,
+    build_read_harness_declaration_params, build_read_harness_declaration_payload,
+    build_seed_host_call_deps, build_seed_host_call_params, build_seed_host_call_payload,
+    build_seed_host_consumer_contract_payload, build_seed_host_consumer_contract_success_return,
+    build_seed_host_contract_regression_case, build_seed_host_contract_runner_deps,
+    build_seed_host_contract_runner_params, build_seed_host_merkle_object_fixture,
+    build_seed_host_producer_contract_payload, build_seed_host_producer_contract_success_return,
+    build_spawn_harness_member_params, build_spawn_harness_member_payload, mock_call_seed_host,
+    mock_run_seed_host_consumer_contract, mock_run_seed_host_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_runner::run_seed_host_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_merkle_and_conformance::build_structural_seed_host_merkle_fixture;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer_runner::run_seed_host_producer_contract;
+
+impl Debug for SeedHostCallDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let registered_members: Vec<&'static str> = self
+            .members
+            .keys()
+            .copied()
+            .map(SeedHostIdentifier::name)
+            .collect();
+        f.debug_struct("SeedHostCallDeps")
+            .field("members", &registered_members)
+            .finish()
+    }
+}
+
+fn encode_lowercase_hex(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(bytes.len().saturating_mul(2));
+    for &byte in bytes {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
+struct TelemetryTimer {
+    #[cfg(not(target_arch = "wasm32"))]
+    started_at: std::time::Instant,
+}
+
+impl TelemetryTimer {
+    fn start() -> Self {
+        Self {
+            #[cfg(not(target_arch = "wasm32"))]
+            started_at: std::time::Instant::now(),
+        }
+    }
+
+    fn elapsed_micros(&self) -> u64 {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            u64::try_from(self.started_at.elapsed().as_micros()).unwrap_or(u64::MAX)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            0_u64
+        }
+    }
+}
+
+const fn refusal_detail_identifier(detail: &SeedHostRefusalDetail) -> &'static str {
+    match detail {
+        SeedHostRefusalDetail::ReceiptFormRefusal { .. } => "receipt_form_refusal",
+        SeedHostRefusalDetail::BoundaryValidation { .. } => "boundary_validation",
+        SeedHostRefusalDetail::AuthorityScopeDenied { .. } => "authority_scope_denied",
+        SeedHostRefusalDetail::UnselectedIdentifier { .. } => "unselected_identifier",
+        SeedHostRefusalDetail::ReplayedFailure { .. } => "replayed_failure",
+        SeedHostRefusalDetail::LiveLeaseConflict { .. } => "live_lease_conflict",
+        SeedHostRefusalDetail::SupersededLeaseToken { .. } => "superseded_lease_token",
+        SeedHostRefusalDetail::ResumeCustodyNotFound { .. } => "resume_custody_not_found",
+        SeedHostRefusalDetail::KeyPayloadMismatch { .. } => "key_payload_mismatch",
+        SeedHostRefusalDetail::AlreadyClaimedSingleUseOutput { .. } => {
+            "already_claimed_single_use_output"
+        }
+        SeedHostRefusalDetail::CapacityQuotaExceeded { .. } => "capacity_quota_exceeded",
+        SeedHostRefusalDetail::HoldingStateConflict(_) => "holding_state_conflict",
+        SeedHostRefusalDetail::CustodyChallengeFailed(_) => "custody_challenge_failed",
+    }
+}
+
+const fn refusal_detail_slot(detail: &SeedHostRefusalDetail) -> Option<SeedHostSlotBoundary> {
+    match detail {
+        SeedHostRefusalDetail::ReceiptFormRefusal { slot } => Some(*slot),
+        SeedHostRefusalDetail::BoundaryValidation { slot, .. } => *slot,
+        SeedHostRefusalDetail::AuthorityScopeDenied { .. }
+        | SeedHostRefusalDetail::UnselectedIdentifier { .. }
+        | SeedHostRefusalDetail::ReplayedFailure { .. }
+        | SeedHostRefusalDetail::LiveLeaseConflict { .. }
+        | SeedHostRefusalDetail::SupersededLeaseToken { .. }
+        | SeedHostRefusalDetail::ResumeCustodyNotFound { .. }
+        | SeedHostRefusalDetail::KeyPayloadMismatch { .. }
+        | SeedHostRefusalDetail::AlreadyClaimedSingleUseOutput { .. }
+        | SeedHostRefusalDetail::CapacityQuotaExceeded { .. }
+        | SeedHostRefusalDetail::HoldingStateConflict(_)
+        | SeedHostRefusalDetail::CustodyChallengeFailed(_) => None,
+    }
+}
+
+/// Dispatches fold-admitted [`SeedHostPlanParams`](crate::declaration::SeedHostPlanParams) and move-only [`Fresh`](crate::declaration::SeedHostInvocationEnvelope::Fresh) or [`ResumeByKey`](crate::declaration::SeedHostInvocationEnvelope::ResumeByKey) envelopes to the selected [`ISeedHostPort`](crate::port::ISeedHostPort) member (`SW-03`).
+#[must_use]
+pub fn call_seed_host<'a>(
+    deps: &'a SeedHostCallDeps,
+    params: SeedHostCallParams,
+    payload: SeedHostCallPayload,
+) -> SeedHostCallFuture<'a> {
+    let selected_member = deps.members.get(&params.identifier).cloned();
+    let operation = params.plan_params.operation();
+    let operation_name = operation.name();
+    let member_name = params.identifier.name();
+    let envelope_mode = if payload.envelope.is_resume_by_key() {
+        "resume_by_key"
+    } else {
+        "fresh"
+    };
+    let run_key = encode_lowercase_hex(payload.idempotency_key.correlation_id());
+    let stage_digest_hex = encode_lowercase_hex(payload.idempotency_key.stage_identity_digest());
+    let stage_scope = payload.idempotency_key.scope_kind().name();
+    let stage_id = format!("{stage_scope}:{stage_digest_hex}");
+    let span = tracing::info_span!(
+        "call_seed_host",
+        run_key = run_key.as_str(),
+        stage_id = stage_id.as_str(),
+        stage_scope = stage_scope,
+        issued_at_unix_millis = payload.idempotency_key.issued_at_unix_millis(),
+        operation = operation_name,
+        member_id = member_name,
+        envelope_mode = envelope_mode,
+    );
+
+    match selected_member {
+        None => {
+            let timer = TelemetryTimer::start();
+            let unconsumed_single_use_ticket = payload.envelope.into_single_use_ticket();
+            let ticket_form_label = unconsumed_single_use_ticket
+                .as_ref()
+                .map(SeedHostSingleUseTicket::single_use_form_descriptor)
+                .map(|form| form.to_string());
+            let error = SeedHostError::new(SeedHostErrorParams {
+                operation: Some(operation),
+                cause: SeedHostInfallibleCause::UnselectedIdentifier {
+                    identifier: params.identifier,
+                    attribute_member_id: false,
+                    unconsumed_single_use_ticket,
+                },
+            });
+            Box::pin(
+                async move {
+                    let duration_micros = timer.elapsed_micros();
+                    tracing::warn!(
+                        outcome = "refused",
+                        duration_micros = duration_micros,
+                        disposition = SeedHostDisposition::ValueRefusal.name(),
+                        cause_kind = SeedHostErrorCauseKind::RefusalDetail.name(),
+                        refusal_detail = "unselected_identifier",
+                        operation = operation_name,
+                        member_id = member_name,
+                        envelope_mode = envelope_mode,
+                        unconsumed_single_use_ticket_form = ticket_form_label.as_deref(),
+                        "seed-host family call refused unselected member identifier"
+                    );
+                    Err(error)
+                }
+                .instrument(span),
+            )
+        }
+        Some(member) => {
+            let port_params = SeedHostPortParams {
+                plan_params: params.plan_params,
+            };
+            let port_payload = SeedHostPortPayload {
+                idempotency_key: payload.idempotency_key,
+                lease_context: None,
+                envelope: payload.envelope,
+            };
+            Box::pin(
+                async move {
+                    let timer = TelemetryTimer::start();
+                    let invoke_outcome = member.invoke(port_params, port_payload).await;
+                    let duration_micros = timer.elapsed_micros();
+                    match invoke_outcome {
+                        Ok(output) => {
+                            tracing::info!(
+                                outcome = "succeeded",
+                                duration_micros = duration_micros,
+                                operation = output.operation_kind().name(),
+                                member_id = member_name,
+                                envelope_mode = envelope_mode,
+                                total_held_bytes = output.capacity_snapshot().total_held_bytes(),
+                                "seed-host family call completed"
+                            );
+                            Ok(output)
+                        }
+                        Err(error) => {
+                            let refusal_label =
+                                error.refusal_detail().map(refusal_detail_identifier);
+                            let refusal_slot = error.refusal_detail().and_then(refusal_detail_slot);
+                            let refusal_slot_direction =
+                                refusal_slot.map(|slot| slot.direction().name());
+                            let refusal_slot_label =
+                                refusal_slot.map(SeedHostSlotBoundary::slot_name);
+                            let ticket_form_label = error
+                                .unconsumed_single_use_ticket_form()
+                                .map(|form| form.to_string());
+                            let attributed_member = error.member_id().map(SeedHostIdentifier::name);
+                            let attributed_operation =
+                                error.operation().map(SeedHostOperationKind::name);
+                            tracing::warn!(
+                                outcome = "failed",
+                                duration_micros = duration_micros,
+                                disposition = error.disposition().name(),
+                                cause_kind = error.cause_kind().name(),
+                                refusal_detail = refusal_label,
+                                refusal_slot_direction = refusal_slot_direction,
+                                refusal_slot = refusal_slot_label,
+                                selected_member_id = member_name,
+                                attributed_member_id = attributed_member,
+                                operation = attributed_operation,
+                                envelope_mode = envelope_mode,
+                                unconsumed_single_use_ticket_form = ticket_form_label.as_deref(),
+                                "seed-host family call failed"
+                            );
+                            Err(error)
+                        }
+                    }
+                }
+                .instrument(span),
+            )
+        }
+    }
+}
