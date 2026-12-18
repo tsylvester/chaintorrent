@@ -17,16 +17,18 @@ use protocol_products::key_commitment::{
 use super::mock::{DEFAULT_ROOT_COMMITMENT_BYTES, build_principal_for_form};
 use super::{
     AT_REST_AAD_DOMAIN_TAG, AtRestAssociatedDataContext, AtRestCipherDeclarationError,
-    AtRestContextConstructorParams, AtRestContextConstructorParamsOverrides,
-    AtRestContextFormDescriptor, AtRestContextReceiptParams, AtRestContextView, DeviceCustodyRole,
-    HolderKeyringContextViewOverrides, MAX_AT_REST_CONTEXT_ENCODED_BYTES, MAX_SETTLED_OUTPUT_SLOTS,
-    MIN_AT_REST_CONTEXT_ENCODED_BYTES, PairwiseReaderSyncContextViewOverrides,
-    SettledOutcomeSlotContextViewOverrides, build_at_rest_associated_data_context,
+    AtRestCipherEncodingVersion, AtRestContextConstructorParams,
+    AtRestContextConstructorParamsOverrides, AtRestContextFormDescriptor,
+    AtRestContextReceiptParams, AtRestContextView, AtRestCorruptedContextOverrides,
+    DeviceCustodyRole, HolderKeyringContextViewOverrides, MAX_AT_REST_CONTEXT_ENCODED_BYTES,
+    MAX_SETTLED_OUTPUT_SLOTS, MIN_AT_REST_CONTEXT_ENCODED_BYTES,
+    PairwiseReaderSyncContextViewOverrides, SettledOutcomeSlotContextViewOverrides,
+    build_at_rest_associated_data_context, build_corrupted_at_rest_associated_data_context,
     build_holder_keyring_context_view, build_pairwise_reader_sync_context_view,
     build_settled_outcome_slot_context_view,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-CONTEXT-TRY-NEW-FORM-OR-UPSTREAM-REFUSAL
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CONTEXT-TRY-NEW-FORM-OR-UPSTREAM-REFUSAL
 /// Contract: AtRestAssociatedDataContext::try_new refuses cross-purpose descriptor/view mismatches and surfaces PrincipalId::decode_receipt form mismatches intact.
 /// Arrange: InFlightLease view supplied under HolderKeyringRootEvm, and HolderKeyring view carrying a ProtocolBytes64 PrincipalId supplied under HolderKeyringRootEvm.
 /// Act: invoke AtRestAssociatedDataContext::try_new on both mismatched parameter sets.
@@ -75,7 +77,7 @@ fn context_try_new_refuses_purpose_mismatch_and_upstream_principal_mismatch() {
     );
 } // context_try_new_refuses_purpose_mismatch_and_upstream_principal_mismatch
 
-/// Covers: CR-07, IW-05, BRANCH-CONTEXT-TRY-NEW-DOMAIN-INVARIANT-REFUSAL
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CONTEXT-TRY-NEW-DOMAIN-INVARIANT-REFUSAL
 /// Contract: AtRestAssociatedDataContext::try_new enforces holder-keyring role/MlDsa87/non-zero slot/blob-version, settled-outcome encrypted mode/slot bounds, and Q17g pairwise algebra/role/MlDsa87/anti-self-pairing/non-zero digest invariants.
 /// Arrange: corrupted HolderKeyring, SettledOutcomeSlot, and PairwiseReaderSync context views violating each domain invariant.
 /// Act: evaluate AtRestAssociatedDataContext::try_new across all ten domain invariant violations.
@@ -256,7 +258,7 @@ fn context_try_new_enforces_keyring_settled_and_pairwise_domain_invariants() {
     );
 } // context_try_new_enforces_keyring_settled_and_pairwise_domain_invariants
 
-/// Covers: CR-07, IW-05, BRANCH-CONTEXT-TRY-NEW-VALID, BRANCH-CONTEXT-DECODE-AND-AAD-VALID
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CONTEXT-TRY-NEW-VALID, BRANCH-CONTEXT-DECODE-AND-AAD-VALID
 /// Contract: valid context views across all 14 forms encode canonically (139B min on SettledOutcome*Evm, 7_620B max on Pairwise*ReaderPq with RotationGuardedMlDsa87), round-trip via decode_receipt, and prepend AT_REST_AAD_DOMAIN_TAG in encode_aad_transcript.
 /// Arrange: all 14 AtRestContextFormDescriptor variants plus a PairwiseMlKem1024P384ReaderPq view carrying a RotationGuardedMlDsa87 PqKeyCommitment.
 /// Act: encode via try_new, inspect form_descriptor, decode via decode_receipt, and evaluate encode_aad_transcript.
@@ -330,7 +332,7 @@ fn context_try_new_round_trips_all_forms_and_frames_exact_min_max_aad_transcript
     );
 } // context_try_new_round_trips_all_forms_and_frames_exact_min_max_aad_transcripts
 
-/// Covers: CR-07, IW-05, BRANCH-CONTEXT-DECODE-REFUSAL
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CONTEXT-DECODE-REFUSAL
 /// Contract: AtRestAssociatedDataContext::decode_receipt refuses mismatched accepted_form ahead of parsing and fails closed on empty, unsupported-version, truncated, trailing, or domain-corrupt frames.
 /// Arrange: valid SettledOutcomeMultiUseEvm context plus empty, version-9, truncated, trailing-byte, and out-of-bounds slot-index corrupt clones.
 /// Act: invoke decode_receipt across mismatched accepted_form and each corrupt encoding.
@@ -429,3 +431,73 @@ fn context_decode_receipt_refuses_form_mismatch_and_malformed_wire_frames() {
         })
     );
 } // context_decode_receipt_refuses_form_mismatch_and_malformed_wire_frames
+
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CONTEXT-TEST-SUPPORT-RAW-FRAME
+/// Contract: under test-support, AtRestAssociatedDataContext::raw_encoding_bytes borrows the stored context frame slice directly and build_corrupted_at_rest_associated_data_context wraps default or caller-supplied form descriptors and corrupted byte frames without invoking try_new.
+/// Arrange: valid SettledOutcomeMultiUseEvm context and its AAD transcript, default AtRestCorruptedContextOverrides, and custom AtRestCorruptedContextOverrides mutating the trailing u16 slot_index to out-of-bounds 16.
+/// Act: inspect raw_encoding_bytes on the valid context, build default and custom corrupted contexts via build_corrupted_at_rest_associated_data_context, and evaluate decode_receipt on both corrupted wrappers.
+/// Assert: valid raw_encoding_bytes has length MIN_AT_REST_CONTEXT_ENCODED_BYTES, starts with V1 and SettledOutcomeMultiUseEvm wire codes, and equals the AAD transcript suffix after AT_REST_AAD_DOMAIN_TAG; default corrupted context wraps HolderKeyringRootEvm and [0_u8] and refuses decode_receipt with UnsupportedEncodingVersion { wire_code: 0_u8 }; custom corrupted context wraps SettledOutcomeMultiUseEvm and the mutated neighbor bytes and refuses decode_receipt with OutcomeSlotIndexOutOfBounds { slot_index: 16, max_slots: MAX_SETTLED_OUTPUT_SLOTS }.
+#[test]
+fn context_test_support_raw_encoding_bytes_and_corrupted_builder_wrap_arbitrary_frames() {
+    // Arrange
+    let settled_form = AtRestContextFormDescriptor::SettledOutcomeMultiUseEvm;
+    let valid_ctx =
+        build_at_rest_associated_data_context(AtRestContextConstructorParamsOverrides {
+            form_descriptor: Some(settled_form),
+            view: None,
+        });
+    let aad_transcript = valid_ctx
+        .encode_aad_transcript()
+        .expect("valid SettledOutcomeMultiUseEvm context encodes AAD transcript");
+    let mut neighbor_bytes = valid_ctx.raw_encoding_bytes().to_vec();
+    let slot_start = MIN_AT_REST_CONTEXT_ENCODED_BYTES - 2;
+    neighbor_bytes[slot_start..].copy_from_slice(&16_u16.to_be_bytes());
+
+    // Act
+    let valid_raw = valid_ctx.raw_encoding_bytes();
+    let default_corrupted =
+        build_corrupted_at_rest_associated_data_context(AtRestCorruptedContextOverrides::default());
+    let custom_corrupted =
+        build_corrupted_at_rest_associated_data_context(AtRestCorruptedContextOverrides {
+            form_descriptor: Some(settled_form),
+            corrupted_encoding: Some(neighbor_bytes.clone()),
+        });
+    let default_decode_err = default_corrupted.decode_receipt(AtRestContextReceiptParams {
+        accepted_form: AtRestContextFormDescriptor::HolderKeyringRootEvm,
+    });
+    let custom_decode_err = custom_corrupted.decode_receipt(AtRestContextReceiptParams {
+        accepted_form: settled_form,
+    });
+
+    // Assert
+    assert_eq!(valid_raw.len(), MIN_AT_REST_CONTEXT_ENCODED_BYTES);
+    assert_eq!(
+        &valid_raw[..2],
+        &[
+            AtRestCipherEncodingVersion::V1.wire_code(),
+            settled_form.wire_code(),
+        ]
+    );
+    assert_eq!(valid_raw, &aad_transcript[AT_REST_AAD_DOMAIN_TAG.len()..],);
+    assert_eq!(
+        default_corrupted.form_descriptor(),
+        AtRestContextFormDescriptor::HolderKeyringRootEvm
+    );
+    assert_eq!(default_corrupted.raw_encoding_bytes(), &[0_u8]);
+    assert_eq!(
+        default_decode_err,
+        Err(AtRestCipherDeclarationError::UnsupportedEncodingVersion { wire_code: 0_u8 })
+    );
+    assert_eq!(custom_corrupted.form_descriptor(), settled_form);
+    assert_eq!(
+        custom_corrupted.raw_encoding_bytes(),
+        neighbor_bytes.as_slice()
+    );
+    assert_eq!(
+        custom_decode_err,
+        Err(AtRestCipherDeclarationError::OutcomeSlotIndexOutOfBounds {
+            slot_index: 16,
+            max_slots: MAX_SETTLED_OUTPUT_SLOTS,
+        })
+    );
+} // context_test_support_raw_encoding_bytes_and_corrupted_builder_wrap_arbitrary_frames

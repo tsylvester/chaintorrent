@@ -334,10 +334,11 @@ pub use self::interface::{
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
     AtRestContextConstructorParamsOverrides, AtRestContextReceiptParamsOverrides,
-    HolderKeyringContextViewOverrides, InFlightLeaseContextViewOverrides,
-    PairwiseReaderSyncContextViewOverrides, PlaintextByteBoundsOverrides,
-    SettledOutcomeSlotContextViewOverrides, build_at_rest_associated_data_context,
-    build_at_rest_context_constructor_params, build_at_rest_context_receipt_params,
+    AtRestCorruptedContextOverrides, HolderKeyringContextViewOverrides,
+    InFlightLeaseContextViewOverrides, PairwiseReaderSyncContextViewOverrides,
+    PlaintextByteBoundsOverrides, SettledOutcomeSlotContextViewOverrides,
+    build_at_rest_associated_data_context, build_at_rest_context_constructor_params,
+    build_at_rest_context_receipt_params, build_corrupted_at_rest_associated_data_context,
     build_holder_keyring_context_view, build_in_flight_lease_context_view,
     build_pairwise_reader_sync_context_view, build_plaintext_byte_bounds,
     build_settled_outcome_slot_context_view,

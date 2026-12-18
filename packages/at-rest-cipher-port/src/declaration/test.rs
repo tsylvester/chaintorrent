@@ -115,7 +115,7 @@ macro_rules! assert_wire_domain {
     };
 }
 
-/// Covers: CR-07, IW-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed set in declaration orders strictly in ascending declaration and wire_code order under derived Ord and BTreeSet.
 /// Arrange: ALL slices of every closed identifier, AtRestContextFormDescriptor, AtRestDeclarationConformanceCheck, and every declared variant plus single-field variations of parameterized descriptors and slot bundles.
 /// Act: compare adjacent ALL pairs, reversed BTreeSet collection, and parameterized variant and single-field ordering.
@@ -309,7 +309,7 @@ fn closed_sets_order_strictly_by_all_wire_code_and_variant_fields() {
     assert!(decl_low < decl_high);
 } // closed_sets_order_strictly_by_all_wire_code_and_variant_fields
 
-/// Covers: CR-07, IW-05, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: every closed identifier and AtRestContextFormDescriptor maps to a distinct lowercase snake-case spelling and admits known spellings via try_from_name and TryFrom<&str>.
 /// Arrange: ALL slices of all 16 closed identifiers and AtRestContextFormDescriptor.
 /// Act: evaluate name(), try_from_name(name), and TryFrom::<&str>::try_from(name) across every variant.
@@ -399,7 +399,7 @@ fn closed_identifiers_map_distinct_spellings_and_admit_known_names() {
     }
 } // closed_identifiers_map_distinct_spellings_and_admit_known_names
 
-/// Covers: CR-07, IW-05, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: unrecognized boundary text fails closed with AtRestCipherDeclarationError::UnknownIdentifierName naming the target domain.
 /// Arrange: unrecognized strings "admin_delegate_role" and "pairwise_x25519_reader_evm" tested against DeviceCustodyRole and AtRestContextFormDescriptor.
 /// Act: invoke try_from_name on DeviceCustodyRole and AtRestContextFormDescriptor.
@@ -431,7 +431,7 @@ fn closed_identifiers_refuse_unknown_boundary_names() {
     );
 } // closed_identifiers_refuse_unknown_boundary_names
 
-/// Covers: CR-07, IW-05, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every closed identifier and AtRestContextFormDescriptor maps to nonzero u8 wire codes, admits known codes, and refuses 0_u8 and out-of-range codes.
 /// Arrange: ALL slices of all 16 closed identifiers and AtRestContextFormDescriptor alongside reserved 0_u8 and out-of-range 0xFE_u8.
 /// Act: evaluate wire_code(), try_from_wire_code, and TryFrom<u8> across valid and invalid codes on every closed domain.
@@ -480,7 +480,7 @@ fn closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown()
     );
 } // closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown
 
-/// Covers: CR-07, IW-05, BRANCH-SUITE-PURPOSE-AND-CONTEXT-PROJECTIONS
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-SUITE-PURPOSE-AND-CONTEXT-PROJECTIONS
 /// Contract: suite, purpose, target-kind, and context-form projections return fixed widths, key-binding modes, memory-only classifications, and exact context frame bounds.
 /// Arrange: AtRestCipherIdentifier::Aes256Gcm, all AtRestCustodyPurpose, AtRestPlaintextTargetKind, and AtRestContextFormDescriptor variants.
 /// Act: query suite widths, key_binding_mode, is_always_memory_only, and context projections including encoded_byte_bounds.

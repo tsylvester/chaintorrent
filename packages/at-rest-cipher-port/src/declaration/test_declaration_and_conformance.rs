@@ -44,7 +44,7 @@ use super::{
     mock_run_at_rest_cipher_declaration_conformance, run_at_rest_cipher_declaration_conformance,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-PLAN-PARAMS-VALIDATE-INVALID, BRANCH-PLAN-PARAMS-AND-SLOTS-VALID
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-PLAN-PARAMS-VALIDATE-INVALID, BRANCH-PLAN-PARAMS-AND-SLOTS-VALID
 /// Contract: AtRestCipherPlanParams::validate refuses inconsistent key_binding_mode and device_role configurations, admits consistent parameters across all purposes, and AtRestInputSlotForms projects operation and context_form.
 /// Arrange: invalid plan params (wrong key binding, PairwiseReaderSync with Root, HolderKeyring with None, InFlightLease with Some(Root)) alongside valid plan params and Seal/Open/Erase input slot envelopes.
 /// Act: evaluate AtRestCipherPlanParams::validate and AtRestInputSlotForms::operation / context_form.
@@ -129,7 +129,7 @@ fn plan_params_and_input_slot_forms_validate_and_project_accurately() {
     );
 } // plan_params_and_input_slot_forms_validate_and_project_accurately
 
-/// Covers: CR-07, IW-05, BRANCH-DECLARATION-TRY-NEW-INVALID, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-DECLARATION-TRY-NEW-INVALID, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID
 /// Contract: AtRestCipherDeclaration::try_new refuses non-cohesive operations, empty context/target sets, always-memory-only targets, out-of-bounds ceilings, missing slot relations, and inconsistent finality settings, while try_canonical_for_member builds the validated Aes256Gcm declaration.
 /// Arrange: six invalid AtRestCipherDeclarationConstructorParams variations alongside try_canonical_for_member(Aes256Gcm).
 /// Act: evaluate AtRestCipherDeclaration::try_new on invalid sets and try_canonical_for_member on Aes256Gcm.
@@ -268,7 +268,7 @@ fn declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_
     );
 } // declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_and_finality
 
-/// Covers: CR-07, BRANCH-DEBUG-DISPLAY-SECRET-FREE-AND-ERROR-SOURCE, BRANCH-TEST-CONSTANT-TIME-EQ
+/// Covers: CR-07@v2, BRANCH-DEBUG-DISPLAY-SECRET-FREE-AND-ERROR-SOURCE, BRANCH-TEST-CONSTANT-TIME-EQ
 /// Contract: Debug and Display on custody wrappers and declaration/conformance errors emit zero raw secret bytes, Error::source surfaces all nine upstream error variants and AtRestCustodySubjectCommitError, and ConstantTimeEq compares wrappers in constant time.
 /// Arrange: custody wrappers holding ASCII marker "NEVER_LEAK_AT_REST!!", all nine upstream error variants plus a local error variant, and matching/diverging wrappers.
 /// Act: render Debug/Display strings, downcast Error::source across all nine upstream error variants, and evaluate ct_eq / PartialEq.
@@ -433,7 +433,7 @@ fn diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers()
     assert!(local_err.source().is_none());
 } // diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers
 
-/// Covers: CR-07, IW-05, BRANCH-PROPTEST-VALID-AND-MALFORMED-STRATEGIES, BRANCH-DECLARATION-CONFORMANCE-SUCCESS, BRANCH-DECLARATION-CONFORMANCE-FAILURE
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-PROPTEST-VALID-AND-MALFORMED-STRATEGIES, BRANCH-DECLARATION-CONFORMANCE-SUCCESS, BRANCH-DECLARATION-CONFORMANCE-FAILURE
 /// Contract: valid and malformed proptest strategies emit conformant/refused samples, run_at_rest_cipher_declaration_conformance verifies all ten checks on clean fixtures, and halts with AtRestDeclarationConformanceError on a failing regression fixture.
 /// Arrange: seeded TestRunner, clean conformance runner inputs (1 case per form), and a deliberately poisoned regression fixture placing a valid context under ContextMalformedRefusal.
 /// Act: draw samples from arb_at_rest_* and arb_malformed_at_rest_*, run clean conformance, invoke mock_run_at_rest_cipher_declaration_conformance, and run conformance with the poisoned regression fixture.

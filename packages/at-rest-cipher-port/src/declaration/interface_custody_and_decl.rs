@@ -228,7 +228,7 @@ pub type AtRestCipherDeclarationTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID
 /// // Contract: AtRestCipherDeclaration::try_canonical_for_member constructs the cohesive Aes256Gcm declaration excluding always-memory-only targets.
 /// // Arrange: AtRestCipherIdentifier::Aes256Gcm.
 /// // Act: construct the canonical member declaration and query plaintext target admission.

@@ -29,7 +29,7 @@ use super::{
     MIN_PAIRWISE_WRAPPED_ENVELOPE_SECRETS_BYTES, PlaintextByteBounds,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-PLAINTEXT-FORM-PROJECTIONS
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-PLAINTEXT-FORM-PROJECTIONS
 /// Contract: AtRestPlaintextFormDescriptor projects target_kind, is_single_use, secret_material_kind, and secret_custody_class across all twelve variants without inspecting runtime payloads.
 /// Arrange: representative variants across custody-protected, public single-use, and always-memory-only plaintext form descriptors.
 /// Act: query target_kind, is_single_use, secret_material_kind, and secret_custody_class on each descriptor.
@@ -146,7 +146,7 @@ fn plaintext_form_descriptors_project_target_multiplicity_and_custody_classes() 
     assert_mem_only_proj!(coins, WrapCoins, true, EphemeralPairingSecret);
 } // plaintext_form_descriptors_project_target_multiplicity_and_custody_classes
 
-/// Covers: CR-07, BRANCH-PLAINTEXT-FORM-BOUNDS-INVALID, BRANCH-PLAINTEXT-FORM-BOUNDS-VALID
+/// Covers: CR-07@v2, BRANCH-PLAINTEXT-FORM-BOUNDS-INVALID, BRANCH-PLAINTEXT-FORM-BOUNDS-VALID
 /// Contract: declared_plaintext_byte_bounds refuses 0 and >8 MiB declared lengths, computes exact [len, len] or framed product bounds on valid descriptors, and declared_ciphertext_and_tag_byte_bounds adds 16 tag bytes via checked_add.
 /// Arrange: zero-length SecretBuffer, oversized SingleUseBuffer, valid 32-byte SecretBuffer, AllocatedDeploymentId, and SignedIntent descriptors.
 /// Act: evaluate declared_plaintext_byte_bounds and declared_ciphertext_and_tag_byte_bounds.
@@ -234,7 +234,7 @@ fn plaintext_form_bounds_reject_zero_and_oversized_and_add_tag_bytes() {
     );
 } // plaintext_form_bounds_reject_zero_and_oversized_and_add_tag_bytes
 
-/// Covers: CR-07, IW-05, BRANCH-PLAINTEXT-FORM-WIRE-ROUND-TRIP, BRANCH-PLAINTEXT-FORM-WIRE-INVALID
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-PLAINTEXT-FORM-WIRE-ROUND-TRIP, BRANCH-PLAINTEXT-FORM-WIRE-INVALID
 /// Contract: encode_wire_bytes and decode_wire_bytes round-trip every valid AtRestPlaintextFormDescriptor in 10 canonical bytes and fail closed on unknown tags, non-zero reserved bytes, invalid single_use_flag, or out-of-bounds lengths.
 /// Arrange: all twelve AtRestPlaintextTargetKind descriptor variants plus mutated 10-byte wire frames.
 /// Act: encode and decode valid frames, then decode frames with unknown target code, non-zero reserved byte, single_use_flag > 1, and zero length.
@@ -343,7 +343,7 @@ fn plaintext_form_wire_bytes_round_trip_and_reject_non_canonical_frames() {
     );
 } // plaintext_form_wire_bytes_round_trip_and_reject_non_canonical_frames
 
-/// Covers: CR-07, IW-05, BRANCH-VALIDATE-PLAINTEXT-REFUSES-MEMORY-ONLY, BRANCH-VALIDATE-PLAINTEXT-KEYRING-ROLE-FORBIDDEN, BRANCH-VALIDATE-PLAINTEXT-PURPOSE-OR-MULTIPLICITY-MISMATCH, BRANCH-VALIDATE-PLAINTEXT-ADMITTED
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-VALIDATE-PLAINTEXT-REFUSES-MEMORY-ONLY, BRANCH-VALIDATE-PLAINTEXT-KEYRING-ROLE-FORBIDDEN, BRANCH-VALIDATE-PLAINTEXT-PURPOSE-OR-MULTIPLICITY-MISMATCH, BRANCH-VALIDATE-PLAINTEXT-ADMITTED
 /// Contract: validate_for_context_form refuses all MemoryOnly descriptors across every purpose, forbids Root-confined secrets on Reader keyrings, enforces single-use/multi-use multiplicity and Q17g envelope_secrets-only bounds, and admits valid pairings.
 /// Arrange: MemoryOnly DecryptedCredential and pairwise dk_pair, HolderSeed and IssuanceSecret against HolderKeyringReaderEvm, multiplicity/pairwise mismatches, and admitted Root/Lease/Settled/Pairwise pairings.
 /// Act: evaluate validate_for_context_form across each (plaintext_form, context_form) combination.
@@ -494,7 +494,7 @@ fn validate_plaintext_for_context_enforces_memory_only_role_multiplicity_and_pai
     assert_eq!(pairwise_env_ok, Ok(env_secret_valid));
 } // validate_plaintext_for_context_enforces_memory_only_role_multiplicity_and_pairwise_bounds
 
-/// Covers: CR-07, IW-05, BRANCH-CIPHERTEXT-AND-ERASURE-FORM-VALID, BRANCH-CIPHERTEXT-AND-ERASURE-FORM-MISMATCH
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CIPHERTEXT-AND-ERASURE-FORM-VALID, BRANCH-CIPHERTEXT-AND-ERASURE-FORM-MISMATCH
 /// Contract: AtRestCiphertextFormDescriptor and AtRestErasureReceiptFormDescriptor resolve/validate purpose-aligned descriptors, narrow PairwiseEnvelopeSyncPayload bounds within 32..=262_144, and refuse outer-variant purpose mismatches.
 /// Arrange: valid PairwiseEnvelopeSyncPayload and HolderKeyring erasure descriptors alongside mismatched outer variants carrying InFlightLeaseEvm.
 /// Act: invoke resolve, validate, projections, and ciphertext_and_tag_byte_bounds on valid and mismatched descriptors.

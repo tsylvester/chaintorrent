@@ -392,3 +392,27 @@ pub fn build_at_rest_context_receipt_params(
             .unwrap_or(AtRestContextFormDescriptor::HolderKeyringRootEvm),
     }
 }
+
+/// Optional field overrides for [`build_corrupted_at_rest_associated_data_context`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct AtRestCorruptedContextOverrides {
+    /// Optional replacement `form_descriptor` (defaults to [`AtRestContextFormDescriptor::HolderKeyringRootEvm`]).
+    pub form_descriptor: Option<AtRestContextFormDescriptor>,
+    /// Optional replacement `corrupted_encoding` frame bytes (defaults to `vec![0_u8]`).
+    pub corrupted_encoding: Option<Vec<u8>>,
+}
+
+/// Wraps an arbitrary or malformed byte frame directly inside [`AtRestAssociatedDataContext`] without invoking [`AtRestAssociatedDataContext::try_new`] (`CR-07@v2`, `IW-05@v2`).
+#[must_use]
+pub fn build_corrupted_at_rest_associated_data_context(
+    overrides: AtRestCorruptedContextOverrides,
+) -> AtRestAssociatedDataContext {
+    let form_descriptor = overrides
+        .form_descriptor
+        .unwrap_or(AtRestContextFormDescriptor::HolderKeyringRootEvm);
+    let encoding = overrides.corrupted_encoding.unwrap_or_else(|| vec![0_u8]);
+    AtRestAssociatedDataContext {
+        form_descriptor,
+        encoding,
+    }
+}

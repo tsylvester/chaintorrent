@@ -238,7 +238,7 @@ pub type AtRestCipherOperationAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-ROLE-KEYRING-REFUSES-MEMORY-ONLY, BRANCH-ROLE-KEYRING-ADMITS-ROOT-CUSTODY-PROTECTED, BRANCH-ROLE-KEYRING-ADMITS-READER-DEVICE-AND-ENVELOPE, BRANCH-ROLE-KEYRING-REFUSES-READER-ROOT-CONFINED-SECRETS
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-ROLE-KEYRING-REFUSES-MEMORY-ONLY, BRANCH-ROLE-KEYRING-ADMITS-ROOT-CUSTODY-PROTECTED, BRANCH-ROLE-KEYRING-ADMITS-READER-DEVICE-AND-ENVELOPE, BRANCH-ROLE-KEYRING-REFUSES-READER-ROOT-CONFINED-SECRETS
 /// // Contract: DeviceCustodyRole admits all seven CustodyProtected secret kinds on Root, confines Reader to device-signer/envelope/wrapping keys, and refuses MemoryOnly kinds on both roles.
 /// // Arrange: Root and Reader roles alongside HolderSeed, RecipientEnvelopeSecret, and DecryptedCredential material kinds.
 /// // Act: query admits_secret_material_in_keyring across both roles.

@@ -378,50 +378,69 @@ fn mismatched_regression_error(
 pub(super) fn replay_regression_case(
     reg: &AtRestDeclarationRegressionCase,
 ) -> InternalConformanceUnitReturn {
-    use AtRestDeclarationConformanceCheck as C;
     match &reg.sample {
         AtRestDeclarationProductSample::Context(ctx) => match reg.check {
-            C::ContextValidRoundTrip => verify_context_round_trip(ctx),
-            C::ContextAadTranscriptDeterminism => verify_context_aad(ctx),
-            C::ContextMalformedRefusal => verify_context_malformed(ctx),
-            C::CiphertextValidRoundTrip
-            | C::CiphertextMalformedRefusal
-            | C::ErasureReceiptValidRoundTrip
-            | C::ErasureReceiptMalformedRefusal
-            | C::CustodySubjectStagingRoundTrip
-            | C::MemoryOnlyAndRolePolicyRefusal
-            | C::MemberDeclarationValidation => mismatched_regression_error(reg),
+            AtRestDeclarationConformanceCheck::ContextValidRoundTrip => {
+                verify_context_round_trip(ctx)
+            }
+            AtRestDeclarationConformanceCheck::ContextAadTranscriptDeterminism => {
+                verify_context_aad(ctx)
+            }
+            AtRestDeclarationConformanceCheck::ContextMalformedRefusal => {
+                verify_context_malformed(ctx)
+            }
+            AtRestDeclarationConformanceCheck::CiphertextValidRoundTrip
+            | AtRestDeclarationConformanceCheck::CiphertextMalformedRefusal
+            | AtRestDeclarationConformanceCheck::ErasureReceiptValidRoundTrip
+            | AtRestDeclarationConformanceCheck::ErasureReceiptMalformedRefusal
+            | AtRestDeclarationConformanceCheck::CustodySubjectStagingRoundTrip
+            | AtRestDeclarationConformanceCheck::MemoryOnlyAndRolePolicyRefusal
+            | AtRestDeclarationConformanceCheck::MemberDeclarationValidation => {
+                mismatched_regression_error(reg)
+            }
         },
         AtRestDeclarationProductSample::Ciphertext(ct) => match reg.check {
-            C::CiphertextValidRoundTrip => verify_ciphertext_round_trip(ct),
-            C::CiphertextMalformedRefusal => verify_ciphertext_malformed(ct),
-            C::ContextValidRoundTrip
-            | C::ContextAadTranscriptDeterminism
-            | C::ContextMalformedRefusal
-            | C::ErasureReceiptValidRoundTrip
-            | C::ErasureReceiptMalformedRefusal
-            | C::CustodySubjectStagingRoundTrip
-            | C::MemoryOnlyAndRolePolicyRefusal
-            | C::MemberDeclarationValidation => mismatched_regression_error(reg),
+            AtRestDeclarationConformanceCheck::CiphertextValidRoundTrip => {
+                verify_ciphertext_round_trip(ct)
+            }
+            AtRestDeclarationConformanceCheck::CiphertextMalformedRefusal => {
+                verify_ciphertext_malformed(ct)
+            }
+            AtRestDeclarationConformanceCheck::ContextValidRoundTrip
+            | AtRestDeclarationConformanceCheck::ContextAadTranscriptDeterminism
+            | AtRestDeclarationConformanceCheck::ContextMalformedRefusal
+            | AtRestDeclarationConformanceCheck::ErasureReceiptValidRoundTrip
+            | AtRestDeclarationConformanceCheck::ErasureReceiptMalformedRefusal
+            | AtRestDeclarationConformanceCheck::CustodySubjectStagingRoundTrip
+            | AtRestDeclarationConformanceCheck::MemoryOnlyAndRolePolicyRefusal
+            | AtRestDeclarationConformanceCheck::MemberDeclarationValidation => {
+                mismatched_regression_error(reg)
+            }
         },
         AtRestDeclarationProductSample::ErasureReceipt(er) => match reg.check {
-            C::ErasureReceiptValidRoundTrip => verify_erasure_round_trip(er),
-            C::ErasureReceiptMalformedRefusal => verify_erasure_malformed(er),
-            C::ContextValidRoundTrip
-            | C::ContextAadTranscriptDeterminism
-            | C::ContextMalformedRefusal
-            | C::CiphertextValidRoundTrip
-            | C::CiphertextMalformedRefusal
-            | C::CustodySubjectStagingRoundTrip
-            | C::MemoryOnlyAndRolePolicyRefusal
-            | C::MemberDeclarationValidation => mismatched_regression_error(reg),
+            AtRestDeclarationConformanceCheck::ErasureReceiptValidRoundTrip => {
+                verify_erasure_round_trip(er)
+            }
+            AtRestDeclarationConformanceCheck::ErasureReceiptMalformedRefusal => {
+                verify_erasure_malformed(er)
+            }
+            AtRestDeclarationConformanceCheck::ContextValidRoundTrip
+            | AtRestDeclarationConformanceCheck::ContextAadTranscriptDeterminism
+            | AtRestDeclarationConformanceCheck::ContextMalformedRefusal
+            | AtRestDeclarationConformanceCheck::CiphertextValidRoundTrip
+            | AtRestDeclarationConformanceCheck::CiphertextMalformedRefusal
+            | AtRestDeclarationConformanceCheck::CustodySubjectStagingRoundTrip
+            | AtRestDeclarationConformanceCheck::MemoryOnlyAndRolePolicyRefusal
+            | AtRestDeclarationConformanceCheck::MemberDeclarationValidation => {
+                mismatched_regression_error(reg)
+            }
         },
         AtRestDeclarationProductSample::CustodyPlaintext {
             context_form,
             plaintext_form,
             staged_bytes,
         } => {
-            if reg.check != C::CustodySubjectStagingRoundTrip {
+            if reg.check != AtRestDeclarationConformanceCheck::CustodySubjectStagingRoundTrip {
                 return mismatched_regression_error(reg);
             }
             if staged_bytes.is_empty() {
@@ -447,7 +466,7 @@ pub(super) fn replay_regression_case(
             context_form,
             plaintext_form,
         } => {
-            if reg.check != C::MemoryOnlyAndRolePolicyRefusal {
+            if reg.check != AtRestDeclarationConformanceCheck::MemoryOnlyAndRolePolicyRefusal {
                 return mismatched_regression_error(reg);
             }
             verify_policy_pair_refusal(*context_form, *plaintext_form)
@@ -456,7 +475,7 @@ pub(super) fn replay_regression_case(
             params,
             expect_valid,
         } => {
-            if reg.check != C::MemberDeclarationValidation {
+            if reg.check != AtRestDeclarationConformanceCheck::MemberDeclarationValidation {
                 return mismatched_regression_error(reg);
             }
             match (

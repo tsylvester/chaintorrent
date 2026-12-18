@@ -32,7 +32,7 @@ use super::{
     build_at_rest_custody_subject, build_at_rest_custody_subject_commit_error,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-CUSTODY-SUBJECT-FORM-DESCRIPTOR
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CUSTODY-SUBJECT-FORM-DESCRIPTOR
 /// Contract: AtRestCustodySubject::form_descriptor projects every one of its fifteen variants onto AtRestPlaintextFormDescriptor without touching or consuming wrapped bytes.
 /// Arrange: all fifteen AtRestCustodySubject variants constructed via build_at_rest_custody_subject.
 /// Act: evaluate form_descriptor(&self) across every variant.
@@ -118,7 +118,7 @@ fn custody_subject_projects_all_fifteen_variant_form_descriptors() {
     }
 } // custody_subject_projects_all_fifteen_variant_form_descriptors
 
-/// Covers: CR-07, IW-05, BRANCH-STAGE-CUSTODY-PLAINTEXT-REFUSED
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-STAGE-CUSTODY-PLAINTEXT-REFUSED
 /// Contract: stage_custody_plaintext refuses mismatched expected_plaintext_form, MemoryOnly subjects, and Reader/PairwiseReaderSync policy violations without consuming move-only inputs.
 /// Arrange: IssuanceSecret subject tested against wrong expected form and against HolderKeyringReaderEvm, plus a MemoryOnly ReissueWitness subject.
 /// Act: invoke stage_custody_plaintext by shared reference, then verify the unconsumed IssuanceSecret subject still stages under HolderKeyringRootEvm.
@@ -191,7 +191,7 @@ fn stage_custody_plaintext_refuses_mismatch_memory_only_and_role_violations_non_
     assert!(later_valid.is_ok());
 } // stage_custody_plaintext_refuses_mismatch_memory_only_and_role_violations_non_consumingly
 
-/// Covers: CR-07, IW-05, BRANCH-STAGE-CUSTODY-PLAINTEXT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-REFUSED
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-STAGE-CUSTODY-PLAINTEXT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-REFUSED
 /// Contract: stage_custody_plaintext stages every admitted custody-capable target into a zeroize-on-drop SecretWrapper within declared bounds, reconstruct_from_decrypted rebuilds the exact AtRestCustodySubject via upstream try_new, and truncated or forbidden frames fail closed.
 /// Arrange: all seven custody-capable target kinds (SecretBuffer, SingleUseBuffer, EnvelopeSecretKey, IssuanceSecret, AllocatedDeploymentId, SignedIntent, ClaimVoucher) plus a truncated decrypted wrapper and a MemoryOnly target.
 /// Act: stage each subject, reconstruct via reconstruct_from_decrypted, and evaluate truncated and MemoryOnly reconstruction refusals.
@@ -324,7 +324,7 @@ fn custody_subjects_stage_and_reconstruct_across_all_seven_custody_capable_targe
     }
 } // custody_subjects_stage_and_reconstruct_across_all_seven_custody_capable_targets
 
-/// Covers: CR-07, BRANCH-CUSTODY-SUBJECT-COMMIT-MULTI-USE, BRANCH-CUSTODY-SUBJECT-COMMIT-SINGLE-USE-ADMITTED, BRANCH-CUSTODY-SUBJECT-COMMIT-REFUSED-RECOVERABLE
+/// Covers: CR-07@v2, BRANCH-CUSTODY-SUBJECT-COMMIT-MULTI-USE, BRANCH-CUSTODY-SUBJECT-COMMIT-SINGLE-USE-ADMITTED, BRANCH-CUSTODY-SUBJECT-COMMIT-REFUSED-RECOVERABLE
 /// Contract: commit_after_seal returns Ok(None) on multi-use subjects, returns Ok(Some(SingleUseCommitReceipt)) on admitted single-use commits, and preserves the unconsumed AtRestCustodySubject inside AtRestCustodySubjectCommitError on refusal.
 /// Arrange: multi-use SecretBuffer, unscoped single-use SingleUseBuffer (which refuses HolderAssistedGrantEmission and admits DurableStoreCustody), and MemoryOnly ReissueWitness.
 /// Act: commit multi-use SecretBuffer, refuse HolderAssistedGrantEmission on unscoped SingleUseBuffer, inspect reason/source and extract unconsumed subject via into_unconsumed, then commit under DurableStoreCustody, and refuse MemoryOnly witness commit.
