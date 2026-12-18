@@ -126,3 +126,389 @@
 //!   Decision: accumulates checked totals across accepted samples, exact-bound samples, unaccepted refusals, out-of-bounds refusals, malformed refusals, and fingerprint checks via `usize::checked_add`.
 //!   Dependency: `accept_transport_composition` from [`crate::acceptance`], `ITransportPort::invoke` from [`crate::port`], `CandidatePeerProduct::try_new` from [`protocol_products::swarm_locators`], `build_transport_transfer_envelope_form_samples`, `malformed_transport_transfer_envelope_regression_fixtures`, `arb_malformed_transport_transfer_envelope_for_form`, `TransportTransferEnvelope::compute_envelope_fingerprint` from [`crate::declaration`], `DistinctInputFingerprints::compare` from [`crate::error`], `call_transport`.
 //!   Outcome: returns `Ok(RunTransportConsumerContractSuccessReturn { identifier: params.identifier, verified_accepted_sample_count, verified_exact_bound_sample_count, verified_unaccepted_refusal_count, verified_out_of_bounds_refusal_count, verified_malformed_refusal_count, verified_fingerprint_check_count })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_malformed_refusals;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_refusals;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_identifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_staging;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_synthesis;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_refusals;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_identifiers;
+#[cfg(test)]
+mod test_producer_contract;
+
+use std::fmt::{Debug, Formatter};
+use std::time::Instant;
+
+use tracing::Instrument;
+
+use crate::declaration::{
+    TransportDeclarationError, TransportFamilyOutput, TransportIdentifier,
+    TransportTransferEnvelope, TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
+    ValidateAcquisitionOutputAgainstRequestParams, ValidateSeedStagingOutputAgainstRequestParams,
+    ValidateTransportFamilyOutputParams,
+};
+use crate::error::{
+    CompareInputEnvelopeFormsParams, CompareOutputEnvelopeFormsParams, DistinctInputEnvelopeForms,
+    DistinctOutputEnvelopeForms, InputEnvelopeFormComparison, OutputEnvelopeFormComparison,
+    TransportDeclarationValidationRefusalParams, TransportError, TransportErrorCauseView,
+    TransportInputEnvelopeFormRefusalParams, TransportOutputEnvelopeFormRefusalParams,
+    TransportReceiptBoundary, TransportReceiptFormMismatch, TransportRefusalDetail,
+    TransportUnselectedIdentifierDisposition, TransportUnselectedIdentifierErrorParams,
+};
+use crate::port::{TransportPortParams, TransportPortPayload};
+
+use self::interface::InternalOutputValidationReturn;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_transport_consumer_contract;
+pub use self::interface::{
+    CallTransportFn, TransportCallDeps, TransportCallFuture, TransportCallParams,
+    TransportCallPayload, TransportCallReturn, TransportMemberMap,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    RunTransportConsumerContractDeps, RunTransportConsumerContractFn,
+    RunTransportConsumerContractFuture, RunTransportConsumerContractParams,
+    RunTransportConsumerContractPayload, RunTransportConsumerContractReturn,
+    RunTransportConsumerContractSuccessReturn, RunTransportProducerContractDeps,
+    RunTransportProducerContractFn, RunTransportProducerContractFuture,
+    RunTransportProducerContractParams, RunTransportProducerContractPayload,
+    RunTransportProducerContractReturn, RunTransportProducerContractSuccessReturn,
+    TransportContractDomain, TransportContractDomainAdmissionReturn, TransportContractPhase,
+    TransportContractPhaseAdmissionReturn, TransportContractViolation,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    RunTransportConsumerContractDepsOverrides, RunTransportConsumerContractParamsOverrides,
+    RunTransportConsumerContractPayloadOverrides,
+    RunTransportConsumerContractSuccessReturnOverrides, RunTransportProducerContractDepsOverrides,
+    RunTransportProducerContractParamsOverrides, RunTransportProducerContractPayloadOverrides,
+    RunTransportProducerContractSuccessReturnOverrides, TransportCallDepsOverrides,
+    TransportCallParamsOverrides, TransportCallPayloadOverrides,
+    build_run_transport_consumer_contract_deps, build_run_transport_consumer_contract_params,
+    build_run_transport_consumer_contract_payload,
+    build_run_transport_consumer_contract_success_return,
+    build_run_transport_producer_contract_deps, build_run_transport_producer_contract_params,
+    build_run_transport_producer_contract_payload,
+    build_run_transport_producer_contract_success_return, build_transport_call_deps,
+    build_transport_call_params, build_transport_call_payload, mock_call_transport,
+    mock_run_transport_consumer_contract, mock_run_transport_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_transport_producer_contract;
+
+impl Debug for TransportCallDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let member_names: Vec<&'static str> = self
+            .members
+            .keys()
+            .copied()
+            .map(TransportIdentifier::name)
+            .collect();
+        f.debug_struct("TransportCallDeps")
+            .field("members", &member_names)
+            .finish()
+    }
+}
+
+impl TransportCallParams {
+    /// Deterministically projects the expected [`TransportTransferEnvelopeForm`] without reading runtime payload bytes.
+    #[must_use]
+    pub const fn expected_input_form(self) -> TransportTransferEnvelopeForm {
+        self.plan_params.expected_input_form()
+    }
+
+    /// Deterministically projects the computed [`TransportVerifiedOutputForm`] without reading runtime payload bytes.
+    #[must_use]
+    pub const fn computed_output_form(self) -> TransportVerifiedOutputForm {
+        self.plan_params.computed_output_form()
+    }
+}
+
+const LOWERCASE_HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
+
+fn format_lowercase_hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
+    for &byte in bytes {
+        let hi = LOWERCASE_HEX_DIGITS[usize::from(byte.wrapping_shr(4))];
+        let lo = LOWERCASE_HEX_DIGITS[usize::from(byte & 0x0F_u8)];
+        out.push(char::from(hi));
+        out.push(char::from(lo));
+    }
+    out
+}
+
+fn secret_free_error_cause_label(error: &TransportError) -> &'static str {
+    match error.cause() {
+        TransportErrorCauseView::MemberSource { .. } => "member_source",
+        TransportErrorCauseView::RefusalDetail { detail, .. } => match detail {
+            TransportRefusalDetail::ReceiptFormRefusal { mismatch } => match mismatch {
+                TransportReceiptFormMismatch::InputEnvelopeForm { .. } => {
+                    "receipt_form_input_envelope"
+                }
+                TransportReceiptFormMismatch::InputSlotCapability { .. } => {
+                    "receipt_form_input_slot_capability"
+                }
+                TransportReceiptFormMismatch::SlotRelation { .. } => "receipt_form_slot_relation",
+                TransportReceiptFormMismatch::OutputEnvelopeForm { .. } => {
+                    "receipt_form_output_envelope"
+                }
+            },
+            TransportRefusalDetail::HolderScopeRefusal { .. } => "holder_scope_refusal",
+            TransportRefusalDetail::DeclarationValidation { boundary, .. } => match boundary {
+                TransportReceiptBoundary::InputEnvelope => "declaration_validation_input_envelope",
+                TransportReceiptBoundary::InputSlot => "declaration_validation_input_slot",
+                TransportReceiptBoundary::EmittedOutput => "declaration_validation_emitted_output",
+            },
+            TransportRefusalDetail::PieceMerkleVerificationRefusal { .. } => {
+                "piece_merkle_verification_refusal"
+            }
+            TransportRefusalDetail::ResumableTransferInterrupted { .. } => {
+                "resumable_transfer_interrupted"
+            }
+            TransportRefusalDetail::UnselectedIdentifier { .. } => "unselected_identifier",
+            TransportRefusalDetail::ReplayedFailure { .. } => "replayed_failure",
+            TransportRefusalDetail::LiveLeaseConflict { .. } => "live_lease_conflict",
+            TransportRefusalDetail::KeyPayloadMismatch { .. } => "key_payload_mismatch",
+            TransportRefusalDetail::AlreadyClaimedSingleUseOutput { .. } => {
+                "already_claimed_single_use_output"
+            }
+        },
+    }
+}
+
+fn emit_call_failure_event(
+    started_at: Instant,
+    params: TransportCallParams,
+    error: &TransportError,
+) {
+    let elapsed_micros = u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
+    let cause_label = secret_free_error_cause_label(error);
+    let reported_member = error
+        .member_identifier()
+        .map_or(params.identifier.name(), TransportIdentifier::name);
+    tracing::warn!(
+        elapsed_micros,
+        member_identifier = reported_member,
+        operation_kind = params.plan_params.operation_kind().name(),
+        disposition = error.disposition().name(),
+        cause_kind = cause_label,
+        "transport family call failed"
+    );
+}
+
+fn emit_call_completion_event(
+    started_at: Instant,
+    params: TransportCallParams,
+    output: &TransportFamilyOutput,
+) {
+    let elapsed_micros = u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
+    let verified_form = output.form();
+    tracing::info!(
+        elapsed_micros,
+        member_identifier = params.identifier.name(),
+        operation_kind = params.plan_params.operation_kind().name(),
+        verified_output_operation = verified_form.operation_kind().name(),
+        verified_output_object_kind = verified_form.target_form().object_kind.name(),
+        verified_output_commitment_scheme = verified_form.target_form().commitment_scheme_id.name(),
+        verified_output_locator_kind = verified_form.locator_form().locator_kind().name(),
+        verified_output_swarm_codec = verified_form.locator_form().codec_kind().name(),
+        "transport family call completed"
+    );
+}
+
+fn validate_emitted_output_against_request(
+    output: &TransportFamilyOutput,
+    request_envelope: &TransportTransferEnvelope,
+    computed_output_form: TransportVerifiedOutputForm,
+) -> InternalOutputValidationReturn {
+    let _ = output.validate_receipt(ValidateTransportFamilyOutputParams {
+        accepted_form: computed_output_form,
+    })?;
+    match (output, request_envelope) {
+        (
+            TransportFamilyOutput::LocatorTranslated(translated),
+            TransportTransferEnvelope::TranslateRootToLocator(request),
+        ) => {
+            if translated.target() != request.target() {
+                return Err(TransportDeclarationError::OutputTargetMismatch);
+            }
+            Ok(())
+        }
+        (
+            TransportFamilyOutput::VerifiedPiecesAcquired(acquired),
+            TransportTransferEnvelope::AcquireVerifiedPieces(request),
+        ) => acquired
+            .validate_against_request(ValidateAcquisitionOutputAgainstRequestParams {
+                accepted_form: computed_output_form,
+                request,
+            })
+            .map(|_| ()),
+        (
+            TransportFamilyOutput::ObjectStagedForSeeding(staged),
+            TransportTransferEnvelope::StageVerifiedObjectForSeeding(request),
+        ) => staged
+            .validate_against_request(ValidateSeedStagingOutputAgainstRequestParams {
+                accepted_form: computed_output_form,
+                request,
+            })
+            .map(|_| ()),
+        (
+            TransportFamilyOutput::LocatorTranslated(_),
+            TransportTransferEnvelope::AcquireVerifiedPieces(_)
+            | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
+        )
+        | (
+            TransportFamilyOutput::VerifiedPiecesAcquired(_),
+            TransportTransferEnvelope::TranslateRootToLocator(_)
+            | TransportTransferEnvelope::StageVerifiedObjectForSeeding(_),
+        )
+        | (
+            TransportFamilyOutput::ObjectStagedForSeeding(_),
+            TransportTransferEnvelope::TranslateRootToLocator(_)
+            | TransportTransferEnvelope::AcquireVerifiedPieces(_),
+        ) => Err(TransportDeclarationError::VerifiedOutputFormMismatch {
+            expected_form: computed_output_form,
+            actual_form: output.form(),
+        }),
+    }
+}
+
+/// Sole swarm object transport family-call entrypoint dispatching over [`TransportCallDeps`] with pre-decode input form parity, lock-free `.await` span instrumentation, and post-call output receipt and request-binding conformance (`SW-01`).
+pub fn call_transport<'a>(
+    deps: &'a TransportCallDeps,
+    params: TransportCallParams,
+    payload: TransportCallPayload,
+) -> TransportCallFuture<'a> {
+    let selected_port = deps.members.get(&params.identifier).cloned();
+    let idempotency_key = payload.execution_context.idempotency_key;
+    let correlation_id_hex = format_lowercase_hex(idempotency_key.correlation_id());
+    let stage_digest_hex = format_lowercase_hex(idempotency_key.stage_identity_digest());
+    let span = tracing::info_span!(
+        "transport_port.call",
+        correlation_id = %correlation_id_hex,
+        stage_identity_digest = %stage_digest_hex,
+        execution_scope = idempotency_key.scope_kind().name(),
+        member_identifier = params.identifier.name(),
+        operation_kind = params.plan_params.operation_kind().name(),
+    );
+
+    Box::pin(
+        async move {
+            let started_at = Instant::now();
+            let Some(port_handle) = selected_port else {
+                let error = TransportError::unselected_identifier(
+                    TransportUnselectedIdentifierErrorParams {
+                        disposition: TransportUnselectedIdentifierDisposition::ValueRefusal,
+                        identifier: params.identifier,
+                        operation_kind: Some(params.plan_params.operation_kind()),
+                        idempotency_key: Some(idempotency_key),
+                    },
+                );
+                emit_call_failure_event(started_at, params, &error);
+                return Err(error);
+            };
+
+            if let InputEnvelopeFormComparison::Distinct(forms) =
+                DistinctInputEnvelopeForms::compare(CompareInputEnvelopeFormsParams {
+                    expected_form: params.plan_params.expected_input_form(),
+                    actual_form: payload.envelope.form(),
+                })
+            {
+                let error = TransportError::input_envelope_form_refusal(
+                    TransportInputEnvelopeFormRefusalParams {
+                        member_identifier: Some(params.identifier),
+                        idempotency_key: Some(idempotency_key),
+                        forms,
+                    },
+                );
+                emit_call_failure_event(started_at, params, &error);
+                return Err(error);
+            }
+
+            let output = match port_handle
+                .invoke(
+                    TransportPortParams {
+                        plan_params: params.plan_params,
+                    },
+                    TransportPortPayload {
+                        execution_context: payload.execution_context,
+                        envelope: payload.envelope.clone(),
+                    },
+                )
+                .await
+            {
+                Ok(emitted) => emitted,
+                Err(port_error) => {
+                    emit_call_failure_event(started_at, params, &port_error);
+                    return Err(port_error);
+                }
+            };
+
+            let computed_output_form = params.plan_params.computed_output_form();
+            if let OutputEnvelopeFormComparison::Distinct(forms) =
+                DistinctOutputEnvelopeForms::compare(CompareOutputEnvelopeFormsParams {
+                    expected_form: computed_output_form,
+                    actual_form: output.form(),
+                })
+            {
+                let error = TransportError::output_envelope_form_refusal(
+                    TransportOutputEnvelopeFormRefusalParams {
+                        member_identifier: Some(params.identifier),
+                        idempotency_key: Some(idempotency_key),
+                        forms,
+                    },
+                );
+                emit_call_failure_event(started_at, params, &error);
+                return Err(error);
+            }
+
+            if let Err(declaration_error) = validate_emitted_output_against_request(
+                &output,
+                &payload.envelope,
+                computed_output_form,
+            ) {
+                let error = TransportError::declaration_validation_refusal(
+                    TransportDeclarationValidationRefusalParams {
+                        member_identifier: Some(params.identifier),
+                        operation_kind: Some(params.plan_params.operation_kind()),
+                        idempotency_key: Some(idempotency_key),
+                        boundary: TransportReceiptBoundary::EmittedOutput,
+                        error: declaration_error,
+                    },
+                );
+                emit_call_failure_event(started_at, params, &error);
+                return Err(error);
+            }
+
+            emit_call_completion_event(started_at, params, &output);
+            Ok(output)
+        }
+        .instrument(span),
+    )
+}
