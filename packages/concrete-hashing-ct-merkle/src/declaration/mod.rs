@@ -148,3 +148,398 @@
 //!   Decision: exhaustive `match` in `Display::fmt` renders canonical identifier spellings (`CtMerkleDeclarationIdentifierCategory::name`, `HashingIdentifier::name`, `CommitmentSchemeId::name`, `HashingSecurityTier::name`, `HashingDeclarationSetField::name`, `HashingBoundedField::name`, `MerkleObjectRole::name`, `PlaintextRootDisclosureMode::name`, `HashingOperationKind::name`), form-descriptor summaries (`SecretFormDescriptor::fmt`), non-secret byte bounds, or delegated `HashingDeclarationError` text with zero raw secret bytes, while `Error::source` returns `Some(inner)` strictly on `CtMerkleDeclarationError::HashingDeclaration(inner)` and `None` on every local variant.
 //!   Dependency: `HashingDeclarationError::fmt`, `SecretFormDescriptor::fmt`, closed identifier `name` methods, `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a deterministic secret-free diagnostic message (`std::fmt::Result`) or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use hashing_port::declaration::{
+    HashingBoundedField, HashingByteInputRole, HashingCrossSlotRelation, HashingCustomizationMode,
+    HashingDeclarationSetField, HashingMemberDeclaration,
+    HashingMemberDeclarationConstructorParams,
+};
+use protocol_products::merkle_commitment::{
+    MerkleCodecKind, MerkleObjectRole, PlaintextRootDisclosureMode,
+};
+
+use crate::settings::{CT_MERKLE_MEMBER_IDENTIFIER, CtMerkleSettings};
+
+mod identifiers_and_error;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod slot_admissions;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admissions_and_declare;
+#[cfg(test)]
+mod test_declaration;
+#[cfg(test)]
+mod test_declaration_sets_and_ceilings;
+#[cfg(test)]
+mod test_tree_and_slot_admissions;
+
+pub use self::interface::{
+    AdmitCtMerkleSecretInputFormParams, AdmitCtMerkleSecretOutputFormParams,
+    AdmitCtMerkleSingleUseInputFormParams, AdmitCtMerkleVerificationSecretFormParams,
+    CT_MERKLE_CHAINING_VALUE_BYTES, CT_MERKLE_CHALLENGE_NONCE_BYTES,
+    CT_MERKLE_COMMITMENT_SCHEME_ID, CT_MERKLE_CSHAKE_FUNCTION_NAME,
+    CT_MERKLE_DERIVED_TREE_KEY_BYTES, CT_MERKLE_IS_ROOT_FLAG_BYTE,
+    CT_MERKLE_KEYED_PLAINTEXT_CUSTOMIZATION, CT_MERKLE_LEAF_BYTES, CT_MERKLE_LEAF_NODE_DOMAIN_BYTE,
+    CT_MERKLE_MAX_CHALLENGE_LEAF_BYTES, CT_MERKLE_MAX_CHALLENGE_PATH_BYTES,
+    CT_MERKLE_MAX_DOMAIN_TAG_BYTES, CT_MERKLE_MAX_OUTBOARD_BYTES, CT_MERKLE_MAX_PUBLIC_INPUT_BYTES,
+    CT_MERKLE_MAX_SECRET_INPUT_BYTES, CT_MERKLE_MAX_SECRET_XOF_OUTPUT_BYTES,
+    CT_MERKLE_MAX_SINGLE_USE_INPUT_BYTES, CT_MERKLE_MAX_SLICE_PROOF_BYTES,
+    CT_MERKLE_MAX_VERIFIED_SLICE_BYTES, CT_MERKLE_MAX_XOF_OUTPUT_BYTES,
+    CT_MERKLE_NON_ROOT_FLAG_BYTE, CT_MERKLE_PARENT_NODE_BYTES, CT_MERKLE_PARENT_NODE_DOMAIN_BYTE,
+    CT_MERKLE_SECURITY_TIER, CT_MERKLE_UNKEYED_TREE_CUSTOMIZATION,
+    CT_MERKLE_VERIFICATION_SECRET_BYTES, CtMerkleAdmittedSingleUseForm, CtMerkleDeclaration,
+    CtMerkleDeclarationConstructorParams, CtMerkleDeclarationError,
+    CtMerkleDeclarationIdentifierCategory, CtMerkleDeclarationTryNewReturn,
+    CtMerkleSecretInputFormReturn, CtMerkleSecretOutputFormReturn,
+    CtMerkleSingleUseInputFormReturn, CtMerkleSpongeMode, CtMerkleSpongeModeAdmitReturn,
+    CtMerkleTreeCompressionMode, CtMerkleTreeCompressionModeAdmitReturn,
+    CtMerkleTreeCompressionReturn, CtMerkleVerificationSecretFormReturn, DeclareCtMerkleMemberDeps,
+    DeclareCtMerkleMemberFn, DeclareCtMerkleMemberParams, DeclareCtMerkleMemberPayload,
+    DeclareCtMerkleMemberReturn, DeclareCtMerkleMemberSuccessReturn,
+    ResolveCtMerkleTreeCompressionParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitCtMerkleSecretInputFormParamsOverrides, AdmitCtMerkleSecretOutputFormParamsOverrides,
+    AdmitCtMerkleSingleUseInputFormParamsOverrides,
+    AdmitCtMerkleVerificationSecretFormParamsOverrides, CtMerkleAdmittedSingleUseFormOverrides,
+    CtMerkleDeclarationConstructorParamsOverrides, DeclareCtMerkleMemberDepsOverrides,
+    DeclareCtMerkleMemberParamsOverrides, DeclareCtMerkleMemberPayloadOverrides,
+    DeclareCtMerkleMemberSuccessReturnOverrides, ResolveCtMerkleTreeCompressionParamsOverrides,
+    build_admit_ct_merkle_secret_input_form_params,
+    build_admit_ct_merkle_secret_output_form_params,
+    build_admit_ct_merkle_single_use_input_form_params,
+    build_admit_ct_merkle_verification_secret_form_params,
+    build_ct_merkle_admitted_single_use_form, build_ct_merkle_declaration,
+    build_ct_merkle_declaration_constructor_params, build_declare_ct_merkle_member_deps,
+    build_declare_ct_merkle_member_params, build_declare_ct_merkle_member_payload,
+    build_declare_ct_merkle_member_success_return, build_resolve_ct_merkle_tree_compression_params,
+    mock_declare_ct_merkle_member,
+};
+
+impl CtMerkleDeclaration {
+    /// Assembles the canonical `CT-MERKLE-512-4K-V1` [`HashingMemberDeclarationConstructorParams`] with complete
+    /// Option C1 capability `BTreeSet`s and protocol-fixed `CT_MERKLE_MAX_*` capacity ceilings.
+    #[must_use]
+    pub fn canonical_member_declaration_params() -> HashingMemberDeclarationConstructorParams {
+        HashingMemberDeclarationConstructorParams {
+            identifier: CT_MERKLE_MEMBER_IDENTIFIER,
+            commitment_scheme_id: CT_MERKLE_COMMITMENT_SCHEME_ID,
+            security_tier: CT_MERKLE_SECURITY_TIER,
+            accepted_object_roles: BTreeSet::from(MerkleObjectRole::ALL),
+            accepted_disclosure_modes: BTreeSet::from(PlaintextRootDisclosureMode::ALL),
+            accepted_codec_kinds: BTreeSet::from(MerkleCodecKind::ALL),
+            accepted_byte_input_roles: BTreeSet::from(HashingByteInputRole::ALL),
+            accepted_customization_modes: BTreeSet::from(HashingCustomizationMode::ALL),
+            cross_slot_relations: BTreeSet::from(HashingCrossSlotRelation::ALL),
+            max_public_input_bytes: CT_MERKLE_MAX_PUBLIC_INPUT_BYTES,
+            max_secret_input_bytes: CT_MERKLE_MAX_SECRET_INPUT_BYTES,
+            max_single_use_input_bytes: CT_MERKLE_MAX_SINGLE_USE_INPUT_BYTES,
+            max_verified_slice_bytes: CT_MERKLE_MAX_VERIFIED_SLICE_BYTES,
+            max_domain_tag_bytes: CT_MERKLE_MAX_DOMAIN_TAG_BYTES,
+            max_xof_output_bytes: CT_MERKLE_MAX_XOF_OUTPUT_BYTES,
+            max_secret_xof_output_bytes: CT_MERKLE_MAX_SECRET_XOF_OUTPUT_BYTES,
+        }
+    }
+
+    /// Delegates family-level validation to [`HashingMemberDeclaration::try_new`] and enforces protocol-fixed
+    /// `CT-MERKLE-512-4K-V1` identity, commitment scheme, Category 5 tier, complete Option C1 capability sets, and
+    /// `CT_MERKLE_MAX_*` capacity ceilings.
+    pub fn try_new(
+        params: CtMerkleDeclarationConstructorParams,
+    ) -> CtMerkleDeclarationTryNewReturn {
+        let member_declaration =
+            HashingMemberDeclaration::try_new(params.member_declaration_params)
+                .map_err(CtMerkleDeclarationError::HashingDeclaration)?;
+
+        if member_declaration.identifier() != CT_MERKLE_MEMBER_IDENTIFIER {
+            return Err(CtMerkleDeclarationError::MemberIdentifierMismatch {
+                expected: CT_MERKLE_MEMBER_IDENTIFIER,
+                actual: member_declaration.identifier(),
+            });
+        }
+        if let Some(settings) = params.admitted_settings
+            && settings.member_identifier() != CT_MERKLE_MEMBER_IDENTIFIER
+        {
+            return Err(CtMerkleDeclarationError::MemberIdentifierMismatch {
+                expected: CT_MERKLE_MEMBER_IDENTIFIER,
+                actual: settings.member_identifier(),
+            });
+        }
+        if member_declaration.commitment_scheme_id() != CT_MERKLE_COMMITMENT_SCHEME_ID {
+            return Err(CtMerkleDeclarationError::CommitmentSchemeMismatch {
+                expected: CT_MERKLE_COMMITMENT_SCHEME_ID,
+                actual: member_declaration.commitment_scheme_id(),
+            });
+        }
+        if member_declaration.security_tier() != CT_MERKLE_SECURITY_TIER {
+            return Err(CtMerkleDeclarationError::SecurityTierMismatch {
+                expected: CT_MERKLE_SECURITY_TIER,
+                actual: member_declaration.security_tier(),
+            });
+        }
+
+        for (field, expected_count, actual_count, is_complete) in [
+            (
+                HashingDeclarationSetField::ObjectRoles,
+                MerkleObjectRole::ALL.len(),
+                member_declaration.accepted_object_roles().len(),
+                *member_declaration.accepted_object_roles()
+                    == BTreeSet::from(MerkleObjectRole::ALL),
+            ),
+            (
+                HashingDeclarationSetField::DisclosureModes,
+                PlaintextRootDisclosureMode::ALL.len(),
+                member_declaration.accepted_disclosure_modes().len(),
+                *member_declaration.accepted_disclosure_modes()
+                    == BTreeSet::from(PlaintextRootDisclosureMode::ALL),
+            ),
+            (
+                HashingDeclarationSetField::CodecKinds,
+                MerkleCodecKind::ALL.len(),
+                member_declaration.accepted_codec_kinds().len(),
+                *member_declaration.accepted_codec_kinds() == BTreeSet::from(MerkleCodecKind::ALL),
+            ),
+            (
+                HashingDeclarationSetField::ByteInputRoles,
+                HashingByteInputRole::ALL.len(),
+                member_declaration.accepted_byte_input_roles().len(),
+                *member_declaration.accepted_byte_input_roles()
+                    == BTreeSet::from(HashingByteInputRole::ALL),
+            ),
+            (
+                HashingDeclarationSetField::CustomizationModes,
+                HashingCustomizationMode::ALL.len(),
+                member_declaration.accepted_customization_modes().len(),
+                *member_declaration.accepted_customization_modes()
+                    == BTreeSet::from(HashingCustomizationMode::ALL),
+            ),
+            (
+                HashingDeclarationSetField::CrossSlotRelations,
+                HashingCrossSlotRelation::ALL.len(),
+                member_declaration.cross_slot_relations().len(),
+                *member_declaration.cross_slot_relations()
+                    == BTreeSet::from(HashingCrossSlotRelation::ALL),
+            ),
+        ] {
+            if !is_complete {
+                return Err(CtMerkleDeclarationError::IncompleteCapabilitySet {
+                    field,
+                    expected_count,
+                    actual_count,
+                });
+            }
+        }
+
+        for (field, expected_bytes, actual_bytes) in [
+            (
+                HashingBoundedField::MaxPublicInputBytes,
+                CT_MERKLE_MAX_PUBLIC_INPUT_BYTES,
+                member_declaration.max_public_input_bytes(),
+            ),
+            (
+                HashingBoundedField::MaxSecretInputBytes,
+                CT_MERKLE_MAX_SECRET_INPUT_BYTES,
+                member_declaration.max_secret_input_bytes(),
+            ),
+            (
+                HashingBoundedField::MaxSingleUseInputBytes,
+                CT_MERKLE_MAX_SINGLE_USE_INPUT_BYTES,
+                member_declaration.max_single_use_input_bytes(),
+            ),
+            (
+                HashingBoundedField::MaxVerifiedSliceBytes,
+                CT_MERKLE_MAX_VERIFIED_SLICE_BYTES,
+                member_declaration.max_verified_slice_bytes(),
+            ),
+            (
+                HashingBoundedField::MaxDomainTagBytes,
+                CT_MERKLE_MAX_DOMAIN_TAG_BYTES,
+                member_declaration.max_domain_tag_bytes(),
+            ),
+            (
+                HashingBoundedField::MaxXofOutputBytes,
+                CT_MERKLE_MAX_XOF_OUTPUT_BYTES,
+                member_declaration.max_xof_output_bytes(),
+            ),
+            (
+                HashingBoundedField::MaxSecretXofOutputBytes,
+                CT_MERKLE_MAX_SECRET_XOF_OUTPUT_BYTES,
+                member_declaration.max_secret_xof_output_bytes(),
+            ),
+        ] {
+            if actual_bytes != expected_bytes {
+                return Err(CtMerkleDeclarationError::CapacityCeilingMismatch {
+                    field,
+                    expected_bytes,
+                    actual_bytes,
+                });
+            }
+        }
+
+        Ok(Self {
+            member_declaration,
+            admitted_settings: params.admitted_settings,
+            verification_secret_form: SecretFormDescriptor::VerificationSecret {
+                declared_byte_length: CT_MERKLE_VERIFICATION_SECRET_BYTES,
+            },
+        })
+    }
+
+    /// Borrows the validated family-level [`HashingMemberDeclaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &HashingMemberDeclaration {
+        &self.member_declaration
+    }
+
+    /// Consumes this declaration and returns the validated [`HashingMemberDeclaration`].
+    #[must_use]
+    pub fn into_member_declaration(self) -> HashingMemberDeclaration {
+        self.member_declaration
+    }
+
+    /// Returns the optional validated [`CtMerkleSettings`] token bound to this declaration.
+    #[must_use]
+    pub const fn admitted_settings(&self) -> Option<CtMerkleSettings> {
+        self.admitted_settings
+    }
+
+    /// Returns the fixed `32`-byte `MemoryOnly` [`SecretFormDescriptor::VerificationSecret`] descriptor.
+    #[must_use]
+    pub const fn verification_secret_form(&self) -> SecretFormDescriptor {
+        self.verification_secret_form
+    }
+}
+
+/// Seals and returns the static `CT-MERKLE-512-4K-V1` [`CtMerkleDeclaration`] for
+/// [`crate::settings::CT_MERKLE_MEMBER_IDENTIFIER`], optionally binding a validated [`CtMerkleSettings`] token.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-02, CR-11, BRANCH-DECLARE-MEMBER-SUCCESS, BRANCH-DECLARE-MEMBER-IDENTIFIER-MISMATCH
+/// // Contract: declare_ct_merkle_member seals canonical CT-MERKLE-512-4K-V1 declarations for HashingIdentifier::CtMerkle (with or without admitted_settings) and refuses mismatched member identifiers.
+/// // Arrange: fieldless DeclareCtMerkleMemberDeps, CtMerkle and Blake3Bao params, unbound payload, and validated CtMerkleSettings payload.
+/// // Act: invoke declare_ct_merkle_member across unbound, settings-bound, and mismatched-identifier inputs.
+/// // Assert: CtMerkle calls return canonical PostQuantumCategory5 declarations preserving admitted_settings, and Blake3Bao returns MemberIdentifierMismatch.
+/// use concrete_hashing_ct_merkle::declaration::{
+///     CT_MERKLE_COMMITMENT_SCHEME_ID, CT_MERKLE_SECURITY_TIER, CtMerkleDeclarationError,
+///     DeclareCtMerkleMemberDeps, DeclareCtMerkleMemberParams, DeclareCtMerkleMemberPayload,
+///     declare_ct_merkle_member,
+/// };
+/// use concrete_hashing_ct_merkle::settings::{
+///     CT_MERKLE_MEMBER_IDENTIFIER, CtMerkleSettings, CtMerkleSettingsConstructorParams,
+/// };
+/// use hashing_port::declaration::HashingIdentifier;
+///
+/// // Arrange
+/// let deps = DeclareCtMerkleMemberDeps {};
+/// let ct_params = DeclareCtMerkleMemberParams {
+///     member_identifier: CT_MERKLE_MEMBER_IDENTIFIER,
+/// };
+/// let wrong_params = DeclareCtMerkleMemberParams {
+///     member_identifier: HashingIdentifier::Blake3Bao,
+/// };
+/// let settings = CtMerkleSettings::try_new(CtMerkleSettingsConstructorParams {
+///     raw_settings: serde_json::json!({}),
+/// })
+/// .expect("empty JSON object is valid CtMerkleSettings");
+///
+/// // Act
+/// let unbound = declare_ct_merkle_member(
+///     &deps,
+///     ct_params,
+///     DeclareCtMerkleMemberPayload {
+///         admitted_settings: None,
+///     },
+/// )?;
+/// let bound = declare_ct_merkle_member(
+///     &deps,
+///     ct_params,
+///     DeclareCtMerkleMemberPayload {
+///         admitted_settings: Some(settings),
+///     },
+/// )?;
+/// let mismatch = declare_ct_merkle_member(
+///     &deps,
+///     wrong_params,
+///     DeclareCtMerkleMemberPayload {
+///         admitted_settings: None,
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     unbound.declaration.member_declaration().commitment_scheme_id(),
+///     CT_MERKLE_COMMITMENT_SCHEME_ID
+/// );
+/// assert_eq!(
+///     bound.declaration.member_declaration().security_tier(),
+///     CT_MERKLE_SECURITY_TIER
+/// );
+/// assert_eq!(unbound.declaration.admitted_settings(), None);
+/// assert_eq!(bound.declaration.admitted_settings(), Some(settings));
+/// assert_eq!(
+///     mismatch,
+///     Err(CtMerkleDeclarationError::MemberIdentifierMismatch {
+///         expected: HashingIdentifier::CtMerkle,
+///         actual: HashingIdentifier::Blake3Bao,
+///     })
+/// );
+/// # Ok::<(), CtMerkleDeclarationError>(())
+/// ```
+pub fn declare_ct_merkle_member(
+    deps: &DeclareCtMerkleMemberDeps,
+    params: DeclareCtMerkleMemberParams,
+    payload: DeclareCtMerkleMemberPayload,
+) -> DeclareCtMerkleMemberReturn {
+    let _deps = deps;
+    let span = tracing::info_span!(
+        "declare_ct_merkle_member",
+        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+    );
+    let _entered = span.enter();
+
+    if params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER {
+        tracing::warn!(
+            expected_member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+            actual_member = params.member_identifier.name(),
+            "refused CT-Merkle member declaration due to member identifier mismatch"
+        );
+        return Err(CtMerkleDeclarationError::MemberIdentifierMismatch {
+            expected: CT_MERKLE_MEMBER_IDENTIFIER,
+            actual: params.member_identifier,
+        });
+    }
+
+    let settings_bound = payload.admitted_settings.is_some();
+    let declaration = match CtMerkleDeclaration::try_new(CtMerkleDeclarationConstructorParams {
+        member_declaration_params: CtMerkleDeclaration::canonical_member_declaration_params(),
+        admitted_settings: payload.admitted_settings,
+    }) {
+        Ok(declaration) => declaration,
+        Err(refusal) => {
+            tracing::warn!(
+                member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+                refusal = %refusal,
+                "refused CT-Merkle member declaration construction"
+            );
+            return Err(refusal);
+        }
+    };
+
+    tracing::info!(
+        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+        scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
+        security_tier = CT_MERKLE_SECURITY_TIER.name(),
+        settings_bound = settings_bound,
+        "declared static CT-MERKLE-512-4K-V1 hashing member"
+    );
+    Ok(DeclareCtMerkleMemberSuccessReturn { declaration })
+}

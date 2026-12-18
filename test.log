@@ -1,139 +1,54 @@
-   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-transport-port-call\packages\transport-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 34s
-     Running unittests src\lib.rs (.agent\worktrees\impl-transport-port-call\target\debug\deps\transport_port-c58b753c267f2cb5.exe)
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ct-merkle-declaration\target\debug\deps\concrete_hashing_ct_merkle-e4cfb806c5d6b85b.exe)
 
-running 97 tests
-test acceptance::test::provenance_token_refuses_zero_lineage_id_and_admits_nonzero_lineages ... ok
-test acceptance::test::closed_acceptance_identifiers_refuse_unknown_spellings_and_unmapped_wire_codes ... ok
-test acceptance::test::closed_acceptance_identifiers_project_spellings_and_nonzero_wire_codes_and_round_trip ... ok
-test call::test_contract_identifiers::contract_identifiers_admit_known_spellings_and_wire_codes_and_refuse_unknowns ... ok
-test acceptance::test_refusal_fmt::composition_refusal_formats_secret_free_diagnostics_and_exposes_no_nested_source ... ok
-test declaration::test::closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_stage_plan_params_disallowed_by_holder_scope ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_unsupported_saga_execution_scopes ... ok
-test acceptance::test_slots_and_provenance::accept_transport_composition_refuses_missing_unexpected_and_empty_input_slots ... ok
-test call::test::transport_call_deps_debug_renders_only_canonical_member_identifiers ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes ... ok
-test declaration::test::dialing_operation_kind_narrow_partitions_translation_and_dialing_operations ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_stage_plan_params_not_accepted_by_member_declaration ... ok
-test acceptance::test_scope_and_capabilities::accept_transport_composition_refuses_envelope_and_object_target_form_mismatches ... ok
-test acceptance::test_slots_and_provenance::accept_transport_composition_refuses_slot_form_and_coverage_mismatches ... ok
-test acceptance::test_provenance_and_admitted::accept_transport_composition_refuses_provenance_shape_presence_and_relation_violations ... ok
-test acceptance::test_provenance_and_admitted::accept_transport_composition_admits_pre_fold_and_receipt_compositions_across_all_operations ... ok
-test call::test_contract_identifiers::contract_identifiers_and_records_project_metadata_and_canonical_order ... ok
-test declaration::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
-test call::test_contract_identifiers::contract_violation_formats_secret_free_diagnostics_and_preserves_cause_downcasting ... ok
-test call::test_producer_contract::run_transport_producer_contract_refuses_invalid_preconditions ... ok
-test acceptance::test::closed_sets_provenance_bundles_and_acceptance_records_order_deterministically ... ok
-test declaration::test_declaration_and_error::holder_scope_refuses_empty_unfiltered_or_inconsistent_sets_and_enforces_non_widening_authority ... ok
-test declaration::test_declaration_and_error::holder_scope_from_admitted_constructs_translation_and_dialing_scopes_infallibly ... ok
-test declaration::test_declaration_and_error::stage_plan_params_from_operation_plan_maps_translation_and_dialing_plans_infallibly ... ok
-test declaration::test_declaration_and_error::stage_plan_params_refuse_invalid_peer_dial_policies_and_project_deterministic_forms ... ok
-test call::test_call_refusals::call_transport_propagates_port_error_and_opaque_member_source_unchanged ... ok
-test call::test_call_refusals::call_transport_refuses_unselected_identifier_without_port_invocation ... ok
-test call::test_call_refusals::call_transport_refuses_emitted_output_envelope_form_mismatch ... ok
-test declaration::test_declaration_and_error::transport_declaration_enforces_cohesive_operations_complete_slot_relations_and_capability_sets ... ok
-test declaration::test_declaration_and_error::transport_declaration_from_admitted_constructs_cohesive_bogon_filtered_declaration_infallibly ... ok
-test declaration::test_forms_and_order::output_form_descriptors_project_input_slot_and_stage_plan_field_inheritance ... ok
-test declaration::test_forms_and_order::form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_combinations ... ok
-test declaration::test_error::transport_declaration_error_formats_secret_free_diagnostics_and_exposes_delegated_sources ... ok
-test declaration::test_batches_and_translation::transport_locator_translation_product_enforces_form_decode_and_target_identity_binding ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_admits_ciphertext_sidecar_and_root_scoped_targets_and_projects_views ... ok
-test call::test_call_refusals::transport_call_params_orders_canonically_and_aligns_default_builders ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_refuses_mismatched_receipt_form_and_identity_kind ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_refuses_extents_above_u64_ceiling_and_oversized_piece_widths ... ok
-test declaration::test_envelopes_and_outputs::piece_acquisition_envelope_refuses_mismatched_form_unfiltered_policy_and_invalid_locator_sets ... ok
-test error::test::closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions ... ok
-test declaration::test_acquisition_and_seeding::piece_acquisition_envelope_enforces_resumable_selection_candidate_peer_deduplication_and_valid_projection ... ok
-test error::test::closed_identifiers_refuse_unknown_spellings_and_wire_codes_with_owning_domain ... ok
-test error::test::object_error_scope_projects_object_kind_locator_scope_root_and_optional_identities ... ok
-test error::test::network_operation_kind_and_disposition_subsets_narrow_and_widen_infallibly ... ok
-test error::test::transport_disposition_classifies_resumable_pre_effect_state ... ok
-test error::test_narrowings::distinct_input_envelope_forms_compare_and_try_new_partition_identical_and_distinct_forms ... ok
-test error::test::receipt_form_mismatch_projects_boundary_and_implied_operation_kind ... ok
-test error::test_narrowings::distinct_output_envelope_forms_compare_and_try_new_partition_identical_and_distinct_forms ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piece_index ... ok
-test error::test_narrowings::distinct_input_fingerprints_compare_and_try_new_partition_identical_and_distinct_fingerprints ... ok
-test declaration::test_targets_and_pieces::swarm_object_target_propagates_malformed_identity_merkle_root_and_geometry_product_refusals ... ok
-test error::test_narrowings::resumable_window_progress_from_initial_geometry_constructs_empty_and_non_empty_zero_verified_windows ... ok
-test error::test_narrowings::resumable_window_progress_from_window_state_constructs_complete_empty_and_non_empty_windows ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_empty_and_oversized_slice_vectors ... ok
-test declaration::test_forms_and_order::closed_sets_order_strictly_ascending_across_all_arrays_and_parameterized_types ... ok
-test error::test_narrowings::resumable_window_progress_from_window_state_constructs_incomplete_windows_across_zero_and_nonzero_verified_counts ... ok
-test error::test_error_fmt::transport_error_and_validation_error_format_secret_free_diagnostics_and_expose_error_sources ... ok
-test error::test_narrowings_and_constructors::transport_error_from_member_source_constructs_infallibly_and_preserves_opaque_downcast ... ok
-test error::test_progress_and_refusal::resumable_window_progress_constructs_and_inspects_complete_and_incomplete_windows ... ok
-test error::test_progress_and_refusal::refusal_detail_projects_implied_operation_kind_and_idempotency_key ... ok
-test error::test_narrowings_and_constructors::transport_error_infallible_refusal_constructors_match_validated_try_new_outcomes ... ok
-test error::test_closed_set_order::closed_sets_order_strictly_ascending_across_all_and_parameterized_variants ... ok
-test error::test_progress_and_refusal::refusal_detail_projects_default_dispositions_and_admitted_dispositions ... ok
-test error::test_progress_and_refusal::resumable_window_progress_refuses_verified_exceeding_total_and_invalid_cursors ... ok
-test error::test_transport_error::transport_error_member_source_constructs_inspects_and_downcasts_opaque_member_error ... ok
-test error::test_transport_error::transport_error_outer_equality_omits_opaque_member_payload_and_compares_outer_and_refusal_fields ... ok
-test error::test_transport_error::transport_error_refusal_detail_backfills_implied_context_and_inspects_all_accessors ... ok
-test call::test_call_refusals::call_transport_refuses_input_envelope_form_mismatch_ahead_of_port_invocation ... ok
-test declaration::test_pieces::verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagreements ... ok
-test error::test_transport_error::transport_error_try_new_refuses_incompatible_disposition_and_conflicting_outer_context ... ok
-test error::test_transport_error::transport_error_try_new_refuses_contradictory_refusal_detail_invariants ... ok
-test port::test::default_port_builders_align_expected_input_form_with_acquisition_envelope ... ok
-test declaration::test_pieces::verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice_payloads ... ok
-test port::test_invariants::port_rejects_corrupted_piece_failing_streaming_merkle_verification_before_storage ... ok
-test port::test_resumable::port_preserves_opaque_member_source_error_for_shared_reference_downcasting ... ok
-test port::test::call_future_borrows_receiver_across_pending_await_and_cancels_cleanly_on_drop ... ok
-test port::test_invariants::port_surfaces_holder_scope_and_pre_decode_receipt_refusals_as_resumable_value_refusals ... ok
-test port::test_resumable::port_reports_resumable_window_interruption_and_recovers_remaining_missing_pieces ... ok
-test port::test::port_builders_apply_explicit_overrides_and_preserve_total_order_on_params ... ok
-test port::test::polymorphic_handle_aliases_dispatch_send_futures_across_borrowed_owned_and_shared_ports ... ok
-test declaration::test_outputs_and_fingerprint::verified_seed_staging_output_and_family_output_enforce_progress_invariants_and_receipt_delegation ... ok
-test declaration::test_acquisition_and_seeding::object_seeding_envelope_refuses_invalid_inputs_and_admits_resumed_verified_batches ... ok
-test call::test_call_dispatch::call_transport_dispatches_all_cohesive_operations_inside_structured_span ... ok
-test declaration::test_outputs_and_fingerprint::verified_piece_acquisition_output_enforces_receipt_bounds_and_request_selection_matching ... ok
-test port::test_invariants::cohesive_port_executes_all_transport_operation_kinds_and_isolates_header_sidecar_targets ... ok
-test declaration::test_envelopes_and_outputs::root_to_locator_translation_envelope_enforces_form_outboard_complete_pieces_and_relay_hints ... ok
-test declaration::test_outputs_and_fingerprint::unified_transfer_envelope_validates_form_delegates_receipts_and_computes_secret_safe_fingerprints ... ok
-test declaration::test_batches_and_translation::verified_piece_batch_payload_enforces_empty_object_root_leaf_and_non_empty_batch_partitioning ... ok
-test call::test_call_dispatch::call_transport_refuses_emitted_output_conformance_and_request_binding_violations ... ok
-test declaration::test_form_conformance::persisted_regression_fixtures_and_shrinking_malformed_generators_fail_receipt_and_request_checks ... ok
-test call::test_producer_contract::run_transport_producer_contract_surfaces_acceptance_fixture_dispatch_and_output_violations ... ok
-test call::test_consumer_contract::run_transport_consumer_contract_refuses_preconditions_accepted_failures_and_bad_fingerprints ... ok
-test call::test_consumer_contract::run_transport_consumer_contract_detects_accepted_invalid_payloads_and_wrong_dispositions ... ok
-test call::test_consumer_contract::run_transport_consumer_contract_verifies_accepted_bounds_refusals_and_secret_fingerprints ... ok
-test declaration::test_form_conformance::multi_sample_seeded_form_builders_and_relational_outputs_pass_receipt_and_request_conformance ... ok
-test call::test_producer_contract::run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding ... ok
+running 30 tests
+test declaration::test::closed_identifiers_admit_every_known_canonical_name_via_method_and_try_from ... ok
+test declaration::test::closed_identifiers_refuse_unknown_spellings_with_typed_category_error ... ok
+test declaration::test_admissions_and_declare::declare_ct_merkle_member_refuses_mismatched_member_identifier ... ok
+test declaration::test_admissions_and_declare::admit_secret_output_form_refuses_non_category5_tiers_and_all_five_merkle_tree_operations ... ok
+test declaration::test_admissions_and_declare::admit_secret_output_form_enforces_exact_64_byte_digest_and_1_to_262144_byte_xof_bounds ... ok
+test declaration::test_admissions_and_declare::ct_merkle_declaration_error_formats_secret_free_diagnostics_and_exposes_source_strictly_on_family_error ... ok
+test declaration::test_declaration::ct_merkle_declaration_try_new_propagates_family_level_hashing_declaration_refusals ... ok
+test declaration::test_admissions_and_declare::declare_ct_merkle_member_and_function_mock_seal_canonical_declaration_with_or_without_settings ... ok
+test declaration::test_declaration::ct_merkle_declaration_try_new_refuses_member_identifier_scheme_and_security_tier_mismatches ... ok
+test declaration::test_declaration::ct_merkle_declaration_canonical_params_try_new_and_accessors_seal_protocol_fixed_metadata ... ok
+test declaration::test_tree_and_slot_admissions::admit_single_use_input_form_projects_scope_and_payload_kind_within_bounds_and_refuses_outside_bounds ... ok
+test declaration::test::closed_set_identifiers_and_ordered_values_expose_canonical_spellings_projections_and_strict_order ... ok
+test declaration::test_tree_and_slot_admissions::admit_secret_input_form_enforces_1_to_65536_byte_bounds_and_refuses_outside_bounds ... ok
+test declaration::test_tree_and_slot_admissions::admit_verification_secret_form_admits_32_byte_memory_only_verification_secret_and_refuses_other_forms ... ok
+test declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_mismatched_capacity_ceilings_across_all_seven_fields ... ok
+test declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_incomplete_capability_sets_across_all_six_fields ... ok
+test declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_maps_plaintext_disclosure_modes_and_non_plaintext_roles ... ok
+test declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_refuses_missing_plaintext_and_unexpected_non_plaintext_disclosures ... ok
+test settings::test::non_object_json_kind_admits_every_canonical_name_via_method_and_try_from ... ok
+test settings::test::non_object_json_kind_all_has_distinct_canonical_spellings_and_strictly_ascending_order ... ok
+test settings::test::non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error ... ok
+test settings::test::settings_try_new_admits_empty_object_and_seals_ct_merkle_member_identifier ... ok
+test settings::test::settings_try_new_refuses_every_non_object_json_kind_without_healing_or_retaining_payload ... ok
+test settings::test_admit_and_refusal::admit_settings_admits_empty_object_and_matches_function_pointer_signature ... ok
+test settings::test_admit_and_refusal::admit_settings_refuses_every_non_object_payload_with_secret_free_refusal ... ok
+test settings::test_admit_and_refusal::admit_settings_refuses_mismatched_member_identifier_ahead_of_payload_inspection ... ok
+test settings::test_admit_and_refusal::configuration_refusal_reports_ct_merkle_member_identifier_and_renders_secret_free_display ... ok
+test settings::test::settings_try_new_refuses_extra_keys_with_order_invariant_bounded_keys_and_drops_secret_values ... ok
+test settings::test_admit_and_refusal::admit_settings_refuses_extra_configuration_keys_with_bounded_sorted_key_set ... ok
+test settings::test_admit_and_refusal::persisted_regressions_and_malformed_proptest_generator_always_refuse_without_healing ... ok
 
-test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.08s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
-   Doc-tests transport_port
+   Doc-tests concrete_hashing_ct_merkle
 
-running 27 tests
-test packages\transport-port\src\call\interface_contract.rs - call::interface_contract::TransportContractPhase (line 38) ... ok
-test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportPieceCoverageMode (line 48) ... ok
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportPeerDialPolicy (line 257) ... ok
-test packages\transport-port\src\call\interface.rs - call::interface::TransportCallDeps (line 21) ... ok
-test packages\transport-port\src\error\interface.rs - error::interface::TransportError (line 439) ... ok
-test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportAcceptedComposition (line 246) ... ok
-test packages\transport-port\src\error\interface.rs - error::interface::TransportDisposition (line 60) ... ok
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectKind (line 77) ... ok
-test packages\transport-port\src\declaration\interface_products.rs - declaration::interface_products::SwarmObjectTarget (line 81) ... ok
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportDialingOperationKind (line 331) ... ok
-test packages\transport-port\src\declaration\plan_and_error.rs - declaration::plan_and_error::TransportDeclaration::try_new (line 405) ... ok
-test packages\transport-port\src\declaration\interface.rs - declaration::interface::TransportObjectTargetForm (line 446) ... ok
-test packages\transport-port\src\acceptance\interface.rs - acceptance::interface::TransportProvenanceToken (line 100) ... ok
-test packages\transport-port\src\error\interface.rs - error::interface::TransportResumableWindowProgress (line 232) ... ok
-test packages\transport-port\src\call\interface.rs - call::interface::TransportCallParams (line 200) ... ok
-test packages\transport-port\src\declaration\mock_proptest_samples.rs - declaration::mock_proptest_samples::build_transport_transfer_envelope_form_samples (line 187) ... ok
-test packages\transport-port\src\error\narrowings.rs - error::narrowings::TransportResumableWindowProgress::from_initial_geometry (line 220) ... ok
-test packages\transport-port\src\error\narrowings_and_constructors.rs - error::narrowings_and_constructors::TransportError::piece_merkle_verification_refusal (line 209) ... ok
-test packages\transport-port\src\error\narrowings.rs - error::narrowings::TransportResumableWindowProgress::from_window_state (line 292) ... ok
-test packages\transport-port\src\error\narrowings.rs - error::narrowings::DistinctInputEnvelopeForms::compare (line 23) ... ok
-test packages\transport-port\src\error\narrowings_and_constructors.rs - error::narrowings_and_constructors::TransportError::from_member_source (line 22) ... ok
-test packages\transport-port\src\port\interface.rs - port::interface::TransportPortPayload (line 24) ... ok
-test packages\transport-port\src\declaration\interface_declaration.rs - declaration::interface_declaration::AdmittedTransportStagePlanParams (line 43) ... ok
-test packages\transport-port\src\error\narrowings_and_constructors.rs - error::narrowings_and_constructors::TransportError::replayed_failure (line 368) ... ok
-test packages\transport-port\src\error\subset_projections.rs - error::subset_projections::TransportNetworkOperationKind::narrow (line 240) ... ok
-test packages\transport-port\src\port\interface.rs - port::interface::ITransportPort (line 319) ... ok
-test packages\transport-port\src\declaration\mock_regressions.rs - declaration::mock_regressions::malformed_transport_transfer_envelope_regression_fixtures (line 71) ... ok
+running 9 tests
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleSpongeMode (line 183) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettingsConfigurationRefusal (line 144) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleNonObjectJsonKind (line 20) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclarationError (line 399) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettings (line 101) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\mod.rs - settings::admit_ct_merkle_settings (line 312) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclaration (line 252) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\mod.rs - declaration::declare_ct_merkle_member (line 425) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleTreeCompressionMode (line 124) ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 22.18s; merged doctests compilation took 21.87s
+all doctests ran in 199.96s; merged doctests compilation took 199.76s
