@@ -51,4 +51,4 @@
   >   - Add `SliceLeafGeometryMismatch` and `SliceBoundaryWitnessLengthMismatch` to `CtMerkleError` under `CtMerkleFailureCategory::VerifiedSlice` so `concrete-hashing-ct-merkle/tree_engine` has exact typed `CtMerkleError` refusals for direct `MerkleVerifiedSliceView` leaf-interval and boundary-witness checks ahead of sponge leaf hashing.
 
 - **Blocks:** `packages/protocol-products/src/merkle_commitment`, `packages/hashing-port/src/call`, `packages/transport-port/src/declaration`, `packages/transport-port/src/call`, `packages/seed-host-port/src/declaration`, `packages/concrete-hashing-ct-merkle/src/tree_engine`, `packages/concrete-hashing-ct-merkle/src/concrete`
-- **Status:** `open`
+- **Status:** `released`

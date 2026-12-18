@@ -28,4 +28,4 @@
   >        - Completes all four `StorageConsumerContractCheck` variants with non-secret multi-input attachments on positive/bound/CAS-conflict mutating transaction legs, empty attachments on `ReadSnapshot` positive/bound legs, and `StorageDisposition::ValueRefusal` with intact single-use move recovery on secret-bearing transaction attachments (`secret_form().is_some()`) and non-empty `ReadSnapshot` attachments.
 
 - **Blocks:** `packages/storage-port/src/call`, `packages/storage-port/src/port_substitute`
-- **Status:** `open`
+- **Status:** `released`
