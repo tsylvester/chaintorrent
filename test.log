@@ -1,16 +1,120 @@
-   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-mlwe_envelope_pop\packages\lattice-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.99s
-   Doc-tests lattice_capability
+   Compiling proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-proof-port-sub\packages\proof-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 24s
+     Running unittests src\lib.rs (.agent\worktrees\gen-proof-port-sub\target\debug\deps\proof_port-c5b05b0a0c6f52c4.exe)
 
-running 7 tests
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlwePackedComponent (line 197) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlwePopRegistrationContext (line 428) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweEnvelopeParameterSet (line 279) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweParameterPreset (line 146) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweSecurityCategory (line 96) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface_error.rs - mlwe_envelope_pop::interface_error::MlweEnvelopePopError (line 22) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface_containers.rs - mlwe_envelope_pop::interface_containers::MlweEnvelopePopEngine (line 277) ... ok
+running 90 tests
+test call::test::call_params_error_context_populates_all_four_stage_fields ... ok
+test acceptance::test_fmt_order_and_proptest::composition_refusal_display_and_error_source_render_secret_free_diagnostics_across_all_variants ... ok
+test acceptance::test_declaration_and_public_slots::accept_refuses_incompatible_stage_plan_and_entitlement_holder_grant_with_intact_declaration_source ... ok
+test acceptance::test::accept_verify_admits_stateless_verification_across_all_three_chaining_modes ... ok
+test acceptance::test_operation_slots::accept_refuses_missing_required_operation_slots_in_closed_input_slot_order ... ok
+test acceptance::test::accept_alternative_d_conjunctive_prove_mint_and_prove_transfer_enforces_shared_t3_and_transfer_secret ... ok
+test acceptance::test_operation_slots::accept_refuses_non_recipient_pairwise_envelope_algebras_ahead_of_form_equality ... ok
+test acceptance::test_declaration_and_public_slots::accept_refuses_public_slot_form_mismatches_in_declared_precedence_order ... ok
+test acceptance::test_operation_slots::accept_refuses_unexpected_forbidden_slots_across_product_forms_and_wrapper_descriptors ... ok
+test acceptance::test::accept_unchained_lnp22_prove_mint_and_prove_transfer_admits_without_author_secret ... ok
+test acceptance::test::accept_chained_schnorr_prove_mint_and_prove_transfer_admits_classical_evm_stages ... ok
+test acceptance::test_companions_and_projections::accepted_forms_projections_and_expected_companion_roundtrip_without_payload_bytes ... ok
+test acceptance::test_slot_forms_and_wrappers::accept_refuses_out_of_bounds_and_mismatched_wrapper_custody_descriptors ... ok
+test acceptance::test_slot_forms_and_wrappers::accept_refuses_operation_slot_product_form_mismatches ... ok
+test acceptance::test_companions_and_projections::accept_refuses_companion_kem_envelope_chain_verifier_and_suite_collaborator_mismatches ... ok
+test call::test::closed_sets_and_contract_parameter_records_order_deterministically_in_btreeset ... ok
+test acceptance::test_fmt_order_and_proptest::owned_acceptance_records_obey_canonical_derived_ord_and_btreeset_ordering ... ok
+test call::test::call_and_contract_deps_format_secret_free_ordered_debug_placeholders ... ok
+test call::test_post_dispatch_and_faults::contract_and_fault_closed_sets_map_to_distinct_canonical_snake_case_spellings ... ok
+test call::test_post_dispatch_and_faults::producer_and_consumer_contract_errors_format_secret_free_diagnostics_and_delegate_source ... ok
+test declaration::test::delivery_proof_identifier_projects_algebra_constructions_collaborators_and_transfer_secrets ... ok
+test declaration::test::closed_declaration_identifiers_round_trip_names_and_wire_codes_and_refuse_unknowns ... ok
+test declaration::test_declarations::canonical_member_declarations_project_getters_form_membership_intervals_and_wrapper_descriptors ... ok
+test declaration::test_declarations::member_declaration_try_new_refuses_soundness_algebra_empty_set_construction_and_collaborator_violations ... ok
+test declaration::test_errors::declaration_error_display_and_source_cover_all_twenty_one_variants_and_thread_safety ... ok
+test call::test_payload_and_reference_port::call_payload_and_case_render_form_descriptors_without_exposing_secret_bytes ... ok
+test declaration::test_posture_and_soundness::lnp22_qrom_soundness_profile_enforces_unit_relaxation_four_rounds_512_bits_and_zero_outer_repetition ... ok
+test declaration::test_resolution_and_errors::resolve_slot_profile_refuses_unadmitted_forms_chain_pq_on_classical_entitlement_grant_and_purpose_mismatches ... ok
+test error::test::dispositions_project_distinct_canonical_snake_case_spellings ... ok
+test error::test::closed_dispositions_order_strictly_across_all_and_btreeset ... ok
+test declaration::test_resolution_and_errors::resolve_slot_profile_resolves_unchained_chained_conjunctive_and_verify_profiles_and_output_projections ... ok
+test error::test::error_context_none_sets_every_optional_stage_field_to_none ... ok
+test declaration::test_posture_and_soundness::delivery_proof_operation_kind_gates_purposes_and_projects_execution_posture ... ok
+test error::test::parameterized_slot_forms_and_optional_records_order_deterministically ... ok
+test declaration::test_ordering::closed_set_identifiers_and_ordered_declaration_records_obey_canonical_ord ... ok
+test error::test::post_custody_dispositions_report_zero_single_use_inputs_and_active_or_settled_effect ... ok
+test error::test::pre_effect_dispositions_preserve_single_use_inputs_and_report_zero_effect ... ok
+test error::test::refusal_detail_display_renders_secret_free_closed_identifiers_and_outcome_metadata ... ok
+test error::test::slot_form_descriptors_project_kind_names_and_secret_free_display_summaries ... ok
+test call::test_telemetry_mint::call_delivery_proof_releases_span_across_pending_await_and_emits_prove_mint_ok_telemetry ... ok
+test error::test_error::error_new_replayed_and_claimed_refusals_yield_zero_single_use_wrappers ... ok
+test error::test_error::family_refusal_cause_borrows_detail_and_reports_no_opaque_member_source ... ok
+test error::test_error::opaque_member_cause_exposes_std_error_source_and_typed_downcasting ... ok
+test error::test_error::error_new_post_custody_member_source_binds_empty_unconsumed_inputs ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_none_reports_empty_and_all_none_descriptors ... ok
+test error::test_unconsumed_inputs::populated_unconsumed_inputs_project_slot_form_descriptors_without_consuming_wrappers ... ok
+test call::test_telemetry_errors::call_delivery_proof_emits_secret_free_warn_telemetry_on_member_errors_and_post_dispatch_refusals ... ok
+test call::test_call_outcomes::call_delivery_proof_verify_succeeds_and_returns_canonical_verified_binding ... ok
+test call::test::call_payload_projects_operation_input_forms_and_unconsumed_descriptors ... ok
+test call::test_telemetry_outcomes::call_delivery_proof_emits_secret_free_info_telemetry_on_prove_transfer_and_verify_ok ... ok
+test port::test::addressing_forms_for_purpose_maps_every_delivery_purpose_to_exact_interval_slot_forms ... ok
+test call::test_telemetry_outcomes::call_delivery_proof_emits_secret_free_warn_telemetry_on_pre_dispatch_refusals ... ok
+test call::test_call_outcomes::call_delivery_proof_prove_transfer_succeeds_across_unchained_conjunctive_and_chained_members ... ok
+test port::test::closed_descriptor_context_and_params_records_order_deterministically_in_btreeset ... ok
+test call::test_call_outcomes::call_delivery_proof_prove_mint_succeeds_for_mint_and_replacement_stages ... ok
+test port::test::operation_params_report_expected_operation_and_detect_operation_mismatches ... ok
+test error::test_error_diagnostics_and_equality::error_debug_and_display_render_secret_free_diagnostics_for_member_and_refusal_causes ... ok
+test port::test_bindings_and_outputs::operation_outputs_project_descriptors_and_detect_output_form_matches_and_mismatches ... ok
+test error::test_error_diagnostics_and_equality::outer_error_equality_matches_across_distinct_opaque_sources_and_identical_refusal_details ... ok
+test call::test_post_dispatch_and_faults::call_delivery_proof_refuses_non_conforming_emitted_outputs_receipts_and_bindings_fail_closed ... ok
+test call::test_generators_and_contracts::producer_contract_runner_surfaces_typed_errors_across_all_violation_arms ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_emit_form_descriptors_without_secret_bytes ... ok
+test call::test_call_dispatch::call_delivery_proof_refuses_unregistered_and_mismatched_declaration_members_with_recovery ... ok
+test call::test_payload_and_reference_port::call_payload_and_case_test_equality_compares_params_context_and_secret_wrappers ... ok
+test port::test_bindings_and_outputs::verified_delivery_binding_from_statement_view_unpacks_all_chained_schnorr_transfer_variants ... ok
+test port::test_input_form_sets::verify_delivery_containers_project_proof_descriptor_with_zero_secret_or_single_use_slots ... ok
+test call::test_call_dispatch::call_delivery_proof_refuses_envelope_operation_mismatches_before_port_dispatch ... ok
+test error::test_error_diagnostics_and_equality::outer_error_equality_detects_disposition_context_descriptor_cause_arm_and_detail_mismatches ... ok
+test port::test_bindings_and_outputs::verified_delivery_binding_from_statement_view_unpacks_all_unchained_and_mint_variants ... ok
+test call::test::call_payload_into_unconsumed_inputs_recovers_single_use_wrappers_and_empties_verify ... ok
+test error::test_error::error_new_pre_effect_member_source_preserves_opaque_source_and_unconsumed_inputs ... ok
+test port::test_bindings_and_outputs::verified_delivery_binding_from_statement_view_unpacks_conjunctive_alternative_d_mint_and_transfer ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_ct_eq_matches_identical_bundles_and_rejects_presence_form_or_secret_differences ... ok
+test port::test_inputs_and_recovery::verify_stage_containers_and_port_refusal_return_empty_unconsumed_inputs ... ok
+test call::test_call_dispatch::call_delivery_proof_maps_pre_dispatch_form_refusals_and_recovers_single_use_inputs ... ok
+test error::test_error::error_new_pre_effect_family_refusals_map_dispositions_details_and_unconsumed_inputs ... ok
+test port::test_input_form_sets::prove_mint_input_payload_and_envelope_project_mint_form_set_and_unconsumed_descriptors ... ok
+test call::test_call_member_errors::call_delivery_proof_propagates_member_errors_with_opaque_source_and_recovery_fidelity ... ok
+test port::test_diagnostics_and_equality::debug_and_display_render_closed_form_descriptors_without_secret_or_product_encoding_bytes ... ok
+test port::test_input_form_sets::prove_transfer_containers_project_unchained_and_author_secret_chained_form_sets ... ok
+test call::test_payload_and_reference_port::reference_port_enforces_canonical_cross_slot_decode_and_injects_all_fault_modes ... ok
+test port::test_inputs_and_recovery::prove_stage_containers_and_port_refusals_recover_single_use_witness_and_wrap_coins_intact ... ok
+test port::test_diagnostics_and_equality::secret_bearing_inputs_payloads_and_envelopes_compare_form_and_secret_content_under_test_cfg ... ok
+test declaration::test_proptest::seeded_stage_plan_strategies_resolve_valid_slot_profiles_across_all_members ... ok
+test acceptance::test_fmt_order_and_proptest::seeded_admitted_acceptance_case_strategies_pass_accept_delivery_proof_forms_across_all_members ... ok
+test call::test_consumer_contract::consumer_contract_runner_surfaces_typed_errors_across_all_violation_arms ... ok
+test call::test_generators_and_contracts::proptest_valid_call_case_generators_succeed_across_all_seven_members ... ok
+test call::test_generators_and_contracts::proptest_malformed_call_case_generators_refuse_with_value_refusal_and_recovery ... ok
+test call::test_generators_and_contracts::producer_contract_runner_succeeds_across_all_seven_members_with_regression_replay ... ok
+test call::test_consumer_contract_success::consumer_contract_runner_succeeds_across_all_seven_members_with_regression_replay ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.57s
+test result: ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
 
-all doctests ran in 21.64s; merged doctests compilation took 20.94s
+   Doc-tests proof_port
+
+running 15 tests
+test packages\proof-port\src\acceptance\interface.rs - acceptance::interface::DeliveryProofAcceptedForms (line 97) ... ok
+test packages\proof-port\src\call\interface.rs - call::interface::DeliveryProofCallDeps (line 55) ... ok
+test packages\proof-port\src\port\interface.rs - port::interface::DeliveryProofAddressingForms (line 26) ... ok
+test packages\proof-port\src\port\interface.rs - port::interface::ProveMintParams (line 111) ... ok
+test packages\proof-port\src\error\interface.rs - error::interface::DeliveryProofError (line 307) ... ok
+test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofOperationKind (line 192) ... ok
+test packages\proof-port\src\call\interface_payload_and_aliases.rs - call::interface_payload_and_aliases::DeliveryProofCallPayload (line 30) ... ok
+test packages\proof-port\src\error\interface.rs - error::interface::DeliveryProofDisposition (line 35) ... ok
+test packages\proof-port\src\declaration\interface.rs - declaration::interface::Lnp22QromSoundnessProfile (line 52) ... ok
+test packages\proof-port\src\declaration\interface_error.rs - declaration::interface_error::DeliveryProofDeclarationError (line 21) ... ok
+test packages\proof-port\src\declaration\interface.rs - declaration::interface::DeliveryProofIdentifier (line 136) ... ok
+test packages\proof-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::DeliveryProofMemberDeclaration (line 301) ... ok
+test packages\proof-port\src\port\interface_outputs_and_port.rs - port::interface_outputs_and_port::IDeliveryProofPort (line 166) ... ok
+test packages\proof-port\src\acceptance\interface_error.rs - acceptance::interface_error::DeliveryProofCompositionRefusal (line 36) ... ok
+test packages\proof-port\src\error\interface.rs - error::interface::DeliveryProofSlotFormDescriptor (line 86) ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+all doctests ran in 29.05s; merged doctests compilation took 28.80s
