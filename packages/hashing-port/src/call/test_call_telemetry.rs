@@ -52,7 +52,7 @@ use super::{
 /// Covers: CR-02, CR-11, BRANCH-CALL-UNSELECTED-MEMBER
 /// Contract: call_hashing emits a structured tracing::warn! event inside "hashing_port.call" carrying duration_micros, disposition "value_refusal", cause_kind "refusal_detail", refusal_detail "unselected_identifier", refused_member_id "blake3_bao", unconsumed_single_use_count 1, and zero cause_member_id or secret leakage when the requested member is absent or mismatched.
 /// Arrange: empty HashingCallDeps, StageExecution StageIdempotencyKey (0x12 correlation_id, 0x34 stage_identity_digest), Blake3Bao DigestBytes64 call carrying single-use secret "UNSELECTED_SU_SECRET", and CallTelemetrySubscriber.
-/// Act: invoke call_hashing inside tracing::subscriber::with_default.
+/// Act: invoke call_hashing inside CallTelemetrySubscriber::capture.
 /// Assert: returns whole-equal ValueRefusal UnselectedIdentifier { Blake3Bao } error recovering the unconsumed SingleUseWrapper by move, and emits one "hashing_port.call" INFO span and one child WARN event with exact unselected_identifier metadata and zero leaked secret bytes.
 #[test]
 fn call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_count() {
@@ -143,10 +143,9 @@ fn call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_co
     );
 
     // Act
-    let err = tracing::subscriber::with_default(subscriber.clone(), || {
-        call_hashing(&deps, params, payload)
-    })
-    .expect_err("unselected member must fail");
+    let err = subscriber
+        .capture(|| call_hashing(&deps, params, payload))
+        .expect_err("unselected member must fail");
 
     // Assert
     assert_eq!(err, expected_err);
@@ -318,18 +317,18 @@ fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals()
     let env_sub = CallTelemetrySubscriber::new();
 
     // Act
-    let slot_err = tracing::subscriber::with_default(slot_sub.clone(), || {
-        call_hashing(
-            &deps,
-            build_hashing_call_params(Default::default()),
-            slot_payload,
-        )
-    })
-    .expect_err("slot receipt refusal must fail");
-    let env_err = tracing::subscriber::with_default(env_sub.clone(), || {
-        call_hashing(&deps, env_params, env_payload)
-    })
-    .expect_err("envelope receipt refusal must fail");
+    let slot_err = slot_sub
+        .capture(|| {
+            call_hashing(
+                &deps,
+                build_hashing_call_params(Default::default()),
+                slot_payload,
+            )
+        })
+        .expect_err("slot receipt refusal must fail");
+    let env_err = env_sub
+        .capture(|| call_hashing(&deps, env_params, env_payload))
+        .expect_err("envelope receipt refusal must fail");
 
     // Assert
     assert_eq!(slot_err, expected_slot_err);
@@ -494,28 +493,30 @@ fn call_hashing_emits_warn_event_in_span_on_resume_by_key_member_error_and_fail_
     let sub_b = CallTelemetrySubscriber::new();
 
     // Act
-    let err_a = tracing::subscriber::with_default(sub_a.clone(), || {
-        call_hashing(
-            &conforming_deps,
-            params.clone(),
-            build_hashing_port_payload(HashingPortPayloadOverrides {
-                idempotency_key: None,
-                envelope: Some(HashingInvocationEnvelope::ResumeByKey),
-            }),
-        )
-    })
-    .expect_err("conforming ResumeByKey must fail");
-    let err_b = tracing::subscriber::with_default(sub_b.clone(), || {
-        call_hashing(
-            &rogue_deps,
-            params,
-            build_hashing_port_payload(HashingPortPayloadOverrides {
-                idempotency_key: None,
-                envelope: Some(HashingInvocationEnvelope::ResumeByKey),
-            }),
-        )
-    })
-    .expect_err("rogue ResumeByKey Ok output must fail closed");
+    let err_a = sub_a
+        .capture(|| {
+            call_hashing(
+                &conforming_deps,
+                params.clone(),
+                build_hashing_port_payload(HashingPortPayloadOverrides {
+                    idempotency_key: None,
+                    envelope: Some(HashingInvocationEnvelope::ResumeByKey),
+                }),
+            )
+        })
+        .expect_err("conforming ResumeByKey must fail");
+    let err_b = sub_b
+        .capture(|| {
+            call_hashing(
+                &rogue_deps,
+                params,
+                build_hashing_port_payload(HashingPortPayloadOverrides {
+                    idempotency_key: None,
+                    envelope: Some(HashingInvocationEnvelope::ResumeByKey),
+                }),
+            )
+        })
+        .expect_err("rogue ResumeByKey Ok output must fail closed");
 
     // Assert
     assert_eq!(err_a, expected_conforming_err);

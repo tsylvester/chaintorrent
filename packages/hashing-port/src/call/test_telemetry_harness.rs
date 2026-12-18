@@ -5,11 +5,125 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 
+use protocol_products::merkle_commitment::{MerkleCodecKind, MerkleRootForm};
 use tracing::field::{Field, Visit};
+use tracing::level_filters::LevelFilter;
 use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Level, Metadata, Subscriber};
+use tracing::subscriber::Interest;
+use tracing::{Dispatch, Event, Level, Metadata, Subscriber};
+
+use crate::declaration::{
+    HashingIdentifier, HashingOutputOverrides, HashingStagePlanParams, build_hashing_output,
+};
+use crate::port::{SharedHashingPort, build_hashing_port_payload};
+
+use super::test_call_dispatch::FixedOutcomePort;
+use super::{
+    HashingCallDepsOverrides, HashingCallParamsOverrides, build_hashing_call_deps,
+    build_hashing_call_member, build_hashing_call_params, call_hashing,
+};
+
+struct IdleInterestSubscriber;
+
+impl Subscriber for IdleInterestSubscriber {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::sometimes()
+    }
+
+    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
+        false
+    }
+
+    fn max_level_hint(&self) -> Option<LevelFilter> {
+        Some(LevelFilter::TRACE)
+    }
+
+    fn new_span(&self, _span: &Attributes<'_>) -> Id {
+        Id::from_u64(1)
+    }
+
+    fn record(&self, _span: &Id, _values: &Record<'_>) {}
+
+    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
+
+    fn event(&self, _event: &Event<'_>) {}
+
+    fn enter(&self, _span: &Id) {}
+
+    fn exit(&self, _span: &Id) {}
+}
+
+fn ensure_telemetry_dispatch_anchor() {
+    static TELEMETRY_ANCHOR: OnceLock<Dispatch> = OnceLock::new();
+    let _ = TELEMETRY_ANCHOR.get_or_init(|| {
+        let dispatch = Dispatch::new(IdleInterestSubscriber);
+        let _ = tracing::dispatcher::set_global_default(dispatch.clone());
+        let ok_port: SharedHashingPort = Arc::new(FixedOutcomePort {
+            output: Some(build_hashing_output(HashingOutputOverrides::default())),
+            member_identifier: HashingIdentifier::CtMerkle,
+            error_code: 0,
+        });
+        let ok_deps = build_hashing_call_deps(HashingCallDepsOverrides {
+            members: Some(BTreeMap::from([(
+                HashingIdentifier::CtMerkle,
+                build_hashing_call_member(ok_port, Default::default()),
+            )])),
+        });
+        let empty_deps = build_hashing_call_deps(Default::default());
+        let warmup_params = build_hashing_call_params(HashingCallParamsOverrides {
+            identifier: Some(HashingIdentifier::CtMerkle),
+            plan_params: Some(HashingStagePlanParams::CommitMerkle {
+                target_root_form: MerkleRootForm::PlaintextPublic {
+                    codec_kind: MerkleCodecKind::FieldFrame,
+                },
+                emit_outboard: false,
+            }),
+        });
+        let mut warmed_up = false;
+        for attempt in 0_u16..512_u16 {
+            let probe = CallTelemetrySubscriber::new_unanchored();
+            let (span_count, info_count, warn_count) =
+                tracing::subscriber::with_default(Arc::clone(&probe), || {
+                    tracing::callsite::rebuild_interest_cache();
+                    let ok_res = call_hashing(
+                        &ok_deps,
+                        warmup_params.clone(),
+                        build_hashing_port_payload(Default::default()),
+                    );
+                    assert!(ok_res.is_ok(), "warmup ok_deps call must succeed");
+                    let err_res = call_hashing(
+                        &empty_deps,
+                        warmup_params.clone(),
+                        build_hashing_port_payload(Default::default()),
+                    );
+                    assert!(err_res.is_err(), "warmup empty_deps call must fail");
+                    let spans_len = probe.spans.lock().expect("spans mutex not poisoned").len();
+                    let events = probe.events.lock().expect("events mutex not poisoned");
+                    let infos = events.iter().filter(|ev| ev.level == Level::INFO).count();
+                    let warns = events.iter().filter(|ev| ev.level == Level::WARN).count();
+                    (spans_len, infos, warns)
+                });
+            if span_count == 2 && info_count == 1 && warn_count == 1 {
+                warmed_up = true;
+                break;
+            }
+            if attempt < 64_u16 {
+                std::thread::yield_now();
+            } else {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+        tracing::callsite::rebuild_interest_cache();
+        assert!(
+            warmed_up,
+            "hashing_port.call tracing callsites must complete registration warmup"
+        );
+        dispatch
+    });
+}
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct FieldVisitor {
@@ -59,12 +173,25 @@ pub(super) struct CallTelemetrySubscriber {
 }
 
 impl CallTelemetrySubscriber {
-    pub(super) fn new() -> Arc<Self> {
+    fn new_unanchored() -> Arc<Self> {
         Arc::new(Self {
             next_id: AtomicU64::new(1),
             spans: Mutex::new(BTreeMap::new()),
             active_stack: Mutex::new(Vec::new()),
             events: Mutex::new(Vec::new()),
+        })
+    }
+
+    pub(super) fn new() -> Arc<Self> {
+        ensure_telemetry_dispatch_anchor();
+        Self::new_unanchored()
+    }
+
+    pub(super) fn capture<T>(self: &Arc<Self>, operation: impl FnOnce() -> T) -> T {
+        ensure_telemetry_dispatch_anchor();
+        tracing::subscriber::with_default(Arc::clone(self), || {
+            tracing::callsite::rebuild_interest_cache();
+            operation()
         })
     }
 
@@ -122,8 +249,16 @@ pub(super) struct ExpectedSpanFields<'a> {
 }
 
 impl Subscriber for CallTelemetrySubscriber {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::sometimes()
+    }
+
     fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
         true
+    }
+
+    fn max_level_hint(&self) -> Option<LevelFilter> {
+        Some(LevelFilter::TRACE)
     }
 
     fn new_span(&self, span: &Attributes<'_>) -> Id {
