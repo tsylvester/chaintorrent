@@ -1,2 +1,2 @@
-    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-filesystem-port-port\packages\filesystem-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.92s
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-idempotency-store-port\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.93s
