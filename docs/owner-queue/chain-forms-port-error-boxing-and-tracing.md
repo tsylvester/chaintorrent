@@ -37,5 +37,5 @@
   > - **Coupled revision set:** **No** (`Coupled:` line: none).
 
 - **Blocks:** `packages/chain-forms-port/src/error` (`chain-forms-port/error`), `packages/chain-forms-port/src/port` (`chain-forms-port/port`), and `packages/chain-forms-port/src/call` (`chain-forms-port/call`)
-- **Status:** `open`
-- **Resolution:** awaiting owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** released by owner; awaiting `correction` -> `validate` -> `documentation` commit.

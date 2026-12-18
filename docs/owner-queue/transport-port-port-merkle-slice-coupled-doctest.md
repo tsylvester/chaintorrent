@@ -8,4 +8,5 @@
   > - **Proposed planning update:** Amend `packages/transport-port/src/port/mod.rs` to version `SW-01` -> `SW-01@v2` (`SW-06` unchanged) and join the coupled revision set (`Coupled:` line across `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `seed_host_port::declaration`, and `seed_host_port::call`, using backtick code spans without intra-doc link brackets, updating the `Coupled:` line on the other six coupled `mod.rs` files in `.agent/worktrees/corr-apply-merkle-slice-witness` to include `` `transport_port::port` ``) before `revise` runs on the coupled set.
 
 - **Blocks:** `packages/transport-port/src/port`, `packages/protocol-products/src/merkle_commitment`, `packages/hashing-port/src/call`, `packages/transport-port/src/declaration`, `packages/transport-port/src/call`, `packages/seed-host-port/src/declaration`, `packages/seed-host-port/src/call`
-- **Status:** `open`
+- **Status:** `released`
+- **Resolution:** released by owner; awaiting `correction` -> `validate` -> `documentation` commit.

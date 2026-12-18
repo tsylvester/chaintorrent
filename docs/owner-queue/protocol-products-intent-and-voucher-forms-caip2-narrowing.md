@@ -38,4 +38,5 @@
   >   - Reuse `Eip155Caip2ChainId`, `ChainPqCaip2ChainId`, and `Caip2ChainIdNarrowing` (`Caip2ChainId::into_narrowing`) from `[`protocol_products::intent_and_voucher_forms`]` in place of local `BaseCaip2ChainId`, `ChainPqCaip2ChainId`, and `Caip2ChainIdChainNarrowing`.
 
 - **Blocks:** `packages/protocol-products/src/intent_and_voucher_forms`, `packages/chain-port/src/declaration`
-- **Status:** `open`
+- **Status:** `released`
+- **Resolution:** released by owner; awaiting `correction` -> `validate` -> `documentation` commit.
