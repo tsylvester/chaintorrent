@@ -1,31 +1,13 @@
-   Compiling concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ct-merkle-settings\packages\concrete-hashing-ct-merkle)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.20s
-     Running unittests src\lib.rs (.agent\worktrees\impl-ct-merkle-settings\target\debug\deps\concrete_hashing_ct_merkle-e4cfb806c5d6b85b.exe)
-
-running 12 tests
-test settings::test::non_object_json_kind_admits_every_canonical_name_via_method_and_try_from ... ok
-test settings::test::settings_try_new_admits_empty_object_and_seals_ct_merkle_member_identifier ... ok
-test settings::test::non_object_json_kind_all_has_distinct_canonical_spellings_and_strictly_ascending_order ... ok
-test settings::test::non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error ... ok
-test settings::test_admit_and_refusal::admit_settings_admits_empty_object_and_matches_function_pointer_signature ... ok
-test settings::test::settings_try_new_refuses_every_non_object_json_kind_without_healing_or_retaining_payload ... ok
-test settings::test_admit_and_refusal::admit_settings_refuses_every_non_object_payload_with_secret_free_refusal ... ok
-test settings::test_admit_and_refusal::admit_settings_refuses_mismatched_member_identifier_ahead_of_payload_inspection ... ok
-test settings::test_admit_and_refusal::configuration_refusal_reports_ct_merkle_member_identifier_and_renders_secret_free_display ... ok
-test settings::test_admit_and_refusal::admit_settings_refuses_extra_configuration_keys_with_bounded_sorted_key_set ... ok
-test settings::test::settings_try_new_refuses_extra_keys_with_order_invariant_bounded_keys_and_drops_secret_values ... ok
-test settings::test_admit_and_refusal::persisted_regressions_and_malformed_proptest_generator_always_refuse_without_healing ... ok
-
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
-
-   Doc-tests concrete_hashing_ct_merkle
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s
+   Doc-tests lattice_capability
 
 running 4 tests
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettingsConfigurationRefusal (line 144) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettings (line 101) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\mod.rs - settings::admit_ct_merkle_settings (line 312) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleNonObjectJsonKind (line 20) ... ok
+test packages\lattice-capability\src\c12_mp_kem\interface.rs - c12_mp_kem::interface::C12MpPresetProfile (line 136) ... ok
+test packages\lattice-capability\src\c12_mp_kem\interface.rs - c12_mp_kem::interface::C12MpSecurityCategory (line 89) ... ok
+test packages\lattice-capability\src\c12_mp_kem\interface_error.rs - c12_mp_kem::interface_error::C12MpKemError (line 23) ... ok
+test packages\lattice-capability\src\c12_mp_kem\interface_ops.rs - c12_mp_kem::interface_ops::C12MpKemEngine (line 63) has been running for over 60 seconds
+test packages\lattice-capability\src\c12_mp_kem\interface_ops.rs - c12_mp_kem::interface_ops::C12MpKemEngine (line 63) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 127.69s
 
-all doctests ran in 1.80s; merged doctests compilation took 1.70s
+all doctests ran in 143.99s; merged doctests compilation took 16.12s

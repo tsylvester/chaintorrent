@@ -45,13 +45,15 @@
 //!   - `C12MpComponentKind` (`MatrixA`, `TargetSyndromeU`, `PublicHintZPub`, `IssuanceTrapdoorT0`, `CredentialERest`, `CosetPerturbationR`, `CapsuleC0Base`, `CapsuleC0Hint`, `CapsuleCA`, `CapsuleCU`, `EncapsulatedKey`, spellings `"matrix_a"`..=`"encapsulated_key"`, tags `1_u8..=11_u8`, admission return `C12MpComponentKindTryFromNameReturn`) typing all component byte-length, bit-width, header, and zero-material refusals without holding closed-set names as text.
 //! - Validated descriptors, public parameter/capsule bundles, and zeroize-on-drop secret credential/witness/key value objects:
 //!   - `C12MpCapsuleCompression` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, constructed exclusively via `C12MpCapsuleCompression::try_new(params: C12MpCapsuleCompressionConstructorParams) -> C12MpCapsuleCompressionTryNewReturn`, exposing `c0_base_bits(&self) -> u32`, `c0_hint_bits(&self) -> u32`, `cu_bits(&self) -> u32`, `packed_c_a_byte_length(&self) -> usize`, and `packed_c_u_byte_length(&self) -> usize`) and `C12MpInvariantBounds` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, constructed exclusively via `C12MpInvariantBounds::try_new(params: C12MpInvariantBoundsConstructorParams) -> C12MpInvariantBoundsTryNewReturn`, exposing `max_a_head_linf`, `max_credential_linf`, `max_credential_l2_squared`, `max_b1_l2_squared`, `max_phi1_l2_squared`, `max_phi2_l2_squared`, `max_w_perp_l2_squared`, and `max_coset_r_linf`).
-//!   - `C12MpParameterDescriptor` (`Clone`, `Debug`, `PartialEq`, `Eq`, constructed exclusively via `C12MpParameterDescriptor::try_new(params: C12MpParameterDescriptorConstructorParams) -> C12MpParameterDescriptorTryNewReturn`, enforcing `CyclotomicDegree::Primary256`, `module_rank` in `3..=63`, lattice-backed `CredentialForm` matching `C12MpSecurityCategory`, `Mp12TrapdoorCapability` smoothing/perturbation width inequalities, `2 * reissue_width == sale_width` under `ErasedRzLinearHint`, `max_a_head_linf <= (p - 1) / 2`, and packed byte lengths within `MIN_C12_MP_*_BYTES..=MAX_C12_MP_*_BYTES` of [`protocol_products::credential_forms`] and [`protocol_products::capsule_and_key_forms`]).
+//!   - `C12MpParameterDescriptor` (`Clone`, `Debug`, `PartialEq`, `Eq`, constructed exclusively via `C12MpParameterDescriptor::try_new(params: C12MpParameterDescriptorConstructorParams) -> C12MpParameterDescriptorTryNewReturn`, enforcing `CyclotomicDegree::Primary256`, `module_rank` in `3..=63`, lattice-backed `CredentialForm` matching `C12MpSecurityCategory`, `Mp12TrapdoorCapability` smoothing/perturbation width inequalities, `2 * reissue_width == sale_width` under `ErasedRzLinearHint`, `max_a_head_linf <= (p - 1) / 2`, and packed byte lengths within `MIN_C12_MP_*_BYTES..=MAX_C12_MP_*_BYTES` of [`protocol_products::credential_forms`] and [`protocol_products::capsule_and_key_forms`]):
+//!     Exposes its validated parameter accessors (including `credential_form`, `identity_scope`, `hint_kind`, and `invariant_bounds`) alongside precomputed read-only projection getters `credential_secret_pack_bound`, `coset_perturbation_pack_bound`, `packed_matrix_a_byte_length`, `packed_syndrome_u_byte_length`, `packed_credential_e_rest_byte_length`, `packed_coset_r_byte_length`, and `packed_trapdoor_t0_byte_length`.
 //!   - `C12MpPublicHint` (`Clone`, `Debug`, `PartialEq`, `Eq`, enumerating `ErasedRz(Mp12ErasedRzHintBundle)` and `PlantedBezout(Mp12PlantedBezoutHintBundle)` with zero `R_Z` or `z_{rand}` retention, exposing `kind(&self) -> Mp12HintColumnKind`, `as_hint_bundle_ref(&self) -> Mp12HintBundleRef<'_>`, and `a1_columns(&self) -> &[Vec<RingPolynomial>]`).
 //!   - `PackedC12MpPublicParameters` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, `{ matrix_a_bytes, target_syndrome_u_bytes, public_hint_z_pub_bytes }`) and `C12MpPublicParameters` (`Clone`, `Debug`, `PartialEq`, `Eq`, constructed exclusively via `C12MpPublicParameters::try_new(params: C12MpPublicParametersConstructorParams) -> C12MpPublicParametersTryNewReturn`, exposing `descriptor`, `credential_form`, `identity_scope`, `parity_matrix`, `public_hint`, `target_syndrome_u`, `packed_components`, and `pp_binding_digest`).
 //!   - `C12MpIssuanceSecret` (`!Copy`, `Clone`, private `Mp12TrapdoorSecret` `T_0` scrubbed on `Drop`, constructed exclusively via `C12MpIssuanceSecret::try_new(params: C12MpIssuanceSecretConstructorParams) -> C12MpIssuanceSecretTryNewReturn`, exposing `descriptor`, `credential_form`, `identity_scope`, and `trapdoor`).
-//!   - `C12MpCredential` (`!Copy`, `Clone`, compact `I_ν`-omitted `e_rest = (a_tail, b_1, b_2)` of length `μ - ν` scrubbed on `Drop`, constructed exclusively via `C12MpCredential::try_new(params: C12MpCredentialConstructorParams) -> C12MpCredentialTryNewReturn`, exposing `descriptor`, `e_rest`, `a_tail`, `b1`, and `b2`), `C12MpEvaluatedInvariants` (`ErasedRz { phi1, phi2, b1_l2_squared, phi1_l2_squared, phi2_l2_squared }` or `PlantedBezout { w_perp, w_perp_l2_squared }`, scrubbed on `Drop`), and `C12MpReconstructedCredential` (`!Copy`, `Clone`, full `e = (a_head, a_tail, b_1, b_2) ∈ R^μ` plus `C12MpEvaluatedInvariants` and norms scrubbed on `Drop`, constructed exclusively via `C12MpReconstructedCredential::try_new`).
-//!   - `C12MpMintWitness` (`WitnessOrigin::MintIssuance`, carrying `descriptor` and `credential`) and `C12MpTransferWitness` (`WitnessOrigin::TransferReissue`, carrying `descriptor`, `credential`, and `coset_perturbation_r: SignedPolynomial`), where `C12MpIssuanceSecret`, `C12MpCredential`, `C12MpEvaluatedInvariants`, `C12MpReconstructedCredential`, `C12MpMintWitness`, and `C12MpTransferWitness` all redact secret polynomial coefficients in `Debug`/`Display` and implement `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`.
-//!   - `PackedC12MpCapsule` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, `{ c_a_bytes, c_u_bytes }`) and `C12MpCapsule` (`Clone`, `Debug`, `PartialEq`, `Eq`, `O(1)` supply-independent `(c_a, c_u)` plus canonical non-zero `(c_a_bytes, c_u_bytes)` within `MIN_C12_MP_CAPSULE_*_BYTES..=MAX_C12_MP_CAPSULE_*_BYTES`, constructed exclusively via `C12MpCapsule::try_new(params: C12MpCapsuleConstructorParams) -> C12MpCapsuleTryNewReturn`, exposing `descriptor`, `capsule_form`, `c_a`, `c_u`, and `packed_components`).
+//!   - `C12MpCredential` (`!Copy`, `Clone`, compact `I_ν`-omitted `e_rest = (a_tail, b_1, b_2)` of length `μ - ν` scrubbed on `Drop`, constructed exclusively via `C12MpCredential::try_new(params: C12MpCredentialConstructorParams) -> C12MpCredentialTryNewReturn`, exposing `descriptor`, `e_rest`, `a_tail`, `b1`, and `b2`), `C12MpEvaluatedInvariants` (`ErasedRz { phi1, phi2, b1_l2_squared, phi1_l2_squared, phi2_l2_squared }` or `PlantedBezout { w_perp, w_perp_l2_squared }`, scrubbed on `Drop`, exposing `hint_kind`), and `C12MpReconstructedCredential` (`!Copy`, `Clone`, full `e = (a_head, a_tail, b_1, b_2) ∈ R^μ` plus `C12MpEvaluatedInvariants` and norms scrubbed on `Drop`, constructed exclusively via `C12MpReconstructedCredential::try_new`).
+//!   - `C12MpMintWitness` (`WitnessOrigin::MintIssuance`, constructed via `C12MpMintWitness::try_new(params: C12MpMintWitnessConstructorParams) -> C12MpMintWitnessTryNewReturn` at untrusted boundaries or infallibly from an already-validated `C12MpCredential` via `C12MpMintWitness::from_credential(params: C12MpMintWitnessFromCredentialParams) -> Self`, exposing `origin`, `descriptor`, and `credential`) and `C12MpTransferWitness` (`WitnessOrigin::TransferReissue`, constructed exclusively via `C12MpTransferWitness::try_new(params: C12MpTransferWitnessConstructorParams) -> C12MpTransferWitnessTryNewReturn`, exposing `origin`, `descriptor`, `credential`, and `coset_perturbation_r`):
+//!     `C12MpIssuanceSecret`, `C12MpCredential`, `C12MpEvaluatedInvariants`, `C12MpReconstructedCredential`, `C12MpMintWitness`, and `C12MpTransferWitness` all redact secret polynomial coefficients in `Debug`/`Display` and implement `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`.
+//!   - `PackedC12MpCapsule` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, `{ c_a_bytes, c_u_bytes }`) and `C12MpCapsule` (`Clone`, `Debug`, `PartialEq`, `Eq`, `O(1)` supply-independent `(c_a, c_u)` plus canonical non-zero `(c_a_bytes, c_u_bytes)` within `MIN_C12_MP_CAPSULE_*_BYTES..=MAX_C12_MP_CAPSULE_*_BYTES`, constructed exclusively via `C12MpCapsule::try_new(params: C12MpCapsuleConstructorParams) -> C12MpCapsuleTryNewReturn`, exposing `descriptor`, `capsule_form`, `c_a`, `c_u`, `packed_components`, `c_a_bytes`, and `c_u_bytes`).
 //!   - `C12MpEncapsulatedKey` (`!Copy`, `Clone`, `64`-byte `C12_MP_ENCAPSULATED_KEY_BYTES` `SecretMaterialKind::DerivedKeyMaterial` `SecretWrapper` under `EncapsulatedKeyFormDescriptor`, constructed exclusively via `C12MpEncapsulatedKey::try_new`, exposing `descriptor`, `form_descriptor`, `key_material`, `into_secret_wrapper`, and `into_single_use_wrapper`, rendering form-descriptor metadata alone in `Debug`/`Display`, and implementing `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, `Eq`).
 //! - Cohesive algebraic-capability trait `IC12MpKemCapability: Send + Sync` (implemented by `C12MpKemEngine<R, G, T>` generic over `R: ILatticeRingCapability`, `G: IDiscreteGaussianCapability`, and `T: IMp12TrapdoorCapability`, constructed via `C12MpKemEngine::new(params: C12MpKemEngineConstructorParams<R, G, T>) -> C12MpKemEngine<R, G, T>`) exposing fixed 3-arity methods `(&self, params, payload) -> <Method>Return` with checked integer arithmetic and zero numeric `as` casts:
 //!   - Parameter-set setup, `I_ν` `a_head` reconstruction, credential check, issuance, and `∞`-hop 1D coset reissuance: `setup`, `reconstruct_a_head`, `check_credential`, `issue`, `reissue`, and `reissue_single_use_credential`;
@@ -60,8 +62,12 @@
 //! - Secret-free uniquely owned thread-safe error `C12MpKemError` (`Send + Sync + 'static`, `Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, zero `Arc`/`Rc` handles, zero raw secret bytes, and zero shared prefix or suffix across variants):
 //!   - Local closed-set, descriptor, scope, invariant, and `FO` check variants: `UnknownSecurityCategoryName`, `UnknownPresetProfileName`, `UnknownCapsuleNoiseKindName`, `UnknownReissuePurposeName`, `UnknownComponentKindName`, `Primary256DegreeRequired`, `RankOutOfBounds`, `NonLatticeCredentialForm`, `CategoryCredentialFormMismatch`, `HintKindMismatch`, `ReissueWidthMismatch`, `CapsuleBitWidthOutOfBounds`, `ComponentByteLengthOutOfBounds`, `ZeroComponentMaterial`, `InvariantThresholdInvalid`, `ParameterDescriptorMismatch`, `IdentityScopeMismatch`, `HolderAssistedGrantRefusedForScope`, `SingleUseCoinNotSecret`, `SeedByteLengthOutOfBounds`, `EmptyDomainTag`, `DomainTagExceedsMaximum`, `ContextExceedsMaximum`, `PackedHeaderInvalid`, `PolynomialCountMismatch`, `AHeadInfinityBoundExceeded`, `CredentialSyndromeMismatch`, `CredentialNormBoundExceeded`, `InvariantNormBoundExceeded`, `ReissueInvariantDrift`, and `FoCapsuleCheckFailed`;
 //!   - Intact collaborator variants: `LatticeRing(LatticeRingError)`, `DiscreteGaussian(DiscreteGaussianError)`, `Mp12Trapdoor(Mp12TrapdoorError)`, `CredentialForms(CredentialFormsError)`, `CapsuleAndKeyForms(CapsuleAndKeyFormsError)`, `SecretWrapper(SecretWrapperError)`, and `SingleUseWrapper(SingleUseWrapperError)`;
-//!   - Move-only pre-effect single-use recovery errors: `C12MpSingleUseCoinError` (omitting `Clone` and `Copy`, `Send + Sync + 'static`, exposing `reason(&self) -> &C12MpKemError` and `into_unconsumed_coin(self) -> SingleUseWrapper`) and `C12MpReissueRecoveryError` (omitting `Clone` and `Copy`, `Send + Sync + 'static`, exposing `reason(&self) -> &C12MpKemError` and `into_unconsumed(self) -> RecoveredReissueInputs` carrying `{ single_use_credential: SingleUseWrapper, reissue_coin: SingleUseWrapper }`).
-//! - Behind `#[cfg(any(test, feature = "test-support"))]`, owned-object `<Type>Overrides` (`Default`, hand-implemented without `T: Default` on generic structs), `build_*` builders for every owned struct, value object, params, payload, recovery carrier, and success-return type (handing borrowed references, move-only single-use values where non-defaultable, and generic capability handles ahead of `overrides` in field order), and reusable four-slot algebraic conformance runner `run_c12_mp_kem_conformance` generic over `C: IC12MpKemCapability` (`C12MpKemConformanceReturn = Result<C12MpKemConformanceSuccessReturn, C12MpKemConformanceError>`) over `C12MpKemConformanceDeps<'_, C>`, `C12MpKemConformanceParams`, `C12MpKemConformancePayload`, `C12MpKemConformanceRegressionCase`, and closed `C12MpKemConformanceCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL`, `name`).
+//!   - Move-only pre-effect single-use recovery errors:
+//!     `C12MpSingleUseCoinError` (omitting `Clone` and `Copy`, `Send + Sync + 'static`, constructed infallibly via `C12MpSingleUseCoinError::new(params: C12MpSingleUseCoinErrorConstructorParams) -> Self` over `{ reason: C12MpKemError, unconsumed_coin: SingleUseWrapper }`, exposing `reason(&self) -> &C12MpKemError` and `into_unconsumed_coin(self) -> SingleUseWrapper`);
+//!     `C12MpReissueRecoveryError` (omitting `Clone` and `Copy`, `Send + Sync + 'static`, constructed infallibly via `C12MpReissueRecoveryError::new(params: C12MpReissueRecoveryErrorConstructorParams) -> Self` over `{ reason: C12MpKemError, unconsumed: RecoveredReissueInputs }`, exposing `reason(&self) -> &C12MpKemError` and `into_unconsumed(self) -> RecoveredReissueInputs` carrying `{ single_use_credential: SingleUseWrapper, reissue_coin: SingleUseWrapper }`).
+//! - Behind `#[cfg(any(test, feature = "test-support"))]`, owned-object `<Type>Overrides` (`Default`, hand-implemented without `T: Default` on generic structs) and `build_*` builders for every owned struct, value object, constructor/operation params, payload, recovery carrier/error, and success-return type (handing borrowed references, move-only single-use values where non-defaultable, and generic capability handles ahead of `overrides` in field order),
+//!   including `C12MpMintWitnessFromCredentialParamsOverrides` / `build_c12_mp_mint_witness_from_credential_params`, `RecoveredReissueInputsOverrides` / `build_recovered_reissue_inputs`, `C12MpSingleUseCoinErrorConstructorParamsOverrides` / `build_c12_mp_single_use_coin_error_constructor_params` / `build_c12_mp_single_use_coin_error`, and `C12MpReissueRecoveryErrorConstructorParamsOverrides` / `build_c12_mp_reissue_recovery_error_constructor_params` / `build_c12_mp_reissue_recovery_error`;
+//!   plus reusable four-slot algebraic conformance runner `run_c12_mp_kem_conformance` generic over `C: IC12MpKemCapability` (`C12MpKemConformanceReturn = Result<C12MpKemConformanceSuccessReturn, C12MpKemConformanceError>`) over `C12MpKemConformanceDeps<'_, C>`, `C12MpKemConformanceParams`, `C12MpKemConformancePayload`, `C12MpKemConformanceRegressionCase`, and closed `C12MpKemConformanceCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL`, `name`).
 //!
 //! Branches (`C12MpSecurityCategory`, `C12MpPresetProfile`, `C12MpCapsuleNoiseKind`, `C12MpCapsuleNoiseDistribution`, `C12MpReissuePurpose`, and `C12MpComponentKind` metadata, projections, and boundary admission):
 //! - `BRANCH-CLOSED-IDENTIFIER-METADATA`: Condition: any closed variant of `C12MpSecurityCategory`, `C12MpPresetProfile`, `C12MpCapsuleNoiseKind`, `C12MpCapsuleNoiseDistribution`, `C12MpReissuePurpose`, or `C12MpComponentKind` is queried for `name`, `tag`, `admits_credential_form`, `security_category`, `hint_kind`, `default_credential_form`, `fo_seed_byte_length`, `message_bits_per_coeff`, `kind`, or `commit_mode`.
@@ -259,3 +265,264 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag` on parameterless closed sets) order matching its `ALL` slice or parameterized `GaussianWidth` tuple.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod bounds_and_compression;
+mod capability_impl;
+mod capsule_packing;
+mod check_credential_ops;
+mod component_headers;
+mod component_packing;
+mod cyclotomic_bezout_q30;
+mod descriptors;
+mod error_fmt;
+mod fo_kem;
+mod fo_kem_ops;
+mod identifiers;
+mod interface;
+mod interface_capability;
+mod interface_containers;
+mod interface_error;
+mod interface_ops;
+mod interface_packing;
+mod issue_and_reissue;
+mod presets;
+mod public_bundles;
+mod reconstructed_credential;
+mod reissue_ops;
+mod secret_component_packing;
+mod secret_containers;
+mod secret_witnesses_and_key;
+mod setup_and_check;
+
+pub use interface::{
+    BEZOUT_REISSUE_Q30_SHIFT, C12_MP_FO_SEED_BYTES_1BIT, C12_MP_FO_SEED_BYTES_2BIT,
+    C12_MP_G_FO_DOMAIN, C12_MP_KMAC_CUSTOMIZATION, C12_MP_PP_BINDING_DIGEST_BYTES, C12MpCapsule,
+    C12MpCapsuleCompression, C12MpCapsuleCompressionConstructorParams,
+    C12MpCapsuleCompressionTryNewReturn, C12MpCapsuleConstructorParams,
+    C12MpCapsuleNoiseDistribution, C12MpCapsuleNoiseKind, C12MpCapsuleNoiseKindTryFromNameReturn,
+    C12MpCapsuleTryNewReturn, C12MpComponentKind, C12MpComponentKindTryFromNameReturn,
+    C12MpCredential, C12MpCredentialConstructorParams, C12MpCredentialTryNewReturn,
+    C12MpEncapsulatedKey, C12MpEncapsulatedKeyConstructorParams, C12MpEncapsulatedKeyTryNewReturn,
+    C12MpEvaluatedInvariants, C12MpInvariantBounds, C12MpInvariantBoundsConstructorParams,
+    C12MpInvariantBoundsTryNewReturn, C12MpIssuanceSecret, C12MpIssuanceSecretConstructorParams,
+    C12MpIssuanceSecretTryNewReturn, C12MpKemError, C12MpMintWitness,
+    C12MpMintWitnessConstructorParams, C12MpMintWitnessFromCredentialParams,
+    C12MpMintWitnessTryNewReturn, C12MpParameterDescriptor,
+    C12MpParameterDescriptorConstructorParams, C12MpParameterDescriptorTryNewReturn,
+    C12MpPresetProfile, C12MpPresetProfileTryFromNameReturn, C12MpPublicHint,
+    C12MpPublicParameters, C12MpPublicParametersConstructorParams,
+    C12MpPublicParametersTryNewReturn, C12MpReconstructedCredential,
+    C12MpReconstructedCredentialConstructorParams, C12MpReconstructedCredentialTryNewReturn,
+    C12MpReissuePurpose, C12MpReissuePurposeTryFromNameReturn, C12MpReissueRecoveryError,
+    C12MpReissueRecoveryErrorConstructorParams, C12MpSecurityCategory,
+    C12MpSecurityCategoryTryFromNameReturn, C12MpSingleUseCoinError,
+    C12MpSingleUseCoinErrorConstructorParams, C12MpSingleUseKeyReturn, C12MpTransferWitness,
+    C12MpTransferWitnessConstructorParams, C12MpTransferWitnessTryNewReturn, MAX_C12_MP_RANK,
+    MAX_CAPSULE_CONTEXT_BYTE_LENGTH, MIN_C12_MP_RANK, MIN_CAPSULE_CA_BIT_WIDTH,
+    MIN_CAPSULE_CU_BIT_WIDTH, MIN_COSET_PERTURBATION_PACK_BOUND, MIN_CREDENTIAL_SECRET_PACK_BOUND,
+    PACKED_HINT_ZPUB_MAGIC, PACKED_MATRIX_A_MAGIC, PackedC12MpCapsule, PackedC12MpPublicParameters,
+    RecoveredReissueInputs,
+};
+pub use interface_ops::{
+    C12MpKemEngine, C12MpKemEngineConstructorParams, CheckCapsuleParams, CheckCapsulePayload,
+    CheckCapsuleReturn, CheckCapsuleSuccessReturn, CheckCredentialParams, CheckCredentialPayload,
+    CheckCredentialReturn, CheckCredentialSuccessReturn, DecapsulateC12MpParams,
+    DecapsulateC12MpPayload, DecapsulateC12MpReturn, DecapsulateC12MpSuccessReturn,
+    EncapsulateC12MpParams, EncapsulateC12MpPayload, EncapsulateC12MpReturn,
+    EncapsulateC12MpSuccessReturn, IC12MpKemCapability, InspectSingleUseCredentialERestParams,
+    InspectSingleUseCredentialERestPayload, InspectSingleUseCredentialERestReturn,
+    InspectSingleUseCredentialERestSuccessReturn, InspectSingleUseIssuanceSecretParams,
+    InspectSingleUseIssuanceSecretPayload, InspectSingleUseIssuanceSecretReturn,
+    InspectSingleUseIssuanceSecretSuccessReturn, IssueCredentialParams, IssueCredentialPayload,
+    IssueCredentialReturn, IssueCredentialSuccessReturn, PackCapsuleParams, PackCapsulePayload,
+    PackCapsuleReturn, PackCapsuleSuccessReturn, PackCredentialERestParams,
+    PackCredentialERestPayload, PackCredentialERestReturn, PackCredentialERestSuccessReturn,
+    PackIssuanceSecretParams, PackIssuanceSecretPayload, PackIssuanceSecretReturn,
+    PackIssuanceSecretSuccessReturn, PackMintWitnessParams, PackMintWitnessPayload,
+    PackMintWitnessReturn, PackMintWitnessSuccessReturn, PackPublicParametersParams,
+    PackPublicParametersPayload, PackPublicParametersReturn, PackPublicParametersSuccessReturn,
+    PackSingleUseCredentialERestParams, PackSingleUseCredentialERestPayload,
+    PackSingleUseCredentialERestReturn, PackSingleUseCredentialERestSuccessReturn,
+    PackSingleUseIssuanceSecretParams, PackSingleUseIssuanceSecretPayload,
+    PackSingleUseIssuanceSecretReturn, PackSingleUseIssuanceSecretSuccessReturn,
+    PackTransferWitnessParams, PackTransferWitnessPayload, PackTransferWitnessReturn,
+    PackTransferWitnessSuccessReturn, ReconstructAHeadParams, ReconstructAHeadPayload,
+    ReconstructAHeadReturn, ReconstructAHeadSuccessReturn, ReissueCredentialParams,
+    ReissueCredentialPayload, ReissueCredentialReturn, ReissueCredentialSuccessReturn,
+    ReissueSingleUseCredentialParams, ReissueSingleUseCredentialPayload,
+    ReissueSingleUseCredentialReturn, ReissueSingleUseCredentialSuccessReturn, SetupC12MpParams,
+    SetupC12MpPayload, SetupC12MpReturn, SetupC12MpSuccessReturn, UnpackCapsuleParams,
+    UnpackCapsulePayload, UnpackCapsuleReturn, UnpackCapsuleSuccessReturn,
+    UnpackCredentialERestParams, UnpackCredentialERestPayload, UnpackCredentialERestReturn,
+    UnpackCredentialERestSuccessReturn, UnpackIssuanceSecretParams, UnpackIssuanceSecretPayload,
+    UnpackIssuanceSecretReturn, UnpackIssuanceSecretSuccessReturn, UnpackMintWitnessParams,
+    UnpackMintWitnessPayload, UnpackMintWitnessReturn, UnpackMintWitnessSuccessReturn,
+    UnpackPublicParametersParams, UnpackPublicParametersPayload, UnpackPublicParametersReturn,
+    UnpackPublicParametersSuccessReturn, UnpackTransferWitnessParams, UnpackTransferWitnessPayload,
+    UnpackTransferWitnessReturn, UnpackTransferWitnessSuccessReturn,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_kem_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_kem_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_packing_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_secrets_and_recovery;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_witness_packing_ops;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    C12MpCapsuleCompressionConstructorParamsOverrides, C12MpCapsuleConstructorParamsOverrides,
+    C12MpCredentialConstructorParamsOverrides, C12MpEncapsulatedKeyConstructorParamsOverrides,
+    C12MpInvariantBoundsConstructorParamsOverrides, C12MpIssuanceSecretConstructorParamsOverrides,
+    C12MpKemEngineConstructorParamsOverrides, C12MpMintWitnessConstructorParamsOverrides,
+    C12MpMintWitnessFromCredentialParamsOverrides,
+    C12MpParameterDescriptorConstructorParamsOverrides,
+    C12MpPublicParametersConstructorParamsOverrides,
+    C12MpReconstructedCredentialConstructorParamsOverrides,
+    C12MpReissueRecoveryErrorConstructorParamsOverrides,
+    C12MpSingleUseCoinErrorConstructorParamsOverrides,
+    C12MpTransferWitnessConstructorParamsOverrides, PackedC12MpCapsuleOverrides,
+    PackedC12MpPublicParametersOverrides, RecoveredReissueInputsOverrides, build_c12_mp_capsule,
+    build_c12_mp_capsule_compression, build_c12_mp_capsule_compression_constructor_params,
+    build_c12_mp_capsule_constructor_params, build_c12_mp_credential,
+    build_c12_mp_credential_constructor_params, build_c12_mp_encapsulated_key,
+    build_c12_mp_encapsulated_key_constructor_params, build_c12_mp_invariant_bounds,
+    build_c12_mp_invariant_bounds_constructor_params, build_c12_mp_issuance_secret,
+    build_c12_mp_issuance_secret_constructor_params, build_c12_mp_kem_engine,
+    build_c12_mp_kem_engine_constructor_params, build_c12_mp_mint_witness,
+    build_c12_mp_mint_witness_constructor_params, build_c12_mp_mint_witness_from_credential_params,
+    build_c12_mp_parameter_descriptor, build_c12_mp_parameter_descriptor_constructor_params,
+    build_c12_mp_public_parameters, build_c12_mp_public_parameters_constructor_params,
+    build_c12_mp_reconstructed_credential,
+    build_c12_mp_reconstructed_credential_constructor_params, build_c12_mp_reissue_recovery_error,
+    build_c12_mp_reissue_recovery_error_constructor_params, build_c12_mp_single_use_coin_error,
+    build_c12_mp_single_use_coin_error_constructor_params, build_c12_mp_transfer_witness,
+    build_c12_mp_transfer_witness_constructor_params, build_packed_c12_mp_capsule,
+    build_packed_c12_mp_public_parameters, build_recovered_reissue_inputs,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_conformance::{
+    C12MpKemConformanceCheck, C12MpKemConformanceDeps, C12MpKemConformanceDepsOverrides,
+    C12MpKemConformanceError, C12MpKemConformanceParams, C12MpKemConformanceParamsOverrides,
+    C12MpKemConformancePayload, C12MpKemConformancePayloadOverrides,
+    C12MpKemConformanceRegressionCase, C12MpKemConformanceRegressionCaseOverrides,
+    C12MpKemConformanceReturn, C12MpKemConformanceSuccessReturn,
+    C12MpKemConformanceSuccessReturnOverrides, build_c12_mp_kem_conformance_deps,
+    build_c12_mp_kem_conformance_params, build_c12_mp_kem_conformance_payload,
+    build_c12_mp_kem_conformance_regression_case, build_c12_mp_kem_conformance_success_return,
+    run_c12_mp_kem_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_ops::{
+    CheckCapsuleParamsOverrides, CheckCapsulePayloadOverrides, CheckCapsuleSuccessReturnOverrides,
+    CheckCredentialParamsOverrides, CheckCredentialPayloadOverrides,
+    CheckCredentialSuccessReturnOverrides, DecapsulateC12MpParamsOverrides,
+    DecapsulateC12MpPayloadOverrides, DecapsulateC12MpSuccessReturnOverrides,
+    EncapsulateC12MpParamsOverrides, EncapsulateC12MpPayloadOverrides,
+    EncapsulateC12MpSuccessReturnOverrides, IssueCredentialParamsOverrides,
+    IssueCredentialPayloadOverrides, IssueCredentialSuccessReturnOverrides,
+    ReconstructAHeadParamsOverrides, ReconstructAHeadPayloadOverrides,
+    ReconstructAHeadSuccessReturnOverrides, ReissueCredentialParamsOverrides,
+    ReissueCredentialPayloadOverrides, ReissueCredentialSuccessReturnOverrides,
+    ReissueSingleUseCredentialParamsOverrides, ReissueSingleUseCredentialPayloadOverrides,
+    ReissueSingleUseCredentialSuccessReturnOverrides, SetupC12MpParamsOverrides,
+    SetupC12MpPayloadOverrides, SetupC12MpSuccessReturnOverrides, build_check_capsule_params,
+    build_check_capsule_payload, build_check_capsule_success_return, build_check_credential_params,
+    build_check_credential_payload, build_check_credential_success_return,
+    build_decapsulate_c12_mp_params, build_decapsulate_c12_mp_payload,
+    build_decapsulate_c12_mp_success_return, build_encapsulate_c12_mp_params,
+    build_encapsulate_c12_mp_payload, build_encapsulate_c12_mp_success_return,
+    build_issue_credential_params, build_issue_credential_payload,
+    build_issue_credential_success_return, build_reconstruct_a_head_params,
+    build_reconstruct_a_head_payload, build_reconstruct_a_head_success_return,
+    build_reissue_credential_params, build_reissue_credential_payload,
+    build_reissue_credential_success_return, build_reissue_single_use_credential_params,
+    build_reissue_single_use_credential_payload,
+    build_reissue_single_use_credential_success_return, build_setup_c12_mp_params,
+    build_setup_c12_mp_payload, build_setup_c12_mp_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_packing_ops::{
+    InspectSingleUseCredentialERestParamsOverrides,
+    InspectSingleUseCredentialERestPayloadOverrides,
+    InspectSingleUseCredentialERestSuccessReturnOverrides,
+    InspectSingleUseIssuanceSecretParamsOverrides, InspectSingleUseIssuanceSecretPayloadOverrides,
+    InspectSingleUseIssuanceSecretSuccessReturnOverrides, PackCapsuleParamsOverrides,
+    PackCapsulePayloadOverrides, PackCapsuleSuccessReturnOverrides,
+    PackCredentialERestParamsOverrides, PackCredentialERestPayloadOverrides,
+    PackCredentialERestSuccessReturnOverrides, PackIssuanceSecretParamsOverrides,
+    PackIssuanceSecretPayloadOverrides, PackIssuanceSecretSuccessReturnOverrides,
+    PackMintWitnessParamsOverrides, PackMintWitnessPayloadOverrides,
+    PackMintWitnessSuccessReturnOverrides, PackPublicParametersParamsOverrides,
+    PackPublicParametersPayloadOverrides, PackPublicParametersSuccessReturnOverrides,
+    PackSingleUseCredentialERestParamsOverrides, PackSingleUseCredentialERestPayloadOverrides,
+    PackSingleUseCredentialERestSuccessReturnOverrides, PackSingleUseIssuanceSecretParamsOverrides,
+    PackSingleUseIssuanceSecretPayloadOverrides, PackSingleUseIssuanceSecretSuccessReturnOverrides,
+    PackTransferWitnessParamsOverrides, PackTransferWitnessPayloadOverrides,
+    PackTransferWitnessSuccessReturnOverrides, UnpackCapsuleParamsOverrides,
+    UnpackCapsulePayloadOverrides, UnpackCapsuleSuccessReturnOverrides,
+    UnpackCredentialERestParamsOverrides, UnpackCredentialERestPayloadOverrides,
+    UnpackCredentialERestSuccessReturnOverrides, UnpackIssuanceSecretParamsOverrides,
+    UnpackIssuanceSecretPayloadOverrides, UnpackIssuanceSecretSuccessReturnOverrides,
+    UnpackMintWitnessParamsOverrides, UnpackMintWitnessPayloadOverrides,
+    UnpackMintWitnessSuccessReturnOverrides, UnpackPublicParametersParamsOverrides,
+    UnpackPublicParametersPayloadOverrides, UnpackPublicParametersSuccessReturnOverrides,
+    UnpackTransferWitnessParamsOverrides, UnpackTransferWitnessPayloadOverrides,
+    UnpackTransferWitnessSuccessReturnOverrides, build_inspect_single_use_credential_e_rest_params,
+    build_inspect_single_use_credential_e_rest_payload,
+    build_inspect_single_use_credential_e_rest_success_return,
+    build_inspect_single_use_issuance_secret_params,
+    build_inspect_single_use_issuance_secret_payload,
+    build_inspect_single_use_issuance_secret_success_return, build_pack_capsule_params,
+    build_pack_capsule_payload, build_pack_capsule_success_return,
+    build_pack_credential_e_rest_params, build_pack_credential_e_rest_payload,
+    build_pack_credential_e_rest_success_return, build_pack_issuance_secret_params,
+    build_pack_issuance_secret_payload, build_pack_issuance_secret_success_return,
+    build_pack_mint_witness_params, build_pack_mint_witness_payload,
+    build_pack_mint_witness_success_return, build_pack_public_parameters_params,
+    build_pack_public_parameters_payload, build_pack_public_parameters_success_return,
+    build_pack_single_use_credential_e_rest_params,
+    build_pack_single_use_credential_e_rest_payload,
+    build_pack_single_use_credential_e_rest_success_return,
+    build_pack_single_use_issuance_secret_params, build_pack_single_use_issuance_secret_payload,
+    build_pack_single_use_issuance_secret_success_return, build_pack_transfer_witness_params,
+    build_pack_transfer_witness_payload, build_pack_transfer_witness_success_return,
+    build_unpack_capsule_params, build_unpack_capsule_payload, build_unpack_capsule_success_return,
+    build_unpack_credential_e_rest_params, build_unpack_credential_e_rest_payload,
+    build_unpack_credential_e_rest_success_return, build_unpack_issuance_secret_params,
+    build_unpack_issuance_secret_payload, build_unpack_issuance_secret_success_return,
+    build_unpack_mint_witness_params, build_unpack_mint_witness_payload,
+    build_unpack_mint_witness_success_return, build_unpack_public_parameters_params,
+    build_unpack_public_parameters_payload, build_unpack_public_parameters_success_return,
+    build_unpack_transfer_witness_params, build_unpack_transfer_witness_payload,
+    build_unpack_transfer_witness_success_return,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_component_packing;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_containers_and_errors;
+#[cfg(test)]
+mod test_descriptors_and_presets;
+#[cfg(test)]
+mod test_issue_and_reissue;
+#[cfg(test)]
+mod test_kem_and_packing;
+#[cfg(test)]
+mod test_setup_issue_reissue;
