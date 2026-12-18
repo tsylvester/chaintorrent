@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-discovery-port\packages\discovery-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.54s
+    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-ct-merkle-declaration\packages\concrete-hashing-ct-merkle)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s
