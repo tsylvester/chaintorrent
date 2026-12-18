@@ -21,7 +21,7 @@
 //!   - `pub fn call_storage<'a>(deps: &'a StorageCallDeps, params: StorageCallParams, payload: StoragePayload) -> StorageCallFuture<'a>`:
 //!     - Resolves `params.identifier` in `deps`, evaluates on-receipt form acceptance via `accept_storage_forms` from [`crate::acceptance`] (over received `Fresh` slot descriptors or plan-derived mutating descriptors on `ResumeByKey`), forwards `StoragePortParams { plan_params: params.plan_params }` and `payload` to `IStoragePort::invoke`, and returns `StorageOutput` or `StorageError` directly.
 //!     - Executes inside a direct `tracing` span via `tracing::Instrument::instrument` (holding zero non-`Send` span enter guard, zero lock guard, and zero borrowed cell across `.await`) carrying secret-free run, stage, and member identifiers (`payload.idempotency_key.correlation_id()`, `payload.idempotency_key.stage_identity_digest()`, `params.identifier.name()`, `payload.idempotency_key.scope_kind().name()`, `payload.idempotency_key.issued_at_unix_millis()`, `StorageOperationDomain::name`, `StorageRootIdentifier::name`, and optional `StorageTableSchemaForm::name`).
-//!       Emits a structured `tracing` outcome event inside that span recording outcome status and, on `Err(error)`, `error.disposition().name()`, optional `error.refusal_kind().map(StorageRefusalKind::name)`, optional `error.refusal_detail()` (via `StorageRefusalDetail`'s secret-free `Display`), and closed form-descriptor summaries with zero raw secret or single-use payload bytes.
+//!       Emits a structured `tracing` outcome event inside that span recording outcome status, monotonic write-only `duration_micros: u64` (`#[cfg(not(target_arch = "wasm32"))]` `std::time::Instant` with `0_u64` `wasm32` fallback, measured strictly for telemetry without influencing any branch decision, return value, or error payload because `StorageCallDeps` holds zero `clock-port` collaborator), and, on `Err(error)`, `error.disposition().name()`, optional `error.refusal_kind().map(StorageRefusalKind::name)`, optional `error.refusal_detail()` (via `StorageRefusalDetail`'s secret-free `Display`), and closed form-descriptor summaries with zero raw secret or single-use payload bytes.
 //!     - Rationale: running `accept_storage_forms` on receipt in `call_storage` ahead of `IStoragePort::invoke` refuses cross-domain, out-of-scope, unaccepted-form, and `IdempotencyScopeKind::SagaRun` violations before crossing the port boundary while leaving canonical byte `decode_receipt` conformance validation to the receiving `IStoragePort` member so wire frames are decoded once at the consumer boundary.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Production-surface builders and function mock:
@@ -61,27 +61,27 @@
 //! Branches (`call_storage`):
 //! - `BRANCH-CALL-UNSELECTED-IDENTIFIER`: Condition: `deps.member(params.identifier)` returns `None`.
 //!   Decision: refuses dispatch before invoking any `IStoragePort`, projects `StorageFailureScope` (`StorageFailureScope::Transaction` or `StorageFailureScope::Checkpoint` from `Fresh` request forms or `params.plan_params.operation_plan()` on `ResumeByKey`) ahead of consuming `payload.envelope`, and extracts bounded `StorageUnconsumedInputs` by move infallibly via `StorageInvocationEnvelope::into_unconsumed_inputs`.
-//!   Builds coherent `StorageFailureContext` infallibly via `StorageFailureContext::from_scope(ScopedStorageFailureContextParams { scope, stage_idempotency_key: Some(payload.idempotency_key), fencing_token: payload.fencing_token })`, builds `StorageError` infallibly via `StorageError::from_pre_custody_refusal(PreCustodyRefusalStorageErrorParams { disposition: StoragePreCustodyDisposition::ValueRefusal, detail: StorageRecoverableRefusalDetail::UnselectedIdentifier { identifier: params.identifier }, context: Some(context), unconsumed_single_use_inputs })`, and emits a structured `tracing` refusal event inside the family-call span.
+//!   Builds coherent `StorageFailureContext` infallibly via `StorageFailureContext::from_scope(ScopedStorageFailureContextParams { scope, stage_idempotency_key: Some(payload.idempotency_key), fencing_token: payload.fencing_token })`, builds `StorageError` infallibly via `StorageError::from_pre_custody_refusal(PreCustodyRefusalStorageErrorParams { disposition: StoragePreCustodyDisposition::ValueRefusal, detail: StorageRecoverableRefusalDetail::UnselectedIdentifier { identifier: params.identifier }, context: Some(context), unconsumed_single_use_inputs })`, and emits a structured `tracing` refusal event carrying `duration_micros` inside the family-call span.
 //!   Dependency: `StorageCallDeps::member`, `StoragePlanParams::operation_plan`, `StorageTransactionRequestProduct::form`, and `StorageCheckpointRequestProduct::form` from [`crate::declaration`], `StorageTransactionInvocationInputs::request` and `StorageInvocationEnvelope::into_unconsumed_inputs` from [`crate::port`], `StorageFailureContext::from_scope` and `StorageError::from_pre_custody_refusal` from [`crate::error`], `tracing::Instrument::instrument`.
 //!   Outcome: returns `StorageCallFuture` resolving to `Err(StorageError)` (`StorageDisposition::ValueRefusal`, `StorageErrorCause::RefusalDetail(StorageRefusalDetail::UnselectedIdentifier { identifier: params.identifier })`, `Some(context)`) preserving all unconsumed `StorageSingleUseInput` items in `StorageUnconsumedInputs` in submission order for by-move recovery.
 //! - `BRANCH-CALL-FRESH-RECEIPT-ACCEPTANCE-REFUSED`: Condition: `deps.member(params.identifier)` returns `Some(member)` and `payload.envelope` is `StorageInvocationEnvelope::Fresh(input)`, and `accept_storage_forms(&StorageAcceptanceDeps, StorageAcceptanceParams { plan_params: params.plan_params }, StorageAcceptancePayload { declaration: &member.declaration, input_forms })` returns `Err(refusal)`.
 //!   Here `input_forms` is assembled without decoding bytes or consuming single-use wrappers: `StorageInputForms::Transaction` uses stage-plan `expected_table_schema` when `Transaction` or `tx_inputs.request().form().table_schema()` when `Checkpoint`, `tx_inputs.request().form()`, and `idempotency_scope: Some(payload.idempotency_key.scope_kind())`; `StorageInputForms::Checkpoint` uses `cp_inputs.request.form()`, borrowed `cp_inputs.migration_ticket` descriptors, and `idempotency_scope: Some(payload.idempotency_key.scope_kind())`.
 //!   Decision: refuses the received descriptors ahead of canonical byte decoding, single-use consumption, or `IStoragePort::invoke`; resolves `expected_slot = refusal.refused_slot.unwrap_or(primary_request_slot)` (`StorageInputSlot::TransactionRequestSlot` on `StorageInput::Transaction(_)`, `StorageInputSlot::CheckpointRequestSlot` on `StorageInput::Checkpoint(_)`) and `scope` (`StorageFailureScope::Transaction(tx_inputs.request().form())` or `StorageFailureScope::Checkpoint(cp_inputs.request.form())`) ahead of consuming `input`, and extracts bounded `StorageUnconsumedInputs` from `input` by move infallibly via `StorageInput::into_unconsumed_inputs`.
-//!   Builds `StorageFailureContext` infallibly via `StorageFailureContext::from_scope(ScopedStorageFailureContextParams { scope, stage_idempotency_key: Some(payload.idempotency_key), fencing_token: payload.fencing_token })`, builds `StorageError` infallibly via `StorageError::from_pre_custody_refusal(PreCustodyRefusalStorageErrorParams { disposition: StoragePreCustodyDisposition::ValueRefusal, detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal { expected_slot }, context: Some(context), unconsumed_single_use_inputs })`, and emits a structured `tracing` refusal event inside the family-call span.
+//!   Builds `StorageFailureContext` infallibly via `StorageFailureContext::from_scope(ScopedStorageFailureContextParams { scope, stage_idempotency_key: Some(payload.idempotency_key), fencing_token: payload.fencing_token })`, builds `StorageError` infallibly via `StorageError::from_pre_custody_refusal(PreCustodyRefusalStorageErrorParams { disposition: StoragePreCustodyDisposition::ValueRefusal, detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal { expected_slot }, context: Some(context), unconsumed_single_use_inputs })`, and emits a structured `tracing` refusal event carrying `duration_micros` inside the family-call span.
 //!   Dependency: `StorageCallDeps::member`, `accept_storage_forms` from [`crate::acceptance`], `StoragePlanParams::operation_plan`, `StorageTransactionRequestProduct::form`, `StorageTransactionForm::table_schema`, `StorageCheckpointRequestProduct::form`, `SingleUseStorageCheckpointTicket::checkpoint_form`, and `SingleUseStorageCheckpointTicket::single_use_form_descriptor` from [`crate::declaration`], `StageIdempotencyKey::scope_kind` from [`boundary_wrappers::idempotency_primitives`], `StorageTransactionInvocationInputs::request` and `StorageInput::into_unconsumed_inputs` from [`crate::port`], `StorageFailureContext::from_scope` and `StorageError::from_pre_custody_refusal` from [`crate::error`], `tracing::Instrument::instrument`.
 //!   Outcome: returns `StorageCallFuture` resolving to `Err(StorageError)` (`StorageDisposition::ValueRefusal`, `StorageErrorCause::RefusalDetail(StorageRefusalDetail::ReceiptFormRefusal { expected_slot })`, `Some(context)`) preserving all unconsumed `StorageSingleUseInput` items in `StorageUnconsumedInputs` by move.
 //! - `BRANCH-CALL-RESUME-BY-KEY-REFUSED`: Condition: `deps.member(params.identifier)` returns `Some(member)` and `payload.envelope` is `StorageInvocationEnvelope::ResumeByKey`, where `!member.declaration.performs_irreversible_effect()`, `params.plan_params.operation_plan()` is non-mutating (`StorageTransactionMode::ReadOnlySnapshot` or `StorageCheckpointOperationKind::VerifyCheckpointIntegrity`), or `accept_storage_forms` over the plan-derived mutating `StorageInputForms` and `idempotency_scope: Some(payload.idempotency_key.scope_kind())` returns `Err(refusal)`.
 //!   Here plan-derived `StorageInputForms` maps `StorageStageOperationPlan::Transaction` onto `(expected_table_schema, plan_transaction_form)` and `StorageStageOperationPlan::Checkpoint` onto `(plan_checkpoint_form, plan_checkpoint_form.single_use_ticket_form().map(|single_use_form| StorageMigrationTicketSlotForm { ticket_checkpoint_form: plan_checkpoint_form, single_use_form }))` with `idempotency_scope: Some(payload.idempotency_key.scope_kind())`.
 //!   Decision: refuses key-only resumption on read-only, non-irreversible, or unaccepted stage plans before invoking `member.port`; resolves `expected_slot` (`refusal.refused_slot.unwrap_or(primary_plan_slot)` when `accept_storage_forms` failed, or `primary_plan_slot`, where `primary_plan_slot` is `StorageInputSlot::TransactionRequestSlot` on `StorageStageOperationPlan::Transaction` and `StorageInputSlot::CheckpointRequestSlot` on `StorageStageOperationPlan::Checkpoint`) and plan-derived `scope` (`StorageFailureScope::Transaction` or `StorageFailureScope::Checkpoint` from `params.plan_params.operation_plan()`).
-//!   Constructs empty `StorageUnconsumedInputs` infallibly via `StorageUnconsumedInputs::from_empty(EmptyStorageUnconsumedInputsParams)`, builds `StorageFailureContext` infallibly via `StorageFailureContext::from_scope(ScopedStorageFailureContextParams { scope, stage_idempotency_key: Some(payload.idempotency_key), fencing_token: payload.fencing_token })`, builds `StorageError` infallibly via `StorageError::from_pre_custody_refusal(PreCustodyRefusalStorageErrorParams { disposition: StoragePreCustodyDisposition::ValueRefusal, detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal { expected_slot }, context: Some(context), unconsumed_single_use_inputs })`, and emits a structured `tracing` refusal event inside the family-call span.
+//!   Constructs empty `StorageUnconsumedInputs` infallibly via `StorageUnconsumedInputs::from_empty(EmptyStorageUnconsumedInputsParams)`, builds `StorageFailureContext` infallibly via `StorageFailureContext::from_scope(ScopedStorageFailureContextParams { scope, stage_idempotency_key: Some(payload.idempotency_key), fencing_token: payload.fencing_token })`, builds `StorageError` infallibly via `StorageError::from_pre_custody_refusal(PreCustodyRefusalStorageErrorParams { disposition: StoragePreCustodyDisposition::ValueRefusal, detail: StorageRecoverableRefusalDetail::ReceiptFormRefusal { expected_slot }, context: Some(context), unconsumed_single_use_inputs })`, and emits a structured `tracing` refusal event carrying `duration_micros` inside the family-call span.
 //!   Dependency: `StorageCallDeps::member`, `StorageDeclaration::performs_irreversible_effect`, `StoragePlanParams::operation_plan`, `StorageTransactionMode::mutates_state`, `StorageCheckpointOperationKind::mutates_state`, and `StorageCheckpointForm::single_use_ticket_form` from [`crate::declaration`], `accept_storage_forms` from [`crate::acceptance`], `StageIdempotencyKey::scope_kind` from [`boundary_wrappers::idempotency_primitives`], `StorageUnconsumedInputs::from_empty`, `StorageFailureContext::from_scope`, and `StorageError::from_pre_custody_refusal` from [`crate::error`], `tracing::Instrument::instrument`.
 //!   Outcome: returns `StorageCallFuture` resolving to `Err(StorageError)` (`StorageDisposition::ValueRefusal`, `StorageErrorCause::RefusalDetail(StorageRefusalDetail::ReceiptFormRefusal { expected_slot })`, `Some(context)`, empty `StorageUnconsumedInputs` with zero unconsumed single-use inputs).
 //! - `BRANCH-CALL-PORT-ERROR-SURFACED-INTACT`: Condition: `deps.member(params.identifier)` returns `Some(member)`, on-receipt `accept_storage_forms` succeeds, and `member.port.invoke(StoragePortParams { plan_params: params.plan_params }, payload).await` returns `Err(error)`.
-//!   Decision: awaits the `Send` port future with zero lock guard or borrowed cell held across `.await`, emits a structured `tracing` error outcome event inside the family-call span rendering `error.disposition().name()`, optional `error.refusal_kind().map(StorageRefusalKind::name)`, optional `error.refusal_detail()`, and closed form-descriptor summaries without raw secret bytes, and surfaces `error` unchanged.
+//!   Decision: awaits the `Send` port future with zero lock guard or borrowed cell held across `.await`, emits a structured `tracing` error outcome event inside the family-call span rendering `duration_micros`, `error.disposition().name()`, optional `error.refusal_kind().map(StorageRefusalKind::name)`, optional `error.refusal_detail()`, and closed form-descriptor summaries without raw secret bytes, and surfaces `error` unchanged.
 //!   Dependency: `StorageCallDeps::member`, `accept_storage_forms` from [`crate::acceptance`], `IStoragePort::invoke` from [`crate::port`], `StorageError::disposition`, `StorageError::refusal_kind`, `StorageError::refusal_detail`, `StorageDisposition::name`, `StorageRefusalKind::name`, and `StorageRefusalDetail::fmt` from [`crate::error`], `tracing::Instrument::instrument`.
 //!   Outcome: returns `Err(StorageError)` unchanged, preserving its `StorageDisposition`, opaque `MemberSource` reference downcasting (`StorageError::downcast_member_source`) or `StorageRefusalDetail`, `StorageFailureContext`, and any unconsumed `StorageSingleUseInput` items.
 //! - `BRANCH-CALL-PORT-SUCCESS`: Condition: `deps.member(params.identifier)` returns `Some(member)`, on-receipt `accept_storage_forms` succeeds, and `member.port.invoke(StoragePortParams { plan_params: params.plan_params }, payload).await` returns `Ok(output)`.
-//!   Decision: awaits the `Send` port future inside the family-call `tracing` span with zero lock guard or borrowed cell held across `.await`, emits a structured `tracing` success outcome event rendering canonical member, operation-domain, and output result-form identifiers, and returns `output` directly without a per-function return wrapper.
+//!   Decision: awaits the `Send` port future inside the family-call `tracing` span with zero lock guard or borrowed cell held across `.await`, emits a structured `tracing` success outcome event rendering `duration_micros` and canonical member, operation-domain, and output result-form identifiers, and returns `output` directly without a per-function return wrapper.
 //!   Dependency: `StorageCallDeps::member`, `accept_storage_forms` from [`crate::acceptance`], `IStoragePort::invoke` from [`crate::port`], `StorageTransactionResponseProduct::form`, `StorageCheckpointResponseProduct::form`, `StorageTransactionResultForm::name`, and `StorageCheckpointResultForm::name` from [`crate::declaration`], `tracing::Instrument::instrument`.
 //!   Outcome: returns `Ok(StorageOutput)` directly.
 //!
@@ -134,3 +134,98 @@
 //!   Decision: derived `Ord` orders every closed set strictly in declaration order matching `StorageProducerContractCheck::ALL` and `StorageConsumerContractCheck::ALL`.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with `StorageProducerContractCheck::ALL` and `StorageConsumerContractCheck::ALL` strictly ascending.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_accepted;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_refusals;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_draws;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_staging;
+mod deps;
+mod deps_and_call;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_resume;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_support_port;
+#[cfg(test)]
+mod test_support_port_cp;
+#[cfg(test)]
+mod test_telemetry;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_storage_consumer_contract;
+pub use self::deps_and_call::call_storage;
+pub use self::interface::{
+    SharedStoragePort, StorageCallDeps, StorageCallDepsConstructorParams, StorageCallDepsError,
+    StorageCallDepsTryNewReturn, StorageCallFn, StorageCallParams, StorageCallReturn,
+    StorageRegisteredMember,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    MAX_CONTRACT_CASES_PER_FORM, StorageConsumerContractCheck, StorageConsumerContractDeps,
+    StorageConsumerContractError, StorageConsumerContractFn, StorageConsumerContractFuture,
+    StorageConsumerContractParams, StorageConsumerContractPayload,
+    StorageConsumerContractRegressionCase, StorageConsumerContractReturn,
+    StorageConsumerContractSubject, StorageConsumerContractSuccessReturn,
+    StorageProducerContractCheck, StorageProducerContractDeps, StorageProducerContractError,
+    StorageProducerContractFn, StorageProducerContractFuture, StorageProducerContractParams,
+    StorageProducerContractPayload, StorageProducerContractRegressionCase,
+    StorageProducerContractReturn, StorageProducerContractSubject,
+    StorageProducerContractSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    StorageCallDepsConstructorParamsOverrides, StorageCallDepsErrorOverrides,
+    StorageCallParamsOverrides, StorageRegisteredMemberOverrides, build_storage_call_deps,
+    build_storage_call_deps_constructor_params, build_storage_call_deps_error,
+    build_storage_call_params, build_storage_registered_member, mock_call_storage,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_contract::{
+    StorageConsumerContractDepsOverrides, StorageConsumerContractErrorOverrides,
+    StorageConsumerContractParamsOverrides, StorageConsumerContractPayloadOverrides,
+    StorageConsumerContractRegressionCaseOverrides, StorageConsumerContractSubjectOverrides,
+    StorageConsumerContractSuccessReturnOverrides, StorageProducerContractDepsOverrides,
+    StorageProducerContractErrorOverrides, StorageProducerContractParamsOverrides,
+    StorageProducerContractPayloadOverrides, StorageProducerContractRegressionCaseOverrides,
+    StorageProducerContractSubjectOverrides, StorageProducerContractSuccessReturnOverrides,
+    build_storage_consumer_contract_deps, build_storage_consumer_contract_error,
+    build_storage_consumer_contract_params, build_storage_consumer_contract_payload,
+    build_storage_consumer_contract_regression_case, build_storage_consumer_contract_subject,
+    build_storage_consumer_contract_success_return, build_storage_producer_contract_deps,
+    build_storage_producer_contract_error, build_storage_producer_contract_params,
+    build_storage_producer_contract_payload, build_storage_producer_contract_regression_case,
+    build_storage_producer_contract_subject, build_storage_producer_contract_success_return,
+    mock_run_storage_consumer_contract, mock_run_storage_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_storage_producer_contract;
