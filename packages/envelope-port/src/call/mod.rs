@@ -24,6 +24,9 @@
 //!   - `EnvelopeCallInvocation` (`Fresh(Box<EnvelopeCallInput>)` and `ResumeByKey`, move-only `!Clone`, `!Copy`, `Debug`, `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`, `Send + Sync + 'static`, exposing consuming `into_unconsumed_single_use_inputs(self) -> EnvelopeUnconsumedSingleUseInputs`) and `EnvelopeCallPayload` (`{ pub idempotency_key: StageIdempotencyKey, pub invocation: EnvelopeCallInvocation }`, move-only `!Clone`, `!Copy`, `Debug`, `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`, `Send + Sync + 'static`, over `StageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`]).
 //!   - `EnvelopeCallOutput` (`Clone`, `Debug`, `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`, `Send + Sync + 'static`): `GenerateKeys(EnvelopeGenerateKeysOutput)`, `VerifyPop(EnvelopeVerifyPopOutput)`, `Wrap(EnvelopeWrapOutput)`, and `Unwrap(EnvelopeUnwrapOutput)` over operation output sums from [`crate::port`], exposing `const fn operation(&self) -> EnvelopeOperation` and `const fn channel_role(&self) -> EnvelopeChannelRole`.
 //!   - Primary family call entrypoint: `call_envelope<'a>(deps: &'a EnvelopeCallDeps, params: EnvelopeCallParams, payload: EnvelopeCallPayload) -> EnvelopeCallFuture<'a>`.
+//!     - Direct workspace `tracing` instrumentation: executes every `call_envelope` invocation and its returned `EnvelopeCallFuture` inside a `"envelope_port.call"` `tracing::info_span!` carrying canonical lowercase-hex `run_key` (`StageIdempotencyKey::correlation_id` from [`boundary_wrappers::idempotency_primitives`]), `<scope_kind>:<lowercase_hex_stage_identity_digest>` `stage_id` (`IdempotencyScopeKind::name` and canonical lowercase-hex `StageIdempotencyKey::stage_identity_digest`), and canonical `.name()` `member_id` (`EnvelopeIdentifier::name` from [`crate::declaration`]).
+//!     - Structured secret-free outcome event: emits a structured secret-free `tracing` outcome event inside `"envelope_port.call"` on every `Ok` and `Err` exit path carrying monotonic write-only `duration_micros` (`#[cfg(not(target_arch = "wasm32"))]` `std::time::Instant` elapsed microseconds with `#[cfg(target_arch = "wasm32")]` `0_u64` fallback) and, on `Err(EnvelopeError)`, canonical `.name()` `disposition` (`EnvelopeDisposition::name`), canonical `.name()` `cause_kind` (`EnvelopeCauseKind::name`), optional `refusal_detail` (over [`crate::error`]), and `unconsumed_single_use_count`, with zero `Debug`-formatted identifiers or raw secrets.
+//!   - Rationale: `call_envelope` emits spans and outcome events directly through the workspace `tracing` facade and measures monotonic write-only `duration_micros` via `#[cfg(not(target_arch = "wasm32"))]` `std::time::Instant` with a `#[cfg(target_arch = "wasm32")]` `0_u64` fallback rather than injecting a logger adapter or `clock-port` handle into `EnvelopeCallDeps`, because `EnvelopeCallDeps` holds only the constructed `IEnvelopePort` member handles `call_envelope` dispatches, `duration_micros` is write-only operational telemetry that never influences domain decisions, return values, or error states, and the `0_u64` `wasm32` fallback preserves portable compilation on targets where `std::time::Instant` lacks a host timer.
 //!   - Rationale: typing `EnvelopeMemberMap` as `BTreeMap<EnvelopeIdentifier, Arc<dyn IEnvelopePort>>` lets composition roots construct each selected concrete once post-fold and supply narrowed deterministic member maps to inner-calling stages and chain adapters (`concrete-q17g-pairing-stage`, `concrete-consumption-stage`, `concrete-delivery-stage`, `concrete-identity-stage`, `concrete-first-finder-stage`, `concrete-install-stage`, `concrete-publish-stage`, `concrete-claim-stage`, `adapter-chain-base`, and `adapter-chain-pq`) without exposing concrete packages (`CR-04`, `IW-05`).
 //!   - Rationale: `call_envelope` refuses only `UnselectedIdentifier` (when `params.identifier` is absent from `deps.members`) and `OperationMismatch` (when `params.plan_params.operation()` disagrees with a `Fresh` `EnvelopeCallInput::operation()`, which cannot cross into a single `IEnvelopePort` method signature) via `EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal { ... })`, forwarding `ResumeByKey` and same-operation `Fresh` invocations directly to the selected `IEnvelopePort` member so every member's on-receipt `accept_envelope` check, `UnsupportedKeyOnlyResume` refusal, `decode_receipt` validation, and single-use `WrapCoinsProduct` move recovery execute identically through `call_envelope` (`CR-04`, `IW-05`).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
@@ -163,3 +166,435 @@
 //!   Decision: derived `Ord` orders `EnvelopeProducerContractCheck` and `EnvelopeConsumerContractCheck` strictly in ascending declaration order matching their `ALL` slices, and orders `EnvelopeCallParams` deterministically by `identifier` then `plan_params`.
 //!   Dependency: none.
 //!   Outcome: every `ALL` slice is strictly ascending under `Ord`, collecting reversed `ALL` into `BTreeSet` reproduces `ALL`, and `EnvelopeCallParams` orders deterministically by `identifier` then `plan_params`.
+
+mod call_impl;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_preconditions;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_errors;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_accepted;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_malformed_wrap_unwrap;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_strategies;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_unaccepted;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_unaccepted_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_runner_common;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_contract_violations;
+#[cfg(test)]
+mod test_contract_errors;
+#[cfg(test)]
+mod test_dispatch_wrap_unwrap;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_producer_contract_violations;
+#[cfg(test)]
+mod test_projections_and_order;
+#[cfg(test)]
+mod test_proptest_and_errors;
+#[cfg(test)]
+mod test_support_port;
+#[cfg(test)]
+mod test_support_port_verify_pop;
+#[cfg(test)]
+mod test_support_port_wrap_unwrap;
+#[cfg(test)]
+mod test_telemetry;
+#[cfg(test)]
+mod test_telemetry_errors;
+#[cfg(test)]
+mod test_telemetry_harness;
+#[cfg(test)]
+mod test_telemetry_outcomes;
+
+pub use self::interface::{
+    CallEnvelopeFn, EnvelopeCallDeps, EnvelopeCallFuture, EnvelopeCallInput,
+    EnvelopeCallInvocation, EnvelopeCallOutput, EnvelopeCallParams, EnvelopeCallPayload,
+    EnvelopeCallReturn, EnvelopeMemberMap, EnvelopePortHandle,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    DEFAULT_GENERATED_CONTRACT_CASES_PER_CHECK, EnvelopeAcceptedGenerateKeysFixtureStrategy,
+    EnvelopeAcceptedStageFixture, EnvelopeCallInputStrategy, EnvelopeConsumerContractCheck,
+    EnvelopeConsumerContractDeps, EnvelopeConsumerContractError, EnvelopeConsumerContractFn,
+    EnvelopeConsumerContractParams, EnvelopeConsumerContractPayload,
+    EnvelopeConsumerContractReturn, EnvelopeConsumerContractSuccessReturn,
+    EnvelopeConsumerRegressionCase, EnvelopeConsumerRegressionSample, EnvelopeMalformedCallCase,
+    EnvelopeMalformedCallCaseStrategy, EnvelopeOutputConformanceFailure,
+    EnvelopeProducerContractCheck, EnvelopeProducerContractDeps, EnvelopeProducerContractError,
+    EnvelopeProducerContractFn, EnvelopeProducerContractParams, EnvelopeProducerContractPayload,
+    EnvelopeProducerContractReturn, EnvelopeProducerContractSuccessReturn,
+    EnvelopeProducerRegressionCase, EnvelopeStagePlanParamsStrategy, EnvelopeUnacceptedCallCase,
+    EnvelopeUnacceptedCallCaseStrategy, MAX_CONTRACT_FUTURE_POLLS,
+    MAX_GENERATED_CONTRACT_CASES_PER_CHECK, SecretWrapperStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EnvelopeAcceptedStageFixtureOverrides, EnvelopeCallDepsOverrides, EnvelopeCallParamsOverrides,
+    EnvelopeCallPayloadOverrides, EnvelopeConsumerContractDepsOverrides,
+    EnvelopeConsumerContractParamsOverrides, EnvelopeConsumerContractPayloadOverrides,
+    EnvelopeConsumerContractSuccessReturnOverrides, EnvelopeConsumerRegressionCaseOverrides,
+    EnvelopeMalformedCallCaseOverrides, EnvelopeProducerContractDepsOverrides,
+    EnvelopeProducerContractParamsOverrides, EnvelopeProducerContractPayloadOverrides,
+    EnvelopeProducerContractSuccessReturnOverrides, EnvelopeProducerRegressionCaseOverrides,
+    EnvelopeUnacceptedCallCaseOverrides, arb_accepted_envelope_call_input_for_plan,
+    arb_accepted_envelope_stage_plan_params, arb_accepted_generate_keys_stage_fixture,
+    arb_key_generation_seed_secret, arb_key_generation_seed_secret_for_material,
+    arb_malformed_envelope_call_case, arb_out_of_bounds_key_generation_seed_secret,
+    arb_out_of_bounds_pairwise_secrets_payload_secret, arb_pairwise_secrets_payload_secret,
+    arb_unaccepted_envelope_call_case, build_envelope_accepted_stage_fixture,
+    build_envelope_call_deps, build_envelope_call_params, build_envelope_call_payload,
+    build_envelope_consumer_contract_deps, build_envelope_consumer_contract_params,
+    build_envelope_consumer_contract_payload, build_envelope_consumer_contract_success_return,
+    build_envelope_consumer_regression_case, build_envelope_malformed_call_case,
+    build_envelope_producer_contract_deps, build_envelope_producer_contract_params,
+    build_envelope_producer_contract_payload, build_envelope_producer_contract_success_return,
+    build_envelope_producer_regression_case, build_envelope_unaccepted_call_case,
+    mock_call_envelope, mock_run_envelope_consumer_contract, mock_run_envelope_producer_contract,
+    run_envelope_consumer_contract, run_envelope_producer_contract,
+};
+
+use tracing::Instrument;
+
+use self::call_impl::dispatch_envelope_member;
+use self::telemetry::{TelemetryTimer, build_envelope_call_span, emit_envelope_call_outcome_event};
+use crate::error::{EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams};
+
+/// Dispatches a stage envelope invocation through the constructed [`crate::port::IEnvelopePort`] member keyed by `params.identifier` in `deps.members`, refusing unselected identifiers and cross-operation `(params.plan_params, payload.invocation)` pairs infallibly via [`EnvelopeError::new`] while preserving unconsumed move-only `WrapCoinsProduct` inputs (`CR-04`, `IW-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-04, IW-05, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER, BRANCH-CALL-REFUSE-OPERATION-MISMATCH, BRANCH-CALL-DISPATCH-WRAP
+/// // Contract: call_envelope refuses unselected identifiers and cross-operation payloads infallibly via EnvelopeError::new while preserving move-only WrapCoinsProduct for reuse, and dispatches matched Wrap payloads to the selected IEnvelopePort member.
+/// // Arrange: an EnvelopeCallDeps registering a Q17g MlKem1024 IEnvelopePort member, a single move-only MlKem1024PairwiseSecretSync WrapCoinsProduct, an unselected MlKem1024P384 Wrap call, a mismatched PairwiseGenerateKeys plan call, and an admitted MlKem1024 PairwiseWrap call.
+/// // Act: poll call_envelope on the unselected member, recover WrapCoinsProduct by move, poll call_envelope on the mismatched operation, recover WrapCoinsProduct again by move, and poll call_envelope on the admitted MlKem1024 PairwiseWrap call.
+/// // Assert: unselected call equals whole ValueRefusal UnselectedIdentifier EnvelopeError, mismatched call equals whole ValueRefusal OperationMismatch EnvelopeError, both recover single-use MlKem1024PairwiseSecretSync WrapCoinsProduct intact by move without cloning, and the final admitted call emits MlKem1024PairwiseSecretSync with OutputEmission Unscoped commit receipt.
+/// use std::collections::BTreeMap;
+/// use std::future::ready;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use boundary_wrappers::single_use_wrapper::{
+///     SingleUseCommitMode, SingleUseCommitParams, SingleUseScope,
+/// };
+/// use envelope_port::call::{
+///     EnvelopeCallDeps, EnvelopeCallInput, EnvelopeCallInvocation, EnvelopeCallOutput,
+///     EnvelopeCallParams, EnvelopeCallPayload, EnvelopeMemberMap, call_envelope,
+/// };
+/// use envelope_port::declaration::{
+///     EnvelopeIdentifier, EnvelopeOperation, EnvelopeStagePlanParams,
+///     MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES, PairwiseGenerateKeysPlanParams, PairwiseHpkeKemId,
+///     PairwiseWrapPlanParams,
+/// };
+/// use envelope_port::error::{
+///     EnvelopeError, EnvelopeInfallibleErrorCause, EnvelopeInfallibleErrorParams,
+///     EnvelopeReceiptRefusalReason, EnvelopeUnconsumedSingleUseInputs,
+/// };
+/// use envelope_port::port::{
+///     EnvelopeGenerateKeysCallFuture, EnvelopeGenerateKeysParams, EnvelopeGenerateKeysPayload,
+///     EnvelopeUnwrapCallFuture, EnvelopeUnwrapParams, EnvelopeUnwrapPayload,
+///     EnvelopeVerifyPopCallFuture, EnvelopeVerifyPopParams, EnvelopeVerifyPopPayload,
+///     EnvelopeWrapCallFuture, EnvelopeWrapInput, EnvelopeWrapInvocation, EnvelopeWrapOutput,
+///     EnvelopeWrapParams, EnvelopeWrapPayload, EnvelopeWrapPlanParams, IEnvelopePort,
+///     PairwiseWrapInput, PairwiseWrapOutput,
+/// };
+/// use protocol_products::deployment_identity::BYTES64_IDENTIFIER_BYTES;
+/// use protocol_products::envelope_and_pop_forms::{
+///     AES_256_GCM_NONCE_BYTES, EnvelopeProduct, EnvelopeProductConstructorParams,
+///     EnvelopeProductFormDescriptor, EnvelopePublicKeyFormDescriptor, EnvelopePublicKeyProduct,
+///     EnvelopePublicKeyProductConstructorParams, EnvelopePublicKeyView, EnvelopeView,
+///     FIPS203_ML_KEM_1024_CIPHERTEXT_BYTES, FIPS203_ML_KEM_1024_ENCAPSULATION_KEY_BYTES,
+///     FIPS203_ML_KEM_1024_HEDGED_COIN_M_BYTES, MIN_PAIRWISE_WRAPPED_ENVELOPE_SECRETS_BYTES,
+///     MlKem1024PairwiseEnvelopeView, MlKem1024PairwisePublicKeyView,
+///     MlKem1024PairwiseWrapCoinsView, WrapCoinsFormDescriptor, WrapCoinsProduct,
+///     WrapCoinsProductConstructorParams, WrapCoinsView,
+/// };
+/// use protocol_products::key_commitment::{
+///     InitialPqKeyCommitmentView, PqKeyCommitment, PqKeyCommitmentConstructorParams,
+///     PqKeyCommitmentFormDescriptor, PqKeyCommitmentView, SignatureSchemeId,
+/// };
+///
+/// struct DocMlKemPort {
+///     canned_envelope: EnvelopeProduct,
+/// }
+///
+/// impl DocMlKemPort {
+///     fn unsupported(operation: EnvelopeOperation) -> EnvelopeError {
+///         EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+///             cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
+///                 reason: EnvelopeReceiptRefusalReason::UnsupportedKeyOnlyResume { operation },
+///             },
+///             unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+///         })
+///     }
+/// }
+///
+/// impl IEnvelopePort for DocMlKemPort {
+///     fn generate_keys<'a>(&'a self, _p: EnvelopeGenerateKeysParams, _pl: EnvelopeGenerateKeysPayload) -> EnvelopeGenerateKeysCallFuture<'a> {
+///         Box::pin(ready(Err(Self::unsupported(EnvelopeOperation::GenerateKeys))))
+///     }
+///     fn verify_pop<'a>(&'a self, _p: EnvelopeVerifyPopParams, _pl: EnvelopeVerifyPopPayload) -> EnvelopeVerifyPopCallFuture<'a> {
+///         Box::pin(ready(Err(Self::unsupported(EnvelopeOperation::VerifyPop))))
+///     }
+///     fn wrap<'a>(&'a self, params: EnvelopeWrapParams, payload: EnvelopeWrapPayload) -> EnvelopeWrapCallFuture<'a> {
+///         let wrapped_envelope = self.canned_envelope.clone();
+///         let result = match (params.plan_params, payload.invocation) {
+///             (EnvelopeWrapPlanParams::PairwiseDevicePairing(plan), EnvelopeWrapInvocation::Fresh(boxed_wrap)) => match *boxed_wrap {
+///                 EnvelopeWrapInput::PairwiseDevicePairing(pw) => match pw.wrap_coins.commit(SingleUseCommitParams { mode: plan.commit_mode }) {
+///                     Ok(wrap_coins_commit_receipt) => Ok(EnvelopeWrapOutput::PairwiseDevicePairing(PairwiseWrapOutput { wrapped_envelope, wrap_coins_commit_receipt })),
+///                     Err(err) => Err(EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+///                         cause: EnvelopeInfallibleErrorCause::MemberSource(Box::new(err)),
+///                         unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::empty(),
+///                     })),
+///                 },
+///                 EnvelopeWrapInput::RecipientDelivery(_) => Err(Self::unsupported(EnvelopeOperation::Wrap)),
+///             },
+///             (EnvelopeWrapPlanParams::RecipientDelivery(_) | EnvelopeWrapPlanParams::PairwiseDevicePairing(_), EnvelopeWrapInvocation::Fresh(_) | EnvelopeWrapInvocation::ResumeByKey) => {
+///                 Err(Self::unsupported(EnvelopeOperation::Wrap))
+///             }
+///         };
+///         Box::pin(ready(result))
+///     }
+///     fn unwrap<'a>(&'a self, _p: EnvelopeUnwrapParams, _pl: EnvelopeUnwrapPayload) -> EnvelopeUnwrapCallFuture<'a> {
+///         Box::pin(ready(Err(Self::unsupported(EnvelopeOperation::Unwrap))))
+///     }
+/// }
+///
+/// // Arrange
+/// let make_anchor = |fill: u8| {
+///     PqKeyCommitment::try_new(PqKeyCommitmentConstructorParams {
+///         form_descriptor: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         view: PqKeyCommitmentView::InitialAnchor(InitialPqKeyCommitmentView {
+///             scheme_id: SignatureSchemeId::MlDsa87,
+///             commitment: [fill; BYTES64_IDENTIFIER_BYTES],
+///         }),
+///     })
+/// };
+/// let root_anchor = make_anchor(0xBD)?;
+/// let reader_anchor = make_anchor(0xAC)?;
+/// let pairwise_pk = EnvelopePublicKeyProduct::try_new(
+///     EnvelopePublicKeyProductConstructorParams {
+///         form_descriptor: EnvelopePublicKeyFormDescriptor::MlKem1024PairwiseEphemeral,
+///         view: EnvelopePublicKeyView::MlKem1024PairwiseEphemeral(
+///             MlKem1024PairwisePublicKeyView {
+///                 reader_pq_key_commitment: reader_anchor.clone(),
+///                 encapsulation_key_ek: vec![
+///                     0x01_u8;
+///                     FIPS203_ML_KEM_1024_ENCAPSULATION_KEY_BYTES
+///                 ],
+///             },
+///         ),
+///     },
+/// )?;
+/// let canned_envelope = EnvelopeProduct::try_new(EnvelopeProductConstructorParams {
+///     form_descriptor: EnvelopeProductFormDescriptor::MlKem1024PairwiseSecretSync,
+///     view: EnvelopeView::MlKem1024PairwiseSecretSync(MlKem1024PairwiseEnvelopeView {
+///         root_pq_key_commitment: root_anchor.clone(),
+///         reader_pq_key_commitment: reader_anchor.clone(),
+///         transcript_digest: [0x54_u8; BYTES64_IDENTIFIER_BYTES],
+///         mlkem_ciphertext_ct: vec![0x65_u8; FIPS203_ML_KEM_1024_CIPHERTEXT_BYTES],
+///         aes_gcm_nonce: [0x76_u8; AES_256_GCM_NONCE_BYTES],
+///         wrapped_envelope_secrets_ciphertext: vec![
+///             0x87_u8;
+///             MIN_PAIRWISE_WRAPPED_ENVELOPE_SECRETS_BYTES
+///         ],
+///     }),
+/// })?;
+/// let mut members: EnvelopeMemberMap = BTreeMap::new();
+/// members.insert(
+///     EnvelopeIdentifier::MlKem1024,
+///     Arc::new(DocMlKemPort { canned_envelope }),
+/// );
+/// let deps = EnvelopeCallDeps { members };
+/// let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let secrets = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::RecipientEnvelopeSecret {
+///         declared_byte_length: MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES,
+///     },
+///     secret_bytes: vec![0x42_u8; MIN_PAIRWISE_PLAINTEXT_SECRETS_BYTES],
+/// })?;
+/// let coin_secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::EphemeralPairingSecret {
+///         declared_byte_length: FIPS203_ML_KEM_1024_HEDGED_COIN_M_BYTES,
+///     },
+///     secret_bytes: vec![0xCC_u8; FIPS203_ML_KEM_1024_HEDGED_COIN_M_BYTES],
+/// })?;
+/// let make_wrap_coins = || {
+///     WrapCoinsProduct::try_new(WrapCoinsProductConstructorParams {
+///         form_descriptor: WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync,
+///         view: WrapCoinsView::MlKem1024PairwiseSecretSync(MlKem1024PairwiseWrapCoinsView {
+///             transcript_digest: [0x98_u8; BYTES64_IDENTIFIER_BYTES],
+///             hedged_mlkem_coin_m: coin_secret.clone(),
+///         }),
+///     })
+/// };
+/// let wrap_coins = make_wrap_coins()?;
+/// let expected_unselected_err = EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+///     cause: EnvelopeInfallibleErrorCause::UnselectedIdentifier {
+///         identifier: EnvelopeIdentifier::MlKem1024P384,
+///     },
+///     unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
+///         make_wrap_coins()?,
+///     ),
+/// });
+/// let expected_mismatch_err = EnvelopeError::new(EnvelopeInfallibleErrorParams::ValueRefusal {
+///     cause: EnvelopeInfallibleErrorCause::ReceiptFormRefusal {
+///         reason: EnvelopeReceiptRefusalReason::OperationMismatch {
+///             expected_operation: EnvelopeOperation::GenerateKeys,
+///             received_operation: EnvelopeOperation::Wrap,
+///         },
+///     },
+///     unconsumed_single_use_inputs: EnvelopeUnconsumedSingleUseInputs::from_wrap_coins(
+///         make_wrap_coins()?,
+///     ),
+/// });
+/// let wrap_plan = EnvelopeStagePlanParams::PairwiseWrap(PairwiseWrapPlanParams {
+///     hpke_kem_id: PairwiseHpkeKemId::PureMlKem1024,
+///     commit_mode: SingleUseCommitMode::OutputEmission,
+/// });
+/// let make_wrap_payload = |coins: WrapCoinsProduct| EnvelopeCallPayload {
+///     idempotency_key,
+///     invocation: EnvelopeCallInvocation::Fresh(Box::new(EnvelopeCallInput::Wrap(Box::new(
+///         EnvelopeWrapInput::PairwiseDevicePairing(PairwiseWrapInput {
+///             recipient_public_key: pairwise_pk.clone(),
+///             root_pq_anchor: root_anchor.clone(),
+///             reader_pq_anchor: reader_anchor.clone(),
+///             pairwise_secrets_payload: secrets.clone(),
+///             wrap_coins: coins,
+///         }),
+///     )))),
+/// };
+/// let mut cx = Context::from_waker(Waker::noop());
+///
+/// // Act
+/// let mut unselected_fut = call_envelope(
+///     &deps,
+///     EnvelopeCallParams {
+///         identifier: EnvelopeIdentifier::MlKem1024P384,
+///         plan_params: wrap_plan,
+///     },
+///     make_wrap_payload(wrap_coins),
+/// );
+/// let Poll::Ready(Err(unselected_err)) = unselected_fut.as_mut().poll(&mut cx) else {
+///     return Err("expected UnselectedIdentifier refusal".into());
+/// };
+/// assert_eq!(unselected_err, expected_unselected_err);
+/// let coins_after_unselected = unselected_err
+///     .into_unconsumed_wrap_coins()
+///     .ok_or("expected recovered WrapCoinsProduct after UnselectedIdentifier")?;
+/// let recovered_first_form = coins_after_unselected.form_descriptor();
+///
+/// let mut mismatch_fut = call_envelope(
+///     &deps,
+///     EnvelopeCallParams {
+///         identifier: EnvelopeIdentifier::MlKem1024,
+///         plan_params: EnvelopeStagePlanParams::PairwiseGenerateKeys(
+///             PairwiseGenerateKeysPlanParams {
+///                 hpke_kem_id: PairwiseHpkeKemId::PureMlKem1024,
+///             },
+///         ),
+///     },
+///     make_wrap_payload(coins_after_unselected),
+/// );
+/// let Poll::Ready(Err(mismatch_err)) = mismatch_fut.as_mut().poll(&mut cx) else {
+///     return Err("expected OperationMismatch refusal".into());
+/// };
+/// assert_eq!(mismatch_err, expected_mismatch_err);
+/// let coins_after_mismatch = mismatch_err
+///     .into_unconsumed_wrap_coins()
+///     .ok_or("expected recovered WrapCoinsProduct after OperationMismatch")?;
+/// let recovered_second_form = coins_after_mismatch.form_descriptor();
+///
+/// let mut admitted_fut = call_envelope(
+///     &deps,
+///     EnvelopeCallParams {
+///         identifier: EnvelopeIdentifier::MlKem1024,
+///         plan_params: wrap_plan,
+///     },
+///     make_wrap_payload(coins_after_mismatch),
+/// );
+/// let Poll::Ready(Ok(EnvelopeCallOutput::Wrap(EnvelopeWrapOutput::PairwiseDevicePairing(out)))) =
+///     admitted_fut.as_mut().poll(&mut cx)
+/// else {
+///     return Err("expected admitted PairwiseWrap output".into());
+/// };
+///
+/// // Assert
+/// assert_eq!(recovered_first_form, WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync);
+/// assert_eq!(recovered_second_form, WrapCoinsFormDescriptor::MlKem1024PairwiseSecretSync);
+/// assert_eq!(
+///     out.wrapped_envelope.form_descriptor(),
+///     EnvelopeProductFormDescriptor::MlKem1024PairwiseSecretSync
+/// );
+/// assert_eq!(out.wrap_coins_commit_receipt.commit_mode, SingleUseCommitMode::OutputEmission);
+/// assert_eq!(out.wrap_coins_commit_receipt.form_descriptor.scope(), SingleUseScope::Unscoped);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_envelope<'a>(
+    deps: &'a EnvelopeCallDeps,
+    params: EnvelopeCallParams,
+    payload: EnvelopeCallPayload,
+) -> EnvelopeCallFuture<'a> {
+    let span = build_envelope_call_span(&params, &payload);
+    let selected_member = deps.members.get(&params.identifier);
+    Box::pin(
+        async move {
+            let timer = TelemetryTimer::start();
+            let outcome = match selected_member {
+                None => {
+                    let unconsumed_single_use_inputs =
+                        payload.invocation.into_unconsumed_single_use_inputs();
+                    Err(EnvelopeError::new(
+                        EnvelopeInfallibleErrorParams::ValueRefusal {
+                            cause: EnvelopeInfallibleErrorCause::UnselectedIdentifier {
+                                identifier: params.identifier,
+                            },
+                            unconsumed_single_use_inputs,
+                        },
+                    ))
+                }
+                Some(member) => dispatch_envelope_member(member, params.plan_params, payload).await,
+            };
+            emit_envelope_call_outcome_event(timer.elapsed_micros(), &outcome);
+            outcome
+        }
+        .instrument(span),
+    )
+}
