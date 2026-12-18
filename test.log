@@ -1,95 +1,69 @@
-   Compiling at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-at-rest-cipher-port-declaration\packages\at-rest-cipher-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.97s
-     Running unittests src\lib.rs (.agent\worktrees\rev-at-rest-cipher-port-declaration\target\debug\deps\at_rest_cipher_port-591e8b23456b3626.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src\lib.rs (.agent\worktrees\impl-ct-merkle-error\target\debug\deps\concrete_hashing_ct_merkle-e4cfb806c5d6b85b.exe)
 
-running 71 tests
-test acceptance::test::accept_at_rest_cipher_forms_refuses_context_purpose_mismatch ... ok
-test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_plaintext_exceeding_declared_ceiling_across_operations ... ok
-test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_ciphertext_context_mismatch ... ok
-test acceptance::test::accept_at_rest_cipher_forms_refuses_context_device_role_mismatch ... ok
-test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_unaccepted_context_form ... ok
-test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_incompatible_erasure_reason ... ok
-test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_invalid_ciphertext_descriptor ... ok
-test acceptance::test::accept_at_rest_cipher_forms_refuses_operation_slot_mismatch ... ok
-test acceptance::test::accept_at_rest_cipher_forms_refuses_invalid_session_key_form ... ok
-test acceptance::test::accept_at_rest_cipher_forms_refuses_seal_plaintext_policy_or_bounds_violations ... ok
-test acceptance::test_outcomes_and_diagnostics::accept_at_rest_cipher_forms_computes_erasure_receipt_forms_across_purposes ... ok
-test acceptance::test::accept_at_rest_cipher_forms_refuses_inconsistent_plan_params ... ok
-test acceptance::test_outcomes_and_diagnostics::accept_at_rest_cipher_forms_computes_sealed_ciphertext_forms_across_purposes ... ok
-test acceptance::test_outcomes_and_diagnostics::accept_at_rest_cipher_forms_projects_opened_plaintext_forms_across_key_modes ... ok
-test acceptance::test_computed_and_refusal::accept_at_rest_cipher_forms_refuses_unaccepted_plaintext_target_across_operations ... ok
-test acceptance::test_outcomes_and_diagnostics::composition_refusal_error_source_delegates_solely_on_declaration_variant ... ok
-test acceptance::test_outcomes_and_diagnostics::composition_refusal_display_formats_secret_free_canonical_identifiers_and_bounds ... ok
-test declaration::test::suite_purpose_target_and_context_projections_match_declared_contracts ... ok
-test declaration::test::closed_identifiers_map_distinct_spellings_and_admit_known_names ... ok
-test declaration::test::closed_identifiers_refuse_unknown_boundary_names ... ok
-test declaration::test::closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown ... ok
-test declaration::test_ciphertext_and_erasure::ciphertext_try_new_refuses_mismatched_forms_zero_fields_and_wrong_lengths ... ok
-test declaration::test_ciphertext_and_erasure::erasure_receipt_enforces_zeroization_and_purpose_rules_and_round_trips_198_bytes ... ok
-test declaration::test_ciphertext_and_erasure::ciphertext_round_trips_projects_payload_and_tag_and_rejects_corrupt_wire_frames ... ok
-test declaration::test::closed_sets_order_strictly_by_all_wire_code_and_variant_fields ... ok
-test declaration::test_context::context_try_new_refuses_purpose_mismatch_and_upstream_principal_mismatch ... ok
-test declaration::test_context::context_decode_receipt_refuses_form_mismatch_and_malformed_wire_frames ... ok
-test declaration::test_context::context_test_support_raw_encoding_bytes_and_corrupted_builder_wrap_arbitrary_frames ... ok
-test declaration::test_context::context_try_new_enforces_keyring_settled_and_pairwise_domain_invariants ... ok
-test declaration::test_custody_subject::custody_subject_commit_after_seal_handles_multi_use_single_use_and_recoverable_refusal ... ok
-test declaration::test_custody_subject::stage_custody_plaintext_refuses_mismatch_memory_only_and_role_violations_non_consumingly ... ok
-test declaration::test_declaration_and_conformance::declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_and_finality ... ok
-test declaration::test_declaration_and_conformance::plan_params_and_input_slot_forms_validate_and_project_accurately ... ok
-test declaration::test_declaration_and_conformance::diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers ... ok
-test declaration::test_descriptors::ciphertext_and_erasure_form_descriptors_resolve_validate_and_reject_purpose_mismatch ... ok
-test declaration::test_descriptors::plaintext_form_bounds_reject_zero_and_oversized_and_add_tag_bytes ... ok
-test declaration::test_descriptors::plaintext_form_descriptors_project_target_multiplicity_and_custody_classes ... ok
-test declaration::test_context::context_try_new_round_trips_all_forms_and_frames_exact_min_max_aad_transcripts ... ok
-test declaration::test_descriptors::plaintext_form_wire_bytes_round_trip_and_reject_non_canonical_frames ... ok
-test declaration::test_descriptors::validate_plaintext_for_context_enforces_memory_only_role_multiplicity_and_pairwise_bounds ... ok
-test declaration::test_custody_subject::custody_subject_projects_all_fifteen_variant_form_descriptors ... ok
-test declaration::test_policies::device_custody_role_enforces_memory_only_and_reader_keyring_isolation ... ok
-test declaration::test_policies::erasure_reason_admits_only_purpose_compatible_transitions ... ok
-test declaration::test_policies::key_binding_mode_validates_session_key_presence_form_and_nonzero_bytes ... ok
-test error::test::closed_error_identifiers_expose_distinct_spellings_and_admit_known_names ... ok
-test error::test::closed_error_identifiers_refuse_unknown_boundary_names_fail_closed ... ok
-test error::test::closed_sets_and_recoverable_input_descriptors_order_canonically ... ok
-test error::test::dispositions_classify_recoverable_input_eligibility ... ok
-test error::test::refusal_detail_cause_and_recoverable_input_project_closed_kinds_and_descriptors ... ok
-test declaration::test_custody_subject::custody_subjects_stage_and_reconstruct_across_all_seven_custody_capable_targets ... ok
-test error::test_error_traits::debug_and_display_render_zero_secret_bytes_and_expose_error_sources ... ok
-test error::test_error_traits::outer_and_constant_time_wrapper_equality_detects_field_and_secret_content_mismatches ... ok
-test error::test_error_traits::outer_and_constant_time_wrapper_equality_matches_equal_errors_regardless_of_opaque_source ... ok
-test error::test_recovery_and_traits::downcast_member_source_returns_none_for_mismatched_error_type ... ok
-test error::test_recovery_and_traits::member_source_error_inspects_metadata_and_downcasts_matching_member_error ... ok
-test error::test_recovery_and_traits::recoverable_input_absent_reports_none_and_preserves_error_across_split ... ok
-test error::test_recovery_and_traits::refusal_detail_error_projects_detail_without_member_source ... ok
-test error::test_recovery_and_traits::recoverable_input_present_inspects_descriptors_and_extracts_or_splits_wrappers_intact ... ok
-test error::test_try_new::try_new_refuses_empty_recoverable_input_ahead_of_cause_and_disposition ... ok
-test error::test_try_new::try_new_refuses_replayed_failure_carrying_output_products_and_preserves_unconsumed_input ... ok
-test error::test_try_new::try_new_refuses_replayed_failure_with_recoverable_input_and_returns_wrapper ... ok
-test port::test::boundary_requests_envelopes_and_outputs_format_descriptors_without_secret_bytes ... ok
-test error::test_try_new::try_new_admits_valid_member_source_refusal_detail_and_pre_effect_recoverable_inputs ... ok
-test error::test_try_new::try_new_refuses_recoverable_input_for_post_effect_and_ambiguous_dispositions ... ok
-test port::test::open_input_clone_and_test_equality_discriminate_secret_and_variant_differences ... ok
-test port::test::erase_input_seal_output_erase_output_and_port_params_preserve_structural_equality_and_alignment ... ok
-test port::test_port_recovery::dyn_port_preserves_opaque_member_source_and_unconsumed_single_use_wrappers_on_pre_effect_refusals ... ok
-test port::test_port_dispatch::cohesive_dyn_port_seals_opens_and_erases_custody_subjects_across_borrowed_boxed_and_shared_handles ... ok
-test port::test_custody_and_roles::seal_input_represents_custody_capable_and_memory_only_upstream_products_across_roles ... ok
-test declaration::test_ciphertext_and_erasure::product_keyed_digest_enforces_bounds_and_folds_large_encodings_deterministically ... ok
-test declaration::test_declaration_and_conformance::proptest_strategies_and_declaration_conformance_runner_prove_valid_and_failing_paths ... ok
+running 42 tests
+test declaration::test::closed_identifiers_admit_every_known_canonical_name_via_method_and_try_from ... ok
+test declaration::test::closed_identifiers_refuse_unknown_spellings_with_typed_category_error ... ok
+test declaration::test_admissions_and_declare::declare_ct_merkle_member_refuses_mismatched_member_identifier ... ok
+test declaration::test_admissions_and_declare::admit_secret_output_form_refuses_non_category5_tiers_and_all_five_merkle_tree_operations ... ok
+test declaration::test_admissions_and_declare::admit_secret_output_form_enforces_exact_64_byte_digest_and_1_to_262144_byte_xof_bounds ... ok
+test declaration::test_admissions_and_declare::declare_ct_merkle_member_and_function_mock_seal_canonical_declaration_with_or_without_settings ... ok
+test declaration::test_declaration::ct_merkle_declaration_try_new_propagates_family_level_hashing_declaration_refusals ... ok
+test declaration::test_declaration::ct_merkle_declaration_try_new_refuses_member_identifier_scheme_and_security_tier_mismatches ... ok
+test declaration::test_declaration::ct_merkle_declaration_canonical_params_try_new_and_accessors_seal_protocol_fixed_metadata ... ok
+test declaration::test_admissions_and_declare::ct_merkle_declaration_error_formats_secret_free_diagnostics_and_exposes_source_strictly_on_family_error ... ok
+test declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_incomplete_capability_sets_across_all_six_fields ... ok
+test declaration::test_tree_and_slot_admissions::admit_secret_input_form_enforces_1_to_65536_byte_bounds_and_refuses_outside_bounds ... ok
+test declaration::test_tree_and_slot_admissions::admit_single_use_input_form_projects_scope_and_payload_kind_within_bounds_and_refuses_outside_bounds ... ok
+test declaration::test::closed_set_identifiers_and_ordered_values_expose_canonical_spellings_projections_and_strict_order ... ok
+test declaration::test_tree_and_slot_admissions::admit_verification_secret_form_admits_32_byte_memory_only_verification_secret_and_refuses_other_forms ... ok
+test declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_mismatched_capacity_ceilings_across_all_seven_fields ... ok
+test declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_maps_plaintext_disclosure_modes_and_non_plaintext_roles ... ok
+test declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_refuses_missing_plaintext_and_unexpected_non_plaintext_disclosures ... ok
+test error::test::closed_error_identifiers_admit_every_known_canonical_name_via_method_and_try_from ... ok
+test error::test::closed_error_descriptors_expose_distinct_canonical_spellings_and_strict_ascending_order ... ok
+test error::test::closed_error_identifiers_refuse_unknown_names_with_target_identifier_set ... ok
+test error::test_category_and_disposition::category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_variants ... ok
+test error::test_category_and_disposition::from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants ... ok
+test error::test_category_and_disposition::member_identifier_and_dispositions_report_ct_merkle_value_refusal_across_all_categories ... ok
+test error::test_lifting_and_recovery::into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_source_chain ... ok
+test error::test_lifting_and_recovery::into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_secret_inputs ... ok
+test error::test_lifting_and_recovery::into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recovery_carriers ... ok
+test error::test_source_and_equality::error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_all_local_variants ... ok
+test settings::test::non_object_json_kind_admits_every_canonical_name_via_method_and_try_from ... ok
+test error::test_source_and_equality::partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carriers ... ok
+test settings::test::non_object_json_kind_all_has_distinct_canonical_spellings_and_strictly_ascending_order ... ok
+test error::test_diagnostics_and_equality::display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secret_leakage ... ok
+test settings::test::non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error ... ok
+test settings::test::settings_try_new_admits_empty_object_and_seals_ct_merkle_member_identifier ... ok
+test settings::test::settings_try_new_refuses_every_non_object_json_kind_without_healing_or_retaining_payload ... ok
+test settings::test_admit_and_refusal::admit_settings_admits_empty_object_and_matches_function_pointer_signature ... ok
+test settings::test_admit_and_refusal::admit_settings_refuses_every_non_object_payload_with_secret_free_refusal ... ok
+test settings::test::settings_try_new_refuses_extra_keys_with_order_invariant_bounded_keys_and_drops_secret_values ... ok
+test settings::test_admit_and_refusal::admit_settings_refuses_extra_configuration_keys_with_bounded_sorted_key_set ... ok
+test settings::test_admit_and_refusal::admit_settings_refuses_mismatched_member_identifier_ahead_of_payload_inspection ... ok
+test settings::test_admit_and_refusal::configuration_refusal_reports_ct_merkle_member_identifier_and_renders_secret_free_display ... ok
+test settings::test_admit_and_refusal::persisted_regressions_and_malformed_proptest_generator_always_refuse_without_healing ... ok
 
-test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
 
-   Doc-tests at_rest_cipher_port
+   Doc-tests concrete_hashing_ct_merkle
 
-running 9 tests
-test packages\at-rest-cipher-port\src\declaration\interface.rs - declaration::interface::DeviceCustodyRole (line 240) ... ok
-test packages\at-rest-cipher-port\src\error\interface.rs - error::interface::AtRestCipherDisposition (line 39) ... ok
-test packages\at-rest-cipher-port\src\declaration\interface_products.rs - declaration::interface_products::AtRestErasureReceiptProduct (line 461) ... ok
-test packages\at-rest-cipher-port\src\port\interface.rs - port::interface::IAtRestCipherPort (line 235) ... ok
-test packages\at-rest-cipher-port\src\error\interface.rs - error::interface::AtRestCipherError (line 246) ... ok
-test packages\at-rest-cipher-port\src\port\interface.rs - port::interface::AtRestSealInput (line 20) ... ok
-test packages\at-rest-cipher-port\src\acceptance\mod.rs - acceptance::accept_at_rest_cipher_forms (line 132) ... ok
-test packages\at-rest-cipher-port\src\acceptance\interface.rs - acceptance::interface::AtRestCipherCompositionRefusal (line 34) ... ok
-test packages\at-rest-cipher-port\src\declaration\interface_custody_and_decl.rs - declaration::interface_custody_and_decl::AtRestCipherDeclaration (line 230) ... ok
+running 13 tests
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleSpongeMode (line 183) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleSingleUseRecovery (line 170) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleTreeCompressionMode (line 124) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettingsConfigurationRefusal (line 144) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\mod.rs - settings::admit_ct_merkle_settings (line 312) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleNonObjectJsonKind (line 20) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleChallengeField (line 102) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclaration (line 252) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 297) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclarationError (line 399) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\mod.rs - declaration::declare_ct_merkle_member (line 425) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleFailureCategory (line 28) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettings (line 101) ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
 
-all doctests ran in 4.13s; merged doctests compilation took 3.86s
+all doctests ran in 6.08s; merged doctests compilation took 2.83s

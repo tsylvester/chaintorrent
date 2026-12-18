@@ -1,6 +1,6 @@
-//! Uniquely owned secret-safe thread-safe `CtMerkleError` over slice, outboard, and custody-challenge refusals with zero vendor type leakage over [`crate::declaration`], [`hashing_port::declaration`], and [`hashing_port::error`].
+//! Uniquely owned secret-safe thread-safe `CtMerkleError` over slice, outboard, and custody-challenge refusals with zero vendor type leakage over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`hashing_port::declaration`], and [`hashing_port::error`].
 //!
-//! This concrete-error folder sits directly above [`crate::declaration`] with zero process-boundary or sibling-concrete dependencies and defines the closed failure-classification vocabulary, uniquely owned thread-safe `CtMerkleError` member error, and explicit single-use-input-preserving lifting into `HashingError` from [`hashing_port::error`] over `CT-MERKLE-512-4K-V1` geometry, tree-compression, sponge-mode, and slot-form admissions from [`crate::declaration`] and hashing operation, slot, cross-slot, and boundary-product envelopes from [`hashing_port::declaration`].
+//! This concrete-error folder sits directly above [`crate::declaration`] with zero process-boundary or sibling-concrete dependencies and defines the closed failure-classification vocabulary, uniquely owned thread-safe `CtMerkleError` member error, and explicit single-use-input-preserving lifting into `HashingError` from [`hashing_port::error`] over `CT-MERKLE-512-4K-V1` geometry, tree-compression, sponge-mode, and slot-form admissions from [`crate::declaration`], secret and move-only single-use custody wrappers from [`boundary_wrappers::secret_wrapper`] and [`boundary_wrappers::single_use_wrapper`], and hashing operation, slot, cross-slot, and boundary-product envelopes from [`hashing_port::declaration`].
 //! Rationale: `concrete-hashing-ct-merkle` executes pure in-process deterministic `Keccak-f[1600]` (`cSHAKE256-512`, `KMAC256`, and `FIPS 202` `SHAKE256`) transforms whose internal `tiny-keccak` state never crosses the package boundary, while its package-internal tree engine (`pub(crate)`) imports [`crate::declaration`] and this folder without importing `hashing-port`.
 //! Concentrating self-contained `CT-MERKLE-512-4K-V1` outboard, streaming-slice, custody-challenge, disclosure-mode, and sponge/XOF refusal variants alongside intact `CtMerkleDeclarationError` and `HashingDeclarationError` wrappers and explicit `CtMerkleSingleUseRecovery`-parameterized `HashingError` construction here gives both the internal tree engine and the `IHashingPort` concrete a single secret-free error surface while preventing implicit `?` conversions from dropping unconsumed single-use inputs.
 //!
@@ -82,3 +82,258 @@
 //!   Decision: `Display::fmt` exhaustively renders canonical closed identifier spellings (`CtMerkleErrorIdentifierSet::name`, `HashingOperationKind::name`, `HashingCrossSlotRelation::name`, `HashingInputSlot::name`, `CtMerkleTreeCompressionMode::name`, `CtMerkleChallengeField::name`, `CtMerkleSpongeMode::name`), non-secret byte, leaf, and offset bounds, or delegated secret-free `CtMerkleDeclarationError` and `HashingDeclarationError` messages (with `Debug` on `CtMerkleHashingErrorParams` and `CtMerkleSingleUseRecovery` delegating to form-descriptor-only product `Debug`), and derived `PartialEq` compares discriminants and all carried fields across all build configurations.
 //!   Dependency: `CtMerkleDeclarationError::fmt`, `HashingDeclarationError::fmt`, closed identifier `name` methods, `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes deterministic secret-free diagnostic output (`std::fmt::Result`) safe for direct workspace instrumentation, or returns exact structural `bool` equality.
+
+use hashing_port::declaration::{HashingDeclarationError, HashingIdentifier};
+use hashing_port::error::{
+    HashingDisposition, HashingError, HashingErrorConstructorParams, HashingErrorOrigin,
+    HashingRecoverableDisposition, OpaqueHashingMemberError,
+};
+
+use crate::declaration::CtMerkleDeclarationError;
+
+mod diagnostics;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_category_and_disposition;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_lifting_and_recovery;
+#[cfg(test)]
+mod test_source_and_equality;
+
+pub use self::interface::{
+    CtMerkleChallengeField, CtMerkleChallengeFieldAdmitReturn, CtMerkleError,
+    CtMerkleErrorIdentifierSet, CtMerkleFailureCategory, CtMerkleFailureCategoryAdmitReturn,
+    CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{CtMerkleHashingErrorParamsOverrides, build_ct_merkle_hashing_error_params};
+
+impl CtMerkleErrorIdentifierSet {
+    /// Complete ordered list of all closed [`CtMerkleErrorIdentifierSet`] variants in strictly ascending `Ord`
+    /// declaration order.
+    pub const ALL: [Self; 2] = [Self::FailureCategory, Self::ChallengeField];
+
+    /// Returns the total canonical snake-case spelling for this error identifier set.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::FailureCategory => "failure_category",
+            Self::ChallengeField => "challenge_field",
+        }
+    }
+}
+
+impl CtMerkleFailureCategory {
+    /// Complete ordered list of all closed [`CtMerkleFailureCategory`] variants in strictly ascending `Ord`
+    /// declaration order.
+    pub const ALL: [Self; 6] = [
+        Self::Declaration,
+        Self::InputOrDisclosure,
+        Self::Outboard,
+        Self::VerifiedSlice,
+        Self::CustodyChallenge,
+        Self::SpongeOrXof,
+    ];
+
+    /// Returns the total canonical snake-case spelling for this failure category.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Declaration => "declaration",
+            Self::InputOrDisclosure => "input_or_disclosure",
+            Self::Outboard => "outboard",
+            Self::VerifiedSlice => "verified_slice",
+            Self::CustodyChallenge => "custody_challenge",
+            Self::SpongeOrXof => "sponge_or_xof",
+        }
+    }
+
+    /// Admits boundary text into [`CtMerkleFailureCategory`] by comparing against [`Self::ALL`].
+    pub fn try_from_name(name: &str) -> CtMerkleFailureCategoryAdmitReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(CtMerkleError::UnrecognizedIdentifierName {
+            identifier_set: CtMerkleErrorIdentifierSet::FailureCategory,
+            unrecognized_name: name.to_owned(),
+        })
+    }
+}
+
+impl TryFrom<&str> for CtMerkleFailureCategory {
+    type Error = CtMerkleError;
+
+    fn try_from(value: &str) -> CtMerkleFailureCategoryAdmitReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl CtMerkleChallengeField {
+    /// Complete ordered list of all closed [`CtMerkleChallengeField`] variants in strictly ascending `Ord` declaration
+    /// order.
+    pub const ALL: [Self; 6] = [
+        Self::PacketKind,
+        Self::CommitmentScheme,
+        Self::ChallengeNonce,
+        Self::TargetRoot,
+        Self::TotalByteLength,
+        Self::ChallengedLeafIndex,
+    ];
+
+    /// Returns the total canonical snake-case spelling for this custody-challenge packet field.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PacketKind => "packet_kind",
+            Self::CommitmentScheme => "commitment_scheme",
+            Self::ChallengeNonce => "challenge_nonce",
+            Self::TargetRoot => "target_root",
+            Self::TotalByteLength => "total_byte_length",
+            Self::ChallengedLeafIndex => "challenged_leaf_index",
+        }
+    }
+
+    /// Admits boundary text into [`CtMerkleChallengeField`] by comparing against [`Self::ALL`].
+    pub fn try_from_name(name: &str) -> CtMerkleChallengeFieldAdmitReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(CtMerkleError::UnrecognizedIdentifierName {
+            identifier_set: CtMerkleErrorIdentifierSet::ChallengeField,
+            unrecognized_name: name.to_owned(),
+        })
+    }
+}
+
+impl TryFrom<&str> for CtMerkleChallengeField {
+    type Error = CtMerkleError;
+
+    fn try_from(value: &str) -> CtMerkleChallengeFieldAdmitReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl CtMerkleError {
+    /// Classifies this refusal into its closed [`CtMerkleFailureCategory`] domain.
+    #[must_use]
+    pub const fn category(&self) -> CtMerkleFailureCategory {
+        match self {
+            Self::Declaration(_)
+            | Self::HashingDeclaration(_)
+            | Self::UnrecognizedIdentifierName { .. } => CtMerkleFailureCategory::Declaration,
+            Self::OperationKindMismatch { .. }
+            | Self::CrossSlotRelationViolation { .. }
+            | Self::PayloadExceedsCapacityCeiling { .. }
+            | Self::MissingKeyedVerificationSecret
+            | Self::UnexpectedVerificationSecret { .. }
+            | Self::VerificationSecretLengthMismatch { .. }
+            | Self::AbsentDisclosureForbidsTreeProof => CtMerkleFailureCategory::InputOrDisclosure,
+            Self::AllZeroMerkleRoot
+            | Self::ObjectLengthMismatch { .. }
+            | Self::OutboardExceedsCapacity { .. }
+            | Self::OutboardByteLengthMismatch { .. }
+            | Self::OutboardParentChainingMismatch { .. }
+            | Self::OutboardRootMismatch { .. } => CtMerkleFailureCategory::Outboard,
+            Self::SliceRangeOverflow { .. }
+            | Self::SliceLengthExceedsBound { .. }
+            | Self::EmptySliceOnNonEmptyObject { .. }
+            | Self::SliceOutOfObjectBounds { .. }
+            | Self::CandidateSliceLengthMismatch { .. }
+            | Self::SliceMetadataMismatch { .. }
+            | Self::SliceProofByteLengthMismatch { .. }
+            | Self::SliceAuthenticationFailed { .. } => CtMerkleFailureCategory::VerifiedSlice,
+            Self::AllZeroChallengeNonce
+            | Self::ChallengePacketMismatch { .. }
+            | Self::ChallengeLeafOutOfBounds { .. }
+            | Self::ChallengeLeafLengthMismatch { .. }
+            | Self::ChallengePathByteLengthMismatch { .. }
+            | Self::ChallengeAuthenticationFailed { .. } => {
+                CtMerkleFailureCategory::CustodyChallenge
+            }
+            Self::InvalidSpongeCustomization { .. } | Self::XofOutputLengthOutOfRange { .. } => {
+                CtMerkleFailureCategory::SpongeOrXof
+            }
+        }
+    }
+
+    /// Returns the closed hashing member identifier ([`HashingIdentifier::CtMerkle`]) owning this refusal.
+    #[must_use]
+    pub const fn member_identifier(&self) -> HashingIdentifier {
+        HashingIdentifier::CtMerkle
+    }
+
+    /// Returns the pre-effect recoverable failure disposition ([`HashingRecoverableDisposition::ValueRefusal`]) for
+    /// pure in-process deterministic `CT-MERKLE-512-4K-V1` refusals.
+    #[must_use]
+    pub const fn recoverable_disposition(&self) -> HashingRecoverableDisposition {
+        HashingRecoverableDisposition::ValueRefusal
+    }
+
+    /// Returns the concrete-independent family failure disposition ([`HashingDisposition::ValueRefusal`]) for pure
+    /// in-process deterministic `CT-MERKLE-512-4K-V1` refusals.
+    #[must_use]
+    pub const fn disposition(&self) -> HashingDisposition {
+        HashingDisposition::ValueRefusal
+    }
+
+    /// Boxes `self` into a uniquely owned thread-safe [`OpaqueHashingMemberError`] preserving runtime downcasting and
+    /// nested `std::error::Error::source` chains.
+    #[must_use]
+    pub fn into_opaque_member_error(self) -> OpaqueHashingMemberError {
+        Box::new(self)
+    }
+
+    /// Lifts `self` into [`HashingError`] under [`HashingErrorOrigin::PreEffectMember`], moving any unconsumed
+    /// [`boundary_wrappers::single_use_wrapper::SingleUseWrapper`] out of `params.recovery` without copying or
+    /// committing single-use custody.
+    #[must_use]
+    pub fn into_hashing_error(self, params: CtMerkleHashingErrorParams) -> HashingError {
+        let unconsumed_single_use_inputs = match params.recovery {
+            CtMerkleSingleUseRecovery::Empty => Vec::new(),
+            CtMerkleSingleUseRecovery::StageInput(input) => {
+                input.into_unconsumed_single_use_wrappers()
+            }
+            CtMerkleSingleUseRecovery::DigestSource(source) => {
+                match source.into_unconsumed_single_use_wrapper() {
+                    Some(wrapper) => vec![wrapper],
+                    None => Vec::new(),
+                }
+            }
+            CtMerkleSingleUseRecovery::SingleUseProduct(product) => {
+                vec![product.into_unconsumed_single_use_wrapper()]
+            }
+        };
+        let disposition = self.recoverable_disposition();
+        let member_identifier = self.member_identifier();
+        HashingError::new(HashingErrorConstructorParams {
+            origin: HashingErrorOrigin::PreEffectMember {
+                disposition,
+                member_identifier,
+                source: self.into_opaque_member_error(),
+                unconsumed_single_use_inputs,
+            },
+        })
+    }
+}
+
+impl From<CtMerkleDeclarationError> for CtMerkleError {
+    fn from(error: CtMerkleDeclarationError) -> Self {
+        Self::Declaration(error)
+    }
+}
+
+impl From<HashingDeclarationError> for CtMerkleError {
+    fn from(error: HashingDeclarationError) -> Self {
+        Self::HashingDeclaration(error)
+    }
+}
