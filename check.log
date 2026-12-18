@@ -1,3 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Checking sidecar-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-sidecar-stage-derivation-context\packages\sidecar-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.45s
+    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-seed-host-port-reconcile\packages\seed-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.67s
