@@ -36,7 +36,7 @@
 //!     - Exposes `const fn required_hashing_security_tier(self) -> HashingSecurityTier` (`PostQuantumCategory5` whenever `capability_choice().uses_lattice_algebra()` or `suite_kdf().is_option_h1_post_quantum_capable()`, and `Classical128` strictly on classical pairing suites paired with `Blake3Keyed` / `Blake3KeyedClassical`), `const fn piece_group_key_form(self) -> Option<PieceGroupKeyFormDescriptor>`, `const fn wrapped_piece_group_key_form(self) -> Option<WrappedPieceGroupKeyFormDescriptor>`, `sidecar_entry_form(self) -> SidecarEntryFormProjectionReturn`, and `validate(self) -> DerivationContextFormValidateReturn`.
 //! - Disjoint `128`-bit counter-block value object, scope inputs/views, and `DerivationContext`:
 //!   - `AesCtrCounterBlock128` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) holding private `counter_layout: CounterLayout`, `block_index: u64`, and `bytes: [u8; AES_CTR_COUNTER_BLOCK_BYTES]`, constructed exclusively via `AesCtrCounterBlock128::try_new(params: AesCtrCounterBlock128ConstructorParams) -> CounterBlock128Return` (`Result<AesCtrCounterBlock128, DerivationContextError>` over `AesCtrCounterBlock128ConstructorParams { pub initialization_vector: PayloadCipherIv, pub block_index: u64 }`), concatenating `8`-byte IV ‖ `8`-byte big-endian `u64` counter under `CounterLayout::SixtyFourIvSixtyFour` and `12`-byte IV ‖ `4`-byte big-endian `u32` counter (`u32::try_from(block_index)`) under `CounterLayout::NinetySixIvThirtyTwo` with zero carry across the IV/counter field boundary, and exposing `counter_layout`, `block_index`, and `as_bytes`.
-//!   - `DerivationScopeParams` (`Clone`, `Debug`, `PartialEq`, `Eq`) supplying already-owned boundary products from [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], and [`protocol_products::compatibility_suite`] across all four `DerivationScopeTier` variants:
+//!   - `DerivationScopeParams` (`Clone`, `Debug`, `PartialEq`, `Eq`, exposing `scope_tier(&self) -> DerivationScopeTier`) supplying already-owned boundary products from [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], and [`protocol_products::compatibility_suite`] across all four `DerivationScopeTier` variants:
 //!     - `PublisherHierarchyRoot { compatibility_suite_id: CompatibilitySuiteId }`
 //!     - `AssetSetup { compatibility_suite_id: CompatibilitySuiteId, asset_root: MerkleRoot }`
 //!     - `DeploymentGroupKey { compatibility_suite_id: CompatibilitySuiteId, asset_root: MerkleRoot, deployment_id: DeploymentId, ciphertext_root: MerkleRoot, plaintext_commitment: PlaintextRootCommitment, initialization_vector: PayloadCipherIv, piece_geometry: PieceGeometryProduct, accepted_geometry_form: PieceGeometryForm, group_index: GroupIndexProduct, accepted_group_index_form: GroupIndexForm }`
@@ -55,7 +55,7 @@
 //!   - Algebraic-capability and Option H1 suite/form variants: `ConfidentialDisclosureRequiresLatticeCapability { disclosure_mode: PlaintextRootDisclosureMode, capability_choice: AlgebraicCapabilityChoice }`, `DisallowedSuiteKdfForCapability { suite_kdf: SuiteKdfIdentifier, capability_choice: AlgebraicCapabilityChoice }`, `DisallowedWrapSuiteForCredentialForm { wrap_suite: SidecarWrapSuiteIdentifier, credential_form: CredentialForm }`, `DisallowedCommitmentSchemeForCapability { scheme_id: CommitmentSchemeId, capability_choice: AlgebraicCapabilityChoice }`, and `DualKemRoleRequiresAlternativeDForm { actual_form: CredentialForm }`.
 //!   - Option C1 root-scheme and publisher-asset-root variants: `PublisherAssetRootRequiresCtMerkle512 { actual_scheme_id: CommitmentSchemeId }`, `MissingPublisherAssetRootForCapsuleCoins`, `UnexpectedPublisherAssetRoot { role: DerivationRole }`, `CiphertextRootSchemeMismatch { expected_scheme_id: CommitmentSchemeId, actual_scheme_id: CommitmentSchemeId }`, and `AssetRootDisagreesWithPublicPlaintextCommitment`.
 //!   - Geometry, transcript-framing, and `(IV, counter)` nonce-uniqueness variants: `CounterLayoutMismatch { expected_layout: CounterLayout, iv_layout: CounterLayout, geometry_layout: CounterLayout }`, `CounterBlockExceedsThirtyTwoBitLayout { block_index: u64 }`, `CallerContextExceedsMaximum { actual_bytes: usize, max_bytes: usize }`, `TranscriptLengthOverflow`, `NonDeploymentScopedContext { tier: DerivationScopeTier }`, `DeploymentNonceInvariantConflict { conflict_field: DeploymentInvariantField }`, `OverlappingGroupCounterSpans { left_group: GroupIndex, right_group: GroupIndex }`, and `DuplicateDerivationSlot { role: DerivationRole, group_index: Option<GroupIndex> }`.
-//!   - Hash-card alignment and single-use deployment-binding variants: `HashCardBindingMismatch { mismatch_field: DeploymentInvariantField }`, `HashCardMissingParameterSetSidecar { parameter_set_digest: ParameterSetDigest }`, `SingleUseDeploymentIdMismatch`, `SingleUseIvMaterialKindMismatch { actual_kind: Option<PublicSingleUseMaterialKind> }`, and `SingleUseInitializationVectorMismatch`.
+//!   - Hash-card alignment and single-use deployment-binding variants: `HashCardDeploymentIdMismatch`, `HashCardBindingMismatch { mismatch_field: DeploymentInvariantField }`, `HashCardMissingParameterSetSidecar { parameter_set_digest: ParameterSetDigest }`, `SingleUseDeploymentIdMismatch`, `SingleUseIvMaterialKindMismatch { actual_kind: Option<PublicSingleUseMaterialKind> }`, and `SingleUseInitializationVectorMismatch`.
 //! - Concrete-independent four-slot transcript digest and extendable-output derivation entrypoint `derive_context_material`:
 //!   - Collaborators and parameters:
 //!     - `DeriveContextMaterialDeps { pub hashing: HashingCallDeps }` (`Clone`, `Debug`, `Send + Sync + 'static`, omitting production `Default` and holding strictly `HashingCallDeps` from [`hashing_port::call`] over `HashingIdentifier` from [`hashing_port::declaration`] and `SharedHashingPort` / `IHashingPort` from [`hashing_port::port`] so `deps` holds only what `derive_context_material` calls).
@@ -69,7 +69,7 @@
 //!     - `DeriveContextMaterialFailureReason` (`Debug`, `Display`, `PartialEq`, `Eq`, `Send + Sync + 'static`):
 //!       - Context, confidentiality-policy, custody-class, and width-bound variants: `ContextValidation(DerivationContextError)`, `ContextFormMismatch { expected_form: DerivationContextForm, actual_form: DerivationContextForm }`, `PublicTranscriptCannotDeriveSecret` (`FF-04`, `CR-05`), `ConfidentialSourceRequiresSecretRequest`, `CustodyProtectedSecretOutputForbidden { material_kind: SecretMaterialKind }` (`CR-05`), `SecretDigestWidthMismatch { expected_bytes: usize, actual_bytes: usize }`, and `XofOutputLengthOutOfBounds { min_bytes: usize, max_bytes: usize, actual_bytes: usize }`.
 //!       - Hashing member-selection, security-tier, acceptance, declaration, and call variants: `UnselectedHashingMember { identifier: HashingIdentifier }`, `SecurityTierBelowContextRequirement { required_tier: HashingSecurityTier, member_tier: HashingSecurityTier }`, `HashingAcceptance(HashingCompositionRefusal)` from [`hashing_port::acceptance`], `HashingDeclaration(HashingDeclarationError)` from [`hashing_port::declaration`], and `HashingCall(HashingError)` from [`hashing_port::error`].
-//!     - `DeriveContextMaterialError` (move-only, omitting `Clone` and `Copy`, `Debug`, `Display`, `PartialEq`, `Eq`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero raw secret bytes) holding private `reason: DeriveContextMaterialFailureReason` and private `unconsumed_single_use_inputs: Vec<SingleUseWrapper>`, constructed via total `DeriveContextMaterialError::new(params: DeriveContextMaterialErrorConstructorParams) -> DeriveContextMaterialError` (total so pre-effect refusals move unconsumed `SingleUseWrapper`s directly into private error custody without fallible error-of-error recursion or panicking unwraps, comparing `unconsumed_single_use_inputs` by length and `SingleUseWrapper::form_descriptor` metadata in production and via constant-time `SingleUseWrapper::eq` under `#[cfg(any(test, feature = "test-support"))]`).
+//!     - `DeriveContextMaterialError` (move-only, omitting `Clone` and `Copy`, `Debug`, `Display`, `PartialEq`, `Eq`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero raw secret bytes) holding private `reason: Box<DeriveContextMaterialFailureReason>` and private `unconsumed_single_use_inputs: Vec<SingleUseWrapper>`, constructed via total `DeriveContextMaterialError::new(params: DeriveContextMaterialErrorConstructorParams) -> DeriveContextMaterialError` (total so pre-effect refusals move unconsumed `SingleUseWrapper`s directly into private error custody without fallible error-of-error recursion or panicking unwraps, comparing `unconsumed_single_use_inputs` by length and `SingleUseWrapper::form_descriptor` metadata in production and via constant-time `SingleUseWrapper::eq` under `#[cfg(any(test, feature = "test-support"))]`).
 //!     - `DeriveContextMaterialError` exposes `reason(&self) -> &DeriveContextMaterialFailureReason`, `into_reason(self) -> DeriveContextMaterialFailureReason`, `hashing_disposition(&self) -> Option<HashingDisposition>`, `hashing_refusal_detail(&self) -> Option<&HashingRefusalDetail>`, `std::error::Error::source` preserving opaque member-source downcasting across `HashingError`, `unconsumed_single_use_inputs(&self) -> &[SingleUseWrapper]` (delegating `HashingCall(err)` to `HashingError::unconsumed_single_use_inputs`), and consuming `into_unconsumed_single_use_inputs(self) -> Vec<SingleUseWrapper>` (delegating `HashingCall(err)` to `HashingError::into_unconsumed_single_use_inputs`).
 //!     - `DeriveContextMaterialErrorReturn = DeriveContextMaterialError`, `DeriveContextMaterialReturn = Result<DeriveContextMaterialSuccessReturn, DeriveContextMaterialErrorReturn>`, `DeriveContextMaterialFn = fn(&DeriveContextMaterialDeps, DeriveContextMaterialParams, DeriveContextMaterialPayload) -> DeriveContextMaterialReturn`, and `derive_context_material(deps: &DeriveContextMaterialDeps, params: DeriveContextMaterialParams, payload: DeriveContextMaterialPayload) -> DeriveContextMaterialReturn`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
@@ -206,7 +206,7 @@
 //! - `BRANCH-HASH-CARD-ALIGNMENT-REFUSAL`: Condition: `self` is non-deployment-scoped, `params.hash_card.decode_receipt` fails (including `admitted_release_set` rejection when supplied), any deployment-fixed field on `self` disagrees with the decoded `DeploymentHashCardView`, or `self` is `ParameterSetGroup` whose `parameter_set_digest` is absent from `live_sidecars`.
 //!   Decision: decodes `params.hash_card` and checks every deployment-fixed field plus live parameter-set sidecar membership before any sidecar or credential operation (`FF-04`).
 //!   Dependency: `DeploymentHashCardProduct::decode_receipt` and `CompatibilityStatementProduct::decode_receipt` from [`protocol_products::compatibility_suite`], and `PieceGeometryProduct::decode_receipt` from [`protocol_products::piece_geometry`].
-//!   Outcome: returns `Err(DerivationContextError)` (`NonDeploymentScopedContext`, `CompatibilitySuite`, `PieceGeometry`, `HashCardBindingMismatch`, or `HashCardMissingParameterSetSidecar`).
+//!   Outcome: returns `Err(DerivationContextError)` (`NonDeploymentScopedContext`, `CompatibilitySuite`, `DeploymentIdentity`, `PieceGeometry`, `HashCardDeploymentIdMismatch`, `HashCardBindingMismatch`, or `HashCardMissingParameterSetSidecar`).
 //! - `BRANCH-HASH-CARD-ALIGNMENT-VALID`: Condition: `self` is deployment-scoped, `params.hash_card` passes receipt decoding (and optional release-set admission), every deployment-fixed field matches `DeploymentHashCardView`, and any `ParameterSetGroup` `parameter_set_digest` is present in `live_sidecars`.
 //!   Decision: emits `DeploymentHashCardAlignmentReceipt` confirming exact hash-card alignment.
 //!   Dependency: `DeploymentHashCardProduct::decode_receipt` and `CompatibilityStatementProduct::decode_receipt` from [`protocol_products::compatibility_suite`].
@@ -247,3 +247,190 @@
 //!   Decision: decodes the returned `HashingBytes64DigestProduct`, `HashingXofOutputProduct`, or `HashingSecretXofOutputProduct` through its owning `decode_receipt` conformance check in [`hashing_port::declaration`] (refusing mismatched output arms or malformed frames fail-closed via `HashingDeclaration`) and returns the verified `64`-byte digest, public `XOF` byte stream, or `MemoryOnly` `SecretWrapper`.
 //!   Dependency: `call_hashing` from [`hashing_port::call`] and `HashingBytes64DigestProduct::decode_receipt`, `HashingXofOutputProduct::decode_receipt`, and `HashingSecretXofOutputProduct::decode_receipt` from [`hashing_port::declaration`].
 //!   Outcome: returns `Ok(DeriveContextMaterialSuccessReturn::PublicDigest(digest_bytes))`, `Ok(DeriveContextMaterialSuccessReturn::PublicStream(output_bytes))`, or `Ok(DeriveContextMaterialSuccessReturn::ConfidentialMaterial(output_secret))` (or `Err(DeriveContextMaterialError)` carrying `HashingDeclaration` if output receipt conformance fails).
+
+mod context;
+mod context_projections;
+mod context_verifiers;
+mod derive_material;
+mod error_and_diagnostics;
+mod error_fmt;
+mod form_and_counter;
+mod identifiers_and_form;
+mod interface;
+mod interface_context;
+mod interface_derive;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_derive;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_pairs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_bindings_and_proptest;
+#[cfg(test)]
+mod test_context;
+#[cfg(test)]
+mod test_context_transcript_and_digest;
+#[cfg(test)]
+mod test_derive_harness;
+#[cfg(test)]
+mod test_derive_material;
+#[cfg(test)]
+mod test_derive_material_outputs;
+#[cfg(test)]
+mod test_form_and_counter;
+#[cfg(test)]
+mod test_nonce_disjointness;
+#[cfg(test)]
+mod test_proptest;
+mod transcript;
+
+pub use self::interface::{
+    AES_CTR_COUNTER_BLOCK_BYTES, AesCtrCounterBlock128, AesCtrCounterBlock128ConstructorParams,
+    ContextInputFingerprintParams, ContextInputFingerprintReturn, ContextKeyedDigestParams,
+    ContextKeyedDigestReturn, CounterBlock128Return, DERIVATION_CONTEXT_KEYED_DIGEST_CUSTOMIZATION,
+    DERIVATION_TRANSCRIPT_VERSION_TAG_BYTES, DeploymentHashCardAlignmentReceipt,
+    DeploymentInvariantField, DerivationContext, DerivationContextConstructorParams,
+    DerivationContextError, DerivationContextForm, DerivationContextFormValidateReturn,
+    DerivationContextTryNewReturn, DerivationHashingSource, DerivationRole, DerivationScopeParams,
+    DerivationScopeTier, DerivationScopeView, DerivationTranscriptRequest,
+    DerivationTranscriptVersion, DeriveContextMaterialDeps, DeriveContextMaterialError,
+    DeriveContextMaterialErrorConstructorParams, DeriveContextMaterialErrorReturn,
+    DeriveContextMaterialFailureReason, DeriveContextMaterialFn, DeriveContextMaterialParams,
+    DeriveContextMaterialPayload, DeriveContextMaterialReturn, DeriveContextMaterialSuccessReturn,
+    MAX_CONTEXT_DIGEST_CALLER_BYTES, MAX_DERIVATION_TRANSCRIPT_BYTES,
+    NonceDisjointnessClassification, SidecarEntryFormProjectionReturn,
+    SingleUseDeploymentBindingReceipt, VerifyHashCardAlignmentParams,
+    VerifyHashCardAlignmentReturn, VerifyNonceDisjointnessReturn,
+    VerifySingleUseDeploymentBindingParams, VerifySingleUseDeploymentBindingReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    DerivationContextFormStrategy, DerivationContextStrategy, RelatedDisjointDerivationContextPair,
+    RelatedDisjointDerivationContextPairStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AesCtrCounterBlock128ConstructorParamsOverrides, AesCtrCounterBlock128Overrides,
+    ContextInputFingerprintParamsOverrides, ContextKeyedDigestParamsOverrides,
+    DeploymentHashCardAlignmentReceiptOverrides, DerivationContextConstructorParamsOverrides,
+    DerivationContextOverrides, DeriveContextMaterialDepsOverrides,
+    DeriveContextMaterialErrorConstructorParamsOverrides, DeriveContextMaterialErrorOverrides,
+    DeriveContextMaterialParamsOverrides, DeriveContextMaterialPayloadOverrides,
+    RelatedDisjointDerivationContextPairOverrides, SingleUseDeploymentBindingReceiptOverrides,
+    VerifyHashCardAlignmentParamsOverrides, VerifySingleUseDeploymentBindingParamsOverrides,
+    arb_derivation_context, arb_derivation_context_for_form, arb_derivation_context_form,
+    arb_disjoint_derivation_context_pair, build_aes_ctr_counter_block_128,
+    build_aes_ctr_counter_block_128_constructor_params, build_context_input_fingerprint_params,
+    build_context_keyed_digest_params, build_deployment_hash_card_alignment_receipt,
+    build_derivation_context, build_derivation_context_constructor_params,
+    build_derive_context_material_deps, build_derive_context_material_error,
+    build_derive_context_material_error_constructor_params, build_derive_context_material_params,
+    build_derive_context_material_payload, build_related_disjoint_derivation_context_pair,
+    build_single_use_deployment_binding_receipt, build_verify_hash_card_alignment_params,
+    build_verify_single_use_deployment_binding_params, mock_derive_context_material,
+};
+
+/// Evaluates a validated [`DerivationContext`] transcript into a `64`-byte digest or fixed-length `XOF` byte stream through `hashing-port` while enforcing confidentiality, Option H1 security-tier floors, `MemoryOnly` secret output custody, and move-only single-use pre-effect recovery.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-05, CR-11, FF-04, BRANCH-DERIVE-CONTEXT-FORM-OR-SOURCE-POLICY-REFUSAL
+/// // Contract: derive_context_material refuses secret derivation from TranscriptOnly before touching IHashingPort.
+/// // Arrange: empty DeriveContextMaterialDeps, a validated PublisherHierarchyRoot DerivationContext, and a SecretDigest64 request over TranscriptOnly.
+/// // Act: invoke derive_context_material.
+/// // Assert: returns Err(DeriveContextMaterialError) equal to the whole expected PublicTranscriptCannotDeriveSecret error.
+/// use std::collections::BTreeMap;
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use hashing_port::call::HashingCallDeps;
+/// use hashing_port::declaration::HashingIdentifier;
+/// use protocol_products::compatibility_suite::SuiteKdfIdentifier;
+/// use protocol_products::credential_forms::CredentialForm;
+/// use protocol_products::deployment_identity::{
+///     BYTES64_IDENTIFIER_BYTES, CompatibilitySuiteId, CompatibilitySuiteIdConstructorParams,
+///     CompatibilitySuiteIdFormDescriptor, CompatibilitySuiteIdView,
+/// };
+/// use sidecar_stage_port::derivation_context::{
+///     DerivationContext, DerivationContextConstructorParams, DerivationContextForm,
+///     DerivationHashingSource, DerivationScopeParams, DerivationTranscriptRequest,
+///     DeriveContextMaterialDeps, DeriveContextMaterialError,
+///     DeriveContextMaterialErrorConstructorParams, DeriveContextMaterialFailureReason,
+///     DeriveContextMaterialParams, DeriveContextMaterialPayload, derive_context_material,
+/// };
+///
+/// // Arrange
+/// let deps = DeriveContextMaterialDeps {
+///     hashing: HashingCallDeps {
+///         members: BTreeMap::new(),
+///     },
+/// };
+/// let form = DerivationContextForm::PublisherHierarchyRoot {
+///     credential_form: CredentialForm::C12MpCat5Asset,
+///     suite_kdf: SuiteKdfIdentifier::Kmac256,
+/// };
+/// let suite_id = CompatibilitySuiteId::try_new(CompatibilitySuiteIdConstructorParams {
+///     form_descriptor: CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
+///     view: CompatibilitySuiteIdView {
+///         bytes: [0x22_u8; BYTES64_IDENTIFIER_BYTES],
+///     },
+/// })?;
+/// let context = DerivationContext::try_new(DerivationContextConstructorParams {
+///     form,
+///     scope: DerivationScopeParams::PublisherHierarchyRoot {
+///         compatibility_suite_id: suite_id,
+///     },
+/// })?;
+/// let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x33_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let params = DeriveContextMaterialParams {
+///     hashing_identifier: HashingIdentifier::CtMerkle,
+///     expected_context_form: form,
+///     request: DerivationTranscriptRequest::SecretDigest64 {
+///         output_secret_form: SecretFormDescriptor::DerivedKeyMaterial {
+///             declared_byte_length: 64,
+///         },
+///     },
+/// };
+/// let payload = DeriveContextMaterialPayload {
+///     idempotency_key,
+///     context,
+///     source: DerivationHashingSource::TranscriptOnly,
+/// };
+///
+/// // Act
+/// let refusal = derive_context_material(&deps, params, payload)
+///     .expect_err("public transcript cannot derive secret material");
+///
+/// // Assert
+/// assert_eq!(
+///     refusal,
+///     DeriveContextMaterialError::new(DeriveContextMaterialErrorConstructorParams {
+///         reason: DeriveContextMaterialFailureReason::PublicTranscriptCannotDeriveSecret,
+///         unconsumed_single_use_inputs: Vec::new(),
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn derive_context_material(
+    deps: &DeriveContextMaterialDeps,
+    params: DeriveContextMaterialParams,
+    payload: DeriveContextMaterialPayload,
+) -> DeriveContextMaterialReturn {
+    self::derive_material::execute_derive_context_material(deps, params, payload)
+}

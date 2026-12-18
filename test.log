@@ -1,69 +1,42 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-     Running unittests src\lib.rs (.agent\worktrees\impl-ct-merkle-error\target\debug\deps\concrete_hashing_ct_merkle-e4cfb806c5d6b85b.exe)
+   Compiling sidecar-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-sidecar-stage-derivation-context\packages\sidecar-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 05s
+     Running unittests src\lib.rs (.agent\worktrees\impl-sidecar-stage-derivation-context\target\debug\deps\sidecar_stage_port-70015b607c4ef185.exe)
 
-running 42 tests
-test declaration::test::closed_identifiers_admit_every_known_canonical_name_via_method_and_try_from ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_with_typed_category_error ... ok
-test declaration::test_admissions_and_declare::declare_ct_merkle_member_refuses_mismatched_member_identifier ... ok
-test declaration::test_admissions_and_declare::admit_secret_output_form_refuses_non_category5_tiers_and_all_five_merkle_tree_operations ... ok
-test declaration::test_admissions_and_declare::admit_secret_output_form_enforces_exact_64_byte_digest_and_1_to_262144_byte_xof_bounds ... ok
-test declaration::test_admissions_and_declare::declare_ct_merkle_member_and_function_mock_seal_canonical_declaration_with_or_without_settings ... ok
-test declaration::test_declaration::ct_merkle_declaration_try_new_propagates_family_level_hashing_declaration_refusals ... ok
-test declaration::test_declaration::ct_merkle_declaration_try_new_refuses_member_identifier_scheme_and_security_tier_mismatches ... ok
-test declaration::test_declaration::ct_merkle_declaration_canonical_params_try_new_and_accessors_seal_protocol_fixed_metadata ... ok
-test declaration::test_admissions_and_declare::ct_merkle_declaration_error_formats_secret_free_diagnostics_and_exposes_source_strictly_on_family_error ... ok
-test declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_incomplete_capability_sets_across_all_six_fields ... ok
-test declaration::test_tree_and_slot_admissions::admit_secret_input_form_enforces_1_to_65536_byte_bounds_and_refuses_outside_bounds ... ok
-test declaration::test_tree_and_slot_admissions::admit_single_use_input_form_projects_scope_and_payload_kind_within_bounds_and_refuses_outside_bounds ... ok
-test declaration::test::closed_set_identifiers_and_ordered_values_expose_canonical_spellings_projections_and_strict_order ... ok
-test declaration::test_tree_and_slot_admissions::admit_verification_secret_form_admits_32_byte_memory_only_verification_secret_and_refuses_other_forms ... ok
-test declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_mismatched_capacity_ceilings_across_all_seven_fields ... ok
-test declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_maps_plaintext_disclosure_modes_and_non_plaintext_roles ... ok
-test declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_refuses_missing_plaintext_and_unexpected_non_plaintext_disclosures ... ok
-test error::test::closed_error_identifiers_admit_every_known_canonical_name_via_method_and_try_from ... ok
-test error::test::closed_error_descriptors_expose_distinct_canonical_spellings_and_strict_ascending_order ... ok
-test error::test::closed_error_identifiers_refuse_unknown_names_with_target_identifier_set ... ok
-test error::test_category_and_disposition::category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_variants ... ok
-test error::test_category_and_disposition::from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants ... ok
-test error::test_category_and_disposition::member_identifier_and_dispositions_report_ct_merkle_value_refusal_across_all_categories ... ok
-test error::test_lifting_and_recovery::into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_source_chain ... ok
-test error::test_lifting_and_recovery::into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_secret_inputs ... ok
-test error::test_lifting_and_recovery::into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recovery_carriers ... ok
-test error::test_source_and_equality::error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_all_local_variants ... ok
-test settings::test::non_object_json_kind_admits_every_canonical_name_via_method_and_try_from ... ok
-test error::test_source_and_equality::partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carriers ... ok
-test settings::test::non_object_json_kind_all_has_distinct_canonical_spellings_and_strictly_ascending_order ... ok
-test error::test_diagnostics_and_equality::display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secret_leakage ... ok
-test settings::test::non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error ... ok
-test settings::test::settings_try_new_admits_empty_object_and_seals_ct_merkle_member_identifier ... ok
-test settings::test::settings_try_new_refuses_every_non_object_json_kind_without_healing_or_retaining_payload ... ok
-test settings::test_admit_and_refusal::admit_settings_admits_empty_object_and_matches_function_pointer_signature ... ok
-test settings::test_admit_and_refusal::admit_settings_refuses_every_non_object_payload_with_secret_free_refusal ... ok
-test settings::test::settings_try_new_refuses_extra_keys_with_order_invariant_bounded_keys_and_drops_secret_values ... ok
-test settings::test_admit_and_refusal::admit_settings_refuses_extra_configuration_keys_with_bounded_sorted_key_set ... ok
-test settings::test_admit_and_refusal::admit_settings_refuses_mismatched_member_identifier_ahead_of_payload_inspection ... ok
-test settings::test_admit_and_refusal::configuration_refusal_reports_ct_merkle_member_identifier_and_renders_secret_free_display ... ok
-test settings::test_admit_and_refusal::persisted_regressions_and_malformed_proptest_generator_always_refuse_without_healing ... ok
+running 19 tests
+test derivation_context::test::derivation_context_form_projections_and_sidecar_entry_resolution_cover_all_tiers ... ok
+test derivation_context::test::closed_identifier_spellings_wire_discriminants_and_role_classifications_match_contract ... ok
+test derivation_context::test::closed_set_enums_and_parameterized_descriptors_order_canonically ... ok
+test derivation_context::test_context::derivation_context_try_new_refuses_invalid_form_or_mismatched_scope_tier ... ok
+test derivation_context::test_form_and_counter::aes_ctr_counter_block_128_enforces_disjoint_bit_fields_and_32_bit_counter_bounds ... ok
+test derivation_context::test_form_and_counter::derivation_context_form_validate_enforces_tier_escrow_option_h1_and_dual_kem_rules ... ok
+test derivation_context::test_context::derivation_context_try_new_refuses_counter_layout_mismatches_and_out_of_range_group_spans ... ok
+test derivation_context::test_bindings_and_proptest::verify_single_use_deployment_binding_borrows_without_consuming_and_refuses_mismatches ... ok
+test derivation_context::test_context::derivation_context_try_new_refuses_product_receipt_and_option_c1_violations ... ok
+test derivation_context::test_context_transcript_and_digest::derivation_context_try_new_encodes_exact_v1_transcript_widths_and_projects_all_tiers ... ok
+test derivation_context::test_nonce_disjointness::verify_nonce_disjointness_refuses_non_deployment_tiers_and_admits_distinct_deployments ... ok
+test derivation_context::test_derive_harness::request_source_payload_success_and_error_surfaces_preserve_custody_and_secret_free_diagnostics ... ok
+test derivation_context::test_derive_material::derive_context_material_refuses_policy_and_width_violations_preserving_single_use_inputs ... ok
+test derivation_context::test_derive_material::derive_context_material_enforces_member_tier_acceptance_encode_and_call_recovery ... ok
+test derivation_context::test_nonce_disjointness::verify_nonce_disjointness_enforces_all_same_deployment_invariants_groups_and_slots ... ok
+test derivation_context::test_derive_material_outputs::derive_context_material_decodes_public_and_secret_outputs_and_refuses_mismatched_arms ... ok
+test derivation_context::test_bindings_and_proptest::verify_hash_card_alignment_enforces_deployment_fields_and_live_sidecar_membership ... ok
+test derivation_context::test_context_transcript_and_digest::derivation_context_keyed_digest_and_input_fingerprint_enforce_bounds_and_delegate ... ok
+test derivation_context::test_proptest::seeded_proptest_strategies_cover_forms_extreme_counter_bounds_and_disjoint_pairs ... ok
 
-test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-   Doc-tests concrete_hashing_ct_merkle
+   Doc-tests sidecar_stage_port
 
-running 13 tests
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleSpongeMode (line 183) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleSingleUseRecovery (line 170) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleTreeCompressionMode (line 124) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettingsConfigurationRefusal (line 144) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\mod.rs - settings::admit_ct_merkle_settings (line 312) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleNonObjectJsonKind (line 20) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleChallengeField (line 102) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclaration (line 252) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 297) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclarationError (line 399) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\mod.rs - declaration::declare_ct_merkle_member (line 425) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleFailureCategory (line 28) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettings (line 101) ... ok
+running 8 tests
+test packages\sidecar-stage-port\src\derivation_context\interface_derive.rs - derivation_context::interface_derive::DerivationTranscriptRequest (line 31) ... ok
+test packages\sidecar-stage-port\src\derivation_context\interface_derive.rs - derivation_context::interface_derive::DeriveContextMaterialError (line 196) ... ok
+test packages\sidecar-stage-port\src\derivation_context\interface_context.rs - derivation_context::interface_context::DerivationContext (line 168) ... ok
+test packages\sidecar-stage-port\src\derivation_context\interface_error.rs - derivation_context::interface_error::DerivationContextError (line 80) ... ok
+test packages\sidecar-stage-port\src\derivation_context\interface.rs - derivation_context::interface::DerivationRole (line 76) ... ok
+test packages\sidecar-stage-port\src\derivation_context\interface.rs - derivation_context::interface::DerivationContextForm (line 191) ... ok
+test packages\sidecar-stage-port\src\derivation_context\interface.rs - derivation_context::interface::AesCtrCounterBlock128 (line 294) ... ok
+test packages\sidecar-stage-port\src\derivation_context\mod.rs - derivation_context::derive_context_material (line 345) ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 6.08s; merged doctests compilation took 2.83s
+all doctests ran in 4.57s; merged doctests compilation took 4.37s
