@@ -84,3 +84,352 @@
 //!   Decision: `member_identifier` returns `CT_MERKLE_MEMBER_IDENTIFIER`, and exhaustive `match` in `Display::fmt` renders canonical `HashingIdentifier::name` spellings, `CtMerkleNonObjectJsonKind::name` spellings, or `total_unexpected_key_count` and comma-joined `unexpected_keys` in deterministic `BTreeSet` order with zero raw JSON property values.
 //!   Dependency: `HashingIdentifier::name`, `CtMerkleNonObjectJsonKind::name`, `std::fmt::Formatter::write_fmt`.
 //!   Outcome: returns `HashingIdentifier::CtMerkle` or writes a deterministic secret-free diagnostic message and returns `std::fmt::Result`.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use hashing_port::declaration::HashingIdentifier;
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admit_and_refusal;
+
+pub use self::interface::{
+    AdmitCtMerkleSettingsDeps, AdmitCtMerkleSettingsFn, AdmitCtMerkleSettingsParams,
+    AdmitCtMerkleSettingsReturn, AdmitCtMerkleSettingsSuccessReturn, CT_MERKLE_MEMBER_IDENTIFIER,
+    CtMerkleJsonKindNameError, CtMerkleJsonKindNameErrorConstructorParams,
+    CtMerkleNonObjectJsonKind, CtMerkleNonObjectJsonKindAdmitReturn, CtMerkleSettings,
+    CtMerkleSettingsConfigurationRefusal, CtMerkleSettingsConstructorParams,
+    CtMerkleSettingsTryNewReturn, MAX_REPORTED_UNEXPECTED_SETTING_KEYS,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitCtMerkleSettingsDepsOverrides, AdmitCtMerkleSettingsParamsOverrides,
+    AdmitCtMerkleSettingsSuccessReturnOverrides,
+    CtMerkleJsonKindNameErrorConstructorParamsOverrides,
+    CtMerkleSettingsConstructorParamsCorruptions, CtMerkleSettingsConstructorParamsOverrides,
+    arb_malformed_ct_merkle_settings_json, build_admit_ct_merkle_settings_deps,
+    build_admit_ct_merkle_settings_params, build_admit_ct_merkle_settings_success_return,
+    build_ct_merkle_json_kind_name_error, build_ct_merkle_json_kind_name_error_constructor_params,
+    build_ct_merkle_settings, build_ct_merkle_settings_constructor_params,
+    invalidate_ct_merkle_settings_constructor_params, mock_admit_ct_merkle_settings,
+};
+
+impl CtMerkleNonObjectJsonKind {
+    /// Complete ordered list of all closed [`CtMerkleNonObjectJsonKind`] variants in strictly ascending `Ord`
+    /// order.
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+    ];
+
+    /// Returns the total canonical snake-case spelling for this non-object JSON value kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+        }
+    }
+
+    /// Admits boundary text into [`CtMerkleNonObjectJsonKind`] by comparing against [`Self::ALL`].
+    pub fn try_from_name(name: &str) -> CtMerkleNonObjectJsonKindAdmitReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(CtMerkleJsonKindNameError::new(
+            CtMerkleJsonKindNameErrorConstructorParams {
+                unrecognized_name: name.to_owned(),
+            },
+        ))
+    }
+}
+
+impl TryFrom<&str> for CtMerkleNonObjectJsonKind {
+    type Error = CtMerkleJsonKindNameError;
+
+    fn try_from(value: &str) -> CtMerkleNonObjectJsonKindAdmitReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl CtMerkleJsonKindNameError {
+    /// Constructs a [`CtMerkleJsonKindNameError`] recording the unrecognized boundary spelling.
+    #[must_use]
+    pub fn new(params: CtMerkleJsonKindNameErrorConstructorParams) -> Self {
+        Self {
+            unrecognized_name: params.unrecognized_name,
+        }
+    }
+
+    /// Returns the unrecognized boundary spelling that matched no [`CtMerkleNonObjectJsonKind`] variant.
+    #[must_use]
+    pub fn unrecognized_name(&self) -> &str {
+        &self.unrecognized_name
+    }
+}
+
+impl fmt::Display for CtMerkleJsonKindNameError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "unrecognized CT-Merkle non-object JSON kind `{}`",
+            self.unrecognized_name
+        )
+    }
+}
+
+impl std::error::Error for CtMerkleJsonKindNameError {}
+
+impl CtMerkleSettings {
+    /// Validates that `params.raw_settings` is an empty JSON object (`{}`) with zero configuration keys and
+    /// constructs the sealed [`CtMerkleSettings`] token.
+    pub fn try_new(params: CtMerkleSettingsConstructorParams) -> CtMerkleSettingsTryNewReturn {
+        match params.raw_settings {
+            serde_json::Value::Null => {
+                Err(CtMerkleSettingsConfigurationRefusal::NonObjectDocument {
+                    actual_kind: CtMerkleNonObjectJsonKind::Null,
+                })
+            }
+            serde_json::Value::Bool(_) => {
+                Err(CtMerkleSettingsConfigurationRefusal::NonObjectDocument {
+                    actual_kind: CtMerkleNonObjectJsonKind::Bool,
+                })
+            }
+            serde_json::Value::Number(_) => {
+                Err(CtMerkleSettingsConfigurationRefusal::NonObjectDocument {
+                    actual_kind: CtMerkleNonObjectJsonKind::Number,
+                })
+            }
+            serde_json::Value::String(raw) => {
+                drop(raw);
+                Err(CtMerkleSettingsConfigurationRefusal::NonObjectDocument {
+                    actual_kind: CtMerkleNonObjectJsonKind::String,
+                })
+            }
+            serde_json::Value::Array(items) => {
+                drop(items);
+                Err(CtMerkleSettingsConfigurationRefusal::NonObjectDocument {
+                    actual_kind: CtMerkleNonObjectJsonKind::Array,
+                })
+            }
+            serde_json::Value::Object(map) => {
+                if map.is_empty() {
+                    return Ok(Self {
+                        member_identifier: CT_MERKLE_MEMBER_IDENTIFIER,
+                    });
+                }
+                let total_unexpected_key_count = map.len();
+                let mut unexpected_keys = BTreeSet::new();
+                for (key, value) in map {
+                    drop(value);
+                    if unexpected_keys.len() < MAX_REPORTED_UNEXPECTED_SETTING_KEYS {
+                        unexpected_keys.insert(key);
+                    } else if let Some(largest_retained) = unexpected_keys.last()
+                        && key.as_str() < largest_retained.as_str()
+                    {
+                        let _evicted = unexpected_keys.pop_last();
+                        unexpected_keys.insert(key);
+                    }
+                }
+                Err(
+                    CtMerkleSettingsConfigurationRefusal::UnexpectedConfigurationKeys {
+                        total_unexpected_key_count,
+                        unexpected_keys,
+                    },
+                )
+            }
+        }
+    }
+
+    /// Returns the sealed [`HashingIdentifier`] (`HashingIdentifier::CtMerkle`) proven at boundary admission.
+    #[must_use]
+    pub const fn member_identifier(&self) -> HashingIdentifier {
+        self.member_identifier
+    }
+}
+
+impl CtMerkleSettingsConfigurationRefusal {
+    /// Returns [`CT_MERKLE_MEMBER_IDENTIFIER`] (`HashingIdentifier::CtMerkle`) for this settings refusal.
+    #[must_use]
+    pub const fn member_identifier(&self) -> HashingIdentifier {
+        match self {
+            Self::MemberIdentifierMismatch { .. }
+            | Self::NonObjectDocument { .. }
+            | Self::UnexpectedConfigurationKeys { .. } => CT_MERKLE_MEMBER_IDENTIFIER,
+        }
+    }
+}
+
+impl fmt::Display for CtMerkleSettingsConfigurationRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::MemberIdentifierMismatch { expected, actual } => write!(
+                f,
+                "CT-Merkle settings member identifier mismatch: expected `{}`, got `{}`",
+                expected.name(),
+                actual.name()
+            ),
+            Self::NonObjectDocument { actual_kind } => write!(
+                f,
+                "CT-Merkle settings document must be an empty JSON object `{{}}`, got non-object `{}`",
+                actual_kind.name()
+            ),
+            Self::UnexpectedConfigurationKeys {
+                total_unexpected_key_count,
+                unexpected_keys,
+            } => {
+                let joined_keys: Vec<&str> = unexpected_keys.iter().map(String::as_str).collect();
+                write!(
+                    f,
+                    "CT-Merkle settings refuses extra configuration keys (total unexpected key count: {total_unexpected_key_count}; keys: [{}])",
+                    joined_keys.join(", ")
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for CtMerkleSettingsConfigurationRefusal {}
+
+/// Validates pre-fold zero-setting configuration admission for `CT-MERKLE-512-4K-V1` over
+/// [`hashing_port::declaration`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-02, BRANCH-ADMIT-SETTINGS-EMPTY-OBJECT-SUCCESS, BRANCH-ADMIT-SETTINGS-MEMBER-MISMATCH, BRANCH-ADMIT-SETTINGS-NON-OBJECT-REFUSAL, BRANCH-ADMIT-SETTINGS-EXTRA-KEYS-REFUSAL
+/// // Contract: admit_ct_merkle_settings admits {} for HashingIdentifier::CtMerkle and refuses mismatched member identifiers, non-object JSON documents, and extra configuration keys.
+/// // Arrange: fieldless AdmitCtMerkleSettingsDeps, CtMerkle and Blake3Bao params, empty object {}, string scalar, and extra-key object payloads.
+/// // Act: invoke admit_ct_merkle_settings across all four inputs.
+/// // Assert: {} succeeds with HashingIdentifier::CtMerkle while mismatch, non-object, and extra-key inputs return their distinct configuration refusals.
+/// use std::collections::BTreeSet;
+/// use concrete_hashing_ct_merkle::settings::{
+///     AdmitCtMerkleSettingsDeps, AdmitCtMerkleSettingsParams, CT_MERKLE_MEMBER_IDENTIFIER,
+///     CtMerkleNonObjectJsonKind, CtMerkleSettingsConfigurationRefusal,
+///     admit_ct_merkle_settings,
+/// };
+/// use hashing_port::declaration::HashingIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitCtMerkleSettingsDeps {};
+/// let ct_params = AdmitCtMerkleSettingsParams {
+///     member_identifier: CT_MERKLE_MEMBER_IDENTIFIER,
+/// };
+/// let wrong_params = AdmitCtMerkleSettingsParams {
+///     member_identifier: HashingIdentifier::Blake3Bao,
+/// };
+///
+/// // Act
+/// let admitted = admit_ct_merkle_settings(&deps, ct_params, serde_json::json!({}))?;
+/// let mismatch = admit_ct_merkle_settings(&deps, wrong_params, serde_json::json!({}));
+/// let non_object = admit_ct_merkle_settings(&deps, ct_params, serde_json::json!("not-an-object"));
+/// let extra_keys = admit_ct_merkle_settings(&deps, ct_params, serde_json::json!({ "threads": 4 }));
+///
+/// // Assert
+/// assert_eq!(admitted.settings.member_identifier(), HashingIdentifier::CtMerkle);
+/// assert_eq!(
+///     mismatch,
+///     Err(CtMerkleSettingsConfigurationRefusal::MemberIdentifierMismatch {
+///         expected: HashingIdentifier::CtMerkle,
+///         actual: HashingIdentifier::Blake3Bao,
+///     })
+/// );
+/// assert_eq!(
+///     non_object,
+///     Err(CtMerkleSettingsConfigurationRefusal::NonObjectDocument {
+///         actual_kind: CtMerkleNonObjectJsonKind::String,
+///     })
+/// );
+/// assert_eq!(
+///     extra_keys,
+///     Err(CtMerkleSettingsConfigurationRefusal::UnexpectedConfigurationKeys {
+///         total_unexpected_key_count: 1,
+///         unexpected_keys: BTreeSet::from([String::from("threads")]),
+///     })
+/// );
+/// # Ok::<(), CtMerkleSettingsConfigurationRefusal>(())
+/// ```
+pub fn admit_ct_merkle_settings(
+    deps: &AdmitCtMerkleSettingsDeps,
+    params: AdmitCtMerkleSettingsParams,
+    payload: serde_json::Value,
+) -> AdmitCtMerkleSettingsReturn {
+    let _deps = deps;
+    let span = tracing::info_span!(
+        "admit_ct_merkle_settings",
+        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+    );
+    let _entered = span.enter();
+
+    if params.member_identifier != CT_MERKLE_MEMBER_IDENTIFIER {
+        drop(payload);
+        tracing::warn!(
+            expected_member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+            actual_member = params.member_identifier.name(),
+            "refused CT-Merkle settings admission due to member identifier mismatch"
+        );
+        return Err(
+            CtMerkleSettingsConfigurationRefusal::MemberIdentifierMismatch {
+                expected: CT_MERKLE_MEMBER_IDENTIFIER,
+                actual: params.member_identifier,
+            },
+        );
+    }
+
+    match CtMerkleSettings::try_new(CtMerkleSettingsConstructorParams {
+        raw_settings: payload,
+    }) {
+        Ok(settings) => {
+            tracing::info!(
+                member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+                "admitted zero-setting CT-Merkle configuration"
+            );
+            Ok(AdmitCtMerkleSettingsSuccessReturn { settings })
+        }
+        Err(refusal) => {
+            match &refusal {
+                CtMerkleSettingsConfigurationRefusal::NonObjectDocument { actual_kind } => {
+                    tracing::warn!(
+                        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+                        actual_kind = actual_kind.name(),
+                        "refused non-object CT-Merkle settings document"
+                    );
+                }
+                CtMerkleSettingsConfigurationRefusal::UnexpectedConfigurationKeys {
+                    total_unexpected_key_count,
+                    ..
+                } => {
+                    tracing::warn!(
+                        member = CT_MERKLE_MEMBER_IDENTIFIER.name(),
+                        total_unexpected_key_count = *total_unexpected_key_count,
+                        "refused CT-Merkle settings document with unexpected configuration keys"
+                    );
+                }
+                CtMerkleSettingsConfigurationRefusal::MemberIdentifierMismatch {
+                    expected,
+                    actual,
+                } => {
+                    tracing::warn!(
+                        expected_member = expected.name(),
+                        actual_member = actual.name(),
+                        "refused CT-Merkle settings admission due to member identifier mismatch"
+                    );
+                }
+            }
+            Err(refusal)
+        }
+    }
+}

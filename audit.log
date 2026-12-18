@@ -1,4 +1,4 @@
     Fetching advisory database from `https://github.com/RustSec/advisory-db.git`
       Loaded 1659 security advisories (from C:\Users\Tim\.cargo\advisory-db)
     Updating crates.io index
-    Scanning .agent/worktrees/corr-kdf-port-error-tracing/Cargo.lock for vulnerabilities (339 crate dependencies)
+    Scanning .agent/worktrees/impl-ct-merkle-settings/packages/concrete-hashing-ct-merkle/fuzz/Cargo.lock for vulnerabilities (265 crate dependencies)
