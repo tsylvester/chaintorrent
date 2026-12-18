@@ -5,8 +5,8 @@
 //! Keeping unconsumed move-only single-use inputs (`SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`] and `SignedIntentProduct` / `ClaimVoucherProduct` from [`protocol_products::intent_and_voucher_forms`]) wrapped inside `ChainFormsSingleUseInput` preserves `X33` single-nonce and single-use custody across pre-effect refusals while delegating diagnostics strictly to form-descriptor-only `Debug` and `Display` rendering (`CR-07` over [`boundary_wrappers::secret_wrapper`]).
 //!
 //! Requirements:
-//! - `CR-09`
-//! - `LC-13`
+//! - `CR-09@v2`
+//! - `LC-13@v2`
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Closed domain, failure-disposition, input-slot, and single-use-input-kind identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`), each exposing `ALL` in strictly ascending `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused so zero-initialized memory and ABI zero-padding never alias a valid variant), boundary text admission `try_from_name(name: &str)` (`TryFrom<&str>`), and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`) returning its named two-arm `*AdmissionReturn` (`Result<Self, ChainFormsErrorIdentifierError>`):
@@ -31,6 +31,7 @@
 //!   - `ChainFormsPreEffectCause` enumerating `MemberSource(Box<dyn std::error::Error + Send + Sync + 'static>)`, `ReceiptFormRefusal { expected_slot: ChainFormsInputSlot }`, `UnselectedIdentifier { identifier: ChainFormsIdentifier }`, `LiveLeaseConflict`, and `KeyPayloadMismatch` (excluding `ReplayedFailure` and `AlreadyClaimedSingleUseOutput`), with `ChainFormsPreEffectCause::from_member_error<E: std::error::Error + Send + Sync + 'static>(error: E) -> Self` and `into_error_cause(self) -> ChainFormsErrorCause`.
 //!   - `ChainFormsFailureClassification` enumerating `WithoutInputRecovery { disposition: ChainFormsDisposition, cause: ChainFormsErrorCause }` (zero unconsumed single-use inputs across all dispositions and causes) and `PreEffectRecovered { disposition: ChainFormsPreEffectDisposition, cause: ChainFormsPreEffectCause, unconsumed_inputs: Vec<ChainFormsSingleUseInput> }`, partitioning single-use recovery eligibility at compile time so post-effect, ambiguous in-flight, replayed-failure, and already-claimed-output states carrying single-use inputs are unrepresentable and `ChainFormsError::new` constructs error values totally without fallible `Result` unwrapping or dropping unconsumed move-only inputs.
 //! - Uniquely owned thread-safe family error `ChainFormsError` (omitting `Clone` and `Copy`, zero `Arc` or `Rc`, `Debug`, `Display`, `std::error::Error`, `Send + Sync + 'static`):
+//!   - Boxes its four private fields (`disposition: ChainFormsDisposition`, `context: ChainFormsErrorContext`, `cause: ChainFormsErrorCause`, and `unconsumed_inputs: Vec<ChainFormsSingleUseInput>`) inside a uniquely owned private `Box<ChainFormsErrorInner>` (`inner: Box<ChainFormsErrorInner>`, `std::mem::size_of::<ChainFormsError>() == std::mem::size_of::<usize>()`), keeping `ChainFormsError` pointer-sized (`8` bytes on `64`-bit targets, strictly `< 128` bytes) with unique ownership (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc` or `Rc`) so synchronous `Result<<Method>Output, ChainFormsError>` and `ChainFormsPortReturn` signatures across `IChainFormsPort` (`chain-forms-port/port`), `call_chain_forms` (`chain-forms-port/call`), and `ChainFormsProducerContractError` / `ChainFormsConsumerContractError` satisfy `-D clippy::result-large-err`.
 //!   - Constructed exclusively via `ChainFormsError::new(params: ChainFormsErrorParams) -> Self` over `ChainFormsErrorParams { pub context: ChainFormsErrorContext, pub classification: ChainFormsFailureClassification }`.
 //!   - Non-consuming inspection and reference downcasting: `const fn disposition(&self) -> ChainFormsDisposition`, `const fn context(&self) -> ChainFormsErrorContext`, `const fn member(&self) -> ChainFormsMemberContext`, `const fn operation(&self) -> ChainFormsOperationKind`, `const fn stage_key(&self) -> ChainFormsStageKeyContext`, `const fn refusal_detail(&self) -> Option<&ChainFormsRefusalDetail>`, `fn member_source(&self) -> Option<&(dyn std::error::Error + Send + Sync + 'static)>`, `fn downcast_member_source<E: std::error::Error + 'static>(&self) -> Option<&E>`, and `fn unconsumed_single_use_inputs(&self) -> &[ChainFormsSingleUseInput]`.
 //!   - Consuming by-value extractors: `fn into_unconsumed_single_use_inputs(self) -> Vec<ChainFormsSingleUseInput>` and `fn into_parts(self) -> ChainFormsErrorParts` (`ChainFormsErrorParts { pub disposition: ChainFormsDisposition, pub context: ChainFormsErrorContext, pub cause: ChainFormsErrorCause, pub unconsumed_inputs: Vec<ChainFormsSingleUseInput> }`).
@@ -143,49 +144,49 @@
 //!   Outcome: `ct_eq` returns `subtle::Choice` equal to `0_u8` and `PartialEq::eq` returns `false`.
 //!
 //! Branches (`ChainFormsError::new`, non-consuming inspection, `downcast_member_source`, `into_unconsumed_single_use_inputs`, and `into_parts`):
-//! - `BRANCH-ERROR-NEW-WITHOUT-INPUT-RECOVERY`:
+//! - `BRANCH-ERROR-NEW-WITHOUT-INPUT-RECOVERY@v2`:
 //!   Condition: `ChainFormsError::new(params)` is called with `params.classification` set to `ChainFormsFailureClassification::WithoutInputRecovery { disposition, cause }`.
-//!   Decision: stores `disposition`, `params.context`, `cause`, and an empty `Vec::new()` of unconsumed single-use inputs in private fields without altering or copying any boxed member source.
-//!   Dependency: `Vec::new`.
-//!   Outcome: returns `ChainFormsError` holding `disposition`, `params.context`, `cause`, and zero unconsumed single-use inputs.
-//! - `BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED`:
+//!   Decision: boxes `ChainFormsErrorInner { disposition, context: params.context, cause, unconsumed_inputs: Vec::new() }` inside `inner: Box<ChainFormsErrorInner>` (`std::mem::size_of::<ChainFormsError>() == std::mem::size_of::<usize>()`) without altering or copying any boxed member source.
+//!   Dependency: `Box::new` and `Vec::new`.
+//!   Outcome: returns pointer-sized `ChainFormsError` holding `disposition`, `params.context`, `cause`, and zero unconsumed single-use inputs inside `Box<ChainFormsErrorInner>`.
+//! - `BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED@v2`:
 //!   Condition: `ChainFormsError::new(params)` is called with `params.classification` set to `ChainFormsFailureClassification::PreEffectRecovered { disposition, cause, unconsumed_inputs }`.
-//!   Decision: projects `disposition.into_disposition()` (`ValueRefusal` or `PreEffectFailure`), converts `cause.into_error_cause()`, and moves `unconsumed_inputs` unchanged into private custody so every unconsumed move-only input remains recoverable by value.
-//!   Dependency: `ChainFormsPreEffectDisposition::into_disposition` and `ChainFormsPreEffectCause::into_error_cause`.
-//!   Outcome: returns `ChainFormsError` holding the projected pre-effect `ChainFormsDisposition`, `params.context`, `ChainFormsErrorCause`, and moved `unconsumed_inputs`.
-//! - `BRANCH-ERROR-INSPECT-CONTEXT-AND-INPUTS`:
+//!   Decision: projects `disposition.into_disposition()` (`ValueRefusal` or `PreEffectFailure`), converts `cause.into_error_cause()`, and boxes `ChainFormsErrorInner` owning `params.context` and moved `unconsumed_inputs` unchanged inside `inner: Box<ChainFormsErrorInner>` (`std::mem::size_of::<ChainFormsError>() == std::mem::size_of::<usize>()`) so every unconsumed move-only input remains recoverable by value.
+//!   Dependency: `ChainFormsPreEffectDisposition::into_disposition`, `ChainFormsPreEffectCause::into_error_cause`, and `Box::new`.
+//!   Outcome: returns pointer-sized `ChainFormsError` holding the projected pre-effect `ChainFormsDisposition`, `params.context`, `ChainFormsErrorCause`, and moved `unconsumed_inputs` inside `Box<ChainFormsErrorInner>`.
+//! - `BRANCH-ERROR-INSPECT-CONTEXT-AND-INPUTS@v2`:
 //!   Condition: `ChainFormsError` is borrowed by shared reference and queried via `disposition`, `context`, `member`, `operation`, `stage_key`, or `unconsumed_single_use_inputs`.
-//!   Decision: reads `disposition`, `context`, `context.member`, `context.operation`, or `context.stage_key` by copy, or borrows `&self.unconsumed_inputs` in place without consuming or cloning any single-use input.
+//!   Decision: reads `self.inner.disposition`, `self.inner.context`, `self.inner.context.member`, `self.inner.context.operation`, or `self.inner.context.stage_key` by copy through `Box<ChainFormsErrorInner>`, or borrows `&self.inner.unconsumed_inputs` in place without consuming or cloning any single-use input.
 //!   Dependency: none.
 //!   Outcome: returns `ChainFormsDisposition`, `ChainFormsErrorContext`, `ChainFormsMemberContext`, `ChainFormsOperationKind`, `ChainFormsStageKeyContext`, or `&[ChainFormsSingleUseInput]`.
-//! - `BRANCH-ERROR-CAUSE-INSPECT-MEMBER-SOURCE`:
-//!   Condition: `self.cause` is `ChainFormsErrorCause::MemberSource(source)` when queried via `member_source(&self)` or `refusal_detail(&self)`.
-//!   Decision: exhaustive `match` borrows `&**source` for `member_source` and returns `None` for `refusal_detail`.
+//! - `BRANCH-ERROR-CAUSE-INSPECT-MEMBER-SOURCE@v2`:
+//!   Condition: `self.inner.cause` is `ChainFormsErrorCause::MemberSource(source)` when queried via `member_source(&self)` or `refusal_detail(&self)`.
+//!   Decision: exhaustive `match` on `&self.inner.cause` borrows `&**source` for `member_source` and returns `None` for `refusal_detail`.
 //!   Dependency: none.
 //!   Outcome: `member_source` returns `Some(&(dyn std::error::Error + Send + Sync + 'static))` and `refusal_detail` returns `None`.
-//! - `BRANCH-ERROR-CAUSE-INSPECT-REFUSAL-DETAIL`:
-//!   Condition: `self.cause` is `ChainFormsErrorCause::RefusalDetail(detail)` when queried via `member_source(&self)` or `refusal_detail(&self)`.
-//!   Decision: exhaustive `match` returns `None` for `member_source` and `Some(detail)` for `refusal_detail`.
+//! - `BRANCH-ERROR-CAUSE-INSPECT-REFUSAL-DETAIL@v2`:
+//!   Condition: `self.inner.cause` is `ChainFormsErrorCause::RefusalDetail(detail)` when queried via `member_source(&self)` or `refusal_detail(&self)`.
+//!   Decision: exhaustive `match` on `&self.inner.cause` returns `None` for `member_source` and `Some(detail)` for `refusal_detail`.
 //!   Dependency: none.
 //!   Outcome: `member_source` returns `None` and `refusal_detail` returns `Some(&ChainFormsRefusalDetail)`.
-//! - `BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MATCH`:
-//!   Condition: `downcast_member_source::<E>(&self)` is called when `self.cause` is `ChainFormsErrorCause::MemberSource(source)` and the boxed member error's concrete runtime type is `E`.
-//!   Decision: delegates reference type recovery to `<(dyn std::error::Error + 'static)>::downcast_ref::<E>()` over the uniquely owned boxed member error without altering or moving it.
+//! - `BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MATCH@v2`:
+//!   Condition: `downcast_member_source::<E>(&self)` is called when `self.inner.cause` is `ChainFormsErrorCause::MemberSource(source)` and the boxed member error's concrete runtime type is `E`.
+//!   Decision: delegates reference type recovery through `&self.inner.cause` to `<(dyn std::error::Error + 'static)>::downcast_ref::<E>()` over the uniquely owned boxed member error without altering or moving it.
 //!   Dependency: `<(dyn std::error::Error + 'static)>::downcast_ref`.
 //!   Outcome: returns `Some(&E)` referencing the intact concrete member error.
-//! - `BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MISMATCH-OR-REFUSAL`:
-//!   Condition: `downcast_member_source::<E>(&self)` is called when `self.cause` is `ChainFormsErrorCause::RefusalDetail(_)` or when the boxed member error's concrete runtime type differs from `E`.
-//!   Decision: returns `None` on `RefusalDetail` or propagates `None` from `downcast_ref::<E>()`.
+//! - `BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MISMATCH-OR-REFUSAL@v2`:
+//!   Condition: `downcast_member_source::<E>(&self)` is called when `self.inner.cause` is `ChainFormsErrorCause::RefusalDetail(_)` or when the boxed member error's concrete runtime type differs from `E`.
+//!   Decision: exhaustive `match` on `&self.inner.cause` returns `None` on `RefusalDetail` or propagates `None` from `downcast_ref::<E>()`.
 //!   Dependency: `<(dyn std::error::Error + 'static)>::downcast_ref`.
 //!   Outcome: returns `None`.
-//! - `BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-BY-MOVE`:
+//! - `BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-BY-MOVE@v2`:
 //!   Condition: `ChainFormsError::into_unconsumed_single_use_inputs(self)` is called by value.
-//!   Decision: moves `self.unconsumed_inputs` directly to the caller while dropping the remaining non-single-use fields cleanly.
+//!   Decision: unboxes `*self.inner` by move and returns `unconsumed_inputs` directly to the caller while dropping the remaining non-single-use fields cleanly.
 //!   Dependency: none.
 //!   Outcome: returns `Vec<ChainFormsSingleUseInput>` by move preserving every unconsumed `SingleUseWrapper`, `SignedIntentProduct`, and `ClaimVoucherProduct` unchanged.
-//! - `BRANCH-ERROR-INTO-PARTS-BY-MOVE`:
+//! - `BRANCH-ERROR-INTO-PARTS-BY-MOVE@v2`:
 //!   Condition: `ChainFormsError::into_parts(self)` is called by value.
-//!   Decision: decomposes `self` by move into `ChainFormsErrorParts` preserving `disposition`, `context`, uniquely owned `cause` (`MemberSource` or `RefusalDetail`), and `unconsumed_inputs` together.
+//!   Decision: unboxes `*self.inner` by move into `ChainFormsErrorParts`, preserving `disposition`, `context`, uniquely owned `cause` (`MemberSource` or `RefusalDetail`), and `unconsumed_inputs` together.
 //!   Dependency: none.
 //!   Outcome: returns `ChainFormsErrorParts` owning all moved error components.
 //!
