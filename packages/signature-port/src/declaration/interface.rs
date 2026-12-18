@@ -128,6 +128,13 @@ pub(super) type InternalDecodedComponentsReturn =
 pub(super) type InternalDecodedReplayReturn =
     Result<DecodedReplayBinding, SignatureDeclarationError>;
 
+/// Infallible equal-endpoint constructor parameters for [`SignatureByteWidthBounds::exact`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SignatureExactByteWidthParams {
+    /// Exact inclusive lower and upper byte-length bound (`min_bytes == max_bytes == exact_bytes`).
+    pub exact_bytes: usize,
+}
+
 /// Constructor parameters for [`SignatureByteWidthBounds::try_new`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SignatureByteWidthBoundsConstructorParams {
@@ -142,6 +149,30 @@ pub type SignatureByteWidthBoundsTryNewReturn =
     Result<SignatureByteWidthBounds, SignatureDeclarationError>;
 
 /// Validated inclusive `[min_bytes, max_bytes]` byte-width interval descriptor.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-03@v2, BRANCH-BYTE-WIDTH-BOUNDS-EXACT, BRANCH-BYTE-WIDTH-BOUNDS-VALID-AND-CONTAINS
+/// // Contract: SignatureByteWidthBounds::exact seals equal min_bytes and max_bytes infallibly and contains admits only that exact width.
+/// // Arrange: SignatureExactByteWidthParams { exact_bytes: 32 }.
+/// // Act: construct SignatureByteWidthBounds::exact and query min_bytes, max_bytes, and contains.
+/// // Assert: min_bytes and max_bytes both equal 32, contains(32) is true, and contains(31) and contains(33) are false.
+/// use signature_port::declaration::{SignatureByteWidthBounds, SignatureExactByteWidthParams};
+///
+/// // Arrange
+/// let params = SignatureExactByteWidthParams { exact_bytes: 32 };
+///
+/// // Act
+/// let bounds = SignatureByteWidthBounds::exact(params);
+///
+/// // Assert
+/// assert_eq!(bounds.min_bytes(), 32);
+/// assert_eq!(bounds.max_bytes(), 32);
+/// assert!(!bounds.contains(31));
+/// assert!(bounds.contains(32));
+/// assert!(!bounds.contains(33));
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SignatureByteWidthBounds {
     pub(super) min_bytes: usize,
@@ -204,12 +235,12 @@ pub enum SignatureEncodingVersion {
 pub type SignatureEncodingVersionAdmissionReturn =
     Result<SignatureEncodingVersion, SignatureDeclarationError>;
 
-/// Closed family member identifier across all eight declared `signature-port` concretes (`CR-03`, `LC08`, `S40`, `X33`).
+/// Closed family member identifier across all eight declared `signature-port` concretes (`CR-03@v2`, `LC08`, `S40`, `X33`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, S40, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-U8-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN
+/// // Covers: CR-03@v2, S40, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-U8-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN
 /// // Contract: SignatureIdentifier maps all eight concretes to exact snake-case spellings and nonzero u8 wire codes 1..=8 and admits them round-trip.
 /// // Arrange: SignatureIdentifier::MlDsa87 and SignatureIdentifier::CompositeMlDsa87P384.
 /// // Act: inspect name() and wire_code(), then round-trip through try_from_name and try_from_wire_code.
@@ -312,16 +343,106 @@ pub enum SignatureInputSlot {
 /// Two-arm boundary admission return type for [`SignatureInputSlot`].
 pub type SignatureInputSlotAdmissionReturn = Result<SignatureInputSlot, SignatureDeclarationError>;
 
-/// Closed protocol, DID, claim-voucher, account-intent, contract-signer, PQ-rotation, and upstream-ingest layer role (`CR-03`, `LC08`, `S40`, `X33`).
+/// Closed narrowed input-slot identifier scoped strictly to [`SignatureOperationKind::Sign`] (`CR-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, LC08, S40, X33, BRANCH-LAYER-ROLE-SCHEME-ADMISSION, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
+/// // Covers: CR-03@v2, BRANCH-INPUT-SLOT-NARROW-FOR-SIGN, BRANCH-INPUT-SLOT-NARROW-FOR-VERIFY
+/// // Contract: narrow_for_sign and narrow_for_verify partition SignatureInputSlot exhaustively into Admitted narrowed slots and Disallowed original slots, and into_input_slot and name round-trip spellings.
+/// // Arrange: SignatureInputSlot::SigningKey and SignatureInputSlot::VerifyingKey.
+/// // Act: evaluate narrow_for_sign and narrow_for_verify and inspect name() and into_input_slot().
+/// // Assert: SigningKey narrows to Admitted(SignatureSignInputSlot::SigningKey) for sign and Disallowed(SigningKey) for verify; VerifyingKey narrows to Disallowed(VerifyingKey) for sign and Admitted(SignatureVerifyInputSlot::VerifyingKey) for verify; and name() and into_input_slot() return canonical spellings and widened SignatureInputSlot variants.
+/// use signature_port::declaration::{
+///     SignatureInputSlot, SignatureSignInputSlot, SignatureSignInputSlotNarrowing,
+///     SignatureVerifyInputSlot, SignatureVerifyInputSlotNarrowing,
+/// };
+///
+/// // Arrange
+/// let signing_slot = SignatureInputSlot::SigningKey;
+/// let verifying_slot = SignatureInputSlot::VerifyingKey;
+///
+/// // Act
+/// let sign_admitted = signing_slot.narrow_for_sign();
+/// let sign_disallowed = verifying_slot.narrow_for_sign();
+/// let verify_disallowed = signing_slot.narrow_for_verify();
+/// let verify_admitted = verifying_slot.narrow_for_verify();
+///
+/// // Assert
+/// assert_eq!(
+///     sign_admitted,
+///     SignatureSignInputSlotNarrowing::Admitted(SignatureSignInputSlot::SigningKey)
+/// );
+/// assert_eq!(
+///     sign_disallowed,
+///     SignatureSignInputSlotNarrowing::Disallowed(SignatureInputSlot::VerifyingKey)
+/// );
+/// assert_eq!(
+///     verify_disallowed,
+///     SignatureVerifyInputSlotNarrowing::Disallowed(SignatureInputSlot::SigningKey)
+/// );
+/// assert_eq!(
+///     verify_admitted,
+///     SignatureVerifyInputSlotNarrowing::Admitted(SignatureVerifyInputSlot::VerifyingKey)
+/// );
+/// assert_eq!(SignatureSignInputSlot::SigningKey.name(), "signing_key");
+/// assert_eq!(
+///     SignatureSignInputSlot::SigningKey.into_input_slot(),
+///     SignatureInputSlot::SigningKey
+/// );
+/// assert_eq!(SignatureVerifyInputSlot::VerifyingKey.name(), "verifying_key");
+/// assert_eq!(
+///     SignatureVerifyInputSlot::VerifyingKey.into_input_slot(),
+///     SignatureInputSlot::VerifyingKey
+/// );
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SignatureSignInputSlot {
+    /// Secret or single-use signing-key input slot (`"signing_key"`).
+    SigningKey,
+    /// Context- and replay-bound unsigned message-transcript input slot (`"message_transcript"`).
+    MessageTranscript,
+}
+
+/// Closed consuming narrowing outcome returned by [`SignatureInputSlot::narrow_for_sign`] (`CR-03@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SignatureSignInputSlotNarrowing {
+    /// Input slot valid on [`SignatureOperationKind::Sign`].
+    Admitted(SignatureSignInputSlot),
+    /// Input slot invalid on [`SignatureOperationKind::Sign`], returned unchanged.
+    Disallowed(SignatureInputSlot),
+}
+
+/// Closed narrowed input-slot identifier scoped strictly to [`SignatureOperationKind::Verify`] (`CR-03@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SignatureVerifyInputSlot {
+    /// Public verifying-key input slot (`"verifying_key"`).
+    VerifyingKey,
+    /// Context- and replay-bound unsigned message-transcript input slot (`"message_transcript"`).
+    MessageTranscript,
+    /// Digital-signature input slot consumed by `verify` (`"digital_signature"`).
+    DigitalSignature,
+}
+
+/// Closed consuming narrowing outcome returned by [`SignatureInputSlot::narrow_for_verify`] (`CR-03@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SignatureVerifyInputSlotNarrowing {
+    /// Input slot valid on [`SignatureOperationKind::Verify`].
+    Admitted(SignatureVerifyInputSlot),
+    /// Input slot invalid on [`SignatureOperationKind::Verify`], returned unchanged.
+    Disallowed(SignatureInputSlot),
+}
+
+/// Closed protocol, DID, claim-voucher, account-intent, contract-signer, PQ-rotation, and upstream-ingest layer role (`CR-03@v2`, `LC08`, `S40`, `X33`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-03@v2, LC08, S40, X33, BRANCH-LAYER-ROLE-SCHEME-ADMISSION, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
 /// // Contract: PqAnchorRotationAndMigration admits MlDsa87 alone under PostQuantumAnchorKey and RotationCounter with zero Secp256k1 authority, while UpstreamIngestAttestation isolates EcdsaP256/EcdsaP384.
 /// // Arrange: PqAnchorRotationAndMigration and UpstreamIngestAttestation layer roles.
 /// // Act: evaluate admits_scheme, required_replay_keying_mode, and required_secret_material_kind.
-/// // Assert: MlDsa87 is admitted on rotation, Secp256k1 is refused on rotation, and EcdsaP256 is admitted on upstream ingest but refused on handshake.
+/// // Assert: MlDsa87 is admitted on rotation, Secp256k1 is refused on rotation, rotation requires RotationCounter and PostQuantumAnchorKey, and EcdsaP256 is admitted on upstream ingest but refused on handshake.
 /// use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 /// use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 /// use signature_port::declaration::SignatureLayerRole;

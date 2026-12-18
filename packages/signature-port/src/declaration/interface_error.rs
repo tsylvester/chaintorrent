@@ -28,7 +28,7 @@ use super::interface_products::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, X33
+/// // Covers: CR-03@v2, X33, BRANCH-IDENTIFIER-SPELLING
 /// // Contract: Display on SignatureDeclarationError renders canonical scheme and layer-role spellings without raw secret bytes.
 /// // Arrange: SignatureDeclarationError::SchemeDisallowedForLayerRole for Secp256k1 on PqAnchorRotationAndMigration.
 /// // Act: format the error via std::fmt::Display.

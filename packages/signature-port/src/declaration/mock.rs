@@ -16,8 +16,9 @@ use protocol_products::key_commitment::{
 };
 
 use super::interface::{
-    MAX_SIGNATURE_DOMAIN_CONTEXT_BYTES, MIN_NON_EMPTY_DOMAIN_CONTEXT_BYTES,
-    SignatureByteWidthBounds, SignatureByteWidthBoundsConstructorParams,
+    ED25519_SIGNING_KEY_BYTES, MAX_SIGNATURE_DOMAIN_CONTEXT_BYTES,
+    MIN_NON_EMPTY_DOMAIN_CONTEXT_BYTES, SignatureByteWidthBounds,
+    SignatureByteWidthBoundsConstructorParams, SignatureExactByteWidthParams,
     SignatureInheritedProperty, SignatureInputSlot, SignatureKeyUsageIsolation,
     SignatureOperationKind, SigningKeyFormDescriptor, VerifyingKeyFormDescriptor,
 };
@@ -43,6 +44,22 @@ const DEFAULT_INHERITED_FIELDS: &[SignatureSlotInheritance] = &[SignatureSlotInh
     property: SignatureInheritedProperty::SchemeId,
     source_slot: SignatureInputSlot::SigningKey,
 }];
+
+/// Optional field overrides for [`build_signature_exact_byte_width_params`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SignatureExactByteWidthParamsOverrides {
+    /// Optional replacement exact byte width (`32` by default).
+    pub exact_bytes: Option<usize>,
+}
+
+/// Builds valid [`SignatureExactByteWidthParams`] defaulting to `32` bytes.
+pub fn build_signature_exact_byte_width_params(
+    overrides: SignatureExactByteWidthParamsOverrides,
+) -> SignatureExactByteWidthParams {
+    SignatureExactByteWidthParams {
+        exact_bytes: overrides.exact_bytes.unwrap_or(ED25519_SIGNING_KEY_BYTES),
+    }
+}
 
 /// Optional field overrides for [`build_signature_byte_width_bounds_constructor_params`] and [`build_signature_byte_width_bounds`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

@@ -39,10 +39,10 @@ use super::{
     run_signature_declaration_form_conformance,
 };
 
-/// Covers: CR-03, S40, X33, BRANCH-STAGE-PLAN-PARAMS-REFUSAL, BRANCH-STAGE-PLAN-PARAMS-VALID-AND-ACCESSORS
+/// Covers: CR-03@v2, S40, X33, BRANCH-STAGE-PLAN-PARAMS-REFUSAL, BRANCH-STAGE-PLAN-PARAMS-VALID-AND-ACCESSORS
 /// Contract: SignatureStagePlanParams::try_new refuses out-of-policy context bounds, replay-mode mismatches, > 64 component exclusions, and zero exclusions, and admits valid plan parameters with exact getters and exclusion lookup.
-/// Arrange: four invalid SignatureStagePlanParamsInput fixtures and one valid fixture carrying an excluded S40 component commitment.
-/// Act: evaluate SignatureStagePlanParams::try_new on all five inputs and inspect accessors and contains_disallowed_component_commitment on the valid instance.
+/// Arrange: five invalid SignatureStagePlanParamsInput fixtures and one valid fixture carrying an excluded S40 component commitment.
+/// Act: evaluate SignatureStagePlanParams::try_new on all six inputs and inspect accessors and contains_disallowed_component_commitment on the valid instance.
 /// Assert: each invalid input fails with its exact SignatureDeclarationError and the valid instance projects all fields and discriminates excluded vs non-excluded commitments.
 #[test]
 fn stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds() {
@@ -181,10 +181,10 @@ fn stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds() {
     assert!(!valid_plan.contains_disallowed_component_commitment(&allowed_commitment));
 } // stage_plan_params_enforce_context_replay_and_s40_exclusion_bounds
 
-/// Covers: CR-03, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-TRY-NEW-REFUSAL, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
+/// Covers: CR-03@v2, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-TRY-NEW-REFUSAL, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
 /// Contract: SignatureMemberDeclaration::try_new validates strictly against params.scheme_id without matching on params.member_identifier, refuses collaborator, isolation, rotation-authority, address-derivation, recovery, empty-slot, foreign-scheme, disallowed-layer, and emitted-form violations, and projects all fifteen getters on valid declarations.
-/// Arrange: eleven invalid SignatureMemberDeclarationParams fixtures and one valid fixture pairing SignatureIdentifier::P384 with SignatureSchemeId::MlDsa87 to prove zero matching on member_identifier.
-/// Act: evaluate SignatureMemberDeclaration::try_new across all twelve fixtures and read every accessor on the admitted declaration.
+/// Arrange: twelve invalid SignatureMemberDeclarationParams fixtures and one valid fixture pairing SignatureIdentifier::P384 with SignatureSchemeId::MlDsa87 to prove zero matching on member_identifier.
+/// Act: evaluate SignatureMemberDeclaration::try_new across all thirteen fixtures and read every accessor on the admitted declaration.
 /// Assert: every invalid fixture returns its exact SignatureDeclarationError and the decoupled valid declaration admits and projects all stored fields and SignatureSlotRelation::ALL.
 #[test]
 fn member_declaration_validates_strictly_by_scheme_id_without_matching_member_identifier() {
@@ -424,11 +424,11 @@ fn member_declaration_validates_strictly_by_scheme_id_without_matching_member_id
     );
 } // member_declaration_validates_strictly_by_scheme_id_without_matching_member_identifier
 
-/// Covers: CR-03, LC08, S40, X33, BRANCH-CONFORMANCE-VALID-SAMPLE-OR-REENCODE-FAILURE, BRANCH-CONFORMANCE-MALFORMED-SAMPLE-ACCEPTED, BRANCH-CONFORMANCE-ALL-CHECKS-PASS
+/// Covers: CR-03@v2, LC08, S40, X33, BRANCH-CONFORMANCE-VALID-SAMPLE-OR-REENCODE-FAILURE, BRANCH-CONFORMANCE-MALFORMED-SAMPLE-ACCEPTED, BRANCH-CONFORMANCE-ALL-CHECKS-PASS
 /// Contract: run_signature_declaration_form_conformance halts with ValidSampleDecodeFailed when a ValidRoundTrip fixture fails decode_receipt, halts with MalformedSampleAccepted when a MalformedRejected fixture succeeds, passes across all closed forms of all six products, and replays persisted SignatureDeclarationFuzzRegressionCase fixtures alongside secret-free SignatureDeclarationError Display/source checks.
 /// Arrange: broken ValidRoundTrip regression fixture, accepted MalformedRejected regression fixture, seeded full conformance payload, persisted fuzz regression fixture, and delegated/originated SignatureDeclarationError samples.
 /// Act: run run_signature_declaration_form_conformance on all three payloads, replay the fuzz regression fixture, invoke mock_run_signature_declaration_form_conformance, and inspect Error::source and Display.
-/// Assert: broken valid fixture returns ValidSampleDecodeFailed, accepted malformed fixture returns MalformedSampleAccepted, full seeded run verifies all forms cleanly, fuzz fixture refuses closed, and Error::source delegates solely on the four wrapper variants.
+/// Assert: broken valid fixture returns ValidSampleDecodeFailed, accepted malformed fixture returns MalformedSampleAccepted, full seeded run verifies all forms cleanly, mock_run_signature_declaration_form_conformance returns built default success, fuzz fixture refuses closed, and Error::source delegates solely on the four wrapper variants with non-empty canonical Display messages.
 #[test]
 fn conformance_runner_replays_regressions_detects_violations_and_passes_all_forms_and_fuzz_fixtures()
  {

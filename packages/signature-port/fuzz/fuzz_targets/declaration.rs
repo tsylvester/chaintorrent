@@ -1,4 +1,4 @@
-//! Coverage-guided `libfuzzer-sys` fuzz target for `signature_port::declaration` untrusted boundary admissions and receipt decoders (`CR-03`, `LC08`, `S40`, `X33`).
+//! Coverage-guided `libfuzzer-sys` fuzz target for `signature_port::declaration` untrusted boundary admissions and receipt decoders (`CR-03@v2`, `LC08`, `S40`, `X33`).
 
 #![no_main]
 
@@ -18,11 +18,15 @@ use protocol_products::intent_and_voucher_forms::{
 };
 use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 use signature_port::declaration::{
-    CompositeComponentKeyCommitments, DigitalSignatureConstructorParams,
+    CompositeComponentKeyCommitments, DeclaredComponentExclusions,
+    DeclaredComponentExclusionsConstructorParams, DigitalSignatureConstructorParams,
     DigitalSignatureFormDescriptor, DigitalSignatureProduct, DigitalSignatureReceiptParams,
-    DigitalSignatureView, SignatureByteWidthBounds, SignatureByteWidthBoundsConstructorParams,
-    SignatureCollaboratorSet, SignatureContextPolicy, SignatureDeclarationConformanceCheck,
-    SignatureDeclarationConformanceDepsOverrides, SignatureDeclarationConformanceParamsOverrides,
+    DigitalSignatureView, MAX_DECLARED_COMPONENT_EXCLUSIONS, MAX_SIGNATURE_DOMAIN_CONTEXT_BYTES,
+    MIN_NON_EMPTY_DOMAIN_CONTEXT_BYTES, NonEmptyDomainContextBounds,
+    NonEmptyDomainContextBoundsConstructorParams, SignatureByteWidthBounds,
+    SignatureByteWidthBoundsConstructorParams, SignatureCollaboratorSet, SignatureContextPolicy,
+    SignatureDeclarationConformanceCheck, SignatureDeclarationConformanceDepsOverrides,
+    SignatureDeclarationConformanceParamsOverrides,
     SignatureDeclarationConformancePayloadOverrides, SignatureDeclarationDomain,
     SignatureDeclarationError, SignatureDeclarationFuzzRegressionCaseOverrides,
     SignatureDeclarationProductSample, SignatureDeclarationRegressionCase, SignatureEffectProfile,
@@ -235,6 +239,53 @@ fn exercise_identifiers_plan_and_member_declarations(data: &[u8]) {
 
     let min_b = usize::from(s0);
     let max_b = usize::from(s1);
+    let wide_max_b = usize::from(u16::from_be_bytes([data.get(4).copied().unwrap_or(0), s1]));
+    if let Ok(non_empty_bounds) =
+        NonEmptyDomainContextBounds::try_new(NonEmptyDomainContextBoundsConstructorParams {
+            min_bytes: min_b,
+            max_bytes: wide_max_b,
+        })
+    {
+        assert!(non_empty_bounds.min_bytes() >= MIN_NON_EMPTY_DOMAIN_CONTEXT_BYTES);
+        assert!(non_empty_bounds.min_bytes() <= non_empty_bounds.max_bytes());
+        assert!(non_empty_bounds.max_bytes() <= MAX_SIGNATURE_DOMAIN_CONTEXT_BYTES);
+        assert_eq!(non_empty_bounds.min_bytes(), min_b);
+        assert_eq!(non_empty_bounds.max_bytes(), wide_max_b);
+        let projected = non_empty_bounds.into_byte_width_bounds();
+        assert_eq!(projected.min_bytes(), min_b);
+        assert_eq!(projected.max_bytes(), wide_max_b);
+    }
+
+    let max_fuzz_exclusions = MAX_DECLARED_COMPONENT_EXCLUSIONS.saturating_add(2);
+    let target_exclusions = usize::from(data.get(5).copied().unwrap_or(0))
+        .checked_rem(max_fuzz_exclusions.saturating_add(1))
+        .unwrap_or(0);
+    let mut fuzz_commitments = BTreeSet::new();
+    for idx in 0..target_exclusions {
+        let mut entry = read_fixed_array::<BYTES64_IDENTIFIER_BYTES>(data, 6);
+        if (idx > 0 || (s3 & 2) == 0)
+            && let Some(first) = entry.first_mut()
+        {
+            *first = u8::try_from(idx.saturating_add(1)).unwrap_or(1);
+        }
+        fuzz_commitments.insert(entry);
+    }
+    if let Ok(declared_exclusions) =
+        DeclaredComponentExclusions::try_new(DeclaredComponentExclusionsConstructorParams {
+            commitments: fuzz_commitments,
+        })
+    {
+        assert!(declared_exclusions.commitments().len() <= MAX_DECLARED_COMPONENT_EXCLUSIONS);
+        assert!(
+            !declared_exclusions
+                .commitments()
+                .contains(&[0_u8; BYTES64_IDENTIFIER_BYTES])
+        );
+        let owned_commitments = declared_exclusions.into_commitments();
+        assert!(owned_commitments.len() <= MAX_DECLARED_COMPONENT_EXCLUSIONS);
+        assert!(!owned_commitments.contains(&[0_u8; BYTES64_IDENTIFIER_BYTES]));
+    }
+
     if let Ok(bounds) =
         SignatureByteWidthBounds::try_new(SignatureByteWidthBoundsConstructorParams {
             min_bytes: min_b,

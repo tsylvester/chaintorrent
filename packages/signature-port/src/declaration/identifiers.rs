@@ -7,7 +7,7 @@ use super::interface::{
     SignatureByteWidthBoundsTryNewReturn, SignatureCollaboratorSet,
     SignatureCollaboratorSetAdmissionReturn, SignatureDeclarationDomain,
     SignatureDeclarationDomainAdmissionReturn, SignatureEncodingVersion,
-    SignatureEncodingVersionAdmissionReturn, SignatureIdentifier,
+    SignatureEncodingVersionAdmissionReturn, SignatureExactByteWidthParams, SignatureIdentifier,
     SignatureIdentifierAdmissionReturn, SignatureInputSlot, SignatureInputSlotAdmissionReturn,
     SignatureKeyUsageIsolation, SignatureKeyUsageIsolationAdmissionReturn, SignatureOperationKind,
     SignatureOperationKindAdmissionReturn,
@@ -46,6 +46,15 @@ pub(super) fn admit_by_u8_wire_code<T: Copy>(
 }
 
 impl SignatureByteWidthBounds {
+    /// Constructs equal-endpoint [`SignatureByteWidthBounds`] infallibly with zero runtime checks (`CR-03@v2`).
+    #[must_use]
+    pub const fn exact(params: SignatureExactByteWidthParams) -> Self {
+        Self {
+            min_bytes: params.exact_bytes,
+            max_bytes: params.exact_bytes,
+        }
+    }
+
     /// Validates `params.min_bytes <= params.max_bytes` and constructs [`SignatureByteWidthBounds`].
     pub const fn try_new(
         params: SignatureByteWidthBoundsConstructorParams,

@@ -248,9 +248,11 @@ mod descriptors_message_and_outputs;
 mod error_fmt;
 mod identifiers;
 mod identifiers_layer_and_replay;
+mod infallible_plan_and_declaration;
 mod interface;
 mod interface_descriptors;
 mod interface_error;
+mod interface_plan_and_forms;
 mod interface_products;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
@@ -263,16 +265,23 @@ mod mock_malformed;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_malformed_transcript_and_outputs;
 #[cfg(any(test, feature = "test-support"))]
+mod mock_plan_and_forms;
+#[cfg(any(test, feature = "test-support"))]
 mod mock_products_and_plan;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_proptest;
 mod plan_and_declaration;
 mod public_products;
+mod scheme_forms;
 mod signing_products;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
+mod test_infallible_plan_and_declaration;
+#[cfg(test)]
 mod test_layers_and_descriptors;
+#[cfg(test)]
+mod test_narrowed_slots_and_plan_forms;
 #[cfg(test)]
 mod test_plan_declaration_and_conformance;
 #[cfg(test)]
@@ -299,7 +308,7 @@ pub use self::interface::{
     SignatureContextPolicyAdmissionReturn, SignatureDeclarationDomain,
     SignatureDeclarationDomainAdmissionReturn, SignatureEffectProfile,
     SignatureEffectProfileAdmissionReturn, SignatureEncodingVersion,
-    SignatureEncodingVersionAdmissionReturn, SignatureIdentifier,
+    SignatureEncodingVersionAdmissionReturn, SignatureExactByteWidthParams, SignatureIdentifier,
     SignatureIdentifierAdmissionReturn, SignatureInheritedProperty,
     SignatureInheritedPropertyAdmissionReturn, SignatureInputSlot,
     SignatureInputSlotAdmissionReturn, SignatureKeyUsageIsolation,
@@ -307,7 +316,9 @@ pub use self::interface::{
     SignatureLayerRoleAdmissionReturn, SignatureOperationKind,
     SignatureOperationKindAdmissionReturn, SignatureReplayBinding, SignatureReplayBindingKind,
     SignatureReplayBindingKindAdmissionReturn, SignatureReplayBindingValidationReturn,
-    SignatureSlotRelation, SignatureSlotRelationAdmissionReturn,
+    SignatureSignInputSlot, SignatureSignInputSlotNarrowing, SignatureSlotRelation,
+    SignatureSlotRelationAdmissionReturn, SignatureVerifyInputSlot,
+    SignatureVerifyInputSlotNarrowing,
 };
 pub use self::interface_descriptors::{
     DigitalSignatureFormDescriptor, DigitalSignatureFormDescriptorAdmissionReturn,
@@ -328,6 +339,19 @@ pub use self::interface_error::{
     SignatureDeclarationProductSample, SignatureDeclarationRegressionCase,
     SignatureMessageProductStrategy, SignatureVerificationProductStrategy,
     SigningKeyProductStrategy, SingleUseSigningMaterialStrategy, VerifyingKeyProductStrategy,
+};
+pub use self::interface_plan_and_forms::{
+    CompositeMlDsa65P384SigningKeyForm, CompositeMlDsa87P384SigningKeyForm,
+    CompositeP384AcceptedMessageForm, DeclaredComponentExclusions,
+    DeclaredComponentExclusionsConstructorParams, DeclaredComponentExclusionsTryNewReturn,
+    EcdsaNistAcceptedMessageForm, Ed25519AcceptedMessageForm,
+    EmptyDeclaredComponentExclusionsParams, ExactNonEmptyDomainContextBoundsParams,
+    FullNonEmptyDomainContextBoundsParams, MlDsa65AcceptedMessageForm, MlDsa65SigningKeyForm,
+    MlDsa87AcceptedMessageForm, MlDsa87SigningKeyForm, NonEmptyDomainContextBounds,
+    NonEmptyDomainContextBoundsConstructorParams, NonEmptyDomainContextBoundsTryNewReturn,
+    Secp256k1AcceptedMessageForm, SignatureContextPolicyBounds,
+    SignatureMemberDeclarationFromSchemeParams, SignatureSchemeDeclarationForms,
+    SignatureStagePlanParamsFromTypedParams,
 };
 pub use self::interface_products::{
     CompositeComponentKeyCommitments, DigitalSignatureConstructorParams,
@@ -352,18 +376,19 @@ pub use self::interface_products::{
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
     CompositeComponentKeyCommitmentsOverrides, SignatureByteWidthBoundsConstructorParamsOverrides,
-    SignatureOutputFormInheritanceOverrides, SignatureSlotInheritanceOverrides,
-    SigningKeyConstructorParamsOverrides, SigningKeyDigestParamsOverrides,
-    SigningKeyReceiptParamsOverrides, SigningKeyViewOverrides,
+    SignatureExactByteWidthParamsOverrides, SignatureOutputFormInheritanceOverrides,
+    SignatureSlotInheritanceOverrides, SigningKeyConstructorParamsOverrides,
+    SigningKeyDigestParamsOverrides, SigningKeyReceiptParamsOverrides, SigningKeyViewOverrides,
     SingleUseSigningMaterialCommitErrorOverrides, VerifyingKeyConstructorParamsOverrides,
     VerifyingKeyReceiptParamsOverrides, VerifyingKeyViewOverrides,
     build_composite_component_key_commitments, build_signature_byte_width_bounds,
-    build_signature_byte_width_bounds_constructor_params, build_signature_output_form_inheritance,
-    build_signature_slot_inheritance, build_signing_key_constructor_params,
-    build_signing_key_digest_params, build_signing_key_product, build_signing_key_receipt_params,
-    build_signing_key_view, build_single_use_signing_material,
-    build_single_use_signing_material_commit_error, build_verifying_key_constructor_params,
-    build_verifying_key_product, build_verifying_key_receipt_params, build_verifying_key_view,
+    build_signature_byte_width_bounds_constructor_params, build_signature_exact_byte_width_params,
+    build_signature_output_form_inheritance, build_signature_slot_inheritance,
+    build_signing_key_constructor_params, build_signing_key_digest_params,
+    build_signing_key_product, build_signing_key_receipt_params, build_signing_key_view,
+    build_single_use_signing_material, build_single_use_signing_material_commit_error,
+    build_verifying_key_constructor_params, build_verifying_key_product,
+    build_verifying_key_receipt_params, build_verifying_key_view,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_conformance::{
@@ -388,6 +413,23 @@ pub use self::mock_malformed::{
 pub use self::mock_malformed_transcript_and_outputs::{
     arb_malformed_digital_signature_product, arb_malformed_signature_message_product,
     arb_malformed_signature_verification_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan_and_forms::{
+    DeclaredComponentExclusionsConstructorParamsOverrides,
+    EmptyDeclaredComponentExclusionsParamsOverrides,
+    ExactNonEmptyDomainContextBoundsParamsOverrides,
+    FullNonEmptyDomainContextBoundsParamsOverrides,
+    NonEmptyDomainContextBoundsConstructorParamsOverrides,
+    SignatureMemberDeclarationFromSchemeParamsOverrides,
+    SignatureStagePlanParamsFromTypedParamsOverrides, build_declared_component_exclusions,
+    build_declared_component_exclusions_constructor_params,
+    build_empty_declared_component_exclusions_params,
+    build_exact_non_empty_domain_context_bounds_params,
+    build_full_non_empty_domain_context_bounds_params, build_non_empty_domain_context_bounds,
+    build_non_empty_domain_context_bounds_constructor_params,
+    build_signature_member_declaration_from_scheme_params,
+    build_signature_stage_plan_params_from_typed_params,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_products_and_plan::{

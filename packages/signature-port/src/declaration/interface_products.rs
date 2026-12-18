@@ -425,12 +425,12 @@ pub struct SignatureMemberDeclarationParams {
 pub type SignatureMemberDeclarationTryNewReturn =
     Result<SignatureMemberDeclaration, SignatureDeclarationError>;
 
-/// Validated static member declaration exported by each `concrete-signature-*` package (`CR-03`, `LC08`, `S40`, `X33`).
+/// Validated static member declaration exported by each `concrete-signature-*` package (`CR-03@v2`, `LC08`, `S40`, `X33`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
+/// // Covers: CR-03@v2, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID-AND-ACCESSORS
 /// // Contract: SignatureMemberDeclaration::try_new admits a valid scheme-consistent declaration without address derivation or public-key recovery.
 /// // Arrange: SignatureMemberDeclarationParams for SignatureIdentifier::Ed25519 over SignatureSchemeId::Ed25519.
 /// // Act: construct SignatureMemberDeclaration::try_new and inspect declaration projections.

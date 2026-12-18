@@ -21,7 +21,7 @@ use super::{
     VerifyingKeyFormDescriptor,
 };
 
-/// Covers: CR-03, LC08, S40, X33, BRANCH-LAYER-ROLE-SCHEME-ADMISSION
+/// Covers: CR-03@v2, LC08, S40, X33, BRANCH-LAYER-ROLE-SCHEME-ADMISSION
 /// Contract: SignatureLayerRole::admits_scheme enforces zero Secp256k1 authority on rotation/migration and Chain_PQ native intents, isolates EcdsaP256/EcdsaP384 on UpstreamIngestAttestation, and restricts DID/handshake/contract-signer layers to their declared schemes.
 /// Arrange: all eight SignatureLayerRole variants paired with their exact expected admitted SignatureSchemeId sets.
 /// Act: evaluate layer.admits_scheme(scheme) over every (SignatureLayerRole, SignatureSchemeId) pair.
@@ -98,7 +98,7 @@ fn layer_role_admits_exact_declared_schemes_per_layer() {
     }
 } // layer_role_admits_exact_declared_schemes_per_layer
 
-/// Covers: CR-03, LC08, X33, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
+/// Covers: CR-03@v2, LC08, X33, BRANCH-LAYER-CONTEXT-REPLAY-AND-SECRET-POLICY
 /// Contract: admits_context_policy, required_replay_keying_mode, required_secret_material_kind, and context_byte_bounds enforce non-empty vs external-standard 0-byte context, explicit replay modes, and PostQuantumAnchorKey isolation.
 /// Arrange: all eight SignatureLayerRole variants and both SignatureContextPolicy variants.
 /// Act: query admits_context_policy across schemes and policies, required_replay_keying_mode, required_secret_material_kind, and context_byte_bounds.
@@ -292,7 +292,7 @@ fn replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invaria
     assert_eq!(admitted_rotation, Ok(valid_rotation));
 } // replay_binding_projects_modes_and_enforces_layer_and_nonzero_rotation_invariants
 
-/// Covers: CR-03, LC08, S40, X33, BRANCH-FORM-DESCRIPTOR-SPELLING-CODE-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN
+/// Covers: CR-03@v2, LC08, S40, X33, BRANCH-FORM-DESCRIPTOR-SPELLING-CODE-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN
 /// Contract: all five closed *FormDescriptor types round-trip spellings and nonzero u8 wire codes, refuse unknown names/codes under their exact SignatureDeclarationDomain, and project deterministic wrapper descriptors, width bounds, scheme admission, and strictly ascending output_inheritance tables.
 /// Arrange: ALL slices of all five *FormDescriptor enums, boundary unknown tokens, and expected inheritance slices.
 /// Act: inspect projections, for_scheme mappings, wrapper descriptors, output_inheritance tables, and boundary admissions across all five descriptor types.

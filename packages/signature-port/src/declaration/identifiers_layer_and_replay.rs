@@ -188,9 +188,16 @@ impl SignatureLayerRole {
             },
             SignatureContextPolicy::EmptyExternalStandard => match self {
                 Self::DidRfc9964Profile | Self::UpstreamIngestAttestation => true,
-                Self::BaseChainAccountAndIntent => {
-                    matches!(scheme_id, SignatureSchemeId::Secp256k1)
-                }
+                Self::BaseChainAccountAndIntent => match scheme_id {
+                    SignatureSchemeId::Secp256k1 => true,
+                    SignatureSchemeId::MlDsa87
+                    | SignatureSchemeId::MlDsa65
+                    | SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512
+                    | SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512
+                    | SignatureSchemeId::Ed25519
+                    | SignatureSchemeId::EcdsaP256
+                    | SignatureSchemeId::EcdsaP384 => false,
+                },
                 Self::HandshakeAndContent
                 | Self::ClaimVoucherAttestation
                 | Self::ChainPqNativeIntent
@@ -349,8 +356,14 @@ impl SignatureReplayBinding {
         self,
         layer_role: SignatureLayerRole,
     ) -> SignatureReplayBindingValidationReturn {
-        if matches!(self, Self::ExplicitRotationCounter(0)) {
-            return Err(SignatureDeclarationError::ZeroExplicitRotationNonce);
+        match self {
+            Self::ExplicitRotationCounter(0) => {
+                return Err(SignatureDeclarationError::ZeroExplicitRotationNonce);
+            }
+            Self::LayerScopedNoCounter
+            | Self::ExplicitIntentCounter(_)
+            | Self::ExplicitVoucherIdentifier(_)
+            | Self::ExplicitRotationCounter(1..=u64::MAX) => {}
         }
         let expected_mode = layer_role.required_replay_keying_mode();
         if self.replay_keying_mode() != expected_mode {
