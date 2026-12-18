@@ -25,22 +25,32 @@
 //!   - `MlwePackedComponent` (`PublicVectorTb`, `SecretKeySb`, `KemCiphertextCtKem`, `PayloadStreamCtPay`, `CredentialERest`, `WrapCoins`) with `MlwePackedComponent::ALL`, `const fn name(self) -> &'static str` (`"public_vector_t_b"`, `"secret_key_s_b"`, `"kem_ciphertext_ct_kem"`, `"payload_stream_ct_pay"`, `"credential_e_rest"`, `"wrap_coins"`), `const fn tag(self) -> u8` (`1_u8..=6_u8`), and `try_from_name(name: &str) -> MlwePackedComponentTryFromNameReturn` (`TryFrom<&str>`).
 //! - Validated parameter, matrix, key, registration-context, PoP-proof, ciphertext, and secret value objects:
 //!   - `MlweEnvelopeParameterSet` (constructed exclusively via `MlweEnvelopeParameterSet::try_new(params: MlweEnvelopeParameterSetConstructorParams) -> MlweEnvelopeParameterSetTryNewReturn` or `MlweEnvelopeParameterSet::from_preset(preset: MlweParameterPreset) -> MlweEnvelopeParameterSetTryNewReturn`, exposing `security_category`, `payload_ring`, `nu_env`, `e_rest_len`, `payload_abs_bound`, `kem_message_scale`, `max_kem_noise`, `pop_abdlop`, `pop_bound_squared`, `max_pop_rejection_trials`, `t_b_packed_bytes`, `secret_key_packed_bytes`, `ct_kem_packed_bytes`, `ct_pay_packed_bytes`, `e_rest_packed_bytes`, and `wrap_coins_packed_bytes`);
-//!   - `MlweRecipientPublicMatrix` (`B_0 ∈ R_p^{ν_{env} × ν_{env}}` with precomputed NTT columns and transpose rows, `matrix_seed_b: [u8; MLWE_MATRIX_SEED_B_BYTES]`, and `parameters(&self) -> &MlweEnvelopeParameterSet`) and `MlweStreamMatrix` (`A_{str} ∈ R_p^{e\_rest\_len × ν_{env}}` with precomputed NTT rows, `parameter_set_digest: [u8; POP_BINDING_DIGEST_BYTES]`, `matrix_seed_b: [u8; MLWE_MATRIX_SEED_B_BYTES]`, and `parameters(&self) -> &MlweEnvelopeParameterSet`);
-//!   - `MlweRecipientPublicKey` (validated non-zero `matrix_seed_b`, `t_b_polynomials: Vec<RingPolynomial>`, and bit-packed `public_vector_t_b: Vec<u8>` in `MIN_MLWE_PUBLIC_VECTOR_TB_BYTES..=MAX_MLWE_PUBLIC_VECTOR_TB_BYTES`, constructed via `MlweRecipientPublicKey::try_new`) and `MlwePopRegistrationContext` (validated `envelope_algebra`, non-zero `suite_id_bytes`, `20`- or `64`-byte non-zero `principal_bytes` with nonzero `principal_wire_code`, nonzero `signer_commitment_wire_code` and `signer_scheme_id` with non-zero `signer_key_commitment_bytes`, and non-zero `public_key_digest`, constructed via `MlwePopRegistrationContext::try_new` and exposing `transcript_statement_bytes`);
-//!   - `MlweT1PopProof` (validated `T1` PoP transcript components and canonical `t1_pop_proof_bytes: Vec<u8>` in `MIN_MLWE_T1_POP_PROOF_BYTES..=MAX_MLWE_T1_POP_PROOF_BYTES`, constructed via `MlweT1PopProof::try_new`) and `MlweEnvelopeCiphertext` (validated `u_kem`, `v_kem`, `ct_pay_polynomials`, and bit-packed `kem_ciphertext_ct_kem` and `payload_stream_ct_pay`, constructed via `MlweEnvelopeCiphertext::try_new`);
-//!   - Zeroize-on-drop secret containers `MlweRecipientSecretKey` (`s_b_polynomials` and `short_secret_s_b: SecretWrapper` under `SecretMaterialKind::RecipientEnvelopeSecret`, constructed via `MlweRecipientSecretKey::try_new`), `MlweSampledWrapCoins` (`s_eph`, `r_kem_0`, `e_kem_0`, `e_kem_1`, and `e_str`, constructed via `MlweSampledWrapCoins::try_new`), and `MlweUnmaskedCredential` (`e_rest_polynomials` and `credential_e_rest: SecretWrapper` under `SecretMaterialKind::DecryptedCredential`, constructed via `MlweUnmaskedCredential::try_new`), all redacting secret coefficients and bytes in `Debug`/`Display`, scrubbing buffers via `zeroize::Zeroize` on `Drop`, and implementing `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`;
-//!   - Move-only `!Clone`, `!Copy` pre-effect recovery error `MlweSingleUseMaskError` (`Send + Sync + 'static`, holding `reason: MlweEnvelopePopError` and `unconsumed: SingleUseWrapper`, exposing `reason(&self) -> &MlweEnvelopePopError`, `into_unconsumed(self) -> SingleUseWrapper`, form-descriptor-only `Debug` and `Display`, `std::error::Error::source`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`).
-//! - Cohesive algebraic-capability trait `IMlweEnvelopePopCapability: Send + Sync` (implemented by stateless `MlweEnvelopePopEngine<R = LatticeRingEngine, G = DiscreteGaussianEngine, A = AbdlopCommitmentEngine<R, G>>`, constructed via `MlweEnvelopePopEngine::new(params: MlweEnvelopePopEngineConstructorParams<R, G, A>) -> MlweEnvelopePopEngine<R, G, A>` for `R: ILatticeRingCapability, G: IDiscreteGaussianCapability, A: IAbdlopCommitmentCapability`) exposing fixed 3-arity methods `(&self, params, payload) -> <Method>Return` with checked integer arithmetic, zero IEEE-754 floating-point operations, zeroized working buffers, and zero numeric `as` casts:
-//!   - Recipient `Module-LWE` key generation and key codecs: `expand_recipient_public_matrix`, `generate_recipient_keypair`, `decode_recipient_public_key`, and `decode_recipient_secret_key`;
-//!   - `0x09` `ctMlwePopVerify` `T1` short-key proof-of-possession prover and verifier: `prove_short_key_pop` and `verify_short_key_pop`;
-//!   - `E81` `I_ν`-omitted stream-envelope matrix expansion, coin/payload codecs, single-use custody, masking, and `1`-step unmasking: `expand_stream_matrix`, `sample_wrap_coins`, `pack_wrap_coins`, `unpack_wrap_coins`, `encode_single_use_wrap_coins`, `inspect_single_use_wrap_coins`, `pack_credential_e_rest`, `unpack_credential_e_rest`, `mask_credential_stream`, `mask_credential_from_single_use_seed`, `decode_envelope_ciphertext`, and `unmask_credential_stream`.
+//!   - `MlweRecipientPublicMatrix` (`B_0 ∈ R_p^{ν_{env} × ν_{env}}` with private precomputed NTT rows and transpose rows, exposing read-only slice/reference accessors `rows`, `ntt_rows`, `ntt_columns`, `transpose_ntt_rows`, `matrix_seed_b`, and `parameters`) and `MlweStreamMatrix` (`A_{str} ∈ R_p^{e\_rest\_len × ν_{env}}` with private precomputed NTT rows, exposing read-only slice/reference accessors `rows`, `ntt_rows`, `parameter_set_digest`, `matrix_seed_b`, and `parameters`);
+//!   - `MlweRecipientPublicKey` (private `parameters`, validated non-zero `matrix_seed_b`, `t_b_polynomials`, and bit-packed `public_vector_t_b` in `MIN_MLWE_PUBLIC_VECTOR_TB_BYTES..=MAX_MLWE_PUBLIC_VECTOR_TB_BYTES`, constructed via `MlweRecipientPublicKey::try_new(params: MlweRecipientPublicKeyConstructorParams) -> MlweRecipientPublicKeyTryNewReturn` with two-arm `Result<MlweRecipientPublicKey, MlweEnvelopePopError>` and exposing read-only slice/reference accessors)
+//!     and `MlwePopRegistrationContext` (private validated `envelope_algebra`, non-zero `suite_id_bytes`, `20`- or `64`-byte non-zero `principal_bytes` with nonzero `principal_wire_code`, nonzero `signer_commitment_wire_code` and `signer_scheme_id` with non-zero `signer_key_commitment_bytes`, and non-zero `public_key_digest`, constructed via `MlwePopRegistrationContext::try_new(params: MlwePopRegistrationContextConstructorParams) -> MlwePopRegistrationContextTryNewReturn` with two-arm `Result<MlwePopRegistrationContext, MlweEnvelopePopError>` and exposing read-only slice/reference accessors plus `transcript_statement_bytes`);
+//!   - `MlweT1PopProof` (private `parameters`, validated `T1` PoP transcript components, and canonical `t1_pop_proof_bytes` in `MIN_MLWE_T1_POP_PROOF_BYTES..=MAX_MLWE_T1_POP_PROOF_BYTES`, constructed via `MlweT1PopProof::try_new(params: MlweT1PopProofConstructorParams) -> MlweT1PopProofTryNewReturn` with two-arm `Result<MlweT1PopProof, MlweEnvelopePopError>` and exposing read-only slice/reference accessors)
+//!     and `MlweEnvelopeCiphertext` (private `parameters`, validated `u_kem`, `v_kem`, `ct_pay_polynomials`, and bit-packed `kem_ciphertext_ct_kem` and `payload_stream_ct_pay`, constructed via `MlweEnvelopeCiphertext::try_new(params: MlweEnvelopeCiphertextConstructorParams) -> MlweEnvelopeCiphertextTryNewReturn` with two-arm `Result<MlweEnvelopeCiphertext, MlweEnvelopePopError>` and exposing read-only slice/reference accessors);
+//!   - Zeroize-on-drop secret containers `MlweRecipientSecretKey` (private `parameters`, `s_b_polynomials`, and `short_secret_s_b: SecretWrapper` under `SecretMaterialKind::RecipientEnvelopeSecret`, constructed via `MlweRecipientSecretKey::try_new(params: MlweRecipientSecretKeyConstructorParams) -> MlweRecipientSecretKeyTryNewReturn`),
+//!     `MlweSampledWrapCoins` (private `parameters`, `s_eph`, `r_kem_0`, `e_kem_0`, `e_kem_1`, and `e_str`, constructed via `MlweSampledWrapCoins::try_new(params: MlweSampledWrapCoinsConstructorParams) -> MlweSampledWrapCoinsTryNewReturn`), and `MlweUnmaskedCredential` (private `parameters`, `e_rest_polynomials`, and `credential_e_rest: SecretWrapper` under `SecretMaterialKind::DecryptedCredential`, constructed via `MlweUnmaskedCredential::try_new(params: MlweUnmaskedCredentialConstructorParams) -> MlweUnmaskedCredentialTryNewReturn`),
+//!     each pairing its `try_new` constructor with a two-arm `Result<Self, MlweEnvelopePopError>` `*TryNewReturn` alias, exposing read-only slice/reference accessors over its private fields, redacting secret coefficients and bytes in `Debug`/`Display`, scrubbing buffers via `zeroize::Zeroize` on `Drop`, and implementing `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`;
+//!   - Move-only `!Clone`, `!Copy` pre-effect recovery error `MlweSingleUseMaskError` (`Send + Sync + 'static`, holding private `reason: MlweEnvelopePopError` and `unconsumed: SingleUseWrapper`, constructed infallibly via `MlweSingleUseMaskError::new(params: MlweSingleUseMaskErrorConstructorParams) -> Self` and exposing non-consuming `reason(&self) -> &MlweEnvelopePopError` and `unconsumed_form_descriptor(&self) -> SingleUseFormDescriptor`, consuming `into_unconsumed(self) -> SingleUseWrapper`, form-descriptor-only `Debug` and `Display`, `std::error::Error::source`, and `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`).
+//! - Cohesive algebraic-capability trait `IMlweEnvelopePopCapability: Send + Sync` (implemented by stateless `MlweEnvelopePopEngine<R = LatticeRingEngine, G = DiscreteGaussianEngine, A = AbdlopCommitmentEngine<R, G>>`, constructed via `MlweEnvelopePopEngine::new(params: MlweEnvelopePopEngineConstructorParams<R, G, A>) -> MlweEnvelopePopEngine<R, G, A>` for `R: ILatticeRingCapability, G: IDiscreteGaussianCapability, A: IAbdlopCommitmentCapability`) exposing fixed 3-arity methods `(&self, params, payload) -> <Op>Return` (`Result<<Op>SuccessReturn, MlweEnvelopePopError>`, or `Result<MaskCredentialSingleUseSuccessReturn, MlweSingleUseMaskError>` for `mask_credential_from_single_use_seed`) with checked integer arithmetic, zero IEEE-754 floating-point operations, zeroized working buffers, and zero numeric `as` casts:
+//!   - Recipient `Module-LWE` key generation and key codecs: `expand_recipient_public_matrix` (`ExpandRecipientMatrixParams`, `ExpandRecipientMatrixPayload`, `ExpandRecipientMatrixSuccessReturn`, `ExpandRecipientMatrixReturn`), `generate_recipient_keypair` (`GenerateRecipientKeypairParams`, `GenerateRecipientKeypairPayload`, `GenerateRecipientKeypairSuccessReturn`, `GenerateRecipientKeypairReturn`),
+//!     `decode_recipient_public_key` (`DecodeRecipientPublicKeyParams`, `DecodeRecipientPublicKeyPayload`, `DecodeRecipientPublicKeySuccessReturn`, `DecodeRecipientPublicKeyReturn`), and `decode_recipient_secret_key` (`DecodeRecipientSecretKeyParams`, `DecodeRecipientSecretKeyPayload`, `DecodeRecipientSecretKeySuccessReturn`, `DecodeRecipientSecretKeyReturn`);
+//!   - `0x09` `ctMlwePopVerify` `T1` short-key proof-of-possession prover and verifier: `prove_short_key_pop` (`ProveShortKeyPopParams`, `ProveShortKeyPopPayload`, `ProveShortKeyPopSuccessReturn`, `ProveShortKeyPopReturn`) and `verify_short_key_pop` (`VerifyShortKeyPopParams`, `VerifyShortKeyPopPayload`, `VerifyShortKeyPopSuccessReturn`, `VerifyShortKeyPopReturn`);
+//!   - `E81` `I_ν`-omitted stream-envelope matrix expansion, coin/payload codecs, single-use custody, masking, and `1`-step unmasking: `expand_stream_matrix` (`ExpandStreamMatrixParams`, `ExpandStreamMatrixPayload`, `ExpandStreamMatrixSuccessReturn`, `ExpandStreamMatrixReturn`), `sample_wrap_coins` (`SampleWrapCoinsParams`, `SampleWrapCoinsPayload`, `SampleWrapCoinsSuccessReturn`, `SampleWrapCoinsReturn`), `pack_wrap_coins` (`PackWrapCoinsParams`, `PackWrapCoinsPayload`, `PackWrapCoinsSuccessReturn`, `PackWrapCoinsReturn`),
+//!     `unpack_wrap_coins` (`UnpackWrapCoinsParams`, `UnpackWrapCoinsPayload`, `UnpackWrapCoinsSuccessReturn`, `UnpackWrapCoinsReturn`), `encode_single_use_wrap_coins` (`EncodeSingleUseWrapCoinsParams`, `EncodeSingleUseWrapCoinsPayload`, `EncodeSingleUseWrapCoinsSuccessReturn`, `EncodeSingleUseWrapCoinsReturn`), `inspect_single_use_wrap_coins` (`InspectSingleUseWrapCoinsParams`, `InspectSingleUseWrapCoinsPayload`, `InspectSingleUseWrapCoinsSuccessReturn`, `InspectSingleUseWrapCoinsReturn`),
+//!     `pack_credential_e_rest` (`PackCredentialERestParams`, `PackCredentialERestPayload`, `PackCredentialERestSuccessReturn`, `PackCredentialERestReturn`), `unpack_credential_e_rest` (`UnpackCredentialERestParams`, `UnpackCredentialERestPayload`, `UnpackCredentialERestSuccessReturn`, `UnpackCredentialERestReturn`), `mask_credential_stream` (`MaskCredentialStreamParams`, `MaskCredentialStreamPayload`, `MaskCredentialStreamSuccessReturn`, `MaskCredentialStreamReturn`),
+//!     `mask_credential_from_single_use_seed` (`MaskCredentialSingleUseParams`, `MaskCredentialSingleUsePayload`, `MaskCredentialSingleUseSuccessReturn`, `MaskCredentialSingleUseReturn`), `decode_envelope_ciphertext` (`DecodeEnvelopeCiphertextParams`, `DecodeEnvelopeCiphertextPayload`, `DecodeEnvelopeCiphertextSuccessReturn`, `DecodeEnvelopeCiphertextReturn`), and `unmask_credential_stream` (`UnmaskCredentialStreamParams`, `UnmaskCredentialStreamPayload`, `UnmaskCredentialStreamSuccessReturn`, `UnmaskCredentialStreamReturn`).
 //! - Secret-free uniquely owned thread-safe error `MlweEnvelopePopError` (`Send + Sync + 'static`, `Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, omitting rejected secret seed bytes, polynomial coefficients, noise residuals, and witness norms while carrying callee errors intact under noun-named variants with zero shared prefix or suffix):
 //!   `UnknownSecurityCategoryName`, `UnknownParameterPresetName`, `UnknownPackedComponentName`, `UnsupportedEnvelopeAlgebra`, `CategoryMismatch`, `IncompatibleCredentialForm`, `PrimaryDegreeRequired`, `ModulusSplittingNotFiveModEight`, `RecipientRankOutOfBounds`, `PayloadDimensionOutOfBounds`, `KemModulusTooSmallForZeroError`, `PayloadBoundExceedsWrapFreeLimit`, `PackedWidthOutsideProductBounds`, `PopAbdlopConfigurationInvalid`, `PopNormBoundInvalid`, `PopRejectionBudgetOutOfBounds`,
 //!   `ZeroMatrixSeed`, `ZeroParameterSetDigest`, `InvalidRegistrationContext`, `SeedByteLengthOutOfBounds`, `SingleUseSeedNotSecret`, `TranscriptContextExceedsMaximum`, `ParameterSetMismatch`, `VectorLengthMismatch`, `PackedByteLengthMismatch`, `SecretMaterialKindMismatch`, `SecretCoefficientOutOfBounds`,
 //!   `DegenerateZeroPublicKey`, `DegenerateZeroSecretKey`, `DegenerateZeroWrapCoins`, `DegenerateZeroCredentialPayload`, `DegenerateZeroCiphertext`, `SecretKeyPublicKeyMismatch`, `PopRejectionBudgetExhausted`, `InvalidPopProofEncoding`, `PopChallengeMismatch`, `PopQuadraticNormRelationMismatch`, `PopLinearKeyRelationMismatch`, `KemDecryptionNoiseOutOfBounds`, `StreamNoiseOutOfBounds`, `PayloadCoefficientOutOfBounds`,
 //!   `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `CredentialForms(CredentialFormsError)`, `EnvelopeForms(EnvelopeFormsError)`, `LatticeRing(LatticeRingError)`, `DiscreteGaussian(DiscreteGaussianError)`, and `AbdlopCommitment(AbdlopCommitmentError)`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Owned-object `<Type>Overrides` (`Default`, hand-implemented without `T: Default` on generic structs), `build_*` builders for every owned struct, value object, params, payload, error, and success-return type (handing borrowed references, move-only `SingleUseWrapper` fields, and generic capability handles ahead of `overrides` in field order), and deterministic `SHAKE256`-seeded Category 3 and Category 5 parameter/keypair/credential/envelope builders (`CompressingRegimeB` and `StatisticallyBindingRegimeA`).
+//!   - Owned-object `<Type>Overrides` (`Default`, hand-implemented without `T: Default` on generic structs) and `build_*` builders for every public owned struct, constructor-params struct, value object, method `Params`, `Payload`, and `SuccessReturn`, and error type (handing borrowed references, move-only `SingleUseWrapper` fields, and generic capability handles ahead of `overrides` in field order), alongside `build_default_mlwe_envelope_pop_engine`;
+//!   - Fixture constants `DEFAULT_MLWE_TEST_SEED`, `DEFAULT_MLWE_PARAMETER_SET_DIGEST`, and `DEFAULT_MLWE_TRANSCRIPT_CONTEXT`, plus deterministic `SHAKE256`-seeded Category 3 and Category 5 (`CompressingRegimeB` and `StatisticallyBindingRegimeA`) generator helpers `SeededMlweParameterSetParams`, `SeededMlweParameterSetParamsOverrides`, `build_seeded_mlwe_parameter_set_params`, `build_seeded_mlwe_parameter_set`, `build_seeded_e_rest_vector`,
+//!     `SeededMlweEnvelopeFixtureParams`, `SeededMlweEnvelopeFixtureParamsOverrides`, `build_seeded_mlwe_envelope_fixture_params`, `SeededMlweEnvelopeFixture`, and `build_seeded_mlwe_envelope_fixture`;
 //!   - Reusable four-slot conformance runner `run_mlwe_envelope_pop_conformance` generic over `C: IMlweEnvelopePopCapability` (`MlweEnvelopePopConformanceReturn = Result<MlweEnvelopePopConformanceSuccessReturn, MlweEnvelopePopConformanceError>`) over `MlweEnvelopePopConformanceDeps<'_, C>`, `MlweEnvelopePopConformanceParams`, `MlweEnvelopePopConformancePayload`, `MlweEnvelopePopConformanceRegressionCase`, and closed `MlweEnvelopePopConformanceCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL`, `name`: `RecipientKeygenDeterminismAndPackingRoundTrip`, `T1ShortKeyPopRegimeBCompletenessAndBinding`, `T1ShortKeyPopRegimeACompletenessAndTamperRefusal`, `E81StreamMaskUnmaskZeroErrorRoundTrip`, `SingleUseSeedAndWrapCoinsPreEffectRecovery`, `CrossKeyCoinAndAlgebraSwapRefusal`, `SecretRedactionAndZeroizationSafety`).
 //!
 //! Branches (`MlweSecurityCategory::name`, `tag`, `default_nu_env`, `try_from_name`, and `try_from_envelope_algebra`):
@@ -346,3 +356,224 @@
 //!   Decision: derived `Ord` orders every closed set strictly in ascending declaration (and `tag`) order matching its `ALL` slice.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord` and collecting reversed `ALL` into `BTreeSet` reproduces `ALL`.
+
+mod capability_impl;
+mod ciphertext_and_recovery;
+mod coins_and_payload_ops;
+mod containers;
+mod descriptors;
+mod error_fmt;
+mod interface;
+mod interface_containers;
+mod interface_envelope_ops;
+mod interface_error;
+mod interface_keygen_pop_ops;
+mod keygen_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_envelope_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_laws;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_containers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelope_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_keygen_pop_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_seeded;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_stream_mask_ops;
+mod parameter_set;
+mod pop_algebra;
+mod pop_ops;
+mod pop_quadratic;
+mod pop_verify_ops;
+mod pop_wire;
+mod pop_witness_ops;
+mod secret_containers;
+mod single_use_mask_ops;
+mod stream_mask_ops;
+mod stream_unmask_ops;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_coins_and_payload;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_keygen_and_pop_prove;
+#[cfg(test)]
+mod test_parameters_and_containers;
+#[cfg(test)]
+mod test_pop_prove;
+#[cfg(test)]
+mod test_pop_verify;
+#[cfg(test)]
+mod test_stream_mask_and_conformance;
+
+pub use self::interface::{
+    C12_CAT3_CS_E_REST_LEN, C12_CAT3_STAT_E_REST_LEN, C12_CAT5_CS_E_REST_LEN,
+    C12_CAT5_STAT_E_REST_LEN, DEFAULT_C12_PAYLOAD_ABS_BOUND, EVM_PRINCIPAL_BYTES, MAX_MLWE_NU_ENV,
+    MAX_POP_REJECTION_TRIALS, MIN_MLWE_NU_ENV, MLWE_A_STR_DOMAIN_TAG, MLWE_B0_DOMAIN_TAG,
+    MLWE_CAT3_NU_ENV, MLWE_CAT5_NU_ENV, MLWE_KEYGEN_DOMAIN_TAG, MLWE_T1_POP_CONTEXT_TAG,
+    MLWE_WRAP_COINS_DOMAIN_TAG, MlweEnvelopeCiphertext, MlweEnvelopeCiphertextConstructorParams,
+    MlweEnvelopeCiphertextTryNewReturn, MlweEnvelopeParameterSet,
+    MlweEnvelopeParameterSetConstructorParams, MlweEnvelopeParameterSetTryNewReturn,
+    MlweEnvelopePopEngine, MlweEnvelopePopEngineConstructorParams, MlweEnvelopePopError,
+    MlwePackedComponent, MlwePackedComponentTryFromNameReturn, MlweParameterPreset,
+    MlweParameterPresetTryFromNameReturn, MlwePopRegistrationContext,
+    MlwePopRegistrationContextConstructorParams, MlwePopRegistrationContextTryNewReturn,
+    MlweRecipientPublicKey, MlweRecipientPublicKeyConstructorParams,
+    MlweRecipientPublicKeyTryNewReturn, MlweRecipientPublicMatrix, MlweRecipientSecretKey,
+    MlweRecipientSecretKeyConstructorParams, MlweRecipientSecretKeyTryNewReturn,
+    MlweSampledWrapCoins, MlweSampledWrapCoinsConstructorParams, MlweSampledWrapCoinsTryNewReturn,
+    MlweSecurityCategory, MlweSecurityCategoryFromAlgebraReturn,
+    MlweSecurityCategoryTryFromNameReturn, MlweSingleUseMaskError,
+    MlweSingleUseMaskErrorConstructorParams, MlweStreamMatrix, MlweT1PopProof,
+    MlweT1PopProofConstructorParams, MlweT1PopProofTryNewReturn, MlweUnmaskedCredential,
+    MlweUnmaskedCredentialConstructorParams, MlweUnmaskedCredentialTryNewReturn,
+    POP_BIMODAL_SIGN_EVALUATION_COUNT, POP_BINDING_DIGEST_BYTES, POP_EXACT_NORM_EVALUATION_COUNT,
+    PQ_PRINCIPAL_BYTES, STREAM_PAYLOAD_SCALE, STREAM_ROUNDING_OFFSET, TERNARY_RADIX_BASE,
+};
+pub use self::interface_envelope_ops::{
+    DecodeEnvelopeCiphertextParams, DecodeEnvelopeCiphertextPayload,
+    DecodeEnvelopeCiphertextReturn, DecodeEnvelopeCiphertextSuccessReturn,
+    EncodeSingleUseWrapCoinsParams, EncodeSingleUseWrapCoinsPayload,
+    EncodeSingleUseWrapCoinsReturn, EncodeSingleUseWrapCoinsSuccessReturn,
+    ExpandStreamMatrixParams, ExpandStreamMatrixPayload, ExpandStreamMatrixReturn,
+    ExpandStreamMatrixSuccessReturn, IMlweEnvelopePopCapability, InspectSingleUseWrapCoinsParams,
+    InspectSingleUseWrapCoinsPayload, InspectSingleUseWrapCoinsReturn,
+    InspectSingleUseWrapCoinsSuccessReturn, MaskCredentialSingleUseParams,
+    MaskCredentialSingleUsePayload, MaskCredentialSingleUseReturn,
+    MaskCredentialSingleUseSuccessReturn, MaskCredentialStreamParams, MaskCredentialStreamPayload,
+    MaskCredentialStreamReturn, MaskCredentialStreamSuccessReturn, PackCredentialERestParams,
+    PackCredentialERestPayload, PackCredentialERestReturn, PackCredentialERestSuccessReturn,
+    PackWrapCoinsParams, PackWrapCoinsPayload, PackWrapCoinsReturn, PackWrapCoinsSuccessReturn,
+    SampleWrapCoinsParams, SampleWrapCoinsPayload, SampleWrapCoinsReturn,
+    SampleWrapCoinsSuccessReturn, UnmaskCredentialStreamParams, UnmaskCredentialStreamPayload,
+    UnmaskCredentialStreamReturn, UnmaskCredentialStreamSuccessReturn, UnpackCredentialERestParams,
+    UnpackCredentialERestPayload, UnpackCredentialERestReturn, UnpackCredentialERestSuccessReturn,
+    UnpackWrapCoinsParams, UnpackWrapCoinsPayload, UnpackWrapCoinsReturn,
+    UnpackWrapCoinsSuccessReturn,
+};
+pub use self::interface_keygen_pop_ops::{
+    DecodeRecipientPublicKeyParams, DecodeRecipientPublicKeyPayload,
+    DecodeRecipientPublicKeyReturn, DecodeRecipientPublicKeySuccessReturn,
+    DecodeRecipientSecretKeyParams, DecodeRecipientSecretKeyPayload,
+    DecodeRecipientSecretKeyReturn, DecodeRecipientSecretKeySuccessReturn,
+    ExpandRecipientMatrixParams, ExpandRecipientMatrixPayload, ExpandRecipientMatrixReturn,
+    ExpandRecipientMatrixSuccessReturn, GenerateRecipientKeypairParams,
+    GenerateRecipientKeypairPayload, GenerateRecipientKeypairReturn,
+    GenerateRecipientKeypairSuccessReturn, ProveShortKeyPopParams, ProveShortKeyPopPayload,
+    ProveShortKeyPopReturn, ProveShortKeyPopSuccessReturn, VerifyShortKeyPopParams,
+    VerifyShortKeyPopPayload, VerifyShortKeyPopReturn, VerifyShortKeyPopSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DEFAULT_MLWE_PARAMETER_SET_DIGEST, DEFAULT_MLWE_TEST_SEED, DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
+    MlweEnvelopeCiphertextConstructorParamsOverrides,
+    MlweEnvelopeParameterSetConstructorParamsOverrides,
+    MlweEnvelopePopEngineConstructorParamsOverrides, MlweEnvelopePopErrorOverrides,
+    MlwePopRegistrationContextConstructorParamsOverrides,
+    MlweRecipientPublicKeyConstructorParamsOverrides, MlweRecipientPublicMatrixOverrides,
+    MlweRecipientSecretKeyConstructorParamsOverrides,
+    MlweSampledWrapCoinsConstructorParamsOverrides,
+    MlweSingleUseMaskErrorConstructorParamsOverrides, MlweStreamMatrixOverrides,
+    MlweT1PopProofConstructorParamsOverrides, MlweUnmaskedCredentialConstructorParamsOverrides,
+    SeededMlweEnvelopeFixture, SeededMlweEnvelopeFixtureParams,
+    SeededMlweEnvelopeFixtureParamsOverrides, SeededMlweParameterSetParams,
+    SeededMlweParameterSetParamsOverrides, build_default_mlwe_envelope_pop_engine,
+    build_mlwe_envelope_ciphertext, build_mlwe_envelope_ciphertext_constructor_params,
+    build_mlwe_envelope_parameter_set, build_mlwe_envelope_parameter_set_constructor_params,
+    build_mlwe_envelope_pop_engine, build_mlwe_envelope_pop_engine_constructor_params,
+    build_mlwe_envelope_pop_error, build_mlwe_pop_registration_context,
+    build_mlwe_pop_registration_context_constructor_params, build_mlwe_recipient_public_key,
+    build_mlwe_recipient_public_key_constructor_params, build_mlwe_recipient_public_matrix,
+    build_mlwe_recipient_secret_key, build_mlwe_recipient_secret_key_constructor_params,
+    build_mlwe_sampled_wrap_coins, build_mlwe_sampled_wrap_coins_constructor_params,
+    build_mlwe_single_use_mask_error, build_mlwe_single_use_mask_error_constructor_params,
+    build_mlwe_stream_matrix, build_mlwe_t1_pop_proof, build_mlwe_t1_pop_proof_constructor_params,
+    build_mlwe_unmasked_credential, build_mlwe_unmasked_credential_constructor_params,
+    build_seeded_e_rest_vector, build_seeded_mlwe_envelope_fixture,
+    build_seeded_mlwe_envelope_fixture_params, build_seeded_mlwe_parameter_set,
+    build_seeded_mlwe_parameter_set_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    MlweEnvelopePopConformanceCheck, MlweEnvelopePopConformanceDeps,
+    MlweEnvelopePopConformanceDepsOverrides, MlweEnvelopePopConformanceError,
+    MlweEnvelopePopConformanceErrorOverrides, MlweEnvelopePopConformanceParams,
+    MlweEnvelopePopConformanceParamsOverrides, MlweEnvelopePopConformancePayload,
+    MlweEnvelopePopConformancePayloadOverrides, MlweEnvelopePopConformanceRegressionCase,
+    MlweEnvelopePopConformanceRegressionCaseOverrides, MlweEnvelopePopConformanceReturn,
+    MlweEnvelopePopConformanceSuccessReturn, MlweEnvelopePopConformanceSuccessReturnOverrides,
+    build_mlwe_envelope_pop_conformance_deps, build_mlwe_envelope_pop_conformance_error,
+    build_mlwe_envelope_pop_conformance_params, build_mlwe_envelope_pop_conformance_payload,
+    build_mlwe_envelope_pop_conformance_regression_case,
+    build_mlwe_envelope_pop_conformance_success_return, run_mlwe_envelope_pop_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_envelope_ops::{
+    DecodeEnvelopeCiphertextParamsOverrides, DecodeEnvelopeCiphertextPayloadOverrides,
+    DecodeEnvelopeCiphertextSuccessReturnOverrides, EncodeSingleUseWrapCoinsParamsOverrides,
+    EncodeSingleUseWrapCoinsPayloadOverrides, EncodeSingleUseWrapCoinsSuccessReturnOverrides,
+    ExpandStreamMatrixParamsOverrides, ExpandStreamMatrixPayloadOverrides,
+    ExpandStreamMatrixSuccessReturnOverrides, InspectSingleUseWrapCoinsParamsOverrides,
+    InspectSingleUseWrapCoinsPayloadOverrides, InspectSingleUseWrapCoinsSuccessReturnOverrides,
+    MaskCredentialSingleUseParamsOverrides, MaskCredentialSingleUsePayloadOverrides,
+    MaskCredentialSingleUseSuccessReturnOverrides, MaskCredentialStreamParamsOverrides,
+    MaskCredentialStreamPayloadOverrides, MaskCredentialStreamSuccessReturnOverrides,
+    PackCredentialERestParamsOverrides, PackCredentialERestPayloadOverrides,
+    PackCredentialERestSuccessReturnOverrides, PackWrapCoinsParamsOverrides,
+    PackWrapCoinsPayloadOverrides, PackWrapCoinsSuccessReturnOverrides,
+    SampleWrapCoinsParamsOverrides, SampleWrapCoinsPayloadOverrides,
+    SampleWrapCoinsSuccessReturnOverrides, UnmaskCredentialStreamParamsOverrides,
+    UnmaskCredentialStreamPayloadOverrides, UnmaskCredentialStreamSuccessReturnOverrides,
+    UnpackCredentialERestParamsOverrides, UnpackCredentialERestPayloadOverrides,
+    UnpackCredentialERestSuccessReturnOverrides, UnpackWrapCoinsParamsOverrides,
+    UnpackWrapCoinsPayloadOverrides, UnpackWrapCoinsSuccessReturnOverrides,
+    build_decode_envelope_ciphertext_params, build_decode_envelope_ciphertext_payload,
+    build_decode_envelope_ciphertext_success_return, build_encode_single_use_wrap_coins_params,
+    build_encode_single_use_wrap_coins_payload, build_encode_single_use_wrap_coins_success_return,
+    build_expand_stream_matrix_params, build_expand_stream_matrix_payload,
+    build_expand_stream_matrix_success_return, build_inspect_single_use_wrap_coins_params,
+    build_inspect_single_use_wrap_coins_payload,
+    build_inspect_single_use_wrap_coins_success_return, build_mask_credential_single_use_params,
+    build_mask_credential_single_use_payload, build_mask_credential_single_use_success_return,
+    build_mask_credential_stream_params, build_mask_credential_stream_payload,
+    build_mask_credential_stream_success_return, build_pack_credential_e_rest_params,
+    build_pack_credential_e_rest_payload, build_pack_credential_e_rest_success_return,
+    build_pack_wrap_coins_params, build_pack_wrap_coins_payload,
+    build_pack_wrap_coins_success_return, build_sample_wrap_coins_params,
+    build_sample_wrap_coins_payload, build_sample_wrap_coins_success_return,
+    build_unmask_credential_stream_params, build_unmask_credential_stream_payload,
+    build_unmask_credential_stream_success_return, build_unpack_credential_e_rest_params,
+    build_unpack_credential_e_rest_payload, build_unpack_credential_e_rest_success_return,
+    build_unpack_wrap_coins_params, build_unpack_wrap_coins_payload,
+    build_unpack_wrap_coins_success_return,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_keygen_pop_ops::{
+    DecodeRecipientPublicKeyParamsOverrides, DecodeRecipientPublicKeyPayloadOverrides,
+    DecodeRecipientPublicKeySuccessReturnOverrides, DecodeRecipientSecretKeyParamsOverrides,
+    DecodeRecipientSecretKeyPayloadOverrides, DecodeRecipientSecretKeySuccessReturnOverrides,
+    ExpandRecipientMatrixParamsOverrides, ExpandRecipientMatrixPayloadOverrides,
+    ExpandRecipientMatrixSuccessReturnOverrides, GenerateRecipientKeypairParamsOverrides,
+    GenerateRecipientKeypairPayloadOverrides, GenerateRecipientKeypairSuccessReturnOverrides,
+    ProveShortKeyPopParamsOverrides, ProveShortKeyPopPayloadOverrides,
+    ProveShortKeyPopSuccessReturnOverrides, VerifyShortKeyPopParamsOverrides,
+    VerifyShortKeyPopPayloadOverrides, VerifyShortKeyPopSuccessReturnOverrides,
+    build_decode_recipient_public_key_params, build_decode_recipient_public_key_payload,
+    build_decode_recipient_public_key_success_return, build_decode_recipient_secret_key_params,
+    build_decode_recipient_secret_key_payload, build_decode_recipient_secret_key_success_return,
+    build_expand_recipient_matrix_params, build_expand_recipient_matrix_payload,
+    build_expand_recipient_matrix_success_return, build_generate_recipient_keypair_params,
+    build_generate_recipient_keypair_payload, build_generate_recipient_keypair_success_return,
+    build_prove_short_key_pop_params, build_prove_short_key_pop_payload,
+    build_prove_short_key_pop_success_return, build_verify_short_key_pop_params,
+    build_verify_short_key_pop_payload, build_verify_short_key_pop_success_return,
+};
