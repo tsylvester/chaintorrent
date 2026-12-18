@@ -29,6 +29,6 @@
   >      - Version `BRANCH-CLOSED-SET-ORDER` -> `BRANCH-CLOSED-SET-ORDER@v2` to include `OperatorEscalationTypedDeclarationParams`.
 
 - **Blocks:** `packages/operator-escalation-port/src/declaration` (`operator-escalation-port/declaration`) and `packages/operator-escalation-port/src/call` (`operator-escalation-port/call`)
-- **Status:** `open`
-- **Resolution:** awaiting owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** released by owner; awaiting `correction` -> `validate` -> `documentation` commit.
 
