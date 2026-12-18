@@ -151,18 +151,28 @@ mod family_error;
 mod identifiers;
 mod interface;
 mod interface_identifiers;
+mod interface_infallible;
+mod narrowed_subsets;
+mod recovered_inputs;
 
 pub use self::interface::{
     BoxedFilesystemMemberError, FilesystemCauseKind, FilesystemCauseKindAdmissionReturn,
     FilesystemDisposition, FilesystemDispositionAdmissionReturn, FilesystemError,
     FilesystemErrorCause, FilesystemErrorConstructionError, FilesystemErrorConstructionReason,
     FilesystemErrorConstructorParams, FilesystemErrorDecomposedParts, FilesystemErrorDomain,
-    FilesystemErrorDomainAdmissionReturn, FilesystemErrorTryNewReturn, FilesystemRecoveredInputs,
+    FilesystemErrorDomainAdmissionReturn, FilesystemErrorNewParams, FilesystemErrorTryNewReturn,
+    FilesystemIdentityHolderScope, FilesystemMutatingOperationKind,
+    FilesystemNonAmbiguousDisposition, FilesystemNonEmptyStageRecovery,
+    FilesystemPostCustodyDisposition, FilesystemPreCustodyDisposition,
+    FilesystemPreCustodyRefusalDetail, FilesystemRecoveredInputs,
     FilesystemRecoveredInputsConstructorParams, FilesystemRecoveredInputsParts,
     FilesystemRecoveredInputsTryNewReturn, FilesystemRefusalDetail, FilesystemRefusalKind,
-    FilesystemRefusalKindAdmissionReturn, FilesystemStageErrorContext,
-    FilesystemStageErrorContextConstructorParams, FilesystemStageErrorContextError,
-    FilesystemStageErrorContextTryNewReturn, FilesystemUnconsumedInputs,
+    FilesystemRefusalKindAdmissionReturn, FilesystemSettledRefusalDetail,
+    FilesystemStageErrorContext, FilesystemStageErrorContextConstructorParams,
+    FilesystemStageErrorContextError, FilesystemStageErrorContextNewParams,
+    FilesystemStageErrorContextTryNewReturn, FilesystemStageOperationContext,
+    FilesystemStageRecoveredInputsParams, FilesystemStageScopeContext, FilesystemTypedFailure,
+    FilesystemUnconsumedInputs, FilesystemUnindexedHolderScope,
     MAX_RECOVERED_FILESYSTEM_SINGLE_USE_INPUTS, OptionalFilesystemMemberErrorRef,
 };
 
@@ -174,16 +184,20 @@ mod mock_proptest;
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
     FilesystemErrorConstructionErrorOverrides, FilesystemErrorConstructorParamsOverrides,
-    FilesystemErrorDecomposedPartsOverrides, FilesystemErrorOverrides,
-    FilesystemRecoveredInputsConstructorParamsOverrides, FilesystemRecoveredInputsOverrides,
-    FilesystemRecoveredInputsPartsOverrides, FilesystemStageErrorContextConstructorParamsOverrides,
-    FilesystemStageErrorContextOverrides, FilesystemUnconsumedInputsOverrides,
+    FilesystemErrorDecomposedPartsOverrides, FilesystemErrorNewParamsOverrides,
+    FilesystemErrorOverrides, FilesystemRecoveredInputsConstructorParamsOverrides,
+    FilesystemRecoveredInputsOverrides, FilesystemRecoveredInputsPartsOverrides,
+    FilesystemStageErrorContextConstructorParamsOverrides,
+    FilesystemStageErrorContextNewParamsOverrides, FilesystemStageErrorContextOverrides,
+    FilesystemStageRecoveredInputsParamsOverrides, FilesystemUnconsumedInputsOverrides,
     SyntheticFilesystemMemberError, SyntheticFilesystemMemberErrorOverrides,
     build_filesystem_error, build_filesystem_error_construction_error,
     build_filesystem_error_constructor_params, build_filesystem_error_decomposed_parts,
-    build_filesystem_recovered_inputs, build_filesystem_recovered_inputs_constructor_params,
-    build_filesystem_recovered_inputs_parts, build_filesystem_stage_error_context,
-    build_filesystem_stage_error_context_constructor_params, build_filesystem_unconsumed_inputs,
+    build_filesystem_error_new_params, build_filesystem_recovered_inputs,
+    build_filesystem_recovered_inputs_constructor_params, build_filesystem_recovered_inputs_parts,
+    build_filesystem_stage_error_context, build_filesystem_stage_error_context_constructor_params,
+    build_filesystem_stage_error_context_new_params,
+    build_filesystem_stage_recovered_inputs_params, build_filesystem_unconsumed_inputs,
     build_synthetic_filesystem_member_error,
 };
 #[cfg(any(test, feature = "test-support"))]
@@ -200,5 +214,7 @@ mod test_construction_and_proptest;
 mod test_context_and_recovery;
 #[cfg(test)]
 mod test_error_and_support;
+#[cfg(test)]
+mod test_narrowed_subsets;
 #[cfg(test)]
 mod test_recovered_inputs;

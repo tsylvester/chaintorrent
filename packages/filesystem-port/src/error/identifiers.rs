@@ -1,5 +1,7 @@
 //! Closed identifier `ALL` slices, canonical snake-case spellings, nonzero `u8` wire codes, boundary admissions, disposition/refusal predicates, and refusal-detail formatting for [`super`].
 
+use boundary_wrappers::idempotency_primitives::ObservedSettlementOutcome;
+
 use super::interface::{
     FilesystemCauseKind, FilesystemCauseKindAdmissionReturn, FilesystemDisposition,
     FilesystemDispositionAdmissionReturn, FilesystemErrorCause, FilesystemErrorConstructionReason,
@@ -360,6 +362,21 @@ impl FilesystemRefusalDetail {
     }
 }
 
+pub(super) fn format_replayed_failure(
+    kind_name: &str,
+    outcome: &ObservedSettlementOutcome,
+    f: &mut std::fmt::Formatter<'_>,
+) -> std::fmt::Result {
+    write!(
+        f,
+        "{kind_name}(version={}, fact_kind={}, fencing_token={}, settled_at_unix_millis={})",
+        outcome.record_version().name(),
+        outcome.observation().fact_kind().name(),
+        outcome.fencing_token(),
+        outcome.settled_at_unix_millis()
+    )
+}
+
 impl std::fmt::Display for FilesystemRefusalDetail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let kind_name = self.kind().name();
@@ -370,14 +387,7 @@ impl std::fmt::Display for FilesystemRefusalDetail {
             Self::UnselectedIdentifier { identifier } => {
                 write!(f, "{kind_name}(identifier={})", identifier.name())
             }
-            Self::ReplayedFailure { outcome } => write!(
-                f,
-                "{kind_name}(version={}, outcome_kind={}, fencing_token={}, settled_at_unix_millis={})",
-                outcome.record_version().name(),
-                outcome.outcome_kind().name(),
-                outcome.fencing_token(),
-                outcome.settled_at_unix_millis()
-            ),
+            Self::ReplayedFailure { outcome } => format_replayed_failure(kind_name, outcome, f),
             Self::LiveLeaseConflict
             | Self::KeyPayloadMismatch
             | Self::AlreadyClaimedSingleUseOutput => f.write_str(kind_name),

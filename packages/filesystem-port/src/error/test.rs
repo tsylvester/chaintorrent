@@ -5,18 +5,18 @@
 use std::collections::BTreeSet;
 
 use boundary_wrappers::idempotency_primitives::{
-    FencingTokenConstructorParamsOverrides, SettledOutputSlotConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
-    build_fencing_token, build_settled_output_slot, build_settlement_outcome_envelope,
+    FencingTokenConstructorParamsOverrides, ObservedServiceSettlementConstructorParamsOverrides,
+    ObservedSettlementFactKind, ObservedSettlementOutcomeConstructorParamsOverrides,
+    build_fencing_token, build_observed_service_settlement, build_observed_settlement_outcome,
 };
 
 use crate::declaration::{FilesystemIdentifier, FilesystemInputSlot};
 
 use super::{
     FilesystemCauseKind, FilesystemDisposition, FilesystemErrorCause,
-    FilesystemErrorConstructionReason, FilesystemErrorDomain, FilesystemRefusalDetail,
-    FilesystemRefusalKind, MAX_RECOVERED_FILESYSTEM_SINGLE_USE_INPUTS,
-    build_synthetic_filesystem_member_error,
+    FilesystemErrorConstructionReason, FilesystemErrorDomain, FilesystemPreCustodyRefusalDetail,
+    FilesystemRefusalDetail, FilesystemRefusalKind, FilesystemSettledRefusalDetail,
+    MAX_RECOVERED_FILESYSTEM_SINGLE_USE_INPUTS, build_synthetic_filesystem_member_error,
 };
 
 fn assert_identifier_all_strictly_ordered<T>(
@@ -60,7 +60,7 @@ fn assert_identifier_all_strictly_ordered<T>(
     assert_eq!(iterated, all, "{label}: BTreeSet order must equal ALL");
 }
 
-/// Covers: SI-05, PR-04, BRANCH-CLOSED-SET-ORDER
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-CLOSED-SET-ORDER@v2
 /// Contract: every closed error identifier enum's ALL slice is strictly ascending under derived Ord and wire_code starting at 1_u8 and matches BTreeSet iteration order.
 /// Arrange: ALL slices across FilesystemErrorDomain, FilesystemDisposition, FilesystemCauseKind, and FilesystemRefusalKind.
 /// Act: verify adjacent Ord and wire_code inequalities, unique canonical spellings, and reverse-inserted BTreeSet iteration order.
@@ -106,7 +106,31 @@ fn closed_error_identifier_enums_order_strictly_with_all_and_wire_codes() {
     );
 } // closed_error_identifier_enums_order_strictly_with_all_and_wire_codes
 
-/// Covers: SI-05, PR-04, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+fn assert_identifier_round_trip_cases<T>(
+    label: &str,
+    cases: &[(T, &'static str, u8)],
+    name_fn: fn(T) -> &'static str,
+    wire_fn: fn(T) -> u8,
+    try_name_fn: fn(&str) -> Result<T, FilesystemErrorConstructionReason>,
+    try_wire_fn: fn(u8) -> Result<T, FilesystemErrorConstructionReason>,
+) where
+    T: Copy
+        + Eq
+        + std::fmt::Debug
+        + TryFrom<&'static str, Error = FilesystemErrorConstructionReason>
+        + TryFrom<u8, Error = FilesystemErrorConstructionReason>,
+{
+    for &(variant, expected_name, expected_code) in cases {
+        assert_eq!(name_fn(variant), expected_name, "{label} name mismatch");
+        assert_eq!(wire_fn(variant), expected_code, "{label} code mismatch");
+        assert_eq!(try_name_fn(expected_name), Ok(variant));
+        assert_eq!(T::try_from(expected_name), Ok(variant));
+        assert_eq!(try_wire_fn(expected_code), Ok(variant));
+        assert_eq!(T::try_from(expected_code), Ok(variant));
+    }
+}
+
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// Contract: every closed variant of FilesystemErrorDomain, FilesystemDisposition, FilesystemCauseKind, and FilesystemRefusalKind maps to its canonical snake-case name and nonzero wire code and round-trips through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
 /// Arrange: explicit variant-to-(spelling, wire_code) tables across all four closed error identifier enums.
 /// Act: evaluate name, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> for every row.
@@ -182,69 +206,55 @@ fn closed_error_identifiers_round_trip_canonical_names_and_wire_codes() {
     // Assert
     assert_eq!(first_domain_try, Ok(FilesystemErrorDomain::Domain));
     assert_eq!(first_disp_try, Ok(FilesystemDisposition::ValueRefusal));
-    for (variant, expected_name, expected_code) in domain_cases {
-        assert_eq!(variant.name(), expected_name, "domain name mismatch");
-        assert_eq!(variant.wire_code(), expected_code, "domain code mismatch");
-        assert_eq!(
-            FilesystemErrorDomain::try_from_name(expected_name),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemErrorDomain::try_from(expected_name), Ok(variant));
-        assert_eq!(
-            FilesystemErrorDomain::try_from_wire_code(expected_code),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemErrorDomain::try_from(expected_code), Ok(variant));
-    }
-    for (variant, expected_name, expected_code) in disposition_cases {
-        assert_eq!(variant.name(), expected_name, "disposition name mismatch");
-        assert_eq!(
-            variant.wire_code(),
-            expected_code,
-            "disposition code mismatch"
-        );
-        assert_eq!(
-            FilesystemDisposition::try_from_name(expected_name),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemDisposition::try_from(expected_name), Ok(variant));
-        assert_eq!(
-            FilesystemDisposition::try_from_wire_code(expected_code),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemDisposition::try_from(expected_code), Ok(variant));
-    }
-    for (variant, expected_name, expected_code) in cause_cases {
-        assert_eq!(variant.name(), expected_name, "cause name mismatch");
-        assert_eq!(variant.wire_code(), expected_code, "cause code mismatch");
-        assert_eq!(
-            FilesystemCauseKind::try_from_name(expected_name),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemCauseKind::try_from(expected_name), Ok(variant));
-        assert_eq!(
-            FilesystemCauseKind::try_from_wire_code(expected_code),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemCauseKind::try_from(expected_code), Ok(variant));
-    }
-    for (variant, expected_name, expected_code) in refusal_cases {
-        assert_eq!(variant.name(), expected_name, "refusal name mismatch");
-        assert_eq!(variant.wire_code(), expected_code, "refusal code mismatch");
-        assert_eq!(
-            FilesystemRefusalKind::try_from_name(expected_name),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemRefusalKind::try_from(expected_name), Ok(variant));
-        assert_eq!(
-            FilesystemRefusalKind::try_from_wire_code(expected_code),
-            Ok(variant)
-        );
-        assert_eq!(FilesystemRefusalKind::try_from(expected_code), Ok(variant));
-    }
+    assert_identifier_round_trip_cases(
+        "domain",
+        &domain_cases,
+        FilesystemErrorDomain::name,
+        FilesystemErrorDomain::wire_code,
+        FilesystemErrorDomain::try_from_name,
+        FilesystemErrorDomain::try_from_wire_code,
+    );
+    assert_identifier_round_trip_cases(
+        "disposition",
+        &disposition_cases,
+        FilesystemDisposition::name,
+        FilesystemDisposition::wire_code,
+        FilesystemDisposition::try_from_name,
+        FilesystemDisposition::try_from_wire_code,
+    );
+    assert_identifier_round_trip_cases(
+        "cause",
+        &cause_cases,
+        FilesystemCauseKind::name,
+        FilesystemCauseKind::wire_code,
+        FilesystemCauseKind::try_from_name,
+        FilesystemCauseKind::try_from_wire_code,
+    );
+    assert_identifier_round_trip_cases(
+        "refusal",
+        &refusal_cases,
+        FilesystemRefusalKind::name,
+        FilesystemRefusalKind::wire_code,
+        FilesystemRefusalKind::try_from_name,
+        FilesystemRefusalKind::try_from_wire_code,
+    );
 } // closed_error_identifiers_round_trip_canonical_names_and_wire_codes
 
-/// Covers: SI-05, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+fn assert_unknown_name_refused<T: Eq + std::fmt::Debug>(
+    actual: Result<T, FilesystemErrorConstructionReason>,
+    domain: FilesystemErrorDomain,
+    unrecognized_name: &str,
+) {
+    assert_eq!(
+        actual,
+        Err(FilesystemErrorConstructionReason::UnknownIdentifierName {
+            domain,
+            unrecognized_name: unrecognized_name.to_owned(),
+        })
+    );
+}
+
+/// Covers: SI-05@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> reject unrecognized text fail-closed with UnknownIdentifierName carrying the typed FilesystemErrorDomain.
 /// Arrange: unrecognized boundary strings across all four closed error identifier domains.
 /// Act: invoke try_from_name and TryFrom<&str> on each unrecognized string.
@@ -264,37 +274,36 @@ fn closed_error_identifiers_refuse_unrecognized_names_fail_closed() {
     let refusal_res = FilesystemRefusalKind::try_from(bad_refusal);
 
     // Assert
-    assert_eq!(
-        domain_res,
-        Err(FilesystemErrorConstructionReason::UnknownIdentifierName {
-            domain: FilesystemErrorDomain::Domain,
-            unrecognized_name: bad_domain.to_owned(),
-        })
-    );
-    assert_eq!(
-        disp_res,
-        Err(FilesystemErrorConstructionReason::UnknownIdentifierName {
-            domain: FilesystemErrorDomain::Disposition,
-            unrecognized_name: bad_disp.to_owned(),
-        })
-    );
-    assert_eq!(
-        cause_res,
-        Err(FilesystemErrorConstructionReason::UnknownIdentifierName {
-            domain: FilesystemErrorDomain::CauseKind,
-            unrecognized_name: bad_cause.to_owned(),
-        })
-    );
-    assert_eq!(
-        refusal_res,
-        Err(FilesystemErrorConstructionReason::UnknownIdentifierName {
-            domain: FilesystemErrorDomain::RefusalKind,
-            unrecognized_name: bad_refusal.to_owned(),
-        })
-    );
+    assert_unknown_name_refused(domain_res, FilesystemErrorDomain::Domain, bad_domain);
+    assert_unknown_name_refused(disp_res, FilesystemErrorDomain::Disposition, bad_disp);
+    assert_unknown_name_refused(cause_res, FilesystemErrorDomain::CauseKind, bad_cause);
+    assert_unknown_name_refused(refusal_res, FilesystemErrorDomain::RefusalKind, bad_refusal);
 } // closed_error_identifiers_refuse_unrecognized_names_fail_closed
 
-/// Covers: SI-05, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+fn assert_identifier_refuses_zero_and_oob<T>(
+    domain: FilesystemErrorDomain,
+    oob_code: u8,
+    try_wire_fn: fn(u8) -> Result<T, FilesystemErrorConstructionReason>,
+) where
+    T: Eq + std::fmt::Debug + TryFrom<u8, Error = FilesystemErrorConstructionReason>,
+{
+    assert_eq!(
+        try_wire_fn(0_u8),
+        Err(FilesystemErrorConstructionReason::UnknownWireCode {
+            domain,
+            wire_code: 0_u8,
+        })
+    );
+    assert_eq!(
+        T::try_from(oob_code),
+        Err(FilesystemErrorConstructionReason::UnknownWireCode {
+            domain,
+            wire_code: oob_code,
+        })
+    );
+}
+
+/// Covers: SI-05@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: try_from_wire_code and TryFrom<u8> reject 0_u8 and out-of-range wire codes fail-closed with UnknownWireCode carrying the typed FilesystemErrorDomain.
 /// Arrange: zero and upper-bound+1 wire codes across all four closed error identifier domains.
 /// Act: invoke try_from_wire_code and TryFrom<u8> on 0_u8 and out-of-range codes.
@@ -303,20 +312,9 @@ fn closed_error_identifiers_refuse_unrecognized_names_fail_closed() {
 fn closed_error_identifiers_refuse_zero_and_out_of_range_wire_codes() {
     // Arrange
     let zero = 0_u8;
-    let domain_high = 5_u8;
-    let disp_high = 5_u8;
-    let cause_high = 3_u8;
-    let refusal_high = 7_u8;
 
     // Act
     let domain_zero = FilesystemErrorDomain::try_from_wire_code(zero);
-    let domain_oob = FilesystemErrorDomain::try_from(domain_high);
-    let disp_zero = FilesystemDisposition::try_from_wire_code(zero);
-    let disp_oob = FilesystemDisposition::try_from(disp_high);
-    let cause_zero = FilesystemCauseKind::try_from_wire_code(zero);
-    let cause_oob = FilesystemCauseKind::try_from(cause_high);
-    let refusal_zero = FilesystemRefusalKind::try_from_wire_code(zero);
-    let refusal_oob = FilesystemRefusalKind::try_from(refusal_high);
 
     // Assert
     assert_eq!(
@@ -326,58 +324,29 @@ fn closed_error_identifiers_refuse_zero_and_out_of_range_wire_codes() {
             wire_code: zero,
         })
     );
-    assert_eq!(
-        domain_oob,
-        Err(FilesystemErrorConstructionReason::UnknownWireCode {
-            domain: FilesystemErrorDomain::Domain,
-            wire_code: domain_high,
-        })
+    assert_identifier_refuses_zero_and_oob(
+        FilesystemErrorDomain::Domain,
+        5_u8,
+        FilesystemErrorDomain::try_from_wire_code,
     );
-    assert_eq!(
-        disp_zero,
-        Err(FilesystemErrorConstructionReason::UnknownWireCode {
-            domain: FilesystemErrorDomain::Disposition,
-            wire_code: zero,
-        })
+    assert_identifier_refuses_zero_and_oob(
+        FilesystemErrorDomain::Disposition,
+        5_u8,
+        FilesystemDisposition::try_from_wire_code,
     );
-    assert_eq!(
-        disp_oob,
-        Err(FilesystemErrorConstructionReason::UnknownWireCode {
-            domain: FilesystemErrorDomain::Disposition,
-            wire_code: disp_high,
-        })
+    assert_identifier_refuses_zero_and_oob(
+        FilesystemErrorDomain::CauseKind,
+        3_u8,
+        FilesystemCauseKind::try_from_wire_code,
     );
-    assert_eq!(
-        cause_zero,
-        Err(FilesystemErrorConstructionReason::UnknownWireCode {
-            domain: FilesystemErrorDomain::CauseKind,
-            wire_code: zero,
-        })
-    );
-    assert_eq!(
-        cause_oob,
-        Err(FilesystemErrorConstructionReason::UnknownWireCode {
-            domain: FilesystemErrorDomain::CauseKind,
-            wire_code: cause_high,
-        })
-    );
-    assert_eq!(
-        refusal_zero,
-        Err(FilesystemErrorConstructionReason::UnknownWireCode {
-            domain: FilesystemErrorDomain::RefusalKind,
-            wire_code: zero,
-        })
-    );
-    assert_eq!(
-        refusal_oob,
-        Err(FilesystemErrorConstructionReason::UnknownWireCode {
-            domain: FilesystemErrorDomain::RefusalKind,
-            wire_code: refusal_high,
-        })
+    assert_identifier_refuses_zero_and_oob(
+        FilesystemErrorDomain::RefusalKind,
+        7_u8,
+        FilesystemRefusalKind::try_from_wire_code,
     );
 } // closed_error_identifiers_refuse_zero_and_out_of_range_wire_codes
 
-/// Covers: SI-05, PR-04, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-ALLOWED, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-DISALLOWED
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-ALLOWED, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-DISALLOWED
 /// Contract: FilesystemDisposition::admits_pre_custody_recovery returns true solely for ValueRefusal and PreEffectFailure and false for SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: explicit table of all four closed FilesystemDisposition variants paired with expected boolean recovery outcomes.
 /// Act: evaluate admits_pre_custody_recovery on every variant.
@@ -426,7 +395,7 @@ fn filesystem_disposition_classifies_pre_custody_recovery_eligibility() {
     }
 } // filesystem_disposition_classifies_pre_custody_recovery_eligibility
 
-/// Covers: SI-05, PR-04, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-RECEIPT-FORM, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-PRE-EFFECT-ONLY, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-SETTLED-REPLAY-OR-CLAIM, BRANCH-REFUSAL-KIND-RECOVERED-INPUTS-ELIGIBILITY
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-RECEIPT-FORM, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-PRE-EFFECT-ONLY, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-SETTLED-REPLAY-OR-CLAIM, BRANCH-REFUSAL-KIND-RECOVERED-INPUTS-ELIGIBILITY
 /// Contract: FilesystemRefusalKind::admits_disposition and admits_recovered_inputs enforce the complete 6x4 refusal-to-disposition and single-use recovery matrix.
 /// Arrange: table of all six FilesystemRefusalKind variants with expected 4-disposition compatibility flags and recovered-input eligibility flags.
 /// Act: evaluate admits_disposition across FilesystemDisposition::ALL and admits_recovered_inputs on every FilesystemRefusalKind.
@@ -500,26 +469,41 @@ fn filesystem_refusal_kind_enforces_disposition_matrix_and_recovery_eligibility(
     }
 } // filesystem_refusal_kind_enforces_disposition_matrix_and_recovery_eligibility
 
-/// Covers: SI-05, PR-04, BRANCH-REFUSAL-DETAIL-AND-CAUSE-KIND-PROJECTION, BRANCH-REFUSAL-DETAIL-DISPLAY-SECRET-FREE
-/// Contract: FilesystemRefusalDetail::kind and FilesystemErrorCause::kind project closed discriminant kinds and FilesystemRefusalDetail::fmt formats secret-free identifier and envelope metadata without payload bytes.
-/// Arrange: all six FilesystemRefusalDetail variants (including a ReplayedFailure outcome slot holding marker bytes "RAW_OUTCOME_PAYLOAD_BYTES") plus MemberSource and RefusalDetail FilesystemErrorCause values.
-/// Act: project kind() across all refusal details and error causes and format every refusal detail via std::fmt::Display.
-/// Assert: every kind() matches its closed discriminant and Display texts include canonical spellings and outcome metadata while omitting raw slot payload bytes.
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-REFUSAL-DETAIL-AND-CAUSE-KIND-PROJECTION, BRANCH-REFUSAL-DETAIL-DISPLAY-SECRET-FREE@v2
+/// Contract: FilesystemRefusalDetail::kind and FilesystemErrorCause::kind project closed discriminant kinds and Display across FilesystemRefusalDetail, FilesystemPreCustodyRefusalDetail, and FilesystemSettledRefusalDetail formats secret-free identifier and ObservedSettlementOutcome metadata without payload bytes.
+/// Arrange: all six FilesystemRefusalDetail variants (with ObservedSettlementOutcome carrying marker bytes "RAW_OBSERVED_FACT_BYTES"), all three FilesystemPreCustodyRefusalDetail variants, both FilesystemSettledRefusalDetail variants, plus MemberSource and RefusalDetail FilesystemErrorCause values.
+/// Act: project kind() across all refusal details and error causes and format every refusal detail and narrowed refusal detail via std::fmt::Display.
+/// Assert: every kind() matches its closed discriminant and Display texts include canonical spellings and ObservedSettlementFactKind::name metadata while omitting raw observed_fact_bytes.
 #[test]
 fn filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_free() {
     // Arrange
-    let slot = build_settled_output_slot(SettledOutputSlotConstructorParamsOverrides {
-        encoded_bytes: Some(b"RAW_OUTCOME_PAYLOAD_BYTES".to_vec()),
-        ..Default::default()
-    });
+    let observation =
+        build_observed_service_settlement(ObservedServiceSettlementConstructorParamsOverrides {
+            fact_kind: Some(ObservedSettlementFactKind::DeadlineElapsedUnfulfilled),
+            observed_at_unix_millis: Some(1_700_000_120_000),
+            observed_fact_bytes: Some(b"RAW_OBSERVED_FACT_BYTES".to_vec()),
+        });
     let token = build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(9) });
     let outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
+        build_observed_settlement_outcome(ObservedSettlementOutcomeConstructorParamsOverrides {
             fencing_token: Some(token),
             settled_at_unix_millis: Some(1_700_000_123_456),
-            payload: Some(SettlementOutcomePayload::OutputProducts { slots: vec![slot] }),
+            observation: Some(observation),
             ..Default::default()
         });
+    let pre_custody_details = [
+        FilesystemPreCustodyRefusalDetail::UnselectedIdentifier {
+            identifier: FilesystemIdentifier::Os,
+        },
+        FilesystemPreCustodyRefusalDetail::LiveLeaseConflict,
+        FilesystemPreCustodyRefusalDetail::KeyPayloadMismatch,
+    ];
+    let settled_details = [
+        FilesystemSettledRefusalDetail::ReplayedFailure {
+            outcome: outcome.clone(),
+        },
+        FilesystemSettledRefusalDetail::AlreadyClaimedSingleUseOutput,
+    ];
     let details = [
         (
             FilesystemRefusalDetail::ReceiptFormRefusal {
@@ -538,7 +522,7 @@ fn filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_fre
         (
             FilesystemRefusalDetail::ReplayedFailure { outcome },
             FilesystemRefusalKind::ReplayedFailure,
-            "output_products",
+            "deadline_elapsed_unfulfilled",
         ),
         (
             FilesystemRefusalDetail::LiveLeaseConflict,
@@ -565,6 +549,14 @@ fn filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_fre
     // Act
     let member_cause_kind = member_cause.kind();
     let refusal_cause_kind = refusal_cause.kind();
+    let pre_custody_rendered: Vec<(String, String)> = pre_custody_details
+        .into_iter()
+        .map(|detail| (detail.to_string(), detail.into_refusal_detail().to_string()))
+        .collect();
+    let settled_rendered: Vec<(String, String)> = settled_details
+        .into_iter()
+        .map(|detail| (detail.to_string(), detail.into_refusal_detail().to_string()))
+        .collect();
     let rendered: Vec<(FilesystemRefusalKind, FilesystemRefusalKind, String, &str)> = details
         .into_iter()
         .map(|(detail, expected_kind, expected_substr)| {
@@ -577,6 +569,13 @@ fn filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_fre
     // Assert
     assert_eq!(member_cause_kind, FilesystemCauseKind::MemberSource);
     assert_eq!(refusal_cause_kind, FilesystemCauseKind::RefusalDetail);
+    for (narrowed_text, widened_text) in pre_custody_rendered {
+        assert_eq!(narrowed_text, widened_text);
+    }
+    for (narrowed_text, widened_text) in settled_rendered {
+        assert_eq!(narrowed_text, widened_text);
+        assert!(!narrowed_text.contains("RAW_OBSERVED_FACT_BYTES"));
+    }
     for (actual_kind, expected_kind, text, expected_substr) in rendered {
         assert_eq!(actual_kind, expected_kind);
         assert!(
@@ -589,8 +588,8 @@ fn filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_fre
             "Display output {text:?} missing expected token {expected_substr:?}"
         );
         assert!(
-            !text.contains("RAW_OUTCOME_PAYLOAD_BYTES"),
-            "Display output leaked raw payload bytes: {text:?}"
+            !text.contains("RAW_OBSERVED_FACT_BYTES"),
+            "Display output leaked raw observed_fact_bytes: {text:?}"
         );
     }
 } // filesystem_refusal_detail_and_error_cause_project_kinds_and_format_secret_free

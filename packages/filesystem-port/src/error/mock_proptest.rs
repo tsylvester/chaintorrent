@@ -3,14 +3,13 @@
 #![allow(clippy::expect_used)]
 
 use boundary_wrappers::idempotency_primitives::{
-    CORRELATION_ID_BYTE_LENGTH, FencingTokenConstructorParamsOverrides, IdempotencyScopeKind,
+    CORRELATION_ID_BYTE_LENGTH, ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKey,
+    ExecutionStageIdempotencyKeyConstructorParamsOverrides, FencingTokenConstructorParamsOverrides,
     ObservedServiceSettlementConstructorParamsOverrides, ObservedSettlementFactKind,
-    OutputSlotCustodyMode, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
-    SettledOutputSlotConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
-    SettlementOutcomeRecordVersion, StageIdempotencyKeyConstructorParamsOverrides,
-    build_fencing_token, build_observed_service_settlement, build_settled_output_slot,
-    build_settlement_outcome_envelope, build_stage_idempotency_key,
+    ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParamsOverrides,
+    STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SettlementOutcomeRecordVersion,
+    build_execution_stage_idempotency_key, build_fencing_token, build_observed_service_settlement,
+    build_observed_settlement_outcome,
 };
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParamsOverrides,
@@ -24,25 +23,32 @@ use proptest::prelude::{BoxedStrategy, Just, Strategy, any};
 use proptest::prop_oneof;
 use proptest::strategy::Union;
 use protocol_products::deployment_identity::{
-    BYTES64_IDENTIFIER_BYTES, DeploymentIdFormDescriptor, DeploymentIdView, EVM_PRINCIPAL_ID_BYTES,
-    EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParamsOverrides,
-    PrincipalIdFormDescriptor, PrincipalIdView, ProtocolBytes64PrincipalView,
-    SingleUseDeploymentId, SingleUseDeploymentIdConstructorParamsOverrides, build_principal_id,
+    BYTES64_IDENTIFIER_BYTES, DeploymentIdViewOverrides, EVM_PRINCIPAL_ID_BYTES,
+    EvmBytes20PrincipalViewOverrides, PrincipalId, PrincipalIdConstructorParamsOverrides,
+    PrincipalIdView, ProtocolBytes64PrincipalViewOverrides, SingleUseDeploymentId,
+    SingleUseDeploymentIdConstructorParamsOverrides, build_deployment_id_view,
+    build_evm_bytes20_principal_view, build_principal_id, build_protocol_bytes64_principal_view,
     build_single_use_deployment_id,
 };
 use protocol_products::merkle_commitment::{
-    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleRoot, MerkleRootConstructorParamsOverrides,
-    build_merkle_root,
+    CommitmentSchemeId, CtMerkle512Root, CtMerkle512RootConstructorParamsOverrides,
+    MERKLE_ROOT_BYTE_LENGTH, MerkleRoot, MerkleRootConstructorParamsOverrides,
+    build_ct_merkle_512_root, build_merkle_root,
 };
 
-use crate::declaration::{
-    FilesystemHolderScope, FilesystemIdentifier, FilesystemInputSlot, FilesystemOperationKind,
-};
+use crate::declaration::{FilesystemIdentifier, FilesystemInputSlot};
 
 use super::interface::{
-    FilesystemDisposition, FilesystemError, FilesystemErrorCause, FilesystemErrorConstructorParams,
-    FilesystemRecoveredInputs, FilesystemRecoveredInputsConstructorParams, FilesystemRefusalDetail,
-    FilesystemStageErrorContext, FilesystemStageErrorContextConstructorParams,
+    FilesystemDisposition, FilesystemError, FilesystemErrorNewParams,
+    FilesystemIdentityHolderScope, FilesystemMutatingOperationKind,
+    FilesystemNonAmbiguousDisposition, FilesystemNonEmptyStageRecovery,
+    FilesystemPostCustodyDisposition, FilesystemPreCustodyDisposition,
+    FilesystemPreCustodyRefusalDetail, FilesystemRecoveredInputs,
+    FilesystemRecoveredInputsConstructorParams, FilesystemRefusalDetail,
+    FilesystemSettledRefusalDetail, FilesystemStageErrorContext,
+    FilesystemStageErrorContextNewParams, FilesystemStageOperationContext,
+    FilesystemStageRecoveredInputsParams, FilesystemStageScopeContext, FilesystemTypedFailure,
+    FilesystemUnindexedHolderScope,
 };
 use super::mock::{
     SyntheticFilesystemMemberErrorOverrides, build_synthetic_filesystem_member_error,
@@ -57,34 +63,8 @@ fn arb_from_slice<T: Copy + std::fmt::Debug + 'static>(items: &'static [T]) -> B
     Union::new(strategies).boxed()
 }
 
-fn arb_settlement_outcome_envelope()
--> BoxedStrategy<boundary_wrappers::idempotency_primitives::SettlementOutcomeEnvelope> {
-    let output_products_arm = (
-        1_u64..=64_u64,
-        1_700_000_000_000_u64..=1_700_000_999_999_u64,
-        arb_from_slice(&OutputSlotCustodyMode::ALL),
-        1_u8..=255_u8,
-    )
-        .prop_map(|(seq, settled_at, custody_mode, fill_byte)| {
-            let slot = build_settled_output_slot(SettledOutputSlotConstructorParamsOverrides {
-                slot_index: Some(0_u16),
-                custody_mode: Some(custody_mode),
-                encoded_bytes: Some(vec![fill_byte; 8]),
-            });
-            build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-                record_version: Some(SettlementOutcomeRecordVersion::V1),
-                fencing_token: Some(build_fencing_token(
-                    FencingTokenConstructorParamsOverrides {
-                        sequence: Some(seq),
-                    },
-                )),
-                settled_at_unix_millis: Some(settled_at),
-                payload: Some(SettlementOutcomePayload::OutputProducts { slots: vec![slot] }),
-            })
-        })
-        .boxed();
-
-    let observed_arm = (
+fn arb_observed_settlement_outcome() -> BoxedStrategy<ObservedSettlementOutcome> {
+    (
         1_u64..=64_u64,
         1_700_000_000_000_u64..=1_700_000_500_000_u64,
         0_u64..=10_000_u64,
@@ -92,14 +72,14 @@ fn arb_settlement_outcome_envelope()
         0_usize..=16_usize,
     )
         .prop_map(|(seq, observed_at, delta_millis, fact_kind, fact_len)| {
-            let observed = build_observed_service_settlement(
+            let observation = build_observed_service_settlement(
                 ObservedServiceSettlementConstructorParamsOverrides {
                     fact_kind: Some(fact_kind),
                     observed_at_unix_millis: Some(observed_at),
                     observed_fact_bytes: Some(vec![0x33_u8; fact_len]),
                 },
             );
-            build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
+            build_observed_settlement_outcome(ObservedSettlementOutcomeConstructorParamsOverrides {
                 record_version: Some(SettlementOutcomeRecordVersion::V1),
                 fencing_token: Some(build_fencing_token(
                     FencingTokenConstructorParamsOverrides {
@@ -107,12 +87,10 @@ fn arb_settlement_outcome_envelope()
                     },
                 )),
                 settled_at_unix_millis: Some(observed_at.saturating_add(delta_millis)),
-                payload: Some(SettlementOutcomePayload::ObservedSettlement(observed)),
+                observation: Some(observation),
             })
         })
-        .boxed();
-
-    prop_oneof![output_products_arm, observed_arm].boxed()
+        .boxed()
 }
 
 /// Seeded multi-sample `proptest` strategy covering all four closed [`FilesystemDisposition`] variants.
@@ -129,7 +107,7 @@ pub fn arb_filesystem_refusal_detail() -> BoxedStrategy<FilesystemRefusalDetail>
         arb_from_slice(&FilesystemIdentifier::ALL).prop_map(|identifier| {
             FilesystemRefusalDetail::UnselectedIdentifier { identifier }
         }),
-        arb_settlement_outcome_envelope()
+        arb_observed_settlement_outcome()
             .prop_map(|outcome| FilesystemRefusalDetail::ReplayedFailure { outcome }),
         Just(FilesystemRefusalDetail::LiveLeaseConflict),
         Just(FilesystemRefusalDetail::KeyPayloadMismatch),
@@ -138,31 +116,22 @@ pub fn arb_filesystem_refusal_detail() -> BoxedStrategy<FilesystemRefusalDetail>
     .boxed()
 }
 
-fn arb_non_saga_run_scope_kind() -> BoxedStrategy<IdempotencyScopeKind> {
-    prop_oneof![
-        Just(IdempotencyScopeKind::StageExecution),
-        Just(IdempotencyScopeKind::InnerFamilyCall),
-        Just(IdempotencyScopeKind::SagaCompensation),
-        Just(IdempotencyScopeKind::SagaFinalizer),
-    ]
-    .boxed()
-}
-
-fn arb_non_saga_run_key()
--> BoxedStrategy<boundary_wrappers::idempotency_primitives::StageIdempotencyKey> {
+fn arb_execution_stage_key() -> BoxedStrategy<ExecutionStageIdempotencyKey> {
     (
-        arb_non_saga_run_scope_kind(),
+        arb_from_slice(&ExecutionIdempotencyScopeKind::ALL),
         1_u8..=255_u8,
         1_u8..=255_u8,
         1_700_000_000_000_u64..=1_700_000_999_999_u64,
     )
         .prop_map(|(scope_kind, corr_byte, digest_byte, issued_at)| {
-            build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
-                scope_kind: Some(scope_kind),
-                correlation_id: Some([corr_byte; CORRELATION_ID_BYTE_LENGTH]),
-                stage_identity_digest: Some([digest_byte; STAGE_IDENTITY_DIGEST_BYTE_LENGTH]),
-                issued_at_unix_millis: Some(issued_at),
-            })
+            build_execution_stage_idempotency_key(
+                ExecutionStageIdempotencyKeyConstructorParamsOverrides {
+                    scope_kind: Some(scope_kind),
+                    correlation_id: Some([corr_byte; CORRELATION_ID_BYTE_LENGTH]),
+                    stage_identity_digest: Some([digest_byte; STAGE_IDENTITY_DIGEST_BYTE_LENGTH]),
+                    issued_at_unix_millis: Some(issued_at),
+                },
+            )
         })
         .boxed()
 }
@@ -171,24 +140,36 @@ fn arb_principal_id() -> BoxedStrategy<PrincipalId> {
     prop_oneof![
         (1_u8..=255_u8).prop_map(|fill| {
             build_principal_id(PrincipalIdConstructorParamsOverrides {
-                form_descriptor: Some(PrincipalIdFormDescriptor::EvmBytes20),
-                view: Some(PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
-                    bytes: [fill; EVM_PRINCIPAL_ID_BYTES],
-                })),
+                view: Some(PrincipalIdView::EvmBytes20(
+                    build_evm_bytes20_principal_view(EvmBytes20PrincipalViewOverrides {
+                        bytes: Some([fill; EVM_PRINCIPAL_ID_BYTES]),
+                    }),
+                )),
+                ..Default::default()
             })
         }),
         (1_u8..=255_u8).prop_map(|fill| {
             build_principal_id(PrincipalIdConstructorParamsOverrides {
-                form_descriptor: Some(PrincipalIdFormDescriptor::ProtocolBytes64),
                 view: Some(PrincipalIdView::ProtocolBytes64(
-                    ProtocolBytes64PrincipalView {
-                        bytes: [fill; BYTES64_IDENTIFIER_BYTES],
-                    },
+                    build_protocol_bytes64_principal_view(ProtocolBytes64PrincipalViewOverrides {
+                        bytes: Some([fill; BYTES64_IDENTIFIER_BYTES]),
+                    }),
                 )),
+                ..Default::default()
             })
         }),
     ]
     .boxed()
+}
+
+fn arb_ct_merkle_512_root() -> BoxedStrategy<CtMerkle512Root> {
+    (1_u8..=255_u8)
+        .prop_map(|fill| {
+            build_ct_merkle_512_root(CtMerkle512RootConstructorParamsOverrides {
+                bytes: Some([fill; MERKLE_ROOT_BYTE_LENGTH]),
+            })
+        })
+        .boxed()
 }
 
 fn arb_merkle_root_for_scheme(scheme_id: CommitmentSchemeId) -> BoxedStrategy<MerkleRoot> {
@@ -210,102 +191,96 @@ fn arb_merkle_root_for_scheme(scheme_id: CommitmentSchemeId) -> BoxedStrategy<Me
         .boxed()
 }
 
-fn arb_stage_context_for_scope(
-    holder_scope: FilesystemHolderScope,
-) -> BoxedStrategy<FilesystemStageErrorContext> {
-    let optional_principal_strategy: BoxedStrategy<Option<PrincipalId>> = match holder_scope {
-        FilesystemHolderScope::CustodyKeyringStore
-        | FilesystemHolderScope::ConfigurationStore
-        | FilesystemHolderScope::JobAndIdempotencyStore => {
-            prop_oneof![Just(None), arb_principal_id().prop_map(Some)].boxed()
-        }
-        FilesystemHolderScope::PlaintextCasStore
-        | FilesystemHolderScope::CiphertextStore
-        | FilesystemHolderScope::IpcEndpointDirectory
-        | FilesystemHolderScope::LogsAndMetricsStore
-        | FilesystemHolderScope::TemporaryDirectory
-        | FilesystemHolderScope::ServiceLifecycleStore
-        | FilesystemHolderScope::PackageManagerConfigScope => Just(None).boxed(),
-    };
-
-    let optional_merkle_strategy: BoxedStrategy<Option<MerkleRoot>> = match holder_scope {
-        FilesystemHolderScope::PlaintextCasStore => prop_oneof![
-            Just(None),
-            arb_merkle_root_for_scheme(CommitmentSchemeId::CtMerkle512_4kV1).prop_map(Some),
-        ]
-        .boxed(),
-        FilesystemHolderScope::CiphertextStore => prop_oneof![
+fn arb_stage_scope_context() -> BoxedStrategy<FilesystemStageScopeContext> {
+    prop_oneof![
+        (
+            arb_from_slice(&FilesystemIdentityHolderScope::ALL),
+            prop_oneof![Just(None), arb_principal_id().prop_map(Some)],
+        )
+            .prop_map(|(holder_scope, optional_principal_id)| {
+                FilesystemStageScopeContext::IdentityPartitioned {
+                    holder_scope,
+                    optional_principal_id,
+                }
+            }),
+        prop_oneof![Just(None), arb_ct_merkle_512_root().prop_map(Some)].prop_map(
+            |optional_merkle_root| {
+                FilesystemStageScopeContext::PlaintextCas {
+                    optional_merkle_root,
+                }
+            }
+        ),
+        prop_oneof![
             Just(None),
             arb_merkle_root_for_scheme(CommitmentSchemeId::CtMerkle512_4kV1).prop_map(Some),
             arb_merkle_root_for_scheme(CommitmentSchemeId::Blake3Bao1k).prop_map(Some),
         ]
-        .boxed(),
-        FilesystemHolderScope::ConfigurationStore
-        | FilesystemHolderScope::JobAndIdempotencyStore
-        | FilesystemHolderScope::IpcEndpointDirectory
-        | FilesystemHolderScope::LogsAndMetricsStore
-        | FilesystemHolderScope::TemporaryDirectory
-        | FilesystemHolderScope::CustodyKeyringStore
-        | FilesystemHolderScope::ServiceLifecycleStore
-        | FilesystemHolderScope::PackageManagerConfigScope => Just(None).boxed(),
-    };
-
-    (
-        arb_from_slice(&FilesystemOperationKind::ALL),
-        prop_oneof![
-            Just(None),
-            arb_from_slice(&FilesystemIdentifier::ALL).prop_map(Some),
-        ],
-        prop_oneof![Just(None), arb_non_saga_run_key().prop_map(Some)],
-        any::<bool>(),
-        1_u64..=64_u64,
-        optional_principal_strategy,
-        optional_merkle_strategy,
-    )
         .prop_map(
-            move |(
-                operation_kind,
-                optional_member_identifier,
-                optional_idempotency_key,
-                include_token,
-                token_seq,
-                optional_principal_id,
+            |optional_merkle_root| FilesystemStageScopeContext::Ciphertext {
                 optional_merkle_root,
-            )| {
-                let optional_fencing_token = if include_token
-                    && optional_idempotency_key.is_some()
-                    && operation_kind.is_irreversible_mutation()
-                {
+            }
+        ),
+        arb_from_slice(&FilesystemUnindexedHolderScope::ALL)
+            .prop_map(|holder_scope| FilesystemStageScopeContext::Unindexed { holder_scope }),
+    ]
+    .boxed()
+}
+
+fn arb_stage_operation_context() -> BoxedStrategy<FilesystemStageOperationContext> {
+    prop_oneof![
+        prop_oneof![Just(None), arb_execution_stage_key().prop_map(Some)].prop_map(
+            |optional_idempotency_key| FilesystemStageOperationContext::ReadCommittedEntry {
+                optional_idempotency_key,
+            }
+        ),
+        arb_from_slice(&FilesystemMutatingOperationKind::ALL).prop_map(|operation_kind| {
+            FilesystemStageOperationContext::UnkeyedMutation { operation_kind }
+        }),
+        (
+            arb_from_slice(&FilesystemMutatingOperationKind::ALL),
+            arb_execution_stage_key(),
+            prop_oneof![
+                Just(None),
+                (1_u64..=64_u64).prop_map(|seq| {
                     Some(build_fencing_token(
                         FencingTokenConstructorParamsOverrides {
-                            sequence: Some(token_seq),
+                            sequence: Some(seq),
                         },
                     ))
-                } else {
-                    None
-                };
-                FilesystemStageErrorContext::try_new(FilesystemStageErrorContextConstructorParams {
-                    holder_scope,
-                    operation_kind,
-                    optional_member_identifier,
-                    optional_idempotency_key,
-                    optional_fencing_token,
-                    optional_principal_id,
-                    optional_merkle_root,
-                })
-                .expect("generated stage-context tuple satisfies all scope and key invariants")
-            },
+                }),
+            ],
         )
-        .boxed()
+            .prop_map(
+                |(operation_kind, idempotency_key, optional_fencing_token)| {
+                    FilesystemStageOperationContext::KeyedMutation {
+                        operation_kind,
+                        idempotency_key,
+                        optional_fencing_token,
+                    }
+                }
+            ),
+    ]
+    .boxed()
 }
 
 /// Seeded multi-sample `proptest` strategy covering valid [`FilesystemStageErrorContext`] instances across all holder scopes, operations, keys, fencing tokens, principals, and Merkle roots.
 pub fn arb_filesystem_stage_error_context() -> BoxedStrategy<FilesystemStageErrorContext> {
-    let arms: Vec<BoxedStrategy<FilesystemStageErrorContext>> = FilesystemHolderScope::ALL
-        .into_iter()
-        .map(arb_stage_context_for_scope)
-        .collect();
-    Union::new(arms).boxed()
+    (
+        arb_stage_scope_context(),
+        arb_stage_operation_context(),
+        prop_oneof![
+            Just(None),
+            arb_from_slice(&FilesystemIdentifier::ALL).prop_map(Some),
+        ],
+    )
+        .prop_map(|(scope, operation, optional_member_identifier)| {
+            FilesystemStageErrorContext::new(FilesystemStageErrorContextNewParams {
+                scope,
+                operation,
+                optional_member_identifier,
+            })
+        })
+        .boxed()
 }
 
 fn build_seeded_secret_wrapper(variant_selector: u8, fill_byte: u8) -> SecretWrapper {
@@ -365,10 +340,10 @@ fn build_seeded_single_use_wrapper(variant_selector: u8, fill_byte: u8) -> Singl
 fn build_seeded_single_use_deployment_id(fill_byte: u8) -> SingleUseDeploymentId {
     let non_zero = if fill_byte == 0_u8 { 1_u8 } else { fill_byte };
     build_single_use_deployment_id(SingleUseDeploymentIdConstructorParamsOverrides {
-        form_descriptor: Some(DeploymentIdFormDescriptor::CanonicalBytes64),
-        view: Some(DeploymentIdView {
-            bytes: [non_zero; BYTES64_IDENTIFIER_BYTES],
-        }),
+        view: Some(build_deployment_id_view(DeploymentIdViewOverrides {
+            bytes: Some([non_zero; BYTES64_IDENTIFIER_BYTES]),
+        })),
+        ..Default::default()
     })
 }
 
@@ -381,6 +356,34 @@ fn build_seeded_recovered_inputs(
 ) -> Option<FilesystemRecoveredInputs> {
     if wrapper_count == 0 && deployment_count == 0 && !include_secret {
         return None;
+    }
+    let optional_custody_secret_payload = if include_secret {
+        Some(build_seeded_secret_wrapper(variant_selector, fill_byte))
+    } else {
+        None
+    };
+    if wrapper_count <= 1 && deployment_count <= 1 {
+        let recovery = match (wrapper_count, deployment_count) {
+            (1, 0) => FilesystemNonEmptyStageRecovery::SingleUseWrapper {
+                single_use_wrapper: build_seeded_single_use_wrapper(variant_selector, fill_byte),
+                optional_custody_secret_payload,
+            },
+            (0, 1) => FilesystemNonEmptyStageRecovery::DeploymentId {
+                single_use_deployment_id: build_seeded_single_use_deployment_id(fill_byte),
+                optional_custody_secret_payload,
+            },
+            (1, 1) => FilesystemNonEmptyStageRecovery::WrapperAndDeploymentId {
+                single_use_wrapper: build_seeded_single_use_wrapper(variant_selector, fill_byte),
+                single_use_deployment_id: build_seeded_single_use_deployment_id(fill_byte),
+                optional_custody_secret_payload,
+            },
+            _ => FilesystemNonEmptyStageRecovery::CustodySecret {
+                custody_secret_payload: build_seeded_secret_wrapper(variant_selector, fill_byte),
+            },
+        };
+        return Some(FilesystemRecoveredInputs::from_stage_inputs(
+            FilesystemStageRecoveredInputsParams { recovery },
+        ));
     }
     let mut single_use_wrappers = Vec::with_capacity(wrapper_count);
     for idx in 0..wrapper_count {
@@ -397,11 +400,6 @@ fn build_seeded_recovered_inputs(
             fill_byte.saturating_add(step_byte).max(1_u8),
         ));
     }
-    let optional_custody_secret_payload = if include_secret {
-        Some(build_seeded_secret_wrapper(variant_selector, fill_byte))
-    } else {
-        None
-    };
     Some(
         FilesystemRecoveredInputs::try_new(FilesystemRecoveredInputsConstructorParams {
             single_use_wrappers,
@@ -412,118 +410,129 @@ fn build_seeded_recovered_inputs(
     )
 }
 
-#[derive(Clone, Debug)]
-enum SeededCauseChoice {
-    MemberSource { code: u32 },
-    Refusal(FilesystemRefusalDetail),
+fn arb_optional_seeded_recovered_inputs() -> BoxedStrategy<Option<FilesystemRecoveredInputs>> {
+    (
+        0_usize..=2_usize,
+        0_usize..=2_usize,
+        any::<bool>(),
+        0_u8..=5_u8,
+        1_u8..=250_u8,
+    )
+        .prop_map(
+            |(wrapper_count, deployment_count, include_secret, variant_selector, fill_byte)| {
+                build_seeded_recovered_inputs(
+                    wrapper_count,
+                    deployment_count,
+                    include_secret,
+                    variant_selector,
+                    fill_byte,
+                )
+            },
+        )
+        .boxed()
 }
 
-fn arb_cause_choice_for_disposition(
-    disposition: FilesystemDisposition,
-) -> BoxedStrategy<SeededCauseChoice> {
-    let member_arm = (1_u32..=1_000_u32)
-        .prop_map(|code| SeededCauseChoice::MemberSource { code })
-        .boxed();
-    match disposition {
-        FilesystemDisposition::ValueRefusal => prop_oneof![
-            member_arm,
-            arb_filesystem_refusal_detail().prop_map(SeededCauseChoice::Refusal),
-        ]
-        .boxed(),
-        FilesystemDisposition::PreEffectFailure => {
-            let pre_effect_refusals = prop_oneof![
-                arb_from_slice(&FilesystemIdentifier::ALL).prop_map(|identifier| {
-                    FilesystemRefusalDetail::UnselectedIdentifier { identifier }
-                }),
-                arb_settlement_outcome_envelope()
-                    .prop_map(|outcome| FilesystemRefusalDetail::ReplayedFailure { outcome }),
-                Just(FilesystemRefusalDetail::LiveLeaseConflict),
-                Just(FilesystemRefusalDetail::KeyPayloadMismatch),
-                Just(FilesystemRefusalDetail::AlreadyClaimedSingleUseOutput),
-            ]
-            .prop_map(SeededCauseChoice::Refusal)
-            .boxed();
-            prop_oneof![member_arm, pre_effect_refusals].boxed()
-        }
-        FilesystemDisposition::SettledPostEffectFailure => {
-            let settled_refusals = prop_oneof![
-                arb_settlement_outcome_envelope()
-                    .prop_map(|outcome| FilesystemRefusalDetail::ReplayedFailure { outcome }),
-                Just(FilesystemRefusalDetail::AlreadyClaimedSingleUseOutput),
-            ]
-            .prop_map(SeededCauseChoice::Refusal)
-            .boxed();
-            prop_oneof![member_arm, settled_refusals].boxed()
-        }
-        FilesystemDisposition::AmbiguousInFlightFailure => member_arm,
-    }
+fn arb_pre_custody_refusal_detail() -> BoxedStrategy<FilesystemPreCustodyRefusalDetail> {
+    prop_oneof![
+        arb_from_slice(&FilesystemIdentifier::ALL).prop_map(|identifier| {
+            FilesystemPreCustodyRefusalDetail::UnselectedIdentifier { identifier }
+        }),
+        Just(FilesystemPreCustodyRefusalDetail::LiveLeaseConflict),
+        Just(FilesystemPreCustodyRefusalDetail::KeyPayloadMismatch),
+    ]
+    .boxed()
+}
+
+fn arb_settled_refusal_detail() -> BoxedStrategy<FilesystemSettledRefusalDetail> {
+    prop_oneof![
+        arb_observed_settlement_outcome()
+            .prop_map(|outcome| FilesystemSettledRefusalDetail::ReplayedFailure { outcome }),
+        Just(FilesystemSettledRefusalDetail::AlreadyClaimedSingleUseOutput),
+    ]
+    .boxed()
+}
+
+fn arb_filesystem_typed_failure() -> BoxedStrategy<FilesystemTypedFailure> {
+    prop_oneof![
+        (
+            arb_from_slice(&FilesystemInputSlot::ALL),
+            arb_optional_seeded_recovered_inputs(),
+        )
+            .prop_map(|(expected_slot, optional_recovered_inputs)| {
+                FilesystemTypedFailure::ReceiptFormRefusal {
+                    expected_slot,
+                    optional_recovered_inputs,
+                }
+            }),
+        (
+            arb_from_slice(&FilesystemPreCustodyDisposition::ALL),
+            arb_pre_custody_refusal_detail(),
+            arb_optional_seeded_recovered_inputs(),
+        )
+            .prop_map(|(disposition, detail, optional_recovered_inputs)| {
+                FilesystemTypedFailure::PreCustodyRefusal {
+                    disposition,
+                    detail,
+                    optional_recovered_inputs,
+                }
+            }),
+        (
+            arb_from_slice(&FilesystemNonAmbiguousDisposition::ALL),
+            arb_settled_refusal_detail(),
+        )
+            .prop_map(|(disposition, detail)| {
+                FilesystemTypedFailure::SettledRefusal {
+                    disposition,
+                    detail,
+                }
+            }),
+        (
+            arb_from_slice(&FilesystemPreCustodyDisposition::ALL),
+            1_u32..=1_000_u32,
+            arb_optional_seeded_recovered_inputs(),
+        )
+            .prop_map(|(disposition, code, optional_recovered_inputs)| {
+                FilesystemTypedFailure::PreCustodyMember {
+                    disposition,
+                    source: Box::new(build_synthetic_filesystem_member_error(
+                        SyntheticFilesystemMemberErrorOverrides {
+                            label: Some(format!("seeded-pre-custody-member-error-{code}")),
+                            code: Some(code),
+                        },
+                    )),
+                    optional_recovered_inputs,
+                }
+            }),
+        (
+            arb_from_slice(&FilesystemPostCustodyDisposition::ALL),
+            1_u32..=1_000_u32,
+        )
+            .prop_map(
+                |(disposition, code)| FilesystemTypedFailure::PostCustodyMember {
+                    disposition,
+                    source: Box::new(build_synthetic_filesystem_member_error(
+                        SyntheticFilesystemMemberErrorOverrides {
+                            label: Some(format!("seeded-post-custody-member-error-{code}")),
+                            code: Some(code),
+                        },
+                    )),
+                }
+            ),
+    ]
+    .boxed()
 }
 
 /// Seeded multi-sample `proptest` strategy covering valid [`FilesystemError`] instances across all dispositions, refusal details, stage contexts, opaque member sources, and pre-custody recovered wrapper combinations.
 pub fn arb_filesystem_error() -> BoxedStrategy<FilesystemError> {
-    arb_filesystem_disposition()
-        .prop_flat_map(|disposition| {
-            (
-                Just(disposition),
-                arb_filesystem_stage_error_context(),
-                arb_cause_choice_for_disposition(disposition),
-                0_usize..=2_usize,
-                0_usize..=2_usize,
-                any::<bool>(),
-                0_u8..=5_u8,
-                1_u8..=250_u8,
-            )
-        })
-        .prop_map(
-            |(
-                disposition,
+    (
+        arb_filesystem_stage_error_context(),
+        arb_filesystem_typed_failure(),
+    )
+        .prop_map(|(stage_context, failure)| {
+            FilesystemError::new(FilesystemErrorNewParams {
                 stage_context,
-                cause_choice,
-                wrapper_count,
-                deployment_count,
-                include_secret,
-                variant_selector,
-                fill_byte,
-            )| {
-                let cause_admits_recovery = match &cause_choice {
-                    SeededCauseChoice::MemberSource { .. } => true,
-                    SeededCauseChoice::Refusal(detail) => detail.kind().admits_recovered_inputs(),
-                };
-                let optional_recovered_inputs =
-                    if disposition.admits_pre_custody_recovery() && cause_admits_recovery {
-                        build_seeded_recovered_inputs(
-                            wrapper_count,
-                            deployment_count,
-                            include_secret,
-                            variant_selector,
-                            fill_byte,
-                        )
-                    } else {
-                        None
-                    };
-                let cause = match cause_choice {
-                    SeededCauseChoice::MemberSource { code } => {
-                        FilesystemErrorCause::MemberSource(Box::new(
-                            build_synthetic_filesystem_member_error(
-                                SyntheticFilesystemMemberErrorOverrides {
-                                    label: Some(format!("seeded-member-error-{code}")),
-                                    code: Some(code),
-                                },
-                            ),
-                        ))
-                    }
-                    SeededCauseChoice::Refusal(detail) => {
-                        FilesystemErrorCause::RefusalDetail(detail)
-                    }
-                };
-                FilesystemError::try_new(FilesystemErrorConstructorParams {
-                    disposition,
-                    stage_context,
-                    cause,
-                    optional_recovered_inputs,
-                })
-                .expect("seeded FilesystemError parameters satisfy all disposition and recovery invariants")
-            },
-        )
+                failure,
+            })
+        })
         .boxed()
 }

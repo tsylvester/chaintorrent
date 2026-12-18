@@ -1,10 +1,10 @@
-//! Unit tests for [`super::FilesystemError`] construction, opaque member-source downcasting, pre-custody input decomposition, outer equality, construction errors, and `test-support` builders and `proptest` strategies in [`super`].
+//! Unit tests for [`super::FilesystemError`] construction refusals, opaque member-source downcasting, pre-custody input decomposition, secret-free formatting, and outer equality in [`super`].
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used)]
 
 use std::error::Error;
 
-use boundary_wrappers::idempotency_primitives::build_settlement_outcome_envelope;
+use boundary_wrappers::idempotency_primitives::build_observed_settlement_outcome;
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
 };
@@ -13,10 +13,11 @@ use crate::declaration::{FilesystemHolderScope, FilesystemIdentifier, Filesystem
 
 use super::{
     FilesystemCauseKind, FilesystemDisposition, FilesystemError, FilesystemErrorCause,
-    FilesystemErrorConstructionErrorOverrides, FilesystemErrorConstructionReason,
-    FilesystemErrorConstructorParamsOverrides, FilesystemErrorOverrides,
-    FilesystemRecoveredInputsOverrides, FilesystemRefusalDetail, FilesystemRefusalKind,
-    FilesystemStageErrorContextError, FilesystemStageErrorContextOverrides,
+    FilesystemErrorConstructionError, FilesystemErrorConstructionErrorOverrides,
+    FilesystemErrorConstructionReason, FilesystemErrorConstructorParamsOverrides,
+    FilesystemErrorOverrides, FilesystemErrorTryNewReturn, FilesystemRecoveredInputsOverrides,
+    FilesystemRefusalDetail, FilesystemRefusalKind, FilesystemStageErrorContextError,
+    FilesystemStageErrorContextOverrides, FilesystemUnconsumedInputs,
     SyntheticFilesystemMemberError, SyntheticFilesystemMemberErrorOverrides,
     build_filesystem_error, build_filesystem_error_construction_error,
     build_filesystem_error_constructor_params, build_filesystem_recovered_inputs,
@@ -24,22 +25,31 @@ use super::{
     build_synthetic_filesystem_member_error,
 };
 
-/// Covers: SI-05, BRANCH-ERROR-TRY-NEW-RECEIPT-FORM-REQUIRES-VALUE-REFUSAL
+fn assert_try_new_refusal_preserves_unconsumed_inputs(
+    actual_result: FilesystemErrorTryNewReturn,
+    expected_err: FilesystemErrorConstructionError,
+    expected_unconsumed: FilesystemUnconsumedInputs,
+) {
+    let actual_err = actual_result
+        .expect_err("incompatible disposition or recovery combination must fail closed");
+    assert_eq!(actual_err, expected_err);
+    assert_eq!(actual_err.into_unconsumed_inputs(), expected_unconsumed);
+}
+
+/// Covers: SI-05@v2, BRANCH-ERROR-TRY-NEW-RECEIPT-FORM-REQUIRES-VALUE-REFUSAL
 /// Contract: FilesystemError::try_new refuses pairing ReceiptFormRefusal with any non-ValueRefusal disposition and preserves passed recovered inputs unconsumed inside FilesystemErrorConstructionError.
 /// Arrange: ReceiptFormRefusal paired with PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure, each carrying recovered single-use inputs.
-/// Act: invoke FilesystemError::try_new for each non-ValueRefusal disposition, compare against the whole expected FilesystemErrorConstructionError, and extract unconsumed_inputs.
-/// Assert: every call returns ReceiptFormRefusalRequiresValueRefusal { disposition } and preserves the unconsumed single-use wrapper intact.
+/// Act: invoke FilesystemError::try_new for each non-ValueRefusal disposition.
+/// Assert: every call returns whole FilesystemErrorConstructionError carrying ReceiptFormRefusalRequiresValueRefusal { disposition } and into_unconsumed_inputs preserves the unconsumed single-use wrapper intact.
 #[test]
 fn filesystem_error_try_new_refuses_non_value_refusal_on_receipt_form_and_recovers_inputs() {
     // Arrange
-    let disallowed_dispositions = [
+    let cases = [
         FilesystemDisposition::PreEffectFailure,
         FilesystemDisposition::SettledPostEffectFailure,
         FilesystemDisposition::AmbiguousInFlightFailure,
-    ];
-
-    // Act
-    for disposition in disallowed_dispositions {
+    ]
+    .map(|disposition| {
         let params =
             build_filesystem_error_constructor_params(FilesystemErrorConstructorParamsOverrides {
                 disposition: Some(disposition),
@@ -60,23 +70,39 @@ fn filesystem_error_try_new_refuses_non_value_refusal_on_receipt_form_and_recove
                         disposition,
                     },
                 ),
-                unconsumed_inputs: Some(build_filesystem_unconsumed_inputs(Default::default())),
+                ..Default::default()
             });
-        let actual_err = FilesystemError::try_new(params)
-            .expect_err("ReceiptFormRefusal with non-ValueRefusal must fail");
+        (
+            params,
+            expected_err,
+            build_filesystem_unconsumed_inputs(Default::default()),
+        )
+    });
 
-        // Assert
-        assert_eq!(actual_err, expected_err);
-        let extracted = actual_err.into_unconsumed_inputs();
-        assert_eq!(extracted.single_use_wrappers.len(), 1);
+    // Act
+    let results = cases.map(|(params, expected_err, expected_unconsumed)| {
+        (
+            FilesystemError::try_new(params),
+            expected_err,
+            expected_unconsumed,
+        )
+    });
+
+    // Assert
+    for (actual_result, expected_err, expected_unconsumed) in results {
+        assert_try_new_refusal_preserves_unconsumed_inputs(
+            actual_result,
+            expected_err,
+            expected_unconsumed,
+        );
     }
 } // filesystem_error_try_new_refuses_non_value_refusal_on_receipt_form_and_recovers_inputs
 
-/// Covers: SI-05, BRANCH-ERROR-TRY-NEW-PRE-EFFECT-REFUSAL-POST-EFFECT-DISPOSITION
+/// Covers: SI-05@v2, BRANCH-ERROR-TRY-NEW-PRE-EFFECT-REFUSAL-POST-EFFECT-DISPOSITION
 /// Contract: FilesystemError::try_new refuses pairing UnselectedIdentifier, LiveLeaseConflict, or KeyPayloadMismatch with SettledPostEffectFailure or AmbiguousInFlightFailure and preserves recovered inputs intact.
 /// Arrange: UnselectedIdentifier, LiveLeaseConflict, and KeyPayloadMismatch paired with SettledPostEffectFailure and AmbiguousInFlightFailure alongside recovered inputs.
-/// Act: invoke FilesystemError::try_new across all six disallowed pairs and extract unconsumed_inputs.
-/// Assert: every call returns PreEffectRefusalDisallowedForPostEffectDisposition { refusal_kind, disposition } with intact unconsumed wrappers.
+/// Act: invoke FilesystemError::try_new across all six disallowed pairs.
+/// Assert: every call returns whole FilesystemErrorConstructionError carrying PreEffectRefusalDisallowedForPostEffectDisposition { refusal_kind, disposition } with intact extracted unconsumed wrappers.
 #[test]
 fn filesystem_error_try_new_refuses_post_effect_dispositions_on_pre_effect_refusals_and_recovers_inputs()
  {
@@ -88,14 +114,12 @@ fn filesystem_error_try_new_refuses_post_effect_dispositions_on_pre_effect_refus
         FilesystemRefusalDetail::LiveLeaseConflict,
         FilesystemRefusalDetail::KeyPayloadMismatch,
     ];
-    let post_dispositions = [
-        FilesystemDisposition::SettledPostEffectFailure,
-        FilesystemDisposition::AmbiguousInFlightFailure,
-    ];
-
-    // Act
+    let mut cases = Vec::new();
     for detail in &pre_effect_details {
-        for disposition in post_dispositions {
+        for disposition in [
+            FilesystemDisposition::SettledPostEffectFailure,
+            FilesystemDisposition::AmbiguousInFlightFailure,
+        ] {
             let params = build_filesystem_error_constructor_params(
                 FilesystemErrorConstructorParamsOverrides {
                     disposition: Some(disposition),
@@ -114,43 +138,55 @@ fn filesystem_error_try_new_refuses_post_effect_dispositions_on_pre_effect_refus
                             disposition,
                         },
                     ),
-                    unconsumed_inputs: Some(build_filesystem_unconsumed_inputs(Default::default())),
+                    ..Default::default()
                 },
             );
-            let actual_err = FilesystemError::try_new(params)
-                .expect_err("pre-effect refusal with post-effect disposition must fail");
-
-            // Assert
-            assert_eq!(actual_err, expected_err);
-            assert_eq!(
-                actual_err
-                    .into_unconsumed_inputs()
-                    .single_use_wrappers
-                    .len(),
-                1
-            );
+            cases.push((
+                params,
+                expected_err,
+                build_filesystem_unconsumed_inputs(Default::default()),
+            ));
         }
+    }
+
+    // Act
+    let results: Vec<_> = cases
+        .into_iter()
+        .map(|(params, expected_err, expected_unconsumed)| {
+            (
+                FilesystemError::try_new(params),
+                expected_err,
+                expected_unconsumed,
+            )
+        })
+        .collect();
+
+    // Assert
+    for (actual_result, expected_err, expected_unconsumed) in results {
+        assert_try_new_refusal_preserves_unconsumed_inputs(
+            actual_result,
+            expected_err,
+            expected_unconsumed,
+        );
     }
 } // filesystem_error_try_new_refuses_post_effect_dispositions_on_pre_effect_refusals_and_recovers_inputs
 
-/// Covers: PR-04, BRANCH-ERROR-TRY-NEW-SETTLED-REFUSAL-AMBIGUOUS-DISPOSITION
+/// Covers: PR-04@v2, BRANCH-ERROR-TRY-NEW-SETTLED-REFUSAL-AMBIGUOUS-DISPOSITION
 /// Contract: FilesystemError::try_new refuses pairing ReplayedFailure or AlreadyClaimedSingleUseOutput with AmbiguousInFlightFailure and preserves any passed recovered inputs intact.
 /// Arrange: ReplayedFailure and AlreadyClaimedSingleUseOutput paired with AmbiguousInFlightFailure and recovered single-use inputs.
 /// Act: invoke FilesystemError::try_new on both settled refusal details under AmbiguousInFlightFailure.
-/// Assert: both calls return SettledRefusalDisallowedForAmbiguousDisposition { refusal_kind } and preserve unconsumed single-use inputs.
+/// Assert: both calls return whole FilesystemErrorConstructionError carrying SettledRefusalDisallowedForAmbiguousDisposition { refusal_kind } and preserve extracted unconsumed single-use inputs.
 #[test]
 fn filesystem_error_try_new_refuses_ambiguous_disposition_on_settled_refusals_and_recovers_inputs()
 {
     // Arrange
-    let settled_details = [
+    let cases = [
         FilesystemRefusalDetail::ReplayedFailure {
-            outcome: build_settlement_outcome_envelope(Default::default()),
+            outcome: build_observed_settlement_outcome(Default::default()),
         },
         FilesystemRefusalDetail::AlreadyClaimedSingleUseOutput,
-    ];
-
-    // Act
-    for detail in settled_details {
+    ]
+    .map(|detail| {
         let refusal_kind = detail.kind();
         let params =
             build_filesystem_error_constructor_params(FilesystemErrorConstructorParamsOverrides {
@@ -161,133 +197,42 @@ fn filesystem_error_try_new_refuses_ambiguous_disposition_on_settled_refusals_an
                 ))),
                 ..Default::default()
             });
-        let expected_err = build_filesystem_error_construction_error(
-            FilesystemErrorConstructionErrorOverrides {
+        let expected_err =
+            build_filesystem_error_construction_error(FilesystemErrorConstructionErrorOverrides {
                 reason: Some(
                     FilesystemErrorConstructionReason::SettledRefusalDisallowedForAmbiguousDisposition {
                         refusal_kind,
                     },
                 ),
-                unconsumed_inputs: Some(build_filesystem_unconsumed_inputs(Default::default())),
-            },
-        );
-        let actual_err = FilesystemError::try_new(params)
-            .expect_err("settled refusal with AmbiguousInFlightFailure must fail");
+                ..Default::default()
+            });
+        (
+            params,
+            expected_err,
+            build_filesystem_unconsumed_inputs(Default::default()),
+        )
+    });
 
-        // Assert
-        assert_eq!(actual_err, expected_err);
-        assert_eq!(
-            actual_err
-                .into_unconsumed_inputs()
-                .single_use_wrappers
-                .len(),
-            1
+    // Act
+    let results = cases.map(|(params, expected_err, expected_unconsumed)| {
+        (
+            FilesystemError::try_new(params),
+            expected_err,
+            expected_unconsumed,
+        )
+    });
+
+    // Assert
+    for (actual_result, expected_err, expected_unconsumed) in results {
+        assert_try_new_refusal_preserves_unconsumed_inputs(
+            actual_result,
+            expected_err,
+            expected_unconsumed,
         );
     }
 } // filesystem_error_try_new_refuses_ambiguous_disposition_on_settled_refusals_and_recovers_inputs
 
-/// Covers: PR-04, BRANCH-ERROR-TRY-NEW-POST-CUSTODY-FORBIDS-RECOVERED-INPUTS
-/// Contract: FilesystemError::try_new refuses attaching recovered pre-custody inputs to SettledPostEffectFailure or AmbiguousInFlightFailure even when cause compatibility holds, returning the wrappers unconsumed.
-/// Arrange: MemberSource cause paired with SettledPostEffectFailure and AmbiguousInFlightFailure, each carrying Some(FilesystemRecoveredInputs).
-/// Act: invoke FilesystemError::try_new for both post-custody dispositions.
-/// Assert: both calls return PostCustodyDispositionForbidsRecoveredInputs { disposition } with intact unconsumed wrappers.
-#[test]
-fn filesystem_error_try_new_refuses_recovered_inputs_on_post_custody_dispositions_and_preserves_inputs()
- {
-    // Arrange
-    let post_custody_dispositions = [
-        FilesystemDisposition::SettledPostEffectFailure,
-        FilesystemDisposition::AmbiguousInFlightFailure,
-    ];
-
-    // Act
-    for disposition in post_custody_dispositions {
-        let params =
-            build_filesystem_error_constructor_params(FilesystemErrorConstructorParamsOverrides {
-                disposition: Some(disposition),
-                optional_recovered_inputs: Some(Some(build_filesystem_recovered_inputs(
-                    Default::default(),
-                ))),
-                ..Default::default()
-            });
-        let expected_err = build_filesystem_error_construction_error(
-            FilesystemErrorConstructionErrorOverrides {
-                reason: Some(
-                    FilesystemErrorConstructionReason::PostCustodyDispositionForbidsRecoveredInputs {
-                        disposition,
-                    },
-                ),
-                unconsumed_inputs: Some(build_filesystem_unconsumed_inputs(Default::default())),
-            },
-        );
-        let actual_err = FilesystemError::try_new(params)
-            .expect_err("post-custody disposition must reject recovered inputs");
-
-        // Assert
-        assert_eq!(actual_err, expected_err);
-        assert_eq!(
-            actual_err
-                .into_unconsumed_inputs()
-                .single_use_wrappers
-                .len(),
-            1
-        );
-    }
-} // filesystem_error_try_new_refuses_recovered_inputs_on_post_custody_dispositions_and_preserves_inputs
-
-/// Covers: SI-05, BRANCH-ERROR-TRY-NEW-REFUSAL-DETAIL-FORBIDS-RECOVERED-INPUTS
-/// Contract: FilesystemError::try_new refuses attaching recovered inputs to ReplayedFailure or AlreadyClaimedSingleUseOutput even under ValueRefusal and returns the wrappers unconsumed.
-/// Arrange: ReplayedFailure and AlreadyClaimedSingleUseOutput under ValueRefusal carrying Some(FilesystemRecoveredInputs).
-/// Act: invoke FilesystemError::try_new for both settled/claim-once refusal details.
-/// Assert: both calls return RefusalDetailForbidsRecoveredInputs { refusal_kind } with intact unconsumed wrappers.
-#[test]
-fn filesystem_error_try_new_refuses_recovered_inputs_on_replayed_or_already_claimed_refusals() {
-    // Arrange
-    let details = [
-        FilesystemRefusalDetail::ReplayedFailure {
-            outcome: build_settlement_outcome_envelope(Default::default()),
-        },
-        FilesystemRefusalDetail::AlreadyClaimedSingleUseOutput,
-    ];
-
-    // Act
-    for detail in details {
-        let refusal_kind = detail.kind();
-        let params =
-            build_filesystem_error_constructor_params(FilesystemErrorConstructorParamsOverrides {
-                disposition: Some(FilesystemDisposition::ValueRefusal),
-                cause: Some(FilesystemErrorCause::RefusalDetail(detail)),
-                optional_recovered_inputs: Some(Some(build_filesystem_recovered_inputs(
-                    Default::default(),
-                ))),
-                ..Default::default()
-            });
-        let expected_err =
-            build_filesystem_error_construction_error(FilesystemErrorConstructionErrorOverrides {
-                reason: Some(
-                    FilesystemErrorConstructionReason::RefusalDetailForbidsRecoveredInputs {
-                        refusal_kind,
-                    },
-                ),
-                unconsumed_inputs: Some(build_filesystem_unconsumed_inputs(Default::default())),
-            });
-        let actual_err = FilesystemError::try_new(params).expect_err(
-            "ReplayedFailure and AlreadyClaimedSingleUseOutput forbid recovered inputs",
-        );
-
-        // Assert
-        assert_eq!(actual_err, expected_err);
-        assert_eq!(
-            actual_err
-                .into_unconsumed_inputs()
-                .single_use_wrappers
-                .len(),
-            1
-        );
-    }
-} // filesystem_error_try_new_refuses_recovered_inputs_on_replayed_or_already_claimed_refusals
-
-/// Covers: SI-05, PR-04, BRANCH-ERROR-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-AND-DOWNCAST-HIT
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-AND-DOWNCAST-HIT
 /// Contract: FilesystemError holding MemberSource exposes FilesystemCauseKind::MemberSource, Some(source) on member_source and Error::source, None on refusal_detail/refusal_kind, and downcasts to Some(&E) for the concrete member error type.
 /// Arrange: FilesystemError constructed with PreEffectFailure and MemberSource carrying a custom SyntheticFilesystemMemberError.
 /// Act: inspect disposition, stage_context, cause, cause_kind, refusal_detail, refusal_kind, member_source, Error::source, and downcast_member_source_ref::<SyntheticFilesystemMemberError>.
@@ -327,7 +272,7 @@ fn filesystem_error_member_source_exposes_error_source_and_downcasts_matching_ty
     assert_eq!(downcast_hit, Some(&expected_member));
 } // filesystem_error_member_source_exposes_error_source_and_downcasts_matching_type
 
-/// Covers: SI-05, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-DOWNCAST-MISS
+/// Covers: SI-05@v2, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-DOWNCAST-MISS
 /// Contract: FilesystemError::downcast_member_source_ref returns None fail-closed when MemberSource holds an error type other than E.
 /// Arrange: FilesystemError holding MemberSource(SyntheticFilesystemMemberError).
 /// Act: query downcast_member_source_ref::<FilesystemStageErrorContextError>().
@@ -351,7 +296,7 @@ fn filesystem_error_member_source_downcast_returns_none_for_non_matching_error_t
     );
 } // filesystem_error_member_source_downcast_returns_none_for_non_matching_error_type
 
-/// Covers: SI-05, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL
+/// Covers: SI-05@v2, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL
 /// Contract: FilesystemError holding RefusalDetail exposes FilesystemCauseKind::RefusalDetail, Some(detail), Some(detail.kind()), and None for member_source, Error::source, and downcast_member_source_ref.
 /// Arrange: FilesystemError constructed with ValueRefusal and RefusalDetail(LiveLeaseConflict).
 /// Act: inspect cause_kind, refusal_detail, refusal_kind, member_source, Error::source, and downcast_member_source_ref.
@@ -383,7 +328,7 @@ fn filesystem_error_refusal_detail_inspectors_return_detail_and_none_for_member_
     assert_eq!(downcast, None);
 } // filesystem_error_refusal_detail_inspectors_return_detail_and_none_for_member_source
 
-/// Covers: SI-05, BRANCH-ERROR-RECOVERED-INPUTS-EXTRACT-AND-INTO-PARTS
+/// Covers: SI-05@v2, BRANCH-ERROR-RECOVERED-INPUTS-EXTRACT-AND-INTO-PARTS
 /// Contract: FilesystemError exposes recovered_inputs, has_recovered_inputs, and has_unconsumed_single_use_inputs, extracts recovered inputs directly via into_recovered_inputs, and lifts recovered inputs via into_parts while retaining the downcastable opaque MemberSource intact.
 /// Arrange: two pre-custody FilesystemError values holding MemberSource(SyntheticFilesystemMemberError) and recovered single-use wrappers, plus one secret-only pre-custody FilesystemError.
 /// Act: inspect recovery flags, extract the first error via into_recovered_inputs, and decompose the second error via into_parts and downcast its retained MemberSource.
@@ -465,7 +410,7 @@ fn filesystem_error_extracts_recovered_inputs_directly_and_via_into_parts_retain
     );
 } // filesystem_error_extracts_recovered_inputs_directly_and_via_into_parts_retaining_member_source
 
-/// Covers: SI-05, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: SI-05@v2, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
 /// Contract: FilesystemError Debug and Display render disposition, stage_context, cause, and form-descriptor-only recovered-input metadata without reading or exposing raw secret bytes.
 /// Arrange: FilesystemError carrying a SecretWrapper with ASCII marker bytes "NEVER_LEAK_SECRET1" in optional_recovered_inputs across both RefusalDetail and MemberSource causes.
 /// Act: format both FilesystemError instances via Debug and Display.
@@ -527,7 +472,7 @@ fn filesystem_error_debug_and_display_render_identifiers_and_form_descriptors_wi
     assert!(!member_display.contains("NEVER_LEAK_SECRET1"));
 } // filesystem_error_debug_and_display_render_identifiers_and_form_descriptors_without_secret_bytes
 
-/// Covers: SI-05, BRANCH-ERROR-OUTER-EQUALITY
+/// Covers: SI-05@v2, BRANCH-ERROR-OUTER-EQUALITY
 /// Contract: FilesystemError PartialEq matches two MemberSource arms at the opaque source boundary when outer fields match, compares RefusalDetail values directly, and returns false across distinct arms or divergent outer fields.
 /// Arrange: two MemberSource errors with distinct inner SyntheticFilesystemMemberError payloads and identical outer fields, two RefusalDetail errors, and one error differing in stage_context.
 /// Act: compare opaque MemberSource pairs, RefusalDetail pairs, cross-arm pairs, and stage-context-divergent pairs via PartialEq::eq.

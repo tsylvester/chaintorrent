@@ -3,7 +3,8 @@
 #![allow(clippy::expect_used)]
 
 use boundary_wrappers::idempotency_primitives::{
-    FencingToken, StageIdempotencyKey, build_fencing_token, build_stage_idempotency_key,
+    FencingToken, StageIdempotencyKey, build_execution_stage_idempotency_key, build_fencing_token,
+    build_stage_idempotency_key,
 };
 use boundary_wrappers::secret_wrapper::SecretWrapper;
 use boundary_wrappers::single_use_wrapper::{SingleUseWrapper, build_single_use_wrapper};
@@ -17,10 +18,13 @@ use crate::declaration::{
 use super::interface::{
     FilesystemDisposition, FilesystemError, FilesystemErrorCause, FilesystemErrorConstructionError,
     FilesystemErrorConstructionReason, FilesystemErrorConstructorParams,
-    FilesystemErrorDecomposedParts, FilesystemRecoveredInputs,
+    FilesystemErrorDecomposedParts, FilesystemErrorNewParams, FilesystemIdentityHolderScope,
+    FilesystemMutatingOperationKind, FilesystemNonEmptyStageRecovery, FilesystemRecoveredInputs,
     FilesystemRecoveredInputsConstructorParams, FilesystemRecoveredInputsParts,
     FilesystemRefusalDetail, FilesystemStageErrorContext,
-    FilesystemStageErrorContextConstructorParams, FilesystemUnconsumedInputs,
+    FilesystemStageErrorContextConstructorParams, FilesystemStageErrorContextNewParams,
+    FilesystemStageOperationContext, FilesystemStageRecoveredInputsParams,
+    FilesystemStageScopeContext, FilesystemTypedFailure, FilesystemUnconsumedInputs,
 };
 
 const DEFAULT_SYNTHETIC_MEMBER_ERROR_LABEL: &str = "synthetic-filesystem-adapter-io-failure";
@@ -68,6 +72,42 @@ pub fn build_synthetic_filesystem_member_error(
         code: overrides
             .code
             .unwrap_or(DEFAULT_SYNTHETIC_MEMBER_ERROR_CODE),
+    }
+}
+
+/// Optional field overrides for [`build_filesystem_stage_error_context_new_params`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FilesystemStageErrorContextNewParamsOverrides {
+    /// Optional replacement [`FilesystemStageScopeContext`].
+    pub scope: Option<FilesystemStageScopeContext>,
+    /// Optional replacement [`FilesystemStageOperationContext`].
+    pub operation: Option<FilesystemStageOperationContext>,
+    /// Optional replacement `optional_member_identifier`.
+    pub optional_member_identifier: Option<Option<FilesystemIdentifier>>,
+}
+
+/// Builds a valid [`FilesystemStageErrorContextNewParams`] for infallible [`FilesystemStageErrorContext::new`] construction.
+#[must_use]
+pub fn build_filesystem_stage_error_context_new_params(
+    overrides: FilesystemStageErrorContextNewParamsOverrides,
+) -> FilesystemStageErrorContextNewParams {
+    FilesystemStageErrorContextNewParams {
+        scope: overrides
+            .scope
+            .unwrap_or(FilesystemStageScopeContext::IdentityPartitioned {
+                holder_scope: FilesystemIdentityHolderScope::Configuration,
+                optional_principal_id: None,
+            }),
+        operation: overrides.operation.unwrap_or_else(|| {
+            FilesystemStageOperationContext::KeyedMutation {
+                operation_kind: FilesystemMutatingOperationKind::AtomicTempThenRenameWrite,
+                idempotency_key: build_execution_stage_idempotency_key(Default::default()),
+                optional_fencing_token: Some(build_fencing_token(Default::default())),
+            }
+        }),
+        optional_member_identifier: overrides
+            .optional_member_identifier
+            .unwrap_or(Some(FilesystemIdentifier::Os)),
     }
 }
 
@@ -163,6 +203,28 @@ pub fn build_filesystem_stage_error_context(
         },
     ))
     .expect("built FilesystemStageErrorContextConstructorParams satisfy stage-context invariants")
+}
+
+/// Optional field overrides for [`build_filesystem_stage_recovered_inputs_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct FilesystemStageRecoveredInputsParamsOverrides {
+    /// Optional replacement [`FilesystemNonEmptyStageRecovery`].
+    pub recovery: Option<FilesystemNonEmptyStageRecovery>,
+}
+
+/// Builds a valid [`FilesystemStageRecoveredInputsParams`] defaulting to one [`SingleUseWrapper`] for infallible [`FilesystemRecoveredInputs::from_stage_inputs`] construction.
+#[must_use]
+pub fn build_filesystem_stage_recovered_inputs_params(
+    overrides: FilesystemStageRecoveredInputsParamsOverrides,
+) -> FilesystemStageRecoveredInputsParams {
+    FilesystemStageRecoveredInputsParams {
+        recovery: overrides.recovery.unwrap_or_else(|| {
+            FilesystemNonEmptyStageRecovery::SingleUseWrapper {
+                single_use_wrapper: build_single_use_wrapper(Default::default()),
+                optional_custody_secret_payload: None,
+            }
+        }),
+    }
 }
 
 /// Optional field overrides for [`build_filesystem_recovered_inputs_constructor_params`].
@@ -277,6 +339,35 @@ fn default_cause_for_disposition(disposition: FilesystemDisposition) -> Filesyst
         | FilesystemDisposition::AmbiguousInFlightFailure => FilesystemErrorCause::MemberSource(
             Box::new(build_synthetic_filesystem_member_error(Default::default())),
         ),
+    }
+}
+
+/// Optional field overrides for [`build_filesystem_error_new_params`].
+#[derive(Debug, Default)]
+pub struct FilesystemErrorNewParamsOverrides {
+    /// Optional replacement [`FilesystemStageErrorContext`].
+    pub stage_context: Option<FilesystemStageErrorContext>,
+    /// Optional replacement [`FilesystemTypedFailure`].
+    pub failure: Option<FilesystemTypedFailure>,
+}
+
+/// Builds a valid [`FilesystemErrorNewParams`] for infallible [`FilesystemError::new`] construction.
+#[must_use]
+pub fn build_filesystem_error_new_params(
+    overrides: FilesystemErrorNewParamsOverrides,
+) -> FilesystemErrorNewParams {
+    FilesystemErrorNewParams {
+        stage_context: overrides.stage_context.unwrap_or_else(|| {
+            FilesystemStageErrorContext::new(build_filesystem_stage_error_context_new_params(
+                Default::default(),
+            ))
+        }),
+        failure: overrides
+            .failure
+            .unwrap_or(FilesystemTypedFailure::ReceiptFormRefusal {
+                expected_slot: FilesystemInputSlot::TargetPath,
+                optional_recovered_inputs: None,
+            }),
     }
 }
 

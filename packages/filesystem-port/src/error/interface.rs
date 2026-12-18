@@ -1,7 +1,7 @@
 //! Public refusal-detail, opaque member-source, stage-context, pre-custody input-recovery, family error, and construction-refusal types for [`super`].
 
 use boundary_wrappers::idempotency_primitives::{
-    FencingToken, SettlementOutcomeEnvelope, StageIdempotencyKey,
+    FencingToken, ObservedSettlementOutcome, StageIdempotencyKey,
 };
 use boundary_wrappers::secret_wrapper::SecretWrapper;
 use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
@@ -15,8 +15,17 @@ use crate::declaration::{
 pub use super::interface_identifiers::{
     FilesystemCauseKind, FilesystemCauseKindAdmissionReturn, FilesystemDisposition,
     FilesystemDispositionAdmissionReturn, FilesystemErrorDomain,
-    FilesystemErrorDomainAdmissionReturn, FilesystemRefusalKind,
-    FilesystemRefusalKindAdmissionReturn, MAX_RECOVERED_FILESYSTEM_SINGLE_USE_INPUTS,
+    FilesystemErrorDomainAdmissionReturn, FilesystemIdentityHolderScope,
+    FilesystemMutatingOperationKind, FilesystemNonAmbiguousDisposition,
+    FilesystemPostCustodyDisposition, FilesystemPreCustodyDisposition, FilesystemRefusalKind,
+    FilesystemRefusalKindAdmissionReturn, FilesystemUnindexedHolderScope,
+    MAX_RECOVERED_FILESYSTEM_SINGLE_USE_INPUTS,
+};
+pub use super::interface_infallible::{
+    FilesystemErrorNewParams, FilesystemNonEmptyStageRecovery, FilesystemPreCustodyRefusalDetail,
+    FilesystemSettledRefusalDetail, FilesystemStageErrorContextNewParams,
+    FilesystemStageOperationContext, FilesystemStageRecoveredInputsParams,
+    FilesystemStageScopeContext, FilesystemTypedFailure,
 };
 
 /// Internal generic two-arm return alias for closed-set boundary name and wire-code admissions.
@@ -36,10 +45,10 @@ pub enum FilesystemRefusalDetail {
         /// Unconstructed or unselected member identifier.
         identifier: FilesystemIdentifier,
     },
-    /// Replayed failure carrying a data-only [`SettlementOutcomeEnvelope`] with zero stored error objects, codes, or raw secrets.
+    /// Replayed settled failure carrying a narrowed data-only [`ObservedSettlementOutcome`] with zero stored error objects, codes, or raw secrets.
     ReplayedFailure {
-        /// Recorded additive-versioned settlement outcome envelope.
-        outcome: SettlementOutcomeEnvelope,
+        /// Narrowed lease-fenced settled-failure observation record.
+        outcome: ObservedSettlementOutcome,
     },
     /// Concurrent retry refusal while an in-flight lease grant remains active.
     LiveLeaseConflict,
@@ -84,12 +93,12 @@ pub struct FilesystemStageErrorContextConstructorParams {
     pub optional_merkle_root: Option<MerkleRoot>,
 }
 
-/// Validated non-secret stage context attached to every [`FilesystemError`] (`SI-05`, `PR-04`).
+/// Validated non-secret stage context attached to every [`FilesystemError`] (`SI-05@v2`, `PR-04@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-STAGE-CONTEXT-VALID-AND-INSPECTORS, BRANCH-STAGE-CONTEXT-PLAINTEXT-CAS-REQUIRES-CT-MERKLE-512
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-STAGE-CONTEXT-VALID-AND-INSPECTORS, BRANCH-STAGE-CONTEXT-PLAINTEXT-CAS-REQUIRES-CT-MERKLE-512
 /// // Contract: FilesystemStageErrorContext::try_new admits CtMerkle512_4kV1 roots on PlaintextCasStore while refusing Blake3Bao1k roots on PlaintextCasStore.
 /// // Arrange: one CtMerkle512_4kV1 MerkleRoot and one Blake3Bao1k MerkleRoot targeting PlaintextCasStore.
 /// // Act: construct FilesystemStageErrorContext with CtMerkle512_4kV1 and attempt construction with Blake3Bao1k.
@@ -213,7 +222,7 @@ pub struct FilesystemRecoveredInputsConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, BRANCH-RECOVERED-INPUTS-VALID-INSPECT-AND-INTO-PARTS, BRANCH-RECOVERED-INPUTS-DEBUG-AND-DISPLAY-FORM-DESCRIPTOR-ONLY
+/// // Covers: SI-05@v2, BRANCH-RECOVERED-INPUTS-VALID-INSPECT-AND-INTO-PARTS, BRANCH-RECOVERED-INPUTS-DEBUG-AND-DISPLAY-FORM-DESCRIPTOR-ONLY
 /// // Contract: FilesystemRecoveredInputs::try_new retains unconsumed wrappers in move-only custody, renders form descriptors only in Debug and Display, and moves wrappers out intact via into_parts.
 /// // Arrange: construct one MemoryOnly SecretWrapper containing marker bytes "TOP_SECRET_PAYLOAD_1".
 /// // Act: wrap inside FilesystemRecoveredInputs::try_new, format Debug and Display, and extract via into_parts.
@@ -304,7 +313,7 @@ pub struct FilesystemErrorConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-ERROR-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-ERROR-RECOVERED-INPUTS-EXTRACT-AND-INTO-PARTS
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-ERROR-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-REFUSAL-DETAIL, BRANCH-ERROR-RECOVERED-INPUTS-EXTRACT-AND-INTO-PARTS
 /// // Contract: FilesystemError::try_new pairs ValueRefusal and ReceiptFormRefusal with pre-custody recovered inputs and into_parts splits out recovered inputs while preserving the outer error intact.
 /// // Arrange: validated ConfigurationStore stage context, ReceiptFormRefusal on AtomicWritePayload, and recovered PublicUnscoped SingleUseWrapper.
 /// // Act: construct FilesystemError via try_new, inspect refusal_detail and has_unconsumed_single_use_inputs, and decompose via into_parts.

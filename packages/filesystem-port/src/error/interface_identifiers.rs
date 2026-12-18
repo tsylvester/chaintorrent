@@ -1,4 +1,4 @@
-//! Public single-use recovery capacity constant and closed error domain, disposition, cause-kind, and refusal-kind identifiers for [`super`].
+//! Public single-use recovery capacity constant, closed wire-coded error identifiers, and narrowed holder-scope, mutating-operation, and failure-disposition closed subsets for [`super`].
 
 use crate::declaration::MAX_DECLARED_SINGLE_USE_FORMS;
 
@@ -24,12 +24,12 @@ pub enum FilesystemErrorDomain {
 pub type FilesystemErrorDomainAdmissionReturn =
     Result<FilesystemErrorDomain, FilesystemErrorConstructionReason>;
 
-/// Concrete-independent failure disposition classifying whether an irreversible filesystem mutation occurred or entered durable store custody (`SI-05`, `PR-04`).
+/// Concrete-independent failure disposition classifying whether an irreversible filesystem mutation occurred or entered durable store custody (`SI-05@v2`, `PR-04@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, PR-04, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-ALLOWED, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-DISALLOWED
+/// // Covers: SI-05@v2, PR-04@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-ALLOWED, BRANCH-DISPOSITION-PRE-CUSTODY-RECOVERY-DISALLOWED
 /// // Contract: FilesystemDisposition round-trips canonical snake-case names and nonzero wire codes and admits pre-custody recovery only on ValueRefusal and PreEffectFailure.
 /// // Arrange: ValueRefusal and AmbiguousInFlightFailure variants.
 /// // Act: inspect name, wire_code, try_from_name, try_from_wire_code, and admits_pre_custody_recovery across all four closed variants.
@@ -91,7 +91,7 @@ pub type FilesystemCauseKindAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-05, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-RECEIPT-FORM, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-PRE-EFFECT-ONLY, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-SETTLED-REPLAY-OR-CLAIM, BRANCH-REFUSAL-KIND-RECOVERED-INPUTS-ELIGIBILITY
+/// // Covers: SI-05@v2, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-RECEIPT-FORM, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-PRE-EFFECT-ONLY, BRANCH-REFUSAL-KIND-ADMITS-DISPOSITION-SETTLED-REPLAY-OR-CLAIM, BRANCH-REFUSAL-KIND-RECOVERED-INPUTS-ELIGIBILITY
 /// // Contract: FilesystemRefusalKind enforces disposition compatibility and pre-custody recovered-input eligibility across all six refusal kinds.
 /// // Arrange: ReceiptFormRefusal, LiveLeaseConflict, and ReplayedFailure variants.
 /// // Act: evaluate admits_disposition and admits_recovered_inputs across ValueRefusal, PreEffectFailure, SettledPostEffectFailure, and AmbiguousInFlightFailure.
@@ -141,3 +141,110 @@ pub enum FilesystemRefusalKind {
 /// Two-arm boundary admission return type for [`FilesystemRefusalKind`].
 pub type FilesystemRefusalKindAdmissionReturn =
     Result<FilesystemRefusalKind, FilesystemErrorConstructionReason>;
+
+/// Closed narrowed holder-scope subset confining [`protocol_products::deployment_identity::PrincipalId`] identity-partitioned stage error context (`SI-05@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-05@v2, BRANCH-NARROWED-SUBSET-SPELLING-AND-WIDENING, BRANCH-CLOSED-SET-ORDER@v2
+/// // Contract: FilesystemIdentityHolderScope orders strictly in ascending widened FilesystemHolderScope order and preserves canonical snake-case spellings across into_holder_scope.
+/// // Arrange: FilesystemIdentityHolderScope::ALL slice.
+/// // Act: inspect ALL ordering, name(), and into_holder_scope() across all three closed variants.
+/// // Assert: ALL is strictly ascending, widened scopes ascend strictly, and every name() matches its widened FilesystemHolderScope::name().
+/// use filesystem_port::declaration::FilesystemHolderScope;
+/// use filesystem_port::error::FilesystemIdentityHolderScope;
+///
+/// // Arrange
+/// let all = FilesystemIdentityHolderScope::ALL;
+///
+/// // Act
+/// let widened = [
+///     all[0].into_holder_scope(),
+///     all[1].into_holder_scope(),
+///     all[2].into_holder_scope(),
+/// ];
+///
+/// // Assert
+/// assert!(all[0] < all[1] && all[1] < all[2]);
+/// assert_eq!(
+///     widened,
+///     [
+///         FilesystemHolderScope::ConfigurationStore,
+///         FilesystemHolderScope::JobAndIdempotencyStore,
+///         FilesystemHolderScope::CustodyKeyringStore,
+///     ]
+/// );
+/// assert!(widened[0] < widened[1] && widened[1] < widened[2]);
+/// for scope in all {
+///     assert_eq!(scope.name(), scope.into_holder_scope().name());
+/// }
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FilesystemIdentityHolderScope {
+    /// Widens to [`crate::declaration::FilesystemHolderScope::ConfigurationStore`] (`"configuration_store"`).
+    Configuration,
+    /// Widens to [`crate::declaration::FilesystemHolderScope::JobAndIdempotencyStore`] (`"job_and_idempotency_store"`).
+    JobAndIdempotency,
+    /// Widens to [`crate::declaration::FilesystemHolderScope::CustodyKeyringStore`] (`"custody_keyring_store"`).
+    CustodyKeyring,
+}
+
+/// Closed narrowed holder-scope subset enumerating non-identity-partitioned and non-content-addressed filesystem scopes (`SI-05@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FilesystemUnindexedHolderScope {
+    /// Widens to [`crate::declaration::FilesystemHolderScope::IpcEndpointDirectory`] (`"ipc_endpoint_directory"`).
+    IpcEndpointDirectory,
+    /// Widens to [`crate::declaration::FilesystemHolderScope::LogsAndMetricsStore`] (`"logs_and_metrics_store"`).
+    LogsAndMetricsStore,
+    /// Widens to [`crate::declaration::FilesystemHolderScope::TemporaryDirectory`] (`"temporary_directory"`).
+    TemporaryDirectory,
+    /// Widens to [`crate::declaration::FilesystemHolderScope::ServiceLifecycleStore`] (`"service_lifecycle_store"`).
+    ServiceLifecycleStore,
+    /// Widens to [`crate::declaration::FilesystemHolderScope::PackageManagerConfigScope`] (`"package_manager_config_scope"`).
+    PackageManagerConfigScope,
+}
+
+/// Closed narrowed operation subset enumerating the five irreversible mutating [`crate::declaration::FilesystemOperationKind`] variants (`PR-04@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FilesystemMutatingOperationKind {
+    /// Widens to [`crate::declaration::FilesystemOperationKind::EnsureScopedDirectory`] (`"ensure_scoped_directory"`).
+    EnsureScopedDirectory,
+    /// Widens to [`crate::declaration::FilesystemOperationKind::AtomicTempThenRenameWrite`] (`"atomic_temp_then_rename_write"`).
+    AtomicTempThenRenameWrite,
+    /// Widens to [`crate::declaration::FilesystemOperationKind::FinalizeProvisionalWrite`] (`"finalize_provisional_write"`).
+    FinalizeProvisionalWrite,
+    /// Widens to [`crate::declaration::FilesystemOperationKind::CompensateProvisionalWrite`] (`"compensate_provisional_write"`).
+    CompensateProvisionalWrite,
+    /// Widens to [`crate::declaration::FilesystemOperationKind::RemoveScopedEntry`] (`"remove_scoped_entry"`).
+    RemoveScopedEntry,
+}
+
+/// Closed narrowed failure-disposition subset admitting pre-custody single-use input recovery (`SI-05@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FilesystemPreCustodyDisposition {
+    /// Widens to [`FilesystemDisposition::ValueRefusal`] (`"value_refusal"`).
+    ValueRefusal,
+    /// Widens to [`FilesystemDisposition::PreEffectFailure`] (`"pre_effect_failure"`).
+    PreEffectFailure,
+}
+
+/// Closed narrowed failure-disposition subset classifying post-custody settled or in-flight unsettled failures (`PR-04@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FilesystemPostCustodyDisposition {
+    /// Widens to [`FilesystemDisposition::SettledPostEffectFailure`] (`"settled_post_effect_failure"`).
+    SettledPostEffect,
+    /// Widens to [`FilesystemDisposition::AmbiguousInFlightFailure`] (`"ambiguous_in_flight_failure"`).
+    AmbiguousInFlight,
+}
+
+/// Closed narrowed failure-disposition subset excluding [`FilesystemDisposition::AmbiguousInFlightFailure`] for settled replay and claim-once refusals (`PR-04@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FilesystemNonAmbiguousDisposition {
+    /// Widens to [`FilesystemDisposition::ValueRefusal`] (`"value_refusal"`).
+    ValueRefusal,
+    /// Widens to [`FilesystemDisposition::PreEffectFailure`] (`"pre_effect_failure"`).
+    PreEffectFailure,
+    /// Widens to [`FilesystemDisposition::SettledPostEffectFailure`] (`"settled_post_effect_failure"`).
+    SettledPostEffectFailure,
+}

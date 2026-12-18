@@ -3,9 +3,10 @@
 use super::interface::{
     FilesystemCauseKind, FilesystemDisposition, FilesystemError, FilesystemErrorCause,
     FilesystemErrorConstructionError, FilesystemErrorConstructionReason,
-    FilesystemErrorConstructorParams, FilesystemErrorDecomposedParts, FilesystemErrorTryNewReturn,
-    FilesystemRecoveredInputs, FilesystemRefusalDetail, FilesystemRefusalKind,
-    FilesystemStageErrorContext, FilesystemUnconsumedInputs, OptionalFilesystemMemberErrorRef,
+    FilesystemErrorConstructorParams, FilesystemErrorDecomposedParts, FilesystemErrorNewParams,
+    FilesystemErrorTryNewReturn, FilesystemRecoveredInputs, FilesystemRefusalDetail,
+    FilesystemRefusalKind, FilesystemStageErrorContext, FilesystemTypedFailure,
+    FilesystemUnconsumedInputs, OptionalFilesystemMemberErrorRef,
 };
 
 fn unconsumed_from_optional_recovered(
@@ -18,6 +19,62 @@ fn unconsumed_from_optional_recovered(
 }
 
 impl FilesystemError {
+    /// Constructs a thread-safe [`FilesystemError`] infallibly from validated [`FilesystemStageErrorContext`] and closed [`FilesystemTypedFailure`] without runtime checks.
+    #[must_use]
+    pub fn new(params: FilesystemErrorNewParams) -> Self {
+        let (disposition, cause, optional_recovered_inputs) = match params.failure {
+            FilesystemTypedFailure::ReceiptFormRefusal {
+                expected_slot,
+                optional_recovered_inputs,
+            } => (
+                FilesystemDisposition::ValueRefusal,
+                FilesystemErrorCause::RefusalDetail(FilesystemRefusalDetail::ReceiptFormRefusal {
+                    expected_slot,
+                }),
+                optional_recovered_inputs,
+            ),
+            FilesystemTypedFailure::PreCustodyRefusal {
+                disposition,
+                detail,
+                optional_recovered_inputs,
+            } => (
+                disposition.into_disposition(),
+                FilesystemErrorCause::RefusalDetail(detail.into_refusal_detail()),
+                optional_recovered_inputs,
+            ),
+            FilesystemTypedFailure::SettledRefusal {
+                disposition,
+                detail,
+            } => (
+                disposition.into_disposition(),
+                FilesystemErrorCause::RefusalDetail(detail.into_refusal_detail()),
+                None,
+            ),
+            FilesystemTypedFailure::PreCustodyMember {
+                disposition,
+                source,
+                optional_recovered_inputs,
+            } => (
+                disposition.into_disposition(),
+                FilesystemErrorCause::MemberSource(source),
+                optional_recovered_inputs,
+            ),
+            FilesystemTypedFailure::PostCustodyMember {
+                disposition,
+                source,
+            } => (
+                disposition.into_disposition(),
+                FilesystemErrorCause::MemberSource(source),
+                None,
+            ),
+        };
+        Self {
+            disposition,
+            stage_context: params.stage_context,
+            cause,
+            optional_recovered_inputs,
+        }
+    }
     /// Validates refusal-versus-disposition compatibility and pre-custody input-recovery eligibility, preserving any supplied wrappers unconsumed inside [`FilesystemErrorConstructionError`] on refusal.
     pub fn try_new(params: FilesystemErrorConstructorParams) -> FilesystemErrorTryNewReturn {
         if let FilesystemErrorCause::RefusalDetail(ref detail) = params.cause {

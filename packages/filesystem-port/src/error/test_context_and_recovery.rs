@@ -6,25 +6,30 @@ use std::error::Error;
 
 use boundary_wrappers::idempotency_primitives::{
     FencingTokenConstructorParamsOverrides, IdempotencyScopeKind,
-    StageIdempotencyKeyConstructorParamsOverrides, build_fencing_token,
-    build_stage_idempotency_key,
+    StageIdempotencyKeyConstructorParamsOverrides, build_execution_stage_idempotency_key,
+    build_fencing_token, build_stage_idempotency_key,
 };
 use protocol_products::deployment_identity::{
-    EvmBytes20PrincipalView, PrincipalIdConstructorParamsOverrides, PrincipalIdFormDescriptor,
-    PrincipalIdView, build_principal_id,
+    EvmBytes20PrincipalViewOverrides, PrincipalIdConstructorParamsOverrides, PrincipalIdView,
+    build_evm_bytes20_principal_view, build_principal_id,
 };
 use protocol_products::merkle_commitment::{
-    CommitmentSchemeId, MerkleRootConstructorParamsOverrides, build_merkle_root,
+    CommitmentSchemeId, MerkleRootConstructorParamsOverrides, build_ct_merkle_512_root,
+    build_merkle_root,
 };
 
 use crate::declaration::{FilesystemHolderScope, FilesystemIdentifier, FilesystemOperationKind};
 
 use super::{
-    FilesystemStageErrorContext, FilesystemStageErrorContextConstructorParamsOverrides,
-    FilesystemStageErrorContextError, build_filesystem_stage_error_context_constructor_params,
+    FilesystemIdentityHolderScope, FilesystemMutatingOperationKind, FilesystemStageErrorContext,
+    FilesystemStageErrorContextConstructorParamsOverrides, FilesystemStageErrorContextError,
+    FilesystemStageErrorContextNewParamsOverrides, FilesystemStageOperationContext,
+    FilesystemStageScopeContext, FilesystemUnindexedHolderScope,
+    build_filesystem_stage_error_context_constructor_params,
+    build_filesystem_stage_error_context_new_params,
 };
 
-/// Covers: SI-05, BRANCH-STAGE-CONTEXT-SAGA-RUN-SCOPE-DISALLOWED
+/// Covers: SI-05@v2, BRANCH-STAGE-CONTEXT-SAGA-RUN-SCOPE-DISALLOWED
 /// Contract: FilesystemStageErrorContext::try_new refuses StageIdempotencyKey values carrying IdempotencyScopeKind::SagaRun.
 /// Arrange: stage error context constructor params overriding optional_idempotency_key with an IdempotencyScopeKind::SagaRun key.
 /// Act: invoke FilesystemStageErrorContext::try_new.
@@ -53,7 +58,7 @@ fn stage_error_context_refuses_saga_run_idempotency_key() {
     );
 } // stage_error_context_refuses_saga_run_idempotency_key
 
-/// Covers: SI-05, BRANCH-STAGE-CONTEXT-FENCING-TOKEN-WITHOUT-KEY
+/// Covers: SI-05@v2, BRANCH-STAGE-CONTEXT-FENCING-TOKEN-WITHOUT-KEY
 /// Contract: FilesystemStageErrorContext::try_new refuses an unanchored lease FencingToken when optional_idempotency_key is None.
 /// Arrange: stage error context constructor params with optional_idempotency_key set to None and optional_fencing_token set to Some(token).
 /// Act: invoke FilesystemStageErrorContext::try_new.
@@ -80,7 +85,7 @@ fn stage_error_context_refuses_fencing_token_without_idempotency_key() {
     );
 } // stage_error_context_refuses_fencing_token_without_idempotency_key
 
-/// Covers: SI-05, BRANCH-STAGE-CONTEXT-READ-ONLY-CARRIES-FENCING-TOKEN
+/// Covers: SI-05@v2, BRANCH-STAGE-CONTEXT-READ-ONLY-CARRIES-FENCING-TOKEN
 /// Contract: FilesystemStageErrorContext::try_new refuses a lease FencingToken on ReadCommittedEntry even when a valid non-SagaRun StageIdempotencyKey is present.
 /// Arrange: stage error context constructor params for ReadCommittedEntry with a valid StageExecution key and Some(FencingToken).
 /// Act: invoke FilesystemStageErrorContext::try_new.
@@ -107,7 +112,7 @@ fn stage_error_context_refuses_fencing_token_on_read_only_operation() {
     );
 } // stage_error_context_refuses_fencing_token_on_read_only_operation
 
-/// Covers: SI-05, BRANCH-STAGE-CONTEXT-PRINCIPAL-DISALLOWED-FOR-SCOPE
+/// Covers: SI-05@v2, BRANCH-STAGE-CONTEXT-PRINCIPAL-DISALLOWED-FOR-SCOPE
 /// Contract: FilesystemStageErrorContext::try_new refuses PrincipalId attachment on every holder scope outside {CustodyKeyringStore, ConfigurationStore, JobAndIdempotencyStore}.
 /// Arrange: valid PrincipalId and all seven non-identity-partitioned FilesystemHolderScope variants.
 /// Act: invoke FilesystemStageErrorContext::try_new for each non-identity-partitioned holder scope.
@@ -159,7 +164,7 @@ fn stage_error_context_refuses_principal_id_outside_identity_partitioned_scopes(
     }
 } // stage_error_context_refuses_principal_id_outside_identity_partitioned_scopes
 
-/// Covers: PR-04, BRANCH-STAGE-CONTEXT-MERKLE-ROOT-DISALLOWED-FOR-SCOPE
+/// Covers: PR-04@v2, BRANCH-STAGE-CONTEXT-MERKLE-ROOT-DISALLOWED-FOR-SCOPE
 /// Contract: FilesystemStageErrorContext::try_new refuses MerkleRoot attachment on every holder scope outside {PlaintextCasStore, CiphertextStore}.
 /// Arrange: valid CtMerkle512_4kV1 MerkleRoot and all eight non-content-addressed FilesystemHolderScope variants.
 /// Act: invoke FilesystemStageErrorContext::try_new for each non-content-addressed holder scope.
@@ -212,7 +217,7 @@ fn stage_error_context_refuses_merkle_root_outside_content_addressed_scopes() {
     }
 } // stage_error_context_refuses_merkle_root_outside_content_addressed_scopes
 
-/// Covers: PR-04, BRANCH-STAGE-CONTEXT-PLAINTEXT-CAS-REQUIRES-CT-MERKLE-512
+/// Covers: PR-04@v2, BRANCH-STAGE-CONTEXT-PLAINTEXT-CAS-REQUIRES-CT-MERKLE-512
 /// Contract: FilesystemStageErrorContext::try_new refuses Blake3Bao1k MerkleRoot values on PlaintextCasStore while enforcing CtMerkle512_4kV1.
 /// Arrange: Blake3Bao1k MerkleRoot targeting FilesystemHolderScope::PlaintextCasStore.
 /// Act: invoke FilesystemStageErrorContext::try_new.
@@ -246,7 +251,7 @@ fn stage_error_context_refuses_non_ct_merkle_512_root_on_plaintext_cas_store() {
     );
 } // stage_error_context_refuses_non_ct_merkle_512_root_on_plaintext_cas_store
 
-/// Covers: SI-05, PR-04, BRANCH-STAGE-CONTEXT-VALID-AND-INSPECTORS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-STAGE-CONTEXT-VALID-AND-INSPECTORS
 /// Contract: FilesystemStageErrorContext::try_new admits valid identity-partitioned and content-addressed stage contexts, exposes all seven field accessors, and formats secret-free Display text alongside FilesystemStageErrorContextError (with Error::source returning None).
 /// Arrange: valid CustodyKeyringStore context with PrincipalId, StageExecution key, and FencingToken, plus valid CiphertextStore context with Blake3Bao1k MerkleRoot, and all six FilesystemStageErrorContextError variants.
 /// Act: construct both contexts, inspect all seven accessors, format Display on both contexts and all six errors, and query Error::source on all six errors.
@@ -260,10 +265,12 @@ fn stage_error_context_admits_valid_scopes_and_formats_secret_free_diagnostics()
     });
     let token = build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(4) });
     let principal = build_principal_id(PrincipalIdConstructorParamsOverrides {
-        form_descriptor: Some(PrincipalIdFormDescriptor::EvmBytes20),
-        view: Some(PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
-            bytes: *b"RAW_PRINCIPAL_20BYTE",
-        })),
+        view: Some(PrincipalIdView::EvmBytes20(
+            build_evm_bytes20_principal_view(EvmBytes20PrincipalViewOverrides {
+                bytes: Some(*b"RAW_PRINCIPAL_20BYTE"),
+            }),
+        )),
+        ..Default::default()
     });
     let bao_root = build_merkle_root(MerkleRootConstructorParamsOverrides {
         scheme_id: Some(CommitmentSchemeId::Blake3Bao1k),
@@ -344,3 +351,134 @@ fn stage_error_context_admits_valid_scopes_and_formats_secret_free_diagnostics()
         assert!(variant.source().is_none());
     }
 } // stage_error_context_admits_valid_scopes_and_formats_secret_free_diagnostics
+
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-STAGE-CONTEXT-INFALLIBLE-NEW
+/// Contract: FilesystemStageErrorContext::new constructs validated stage error contexts infallibly across all four FilesystemStageScopeContext arms and all three FilesystemStageOperationContext arms, widening CtMerkle512Root and ExecutionStageIdempotencyKey identically to try_new.
+/// Arrange: IdentityPartitioned, PlaintextCas (with CtMerkle512Root), Ciphertext (with Blake3Bao1k MerkleRoot), and Unindexed scope arms paired across ReadCommittedEntry, UnkeyedMutation, and KeyedMutation operation arms.
+/// Act: construct four FilesystemStageErrorContext values via FilesystemStageErrorContext::new.
+/// Assert: every constructed FilesystemStageErrorContext equals its try_new counterpart with matching holder_scope, operation_kind, optional_member_identifier, optional_idempotency_key, optional_fencing_token, optional_principal_id, and optional_merkle_root.
+#[test]
+fn stage_error_context_infallible_new_constructs_every_scope_and_operation_combination() {
+    // Arrange
+    let principal = build_principal_id(Default::default());
+    let ct_root = build_ct_merkle_512_root(Default::default());
+    let bao_root = build_merkle_root(MerkleRootConstructorParamsOverrides {
+        scheme_id: Some(CommitmentSchemeId::Blake3Bao1k),
+        ..Default::default()
+    });
+    let exec_key = build_execution_stage_idempotency_key(Default::default());
+    let token = build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(7) });
+
+    let identity_params = build_filesystem_stage_error_context_new_params(
+        FilesystemStageErrorContextNewParamsOverrides {
+            scope: Some(FilesystemStageScopeContext::IdentityPartitioned {
+                holder_scope: FilesystemIdentityHolderScope::CustodyKeyring,
+                optional_principal_id: Some(principal.clone()),
+            }),
+            operation: Some(FilesystemStageOperationContext::KeyedMutation {
+                operation_kind: FilesystemMutatingOperationKind::AtomicTempThenRenameWrite,
+                idempotency_key: exec_key,
+                optional_fencing_token: Some(token),
+            }),
+            optional_member_identifier: Some(Some(FilesystemIdentifier::Os)),
+        },
+    );
+    let plaintext_cas_params = build_filesystem_stage_error_context_new_params(
+        FilesystemStageErrorContextNewParamsOverrides {
+            scope: Some(FilesystemStageScopeContext::PlaintextCas {
+                optional_merkle_root: Some(ct_root),
+            }),
+            operation: Some(FilesystemStageOperationContext::ReadCommittedEntry {
+                optional_idempotency_key: Some(exec_key),
+            }),
+            optional_member_identifier: Some(Some(FilesystemIdentifier::Os)),
+        },
+    );
+    let ciphertext_params = build_filesystem_stage_error_context_new_params(
+        FilesystemStageErrorContextNewParamsOverrides {
+            scope: Some(FilesystemStageScopeContext::Ciphertext {
+                optional_merkle_root: Some(bao_root),
+            }),
+            operation: Some(FilesystemStageOperationContext::UnkeyedMutation {
+                operation_kind: FilesystemMutatingOperationKind::RemoveScopedEntry,
+            }),
+            optional_member_identifier: Some(None),
+        },
+    );
+    let unindexed_params = build_filesystem_stage_error_context_new_params(
+        FilesystemStageErrorContextNewParamsOverrides {
+            scope: Some(FilesystemStageScopeContext::Unindexed {
+                holder_scope: FilesystemUnindexedHolderScope::PackageManagerConfigScope,
+            }),
+            operation: Some(FilesystemStageOperationContext::ReadCommittedEntry {
+                optional_idempotency_key: None,
+            }),
+            optional_member_identifier: Some(Some(FilesystemIdentifier::Os)),
+        },
+    );
+
+    // Act
+    let identity_ctx = FilesystemStageErrorContext::new(identity_params);
+    let plaintext_cas_ctx = FilesystemStageErrorContext::new(plaintext_cas_params);
+    let ciphertext_ctx = FilesystemStageErrorContext::new(ciphertext_params);
+    let unindexed_ctx = FilesystemStageErrorContext::new(unindexed_params);
+
+    // Assert
+    assert_eq!(
+        identity_ctx.holder_scope(),
+        FilesystemHolderScope::CustodyKeyringStore
+    );
+    assert_eq!(
+        identity_ctx.operation_kind(),
+        FilesystemOperationKind::AtomicTempThenRenameWrite
+    );
+    assert_eq!(
+        identity_ctx.optional_idempotency_key(),
+        Some(exec_key.into_stage_idempotency_key())
+    );
+    assert_eq!(identity_ctx.optional_fencing_token(), Some(token));
+    assert_eq!(identity_ctx.optional_principal_id(), Some(&principal));
+    assert_eq!(identity_ctx.optional_merkle_root(), None);
+
+    assert_eq!(
+        plaintext_cas_ctx.holder_scope(),
+        FilesystemHolderScope::PlaintextCasStore
+    );
+    assert_eq!(
+        plaintext_cas_ctx.operation_kind(),
+        FilesystemOperationKind::ReadCommittedEntry
+    );
+    assert_eq!(
+        plaintext_cas_ctx.optional_idempotency_key(),
+        Some(exec_key.into_stage_idempotency_key())
+    );
+    assert_eq!(plaintext_cas_ctx.optional_fencing_token(), None);
+    assert_eq!(
+        plaintext_cas_ctx.optional_merkle_root(),
+        Some(ct_root.into_merkle_root())
+    );
+
+    assert_eq!(
+        ciphertext_ctx.holder_scope(),
+        FilesystemHolderScope::CiphertextStore
+    );
+    assert_eq!(
+        ciphertext_ctx.operation_kind(),
+        FilesystemOperationKind::RemoveScopedEntry
+    );
+    assert_eq!(ciphertext_ctx.optional_member_identifier(), None);
+    assert_eq!(ciphertext_ctx.optional_idempotency_key(), None);
+    assert_eq!(ciphertext_ctx.optional_merkle_root(), Some(bao_root));
+
+    assert_eq!(
+        unindexed_ctx.holder_scope(),
+        FilesystemHolderScope::PackageManagerConfigScope
+    );
+    assert_eq!(
+        unindexed_ctx.operation_kind(),
+        FilesystemOperationKind::ReadCommittedEntry
+    );
+    assert_eq!(unindexed_ctx.optional_idempotency_key(), None);
+    assert_eq!(unindexed_ctx.optional_principal_id(), None);
+    assert_eq!(unindexed_ctx.optional_merkle_root(), None);
+} // stage_error_context_infallible_new_constructs_every_scope_and_operation_combination
