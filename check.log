@@ -1,8 +1,2 @@
-warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
-help: Check that the patched package version and available features are compatible
-      with the dependency requirements. If the patch has a different version from
-      what is locked in the Cargo.lock file, run `cargo update` to use the new
-      version. This may also occur with an optional dependency that is not enabled.
-    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-sig-decl\packages\signature-port)
-    Checking signature-port-fuzz v0.0.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-sig-decl\packages\signature-port\fuzz)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.55s
+    Checking envelope-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-envelope-port-call-v3\packages\envelope-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.07s
