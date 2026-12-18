@@ -1,1 +1,5 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.73s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-discovery-port\packages\discovery-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.54s
