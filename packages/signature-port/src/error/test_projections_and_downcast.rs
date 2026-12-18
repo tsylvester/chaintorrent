@@ -4,10 +4,9 @@ use std::error::Error;
 use std::fmt::{Display, Formatter};
 
 use boundary_wrappers::idempotency_primitives::{
-    IdempotencyScopeKind, ObservedServiceSettlementConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
-    StageIdempotencyKeyConstructorParamsOverrides, build_observed_service_settlement,
-    build_settlement_outcome_envelope, build_stage_idempotency_key,
+    IdempotencyScopeKind, ObservedSettlementOutcomeConstructorParamsOverrides,
+    StageIdempotencyKeyConstructorParamsOverrides, build_observed_settlement_outcome,
+    build_stage_idempotency_key,
 };
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
@@ -73,7 +72,7 @@ impl Display for MismatchedMemberError {
 
 impl Error for MismatchedMemberError {}
 
-/// Covers: CR-03, BRANCH-ERROR-METADATA-AND-RECOVERY-ACTION-PROJECTIONS
+/// Covers: CR-03@v2, BRANCH-ERROR-METADATA-AND-RECOVERY-ACTION-PROJECTIONS
 /// Contract: SignatureError projects exact disposition, member_identifier, operation, stage_idempotency_key, cause_kind, and exhaustive safe_recovery_action across every cause and disposition combination.
 /// Arrange: explicit StageIdempotencyKey plus SignatureError instances covering UnselectedIdentifier, LiveLeaseConflict, ReplayedFailure, AlreadyClaimedSingleUseOutput, and MemberSource/ReceiptFormRefusal/KeyPayloadMismatch across all four dispositions.
 /// Act: query metadata inspectors and safe_recovery_action() on each constructed error.
@@ -86,15 +85,9 @@ fn signature_error_projects_metadata_and_exhaustive_safe_recovery_actions() {
         issued_at_unix_millis: Some(1_700_123_456_000),
         ..StageIdempotencyKeyConstructorParamsOverrides::default()
     });
-    let observed_outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                build_observed_service_settlement(
-                    ObservedServiceSettlementConstructorParamsOverrides::default(),
-                ),
-            )),
-            ..SettlementOutcomeEnvelopeConstructorParamsOverrides::default()
-        });
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
     let unselected_err = build_signature_error(SignatureErrorConstructorParamsOverrides {
         disposition: Some(SignatureDisposition::PreEffectFailure),
         member_identifier: Some(SignatureIdentifier::P384),
@@ -236,7 +229,7 @@ fn signature_error_projects_metadata_and_exhaustive_safe_recovery_actions() {
     }
 } // signature_error_projects_metadata_and_exhaustive_safe_recovery_actions
 
-/// Covers: CR-03, BRANCH-CAUSE-MEMBER-SOURCE-AND-DOWNCAST-MATCH, BRANCH-CAUSE-MEMBER-SOURCE-DOWNCAST-MISMATCH, BRANCH-CAUSE-REFUSAL-DETAIL
+/// Covers: CR-03@v2, BRANCH-CAUSE-MEMBER-SOURCE-AND-DOWNCAST-MATCH, BRANCH-CAUSE-MEMBER-SOURCE-DOWNCAST-MISMATCH, BRANCH-CAUSE-REFUSAL-DETAIL
 /// Contract: SignatureError exposes MemberSource intact through cause(), member_source(), Error::source(), and downcast_member_source::<E>() (returning None on mismatched E), while RefusalDetail exposes Some(&detail) and None for member-source accessors.
 /// Arrange: one MemberSource SignatureError carrying TestMemberError (with nested NestedInnerPortError) and one RefusalDetail SignatureError carrying KeyPayloadMismatch.
 /// Act: inspect cause(), refusal_detail(), member_source(), Error::source(), and downcast_member_source for matching and non-matching error types across both instances.
@@ -301,7 +294,7 @@ fn signature_error_preserves_opaque_member_source_downcasting_and_refusal_detail
     assert_eq!(detail_err.downcast_member_source::<TestMemberError>(), None);
 } // signature_error_preserves_opaque_member_source_downcasting_and_refusal_detail_separation
 
-/// Covers: CR-03, BRANCH-SINGLE-USE-RECOVERY-PRESENT, BRANCH-SINGLE-USE-RECOVERY-ABSENT
+/// Covers: CR-03@v2, BRANCH-SINGLE-USE-RECOVERY-PRESENT, BRANCH-SINGLE-USE-RECOVERY-ABSENT
 /// Contract: SignatureError projects form and scheme descriptors for present SingleUseSigningMaterial, extracts it once via take_unconsumed_signing_material or into_unconsumed_signing_material, and reports absence when None or after extraction.
 /// Arrange: two pre-effect Sign SignatureError values carrying MlDsa87PqAnchorSeed SingleUseSigningMaterial and one Verify SignatureError carrying None.
 /// Act: inspect descriptors, extract once via take_unconsumed_signing_material (and again after extraction), and extract by value via into_unconsumed_signing_material on the second error and the absent error.

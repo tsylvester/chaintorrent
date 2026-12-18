@@ -1,11 +1,12 @@
-//! Closed failure-disposition, refusal-kind, cause-kind, recovery-action, and domain identifiers, refusal detail and opaque cause carriers, and thread-safe [`SignatureError`] types for [`super`].
+//! Closed failure-disposition, pre-effect disposition narrowing, refusal-kind, cause-kind, recovery-action, and domain identifiers, refusal detail, narrowed operation causes, and thread-safe [`SignatureError`] types for [`super`] (`CR-03@v2`).
 
 use std::error::Error;
 
-use boundary_wrappers::idempotency_primitives::{SettlementOutcomeEnvelope, StageIdempotencyKey};
+use boundary_wrappers::idempotency_primitives::{ObservedSettlementOutcome, StageIdempotencyKey};
 
 use crate::declaration::{
-    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind, SingleUseSigningMaterial,
+    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind, SignatureSignInputSlot,
+    SignatureVerifyInputSlot, SingleUseSigningMaterial,
 };
 
 pub(super) type InternalErrorAdmissionReturn<T> = Result<T, SignatureErrorValidationReason>;
@@ -29,17 +30,20 @@ pub enum SignatureErrorDomain {
 pub type SignatureErrorDomainAdmissionReturn =
     Result<SignatureErrorDomain, SignatureErrorValidationReason>;
 
-/// Concrete-independent family failure disposition across all `signature-port` members (`CR-03`).
+/// Concrete-independent family failure disposition across all `signature-port` members (`CR-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-U8-WIRE-CODE, BRANCH-ERROR-U8-WIRE-CODE-ADMIT-KNOWN, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
-/// // Contract: SignatureDisposition maps all four canonical family dispositions to snake-case spellings and nonzero wire codes 1..=4, admits them round-trip, and gates single-use recovery strictly to pre-effect dispositions.
+/// // Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-ERROR-IDENTIFIER-U8-WIRE-CODE, BRANCH-ERROR-U8-WIRE-CODE-ADMIT-KNOWN, BRANCH-DISPOSITION-ADMITS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY, BRANCH-DISPOSITION-NARROWING-AND-PROJECTIONS
+/// // Contract: SignatureDisposition maps all four canonical family dispositions to snake-case spellings and nonzero wire codes 1..=4, admits them round-trip, gates single-use recovery strictly to pre-effect dispositions, and narrows exhaustively into SignatureDispositionNarrowing.
 /// // Arrange: ValueRefusal and AmbiguousInFlightFailure variants.
-/// // Act: inspect name(), wire_code(), admits_single_use_recovery(), try_from_name(), and try_from_wire_code().
-/// // Assert: ValueRefusal admits single-use recovery at wire code 1, AmbiguousInFlightFailure forbids it at wire code 4, and boundary admissions round-trip.
-/// use signature_port::error::{SignatureDisposition, SignatureErrorValidationReason};
+/// // Act: inspect name(), wire_code(), admits_single_use_recovery(), into_narrowing(), try_from_name(), and try_from_wire_code().
+/// // Assert: ValueRefusal admits single-use recovery at wire code 1 and narrows to SignaturePreEffectDisposition::ValueRefusal, AmbiguousInFlightFailure forbids it at wire code 4 and narrows to ForbidsSingleUseRecovery, and boundary admissions round-trip.
+/// use signature_port::error::{
+///     SignatureDisposition, SignatureDispositionNarrowing, SignatureErrorValidationReason,
+///     SignaturePreEffectDisposition,
+/// };
 ///
 /// // Arrange
 /// let refusal = SignatureDisposition::ValueRefusal;
@@ -48,14 +52,31 @@ pub type SignatureErrorDomainAdmissionReturn =
 /// // Act
 /// let admitted_by_name = SignatureDisposition::try_from_name("value_refusal")?;
 /// let admitted_by_code = SignatureDisposition::try_from_wire_code(4_u8)?;
+/// let narrowed_refusal = refusal.into_narrowing();
+/// let narrowed_in_flight = in_flight.into_narrowing();
 ///
 /// // Assert
 /// assert_eq!(refusal.name(), "value_refusal");
 /// assert_eq!(refusal.wire_code(), 1_u8);
 /// assert!(refusal.admits_single_use_recovery());
+/// assert_eq!(
+///     narrowed_refusal,
+///     SignatureDispositionNarrowing::AdmittedForSingleUseRecovery(
+///         SignaturePreEffectDisposition::ValueRefusal
+///     )
+/// );
+/// assert_eq!(SignaturePreEffectDisposition::ValueRefusal.name(), "value_refusal");
+/// assert_eq!(
+///     SignaturePreEffectDisposition::ValueRefusal.into_disposition(),
+///     refusal
+/// );
 /// assert_eq!(in_flight.name(), "ambiguous_in_flight_failure");
 /// assert_eq!(in_flight.wire_code(), 4_u8);
 /// assert!(!in_flight.admits_single_use_recovery());
+/// assert_eq!(
+///     narrowed_in_flight,
+///     SignatureDispositionNarrowing::ForbidsSingleUseRecovery(in_flight)
+/// );
 /// assert_eq!(admitted_by_name, refusal);
 /// assert_eq!(admitted_by_code, in_flight);
 /// # Ok::<(), SignatureErrorValidationReason>(())
@@ -76,6 +97,24 @@ pub enum SignatureDisposition {
 pub type SignatureDispositionAdmissionReturn =
     Result<SignatureDisposition, SignatureErrorValidationReason>;
 
+/// Closed narrowed pre-effect failure disposition subset admitting single-use signing-material move recovery (`CR-03@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SignaturePreEffectDisposition {
+    /// Payload, verification, context, or receipt refusal with zero irreversible effect performed (`"value_refusal"`).
+    ValueRefusal,
+    /// Failure before any irreversible effect enters unsettled in-flight store custody (`"pre_effect_failure"`).
+    PreEffectFailure,
+}
+
+/// Consuming narrowing outcome returned by [`SignatureDisposition::into_narrowing`] (`CR-03@v2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SignatureDispositionNarrowing {
+    /// Pre-effect disposition eligible to return unconsumed [`SingleUseSigningMaterial`] by move.
+    AdmittedForSingleUseRecovery(SignaturePreEffectDisposition),
+    /// Post-effect or ambiguous in-flight disposition forbidding single-use recovery, returned unchanged.
+    ForbidsSingleUseRecovery(SignatureDisposition),
+}
+
 /// Closed family-level refusal classification when no live concrete member error exists (`CR-03`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SignatureRefusalKind {
@@ -83,7 +122,7 @@ pub enum SignatureRefusalKind {
     ReceiptFormRefusal,
     /// Requested [`SignatureIdentifier`] was absent from the constructed `signature-port` member table (`"unselected_identifier"`, `2_u8`).
     UnselectedIdentifier,
-    /// Retried stage replayed a settled data-only [`SettlementOutcomeEnvelope`] failure observation (`"replayed_failure"`, `3_u8`).
+    /// Retried stage replayed a settled data-only [`ObservedSettlementOutcome`] failure observation (`"replayed_failure"`, `3_u8`).
     ReplayedFailure,
     /// Unsettled in-flight lease contention prevented stage execution (`"live_lease_conflict"`, `4_u8`).
     LiveLeaseConflict,
@@ -129,7 +168,7 @@ pub enum SignatureSafeRecoveryAction {
 pub type SignatureSafeRecoveryActionAdmissionReturn =
     Result<SignatureSafeRecoveryAction, SignatureErrorValidationReason>;
 
-/// Closed family-level refusal detail carried when no live concrete member error exists (`CR-03`).
+/// Closed family-level refusal detail carried when no live concrete member error exists (`CR-03@v2`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SignatureRefusalDetail {
     /// Received product form descriptor was refused for `expected_slot`.
@@ -142,10 +181,10 @@ pub enum SignatureRefusalDetail {
         /// Closed member identifier absent from the constructed table.
         identifier: SignatureIdentifier,
     },
-    /// Retried stage replayed a settled data-only [`SettlementOutcomeEnvelope`] failure observation.
+    /// Retried stage replayed a settled data-only [`ObservedSettlementOutcome`] failure observation (`CR-03@v2`).
     ReplayedFailure {
-        /// Settled data-only outcome envelope carrying `ObservedSettlement`.
-        outcome: SettlementOutcomeEnvelope,
+        /// Narrowed settled data-only external-service failure observation.
+        outcome: ObservedSettlementOutcome,
     },
     /// Unsettled in-flight lease contention prevented stage execution.
     LiveLeaseConflict,
@@ -179,6 +218,113 @@ pub enum SignatureErrorCauseRef<'a> {
     RefusalDetail(&'a SignatureRefusalDetail),
 }
 
+/// Narrowed pre-effect `Sign` cause sum admitting optional [`SingleUseSigningMaterial`] recovery in [`SignatureError::new`] (`CR-03@v2`).
+#[derive(Debug)]
+pub enum SignatureRecoverableSignCause {
+    /// Concrete or adapter member error carried unchanged behind [`OpaqueSignatureMemberError`].
+    MemberSource(OpaqueSignatureMemberError),
+    /// Received product form descriptor was refused for a [`SignatureSignInputSlot`].
+    ReceiptFormRefusal {
+        /// Closed `Sign`-scoped input slot whose received form descriptor failed acceptance.
+        expected_slot: SignatureSignInputSlot,
+    },
+    /// Outer `member_identifier` was absent from the constructed `signature-port` member table.
+    UnselectedIdentifier,
+    /// Unsettled in-flight lease contention prevented stage execution.
+    LiveLeaseConflict,
+    /// Existing [`StageIdempotencyKey`] disagreed with the candidate [`boundary_wrappers::idempotency_primitives::InputFingerprint`].
+    KeyPayloadMismatch,
+}
+
+/// Narrowed `Sign` cause sum carrying zero single-use recovery in [`SignatureError::new`] (`CR-03@v2`).
+#[derive(Debug)]
+pub enum SignatureSignCause {
+    /// Concrete or adapter member error carried unchanged behind [`OpaqueSignatureMemberError`].
+    MemberSource(OpaqueSignatureMemberError),
+    /// Received product form descriptor was refused for a [`SignatureSignInputSlot`].
+    ReceiptFormRefusal {
+        /// Closed `Sign`-scoped input slot whose received form descriptor failed acceptance.
+        expected_slot: SignatureSignInputSlot,
+    },
+    /// Outer `member_identifier` was absent from the constructed `signature-port` member table.
+    UnselectedIdentifier,
+    /// Retried stage replayed a settled data-only [`ObservedSettlementOutcome`] failure observation.
+    ReplayedFailure {
+        /// Narrowed settled data-only external-service failure observation.
+        outcome: ObservedSettlementOutcome,
+    },
+    /// Unsettled in-flight lease contention prevented stage execution.
+    LiveLeaseConflict,
+    /// Existing [`StageIdempotencyKey`] disagreed with the candidate [`boundary_wrappers::idempotency_primitives::InputFingerprint`].
+    KeyPayloadMismatch,
+    /// Duplicate claim attempted on an already-delivered claim-once single-use output slot.
+    AlreadyClaimedSingleUseOutput,
+}
+
+/// Narrowed `Verify` cause sum scoping receipt refusals strictly to [`SignatureVerifyInputSlot`] in [`SignatureError::new`] (`CR-03@v2`).
+#[derive(Debug)]
+pub enum SignatureVerifyCause {
+    /// Concrete or adapter member error carried unchanged behind [`OpaqueSignatureMemberError`].
+    MemberSource(OpaqueSignatureMemberError),
+    /// Received product form descriptor was refused for a [`SignatureVerifyInputSlot`].
+    ReceiptFormRefusal {
+        /// Closed `Verify`-scoped input slot whose received form descriptor failed acceptance.
+        expected_slot: SignatureVerifyInputSlot,
+    },
+    /// Outer `member_identifier` was absent from the constructed `signature-port` member table.
+    UnselectedIdentifier,
+    /// Retried stage replayed a settled data-only [`ObservedSettlementOutcome`] failure observation.
+    ReplayedFailure {
+        /// Narrowed settled data-only external-service failure observation.
+        outcome: ObservedSettlementOutcome,
+    },
+    /// Unsettled in-flight lease contention prevented stage execution.
+    LiveLeaseConflict,
+    /// Existing [`StageIdempotencyKey`] disagreed with the candidate [`boundary_wrappers::idempotency_primitives::InputFingerprint`].
+    KeyPayloadMismatch,
+    /// Duplicate claim attempted on an already-delivered claim-once single-use output slot.
+    AlreadyClaimedSingleUseOutput,
+}
+
+/// Move-only operation, disposition, cause, and single-use recovery classification for [`SignatureError::new`] (`CR-03@v2`).
+#[derive(Debug)]
+pub enum SignatureErrorClassification {
+    /// Pre-effect `Sign` failure eligible to preserve unconsumed [`SingleUseSigningMaterial`] by move.
+    SignPreEffect {
+        /// Narrowed pre-effect failure disposition (`ValueRefusal` or `PreEffectFailure`).
+        disposition: SignaturePreEffectDisposition,
+        /// Narrowed pre-effect `Sign` cause excluding `ReplayedFailure` and `AlreadyClaimedSingleUseOutput`.
+        cause: SignatureRecoverableSignCause,
+        /// Optional unconsumed move-only signing material returned on pre-effect `Sign` refusals.
+        unconsumed_signing_material: Option<SingleUseSigningMaterial>,
+    },
+    /// `Sign` failure carrying no unconsumed single-use signing material.
+    SignWithoutRecovery {
+        /// Concrete-independent family failure disposition.
+        disposition: SignatureDisposition,
+        /// Narrowed `Sign` cause.
+        cause: SignatureSignCause,
+    },
+    /// `Verify` failure carrying no single-use signing material.
+    Verify {
+        /// Concrete-independent family failure disposition.
+        disposition: SignatureDisposition,
+        /// Narrowed `Verify` cause.
+        cause: SignatureVerifyCause,
+    },
+}
+
+/// Move-only infallible constructor parameters consumed by [`SignatureError::new`] (`CR-03@v2`).
+#[derive(Debug)]
+pub struct SignatureErrorParams {
+    /// Closed `signature-port` member identifier associated with the call.
+    pub member_identifier: SignatureIdentifier,
+    /// Optional stage or inner-call idempotency key context.
+    pub stage_idempotency_key: Option<StageIdempotencyKey>,
+    /// Valid-by-construction operation, disposition, cause, and single-use recovery classification.
+    pub classification: SignatureErrorClassification,
+}
+
 /// Constructor parameters consumed by [`SignatureError::try_new`] (`CR-03`).
 #[derive(Debug)]
 pub struct SignatureErrorConstructorParams {
@@ -199,12 +345,12 @@ pub struct SignatureErrorConstructorParams {
 /// Two-arm constructor return type for [`SignatureError::try_new`].
 pub type SignatureErrorTryNewReturn = Result<SignatureError, SignatureErrorBuildError>;
 
-/// Move-only, thread-safe `signature-port` family error carrying opaque member sources and pre-effect unconsumed single-use signing material (`CR-03`).
+/// Move-only, thread-safe `signature-port` family error carrying opaque member sources and pre-effect unconsumed single-use signing material (`CR-03@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03, BRANCH-TRY-NEW-VALID, BRANCH-ERROR-METADATA-AND-RECOVERY-ACTION-PROJECTIONS, BRANCH-CAUSE-REFUSAL-DETAIL, BRANCH-SINGLE-USE-RECOVERY-PRESENT, BRANCH-SINGLE-USE-RECOVERY-ABSENT, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
+/// // Covers: CR-03@v2, BRANCH-TRY-NEW-VALID@v2, BRANCH-ERROR-METADATA-AND-RECOVERY-ACTION-PROJECTIONS, BRANCH-CAUSE-REFUSAL-DETAIL, BRANCH-SINGLE-USE-RECOVERY-PRESENT, BRANCH-SINGLE-USE-RECOVERY-ABSENT, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE@v2
 /// // Contract: SignatureError::try_new admits a pre-effect Sign refusal carrying SingleUseSigningMaterial, exposes its RefusalDetail cause with no member source, renders only form descriptors in Display, and extracts unconsumed material once via take_unconsumed_signing_material.
 /// // Arrange: valid 32-byte MlDsa87IdentitySeed SingleUseSigningMaterial and a Sign ValueRefusal ReceiptFormRefusal on MessageTranscript.
 /// // Act: construct SignatureError via try_new, inspect metadata, cause projections, and Display text, and extract unconsumed signing material in place.
@@ -288,7 +434,7 @@ pub struct SignatureError {
     pub(super) unconsumed_signing_material: Option<SingleUseSigningMaterial>,
 }
 
-/// Closed boundary-admission and [`SignatureError::try_new`] invariant refusal reason (`CR-03`).
+/// Closed boundary-admission and [`SignatureError::try_new`] invariant refusal reason (`CR-03@v2`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SignatureErrorValidationReason {
     /// Boundary text matched no declared spelling in `domain`.
@@ -319,8 +465,6 @@ pub enum SignatureErrorValidationReason {
         /// Disallowed input slot named by `ReceiptFormRefusal`.
         expected_slot: SignatureInputSlot,
     },
-    /// [`SignatureRefusalDetail::ReplayedFailure`] carried `OutputProducts` instead of `ObservedSettlement`.
-    ReplayedFailureCarriesOutputProducts,
     /// `SignatureOperationKind::Verify` was supplied `Some(SingleUseSigningMaterial)`.
     VerifyOperationRejectsSigningMaterial,
     /// Post-effect or ambiguous in-flight `disposition` was supplied `Some(SingleUseSigningMaterial)`.

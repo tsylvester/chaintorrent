@@ -1,26 +1,25 @@
-//! Unit tests for [`super::SignatureError::try_new`] invariant refusals, move-preserving [`super::SignatureErrorBuildError`] recovery, and valid construction admissions.
+//! Unit tests for [`super::SignatureError::try_new`] invariant refusals, move-preserving [`super::SignatureErrorBuildError`] recovery, and valid construction admissions (`CR-03@v2`).
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
 use boundary_wrappers::idempotency_primitives::{
-    ObservedServiceSettlementConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
-    build_observed_service_settlement, build_settlement_outcome_envelope,
+    ObservedSettlementOutcomeConstructorParamsOverrides, build_observed_settlement_outcome,
 };
 
 use crate::declaration::{
-    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind,
-    SigningKeyConstructorParamsOverrides, SigningKeyFormDescriptor,
+    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind, SignatureSignInputSlot,
+    SignatureVerifyInputSlot, SigningKeyConstructorParamsOverrides, SigningKeyFormDescriptor,
     build_single_use_signing_material,
 };
 
 use super::{
-    SignatureCauseKind, SignatureDisposition, SignatureError, SignatureErrorBuildError,
-    SignatureErrorBuildErrorOverrides, SignatureErrorCause,
-    SignatureErrorConstructorParamsOverrides, SignatureErrorValidationReason,
-    SignatureRefusalDetail, SignatureRefusalKind, build_signature_error_build_error,
-    build_signature_error_constructor_params,
+    SignatureDisposition, SignatureError, SignatureErrorBuildErrorOverrides, SignatureErrorCause,
+    SignatureErrorClassification, SignatureErrorConstructorParamsOverrides,
+    SignatureErrorParamsOverrides, SignatureErrorValidationReason, SignaturePreEffectDisposition,
+    SignatureRecoverableSignCause, SignatureRefusalDetail, SignatureRefusalKind,
+    SignatureVerifyCause, build_signature_error_build_error,
+    build_signature_error_constructor_params, build_signature_error_params,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,7 +57,7 @@ impl Error for TestMemberError {
     }
 }
 
-/// Covers: CR-03, BRANCH-TRY-NEW-UNSELECTED-IDENTIFIER-MISMATCH
+/// Covers: CR-03@v2, BRANCH-TRY-NEW-UNSELECTED-IDENTIFIER-MISMATCH
 /// Contract: SignatureError::try_new refuses UnselectedIdentifier whose inner identifier disagrees with params.member_identifier and preserves unconsumed SingleUseSigningMaterial inside SignatureErrorBuildError.
 /// Arrange: Sign ValueRefusal params with outer MlDsa87, inner UnselectedIdentifier { Ed25519 }, and Some(MlDsa87PqAnchorSeed) SingleUseSigningMaterial.
 /// Act: invoke SignatureError::try_new and recover unconsumed signing material from the returned SignatureErrorBuildError.
@@ -115,7 +114,7 @@ fn try_new_refuses_unselected_identifier_mismatch_and_preserves_signing_material
     );
 } // try_new_refuses_unselected_identifier_mismatch_and_preserves_signing_material
 
-/// Covers: CR-03, BRANCH-TRY-NEW-SLOT-DISALLOWED-FOR-OPERATION
+/// Covers: CR-03@v2, BRANCH-TRY-NEW-SLOT-DISALLOWED-FOR-OPERATION@v2
 /// Contract: SignatureError::try_new refuses ReceiptFormRefusal naming VerifyingKey or DigitalSignature on Sign, or SigningKey on Verify, preserving any unconsumed SingleUseSigningMaterial.
 /// Arrange: three disallowed (operation, expected_slot) cases carrying SingleUseSigningMaterial.
 /// Act: invoke SignatureError::try_new on each disallowed slot case and recover unconsumed signing material.
@@ -188,51 +187,7 @@ fn try_new_refuses_disallowed_input_slots_for_sign_and_verify_operations() {
     }
 } // try_new_refuses_disallowed_input_slots_for_sign_and_verify_operations
 
-/// Covers: CR-03, BRANCH-TRY-NEW-REPLAYED-FAILURE-OUTPUT-PRODUCTS
-/// Contract: SignatureError::try_new refuses ReplayedFailure carrying SettlementOutcomePayload::OutputProducts and moves any supplied SingleUseSigningMaterial into SignatureErrorBuildError.
-/// Arrange: default SettlementOutcomeEnvelope (OutputProducts payload) inside ReplayedFailure with Some(SingleUseSigningMaterial).
-/// Act: invoke SignatureError::try_new and recover unconsumed signing material from the returned build error.
-/// Assert: try_new returns Err equal to the whole expected SignatureErrorBuildError with ReplayedFailureCarriesOutputProducts and preserves Some(expected_material).
-#[test]
-fn try_new_refuses_replayed_failure_carrying_output_products_envelope() {
-    // Arrange
-    let output_products_envelope = build_settlement_outcome_envelope(
-        SettlementOutcomeEnvelopeConstructorParamsOverrides::default(),
-    );
-    let params =
-        build_signature_error_constructor_params(SignatureErrorConstructorParamsOverrides {
-            cause: Some(SignatureErrorCause::RefusalDetail(
-                SignatureRefusalDetail::ReplayedFailure {
-                    outcome: output_products_envelope,
-                },
-            )),
-            unconsumed_signing_material: Some(Some(build_single_use_signing_material(
-                SigningKeyConstructorParamsOverrides::default(),
-            ))),
-            ..SignatureErrorConstructorParamsOverrides::default()
-        });
-    let expected_err = build_signature_error_build_error(SignatureErrorBuildErrorOverrides {
-        reason: Some(SignatureErrorValidationReason::ReplayedFailureCarriesOutputProducts),
-        unconsumed_signing_material: Some(Some(build_single_use_signing_material(
-            SigningKeyConstructorParamsOverrides::default(),
-        ))),
-    });
-    let expected_material =
-        build_single_use_signing_material(SigningKeyConstructorParamsOverrides::default());
-
-    // Act
-    let outcome = SignatureError::try_new(params);
-
-    // Assert
-    let build_err = outcome.expect_err("ReplayedFailure carrying OutputProducts must be refused");
-    assert_eq!(build_err, expected_err);
-    assert_eq!(
-        build_err.into_unconsumed_signing_material(),
-        Some(expected_material)
-    );
-} // try_new_refuses_replayed_failure_carrying_output_products_envelope
-
-/// Covers: CR-03, BRANCH-TRY-NEW-VERIFY-REJECTS-SIGNING-MATERIAL
+/// Covers: CR-03@v2, BRANCH-TRY-NEW-VERIFY-REJECTS-SIGNING-MATERIAL@v2
 /// Contract: SignatureError::try_new refuses Some(SingleUseSigningMaterial) on SignatureOperationKind::Verify and preserves the unconsumed SingleUseSigningMaterial inside SignatureErrorBuildError.
 /// Arrange: Verify ValueRefusal ReceiptFormRefusal { DigitalSignature } params carrying Some(Ed25519IdentitySeed) SingleUseSigningMaterial.
 /// Act: invoke SignatureError::try_new and recover unconsumed signing material from the returned build error.
@@ -283,7 +238,7 @@ fn try_new_refuses_single_use_signing_material_on_verify_operation() {
     );
 } // try_new_refuses_single_use_signing_material_on_verify_operation
 
-/// Covers: CR-03, BRANCH-TRY-NEW-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY
+/// Covers: CR-03@v2, BRANCH-TRY-NEW-DISPOSITION-FORBIDS-SINGLE-USE-RECOVERY@v2
 /// Contract: SignatureError::try_new refuses Some(SingleUseSigningMaterial) on Sign when disposition is SettledPostEffectFailure or AmbiguousInFlightFailure, preserving unconsumed material in SignatureErrorBuildError.
 /// Arrange: Sign constructor params for SettledPostEffectFailure and AmbiguousInFlightFailure each carrying Some(SingleUseSigningMaterial).
 /// Act: invoke SignatureError::try_new on both non-recoverable dispositions and recover unconsumed signing material.
@@ -341,23 +296,17 @@ fn try_new_refuses_single_use_signing_material_on_non_recoverable_dispositions()
     }
 } // try_new_refuses_single_use_signing_material_on_non_recoverable_dispositions
 
-/// Covers: CR-03, BRANCH-TRY-NEW-REFUSAL-KIND-FORBIDS-SINGLE-USE-RECOVERY
-/// Contract: SignatureError::try_new refuses Some(SingleUseSigningMaterial) on Sign pre-effect dispositions when cause is ReplayedFailure (carrying ObservedSettlement) or AlreadyClaimedSingleUseOutput.
-/// Arrange: Sign ValueRefusal with ObservedSettlement ReplayedFailure and Sign PreEffectFailure with AlreadyClaimedSingleUseOutput, both carrying Some(SingleUseSigningMaterial).
+/// Covers: CR-03@v2, BRANCH-TRY-NEW-REFUSAL-KIND-FORBIDS-SINGLE-USE-RECOVERY@v2
+/// Contract: SignatureError::try_new refuses Some(SingleUseSigningMaterial) on Sign pre-effect dispositions when cause is ReplayedFailure (carrying ObservedSettlementOutcome) or AlreadyClaimedSingleUseOutput.
+/// Arrange: Sign ValueRefusal with ObservedSettlementOutcome ReplayedFailure and Sign PreEffectFailure with AlreadyClaimedSingleUseOutput, both carrying Some(SingleUseSigningMaterial).
 /// Act: invoke SignatureError::try_new on both cases and extract unconsumed signing material from SignatureErrorBuildError.
 /// Assert: both calls return Err matching RefusalKindForbidsSingleUseRecovery for the exact refusal_kind and preserve Some(expected_material).
 #[test]
 fn try_new_refuses_single_use_signing_material_on_replayed_or_already_claimed_refusals() {
     // Arrange
-    let observed_outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                build_observed_service_settlement(
-                    ObservedServiceSettlementConstructorParamsOverrides::default(),
-                ),
-            )),
-            ..SettlementOutcomeEnvelopeConstructorParamsOverrides::default()
-        });
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
     let cases = [
         (
             "replayed_failure",
@@ -422,16 +371,16 @@ fn try_new_refuses_single_use_signing_material_on_replayed_or_already_claimed_re
     }
 } // try_new_refuses_single_use_signing_material_on_replayed_or_already_claimed_refusals
 
-/// Covers: CR-03, BRANCH-TRY-NEW-VALID
-/// Contract: SignatureError::try_new admits valid MemberSource and RefusalDetail parameters across allowed slots, matching UnselectedIdentifier, ObservedSettlement ReplayedFailure, and pre-effect Sign single-use recovery while enforcing Send + Sync + 'static.
-/// Arrange: valid Sign MemberSource with Some(SingleUseSigningMaterial) and valid Verify ObservedSettlement ReplayedFailure with None.
-/// Act: invoke SignatureError::try_new on both parameter sets and check thread-safety bounds.
-/// Assert: both calls return Ok(SignatureError) preserving disposition, member_identifier, operation, cause_kind, and single-use recovery presence.
+/// Covers: CR-03@v2, BRANCH-TRY-NEW-VALID@v2
+/// Contract: SignatureError::try_new admits valid MemberSource and RefusalDetail parameters across allowed Sign and Verify slots, matching UnselectedIdentifier, ObservedSettlementOutcome ReplayedFailure, and pre-effect Sign single-use recovery while enforcing Send + Sync + 'static.
+/// Arrange: valid Sign MemberSource with Some(SingleUseSigningMaterial) and nested NestedInnerPortError, valid Sign and Verify ReceiptFormRefusal cases across every allowed input slot, valid matching UnselectedIdentifier, and valid Verify ObservedSettlementOutcome ReplayedFailure with None.
+/// Act: check Send + Sync + 'static bounds, invoke SignatureError::try_new on each valid parameter set, and downcast the opaque member error and nested inner source.
+/// Assert: thread-safety bounds hold, every call returns Ok(SignatureError) equal to its whole expected SignatureError from SignatureError::new, MemberSource downcasts to exact TestMemberError and nested NestedInnerPortError, and into_unconsumed_signing_material recovers Some(expected_material) on Sign and None on Verify replay.
 #[test]
 fn try_new_admits_valid_member_source_and_refusal_detail_configurations() {
     fn assert_thread_safe<T: Send + Sync + 'static>() {}
     assert_thread_safe::<SignatureError>();
-    assert_thread_safe::<SignatureErrorBuildError>();
+    assert_thread_safe::<super::SignatureErrorBuildError>();
     assert_thread_safe::<SignatureErrorCause>();
     assert_thread_safe::<SignatureErrorValidationReason>();
 
@@ -455,15 +404,114 @@ fn try_new_admits_valid_member_source_and_refusal_detail_configurations() {
             ))),
             ..SignatureErrorConstructorParamsOverrides::default()
         });
-    let observed_outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                build_observed_service_settlement(
-                    ObservedServiceSettlementConstructorParamsOverrides::default(),
-                ),
-            )),
-            ..SettlementOutcomeEnvelopeConstructorParamsOverrides::default()
+    let expected_sign = SignatureError::new(build_signature_error_params(
+        SignatureErrorParamsOverrides {
+            member_identifier: Some(SignatureIdentifier::CompositeMlDsa87P384),
+            classification: Some(SignatureErrorClassification::SignPreEffect {
+                disposition: SignaturePreEffectDisposition::PreEffectFailure,
+                cause: SignatureRecoverableSignCause::MemberSource(Box::new(TestMemberError {
+                    context_tag: "hedged-entropy",
+                    inner_port: NestedInnerPortError { detail_code: 77 },
+                })),
+                unconsumed_signing_material: Some(build_single_use_signing_material(
+                    SigningKeyConstructorParamsOverrides {
+                        form_descriptor: Some(SigningKeyFormDescriptor::CompositeMlDsa87P384Seed),
+                        ..SigningKeyConstructorParamsOverrides::default()
+                    },
+                )),
+            }),
+            ..SignatureErrorParamsOverrides::default()
+        },
+    ));
+    let expected_sign_material =
+        build_single_use_signing_material(SigningKeyConstructorParamsOverrides {
+            form_descriptor: Some(SigningKeyFormDescriptor::CompositeMlDsa87P384Seed),
+            ..SigningKeyConstructorParamsOverrides::default()
         });
+    let sign_slot_cases = [
+        SignatureSignInputSlot::SigningKey,
+        SignatureSignInputSlot::MessageTranscript,
+    ]
+    .map(|slot| {
+        let params =
+            build_signature_error_constructor_params(SignatureErrorConstructorParamsOverrides {
+                operation: Some(SignatureOperationKind::Sign),
+                cause: Some(SignatureErrorCause::RefusalDetail(
+                    SignatureRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: slot.into_input_slot(),
+                    },
+                )),
+                ..SignatureErrorConstructorParamsOverrides::default()
+            });
+        let expected = SignatureError::new(build_signature_error_params(
+            SignatureErrorParamsOverrides {
+                classification: Some(SignatureErrorClassification::SignPreEffect {
+                    disposition: SignaturePreEffectDisposition::ValueRefusal,
+                    cause: SignatureRecoverableSignCause::ReceiptFormRefusal {
+                        expected_slot: slot,
+                    },
+                    unconsumed_signing_material: None,
+                }),
+                ..SignatureErrorParamsOverrides::default()
+            },
+        ));
+        (slot, params, expected)
+    });
+    let verify_slot_cases = [
+        SignatureVerifyInputSlot::VerifyingKey,
+        SignatureVerifyInputSlot::MessageTranscript,
+        SignatureVerifyInputSlot::DigitalSignature,
+    ]
+    .map(|slot| {
+        let params =
+            build_signature_error_constructor_params(SignatureErrorConstructorParamsOverrides {
+                operation: Some(SignatureOperationKind::Verify),
+                cause: Some(SignatureErrorCause::RefusalDetail(
+                    SignatureRefusalDetail::ReceiptFormRefusal {
+                        expected_slot: slot.into_input_slot(),
+                    },
+                )),
+                unconsumed_signing_material: Some(None),
+                ..SignatureErrorConstructorParamsOverrides::default()
+            });
+        let expected = SignatureError::new(build_signature_error_params(
+            SignatureErrorParamsOverrides {
+                classification: Some(SignatureErrorClassification::Verify {
+                    disposition: SignatureDisposition::ValueRefusal,
+                    cause: SignatureVerifyCause::ReceiptFormRefusal {
+                        expected_slot: slot,
+                    },
+                }),
+                ..SignatureErrorParamsOverrides::default()
+            },
+        ));
+        (slot, params, expected)
+    });
+    let unselected_params =
+        build_signature_error_constructor_params(SignatureErrorConstructorParamsOverrides {
+            member_identifier: Some(SignatureIdentifier::P384),
+            operation: Some(SignatureOperationKind::Verify),
+            cause: Some(SignatureErrorCause::RefusalDetail(
+                SignatureRefusalDetail::UnselectedIdentifier {
+                    identifier: SignatureIdentifier::P384,
+                },
+            )),
+            unconsumed_signing_material: Some(None),
+            ..SignatureErrorConstructorParamsOverrides::default()
+        });
+    let expected_unselected = SignatureError::new(build_signature_error_params(
+        SignatureErrorParamsOverrides {
+            member_identifier: Some(SignatureIdentifier::P384),
+            classification: Some(SignatureErrorClassification::Verify {
+                disposition: SignatureDisposition::ValueRefusal,
+                cause: SignatureVerifyCause::UnselectedIdentifier,
+            }),
+            ..SignatureErrorParamsOverrides::default()
+        },
+    ));
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
     let replay_params =
         build_signature_error_constructor_params(SignatureErrorConstructorParamsOverrides {
             disposition: Some(SignatureDisposition::SettledPostEffectFailure),
@@ -477,29 +525,68 @@ fn try_new_admits_valid_member_source_and_refusal_detail_configurations() {
             unconsumed_signing_material: Some(None),
             ..SignatureErrorConstructorParamsOverrides::default()
         });
+    let expected_replay = SignatureError::new(build_signature_error_params(
+        SignatureErrorParamsOverrides {
+            member_identifier: Some(SignatureIdentifier::Secp256k1),
+            classification: Some(SignatureErrorClassification::Verify {
+                disposition: SignatureDisposition::SettledPostEffectFailure,
+                cause: SignatureVerifyCause::ReplayedFailure {
+                    outcome: observed_outcome,
+                },
+            }),
+            ..SignatureErrorParamsOverrides::default()
+        },
+    ));
 
     // Act
     let sign_err = SignatureError::try_new(sign_params).expect("valid Sign MemberSource error");
+    let downcast_member = sign_err.downcast_member_source::<TestMemberError>();
+    let downcast_inner = downcast_member
+        .and_then(Error::source)
+        .and_then(<dyn Error + 'static>::downcast_ref::<NestedInnerPortError>);
+    let sign_slot_outcomes = sign_slot_cases.map(|(slot, params, expected)| {
+        (
+            slot.name(),
+            SignatureError::try_new(params).expect("allowed Sign input slot admitted"),
+            expected,
+        )
+    });
+    let verify_slot_outcomes = verify_slot_cases.map(|(slot, params, expected)| {
+        (
+            slot.name(),
+            SignatureError::try_new(params).expect("allowed Verify input slot admitted"),
+            expected,
+        )
+    });
+    let unselected_err =
+        SignatureError::try_new(unselected_params).expect("matching UnselectedIdentifier");
     let replay_err =
         SignatureError::try_new(replay_params).expect("valid Verify ObservedSettlement replay");
 
     // Assert
     assert_eq!(
-        sign_err.disposition(),
-        SignatureDisposition::PreEffectFailure
-    );
-    assert_eq!(
-        sign_err.member_identifier(),
-        SignatureIdentifier::CompositeMlDsa87P384
-    );
-    assert_eq!(sign_err.operation(), SignatureOperationKind::Sign);
-    assert_eq!(sign_err.cause_kind(), SignatureCauseKind::MemberSource);
-    assert!(sign_err.has_unconsumed_signing_material());
-    assert_eq!(
-        replay_err.refusal_detail(),
-        Some(&SignatureRefusalDetail::ReplayedFailure {
-            outcome: observed_outcome,
+        downcast_member,
+        Some(&TestMemberError {
+            context_tag: "hedged-entropy",
+            inner_port: NestedInnerPortError { detail_code: 77 },
         })
     );
-    assert!(!replay_err.has_unconsumed_signing_material());
+    assert_eq!(
+        downcast_inner,
+        Some(&NestedInnerPortError { detail_code: 77 })
+    );
+    assert_eq!(sign_err, expected_sign);
+    assert_eq!(
+        sign_err.into_unconsumed_signing_material(),
+        Some(expected_sign_material)
+    );
+    for (label, actual, expected) in sign_slot_outcomes {
+        assert_eq!(actual, expected, "{label}");
+    }
+    for (label, actual, expected) in verify_slot_outcomes {
+        assert_eq!(actual, expected, "{label}");
+    }
+    assert_eq!(unselected_err, expected_unselected);
+    assert_eq!(replay_err, expected_replay);
+    assert_eq!(replay_err.into_unconsumed_signing_material(), None);
 } // try_new_admits_valid_member_source_and_refusal_detail_configurations

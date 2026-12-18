@@ -1,4 +1,4 @@
-//! Reusable `test-support` builders for [`super`] error constructor parameters, family errors, and move-preserving build errors.
+//! Reusable `test-support` builders for [`super`] infallible and boundary error constructor parameters, family errors, and move-preserving build errors (`CR-03@v2`).
 
 #![allow(clippy::expect_used)]
 
@@ -7,15 +7,54 @@ use boundary_wrappers::idempotency_primitives::{
 };
 
 use crate::declaration::{
-    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind,
+    SignatureIdentifier, SignatureInputSlot, SignatureOperationKind, SignatureSignInputSlot,
     SigningKeyConstructorParamsOverrides, SingleUseSigningMaterial,
     build_single_use_signing_material,
 };
 
 use super::interface::{
     SignatureDisposition, SignatureError, SignatureErrorBuildError, SignatureErrorCause,
-    SignatureErrorConstructorParams, SignatureErrorValidationReason, SignatureRefusalDetail,
+    SignatureErrorClassification, SignatureErrorConstructorParams, SignatureErrorParams,
+    SignatureErrorValidationReason, SignaturePreEffectDisposition, SignatureRecoverableSignCause,
+    SignatureRefusalDetail,
 };
+
+/// Optional field overrides for [`build_signature_error_params`].
+#[derive(Debug, Default)]
+pub struct SignatureErrorParamsOverrides {
+    /// Optional replacement [`SignatureIdentifier`].
+    pub member_identifier: Option<SignatureIdentifier>,
+    /// Optional replacement `Option<StageIdempotencyKey>` (outer `Some` overrides presence).
+    pub stage_idempotency_key: Option<Option<StageIdempotencyKey>>,
+    /// Optional replacement [`SignatureErrorClassification`].
+    pub classification: Option<SignatureErrorClassification>,
+}
+
+/// Builds valid typed [`SignatureErrorParams`] for [`SignatureError::new`] with overridable defaults.
+#[must_use]
+pub fn build_signature_error_params(
+    overrides: SignatureErrorParamsOverrides,
+) -> SignatureErrorParams {
+    SignatureErrorParams {
+        member_identifier: overrides
+            .member_identifier
+            .unwrap_or(SignatureIdentifier::MlDsa87),
+        stage_idempotency_key: overrides.stage_idempotency_key.unwrap_or_else(|| {
+            Some(build_stage_idempotency_key(
+                StageIdempotencyKeyConstructorParamsOverrides::default(),
+            ))
+        }),
+        classification: overrides.classification.unwrap_or(
+            SignatureErrorClassification::SignPreEffect {
+                disposition: SignaturePreEffectDisposition::ValueRefusal,
+                cause: SignatureRecoverableSignCause::ReceiptFormRefusal {
+                    expected_slot: SignatureSignInputSlot::MessageTranscript,
+                },
+                unconsumed_signing_material: None,
+            },
+        ),
+    }
+}
 
 /// Optional field overrides for [`build_signature_error_constructor_params`] and [`build_signature_error`].
 #[derive(Debug, Default)]

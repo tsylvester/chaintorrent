@@ -5,7 +5,7 @@ use super::{
     SignatureRefusalKind, SignatureSafeRecoveryAction,
 };
 
-/// Covers: CR-03, BRANCH-ERROR-IDENTIFIER-SPELLING
+/// Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-SPELLING
 /// Contract: every closed variant across SignatureErrorDomain, SignatureDisposition, SignatureRefusalKind, SignatureCauseKind, and SignatureSafeRecoveryAction maps via name(self) to its distinct canonical lowercase snake-case spelling.
 /// Arrange: ALL slices of all five closed error-identifier enums.
 /// Act: project (variant, variant.name()) across each enum's ALL slice.
@@ -118,7 +118,7 @@ fn error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spelling
     );
 } // error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spellings
 
-/// Covers: CR-03, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> admit every declared snake-case spelling across all five closed error-identifier enums into its exact owning variant.
 /// Arrange: independent spelling-to-variant tables for all five closed error-identifier enums.
 /// Act: evaluate try_from_name and TryFrom::try_from on each known spelling.
@@ -266,7 +266,7 @@ fn error_identifiers_admit_every_declared_name_via_try_from_name_and_try_from_st
     }
 } // error_identifiers_admit_every_declared_name_via_try_from_name_and_try_from_str
 
-/// Covers: CR-03, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> fail closed with UnknownIdentifierName naming the target SignatureErrorDomain and exact unrecognized text when boundary text matches no member in ALL.
 /// Arrange: unknown, empty, uppercase, and whitespace-padded strings across all five closed error-identifier domains.
 /// Act: evaluate try_from_name and TryFrom::try_from on each unrecognized spelling.
@@ -325,7 +325,7 @@ fn error_identifiers_refuse_unrecognized_names_under_each_owning_domain() {
     );
 } // error_identifiers_refuse_unrecognized_names_under_each_owning_domain
 
-/// Covers: CR-03, BRANCH-ERROR-IDENTIFIER-U8-WIRE-CODE
+/// Covers: CR-03@v2, BRANCH-ERROR-IDENTIFIER-U8-WIRE-CODE
 /// Contract: every closed variant across all five error-identifier enums maps via wire_code(self) to its distinct nonzero u8 code 1..=N with 0_u8 reserved.
 /// Arrange: ALL slices of SignatureErrorDomain, SignatureDisposition, SignatureRefusalKind, SignatureCauseKind, and SignatureSafeRecoveryAction.
 /// Act: project wire_code() over each enum's ALL slice.
@@ -354,7 +354,7 @@ fn error_identifiers_map_every_variant_to_distinct_nonzero_u8_wire_codes() {
     assert_eq!(recovery_codes, [1_u8, 2_u8, 3_u8, 4_u8, 5_u8]);
 } // error_identifiers_map_every_variant_to_distinct_nonzero_u8_wire_codes
 
-/// Covers: CR-03, BRANCH-ERROR-U8-WIRE-CODE-ADMIT-KNOWN
+/// Covers: CR-03@v2, BRANCH-ERROR-U8-WIRE-CODE-ADMIT-KNOWN
 /// Contract: try_from_wire_code and TryFrom<u8> admit every declared nonzero u8 wire code across all five error-identifier enums into its exact owning variant.
 /// Arrange: independent (wire_code, expected_variant) tables for all five error-identifier enums.
 /// Act: evaluate try_from_wire_code and TryFrom::try_from on each declared u8 wire code.
@@ -470,7 +470,7 @@ fn error_identifiers_admit_every_declared_u8_wire_code_via_try_from_wire_code_an
     }
 } // error_identifiers_admit_every_declared_u8_wire_code_via_try_from_wire_code_and_try_from_u8
 
-/// Covers: CR-03, BRANCH-ERROR-U8-WIRE-CODE-REFUSE-UNKNOWN
+/// Covers: CR-03@v2, BRANCH-ERROR-U8-WIRE-CODE-REFUSE-UNKNOWN
 /// Contract: try_from_wire_code and TryFrom<u8> fail closed with UnknownU8WireCode naming the target SignatureErrorDomain and rejected u8 code on reserved 0_u8 and out-of-range codes.
 /// Arrange: reserved 0_u8 and upper out-of-range u8 codes for all five error-identifier domains.
 /// Act: evaluate try_from_wire_code and TryFrom::try_from on each invalid code.

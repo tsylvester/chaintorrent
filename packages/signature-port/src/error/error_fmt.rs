@@ -1,4 +1,4 @@
-//! Outer equality, secret-free `Debug` and `Display` formatting, `std::error::Error` chaining, and move-preserving [`SignatureErrorBuildError`] implementations for [`super`] (`CR-03`).
+//! Outer equality, secret-free `Debug` and `Display` formatting, `std::error::Error` chaining, and move-preserving [`SignatureErrorBuildError`] implementations for [`super`] (`CR-03@v2`).
 
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
@@ -9,7 +9,7 @@ use crate::declaration::{
 
 use super::interface::{
     SignatureError, SignatureErrorBuildError, SignatureErrorCause, SignatureErrorValidationReason,
-    SignatureRefusalDetail, SignatureRefusalKind,
+    SignatureRefusalDetail,
 };
 
 fn unconsumed_signing_material_eq(
@@ -94,7 +94,18 @@ impl Debug for SignatureError {
                     SignatureRefusalDetail::ReplayedFailure { outcome } => {
                         builder
                             .field("replayed_outcome_version", &outcome.record_version().name())
-                            .field("replayed_outcome_kind", &outcome.outcome_kind().name())
+                            .field(
+                                "replayed_fact_kind",
+                                &outcome.observation().fact_kind().name(),
+                            )
+                            .field(
+                                "replayed_fencing_token_sequence",
+                                &outcome.fencing_token().sequence(),
+                            )
+                            .field(
+                                "replayed_observed_at_unix_millis",
+                                &outcome.observation().observed_at_unix_millis(),
+                            )
                             .field(
                                 "replayed_settled_at_unix_millis",
                                 &outcome.settled_at_unix_millis(),
@@ -165,9 +176,11 @@ impl Display for SignatureError {
                     SignatureRefusalDetail::ReplayedFailure { outcome } => {
                         write!(
                             f,
-                            "{refusal_name} (version={}, kind={}, settled_at_unix_millis={})",
+                            "{refusal_name} (version={}, fact_kind={}, fencing_token={}, observed_at_unix_millis={}, settled_at_unix_millis={})",
                             outcome.record_version().name(),
-                            outcome.outcome_kind().name(),
+                            outcome.observation().fact_kind().name(),
+                            outcome.fencing_token().sequence(),
+                            outcome.observation().observed_at_unix_millis(),
                             outcome.settled_at_unix_millis(),
                         )?;
                     }
@@ -217,11 +230,6 @@ impl Display for SignatureErrorValidationReason {
                 "input slot {} is not consumed by operation {}",
                 expected_slot.name(),
                 operation.name()
-            ),
-            Self::ReplayedFailureCarriesOutputProducts => write!(
-                f,
-                "{} must carry ObservedSettlement rather than OutputProducts",
-                SignatureRefusalKind::ReplayedFailure.name()
             ),
             Self::VerifyOperationRejectsSigningMaterial => write!(
                 f,

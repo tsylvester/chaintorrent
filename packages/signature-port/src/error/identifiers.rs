@@ -1,11 +1,12 @@
-//! Implementations of closed `signature-port/error` identifiers, boundary admissions, single-use recovery disposition gating, and refusal/cause kind projections (`CR-03`).
+//! Implementations of closed `signature-port/error` identifiers, boundary admissions, single-use recovery disposition gating and narrowing, and refusal/cause kind projections (`CR-03@v2`).
 
 use super::interface::{
     InternalErrorAdmissionReturn, SignatureCauseKind, SignatureCauseKindAdmissionReturn,
-    SignatureDisposition, SignatureDispositionAdmissionReturn, SignatureErrorCause,
-    SignatureErrorDomain, SignatureErrorDomainAdmissionReturn, SignatureErrorValidationReason,
-    SignatureRefusalDetail, SignatureRefusalKind, SignatureRefusalKindAdmissionReturn,
-    SignatureSafeRecoveryAction, SignatureSafeRecoveryActionAdmissionReturn,
+    SignatureDisposition, SignatureDispositionAdmissionReturn, SignatureDispositionNarrowing,
+    SignatureErrorCause, SignatureErrorDomain, SignatureErrorDomainAdmissionReturn,
+    SignatureErrorValidationReason, SignaturePreEffectDisposition, SignatureRefusalDetail,
+    SignatureRefusalKind, SignatureRefusalKindAdmissionReturn, SignatureSafeRecoveryAction,
+    SignatureSafeRecoveryActionAdmissionReturn,
 };
 
 fn admit_by_name<T: Copy>(
@@ -165,9 +166,52 @@ impl SignatureDisposition {
             Self::SettledPostEffectFailure | Self::AmbiguousInFlightFailure => false,
         }
     }
+
+    /// Consumes `self` and partitions it exhaustively into [`SignatureDispositionNarrowing`] without re-checking (`CR-03@v2`).
+    #[must_use]
+    pub const fn into_narrowing(self) -> SignatureDispositionNarrowing {
+        match self {
+            Self::ValueRefusal => SignatureDispositionNarrowing::AdmittedForSingleUseRecovery(
+                SignaturePreEffectDisposition::ValueRefusal,
+            ),
+            Self::PreEffectFailure => SignatureDispositionNarrowing::AdmittedForSingleUseRecovery(
+                SignaturePreEffectDisposition::PreEffectFailure,
+            ),
+            Self::SettledPostEffectFailure => {
+                SignatureDispositionNarrowing::ForbidsSingleUseRecovery(
+                    Self::SettledPostEffectFailure,
+                )
+            }
+            Self::AmbiguousInFlightFailure => {
+                SignatureDispositionNarrowing::ForbidsSingleUseRecovery(
+                    Self::AmbiguousInFlightFailure,
+                )
+            }
+        }
+    }
 }
 
 impl_try_from_str_and_u8!(SignatureDisposition, SignatureDispositionAdmissionReturn);
+
+impl SignaturePreEffectDisposition {
+    /// Complete ordered array of both closed [`SignaturePreEffectDisposition`] variants (`CR-03@v2`).
+    pub const ALL: [Self; 2] = [Self::ValueRefusal, Self::PreEffectFailure];
+
+    /// Total canonical lowercase snake-case spelling for this narrowed pre-effect disposition (`CR-03@v2`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        self.into_disposition().name()
+    }
+
+    /// Total widening back into [`SignatureDisposition`] (`CR-03@v2`).
+    #[must_use]
+    pub const fn into_disposition(self) -> SignatureDisposition {
+        match self {
+            Self::ValueRefusal => SignatureDisposition::ValueRefusal,
+            Self::PreEffectFailure => SignatureDisposition::PreEffectFailure,
+        }
+    }
+}
 
 impl SignatureRefusalKind {
     /// Complete ordered array of all six closed [`SignatureRefusalKind`] variants.
@@ -335,7 +379,7 @@ impl_try_from_str_and_u8!(
 );
 
 impl SignatureRefusalDetail {
-    /// Projects the closed [`SignatureRefusalKind`] of `self` without cloning [`boundary_wrappers::idempotency_primitives::SettlementOutcomeEnvelope`].
+    /// Projects the closed [`SignatureRefusalKind`] of `self` without cloning [`boundary_wrappers::idempotency_primitives::ObservedSettlementOutcome`].
     #[must_use]
     pub const fn kind(&self) -> SignatureRefusalKind {
         match self {
