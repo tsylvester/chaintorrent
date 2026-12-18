@@ -29,7 +29,7 @@ use super::{
     build_filesystem_port_call_payload, build_filesystem_read_entry_params,
 };
 
-/// Covers: SI-05, BRANCH-PAYLOAD-CONTEXT-SAGA-RUN-SCOPE-REFUSED, BRANCH-PAYLOAD-CONTEXT-OPERATION-ENVELOPE-MISMATCH, BRANCH-PAYLOAD-CONTEXT-READ-ONLY-CARRIES-FENCING-TOKEN, BRANCH-PAYLOAD-CONTEXT-MUTATION-MISSING-FENCING-TOKEN, BRANCH-PAYLOAD-CONTEXT-VALID-READ-OR-MUTATION-STAGING-KEY
+/// Covers: SI-05@v2, BRANCH-PAYLOAD-CONTEXT-SAGA-RUN-SCOPE-REFUSED, BRANCH-PAYLOAD-CONTEXT-OPERATION-ENVELOPE-MISMATCH, BRANCH-PAYLOAD-CONTEXT-READ-ONLY-CARRIES-FENCING-TOKEN, BRANCH-PAYLOAD-CONTEXT-MUTATION-MISSING-FENCING-TOKEN, BRANCH-PAYLOAD-CONTEXT-VALID-READ-OR-MUTATION-STAGING-KEY
 /// Contract: FilesystemPortCallPayload::validate_execution_context refuses SagaRun keys, envelope operation mismatches, fencing tokens on ReadCommittedEntry, and missing fencing tokens on mutating stages, while returning Ok(None) on valid reads and Ok(Some(StagingTempKeyDescriptor)) on valid mutations and preserving single-use recovery.
 /// Arrange: payloads covering SagaRun key, mismatched operation, fenced read, unfenced mutation, valid unfenced read, and valid fenced mutation carrying a SingleUseWrapper.
 /// Act: evaluate validate_execution_context on all six payloads and extract recovered inputs from the fenced mutation payload.
@@ -147,7 +147,7 @@ fn payload_validates_execution_context_derives_staging_key_and_recovers_inputs()
     );
 } // payload_validates_execution_context_derives_staging_key_and_recovers_inputs
 
-/// Covers: SI-05, PR-04, BRANCH-READ-ENTRY-DIRECTORY-INVARIANTS-VIOLATION, BRANCH-READ-ENTRY-REGULAR-FILE-PERMISSION-OR-LENGTH-MISMATCH, BRANCH-READ-ENTRY-VALID
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-READ-ENTRY-DIRECTORY-INVARIANTS-VIOLATION, BRANCH-READ-ENTRY-REGULAR-FILE-PERMISSION-OR-LENGTH-MISMATCH, BRANCH-READ-ENTRY-VALID
 /// Contract: FilesystemReadEntry::try_new enforces directory permission/zero-byte/metadata-only/no-Merkle-root rules and regular-file non-directory-permission, content-presence, byte-ceiling, byte-length-agreement, and non-MemoryOnly secret custody invariants.
 /// Arrange: four malformed Directory entries, five malformed RegularFile entries, and valid Directory, public RegularFile, and CustodyProtectedSecret RegularFile entries.
 /// Act: evaluate FilesystemReadEntry::try_new across all invalid and valid parameter combinations.

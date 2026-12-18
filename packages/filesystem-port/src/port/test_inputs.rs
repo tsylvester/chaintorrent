@@ -27,7 +27,7 @@ use super::{
     build_filesystem_write_payload_params,
 };
 
-/// Covers: PR-04, BRANCH-WRITE-PAYLOAD-EXCEEDS-ABSOLUTE-MAX-BYTES
+/// Covers: PR-04@v2, BRANCH-WRITE-PAYLOAD-EXCEEDS-ABSOLUTE-MAX-BYTES
 /// Contract: FilesystemWritePayload::try_new rejects PublicOrAtRestCiphertext slices exceeding MAX_ATOMIC_WRITE_PAYLOAD_BYTES (268_435_456) with WritePayloadExceedsAbsoluteMaximum.
 /// Arrange: AtomicWriteFormDescriptor and a zero-initialized Vec<u8> of length 268_435_457.
 /// Act: invoke FilesystemWritePayload::try_new.
@@ -61,7 +61,7 @@ fn write_payload_refuses_public_bytes_exceeding_absolute_maximum() {
     );
 } // write_payload_refuses_public_bytes_exceeding_absolute_maximum
 
-/// Covers: SI-05, PR-04, BRANCH-WRITE-PAYLOAD-VALID-AND-PERSISTENCE-CHECKS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-WRITE-PAYLOAD-VALID-AND-PERSISTENCE-CHECKS
 /// Contract: FilesystemWritePayload::try_new computes payload_byte_length, evaluates matches_persistence_form and is_within_declared_max_bytes, and extracts SecretWrapper on into_optional_secret_wrapper.
 /// Arrange: one public payload exceeding its form's max_payload_bytes (64 > 16), one matching CustodyProtectedSecret payload, and one mismatched MemoryOnly SecretWrapper payload.
 /// Act: construct all three payloads via try_new, inspect persistence and byte-bound predicates, and consume via into_optional_secret_wrapper.
@@ -154,7 +154,7 @@ fn write_payload_evaluates_persistence_and_byte_bounds_and_extracts_secret_wrapp
     );
 } // write_payload_evaluates_persistence_and_byte_bounds_and_extracts_secret_wrappers
 
-/// Covers: SI-05, BRANCH-SINGLE-USE-TOKEN-FORM-PROJECTION-AND-TEST-EQ
+/// Covers: SI-05@v2, BRANCH-SINGLE-USE-TOKEN-FORM-PROJECTION-AND-TEST-EQ
 /// Contract: FilesystemSingleUseToken projects SingleUseFormDescriptor across Wrapper and DeploymentAllocation, renders descriptor-only Debug and Display, and compares via constant-time equality behind test-support.
 /// Arrange: matching and differing SingleUseWrapper tokens containing "TOKEN_MARKER_123" and matching and differing SingleUseDeploymentId tokens.
 /// Act: inspect single_use_form_descriptor, format Debug and Display, and evaluate equality across same and cross-variant pairs.
@@ -233,7 +233,7 @@ fn single_use_token_projects_descriptor_formats_metadata_only_and_compares_const
     assert_ne!(d1, w1);
 } // single_use_token_projects_descriptor_formats_metadata_only_and_compares_constant_time
 
-/// Covers: SI-05, PR-04, BRANCH-DIRECTIVE-OPERATION-KIND-PROJECTION
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-DIRECTIVE-OPERATION-KIND-PROJECTION
 /// Contract: FilesystemFreshOperationDirective::operation_kind and FilesystemResumeOperationDirective::operation_kind map every closed directive variant to its corresponding FilesystemOperationKind.
 /// Arrange: all six fresh directives and all five resume directives.
 /// Act: query operation_kind() on each directive.

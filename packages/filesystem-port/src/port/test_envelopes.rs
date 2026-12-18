@@ -31,11 +31,11 @@ use super::{
     build_filesystem_write_payload_params, build_scoped_relative_path,
 };
 
-/// Covers: SI-05, BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED, BRANCH-FRESH-INPUT-VALID-AND-RECOVERY-EXTRACTION
-/// Contract: FilesystemFreshInput::try_new refuses ReadEntry requesting MemoryOnly secret forms while preserving unconsumed tokens and secrets, and admits valid inputs supporting slot projection, into_parts, and into_recovered_inputs.
-/// Arrange: one MemoryOnly ReadEntry carrying both a SingleUseDeploymentId and a CustodyProtectedSecret write payload, one wrapper-free valid fresh input, and one wrapper-bearing valid fresh input.
-/// Act: evaluate try_new on the refused ReadEntry and inspect accessors, into_parts, and into_recovered_inputs on the valid fresh inputs.
-/// Assert: refused ReadEntry equals the expected FilesystemFreshInputError and recovers both wrappers intact via constant-time equality, wrapper-free fresh input yields None on into_recovered_inputs, and wrapper-bearing fresh input recovers its wrappers intact and decomposes cleanly via into_parts.
+/// Covers: SI-05@v2, BRANCH-FRESH-INPUT-READ-MEMORY-ONLY-SECRET-FORM-REFUSED@v2, BRANCH-FRESH-INPUT-VALID-AND-RECOVERY-EXTRACTION@v2
+/// Contract: FilesystemFreshInput::try_new refuses ReadEntry requesting MemoryOnly secret forms while preserving unconsumed tokens and secrets via FilesystemRecoveredInputs::from_stage_inputs (or None when absent), and admits valid inputs supporting slot projection, into_parts, and into_recovered_inputs across every recovery combination.
+/// Arrange: one MemoryOnly ReadEntry carrying both a SingleUseDeploymentId and a CustodyProtectedSecret write payload, one wrapper-free MemoryOnly ReadEntry, one wrapper-free valid fresh input, one SingleUseWrapper-plus-secret valid fresh input, and one CustodySecret-only valid fresh input.
+/// Act: evaluate try_new on both refused ReadEntry cases and inspect accessors, into_parts, and into_recovered_inputs on the valid fresh inputs.
+/// Assert: wrapper-bearing refused ReadEntry equals expected FilesystemFreshInputError and recovers both wrappers intact while wrapper-free refused ReadEntry yields None on into_recovered_inputs, wrapper-free fresh input yields None on into_recovered_inputs, and both SingleUseWrapper-bearing and CustodySecret-only fresh inputs recover their wrappers intact alongside clean into_parts decomposition.
 #[test]
 fn fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_valid_paths() {
     // Arrange
@@ -77,6 +77,13 @@ fn fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_v
             },
         ))),
     });
+    let expected_empty_err =
+        build_filesystem_fresh_input_error(FilesystemFreshInputErrorOverrides {
+            reason: Some(FilesystemPortError::MemoryOnlyReadSecretFormRefused {
+                material_kind: SecretMaterialKind::DecryptedCredential,
+            }),
+            optional_recovered_inputs: Some(None),
+        });
 
     // Act
     let refused = FilesystemFreshInput::try_new(build_filesystem_fresh_input_params(
@@ -95,13 +102,32 @@ fn fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_v
         },
     ))
     .expect_err("MemoryOnly PieceGroupKey read form must be refused");
+    let refused_without_wrappers = FilesystemFreshInput::try_new(
+        build_filesystem_fresh_input_params(FilesystemFreshInputParamsOverrides {
+            directive: Some(FilesystemFreshOperationDirective::ReadEntry {
+                missing_entry_policy: FilesystemMissingEntryPolicy::ReportAbsent,
+                optional_expected_secret_form: Some(SecretFormDescriptor::DecryptedCredential {
+                    declared_byte_length: 16,
+                }),
+            }),
+            optional_write_payload: Some(None),
+            optional_single_use_token: Some(None),
+            ..Default::default()
+        }),
+    )
+    .expect_err("MemoryOnly DecryptedCredential read form without wrappers must be refused");
 
     let plain_fresh = build_filesystem_fresh_input(Default::default());
     let wrapper_fresh = build_filesystem_fresh_input(FilesystemFreshInputOverrides {
-        optional_write_payload: Some(Some(secret_payload)),
+        optional_write_payload: Some(Some(secret_payload.clone())),
         optional_single_use_token: Some(Some(FilesystemSingleUseToken::Wrapper(
             build_single_use_wrapper(Default::default()),
         ))),
+        ..Default::default()
+    });
+    let secret_only_fresh = build_filesystem_fresh_input(FilesystemFreshInputOverrides {
+        optional_write_payload: Some(Some(secret_payload)),
+        optional_single_use_token: Some(None),
         ..Default::default()
     });
     let parts_fresh = build_filesystem_fresh_input(Default::default());
@@ -127,6 +153,8 @@ fn fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_v
         err_parts.optional_custody_secret_payload,
         Some(expected_secret.clone())
     );
+    assert_eq!(refused_without_wrappers, expected_empty_err);
+    assert_eq!(refused_without_wrappers.into_recovered_inputs(), None);
 
     assert_eq!(
         plain_fresh.operation_kind(),
@@ -151,6 +179,17 @@ fn fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_v
     assert!(ok_parts.single_use_deployment_ids.is_empty());
     assert_eq!(
         ok_parts.optional_custody_secret_payload,
+        Some(expected_secret.clone())
+    );
+
+    let secret_only_parts = secret_only_fresh
+        .into_recovered_inputs()
+        .expect("CustodySecret-only fresh input yields Some(FilesystemRecoveredInputs)")
+        .into_parts();
+    assert!(secret_only_parts.single_use_wrappers.is_empty());
+    assert!(secret_only_parts.single_use_deployment_ids.is_empty());
+    assert_eq!(
+        secret_only_parts.optional_custody_secret_payload,
         Some(expected_secret)
     );
 
@@ -161,7 +200,7 @@ fn fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_v
     );
 } // fresh_input_refuses_memory_only_read_and_recovers_wrappers_across_error_and_valid_paths
 
-/// Covers: SI-05, PR-04, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-MISMATCH, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-ADMITTED
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-MISMATCH, BRANCH-FRESH-INPUT-VALIDATE-RECEIVED-SLOTS-ADMITTED
 /// Contract: FilesystemFreshInput::validate_received_slot_forms rejects persistence-form mismatches and cross-slot declaration violations with slot attribution, and admits cross-slot-consistent fresh inputs.
 /// Arrange: one fresh input with a PublicOrAtRestCiphertext write_form carrying CustodyProtectedSecret content, one fresh input with RootDirectory paired with FileReadWrite permission, and one valid ConfigurationStore AtomicWrite fresh input.
 /// Act: evaluate validate_received_slot_forms on all three fresh inputs.
@@ -245,7 +284,7 @@ fn fresh_input_validates_received_slot_forms_and_attributes_offending_slots() {
     );
 } // fresh_input_validates_received_slot_forms_and_attributes_offending_slots
 
-/// Covers: SI-05, PR-04, BRANCH-RESUME-INPUT-EXPECTED-BYTES-EXCEED-MAXIMUM, BRANCH-RESUME-INPUT-CONTENT-ADDRESSED-MISSING-MERKLE-ROOT, BRANCH-RESUME-INPUT-VALID-AND-ENVELOPE-PROJECTIONS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-RESUME-INPUT-EXPECTED-BYTES-EXCEED-MAXIMUM, BRANCH-RESUME-INPUT-CONTENT-ADDRESSED-MISSING-MERKLE-ROOT, BRANCH-RESUME-INPUT-VALID-AND-ENVELOPE-PROJECTIONS
 /// Contract: FilesystemResumeInput::try_new refuses expected byte lengths above MAX_ATOMIC_WRITE_PAYLOAD_BYTES and content-addressed AtomicWrite resumptions missing MerkleRootProduct, while FilesystemInvocationEnvelope projects Fresh and ResumeByKey metadata and single-use recovery.
 /// Arrange: an AtomicWrite resume exceeding MAX_ATOMIC_WRITE_PAYLOAD_BYTES, PlaintextCasStore and CiphertextStore AtomicWrite resumes with optional_merkle_root = None, a valid CAS AtomicWrite resume with MerkleRootProduct, and a Fresh envelope carrying a SingleUseWrapper.
 /// Act: evaluate FilesystemResumeInput::try_new on the invalid and valid cases and inspect FilesystemInvocationEnvelope projections and into_recovered_inputs.

@@ -30,7 +30,7 @@ use super::{
     build_scoped_relative_path_params,
 };
 
-/// Covers: SI-05, BRANCH-RELATIVE-PATH-EMPTY-OR-EXCEEDS-MAX-BYTES
+/// Covers: SI-05@v2, BRANCH-RELATIVE-PATH-EMPTY-OR-EXCEEDS-MAX-BYTES
 /// Contract: ScopedRelativePath::try_new rejects empty strings and strings exceeding MAX_SCOPED_RELATIVE_PATH_BYTE_LENGTH (1_024) with RelativePathByteLengthOutOfBounds.
 /// Arrange: an empty path "" and an oversized 1_025-byte path string.
 /// Act: evaluate ScopedRelativePath::try_new on both inputs.
@@ -68,7 +68,7 @@ fn scoped_relative_path_refuses_empty_and_oversized_byte_lengths() {
     );
 } // scoped_relative_path_refuses_empty_and_oversized_byte_lengths
 
-/// Covers: SI-05, BRANCH-RELATIVE-PATH-FORBIDDEN-SEPARATOR-OR-CONTROL
+/// Covers: SI-05@v2, BRANCH-RELATIVE-PATH-FORBIDDEN-SEPARATOR-OR-CONTROL
 /// Contract: ScopedRelativePath::try_new rejects leading '/', trailing '/', '\\', ':', '\0', and ASCII control bytes (<= 0x1F or 0x7F) with RelativePathContainsForbiddenCharacter.
 /// Arrange: table of offending path strings paired with their exact offending byte.
 /// Act: evaluate ScopedRelativePath::try_new over every offending path.
@@ -112,7 +112,7 @@ fn scoped_relative_path_refuses_forbidden_separators_and_control_bytes() {
     }
 } // scoped_relative_path_refuses_forbidden_separators_and_control_bytes
 
-/// Covers: SI-05, BRANCH-RELATIVE-PATH-SEGMENT-BOUNDS-OR-TRAVERSAL
+/// Covers: SI-05@v2, BRANCH-RELATIVE-PATH-SEGMENT-BOUNDS-OR-TRAVERSAL
 /// Contract: ScopedRelativePath::try_new rejects '//' empty segments, > 255-byte segments, '.' and '..' traversal segments, trailing '.' or ' ' Win32 aliasing segments, and depth > 16.
 /// Arrange: table of inputs covering '//', 256-byte segment, '.', '..', trailing '.', trailing ' ', and 17 segments.
 /// Act: evaluate ScopedRelativePath::try_new across all seven violation cases.
@@ -177,7 +177,7 @@ fn scoped_relative_path_refuses_empty_oversized_traversal_trailing_and_excess_de
     }
 } // scoped_relative_path_refuses_empty_oversized_traversal_trailing_and_excess_depth_segments
 
-/// Covers: SI-05, BRANCH-RELATIVE-PATH-RESERVED-STAGING-ROOT-REFUSED, BRANCH-RELATIVE-PATH-VALID-AND-INSPECTORS
+/// Covers: SI-05@v2, BRANCH-RELATIVE-PATH-RESERVED-STAGING-ROOT-REFUSED, BRANCH-RELATIVE-PATH-VALID-AND-INSPECTORS
 /// Contract: ScopedRelativePath::try_new refuses ASCII case-insensitive leading "tmp" segments while admitting non-leading "tmp" segments and valid 16-segment paths with accurate inspectors and Display.
 /// Arrange: reserved leading "tmp" and "tMp/file.bin" paths alongside valid "nested/tmp/file.bin" and 16-segment boundary paths.
 /// Act: evaluate ScopedRelativePath::try_new on all four inputs and inspect as_str, segments, depth, byte_length, and Display on the valid outputs.
@@ -232,7 +232,7 @@ fn scoped_relative_path_reserves_leading_tmp_and_exposes_valid_inspectors() {
     assert_eq!(max_depth.byte_length(), 63_usize);
 } // scoped_relative_path_reserves_leading_tmp_and_exposes_valid_inspectors
 
-/// Covers: SI-05, PR-04, BRANCH-TARGET-PATH-DECLARATION-FORM-INVALID, BRANCH-TARGET-PATH-RELATIVE-DEPTH-EXCEEDS-DECLARED-BOUND, BRANCH-TARGET-PATH-STAGING-KEY-SCOPE-MISMATCH
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-TARGET-PATH-DECLARATION-FORM-INVALID, BRANCH-TARGET-PATH-RELATIVE-DEPTH-EXCEEDS-DECLARED-BOUND, BRANCH-TARGET-PATH-STAGING-KEY-SCOPE-MISMATCH
 /// Contract: FilesystemTargetPath::try_new propagates FilesystemPathFormDescriptor::validate errors unchanged, refuses relative_path.depth() > max_relative_depth, and refuses staging_key.scope_kind() != scope_kind.
 /// Arrange: an invalid Blake3Bao1k PlaintextCasStore ContentAddressedMerkle spec, a depth-3 relative path under max_relative_depth 2 on NamedRelativeEntry and IdentityPartitioned, and a StageExecution staging key paired with SagaFinalizer on SameVolumeStagingTemp.
 /// Act: evaluate FilesystemTargetPath::try_new across all four invalid specs.
@@ -338,7 +338,7 @@ fn target_path_refuses_invalid_form_excess_relative_depth_and_staging_scope_mism
     );
 } // target_path_refuses_invalid_form_excess_relative_depth_and_staging_scope_mismatch
 
-/// Covers: SI-05, PR-04, BRANCH-TARGET-PATH-VALID-AND-PROJECTIONS
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-TARGET-PATH-VALID-AND-PROJECTIONS
 /// Contract: FilesystemTargetPath::try_new admits all five valid path-spec variants and deterministically projects spec, holder_scope, path_form_kind, path_form_descriptor, optional_principal_id, optional_merkle_root, and derive_merkle_shard_path.
 /// Arrange: one valid spec for each of RootDirectory, NamedRelativeEntry, IdentityPartitioned, ContentAddressedMerkle, and SameVolumeStagingTemp.
 /// Act: construct all five FilesystemTargetPath values and query all seven accessors on each.

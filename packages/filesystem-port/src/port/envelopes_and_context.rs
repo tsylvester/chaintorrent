@@ -9,7 +9,10 @@ use crate::declaration::{
     FilesystemOperationKind, MAX_ATOMIC_WRITE_PAYLOAD_BYTES, PrincipalPermissionFormDescriptor,
     StagingTempKeyDescriptor, StagingTempKeyParams,
 };
-use crate::error::{FilesystemRecoveredInputs, FilesystemRecoveredInputsConstructorParams};
+use crate::error::{
+    FilesystemNonEmptyStageRecovery, FilesystemRecoveredInputs,
+    FilesystemStageRecoveredInputsParams,
+};
 
 use super::interface::{
     FilesystemExecutionContextReturn, FilesystemFreshInput, FilesystemFreshInputError,
@@ -27,25 +30,38 @@ fn package_recovered_inputs(
 ) -> Option<FilesystemRecoveredInputs> {
     let optional_custody_secret_payload =
         optional_write_payload.and_then(FilesystemWritePayload::into_optional_secret_wrapper);
-    let (single_use_wrappers, single_use_deployment_ids) = match optional_single_use_token {
-        None => (Vec::new(), Vec::new()),
-        Some(FilesystemSingleUseToken::Wrapper(wrapper)) => (vec![wrapper], Vec::new()),
-        Some(FilesystemSingleUseToken::DeploymentAllocation(allocation)) => {
-            (Vec::new(), vec![allocation])
-        }
-    };
-    if single_use_wrappers.is_empty()
-        && single_use_deployment_ids.is_empty()
-        && optional_custody_secret_payload.is_none()
-    {
-        return None;
+    match (optional_single_use_token, optional_custody_secret_payload) {
+        (
+            Some(FilesystemSingleUseToken::Wrapper(single_use_wrapper)),
+            optional_custody_secret_payload,
+        ) => Some(FilesystemRecoveredInputs::from_stage_inputs(
+            FilesystemStageRecoveredInputsParams {
+                recovery: FilesystemNonEmptyStageRecovery::SingleUseWrapper {
+                    single_use_wrapper,
+                    optional_custody_secret_payload,
+                },
+            },
+        )),
+        (
+            Some(FilesystemSingleUseToken::DeploymentAllocation(single_use_deployment_id)),
+            optional_custody_secret_payload,
+        ) => Some(FilesystemRecoveredInputs::from_stage_inputs(
+            FilesystemStageRecoveredInputsParams {
+                recovery: FilesystemNonEmptyStageRecovery::DeploymentId {
+                    single_use_deployment_id,
+                    optional_custody_secret_payload,
+                },
+            },
+        )),
+        (None, Some(custody_secret_payload)) => Some(FilesystemRecoveredInputs::from_stage_inputs(
+            FilesystemStageRecoveredInputsParams {
+                recovery: FilesystemNonEmptyStageRecovery::CustodySecret {
+                    custody_secret_payload,
+                },
+            },
+        )),
+        (None, None) => None,
     }
-    FilesystemRecoveredInputs::try_new(FilesystemRecoveredInputsConstructorParams {
-        single_use_wrappers,
-        single_use_deployment_ids,
-        optional_custody_secret_payload,
-    })
-    .ok()
 }
 
 impl FilesystemFreshOperationDirective {

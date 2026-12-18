@@ -30,7 +30,7 @@ use super::{
     build_filesystem_port_call_payload, build_filesystem_read_entry, build_filesystem_target_path,
 };
 
-/// Covers: PR-04, BRANCH-ATOMIC-WRITE-OUTCOME-CUSTODY-OR-LENGTH-VIOLATION, BRANCH-ATOMIC-WRITE-OUTCOME-VALID
+/// Covers: PR-04@v2, BRANCH-ATOMIC-WRITE-OUTCOME-CUSTODY-OR-LENGTH-VIOLATION, BRANCH-ATOMIC-WRITE-OUTCOME-VALID
 /// Contract: FilesystemAtomicWriteOutcome::try_new refuses committed_byte_length above MAX_ATOMIC_WRITE_PAYLOAD_BYTES and single-use custody mode mismatches with optional_single_use_commit_receipt, while admitting aligned multi-use and claim-once write outcomes.
 /// Arrange: an outcome exceeding MAX_ATOMIC_WRITE_PAYLOAD_BYTES, a PublicSingleUseClaimOnce outcome without receipt, a PublicMultiUse outcome carrying a receipt, and a valid PublicSingleUseClaimOnce outcome carrying a receipt.
 /// Act: evaluate FilesystemAtomicWriteOutcome::try_new across all four parameter sets.
@@ -116,7 +116,7 @@ fn atomic_write_outcome_enforces_byte_bounds_and_single_use_receipt_agreement() 
     );
 } // atomic_write_outcome_enforces_byte_bounds_and_single_use_receipt_agreement
 
-/// Covers: SI-05, PR-04, BRANCH-FILESYSTEM-OUTPUT-FORM-AGREEMENT-VIOLATION, BRANCH-FILESYSTEM-OUTPUT-VALID
+/// Covers: SI-05@v2, PR-04@v2, BRANCH-FILESYSTEM-OUTPUT-FORM-AGREEMENT-VIOLATION, BRANCH-FILESYSTEM-OUTPUT-VALID
 /// Contract: FilesystemOutput::try_new rejects operation, path-form, permission-form, byte-ceiling, and MerkleRootForm disagreements with FilesystemOutputFormDescriptor, while admitting compliant outputs and dispatching cleanly through BoxedFilesystemPort.
 /// Arrange: default ConfigurationStore write output_form, PlaintextCasStore write output_form, five mismatched FilesystemOutputParams cases, and a BoxedFilesystemPort returning a valid FilesystemOutput.
 /// Act: evaluate FilesystemOutput::try_new on all five mismatches and invoke BoxedFilesystemPort.
