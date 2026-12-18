@@ -17,8 +17,8 @@ use proptest::sample;
 use super::interface::{
     IdempotencyOutcomeArmForm, IdempotencyRecordTableKind, IdempotencyStoreDeclaration,
     IdempotencyStoreDeclarationConstructorParams, IdempotencyStoreIdentifier,
-    IdempotencyStoreInputForm, IdempotencyStoreOperationKind, IdempotencyStorePlanParams,
-    IdempotencyStorePlanParamsConstructorParams, LeaseDurationBounds,
+    IdempotencyStoreInputForm, IdempotencyStoreOperationKind, IdempotencyStoreOutputForm,
+    IdempotencyStorePlanParams, IdempotencyStorePlanParamsConstructorParams, LeaseDurationBounds,
     LeaseDurationBoundsConstructorParams, MAX_INPUT_FINGERPRINT_SLOTS, MAX_LEASE_DURATION_MILLIS,
     MAX_RETENTION_DURATION_MILLIS, MAX_SAGA_STAGE_PROGRESS_ENTRIES, MAX_SCAN_BATCH_RECORDS,
     MAX_SINGLE_USE_CUSTODY_SLOTS, MIN_LEASE_DURATION_MILLIS, MIN_RETENTION_DURATION_MILLIS,
@@ -42,6 +42,59 @@ struct TableConsistentCapabilitySets {
 struct TimingWindowPair {
     lease_bounds: LeaseDurationBounds,
     retention_bounds: RetentionBounds,
+}
+
+/// Multi-sample seeded `proptest` strategy for [`SagaStageProgressEntry`].
+pub fn arb_saga_stage_progress_entry() -> BoxedStrategy<SagaStageProgressEntry> {
+    (
+        0_u16..=63_u16,
+        arb_stage_key_for_scope(IdempotencyScopeKind::StageExecution),
+        sample::select(SagaStageProgressState::ALL.to_vec()),
+    )
+        .prop_map(|(topological_index, stage_key, progress_state)| {
+            let compensation_key = match progress_state {
+                SagaStageProgressState::CompensationInFlight
+                | SagaStageProgressState::Compensated
+                | SagaStageProgressState::CompensationUnresolvable => Some(
+                    stage_key
+                        .derive_child(ChildIdempotencyKeyParams {
+                            child_scope_kind: IdempotencyScopeKind::SagaCompensation,
+                            child_identity_label: b"compensate",
+                            issued_at_unix_millis: stage_key.issued_at_unix_millis(),
+                        })
+                        .expect("StageExecution key derives SagaCompensation child key"),
+                ),
+                SagaStageProgressState::ProvisionallyCommitted
+                | SagaStageProgressState::FinalizerInFlight
+                | SagaStageProgressState::Finalized => None,
+            };
+            let finalizer_key = match progress_state {
+                SagaStageProgressState::FinalizerInFlight | SagaStageProgressState::Finalized => {
+                    Some(
+                        stage_key
+                            .derive_child(ChildIdempotencyKeyParams {
+                                child_scope_kind: IdempotencyScopeKind::SagaFinalizer,
+                                child_identity_label: b"finalize",
+                                issued_at_unix_millis: stage_key.issued_at_unix_millis(),
+                            })
+                            .expect("StageExecution key derives SagaFinalizer child key"),
+                    )
+                }
+                SagaStageProgressState::ProvisionallyCommitted
+                | SagaStageProgressState::CompensationInFlight
+                | SagaStageProgressState::Compensated
+                | SagaStageProgressState::CompensationUnresolvable => None,
+            };
+            SagaStageProgressEntry::try_new(SagaStageProgressEntryConstructorParams {
+                topological_index,
+                stage_key,
+                compensation_key,
+                finalizer_key,
+                progress_state,
+            })
+            .expect("correlated child keys construct SagaStageProgressEntry")
+        })
+        .boxed()
 }
 
 /// Multi-sample seeded `proptest` strategy for [`SagaRunProgressRecord`].
@@ -305,6 +358,89 @@ pub fn arb_idempotency_store_input_form() -> BoxedStrategy<IdempotencyStoreInput
         purge_expired,
     ]
     .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`IdempotencyStoreOutputForm`].
+pub fn arb_idempotency_store_output_form() -> BoxedStrategy<IdempotencyStoreOutputForm> {
+    (
+        arb_idempotency_namespace(),
+        arb_idempotency_store_input_form(),
+    )
+        .prop_map(|(namespace, input_form)| match input_form {
+            IdempotencyStoreInputForm::AcquireStageLease {
+                scope_kind,
+                custody_slots,
+                expected_outcome_form,
+                ..
+            } => IdempotencyStoreOutputForm::StageLeaseOrReplay {
+                namespace,
+                scope_kind,
+                custody_slots,
+                expected_outcome_form,
+            },
+            IdempotencyStoreInputForm::ResumeStageByKey {
+                scope_kind,
+                custodied_input_slots,
+                expected_outcome_form,
+            } => IdempotencyStoreOutputForm::StageResumedOrReplay {
+                namespace,
+                scope_kind,
+                custodied_input_slots,
+                expected_outcome_form,
+            },
+            IdempotencyStoreInputForm::RenewStageLease { scope_kind } => {
+                IdempotencyStoreOutputForm::StageLeaseRenewed {
+                    namespace,
+                    scope_kind,
+                }
+            }
+            IdempotencyStoreInputForm::SettleStageOutcome {
+                scope_kind,
+                record_version,
+                outcome_form,
+                ..
+            } => IdempotencyStoreOutputForm::StageOutcomeSettled {
+                namespace,
+                scope_kind,
+                record_version,
+                outcome_form,
+            },
+            IdempotencyStoreInputForm::ClaimSingleUseOutputs {
+                scope_kind,
+                claimed_output_slots,
+            } => IdempotencyStoreOutputForm::SingleUseOutputsClaimed {
+                namespace,
+                scope_kind,
+                claimed_output_slots,
+            },
+            IdempotencyStoreInputForm::CheckpointSagaRun {
+                scope_kind,
+                record_version,
+                compensable_stage_count,
+            } => IdempotencyStoreOutputForm::SagaRunCheckpointed {
+                namespace,
+                scope_kind,
+                record_version,
+                compensable_stage_count,
+            },
+            IdempotencyStoreInputForm::ListLapsedRecords {
+                table_kind,
+                max_records,
+            } => IdempotencyStoreOutputForm::LapsedRecordsListed {
+                namespace,
+                table_kind,
+                max_records,
+            },
+            IdempotencyStoreInputForm::PurgeExpiredRecords {
+                table_kind,
+                max_records,
+            } => IdempotencyStoreOutputForm::ExpiredRecordsPurged {
+                namespace,
+                table_kind,
+                max_records,
+            },
+        })
+        .boxed()
 }
 
 fn arb_table_consistent_capability_sets() -> BoxedStrategy<TableConsistentCapabilitySets> {

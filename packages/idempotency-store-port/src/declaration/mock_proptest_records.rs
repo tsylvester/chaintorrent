@@ -36,7 +36,8 @@ use super::interface::{
     IdempotencyOutcomeArmForm, IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
     IdempotencyOutcomeRecordForm, IdempotencyOutcomeRecordFormConstructorParams,
     MAX_LOCAL_DEDUPLICATION_LABEL_BYTES, MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES,
-    MIN_LOCAL_DEDUPLICATION_LABEL_BYTES, OutcomeOutputSlotDeclaration,
+    MIN_LOCAL_DEDUPLICATION_LABEL_BYTES, ObservedSettlementOutcomeRecord,
+    ObservedSettlementOutcomeRecordConstructorParams, OutcomeOutputSlotDeclaration,
     OutcomeOutputSlotDeclarationConstructorParams, ServiceDeduplicationIdentity,
     ServiceDeduplicationIdentityConstructorParams,
 };
@@ -274,6 +275,90 @@ fn arb_outcome_output_slot_declaration_for_index(
             })
             .expect("aligned custody mode and single-use custody form construct output slot declaration")
         })
+        .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`OutcomeOutputSlotDeclaration`].
+pub fn arb_outcome_output_slot_declaration() -> BoxedStrategy<OutcomeOutputSlotDeclaration> {
+    (0_u16..=64_u16)
+        .prop_flat_map(arb_outcome_output_slot_declaration_for_index)
+        .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`ObservedSettlementOutcomeRecord`].
+pub fn arb_observed_settlement_outcome_record() -> BoxedStrategy<ObservedSettlementOutcomeRecord> {
+    let stage_scopes = vec![
+        IdempotencyScopeKind::StageExecution,
+        IdempotencyScopeKind::InnerFamilyCall,
+        IdempotencyScopeKind::SagaCompensation,
+        IdempotencyScopeKind::SagaFinalizer,
+    ];
+    (
+        arb_idempotency_namespace(),
+        sample::select(stage_scopes).prop_flat_map(arb_stage_key_for_scope),
+        arb_non_zero_keyed_digest(),
+        option::of(arb_service_deduplication_identity()),
+        sample::select(SettlementOutcomeRecordVersion::ALL.to_vec()),
+        1_u64..=1_000_u64,
+        sample::select(ObservedSettlementFactKind::ALL.to_vec()),
+        0_u64..=30_000_u64,
+        0_u64..=30_000_u64,
+        0_usize..=32_usize,
+        1_u8..=u8::MAX,
+    )
+        .prop_map(
+            |(
+                namespace,
+                stage_key,
+                fp_digest,
+                deduplication_identity,
+                record_version,
+                fencing_seq,
+                fact_kind,
+                obs_delta,
+                settle_extra_delta,
+                fact_len,
+                fill_byte,
+            )| {
+                let input_fingerprint =
+                    boundary_wrappers::idempotency_primitives::InputFingerprint::try_new(
+                        InputFingerprintConstructorParams { digest: fp_digest },
+                    )
+                    .expect("non-zero digest constructs InputFingerprint");
+                let fencing_token =
+                    boundary_wrappers::idempotency_primitives::FencingToken::try_new(
+                        FencingTokenConstructorParams {
+                            sequence: fencing_seq.max(INITIAL_FENCING_TOKEN_VALUE),
+                        },
+                    )
+                    .expect("nonzero sequence constructs FencingToken");
+                let observed_at_unix_millis =
+                    stage_key.issued_at_unix_millis().saturating_add(obs_delta);
+                let settled_at_unix_millis =
+                    observed_at_unix_millis.saturating_add(settle_extra_delta);
+                let observed_settlement = ObservedServiceSettlement::try_new(
+                    ObservedServiceSettlementConstructorParams {
+                        fact_kind,
+                        observed_at_unix_millis,
+                        observed_fact_bytes: vec![fill_byte; fact_len],
+                    },
+                )
+                .expect("valid timestamp and bounded bytes construct ObservedServiceSettlement");
+                ObservedSettlementOutcomeRecord::try_new(
+                    ObservedSettlementOutcomeRecordConstructorParams {
+                        namespace,
+                        stage_key,
+                        input_fingerprint,
+                        deduplication_identity,
+                        record_version,
+                        fencing_token,
+                        settled_at_unix_millis,
+                        observed_settlement,
+                    },
+                )
+                .expect("causal observed settlement constructs ObservedSettlementOutcomeRecord")
+            },
+        )
         .boxed()
 }
 

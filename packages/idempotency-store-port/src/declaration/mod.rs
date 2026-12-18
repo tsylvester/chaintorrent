@@ -51,7 +51,7 @@
 //!     Aggregate `InputFingerprintRecord` (`Clone`, `Debug`, `PartialEq`, `Eq`; private `composite_fingerprint: InputFingerprint`, `slots: Vec<InputFingerprintSlot>`) is constructed infallibly via `InputFingerprintRecord::from_single_slot(params: SingleSlotInputFingerprintParams) -> Self` (`SingleSlotInputFingerprintParams { pub composite_fingerprint: InputFingerprint, pub slot: InputFingerprintSlot }`) or fallibly via `InputFingerprintRecord::try_new(params: InputFingerprintRecordConstructorParams) -> InputFingerprintRecordReturn` enforcing `1..=MAX_INPUT_FINGERPRINT_SLOTS` in strictly ascending `slot_index` order and exposing `composite_fingerprint`, `slots`, and `slot_forms`.
 //!   - Stage-payload comparison and mismatch narrowing witnesses (`Clone`, `Debug`, `PartialEq`, `Eq`):
 //!     - `StagePayloadComparison` (private `stage_key: NamespacedStageKey`, `recorded_fingerprint: InputFingerprint`, `presented_fingerprint: InputFingerprint`, `recorded_deduplication: Option<ServiceDeduplicationIdentity>`, `presented_deduplication: Option<ServiceDeduplicationIdentity>`), constructed infallibly via `StagePayloadComparison::from_stage_key(params: StagePayloadFromStageKeyParams) -> Self` (`{ pub stage_key: NamespacedStageKey, pub recorded_fingerprint: InputFingerprint, pub presented_fingerprint: InputFingerprint, pub recorded_deduplication: Option<ServiceDeduplicationIdentity>, pub presented_deduplication: Option<ServiceDeduplicationIdentity> }`) or fallibly via `StagePayloadComparison::try_new(params: StagePayloadComparisonConstructorParams) -> StagePayloadComparisonReturn` (admitting `(namespace, stage_key)` through `NamespacedStageKey::try_new`).
-//!       Narrowed via `StagePayloadMismatchWitness::classify(comparison: StagePayloadComparison) -> ClassifiedStagePayload` (`Matched { stage_key: NamespacedStageKey, input_fingerprint: InputFingerprint, deduplication_identity: Option<ServiceDeduplicationIdentity> }`, `Mismatched(Box<StagePayloadMismatchWitness>)`).
+//!       Narrowed via `StagePayloadMismatchWitness::classify(comparison: StagePayloadComparison) -> ClassifiedStagePayload` (`Matched { stage_key: Box<NamespacedStageKey>, input_fingerprint: InputFingerprint, deduplication_identity: Option<Box<ServiceDeduplicationIdentity>> }`, `Mismatched(Box<StagePayloadMismatchWitness>)`).
 //!     - `StagePayloadMismatchWitness` (private `stage_key: NamespacedStageKey`, `recorded_fingerprint: InputFingerprint`, `presented_fingerprint: InputFingerprint`, `recorded_deduplication: Option<ServiceDeduplicationIdentity>`, `presented_deduplication: Option<ServiceDeduplicationIdentity>`), narrowed via `StagePayloadMismatchWitness::classify` or constructed via `StagePayloadMismatchWitness::try_new(params: StagePayloadMismatchWitnessConstructorParams) -> StagePayloadMismatchWitnessReturn` refusing identical `(recorded_fingerprint, recorded_deduplication)` and `(presented_fingerprint, presented_deduplication)` pairs with `IdenticalKeyPayloadNotMismatched`.
 //!       Exposes `namespaced_stage_key`, `namespace`, `const fn stage_key`, `const fn recorded_fingerprint`, `const fn presented_fingerprint`, `recorded_deduplication`, `presented_deduplication`, `fingerprints_differ`, `deduplication_identities_differ`, and consuming `into_parts(self) -> StagePayloadMismatchWitnessConstructorParams`.
 //! - Encrypted and move-only single-use custody slot declarations over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], and [`protocol_products::intent_and_voucher_forms`]:
@@ -327,6 +327,7 @@
 //!   Decision: derived `Ord` orders every unit-variant closed set strictly in declaration order matching its `ALL` slice (and ascending `wire_code` order where wire-coded) and orders parameterized variants and ordered structs by variant then fields in declared order. Dependency: `Ord::cmp`. Outcome: returns `std::cmp::Ordering` with every `ALL` slice and single-field variation strictly ascending.
 
 mod custody;
+mod custody_protocol;
 mod deduplication;
 mod error;
 mod forms_and_declaration;
@@ -334,12 +335,28 @@ mod identifiers;
 mod interface;
 mod interface_error;
 mod interface_identifiers;
+mod interface_keys_and_leases;
+mod interface_narrowing_and_plan;
 mod interface_records_and_error;
 mod interface_slots_and_dedup;
+mod keys_and_leases;
+mod lapsed_and_fencing;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 #[cfg(any(test, feature = "test-support"))]
+mod mock_infallible_saga_and_plan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_keys_and_leases;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_lapsed_and_fencing;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_leases_and_fencing;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_payload_and_custody;
+#[cfg(any(test, feature = "test-support"))]
 mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_keys_and_leases;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_proptest_records;
 #[cfg(any(test, feature = "test-support"))]
@@ -349,6 +366,8 @@ mod mock_records;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_saga_and_forms;
 mod outcomes_and_saga;
+mod outcomes_and_saga_narrowing;
+mod stage_payload_witness;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -356,7 +375,15 @@ mod test_custody_and_dedup;
 #[cfg(test)]
 mod test_deduplication;
 #[cfg(test)]
+mod test_fencing_and_mismatch;
+#[cfg(test)]
 mod test_forms_and_declaration;
+#[cfg(test)]
+mod test_keys_and_leases;
+#[cfg(test)]
+mod test_observed_outcomes;
+#[cfg(test)]
+mod test_ordering;
 #[cfg(test)]
 mod test_outcomes_and_saga;
 #[cfg(test)]
@@ -366,9 +393,13 @@ mod test_timing_and_fingerprint;
 mod timing_and_fingerprint;
 
 pub use self::interface::{
+    ClassifiedFencingCheck, ClassifiedNamespacedKey, ClassifiedOutcomeRecord, ClassifiedSagaLease,
+    ClassifiedStageLease, ClassifiedStagePayload, CustodyEligibleProtocolProduct,
     CustodySlotFormValidationReturn, CustodyStorageEnvelope, DeduplicationFormValidationReturn,
-    EncryptedCustodySlotRecord, EncryptedCustodySlotRecordConstructorParams,
-    EncryptedCustodySlotRecordReturn, FingerprintSlotFormValidationReturn, IdempotencyNamespace,
+    DerivedTablePlanParams, EncryptedCustodySlotRecord,
+    EncryptedCustodySlotRecordConstructorParams, EncryptedCustodySlotRecordReturn,
+    FencedSagaEscalationParams, FencingCheckFromRecordKeyParams,
+    FingerprintSlotFormValidationReturn, IdempotencyNamespace,
     IdempotencyNamespaceConstructorParams, IdempotencyNamespaceReturn, IdempotencyOutcomeArmForm,
     IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
     IdempotencyOutcomeRecordForm, IdempotencyOutcomeRecordFormConstructorParams,
@@ -381,27 +412,52 @@ pub use self::interface::{
     IdempotencyStoreOperationKind, IdempotencyStoreOperationKindAdmissionReturn,
     IdempotencyStoreOutputForm, IdempotencyStorePlanParams,
     IdempotencyStorePlanParamsConstructorParams, IdempotencyStorePlanParamsReturn,
-    InputFingerprintRecord, InputFingerprintRecordConstructorParams, InputFingerprintRecordReturn,
-    InputFingerprintSlot, InputFingerprintSlotConstructorParams, InputFingerprintSlotForm,
-    InputFingerprintSlotReturn, LeaseDurationBounds, LeaseDurationBoundsConstructorParams,
-    LeaseDurationBoundsReturn, MAX_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, MAX_INPUT_FINGERPRINT_SLOTS,
-    MAX_LEASE_DURATION_MILLIS, MAX_LOCAL_DEDUPLICATION_LABEL_BYTES, MAX_NAMESPACE_BYTE_LENGTH,
-    MAX_RETENTION_DURATION_MILLIS, MAX_SAGA_STAGE_PROGRESS_ENTRIES, MAX_SCAN_BATCH_RECORDS,
-    MAX_SINGLE_USE_CUSTODY_SLOTS, MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES,
-    MIN_LEASE_DURATION_MILLIS, MIN_LOCAL_DEDUPLICATION_LABEL_BYTES, MIN_NAMESPACE_BYTE_LENGTH,
-    MIN_RETENTION_DURATION_MILLIS, OutcomeOutputSlotDeclaration,
-    OutcomeOutputSlotDeclarationConstructorParams, OutcomeOutputSlotDeclarationReturn,
+    InFlightRecordLease, InFlightRecordLeaseConstructorParams, InFlightRecordLeaseReturn,
+    InFlightSagaLease, InFlightSagaLeaseConstructorParams, InFlightSagaLeaseReturn,
+    InFlightStageLease, InFlightStageLeaseConstructorParams, InFlightStageLeaseReturn,
+    InitialSagaRunProgressParams, InputFingerprintRecord, InputFingerprintRecordConstructorParams,
+    InputFingerprintRecordReturn, InputFingerprintSlot, InputFingerprintSlotConstructorParams,
+    InputFingerprintSlotForm, InputFingerprintSlotReturn, LapsedRecordLease,
+    LapsedRecordLeaseConstructorParams, LapsedRecordLeaseReturn, LapsedSagaLease,
+    LapsedSagaLeaseConstructorParams, LapsedSagaLeaseReturn, LapsedStageLease,
+    LapsedStageLeaseConstructorParams, LapsedStageLeaseReturn, LeaseDurationBounds,
+    LeaseDurationBoundsConstructorParams, LeaseDurationBoundsReturn,
+    MAX_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, MAX_INPUT_FINGERPRINT_SLOTS, MAX_LEASE_DURATION_MILLIS,
+    MAX_LOCAL_DEDUPLICATION_LABEL_BYTES, MAX_NAMESPACE_BYTE_LENGTH, MAX_RETENTION_DURATION_MILLIS,
+    MAX_SAGA_STAGE_PROGRESS_ENTRIES, MAX_SCAN_BATCH_RECORDS, MAX_SINGLE_USE_CUSTODY_SLOTS,
+    MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, MIN_LEASE_DURATION_MILLIS,
+    MIN_LOCAL_DEDUPLICATION_LABEL_BYTES, MIN_NAMESPACE_BYTE_LENGTH, MIN_RETENTION_DURATION_MILLIS,
+    MultiUseOutputCustodyMode, NamespacedExecutionStageKeyParams, NamespacedFencingCheck,
+    NamespacedFencingCheckConstructorParams, NamespacedFencingCheckReturn, NamespacedRecordKey,
+    NamespacedRecordKeyConstructorParams, NamespacedRecordKeyParts, NamespacedRecordKeyPartsParams,
+    NamespacedRecordKeyReturn, NamespacedSagaRunKey, NamespacedSagaRunKeyConstructorParams,
+    NamespacedSagaRunKeyReturn, NamespacedStageKey, NamespacedStageKeyConstructorParams,
+    NamespacedStageKeyReturn, NonCurrentFencingWitness, NonCurrentFencingWitnessConstructorParams,
+    NonCurrentFencingWitnessReturn, ObserveSagaLeaseParams, ObserveStageLeaseParams,
+    ObservedSagaLease, ObservedSagaLeaseConstructorParams, ObservedSagaLeaseReturn,
+    ObservedSettlementOutcomeFormParams, ObservedSettlementOutcomeRecord,
+    ObservedSettlementOutcomeRecordConstructorParams, ObservedSettlementOutcomeRecordReturn,
+    ObservedStageLease, ObservedStageLeaseConstructorParams, ObservedStageLeaseReturn,
+    OutcomeOutputSlotDeclaration, OutcomeOutputSlotDeclarationConstructorParams,
+    OutcomeOutputSlotDeclarationReturn, ProtocolProductCustodySlotParams, ReclaimedSagaRunParams,
     RetentionAndLeasePolicy, RetentionAndLeasePolicyConstructorParams,
     RetentionAndLeasePolicyReturn, RetentionBounds, RetentionBoundsConstructorParams,
     RetentionBoundsReturn, SagaEscalationState, SagaEscalationStateAdmissionReturn,
-    SagaRunLifecycleState, SagaRunLifecycleStateAdmissionReturn, SagaRunProgressRecord,
+    SagaLeaseGrantParams, SagaOperatorAlertState, SagaRunLifecycleState,
+    SagaRunLifecycleStateAdmissionReturn, SagaRunProgressRecord,
     SagaRunProgressRecordConstructorParams, SagaRunProgressRecordReturn, SagaStageProgressEntry,
     SagaStageProgressEntryConstructorParams, SagaStageProgressEntryReturn, SagaStageProgressState,
     SagaStageProgressStateAdmissionReturn, ServiceDeduplicationForm, ServiceDeduplicationIdentity,
     ServiceDeduplicationIdentityConstructorParams, ServiceDeduplicationIdentityReturn,
-    SingleUseCustodySlot, SingleUseCustodySlotConstructorParams, SingleUseCustodySlotForm,
+    SingleOutputOutcomeFormParams, SingleSlotInputFingerprintParams, SingleUseCustodySlot,
+    SingleUseCustodySlotConstructorParams, SingleUseCustodySlotForm,
     SingleUseCustodySlotRejectedError, SingleUseCustodySlotReturn, SingleUseCustodyValue,
-    TimestampDeadlineReturn,
+    StageLeaseGrantParams, StagePayloadComparison, StagePayloadComparisonConstructorParams,
+    StagePayloadComparisonReturn, StagePayloadFromStageKeyParams, StagePayloadMismatchWitness,
+    StagePayloadMismatchWitnessConstructorParams, StagePayloadMismatchWitnessReturn,
+    TimestampDeadlineReturn, ValidOutcomeOutputSlotKind, ValidOutcomeOutputSlotParams,
+    ValidSagaLifecycleAndEscalation, ValidatedDeduplicationIdentityParams,
+    ValidatedDeduplicationProduct,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
@@ -425,33 +481,89 @@ pub use self::mock::{
     build_single_use_custody_slot_rejected_error, build_single_use_custody_value,
 };
 #[cfg(any(test, feature = "test-support"))]
+pub use self::mock_infallible_saga_and_plan::{
+    CustodyEligibleProtocolProductOverrides, DerivedTablePlanParamsOverrides,
+    FencedSagaEscalationParamsOverrides, FencingCheckFromRecordKeyParamsOverrides,
+    InFlightRecordLeaseConstructorParamsOverrides, InFlightRecordLeaseOverrides,
+    InFlightSagaLeaseConstructorParamsOverrides, InFlightSagaLeaseOverrides,
+    InFlightStageLeaseConstructorParamsOverrides, InFlightStageLeaseOverrides,
+    InitialSagaRunProgressParamsOverrides, LapsedRecordLeaseConstructorParamsOverrides,
+    LapsedRecordLeaseOverrides, LapsedSagaLeaseConstructorParamsOverrides,
+    LapsedSagaLeaseOverrides, LapsedStageLeaseConstructorParamsOverrides,
+    LapsedStageLeaseOverrides, NamespacedExecutionStageKeyParamsOverrides,
+    NamespacedFencingCheckConstructorParamsOverrides, NamespacedFencingCheckOverrides,
+    NamespacedRecordKeyConstructorParamsOverrides, NamespacedRecordKeyOverrides,
+    NamespacedRecordKeyPartsOverrides, NamespacedRecordKeyPartsParamsOverrides,
+    NamespacedSagaRunKeyConstructorParamsOverrides, NamespacedSagaRunKeyOverrides,
+    NamespacedStageKeyConstructorParamsOverrides, NamespacedStageKeyOverrides,
+    NonCurrentFencingWitnessConstructorParamsOverrides, NonCurrentFencingWitnessOverrides,
+    ObserveSagaLeaseParamsOverrides, ObserveStageLeaseParamsOverrides,
+    ObservedSagaLeaseConstructorParamsOverrides, ObservedSagaLeaseOverrides,
+    ObservedStageLeaseConstructorParamsOverrides, ObservedStageLeaseOverrides,
+    ProtocolProductCustodySlotParamsOverrides, ReclaimedSagaRunParamsOverrides,
+    SagaLeaseGrantParamsOverrides, SingleSlotInputFingerprintParamsOverrides,
+    StageLeaseGrantParamsOverrides, StagePayloadComparisonConstructorParamsOverrides,
+    StagePayloadComparisonOverrides, StagePayloadFromStageKeyParamsOverrides,
+    StagePayloadMismatchWitnessConstructorParamsOverrides, StagePayloadMismatchWitnessOverrides,
+    build_custody_eligible_protocol_product, build_derived_table_plan_params,
+    build_fenced_saga_escalation_params, build_fencing_check_from_record_key_params,
+    build_in_flight_record_lease, build_in_flight_record_lease_constructor_params,
+    build_in_flight_saga_lease, build_in_flight_saga_lease_constructor_params,
+    build_in_flight_stage_lease, build_in_flight_stage_lease_constructor_params,
+    build_initial_saga_run_progress_params, build_lapsed_record_lease,
+    build_lapsed_record_lease_constructor_params, build_lapsed_saga_lease,
+    build_lapsed_saga_lease_constructor_params, build_lapsed_stage_lease,
+    build_lapsed_stage_lease_constructor_params, build_namespaced_execution_stage_key_params,
+    build_namespaced_fencing_check, build_namespaced_fencing_check_constructor_params,
+    build_namespaced_record_key, build_namespaced_record_key_constructor_params,
+    build_namespaced_record_key_parts, build_namespaced_record_key_parts_params,
+    build_namespaced_saga_run_key, build_namespaced_saga_run_key_constructor_params,
+    build_namespaced_stage_key, build_namespaced_stage_key_constructor_params,
+    build_non_current_fencing_witness, build_non_current_fencing_witness_constructor_params,
+    build_observe_saga_lease_params, build_observe_stage_lease_params, build_observed_saga_lease,
+    build_observed_saga_lease_constructor_params, build_observed_stage_lease,
+    build_observed_stage_lease_constructor_params, build_protocol_product_custody_slot_params,
+    build_reclaimed_saga_run_params, build_saga_lease_grant_params,
+    build_single_slot_input_fingerprint_params, build_stage_lease_grant_params,
+    build_stage_payload_comparison, build_stage_payload_comparison_constructor_params,
+    build_stage_payload_from_stage_key_params, build_stage_payload_mismatch_witness,
+    build_stage_payload_mismatch_witness_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
 pub use self::mock_proptest::{
-    arb_encrypted_custody_slot_record, arb_idempotency_namespace, arb_input_fingerprint_record,
-    arb_input_fingerprint_slot_form, arb_retention_and_lease_policy,
-    arb_service_deduplication_form, arb_single_use_custody_slot_form,
-};
-#[cfg(any(test, feature = "test-support"))]
-pub use self::mock_proptest_records::{
-    arb_idempotency_outcome_record, arb_idempotency_outcome_record_form,
-    arb_service_deduplication_identity,
-};
-#[cfg(any(test, feature = "test-support"))]
-pub use self::mock_proptest_saga_and_forms::{
-    arb_idempotency_store_declaration, arb_idempotency_store_input_form,
-    arb_idempotency_store_plan_params, arb_saga_run_progress_record,
+    arb_encrypted_custody_slot_record, arb_idempotency_namespace, arb_idempotency_outcome_record,
+    arb_idempotency_outcome_record_form, arb_idempotency_store_declaration,
+    arb_idempotency_store_input_form, arb_idempotency_store_output_form,
+    arb_idempotency_store_plan_params, arb_in_flight_saga_lease, arb_in_flight_stage_lease,
+    arb_input_fingerprint_record, arb_input_fingerprint_slot_form, arb_lapsed_saga_lease,
+    arb_lapsed_stage_lease, arb_lease_duration_bounds, arb_namespaced_record_key,
+    arb_namespaced_saga_run_key, arb_namespaced_stage_key, arb_non_current_fencing_witness,
+    arb_observed_settlement_outcome_record, arb_outcome_output_slot_declaration,
+    arb_retention_and_lease_policy, arb_retention_bounds, arb_saga_run_progress_record,
+    arb_saga_stage_progress_entry, arb_service_deduplication_form,
+    arb_service_deduplication_identity, arb_single_use_custody_slot_form,
+    arb_stage_payload_mismatch_witness,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_records::{
     IdempotencyOutcomeRecordConstructorParamsOverrides,
     IdempotencyOutcomeRecordFormConstructorParamsOverrides, IdempotencyOutcomeRecordFormOverrides,
-    IdempotencyOutcomeRecordOverrides, OutcomeOutputSlotDeclarationConstructorParamsOverrides,
-    OutcomeOutputSlotDeclarationOverrides, ServiceDeduplicationIdentityConstructorParamsOverrides,
-    ServiceDeduplicationIdentityOverrides, build_idempotency_outcome_record,
+    IdempotencyOutcomeRecordOverrides, ObservedSettlementOutcomeFormParamsOverrides,
+    ObservedSettlementOutcomeRecordConstructorParamsOverrides,
+    ObservedSettlementOutcomeRecordOverrides,
+    OutcomeOutputSlotDeclarationConstructorParamsOverrides, OutcomeOutputSlotDeclarationOverrides,
+    ServiceDeduplicationIdentityConstructorParamsOverrides, ServiceDeduplicationIdentityOverrides,
+    SingleOutputOutcomeFormParamsOverrides, ValidOutcomeOutputSlotParamsOverrides,
+    ValidatedDeduplicationIdentityParamsOverrides, build_idempotency_outcome_record,
     build_idempotency_outcome_record_constructor_params, build_idempotency_outcome_record_form,
     build_idempotency_outcome_record_form_constructor_params,
+    build_observed_settlement_outcome_form_params, build_observed_settlement_outcome_record,
+    build_observed_settlement_outcome_record_constructor_params,
     build_outcome_output_slot_declaration,
     build_outcome_output_slot_declaration_constructor_params, build_service_deduplication_identity,
     build_service_deduplication_identity_constructor_params,
+    build_single_output_outcome_form_params, build_valid_outcome_output_slot_params,
+    build_validated_deduplication_identity_params,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_saga_and_forms::{

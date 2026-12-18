@@ -1,6 +1,6 @@
 //! Keyed-digest input fingerprint slot declarations, move-only and at-rest-encrypted single-use custody slot declarations, and signature-byte-independent service deduplication identity types for [`super`].
 
-use boundary_wrappers::idempotency_primitives::InputFingerprint;
+use boundary_wrappers::idempotency_primitives::{InputFingerprint, StageIdempotencyKey};
 use boundary_wrappers::secret_wrapper::{KeyedDigest, SecretFormDescriptor};
 use boundary_wrappers::single_use_wrapper::{SingleUseFormDescriptor, SingleUseWrapper};
 use protocol_products::credential_forms::{IssuanceSecretFormDescriptor, IssuanceSecretProduct};
@@ -19,6 +19,8 @@ use protocol_products::key_commitment::{
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleRoot};
 
 use super::interface_error::IdempotencyStoreDeclarationError;
+use super::interface_identifiers::IdempotencyNamespace;
+use super::interface_keys_and_leases::NamespacedStageKey;
 
 /// Closed input-fingerprint slot-source form descriptor governing how an input slot enters [`super::InputFingerprintRecord`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -75,6 +77,98 @@ pub struct InputFingerprintRecord {
     pub(super) slots: Vec<InputFingerprintSlot>,
 }
 
+/// Infallible constructor parameters for [`InputFingerprintRecord::from_single_slot`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SingleSlotInputFingerprintParams {
+    /// Composite stage [`InputFingerprint`] binding public context and the single slot digest.
+    pub composite_fingerprint: InputFingerprint,
+    /// Validated single [`InputFingerprintSlot`].
+    pub slot: InputFingerprintSlot,
+}
+
+/// Infallible constructor parameters for [`StagePayloadComparison::from_stage_key`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StagePayloadFromStageKeyParams {
+    /// Validated [`NamespacedStageKey`] identifying the stage record.
+    pub stage_key: NamespacedStageKey,
+    /// Recorded stage [`InputFingerprint`].
+    pub recorded_fingerprint: InputFingerprint,
+    /// Presented retry [`InputFingerprint`].
+    pub presented_fingerprint: InputFingerprint,
+    /// Recorded optional [`ServiceDeduplicationIdentity`].
+    pub recorded_deduplication: Option<ServiceDeduplicationIdentity>,
+    /// Presented retry optional [`ServiceDeduplicationIdentity`].
+    pub presented_deduplication: Option<ServiceDeduplicationIdentity>,
+}
+
+/// Fallible constructor parameters for [`StagePayloadComparison::try_new`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StagePayloadComparisonConstructorParams {
+    /// Holder-scoped [`IdempotencyNamespace`] owning the stage record.
+    pub namespace: IdempotencyNamespace,
+    /// Candidate [`StageIdempotencyKey`] checked against `StageLeasesAndOutcomes`.
+    pub stage_key: StageIdempotencyKey,
+    /// Recorded stage [`InputFingerprint`].
+    pub recorded_fingerprint: InputFingerprint,
+    /// Presented retry [`InputFingerprint`].
+    pub presented_fingerprint: InputFingerprint,
+    /// Recorded optional [`ServiceDeduplicationIdentity`].
+    pub recorded_deduplication: Option<ServiceDeduplicationIdentity>,
+    /// Presented retry optional [`ServiceDeduplicationIdentity`].
+    pub presented_deduplication: Option<ServiceDeduplicationIdentity>,
+}
+
+/// Validated stage-payload comparison candidate narrowed via [`StagePayloadMismatchWitness::classify`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StagePayloadComparison {
+    pub(super) stage_key: NamespacedStageKey,
+    pub(super) recorded_fingerprint: InputFingerprint,
+    pub(super) presented_fingerprint: InputFingerprint,
+    pub(super) recorded_deduplication: Option<ServiceDeduplicationIdentity>,
+    pub(super) presented_deduplication: Option<ServiceDeduplicationIdentity>,
+}
+
+/// Closed two-arm stage-payload comparison classification returned by [`StagePayloadMismatchWitness::classify`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ClassifiedStagePayload {
+    /// Recorded and presented fingerprints and optional deduplication identities matched identically.
+    Matched {
+        /// Validated [`NamespacedStageKey`] boxed to keep enum variants balanced under `clippy::large_enum_variant`.
+        stage_key: Box<NamespacedStageKey>,
+        /// Matched [`InputFingerprint`].
+        input_fingerprint: InputFingerprint,
+        /// Matched optional boxed [`ServiceDeduplicationIdentity`].
+        deduplication_identity: Option<Box<ServiceDeduplicationIdentity>>,
+    },
+    /// Either `InputFingerprint` or `Option<ServiceDeduplicationIdentity>` diverged under the same key.
+    Mismatched(Box<StagePayloadMismatchWitness>),
+}
+
+/// Constructor parameters (and `into_parts` projection) for [`StagePayloadMismatchWitness`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StagePayloadMismatchWitnessConstructorParams {
+    /// Validated [`NamespacedStageKey`] under which payload divergence was observed.
+    pub stage_key: NamespacedStageKey,
+    /// Recorded stage [`InputFingerprint`].
+    pub recorded_fingerprint: InputFingerprint,
+    /// Presented retry [`InputFingerprint`].
+    pub presented_fingerprint: InputFingerprint,
+    /// Recorded optional [`ServiceDeduplicationIdentity`].
+    pub recorded_deduplication: Option<ServiceDeduplicationIdentity>,
+    /// Presented retry optional [`ServiceDeduplicationIdentity`].
+    pub presented_deduplication: Option<ServiceDeduplicationIdentity>,
+}
+
+/// Validated protocol witness proving `KeyPayloadMismatch` divergence on fingerprint or deduplication identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StagePayloadMismatchWitness {
+    pub(super) stage_key: NamespacedStageKey,
+    pub(super) recorded_fingerprint: InputFingerprint,
+    pub(super) presented_fingerprint: InputFingerprint,
+    pub(super) recorded_deduplication: Option<ServiceDeduplicationIdentity>,
+    pub(super) presented_deduplication: Option<ServiceDeduplicationIdentity>,
+}
+
 /// Closed custody-slot form descriptor classifying every single-use product admitted into durable store custody.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SingleUseCustodySlotForm {
@@ -104,6 +198,26 @@ pub enum SingleUseCustodyValue {
     ClaimVoucher(ClaimVoucherProduct),
 }
 
+/// Move-only custody-eligible protocol-product subset admitted infallibly by [`SingleUseCustodySlot::from_protocol_product`].
+pub enum CustodyEligibleProtocolProduct {
+    /// Move-only [`SingleUseDeploymentId`] allocation.
+    DeploymentAllocation(SingleUseDeploymentId),
+    /// Move-only secret-bearing [`IssuanceSecretProduct`].
+    IssuanceSecret(IssuanceSecretProduct),
+    /// Move-only [`SignedIntentProduct`].
+    SignedIntent(SignedIntentProduct),
+    /// Move-only [`ClaimVoucherProduct`].
+    ClaimVoucher(ClaimVoucherProduct),
+}
+
+/// Move-only infallible constructor parameters for [`SingleUseCustodySlot::from_protocol_product`].
+pub struct ProtocolProductCustodySlotParams {
+    /// Zero-based canonical input or output custody slot index.
+    pub slot_index: u16,
+    /// Custody-eligible move-only protocol product.
+    pub product: CustodyEligibleProtocolProduct,
+}
+
 /// Move-only constructor parameters for [`SingleUseCustodySlot::try_new`].
 pub struct SingleUseCustodySlotConstructorParams {
     /// Zero-based canonical input or output custody slot index.
@@ -119,7 +233,7 @@ pub struct SingleUseCustodySlotConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-CUSTODY-SLOT-INELIGIBLE-FORM-RECOVERED, BRANCH-CUSTODY-SLOT-VALID-AND-CONSUME
+/// // Covers: XA-03@v2, BRANCH-CUSTODY-SLOT-INELIGIBLE-FORM-RECOVERED, BRANCH-CUSTODY-SLOT-VALID-AND-CONSUME
 /// // Contract: SingleUseCustodySlot::try_new refuses MemoryOnly secrets while recovering the unconsumed value by move, and admits CustodyProtected single-use wrappers.
 /// // Arrange: one MemoryOnly DecryptedCredential SingleUseWrapper and one CustodyProtected IdentitySigningKey SingleUseWrapper.
 /// // Act: attempt SingleUseCustodySlot::try_new on both values, recovering the rejected unconsumed value via into_unconsumed().
@@ -388,4 +502,41 @@ pub enum ServiceDeduplicationIdentity {
         /// Validated trimmed printable resource label.
         resource_label: String,
     },
+}
+
+/// Validated protocol-product deduplication sum admitted infallibly via [`ServiceDeduplicationIdentity::from_validated_product`].
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ValidatedDeduplicationProduct {
+    /// Settlement-registry deployment allocation backed by validated protocol products.
+    RegistryDeployment {
+        /// Validated non-zero deployment identifier.
+        deployment_id: DeploymentId,
+        /// Optional entitlement identifier.
+        entitlement_id: Option<EntitlementId>,
+        /// Optional interval index.
+        interval_index: Option<IntervalIndex>,
+        /// Minimum settlement finality tier.
+        minimum_tier: SettlementTierIdentifier,
+    },
+    /// Content-addressed Merkle artifact root backed by a validated [`MerkleRoot`].
+    MerkleArtifact {
+        /// Validated non-zero `64`-byte Merkle root commitment.
+        artifact_root: MerkleRoot,
+    },
+    /// Authoritative `ML-DSA-87` post-quantum key-commitment rotation backed by `NonZeroU64`.
+    MlDsa87KeyRotation {
+        /// Validated acting account principal.
+        acting_principal: PrincipalId,
+        /// Post-quantum key-commitment form descriptor.
+        pq_commitment_form: PqKeyCommitmentFormDescriptor,
+        /// Non-zero monotonic rotation counter (`>= 1`).
+        rotation_counter: std::num::NonZeroU64,
+    },
+}
+
+/// Infallible constructor parameters for [`ServiceDeduplicationIdentity::from_validated_product`].
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ValidatedDeduplicationIdentityParams {
+    /// Validated deduplication product mapped directly into [`ServiceDeduplicationIdentity`].
+    pub product: ValidatedDeduplicationProduct,
 }

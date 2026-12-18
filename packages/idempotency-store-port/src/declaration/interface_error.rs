@@ -1,6 +1,8 @@
 //! Secret-free, uniquely owned, thread-safe [`IdempotencyStoreDeclarationError`] surface for [`super`].
 
-use boundary_wrappers::idempotency_primitives::{IdempotencyPrimitiveError, IdempotencyScopeKind};
+use boundary_wrappers::idempotency_primitives::{
+    FencingToken, IdempotencyPrimitiveError, IdempotencyScopeKind,
+};
 use boundary_wrappers::secret_wrapper::SecretMaterialKind;
 use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
 use protocol_products::intent_and_voucher_forms::Caip2ChainNamespace;
@@ -89,6 +91,25 @@ pub enum IdempotencyStoreDeclarationError {
         /// Added lease or retention duration in milliseconds.
         duration_millis: u64,
     },
+    /// Lease expiry timestamp was not strictly after the key's `issued_at_unix_millis`.
+    LeaseExpiryNotAfterKeyIssue {
+        /// Key issue timestamp in Unix milliseconds.
+        issued_at_unix_millis: u64,
+        /// Non-after rejected lease expiry timestamp in Unix milliseconds.
+        lease_expires_at_unix_millis: u64,
+    },
+    /// Lapsed-lease witness observation timestamp preceded `lease_expires_at_unix_millis`.
+    LeaseStillLiveAtObservation {
+        /// Active lease expiry timestamp in Unix milliseconds.
+        lease_expires_at_unix_millis: u64,
+        /// Earlier observation timestamp in Unix milliseconds.
+        observed_at_unix_millis: u64,
+    },
+    /// Non-current fencing witness candidate carried a token equal to `active_grant`.
+    FencingTokenMatchesActiveGrant {
+        /// Authoritative active grant fencing token matched by the candidate.
+        active_grant: FencingToken,
+    },
     /// Public fingerprint slot byte ceiling was `0` or exceeded `MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH`.
     PublicFingerprintByteCeilingOutOfBounds {
         /// Rejected public product byte ceiling.
@@ -114,6 +135,8 @@ pub enum IdempotencyStoreDeclarationError {
         /// Duplicate or lesser following index.
         offending_slot_index: u16,
     },
+    /// Stage-payload mismatch witness candidate carried identical input fingerprints and deduplication identities.
+    IdenticalKeyPayloadNotMismatched,
     /// Durable custody was requested for `SecretCustodyClass::MemoryOnly` secret material.
     MemoryOnlyCustodyForbidden {
         /// Closed secret material kind forbidden from persistent store custody.

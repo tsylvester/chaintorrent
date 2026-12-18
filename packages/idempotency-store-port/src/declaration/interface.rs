@@ -14,6 +14,28 @@ pub use super::interface_identifiers::{
     RetentionBoundsConstructorParams, SagaEscalationState, SagaRunLifecycleState,
     SagaStageProgressState,
 };
+pub use super::interface_keys_and_leases::{
+    ClassifiedFencingCheck, ClassifiedNamespacedKey, ClassifiedSagaLease, ClassifiedStageLease,
+    FencingCheckFromRecordKeyParams, InFlightRecordLease, InFlightRecordLeaseConstructorParams,
+    InFlightSagaLease, InFlightSagaLeaseConstructorParams, InFlightStageLease,
+    InFlightStageLeaseConstructorParams, LapsedRecordLease, LapsedRecordLeaseConstructorParams,
+    LapsedSagaLease, LapsedSagaLeaseConstructorParams, LapsedStageLease,
+    LapsedStageLeaseConstructorParams, NamespacedExecutionStageKeyParams, NamespacedFencingCheck,
+    NamespacedFencingCheckConstructorParams, NamespacedRecordKey,
+    NamespacedRecordKeyConstructorParams, NamespacedRecordKeyParts, NamespacedRecordKeyPartsParams,
+    NamespacedSagaRunKey, NamespacedSagaRunKeyConstructorParams, NamespacedStageKey,
+    NamespacedStageKeyConstructorParams, NonCurrentFencingWitness,
+    NonCurrentFencingWitnessConstructorParams, ObserveSagaLeaseParams, ObserveStageLeaseParams,
+    ObservedSagaLease, ObservedSagaLeaseConstructorParams, ObservedStageLease,
+    ObservedStageLeaseConstructorParams, SagaLeaseGrantParams, StageLeaseGrantParams,
+};
+pub use super::interface_narrowing_and_plan::{
+    ClassifiedOutcomeRecord, DerivedTablePlanParams, FencedSagaEscalationParams,
+    InitialSagaRunProgressParams, MultiUseOutputCustodyMode, ObservedSettlementOutcomeFormParams,
+    ObservedSettlementOutcomeRecord, ObservedSettlementOutcomeRecordConstructorParams,
+    ReclaimedSagaRunParams, SagaOperatorAlertState, SingleOutputOutcomeFormParams,
+    ValidOutcomeOutputSlotKind, ValidOutcomeOutputSlotParams, ValidSagaLifecycleAndEscalation,
+};
 pub use super::interface_records_and_error::{
     IdempotencyOutcomeArmForm, IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
     IdempotencyOutcomeRecordForm, IdempotencyOutcomeRecordFormConstructorParams,
@@ -25,13 +47,17 @@ pub use super::interface_records_and_error::{
     SagaStageProgressEntryConstructorParams,
 };
 pub use super::interface_slots_and_dedup::{
-    CustodyStorageEnvelope, EncryptedCustodySlotRecord,
-    EncryptedCustodySlotRecordConstructorParams, InputFingerprintRecord,
-    InputFingerprintRecordConstructorParams, InputFingerprintSlot,
-    InputFingerprintSlotConstructorParams, InputFingerprintSlotForm, ServiceDeduplicationForm,
-    ServiceDeduplicationIdentity, ServiceDeduplicationIdentityConstructorParams,
+    ClassifiedStagePayload, CustodyEligibleProtocolProduct, CustodyStorageEnvelope,
+    EncryptedCustodySlotRecord, EncryptedCustodySlotRecordConstructorParams,
+    InputFingerprintRecord, InputFingerprintRecordConstructorParams, InputFingerprintSlot,
+    InputFingerprintSlotConstructorParams, InputFingerprintSlotForm,
+    ProtocolProductCustodySlotParams, ServiceDeduplicationForm, ServiceDeduplicationIdentity,
+    ServiceDeduplicationIdentityConstructorParams, SingleSlotInputFingerprintParams,
     SingleUseCustodySlot, SingleUseCustodySlotConstructorParams, SingleUseCustodySlotForm,
-    SingleUseCustodySlotRejectedError, SingleUseCustodyValue,
+    SingleUseCustodySlotRejectedError, SingleUseCustodyValue, StagePayloadComparison,
+    StagePayloadComparisonConstructorParams, StagePayloadFromStageKeyParams,
+    StagePayloadMismatchWitness, StagePayloadMismatchWitnessConstructorParams,
+    ValidatedDeduplicationIdentityParams, ValidatedDeduplicationProduct,
 };
 
 pub(super) type InternalAdmissionReturn<T> = Result<T, IdempotencyStoreDeclarationError>;
@@ -140,3 +166,57 @@ pub type IdempotencyStorePlanParamsReturn =
 /// Two-arm constructor outcome for [`IdempotencyStoreDeclaration::try_new`].
 pub type IdempotencyStoreDeclarationReturn =
     Result<IdempotencyStoreDeclaration, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`NamespacedRecordKey::try_new`].
+pub type NamespacedRecordKeyReturn = Result<NamespacedRecordKey, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`NamespacedStageKey::try_new`].
+pub type NamespacedStageKeyReturn = Result<NamespacedStageKey, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`NamespacedSagaRunKey::try_new`].
+pub type NamespacedSagaRunKeyReturn =
+    Result<NamespacedSagaRunKey, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor and lease-grant outcome for [`InFlightStageLease`].
+pub type InFlightStageLeaseReturn = Result<InFlightStageLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor and lease-grant outcome for [`InFlightSagaLease`].
+pub type InFlightSagaLeaseReturn = Result<InFlightSagaLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`InFlightRecordLease::try_new`].
+pub type InFlightRecordLeaseReturn = Result<InFlightRecordLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`ObservedStageLease::try_new`].
+pub type ObservedStageLeaseReturn = Result<ObservedStageLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`ObservedSagaLease::try_new`].
+pub type ObservedSagaLeaseReturn = Result<ObservedSagaLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`LapsedStageLease::try_new`].
+pub type LapsedStageLeaseReturn = Result<LapsedStageLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`LapsedSagaLease::try_new`].
+pub type LapsedSagaLeaseReturn = Result<LapsedSagaLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`LapsedRecordLease::try_new`].
+pub type LapsedRecordLeaseReturn = Result<LapsedRecordLease, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`NamespacedFencingCheck::try_new`].
+pub type NamespacedFencingCheckReturn =
+    Result<NamespacedFencingCheck, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`NonCurrentFencingWitness::try_new`].
+pub type NonCurrentFencingWitnessReturn =
+    Result<NonCurrentFencingWitness, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`StagePayloadComparison::try_new`].
+pub type StagePayloadComparisonReturn =
+    Result<StagePayloadComparison, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`StagePayloadMismatchWitness::try_new`].
+pub type StagePayloadMismatchWitnessReturn =
+    Result<StagePayloadMismatchWitness, IdempotencyStoreDeclarationError>;
+
+/// Two-arm constructor outcome for [`ObservedSettlementOutcomeRecord::try_new`].
+pub type ObservedSettlementOutcomeRecordReturn =
+    Result<ObservedSettlementOutcomeRecord, IdempotencyStoreDeclarationError>;

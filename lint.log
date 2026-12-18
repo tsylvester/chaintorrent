@@ -1,4 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\tf-hashing-port-call\packages\hashing-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.94s
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-idempotency-store-port-declaration\packages\idempotency-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.47s

@@ -2,6 +2,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::num::NonZeroU64;
+
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, DeploymentIdFormDescriptor, PrincipalIdConstructorParamsOverrides,
     PrincipalIdFormDescriptor, SettlementTierIdentifier, build_deployment_id, build_entitlement_id,
@@ -21,10 +23,13 @@ use protocol_products::merkle_commitment::{
 use super::interface::{
     IdempotencyStoreDeclarationError, MAX_LOCAL_DEDUPLICATION_LABEL_BYTES,
     ServiceDeduplicationForm, ServiceDeduplicationIdentity,
-    ServiceDeduplicationIdentityConstructorParams,
+    ServiceDeduplicationIdentityConstructorParams, ValidatedDeduplicationProduct,
+};
+use super::mock_records::{
+    ValidatedDeduplicationIdentityParamsOverrides, build_validated_deduplication_identity_params,
 };
 
-/// Covers: XA-03, BRANCH-DEDUP-CAIP2-PRINCIPAL-FORM-MISMATCH, BRANCH-DEDUP-ZERO-VERIFIER-KEY-ID, BRANCH-DEDUP-NON-AUTHORITATIVE-ROTATION-SCHEME, BRANCH-DEDUP-INVALID-REPLAY-KEYING-MODE, BRANCH-DEDUP-ZERO-ROTATION-COUNTER, BRANCH-DEDUP-INVALID-HOST-LABEL, BRANCH-DEDUP-VALID-AND-PROJECTIONS
+/// Covers: XA-03@v2, BRANCH-DEDUP-CAIP2-PRINCIPAL-FORM-MISMATCH, BRANCH-DEDUP-ZERO-VERIFIER-KEY-ID, BRANCH-DEDUP-NON-AUTHORITATIVE-ROTATION-SCHEME, BRANCH-DEDUP-INVALID-REPLAY-KEYING-MODE, BRANCH-DEDUP-ZERO-ROTATION-COUNTER, BRANCH-DEDUP-INVALID-HOST-LABEL, BRANCH-DEDUP-VALID-AND-PROJECTIONS
 /// Contract: ServiceDeduplicationForm::validate_authority and ServiceDeduplicationIdentity::try_new enforce CAIP-2 principal-width alignment, non-zero verifier keys, ML-DSA-87 rotation authority, RotationCounter mode, non-zero rotation counters, and clean printable host labels while projecting form_descriptor and replay_keying_mode.
 /// Arrange: invalid candidates for each deduplication refusal branch alongside valid candidates across all six ServiceDeduplicationIdentity variants.
 /// Act: evaluate validate_authority, ServiceDeduplicationIdentity::try_new, form_descriptor(), and replay_keying_mode().
@@ -265,3 +270,111 @@ fn service_deduplication_forms_and_identities_enforce_authority_and_project_meta
         assert_eq!(identity.replay_keying_mode(), expected_replay);
     }
 } // service_deduplication_forms_and_identities_enforce_authority_and_project_metadata
+
+/// Covers: XA-03@v2, BRANCH-DEDUP-FROM-VALIDATED-PRODUCT
+/// Contract: ServiceDeduplicationIdentity::from_validated_product maps RegistryDeployment, MerkleArtifact, and MlDsa87KeyRotation infallibly with MlDsa87 and RotationCounter authority.
+/// Arrange: ValidatedDeduplicationProduct instances for RegistryDeployment, MerkleArtifact, and MlDsa87KeyRotation (NonZeroU64(7)).
+/// Act: invoke ServiceDeduplicationIdentity::from_validated_product across all three variants.
+/// Assert: each mapped identity projects its exact ServiceDeduplicationForm and replay_keying_mode, and MlDsa87KeyRotation carries SignatureSchemeId::MlDsa87, ReplayKeyingModeIdentifier::RotationCounter, and rotation_counter 7.
+#[test]
+fn service_deduplication_identity_from_validated_product_maps_all_three_variants_infallibly() {
+    // Arrange
+    let deployment = build_deployment_id(Default::default());
+    let merkle_root = build_merkle_root(MerkleRootConstructorParamsOverrides {
+        scheme_id: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+        bytes: None,
+    });
+    let principal = build_principal_id(PrincipalIdConstructorParamsOverrides {
+        form_descriptor: Some(PrincipalIdFormDescriptor::ProtocolBytes64),
+        view: None,
+    });
+    let counter = NonZeroU64::new(7).expect("7 is non-zero");
+
+    // Act
+    let reg_id = ServiceDeduplicationIdentity::from_validated_product(
+        build_validated_deduplication_identity_params(
+            ValidatedDeduplicationIdentityParamsOverrides {
+                product: Some(ValidatedDeduplicationProduct::RegistryDeployment {
+                    deployment_id: deployment.clone(),
+                    entitlement_id: None,
+                    interval_index: None,
+                    minimum_tier: SettlementTierIdentifier::Hard,
+                }),
+            },
+        ),
+    );
+    let merkle_id = ServiceDeduplicationIdentity::from_validated_product(
+        build_validated_deduplication_identity_params(
+            ValidatedDeduplicationIdentityParamsOverrides {
+                product: Some(ValidatedDeduplicationProduct::MerkleArtifact {
+                    artifact_root: merkle_root,
+                }),
+            },
+        ),
+    );
+    let rot_id = ServiceDeduplicationIdentity::from_validated_product(
+        build_validated_deduplication_identity_params(
+            ValidatedDeduplicationIdentityParamsOverrides {
+                product: Some(ValidatedDeduplicationProduct::MlDsa87KeyRotation {
+                    acting_principal: principal.clone(),
+                    pq_commitment_form: PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+                    rotation_counter: counter,
+                }),
+            },
+        ),
+    );
+
+    // Assert
+    assert_eq!(
+        reg_id.form_descriptor(),
+        ServiceDeduplicationForm::RegistryDeploymentAllocation {
+            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+            minimum_tier: SettlementTierIdentifier::Hard,
+        }
+    );
+    assert_eq!(reg_id.replay_keying_mode(), None);
+    assert_eq!(
+        merkle_id.form_descriptor(),
+        ServiceDeduplicationForm::MerkleArtifactRoot {
+            commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+        }
+    );
+    assert_eq!(merkle_id.replay_keying_mode(), None);
+    assert_eq!(
+        rot_id.form_descriptor(),
+        ServiceDeduplicationForm::KeyRotationCounter {
+            principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
+            pq_commitment_form: PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+            signer_scheme: SignatureSchemeId::MlDsa87,
+        }
+    );
+    assert_eq!(
+        reg_id,
+        ServiceDeduplicationIdentity::RegistryDeployment {
+            deployment_id: deployment,
+            entitlement_id: None,
+            interval_index: None,
+            minimum_tier: SettlementTierIdentifier::Hard,
+        }
+    );
+    assert_eq!(
+        merkle_id,
+        ServiceDeduplicationIdentity::MerkleArtifact {
+            artifact_root: merkle_root,
+        }
+    );
+    assert_eq!(
+        rot_id,
+        ServiceDeduplicationIdentity::KeyRotation {
+            acting_principal: principal,
+            pq_commitment_form: PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87,
+            signer_scheme: SignatureSchemeId::MlDsa87,
+            replay_mode: ReplayKeyingModeIdentifier::RotationCounter,
+            rotation_counter: 7,
+        }
+    );
+    assert_eq!(
+        rot_id.replay_keying_mode(),
+        Some(ReplayKeyingModeIdentifier::RotationCounter)
+    );
+} // service_deduplication_identity_from_validated_product_maps_all_three_variants_infallibly

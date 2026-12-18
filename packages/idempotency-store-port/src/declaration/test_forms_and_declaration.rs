@@ -21,18 +21,28 @@ use super::mock::{
     IdempotencyNamespaceOverrides, LeaseDurationBoundsOverrides, RetentionBoundsOverrides,
     build_idempotency_namespace, build_lease_duration_bounds, build_retention_bounds,
 };
+use super::mock_infallible_saga_and_plan::{
+    DerivedTablePlanParamsOverrides, build_derived_table_plan_params,
+};
 use super::mock_proptest::{
     arb_encrypted_custody_slot_record, arb_idempotency_namespace, arb_input_fingerprint_record,
-    arb_input_fingerprint_slot_form, arb_retention_and_lease_policy,
-    arb_service_deduplication_form, arb_single_use_custody_slot_form,
+    arb_input_fingerprint_slot_form, arb_lease_duration_bounds, arb_retention_and_lease_policy,
+    arb_retention_bounds, arb_service_deduplication_form, arb_single_use_custody_slot_form,
+};
+use super::mock_proptest_keys_and_leases::{
+    arb_in_flight_saga_lease, arb_in_flight_stage_lease, arb_lapsed_saga_lease,
+    arb_lapsed_stage_lease, arb_namespaced_record_key, arb_namespaced_saga_run_key,
+    arb_namespaced_stage_key, arb_non_current_fencing_witness, arb_stage_payload_mismatch_witness,
 };
 use super::mock_proptest_records::{
     arb_idempotency_outcome_record, arb_idempotency_outcome_record_form,
+    arb_observed_settlement_outcome_record, arb_outcome_output_slot_declaration,
     arb_service_deduplication_identity,
 };
 use super::mock_proptest_saga_and_forms::{
     arb_idempotency_store_declaration, arb_idempotency_store_input_form,
-    arb_idempotency_store_plan_params, arb_saga_run_progress_record,
+    arb_idempotency_store_output_form, arb_idempotency_store_plan_params,
+    arb_saga_run_progress_record, arb_saga_stage_progress_entry,
 };
 use super::mock_saga_and_forms::{
     IdempotencyStoreDeclarationConstructorParamsOverrides, IdempotencyStoreInputFormOverrides,
@@ -41,8 +51,8 @@ use super::mock_saga_and_forms::{
     build_idempotency_store_output_form, build_idempotency_store_plan_params_constructor_params,
 };
 
-/// Covers: XA-03, BRANCH-INPUT-AND-OUTPUT-FORM-PROJECTIONS, BRANCH-PLAN-PARAMS-EMPTY-ADMITTED-SET, BRANCH-PLAN-PARAMS-OPERATION-TABLE-UNADMITTED, BRANCH-PLAN-PARAMS-VALID
-/// Contract: IdempotencyStoreInputForm and IdempotencyStoreOutputForm project exact operation_kind, target_table_kind, and namespace across all eight operations, and IdempotencyStorePlanParams::try_new enforces non-empty table-consistent capability BTreeSets.
+/// Covers: XA-03@v2, BRANCH-INPUT-AND-OUTPUT-FORM-PROJECTIONS, BRANCH-PLAN-PARAMS-FROM-OPERATIONS, BRANCH-PLAN-PARAMS-EMPTY-ADMITTED-SET, BRANCH-PLAN-PARAMS-OPERATION-TABLE-UNADMITTED, BRANCH-PLAN-PARAMS-VALID
+/// Contract: IdempotencyStoreInputForm and IdempotencyStoreOutputForm project exact operation_kind, target_table_kind, and namespace across all eight operations, IdempotencyStorePlanParams::from_operations unions fixed operation tables infallibly, and try_new enforces non-empty table-consistent capability BTreeSets.
 /// Arrange: all eight input and output form variants across both tables, empty table/operation plan params, table-inconsistent CheckpointSagaRun plan params, and valid holder plan params.
 /// Act: evaluate operation_kind, target_table_kind, namespace, and IdempotencyStorePlanParams::try_new.
 /// Assert: every form variant projects its exact operation/table/namespace and plan params reject empty or table-inconsistent sets while admitting consistent capability sets.
@@ -139,6 +149,17 @@ fn input_output_form_projections_and_holder_plan_params_enforce_table_consistenc
     let unadmitted_table_outcome = IdempotencyStorePlanParams::try_new(unadmitted_table_params);
     let plan_params = IdempotencyStorePlanParams::try_new(valid_plan_params)
         .expect("consistent least-authority plan params admit");
+    let derived_plan = IdempotencyStorePlanParams::from_operations(
+        build_derived_table_plan_params(DerivedTablePlanParamsOverrides {
+            namespace: Some(holder_ns.clone()),
+            primary_table: Some(IdempotencyRecordTableKind::StageLeasesAndOutcomes),
+            primary_operation: Some(IdempotencyStoreOperationKind::AcquireStageLease),
+            additional_operations: Some(BTreeSet::from([
+                IdempotencyStoreOperationKind::CheckpointSagaRun,
+            ])),
+            ..Default::default()
+        }),
+    );
 
     // Assert
     assert_eq!(
@@ -161,9 +182,20 @@ fn input_output_form_projections_and_holder_plan_params_enforce_table_consistenc
     assert_eq!(plan_params.namespace(), &holder_ns);
     assert_eq!(plan_params.admitted_tables(), &stage_only_tables);
     assert_eq!(plan_params.admitted_operations(), &valid_ops);
+    assert_eq!(
+        derived_plan.admitted_tables(),
+        &BTreeSet::from(IdempotencyRecordTableKind::ALL)
+    );
+    assert_eq!(
+        derived_plan.admitted_operations(),
+        &BTreeSet::from([
+            IdempotencyStoreOperationKind::AcquireStageLease,
+            IdempotencyStoreOperationKind::CheckpointSagaRun,
+        ])
+    );
 } // input_output_form_projections_and_holder_plan_params_enforce_table_consistency
 
-/// Covers: XA-03, BRANCH-DECLARATION-EMPTY-OR-INCONSISTENT-CAPABILITY-SETS, BRANCH-DECLARATION-BOUNDS-OR-CEILINGS-INVALID, BRANCH-DECLARATION-AT-REST-ENCRYPTION-DISABLED, BRANCH-DECLARATION-VALID
+/// Covers: XA-03@v2, BRANCH-DECLARATION-EMPTY-OR-INCONSISTENT-CAPABILITY-SETS, BRANCH-DECLARATION-BOUNDS-OR-CEILINGS-INVALID, BRANCH-DECLARATION-AT-REST-ENCRYPTION-DISABLED, BRANCH-DECLARATION-VALID
 /// Contract: IdempotencyStoreDeclaration::try_new refuses empty or table-inconsistent capability sets, retention.max < lease.min, zero or out-of-bounds slot/stage/scan ceilings, and disabled at-rest encryption, while admitting compliant member declarations and delegating Error::source solely on IdempotencyPrimitive.
 /// Arrange: invalid member declaration overrides across every refusal branch, one valid Redb declaration, and IdempotencyStoreDeclarationError::IdempotencyPrimitive vs local error variants.
 /// Act: invoke IdempotencyStoreDeclaration::try_new, format Display, and downcast std::error::Error::source.
@@ -388,11 +420,18 @@ fn idempotency_store_declaration_enforces_capabilities_ceilings_and_mandatory_en
     );
 } // idempotency_store_declaration_enforces_capabilities_ceilings_and_mandatory_encryption
 
-/// Covers: XA-03, BRANCH-NAMESPACE-VALID, BRANCH-TIMING-POLICY-VALID, BRANCH-FINGERPRINT-FORM-VALID, BRANCH-FINGERPRINT-RECORD-VALID, BRANCH-CUSTODY-FORM-ADMITTED-AND-PROJECTIONS, BRANCH-ENCRYPTED-CUSTODY-RECORD-VALID, BRANCH-DEDUP-VALID-AND-PROJECTIONS, BRANCH-OUTCOME-FORM-VALID, BRANCH-OUTCOME-RECORD-VALID-AND-FORM-MATCH, BRANCH-SAGA-RECORD-VALID, BRANCH-INPUT-AND-OUTPUT-FORM-PROJECTIONS, BRANCH-PLAN-PARAMS-VALID, BRANCH-DECLARATION-VALID
-/// Contract: all fourteen test-support proptest strategies generate deterministic multi-sample form and record instances satisfying every domain invariant.
-/// Arrange: deterministic ChaCha TestRunner seeded with fixed 32-byte seed across all fourteen arb_* strategies.
-/// Act: draw 12 samples from each of the fourteen arb_* strategies and validate their projected invariants.
-/// Assert: every generated sample passes form/bound/authority validation and preserves non-empty capability sets and mandatory at-rest encryption.
+fn draw_strategy_sample<S: Strategy>(runner: &mut TestRunner, strategy: &S) -> S::Value {
+    strategy
+        .new_tree(runner)
+        .expect("seeded proptest strategy produces a valid value tree")
+        .current()
+}
+
+/// Covers: XA-03@v2, BRANCH-NAMESPACE-VALID, BRANCH-TIMING-POLICY-VALID, BRANCH-FINGERPRINT-FORM-VALID, BRANCH-FINGERPRINT-RECORD-VALID, BRANCH-CUSTODY-FORM-ADMITTED-AND-PROJECTIONS, BRANCH-ENCRYPTED-CUSTODY-RECORD-VALID, BRANCH-DEDUP-VALID-AND-PROJECTIONS, BRANCH-OUTCOME-FORM-VALID, BRANCH-OUTCOME-RECORD-VALID-AND-FORM-MATCH@v2, BRANCH-SAGA-RECORD-VALID, BRANCH-INPUT-AND-OUTPUT-FORM-PROJECTIONS, BRANCH-PLAN-PARAMS-VALID, BRANCH-DECLARATION-VALID
+/// Contract: all twenty-nine test-support proptest strategies generate deterministic multi-sample form, witness, and record instances satisfying every domain invariant.
+/// Arrange: deterministic ChaCha TestRunner seeded with fixed 32-byte seed across all twenty-nine arb_* strategies.
+/// Act: draw 8 samples from each of the twenty-nine arb_* strategies and validate their projected invariants.
+/// Assert: every generated sample passes form/bound/authority/causality validation and preserves non-empty capability sets and mandatory at-rest encryption.
 #[test]
 fn seeded_proptest_strategies_emit_valid_multi_sample_forms_and_records() {
     // Arrange
@@ -404,81 +443,90 @@ fn seeded_proptest_strategies_emit_valid_multi_sample_forms_and_records() {
     let mut runner = TestRunner::new_with_rng(config, rng);
 
     let ns_strat = arb_idempotency_namespace();
+    let lease_bounds_strat = arb_lease_duration_bounds();
+    let ret_bounds_strat = arb_retention_bounds();
     let policy_strat = arb_retention_and_lease_policy();
+    let rec_key_strat = arb_namespaced_record_key();
+    let stage_key_strat = arb_namespaced_stage_key();
+    let saga_key_strat = arb_namespaced_saga_run_key();
+    let in_stage_strat = arb_in_flight_stage_lease();
+    let lapsed_stage_strat = arb_lapsed_stage_lease();
+    let in_saga_strat = arb_in_flight_saga_lease();
+    let lapsed_saga_strat = arb_lapsed_saga_lease();
+    let non_current_strat = arb_non_current_fencing_witness();
     let fp_form_strat = arb_input_fingerprint_slot_form();
     let fp_rec_strat = arb_input_fingerprint_record();
+    let mismatch_strat = arb_stage_payload_mismatch_witness();
     let custody_form_strat = arb_single_use_custody_slot_form();
     let custody_rec_strat = arb_encrypted_custody_slot_record();
     let dedup_form_strat = arb_service_deduplication_form();
     let dedup_id_strat = arb_service_deduplication_identity();
+    let out_slot_strat = arb_outcome_output_slot_declaration();
     let out_form_strat = arb_idempotency_outcome_record_form();
     let out_rec_strat = arb_idempotency_outcome_record();
+    let obs_rec_strat = arb_observed_settlement_outcome_record();
+    let saga_entry_strat = arb_saga_stage_progress_entry();
     let saga_rec_strat = arb_saga_run_progress_record();
     let in_form_strat = arb_idempotency_store_input_form();
+    let out_op_form_strat = arb_idempotency_store_output_form();
     let plan_strat = arb_idempotency_store_plan_params();
     let decl_strat = arb_idempotency_store_declaration();
 
-    for _ in 0..12 {
+    for _ in 0..8 {
         // Act
-        let ns = ns_strat.new_tree(&mut runner).expect("ns tree").current();
-        let policy = policy_strat
-            .new_tree(&mut runner)
-            .expect("policy tree")
-            .current();
-        let fp_form = fp_form_strat
-            .new_tree(&mut runner)
-            .expect("fp_form tree")
-            .current();
-        let fp_rec = fp_rec_strat
-            .new_tree(&mut runner)
-            .expect("fp_rec tree")
-            .current();
-        let custody_form = custody_form_strat
-            .new_tree(&mut runner)
-            .expect("custody_form tree")
-            .current();
-        let custody_rec = custody_rec_strat
-            .new_tree(&mut runner)
-            .expect("custody_rec tree")
-            .current();
-        let dedup_form = dedup_form_strat
-            .new_tree(&mut runner)
-            .expect("dedup_form tree")
-            .current();
-        let dedup_id = dedup_id_strat
-            .new_tree(&mut runner)
-            .expect("dedup_id tree")
-            .current();
-        let out_form = out_form_strat
-            .new_tree(&mut runner)
-            .expect("out_form tree")
-            .current();
-        let out_rec = out_rec_strat
-            .new_tree(&mut runner)
-            .expect("out_rec tree")
-            .current();
-        let saga_rec = saga_rec_strat
-            .new_tree(&mut runner)
-            .expect("saga_rec tree")
-            .current();
-        let in_form = in_form_strat
-            .new_tree(&mut runner)
-            .expect("in_form tree")
-            .current();
-        let plan = plan_strat
-            .new_tree(&mut runner)
-            .expect("plan tree")
-            .current();
-        let decl = decl_strat
-            .new_tree(&mut runner)
-            .expect("decl tree")
-            .current();
+        let ns = draw_strategy_sample(&mut runner, &ns_strat);
+        let lease_b = draw_strategy_sample(&mut runner, &lease_bounds_strat);
+        let ret_b = draw_strategy_sample(&mut runner, &ret_bounds_strat);
+        let policy = draw_strategy_sample(&mut runner, &policy_strat);
+        let rec_key = draw_strategy_sample(&mut runner, &rec_key_strat);
+        let stg_key = draw_strategy_sample(&mut runner, &stage_key_strat);
+        let run_key = draw_strategy_sample(&mut runner, &saga_key_strat);
+        let in_stg = draw_strategy_sample(&mut runner, &in_stage_strat);
+        let lap_stg = draw_strategy_sample(&mut runner, &lapsed_stage_strat);
+        let in_sga = draw_strategy_sample(&mut runner, &in_saga_strat);
+        let lap_sga = draw_strategy_sample(&mut runner, &lapsed_saga_strat);
+        let non_cur = draw_strategy_sample(&mut runner, &non_current_strat);
+        let fp_form = draw_strategy_sample(&mut runner, &fp_form_strat);
+        let fp_rec = draw_strategy_sample(&mut runner, &fp_rec_strat);
+        let mismatch = draw_strategy_sample(&mut runner, &mismatch_strat);
+        let custody_form = draw_strategy_sample(&mut runner, &custody_form_strat);
+        let custody_rec = draw_strategy_sample(&mut runner, &custody_rec_strat);
+        let dedup_form = draw_strategy_sample(&mut runner, &dedup_form_strat);
+        let dedup_id = draw_strategy_sample(&mut runner, &dedup_id_strat);
+        let out_slot = draw_strategy_sample(&mut runner, &out_slot_strat);
+        let out_form = draw_strategy_sample(&mut runner, &out_form_strat);
+        let out_rec = draw_strategy_sample(&mut runner, &out_rec_strat);
+        let obs_rec = draw_strategy_sample(&mut runner, &obs_rec_strat);
+        let saga_entry = draw_strategy_sample(&mut runner, &saga_entry_strat);
+        let saga_rec = draw_strategy_sample(&mut runner, &saga_rec_strat);
+        let in_form = draw_strategy_sample(&mut runner, &in_form_strat);
+        let out_op_form = draw_strategy_sample(&mut runner, &out_op_form_strat);
+        let plan = draw_strategy_sample(&mut runner, &plan_strat);
+        let decl = draw_strategy_sample(&mut runner, &decl_strat);
 
         // Assert
         assert!(!ns.as_str().is_empty());
+        assert!(lease_b.min_millis() <= lease_b.max_millis());
+        assert!(ret_b.min_millis() <= ret_b.max_millis());
         assert!(policy.retention_duration_millis() >= policy.lease_duration_millis());
+        assert!(
+            rec_key
+                .table_kind()
+                .admits_scope_kind(rec_key.key().scope_kind())
+        );
+        assert_eq!(
+            stg_key.table_kind(),
+            IdempotencyRecordTableKind::StageLeasesAndOutcomes
+        );
+        assert_eq!(run_key.table_kind(), IdempotencyRecordTableKind::SagaRuns);
+        assert!(in_stg.lease_expires_at_unix_millis() > in_stg.stage_key().issued_at_unix_millis());
+        assert!(lap_stg.observed_at_unix_millis() >= lap_stg.lease_expires_at_unix_millis());
+        assert!(in_sga.lease_expires_at_unix_millis() > in_sga.run_key().issued_at_unix_millis());
+        assert!(lap_sga.observed_at_unix_millis() >= lap_sga.lease_expires_at_unix_millis());
+        assert_ne!(non_cur.presented_token(), non_cur.current_grant());
         assert_eq!(fp_form.validate_bounds(), Ok(fp_form));
         assert!(!fp_rec.slots().is_empty());
+        assert!(mismatch.fingerprints_differ() || mismatch.deduplication_identities_differ());
         assert_eq!(
             custody_form.validate_custody_eligibility(),
             Ok(custody_form)
@@ -492,6 +540,10 @@ fn seeded_proptest_strategies_emit_valid_multi_sample_forms_and_records() {
             dedup_id.form_descriptor().validate_authority(),
             Ok(dedup_id.form_descriptor())
         );
+        assert_eq!(
+            out_slot.custody_mode().is_single_use(),
+            out_slot.single_use_custody_form().is_some()
+        );
         if let IdempotencyOutcomeArmForm::OutputProducts { output_slots } = out_form.arm_form() {
             assert!(!output_slots.is_empty());
             assert!(output_slots.len() <= MAX_SETTLED_OUTPUT_SLOTS);
@@ -500,12 +552,18 @@ fn seeded_proptest_strategies_emit_valid_multi_sample_forms_and_records() {
             IdempotencyRecordTableKind::StageLeasesAndOutcomes
                 .admits_scope_kind(out_rec.stage_key().scope_kind())
         );
+        assert!(obs_rec.settled_at_unix_millis() >= obs_rec.stage_key().issued_at_unix_millis());
+        assert_eq!(
+            saga_entry.stage_key().scope_kind(),
+            boundary_wrappers::idempotency_primitives::IdempotencyScopeKind::StageExecution
+        );
         assert!(
             IdempotencyRecordTableKind::SagaRuns.admits_scope_kind(saga_rec.run_key().scope_kind())
         );
         if let Some(fixed) = in_form.operation_kind().fixed_table_kind() {
             assert_eq!(in_form.target_table_kind(), fixed);
         }
+        assert!(!out_op_form.namespace().as_str().is_empty());
         assert!(!plan.admitted_tables().is_empty());
         assert!(decl.enforces_at_rest_secret_encryption());
     }

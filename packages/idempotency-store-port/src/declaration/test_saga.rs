@@ -3,15 +3,22 @@
 #![allow(clippy::expect_used)]
 
 use boundary_wrappers::idempotency_primitives::{
-    CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
-    StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
+    CORRELATION_ID_BYTE_LENGTH, FencingTokenConstructorParamsOverrides, IdempotencyScopeKind,
+    STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKeyConstructorParamsOverrides,
+    build_fencing_token, build_stage_idempotency_key,
 };
 
 use super::interface::{
     IdempotencyRecordTableKind, IdempotencyStoreDeclarationError, MAX_SAGA_STAGE_PROGRESS_ENTRIES,
-    SagaEscalationState, SagaRunLifecycleState, SagaRunProgressRecord, SagaStageProgressEntry,
-    SagaStageProgressState,
+    SagaEscalationState, SagaOperatorAlertState, SagaRunLifecycleState, SagaRunProgressRecord,
+    SagaStageProgressEntry, SagaStageProgressState, ValidSagaLifecycleAndEscalation,
 };
+use super::mock_infallible_saga_and_plan::{
+    FencedSagaEscalationParamsOverrides, InitialSagaRunProgressParamsOverrides,
+    ReclaimedSagaRunParamsOverrides, build_fenced_saga_escalation_params,
+    build_initial_saga_run_progress_params, build_reclaimed_saga_run_params,
+};
+use super::mock_lapsed_and_fencing::{LapsedSagaLeaseOverrides, build_lapsed_saga_lease};
 use super::mock_saga_and_forms::{
     SagaRunProgressRecordConstructorParamsOverrides,
     SagaStageProgressEntryConstructorParamsOverrides,
@@ -19,7 +26,7 @@ use super::mock_saga_and_forms::{
     build_saga_stage_progress_entry_constructor_params,
 };
 
-/// Covers: XA-03, BRANCH-SAGA-ENTRY-INVALID-KEY-SCOPES-OR-CORRELATION, BRANCH-SAGA-ENTRY-MISSING-TRANSITION-CHILD-KEY, BRANCH-SAGA-ENTRY-VALID, BRANCH-SAGA-RECORD-INVALID-RUN-SCOPE-OR-TIMESTAMP, BRANCH-SAGA-RECORD-STAGE-COUNT-OR-ORDER-INVALID, BRANCH-SAGA-RECORD-CORRELATION-OR-ESCALATION-INVALID, BRANCH-SAGA-RECORD-VALID
+/// Covers: XA-03@v2, BRANCH-SAGA-ENTRY-INVALID-KEY-SCOPES-OR-CORRELATION, BRANCH-SAGA-ENTRY-MISSING-TRANSITION-CHILD-KEY, BRANCH-SAGA-ENTRY-VALID, BRANCH-SAGA-RECORD-INVALID-RUN-SCOPE-OR-TIMESTAMP, BRANCH-SAGA-RECORD-STAGE-COUNT-OR-ORDER-INVALID, BRANCH-SAGA-RECORD-CORRELATION-OR-ESCALATION-INVALID, BRANCH-SAGA-RECORD-VALID
 /// Contract: SagaStageProgressEntry and SagaRunProgressRecord enforce StageExecution/SagaCompensation/SagaFinalizer/SagaRun scopes, run-wide correlation_id equality, transition child keys, causal timestamps, <= 64 strictly ascending stage indices, and mandatory non-Clear escalation on unresolvable failures.
 /// Arrange: wrong-scope and mismatched-correlation stage/child keys, missing compensation/finalizer keys, non-SagaRun/pre-issue run checkpoints, >64 and non-ascending stage lists, unescalated unresolvable runs, and valid checkpoints.
 /// Act: invoke SagaStageProgressEntry::try_new and SagaRunProgressRecord::try_new across every invalid and valid case.
@@ -311,3 +318,72 @@ fn saga_stage_entries_and_run_progress_records_enforce_scopes_correlation_and_es
     );
     assert_eq!(valid_run.compensable_stages().len(), 2);
 } // saga_stage_entries_and_run_progress_records_enforce_scopes_correlation_and_escalation
+
+/// Covers: XA-03@v2, BRANCH-SAGA-RECORD-INFALLIBLE-CONSTRUCTORS
+/// Contract: SagaRunProgressRecord::from_initial_run, from_lapsed_reclamation, and from_fenced_escalation construct and transition run-level saga checkpoints infallibly while namespaced_run_key projects NamespacedSagaRunKey.
+/// Arrange: initial saga run params, a LapsedSagaLease with advanced fencing token 3, and FencedSagaEscalationParams with AlertDispatched.
+/// Act: invoke from_initial_run, from_lapsed_reclamation, from_fenced_escalation, and namespaced_run_key.
+/// Assert: initial checkpoint starts at issued_at with empty stages, reclaimed checkpoint preserves stages at observed_at and token 3, and fenced escalation transitions to EscalatedUnresolvable and AlertDispatched.
+#[test]
+fn saga_run_progress_record_infallible_constructors_preserve_correlation_reclamation_and_escalation()
+ {
+    // Arrange
+    let alert_names = SagaOperatorAlertState::ALL.map(SagaOperatorAlertState::name);
+    let initial_params =
+        build_initial_saga_run_progress_params(InitialSagaRunProgressParamsOverrides {
+            lifecycle_and_escalation: Some(ValidSagaLifecycleAndEscalation::ExecutingForward {
+                escalation_state: SagaEscalationState::Clear,
+            }),
+            ..Default::default()
+        });
+    let expected_ns_key = initial_params.run_key.clone();
+    let lapsed = build_lapsed_saga_lease(LapsedSagaLeaseOverrides {
+        observed_at_unix_millis: Some(1_800_000_050_000),
+        ..Default::default()
+    });
+    let expected_stages_len = lapsed.progress_record().compensable_stages().len();
+    let token_three =
+        build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(3) });
+    let token_four =
+        build_fencing_token(FencingTokenConstructorParamsOverrides { sequence: Some(4) });
+
+    // Act
+    let initial_rec = SagaRunProgressRecord::from_initial_run(initial_params);
+    let reclaimed_rec = SagaRunProgressRecord::from_lapsed_reclamation(
+        build_reclaimed_saga_run_params(ReclaimedSagaRunParamsOverrides {
+            lapsed_lease: Some(lapsed),
+            reclaimed_fencing_token: Some(token_three),
+        }),
+    );
+    let escalated_rec = SagaRunProgressRecord::from_fenced_escalation(
+        build_fenced_saga_escalation_params(FencedSagaEscalationParamsOverrides {
+            previous_record: Some(reclaimed_rec.clone()),
+            fencing_token: Some(token_four),
+            alert_state: Some(SagaOperatorAlertState::AlertDispatched),
+        }),
+    );
+
+    // Assert
+    assert_eq!(alert_names, ["pending_operator_alert", "alert_dispatched"]);
+    assert_eq!(initial_rec.namespaced_run_key(), expected_ns_key);
+    assert_eq!(
+        initial_rec.updated_at_unix_millis(),
+        expected_ns_key.run_key().issued_at_unix_millis()
+    );
+    assert!(initial_rec.compensable_stages().is_empty());
+    assert_eq!(reclaimed_rec.fencing_token(), token_three);
+    assert_eq!(reclaimed_rec.updated_at_unix_millis(), 1_800_000_050_000);
+    assert_eq!(
+        reclaimed_rec.compensable_stages().len(),
+        expected_stages_len
+    );
+    assert_eq!(escalated_rec.fencing_token(), token_four);
+    assert_eq!(
+        escalated_rec.lifecycle_state(),
+        SagaRunLifecycleState::EscalatedUnresolvable
+    );
+    assert_eq!(
+        escalated_rec.escalation_state(),
+        SagaEscalationState::AlertDispatched
+    );
+} // saga_run_progress_record_infallible_constructors_preserve_correlation_reclamation_and_escalation

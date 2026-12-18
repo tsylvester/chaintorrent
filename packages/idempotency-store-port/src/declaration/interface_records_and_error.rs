@@ -90,11 +90,11 @@ pub struct IdempotencyOutcomeRecordConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-OUTCOME-SLOT-VALID, BRANCH-OUTCOME-FORM-VALID, BRANCH-OUTCOME-RECORD-VALID-AND-FORM-MATCH
-/// // Contract: IdempotencyOutcomeRecord::try_new admits aligned data-only output product envelopes and matches its declared IdempotencyOutcomeRecordForm.
+/// // Covers: XA-03@v2, BRANCH-OUTCOME-SLOT-VALID, BRANCH-OUTCOME-FORM-VALID, BRANCH-OUTCOME-RECORD-VALID-AND-FORM-MATCH@v2
+/// // Contract: IdempotencyOutcomeRecord::try_new admits aligned data-only output product envelopes, projects namespaced_stage_key, and matches its declared IdempotencyOutcomeRecordForm.
 /// // Arrange: validated stage key, InputFingerprint, SettledOutputSlot, OutcomeOutputSlotDeclaration, and IdempotencyOutcomeRecordForm.
-/// // Act: construct IdempotencyOutcomeRecord via try_new and evaluate matches_form.
-/// // Assert: outcome_kind equals OutputProducts and matches_form returns true.
+/// // Act: construct IdempotencyOutcomeRecord via try_new, project namespaced_stage_key, and evaluate matches_form.
+/// // Assert: outcome_kind equals OutputProducts, namespaced_stage_key carries stage_key, and matches_form returns true.
 /// use boundary_wrappers::idempotency_primitives::{
 ///     CORRELATION_ID_BYTE_LENGTH, FencingToken, IdempotencyScopeKind, InputFingerprint,
 ///     InputFingerprintConstructorParams, OutputSlotCustodyMode,
@@ -166,6 +166,7 @@ pub struct IdempotencyOutcomeRecordConstructorParams {
 ///
 /// // Assert
 /// assert_eq!(record.outcome_kind(), SettlementOutcomeKind::OutputProducts);
+/// assert_eq!(record.namespaced_stage_key().stage_key(), stage_key);
 /// assert!(record.matches_form(&expected_form));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```

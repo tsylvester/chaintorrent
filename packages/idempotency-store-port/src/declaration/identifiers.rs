@@ -241,6 +241,18 @@ impl IdempotencyRecordTableKind {
             ) => false,
         }
     }
+
+    /// Maps each [`IdempotencyScopeKind`] totally to its owning durable [`IdempotencyRecordTableKind`].
+    #[must_use]
+    pub const fn for_scope_kind(scope_kind: IdempotencyScopeKind) -> Self {
+        match scope_kind {
+            IdempotencyScopeKind::StageExecution
+            | IdempotencyScopeKind::InnerFamilyCall
+            | IdempotencyScopeKind::SagaCompensation
+            | IdempotencyScopeKind::SagaFinalizer => Self::StageLeasesAndOutcomes,
+            IdempotencyScopeKind::SagaRun => Self::SagaRuns,
+        }
+    }
 }
 
 impl TryFrom<&str> for IdempotencyRecordTableKind {

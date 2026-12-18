@@ -86,6 +86,25 @@ impl Display for IdempotencyStoreDeclarationError {
                 f,
                 "timestamp deadline overflow adding {duration_millis} ms to {base_unix_millis}"
             ),
+            Self::LeaseExpiryNotAfterKeyIssue {
+                issued_at_unix_millis,
+                lease_expires_at_unix_millis,
+            } => write!(
+                f,
+                "lease expiry {lease_expires_at_unix_millis} ms must exceed key issue {issued_at_unix_millis} ms"
+            ),
+            Self::LeaseStillLiveAtObservation {
+                lease_expires_at_unix_millis,
+                observed_at_unix_millis,
+            } => write!(
+                f,
+                "lease observed at {observed_at_unix_millis} ms remains live until {lease_expires_at_unix_millis} ms"
+            ),
+            Self::FencingTokenMatchesActiveGrant { active_grant } => write!(
+                f,
+                "fencing token {} matches active grant and is not non-current",
+                active_grant.sequence()
+            ),
             Self::PublicFingerprintByteCeilingOutOfBounds {
                 actual_bytes,
                 max_bytes,
@@ -110,6 +129,10 @@ impl Display for IdempotencyStoreDeclarationError {
             } => write!(
                 f,
                 "non-ascending slot index {offending_slot_index} after {previous_slot_index}"
+            ),
+            Self::IdenticalKeyPayloadNotMismatched => write!(
+                f,
+                "stage-payload mismatch witness requires divergent input fingerprint or deduplication identity"
             ),
             Self::MemoryOnlyCustodyForbidden { material_kind } => write!(
                 f,
@@ -284,11 +307,15 @@ impl Error for IdempotencyStoreDeclarationError {
             | Self::RetentionShorterThanLease { .. }
             | Self::ZeroGrantOrSettlementTimestamp
             | Self::TimestampDeadlineOverflow { .. }
+            | Self::LeaseExpiryNotAfterKeyIssue { .. }
+            | Self::LeaseStillLiveAtObservation { .. }
+            | Self::FencingTokenMatchesActiveGrant { .. }
             | Self::PublicFingerprintByteCeilingOutOfBounds { .. }
             | Self::ZeroSlotKeyedDigest
             | Self::EmptyFingerprintSlotList
             | Self::FingerprintSlotCountExceedsMaximum { .. }
             | Self::NonAscendingSlotIndex { .. }
+            | Self::IdenticalKeyPayloadNotMismatched
             | Self::MemoryOnlyCustodyForbidden { .. }
             | Self::SingleUseByteLengthOutOfBounds { .. }
             | Self::CustodySlotFormMismatch { .. }

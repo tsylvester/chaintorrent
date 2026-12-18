@@ -31,7 +31,7 @@ use super::mock_records::{
     build_outcome_output_slot_declaration_constructor_params,
 };
 
-/// Covers: XA-03, BRANCH-OUTCOME-SLOT-MISSING-SINGLE-USE-FORM, BRANCH-OUTCOME-SLOT-UNEXPECTED-SINGLE-USE-FORM, BRANCH-OUTCOME-SLOT-ENCRYPTION-MISMATCH, BRANCH-OUTCOME-SLOT-VALID, BRANCH-OUTCOME-FORM-EMPTY-OR-OVERSIZED-SLOTS, BRANCH-OUTCOME-FORM-NON-ASCENDING-SLOTS, BRANCH-OUTCOME-FORM-VALID
+/// Covers: XA-03@v2, BRANCH-OUTCOME-SLOT-MISSING-SINGLE-USE-FORM, BRANCH-OUTCOME-SLOT-UNEXPECTED-SINGLE-USE-FORM, BRANCH-OUTCOME-SLOT-ENCRYPTION-MISMATCH, BRANCH-OUTCOME-SLOT-VALID, BRANCH-OUTCOME-FORM-EMPTY-OR-OVERSIZED-SLOTS, BRANCH-OUTCOME-FORM-NON-ASCENDING-SLOTS, BRANCH-OUTCOME-FORM-VALID
 /// Contract: OutcomeOutputSlotDeclaration aligns single-use custody descriptors and encryption modes with OutputSlotCustodyMode, and IdempotencyOutcomeRecordForm enforces 1..=16 strictly ascending OutputProducts slots.
 /// Arrange: missing/unexpected/ineligible/encryption-mismatched output slot candidates, empty/17-slot/non-ascending OutputProducts arm forms, and valid multi-use, single-use, and ObservedSettlement forms.
 /// Act: invoke OutcomeOutputSlotDeclaration::try_new and IdempotencyOutcomeRecordForm::try_new across every case.
@@ -201,7 +201,7 @@ fn outcome_output_slot_declarations_and_record_forms_enforce_custody_and_slot_or
     );
 } // outcome_output_slot_declarations_and_record_forms_enforce_custody_and_slot_ordering
 
-/// Covers: XA-03, BRANCH-OUTCOME-RECORD-INVALID-STAGE-SCOPE, BRANCH-OUTCOME-RECORD-SETTLEMENT-PRECEDES-ISSUE, BRANCH-OUTCOME-RECORD-SLOT-DECLARATION-MISMATCH, BRANCH-OUTCOME-RECORD-SHORT-CIPHERTEXT, BRANCH-OUTCOME-RECORD-VALID-AND-FORM-MATCH
+/// Covers: XA-03@v2, BRANCH-OUTCOME-RECORD-INVALID-STAGE-SCOPE, BRANCH-OUTCOME-RECORD-SETTLEMENT-PRECEDES-ISSUE, BRANCH-OUTCOME-RECORD-SLOT-DECLARATION-MISMATCH, BRANCH-OUTCOME-RECORD-SHORT-CIPHERTEXT, BRANCH-OUTCOME-RECORD-VALID-AND-FORM-MATCH@v2
 /// Contract: IdempotencyOutcomeRecord::try_new enforces stage scope admission, settled_at >= issued_at causality, exact slot declaration alignment, and >= 17B AEAD ciphertext floors, and matches_form evaluates version and arm compatibility.
 /// Arrange: SagaRun key, pre-issue settlement timestamp, mismatched slot declarations on OutputProducts and ObservedSettlement, 16-byte short encrypted output slot, and valid OutputProducts and ObservedSettlement records.
 /// Act: invoke IdempotencyOutcomeRecord::try_new and evaluate matches_form against matching and non-matching IdempotencyOutcomeRecordForm schemas.
@@ -402,6 +402,10 @@ fn idempotency_outcome_record_enforces_scope_causality_slot_alignment_and_form_m
         )
     );
     assert_eq!(products_record.stage_key(), stage_key);
+    assert_eq!(
+        products_record.namespaced_stage_key().stage_key(),
+        stage_key
+    );
     assert_eq!(
         products_record.record_version(),
         SettlementOutcomeRecordVersion::V1

@@ -23,7 +23,8 @@ use super::interface::{
     MAX_RETENTION_DURATION_MILLIS, MIN_LEASE_DURATION_MILLIS, MIN_NAMESPACE_BYTE_LENGTH,
     MIN_RETENTION_DURATION_MILLIS, RetentionAndLeasePolicy,
     RetentionAndLeasePolicyConstructorParams, RetentionAndLeasePolicyReturn, RetentionBounds,
-    RetentionBoundsConstructorParams, RetentionBoundsReturn, TimestampDeadlineReturn,
+    RetentionBoundsConstructorParams, RetentionBoundsReturn, SingleSlotInputFingerprintParams,
+    TimestampDeadlineReturn,
 };
 
 const fn is_namespace_edge_byte(byte: u8) -> bool {
@@ -356,6 +357,15 @@ impl InputFingerprintSlot {
 }
 
 impl InputFingerprintRecord {
+    /// Constructs a single-slot [`InputFingerprintRecord`] from validated parts without runtime checks.
+    #[must_use]
+    pub fn from_single_slot(params: SingleSlotInputFingerprintParams) -> Self {
+        Self {
+            composite_fingerprint: params.composite_fingerprint,
+            slots: vec![params.slot],
+        }
+    }
+
     /// Validates `1..=MAX_INPUT_FINGERPRINT_SLOTS` in strictly ascending `slot_index` order.
     pub fn try_new(
         params: InputFingerprintRecordConstructorParams,

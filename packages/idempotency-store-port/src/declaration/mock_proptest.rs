@@ -32,11 +32,28 @@ use super::interface::{
     EncryptedCustodySlotRecordConstructorParams, IdempotencyNamespace,
     IdempotencyNamespaceConstructorParams, InputFingerprintRecord,
     InputFingerprintRecordConstructorParams, InputFingerprintSlot,
-    InputFingerprintSlotConstructorParams, InputFingerprintSlotForm, MAX_INPUT_FINGERPRINT_SLOTS,
-    MAX_LEASE_DURATION_MILLIS, MAX_NAMESPACE_BYTE_LENGTH, MAX_RETENTION_DURATION_MILLIS,
+    InputFingerprintSlotConstructorParams, InputFingerprintSlotForm, LeaseDurationBounds,
+    LeaseDurationBoundsConstructorParams, MAX_INPUT_FINGERPRINT_SLOTS, MAX_LEASE_DURATION_MILLIS,
+    MAX_NAMESPACE_BYTE_LENGTH, MAX_RETENTION_DURATION_MILLIS,
     MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, MIN_LEASE_DURATION_MILLIS, MIN_NAMESPACE_BYTE_LENGTH,
     MIN_RETENTION_DURATION_MILLIS, RetentionAndLeasePolicy,
-    RetentionAndLeasePolicyConstructorParams, ServiceDeduplicationForm, SingleUseCustodySlotForm,
+    RetentionAndLeasePolicyConstructorParams, RetentionBounds, RetentionBoundsConstructorParams,
+    ServiceDeduplicationForm, SingleUseCustodySlotForm,
+};
+pub use super::mock_proptest_keys_and_leases::{
+    arb_in_flight_saga_lease, arb_in_flight_stage_lease, arb_lapsed_saga_lease,
+    arb_lapsed_stage_lease, arb_namespaced_record_key, arb_namespaced_saga_run_key,
+    arb_namespaced_stage_key, arb_non_current_fencing_witness, arb_stage_payload_mismatch_witness,
+};
+pub use super::mock_proptest_records::{
+    arb_idempotency_outcome_record, arb_idempotency_outcome_record_form,
+    arb_observed_settlement_outcome_record, arb_outcome_output_slot_declaration,
+    arb_service_deduplication_identity,
+};
+pub use super::mock_proptest_saga_and_forms::{
+    arb_idempotency_store_declaration, arb_idempotency_store_input_form,
+    arb_idempotency_store_output_form, arb_idempotency_store_plan_params,
+    arb_saga_run_progress_record, arb_saga_stage_progress_entry,
 };
 
 const NAMESPACE_EDGE_ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
@@ -167,6 +184,48 @@ pub fn arb_idempotency_namespace() -> BoxedStrategy<IdempotencyNamespace> {
         .prop_map(|namespace| {
             IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams { namespace })
                 .expect("generated namespace satisfies canonical syntax and length bounds")
+        })
+        .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`LeaseDurationBounds`].
+pub fn arb_lease_duration_bounds() -> BoxedStrategy<LeaseDurationBounds> {
+    let narrow_floor = Just((MIN_LEASE_DURATION_MILLIS, MIN_LEASE_DURATION_MILLIS));
+    let full_window = Just((MIN_LEASE_DURATION_MILLIS, MAX_LEASE_DURATION_MILLIS));
+    let narrow_ceiling = Just((MAX_LEASE_DURATION_MILLIS, MAX_LEASE_DURATION_MILLIS));
+    let interior = (
+        MIN_LEASE_DURATION_MILLIS..=MAX_LEASE_DURATION_MILLIS,
+        MIN_LEASE_DURATION_MILLIS..=MAX_LEASE_DURATION_MILLIS,
+    )
+        .prop_map(|(a, b)| (a.min(b), a.max(b)));
+    prop_oneof![narrow_floor, full_window, narrow_ceiling, interior]
+        .prop_map(|(min_millis, max_millis)| {
+            LeaseDurationBounds::try_new(LeaseDurationBoundsConstructorParams {
+                min_millis,
+                max_millis,
+            })
+            .expect("ordered lease duration bounds satisfy global ceilings")
+        })
+        .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`RetentionBounds`].
+pub fn arb_retention_bounds() -> BoxedStrategy<RetentionBounds> {
+    let narrow_floor = Just((MIN_RETENTION_DURATION_MILLIS, MIN_RETENTION_DURATION_MILLIS));
+    let full_window = Just((MIN_RETENTION_DURATION_MILLIS, MAX_RETENTION_DURATION_MILLIS));
+    let narrow_ceiling = Just((MAX_RETENTION_DURATION_MILLIS, MAX_RETENTION_DURATION_MILLIS));
+    let interior = (
+        MIN_RETENTION_DURATION_MILLIS..=MAX_RETENTION_DURATION_MILLIS,
+        MIN_RETENTION_DURATION_MILLIS..=MAX_RETENTION_DURATION_MILLIS,
+    )
+        .prop_map(|(a, b)| (a.min(b), a.max(b)));
+    prop_oneof![narrow_floor, full_window, narrow_ceiling, interior]
+        .prop_map(|(min_millis, max_millis)| {
+            RetentionBounds::try_new(RetentionBoundsConstructorParams {
+                min_millis,
+                max_millis,
+            })
+            .expect("ordered retention bounds satisfy global ceilings")
         })
         .boxed()
 }

@@ -5,10 +5,11 @@ use std::collections::BTreeSet;
 use boundary_wrappers::idempotency_primitives::SettlementOutcomeRecordVersion;
 
 use super::interface::{
-    IdempotencyNamespace, IdempotencyRecordTableKind, IdempotencyStoreDeclaration,
-    IdempotencyStoreDeclarationConstructorParams, IdempotencyStoreDeclarationError,
-    IdempotencyStoreDeclarationReturn, IdempotencyStoreIdentifier, IdempotencyStoreInputForm,
-    IdempotencyStoreOperationKind, IdempotencyStoreOutputForm, IdempotencyStorePlanParams,
+    DerivedTablePlanParams, IdempotencyNamespace, IdempotencyRecordTableKind,
+    IdempotencyStoreDeclaration, IdempotencyStoreDeclarationConstructorParams,
+    IdempotencyStoreDeclarationError, IdempotencyStoreDeclarationReturn,
+    IdempotencyStoreIdentifier, IdempotencyStoreInputForm, IdempotencyStoreOperationKind,
+    IdempotencyStoreOutputForm, IdempotencyStorePlanParams,
     IdempotencyStorePlanParamsConstructorParams, IdempotencyStorePlanParamsReturn,
     LeaseDurationBounds, MAX_INPUT_FINGERPRINT_SLOTS, MAX_SAGA_STAGE_PROGRESS_ENTRIES,
     MAX_SCAN_BATCH_RECORDS, MAX_SINGLE_USE_CUSTODY_SLOTS, RetentionAndLeasePolicy, RetentionBounds,
@@ -85,6 +86,26 @@ impl IdempotencyStoreOutputForm {
 }
 
 impl IdempotencyStorePlanParams {
+    /// Derives non-empty table-consistent holder [`IdempotencyStorePlanParams`] without runtime checks.
+    #[must_use]
+    pub fn from_operations(params: DerivedTablePlanParams) -> Self {
+        let mut admitted_operations = params.additional_operations;
+        admitted_operations.insert(params.primary_operation);
+        let mut admitted_tables = params.additional_tables;
+        admitted_tables.insert(params.primary_table);
+        for &operation_kind in &admitted_operations {
+            if let Some(required_table) = operation_kind.fixed_table_kind() {
+                admitted_tables.insert(required_table);
+            }
+        }
+        Self {
+            namespace: params.namespace,
+            timing_policy: params.timing_policy,
+            admitted_tables,
+            admitted_operations,
+        }
+    }
+
     /// Validates non-empty capability `BTreeSet`s and fixed-table coverage for every admitted operation.
     pub fn try_new(
         params: IdempotencyStorePlanParamsConstructorParams,

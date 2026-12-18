@@ -72,7 +72,7 @@ pub enum IdempotencyStoreDomain {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// // Covers: XA-03@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// // Contract: IdempotencyStoreIdentifier maps Redb to ("redb", 1_u8) and admits both canonical spelling and nonzero wire code.
 /// // Arrange: IdempotencyStoreIdentifier::Redb.
 /// // Act: project name() and wire_code() and admit back via try_from_name and try_from_wire_code.
@@ -190,7 +190,7 @@ pub struct IdempotencyNamespaceConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-NAMESPACE-VALID, BRANCH-NAMESPACE-INVALID-SYNTAX
+/// // Covers: XA-03@v2, BRANCH-NAMESPACE-VALID, BRANCH-NAMESPACE-INVALID-SYNTAX
 /// // Contract: IdempotencyNamespace::try_new admits canonical lowercase ASCII namespaces and refuses traversal or uppercase syntax.
 /// // Arrange: one valid hierarchical namespace string and one invalid traversal string containing "..".
 /// // Act: construct both via IdempotencyNamespace::try_new and inspect as_str() and Display.

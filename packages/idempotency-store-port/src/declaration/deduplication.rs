@@ -2,13 +2,14 @@
 
 use protocol_products::deployment_identity::{BYTES64_IDENTIFIER_BYTES, PrincipalIdFormDescriptor};
 use protocol_products::intent_and_voucher_forms::Caip2ChainNamespace;
-use protocol_products::key_commitment::ReplayKeyingModeIdentifier;
+use protocol_products::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
 use super::interface::{
     DeduplicationFormValidationReturn, IdempotencyStoreDeclarationError,
     MAX_LOCAL_DEDUPLICATION_LABEL_BYTES, MIN_LOCAL_DEDUPLICATION_LABEL_BYTES,
     ServiceDeduplicationForm, ServiceDeduplicationIdentity,
     ServiceDeduplicationIdentityConstructorParams, ServiceDeduplicationIdentityReturn,
+    ValidatedDeduplicationIdentityParams, ValidatedDeduplicationProduct,
 };
 
 impl ServiceDeduplicationForm {
@@ -50,6 +51,38 @@ fn validate_host_resource_label(label: &str) -> bool {
 }
 
 impl ServiceDeduplicationIdentity {
+    /// Maps a [`ValidatedDeduplicationProduct`] infallibly into [`ServiceDeduplicationIdentity`].
+    #[must_use]
+    pub fn from_validated_product(params: ValidatedDeduplicationIdentityParams) -> Self {
+        match params.product {
+            ValidatedDeduplicationProduct::RegistryDeployment {
+                deployment_id,
+                entitlement_id,
+                interval_index,
+                minimum_tier,
+            } => Self::RegistryDeployment {
+                deployment_id,
+                entitlement_id,
+                interval_index,
+                minimum_tier,
+            },
+            ValidatedDeduplicationProduct::MerkleArtifact { artifact_root } => {
+                Self::MerkleArtifact { artifact_root }
+            }
+            ValidatedDeduplicationProduct::MlDsa87KeyRotation {
+                acting_principal,
+                pq_commitment_form,
+                rotation_counter,
+            } => Self::KeyRotation {
+                acting_principal,
+                pq_commitment_form,
+                signer_scheme: SignatureSchemeId::MlDsa87,
+                replay_mode: ReplayKeyingModeIdentifier::RotationCounter,
+                rotation_counter: rotation_counter.get(),
+            },
+        }
+    }
+
     /// Validates `CAIP-2` principal width alignment, non-zero verifier keys, `ML-DSA-87` rotation authority, `RotationCounter` mode, non-zero counters, and printable host labels.
     pub fn try_new(
         params: ServiceDeduplicationIdentityConstructorParams,

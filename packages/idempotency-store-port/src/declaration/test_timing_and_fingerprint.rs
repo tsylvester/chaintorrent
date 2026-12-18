@@ -34,7 +34,7 @@ use super::mock::{
     build_retention_bounds_constructor_params,
 };
 
-/// Covers: XA-03, BRANCH-NAMESPACE-LENGTH-OUT-OF-BOUNDS, BRANCH-NAMESPACE-INVALID-SYNTAX, BRANCH-NAMESPACE-VALID
+/// Covers: XA-03@v2, BRANCH-NAMESPACE-LENGTH-OUT-OF-BOUNDS, BRANCH-NAMESPACE-INVALID-SYNTAX, BRANCH-NAMESPACE-VALID
 /// Contract: IdempotencyNamespace::try_new enforces 1..=128 byte length, lowercase ASCII [a-z0-9_.-], alphanumeric edges, and zero ".." segments, borrowing verbatim via as_str and Display.
 /// Arrange: table of empty, 129-byte, uppercase, leading/trailing punctuation, and ".." invalid namespaces alongside 1-byte, 128-byte, and hierarchical valid namespaces.
 /// Act: invoke IdempotencyNamespace::try_new across every case and read as_str() and Display on valid outcomes.
@@ -122,7 +122,7 @@ fn idempotency_namespace_enforces_length_and_canonical_syntax() {
     }
 } // idempotency_namespace_enforces_length_and_canonical_syntax
 
-/// Covers: XA-03, BRANCH-LEASE-BOUNDS-INVALID, BRANCH-LEASE-BOUNDS-VALID, BRANCH-RETENTION-BOUNDS-INVALID, BRANCH-RETENTION-BOUNDS-VALID
+/// Covers: XA-03@v2, BRANCH-LEASE-BOUNDS-INVALID, BRANCH-LEASE-BOUNDS-VALID, BRANCH-RETENTION-BOUNDS-INVALID, BRANCH-RETENTION-BOUNDS-VALID
 /// Contract: LeaseDurationBounds::try_new and RetentionBounds::try_new enforce global ceilings and min <= max ordering, and admits checks inclusive membership.
 /// Arrange: below-floor, above-ceiling, and inverted (min, max) pairs alongside valid narrow windows for lease and retention bounds.
 /// Act: invoke try_new on every invalid and valid pair and test admits at boundary and exterior points.
@@ -231,7 +231,7 @@ fn lease_and_retention_bounds_enforce_ceilings_and_admit_inclusive_windows() {
     assert_eq!(retention_admissions, [false, true, true, false]);
 } // lease_and_retention_bounds_enforce_ceilings_and_admit_inclusive_windows
 
-/// Covers: XA-03, BRANCH-TIMING-POLICY-LEASE-OUT-OF-BOUNDS, BRANCH-TIMING-POLICY-RETENTION-OUT-OF-BOUNDS, BRANCH-TIMING-POLICY-RETENTION-SHORTER-THAN-LEASE, BRANCH-TIMING-POLICY-VALID, BRANCH-DEADLINE-ZERO-BASE-TIMESTAMP, BRANCH-DEADLINE-OVERFLOW, BRANCH-DEADLINE-CHECKED-ADD-SUCCESS
+/// Covers: XA-03@v2, BRANCH-TIMING-POLICY-LEASE-OUT-OF-BOUNDS, BRANCH-TIMING-POLICY-RETENTION-OUT-OF-BOUNDS, BRANCH-TIMING-POLICY-RETENTION-SHORTER-THAN-LEASE, BRANCH-TIMING-POLICY-VALID, BRANCH-DEADLINE-ZERO-BASE-TIMESTAMP, BRANCH-DEADLINE-OVERFLOW, BRANCH-DEADLINE-CHECKED-ADD-SUCCESS
 /// Contract: RetentionAndLeasePolicy enforces global and member timing windows, retention >= lease, nonzero base timestamps, and checked u64 deadline arithmetic.
 /// Arrange: out-of-bounds and inverted timing policy candidates, a valid policy, stricter member bounds, and zero/overflow/in-bounds base timestamps.
 /// Act: evaluate try_new, validate_against_bounds, lease_expires_at_unix_millis, and retention_expires_at_unix_millis.
@@ -372,7 +372,7 @@ fn retention_and_lease_policy_enforces_bounds_and_checked_deadline_addition() {
     assert_eq!(valid_retention_deadline, Ok(1_030_000));
 } // retention_and_lease_policy_enforces_bounds_and_checked_deadline_addition
 
-/// Covers: XA-03, BRANCH-FINGERPRINT-FORM-PUBLIC-CEILING-OUT-OF-BOUNDS, BRANCH-FINGERPRINT-FORM-SECRET-LENGTH-OUT-OF-BOUNDS, BRANCH-FINGERPRINT-FORM-SINGLE-USE-LENGTH-OUT-OF-BOUNDS, BRANCH-FINGERPRINT-FORM-VALID, BRANCH-FINGERPRINT-SLOT-ZERO-DIGEST, BRANCH-FINGERPRINT-SLOT-VALID, BRANCH-FINGERPRINT-RECORD-EMPTY-SLOTS, BRANCH-FINGERPRINT-RECORD-COUNT-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-RECORD-NON-ASCENDING-INDEX, BRANCH-FINGERPRINT-RECORD-VALID
+/// Covers: XA-03@v2, BRANCH-FINGERPRINT-FORM-PUBLIC-CEILING-OUT-OF-BOUNDS, BRANCH-FINGERPRINT-FORM-SECRET-LENGTH-OUT-OF-BOUNDS, BRANCH-FINGERPRINT-FORM-SINGLE-USE-LENGTH-OUT-OF-BOUNDS, BRANCH-FINGERPRINT-FORM-VALID, BRANCH-FINGERPRINT-SLOT-ZERO-DIGEST, BRANCH-FINGERPRINT-SLOT-VALID, BRANCH-FINGERPRINT-RECORD-EMPTY-SLOTS, BRANCH-FINGERPRINT-RECORD-COUNT-EXCEEDS-MAXIMUM, BRANCH-FINGERPRINT-RECORD-NON-ASCENDING-INDEX, BRANCH-FINGERPRINT-RECORD-VALID
 /// Contract: InputFingerprintSlotForm, InputFingerprintSlot, and InputFingerprintRecord enforce byte-length ceilings, non-zero digests, and 1..=16 strictly ascending slot indices.
 /// Arrange: out-of-bounds public, secret, and single-use slot forms, zero KeyedDigest, empty/17-slot/non-ascending slot vectors, and valid ascending slot vectors.
 /// Act: invoke validate_bounds, InputFingerprintSlot::try_new, InputFingerprintRecord::try_new, and slot_forms().

@@ -20,9 +20,10 @@ use protocol_products::intent_and_voucher_forms::{
 };
 
 use super::interface::{
-    CustodyStorageEnvelope, EncryptedCustodySlotRecord, IdempotencyStoreDeclarationError,
-    MAX_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES,
-    SingleUseCustodySlot, SingleUseCustodySlotForm, SingleUseCustodyValue,
+    CustodyEligibleProtocolProduct, CustodyStorageEnvelope, EncryptedCustodySlotRecord,
+    IdempotencyStoreDeclarationError, MAX_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES,
+    MIN_ENCRYPTED_CUSTODY_CIPHERTEXT_BYTES, SingleUseCustodySlot, SingleUseCustodySlotForm,
+    SingleUseCustodyValue,
 };
 use super::mock::{
     EncryptedCustodySlotRecordConstructorParamsOverrides,
@@ -31,8 +32,12 @@ use super::mock::{
     build_single_use_custody_slot, build_single_use_custody_slot_constructor_params,
     build_single_use_custody_slot_rejected_error, build_single_use_custody_value,
 };
+use super::mock_payload_and_custody::{
+    CustodyEligibleProtocolProductOverrides, ProtocolProductCustodySlotParamsOverrides,
+    build_custody_eligible_protocol_product, build_protocol_product_custody_slot_params,
+};
 
-/// Covers: XA-03, BRANCH-CUSTODY-FORM-MEMORY-ONLY-REFUSED, BRANCH-CUSTODY-FORM-BYTE-LENGTH-OUT-OF-BOUNDS, BRANCH-CUSTODY-FORM-ADMITTED-AND-PROJECTIONS
+/// Covers: XA-03@v2, BRANCH-CUSTODY-FORM-MEMORY-ONLY-REFUSED, BRANCH-CUSTODY-FORM-BYTE-LENGTH-OUT-OF-BOUNDS, BRANCH-CUSTODY-FORM-ADMITTED-AND-PROJECTIONS
 /// Contract: SingleUseCustodySlotForm refuses MemoryOnly secrets and out-of-bounds RawWrapper lengths, and projects requires_at_rest_encryption and single_use_scope across all five variants.
 /// Arrange: MemoryOnly RawWrapper forms, 0-byte and oversized PublicUnscoped forms, and valid RawWrapper, DeploymentAllocation, IssuanceSecret, SignedIntent, and ClaimVoucher forms.
 /// Act: evaluate validate_custody_eligibility, requires_at_rest_encryption, and single_use_scope.
@@ -174,8 +179,8 @@ fn single_use_custody_slot_form_enforces_custody_class_and_projects_encryption_a
     }
 } // single_use_custody_slot_form_enforces_custody_class_and_projects_encryption_and_scope
 
-/// Covers: XA-03, BRANCH-CUSTODY-VALUE-FORM-DESCRIPTOR-AND-SAFE-FORMAT, BRANCH-CUSTODY-SLOT-FORM-MISMATCH-RECOVERED, BRANCH-CUSTODY-SLOT-INELIGIBLE-FORM-RECOVERED, BRANCH-CUSTODY-SLOT-VALID-AND-CONSUME
-/// Contract: SingleUseCustodyValue renders descriptor-only Debug/Display across all five variants, and SingleUseCustodySlot::try_new recovers unconsumed single-use values by move on form mismatch or ineligibility while admitting aligned eligible values.
+/// Covers: XA-03@v2, BRANCH-CUSTODY-VALUE-FORM-DESCRIPTOR-AND-SAFE-FORMAT@v2, BRANCH-CUSTODY-SLOT-FORM-MISMATCH-RECOVERED, BRANCH-CUSTODY-SLOT-INELIGIBLE-FORM-RECOVERED, BRANCH-CUSTODY-SLOT-VALID-AND-CONSUME
+/// Contract: SingleUseCustodyValue and CustodyEligibleProtocolProduct render descriptor-only Debug/Display across all variants, and SingleUseCustodySlot::try_new recovers unconsumed single-use values by move on form mismatch or ineligibility while admitting aligned eligible values.
 /// Arrange: all five SingleUseCustodyValue variants (including a secret payload containing ASCII marker "CUSTODY_TOP_SECRET!"), a mismatched slot_form pair, a MemoryOnly slot_form pair, and a valid slot_form pair.
 /// Act: inspect slot_form, Debug, and Display; call SingleUseCustodySlot::try_new on mismatch, ineligible, and valid params; downcast Error::source and extract unconsumed values by move.
 /// Assert: Debug and Display never leak payload bytes, rejected try_new calls expose IdempotencyStoreDeclarationError via Error::source and return intact unconsumed values by move, and valid try_new transfers ownership once via into_value.
@@ -370,7 +375,7 @@ fn single_use_custody_value_and_slot_preserve_secret_safety_and_pre_custody_move
     );
 } // single_use_custody_value_and_slot_preserve_secret_safety_and_pre_custody_move_recovery
 
-/// Covers: XA-03, BRANCH-ENCRYPTED-CUSTODY-RECORD-ZERO-DIGEST, BRANCH-ENCRYPTED-CUSTODY-RECORD-SECRET-PLAINTEXT-REFUSED, BRANCH-ENCRYPTED-CUSTODY-RECORD-PUBLIC-CIPHERTEXT-REFUSED, BRANCH-ENCRYPTED-CUSTODY-RECORD-BYTE-LENGTH-OUT-OF-BOUNDS, BRANCH-ENCRYPTED-CUSTODY-RECORD-VALID
+/// Covers: XA-03@v2, BRANCH-ENCRYPTED-CUSTODY-RECORD-ZERO-DIGEST, BRANCH-ENCRYPTED-CUSTODY-RECORD-SECRET-PLAINTEXT-REFUSED, BRANCH-ENCRYPTED-CUSTODY-RECORD-PUBLIC-CIPHERTEXT-REFUSED, BRANCH-ENCRYPTED-CUSTODY-RECORD-BYTE-LENGTH-OUT-OF-BOUNDS, BRANCH-ENCRYPTED-CUSTODY-RECORD-VALID
 /// Contract: EncryptedCustodySlotRecord::try_new enforces custody eligibility, non-zero digest, mandatory ciphertext on secret slots, mandatory plain bytes on public slots, and declared byte-length ceilings.
 /// Arrange: zero digest, secret slot with CanonicalPublicBytes, public slot with AtRestEncryptedCiphertext, 16-byte short ciphertext, empty public bytes, and valid secret/public custody records.
 /// Act: invoke EncryptedCustodySlotRecord::try_new across every invalid and valid case.
@@ -495,3 +500,77 @@ fn encrypted_custody_slot_record_enforces_at_rest_encryption_and_length_bounds()
         CustodyStorageEnvelope::CanonicalPublicBytes { .. }
     ));
 } // encrypted_custody_slot_record_enforces_at_rest_encryption_and_length_bounds
+
+/// Covers: XA-03@v2, BRANCH-CUSTODY-VALUE-FORM-DESCRIPTOR-AND-SAFE-FORMAT@v2, BRANCH-CUSTODY-SLOT-FROM-PROTOCOL-PRODUCT
+/// Contract: CustodyEligibleProtocolProduct projects slot_form, renders descriptor-only Debug/Display, and SingleUseCustodySlot::from_protocol_product wraps all four protocol single-use kinds infallibly.
+/// Arrange: all four CustodyEligibleProtocolProduct variants (DeploymentAllocation, IssuanceSecret, SignedIntent, ClaimVoucher).
+/// Act: inspect slot_form, Debug, and Display on CustodyEligibleProtocolProduct and construct SingleUseCustodySlot via from_protocol_product.
+/// Assert: every variant projects its exact SingleUseCustodySlotForm, formats descriptor metadata alone, and converts infallibly into SingleUseCustodySlot with matching into_value.
+#[test]
+fn single_use_custody_slot_from_protocol_product_wraps_all_four_protocol_kinds_infallibly() {
+    // Arrange
+    let protocol_forms = [
+        (
+            SingleUseCustodySlotForm::DeploymentAllocation(
+                DeploymentIdFormDescriptor::CanonicalBytes64,
+            ),
+            "CustodyEligibleProtocolProduct::DeploymentAllocation(deployment_id_bytes64)",
+        ),
+        (
+            SingleUseCustodySlotForm::IssuanceSecret(
+                IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset,
+            ),
+            "CustodyEligibleProtocolProduct::IssuanceSecret(issuance_secret_boneh_boyen_bls12_381_asset)",
+        ),
+        (
+            SingleUseCustodySlotForm::SignedIntent(SignedIntentFormDescriptor::EvmEip712),
+            "CustodyEligibleProtocolProduct::SignedIntent(signed_intent_evm_eip712)",
+        ),
+        (
+            SingleUseCustodySlotForm::ClaimVoucher(ClaimVoucherFormDescriptor::BaseDualSigned),
+            "CustodyEligibleProtocolProduct::ClaimVoucher(claim_voucher_base_dual_signed)",
+        ),
+    ];
+
+    for (pos, (expected_form, expected_display)) in protocol_forms.into_iter().enumerate() {
+        let product: CustodyEligibleProtocolProduct =
+            build_custody_eligible_protocol_product(CustodyEligibleProtocolProductOverrides {
+                slot_form: Some(expected_form),
+                product: None,
+            });
+        let expected_twin =
+            build_custody_eligible_protocol_product(CustodyEligibleProtocolProductOverrides {
+                slot_form: Some(expected_form),
+                product: None,
+            });
+        let slot_index = u16::try_from(pos).expect("4 test cases fit in u16");
+
+        // Act
+        let projected_form = product.slot_form();
+        let debug_text = format!("{product:?}");
+        let display_text = format!("{product}");
+        let equals_expected_twin = product == expected_twin;
+        let params =
+            build_protocol_product_custody_slot_params(ProtocolProductCustodySlotParamsOverrides {
+                slot_index: Some(slot_index),
+                product: Some(product),
+            });
+        let params_debug = format!("{params:?}");
+        let slot = SingleUseCustodySlot::from_protocol_product(params);
+
+        // Assert
+        let expected_debug =
+            format!("CustodyEligibleProtocolProduct {{ slot_form: {expected_form:?} }}");
+        let expected_params_debug = format!(
+            "ProtocolProductCustodySlotParams {{ slot_index: {slot_index}, product: {expected_debug} }}"
+        );
+        assert!(equals_expected_twin);
+        assert_eq!(projected_form, expected_form);
+        assert_eq!(debug_text, expected_debug);
+        assert_eq!(display_text, expected_display);
+        assert_eq!(params_debug, expected_params_debug);
+        assert_eq!(slot.slot_index(), slot_index);
+        assert_eq!(slot.slot_form(), expected_form);
+        assert_eq!(slot.into_value(), expected_twin.into_custody_value());
+    }
+} // single_use_custody_slot_from_protocol_product_wraps_all_four_protocol_kinds_infallibly

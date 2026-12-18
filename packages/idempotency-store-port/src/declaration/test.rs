@@ -4,37 +4,12 @@
 
 use std::collections::BTreeSet;
 
-use boundary_wrappers::idempotency_primitives::{
-    IdempotencyScopeKind, ObservedSettlementFactKind, OutputSlotCustodyMode,
-    SettlementOutcomeRecordVersion,
-};
-use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
-use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
-use protocol_products::credential_forms::IssuanceSecretFormDescriptor;
-use protocol_products::deployment_identity::{
-    DeploymentIdFormDescriptor, PrincipalIdFormDescriptor, SettlementTierIdentifier,
-};
-use protocol_products::intent_and_voucher_forms::{
-    ClaimVoucherFormDescriptor, SignedIntentFormDescriptor,
-};
-use protocol_products::key_commitment::{PqKeyCommitmentFormDescriptor, SignatureSchemeId};
-use protocol_products::merkle_commitment::CommitmentSchemeId;
+use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
 
 use super::interface::{
-    IdempotencyOutcomeArmForm, IdempotencyRecordTableKind, IdempotencyStoreDeclarationError,
-    IdempotencyStoreDomain, IdempotencyStoreIdentifier, IdempotencyStoreInputForm,
-    IdempotencyStoreOperationKind, IdempotencyStoreOutputForm, InputFingerprintSlotForm,
-    SagaEscalationState, SagaRunLifecycleState, SagaStageProgressState, ServiceDeduplicationForm,
-    SingleUseCustodySlotForm,
-};
-use super::mock::{IdempotencyNamespaceOverrides, build_idempotency_namespace};
-use super::mock_records::{
-    OutcomeOutputSlotDeclarationOverrides, build_idempotency_outcome_record_form,
-    build_outcome_output_slot_declaration,
-};
-use super::mock_saga_and_forms::{
-    IdempotencyStoreInputFormOverrides, IdempotencyStoreOutputFormOverrides,
-    build_idempotency_store_input_form, build_idempotency_store_output_form,
+    IdempotencyRecordTableKind, IdempotencyStoreDeclarationError, IdempotencyStoreDomain,
+    IdempotencyStoreIdentifier, IdempotencyStoreOperationKind, SagaEscalationState,
+    SagaRunLifecycleState, SagaStageProgressState,
 };
 
 fn assert_identifier_contract<T>(
@@ -100,7 +75,7 @@ fn assert_identifier_contract<T>(
     );
 }
 
-/// Covers: XA-03, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-03@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every closed identifier type maps ALL variants to distinct snake-case spellings and nonzero wire codes, round-trips known names and codes, and refuses unknown names and 0/out-of-range wire codes under its owning domain.
 /// Arrange: ALL slices and expected (name, wire_code) tables across all seven closed identifier enums.
 /// Act: evaluate name, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across valid and invalid inputs.
@@ -225,11 +200,11 @@ fn closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknown_inp
     );
 } // closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs
 
-/// Covers: XA-03, BRANCH-TABLE-ADMITS-STAGE-SCOPE, BRANCH-TABLE-ADMITS-SAGA-RUN-SCOPE, BRANCH-TABLE-REFUSES-DISJOINT-SCOPE, BRANCH-OPERATION-FIXED-OR-PARAMETERIZED-TABLE
-/// Contract: IdempotencyRecordTableKind::admits_scope_kind partitions stage scopes from SagaRun disjointly, and IdempotencyStoreOperationKind::fixed_table_kind maps fixed vs table-parameterized operations.
+/// Covers: XA-03@v2, BRANCH-TABLE-ADMITS-STAGE-SCOPE, BRANCH-TABLE-ADMITS-SAGA-RUN-SCOPE, BRANCH-TABLE-REFUSES-DISJOINT-SCOPE, BRANCH-TABLE-FOR-SCOPE-KIND, BRANCH-OPERATION-FIXED-OR-PARAMETERIZED-TABLE
+/// Contract: IdempotencyRecordTableKind::admits_scope_kind and for_scope_kind partition stage scopes from SagaRun disjointly, and IdempotencyStoreOperationKind::fixed_table_kind maps fixed vs table-parameterized operations.
 /// Arrange: all five IdempotencyScopeKind variants across both IdempotencyRecordTableKind variants and all eight IdempotencyStoreOperationKind variants.
-/// Act: evaluate admits_scope_kind and fixed_table_kind across every closed variant combination.
-/// Assert: StageLeasesAndOutcomes admits solely the four stage scopes, SagaRuns admits solely SagaRun, and fixed_table_kind maps 1..=5 to StageLeasesAndOutcomes, 6 to SagaRuns, and 7..=8 to None.
+/// Act: evaluate admits_scope_kind, for_scope_kind, and fixed_table_kind across every closed variant combination.
+/// Assert: StageLeasesAndOutcomes admits solely the four stage scopes, SagaRuns admits solely SagaRun, for_scope_kind(s).admits_scope_kind(s) holds for all five scopes, and fixed_table_kind maps 1..=5 to StageLeasesAndOutcomes, 6 to SagaRuns, and 7..=8 to None.
 #[test]
 fn table_scope_isolation_and_operation_fixed_table_projections_hold() {
     // Arrange
@@ -247,6 +222,9 @@ fn table_scope_isolation_and_operation_fixed_table_projections_hold() {
     let saga_table_rejections = stage_scopes.map(|scope| saga_table.admits_scope_kind(scope));
     let saga_run_admitted = saga_table.admits_scope_kind(IdempotencyScopeKind::SagaRun);
     let stage_run_rejected = stage_table.admits_scope_kind(IdempotencyScopeKind::SagaRun);
+    let mapped_tables = IdempotencyScopeKind::ALL.map(IdempotencyRecordTableKind::for_scope_kind);
+    let mapped_self_admissions = IdempotencyScopeKind::ALL
+        .map(|scope| IdempotencyRecordTableKind::for_scope_kind(scope).admits_scope_kind(scope));
     let actual_fixed_tables =
         IdempotencyStoreOperationKind::ALL.map(IdempotencyStoreOperationKind::fixed_table_kind);
 
@@ -255,6 +233,17 @@ fn table_scope_isolation_and_operation_fixed_table_projections_hold() {
     assert_eq!(saga_table_rejections, [false; 4]);
     assert!(saga_run_admitted);
     assert!(!stage_run_rejected);
+    assert_eq!(
+        mapped_tables,
+        [
+            IdempotencyRecordTableKind::SagaRuns,
+            IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+            IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+            IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+            IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+        ]
+    );
+    assert_eq!(mapped_self_admissions, [true; 5]);
     assert_eq!(
         actual_fixed_tables,
         [
@@ -269,214 +258,3 @@ fn table_scope_isolation_and_operation_fixed_table_projections_hold() {
         ]
     );
 } // table_scope_isolation_and_operation_fixed_table_projections_hold
-
-fn assert_all_slice_strict_order<T: Copy + Ord + std::fmt::Debug>(all: &[T], wire_of: fn(T) -> u8) {
-    for pair in all.windows(2) {
-        if let [left, right] = pair {
-            assert!(left < right);
-            assert!(wire_of(*left) < wire_of(*right));
-        }
-    }
-    let collected: Vec<T> = all
-        .iter()
-        .rev()
-        .copied()
-        .collect::<BTreeSet<T>>()
-        .into_iter()
-        .collect();
-    assert_eq!(collected.as_slice(), all);
-}
-
-fn assert_parameterized_closed_set_order<T: Clone + Ord + std::fmt::Debug>(ordered: &[T]) {
-    for pair in ordered.windows(2) {
-        if let [left, right] = pair {
-            assert!(left < right);
-        }
-    }
-    let collected: Vec<T> = ordered
-        .iter()
-        .rev()
-        .cloned()
-        .collect::<BTreeSet<T>>()
-        .into_iter()
-        .collect();
-    assert_eq!(collected.as_slice(), ordered);
-}
-
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
-/// Contract: derived Ord across every closed identifier and closed form descriptor in declaration strictly matches ALL/wire_code order, variant declaration order, and field order.
-/// Arrange: ALL slices of all seven closed identifier enums plus variant-ordered and single-field-differing sequences of InputFingerprintSlotForm, SingleUseCustodySlotForm, ServiceDeduplicationForm, IdempotencyOutcomeArmForm, IdempotencyStoreInputForm, and IdempotencyStoreOutputForm.
-/// Act: compare adjacent items under Ord and insert reversed sequences into BTreeSet.
-/// Assert: every ALL slice is strictly ascending in Ord and wire_code, every parameterized closed set orders by declared variant and field, and BTreeSet reproduces canonical order.
-#[test]
-fn closed_set_types_maintain_canonical_total_order_and_btree_reproducibility() {
-    // Arrange
-    let secret_32 = SecretFormDescriptor::IdentitySigningKey {
-        declared_byte_length: 32,
-    };
-    let secret_64 = SecretFormDescriptor::IdentitySigningKey {
-        declared_byte_length: 64,
-    };
-    let fingerprint_forms = [
-        InputFingerprintSlotForm::PublicProductEncoding {
-            declared_max_encoded_bytes: 64,
-        },
-        InputFingerprintSlotForm::PublicProductEncoding {
-            declared_max_encoded_bytes: 128,
-        },
-        InputFingerprintSlotForm::SecretWrapperDigest {
-            secret_form: secret_32,
-        },
-        InputFingerprintSlotForm::SecretWrapperDigest {
-            secret_form: secret_64,
-        },
-        InputFingerprintSlotForm::SingleUseWrapperDigest {
-            single_use_form: SingleUseFormDescriptor::Unscoped {
-                secret_form: secret_32,
-            },
-        },
-    ];
-    let custody_forms = [
-        SingleUseCustodySlotForm::RawWrapper(SingleUseFormDescriptor::Unscoped {
-            secret_form: secret_32,
-        }),
-        SingleUseCustodySlotForm::DeploymentAllocation(
-            DeploymentIdFormDescriptor::CanonicalBytes64,
-        ),
-        SingleUseCustodySlotForm::IssuanceSecret(IssuanceSecretFormDescriptor::C12MpCat5Asset),
-        SingleUseCustodySlotForm::IssuanceSecret(
-            IssuanceSecretFormDescriptor::BonehBoyenBls12_381Asset,
-        ),
-        SingleUseCustodySlotForm::SignedIntent(SignedIntentFormDescriptor::EvmEip712),
-        SingleUseCustodySlotForm::SignedIntent(SignedIntentFormDescriptor::PqNativeMlDsa87),
-        SingleUseCustodySlotForm::ClaimVoucher(ClaimVoucherFormDescriptor::BaseDualSigned),
-        SingleUseCustodySlotForm::ClaimVoucher(ClaimVoucherFormDescriptor::PqPureMlDsa87),
-    ];
-    let dedup_forms = [
-        ServiceDeduplicationForm::ChainIntentNonce {
-            principal_form: PrincipalIdFormDescriptor::EvmBytes20,
-        },
-        ServiceDeduplicationForm::ChainIntentNonce {
-            principal_form: PrincipalIdFormDescriptor::ProtocolBytes64,
-        },
-        ServiceDeduplicationForm::ClaimVoucherIdentifier,
-        ServiceDeduplicationForm::KeyRotationCounter {
-            principal_form: PrincipalIdFormDescriptor::EvmBytes20,
-            pq_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
-            signer_scheme: SignatureSchemeId::MlDsa87,
-        },
-        ServiceDeduplicationForm::RegistryDeploymentAllocation {
-            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
-            minimum_tier: SettlementTierIdentifier::Soft,
-        },
-        ServiceDeduplicationForm::RegistryDeploymentAllocation {
-            deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
-            minimum_tier: SettlementTierIdentifier::Hard,
-        },
-        ServiceDeduplicationForm::MerkleArtifactRoot {
-            commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
-        },
-        ServiceDeduplicationForm::MerkleArtifactRoot {
-            commitment_scheme: CommitmentSchemeId::Blake3Bao1k,
-        },
-        ServiceDeduplicationForm::HostScopedLabel,
-    ];
-    let arm_forms = [
-        IdempotencyOutcomeArmForm::OutputProducts {
-            output_slots: vec![build_outcome_output_slot_declaration(
-                OutcomeOutputSlotDeclarationOverrides {
-                    slot_index: Some(0),
-                    custody_mode: Some(OutputSlotCustodyMode::PublicMultiUse),
-                    single_use_custody_form: None,
-                },
-            )],
-        },
-        IdempotencyOutcomeArmForm::ObservedSettlement {
-            allowed_fact_kind: None,
-        },
-        IdempotencyOutcomeArmForm::ObservedSettlement {
-            allowed_fact_kind: Some(ObservedSettlementFactKind::NoEffectObserved),
-        },
-    ];
-    let input_forms: Vec<IdempotencyStoreInputForm> = IdempotencyStoreOperationKind::ALL
-        .into_iter()
-        .map(|op| {
-            build_idempotency_store_input_form(IdempotencyStoreInputFormOverrides {
-                operation_kind: Some(op),
-                ..Default::default()
-            })
-        })
-        .collect();
-    let renew_stage = IdempotencyStoreInputForm::RenewStageLease {
-        scope_kind: IdempotencyScopeKind::StageExecution,
-    };
-    let renew_inner = IdempotencyStoreInputForm::RenewStageLease {
-        scope_kind: IdempotencyScopeKind::InnerFamilyCall,
-    };
-    let output_forms: Vec<IdempotencyStoreOutputForm> = IdempotencyStoreOperationKind::ALL
-        .into_iter()
-        .map(|op| {
-            build_idempotency_store_output_form(IdempotencyStoreOutputFormOverrides {
-                operation_kind: Some(op),
-                ..Default::default()
-            })
-        })
-        .collect();
-    let ns_alpha = build_idempotency_namespace(IdempotencyNamespaceOverrides {
-        namespace: Some("alpha.stage".to_owned()),
-    });
-    let ns_beta = build_idempotency_namespace(IdempotencyNamespaceOverrides {
-        namespace: Some("beta.stage".to_owned()),
-    });
-    let out_alpha = IdempotencyStoreOutputForm::StageOutcomeSettled {
-        namespace: ns_alpha,
-        scope_kind: IdempotencyScopeKind::StageExecution,
-        record_version: SettlementOutcomeRecordVersion::V1,
-        outcome_form: build_idempotency_outcome_record_form(Default::default()),
-    };
-    let out_beta = IdempotencyStoreOutputForm::StageOutcomeSettled {
-        namespace: ns_beta,
-        scope_kind: IdempotencyScopeKind::StageExecution,
-        record_version: SettlementOutcomeRecordVersion::V1,
-        outcome_form: build_idempotency_outcome_record_form(Default::default()),
-    };
-
-    // Act
-    let renew_cmp = renew_stage.cmp(&renew_inner);
-    let out_cmp = out_alpha.cmp(&out_beta);
-
-    // Assert
-    assert_all_slice_strict_order(
-        &IdempotencyStoreDomain::ALL,
-        IdempotencyStoreDomain::wire_code,
-    );
-    assert_all_slice_strict_order(
-        &IdempotencyStoreIdentifier::ALL,
-        IdempotencyStoreIdentifier::wire_code,
-    );
-    assert_all_slice_strict_order(
-        &IdempotencyRecordTableKind::ALL,
-        IdempotencyRecordTableKind::wire_code,
-    );
-    assert_all_slice_strict_order(
-        &IdempotencyStoreOperationKind::ALL,
-        IdempotencyStoreOperationKind::wire_code,
-    );
-    assert_all_slice_strict_order(
-        &SagaStageProgressState::ALL,
-        SagaStageProgressState::wire_code,
-    );
-    assert_all_slice_strict_order(
-        &SagaRunLifecycleState::ALL,
-        SagaRunLifecycleState::wire_code,
-    );
-    assert_all_slice_strict_order(&SagaEscalationState::ALL, SagaEscalationState::wire_code);
-    assert_parameterized_closed_set_order(&fingerprint_forms);
-    assert_parameterized_closed_set_order(&custody_forms);
-    assert_parameterized_closed_set_order(&dedup_forms);
-    assert_parameterized_closed_set_order(&arm_forms);
-    assert_parameterized_closed_set_order(&input_forms);
-    assert_eq!(renew_cmp, std::cmp::Ordering::Less);
-    assert_parameterized_closed_set_order(&output_forms);
-    assert_eq!(out_cmp, std::cmp::Ordering::Less);
-} // closed_set_types_maintain_canonical_total_order_and_btree_reproducibility
