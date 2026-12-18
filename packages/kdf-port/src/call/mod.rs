@@ -19,7 +19,8 @@
 //!   - `pub type KdfCallReturn = Result<KdfOutput, KdfError>;`, `pub type KdfCallFn = fn(&KdfCallDeps, KdfCallParams, KdfPayload) -> KdfCallReturn;`, and the folder's sole exported production function `pub fn call_kdf(deps: &KdfCallDeps, params: KdfCallParams, payload: KdfPayload) -> KdfCallReturn`.
 //! - Direct workspace `tracing` instrumentation surface:
 //!   - Enters an `info_span!("kdf_port.call", ...)` carrying `run_key` (`64`-character lowercase hexadecimal encoding of `payload.stage_key().correlation_id()` computed via pure nibble-table lookup with zero `as` casts and zero bare integer operators), `stage_id` (`128`-character lowercase hexadecimal encoding of `payload.stage_key().stage_identity_digest()`), `member_id` (`params.identifier.name()`), `scope_kind` (`payload.stage_key().scope_kind().name()`), `operation_mode` (`params.plan_params.operation_mode().name()`), `domain_profile` (`params.plan_params.domain_profile().name()`), and `invocation_kind` (`payload.invocation_kind().name()`).
-//!   - Records elapsed `duration_nanos` (`u128`, observed strictly for telemetry without influencing `KdfCallReturn`) in a structured span event carrying `output_kind` (`KdfOutputKind::name`), `output_form` (form-descriptor-only `Display` of `KdfOutput`), and `output_bytes` on `Ok(KdfOutput)`, or `disposition` (`KdfDisposition::name`), `cause_kind` (`KdfCauseKind::name`), `refusal_kind` (`Option<&'static str>` via `KdfRefusalKind::name`), `refusal_detail` (secret-free `KdfRefusalDetail` `Display` rendering closed identifiers and form descriptors alone), and `unconsumed_single_use_count` (`KdfUnconsumedInputs::count`) on `Err(KdfError)`.
+//!   - Records elapsed `duration_nanos` (`u128`, `#[cfg(not(target_arch = "wasm32"))]` `std::time::Instant::now().elapsed().as_nanos()` and `#[cfg(target_arch = "wasm32")]` `0_u128` so `wasm32` browser targets never panic, observed strictly for write-only telemetry without influencing any branch decision or `KdfCallReturn` because `kdf-port` is a pure in-process family whose `KdfCallDeps` holds zero `clock-port` collaborator).
+//!   - Emits a structured outcome event inside that span carrying `duration_nanos`, `output_kind` (`KdfOutputKind::name`), `output_form` (form-descriptor-only `Display` of `KdfOutput`), and `output_bytes` on `Ok(KdfOutput)`, or `duration_nanos`, `disposition` (`KdfDisposition::name`), `cause_kind` (`KdfCauseKind::name`), `refusal_kind` (`Option<&'static str>` via `KdfRefusalKind::name`), `refusal_detail` (secret-free `KdfRefusalDetail` `Display` rendering closed identifiers and form descriptors alone), and `unconsumed_single_use_count` (`KdfUnconsumedInputs::count`) on `Err(KdfError)`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]` (`interface.rs` and `mock.rs`, with zero `port_substitute` and zero adapter or private-field value classes mixed with standalone functions):
 //!   - Call-slot builders and standalone function mock:
 //!     - `KdfCallDepsOverrides` (`#[derive(Default)]` fieldless overrides struct) and `build_kdf_call_deps(members: KdfMemberMap, overrides: KdfCallDepsOverrides) -> KdfCallDeps` taking `members` as a leading handed parameter ahead of `overrides` so no mock concrete or trivial constant-returning port stub is synthesized inside `kdf-port`.
@@ -29,7 +30,7 @@
 //!     - `KdfSecretKeySample` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub form_descriptor: KdfKeyInputFormDescriptor`, `pub parameter_set_digest: Option<ParameterSetDigest>`, `pub key_material: SecretWrapper`), keeping every secret key byte inside zeroize-on-drop `SecretWrapper` from [`boundary_wrappers::secret_wrapper`] (form-descriptor-only `Debug`/`Display` and test-only constant-time `PartialEq`/`Eq`) and cloning `key_material` into independent zeroizing custody on each replay pass to reconstruct valid or out-of-bound `SecretWrapper`, `SingleUseWrapper`, `EncapsulatedKeyProduct`, or `SingleUseEncapsulatedKeyProduct` key slots.
 //!     - `KdfPublicSingleUseKeySample` (`Clone`, `PartialEq`, `Eq`, metadata-only `Debug` formatting `material_kind.name()` and `public_bytes.len()` alone; `pub material_kind: PublicSingleUseMaterialKind` from [`boundary_wrappers::single_use_wrapper`], `pub public_bytes: Vec<u8>`) reconstructing non-secret `PublicUnscoped` `SingleUseWrapper` refusal cases without holding secret bytes, and `KdfSeededMalformedKeySample` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `pub single_use: bool`, `pub accepted_form: EncapsulatedKeyFormDescriptor`, `pub generator_seed: [u8; 32]`, `pub shrink_steps: u32`) deterministically replaying `arb_malformed_encapsulated_key_product` or `arb_malformed_single_use_encapsulated_key_product` from [`protocol_products::capsule_and_key_forms`] without cloning `!Clone` single-use wrappers or accessing private product encodings.
 //!     - `KdfContractKeySample` (`Clone`, `Debug`, `PartialEq`, `Eq`; closed enum `SecretMaterial(KdfSecretKeySample)`, `PublicSingleUse(KdfPublicSingleUseKeySample)`, `SeededMalformedEncapsulatedKey(KdfSeededMalformedKeySample)`).
-//!     - `KdfContractFreshSample` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub primary_key: KdfContractKeySample`, `pub secondary_key: Option<KdfContractKeySample>`, `pub derivation_context: KdfContextInput` reusing `KdfContextInput` from [`crate::port`] directly with its metadata-only `Debug`/`Display` and valid or malformed public products across [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::credential_forms`], and [`protocol_products::capsule_and_key_forms`]) and `KdfContractEnvelopeSample` (`Clone`, `Debug`, `PartialEq`, `Eq`; closed enum `Fresh(KdfContractFreshSample)`, `ResumeByKey` mirroring `KdfInvocationEnvelope` so `ResumeByKey` regressions replay without dummy key or context fields).
+//!     - `KdfContractFreshSample` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub primary_key: KdfContractKeySample`, `pub secondary_key: Option<KdfContractKeySample>`, `pub derivation_context: KdfContextInput` reusing `KdfContextInput` from [`crate::port`] directly with its metadata-only `Debug`/`Display` and valid or malformed public products across [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::credential_forms`], and [`protocol_products::capsule_and_key_forms`]) and `KdfContractEnvelopeSample` (`Clone`, `Debug`, `PartialEq`, `Eq`; closed enum `Fresh(Box<KdfContractFreshSample>)`, `ResumeByKey` mirroring `KdfInvocationEnvelope` so `ResumeByKey` regressions replay without dummy key or context fields).
 //!     - `KdfContractInvocationSample` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub plan_params: KdfPlanParams`, `pub stage_key: StageIdempotencyKey`, `pub envelope: KdfContractEnvelopeSample`) and `KdfContractRegressionCase` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub case_label: String`, `pub sample: KdfContractInvocationSample`), holding zero raw secret bytes outside `SecretWrapper` and replayed in sequence order before new seeded instances are generated on every contract run.
 //!     - Named `proptest` strategy and two-arm validation return aliases in `interface.rs`: `KdfKeyInputStrategy = BoxedStrategy<KdfKeyInput>`, `KdfKeyInputStrategyReturn = Result<KdfKeyInputStrategy, KdfDeclarationError>`, `KdfContextInputStrategy = BoxedStrategy<KdfContextInput>`, `KdfContextInputStrategyReturn = Result<KdfContextInputStrategy, KdfDeclarationError>`, `KdfOutputStrategy = BoxedStrategy<KdfOutput>`, `KdfOutputStrategyReturn = Result<KdfOutputStrategy, KdfDeclarationError>`, and `KdfInvocationSampleStrategy = BoxedStrategy<KdfContractInvocationSample>`.
 //!     - Per-form and per-declaration `proptest` generator functions: `arb_kdf_key_input_for_form(form: KdfKeyInputFormDescriptor) -> KdfKeyInputStrategyReturn`, `arb_kdf_context_input_for_form(form: KdfContextFormDescriptor, max_transcript_bytes: usize) -> KdfContextInputStrategyReturn`, `arb_kdf_output_for_form(form: KdfOutputFormDescriptor) -> KdfOutputStrategyReturn`, `arb_accepted_kdf_invocation_for_declaration(declaration: KdfMemberDeclaration) -> KdfInvocationSampleStrategy`, and `arb_malformed_kdf_invocation_for_declaration(declaration: KdfMemberDeclaration) -> KdfInvocationSampleStrategy`.
@@ -105,3 +106,387 @@
 //!   Decision: fails closed on missing or mismatched member wiring, invalid persisted regression fixtures, fold mismatches, or counter overflow (`MissingTargetMemberInDeps`, `DeclarationMemberMismatch`, `InvalidRegressionSample`, `AcceptanceFoldMismatch`, or `SampleCounterOverflow`), or shrinks any seeded `proptest` failure to a minimal secret-safe `KdfContractRegressionCase` and returns the matching `KdfContractCheck` / `KdfConsumerContractCheck` failure variant carrying any callee `KdfError` unchanged without exposing raw secret bytes.
 //!   Dependency: `BTreeMap::contains_key`, `KdfMemberDeclaration::member` from [`crate::declaration`], `call_kdf`, `KdfError::{disposition, into_unconsumed_inputs}` from [`crate::error`], `usize::checked_add`, and `proptest::test_runner::TestRunner`.
 //!   Outcome: returns `Err(KdfContractRunnerError)` (`MissingTargetMemberInDeps`, `DeclarationMemberMismatch`, `InvalidRegressionSample`, `AcceptanceFoldMismatch`, `SampleCounterOverflow`, `UnexpectedCallRefusal`, `UnacceptedOrMalformedInputSucceeded`, `WrongRefusalDisposition`, or `SingleUseInputRecoveryMismatch`).
+
+use std::fmt::{Debug, Formatter};
+
+use crate::declaration::KdfIdentifier;
+use crate::error::{
+    KdfError, KdfPreEffectDisposition, KdfRefusalKind, KdfUnselectedIdentifierErrorParams,
+};
+use crate::port::{KdfPayload, KdfPortParams};
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_output;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_profiles;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples;
+
+pub use interface::{
+    KdfCallDeps, KdfCallFn, KdfCallParams, KdfCallReturn, KdfMemberMap, KdfPortHandle,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use interface::{
+    KdfConsumerContractCheck, KdfConsumerContractDeps, KdfConsumerContractFn,
+    KdfConsumerContractParams, KdfConsumerContractPayload, KdfConsumerContractReturn,
+    KdfConsumerContractSuccessReturn, KdfContextInputStrategy, KdfContextInputStrategyReturn,
+    KdfContractCheck, KdfContractEnvelopeSample, KdfContractFreshSample,
+    KdfContractInvocationSample, KdfContractKeySample, KdfContractRegressionCase,
+    KdfContractRunnerError, KdfInvocationSampleStrategy, KdfKeyInputStrategy,
+    KdfKeyInputStrategyReturn, KdfOutputConformanceSource, KdfOutputStrategy,
+    KdfOutputStrategyReturn, KdfProducerContractCheck, KdfProducerContractDeps,
+    KdfProducerContractFn, KdfProducerContractParams, KdfProducerContractPayload,
+    KdfProducerContractReturn, KdfProducerContractSuccessReturn, KdfPublicSingleUseKeySample,
+    KdfSecretKeySample, KdfSeededMalformedKeySample,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    KdfCallDepsOverrides, KdfCallParamsOverrides, KdfConsumerContractDepsOverrides,
+    KdfConsumerContractParamsOverrides, KdfConsumerContractPayloadOverrides,
+    KdfConsumerContractSuccessReturnOverrides, KdfContractFreshSampleOverrides,
+    KdfContractInvocationSampleOverrides, KdfContractRegressionCaseOverrides,
+    KdfProducerContractDepsOverrides, KdfProducerContractParamsOverrides,
+    KdfProducerContractPayloadOverrides, KdfProducerContractSuccessReturnOverrides,
+    KdfPublicSingleUseKeySampleOverrides, KdfSecretKeySampleOverrides,
+    KdfSeededMalformedKeySampleOverrides, build_kdf_call_deps, build_kdf_call_params,
+    build_kdf_consumer_contract_deps, build_kdf_consumer_contract_params,
+    build_kdf_consumer_contract_payload, build_kdf_consumer_contract_success_return,
+    build_kdf_contract_fresh_sample, build_kdf_contract_invocation_sample,
+    build_kdf_contract_regression_case, build_kdf_producer_contract_deps,
+    build_kdf_producer_contract_params, build_kdf_producer_contract_payload,
+    build_kdf_producer_contract_success_return, build_kdf_public_single_use_key_sample,
+    build_kdf_secret_key_sample, build_kdf_seeded_malformed_key_sample, mock_call_kdf,
+    mock_run_kdf_consumer_contract, mock_run_kdf_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_consumer_contract::run_kdf_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_malformed_products::arb_malformed_kdf_invocation_for_declaration;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_producer_contract::run_kdf_producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::{
+    arb_accepted_kdf_invocation_for_declaration, arb_kdf_context_input_for_form,
+    arb_kdf_key_input_for_form, arb_kdf_output_for_form,
+};
+
+const LOWER_HEX_CHARS: [char; 16] = [
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f',
+];
+
+fn encode_lower_hex(bytes: &[u8]) -> String {
+    let mut encoded = String::with_capacity(bytes.len().saturating_mul(2_usize));
+    for &byte in bytes {
+        let high_nibble = byte.checked_shr(4_u32).unwrap_or(0_u8);
+        let low_nibble = byte & 0x0F_u8;
+        encoded.push(
+            LOWER_HEX_CHARS
+                .get(usize::from(high_nibble))
+                .copied()
+                .unwrap_or('0'),
+        );
+        encoded.push(
+            LOWER_HEX_CHARS
+                .get(usize::from(low_nibble))
+                .copied()
+                .unwrap_or('0'),
+        );
+    }
+    encoded
+}
+
+impl Debug for KdfCallDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let member_names: Vec<&'static str> = self
+            .members
+            .keys()
+            .copied()
+            .map(KdfIdentifier::name)
+            .collect();
+        f.debug_struct("KdfCallDeps")
+            .field("members", &member_names)
+            .finish()
+    }
+}
+
+fn emit_failure_event(duration_nanos: u128, error: &KdfError) {
+    let refusal_detail_text = error.refusal_detail().map(ToString::to_string);
+    tracing::warn!(
+        duration_nanos,
+        disposition = error.disposition().name(),
+        cause_kind = error.cause_kind().name(),
+        refusal_kind = error.refusal_kind().map(KdfRefusalKind::name),
+        refusal_detail = refusal_detail_text.as_deref(),
+        unconsumed_single_use_count = error.unconsumed_inputs().count(),
+        "kdf_port.call failed"
+    );
+}
+
+fn execute_call_kdf(
+    deps: &KdfCallDeps,
+    params: KdfCallParams,
+    payload: KdfPayload,
+) -> KdfCallReturn {
+    let Some(port_handle) = deps.members.get(&params.identifier) else {
+        let stage_key = *payload.stage_key();
+        let domain_profile = params.plan_params.domain_profile();
+        let unconsumed_inputs = payload.into_unconsumed_inputs();
+        return Err(KdfError::unselected_identifier(
+            KdfUnselectedIdentifierErrorParams {
+                disposition: KdfPreEffectDisposition::ValueRefusal,
+                identifier: params.identifier,
+                domain_profile: Some(domain_profile),
+                stage_key: Some(stage_key),
+                unconsumed_inputs,
+            },
+        ));
+    };
+
+    port_handle.derive(
+        KdfPortParams {
+            plan_params: params.plan_params,
+        },
+        payload,
+    )
+}
+
+/// Single `kdf-port` family call entrypoint dispatching synchronous key derivation or dual-PRF combining through `deps.members` inside a `"kdf_port.call"` `tracing` span (`CR-05`, `CR-11`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-05, CR-11, BRANCH-CALL-UNSELECTED-IDENTIFIER-RECOVERING-SINGLE-USE-INPUTS, BRANCH-CALL-SELECTED-MEMBER-OUTPUT-EMITTED, BRANCH-CALL-DEPS-METADATA-ONLY-DEBUG-AND-ORDERED-PARAMS
+/// // Contract: call_kdf formats metadata-only KdfCallDeps Debug, emits derived KdfOutput directly for selected members, and fails closed via KdfError::unselected_identifier recovering unconsumed single-use inputs by move when an identifier is absent from deps.members.
+/// // Arrange: an IKdfPort implementer registered solely under Kmac256 in KdfCallDeps, a 32-byte PlaintextRootVerificationKey plan, an accepted Fresh payload for Kmac256, and an unselected Blake3Keyed Fresh payload carrying a single-use primary key.
+/// // Act: inspect KdfCallDeps Debug, invoke call_kdf for selected Kmac256, and invoke call_kdf for unselected Blake3Keyed.
+/// // Assert: Debug lists ["kmac256"] alone, selected Kmac256 returns Ok(KdfOutput) matching the target form, and unselected Blake3Keyed matches whole expected KdfError::unselected_identifier and recovers its single-use primary key via into_unconsumed_inputs.
+/// use std::collections::BTreeMap;
+/// use std::sync::Arc;
+/// use boundary_wrappers::idempotency_primitives::{
+///     IdempotencyScopeKind, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use boundary_wrappers::single_use_wrapper::{
+///     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
+///     SingleUseWrapperConstructorParams,
+/// };
+/// use kdf_port::call::{KdfCallDeps, KdfCallParams, KdfMemberMap, call_kdf};
+/// use kdf_port::declaration::{
+///     KdfCustomizationPolicy, KdfDomainProfile, KdfIdentifier, KdfKeyInputFormDescriptor,
+///     KdfOperationMode, KdfOutputFormDescriptor, KdfOutputWidthDescriptor, KdfPlanParams,
+///     KdfPlanParamsConstructorParams,
+/// };
+/// use kdf_port::error::{
+///     KdfError, KdfPreEffectDisposition, KdfUnconsumedInputs, KdfUnconsumedKeyInput,
+///     KdfUnselectedIdentifierErrorParams,
+/// };
+/// use kdf_port::port::{
+///     BoundedPublicTranscriptContext, IKdfPort, KdfContextInput, KdfInput,
+///     KdfInvocationEnvelope, KdfKeyInput, KdfOutput, KdfPayload, KdfPortParams, KdfPortReturn,
+/// };
+///
+/// struct DoctestKmacPort;
+///
+/// impl IKdfPort for DoctestKmacPort {
+///     fn derive(&self, params: KdfPortParams, _payload: KdfPayload) -> KdfPortReturn {
+///         let derived = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///             form_descriptor: SecretFormDescriptor::DerivedKeyMaterial {
+///                 declared_byte_length: params.output_width().byte_length(),
+///             },
+///             secret_bytes: vec![0xA5_u8; params.output_width().byte_length()],
+///         })
+///         .expect("32-byte derived output satisfies SecretWrapper bounds");
+///         Ok(KdfOutput::MultiUseSecret(derived))
+///     }
+/// }
+///
+/// // Arrange
+/// let mut members: KdfMemberMap = BTreeMap::new();
+/// members.insert(KdfIdentifier::Kmac256, Arc::new(DoctestKmacPort));
+/// let deps = KdfCallDeps { members };
+/// let target_output_form = KdfOutputFormDescriptor::MultiUseSecret {
+///     secret_form: SecretFormDescriptor::DerivedKeyMaterial {
+///         declared_byte_length: 32,
+///     },
+/// };
+/// let plan_params = KdfPlanParams::try_new(KdfPlanParamsConstructorParams {
+///     operation_mode: KdfOperationMode::DomainSeparatedDerivation,
+///     domain_profile: KdfDomainProfile::PlaintextRootVerificationKey,
+///     customization_policy: KdfCustomizationPolicy::ProtocolDefault,
+///     output_width: KdfOutputWidthDescriptor::Bits256,
+///     target_output_form,
+/// })?;
+/// let stage_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; 32],
+///     stage_identity_digest: [0x22_u8; 64],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let multi_key = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::HolderSeed {
+///         declared_byte_length: 32,
+///     },
+///     secret_bytes: vec![0x33_u8; 32],
+/// })?;
+/// let single_inner = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::WrappingKey {
+///         declared_byte_length: 32,
+///     },
+///     secret_bytes: vec![0x44_u8; 32],
+/// })?;
+/// let expected_single_inner = single_inner.clone();
+/// let single_use_form = SingleUseFormDescriptor::AssetScoped {
+///     secret_form: single_inner.form_descriptor(),
+/// };
+/// let single_use = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+///     form_descriptor: single_use_form,
+///     material: SingleUseMaterial::Secret(single_inner),
+/// })?;
+/// let expected_single_use = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+///     form_descriptor: single_use_form,
+///     material: SingleUseMaterial::Secret(expected_single_inner),
+/// })?;
+/// let expected_unselected_err = KdfError::unselected_identifier(
+///     KdfUnselectedIdentifierErrorParams {
+///         disposition: KdfPreEffectDisposition::ValueRefusal,
+///         identifier: KdfIdentifier::Blake3Keyed,
+///         domain_profile: Some(KdfDomainProfile::PlaintextRootVerificationKey),
+///         stage_key: Some(stage_key),
+///         unconsumed_inputs: KdfUnconsumedInputs {
+///             primary_key: Some(KdfUnconsumedKeyInput::SecretMaterial(expected_single_use)),
+///             secondary_key: None,
+///         },
+///     },
+/// );
+///
+/// // Act
+/// let deps_debug = format!("{deps:?}");
+/// let derived = call_kdf(
+///     &deps,
+///     KdfCallParams {
+///         identifier: KdfIdentifier::Kmac256,
+///         plan_params: plan_params.clone(),
+///     },
+///     KdfPayload {
+///         stage_key,
+///         envelope: KdfInvocationEnvelope::Fresh(Box::new(KdfInput {
+///             primary_key: KdfKeyInput::MultiUseSecret(multi_key),
+///             secondary_key: None,
+///             derivation_context: KdfContextInput::BoundedPublicTranscript(
+///                 BoundedPublicTranscriptContext {
+///                     transcript_bytes: b"ctx".to_vec(),
+///                 },
+///             ),
+///         })),
+///     },
+/// )?;
+/// let unselected_err = call_kdf(
+///     &deps,
+///     KdfCallParams {
+///         identifier: KdfIdentifier::Blake3Keyed,
+///         plan_params,
+///     },
+///     KdfPayload {
+///         stage_key,
+///         envelope: KdfInvocationEnvelope::Fresh(Box::new(KdfInput {
+///             primary_key: KdfKeyInput::SingleUseSecret(single_use),
+///             secondary_key: None,
+///             derivation_context: KdfContextInput::BoundedPublicTranscript(
+///                 BoundedPublicTranscriptContext {
+///                     transcript_bytes: b"ctx".to_vec(),
+///                 },
+///             ),
+///         })),
+///     },
+/// )
+/// .expect_err("unselected Blake3Keyed must fail closed");
+///
+/// // Assert
+/// assert_eq!(deps_debug, "KdfCallDeps { members: [\"kmac256\"] }");
+/// assert_eq!(derived.form_descriptor(), target_output_form);
+/// assert_eq!(unselected_err, expected_unselected_err);
+/// let recovered = unselected_err.into_unconsumed_inputs();
+/// assert_eq!(recovered.count(), 1_usize);
+/// assert_eq!(
+///     recovered.primary_key_form(),
+///     Some(KdfKeyInputFormDescriptor::SingleUseSecret { single_use_form })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_kdf(deps: &KdfCallDeps, params: KdfCallParams, payload: KdfPayload) -> KdfCallReturn {
+    let run_key = encode_lower_hex(payload.stage_key().correlation_id());
+    let stage_id = encode_lower_hex(payload.stage_key().stage_identity_digest());
+    let span = tracing::info_span!(
+        "kdf_port.call",
+        run_key = run_key.as_str(),
+        stage_id = stage_id.as_str(),
+        member_id = params.identifier.name(),
+        scope_kind = payload.stage_key().scope_kind().name(),
+        operation_mode = params.plan_params.operation_mode().name(),
+        domain_profile = params.plan_params.domain_profile().name(),
+        invocation_kind = payload.invocation_kind().name(),
+    );
+    let _span_guard = span.enter();
+    #[cfg(not(target_arch = "wasm32"))]
+    let started_at = std::time::Instant::now();
+
+    let outcome = execute_call_kdf(deps, params, payload);
+
+    #[cfg(not(target_arch = "wasm32"))]
+    let duration_nanos: u128 = started_at.elapsed().as_nanos();
+    #[cfg(target_arch = "wasm32")]
+    let duration_nanos: u128 = 0_u128;
+
+    match outcome {
+        Ok(output) => {
+            tracing::info!(
+                duration_nanos,
+                output_kind = output.kind().name(),
+                output_form = %output,
+                output_bytes = output.declared_output_byte_length(),
+                "kdf_port.call succeeded"
+            );
+            Ok(output)
+        }
+        Err(error) => {
+            emit_failure_event(duration_nanos, &error);
+            Err(error)
+        }
+    }
+}
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_faults;
+#[cfg(test)]
+mod test_generators;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_producer_faults;
+#[cfg(test)]
+mod test_runner_diagnostics;
+#[cfg(test)]
+mod test_unselected_and_telemetry;

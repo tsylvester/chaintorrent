@@ -1,120 +1,123 @@
-   Compiling discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-discovery-port-declaration\packages\discovery-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 45.23s
-     Running unittests src\lib.rs (.agent\worktrees\rev-discovery-port-declaration\target\debug\deps\discovery_port-3647839b3c7b3963.exe)
+   Compiling kdf-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-port-call\packages\kdf-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 14s
+     Running unittests src\lib.rs (.agent\worktrees\impl-kdf-port-call\target\debug\deps\kdf_port-d44ac8ff855b8115.exe)
 
-running 93 tests
-test acceptance::test::accept_discovery_refuses_lowest_ordered_missing_configured_stage_declaration ... ok
-test acceptance::test::accept_discovery_refuses_member_unsupported_output_codec ... ok
-test acceptance::test::accept_discovery_refuses_lowest_ordered_member_unaccepted_query_form ... ok
-test acceptance::test::accept_discovery_refuses_unconfigured_single_member_declaration ... ok
-test acceptance::test::accept_discovery_refuses_lowest_ordered_stage_declaration_key_mismatch ... ok
-test acceptance::test::accept_discovery_refuses_lowest_ordered_unconfigured_stage_declaration_entry ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_batch_receipt_from_member_outside_evaluated_scope ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_batch_receipt_with_mismatched_member_output_form ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_batch_receipt_exceeding_effective_member_candidate_limit ... ok
-test acceptance::test_batch_receipts::accept_discovery_admits_empty_and_bounded_member_batch_receipts ... ok
-test acceptance::test::accept_discovery_admits_pre_run_fold_and_projects_member_and_stage_forms ... ok
-test acceptance::test_batch_receipts::accept_discovery_refuses_initial_mismatched_candidate_form_in_batch_receipt ... ok
-test acceptance::test_order_and_error::closed_set_enums_order_by_declared_variant_and_field_lexicographically ... ok
-test acceptance::test_order_and_error::mock_accept_discovery_conforms_to_accept_discovery_fn_signature ... ok
-test acceptance::test_order_and_error::composition_refusal_implements_display_error_and_thread_safety ... ok
-test acceptance::test_receipts::accept_discovery_admits_multi_homed_query_receipt_without_chain_service_forms ... ok
-test acceptance::test_receipts::accept_discovery_refuses_initial_secondary_locator_disagreeing_in_scope_or_scheme ... ok
-test acceptance::test_receipts::accept_discovery_refuses_forbidden_idempotency_scopes_on_query_receipt ... ok
-test acceptance::test_receipts::accept_discovery_refuses_query_receipt_declared_form_mismatch ... ok
-test acceptance::test_receipts::accept_discovery_refuses_query_receipt_locator_count_out_of_bounds ... ok
-test acceptance::test_receipts::accept_discovery_refuses_query_receipt_primary_locator_form_mismatch ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_chain_service_lacking_stage_settlement_tier ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_chain_service_lacking_query_scope_or_scheme_despite_subset_match ... ok
-test acceptance::test_receipts::accept_discovery_refuses_resume_by_key_on_read_only_discovery_family ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_empty_chain_service_locator_forms ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_empty_chain_service_settlement_tiers ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_lowest_ordered_root_only_locator_in_chain_service_forms ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_lowest_ordered_unaccepted_chain_service_locator_form ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_missing_seeder_map_chain_service_in_pre_run_fold ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_root_only_query_on_seeder_map_even_when_listed_in_accepted_forms ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_seeder_map_expectation_incompatible_with_query_scope_or_scheme ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_stage_settlement_tier_below_seeder_map_member_minimum ... ok
-test acceptance::test_seeder_map::accept_discovery_refuses_unexpected_seeder_map_chain_service_without_seeder_map_declaration ... ok
-test declaration::test::closed_identifiers_admit_every_known_canonical_spelling_via_try_from_name_and_try_from ... ok
-test declaration::test::closed_identifiers_assign_nonzero_wire_codes_and_admit_every_known_code ... ok
-test declaration::test::closed_identifiers_map_every_variant_to_distinct_canonical_snake_case_spellings ... ok
-test declaration::test::closed_identifiers_refuse_unknown_spellings_with_domain_tagged_error ... ok
-test declaration::test::closed_identifiers_refuse_zero_and_out_of_range_wire_codes ... ok
-test declaration::test::discovery_identifier_bijects_source_id_and_admitted_policy_excludes_observed_unfiltered ... ok
-test declaration::test_boundary_values::discovery_member_candidate_batch_enforces_source_limit_and_candidate_form_parity ... ok
-test declaration::test_boundary_values::infallible_boundary_value_constructors_derive_descriptors_and_empty_collections ... ok
-test declaration::test_forms::discovery_locator_query_form_bijects_all_twenty_four_swarm_locator_forms ... ok
-test declaration::test_forms::discovery_locator_query_form_projects_root_only_and_deployment_scoped_metadata ... ok
-test declaration::test_forms::deployment_scoped_locator_form_partitions_swarm_forms_and_widens_without_root_only ... ok
-test declaration::test_forms_and_declarations::discovery_declaration_computes_member_output_form_only_for_accepted_query_and_codec ... ok
-test declaration::test_forms::member_output_and_candidate_set_forms_inherit_locator_query_scheme_and_project_peer_forms ... ok
-test declaration::test_forms::all_closed_sets_strictly_ascend_under_derived_ord_and_reproduce_all_in_btreeset ... ok
-test declaration::test_boundary_values::discovery_locator_query_validates_bounds_primary_form_and_multi_homed_scope_and_scheme ... ok
-test declaration::test_forms_and_declarations::discovery_declaration_try_new_validates_forms_codecs_limits_inner_service_and_failure_posture ... ok
-test declaration::test_forms_and_declarations::discovery_stage_plan_params_enforces_source_and_candidate_bounds_and_computes_stage_output_form ... ok
-test declaration::test_forms_and_declarations::seeder_map_inner_chain_read_expectation_enforces_deployment_scoped_locators_and_overlay_relay ... ok
-test declaration::test_specs_and_conformance::candidate_limits_refuse_out_of_bounds_values_and_widen_valid_and_infallible_inputs ... ok
-test declaration::test_specs_and_conformance::discovery_stage_plan_from_spec_and_single_source_preserve_bounds_and_narrow_sources ... ok
-test declaration::test_specs_and_conformance::discovery_declaration_from_spec_constructs_valid_member_declarations_for_every_declared_member ... ok
-test declaration::test_specs_and_conformance::seeder_map_chain_read_expectation_from_spec_widens_deployment_forms_and_guarantees_overlay_relay ... ok
-test error::test::closed_identifiers_admit_every_known_canonical_spelling_via_try_from_name_and_try_from ... ok
-test error::test::closed_identifiers_refuse_unknown_spellings_with_typed_error_domain ... ok
-test error::test::closed_identifiers_and_slot_form_mismatches_follow_canonical_ascending_order ... ok
-test error::test::closed_identifiers_render_distinct_canonical_snake_case_spellings_in_name_and_display ... ok
-test error::test_discovery_error::discovery_error_downcast_direct_match_recovers_single_source_and_nested_member_error ... ok
-test declaration::test_boundary_values::discovery_candidate_peer_set_enforces_aggregated_ceiling_and_admitted_form_parity ... ok
-test error::test_discovery_error::discovery_error_downcast_exhausted_match_recovers_each_member_by_identifier_only ... ok
-test error::test_discovery_error::discovery_error_downcast_returns_none_on_refusal_detail_wrong_member_or_wrong_type ... ok
-test error::test_discovery_error::discovery_error_formats_canonical_display_delegates_std_source_and_is_send_sync_static ... ok
-test error::test_discovery_error::discovery_error_from_exhausted_sources_adopts_synthesized_disposition_and_delegates_lookup ... ok
-test error::test_discovery_error::discovery_error_from_member_source_exposes_single_source_opaque_metadata ... ok
-test error::test_discovery_error::discovery_error_from_refusal_detail_exposes_family_refusal_metadata ... ok
-test error::test_discovery_error::discovery_error_outer_equality_compares_all_outer_fields_and_ignores_opaque_payloads ... ok
-test error::test_exhausted_and_error::exhausted_sources_downcast_miss_outer_equality_and_canonical_display_hold ... ok
-test error::test_exhausted_and_error::exhausted_sources_inspection_and_downcast_hit_recover_minimum_and_targeted_member_errors ... ok
-test error::test_exhausted_and_error::exhausted_sources_try_new_admits_single_source_entries_and_synthesizes_max_disposition ... ok
-test error::test_exhausted_and_error::exhausted_sources_try_new_refuses_empty_failure_map ... ok
-test error::test_exhausted_and_error::exhausted_sources_try_new_refuses_mismatched_member_attribution ... ok
-test error::test_exhausted_and_error::exhausted_sources_try_new_refuses_nested_exhausted_sources_entry ... ok
-test error::test_refusal_and_source::refusal_detail_inner_error_source_surfaces_wrapped_boundary_and_aggregation_errors ... ok
-test error::test_refusal_and_source::auxiliary_errors_and_refusal_details_format_canonical_spellings_and_return_none_leaf_source ... ok
-test error::test_refusal_and_source::refusal_detail_inner_error_source_returns_none_for_all_pure_data_variants ... ok
-test error::test_refusal_and_source::refusal_detail_kind_projects_every_closed_variant_to_matching_refusal_kind ... ok
-test error::test_source_failure::source_failure_downcast_member_source_recovers_matching_opaque_and_nested_errors ... ok
-test error::test_source_failure::source_failure_downcast_returns_none_on_type_mismatch_or_refusal_and_delegates_std_source ... ok
-test error::test_source_failure::source_failure_from_member_source_projects_opaque_cause_and_isolation_policy ... ok
-test error::test_source_failure::source_failure_from_refusal_detail_projects_refusal_cause_and_abort_policy ... ok
-test error::test_source_failure::source_failure_implements_outer_equality_and_canonical_display_without_debug_tokens ... ok
-test error::test_wire_and_policy::closed_identifiers_admit_every_known_nonzero_wire_code ... ok
-test error::test_wire_and_policy::closed_identifiers_map_every_variant_to_distinct_nonzero_wire_codes ... ok
-test error::test_wire_and_policy::closed_identifiers_refuse_zero_and_out_of_range_wire_codes_fail_closed ... ok
-test error::test_wire_and_policy::settled_post_effect_and_ambiguous_in_flight_failures_abort_stage_immediately ... ok
-test error::test_wire_and_policy::value_refusal_and_pre_effect_failure_isolate_non_authoritative_sources ... ok
-test port::test::discovery_port_params_and_builder_preserve_defaults_overrides_and_total_order ... ok
-test port::test_delivery_and_errors::discovery_port_propagates_unsupported_resume_envelope_and_opaque_member_sources_intact ... ok
-test port::test_delivery_and_errors::discovery_port_delivers_source_tagged_candidate_batches_and_refuses_pre_decode_or_root_divergent_queries ... ok
-test port::test::dyn_discovery_port_is_object_safe_and_send_sync_across_borrowed_boxed_and_shared_handles ... ok
-test declaration::test_form_conformance::multi_sample_form_builders_and_persisted_proptest_strategies_verify_all_query_batch_and_peer_set_forms ... ok
+running 92 tests
+test acceptance::test_cross_slot_relations::accept_kdf_refuses_swapped_or_non_entitlement_dual_kem_halves_and_asset_scoped_outputs ... ok
+test acceptance::test_profile_rules::accept_kdf_refuses_custody_protected_ephemeral_outputs_and_disallowed_encapsulated_key_inputs ... ok
+test acceptance::test_cross_slot_relations::accept_kdf_refuses_kem_encapsulated_lattice_slot_relation_violations ... ok
+test acceptance::test::accept_kdf_refuses_secondary_key_presence_mismatch_across_modes ... ok
+test acceptance::test::accept_kdf_refuses_invalid_slot_descriptors_in_slot_order_and_preserves_declaration_source ... ok
+test acceptance::test::accept_kdf_refuses_decrypted_credential_material_on_primary_and_secondary_key_slots ... ok
+test acceptance::test::accept_kdf_refuses_customization_lengths_and_output_widths_outside_member_bounds ... ok
+test acceptance::test_member_bounds::accept_kdf_enforces_context_kind_membership_and_deterministic_context_capacity_ceilings ... ok
+test acceptance::test::accept_kdf_refuses_unaccepted_operation_modes_and_domain_profiles ... ok
+test acceptance::test_profile_rules::accept_kdf_refuses_profile_context_kind_mismatches_and_disallowed_output_kinds ... ok
+test acceptance::test_display_and_ordering::acceptance_records_order_deterministically_under_ord_and_btreeset ... ok
+test acceptance::test_display_and_ordering::kdf_composition_refusal_formats_canonical_secret_free_diagnostics_and_exposes_declaration_source ... ok
+test acceptance::test_member_bounds::accept_kdf_refuses_unaccepted_key_kinds_and_out_of_bounds_key_lengths_in_slot_order ... ok
+test acceptance::test_sidecar_and_piece_group::accept_kdf_enforces_classical_pq_exclusion_sidecar_agreement_and_piece_group_layout_binding ... ok
+test acceptance::test_scope_provenance::accept_kdf_enforces_q17g_hybrid_halves_single_use_scope_inheritance_and_custom_dual_prf_scope_rules ... ok
+test acceptance::test_suite_and_valid::accept_kdf_refuses_suite_slot_credential_scope_and_counter_layout_drift ... ok
+test acceptance::test_suite_and_valid::accept_kdf_projects_accepted_forms_and_provenance_across_valid_single_and_dual_key_profiles ... ok
+test acceptance::test_suite_posture::accept_kdf_enforces_suite_posture_coherence_member_agreement_pairwise_isolation_and_first_finder_escrow_policy ... ok
+test call::test_call_dispatch::call_kdf_surfaces_selected_member_family_refusal_and_opaque_source_intact ... ok
+test call::test_call_dispatch::call_deps_formats_metadata_only_ordered_member_names_and_call_params_orders_canonically ... ok
+test call::test_producer_contract::producer_contract_fails_closed_on_missing_member_declaration_mismatch_invalid_regression_fold_refusal_and_overflow ... ok
+test declaration::test::closed_identifier_sets_enforce_spellings_wire_codes_and_boundary_admissions ... ok
+test declaration::test::kdf_identifier_projects_suites_and_confines_blake3_to_classical_single_key_forms ... ok
+test call::test_unselected_and_telemetry::call_kdf_unselected_identifier_recovers_single_use_inputs_and_records_failure_telemetry ... ok
+test call::test_call_dispatch::call_kdf_dispatches_selected_member_and_emits_secret_free_success_telemetry ... ok
+test declaration::test::operation_mode_and_domain_profiles_project_deterministic_protocol_rules ... ok
+test declaration::test_context_and_output_forms::context_form_descriptor_validates_dual_capsule_and_sidecar_suite_compatibility ... ok
+test call::test_runner_diagnostics::contract_check_identifiers_ascend_strictly_and_runner_errors_format_secret_free_with_intact_sources ... ok
+test declaration::test_context_and_output_forms::output_form_descriptor_validates_material_bounds_and_slot_provenance ... ok
+test declaration::test_error_display::declaration_error_display_is_secret_free_and_has_no_inner_source ... ok
+test declaration::test_plan_and_declaration::plan_params_enforce_mode_policy_width_and_profile_output_alignment ... ok
+test declaration::test_ordering_and_fuzz::closed_sets_and_form_descriptors_order_strictly_by_all_wire_code_and_fields ... ok
+test declaration::test_values_and_forms::bounded_stream_width_and_output_width_descriptors_enforce_bounds_and_projections ... ok
+test declaration::test_values_and_forms::custom_domain_label_enforces_bounds_ascii_hygiene_and_reserved_prefixes ... ok
+test declaration::test_values_and_forms::key_input_form_descriptor_validates_confidentiality_bounds_and_projections ... ok
+test declaration::test_member_declaration::member_declaration_enforces_capability_bounds_effect_invariants_and_canonical_tables ... ok
+test error::test::disposition_classifies_pre_effect_vs_post_custody_single_use_recovery ... ok
+test error::test::closed_sets_maintain_strict_ascending_declaration_and_wire_code_order ... ok
+test error::test::identifier_admission_refuses_unknown_names_and_zero_or_out_of_range_wire_codes ... ok
+test error::test::identifier_admission_round_trips_known_names_and_wire_codes ... ok
+test error::test::identifier_name_and_wire_code_are_distinct_and_nonzero_across_all_sets ... ok
+test error::test_causes_and_recovery::error_cause_family_refusal_projects_refusal_detail_and_no_opaque_source ... ok
+test error::test_causes_and_recovery::error_cause_opaque_member_source_projects_metadata_and_downcasts_matching_type ... ok
+test error::test_causes_and_recovery::error_cause_opaque_member_source_returns_none_on_mismatched_downcast_type ... ok
+test call::test_producer_faults::producer_contract_shrinks_and_reports_refusal_descriptor_provenance_and_determinism_faults ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_constant_time_equality_discriminates_variant_form_and_payload ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_encapsulated_key_projects_product_metadata_without_exposing_bytes ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_debug_and_display_render_form_descriptors_without_secret_bytes ... ok
+test error::test_causes_and_recovery::unconsumed_key_input_secret_material_projects_wrapper_metadata_without_exposing_bytes ... ok
+test error::test_infallible_construction::kdf_error_infallible_pre_effect_family_refusals_preserve_context_and_single_use_inputs ... ok
+test error::test_infallible_construction::kdf_error_infallible_replayed_failure_wraps_observed_settlement_with_empty_unconsumed_inputs ... ok
+test error::test_infallible_construction::kdf_error_unselected_identifier_enforces_memberless_pre_effect_refusal_and_recovers_inputs ... ok
+test error::test_infallible_member_source::kdf_error_infallible_member_source_constructors_preserve_opaque_downcast_and_phase_custody ... ok
+test error::test_kdf_error::kdf_error_into_unconsumed_inputs_and_into_parts_recover_single_use_wrappers_by_move ... ok
+test error::test_kdf_error::kdf_error_try_new_admits_valid_member_and_family_refusal_configurations ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_member_on_unselected_identifier_and_returns_unconsumed_inputs ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_missing_member_for_opaque_source_and_returns_unconsumed_inputs ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_post_custody_dispositions ... ok
+test error::test_kdf_error::kdf_error_try_new_refuses_unconsumed_inputs_on_replayed_failure ... ok
+test error::test_kdf_error_diagnostics::invariant_and_try_new_errors_preserve_secret_free_formatting_source_chain_equality_and_recovery ... ok
+test error::test_kdf_error_diagnostics::kdf_error_debug_display_and_error_source_are_secret_free_and_preserve_member_chain ... ok
+test error::test_kdf_error_diagnostics::kdf_error_outer_equality_compares_fields_and_ignores_opaque_member_source_payload ... ok
+test error::test_mismatch_and_refusal::receipt_form_mismatch_projects_kind_and_formats_secret_free_display ... ok
+test error::test_mismatch_and_refusal::refusal_detail_projects_kind_and_formats_secret_free_display ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_constant_time_equality_compares_both_slots_pairwise ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_render_slot_forms_without_secret_bytes ... ok
+test error::test_unconsumed_inputs::unconsumed_inputs_reports_occupancy_count_forms_and_slot_borrows ... ok
+test port::test::invocation_kind_metadata_wire_codes_and_closed_set_ordering ... ok
+test port::test::port_params_confines_classical_blake3_to_classical_single_key_plans ... ok
+test port::test::port_params_projects_plan_parameters_and_admits_kmac256_on_all_plans ... ok
+test port::test_context::context_debug_and_display_render_metadata_only_without_raw_transcripts ... ok
+test port::test_derive_contract::dyn_kdf_port_derive_post_acceptance_member_refusal_preserves_opaque_source_and_single_use_inputs ... ok
+test port::test_context::context_structured_product_variants_project_descriptors_and_suite_metadata ... ok
+test port::test_derive_contract::dyn_kdf_port_derive_commits_single_use_keys_and_emits_target_output ... ok
+test port::test_derive_contract::dyn_kdf_port_derive_pre_decode_refusal_recovers_all_single_use_inputs ... ok
+test port::test_inputs_and_output::key_input_multi_use_variants_project_metadata_and_drop_to_none_on_recovery ... ok
+test port::test_inputs_and_output::key_input_single_use_variants_project_metadata_and_recover_by_move ... ok
+test port::test_context::context_transcript_variants_project_descriptors_byte_lengths_and_ceilings ... ok
+test port::test_inputs_and_output::key_input_debug_display_and_test_constant_time_equality ... ok
+test port::test_output::output_secret_wrapper_variants_project_descriptor_custody_and_scope_metadata ... ok
+test port::test_output::output_piece_group_and_encapsulated_key_variants_project_product_metadata ... ok
+test port::test_payload::invocation_envelope_and_payload_resume_by_key_report_empty_slots_and_recovery ... ok
+test port::test_payload::input_and_payload_fresh_inspect_slot_forms_occupancy_and_recover_unconsumed_inputs ... ok
+test port::test_payload::input_envelope_and_payload_debug_display_and_test_equality ... ok
+test port::test_output::output_debug_display_and_test_constant_time_equality ... ok
+test call::test_generators::proptest_form_generators_reject_invalid_descriptors_and_emit_valid_key_context_and_output_values ... ok
+test declaration::test_ordering_and_fuzz::persisted_regression_fixtures_and_seeded_malformed_intakes_fail_closed ... ok
+test call::test_generators::malformed_invocation_generator_emits_secret_safe_samples_refused_with_value_refusal ... ok
+test call::test_consumer_faults::consumer_contract_fails_closed_on_wiring_invalid_regression_fold_mismatch_and_faulty_port_violations ... ok
+test call::test_generators::accepted_invocation_generator_emits_samples_admitted_by_accept_kdf_for_kmac256_and_blake3 ... ok
+test call::test_producer_contract::producer_contract_verifies_conforming_kmac256_and_blake3_ports_with_persisted_regressions ... ok
+test call::test_consumer_contract::consumer_contract_verifies_conforming_kmac256_and_blake3_ports_across_all_four_checks ... ok
 
-test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
 
-   Doc-tests discovery_port
+   Doc-tests kdf_port
 
-running 12 tests
-test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DiscoveryIdentifier (line 158) ... ok
-test packages\discovery-port\src\port\interface.rs - port::interface::DiscoveryPortParams (line 15) ... ok
-test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DeploymentScopedLocatorForm (line 254) ... ok
-test packages\discovery-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::SeederMapInnerChainReadExpectation (line 45) ... ok
-test packages\discovery-port\src\error\interface.rs - error::interface::DiscoveryDisposition (line 42) ... ok
-test packages\discovery-port\src\acceptance\interface.rs - acceptance::interface::AcceptDiscoveryParams (line 63) ... ok
-test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DiscoveryPerSourceCandidateLimit (line 75) ... ok
-test packages\discovery-port\src\acceptance\interface.rs - acceptance::interface::DiscoveryAcceptedForms (line 274) ... ok
-test packages\discovery-port\src\port\interface.rs - port::interface::IDiscoveryPort (line 85) ... ok
-test packages\discovery-port\src\error\interface.rs - error::interface::NonEmptyDiscoverySourceFailures (line 389) ... ok
-test packages\discovery-port\src\port\mock.rs - port::mock::build_discovery_port_params (line 20) ... ok
-test packages\discovery-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::DiscoveryStagePlanParams (line 220) ... ok
+running 16 tests
+test packages\kdf-port\src\acceptance\interface.rs - acceptance::interface::KdfSuitePosture (line 66) ... ok
+test packages\kdf-port\src\error\interface_infallible.rs - error::interface_infallible::KdfPreEffectDisposition (line 15) ... ok
+test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfMemberDeclaration (line 326) ... ok
+test packages\kdf-port\src\declaration\interface_forms_and_error.rs - declaration::interface_forms_and_error::KdfPlanParams (line 237) ... ok
+test packages\kdf-port\src\acceptance\interface_refusal.rs - acceptance::interface_refusal::KdfCompositionRefusal (line 27) ... ok
+test packages\kdf-port\src\acceptance\mod.rs - acceptance::accept_kdf (line 191) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfError (line 386) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfDisposition (line 54) ... ok
+test packages\kdf-port\src\declaration\interface.rs - declaration::interface::KdfIdentifier (line 134) ... ok
+test packages\kdf-port\src\error\infallible_error.rs - error::infallible_error::KdfError::replayed_failure (line 151) ... ok
+test packages\kdf-port\src\call\mod.rs - call::call_kdf (line 272) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfUnconsumedInputs (line 279) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::IKdfPort (line 291) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::KdfKeyInput (line 166) ... ok
+test packages\kdf-port\src\port\interface.rs - port::interface::KdfPortParams (line 30) ... ok
+test packages\kdf-port\src\error\interface.rs - error::interface::KdfErrorTryNewError (line 511) ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
-all doctests ran in 6.78s; merged doctests compilation took 6.56s
+all doctests ran in 4.09s; merged doctests compilation took 3.87s
