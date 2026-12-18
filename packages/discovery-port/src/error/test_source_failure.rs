@@ -16,7 +16,7 @@ use super::{
     build_discovery_source_failure, build_sample_opaque_discovery_member_error,
 };
 
-/// Covers: SW-02, BRANCH-SOURCE-FAILURE-FROM-MEMBER-SOURCE
+/// Covers: SW-02@v2, BRANCH-SOURCE-FAILURE-FROM-MEMBER-SOURCE
 /// Contract: DiscoverySourceFailure::from_member_source stores disposition, member, and opaque source and projects OpaqueMemberSource cause metadata with refusal_detail() == None.
 /// Arrange: DiscoveryMemberSourceErrorParams with PreEffectFailure, SeederMap, and SampleOpaqueDiscoveryMemberError(SeederMap, 7).
 /// Act: construct DiscoverySourceFailure::from_member_source and inspect member(), disposition(), aggregation_policy(), cause_kind(), and refusal_detail().
@@ -56,7 +56,7 @@ fn source_failure_from_member_source_projects_opaque_cause_and_isolation_policy(
     assert_eq!(failure.refusal_detail(), None);
 } // source_failure_from_member_source_projects_opaque_cause_and_isolation_policy
 
-/// Covers: SW-02, BRANCH-SOURCE-FAILURE-FROM-REFUSAL-DETAIL
+/// Covers: SW-02@v2, BRANCH-SOURCE-FAILURE-FROM-REFUSAL-DETAIL
 /// Contract: DiscoverySourceFailure::from_refusal_detail stores disposition, member, and closed DiscoveryRefusalDetail and projects FamilyRefusalDetail metadata with Some(&detail).
 /// Arrange: DiscoveryMemberRefusalErrorParams with AmbiguousInFlightFailure, Tracker, and LiveLeaseConflict.
 /// Act: construct DiscoverySourceFailure::from_refusal_detail and inspect member(), disposition(), aggregation_policy(), cause_kind(), and refusal_detail().
@@ -94,7 +94,7 @@ fn source_failure_from_refusal_detail_projects_refusal_cause_and_abort_policy() 
     );
 } // source_failure_from_refusal_detail_projects_refusal_cause_and_abort_policy
 
-/// Covers: SW-02, BRANCH-SOURCE-FAILURE-DOWNCAST-MATCH
+/// Covers: SW-02@v2, BRANCH-SOURCE-FAILURE-DOWNCAST-MATCH
 /// Contract: DiscoverySourceFailure::downcast_member_source::<E>() recovers Some(&E) by reference on matching opaque member errors and Error::source() exposes the underlying error chain including nested sources.
 /// Arrange: one opaque SampleOpaqueDiscoveryMemberError(Pex, 19) failure and one opaque SwarmLocatorsError::MerkleCommitment(NonCanonicalBlake3RootPadding) failure.
 /// Act: downcast both failures via downcast_member_source and traverse Error::source().
@@ -154,7 +154,7 @@ fn source_failure_downcast_member_source_recovers_matching_opaque_and_nested_err
     );
 } // source_failure_downcast_member_source_recovers_matching_opaque_and_nested_errors
 
-/// Covers: SW-02, BRANCH-SOURCE-FAILURE-DOWNCAST-MISMATCH-OR-REFUSAL
+/// Covers: SW-02@v2, BRANCH-SOURCE-FAILURE-DOWNCAST-MISMATCH-OR-REFUSAL
 /// Contract: DiscoverySourceFailure::downcast_member_source::<E>() returns None on concrete type mismatch or FamilyRefusalDetail while Error::source() returns Some(source) on opaque mismatch and delegates to inner_error_source() on FamilyRefusalDetail.
 /// Arrange: one opaque SampleOpaqueDiscoveryMemberError failure, one FamilyRefusalDetail(Declaration(EmptyQueryLocators)) failure, and one FamilyRefusalDetail(KeyPayloadMismatch) failure.
 /// Act: attempt downcast_member_source with non-matching types and inspect Error::source() across all three failures.
@@ -198,7 +198,7 @@ fn source_failure_downcast_returns_none_on_type_mismatch_or_refusal_and_delegate
     assert!(pure_refusal.source().is_none());
 } // source_failure_downcast_returns_none_on_type_mismatch_or_refusal_and_delegates_std_source
 
-/// Covers: SW-02, BRANCH-SOURCE-FAILURE-OUTER-EQUALITY-AND-DISPLAY
+/// Covers: SW-02@v2, BRANCH-SOURCE-FAILURE-OUTER-EQUALITY-AND-DISPLAY
 /// Contract: DiscoverySourceFailure compares outer (member, disposition, cause_kind, refusal_detail) without inspecting opaque source contents and renders canonical identifier spellings in Display::fmt.
 /// Arrange: two opaque Dht PreEffectFailure instances carrying distinct concrete error types, a differing member/disposition opaque failure, two FamilyRefusalDetail instances with matching and differing details.
 /// Act: compare pairs with PartialEq::eq and format both cause arms via Display::fmt.

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
-use boundary_wrappers::idempotency_primitives::{SettlementOutcomeEnvelope, StageIdempotencyKey};
+use boundary_wrappers::idempotency_primitives::{ObservedSettlementOutcome, StageIdempotencyKey};
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleRoot};
 use protocol_products::swarm_locators::{
     CandidatePeerEndpointKind, CandidatePeerPolicy, DiscoverySourceId, PeerIpReachability,
@@ -40,7 +40,7 @@ pub type DiscoveryErrorDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISPOSITION-ISOLATE-NON-AUTHORITATIVE, BRANCH-DISPOSITION-ABORT-STAGE-IMMEDIATELY
+/// // Covers: SW-02@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-DISPOSITION-ISOLATE-NON-AUTHORITATIVE, BRANCH-DISPOSITION-ABORT-STAGE-IMMEDIATELY
 /// // Contract: DiscoveryDisposition orders failure severities from ValueRefusal to AmbiguousInFlightFailure, round-trips spellings and nonzero wire codes, and classifies source isolation vs immediate stage abort.
 /// // Arrange: DiscoveryDisposition::PreEffectFailure and DiscoveryDisposition::SettledPostEffectFailure.
 /// // Act: inspect name(), wire_code(), aggregation_policy(), Ord::max, and round-trip via try_from_name and try_from_wire_code.
@@ -245,8 +245,8 @@ pub enum DiscoveryRefusalDetail {
     },
     /// Data-only settled failure outcome replayed from durable idempotency custody with zero stored errors or codes.
     ReplayedFailure {
-        /// Data-only settlement outcome envelope.
-        outcome: SettlementOutcomeEnvelope,
+        /// Narrowed data-only lease-fenced settled-failure outcome record.
+        outcome: ObservedSettlementOutcome,
     },
     /// Concurrent live in-flight lease conflict on the stage idempotency key.
     LiveLeaseConflict,
@@ -361,6 +361,13 @@ pub struct DiscoveryRefusalDetailErrorParams {
     pub detail: DiscoveryRefusalDetail,
 }
 
+/// Parameters constructing an exhausted-sources [`DiscoveryError`] via [`DiscoveryError::from_exhausted_sources`].
+#[derive(Debug, PartialEq, Eq)]
+pub struct DiscoveryExhaustedSourcesErrorParams {
+    /// Validated non-empty map of per-source non-authoritative failures.
+    pub exhausted: NonEmptyDiscoverySourceFailures,
+}
+
 #[derive(Debug)]
 pub(super) enum DiscoverySourceFailureCause {
     OpaqueMemberSource(OpaqueDiscoveryMemberSource),
@@ -382,23 +389,33 @@ pub struct NonEmptyDiscoverySourceFailuresConstructorParams {
     pub failures: DiscoveryCandidateSourceFailureMap,
 }
 
-/// Validated non-empty map of per-source discovery failures synthesizing `Ord::max` [`DiscoveryDisposition`] when every configured non-authoritative source fails (`SW-02`).
+/// Validated single-source failure parameters consumed by [`NonEmptyDiscoverySourceFailures::from_source_failures`].
+#[derive(Debug, PartialEq, Eq)]
+pub struct ValidatedDiscoverySourceFailuresParams {
+    /// Primary single-source failure guaranteeing a non-empty failure map.
+    pub primary: DiscoverySourceFailure,
+    /// Additional single-source failures retained by first-occurrence [`DiscoveryIdentifier`] attribution.
+    pub additional: Vec<DiscoverySourceFailure>,
+}
+
+/// Validated non-empty map of per-source discovery failures synthesizing `Ord::max` [`DiscoveryDisposition`] when every configured non-authoritative source fails (`SW-02@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-02, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-VALID, BRANCH-EXHAUSTED-SOURCES-INSPECT-AND-DOWNCAST-HIT, BRANCH-DISCOVERY-ERROR-FROM-EXHAUSTED-SOURCES, BRANCH-DISCOVERY-ERROR-DOWNCAST-EXHAUSTED-MATCH
-/// // Contract: NonEmptyDiscoverySourceFailures::try_new synthesizes Ord::max disposition across failing configured sources and preserves per-source opaque member downcasting inside DiscoveryError.
+/// // Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-VALID, BRANCH-EXHAUSTED-SOURCES-INSPECT-AND-DOWNCAST-HIT, BRANCH-DISCOVERY-ERROR-FROM-EXHAUSTED-SOURCES@v2, BRANCH-DISCOVERY-ERROR-DOWNCAST-EXHAUSTED-MATCH
+/// // Contract: NonEmptyDiscoverySourceFailures::try_new synthesizes Ord::max disposition across failing configured sources and preserves per-source opaque member downcasting inside pointer-sized DiscoveryError.
 /// // Arrange: ValueRefusal family-refusal error on Dht and PreEffectFailure opaque DiscoveryDeclarationError::EmptyQueryLocators source on SeederMap.
 /// // Act: construct NonEmptyDiscoverySourceFailures via try_new, wrap in DiscoveryError::from_exhausted_sources, and downcast SeederMap's opaque member error.
-/// // Assert: synthesized disposition is PreEffectFailure, cause_kind is ExhaustedNonAuthoritativeSources, failure_count is 2, minimum_ordered_failure is Dht, direct downcast_member_source is None, and downcast_source_member_error recovers EmptyQueryLocators.
+/// // Assert: DiscoveryError is pointer-sized, synthesized disposition is PreEffectFailure, cause_kind is ExhaustedNonAuthoritativeSources, failure_count is 2, minimum_ordered_failure is Dht, direct downcast_member_source is None, and downcast_source_member_error recovers EmptyQueryLocators.
 /// use std::collections::BTreeMap;
 /// use discovery_port::declaration::{DiscoveryDeclarationError, DiscoveryIdentifier};
 /// use discovery_port::error::{
 ///     DiscoveryDisposition, DiscoveryError, DiscoveryErrorCauseKind,
-///     DiscoveryMemberSourceErrorParams, DiscoveryRefusalDetail,
-///     DiscoveryRefusalDetailErrorParams, DiscoverySourceAggregationError,
-///     NonEmptyDiscoverySourceFailures, NonEmptyDiscoverySourceFailuresConstructorParams,
+///     DiscoveryExhaustedSourcesErrorParams, DiscoveryMemberSourceErrorParams,
+///     DiscoveryRefusalDetail, DiscoveryRefusalDetailErrorParams,
+///     DiscoverySourceAggregationError, NonEmptyDiscoverySourceFailures,
+///     NonEmptyDiscoverySourceFailuresConstructorParams,
 /// };
 ///
 /// // Arrange
@@ -424,9 +441,12 @@ pub struct NonEmptyDiscoverySourceFailuresConstructorParams {
 ///         ]),
 ///     },
 /// )?;
-/// let stage_err = DiscoveryError::from_exhausted_sources(exhausted);
+/// let stage_err = DiscoveryError::from_exhausted_sources(
+///     DiscoveryExhaustedSourcesErrorParams { exhausted },
+/// );
 ///
 /// // Assert
+/// assert_eq!(std::mem::size_of::<DiscoveryError>(), std::mem::size_of::<usize>());
 /// assert_eq!(stage_err.disposition(), DiscoveryDisposition::PreEffectFailure);
 /// assert_eq!(
 ///     stage_err.cause_kind(),
@@ -474,8 +494,67 @@ pub(super) enum DiscoveryErrorRepr {
     ExhaustedNonAuthoritativeSources(NonEmptyDiscoverySourceFailures),
 }
 
-/// Concrete-independent, uniquely owned, thread-safe family error for `discovery-port` (`Send + Sync + 'static`, `!Clone`, zero `Arc`/`Rc`, zero concrete variants, zero raw secrets).
+/// Concrete-independent, uniquely owned, pointer-sized thread-safe family error for `discovery-port` (`Send + Sync + 'static`, `!Clone`, zero `Arc`/`Rc`, zero concrete variants, zero raw secrets).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02@v2, BRANCH-REFUSAL-DETAIL-KIND@v2, BRANCH-DISCOVERY-ERROR-FROM-REFUSAL-DETAIL@v2, BRANCH-DISCOVERY-ERROR-OUTER-EQUALITY@v2
+/// // Contract: DiscoveryError boxes its representation to pointer size (<= 128 bytes) and carries narrowed ObservedSettlementOutcome on ReplayedFailure with deterministic outer equality.
+/// // Arrange: a causal ObservedSettlementOutcome at 1_700_000_004_000 observing DeadlineElapsedUnfulfilled at 1_700_000_003_000.
+/// // Act: construct two stage-level ReplayedFailure DiscoveryError instances via DiscoveryError::from_refusal_detail.
+/// // Assert: DiscoveryError is pointer-sized, projects ReplayedFailure kind and SettledPostEffectFailure disposition, and compares equal across matching outer refusal details.
+/// use boundary_wrappers::idempotency_primitives::{
+///     FencingToken, IdempotencyPrimitiveError, ObservedServiceSettlement,
+///     ObservedServiceSettlementConstructorParams, ObservedSettlementFactKind,
+///     ObservedSettlementOutcome, ObservedSettlementOutcomeConstructorParams,
+///     SettlementOutcomeRecordVersion,
+/// };
+/// use discovery_port::error::{
+///     DiscoveryDisposition, DiscoveryError, DiscoveryRefusalDetail,
+///     DiscoveryRefusalDetailErrorParams, DiscoveryRefusalKind,
+/// };
+///
+/// // Arrange
+/// let observation = ObservedServiceSettlement::try_new(
+///     ObservedServiceSettlementConstructorParams {
+///         fact_kind: ObservedSettlementFactKind::DeadlineElapsedUnfulfilled,
+///         observed_at_unix_millis: 1_700_000_003_000,
+///         observed_fact_bytes: b"dht-timeout".to_vec(),
+///     },
+/// )?;
+/// let outcome = ObservedSettlementOutcome::try_new(
+///     ObservedSettlementOutcomeConstructorParams {
+///         record_version: SettlementOutcomeRecordVersion::V1,
+///         fencing_token: FencingToken::initial(),
+///         settled_at_unix_millis: 1_700_000_004_000,
+///         observation,
+///     },
+/// )?;
+///
+/// // Act
+/// let first = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
+///     disposition: DiscoveryDisposition::SettledPostEffectFailure,
+///     member: None,
+///     detail: DiscoveryRefusalDetail::ReplayedFailure {
+///         outcome: outcome.clone(),
+///     },
+/// });
+/// let second = DiscoveryError::from_refusal_detail(DiscoveryRefusalDetailErrorParams {
+///     disposition: DiscoveryDisposition::SettledPostEffectFailure,
+///     member: None,
+///     detail: DiscoveryRefusalDetail::ReplayedFailure { outcome },
+/// });
+///
+/// // Assert
+/// assert_eq!(std::mem::size_of::<DiscoveryError>(), std::mem::size_of::<usize>());
+/// assert!(std::mem::size_of::<DiscoveryError>() <= 128);
+/// assert_eq!(first.disposition(), DiscoveryDisposition::SettledPostEffectFailure);
+/// assert_eq!(first.refusal_kind(), Some(DiscoveryRefusalKind::ReplayedFailure));
+/// assert_eq!(first, second);
+/// # Ok::<(), IdempotencyPrimitiveError>(())
+/// ```
 #[derive(Debug)]
 pub struct DiscoveryError {
-    pub(super) repr: DiscoveryErrorRepr,
+    pub(super) repr: Box<DiscoveryErrorRepr>,
 }

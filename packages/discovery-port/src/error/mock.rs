@@ -10,9 +10,11 @@ use crate::declaration::DiscoveryIdentifier;
 
 use super::interface::{
     DiscoveryCandidateSourceFailureMap, DiscoveryDisposition, DiscoveryError,
-    DiscoveryMemberRefusalErrorParams, DiscoveryMemberSourceErrorParams, DiscoveryRefusalDetail,
-    DiscoveryRefusalDetailErrorParams, DiscoverySourceFailure, NonEmptyDiscoverySourceFailures,
+    DiscoveryExhaustedSourcesErrorParams, DiscoveryMemberRefusalErrorParams,
+    DiscoveryMemberSourceErrorParams, DiscoveryRefusalDetail, DiscoveryRefusalDetailErrorParams,
+    DiscoverySourceFailure, NonEmptyDiscoverySourceFailures,
     NonEmptyDiscoverySourceFailuresConstructorParams, OpaqueDiscoveryMemberSource,
+    ValidatedDiscoverySourceFailuresParams,
 };
 
 /// Concrete thread-safe sample member error (`Send + Sync + 'static`) proving opaque member-source downcasting across [`super`].
@@ -153,6 +155,27 @@ pub fn build_discovery_refusal_detail_error_params(
     }
 }
 
+/// Optional field overrides for [`build_discovery_exhausted_sources_error_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct DiscoveryExhaustedSourcesErrorParamsOverrides {
+    /// Optional override for [`DiscoveryExhaustedSourcesErrorParams::exhausted`].
+    pub exhausted: Option<NonEmptyDiscoverySourceFailures>,
+}
+
+/// Builds valid [`DiscoveryExhaustedSourcesErrorParams`] defaulting `exhausted` via [`build_non_empty_discovery_source_failures`].
+#[must_use]
+pub fn build_discovery_exhausted_sources_error_params(
+    overrides: DiscoveryExhaustedSourcesErrorParamsOverrides,
+) -> DiscoveryExhaustedSourcesErrorParams {
+    DiscoveryExhaustedSourcesErrorParams {
+        exhausted: overrides.exhausted.unwrap_or_else(|| {
+            build_non_empty_discovery_source_failures(
+                NonEmptyDiscoverySourceFailuresOverrides::default(),
+            )
+        }),
+    }
+}
+
 /// Optional field overrides for [`build_discovery_source_failure`].
 #[derive(Debug, Default)]
 pub struct DiscoverySourceFailureOverrides {
@@ -226,6 +249,40 @@ pub fn build_non_empty_discovery_source_failures_constructor_params(
     }
 }
 
+/// Optional field overrides for [`build_validated_discovery_source_failures_params`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct ValidatedDiscoverySourceFailuresParamsOverrides {
+    /// Optional override for [`ValidatedDiscoverySourceFailuresParams::primary`].
+    pub primary: Option<DiscoverySourceFailure>,
+    /// Optional override for [`ValidatedDiscoverySourceFailuresParams::additional`].
+    pub additional: Option<Vec<DiscoverySourceFailure>>,
+}
+
+/// Builds valid [`ValidatedDiscoverySourceFailuresParams`] defaulting to primary `Dht` (`ValueRefusal`) and additional `[Tracker]` (`PreEffectFailure`).
+#[must_use]
+pub fn build_validated_discovery_source_failures_params(
+    overrides: ValidatedDiscoverySourceFailuresParamsOverrides,
+) -> ValidatedDiscoverySourceFailuresParams {
+    ValidatedDiscoverySourceFailuresParams {
+        primary: overrides.primary.unwrap_or_else(|| {
+            build_discovery_source_failure(DiscoverySourceFailureOverrides {
+                disposition: Some(DiscoveryDisposition::ValueRefusal),
+                member: Some(DiscoveryIdentifier::Dht),
+                ..Default::default()
+            })
+        }),
+        additional: overrides.additional.unwrap_or_else(|| {
+            vec![build_discovery_source_failure(
+                DiscoverySourceFailureOverrides {
+                    disposition: Some(DiscoveryDisposition::PreEffectFailure),
+                    member: Some(DiscoveryIdentifier::Tracker),
+                    ..Default::default()
+                },
+            )]
+        }),
+    }
+}
+
 /// Optional field overrides for [`build_non_empty_discovery_source_failures`] and [`build_exhausted_discovery_error`].
 #[derive(Debug, Default)]
 pub struct NonEmptyDiscoverySourceFailuresOverrides {
@@ -284,5 +341,9 @@ pub fn build_refusal_discovery_error(
 pub fn build_exhausted_discovery_error(
     overrides: NonEmptyDiscoverySourceFailuresOverrides,
 ) -> DiscoveryError {
-    DiscoveryError::from_exhausted_sources(build_non_empty_discovery_source_failures(overrides))
+    DiscoveryError::from_exhausted_sources(build_discovery_exhausted_sources_error_params(
+        DiscoveryExhaustedSourcesErrorParamsOverrides {
+            exhausted: Some(build_non_empty_discovery_source_failures(overrides)),
+        },
+    ))
 }

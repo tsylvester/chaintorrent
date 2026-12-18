@@ -16,7 +16,7 @@ use super::{
     DiscoveryRefusalKind,
 };
 
-/// Covers: SW-02, BRANCH-CLOSED-SET-ORDER
+/// Covers: SW-02@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: ALL slices on all five closed identifier enums and variant sequences on DiscoveryReceiptSlotFormMismatch order strictly by declaration, wire_code, and declared fields under Ord and BTreeSet.
 /// Arrange: ALL slices of the five identifier enums and ordered DiscoveryReceiptSlotFormMismatch values varying by variant and inner form fields.
 /// Act: compare adjacent ALL pairs for Ord and wire_code ascent, collect reversed slices into BTreeSet, and sort reversed DiscoveryReceiptSlotFormMismatch sequences via BTreeSet.
@@ -133,7 +133,7 @@ fn closed_identifiers_and_slot_form_mismatches_follow_canonical_ascending_order(
     );
 } // closed_identifiers_and_slot_form_mismatches_follow_canonical_ascending_order
 
-/// Covers: SW-02, BRANCH-IDENTIFIER-SPELLING
+/// Covers: SW-02@v2, BRANCH-IDENTIFIER-SPELLING
 /// Contract: every closed variant across DiscoveryErrorDomain, DiscoveryDisposition, DiscoveryAggregationFailurePolicy, DiscoveryErrorCauseKind, and DiscoveryRefusalKind maps via name() and Display::fmt to its exact distinct lowercase snake-case spelling.
 /// Arrange: ALL slices of all five owned closed identifier enums.
 /// Act: project name() and to_string() across every variant of each ALL slice.
@@ -227,7 +227,7 @@ fn closed_identifiers_render_distinct_canonical_snake_case_spellings_in_name_and
     }
 } // closed_identifiers_render_distinct_canonical_snake_case_spellings_in_name_and_display
 
-/// Covers: SW-02, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: SW-02@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> admit every declared spelling across all five closed identifier enums into its unique variant.
 /// Arrange: independent spelling-to-variant tables for DiscoveryErrorDomain, DiscoveryDisposition, DiscoveryAggregationFailurePolicy, DiscoveryErrorCauseKind, and DiscoveryRefusalKind.
 /// Act: admit every declared spelling via both try_from_name and TryFrom<&str>.
@@ -371,7 +371,7 @@ fn closed_identifiers_admit_every_known_canonical_spelling_via_try_from_name_and
     }
 } // closed_identifiers_admit_every_known_canonical_spelling_via_try_from_name_and_try_from
 
-/// Covers: SW-02, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: SW-02@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: try_from_name and TryFrom<&str> refuse unknown boundary spellings fail-closed with DiscoveryErrorIdentifierAdmissionError::IdentifierName carrying each target's typed DiscoveryErrorDomain.
 /// Arrange: unrecognized boundary strings ("", "VALUE_REFUSAL", "unknown_policy", "mock_cause", "unknown_refusal") across all five identifier enums.
 /// Act: attempt boundary admission via try_from_name and TryFrom<&str> on each enum.

@@ -1,6 +1,7 @@
 //! Single-source [`DiscoverySourceFailure`] and validated non-empty exhausted-source [`NonEmptyDiscoverySourceFailures`] constructors, downcasting, outer equality, `Display`, and `std::error::Error` implementations.
 
 use std::collections::BTreeSet;
+use std::collections::btree_map::Entry;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
@@ -13,6 +14,7 @@ use super::interface::{
     DiscoverySourceFailure, DiscoverySourceFailureCause, DiscoverySourceFailureMap,
     InternalSingleSourceAdmissionReturn, NonEmptyDiscoverySourceFailures,
     NonEmptyDiscoverySourceFailuresConstructorParams, NonEmptyDiscoverySourceFailuresTryNewReturn,
+    ValidatedDiscoverySourceFailuresParams,
 };
 
 impl DiscoverySourceFailure {
@@ -148,7 +150,7 @@ fn admit_single_source_entry(
     expected_member: DiscoveryIdentifier,
     err: DiscoveryError,
 ) -> InternalSingleSourceAdmissionReturn {
-    match err.repr {
+    match *err.repr {
         DiscoveryErrorRepr::ExhaustedNonAuthoritativeSources(_) => {
             Err(DiscoverySourceAggregationError::NestedExhaustedSources {
                 member: expected_member,
@@ -213,6 +215,31 @@ impl NonEmptyDiscoverySourceFailures {
             minimum_member,
             failures,
         })
+    }
+
+    /// Constructs [`NonEmptyDiscoverySourceFailures`] infallibly from a primary [`DiscoverySourceFailure`] and optional additional failures, retaining first-occurrence attribution per [`DiscoveryIdentifier`] and synthesizing `Ord::max` [`DiscoveryDisposition`].
+    #[must_use]
+    pub fn from_source_failures(params: ValidatedDiscoverySourceFailuresParams) -> Self {
+        let primary_member = params.primary.member();
+        let mut synthesized_disposition = params.primary.disposition();
+        let mut minimum_member = primary_member;
+        let mut failures = DiscoverySourceFailureMap::new();
+        failures.insert(primary_member, params.primary);
+
+        for failure in params.additional {
+            let member = failure.member();
+            if let Entry::Vacant(vacant) = failures.entry(member) {
+                synthesized_disposition = Ord::max(synthesized_disposition, failure.disposition());
+                minimum_member = Ord::min(minimum_member, member);
+                vacant.insert(failure);
+            }
+        }
+
+        Self {
+            synthesized_disposition,
+            minimum_member,
+            failures,
+        }
     }
 
     /// Returns the `Ord::max` [`DiscoveryDisposition`] synthesized across all failing configured sources.

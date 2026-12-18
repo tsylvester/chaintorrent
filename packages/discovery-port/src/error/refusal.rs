@@ -198,10 +198,11 @@ impl Display for DiscoveryRefusalDetail {
             }
             Self::ReplayedFailure { outcome } => write!(
                 f,
-                "replayed settled discovery outcome (version {}, kind {}, fencing sequence {}, settled_at {} ms)",
+                "replayed settled discovery failure outcome (version {}, fact {}, fencing sequence {}, observed_at {} ms, settled_at {} ms)",
                 outcome.record_version().name(),
-                outcome.outcome_kind().name(),
+                outcome.observation().fact_kind().name(),
                 outcome.fencing_token().sequence(),
+                outcome.observation().observed_at_unix_millis(),
                 outcome.settled_at_unix_millis()
             ),
             Self::LiveLeaseConflict => {

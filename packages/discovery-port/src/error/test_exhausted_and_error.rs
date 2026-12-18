@@ -7,16 +7,17 @@ use crate::declaration::{DiscoveryDeclarationError, DiscoveryIdentifier};
 use super::{
     DiscoveryAggregationFailurePolicy, DiscoveryDisposition, DiscoveryErrorOverrides,
     DiscoveryRefusalDetail, DiscoveryRefusalDetailErrorParamsOverrides,
-    DiscoverySourceAggregationError, DiscoverySourceFailure, NonEmptyDiscoverySourceFailures,
-    NonEmptyDiscoverySourceFailuresConstructorParamsOverrides,
+    DiscoverySourceAggregationError, DiscoverySourceFailure, DiscoverySourceFailureOverrides,
+    NonEmptyDiscoverySourceFailures, NonEmptyDiscoverySourceFailuresConstructorParamsOverrides,
     NonEmptyDiscoverySourceFailuresOverrides, SampleOpaqueDiscoveryMemberError,
-    SampleOpaqueDiscoveryMemberErrorOverrides, build_discovery_error,
-    build_exhausted_discovery_error, build_non_empty_discovery_source_failures,
+    SampleOpaqueDiscoveryMemberErrorOverrides, ValidatedDiscoverySourceFailuresParamsOverrides,
+    build_discovery_error, build_discovery_source_failure, build_exhausted_discovery_error,
+    build_non_empty_discovery_source_failures,
     build_non_empty_discovery_source_failures_constructor_params, build_refusal_discovery_error,
-    build_sample_opaque_discovery_member_error,
+    build_sample_opaque_discovery_member_error, build_validated_discovery_source_failures_params,
 };
 
-/// Covers: SW-02, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-EMPTY
+/// Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-EMPTY
 /// Contract: NonEmptyDiscoverySourceFailures::try_new refuses an empty failure map fail-closed with DiscoverySourceAggregationError::EmptySourceFailures.
 /// Arrange: NonEmptyDiscoverySourceFailuresConstructorParams with an empty BTreeMap.
 /// Act: invoke NonEmptyDiscoverySourceFailures::try_new.
@@ -40,7 +41,7 @@ fn exhausted_sources_try_new_refuses_empty_failure_map() {
     );
 } // exhausted_sources_try_new_refuses_empty_failure_map
 
-/// Covers: SW-02, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-NESTED-EXHAUSTED
+/// Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-NESTED-EXHAUSTED
 /// Contract: NonEmptyDiscoverySourceFailures::try_new refuses nested ExhaustedNonAuthoritativeSources entries in ascending DiscoveryIdentifier order with NestedExhaustedSources { member }.
 /// Arrange: BTreeMap containing a valid Local single-source error followed by a nested exhausted-sources DiscoveryError under Pex.
 /// Act: invoke NonEmptyDiscoverySourceFailures::try_new.
@@ -75,7 +76,7 @@ fn exhausted_sources_try_new_refuses_nested_exhausted_sources_entry() {
     );
 } // exhausted_sources_try_new_refuses_nested_exhausted_sources_entry
 
-/// Covers: SW-02, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-MEMBER-KEY-MISMATCH
+/// Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-MEMBER-KEY-MISMATCH
 /// Contract: NonEmptyDiscoverySourceFailures::try_new refuses any single-source entry whose Some(actual_member) disagrees with its BTreeMap key.
 /// Arrange: BTreeMap inserting an error attributed to SeederMap under map key Tracker alongside a valid Local entry.
 /// Act: invoke NonEmptyDiscoverySourceFailures::try_new.
@@ -113,7 +114,7 @@ fn exhausted_sources_try_new_refuses_mismatched_member_attribution() {
     );
 } // exhausted_sources_try_new_refuses_mismatched_member_attribution
 
-/// Covers: SW-02, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-VALID
+/// Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-TRY-NEW-VALID
 /// Contract: NonEmptyDiscoverySourceFailures::try_new admits 1..=MAX_CONFIGURED_DISCOVERY_SOURCES single-source failures (including member == None family refusals), attributes each to its map key, and synthesizes Ord::max disposition.
 /// Arrange: three failing sources: Dht (ValueRefusal refusal with member: None), Tracker (SettledPostEffectFailure opaque error), and SeederMap (PreEffectFailure opaque error).
 /// Act: construct NonEmptyDiscoverySourceFailures::try_new.
@@ -171,7 +172,7 @@ fn exhausted_sources_try_new_admits_single_source_entries_and_synthesizes_max_di
     );
 } // exhausted_sources_try_new_admits_single_source_entries_and_synthesizes_max_disposition
 
-/// Covers: SW-02, BRANCH-EXHAUSTED-SOURCES-INSPECT-AND-DOWNCAST-HIT
+/// Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-INSPECT-AND-DOWNCAST-HIT
 /// Contract: NonEmptyDiscoverySourceFailures exposes disposition, aggregation_policy, failure_count, failures, failed_members, minimum_ordered_failure, get(member), and downcast_member_source::<E>(member) on present entries.
 /// Arrange: NonEmptyDiscoverySourceFailures containing Pex (ValueRefusal opaque sequence 11) and SeederMap (PreEffectFailure opaque sequence 42).
 /// Act: query all inspection accessors and downcast SeederMap's SampleOpaqueDiscoveryMemberError.
@@ -244,7 +245,7 @@ fn exhausted_sources_inspection_and_downcast_hit_recover_minimum_and_targeted_me
     );
 } // exhausted_sources_inspection_and_downcast_hit_recover_minimum_and_targeted_member_errors
 
-/// Covers: SW-02, BRANCH-EXHAUSTED-SOURCES-INSPECT-AND-DOWNCAST-MISS
+/// Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-INSPECT-AND-DOWNCAST-MISS
 /// Contract: NonEmptyDiscoverySourceFailures returns None on absent members or mismatched downcast types, compares outer maps in PartialEq::eq, and formats canonical spellings in Display::fmt.
 /// Arrange: two matching NonEmptyDiscoverySourceFailures instances over (Dht, Tracker) with differing opaque payloads, plus a third differing on Tracker disposition.
 /// Act: query get(Local), downcast_member_source on absent Local and wrong type on Dht, compare maps via PartialEq::eq, and format via Display::fmt.
@@ -340,3 +341,75 @@ fn exhausted_sources_downcast_miss_outer_equality_and_canonical_display_hold() {
     assert!(rendered.contains("tracker"));
     assert!(!rendered.contains("PreEffectFailure"));
 } // exhausted_sources_downcast_miss_outer_equality_and_canonical_display_hold
+
+/// Covers: SW-02@v2, BRANCH-EXHAUSTED-SOURCES-FROM-SOURCE-FAILURES
+/// Contract: NonEmptyDiscoverySourceFailures::from_source_failures infallibly inserts primary under primary.member(), retains first-occurrence attribution per DiscoveryIdentifier across additional, updates minimum_ordered_failure, and folds synthesized_disposition via Ord::max across retained entries only.
+/// Arrange: ValidatedDiscoverySourceFailuresParams with primary Tracker (ValueRefusal opaque sequence 101) and additional entries for Local (PreEffectFailure LiveLeaseConflict) and a duplicate Tracker (AmbiguousInFlightFailure opaque sequence 202).
+/// Act: invoke NonEmptyDiscoverySourceFailures::from_source_failures.
+/// Assert: failure_count is 2, failed_members equals {Local, Tracker}, minimum_ordered_failure is Local, disposition is PreEffectFailure (ignoring the unretained duplicate Tracker entry), and Tracker downcasts to the first-occurrence SampleOpaqueDiscoveryMemberError(Tracker, 101).
+#[test]
+fn exhausted_sources_from_source_failures_retains_first_occurrence_and_folds_retained_max_disposition()
+ {
+    // Arrange
+    let primary_tracker = build_discovery_source_failure(DiscoverySourceFailureOverrides {
+        disposition: Some(DiscoveryDisposition::ValueRefusal),
+        member: Some(DiscoveryIdentifier::Tracker),
+        source: Some(Box::new(build_sample_opaque_discovery_member_error(
+            SampleOpaqueDiscoveryMemberErrorOverrides {
+                member: Some(DiscoveryIdentifier::Tracker),
+                sequence: Some(101_u32),
+            },
+        ))),
+        refusal_detail: None,
+    });
+    let additional_local = build_discovery_source_failure(DiscoverySourceFailureOverrides {
+        disposition: Some(DiscoveryDisposition::PreEffectFailure),
+        member: Some(DiscoveryIdentifier::Local),
+        refusal_detail: Some(DiscoveryRefusalDetail::LiveLeaseConflict),
+        ..Default::default()
+    });
+    let duplicate_tracker = build_discovery_source_failure(DiscoverySourceFailureOverrides {
+        disposition: Some(DiscoveryDisposition::AmbiguousInFlightFailure),
+        member: Some(DiscoveryIdentifier::Tracker),
+        source: Some(Box::new(build_sample_opaque_discovery_member_error(
+            SampleOpaqueDiscoveryMemberErrorOverrides {
+                member: Some(DiscoveryIdentifier::Tracker),
+                sequence: Some(202_u32),
+            },
+        ))),
+        refusal_detail: None,
+    });
+    let params = build_validated_discovery_source_failures_params(
+        ValidatedDiscoverySourceFailuresParamsOverrides {
+            primary: Some(primary_tracker),
+            additional: Some(vec![additional_local, duplicate_tracker]),
+        },
+    );
+
+    // Act
+    let exhausted = NonEmptyDiscoverySourceFailures::from_source_failures(params);
+
+    // Assert
+    assert_eq!(exhausted.failure_count(), 2);
+    assert_eq!(
+        exhausted.failed_members(),
+        BTreeSet::from([DiscoveryIdentifier::Local, DiscoveryIdentifier::Tracker])
+    );
+    assert_eq!(
+        exhausted.minimum_ordered_failure().member(),
+        DiscoveryIdentifier::Local
+    );
+    assert_eq!(
+        exhausted.disposition(),
+        DiscoveryDisposition::PreEffectFailure
+    );
+    assert_eq!(
+        exhausted.downcast_member_source::<SampleOpaqueDiscoveryMemberError>(
+            DiscoveryIdentifier::Tracker
+        ),
+        Some(&SampleOpaqueDiscoveryMemberError {
+            member: DiscoveryIdentifier::Tracker,
+            sequence: 101_u32,
+        })
+    );
+} // exhausted_sources_from_source_failures_retains_first_occurrence_and_folds_retained_max_disposition

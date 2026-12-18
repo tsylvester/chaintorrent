@@ -3,9 +3,10 @@
 use std::error::Error;
 
 use boundary_wrappers::idempotency_primitives::{
-    SettlementOutcomeEnvelopeConstructorParamsOverrides,
-    StageIdempotencyKeyConstructorParamsOverrides, build_settlement_outcome_envelope,
-    build_stage_idempotency_key,
+    ObservedServiceSettlementConstructorParamsOverrides, ObservedSettlementFactKind,
+    ObservedSettlementOutcomeConstructorParamsOverrides,
+    StageIdempotencyKeyConstructorParamsOverrides, build_observed_service_settlement,
+    build_observed_settlement_outcome, build_stage_idempotency_key,
 };
 use protocol_products::merkle_commitment::{
     CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCommitmentError,
@@ -27,8 +28,8 @@ use super::{
     DiscoveryRefusalDetail, DiscoveryRefusalKind, DiscoverySourceAggregationError,
 };
 
-/// Covers: SW-02, BRANCH-REFUSAL-DETAIL-KIND
-/// Contract: DiscoveryRefusalDetail::kind() maps each of the fifteen closed refusal detail variants to its unique DiscoveryRefusalKind identifier.
+/// Covers: SW-02@v2, BRANCH-REFUSAL-DETAIL-KIND@v2
+/// Contract: DiscoveryRefusalDetail::kind() maps each of the fifteen closed refusal detail variants (including narrowed ObservedSettlementOutcome on ReplayedFailure) to its unique DiscoveryRefusalKind identifier.
 /// Arrange: inline table of all fifteen closed DiscoveryRefusalDetail variants constructed directly from production builders and enum literals.
 /// Act: project detail.kind() across all fifteen table rows.
 /// Assert: every row's detail.kind() equals its expected DiscoveryRefusalKind and the fifteen projected kinds equal DiscoveryRefusalKind::ALL.
@@ -57,8 +58,8 @@ fn refusal_detail_kind_projects_every_closed_variant_to_matching_refusal_kind() 
         ),
         (
             DiscoveryRefusalDetail::ReplayedFailure {
-                outcome: build_settlement_outcome_envelope(
-                    SettlementOutcomeEnvelopeConstructorParamsOverrides::default(),
+                outcome: build_observed_settlement_outcome(
+                    ObservedSettlementOutcomeConstructorParamsOverrides::default(),
                 ),
             },
             DiscoveryRefusalKind::ReplayedFailure,
@@ -161,7 +162,7 @@ fn refusal_detail_kind_projects_every_closed_variant_to_matching_refusal_kind() 
     assert_eq!(projected_kinds, DiscoveryRefusalKind::ALL);
 } // refusal_detail_kind_projects_every_closed_variant_to_matching_refusal_kind
 
-/// Covers: SW-02, BRANCH-REFUSAL-DETAIL-INNER-SOURCE-PRESENT
+/// Covers: SW-02@v2, BRANCH-REFUSAL-DETAIL-INNER-SOURCE-PRESENT
 /// Contract: DiscoveryRefusalDetail::inner_error_source() surfaces Some(inner) on Declaration, SwarmLocators, and SourceAggregation variants with full downcast fidelity.
 /// Arrange: Declaration(EmptyConfiguredSources), SwarmLocators(MerkleCommitment(NonCanonicalBlake3RootPadding)), and SourceAggregation(EmptySourceFailures).
 /// Act: query inner_error_source() on each variant and downcast by shared reference.
@@ -206,8 +207,8 @@ fn refusal_detail_inner_error_source_surfaces_wrapped_boundary_and_aggregation_e
     );
 } // refusal_detail_inner_error_source_surfaces_wrapped_boundary_and_aggregation_errors
 
-/// Covers: SW-02, BRANCH-REFUSAL-DETAIL-INNER-SOURCE-ABSENT
-/// Contract: DiscoveryRefusalDetail::inner_error_source() returns None on all twelve pure data refusal variants.
+/// Covers: SW-02@v2, BRANCH-REFUSAL-DETAIL-INNER-SOURCE-ABSENT@v2
+/// Contract: DiscoveryRefusalDetail::inner_error_source() returns None on all twelve pure data refusal variants (including ReplayedFailure carrying ObservedSettlementOutcome).
 /// Arrange: all twelve pure data DiscoveryRefusalDetail variants constructed with production builders and enum literals.
 /// Act: evaluate inner_error_source() across all twelve pure data variants.
 /// Assert: every variant returns None.
@@ -232,8 +233,8 @@ fn refusal_detail_inner_error_source_returns_none_for_all_pure_data_variants() {
             identifier: DiscoveryIdentifier::Local,
         },
         DiscoveryRefusalDetail::ReplayedFailure {
-            outcome: build_settlement_outcome_envelope(
-                SettlementOutcomeEnvelopeConstructorParamsOverrides::default(),
+            outcome: build_observed_settlement_outcome(
+                ObservedSettlementOutcomeConstructorParamsOverrides::default(),
             ),
         },
         DiscoveryRefusalDetail::LiveLeaseConflict,
@@ -293,11 +294,11 @@ fn refusal_detail_inner_error_source_returns_none_for_all_pure_data_variants() {
     assert_eq!(sources, vec![true; 12]);
 } // refusal_detail_inner_error_source_returns_none_for_all_pure_data_variants
 
-/// Covers: SW-02, BRANCH-AUXILIARY-ERROR-DISPLAY-AND-SOURCE
-/// Contract: Display::fmt renders canonical snake-case identifier spellings, wire codes, and inner Display diagnostics across DiscoveryErrorIdentifierAdmissionError, DiscoverySourceAggregationError, and DiscoveryRefusalDetail, while leaf Error::source returns None.
-/// Arrange: every variant of DiscoveryErrorIdentifierAdmissionError, DiscoverySourceAggregationError, and DiscoveryRefusalDetail (including all three DiscoveryReceiptSlotFormMismatch arms and Some/None ip_reachability).
+/// Covers: SW-02@v2, BRANCH-AUXILIARY-ERROR-DISPLAY-AND-SOURCE@v2
+/// Contract: Display::fmt renders canonical snake-case identifier spellings, wire codes, lease-fenced ObservedSettlementOutcome metadata without raw fact bytes, and inner Display diagnostics across DiscoveryErrorIdentifierAdmissionError, DiscoverySourceAggregationError, and DiscoveryRefusalDetail, while leaf Error::source returns None.
+/// Arrange: every variant of DiscoveryErrorIdentifierAdmissionError, DiscoverySourceAggregationError, and DiscoveryRefusalDetail (including ReplayedFailure with ObservedSettlementOutcome carrying a canary raw fact byte payload, all three DiscoveryReceiptSlotFormMismatch arms, and Some/None ip_reachability).
 /// Act: format each value via Display::fmt and query Error::source() on leaf admission and aggregation error variants.
-/// Assert: every formatted message is non-empty, carries canonical snake-case spellings rather than PascalCase Debug variant names, and leaf Error::source() returns None.
+/// Assert: every formatted message is non-empty, carries canonical snake-case spellings and ObservedSettlementOutcome metadata without raw fact bytes or PascalCase Debug variant names, and leaf Error::source() returns None.
 #[test]
 fn auxiliary_errors_and_refusal_details_format_canonical_spellings_and_return_none_leaf_source() {
     // Arrange
@@ -360,8 +361,18 @@ fn auxiliary_errors_and_refusal_details_format_canonical_spellings_and_return_no
             identifier: DiscoveryIdentifier::SeederMap,
         },
         DiscoveryRefusalDetail::ReplayedFailure {
-            outcome: build_settlement_outcome_envelope(
-                SettlementOutcomeEnvelopeConstructorParamsOverrides::default(),
+            outcome: build_observed_settlement_outcome(
+                ObservedSettlementOutcomeConstructorParamsOverrides {
+                    settled_at_unix_millis: Some(1_700_000_002_345),
+                    observation: Some(build_observed_service_settlement(
+                        ObservedServiceSettlementConstructorParamsOverrides {
+                            fact_kind: Some(ObservedSettlementFactKind::DeadlineElapsedUnfulfilled),
+                            observed_at_unix_millis: Some(1_700_000_001_234),
+                            observed_fact_bytes: Some(b"SENSITIVE_RAW_FACT_CANARY".to_vec()),
+                        },
+                    )),
+                    ..Default::default()
+                },
             ),
         },
         DiscoveryRefusalDetail::LiveLeaseConflict,
@@ -443,6 +454,14 @@ fn auxiliary_errors_and_refusal_details_format_canonical_spellings_and_return_no
     assert!(agg_empty.source().is_none());
     assert!(agg_nested.source().is_none());
     assert!(agg_mismatch.source().is_none());
+    let replayed_text = &rendered_details[4];
+    assert!(replayed_text.contains("v1"));
+    assert!(replayed_text.contains("deadline_elapsed_unfulfilled"));
+    assert!(replayed_text.contains("1700000001234"));
+    assert!(replayed_text.contains("1700000002345"));
+    assert!(!replayed_text.contains("SENSITIVE_RAW_FACT_CANARY"));
+    assert!(!replayed_text.contains("DeadlineElapsedUnfulfilled"));
+    assert!(!replayed_text.contains("FencingToken"));
     for text in &rendered_details {
         assert!(!text.is_empty());
         assert!(!text.contains("SeederMap"));

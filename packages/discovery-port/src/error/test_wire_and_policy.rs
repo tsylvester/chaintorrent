@@ -5,7 +5,7 @@ use super::{
     DiscoveryErrorDomain, DiscoveryErrorIdentifierAdmissionError, DiscoveryRefusalKind,
 };
 
-/// Covers: SW-02, BRANCH-IDENTIFIER-WIRE-CODE
+/// Covers: SW-02@v2, BRANCH-IDENTIFIER-WIRE-CODE
 /// Contract: wire_code() maps every variant across all five closed identifier enums to its distinct nonzero u8 code starting at 1_u8 in declaration order.
 /// Arrange: ALL slices of DiscoveryErrorDomain, DiscoveryDisposition, DiscoveryAggregationFailurePolicy, DiscoveryErrorCauseKind, and DiscoveryRefusalKind.
 /// Act: project wire_code() across each ALL slice.
@@ -40,7 +40,7 @@ fn closed_identifiers_map_every_variant_to_distinct_nonzero_wire_codes() {
     );
 } // closed_identifiers_map_every_variant_to_distinct_nonzero_wire_codes
 
-/// Covers: SW-02, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// Covers: SW-02@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// Contract: try_from_wire_code and TryFrom<u8> admit every nonzero wire code 1_u8..=N_u8 across all five closed identifier enums.
 /// Arrange: independent (wire_code, expected_variant) pairs for each of the five closed identifier enums.
 /// Act: admit each wire code through try_from_wire_code and TryFrom<u8>.
@@ -120,7 +120,7 @@ fn closed_identifiers_admit_every_known_nonzero_wire_code() {
     }
 } // closed_identifiers_admit_every_known_nonzero_wire_code
 
-/// Covers: SW-02, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: SW-02@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: try_from_wire_code and TryFrom<u8> refuse 0_u8 sentinel and out-of-range wire codes across all five closed identifier enums with DiscoveryErrorIdentifierAdmissionError::WireCode.
 /// Arrange: zero sentinel 0_u8 and out-of-range codes (6_u8, 5_u8, 3_u8, 4_u8, 16_u8, u8::MAX) across all five identifier enums.
 /// Act: attempt boundary admission via try_from_wire_code and TryFrom<u8>.
@@ -223,7 +223,7 @@ fn closed_identifiers_refuse_zero_and_out_of_range_wire_codes_fail_closed() {
     );
 } // closed_identifiers_refuse_zero_and_out_of_range_wire_codes_fail_closed
 
-/// Covers: SW-02, BRANCH-DISPOSITION-ISOLATE-NON-AUTHORITATIVE
+/// Covers: SW-02@v2, BRANCH-DISPOSITION-ISOLATE-NON-AUTHORITATIVE
 /// Contract: DiscoveryDisposition::ValueRefusal and DiscoveryDisposition::PreEffectFailure classify as IsolateNonAuthoritativeSource so sibling discovery sources continue.
 /// Arrange: DiscoveryDisposition::ValueRefusal and DiscoveryDisposition::PreEffectFailure.
 /// Act: evaluate aggregation_policy() on both dispositions.
@@ -249,7 +249,7 @@ fn value_refusal_and_pre_effect_failure_isolate_non_authoritative_sources() {
     );
 } // value_refusal_and_pre_effect_failure_isolate_non_authoritative_sources
 
-/// Covers: SW-02, BRANCH-DISPOSITION-ABORT-STAGE-IMMEDIATELY
+/// Covers: SW-02@v2, BRANCH-DISPOSITION-ABORT-STAGE-IMMEDIATELY
 /// Contract: DiscoveryDisposition::SettledPostEffectFailure and DiscoveryDisposition::AmbiguousInFlightFailure classify as AbortStageImmediately so post-effect and ambiguous failures never mask fail-closed stage aborts.
 /// Arrange: DiscoveryDisposition::SettledPostEffectFailure and DiscoveryDisposition::AmbiguousInFlightFailure.
 /// Act: evaluate aggregation_policy() on both dispositions.

@@ -3,7 +3,15 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
-use protocol_products::merkle_commitment::MerkleCommitmentError;
+use boundary_wrappers::idempotency_primitives::{
+    ObservedServiceSettlementConstructorParamsOverrides, ObservedSettlementFactKind,
+    ObservedSettlementOutcomeConstructorParamsOverrides, build_observed_service_settlement,
+    build_observed_settlement_outcome,
+};
+use protocol_products::merkle_commitment::{
+    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCommitmentError,
+    MerkleRootConstructorParamsOverrides, build_merkle_root,
+};
 use protocol_products::swarm_locators::SwarmLocatorsError;
 
 use crate::declaration::{DiscoveryDeclarationError, DiscoveryIdentifier};
@@ -11,21 +19,22 @@ use crate::declaration::{DiscoveryDeclarationError, DiscoveryIdentifier};
 use super::{
     DiscoveryAggregationFailurePolicy, DiscoveryDisposition, DiscoveryError,
     DiscoveryErrorCauseKind, DiscoveryErrorIdentifierAdmissionError, DiscoveryErrorOverrides,
-    DiscoveryMemberSourceErrorParamsOverrides, DiscoveryRefusalDetail,
-    DiscoveryRefusalDetailErrorParamsOverrides, DiscoveryRefusalKind,
+    DiscoveryExhaustedSourcesErrorParamsOverrides, DiscoveryMemberSourceErrorParamsOverrides,
+    DiscoveryRefusalDetail, DiscoveryRefusalDetailErrorParamsOverrides, DiscoveryRefusalKind,
     DiscoverySourceAggregationError, DiscoverySourceFailure, NonEmptyDiscoverySourceFailures,
     NonEmptyDiscoverySourceFailuresOverrides, SampleOpaqueDiscoveryMemberError,
     SampleOpaqueDiscoveryMemberErrorOverrides, build_discovery_error,
-    build_discovery_member_source_error_params, build_discovery_refusal_detail_error_params,
-    build_exhausted_discovery_error, build_non_empty_discovery_source_failures,
-    build_refusal_discovery_error, build_sample_opaque_discovery_member_error,
+    build_discovery_exhausted_sources_error_params, build_discovery_member_source_error_params,
+    build_discovery_refusal_detail_error_params, build_exhausted_discovery_error,
+    build_non_empty_discovery_source_failures, build_refusal_discovery_error,
+    build_sample_opaque_discovery_member_error,
 };
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-FROM-MEMBER-SOURCE
-/// Contract: DiscoveryError::from_member_source constructs an OpaqueMemberSource family error exposing member() == Some(member), refusal_detail() == None, exhausted_sources() == None, and source_failure(id) matching only member.
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-FROM-MEMBER-SOURCE@v2
+/// Contract: DiscoveryError::from_member_source boxes OpaqueMemberSource into pointer-sized DiscoveryError (<= 128 bytes) exposing member() == Some(member), refusal_detail() == None, exhausted_sources() == None, and source_failure(id) matching only member.
 /// Arrange: DiscoveryMemberSourceErrorParams with PreEffectFailure and SeederMap.
-/// Act: construct DiscoveryError::from_member_source and inspect every accessor plus source_failure on SeederMap and Dht.
-/// Assert: disposition is PreEffectFailure, policy is IsolateNonAuthoritativeSource, cause_kind is OpaqueMemberSource, member is Some(SeederMap), refusal_detail/refusal_kind/exhausted_sources are None, source_failure(SeederMap) is Some, and source_failure(Dht) is None.
+/// Act: construct DiscoveryError::from_member_source and inspect size_of::<DiscoveryError>(), every accessor, and source_failure on SeederMap and Dht.
+/// Assert: DiscoveryError is pointer-sized (<= 128 bytes), disposition is PreEffectFailure, policy is IsolateNonAuthoritativeSource, cause_kind is OpaqueMemberSource, member is Some(SeederMap), refusal_detail/refusal_kind/exhausted_sources are None, source_failure(SeederMap) is Some, and source_failure(Dht) is None.
 #[test]
 fn discovery_error_from_member_source_exposes_single_source_opaque_metadata() {
     // Arrange
@@ -40,6 +49,11 @@ fn discovery_error_from_member_source_exposes_single_source_opaque_metadata() {
     let err = DiscoveryError::from_member_source(params);
 
     // Assert
+    assert_eq!(
+        std::mem::size_of::<DiscoveryError>(),
+        std::mem::size_of::<usize>()
+    );
+    assert!(std::mem::size_of::<DiscoveryError>() <= 128);
     assert_eq!(err.disposition(), DiscoveryDisposition::PreEffectFailure);
     assert_eq!(
         err.aggregation_policy(),
@@ -61,27 +75,55 @@ fn discovery_error_from_member_source_exposes_single_source_opaque_metadata() {
     assert_eq!(err.source_failure(DiscoveryIdentifier::Dht), None);
 } // discovery_error_from_member_source_exposes_single_source_opaque_metadata
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-FROM-REFUSAL-DETAIL
-/// Contract: DiscoveryError::from_refusal_detail constructs a FamilyRefusalDetail error preserving optional member attribution, refusal_detail(), refusal_kind(), and returning None for exhausted_sources() and source_failure(_).
-/// Arrange: DiscoveryRefusalDetailErrorParams with ValueRefusal, Some(Tracker), and UnselectedIdentifier { identifier: Tracker }.
-/// Act: construct DiscoveryError::from_refusal_detail and inspect all accessors.
-/// Assert: disposition is ValueRefusal, policy is IsolateNonAuthoritativeSource, cause_kind is FamilyRefusalDetail, member is Some(Tracker), refusal_detail is Some(&UnselectedIdentifier), refusal_kind is Some(UnselectedIdentifier), exhausted_sources is None, and source_failure(Tracker) is None.
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-FROM-REFUSAL-DETAIL@v2
+/// Contract: DiscoveryError::from_refusal_detail boxes FamilyRefusalDetail (including dual-MerkleRoot refusals and narrowed ObservedSettlementOutcome ReplayedFailure) into pointer-sized DiscoveryError (<= 128 bytes) preserving optional member attribution, refusal_detail(), refusal_kind(), and returning None for exhausted_sources() and source_failure(_).
+/// Arrange: DiscoveryRefusalDetailErrorParams with ValueRefusal, Some(Tracker), and CandidateObjectRootMismatch carrying two 64-byte MerkleRoot values, plus a stage-level SettledPostEffectFailure ReplayedFailure carrying ObservedSettlementOutcome.
+/// Act: construct both DiscoveryError::from_refusal_detail values and inspect size_of::<DiscoveryError>() and all accessors.
+/// Assert: DiscoveryError is pointer-sized (<= 128 bytes), both errors project their exact disposition, aggregation_policy, FamilyRefusalDetail cause_kind, optional member, refusal_detail(), refusal_kind(), None for exhausted_sources(), and None for source_failure(_).
 #[test]
 fn discovery_error_from_refusal_detail_exposes_family_refusal_metadata() {
     // Arrange
+    let expected_root = build_merkle_root(MerkleRootConstructorParamsOverrides {
+        scheme_id: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+        bytes: Some([0xA1_u8; MERKLE_ROOT_BYTE_LENGTH]),
+    });
+    let actual_root = build_merkle_root(MerkleRootConstructorParamsOverrides {
+        scheme_id: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+        bytes: Some([0xB2_u8; MERKLE_ROOT_BYTE_LENGTH]),
+    });
+    let root_mismatch_detail = DiscoveryRefusalDetail::CandidateObjectRootMismatch {
+        source: DiscoveryIdentifier::Tracker,
+        expected_root,
+        actual_root,
+    };
     let params =
         build_discovery_refusal_detail_error_params(DiscoveryRefusalDetailErrorParamsOverrides {
             disposition: Some(DiscoveryDisposition::ValueRefusal),
             member: Some(Some(DiscoveryIdentifier::Tracker)),
-            detail: Some(DiscoveryRefusalDetail::UnselectedIdentifier {
-                identifier: DiscoveryIdentifier::Tracker,
+            detail: Some(root_mismatch_detail.clone()),
+        });
+    let replayed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
+    let replayed_params =
+        build_discovery_refusal_detail_error_params(DiscoveryRefusalDetailErrorParamsOverrides {
+            disposition: Some(DiscoveryDisposition::SettledPostEffectFailure),
+            member: Some(None),
+            detail: Some(DiscoveryRefusalDetail::ReplayedFailure {
+                outcome: replayed_outcome.clone(),
             }),
         });
 
     // Act
     let err = DiscoveryError::from_refusal_detail(params);
+    let replayed_err = DiscoveryError::from_refusal_detail(replayed_params);
 
     // Assert
+    assert_eq!(
+        std::mem::size_of::<DiscoveryError>(),
+        std::mem::size_of::<usize>()
+    );
+    assert!(std::mem::size_of::<DiscoveryError>() <= 128);
     assert_eq!(err.disposition(), DiscoveryDisposition::ValueRefusal);
     assert_eq!(
         err.aggregation_policy(),
@@ -92,25 +134,48 @@ fn discovery_error_from_refusal_detail_exposes_family_refusal_metadata() {
         DiscoveryErrorCauseKind::FamilyRefusalDetail
     );
     assert_eq!(err.member(), Some(DiscoveryIdentifier::Tracker));
-    assert_eq!(
-        err.refusal_detail(),
-        Some(&DiscoveryRefusalDetail::UnselectedIdentifier {
-            identifier: DiscoveryIdentifier::Tracker,
-        })
-    );
+    assert_eq!(err.refusal_detail(), Some(&root_mismatch_detail));
     assert_eq!(
         err.refusal_kind(),
-        Some(DiscoveryRefusalKind::UnselectedIdentifier)
+        Some(DiscoveryRefusalKind::CandidateObjectRootMismatch)
     );
     assert_eq!(err.exhausted_sources(), None);
     assert_eq!(err.source_failure(DiscoveryIdentifier::Tracker), None);
+    assert_eq!(
+        replayed_err.disposition(),
+        DiscoveryDisposition::SettledPostEffectFailure
+    );
+    assert_eq!(
+        replayed_err.aggregation_policy(),
+        DiscoveryAggregationFailurePolicy::AbortStageImmediately
+    );
+    assert_eq!(
+        replayed_err.cause_kind(),
+        DiscoveryErrorCauseKind::FamilyRefusalDetail
+    );
+    assert_eq!(replayed_err.member(), None);
+    assert_eq!(
+        replayed_err.refusal_detail(),
+        Some(&DiscoveryRefusalDetail::ReplayedFailure {
+            outcome: replayed_outcome,
+        })
+    );
+    assert_eq!(
+        replayed_err.refusal_kind(),
+        Some(DiscoveryRefusalKind::ReplayedFailure)
+    );
+    assert_eq!(replayed_err.exhausted_sources(), None);
+    assert_eq!(
+        replayed_err.source_failure(DiscoveryIdentifier::Tracker),
+        None
+    );
 } // discovery_error_from_refusal_detail_exposes_family_refusal_metadata
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-FROM-EXHAUSTED-SOURCES
-/// Contract: DiscoveryError::from_exhausted_sources adopts exhausted.disposition(), sets member() == None, exposes Some(&exhausted), and delegates source_failure(id) to exhausted.get(id).
-/// Arrange: NonEmptyDiscoverySourceFailures over Dht (ValueRefusal) and SeederMap (SettledPostEffectFailure).
-/// Act: construct DiscoveryError::from_exhausted_sources and inspect all accessors plus source_failure on Dht and Local.
-/// Assert: disposition is SettledPostEffectFailure, policy is AbortStageImmediately, cause_kind is ExhaustedNonAuthoritativeSources, member/refusal_detail/refusal_kind are None, exhausted_sources is Some, source_failure(Dht) is Some, and source_failure(Local) is None.
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-FROM-EXHAUSTED-SOURCES@v2
+/// Contract: DiscoveryError::from_exhausted_sources boxes DiscoveryExhaustedSourcesErrorParams { exhausted } into pointer-sized DiscoveryError (<= 128 bytes), adopts exhausted.disposition(), sets member() == None, exposes Some(&exhausted), and delegates source_failure(id) to exhausted.get(id).
+/// Arrange: DiscoveryExhaustedSourcesErrorParams wrapping NonEmptyDiscoverySourceFailures over Dht (ValueRefusal) and SeederMap (SettledPostEffectFailure).
+/// Act: construct DiscoveryError::from_exhausted_sources and inspect size_of::<DiscoveryError>(), all accessors, and source_failure on Dht and Local.
+/// Assert: DiscoveryError is pointer-sized (<= 128 bytes), disposition is SettledPostEffectFailure, policy is AbortStageImmediately, cause_kind is ExhaustedNonAuthoritativeSources, member/refusal_detail/refusal_kind are None, exhausted_sources is Some, source_failure(Dht) is Some, and source_failure(Local) is None.
 #[test]
 fn discovery_error_from_exhausted_sources_adopts_synthesized_disposition_and_delegates_lookup() {
     // Arrange
@@ -135,11 +200,21 @@ fn discovery_error_from_exhausted_sources_adopts_synthesized_disposition_and_del
                 ),
             ])),
         });
+    let params = build_discovery_exhausted_sources_error_params(
+        DiscoveryExhaustedSourcesErrorParamsOverrides {
+            exhausted: Some(exhausted),
+        },
+    );
 
     // Act
-    let err = DiscoveryError::from_exhausted_sources(exhausted);
+    let err = DiscoveryError::from_exhausted_sources(params);
 
     // Assert
+    assert_eq!(
+        std::mem::size_of::<DiscoveryError>(),
+        std::mem::size_of::<usize>()
+    );
+    assert!(std::mem::size_of::<DiscoveryError>() <= 128);
     assert_eq!(
         err.disposition(),
         DiscoveryDisposition::SettledPostEffectFailure
@@ -168,7 +243,7 @@ fn discovery_error_from_exhausted_sources_adopts_synthesized_disposition_and_del
     assert_eq!(err.source_failure(DiscoveryIdentifier::Local), None);
 } // discovery_error_from_exhausted_sources_adopts_synthesized_disposition_and_delegates_lookup
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-DOWNCAST-DIRECT-MATCH
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-DOWNCAST-DIRECT-MATCH
 /// Contract: on an OpaqueMemberSource DiscoveryError attributed to member_id holding concrete error E, both downcast_member_source::<E>() and downcast_source_member_error::<E>(member_id) return Some(&E).
 /// Arrange: OpaqueMemberSource DiscoveryError attributed to SeederMap carrying SwarmLocatorsError::MerkleCommitment(NonCanonicalBlake3RootPadding).
 /// Act: invoke downcast_member_source::<SwarmLocatorsError>() and downcast_source_member_error::<SwarmLocatorsError>(SeederMap), plus nested Error::source() recovery.
@@ -203,7 +278,7 @@ fn discovery_error_downcast_direct_match_recovers_single_source_and_nested_membe
     );
 } // discovery_error_downcast_direct_match_recovers_single_source_and_nested_member_error
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-DOWNCAST-EXHAUSTED-MATCH
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-DOWNCAST-EXHAUSTED-MATCH
 /// Contract: on an ExhaustedNonAuthoritativeSources DiscoveryError, downcast_member_source::<E>() returns None while downcast_source_member_error::<E>(member_id) recovers Some(&E) for the matching member.
 /// Arrange: ExhaustedNonAuthoritativeSources DiscoveryError over Dht (SampleOpaqueDiscoveryMemberError sequence 10) and Tracker (DiscoveryDeclarationError::EmptyConfiguredSources).
 /// Act: invoke downcast_member_source and downcast_source_member_error for both Dht and Tracker.
@@ -261,7 +336,7 @@ fn discovery_error_downcast_exhausted_match_recovers_each_member_by_identifier_o
     );
 } // discovery_error_downcast_exhausted_match_recovers_each_member_by_identifier_only
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-DOWNCAST-MISS
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-DOWNCAST-MISS
 /// Contract: DiscoveryError downcasting returns None on FamilyRefusalDetail, non-matching single-source member_id, absent exhausted member_id, or mismatched concrete error type E.
 /// Arrange: one FamilyRefusalDetail(Declaration(EmptyQueryLocators)) error, one single-source Dht SampleOpaqueDiscoveryMemberError error, and one exhausted (Dht, Tracker) error.
 /// Act: attempt downcast_member_source and downcast_source_member_error across mismatched causes, members, and error types.
@@ -306,11 +381,11 @@ fn discovery_error_downcast_returns_none_on_refusal_detail_wrong_member_or_wrong
     assert_eq!(exhausted_wrong_type, None);
 } // discovery_error_downcast_returns_none_on_refusal_detail_wrong_member_or_wrong_type
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-OUTER-EQUALITY
-/// Contract: DiscoveryError compares outer (disposition, cause_kind, member, refusal_detail, exhausted_sources) while treating OpaqueMemberSource instances with matching (disposition, member) as equal.
-/// Arrange: matching and differing OpaqueMemberSource errors, matching and differing FamilyRefusalDetail errors, and matching and differing ExhaustedNonAuthoritativeSources errors.
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-OUTER-EQUALITY@v2
+/// Contract: DiscoveryError dereferences Box<DiscoveryErrorRepr> to compare outer (disposition, cause_kind, member, refusal_detail including narrowed ObservedSettlementOutcome on ReplayedFailure, exhausted_sources) while treating OpaqueMemberSource instances with matching (disposition, member) as equal.
+/// Arrange: matching and differing OpaqueMemberSource errors, matching and differing FamilyRefusalDetail errors (including matching and differing ObservedSettlementOutcome ReplayedFailure details), and matching and differing ExhaustedNonAuthoritativeSources errors.
 /// Act: evaluate PartialEq::eq across same-cause and cross-cause pairs.
-/// Assert: matching outer fields compare equal regardless of opaque boxed payload differences, differing outer fields or differing cause kinds compare unequal.
+/// Assert: matching outer fields compare equal regardless of opaque boxed payload differences, differing outer fields (including ObservedSettlementOutcome fields) or differing cause kinds compare unequal.
 #[test]
 fn discovery_error_outer_equality_compares_all_outer_fields_and_ignores_opaque_payloads() {
     // Arrange
@@ -335,19 +410,39 @@ fn discovery_error_outer_equality_compares_all_outer_fields_and_ignores_opaque_p
         source: None,
     });
     let refusal_a = build_refusal_discovery_error(DiscoveryRefusalDetailErrorParamsOverrides {
-        disposition: Some(DiscoveryDisposition::ValueRefusal),
-        member: Some(Some(DiscoveryIdentifier::Dht)),
-        detail: Some(DiscoveryRefusalDetail::KeyPayloadMismatch),
+        disposition: Some(DiscoveryDisposition::SettledPostEffectFailure),
+        member: Some(None),
+        detail: Some(DiscoveryRefusalDetail::ReplayedFailure {
+            outcome: build_observed_settlement_outcome(
+                ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+            ),
+        }),
     });
     let refusal_b = build_refusal_discovery_error(DiscoveryRefusalDetailErrorParamsOverrides {
-        disposition: Some(DiscoveryDisposition::ValueRefusal),
-        member: Some(Some(DiscoveryIdentifier::Dht)),
-        detail: Some(DiscoveryRefusalDetail::KeyPayloadMismatch),
+        disposition: Some(DiscoveryDisposition::SettledPostEffectFailure),
+        member: Some(None),
+        detail: Some(DiscoveryRefusalDetail::ReplayedFailure {
+            outcome: build_observed_settlement_outcome(
+                ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+            ),
+        }),
     });
     let refusal_diff = build_refusal_discovery_error(DiscoveryRefusalDetailErrorParamsOverrides {
-        disposition: Some(DiscoveryDisposition::ValueRefusal),
+        disposition: Some(DiscoveryDisposition::SettledPostEffectFailure),
         member: Some(None),
-        detail: Some(DiscoveryRefusalDetail::KeyPayloadMismatch),
+        detail: Some(DiscoveryRefusalDetail::ReplayedFailure {
+            outcome: build_observed_settlement_outcome(
+                ObservedSettlementOutcomeConstructorParamsOverrides {
+                    observation: Some(build_observed_service_settlement(
+                        ObservedServiceSettlementConstructorParamsOverrides {
+                            fact_kind: Some(ObservedSettlementFactKind::RevertedOnServiceState),
+                            ..Default::default()
+                        },
+                    )),
+                    ..Default::default()
+                },
+            ),
+        }),
     });
     let exhausted_a =
         build_exhausted_discovery_error(NonEmptyDiscoverySourceFailuresOverrides::default());
@@ -372,7 +467,7 @@ fn discovery_error_outer_equality_compares_all_outer_fields_and_ignores_opaque_p
     assert_ne!(refusal_a, exhausted_a);
 } // discovery_error_outer_equality_compares_all_outer_fields_and_ignores_opaque_payloads
 
-/// Covers: SW-02, BRANCH-DISCOVERY-ERROR-DISPLAY-AND-STD-SOURCE
+/// Covers: SW-02@v2, BRANCH-DISCOVERY-ERROR-DISPLAY-AND-STD-SOURCE@v2
 /// Contract: DiscoveryError formats secret-free canonical identifier spellings in Display::fmt, delegates Error::source across all three cause arms, and satisfies Send + Sync + 'static across all owned error containers.
 /// Arrange: one OpaqueMemberSource error (SeederMap), one member-attributed FamilyRefusalDetail(Declaration(EmptyQueryLocators)) error, one unattributed FamilyRefusalDetail(LiveLeaseConflict) error, and one ExhaustedNonAuthoritativeSources error (Dht, Tracker).
 /// Act: format all four errors via Display::fmt, traverse Error::source() on each, and check Send + Sync + 'static bounds.
