@@ -39,3 +39,29 @@
 //! - `#[cfg(any(test, feature = "test-support"))]` `Option`-override builders:
 //!   - Boundary input and output builders: `OperatorEscalationInputOverrides` (`Default`), `build_operator_escalation_input`, `OperatorEscalationOutputOverrides` (`Default`), and `build_operator_escalation_output`.
 //!   - Method parameter, payload, and reconciliation-output builders: `EscalateIncidentParamsOverrides` (`Default`), `build_escalate_incident_params`, `EscalateIncidentPayloadOverrides` (`Default`), `build_escalate_incident_payload`, `ReconcileIncidentParamsOverrides` (`Default`), `build_reconcile_incident_params`, `ReconcileIncidentPayloadOverrides` (`Default`), `build_reconcile_incident_payload`, `ReconcileIncidentOutputOverrides` (`Default`), and `build_reconcile_incident_output`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch;
+
+pub use self::interface::{
+    EscalateIncidentFuture, EscalateIncidentParams, EscalateIncidentPayload,
+    EscalateIncidentReturn, IOperatorEscalationPort, OperatorEscalationInput,
+    OperatorEscalationInvocationEnvelope, OperatorEscalationOutput, ReconcileIncidentFuture,
+    ReconcileIncidentOutput, ReconcileIncidentParams, ReconcileIncidentPayload,
+    ReconcileIncidentReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EscalateIncidentParamsOverrides, EscalateIncidentPayloadOverrides,
+    OperatorEscalationInputOverrides, OperatorEscalationOutputOverrides,
+    ReconcileIncidentOutputOverrides, ReconcileIncidentParamsOverrides,
+    ReconcileIncidentPayloadOverrides, build_escalate_incident_params,
+    build_escalate_incident_payload, build_operator_escalation_input,
+    build_operator_escalation_output, build_reconcile_incident_output,
+    build_reconcile_incident_params, build_reconcile_incident_payload,
+};
