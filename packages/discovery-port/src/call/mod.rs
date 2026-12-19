@@ -142,3 +142,232 @@
 //!   Decision: derived `Ord` orders `DiscoveryCallSelection` by declared variant (`ConfiguredStageSources` before `SingleMember`) and then by its `DiscoveryIdentifier` field, and orders `DiscoveryProducerContractCheck` and `DiscoveryConsumerContractCheck` strictly in ascending declaration order matching their `ALL` slices.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: `DiscoveryCallSelection` orders strictly ascending across declared variants and `DiscoveryIdentifier::ALL` field variations, and each `ALL` slice on the contract-check enums is strictly ascending under `Ord` and reproduced by collecting its reversal into `BTreeSet`.
+
+mod execution;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_boundaries;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_guards;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_shrink;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_execution;
+#[cfg(test)]
+mod test_call_refusals;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_reference_port;
+#[cfg(test)]
+mod test_single_member_execution;
+#[cfg(test)]
+mod test_telemetry_harness;
+
+use std::error::Error;
+
+use crate::declaration::DiscoveryIdentifier;
+
+use self::execution::execute_call_discovery;
+use self::telemetry::build_call_span;
+
+pub use self::interface::{
+    CallDiscoveryFn, DiscoveryCallDeps, DiscoveryCallFuture, DiscoveryCallParams,
+    DiscoveryCallPayload, DiscoveryCallReturn, DiscoveryCallSelection, DiscoveryOutput,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    DiscoveryConsumerContractCheck, DiscoveryConsumerContractDeps, DiscoveryConsumerContractError,
+    DiscoveryConsumerContractFn, DiscoveryConsumerContractFuture, DiscoveryConsumerContractParams,
+    DiscoveryConsumerContractPayload, DiscoveryConsumerContractReturn,
+    DiscoveryConsumerContractSuccessReturn, DiscoveryConsumerRegressionCase,
+    DiscoveryConsumerRegressionSubject, DiscoveryContractSeedQuery, DiscoveryProducerContractCheck,
+    DiscoveryProducerContractDeps, DiscoveryProducerContractError, DiscoveryProducerContractFn,
+    DiscoveryProducerContractFuture, DiscoveryProducerContractParams,
+    DiscoveryProducerContractPayload, DiscoveryProducerContractReturn,
+    DiscoveryProducerContractSuccessReturn, DiscoveryProducerRegressionCase,
+    IDiscoveryContractFixture, NoopDiscoveryContractFixture, SeedDiscoveryContractQueryParams,
+    SeedDiscoveryContractQueryPayload, SeedDiscoveryContractQueryReturn,
+    SeedDiscoveryContractQuerySuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DiscoveryCallDepsOverrides, DiscoveryCallParamsOverrides, DiscoveryCallPayloadOverrides,
+    DiscoveryContractSeedQueryOverrides, DiscoveryOutputOverrides,
+    NoopDiscoveryContractFixtureOverrides, SeedDiscoveryContractQueryParamsOverrides,
+    SeedDiscoveryContractQueryPayloadOverrides, SeedDiscoveryContractQuerySuccessReturnOverrides,
+    build_discovery_call_deps, build_discovery_call_params, build_discovery_call_payload,
+    build_discovery_contract_seed_query, build_discovery_output,
+    build_noop_discovery_contract_fixture, build_seed_discovery_contract_query_params,
+    build_seed_discovery_contract_query_payload,
+    build_seed_discovery_contract_query_success_return, mock_call_discovery,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_runner::run_discovery_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_contract_builders::{
+    DiscoveryConsumerContractDepsOverrides, DiscoveryConsumerContractErrorOverrides,
+    DiscoveryConsumerContractParamsOverrides, DiscoveryConsumerContractPayloadOverrides,
+    DiscoveryConsumerContractSuccessReturnOverrides, DiscoveryConsumerRegressionCaseOverrides,
+    DiscoveryProducerContractDepsOverrides, DiscoveryProducerContractErrorOverrides,
+    DiscoveryProducerContractParamsOverrides, DiscoveryProducerContractPayloadOverrides,
+    DiscoveryProducerContractSuccessReturnOverrides, DiscoveryProducerRegressionCaseOverrides,
+    build_discovery_consumer_contract_deps, build_discovery_consumer_contract_error,
+    build_discovery_consumer_contract_params, build_discovery_consumer_contract_payload,
+    build_discovery_consumer_contract_success_return, build_discovery_consumer_regression_case,
+    build_discovery_producer_contract_deps, build_discovery_producer_contract_error,
+    build_discovery_producer_contract_params, build_discovery_producer_contract_payload,
+    build_discovery_producer_contract_success_return, build_discovery_producer_regression_case,
+    mock_run_discovery_consumer_contract, mock_run_discovery_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer_runner::run_discovery_producer_contract;
+
+impl DiscoveryCallSelection {
+    /// Returns the canonical lowercase snake-case mode spelling (`"configured_stage_sources"` or `"single_member"`).
+    #[must_use]
+    pub const fn mode_name(self) -> &'static str {
+        match self {
+            Self::ConfiguredStageSources => "configured_stage_sources",
+            Self::SingleMember(_) => "single_member",
+        }
+    }
+
+    /// Returns `Some(member)` on [`Self::SingleMember`] and `None` on [`Self::ConfiguredStageSources`].
+    #[must_use]
+    pub const fn selected_member(self) -> Option<DiscoveryIdentifier> {
+        match self {
+            Self::ConfiguredStageSources => None,
+            Self::SingleMember(member) => Some(member),
+        }
+    }
+}
+
+impl DiscoveryOutput {
+    /// Recovers a shared reference `&E` to `member`'s boxed opaque member error inside `self.isolated_source_failures`.
+    #[must_use]
+    pub fn downcast_isolated_member_source<E: Error + 'static>(
+        &self,
+        member: DiscoveryIdentifier,
+    ) -> Option<&E> {
+        self.isolated_source_failures
+            .as_ref()
+            .and_then(|isolated| isolated.downcast_member_source::<E>(member))
+    }
+}
+
+/// Executes the single `discovery-port` family call entrypoint across configured stage sources or one selected member, enforcing pre-decode `accept_discovery` and lock-free-across-`.await` peer admission and union (`SW-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02, BRANCH-CALL-UNSUPPORTED-RESUME-ENVELOPE
+/// // Contract: call_discovery refuses DiscoveryInvocationEnvelope::ResumeByKey with ValueRefusal and UnsupportedResumeEnvelope ahead of port dispatch.
+/// // Arrange: empty DiscoveryCallDeps, default DiscoveryCallParams for {Dht}, and a ResumeByKey DiscoveryCallPayload.
+/// // Act: invoke call_discovery and poll the returned sendable DiscoveryCallFuture once.
+/// // Assert: resolves Err(DiscoveryError) with DiscoveryDisposition::ValueRefusal, member: None, and DiscoveryRefusalDetail::UnsupportedResumeEnvelope.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::future::Future;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     IdempotencyScopeKind, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use discovery_port::aggregate::DiscoveryMemberPortMap;
+/// use discovery_port::call::{
+///     DiscoveryCallDeps, DiscoveryCallParams, DiscoveryCallPayload, DiscoveryCallSelection,
+///     call_discovery,
+/// };
+/// use discovery_port::declaration::{
+///     DiscoveryAdmittedPeerPolicy, DiscoveryEffectPosture, DiscoveryIdentifier,
+///     DiscoveryInvocationEnvelope, DiscoveryInvocationPayload, DiscoveryStagePlanParams,
+///     DiscoveryStagePlanParamsConstructorParams,
+/// };
+/// use discovery_port::error::{
+///     DiscoveryDisposition, DiscoveryError, DiscoveryRefusalDetail,
+///     DiscoveryRefusalDetailErrorParams,
+/// };
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::swarm_locators::SwarmCodecKind;
+///
+/// // Arrange
+/// let deps = DiscoveryCallDeps {
+///     members: DiscoveryMemberPortMap::new(),
+/// };
+/// let stage_plan = DiscoveryStagePlanParams::try_new(
+///     DiscoveryStagePlanParamsConstructorParams {
+///         configured_sources: BTreeSet::from([DiscoveryIdentifier::Dht]),
+///         admitted_peer_policy: DiscoveryAdmittedPeerPolicy::GlobalUnicast,
+///         output_codec_kind: SwarmCodecKind::FieldFrame,
+///         max_candidates_per_source: 64,
+///         max_aggregated_candidates: 256,
+///         minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Soft,
+///     },
+/// )?;
+/// let params = DiscoveryCallParams {
+///     selection: DiscoveryCallSelection::ConfiguredStageSources,
+///     declarations: BTreeMap::new(),
+///     stage_plan,
+///     seeder_map_chain_service: None,
+/// };
+/// let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; 32],
+///     stage_identity_digest: [0x22_u8; 64],
+///     issued_at_unix_millis: 1_700_000_000,
+/// })?;
+/// let payload = DiscoveryCallPayload {
+///     invocation: DiscoveryInvocationPayload {
+///         idempotency_key,
+///         envelope: DiscoveryInvocationEnvelope::ResumeByKey,
+///     },
+///     existing_peer_set: None,
+/// };
+///
+/// // Act
+/// let mut future = call_discovery(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let polled = future.as_mut().poll(&mut cx);
+///
+/// // Assert
+/// assert_eq!(
+///     polled,
+///     Poll::Ready(Err(DiscoveryError::from_refusal_detail(
+///         DiscoveryRefusalDetailErrorParams {
+///             disposition: DiscoveryDisposition::ValueRefusal,
+///             member: None,
+///             detail: DiscoveryRefusalDetail::UnsupportedResumeEnvelope {
+///                 idempotency_key,
+///                 effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+///             },
+///         },
+///     )))
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_discovery<'a>(
+    deps: &'a DiscoveryCallDeps,
+    params: DiscoveryCallParams,
+    payload: DiscoveryCallPayload,
+) -> DiscoveryCallFuture<'a> {
+    let span = build_call_span(
+        params.selection,
+        &params.stage_plan,
+        &payload.invocation.idempotency_key,
+    );
+    Box::pin(execute_call_discovery(deps, params, payload, span))
+}
