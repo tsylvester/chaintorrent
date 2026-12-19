@@ -1,4 +1,4 @@
-//! Unit tests proving `CR-03@v2` narrowed input-slot closed sets, narrowed scheme signing-key and accepted-message form closed sets, `SignatureSchemeDeclarationForms`, and `BRANCH-CLOSED-SET-ORDER@v2`.
+//! Unit tests proving `CR-03@v3` narrowed input-slot closed sets, narrowed scheme signing-key and accepted-message form closed sets, `SignatureSchemeDeclarationForms`, and `BRANCH-CLOSED-SET-ORDER@v2`.
 
 #![allow(clippy::expect_used)]
 
@@ -68,8 +68,8 @@ fn assert_narrowed_closed_set<T, W>(
     );
 }
 
-/// Covers: CR-03@v2, LC08, S40, X33, BRANCH-CLOSED-SET-ORDER@v2
-/// Contract: every CR-03@v2 narrowed input-slot closed set, narrowing sum, non-empty context bounds struct, context-policy bounds enum, declared component-exclusions struct, narrowed scheme signing-key and accepted-message form closed set, and eight-scheme declaration sum ascends strictly under Ord across ALL slices, widened counterparts, distinct variants, and single-field variations.
+/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-CLOSED-SET-ORDER@v2
+/// Contract: every CR-03@v3 narrowed input-slot closed set, narrowing sum, non-empty context bounds struct, context-policy bounds enum, declared component-exclusions struct, narrowed scheme signing-key and accepted-message form closed set, and eight-scheme declaration sum ascends strictly under Ord across ALL slices, widened counterparts, distinct variants, and single-field variations.
 /// Arrange: ALL slices for all twelve narrowed unit closed sets and ordered variant/single-field instances for SignatureSignInputSlotNarrowing, SignatureVerifyInputSlotNarrowing, NonEmptyDomainContextBounds, SignatureContextPolicyBounds, DeclaredComponentExclusions, and SignatureSchemeDeclarationForms.
 /// Act: evaluate Ord comparisons, widened wire_code monotonicity, and BTreeSet collection from reversed slices.
 /// Assert: every ALL slice is non-empty with distinct spellings matching widened canonical spellings and ascends strictly in declaration and widened wire_code order, BTreeSet reproduces ALL, and parameterized variants order by variant then declared fields.
@@ -291,7 +291,7 @@ fn narrowed_closed_sets_and_scheme_declaration_forms_ascend_deterministically() 
     assert!(scheme_forms_seq[0] < mldsa87_higher_field);
 } // narrowed_closed_sets_and_scheme_declaration_forms_ascend_deterministically
 
-/// Covers: CR-03@v2, BRANCH-INPUT-SLOT-NARROW-FOR-SIGN, BRANCH-INPUT-SLOT-NARROW-FOR-VERIFY
+/// Covers: CR-03@v3, BRANCH-INPUT-SLOT-NARROW-FOR-SIGN, BRANCH-INPUT-SLOT-NARROW-FOR-VERIFY
 /// Contract: narrow_for_sign and narrow_for_verify partition all four SignatureInputSlot variants into Admitted narrowed slots and Disallowed unchanged slots, and name() and into_input_slot() round-trip across SignatureSignInputSlot and SignatureVerifyInputSlot.
 /// Arrange: all four SignatureInputSlot variants and expected narrowing outcomes for Sign and Verify.
 /// Act: evaluate narrow_for_sign and narrow_for_verify on every SignatureInputSlot variant and query name() and into_input_slot() on every narrowed variant.

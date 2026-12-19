@@ -1,4 +1,4 @@
-//! Implementations of narrowed operation-scoped input-slot closed sets, narrowed scheme-scoped signing-key and accepted-message form closed sets, and [`SignatureSchemeDeclarationForms`] (`CR-03@v2`, `LC08`, `S40`, `X33`).
+//! Implementations of narrowed operation-scoped input-slot closed sets, narrowed scheme-scoped signing-key and accepted-message form closed sets, and [`SignatureSchemeDeclarationForms`] (`CR-03@v3`, `LC08`, `S40`, `X33`).
 
 use protocol_products::key_commitment::SignatureSchemeId;
 
@@ -15,7 +15,7 @@ use super::interface_plan_and_forms::{
 };
 
 impl SignatureInputSlot {
-    /// Partitions `self` for [`super::SignatureOperationKind::Sign`] via one exhaustive consuming `match` (`CR-03@v2`).
+    /// Partitions `self` for [`super::SignatureOperationKind::Sign`] via one exhaustive consuming `match` (`CR-03@v3`).
     #[must_use]
     pub const fn narrow_for_sign(self) -> SignatureSignInputSlotNarrowing {
         match self {
@@ -31,7 +31,7 @@ impl SignatureInputSlot {
         }
     }
 
-    /// Partitions `self` for [`super::SignatureOperationKind::Verify`] via one exhaustive consuming `match` (`CR-03@v2`).
+    /// Partitions `self` for [`super::SignatureOperationKind::Verify`] via one exhaustive consuming `match` (`CR-03@v3`).
     #[must_use]
     pub const fn narrow_for_verify(self) -> SignatureVerifyInputSlotNarrowing {
         match self {
@@ -445,7 +445,7 @@ impl EcdsaNistAcceptedMessageForm {
 }
 
 impl SignatureSchemeDeclarationForms {
-    /// Projects the [`SignatureSchemeId`] governed by `self` (`CR-03@v2`).
+    /// Projects the [`SignatureSchemeId`] governed by `self` (`CR-03@v3`).
     #[must_use]
     pub const fn scheme_id(&self) -> SignatureSchemeId {
         match self {

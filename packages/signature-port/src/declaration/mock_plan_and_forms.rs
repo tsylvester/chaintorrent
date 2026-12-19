@@ -1,4 +1,4 @@
-//! Reusable `test-support` owned-object `Overrides` and `build_*` builders for [`super`] non-empty domain-context bounds, declared component exclusions, infallible typed stage plan parameters, and scheme-typed member declaration parameters (`CR-03@v2`, `S40`, `X33`).
+//! Reusable `test-support` owned-object `Overrides` and `build_*` builders for [`super`] non-empty domain-context bounds, declared component exclusions, infallible typed stage plan parameters, and scheme-typed member declaration parameters (`CR-03@v3`, `S40`, `X33`).
 
 #![allow(clippy::expect_used)]
 

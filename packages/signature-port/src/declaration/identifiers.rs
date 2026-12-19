@@ -46,7 +46,7 @@ pub(super) fn admit_by_u8_wire_code<T: Copy>(
 }
 
 impl SignatureByteWidthBounds {
-    /// Constructs equal-endpoint [`SignatureByteWidthBounds`] infallibly with zero runtime checks (`CR-03@v2`).
+    /// Constructs equal-endpoint [`SignatureByteWidthBounds`] infallibly with zero runtime checks (`CR-03@v3`).
     #[must_use]
     pub const fn exact(params: SignatureExactByteWidthParams) -> Self {
         Self {

@@ -1,4 +1,4 @@
-//! Infallible and boundary-validated typed domain-context bounds, component exclusions, [`SignatureStagePlanParams::new`], and [`SignatureMemberDeclaration::new`] implementations (`CR-03@v2`, `LC08`, `S40`, `X33`).
+//! Infallible and boundary-validated typed domain-context bounds, component exclusions, [`SignatureStagePlanParams::new`], and [`SignatureMemberDeclaration::new`] implementations (`CR-03@v3`, `LC08`, `S40`, `X33`).
 
 use std::collections::BTreeSet;
 
@@ -41,7 +41,7 @@ fn build_non_empty_widened_set<T: Copy, W: Ord>(
 }
 
 impl NonEmptyDomainContextBounds {
-    /// Constructs full `[1, 255]` non-empty domain-context bounds infallibly with zero runtime checks (`CR-03@v2`).
+    /// Constructs full `[1, 255]` non-empty domain-context bounds infallibly with zero runtime checks (`CR-03@v3`).
     #[must_use]
     pub const fn full_policy_range(_params: FullNonEmptyDomainContextBoundsParams) -> Self {
         Self {
@@ -50,7 +50,7 @@ impl NonEmptyDomainContextBounds {
         }
     }
 
-    /// Constructs single-length `[exact, exact]` non-empty domain-context bounds infallibly from a `NonZeroU8` (`CR-03@v2`).
+    /// Constructs single-length `[exact, exact]` non-empty domain-context bounds infallibly from a `NonZeroU8` (`CR-03@v3`).
     #[must_use]
     pub fn exact(params: ExactNonEmptyDomainContextBoundsParams) -> Self {
         let exact = usize::from(params.exact_bytes.get());
@@ -60,7 +60,7 @@ impl NonEmptyDomainContextBounds {
         }
     }
 
-    /// Validates `1 <= min_bytes <= max_bytes <= 255` at an unvalidated boundary (`CR-03@v2`).
+    /// Validates `1 <= min_bytes <= max_bytes <= 255` at an unvalidated boundary (`CR-03@v3`).
     pub const fn try_new(
         params: NonEmptyDomainContextBoundsConstructorParams,
     ) -> NonEmptyDomainContextBoundsTryNewReturn {
@@ -182,7 +182,7 @@ impl DeclaredComponentExclusions {
 }
 
 impl SignatureStagePlanParams {
-    /// Constructs [`SignatureStagePlanParams`] infallibly from typed bounds and exclusions, deriving `required_replay_mode` directly from `params.layer_role` with zero runtime checks (`CR-03@v2`, `S40`, `X33`).
+    /// Constructs [`SignatureStagePlanParams`] infallibly from typed bounds and exclusions, deriving `required_replay_mode` directly from `params.layer_role` with zero runtime checks (`CR-03@v3`, `S40`, `X33`).
     #[must_use]
     pub fn new(params: SignatureStagePlanParamsFromTypedParams) -> Self {
         Self {
@@ -199,7 +199,7 @@ impl SignatureStagePlanParams {
 }
 
 impl SignatureMemberDeclaration {
-    /// Constructs [`SignatureMemberDeclaration`] infallibly from [`SignatureMemberDeclarationFromSchemeParams`] without matching on `params.member_identifier` (`CR-03@v2`, `LC08`, `S40`, `X33`).
+    /// Constructs [`SignatureMemberDeclaration`] infallibly from [`SignatureMemberDeclarationFromSchemeParams`] without matching on `params.member_identifier` (`CR-03@v3`, `LC08`, `S40`, `X33`).
     #[must_use]
     pub fn new(params: SignatureMemberDeclarationFromSchemeParams) -> Self {
         let scheme_id = params.scheme_forms.scheme_id();

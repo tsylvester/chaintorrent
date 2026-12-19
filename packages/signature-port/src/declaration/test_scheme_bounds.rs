@@ -16,7 +16,7 @@ use super::{
     build_signature_byte_width_bounds_constructor_params, build_signature_exact_byte_width_params,
 };
 
-/// Covers: CR-03@v2, BRANCH-BYTE-WIDTH-BOUNDS-EXACT, BRANCH-BYTE-WIDTH-BOUNDS-INVALID, BRANCH-BYTE-WIDTH-BOUNDS-VALID-AND-CONTAINS
+/// Covers: CR-03@v3, BRANCH-BYTE-WIDTH-BOUNDS-EXACT, BRANCH-BYTE-WIDTH-BOUNDS-INVALID, BRANCH-BYTE-WIDTH-BOUNDS-VALID-AND-CONTAINS
 /// Contract: SignatureByteWidthBounds::exact seals equal endpoints infallibly, while try_new refuses min_bytes > max_bytes with InvalidByteWidthBounds and admits min_bytes <= max_bytes with exact min_bytes, max_bytes, and inclusive contains checks.
 /// Arrange: exact bounds (0 and 48), inverted bounds (65, 64), and valid bounds (33, 65).
 /// Act: invoke SignatureByteWidthBounds::exact and try_new and evaluate min_bytes, max_bytes, and contains across boundary and interior lengths.
@@ -78,7 +78,7 @@ fn byte_width_bounds_validate_intervals_and_membership() {
     assert!(!valid_bounds.contains(66));
 } // byte_width_bounds_validate_intervals_and_membership
 
-/// Covers: CR-03@v2, LC08, S40, X33, BRANCH-SCHEME-COLLABORATOR-HEDGED, BRANCH-SCHEME-COLLABORATOR-DETERMINISTIC, BRANCH-SCHEME-COMPOSITE-ISOLATION-AND-KEY-BOUNDS, BRANCH-SCHEME-DISCRETE-KEY-WIDTH-ADMITTED, BRANCH-SCHEME-DISCRETE-KEY-WIDTH-REFUSED
+/// Covers: CR-03@v3, LC08, S40, X33, BRANCH-SCHEME-COLLABORATOR-HEDGED, BRANCH-SCHEME-COLLABORATOR-DETERMINISTIC, BRANCH-SCHEME-COMPOSITE-ISOLATION-AND-KEY-BOUNDS, BRANCH-SCHEME-DISCRETE-KEY-WIDTH-ADMITTED, BRANCH-SCHEME-DISCRETE-KEY-WIDTH-REFUSED
 /// Contract: collaborator_set, key_usage_isolation, signing_key_byte_bounds_for_scheme, admits_signing_key_byte_length_for_scheme, and admits_public_key_byte_length classify all eight schemes and refuse interior non-canonical widths.
 /// Arrange: table of all eight SignatureSchemeId variants with their expected collaborator set, usage isolation, signing-key bounds, discrete signing-key widths, and discrete verifying-key widths.
 /// Act: evaluate each scheme predicate over canonical widths, 0, and interior non-canonical widths (e.g. 64 signing, 40/50/60 EC verifying).

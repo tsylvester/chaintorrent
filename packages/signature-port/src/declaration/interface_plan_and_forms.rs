@@ -1,4 +1,4 @@
-//! Typed non-empty domain-context bounds, context-policy bounds, component-exclusion sets, infallible stage plan parameters, narrowed scheme-scoped form closed sets, and eight-scheme declaration sum types for [`super`] (`CR-03@v2`, `LC08`, `S40`, `X33`).
+//! Typed non-empty domain-context bounds, context-policy bounds, component-exclusion sets, infallible stage plan parameters, narrowed scheme-scoped form closed sets, and eight-scheme declaration sum types for [`super`] (`CR-03@v3`, `LC08`, `S40`, `X33`).
 
 use std::collections::BTreeSet;
 use std::num::NonZeroU8;
@@ -32,14 +32,14 @@ pub struct NonEmptyDomainContextBoundsConstructorParams {
 pub type NonEmptyDomainContextBoundsTryNewReturn =
     Result<NonEmptyDomainContextBounds, SignatureDeclarationError>;
 
-/// Validated non-empty domain-context byte-width interval enforcing `1 <= min_bytes <= max_bytes <= 255` (`CR-03@v2`).
+/// Validated non-empty domain-context byte-width interval enforcing `1 <= min_bytes <= max_bytes <= 255` (`CR-03@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NonEmptyDomainContextBounds {
     pub(super) min_bytes: usize,
     pub(super) max_bytes: usize,
 }
 
-/// Closed pairing of [`super::SignatureContextPolicy`] with a guaranteed-valid context byte-width interval (`CR-03@v2`).
+/// Closed pairing of [`super::SignatureContextPolicy`] with a guaranteed-valid context byte-width interval (`CR-03@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SignatureContextPolicyBounds {
     /// Non-empty domain-context policy paired with a sub-interval inside `1..=255` bytes.
@@ -72,12 +72,12 @@ pub struct DeclaredComponentExclusions {
     pub(super) commitments: BTreeSet<[u8; BYTES64_IDENTIFIER_BYTES]>,
 }
 
-/// Infallible typed constructor parameters for [`super::SignatureStagePlanParams::new`] (`CR-03@v2`, `S40`, `X33`).
+/// Infallible typed constructor parameters for [`super::SignatureStagePlanParams::new`] (`CR-03@v3`, `S40`, `X33`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v2, S40, X33, BRANCH-NON-EMPTY-CONTEXT-BOUNDS-CONSTRUCT-AND-TRY-NEW, BRANCH-DECLARED-COMPONENT-EXCLUSIONS-EMPTY-AND-TRY-NEW, BRANCH-STAGE-PLAN-PARAMS-INFALLIBLE-NEW
+/// // Covers: CR-03@v3, S40, X33, BRANCH-NON-EMPTY-CONTEXT-BOUNDS-CONSTRUCT-AND-TRY-NEW, BRANCH-DECLARED-COMPONENT-EXCLUSIONS-EMPTY-AND-TRY-NEW, BRANCH-STAGE-PLAN-PARAMS-INFALLIBLE-NEW
 /// // Contract: SignatureStagePlanParams::new constructs stage plan parameters infallibly from typed NonEmptyDomainContextBounds, SignatureContextPolicyBounds, and DeclaredComponentExclusions, deriving required_replay_mode from layer_role.
 /// // Arrange: NonZeroU8 exact context length 35 on PqAnchorRotationAndMigration with empty component exclusions.
 /// // Act: construct NonEmptyDomainContextBounds::exact, DeclaredComponentExclusions::empty, and SignatureStagePlanParams::new.
@@ -127,7 +127,7 @@ pub struct SignatureStagePlanParamsFromTypedParams {
     pub disallowed_component_exclusions: DeclaredComponentExclusions,
 }
 
-/// Closed narrowed signing-key form set for `SignatureSchemeId::MlDsa87` (`CR-03@v2`).
+/// Closed narrowed signing-key form set for `SignatureSchemeId::MlDsa87` (`CR-03@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MlDsa87SigningKeyForm {
     /// `32`-byte `ML-DSA-87` identity seed (`"ml_dsa_87_identity_seed"`).
@@ -140,7 +140,7 @@ pub enum MlDsa87SigningKeyForm {
     PqAnchorExpanded,
 }
 
-/// Closed narrowed signing-key form set for `SignatureSchemeId::MlDsa65` (`CR-03@v2`).
+/// Closed narrowed signing-key form set for `SignatureSchemeId::MlDsa65` (`CR-03@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MlDsa65SigningKeyForm {
     /// `32`-byte `ML-DSA-65` identity seed (`"ml_dsa_65_identity_seed"`).
@@ -149,7 +149,7 @@ pub enum MlDsa65SigningKeyForm {
     Expanded,
 }
 
-/// Closed narrowed signing-key form set for `SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512` (`CR-03@v2`, `S40`).
+/// Closed narrowed signing-key form set for `SignatureSchemeId::CompositeMlDsa87EcdsaP384Sha512` (`CR-03@v3`, `S40`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompositeMlDsa87P384SigningKeyForm {
     /// `80`-byte `RFC 10073` `ML-DSA-87 + ECDSA-P384-SHA512` composite seed (`"composite_mldsa87_p384_seed"`).
@@ -158,7 +158,7 @@ pub enum CompositeMlDsa87P384SigningKeyForm {
     Expanded,
 }
 
-/// Closed narrowed signing-key form set for `SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512` (`CR-03@v2`, `S40`).
+/// Closed narrowed signing-key form set for `SignatureSchemeId::CompositeMlDsa65EcdsaP384Sha512` (`CR-03@v3`, `S40`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompositeMlDsa65P384SigningKeyForm {
     /// `80`-byte `RFC 10073` `ML-DSA-65 + ECDSA-P384-SHA512` composite seed (`"composite_mldsa65_p384_seed"`).
@@ -167,7 +167,7 @@ pub enum CompositeMlDsa65P384SigningKeyForm {
     Expanded,
 }
 
-/// Closed narrowed accepted-message form set for `SignatureSchemeId::MlDsa87` (`CR-03@v2`, `X33`).
+/// Closed narrowed accepted-message form set for `SignatureSchemeId::MlDsa87` (`CR-03@v3`, `X33`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MlDsa87AcceptedMessageForm {
     /// Handshake and content layer with mandatory non-empty `1..=255`-byte context.
@@ -186,7 +186,7 @@ pub enum MlDsa87AcceptedMessageForm {
     PqAnchorRotationNonEmptyContext,
 }
 
-/// Closed narrowed accepted-message form set for `SignatureSchemeId::MlDsa65` (`CR-03@v2`).
+/// Closed narrowed accepted-message form set for `SignatureSchemeId::MlDsa65` (`CR-03@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MlDsa65AcceptedMessageForm {
     /// Handshake and content layer with mandatory non-empty `1..=255`-byte context.
@@ -199,7 +199,7 @@ pub enum MlDsa65AcceptedMessageForm {
     ChainPqContractIntentNonEmptyContext,
 }
 
-/// Closed narrowed accepted-message form set for `RFC 10073` `P-384` composite schemes (`CR-03@v2`, `S40`).
+/// Closed narrowed accepted-message form set for `RFC 10073` `P-384` composite schemes (`CR-03@v3`, `S40`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CompositeP384AcceptedMessageForm {
     /// Handshake and content layer with mandatory non-empty `1..=255`-byte context.
@@ -210,7 +210,7 @@ pub enum CompositeP384AcceptedMessageForm {
     ChainPqContractIntentNonEmptyContext,
 }
 
-/// Closed narrowed accepted-message form set for `SignatureSchemeId::Ed25519` (`CR-03@v2`).
+/// Closed narrowed accepted-message form set for `SignatureSchemeId::Ed25519` (`CR-03@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Ed25519AcceptedMessageForm {
     /// Handshake and content layer with mandatory non-empty `1..=255`-byte context.
@@ -221,7 +221,7 @@ pub enum Ed25519AcceptedMessageForm {
     BaseChainExplicitContextIntent,
 }
 
-/// Closed narrowed accepted-message form set for `SignatureSchemeId::Secp256k1` (`CR-03@v2`, `X33`).
+/// Closed narrowed accepted-message form set for `SignatureSchemeId::Secp256k1` (`CR-03@v3`, `X33`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Secp256k1AcceptedMessageForm {
     /// Claim-voucher attestation layer with mandatory non-empty `1..=255`-byte context.
@@ -232,7 +232,7 @@ pub enum Secp256k1AcceptedMessageForm {
     BaseChainEip712DigestIntent,
 }
 
-/// Closed narrowed accepted-message form set for `SignatureSchemeId::EcdsaP256` and `SignatureSchemeId::EcdsaP384` (`CR-03@v2`, `LC08`).
+/// Closed narrowed accepted-message form set for `SignatureSchemeId::EcdsaP256` and `SignatureSchemeId::EcdsaP384` (`CR-03@v3`, `LC08`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EcdsaNistAcceptedMessageForm {
     /// Claim-voucher attestation layer with mandatory non-empty `1..=255`-byte context.
@@ -245,12 +245,12 @@ pub enum EcdsaNistAcceptedMessageForm {
     UpstreamIngestNonEmptyContext,
 }
 
-/// Closed eight-scheme declaration sum making empty or cross-scheme slot sets unrepresentable (`CR-03@v2`, `LC08`, `S40`, `X33`).
+/// Closed eight-scheme declaration sum making empty or cross-scheme slot sets unrepresentable (`CR-03@v3`, `LC08`, `S40`, `X33`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-03@v2, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-INFALLIBLE-NEW, BRANCH-CLOSED-SET-ORDER@v2
+/// // Covers: CR-03@v3, LC08, S40, X33, BRANCH-MEMBER-DECLARATION-INFALLIBLE-NEW, BRANCH-CLOSED-SET-ORDER@v2
 /// // Contract: SignatureMemberDeclaration::new constructs a scheme-valid member declaration infallibly from SignatureSchemeDeclarationForms without matching on member_identifier, and narrowed forms widen deterministically in ascending Ord order.
 /// // Arrange: SignatureSchemeDeclarationForms::MlDsa87 over MlDsa87SigningKeyForm::ALL and MlDsa87AcceptedMessageForm::PqAnchorRotationNonEmptyContext.
 /// // Act: construct SignatureMemberDeclaration::new and inspect scheme_id, collaborator_set, rotation authority, address-derivation/recovery flags, and widened signing-key forms.
@@ -371,7 +371,7 @@ pub enum SignatureSchemeDeclarationForms {
     },
 }
 
-/// Infallible scheme-typed constructor parameters for [`super::SignatureMemberDeclaration::new`] (`CR-03@v2`).
+/// Infallible scheme-typed constructor parameters for [`super::SignatureMemberDeclaration::new`] (`CR-03@v3`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SignatureMemberDeclarationFromSchemeParams {
     /// Concrete member identifier stored directly without matching on `member_identifier`.

@@ -287,6 +287,8 @@ mod test_infallible_plan_and_declaration;
 #[cfg(test)]
 mod test_layers_and_descriptors;
 #[cfg(test)]
+mod test_malformed_single_use;
+#[cfg(test)]
 mod test_narrowed_slots_and_plan_forms;
 #[cfg(test)]
 mod test_plan_declaration_and_conformance;

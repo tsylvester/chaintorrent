@@ -7,8 +7,7 @@ use boundary_wrappers::secret_wrapper::{
     build_secret_wrapper,
 };
 use boundary_wrappers::single_use_wrapper::{
-    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial,
-    SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
+    SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper, SingleUseWrapperConstructorParams,
 };
 use proptest::collection;
 use proptest::prelude::{Just, Strategy, any};
@@ -228,69 +227,24 @@ pub fn arb_malformed_signing_key_product(
         .boxed()
 }
 
-/// Shrinking malformed-encoding `proptest` generator for move-only [`SingleUseSigningMaterial`] under `form_descriptor`.
+/// Shrinking malformed-encoding `proptest` generator for move-only [`SingleUseSigningMaterial`] under `form_descriptor` (`CR-03@v3`).
 pub fn arb_malformed_single_use_signing_material(
     form_descriptor: SigningKeyFormDescriptor,
 ) -> SingleUseSigningMaterialStrategy {
-    let valid_seed = build_signing_key_product(SigningKeyConstructorParamsOverrides {
-        form_descriptor: Some(form_descriptor),
-        view: None,
-    });
-    let valid_bytes = valid_seed.custody.expose_secret_bytes().to_vec();
-    let expected_su_form = form_descriptor.single_use_form_descriptor();
-    let public_wrong_su_form = SingleUseFormDescriptor::PublicUnscoped {
-        material_kind: PublicSingleUseMaterialKind::SignedIntent,
-        declared_byte_length: valid_bytes.len(),
-    };
-    let asset_wrong_su_form = SingleUseFormDescriptor::AssetScoped {
-        secret_form: form_descriptor.secret_form_descriptor(),
-    };
-
-    prop_oneof![
-        Just((0_u8, valid_bytes.clone())),
-        Just((1_u8, valid_bytes)),
-        arb_malformed_signing_key_product(form_descriptor)
-            .prop_map(|malformed_sk| (2_u8, malformed_sk.custody.expose_secret_bytes().to_vec())),
-    ]
-    .prop_map(move |(mode, raw_bytes)| {
-        let custody = match mode {
-            0 => build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-                form_descriptor: Some(public_wrong_su_form),
-                material: Some(SingleUseMaterial::Public(raw_bytes)),
-            }),
-            1 => {
-                let inner = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(form_descriptor.secret_form_descriptor()),
-                    secret_bytes: Some(raw_bytes),
-                });
-                build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(asset_wrong_su_form),
-                    material: Some(SingleUseMaterial::Secret(inner)),
-                })
+    arb_malformed_signing_key_product(form_descriptor)
+        .prop_map(move |malformed_sk| {
+            let secret_form = malformed_sk.custody.form_descriptor();
+            let custody = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+                form_descriptor: SingleUseFormDescriptor::Unscoped { secret_form },
+                material: SingleUseMaterial::Secret(malformed_sk.custody),
+            })
+            .expect("malformed SigningKeyProduct custody wraps into Unscoped SingleUseWrapper");
+            SingleUseSigningMaterial {
+                form_descriptor,
+                custody,
             }
-            _ => {
-                let secret_form = secret_form_for_signing_key_len(form_descriptor, raw_bytes.len());
-                let su_form = if raw_bytes.len() == form_descriptor.encoded_byte_length() {
-                    expected_su_form
-                } else {
-                    SingleUseFormDescriptor::Unscoped { secret_form }
-                };
-                let inner = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(secret_form),
-                    secret_bytes: Some(raw_bytes),
-                });
-                build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(su_form),
-                    material: Some(SingleUseMaterial::Secret(inner)),
-                })
-            }
-        };
-        SingleUseSigningMaterial {
-            form_descriptor,
-            custody,
-        }
-    })
-    .boxed()
+        })
+        .boxed()
 }
 
 /// Shrinking malformed-encoding `proptest` generator for [`VerifyingKeyProduct`] under `form_descriptor`.
