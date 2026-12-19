@@ -262,21 +262,22 @@ pub use self::interface_forms_and_products::{
     OperatorEscalationReceiptProductConstructorParams,
     OperatorEscalationReceiptProductDecodeReceiptReturn,
     OperatorEscalationReceiptProductReceiptParams, OperatorEscalationReceiptProductTryNewReturn,
-    OperatorEscalationReceiptView, ProtocolCompensationAlertView, ProtocolEscalationAnchor,
-    ProtocolUnresolvableLeaseAlertView,
+    OperatorEscalationReceiptView, OperatorEscalationTypedDeclarationParams,
+    ProtocolCompensationAlertView, ProtocolEscalationAnchor, ProtocolUnresolvableLeaseAlertView,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
     CompensationStepSummaryOverrides, ContentCommitmentAnchorOverrides,
     CustodiedMaterialSummaryOverrides, EscalationDiagnosticContextOverrides,
     EscalationOutputFieldInheritanceOverrides, OperatorEscalationMemberDeclarationParamsOverrides,
-    OperatorEscalationPlanParamsOverrides, ProtocolEscalationAnchorOverrides,
-    build_chain_pq_protocol_escalation_anchor, build_compensation_step_summary,
-    build_content_commitment_anchor, build_custodied_material_summary,
-    build_escalation_diagnostic_context, build_escalation_output_field_inheritance,
-    build_evm_protocol_escalation_anchor, build_operator_escalation_member_declaration,
+    OperatorEscalationPlanParamsOverrides, OperatorEscalationTypedDeclarationParamsOverrides,
+    ProtocolEscalationAnchorOverrides, build_chain_pq_protocol_escalation_anchor,
+    build_compensation_step_summary, build_content_commitment_anchor,
+    build_custodied_material_summary, build_escalation_diagnostic_context,
+    build_escalation_output_field_inheritance, build_evm_protocol_escalation_anchor,
+    build_operator_escalation_member_declaration,
     build_operator_escalation_member_declaration_params, build_operator_escalation_plan_params,
-    build_protocol_escalation_anchor,
+    build_operator_escalation_typed_declaration_params, build_protocol_escalation_anchor,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_conformance::{

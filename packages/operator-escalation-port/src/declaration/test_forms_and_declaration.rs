@@ -1,4 +1,4 @@
-//! Unit tests for [`super::OperatorEscalationAlertFormDescriptor`], [`super::OperatorEscalationReceiptFormDescriptor`], [`super::OperatorEscalationPlanParams`], [`super::OperatorEscalationIdentifier::canonical_declaration_params`], and [`super::OperatorEscalationMemberDeclaration`].
+//! Unit tests for [`super::OperatorEscalationAlertFormDescriptor`], [`super::OperatorEscalationReceiptFormDescriptor`], [`super::OperatorEscalationPlanParams`], [`super::OperatorEscalationIdentifier::canonical_declaration_params`], [`super::OperatorEscalationIdentifier::canonical_declaration`], [`super::OperatorEscalationTypedDeclarationParams`], and [`super::OperatorEscalationMemberDeclaration`].
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -11,11 +11,13 @@ use super::{
     OperatorEscalationIdentifier, OperatorEscalationIncidentKind, OperatorEscalationInputSlot,
     OperatorEscalationMemberDeclaration, OperatorEscalationMemberDeclarationParamsOverrides,
     OperatorEscalationPlanParamsOverrides, OperatorEscalationReceiptFormDescriptor,
+    OperatorEscalationTypedDeclarationParamsOverrides,
     build_operator_escalation_member_declaration,
     build_operator_escalation_member_declaration_params, build_operator_escalation_plan_params,
+    build_operator_escalation_typed_declaration_params,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-ALERT-FORM-INCIDENT-KIND, BRANCH-ALERT-FORM-PROTOCOL-PROFILE, BRANCH-ALERT-FORM-RESOLVE
+/// Covers: XA-04@v2, RO-05, BRANCH-ALERT-FORM-INCIDENT-KIND, BRANCH-ALERT-FORM-PROTOCOL-PROFILE, BRANCH-ALERT-FORM-RESOLVE
 /// Contract: OperatorEscalationAlertFormDescriptor maps each of the 6 closed variants bijectively onto (OperatorEscalationIncidentKind, EscalationProtocolProfile) via incident_kind, protocol_profile, and resolve.
 /// Arrange: table of all 6 closed (OperatorEscalationAlertFormDescriptor, OperatorEscalationIncidentKind, EscalationProtocolProfile) triples.
 /// Act: evaluate incident_kind, protocol_profile, and resolve across all 6 rows.
@@ -76,7 +78,7 @@ fn alert_form_descriptor_projects_and_resolves_all_six_closed_pairs() {
     }
 } // alert_form_descriptor_projects_and_resolves_all_six_closed_pairs
 
-/// Covers: XA-04, RO-05, BRANCH-RECEIPT-FORM-FROM-ALERT-FORM, BRANCH-RECEIPT-FORM-INCIDENT-KIND-AND-PROFILE, BRANCH-RECEIPT-FORM-INHERITED-BINDINGS
+/// Covers: XA-04@v2, RO-05, BRANCH-RECEIPT-FORM-FROM-ALERT-FORM, BRANCH-RECEIPT-FORM-INCIDENT-KIND-AND-PROFILE, BRANCH-RECEIPT-FORM-INHERITED-BINDINGS
 /// Contract: OperatorEscalationReceiptFormDescriptor::from_alert_form maps all 6 alert forms 1-to-1 to receipt forms preserving incident_kind and protocol_profile and exposing the 2-element IncidentAlert inheritance slice.
 /// Arrange: table of all 6 (OperatorEscalationAlertFormDescriptor, OperatorEscalationReceiptFormDescriptor) pairs and expected two-element inheritance slice.
 /// Act: map each alert form via from_alert_form and inspect incident_kind, protocol_profile, and inherited_field_bindings.
@@ -151,7 +153,7 @@ fn receipt_form_descriptor_maps_from_alert_forms_and_exposes_sorted_inheritance_
     }
 } // receipt_form_descriptor_maps_from_alert_forms_and_exposes_sorted_inheritance_bindings
 
-/// Covers: XA-04, RO-05, BRANCH-PLAN-PARAMS-EXPECTED-ALERT-FORM, BRANCH-PLAN-PARAMS-EXPECTED-RECEIPT-FORM
+/// Covers: XA-04@v2, RO-05, BRANCH-PLAN-PARAMS-EXPECTED-ALERT-FORM, BRANCH-PLAN-PARAMS-EXPECTED-RECEIPT-FORM
 /// Contract: OperatorEscalationPlanParams::expected_alert_form and expected_receipt_form compute the exact alert and receipt form descriptors from plan parameters alone.
 /// Arrange: table of all 6 closed (OperatorEscalationIncidentKind, EscalationProtocolProfile, OperatorEscalationAlertFormDescriptor, OperatorEscalationReceiptFormDescriptor) tuples.
 /// Act: build OperatorEscalationPlanParams for each row and evaluate expected_alert_form and expected_receipt_form.
@@ -221,7 +223,7 @@ fn plan_params_compute_expected_alert_and_receipt_forms() {
     }
 } // plan_params_compute_expected_alert_and_receipt_forms
 
-/// Covers: XA-04, RO-05, BRANCH-CANONICAL-DECLARATION-PARAMS-IPC, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-INSPECT-PROPERTIES, BRANCH-DECLARATION-ACCEPTS-ALERT-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-ALERT-FORM-FALSE, BRANCH-DECLARATION-ADMITS-PLAN-PARAMS-TRUE, BRANCH-DECLARATION-ADMITS-PLAN-PARAMS-FALSE
+/// Covers: XA-04@v2, RO-05, BRANCH-CANONICAL-DECLARATION-PARAMS-IPC, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-INSPECT-PROPERTIES, BRANCH-DECLARATION-ACCEPTS-ALERT-FORM-TRUE, BRANCH-DECLARATION-ACCEPTS-ALERT-FORM-FALSE, BRANCH-DECLARATION-ADMITS-PLAN-PARAMS-TRUE, BRANCH-DECLARATION-ADMITS-PLAN-PARAMS-FALSE
 /// Contract: canonical_declaration_params for Ipc builds Resumable KeyDeduplicated parameters accepting all 6 alert forms, and OperatorEscalationMemberDeclaration exposes every property and checks form and plan admission accurately.
 /// Arrange: canonical Ipc declaration parameters plus a restricted declaration accepting only HostProcessUnresolvableLease, paired with HostOnly and BaseEvm plan parameters.
 /// Act: construct both declarations via try_new and inspect all accessors, accepts_alert_form, and admits_plan_params.
@@ -299,7 +301,7 @@ fn canonical_declaration_params_and_valid_member_declaration_expose_all_resumabl
     assert!(!restricted.admits_plan_params(refused_plan));
 } // canonical_declaration_params_and_valid_member_declaration_expose_all_resumable_properties
 
-/// Covers: XA-04, RO-05, BRANCH-DECLARATION-TRY-NEW-EMPTY-ACCEPTED-FORMS, BRANCH-DECLARATION-TRY-NEW-CROSS-SLOT-RELATION-REFUSED, BRANCH-DECLARATION-TRY-NEW-INNER-SELECTIONS-REFUSED, BRANCH-DECLARATION-TRY-NEW-NON-IRREVERSIBLE-REFUSED, BRANCH-DECLARATION-TRY-NEW-NON-RESUMABLE-FINALITY-REFUSED, BRANCH-DECLARATION-TRY-NEW-POST-EFFECT-REFUSAL-FORBIDDEN
+/// Covers: XA-04@v2, RO-05, BRANCH-DECLARATION-TRY-NEW-EMPTY-ACCEPTED-FORMS, BRANCH-DECLARATION-TRY-NEW-CROSS-SLOT-RELATION-REFUSED, BRANCH-DECLARATION-TRY-NEW-INNER-SELECTIONS-REFUSED, BRANCH-DECLARATION-TRY-NEW-NON-IRREVERSIBLE-REFUSED, BRANCH-DECLARATION-TRY-NEW-NON-RESUMABLE-FINALITY-REFUSED, BRANCH-DECLARATION-TRY-NEW-POST-EFFECT-REFUSAL-FORBIDDEN
 /// Contract: OperatorEscalationMemberDeclaration::try_new refuses empty accepted forms, cross-slot relations, inner family selections, non-irreversible flags, Compensable/Terminal finality modes, and post-effect refusal flags in declared precedence order.
 /// Arrange: table of 7 single-violation OperatorEscalationMemberDeclarationParams instances built from single-field overrides.
 /// Act: invoke OperatorEscalationMemberDeclaration::try_new on each row.
@@ -392,3 +394,127 @@ fn member_declaration_try_new_refuses_every_non_resumable_or_non_leaf_invariant_
         assert_eq!(outcome, Err(expected_err), "case {case_name}");
     }
 } // member_declaration_try_new_refuses_every_non_resumable_or_non_leaf_invariant_violation
+
+/// Covers: XA-04@v2, RO-05, BRANCH-CANONICAL-DECLARATION-IPC, BRANCH-DECLARATION-NEW
+/// Contract: OperatorEscalationIdentifier::Ipc.canonical_declaration() seals all 6 alert forms under Resumable KeyDeduplicated leaf invariants matching try_new(canonical_declaration_params()), and OperatorEscalationMemberDeclaration::new seals all 63 non-empty subsets of OperatorEscalationAlertFormDescriptor::ALL (both disjoint and overlapping primary and additional sets) across crash-repetition and post-admission failure flags identically to try_new.
+/// Arrange: OperatorEscalationIdentifier::Ipc, default built OperatorEscalationTypedDeclarationParams, overlapping primary-and-additional typed parameters, and all 63 non-empty bitmask subsets of OperatorEscalationAlertFormDescriptor::ALL paired with both EscalationCrashRepetition variants and both can_fail_after_plan_admission values.
+/// Act: invoke OperatorEscalationIdentifier::Ipc.canonical_declaration() and OperatorEscalationMemberDeclaration::new across every subset and parameter combination.
+/// Assert: canonical_declaration() equals try_new(canonical_declaration_params()) and exposes all Resumable leaf invariants, default builder output seals to canonical_declaration(), overlapping primary-and-additional sets deduplicate cleanly, and all 63 non-empty subsets match try_new identically.
+#[test]
+fn canonical_declaration_and_infallible_member_declaration_new_seal_all_sixty_three_subsets() {
+    // Arrange
+    let expected_canonical = OperatorEscalationMemberDeclaration::try_new(
+        OperatorEscalationIdentifier::Ipc.canonical_declaration_params(),
+    )
+    .expect("canonical_declaration_params construct valid Resumable declaration");
+    let default_typed_params = build_operator_escalation_typed_declaration_params(
+        OperatorEscalationTypedDeclarationParamsOverrides::default(),
+    );
+    let overlapping_typed_params = build_operator_escalation_typed_declaration_params(
+        OperatorEscalationTypedDeclarationParamsOverrides {
+            primary_accepted_alert_form: Some(
+                OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
+            ),
+            additional_accepted_alert_forms: Some(BTreeSet::from([
+                OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
+                OperatorEscalationAlertFormDescriptor::ChainPqProtocolCompensationAlert,
+            ])),
+            crash_repetition: Some(EscalationCrashRepetition::MayRepeatAfterCrash),
+            can_fail_after_plan_admission: Some(false),
+            ..OperatorEscalationTypedDeclarationParamsOverrides::default()
+        },
+    );
+
+    // Act
+    let canonical = OperatorEscalationIdentifier::Ipc.canonical_declaration();
+    let from_default_builder = OperatorEscalationMemberDeclaration::new(default_typed_params);
+    let from_overlapping = OperatorEscalationMemberDeclaration::new(overlapping_typed_params);
+
+    // Assert
+    assert_eq!(canonical, expected_canonical);
+    assert_eq!(from_default_builder, canonical);
+    assert_eq!(canonical.identifier(), OperatorEscalationIdentifier::Ipc);
+    assert_eq!(
+        canonical.accepted_incident_alert_forms(),
+        &BTreeSet::from(OperatorEscalationAlertFormDescriptor::ALL)
+    );
+    assert!(!canonical.requires_cross_slot_relation());
+    assert!(!canonical.has_inner_family_selections());
+    assert!(canonical.performs_irreversible_side_effect());
+    assert_eq!(
+        canonical.finality_mode(),
+        OperatorEscalationFinalityMode::Resumable
+    );
+    assert_eq!(
+        canonical.crash_repetition(),
+        EscalationCrashRepetition::KeyDeduplicated
+    );
+    assert!(canonical.can_fail_after_plan_admission());
+    assert!(!canonical.refusal_can_follow_own_effect());
+
+    assert_eq!(
+        from_overlapping.accepted_incident_alert_forms(),
+        &BTreeSet::from([
+            OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
+            OperatorEscalationAlertFormDescriptor::ChainPqProtocolCompensationAlert,
+        ])
+    );
+    assert_eq!(
+        from_overlapping.crash_repetition(),
+        EscalationCrashRepetition::MayRepeatAfterCrash
+    );
+    assert!(!from_overlapping.can_fail_after_plan_admission());
+    assert!(!from_overlapping.requires_cross_slot_relation());
+    assert!(!from_overlapping.has_inner_family_selections());
+    assert!(from_overlapping.performs_irreversible_side_effect());
+    assert_eq!(
+        from_overlapping.finality_mode(),
+        OperatorEscalationFinalityMode::Resumable
+    );
+    assert!(!from_overlapping.refusal_can_follow_own_effect());
+
+    for mask in 1_u8..64_u8 {
+        let subset: Vec<OperatorEscalationAlertFormDescriptor> =
+            OperatorEscalationAlertFormDescriptor::ALL
+                .into_iter()
+                .enumerate()
+                .filter_map(|(idx, form)| (((mask >> idx) & 1_u8) == 1_u8).then_some(form))
+                .collect();
+        let primary = subset[0];
+        let additional: BTreeSet<OperatorEscalationAlertFormDescriptor> =
+            subset[1..].iter().copied().collect();
+        let expected_set: BTreeSet<OperatorEscalationAlertFormDescriptor> =
+            subset.into_iter().collect();
+
+        for crash_repetition in EscalationCrashRepetition::ALL {
+            for can_fail in [false, true] {
+                let typed_decl = OperatorEscalationMemberDeclaration::new(
+                    build_operator_escalation_typed_declaration_params(
+                        OperatorEscalationTypedDeclarationParamsOverrides {
+                            identifier: Some(OperatorEscalationIdentifier::Ipc),
+                            primary_accepted_alert_form: Some(primary),
+                            additional_accepted_alert_forms: Some(additional.clone()),
+                            crash_repetition: Some(crash_repetition),
+                            can_fail_after_plan_admission: Some(can_fail),
+                        },
+                    ),
+                );
+                let boundary_decl = build_operator_escalation_member_declaration(
+                    OperatorEscalationMemberDeclarationParamsOverrides {
+                        identifier: Some(OperatorEscalationIdentifier::Ipc),
+                        accepted_incident_alert_forms: Some(expected_set.clone()),
+                        crash_repetition: Some(crash_repetition),
+                        can_fail_after_plan_admission: Some(can_fail),
+                        ..OperatorEscalationMemberDeclarationParamsOverrides::default()
+                    },
+                );
+                assert_eq!(typed_decl, boundary_decl, "subset mask {mask:#08b}");
+                assert_eq!(
+                    typed_decl.accepted_incident_alert_forms(),
+                    &expected_set,
+                    "subset mask {mask:#08b}"
+                );
+            }
+        }
+    }
+} // canonical_declaration_and_infallible_member_declaration_new_seal_all_sixty_three_subsets

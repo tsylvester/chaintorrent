@@ -146,7 +146,7 @@ pub type OperatorEscalationEncodingVersionAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-CLOSED-ENUM-NAME-SPELLING, BRANCH-CLOSED-ENUM-WIRE-CODE, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-ADMITTED, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-ADMITTED
+/// // Covers: XA-04@v2, RO-05, BRANCH-CLOSED-ENUM-NAME-SPELLING, BRANCH-CLOSED-ENUM-WIRE-CODE, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-ADMITTED, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-ADMITTED
 /// // Contract: OperatorEscalationIdentifier::Ipc maps to canonical spelling "operator_escalation_ipc" and wire code 1_u8 and round-trips through boundary admissions.
 /// // Arrange: OperatorEscalationIdentifier::Ipc.
 /// // Act: inspect name() and wire_code() and admit both back via try_from_name and try_from_wire_code.
@@ -223,7 +223,7 @@ pub type EscalationCrashRepetitionAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-ADMITTED, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-REFUSED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-ADMITTED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-REFUSED
+/// // Covers: XA-04@v2, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-ADMITTED, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-REFUSED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-ADMITTED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-REFUSED
 /// // Contract: admits_idempotency_scope isolates forward/finalizer scopes under UnresolvableLease and compensation/run scopes under CompensationFailure.
 /// // Arrange: UnresolvableLease and CompensationFailure paired with StageExecution and SagaCompensation.
 /// // Act: evaluate admits_idempotency_scope across all four pairs.
@@ -264,7 +264,7 @@ pub type OperatorEscalationIncidentKindAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-PROFILE-HOST-ONLY-NO-CHAIN-ANCHORS, BRANCH-PROFILE-BASE-EVM-CHAIN-ANCHORS, BRANCH-PROFILE-CHAIN-PQ-CHAIN-ANCHORS
+/// // Covers: XA-04@v2, RO-05, BRANCH-PROFILE-HOST-ONLY-NO-CHAIN-ANCHORS, BRANCH-PROFILE-BASE-EVM-CHAIN-ANCHORS, BRANCH-PROFILE-CHAIN-PQ-CHAIN-ANCHORS
 /// // Contract: EscalationProtocolProfile projects HostOnly to None and BaseEvm/ChainPq to their exact CAIP-2 namespace, principal form, and entitlement form.
 /// // Arrange: HostOnly, BaseEvm, and ChainPq.
 /// // Act: query expected_caip2_namespace, expected_principal_form, and expected_entitlement_form.

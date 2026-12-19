@@ -30,7 +30,7 @@ use super::{
     build_protocol_unresolvable_lease_alert_view, build_raw_operator_escalation_alert_product,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-ALERT-TRY-NEW-VALID, BRANCH-ALERT-INSPECT-FORM-DESCRIPTOR, BRANCH-ALERT-DECODE-RECEIPT-VALID
+/// Covers: XA-04@v2, RO-05, BRANCH-ALERT-TRY-NEW-VALID, BRANCH-ALERT-INSPECT-FORM-DESCRIPTOR, BRANCH-ALERT-DECODE-RECEIPT-VALID
 /// Contract: OperatorEscalationAlertProduct::try_new encodes all 6 closed alert forms (including secret-backed SingleUseFormDescriptor, CAIP-19 payment assets, and all 3 replay witness variants) within 1..=8192 bytes, exposes form_descriptor(), and round-trips the exact OperatorEscalationAlertView through decode_receipt.
 /// Arrange: valid alert constructor parameters across all 6 OperatorEscalationAlertFormDescriptor::ALL variants plus EscrowClaimVoucher and AnchorKeyRotation witnesses and Caip19ContractAsset payment asset.
 /// Act: encode via try_new, inspect form_descriptor(), and decode via decode_receipt.
@@ -159,7 +159,7 @@ fn alert_try_new_and_decode_receipt_round_trip_all_six_forms_and_witness_variant
     );
 } // alert_try_new_and_decode_receipt_round_trip_all_six_forms_and_witness_variants
 
-/// Covers: XA-04, RO-05, BRANCH-ALERT-DECODE-RECEIPT-FORM-MISMATCH, BRANCH-ALERT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED
+/// Covers: XA-04@v2, RO-05, BRANCH-ALERT-DECODE-RECEIPT-FORM-MISMATCH, BRANCH-ALERT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED
 /// Contract: OperatorEscalationAlertProduct::decode_receipt refuses accepted_form mismatches before inspecting bytes and refuses empty, oversized, unsupported-version, embedded-form-mismatch, truncated, trailing-byte, invalid-option/secret/single-use/public-material/merkle-role/replay-witness/UTF-8, and domain-violating canonical frames.
 /// Arrange: valid EvmProtocolCompensationAlert product encoding plus targeted single-byte and length corruptions exercising every canonical framing tag, UTF-8 slice, trailing byte, and upstream constructor refusal.
 /// Act: invoke decode_receipt on the form-mismatch wrapper and every corrupted alert wrapper.

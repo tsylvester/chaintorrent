@@ -44,7 +44,7 @@ pub use super::interface_products::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-ALERT-FORM-INCIDENT-KIND, BRANCH-ALERT-FORM-PROTOCOL-PROFILE, BRANCH-ALERT-FORM-RESOLVE
+/// // Covers: XA-04@v2, RO-05, BRANCH-ALERT-FORM-INCIDENT-KIND, BRANCH-ALERT-FORM-PROTOCOL-PROFILE, BRANCH-ALERT-FORM-RESOLVE
 /// // Contract: OperatorEscalationAlertFormDescriptor::resolve selects the unique alert form for each (incident_kind, protocol_profile) pair without reading runtime payload values.
 /// // Arrange: CompensationFailure paired with ChainPq.
 /// // Act: resolve the alert form and project its incident_kind and protocol_profile.
@@ -103,7 +103,7 @@ pub struct EscalationOutputFieldInheritance {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-RECEIPT-FORM-FROM-ALERT-FORM, BRANCH-RECEIPT-FORM-INCIDENT-KIND-AND-PROFILE, BRANCH-RECEIPT-FORM-INHERITED-BINDINGS
+/// // Covers: XA-04@v2, RO-05, BRANCH-RECEIPT-FORM-FROM-ALERT-FORM, BRANCH-RECEIPT-FORM-INCIDENT-KIND-AND-PROFILE, BRANCH-RECEIPT-FORM-INHERITED-BINDINGS
 /// // Contract: OperatorEscalationReceiptFormDescriptor::from_alert_form maps each alert form 1-to-1 to its receipt form and exposes sorted non-repeating IncidentAlert inheritance bindings.
 /// // Arrange: OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease.
 /// // Act: map to receipt form via from_alert_form and inspect incident_kind, protocol_profile, and inherited_field_bindings.
@@ -200,6 +200,67 @@ pub struct OperatorEscalationMemberDeclarationParams {
     pub refusal_can_follow_own_effect: bool,
 }
 
+/// Infallible typed constructor input parameters for [`OperatorEscalationMemberDeclaration::new`], guaranteeing a non-empty accepted alert-form set by construction (`XA-04@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-04@v2, RO-05, BRANCH-CANONICAL-DECLARATION-IPC, BRANCH-DECLARATION-NEW, BRANCH-CLOSED-SET-ORDER@v2
+/// // Contract: OperatorEscalationTypedDeclarationParams seals a non-empty accepted alert-form set infallibly via OperatorEscalationMemberDeclaration::new, agrees with OperatorEscalationIdentifier::Ipc.canonical_declaration(), and orders lexicographically under Ord.
+/// // Arrange: singleton HostProcessUnresolvableLease typed declaration parameters and canonical Ipc declaration.
+/// // Act: construct restricted declaration via OperatorEscalationMemberDeclaration::new and canonical declaration via OperatorEscalationIdentifier::Ipc.canonical_declaration().
+/// // Assert: restricted declaration accepts only HostProcessUnresolvableLease under Resumable finality, canonical declaration accepts all six alert forms, and restricted < canonical under Ord.
+/// use std::collections::BTreeSet;
+/// use operator_escalation_port::declaration::{
+///     EscalationCrashRepetition, OperatorEscalationAlertFormDescriptor,
+///     OperatorEscalationFinalityMode, OperatorEscalationIdentifier,
+///     OperatorEscalationMemberDeclaration, OperatorEscalationTypedDeclarationParams,
+/// };
+///
+/// // Arrange
+/// let restricted_params = OperatorEscalationTypedDeclarationParams {
+///     identifier: OperatorEscalationIdentifier::Ipc,
+///     primary_accepted_alert_form:
+///         OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
+///     additional_accepted_alert_forms: BTreeSet::new(),
+///     crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
+///     can_fail_after_plan_admission: true,
+/// };
+///
+/// // Act
+/// let restricted = OperatorEscalationMemberDeclaration::new(restricted_params.clone());
+/// let canonical = OperatorEscalationIdentifier::Ipc.canonical_declaration();
+///
+/// // Assert
+/// assert_eq!(restricted.finality_mode(), OperatorEscalationFinalityMode::Resumable);
+/// assert!(restricted.performs_irreversible_side_effect());
+/// assert!(!restricted.refusal_can_follow_own_effect());
+/// assert_eq!(restricted.accepted_incident_alert_forms().len(), 1);
+/// assert_eq!(
+///     canonical.accepted_incident_alert_forms(),
+///     &BTreeSet::from(OperatorEscalationAlertFormDescriptor::ALL)
+/// );
+/// assert!(restricted < canonical);
+/// assert!(
+///     OperatorEscalationAlertFormDescriptor::ALL
+///         .windows(2)
+///         .all(|pair| pair[0] < pair[1])
+/// );
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct OperatorEscalationTypedDeclarationParams {
+    /// Closed member identifier (`OperatorEscalationIdentifier::Ipc`).
+    pub identifier: OperatorEscalationIdentifier,
+    /// Guaranteed primary accepted [`OperatorEscalationInputSlot::IncidentAlert`] form descriptor.
+    pub primary_accepted_alert_form: OperatorEscalationAlertFormDescriptor,
+    /// Optional additional accepted [`OperatorEscalationInputSlot::IncidentAlert`] form descriptors.
+    pub additional_accepted_alert_forms: BTreeSet<OperatorEscalationAlertFormDescriptor>,
+    /// Crash-repetition deduplication guarantee on the driven escalation channel.
+    pub crash_repetition: EscalationCrashRepetition,
+    /// Whether runtime failure or value refusal can occur after plan admission.
+    pub can_fail_after_plan_admission: bool,
+}
+
 /// Two-arm outcome returned by [`OperatorEscalationMemberDeclaration::try_new`].
 pub type OperatorEscalationMemberDeclarationReturn =
     Result<OperatorEscalationMemberDeclaration, OperatorEscalationDeclarationError>;
@@ -209,7 +270,7 @@ pub type OperatorEscalationMemberDeclarationReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-CANONICAL-DECLARATION-PARAMS-IPC, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-INSPECT-PROPERTIES, BRANCH-DECLARATION-ACCEPTS-ALERT-FORM-TRUE, BRANCH-DECLARATION-ADMITS-PLAN-PARAMS-TRUE, BRANCH-PLAN-PARAMS-EXPECTED-ALERT-FORM, BRANCH-PLAN-PARAMS-EXPECTED-RECEIPT-FORM
+/// // Covers: XA-04@v2, RO-05, BRANCH-CANONICAL-DECLARATION-PARAMS-IPC, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-DECLARATION-INSPECT-PROPERTIES, BRANCH-DECLARATION-ACCEPTS-ALERT-FORM-TRUE, BRANCH-DECLARATION-ADMITS-PLAN-PARAMS-TRUE, BRANCH-PLAN-PARAMS-EXPECTED-ALERT-FORM, BRANCH-PLAN-PARAMS-EXPECTED-RECEIPT-FORM
 /// // Contract: canonical_declaration_params for Ipc builds a valid Resumable declaration accepting all six alert forms with refusal_can_follow_own_effect == false.
 /// // Arrange: OperatorEscalationIdentifier::Ipc canonical declaration parameters and BaseEvm UnresolvableLease plan parameters.
 /// // Act: construct OperatorEscalationMemberDeclaration::try_new and query properties and plan admission.

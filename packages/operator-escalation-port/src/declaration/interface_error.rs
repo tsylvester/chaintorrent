@@ -86,7 +86,7 @@ pub(super) type InternalCompensationStepsReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-UPSTREAM, BRANCH-ERROR-SOURCE-NONE
+/// // Covers: XA-04@v2, RO-05, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-UPSTREAM, BRANCH-ERROR-SOURCE-NONE
 /// // Contract: OperatorEscalationDeclarationError formats secret-free diagnostics and surfaces upstream callee errors via std::error::Error::source while returning None on local refusals.
 /// // Arrange: upstream SecretWrapper(EmptyDigestKey) and local UnknownIdentifierName carrying an untrusted boundary string.
 /// // Act: format both via Display and inspect Error::source.

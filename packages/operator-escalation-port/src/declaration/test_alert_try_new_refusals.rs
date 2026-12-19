@@ -38,7 +38,7 @@ use super::{
     build_protocol_unresolvable_lease_alert_view, checked_alert_frame_append,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-ALERT-TRY-NEW-CUSTODY-MEMORY-ONLY-OR-BOUNDS-REFUSED, BRANCH-ALERT-TRY-NEW-PROTOCOL-ANCHOR-MISMATCH, BRANCH-ALERT-TRY-NEW-COMPENSATION-TRAIL-INVALID, BRANCH-ALERT-TRY-NEW-ENCODING-OVERFLOW-OR-CEILING
+/// Covers: XA-04@v2, RO-05, BRANCH-ALERT-TRY-NEW-CUSTODY-MEMORY-ONLY-OR-BOUNDS-REFUSED, BRANCH-ALERT-TRY-NEW-PROTOCOL-ANCHOR-MISMATCH, BRANCH-ALERT-TRY-NEW-COMPENSATION-TRAIL-INVALID, BRANCH-ALERT-TRY-NEW-ENCODING-OVERFLOW-OR-CEILING
 /// Contract: OperatorEscalationAlertProduct::try_new refuses MemoryOnly or out-of-bounds secret/single-use descriptors, mismatched protocol chain/principal/entitlement/rotation-witness/malformed-wrapper anchors, empty/oversized/non-compensation/cross-correlation trails, and overflowing or >8192B canonical frame dimensions.
 /// Arrange: single-violation alert constructor parameter fixtures for custody, protocol anchor, compensation trail, and checked frame length bounds.
 /// Act: invoke OperatorEscalationAlertProduct::try_new and checked_alert_frame_append across each refusal case.

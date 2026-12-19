@@ -97,7 +97,7 @@ pub type OperatorEscalationAlertProductDecodeReceiptReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, BRANCH-PRODUCT-KEYED-DIGEST-VALID
+/// // Covers: XA-04@v2, BRANCH-PRODUCT-KEYED-DIGEST-VALID
 /// // Contract: OperatorEscalationAlertProduct::keyed_digest and OperatorEscalationReceiptProduct::keyed_digest produce distinct domain-separated 64-byte KMAC256 digests.
 /// // Arrange: valid SecretWrapper, ProductKeyedDigestParams, and production-constructed host alert and acknowledgement receipt products.
 /// // Act: compute keyed_digest on both products with identical context and key.
@@ -207,7 +207,7 @@ pub type OperatorEscalationKeyedDigestReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-ALERT-TRY-NEW-VALID, BRANCH-ALERT-INSPECT-FORM-DESCRIPTOR, BRANCH-ALERT-DECODE-RECEIPT-VALID, BRANCH-ALERT-VIEW-FORM-AND-DIAGNOSTIC
+/// // Covers: XA-04@v2, RO-05, BRANCH-ALERT-TRY-NEW-VALID, BRANCH-ALERT-INSPECT-FORM-DESCRIPTOR, BRANCH-ALERT-DECODE-RECEIPT-VALID, BRANCH-ALERT-VIEW-FORM-AND-DIAGNOSTIC
 /// // Contract: OperatorEscalationAlertProduct::try_new validates and frames a secret-free host unresolvable-lease alert and round-trips its exact view through decode_receipt.
 /// // Arrange: valid StageIdempotencyKey, FencingToken, InputFingerprint, and HostUnresolvableLeaseAlertView.
 /// // Act: encode OperatorEscalationAlertProduct::try_new, inspect form_descriptor(), and decode via decode_receipt.
@@ -343,7 +343,7 @@ pub type OperatorEscalationReceiptProductDecodeReceiptReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-RECEIPT-TRY-NEW-VALID, BRANCH-RECEIPT-INSPECT-FORM-DESCRIPTOR, BRANCH-RECEIPT-DECODE-RECEIPT-VALID
+/// // Covers: XA-04@v2, RO-05, BRANCH-RECEIPT-TRY-NEW-VALID, BRANCH-RECEIPT-INSPECT-FORM-DESCRIPTOR, BRANCH-RECEIPT-DECODE-RECEIPT-VALID
 /// // Contract: OperatorEscalationReceiptProduct::try_new frames a 193-byte V1 acknowledgement receipt and round-trips OperatorEscalationReceiptView through decode_receipt.
 /// // Arrange: valid StageIdempotencyKey, FencingToken, InputFingerprint, and OperatorEscalationReceiptView.
 /// // Act: encode OperatorEscalationReceiptProduct::try_new, inspect form_descriptor(), and decode via decode_receipt.

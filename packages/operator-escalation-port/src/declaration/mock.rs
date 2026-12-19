@@ -47,7 +47,7 @@ use super::interface_forms_and_products::{
     EscalationDiagnosticContext, EscalationOutputFieldInheritance, EscalationReplayWitness,
     OperatorEscalationAlertFormDescriptor, OperatorEscalationMemberDeclaration,
     OperatorEscalationMemberDeclarationParams, OperatorEscalationPlanParams,
-    ProtocolEscalationAnchor,
+    OperatorEscalationTypedDeclarationParams, ProtocolEscalationAnchor,
 };
 
 pub(super) const DEFAULT_CORRELATION_ID_BYTE: u8 = 0x11;
@@ -175,6 +175,50 @@ pub fn build_operator_escalation_member_declaration(
         build_operator_escalation_member_declaration_params(overrides),
     )
     .expect("built OperatorEscalationMemberDeclarationParams satisfy Resumable member invariants")
+}
+
+/// Optional field overrides for [`build_operator_escalation_typed_declaration_params`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct OperatorEscalationTypedDeclarationParamsOverrides {
+    /// Optional replacement [`OperatorEscalationIdentifier`] (`Ipc` by default).
+    pub identifier: Option<OperatorEscalationIdentifier>,
+    /// Optional replacement guaranteed primary accepted [`OperatorEscalationAlertFormDescriptor`] (`HostProcessUnresolvableLease` by default).
+    pub primary_accepted_alert_form: Option<OperatorEscalationAlertFormDescriptor>,
+    /// Optional replacement additional accepted [`OperatorEscalationAlertFormDescriptor`] set (all remaining `ALL` forms by default).
+    pub additional_accepted_alert_forms: Option<BTreeSet<OperatorEscalationAlertFormDescriptor>>,
+    /// Optional replacement [`EscalationCrashRepetition`] (`KeyDeduplicated` by default).
+    pub crash_repetition: Option<EscalationCrashRepetition>,
+    /// Optional replacement `can_fail_after_plan_admission` flag (`true` by default).
+    pub can_fail_after_plan_admission: Option<bool>,
+}
+
+/// Builds valid [`OperatorEscalationTypedDeclarationParams`] defaulting to canonical `Ipc` `Resumable` parameters accepting all six alert forms.
+#[must_use]
+pub fn build_operator_escalation_typed_declaration_params(
+    overrides: OperatorEscalationTypedDeclarationParamsOverrides,
+) -> OperatorEscalationTypedDeclarationParams {
+    let primary_accepted_alert_form = overrides
+        .primary_accepted_alert_form
+        .unwrap_or(OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease);
+    let additional_accepted_alert_forms =
+        overrides
+            .additional_accepted_alert_forms
+            .unwrap_or_else(|| {
+                let mut rest = BTreeSet::from(OperatorEscalationAlertFormDescriptor::ALL);
+                rest.remove(&primary_accepted_alert_form);
+                rest
+            });
+    OperatorEscalationTypedDeclarationParams {
+        identifier: overrides
+            .identifier
+            .unwrap_or(OperatorEscalationIdentifier::Ipc),
+        primary_accepted_alert_form,
+        additional_accepted_alert_forms,
+        crash_repetition: overrides
+            .crash_repetition
+            .unwrap_or(EscalationCrashRepetition::KeyDeduplicated),
+        can_fail_after_plan_admission: overrides.can_fail_after_plan_admission.unwrap_or(true),
+    }
 }
 
 /// Optional field overrides for [`build_content_commitment_anchor`].

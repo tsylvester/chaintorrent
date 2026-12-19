@@ -15,6 +15,7 @@ use super::interface_forms_and_products::{
     OperatorEscalationMemberDeclarationParams, OperatorEscalationMemberDeclarationReturn,
     OperatorEscalationPlanParams, OperatorEscalationReceiptFormDescriptor,
     OperatorEscalationReceiptFormDescriptorAdmissionReturn,
+    OperatorEscalationTypedDeclarationParams,
 };
 
 const RECEIPT_INHERITED_FIELD_BINDINGS: [EscalationOutputFieldInheritance; 2] = [
@@ -373,9 +374,48 @@ impl OperatorEscalationIdentifier {
             },
         }
     }
+
+    /// Returns the canonical `Resumable` [`OperatorEscalationMemberDeclaration`] for this member identifier infallibly via [`OperatorEscalationMemberDeclaration::new`].
+    #[must_use]
+    pub fn canonical_declaration(self) -> OperatorEscalationMemberDeclaration {
+        match self {
+            Self::Ipc => {
+                let mut additional_accepted_alert_forms =
+                    BTreeSet::from(OperatorEscalationAlertFormDescriptor::ALL);
+                additional_accepted_alert_forms
+                    .remove(&OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease);
+                OperatorEscalationMemberDeclaration::new(OperatorEscalationTypedDeclarationParams {
+                    identifier: Self::Ipc,
+                    primary_accepted_alert_form:
+                        OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
+                    additional_accepted_alert_forms,
+                    crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
+                    can_fail_after_plan_admission: true,
+                })
+            }
+        }
+    }
 }
 
 impl OperatorEscalationMemberDeclaration {
+    /// Seals a non-empty accepted alert-form set from [`OperatorEscalationTypedDeclarationParams`] together with single-inhabitant `Resumable` leaf-port invariants infallibly.
+    #[must_use]
+    pub fn new(params: OperatorEscalationTypedDeclarationParams) -> Self {
+        let mut accepted_incident_alert_forms = params.additional_accepted_alert_forms;
+        accepted_incident_alert_forms.insert(params.primary_accepted_alert_form);
+        Self {
+            identifier: params.identifier,
+            accepted_incident_alert_forms,
+            requires_cross_slot_relation: false,
+            has_inner_family_selections: false,
+            performs_irreversible_side_effect: true,
+            finality_mode: OperatorEscalationFinalityMode::Resumable,
+            crash_repetition: params.crash_repetition,
+            can_fail_after_plan_admission: params.can_fail_after_plan_admission,
+            refusal_can_follow_own_effect: false,
+        }
+    }
+
     /// Validates non-empty accepted forms, leaf single-slot invariants, irreversible side-effect requirement, `Resumable` finality, and `refusal_can_follow_own_effect == false`.
     pub fn try_new(
         params: OperatorEscalationMemberDeclarationParams,
