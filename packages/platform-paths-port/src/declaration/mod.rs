@@ -1,0 +1,3 @@
+//! Closed `PlatformPathsIdentifier` member identifier (`linux`, `macos`, `windows`), form descriptors for all six `ST-02` repointable store-root directories, and static member declaration over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].
+//!
+//! Plan-only node folder declaring `platform-paths-port/declaration` cross-references to [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].

@@ -1,0 +1,3 @@
+//! Dynamically dispatchable `Send`-future `IPlatformPathsPort` discovering holder-scoped operating-system defaults across all six `ST-02` store roots over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].
+//!
+//! Plan-only node folder declaring `platform-paths-port/port` cross-references to [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].

@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking storage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-storage-port-substitute\packages\storage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.40s
+    Checking platform-paths-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-platform-paths-port\packages\platform-paths-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.54s
