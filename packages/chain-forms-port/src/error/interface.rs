@@ -34,7 +34,7 @@ pub type ChainFormsErrorDomainAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, BRANCH-DISPOSITION-PRE-EFFECT-RECOVERY-ADMITTED, BRANCH-DISPOSITION-POST-CUSTODY-RECOVERY-FORBIDDEN, BRANCH-PRE-EFFECT-DISPOSITION-INTO-DISPOSITION
+/// // Covers: CR-09@v2, BRANCH-DISPOSITION-PRE-EFFECT-RECOVERY-ADMITTED, BRANCH-DISPOSITION-POST-CUSTODY-RECOVERY-FORBIDDEN, BRANCH-PRE-EFFECT-DISPOSITION-INTO-DISPOSITION
 /// // Contract: ValueRefusal and PreEffectFailure admit single-use recovery and round-trip through ChainFormsPreEffectDisposition, while post-custody dispositions forbid recovery.
 /// // Arrange: all four closed ChainFormsDisposition variants.
 /// // Act: evaluate admits_single_use_recovery() and as_pre_effect() on each variant, and project ValueRefusal back via into_disposition().
@@ -244,7 +244,7 @@ pub enum ChainFormsRefusalDetail {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-SINGLE-USE-INPUT-BOUNDARY-WRAPPER-METADATA, BRANCH-SINGLE-USE-INPUT-METADATA-ONLY-DEBUG-AND-DISPLAY
+/// // Covers: CR-09@v2, LC-13@v2, BRANCH-SINGLE-USE-INPUT-BOUNDARY-WRAPPER-METADATA, BRANCH-SINGLE-USE-INPUT-METADATA-ONLY-DEBUG-AND-DISPLAY
 /// // Contract: ChainFormsSingleUseInput::BoundaryWrapper projects wrapper, secret, and custody-class descriptors without consumption and omits private payload bytes from Debug and Display.
 /// // Arrange: construct an AssetScoped WrappingKey SingleUseWrapper carrying ASCII secret bytes "RAW_SECRET_MARKER!" and wrap it in ChainFormsSingleUseInput::BoundaryWrapper.
 /// // Act: inspect non-consuming descriptor projections and format Debug and Display text.
@@ -374,16 +374,28 @@ pub struct ChainFormsErrorParts {
     pub unconsumed_inputs: Vec<ChainFormsSingleUseInput>,
 }
 
+/// Private heap-allocated error payload boxed inside [`ChainFormsError`] so `ChainFormsError` stays pointer-sized (`< 128` bytes).
+pub(super) struct ChainFormsErrorInner {
+    /// Concrete-independent failure disposition.
+    pub(super) disposition: ChainFormsDisposition,
+    /// Stage, member, and operation attribution.
+    pub(super) context: ChainFormsErrorContext,
+    /// Uniquely owned opaque member source or closed family refusal detail.
+    pub(super) cause: ChainFormsErrorCause,
+    /// Unconsumed move-only single-use inputs preserved across pre-effect refusals.
+    pub(super) unconsumed_inputs: Vec<ChainFormsSingleUseInput>,
+}
+
 /// Uniquely owned thread-safe `chain-forms-port` family error (`Send + Sync + 'static`, omitting `Clone` and `Copy`, zero `Arc` or `Rc`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, LC-13, BRANCH-CAUSE-FROM-MEMBER-ERROR, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MATCH, BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-BY-MOVE
-/// // Contract: ChainFormsError::new preserves a concrete member error for reference downcasting and returns unconsumed move-only single-use inputs by value on PreEffectRecovered refusals.
+/// // Covers: CR-09@v2, LC-13@v2, BRANCH-CAUSE-FROM-MEMBER-ERROR, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED@v2, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MATCH@v2, BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-BY-MOVE@v2
+/// // Contract: ChainFormsError::new boxes its representation to stay pointer-sized (< 128 bytes), preserves a concrete member error for reference downcasting, and returns unconsumed move-only single-use inputs by value on PreEffectRecovered refusals.
 /// // Arrange: a concrete leaf member error and an unconsumed PublicUnscoped SignedIntent SingleUseWrapper inside ChainFormsSingleUseInput::BoundaryWrapper.
 /// // Act: construct ChainFormsError under PreEffectRecovered, downcast the concrete member source by reference, and extract unconsumed inputs by move.
-/// // Assert: disposition equals ValueRefusal, downcast_member_source recovers the exact concrete error, and into_unconsumed_single_use_inputs returns the single BoundaryWrapper input intact.
+/// // Assert: ChainFormsError is pointer-sized (< 128 bytes), disposition equals ValueRefusal, downcast_member_source recovers the exact concrete error, and into_unconsumed_single_use_inputs returns the single BoundaryWrapper input intact.
 /// use boundary_wrappers::single_use_wrapper::{
 ///     PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
 ///     SingleUseWrapperConstructorParams,
@@ -431,6 +443,8 @@ pub struct ChainFormsErrorParts {
 /// let extracted = error.into_unconsumed_single_use_inputs();
 ///
 /// // Assert
+/// assert_eq!(std::mem::size_of::<ChainFormsError>(), std::mem::size_of::<usize>());
+/// assert!(std::mem::size_of::<ChainFormsError>() < 128);
 /// assert_eq!(disposition, ChainFormsDisposition::ValueRefusal);
 /// assert_eq!(recovered_source, Some(member_error));
 /// assert_eq!(extracted.len(), 1);
@@ -438,12 +452,9 @@ pub struct ChainFormsErrorParts {
 /// assert_eq!(extracted[0].single_use_form_descriptor(), Some(form_descriptor));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-#[derive(Debug)]
 pub struct ChainFormsError {
-    pub(super) disposition: ChainFormsDisposition,
-    pub(super) context: ChainFormsErrorContext,
-    pub(super) cause: ChainFormsErrorCause,
-    pub(super) unconsumed_inputs: Vec<ChainFormsSingleUseInput>,
+    /// Uniquely owned heap-allocated error payload.
+    pub(super) inner: Box<ChainFormsErrorInner>,
 }
 
 /// Concrete-independent leaf member error provided behind `test-support` for opaque-source downcasting and outer-equality tests.

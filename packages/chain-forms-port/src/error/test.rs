@@ -1,4 +1,4 @@
-//! Unit tests for closed error-domain, disposition, input-slot, and single-use-input-kind identifiers, stage context projections, refusal-detail recovery eligibility, secret-free identifier/refusal/member diagnostics, and canonical closed-set `Ord` ordering (`CR-09`, `LC-13`).
+//! Unit tests for closed error-domain, disposition, input-slot, and single-use-input-kind identifiers, stage context projections, refusal-detail recovery eligibility, secret-free identifier/refusal/member diagnostics, and canonical closed-set `Ord` ordering (`CR-09@v2`, `LC-13@v2`).
 
 use std::collections::BTreeSet;
 use std::error::Error;
@@ -32,7 +32,7 @@ fn is_slice_strictly_ascending<T: Ord>(slice: &[T]) -> bool {
     slice.windows(2).all(|pair| pair[0] < pair[1])
 }
 
-/// Covers: CR-09, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE
+/// Covers: CR-09@v2, BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE
 /// Contract: every closed error-domain, disposition, pre-effect disposition, input-slot, and single-use-input-kind identifier maps to its distinct canonical lowercase snake-case spelling, nonzero wire code 1..=N, and Display output equal to name().
 /// Arrange: ALL slices of ChainFormsErrorDomain, ChainFormsDisposition, ChainFormsPreEffectDisposition, ChainFormsInputSlot, and ChainFormsSingleUseInputKind.
 /// Act: project name(), wire_code(), and to_string() over every variant of all five closed identifier sets.
@@ -128,7 +128,7 @@ fn closed_error_identifiers_project_canonical_spellings_wire_codes_and_display()
     }
 } // closed_error_identifiers_project_canonical_spellings_wire_codes_and_display
 
-/// Covers: CR-09, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// Covers: CR-09@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> admit every declared spelling and nonzero wire code across all five closed identifier enums.
 /// Arrange: ALL slices of ChainFormsErrorDomain, ChainFormsDisposition, ChainFormsPreEffectDisposition, ChainFormsInputSlot, and ChainFormsSingleUseInputKind.
 /// Act: admit each variant's name() and wire_code() through try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
@@ -210,7 +210,7 @@ fn closed_error_identifiers_admit_every_declared_name_and_wire_code() {
     }
 } // closed_error_identifiers_admit_every_declared_name_and_wire_code
 
-/// Covers: CR-09, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-INVALID-WIRE-CODE
+/// Covers: CR-09@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-INVALID-WIRE-CODE
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> fail closed with UnrecognizedIdentifierName or InvalidWireCode tagged with the target ChainFormsErrorDomain when handed empty, uppercase, whitespace-padded, unknown, 0_u8, or out-of-range inputs.
 /// Arrange: invalid boundary text cases and reserved 0_u8 / out-of-range wire codes across all five closed identifier enums.
 /// Act: evaluate try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> on each invalid boundary input.
@@ -333,7 +333,7 @@ fn closed_error_identifiers_refuse_unrecognized_names_and_invalid_wire_codes() {
     );
 } // closed_error_identifiers_refuse_unrecognized_names_and_invalid_wire_codes
 
-/// Covers: CR-09, BRANCH-DISPOSITION-PRE-EFFECT-RECOVERY-ADMITTED, BRANCH-DISPOSITION-POST-CUSTODY-RECOVERY-FORBIDDEN, BRANCH-PRE-EFFECT-DISPOSITION-INTO-DISPOSITION
+/// Covers: CR-09@v2, BRANCH-DISPOSITION-PRE-EFFECT-RECOVERY-ADMITTED, BRANCH-DISPOSITION-POST-CUSTODY-RECOVERY-FORBIDDEN, BRANCH-PRE-EFFECT-DISPOSITION-INTO-DISPOSITION
 /// Contract: ValueRefusal and PreEffectFailure admit single-use recovery and project to ChainFormsPreEffectDisposition, SettledPostEffectFailure and AmbiguousInFlightFailure forbid single-use recovery, and into_disposition embeds both pre-effect variants back into ChainFormsDisposition.
 /// Arrange: all four ChainFormsDisposition variants and both ChainFormsPreEffectDisposition variants.
 /// Act: evaluate admits_single_use_recovery(), as_pre_effect(), and into_disposition().
@@ -367,7 +367,7 @@ fn dispositions_partition_pre_effect_single_use_recovery_eligibility() {
     );
 } // dispositions_partition_pre_effect_single_use_recovery_eligibility
 
-/// Covers: CR-09, BRANCH-CONTEXT-OPTIONAL-PROJECTIONS
+/// Covers: CR-09@v2, BRANCH-CONTEXT-OPTIONAL-PROJECTIONS
 /// Contract: ChainFormsMemberContext::identifier projects Unbound to None and Selected(id) to Some(id), and ChainFormsStageKeyContext::stage_key projects Absent to None and Bound(key) to Some(&key).
 /// Arrange: Unbound, Selected(Evm), Selected(Pq), Absent, and Bound(stage_key) built via build_stage_idempotency_key.
 /// Act: call identifier() on each member context and stage_key() on each stage-key context.
@@ -397,7 +397,7 @@ fn member_and_stage_key_contexts_project_optional_attribution() {
     assert_eq!(bound_key, Some(&key));
 } // member_and_stage_key_contexts_project_optional_attribution
 
-/// Covers: CR-09, BRANCH-REFUSAL-DETAIL-SINGLE-USE-RECOVERY-ADMITTED, BRANCH-REFUSAL-DETAIL-SINGLE-USE-RECOVERY-FORBIDDEN
+/// Covers: CR-09@v2, BRANCH-REFUSAL-DETAIL-SINGLE-USE-RECOVERY-ADMITTED, BRANCH-REFUSAL-DETAIL-SINGLE-USE-RECOVERY-FORBIDDEN
 /// Contract: ChainFormsRefusalDetail::admits_single_use_recovery returns true for ReceiptFormRefusal, UnselectedIdentifier, LiveLeaseConflict, and KeyPayloadMismatch, and false for ReplayedFailure and AlreadyClaimedSingleUseOutput.
 /// Arrange: all six ChainFormsRefusalDetail variants including a data-only SettlementOutcomeEnvelope from build_settlement_outcome_envelope.
 /// Act: evaluate admits_single_use_recovery() on every variant.
@@ -428,7 +428,7 @@ fn refusal_details_classify_single_use_recovery_eligibility() {
     assert_eq!(results, [true, true, true, true, false, false]);
 } // refusal_details_classify_single_use_recovery_eligibility
 
-/// Covers: CR-09, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY, BRANCH-ERROR-TRAIT-SOURCE-NONE
+/// Covers: CR-09@v2, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY, BRANCH-ERROR-TRAIT-SOURCE-NONE
 /// Contract: ChainFormsErrorIdentifierError, ChainFormsRefusalDetail, and SampleChainFormsMemberError render secret-free Debug and Display metadata from closed identifier spellings and outcome-envelope scalar metadata, and return None from Error::source.
 /// Arrange: both ChainFormsErrorIdentifierError variants, all six ChainFormsRefusalDetail variants with explicit fencing token sequence 7 and settled_at_unix_millis 1_700_000_009_000, and a SampleChainFormsMemberError built with code 4_222.
 /// Act: format Debug and Display text and query Error::source() on the error types.
@@ -507,7 +507,7 @@ fn identifier_refusal_and_sample_member_errors_render_secret_free_diagnostics_wi
     assert!(sample_member.source().is_none());
 } // identifier_refusal_and_sample_member_errors_render_secret_free_diagnostics_with_no_error_source
 
-/// Covers: CR-09, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-09@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed identifier enum in error is strictly ascending under derived Ord and wire_code with BTreeSet reproducing ALL, and parameterized context descriptors order canonically by variant then field.
 /// Arrange: ALL slices of the five closed identifier enums plus ordered sequences of ChainFormsMemberContext, ChainFormsStageKeyContext, and ChainFormsErrorContext.
 /// Act: check strict ascending Ord and wire_code order, collect reversed ALL slices into BTreeSet, and compare parameterized context sequences.

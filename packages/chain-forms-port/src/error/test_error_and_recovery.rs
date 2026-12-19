@@ -1,4 +1,4 @@
-//! Unit tests for [`super::ChainFormsError`] construction, context/cause inspection, opaque-source downcasting, by-move single-use recovery, secret-free diagnostics, and outer `test-support` equality (`CR-09`, `LC-13`).
+//! Unit tests for [`super::ChainFormsError`] construction, context/cause inspection, opaque-source downcasting, by-move single-use recovery, secret-free diagnostics, and outer `test-support` equality (`CR-09@v2`, `LC-13@v2`).
 
 use std::error::Error;
 
@@ -34,11 +34,11 @@ use super::{
     build_chain_forms_error_parts, build_sample_chain_forms_member_error,
 };
 
-/// Covers: CR-09, BRANCH-ERROR-NEW-WITHOUT-INPUT-RECOVERY, BRANCH-ERROR-INSPECT-CONTEXT-AND-INPUTS, BRANCH-ERROR-CAUSE-INSPECT-REFUSAL-DETAIL, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MISMATCH-OR-REFUSAL, BRANCH-ERROR-TRAIT-SOURCE-NONE
-/// Contract: ChainFormsError::new over WithoutInputRecovery stores disposition, context, refusal detail, and empty unconsumed_inputs, returning Some(detail) from refusal_detail() and None from member_source(), downcast_member_source(), and Error::source().
+/// Covers: CR-09@v2, BRANCH-ERROR-NEW-WITHOUT-INPUT-RECOVERY@v2, BRANCH-ERROR-INSPECT-CONTEXT-AND-INPUTS@v2, BRANCH-ERROR-CAUSE-INSPECT-REFUSAL-DETAIL@v2, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MISMATCH-OR-REFUSAL@v2, BRANCH-ERROR-TRAIT-SOURCE-NONE
+/// Contract: ChainFormsError::new over WithoutInputRecovery boxes disposition, context, refusal detail, and empty unconsumed_inputs inside a pointer-sized (< 128 bytes) ChainFormsError, returning Some(detail) from refusal_detail() and None from member_source(), downcast_member_source(), and Error::source().
 /// Arrange: a bound StageIdempotencyKey, Selected(Pq) EncodeStatementTranscript context, and ReplayedFailure refusal detail under SettledPostEffectFailure.
-/// Act: construct ChainFormsError via build_chain_forms_error and inspect all non-consuming accessors, downcast_member_source, and Error::source.
-/// Assert: whole error equals expected outer error, disposition/context/refusal_detail match, unconsumed_single_use_inputs is empty, and member_source / downcast_member_source / Error::source are None.
+/// Act: construct ChainFormsError via ChainFormsError::new and inspect size_of::<ChainFormsError>(), all non-consuming accessors, downcast_member_source, and Error::source.
+/// Assert: size_of::<ChainFormsError>() equals size_of::<usize>() and is < 128 bytes, whole error equals expected outer error, disposition/context/refusal_detail match, unconsumed_single_use_inputs is empty, and member_source / downcast_member_source / Error::source are None.
 #[test]
 fn chain_forms_error_new_without_input_recovery_exposes_context_refusal_detail_and_none_source() {
     // Arrange
@@ -71,8 +71,11 @@ fn chain_forms_error_new_without_input_recovery_exposes_context_refusal_detail_a
             }),
         },
     ));
+    let error_size = std::mem::size_of::<ChainFormsError>();
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size < 128);
     assert_eq!(error, expected_error);
     assert_eq!(
         error.disposition(),
@@ -101,14 +104,17 @@ fn chain_forms_error_new_without_input_recovery_exposes_context_refusal_detail_a
     assert!(error.source().is_none());
 } // chain_forms_error_new_without_input_recovery_exposes_context_refusal_detail_and_none_source
 
-/// Covers: CR-09, LC-13, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED, BRANCH-ERROR-INSPECT-CONTEXT-AND-INPUTS, BRANCH-ERROR-CAUSE-INSPECT-MEMBER-SOURCE, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MATCH, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MISMATCH-OR-REFUSAL, BRANCH-ERROR-TRAIT-SOURCE-MEMBER
-/// Contract: ChainFormsError::new over PreEffectRecovered projects the pre-effect disposition, retains unconsumed move-only inputs in place, surfaces the concrete member error via member_source(), downcast_member_source::<E>(), and Error::source(), and returns None when downcasting to an unrelated error type.
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-ERROR-NEW-PRE-EFFECT-RECOVERED@v2, BRANCH-ERROR-INSPECT-CONTEXT-AND-INPUTS@v2, BRANCH-ERROR-CAUSE-INSPECT-MEMBER-SOURCE@v2, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MATCH@v2, BRANCH-ERROR-DOWNCAST-MEMBER-SOURCE-MISMATCH-OR-REFUSAL@v2, BRANCH-ERROR-TRAIT-SOURCE-MEMBER
+/// Contract: ChainFormsError::new over PreEffectRecovered boxes the projected pre-effect disposition, context, opaque cause, and unconsumed move-only inputs inside a pointer-sized (< 128 bytes) Send + Sync + 'static ChainFormsError, surfaces the concrete member error via member_source(), downcast_member_source::<E>(), and Error::source(), and returns None when downcasting to an unrelated error type.
 /// Arrange: SampleChainFormsMemberError (code 4_777), an unconsumed EvmEip712 SignedIntent input, and AssembleSignedIntent context.
-/// Act: construct ChainFormsError under PreEffectRecovered (PreEffectFailure) and inspect outer equality, member_source, downcast_member_source for matching and non-matching types, Error::source, and unconsumed_single_use_inputs.
-/// Assert: whole error equals expected outer error, matching downcast and Error::source recover SampleChainFormsMemberError intact, mismatched downcast returns None, refusal_detail is None, and unconsumed_single_use_inputs borrows the SignedIntent input.
+/// Act: construct ChainFormsError under PreEffectRecovered (PreEffectFailure) and inspect size_of_val, outer equality, member_source, downcast_member_source for matching and non-matching types, Error::source, and unconsumed_single_use_inputs.
+/// Assert: ChainFormsError satisfies Send + Sync + 'static with size_of_val equal to size_of::<usize>() (< 128 bytes), whole error equals expected outer error, matching downcast and Error::source recover SampleChainFormsMemberError intact, mismatched downcast returns None, refusal_detail is None, and unconsumed_single_use_inputs borrows the SignedIntent input.
 #[test]
 fn chain_forms_error_new_pre_effect_recovered_preserves_opaque_member_source_and_downcasting() {
+    fn assert_send_sync_static<T: Send + Sync + 'static>() {}
+
     // Arrange
+    assert_send_sync_static::<ChainFormsError>();
     let member_err = build_sample_chain_forms_member_error(SampleChainFormsMemberErrorOverrides {
         code: Some(4_777),
         detail: Some("signer commitment verification refused"),
@@ -149,8 +155,11 @@ fn chain_forms_error_new_pre_effect_recovered_preserves_opaque_member_source_and
     let std_source_downcast = error
         .source()
         .and_then(|source| source.downcast_ref::<SampleChainFormsMemberError>());
+    let error_size = std::mem::size_of_val(&error);
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size < 128);
     assert_eq!(error, expected_error);
     assert_eq!(error.disposition(), ChainFormsDisposition::PreEffectFailure);
     assert!(error.member_source().is_some());
@@ -165,7 +174,7 @@ fn chain_forms_error_new_pre_effect_recovered_preserves_opaque_member_source_and
     );
 } // chain_forms_error_new_pre_effect_recovered_preserves_opaque_member_source_and_downcasting
 
-/// Covers: CR-09, LC-13, BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-BY-MOVE, BRANCH-ERROR-INTO-PARTS-BY-MOVE
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-ERROR-EXTRACT-UNCONSUMED-INPUTS-BY-MOVE@v2, BRANCH-ERROR-INTO-PARTS-BY-MOVE@v2
 /// Contract: into_unconsumed_single_use_inputs moves every unconsumed single-use wrapper/product out intact, and into_parts decomposes ChainFormsError by move into ChainFormsErrorParts preserving disposition, context, opaque cause, and unconsumed inputs.
 /// Arrange: two PreEffectRecovered ChainFormsError values carrying BoundaryWrapper, EvmEip712 SignedIntent (with call_payload [0x91, 0x92, 0x93, 0x94]), and ClaimVoucher alongside SampleChainFormsMemberError.
 /// Act: extract Vec<ChainFormsSingleUseInput> from the first error via into_unconsumed_single_use_inputs(), decode the recovered SignedIntent receipt, and decompose the second error via into_parts().
@@ -281,7 +290,7 @@ fn chain_forms_error_extracts_unconsumed_single_use_inputs_and_parts_by_move() {
     assert_eq!(recovered_from_parts, Some(&member_err));
 } // chain_forms_error_extracts_unconsumed_single_use_inputs_and_parts_by_move
 
-/// Covers: CR-09, LC-13, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-ERROR-SECRET-FREE-DEBUG-AND-DISPLAY
 /// Contract: Debug and Display on ChainFormsError format disposition, member, operation, stage-key state, cause, and form-descriptor-only single-use summaries without reading or emitting private secret bytes.
 /// Arrange: one PreEffectRecovered ChainFormsError with a bound StageIdempotencyKey, SampleChainFormsMemberError, and secret-backed BoundaryWrapper carrying "TOP_SECRET_KEY_BYTES", plus one Unbound WithoutInputRecovery ChainFormsError.
 /// Act: format both ChainFormsError instances via Debug and Display.
@@ -357,7 +366,7 @@ fn chain_forms_error_debug_and_display_render_secret_free_context_and_descriptor
     assert!(unbound_display.contains("pq"));
 } // chain_forms_error_debug_and_display_render_secret_free_context_and_descriptors
 
-/// Covers: CR-09, LC-13, BRANCH-ERROR-TEST-OUTER-EQ-MATCH, BRANCH-ERROR-TEST-OUTER-EQ-MISMATCH
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-ERROR-TEST-OUTER-EQ-MATCH, BRANCH-ERROR-TEST-OUTER-EQ-MISMATCH
 /// Contract: under test-support, PartialEq across ChainFormsErrorCause, ChainFormsPreEffectCause, ChainFormsFailureClassification, ChainFormsErrorParams, ChainFormsErrorParts, and ChainFormsError matches equal outer metadata and constant-time-equal unconsumed inputs regardless of opaque MemberSource payload, and rejects every disposition, context, cause-arm, or single-use input mismatch.
 /// Arrange: matching MemberSource pairs holding distinct concrete error types, matching RefusalDetail pairs, and counterfactuals differing in disposition, context, cause arm, refusal variant, unconsumed_inputs length, and wrapper content.
 /// Act: compare pairs with == and != across all six outer-equality types.

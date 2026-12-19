@@ -249,6 +249,7 @@ use protocol_products::intent_and_voucher_forms::{
 
 use crate::declaration::{ChainFormsIdentifier, ChainFormsOperationKind};
 
+use self::interface::ChainFormsErrorInner;
 #[cfg(any(test, feature = "test-support"))]
 pub use self::interface::SampleChainFormsMemberError;
 pub use self::interface::{
@@ -408,20 +409,24 @@ impl ChainFormsError {
     pub fn new(params: ChainFormsErrorParams) -> Self {
         match params.classification {
             ChainFormsFailureClassification::WithoutInputRecovery { disposition, cause } => Self {
-                disposition,
-                context: params.context,
-                cause,
-                unconsumed_inputs: Vec::new(),
+                inner: Box::new(ChainFormsErrorInner {
+                    disposition,
+                    context: params.context,
+                    cause,
+                    unconsumed_inputs: Vec::new(),
+                }),
             },
             ChainFormsFailureClassification::PreEffectRecovered {
                 disposition,
                 cause,
                 unconsumed_inputs,
             } => Self {
-                disposition: disposition.into_disposition(),
-                context: params.context,
-                cause: cause.into_error_cause(),
-                unconsumed_inputs,
+                inner: Box::new(ChainFormsErrorInner {
+                    disposition: disposition.into_disposition(),
+                    context: params.context,
+                    cause: cause.into_error_cause(),
+                    unconsumed_inputs,
+                }),
             },
         }
     }
@@ -429,37 +434,37 @@ impl ChainFormsError {
     /// Returns the concrete-independent [`ChainFormsDisposition`] classifying this failure.
     #[must_use]
     pub const fn disposition(&self) -> ChainFormsDisposition {
-        self.disposition
+        self.inner.disposition
     }
 
     /// Returns the complete [`ChainFormsErrorContext`] attributing member, operation, and stage key.
     #[must_use]
     pub const fn context(&self) -> ChainFormsErrorContext {
-        self.context
+        self.inner.context
     }
 
     /// Returns the [`ChainFormsMemberContext`] attributing member selection (`Unbound` or `Selected`).
     #[must_use]
     pub const fn member(&self) -> ChainFormsMemberContext {
-        self.context.member
+        self.inner.context.member
     }
 
     /// Returns the [`ChainFormsOperationKind`] during which this failure occurred.
     #[must_use]
     pub const fn operation(&self) -> ChainFormsOperationKind {
-        self.context.operation
+        self.inner.context.operation
     }
 
     /// Returns the [`ChainFormsStageKeyContext`] (`Absent` or `Bound`) attached to this failure.
     #[must_use]
     pub const fn stage_key(&self) -> ChainFormsStageKeyContext {
-        self.context.stage_key
+        self.inner.context.stage_key
     }
 
     /// Borrows the [`ChainFormsRefusalDetail`] when this failure originated in a family-level refusal, or `None` when backed by a member error source.
     #[must_use]
     pub const fn refusal_detail(&self) -> Option<&ChainFormsRefusalDetail> {
-        match &self.cause {
+        match &self.inner.cause {
             ChainFormsErrorCause::MemberSource(_) => None,
             ChainFormsErrorCause::RefusalDetail(detail) => Some(detail),
         }
@@ -468,7 +473,7 @@ impl ChainFormsError {
     /// Borrows the opaque concrete member error when present, or `None` when backed by a [`ChainFormsRefusalDetail`].
     #[must_use]
     pub fn member_source(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
-        match &self.cause {
+        match &self.inner.cause {
             ChainFormsErrorCause::MemberSource(source) => Some(&**source),
             ChainFormsErrorCause::RefusalDetail(_) => None,
         }
@@ -477,7 +482,7 @@ impl ChainFormsError {
     /// Recovers the concrete member error `&E` by shared reference when `self` carries a [`ChainFormsErrorCause::MemberSource`] of runtime type `E`.
     #[must_use]
     pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
-        match &self.cause {
+        match &self.inner.cause {
             ChainFormsErrorCause::MemberSource(source) => {
                 <dyn Error + 'static>::downcast_ref::<E>(&**source)
             }
@@ -488,23 +493,25 @@ impl ChainFormsError {
     /// Borrows the slice of unconsumed move-only single-use inputs preserved across pre-effect refusals without consuming them.
     #[must_use]
     pub fn unconsumed_single_use_inputs(&self) -> &[ChainFormsSingleUseInput] {
-        &self.unconsumed_inputs
+        &self.inner.unconsumed_inputs
     }
 
     /// Consumes `self` by value and returns all unconsumed move-only single-use inputs intact.
     #[must_use]
     pub fn into_unconsumed_single_use_inputs(self) -> Vec<ChainFormsSingleUseInput> {
-        self.unconsumed_inputs
+        let inner = *self.inner;
+        inner.unconsumed_inputs
     }
 
     /// Decomposes `self` by value into [`ChainFormsErrorParts`] preserving disposition, context, cause, and unconsumed single-use inputs together.
     #[must_use]
     pub fn into_parts(self) -> ChainFormsErrorParts {
+        let inner = *self.inner;
         ChainFormsErrorParts {
-            disposition: self.disposition,
-            context: self.context,
-            cause: self.cause,
-            unconsumed_inputs: self.unconsumed_inputs,
+            disposition: inner.disposition,
+            context: inner.context,
+            cause: inner.cause,
+            unconsumed_inputs: inner.unconsumed_inputs,
         }
     }
 }

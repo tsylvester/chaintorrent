@@ -100,29 +100,40 @@ impl Display for ChainFormsRefusalDetail {
     }
 }
 
+impl Debug for ChainFormsError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChainFormsError")
+            .field("disposition", &self.inner.disposition)
+            .field("context", &self.inner.context)
+            .field("cause", &self.inner.cause)
+            .field("unconsumed_inputs", &self.inner.unconsumed_inputs)
+            .finish()
+    }
+}
+
 impl Display for ChainFormsError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let member_label = match self.context.member {
+        let member_label = match self.inner.context.member {
             ChainFormsMemberContext::Unbound => "unbound",
             ChainFormsMemberContext::Selected(identifier) => identifier.name(),
         };
-        let stage_key_label = match &self.context.stage_key {
+        let stage_key_label = match &self.inner.context.stage_key {
             ChainFormsStageKeyContext::Absent => "absent",
             ChainFormsStageKeyContext::Bound(_) => "bound",
         };
         write!(
             f,
             "chain-forms error (disposition={}, member={member_label}, operation={}, stage_key={stage_key_label}): ",
-            self.disposition.name(),
-            self.context.operation.name()
+            self.inner.disposition.name(),
+            self.inner.context.operation.name()
         )?;
-        match &self.cause {
+        match &self.inner.cause {
             ChainFormsErrorCause::MemberSource(source) => write!(f, "{source}")?,
             ChainFormsErrorCause::RefusalDetail(detail) => write!(f, "{detail}")?,
         }
-        if !self.unconsumed_inputs.is_empty() {
+        if !self.inner.unconsumed_inputs.is_empty() {
             f.write_str(" [unconsumed_inputs: ")?;
-            for (index, input) in self.unconsumed_inputs.iter().enumerate() {
+            for (index, input) in self.inner.unconsumed_inputs.iter().enumerate() {
                 if index > 0 {
                     f.write_str(", ")?;
                 }
@@ -136,7 +147,7 @@ impl Display for ChainFormsError {
 
 impl Error for ChainFormsError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match &self.cause {
+        match &self.inner.cause {
             ChainFormsErrorCause::MemberSource(source) => Some(&**source),
             ChainFormsErrorCause::RefusalDetail(_) => None,
         }
@@ -328,10 +339,10 @@ impl Eq for ChainFormsErrorParts {}
 #[cfg(any(test, feature = "test-support"))]
 impl PartialEq for ChainFormsError {
     fn eq(&self, other: &Self) -> bool {
-        self.disposition == other.disposition
-            && self.context == other.context
-            && self.cause == other.cause
-            && self.unconsumed_inputs == other.unconsumed_inputs
+        self.inner.disposition == other.inner.disposition
+            && self.inner.context == other.inner.context
+            && self.inner.cause == other.inner.cause
+            && self.inner.unconsumed_inputs == other.inner.unconsumed_inputs
     }
 }
 

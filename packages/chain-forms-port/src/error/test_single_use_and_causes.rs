@@ -1,4 +1,4 @@
-//! Unit tests for [`super::ChainFormsSingleUseInput`] descriptor projections, form-descriptor-only `Debug`/`Display`, constant-time equality, and [`super::ChainFormsErrorCause`] / [`super::ChainFormsPreEffectCause`] constructors (`CR-09`, `LC-13`).
+//! Unit tests for [`super::ChainFormsSingleUseInput`] descriptor projections, form-descriptor-only `Debug`/`Display`, constant-time equality, and [`super::ChainFormsErrorCause`] / [`super::ChainFormsPreEffectCause`] constructors (`CR-09@v2`, `LC-13@v2`).
 
 use boundary_wrappers::secret_wrapper::{
     SecretCustodyClass, SecretFormDescriptor, SecretWrapperConstructorParamsOverrides,
@@ -25,7 +25,7 @@ use super::{
     SampleChainFormsMemberErrorOverrides, build_sample_chain_forms_member_error,
 };
 
-/// Covers: CR-09, LC-13, BRANCH-SINGLE-USE-INPUT-BOUNDARY-WRAPPER-METADATA, BRANCH-SINGLE-USE-INPUT-SIGNED-INTENT-METADATA, BRANCH-SINGLE-USE-INPUT-CLAIM-VOUCHER-METADATA
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-SINGLE-USE-INPUT-BOUNDARY-WRAPPER-METADATA, BRANCH-SINGLE-USE-INPUT-SIGNED-INTENT-METADATA, BRANCH-SINGLE-USE-INPUT-CLAIM-VOUCHER-METADATA
 /// Contract: ChainFormsSingleUseInput projects exact kind and form descriptors across secret-backed and public-backed BoundaryWrapper, SignedIntent, and ClaimVoucher variants without consuming any input.
 /// Arrange: one MemoryOnly DecryptedCredential BoundaryWrapper, one PublicUnscoped DeploymentId BoundaryWrapper, one EvmEip712 SignedIntent, and one PqPureMlDsa87 ClaimVoucher.
 /// Act: evaluate kind, single_use_form_descriptor, secret_form_descriptor, secret_custody_class, signed_intent_form_descriptor, and claim_voucher_form_descriptor on all four inputs.
@@ -128,7 +128,7 @@ fn single_use_input_projects_boundary_wrapper_signed_intent_and_claim_voucher_de
     );
 } // single_use_input_projects_boundary_wrapper_signed_intent_and_claim_voucher_descriptors
 
-/// Covers: CR-09, LC-13, BRANCH-SINGLE-USE-INPUT-METADATA-ONLY-DEBUG-AND-DISPLAY
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-SINGLE-USE-INPUT-METADATA-ONLY-DEBUG-AND-DISPLAY
 /// Contract: Debug and Display on ChainFormsSingleUseInput emit closed kind spellings and form-descriptor-only summaries while never exposing private secret or single-use payload bytes.
 /// Arrange: BoundaryWrapper carrying ASCII secret "SECRET_PAYLOAD_999", SignedIntent carrying call_payload "INTENT_PAYLOAD_777", and BaseDualSigned ClaimVoucher.
 /// Act: format all three ChainFormsSingleUseInput variants through Debug and Display.
@@ -190,7 +190,7 @@ fn single_use_input_debug_and_display_emit_only_form_descriptors_without_payload
     assert!(voucher_display.contains("claim_voucher_base_dual_signed"));
 } // single_use_input_debug_and_display_emit_only_form_descriptors_without_payload_bytes
 
-/// Covers: CR-09, LC-13, BRANCH-SINGLE-USE-INPUT-TEST-CT-EQ-MATCH, BRANCH-SINGLE-USE-INPUT-TEST-CT-EQ-MISMATCH
+/// Covers: CR-09@v2, LC-13@v2, BRANCH-SINGLE-USE-INPUT-TEST-CT-EQ-MATCH, BRANCH-SINGLE-USE-INPUT-TEST-CT-EQ-MISMATCH
 /// Contract: ConstantTimeEq and PartialEq on ChainFormsSingleUseInput return 1_u8 / true for identical variants with matching descriptors and payloads, and 0_u8 / false across differing variants, descriptors, or payload bytes.
 /// Arrange: matching twins and payload-mutated / variant-mismatched counterfactuals across BoundaryWrapper, SignedIntent, and ClaimVoucher.
 /// Act: evaluate ct_eq and PartialEq across matching pairs, payload-altered pairs, and cross-variant pairs.
@@ -261,7 +261,7 @@ fn single_use_input_constant_time_equality_matches_identical_wrappers_and_reject
     assert_ne!(voucher_a, intent_a);
 } // single_use_input_constant_time_equality_matches_identical_wrappers_and_rejects_mismatches
 
-/// Covers: CR-09, BRANCH-CAUSE-FROM-MEMBER-ERROR, BRANCH-PRE-EFFECT-CAUSE-INTO-ERROR-CAUSE
+/// Covers: CR-09@v2, BRANCH-CAUSE-FROM-MEMBER-ERROR, BRANCH-PRE-EFFECT-CAUSE-INTO-ERROR-CAUSE
 /// Contract: ChainFormsErrorCause::from_member_error and ChainFormsPreEffectCause::from_member_error box concrete member errors with intact type identity, and ChainFormsPreEffectCause::into_error_cause maps all five pre-effect variants into ChainFormsErrorCause.
 /// Arrange: a SampleChainFormsMemberError built with code 4_555 and all five ChainFormsPreEffectCause variants.
 /// Act: wrap the member error via both from_member_error constructors, convert all five pre-effect causes via into_error_cause(), and downcast the moved boxed member source.
