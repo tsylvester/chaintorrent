@@ -1,6 +1,8 @@
-//! Reusable `test-support` owned-object `Overrides` and `build_*` builders for explicit nonces, signed-intent views/products/receipts/commit-errors, and keyed-digest parameters.
+//! Reusable `test-support` owned-object `Overrides` and `build_*` builders for `CAIP-2` and narrowed `CAIP-2` chain IDs, explicit nonces, signed-intent views/products/receipts/commit-errors, and keyed-digest parameters.
 
 #![allow(clippy::expect_used)]
+
+use std::num::NonZeroU64;
 
 use boundary_wrappers::single_use_wrapper::{
     SingleUseScope, SingleUseWrapper, SingleUseWrapperError,
@@ -16,10 +18,15 @@ use crate::key_commitment::{
 
 use super::identifiers::signature_byte_bounds_for_scheme;
 use super::interface::{
-    Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, ED25519_SIGNATURE_BYTES,
-    EIP712_HASH_BYTES, IntentActionKind, IntentNonce, IntentNonceConstructorParams,
-    MAX_SECP256K1_SIGNATURE_BYTES, SignedIntentFormDescriptor, VoucherNonce,
-    VoucherNonceConstructorParams,
+    ED25519_SIGNATURE_BYTES, EIP712_HASH_BYTES, IntentActionKind, IntentNonce,
+    IntentNonceConstructorParams, MAX_SECP256K1_SIGNATURE_BYTES, SignedIntentFormDescriptor,
+    VoucherNonce, VoucherNonceConstructorParams,
+};
+use super::interface_caip2::{
+    Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace, ChainPqCaip2ChainId,
+    ChainPqCaip2ChainIdConstructorParams, Eip155Caip2ChainId, Eip155Caip2ChainIdConstructorParams,
+    ValidatedCaip2ChainIdParams, ValidatedChainPqCaip2ChainIdParams,
+    ValidatedEip155Caip2ChainIdParams,
 };
 use super::interface_error::IntentAndVoucherFormsError;
 use super::interface_products::{
@@ -29,6 +36,7 @@ use super::interface_products::{
 };
 
 pub(super) const DEFAULT_CHAIN_ID: u64 = 8_453;
+pub(super) const DEFAULT_CHAIN_PQ_CHAIN_ID: u64 = 512_001;
 pub(super) const DEFAULT_EXPIRES_AT_UNIX_SECONDS: u64 = 1_900_000_600;
 
 /// Optional field overrides for [`build_caip2_chain_id_constructor_params`] and [`build_caip2_chain_id`].
@@ -54,6 +62,112 @@ pub fn build_caip2_chain_id_constructor_params(
 pub fn build_caip2_chain_id(overrides: Caip2ChainIdConstructorParamsOverrides) -> Caip2ChainId {
     Caip2ChainId::try_new(build_caip2_chain_id_constructor_params(overrides))
         .expect("built Caip2ChainIdConstructorParams carry non-zero chain_id")
+}
+
+/// Optional field overrides for [`build_validated_caip2_chain_id_params`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ValidatedCaip2ChainIdParamsOverrides {
+    /// Optional replacement [`Caip2ChainNamespace`].
+    pub namespace: Option<Caip2ChainNamespace>,
+    /// Optional replacement validated [`NonZeroU64`] `chain_id`.
+    pub chain_id: Option<NonZeroU64>,
+}
+
+/// Builds a valid [`ValidatedCaip2ChainIdParams`] defaulting to `(Eip155, 8_453)`.
+pub fn build_validated_caip2_chain_id_params(
+    overrides: ValidatedCaip2ChainIdParamsOverrides,
+) -> ValidatedCaip2ChainIdParams {
+    ValidatedCaip2ChainIdParams {
+        namespace: overrides.namespace.unwrap_or(Caip2ChainNamespace::Eip155),
+        chain_id: overrides.chain_id.unwrap_or_else(|| {
+            NonZeroU64::new(DEFAULT_CHAIN_ID).expect("DEFAULT_CHAIN_ID constant is non-zero")
+        }),
+    }
+}
+
+/// Optional field overrides for [`build_eip155_caip2_chain_id_constructor_params`] and [`build_eip155_caip2_chain_id`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Eip155Caip2ChainIdConstructorParamsOverrides {
+    /// Optional replacement non-zero numeric `Base` EVM `chain_id`.
+    pub chain_id: Option<u64>,
+}
+
+/// Builds a valid [`Eip155Caip2ChainIdConstructorParams`] defaulting to `8_453`.
+pub fn build_eip155_caip2_chain_id_constructor_params(
+    overrides: Eip155Caip2ChainIdConstructorParamsOverrides,
+) -> Eip155Caip2ChainIdConstructorParams {
+    Eip155Caip2ChainIdConstructorParams {
+        chain_id: overrides.chain_id.unwrap_or(DEFAULT_CHAIN_ID),
+    }
+}
+
+/// Builds a valid real [`Eip155Caip2ChainId`] instance via [`Eip155Caip2ChainId::try_new`].
+pub fn build_eip155_caip2_chain_id(
+    overrides: Eip155Caip2ChainIdConstructorParamsOverrides,
+) -> Eip155Caip2ChainId {
+    Eip155Caip2ChainId::try_new(build_eip155_caip2_chain_id_constructor_params(overrides))
+        .expect("built Eip155Caip2ChainIdConstructorParams carry non-zero chain_id")
+}
+
+/// Optional field overrides for [`build_validated_eip155_caip2_chain_id_params`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ValidatedEip155Caip2ChainIdParamsOverrides {
+    /// Optional replacement validated [`NonZeroU64`] `Base` EVM `chain_id`.
+    pub chain_id: Option<NonZeroU64>,
+}
+
+/// Builds a valid [`ValidatedEip155Caip2ChainIdParams`] defaulting to `8_453`.
+pub fn build_validated_eip155_caip2_chain_id_params(
+    overrides: ValidatedEip155Caip2ChainIdParamsOverrides,
+) -> ValidatedEip155Caip2ChainIdParams {
+    ValidatedEip155Caip2ChainIdParams {
+        chain_id: overrides.chain_id.unwrap_or_else(|| {
+            NonZeroU64::new(DEFAULT_CHAIN_ID).expect("DEFAULT_CHAIN_ID constant is non-zero")
+        }),
+    }
+}
+
+/// Optional field overrides for [`build_chain_pq_caip2_chain_id_constructor_params`] and [`build_chain_pq_caip2_chain_id`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ChainPqCaip2ChainIdConstructorParamsOverrides {
+    /// Optional replacement non-zero numeric `Chain_PQ` `chain_id`.
+    pub chain_id: Option<u64>,
+}
+
+/// Builds a valid [`ChainPqCaip2ChainIdConstructorParams`] defaulting to `512_001`.
+pub fn build_chain_pq_caip2_chain_id_constructor_params(
+    overrides: ChainPqCaip2ChainIdConstructorParamsOverrides,
+) -> ChainPqCaip2ChainIdConstructorParams {
+    ChainPqCaip2ChainIdConstructorParams {
+        chain_id: overrides.chain_id.unwrap_or(DEFAULT_CHAIN_PQ_CHAIN_ID),
+    }
+}
+
+/// Builds a valid real [`ChainPqCaip2ChainId`] instance via [`ChainPqCaip2ChainId::try_new`].
+pub fn build_chain_pq_caip2_chain_id(
+    overrides: ChainPqCaip2ChainIdConstructorParamsOverrides,
+) -> ChainPqCaip2ChainId {
+    ChainPqCaip2ChainId::try_new(build_chain_pq_caip2_chain_id_constructor_params(overrides))
+        .expect("built ChainPqCaip2ChainIdConstructorParams carry non-zero chain_id")
+}
+
+/// Optional field overrides for [`build_validated_chain_pq_caip2_chain_id_params`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ValidatedChainPqCaip2ChainIdParamsOverrides {
+    /// Optional replacement validated [`NonZeroU64`] `Chain_PQ` `chain_id`.
+    pub chain_id: Option<NonZeroU64>,
+}
+
+/// Builds a valid [`ValidatedChainPqCaip2ChainIdParams`] defaulting to `512_001`.
+pub fn build_validated_chain_pq_caip2_chain_id_params(
+    overrides: ValidatedChainPqCaip2ChainIdParamsOverrides,
+) -> ValidatedChainPqCaip2ChainIdParams {
+    ValidatedChainPqCaip2ChainIdParams {
+        chain_id: overrides.chain_id.unwrap_or_else(|| {
+            NonZeroU64::new(DEFAULT_CHAIN_PQ_CHAIN_ID)
+                .expect("DEFAULT_CHAIN_PQ_CHAIN_ID constant is non-zero")
+        }),
+    }
 }
 
 /// Optional field overrides for [`build_intent_nonce_constructor_params`] and [`build_intent_nonce`].

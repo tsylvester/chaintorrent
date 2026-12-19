@@ -37,7 +37,7 @@ use super::{
     build_pq_claim_voucher_view, build_voucher_nonce,
 };
 
-/// Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-INVALID-VIEW, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-VALID
+/// Covers: PC-03@v2, X33@v2, XA-01@v3, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-INVALID-VIEW, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-VALID
 /// Contract: ClaimVoucherView::encode_unsigned_voucher_preimage rejects malformed CT-CLAIM-VOUCHER-V1 unsigned fields and produces a schema-tagged EvmAbiCodec preimage binding unsigned fields while remaining invariant under trailing PQ and classical signature/verifier mutations.
 /// Arrange: valid BaseDualSigned and PqPureMlDsa87 views (nonce 1), attestation-mutated twins, nonce-advanced counterfactuals (nonce 2), and malformed unsigned views (claimant == registry, Blake3Bao1k root, expires_at <= issued_at).
 /// Act: invoke encode_unsigned_voucher_preimage on valid, signature-mutated, nonce-advanced, and malformed views.
@@ -166,7 +166,7 @@ fn claim_voucher_encode_unsigned_preimage_validates_fields_and_excludes_attestor
     );
 } // claim_voucher_encode_unsigned_preimage_validates_fields_and_excludes_attestor_signatures
 
-/// Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-CLAIM-VOUCHER-ENCODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-PQ-ATTESTOR-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-CLASSICAL-DUAL-REFUSAL
+/// Covers: PC-03@v2, X33@v2, XA-01@v3, BRANCH-CLAIM-VOUCHER-ENCODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-PQ-ATTESTOR-REFUSAL, BRANCH-CLAIM-VOUCHER-ENCODE-CLASSICAL-DUAL-REFUSAL
 /// Contract: ClaimVoucherProduct::try_new refuses mismatched descriptor/view pairs, invalid CT-CLAIM-VOUCHER-V1 unsigned payload bindings, invalid ML-DSA-87 primary attestor fields, and invalid or duplicate classical dual-signature fields on BaseDualSigned.
 /// Arrange: mismatched ClaimVoucherConstructorParams plus targeted unsigned, PQ attestor, and classical dual-signature refusal cases.
 /// Act: invoke ClaimVoucherProduct::try_new on each defective parameter set.
@@ -340,7 +340,7 @@ fn claim_voucher_try_new_refuses_form_mismatch_unsigned_pq_attestor_and_classica
     );
 } // claim_voucher_try_new_refuses_form_mismatch_unsigned_pq_attestor_and_classical_dual_violations
 
-/// Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-CLAIM-VOUCHER-ENCODE-VALID@v2, BRANCH-CLAIM-VOUCHER-DECODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-DECODE-WRAPPER-REFUSAL, BRANCH-CLAIM-VOUCHER-DECODE-EMPTY-ENCODING, BRANCH-CLAIM-VOUCHER-DECODE-UNSUPPORTED-VERSION, BRANCH-CLAIM-VOUCHER-DECODE-CODEC-REFUSAL@v2, BRANCH-CLAIM-VOUCHER-DECODE-UNKNOWN-WIRE-CODE@v2, BRANCH-CLAIM-VOUCHER-DECODE-INVARIANT-OR-CANONICAL-REFUSAL@v2, BRANCH-CLAIM-VOUCHER-DECODE-VALID@v2
+/// Covers: PC-03@v2, X33@v2, XA-01@v3, BRANCH-CLAIM-VOUCHER-ENCODE-VALID@v2, BRANCH-CLAIM-VOUCHER-DECODE-FORM-MISMATCH, BRANCH-CLAIM-VOUCHER-DECODE-WRAPPER-REFUSAL, BRANCH-CLAIM-VOUCHER-DECODE-EMPTY-ENCODING, BRANCH-CLAIM-VOUCHER-DECODE-UNSUPPORTED-VERSION, BRANCH-CLAIM-VOUCHER-DECODE-CODEC-REFUSAL@v2, BRANCH-CLAIM-VOUCHER-DECODE-UNKNOWN-WIRE-CODE@v2, BRANCH-CLAIM-VOUCHER-DECODE-INVARIANT-OR-CANONICAL-REFUSAL@v2, BRANCH-CLAIM-VOUCHER-DECODE-VALID@v2
 /// Contract: ClaimVoucherProduct::try_new and decode_receipt round-trip valid V1-versioned BaseDualSigned and PqPureMlDsa87 views without consuming self, while decode_receipt refuses form mismatches, SingleUseWrapper descriptor mismatches, empty V1 encodings, unsupported encoding versions, ABI wire truncations, unknown proof-class/scheme wire codes, and domain-invariant violations.
 /// Arrange: built and try_new BaseDualSigned and PqPureMlDsa87 products, wrapper-mismatched SignedIntent custody, empty 1B V1 product, unsupported 9_u8 version product, V1-prefixed truncated 16-byte wire product, unknown proof_class (99_u8), unknown classical_verifier_scheme (99_u16), and all-zero claim_set_root wire product.
 /// Act: invoke decode_receipt across valid and corrupted products (including twice on the BaseDualSigned product to prove non-consuming borrow semantics).

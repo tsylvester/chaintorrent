@@ -1,21 +1,21 @@
-//! Closed domain, encoding-version, `CAIP-2` namespace, intent-action, and claim-proof-class identifiers and per-scheme signature byte bounds (`BS32`, `LC-13@v2`, `PC-03@v2`, `X33@v2`, `XA-01@v2`).
+//! Closed domain, encoding-version, `CAIP-2` namespace, intent-action, and claim-proof-class identifiers and per-scheme signature byte bounds (`BS32@v3`, `LC-13@v2`, `PC-03@v2`, `X33@v2`, `XA-01@v3`).
 
 use canonical_codec::field_frame::ByteLengthBounds;
 
 use crate::key_commitment::{ML_DSA_87_SIGNATURE_BYTES, SignatureSchemeId};
 
 use super::interface::{
-    Caip2ChainNamespace, Caip2ChainNamespaceAdmissionReturn, ClaimProofClassIdentifier,
-    ClaimProofClassIdentifierAdmissionReturn, ED25519_SIGNATURE_BYTES, IntentActionKind,
-    IntentActionKindAdmissionReturn, IntentAndVoucherDomain, IntentAndVoucherDomainAdmissionReturn,
-    IntentAndVoucherEncodingVersion, IntentAndVoucherEncodingVersionAdmissionReturn,
-    InternalAdmissionReturn, MAX_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES,
-    MAX_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES, MAX_ECDSA_P256_SIGNATURE_BYTES,
-    MAX_ECDSA_P384_SIGNATURE_BYTES, MAX_SECP256K1_SIGNATURE_BYTES,
+    ClaimProofClassIdentifier, ClaimProofClassIdentifierAdmissionReturn, ED25519_SIGNATURE_BYTES,
+    IntentActionKind, IntentActionKindAdmissionReturn, IntentAndVoucherDomain,
+    IntentAndVoucherDomainAdmissionReturn, IntentAndVoucherEncodingVersion,
+    IntentAndVoucherEncodingVersionAdmissionReturn, InternalAdmissionReturn,
+    MAX_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES, MAX_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES,
+    MAX_ECDSA_P256_SIGNATURE_BYTES, MAX_ECDSA_P384_SIGNATURE_BYTES, MAX_SECP256K1_SIGNATURE_BYTES,
     MIN_COMPOSITE_MLDSA65_P384_SIGNATURE_BYTES, MIN_COMPOSITE_MLDSA87_P384_SIGNATURE_BYTES,
     MIN_ECDSA_P256_SIGNATURE_BYTES, MIN_ECDSA_P384_SIGNATURE_BYTES, MIN_SECP256K1_SIGNATURE_BYTES,
     ML_DSA_65_SIGNATURE_BYTES,
 };
+use super::interface_caip2::{Caip2ChainNamespace, Caip2ChainNamespaceAdmissionReturn};
 use super::interface_error::IntentAndVoucherFormsError;
 
 pub(super) fn admit_by_name<T: Copy>(

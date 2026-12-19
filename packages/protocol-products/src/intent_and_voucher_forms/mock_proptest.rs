@@ -1,6 +1,8 @@
-//! Multi-sample seeded `proptest` valid-form builders covering every closed [`SignedIntentFormDescriptor`] and [`ClaimVoucherFormDescriptor`] variant, boundary extreme, and interior range.
+//! Multi-sample seeded `proptest` `CAIP-2` chain-ID strategies and valid-form builders covering every closed [`SignedIntentFormDescriptor`] and [`ClaimVoucherFormDescriptor`] variant, boundary extreme, and interior range.
 
 #![allow(clippy::expect_used)]
+
+use std::num::NonZeroU64;
 
 use proptest::prelude::{BoxedStrategy, Just, Strategy};
 use proptest::prop_oneof;
@@ -22,12 +24,66 @@ use super::interface::{
     RawEncodingStrategy, SignedIntentFormDescriptor, VoucherNonce, VoucherNonceConstructorParams,
     VoucherValidityWindowSample, VoucherValidityWindowStrategy,
 };
-use super::interface_error::{ClaimVoucherProductStrategy, SignedIntentProductStrategy};
+use super::interface_caip2::{
+    Caip2ChainId, Caip2ChainNamespace, ChainPqCaip2ChainId, Eip155Caip2ChainId,
+    ValidatedCaip2ChainIdParams, ValidatedChainPqCaip2ChainIdParams,
+    ValidatedEip155Caip2ChainIdParams,
+};
+use super::interface_error::{
+    Caip2ChainIdStrategy, ChainPqCaip2ChainIdStrategy, ClaimVoucherProductStrategy,
+    Eip155Caip2ChainIdStrategy, SignedIntentProductStrategy,
+};
 use super::interface_products::{
     BaseDualSignedClaimVoucherView, ClaimVoucherConstructorParams, ClaimVoucherProduct,
     ClaimVoucherView, EvmSignedIntentView, PqClaimVoucherView, PqSignedIntentView,
     SignedIntentConstructorParams, SignedIntentProduct, SignedIntentView,
 };
+
+fn arb_caip2_nonzero_chain_id() -> BoxedStrategy<NonZeroU64> {
+    prop_oneof![
+        Just(1_u64),
+        Just(2_u64),
+        Just(9_u64),
+        Just(10_u64),
+        Just(u64::MAX),
+        3_u64..u64::MAX,
+    ]
+    .prop_map(|chain_id| NonZeroU64::new(chain_id).expect("generated chain_id >= 1 is non-zero"))
+    .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`Caip2ChainId`] spanning both [`Caip2ChainNamespace::ALL`] variants, multi-digit numeric boundary extremes (`1`, `2`, `9`, `10`, `u64::MAX`), and interior chain IDs via infallible [`Caip2ChainId::from_validated`] (`BS32@v3`, `XA-01@v3`).
+pub fn arb_caip2_chain_id() -> Caip2ChainIdStrategy {
+    (
+        sample::select(Caip2ChainNamespace::ALL.to_vec()),
+        arb_caip2_nonzero_chain_id(),
+    )
+        .prop_map(|(namespace, chain_id)| {
+            Caip2ChainId::from_validated(ValidatedCaip2ChainIdParams {
+                namespace,
+                chain_id,
+            })
+        })
+        .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`Eip155Caip2ChainId`] spanning boundary extremes (`1`, `2`, `9`, `10`, `u64::MAX`) and interior chain IDs via infallible [`Eip155Caip2ChainId::from_validated`] (`BS32@v3`, `XA-01@v3`).
+pub fn arb_eip155_caip2_chain_id() -> Eip155Caip2ChainIdStrategy {
+    arb_caip2_nonzero_chain_id()
+        .prop_map(|chain_id| {
+            Eip155Caip2ChainId::from_validated(ValidatedEip155Caip2ChainIdParams { chain_id })
+        })
+        .boxed()
+}
+
+/// Multi-sample seeded `proptest` strategy for [`ChainPqCaip2ChainId`] spanning boundary extremes (`1`, `2`, `9`, `10`, `u64::MAX`) and interior chain IDs via infallible [`ChainPqCaip2ChainId::from_validated`] (`BS32@v3`, `XA-01@v3`).
+pub fn arb_chain_pq_caip2_chain_id() -> ChainPqCaip2ChainIdStrategy {
+    arb_caip2_nonzero_chain_id()
+        .prop_map(|chain_id| {
+            ChainPqCaip2ChainId::from_validated(ValidatedChainPqCaip2ChainIdParams { chain_id })
+        })
+        .boxed()
+}
 
 fn arb_non_zero_bytes20() -> Bytes20Strategy {
     prop_oneof![

@@ -202,12 +202,12 @@ pub type SignedIntentProductTryNewReturn = Result<SignedIntentProduct, IntentAnd
 pub type SignedIntentProductDecodeReceiptReturn =
     Result<SignedIntentView, IntentAndVoucherFormsError>;
 
-/// Move-only single-use signed-intent boundary product pairing [`SignedIntentFormDescriptor`] with a private `IntentAndVoucherEncodingVersion::V1`-prefixed canonical `EvmAbiCodec` encoding inside [`SingleUseWrapper`] custody (`BS32@v2`, `LC-13@v2`, `X33@v2`).
+/// Move-only single-use signed-intent boundary product pairing [`SignedIntentFormDescriptor`] with a private `IntentAndVoucherEncodingVersion::V1`-prefixed canonical `EvmAbiCodec` encoding inside [`SingleUseWrapper`] custody (`BS32@v3`, `LC-13@v2`, `X33@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: BS32@v2, LC-13@v2, X33@v2, XA-01@v2, BRANCH-SIGNED-INTENT-ENCODE-VALID@v2, BRANCH-SIGNED-INTENT-DECODE-VALID@v2, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-VALID@v2, BRANCH-PRODUCT-COMMIT-ADMITTED@v2
+/// // Covers: BS32@v3, LC-13@v2, X33@v2, XA-01@v3, BRANCH-SIGNED-INTENT-ENCODE-VALID@v2, BRANCH-SIGNED-INTENT-DECODE-VALID@v2, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-VALID@v2, BRANCH-PRODUCT-COMMIT-ADMITTED@v2
 /// // Contract: SignedIntentProduct::try_new encodes an EvmEip712 signed intent into non-cloneable PublicUnscoped SingleUseWrapper custody, decode_receipt borrows without consumption, caip2_chain_id projects eip155:<chain_id>, encode_unsigned_frame binds SIGNED_INTENT_DOMAIN_TAG and CAIP-2 namespace while staying invariant across signature bytes, and commit consumes once.
 /// // Arrange: baseline EvmSignedIntentView (counter 9), a signature-mutated twin, and a nonce-advanced counterfactual (counter 10).
 /// // Act: encode the baseline view into SignedIntentProduct, borrow-decode via decode_receipt, inspect caip2_chain_id, compute encode_unsigned_frame across all three views, and commit under DurableStoreCustody.
@@ -316,12 +316,12 @@ pub type ClaimVoucherProductTryNewReturn = Result<ClaimVoucherProduct, IntentAnd
 pub type ClaimVoucherProductDecodeReceiptReturn =
     Result<ClaimVoucherView, IntentAndVoucherFormsError>;
 
-/// Move-only single-use `CT-CLAIM-VOUCHER-V1` claim-voucher boundary product pairing [`ClaimVoucherFormDescriptor`] with a private `IntentAndVoucherEncodingVersion::V1`-prefixed canonical `EvmAbiCodec` encoding inside [`SingleUseWrapper`] custody (`PC-03@v2`, `X33@v2`).
+/// Move-only single-use `CT-CLAIM-VOUCHER-V1` claim-voucher boundary product pairing [`ClaimVoucherFormDescriptor`] with a private `IntentAndVoucherEncodingVersion::V1`-prefixed canonical `EvmAbiCodec` encoding inside [`SingleUseWrapper`] custody (`PC-03@v2`, `X33@v2`, `XA-01@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-CLAIM-VOUCHER-ENCODE-VALID@v2, BRANCH-CLAIM-VOUCHER-DECODE-VALID@v2, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-VALID
+/// // Covers: PC-03@v2, X33@v2, XA-01@v3, BRANCH-CLAIM-VOUCHER-ENCODE-VALID@v2, BRANCH-CLAIM-VOUCHER-DECODE-VALID@v2, BRANCH-CLAIM-VOUCHER-UNSIGNED-PREIMAGE-VALID
 /// // Contract: ClaimVoucherProduct::try_new encodes a BaseDualSigned CT-CLAIM-VOUCHER-V1 voucher, decode_receipt borrows without consuming, and encode_unsigned_voucher_preimage binds CLAIM_VOUCHER_SCHEMA_TAG and unsigned fields while excluding trailing verifier signatures.
 /// // Arrange: BaseDualSignedClaimVoucherView (nonce 3), a re-signed classical_signature twin, and a nonce-advanced counterfactual (nonce 4).
 /// // Act: encode ClaimVoucherProduct, decode via decode_receipt, and compute encode_unsigned_voucher_preimage across all three views.

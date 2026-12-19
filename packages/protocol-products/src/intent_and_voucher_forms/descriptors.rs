@@ -1,6 +1,7 @@
-//! Validated `CAIP-2` chain-ID parser/formatter (`Caip2ChainId`), explicit replay-keying value objects (`IntentNonce`, `VoucherNonce`), and closed bounded form descriptors (`SignedIntentFormDescriptor`, `ClaimVoucherFormDescriptor`) with `EvmAbiCodec` `FieldFrameSchema` definitions (`BS32`, `LC-13@v2`, `PC-03@v2`, `X33@v2`, `XA-01@v2`).
+//! Validated `CAIP-2` chain-ID parser/formatter (`Caip2ChainId`), namespace-narrowed `CAIP-2` value objects (`Eip155Caip2ChainId`, `ChainPqCaip2ChainId`, `Caip2ChainIdNarrowing`), explicit replay-keying value objects (`IntentNonce`, `VoucherNonce`), and closed bounded form descriptors (`SignedIntentFormDescriptor`, `ClaimVoucherFormDescriptor`) with `EvmAbiCodec` `FieldFrameSchema` definitions (`BS32@v3`, `LC-13@v2`, `PC-03@v2`, `X33@v2`, `XA-01@v3`).
 
 use std::fmt::{Display, Formatter};
+use std::num::NonZeroU64;
 
 use canonical_codec::field_frame::{
     ByteLengthBounds, FieldDescriptor, FieldFrameSchema, FieldFrameSchemaConstructorParams,
@@ -11,7 +12,6 @@ use crate::key_commitment::{ML_DSA_87_SIGNATURE_BYTES, ReplayKeyingModeIdentifie
 
 use super::identifiers::{admit_by_name, admit_by_u8_wire_code};
 use super::interface::{
-    Caip2ChainId, Caip2ChainIdAdmissionReturn, Caip2ChainIdConstructorParams, Caip2ChainNamespace,
     ClaimVoucherFormDescriptor, ClaimVoucherFormDescriptorAdmissionReturn, IntentAndVoucherDomain,
     IntentNonce, IntentNonceConstructorParams, IntentNonceTryNewReturn,
     IntentVoucherFormSchemaReturn, MAX_BASE_DUAL_CLAIM_VOUCHER_ABI_BYTES, MAX_CAIP2_CHAIN_ID_BYTES,
@@ -22,25 +22,41 @@ use super::interface::{
     SignedIntentFormDescriptorAdmissionReturn, VoucherNonce, VoucherNonceConstructorParams,
     VoucherNonceTryNewReturn,
 };
+use super::interface_caip2::{
+    Caip2ChainId, Caip2ChainIdAdmissionReturn, Caip2ChainIdConstructorParams,
+    Caip2ChainIdNarrowing, Caip2ChainNamespace, ChainPqCaip2ChainId,
+    ChainPqCaip2ChainIdAdmissionReturn, ChainPqCaip2ChainIdConstructorParams, Eip155Caip2ChainId,
+    Eip155Caip2ChainIdAdmissionReturn, Eip155Caip2ChainIdConstructorParams,
+    ValidatedCaip2ChainIdParams, ValidatedChainPqCaip2ChainIdParams,
+    ValidatedEip155Caip2ChainIdParams,
+};
 use super::interface_error::IntentAndVoucherFormsError;
 
 impl Caip2ChainId {
-    /// Validates `params.chain_id >= 1` and formats canonical `<namespace>:<chain_id>` ASCII text (`BS32`, `XA-01@v2`).
+    /// Validates `params.chain_id >= 1` via [`NonZeroU64::new`] and delegates to infallible [`Self::from_validated`] (`BS32@v3`, `XA-01@v3`).
     pub fn try_new(params: Caip2ChainIdConstructorParams) -> Caip2ChainIdAdmissionReturn {
-        if params.chain_id == 0 {
-            return Err(IntentAndVoucherFormsError::ZeroChainId);
-        }
+        let nonzero_chain_id =
+            NonZeroU64::new(params.chain_id).ok_or(IntentAndVoucherFormsError::ZeroChainId)?;
+        Ok(Self::from_validated(ValidatedCaip2ChainIdParams {
+            namespace: params.namespace,
+            chain_id: nonzero_chain_id,
+        }))
+    }
+
+    /// Infallibly formats canonical `<namespace>:<chain_id>` ASCII text from pre-validated `(namespace, NonZeroU64)` with zero runtime checks (`BS32@v3`, `XA-01@v3`).
+    #[must_use]
+    pub fn from_validated(params: ValidatedCaip2ChainIdParams) -> Self {
         let reference = params.chain_id.to_string();
         let caip2_text = format!("{}:{reference}", params.namespace.name());
-        Ok(Self {
+        Self {
             namespace: params.namespace,
             chain_id: params.chain_id,
             reference,
             caip2_text,
-        })
+        }
     }
 
-    /// Parses and validates untrusted `CAIP-2` `<namespace>:<reference>` ASCII text within `MIN_CAIP2_CHAIN_ID_BYTES..=MAX_CAIP2_CHAIN_ID_BYTES` (`BS32`, `XA-01@v2`).
+    /// Parses and validates untrusted `CAIP-2` `<namespace>:<reference>` ASCII text within `MIN_CAIP2_CHAIN_ID_BYTES..=MAX_CAIP2_CHAIN_ID_BYTES` (`BS32@v3`, `XA-01@v3`).
     pub fn try_from_caip2_text(caip2_text: &str) -> Caip2ChainIdAdmissionReturn {
         let byte_length = caip2_text.len();
         if !(MIN_CAIP2_CHAIN_ID_BYTES..=MAX_CAIP2_CHAIN_ID_BYTES).contains(&byte_length) {
@@ -91,6 +107,12 @@ impl Caip2ChainId {
     /// Returns the validated non-zero numeric chain identifier (`>= 1`).
     #[must_use]
     pub const fn chain_id(&self) -> u64 {
+        self.chain_id.get()
+    }
+
+    /// Returns the validated [`NonZeroU64`] chain identifier.
+    #[must_use]
+    pub const fn nonzero_chain_id(&self) -> NonZeroU64 {
         self.chain_id
     }
 
@@ -105,6 +127,19 @@ impl Caip2ChainId {
     pub fn as_caip2_text(&self) -> &str {
         &self.caip2_text
     }
+
+    /// Consumes `self` and partitions it into [`Caip2ChainIdNarrowing`] via one exhaustive `match` on `self.namespace` checking nothing again (`BS32@v3`, `XA-01@v3`).
+    #[must_use]
+    pub fn into_narrowing(self) -> Caip2ChainIdNarrowing {
+        match self.namespace {
+            Caip2ChainNamespace::Eip155 => {
+                Caip2ChainIdNarrowing::Eip155(Eip155Caip2ChainId { inner: self })
+            }
+            Caip2ChainNamespace::ChainPq => {
+                Caip2ChainIdNarrowing::ChainPq(ChainPqCaip2ChainId { inner: self })
+            }
+        }
+    }
 }
 
 impl Display for Caip2ChainId {
@@ -118,6 +153,132 @@ impl TryFrom<&str> for Caip2ChainId {
 
     fn try_from(value: &str) -> Caip2ChainIdAdmissionReturn {
         Self::try_from_caip2_text(value)
+    }
+}
+
+/// Implements boundary `try_new`, infallible `from_validated`, fixed-namespace projections, `into_caip2_chain_id` widening, and `Display` for a namespace-narrowed `CAIP-2` chain-identifier wrapper.
+macro_rules! impl_narrowed_caip2_chain_id {
+    (
+        $ty:ident,
+        $ctor_params:ident,
+        $admit_ret:ident,
+        $validated_params:ident,
+        $ns_variant:ident
+    ) => {
+        impl $ty {
+            /// Validates `params.chain_id >= 1` via [`NonZeroU64::new`] and delegates to infallible [`Self::from_validated`] (`BS32@v3`, `XA-01@v3`).
+            pub fn try_new(params: $ctor_params) -> $admit_ret {
+                let nonzero_chain_id = NonZeroU64::new(params.chain_id)
+                    .ok_or(IntentAndVoucherFormsError::ZeroChainId)?;
+                Ok(Self::from_validated($validated_params {
+                    chain_id: nonzero_chain_id,
+                }))
+            }
+
+            /// Infallibly constructs a namespace-locked `CAIP-2` chain identifier from a pre-validated [`NonZeroU64`] with zero runtime checks (`BS32@v3`, `XA-01@v3`).
+            #[must_use]
+            pub fn from_validated(params: $validated_params) -> Self {
+                Self {
+                    inner: Caip2ChainId::from_validated(ValidatedCaip2ChainIdParams {
+                        namespace: Caip2ChainNamespace::$ns_variant,
+                        chain_id: params.chain_id,
+                    }),
+                }
+            }
+
+            /// Returns this narrowed identifier's fixed [`Caip2ChainNamespace`].
+            #[must_use]
+            pub const fn namespace(&self) -> Caip2ChainNamespace {
+                Caip2ChainNamespace::$ns_variant
+            }
+
+            /// Returns the validated non-zero numeric chain identifier (`>= 1`).
+            #[must_use]
+            pub const fn chain_id(&self) -> u64 {
+                self.inner.chain_id()
+            }
+
+            /// Returns the validated [`NonZeroU64`] chain identifier.
+            #[must_use]
+            pub const fn nonzero_chain_id(&self) -> NonZeroU64 {
+                self.inner.nonzero_chain_id()
+            }
+
+            /// Borrows the canonical decimal `<reference>` segment without leading zeros.
+            #[must_use]
+            pub fn reference(&self) -> &str {
+                self.inner.reference()
+            }
+
+            /// Borrows the canonical `<namespace>:<chain_id>` ASCII representation.
+            #[must_use]
+            pub fn as_caip2_text(&self) -> &str {
+                self.inner.as_caip2_text()
+            }
+
+            /// Borrows the underlying validated [`Caip2ChainId`].
+            #[must_use]
+            pub const fn as_caip2_chain_id(&self) -> &Caip2ChainId {
+                &self.inner
+            }
+
+            /// Widens `self` infallibly into [`Caip2ChainId`] with zero runtime checks or reallocation.
+            #[must_use]
+            pub fn into_caip2_chain_id(self) -> Caip2ChainId {
+                self.inner
+            }
+        }
+
+        impl Display for $ty {
+            fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+                Display::fmt(&self.inner, f)
+            }
+        }
+    };
+}
+
+impl_narrowed_caip2_chain_id!(
+    Eip155Caip2ChainId,
+    Eip155Caip2ChainIdConstructorParams,
+    Eip155Caip2ChainIdAdmissionReturn,
+    ValidatedEip155Caip2ChainIdParams,
+    Eip155
+);
+
+impl_narrowed_caip2_chain_id!(
+    ChainPqCaip2ChainId,
+    ChainPqCaip2ChainIdConstructorParams,
+    ChainPqCaip2ChainIdAdmissionReturn,
+    ValidatedChainPqCaip2ChainIdParams,
+    ChainPq
+);
+
+impl Caip2ChainIdNarrowing {
+    /// Returns the closed [`Caip2ChainNamespace`] guaranteed by this narrowed arm.
+    #[must_use]
+    pub const fn namespace(&self) -> Caip2ChainNamespace {
+        match self {
+            Self::Eip155(_) => Caip2ChainNamespace::Eip155,
+            Self::ChainPq(_) => Caip2ChainNamespace::ChainPq,
+        }
+    }
+
+    /// Borrows the underlying validated [`Caip2ChainId`].
+    #[must_use]
+    pub const fn as_caip2_chain_id(&self) -> &Caip2ChainId {
+        match self {
+            Self::Eip155(narrowed) => narrowed.as_caip2_chain_id(),
+            Self::ChainPq(narrowed) => narrowed.as_caip2_chain_id(),
+        }
+    }
+
+    /// Widens `self` infallibly back into [`Caip2ChainId`] with zero runtime checks or reallocation.
+    #[must_use]
+    pub fn into_caip2_chain_id(self) -> Caip2ChainId {
+        match self {
+            Self::Eip155(narrowed) => narrowed.into_caip2_chain_id(),
+            Self::ChainPq(narrowed) => narrowed.into_caip2_chain_id(),
+        }
     }
 }
 
@@ -188,57 +349,94 @@ impl VoucherNonce {
     }
 }
 
+/// Implements `ALL`, `name`, `try_from_name`, `wire_code`, `try_from_wire_code`, `principal_form`, `TryFrom<&str>`, and `TryFrom<u8>` for a two-variant `(EvmBytes20, ProtocolBytes64)` form descriptor.
+macro_rules! impl_two_variant_form_descriptor {
+    (
+        $ty:ident,
+        $admit_ret:ident,
+        $domain_variant:ident,
+        ($evm_var:ident, $evm_name:literal),
+        ($pq_var:ident, $pq_name:literal)
+    ) => {
+        impl $ty {
+            /// Complete ordered array of both closed form-descriptor variants.
+            pub const ALL: [Self; 2] = [Self::$evm_var, Self::$pq_var];
+
+            /// Total canonical lowercase snake-case spelling for this form descriptor.
+            #[must_use]
+            pub const fn name(self) -> &'static str {
+                match self {
+                    Self::$evm_var => $evm_name,
+                    Self::$pq_var => $pq_name,
+                }
+            }
+
+            /// Admits boundary text into its owning form-descriptor variant.
+            pub fn try_from_name(name: &str) -> $admit_ret {
+                admit_by_name(
+                    &Self::ALL,
+                    Self::name,
+                    IntentAndVoucherDomain::$domain_variant,
+                    name,
+                )
+            }
+
+            /// Distinct nonzero `u8` wire code (`1_u8` or `2_u8`).
+            #[must_use]
+            pub const fn wire_code(self) -> u8 {
+                match self {
+                    Self::$evm_var => 1,
+                    Self::$pq_var => 2,
+                }
+            }
+
+            /// Admits a boundary `u8` wire code into its owning form-descriptor variant.
+            pub fn try_from_wire_code(wire_code: u8) -> $admit_ret {
+                admit_by_u8_wire_code(
+                    &Self::ALL,
+                    Self::wire_code,
+                    IntentAndVoucherDomain::$domain_variant,
+                    wire_code,
+                )
+            }
+
+            /// Projects the [`PrincipalIdFormDescriptor`] governing principals for `self`.
+            #[must_use]
+            pub const fn principal_form(self) -> PrincipalIdFormDescriptor {
+                match self {
+                    Self::$evm_var => PrincipalIdFormDescriptor::EvmBytes20,
+                    Self::$pq_var => PrincipalIdFormDescriptor::ProtocolBytes64,
+                }
+            }
+        }
+
+        impl TryFrom<&str> for $ty {
+            type Error = IntentAndVoucherFormsError;
+
+            fn try_from(value: &str) -> $admit_ret {
+                Self::try_from_name(value)
+            }
+        }
+
+        impl TryFrom<u8> for $ty {
+            type Error = IntentAndVoucherFormsError;
+
+            fn try_from(value: u8) -> $admit_ret {
+                Self::try_from_wire_code(value)
+            }
+        }
+    };
+}
+
+impl_two_variant_form_descriptor!(
+    SignedIntentFormDescriptor,
+    SignedIntentFormDescriptorAdmissionReturn,
+    SignedIntentForm,
+    (EvmEip712, "signed_intent_evm_eip712"),
+    (PqNativeMlDsa87, "signed_intent_pq_native_ml_dsa_87")
+);
+
 impl SignedIntentFormDescriptor {
-    /// Complete ordered array of both closed [`SignedIntentFormDescriptor`] variants.
-    pub const ALL: [Self; 2] = [Self::EvmEip712, Self::PqNativeMlDsa87];
-
-    /// Total canonical lowercase snake-case spelling for this signed-intent form descriptor.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::EvmEip712 => "signed_intent_evm_eip712",
-            Self::PqNativeMlDsa87 => "signed_intent_pq_native_ml_dsa_87",
-        }
-    }
-
-    /// Admits boundary text into its owning [`SignedIntentFormDescriptor`] variant.
-    pub fn try_from_name(name: &str) -> SignedIntentFormDescriptorAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            IntentAndVoucherDomain::SignedIntentForm,
-            name,
-        )
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8` or `2_u8`).
-    #[must_use]
-    pub const fn wire_code(self) -> u8 {
-        match self {
-            Self::EvmEip712 => 1,
-            Self::PqNativeMlDsa87 => 2,
-        }
-    }
-
-    /// Admits a boundary `u8` wire code into its owning [`SignedIntentFormDescriptor`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> SignedIntentFormDescriptorAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            IntentAndVoucherDomain::SignedIntentForm,
-            wire_code,
-        )
-    }
-
-    /// Projects the [`PrincipalIdFormDescriptor`] governing contract and identity principals for `self`.
-    #[must_use]
-    pub const fn principal_form(self) -> PrincipalIdFormDescriptor {
-        match self {
-            Self::EvmEip712 => PrincipalIdFormDescriptor::EvmBytes20,
-            Self::PqNativeMlDsa87 => PrincipalIdFormDescriptor::ProtocolBytes64,
-        }
-    }
-
     /// Projects the [`Caip2ChainNamespace`] isolating external wallet signing for `self` (`BS32`).
     #[must_use]
     pub const fn caip2_namespace(self) -> Caip2ChainNamespace {
@@ -314,73 +512,15 @@ impl SignedIntentFormDescriptor {
     }
 }
 
-impl TryFrom<&str> for SignedIntentFormDescriptor {
-    type Error = IntentAndVoucherFormsError;
-
-    fn try_from(value: &str) -> SignedIntentFormDescriptorAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for SignedIntentFormDescriptor {
-    type Error = IntentAndVoucherFormsError;
-
-    fn try_from(value: u8) -> SignedIntentFormDescriptorAdmissionReturn {
-        Self::try_from_wire_code(value)
-    }
-}
+impl_two_variant_form_descriptor!(
+    ClaimVoucherFormDescriptor,
+    ClaimVoucherFormDescriptorAdmissionReturn,
+    ClaimVoucherForm,
+    (BaseDualSigned, "claim_voucher_base_dual_signed"),
+    (PqPureMlDsa87, "claim_voucher_pq_pure_ml_dsa_87")
+);
 
 impl ClaimVoucherFormDescriptor {
-    /// Complete ordered array of both closed [`ClaimVoucherFormDescriptor`] variants.
-    pub const ALL: [Self; 2] = [Self::BaseDualSigned, Self::PqPureMlDsa87];
-
-    /// Total canonical lowercase snake-case spelling for this claim-voucher form descriptor.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::BaseDualSigned => "claim_voucher_base_dual_signed",
-            Self::PqPureMlDsa87 => "claim_voucher_pq_pure_ml_dsa_87",
-        }
-    }
-
-    /// Admits boundary text into its owning [`ClaimVoucherFormDescriptor`] variant.
-    pub fn try_from_name(name: &str) -> ClaimVoucherFormDescriptorAdmissionReturn {
-        admit_by_name(
-            &Self::ALL,
-            Self::name,
-            IntentAndVoucherDomain::ClaimVoucherForm,
-            name,
-        )
-    }
-
-    /// Distinct nonzero `u8` wire code (`1_u8` or `2_u8`).
-    #[must_use]
-    pub const fn wire_code(self) -> u8 {
-        match self {
-            Self::BaseDualSigned => 1,
-            Self::PqPureMlDsa87 => 2,
-        }
-    }
-
-    /// Admits a boundary `u8` wire code into its owning [`ClaimVoucherFormDescriptor`] variant.
-    pub fn try_from_wire_code(wire_code: u8) -> ClaimVoucherFormDescriptorAdmissionReturn {
-        admit_by_u8_wire_code(
-            &Self::ALL,
-            Self::wire_code,
-            IntentAndVoucherDomain::ClaimVoucherForm,
-            wire_code,
-        )
-    }
-
-    /// Projects the [`PrincipalIdFormDescriptor`] governing registry and claimant principals for `self`.
-    #[must_use]
-    pub const fn principal_form(self) -> PrincipalIdFormDescriptor {
-        match self {
-            Self::BaseDualSigned => PrincipalIdFormDescriptor::EvmBytes20,
-            Self::PqPureMlDsa87 => PrincipalIdFormDescriptor::ProtocolBytes64,
-        }
-    }
-
     /// Constructs the validated `32`-byte-word `EvmAbiCodec` [`FieldFrameSchema`] for `self`.
     pub fn schema(self) -> IntentVoucherFormSchemaReturn {
         let mldsa87_bounds = ByteLengthBounds {
@@ -435,21 +575,5 @@ impl ClaimVoucherFormDescriptor {
             },
         };
         FieldFrameSchema::try_new(params).map_err(IntentAndVoucherFormsError::CanonicalCodec)
-    }
-}
-
-impl TryFrom<&str> for ClaimVoucherFormDescriptor {
-    type Error = IntentAndVoucherFormsError;
-
-    fn try_from(value: &str) -> ClaimVoucherFormDescriptorAdmissionReturn {
-        Self::try_from_name(value)
-    }
-}
-
-impl TryFrom<u8> for ClaimVoucherFormDescriptor {
-    type Error = IntentAndVoucherFormsError;
-
-    fn try_from(value: u8) -> ClaimVoucherFormDescriptorAdmissionReturn {
-        Self::try_from_wire_code(value)
     }
 }

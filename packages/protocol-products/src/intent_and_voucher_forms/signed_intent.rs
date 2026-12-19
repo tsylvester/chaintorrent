@@ -1,4 +1,4 @@
-//! Signed-intent `CAIP-2` chain-ID projection, unsigned transcript framing, form encoder (`SignedIntentProduct::try_new`), and borrow-only receipt-decoder conformance check (`SignedIntentProduct::decode_receipt`) (`BS32`, `LC-13@v2`, `X33@v2`, `XA-01@v2`).
+//! Signed-intent `CAIP-2` chain-ID projection, unsigned transcript framing, form encoder (`SignedIntentProduct::try_new`), and borrow-only receipt-decoder conformance check (`SignedIntentProduct::decode_receipt`) (`BS32@v3`, `LC-13@v2`, `X33@v2`, `XA-01@v3`).
 
 use boundary_wrappers::single_use_wrapper::{
     PublicSingleUseMaterialKind, ReceiptInspectionParams, SingleUseFormDescriptor,
@@ -21,12 +21,15 @@ use crate::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
 use super::identifiers::signature_byte_bounds_for_scheme;
 use super::interface::{
-    Caip2ChainId, Caip2ChainIdAdmissionReturn, Caip2ChainIdConstructorParams, EIP712_HASH_BYTES,
-    IntentActionKind, IntentAndVoucherEncodingVersion, IntentNonce, IntentNonceConstructorParams,
-    InternalBytes20Return, InternalBytes32Return, InternalBytes64Return, InternalBytesReturn,
-    InternalFrameReturn, InternalU8Return, InternalU16Return, InternalU64Return,
-    InternalUnitReturn, MAX_INTENT_CALL_PAYLOAD_BYTES, MAX_UNSIGNED_INTENT_FRAME_ENCODED_BYTES,
-    MIN_INTENT_CALL_PAYLOAD_BYTES, SIGNED_INTENT_DOMAIN_TAG, SignedIntentFormDescriptor,
+    EIP712_HASH_BYTES, IntentActionKind, IntentAndVoucherEncodingVersion, IntentNonce,
+    IntentNonceConstructorParams, InternalBytes20Return, InternalBytes32Return,
+    InternalBytes64Return, InternalBytesReturn, InternalFrameReturn, InternalU8Return,
+    InternalU16Return, InternalU64Return, InternalUnitReturn, MAX_INTENT_CALL_PAYLOAD_BYTES,
+    MAX_UNSIGNED_INTENT_FRAME_ENCODED_BYTES, MIN_INTENT_CALL_PAYLOAD_BYTES,
+    SIGNED_INTENT_DOMAIN_TAG, SignedIntentFormDescriptor,
+};
+use super::interface_caip2::{
+    Caip2ChainId, Caip2ChainIdAdmissionReturn, Caip2ChainIdConstructorParams,
 };
 use super::interface_error::IntentAndVoucherFormsError;
 use super::interface_products::{

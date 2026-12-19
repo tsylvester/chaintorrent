@@ -8,7 +8,8 @@ use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRu
 
 use super::mock_malformed::{wrap_malformed_claim_voucher, wrap_malformed_signed_intent};
 use super::{
-    Caip2ChainId, ClaimVoucherConstructorParamsOverrides, ClaimVoucherFormDescriptor,
+    Caip2ChainId, Caip2ChainIdNarrowing, Caip2ChainNamespace,
+    ClaimVoucherConstructorParamsOverrides, ClaimVoucherFormDescriptor,
     ClaimVoucherReceiptParamsOverrides, EvmSignedIntentViewOverrides, IntentAndVoucherFormsError,
     IntentAndVoucherFormsRegressionCaseOverrides, IntentVoucherConformanceCheck,
     IntentVoucherConformanceDepsOverrides, IntentVoucherConformanceError,
@@ -17,7 +18,8 @@ use super::{
     IntentVoucherProductSample, IntentVoucherRegressionCaseOverrides,
     MalformedClaimVoucherSampleOverrides, MalformedSignedIntentSampleOverrides,
     SignedIntentConstructorParamsOverrides, SignedIntentFormDescriptor,
-    SignedIntentReceiptParamsOverrides, SignedIntentView, arb_claim_voucher_product,
+    SignedIntentReceiptParamsOverrides, SignedIntentView, arb_caip2_chain_id,
+    arb_chain_pq_caip2_chain_id, arb_claim_voucher_product, arb_eip155_caip2_chain_id,
     arb_malformed_claim_voucher_product, arb_malformed_signed_intent_product,
     arb_signed_intent_product, build_claim_voucher_constructor_params,
     build_claim_voucher_receipt_params, build_evm_signed_intent_view,
@@ -31,7 +33,7 @@ use super::{
 
 const CONFORMANCE_TEST_SEED: [u8; 32] = [0x93_u8; 32];
 
-/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
+/// Covers: BS32@v3, LC-13@v2, PC-03@v2, X33@v2, XA-01@v3, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2
 /// Contract: arb_signed_intent_product and arb_claim_voucher_product emit valid V1-versioned PublicUnscoped single-use product instances across all closed form variants that pass decode_receipt, project canonical CAIP-2 identifiers, and emit non-empty unsigned transcript frames.
 /// Arrange: two seeded proptest TestRunner instances (20 cases each) over arb_signed_intent_product and arb_claim_voucher_product.
 /// Act: draw 20 samples from each valid form strategy, invoke decode_receipt, project caip2_chain_id on signed intents, and encode the unsigned transcript frame or voucher preimage.
@@ -102,7 +104,7 @@ fn arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_fram
     assert_eq!(r_voucher, Ok(()));
 } // arb_valid_form_builders_emit_samples_passing_decode_receipt_and_unsigned_framing
 
-/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Covers: BS32@v3, LC-13@v2, PC-03@v2, X33@v2, XA-01@v3, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
 /// Contract: arb_malformed_signed_intent_product and arb_malformed_claim_voucher_product across all four closed *FormDescriptor variants emit instances carrying the target valid form_descriptor that always fail decode_receipt.
 /// Arrange: seeded proptest Config (24 cases per form descriptor) across both SignedIntentFormDescriptor variants and both ClaimVoucherFormDescriptor variants.
 /// Act: draw 24 malformed instances per form variant, check form_descriptor equality, and pass each to decode_receipt under that exact accepted_form.
@@ -167,7 +169,7 @@ fn arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_four_
     assert_eq!(voucher_runs, [Ok(()), Ok(())]);
 } // arb_malformed_encoding_generators_always_fail_decode_receipt_across_all_four_forms
 
-/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
+/// Covers: BS32@v3, LC-13@v2, PC-03@v2, X33@v2, XA-01@v3, BRANCH-FORM-CONFORMANCE-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-SUCCESS@v2
 /// Contract: run_intent_and_voucher_form_conformance satisfies IntentVoucherConformanceFn, replays persisted conformance and fuzz regressions, verifies all four closed form descriptors across boundary, round-trip, CAIP-2 projection, X33@v2 unsigned-transcript invariance, and malformed-refusal checks, and halts with Err(IntentVoucherConformanceError) naming the violated IntentVoucherConformanceCheck when a valid sample fails or a malformed check accepts a valid sample.
 /// Arrange: default conformance deps, seeded params (proptest_cases 8), and payload, persisted fuzz IntentAndVoucherFormsRegressionCase fixtures, defective regression cases (zero chain_id SignedIntentView under SignedIntentValidRoundTrip and valid ClaimVoucherView under ClaimVoucherMalformedRefusal), default built malformed signed-intent/claim-voucher samples and valid SignedIntentView sample, and mock_run_intent_and_voucher_form_conformance.
 /// Act: replay persisted fuzz IntentAndVoucherFormsRegressionCase fixtures across untrusted boundary intakes, collect IntentVoucherConformanceCheck::ALL spellings, and invoke run_intent_and_voucher_form_conformance (on default and defective regression payloads) and mock_run_intent_and_voucher_form_conformance.
@@ -331,3 +333,81 @@ fn run_intent_and_voucher_form_conformance_verifies_all_forms_and_detects_violat
         })
     );
 } // run_intent_and_voucher_form_conformance_verifies_all_forms_and_detects_violations
+
+/// Covers: BS32@v3, XA-01@v3, BRANCH-PROPTEST-CAIP2-CHAIN-ID-STRATEGIES
+/// Contract: arb_caip2_chain_id, arb_eip155_caip2_chain_id, and arb_chain_pq_caip2_chain_id emit valid non-zero CAIP-2 identifiers constructed via from_validated that round-trip through Caip2ChainId::try_from_caip2_text and losslessly narrow/widen across Caip2ChainId::into_narrowing and into_caip2_chain_id.
+/// Arrange: three seeded proptest TestRunner instances (32 cases each) over arb_caip2_chain_id, arb_eip155_caip2_chain_id, and arb_chain_pq_caip2_chain_id.
+/// Act: draw 32 samples from each strategy, re-parse as_caip2_text via Caip2ChainId::try_from_caip2_text, and round-trip through into_narrowing and into_caip2_chain_id.
+/// Assert: all three TestRunner executions complete Ok(()), proving every generated sample has non-zero chain_id, parses back to itself, and round-trips losslessly across wide and namespace-narrowed types.
+#[test]
+fn arb_caip2_chain_id_strategies_emit_valid_round_tripping_and_losslessly_narrowed_identifiers() {
+    // Arrange
+    let config = Config {
+        cases: 32,
+        failure_persistence: None,
+        ..Config::default()
+    };
+    let mut runner_wide = TestRunner::new_with_rng(
+        config.clone(),
+        TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_TEST_SEED),
+    );
+    let mut runner_eip155 = TestRunner::new_with_rng(
+        config.clone(),
+        TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_TEST_SEED),
+    );
+    let mut runner_pq = TestRunner::new_with_rng(
+        config,
+        TestRng::from_seed(RngAlgorithm::ChaCha, &CONFORMANCE_TEST_SEED),
+    );
+
+    // Act
+    let r_wide = runner_wide.run(&arb_caip2_chain_id(), |sample| {
+        let reparsed = Caip2ChainId::try_from_caip2_text(sample.as_caip2_text())
+            .map_err(|err| TestCaseError::fail(err.to_string()))?;
+        let narrowed = sample.clone().into_narrowing();
+        if sample.nonzero_chain_id().get() != sample.chain_id()
+            || reparsed != sample
+            || narrowed.namespace() != sample.namespace()
+            || narrowed.as_caip2_chain_id() != &sample
+            || narrowed.into_caip2_chain_id() != sample
+        {
+            return Err(TestCaseError::fail(
+                "Caip2ChainId strategy round-trip mismatch",
+            ));
+        }
+        Ok(())
+    });
+    let r_eip155 = runner_eip155.run(&arb_eip155_caip2_chain_id(), |sample| {
+        let reparsed = Caip2ChainId::try_from_caip2_text(sample.as_caip2_text())
+            .map_err(|err| TestCaseError::fail(err.to_string()))?;
+        let widened = sample.clone().into_caip2_chain_id();
+        if sample.namespace() != Caip2ChainNamespace::Eip155
+            || reparsed != widened
+            || widened.into_narrowing() != Caip2ChainIdNarrowing::Eip155(sample)
+        {
+            return Err(TestCaseError::fail(
+                "Eip155Caip2ChainId strategy round-trip mismatch",
+            ));
+        }
+        Ok(())
+    });
+    let r_pq = runner_pq.run(&arb_chain_pq_caip2_chain_id(), |sample| {
+        let reparsed = Caip2ChainId::try_from_caip2_text(sample.as_caip2_text())
+            .map_err(|err| TestCaseError::fail(err.to_string()))?;
+        let widened = sample.clone().into_caip2_chain_id();
+        if sample.namespace() != Caip2ChainNamespace::ChainPq
+            || reparsed != widened
+            || widened.into_narrowing() != Caip2ChainIdNarrowing::ChainPq(sample)
+        {
+            return Err(TestCaseError::fail(
+                "ChainPqCaip2ChainId strategy round-trip mismatch",
+            ));
+        }
+        Ok(())
+    });
+
+    // Assert
+    assert_eq!(r_wide, Ok(()));
+    assert_eq!(r_eip155, Ok(()));
+    assert_eq!(r_pq, Ok(()));
+} // arb_caip2_chain_id_strategies_emit_valid_round_tripping_and_losslessly_narrowed_identifiers

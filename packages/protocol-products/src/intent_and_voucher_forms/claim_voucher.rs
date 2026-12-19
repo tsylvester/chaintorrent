@@ -1,4 +1,4 @@
-//! `CT-CLAIM-VOUCHER-V1` unsigned preimage framing, form encoder (`ClaimVoucherProduct::try_new`), and borrow-only receipt-decoder conformance check (`ClaimVoucherProduct::decode_receipt`) (`PC-03@v2`, `X33@v2`, `XA-01@v2`).
+//! `CT-CLAIM-VOUCHER-V1` unsigned preimage framing, form encoder (`ClaimVoucherProduct::try_new`), and borrow-only receipt-decoder conformance check (`ClaimVoucherProduct::decode_receipt`) (`PC-03@v2`, `X33@v2`, `XA-01@v3`).
 
 use boundary_wrappers::single_use_wrapper::{
     PublicSingleUseMaterialKind, ReceiptInspectionParams, SingleUseFormDescriptor,

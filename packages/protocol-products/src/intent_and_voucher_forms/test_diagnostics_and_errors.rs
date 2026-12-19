@@ -26,7 +26,7 @@ use super::{
 
 fn assert_zeroize_on_drop<T: ZeroizeOnDrop>() {}
 
-/// Covers: LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-PRODUCT-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY, BRANCH-PRODUCT-DROP-SCRUBS-PAYLOAD, BRANCH-TEST-PRODUCT-CT-EQ-MATCH, BRANCH-TEST-PRODUCT-CT-EQ-MISMATCH, BRANCH-TEST-COMMIT-ERROR-EQ-MATCH, BRANCH-TEST-COMMIT-ERROR-EQ-MISMATCH
+/// Covers: LC-13@v2, PC-03@v2, X33@v2, XA-01@v3, BRANCH-PRODUCT-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY, BRANCH-PRODUCT-DROP-SCRUBS-PAYLOAD, BRANCH-TEST-PRODUCT-CT-EQ-MATCH, BRANCH-TEST-PRODUCT-CT-EQ-MISMATCH, BRANCH-TEST-COMMIT-ERROR-EQ-MATCH, BRANCH-TEST-COMMIT-ERROR-EQ-MISMATCH
 /// Contract: SignedIntentProduct and ClaimVoucherProduct implement ZeroizeOnDrop, render only form-descriptor metadata in Debug and Display without leaking payload bytes, and implement constant-time ConstantTimeEq/PartialEq alongside SignedIntentCommitError and ClaimVoucherCommitError PartialEq distinguishing matching instances from differing forms, payloads, refusal reasons, and unconsumed products.
 /// Arrange: ZeroizeOnDrop assertions on SignedIntentProduct and ClaimVoucherProduct, identical EvmEip712 SignedIntentProduct pair carrying "PRIVATE_INTENT_PAYLOAD" with same-form "ALTERED_INTENT_PAYLOAD" and PqNativeMlDsa87 counterfactuals, identical BaseDualSigned ClaimVoucherProduct pair with same-form chain_id 9999 and PqPureMlDsa87 counterfactuals, and identical, reason-differing, and unconsumed-differing SignedIntentCommitError and ClaimVoucherCommitError instances.
 /// Act: format intent_a and voucher_a via Debug and Display, evaluate ct_eq and PartialEq across matching, differing-form, and differing-payload products, evaluate PartialEq across matching, reason-differing, and unconsumed-differing commit errors, and drop intent_a and voucher_a.
@@ -189,7 +189,7 @@ fn product_diagnostics_omit_payload_bytes_and_test_support_constant_time_equalit
     drop(voucher_a);
 } // product_diagnostics_omit_payload_bytes_and_test_support_constant_time_equality_holds
 
-/// Covers: BS32@v2, LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Covers: BS32@v3, LC-13@v2, PC-03@v2, X33@v2, XA-01@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
 /// Contract: IntentAndVoucherFormsError::fmt renders secret-free diagnostics across every variant and std::error::Error::source exposes each typed inner callee error via downcast_ref on the five callee-error variants and returns None on all thirty-five local variants.
 /// Arrange: five typed inner callee errors wrapped in their IntentAndVoucherFormsError callee variants plus all thirty-five local variants of IntentAndVoucherFormsError.
 /// Act: format every variant via Display, downcast Error::source() on each of the five callee variants via downcast_ref, and evaluate Error::source() on all thirty-five local variants.

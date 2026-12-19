@@ -1,4 +1,4 @@
-//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::intent_and_voucher_forms` untrusted intakes (`BS32`, `LC-13@v2`, `PC-03@v2`, `X33@v2`, `XA-01@v2`).
+//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::intent_and_voucher_forms` untrusted intakes (`BS32@v3`, `LC-13@v2`, `PC-03@v2`, `X33@v2`, `XA-01@v3`).
 
 #![no_main]
 
@@ -15,22 +15,25 @@ use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
 use protocol_products::deployment_identity::{BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES};
 use protocol_products::intent_and_voucher_forms::{
     BaseDualSignedClaimVoucherView, Caip2ChainId, Caip2ChainIdConstructorParams,
-    Caip2ChainNamespace, ClaimProofClassIdentifier, ClaimVoucherConstructorParams,
+    Caip2ChainIdNarrowing, Caip2ChainNamespace, ChainPqCaip2ChainId,
+    ChainPqCaip2ChainIdConstructorParams, ClaimProofClassIdentifier, ClaimVoucherConstructorParams,
     ClaimVoucherFormDescriptor, ClaimVoucherProduct, ClaimVoucherProductOverrides,
-    ClaimVoucherReceiptParams, ClaimVoucherView, EIP712_HASH_BYTES, EvmSignedIntentView,
-    IntentActionKind, IntentAndVoucherDomain, IntentAndVoucherEncodingVersion,
-    IntentAndVoucherFormsError, IntentAndVoucherFormsRegressionCaseOverrides, IntentNonce,
-    IntentNonceConstructorParams, IntentVoucherConformanceDepsOverrides,
-    IntentVoucherConformanceParamsOverrides, IntentVoucherConformancePayloadOverrides,
-    PqClaimVoucherView, PqSignedIntentView, SignedIntentConstructorParams,
-    SignedIntentFormDescriptor, SignedIntentProduct, SignedIntentProductOverrides,
-    SignedIntentReceiptParams, SignedIntentView, VoucherNonce, VoucherNonceConstructorParams,
-    arb_claim_voucher_product_for_form, arb_malformed_claim_voucher_product,
-    arb_malformed_signed_intent_product, arb_signed_intent_product_for_form,
-    build_claim_voucher_product_from_custody, build_intent_and_voucher_forms_regression_case,
-    build_intent_voucher_conformance_deps, build_intent_voucher_conformance_params,
-    build_intent_voucher_conformance_payload, build_signed_intent_product_from_custody,
-    run_intent_and_voucher_form_conformance, signature_byte_bounds_for_scheme,
+    ClaimVoucherReceiptParams, ClaimVoucherView, EIP712_HASH_BYTES, Eip155Caip2ChainId,
+    Eip155Caip2ChainIdConstructorParams, EvmSignedIntentView, IntentActionKind,
+    IntentAndVoucherDomain, IntentAndVoucherEncodingVersion, IntentAndVoucherFormsError,
+    IntentAndVoucherFormsRegressionCaseOverrides, IntentNonce, IntentNonceConstructorParams,
+    IntentVoucherConformanceDepsOverrides, IntentVoucherConformanceParamsOverrides,
+    IntentVoucherConformancePayloadOverrides, PqClaimVoucherView, PqSignedIntentView,
+    SignedIntentConstructorParams, SignedIntentFormDescriptor, SignedIntentProduct,
+    SignedIntentProductOverrides, SignedIntentReceiptParams, SignedIntentView, VoucherNonce,
+    VoucherNonceConstructorParams, arb_caip2_chain_id, arb_chain_pq_caip2_chain_id,
+    arb_claim_voucher_product_for_form, arb_eip155_caip2_chain_id,
+    arb_malformed_claim_voucher_product, arb_malformed_signed_intent_product,
+    arb_signed_intent_product_for_form, build_claim_voucher_product_from_custody,
+    build_intent_and_voucher_forms_regression_case, build_intent_voucher_conformance_deps,
+    build_intent_voucher_conformance_params, build_intent_voucher_conformance_payload,
+    build_signed_intent_product_from_custody, run_intent_and_voucher_form_conformance,
+    signature_byte_bounds_for_scheme,
 };
 use protocol_products::key_commitment::{
     ML_DSA_87_SIGNATURE_BYTES, ReplayKeyingModeIdentifier, SignatureSchemeId,
@@ -148,6 +151,7 @@ fn exercise_identifiers_caip2_and_nonces(data: &[u8]) {
         if let Ok(parsed) = Caip2ChainId::try_from_caip2_text(t) {
             assert_eq!(parsed.as_caip2_text(), t);
             assert!(parsed.chain_id() >= 1);
+            assert_eq!(parsed.nonzero_chain_id().get(), parsed.chain_id());
             assert_eq!(
                 Caip2ChainId::try_new(Caip2ChainIdConstructorParams {
                     namespace: parsed.namespace(),
@@ -155,6 +159,10 @@ fn exercise_identifiers_caip2_and_nonces(data: &[u8]) {
                 }),
                 Ok(parsed.clone())
             );
+            let narrowed = parsed.clone().into_narrowing();
+            assert_eq!(narrowed.namespace(), parsed.namespace());
+            assert_eq!(narrowed.as_caip2_chain_id(), &parsed);
+            assert_eq!(narrowed.into_caip2_chain_id(), parsed);
         }
         for form in SignedIntentFormDescriptor::ALL {
             if let Ok(admitted) = form.admit_caip2_chain_id(t) {
@@ -173,8 +181,44 @@ fn exercise_identifiers_caip2_and_nonces(data: &[u8]) {
     }) {
         assert_eq!(
             Caip2ChainId::try_from_caip2_text(caip2.as_caip2_text()),
-            Ok(caip2)
+            Ok(caip2.clone())
         );
+        let narrowed = caip2.clone().into_narrowing();
+        assert_eq!(narrowed.namespace(), namespace);
+        assert_eq!(narrowed.as_caip2_chain_id(), &caip2);
+        assert_eq!(narrowed.into_caip2_chain_id(), caip2);
+    }
+    if let Ok(eip155) = Eip155Caip2ChainId::try_new(Eip155Caip2ChainIdConstructorParams {
+        chain_id: raw_num,
+    }) {
+        assert_eq!(eip155.namespace(), Caip2ChainNamespace::Eip155);
+        assert_eq!(eip155.nonzero_chain_id().get(), raw_num);
+        assert_eq!(
+            Caip2ChainId::try_from_caip2_text(eip155.as_caip2_text()),
+            Ok(eip155.clone().into_caip2_chain_id())
+        );
+        assert_eq!(
+            eip155.clone().into_caip2_chain_id().into_narrowing(),
+            Caip2ChainIdNarrowing::Eip155(eip155)
+        );
+    } else {
+        assert_eq!(raw_num, 0);
+    }
+    if let Ok(pq) = ChainPqCaip2ChainId::try_new(ChainPqCaip2ChainIdConstructorParams {
+        chain_id: raw_num,
+    }) {
+        assert_eq!(pq.namespace(), Caip2ChainNamespace::ChainPq);
+        assert_eq!(pq.nonzero_chain_id().get(), raw_num);
+        assert_eq!(
+            Caip2ChainId::try_from_caip2_text(pq.as_caip2_text()),
+            Ok(pq.clone().into_caip2_chain_id())
+        );
+        assert_eq!(
+            pq.clone().into_caip2_chain_id().into_narrowing(),
+            Caip2ChainIdNarrowing::ChainPq(pq)
+        );
+    } else {
+        assert_eq!(raw_num, 0);
     }
 
     let replay_mode = select_from_slice(
@@ -474,6 +518,31 @@ fn exercise_seeded_receipt_decoders(data: &[u8], seed: &[u8; 32]) {
         s1,
         ClaimVoucherFormDescriptor::BaseDualSigned,
     );
+
+    if let Ok(tree) = arb_caip2_chain_id().new_tree(&mut runner) {
+        let sample = tree.current();
+        assert_eq!(
+            Caip2ChainId::try_from_caip2_text(sample.as_caip2_text()),
+            Ok(sample.clone())
+        );
+        assert_eq!(sample.clone().into_narrowing().into_caip2_chain_id(), sample);
+    }
+    if let Ok(tree) = arb_eip155_caip2_chain_id().new_tree(&mut runner) {
+        let sample = tree.current();
+        assert_eq!(sample.namespace(), Caip2ChainNamespace::Eip155);
+        assert_eq!(
+            sample.clone().into_caip2_chain_id().into_narrowing(),
+            Caip2ChainIdNarrowing::Eip155(sample)
+        );
+    }
+    if let Ok(tree) = arb_chain_pq_caip2_chain_id().new_tree(&mut runner) {
+        let sample = tree.current();
+        assert_eq!(sample.namespace(), Caip2ChainNamespace::ChainPq);
+        assert_eq!(
+            sample.clone().into_caip2_chain_id().into_narrowing(),
+            Caip2ChainIdNarrowing::ChainPq(sample)
+        );
+    }
 
     check_strategy_pair(
         &mut runner,

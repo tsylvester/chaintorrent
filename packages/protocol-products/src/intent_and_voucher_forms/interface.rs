@@ -11,6 +11,15 @@ use crate::key_commitment::{ReplayKeyingModeIdentifier, SignatureSchemeId};
 
 use super::interface_error::IntentAndVoucherFormsError;
 
+pub use super::interface_caip2::{
+    Caip2ChainId, Caip2ChainIdAdmissionReturn, Caip2ChainIdConstructorParams,
+    Caip2ChainIdNarrowing, Caip2ChainNamespace, Caip2ChainNamespaceAdmissionReturn,
+    ChainPqCaip2ChainId, ChainPqCaip2ChainIdAdmissionReturn, ChainPqCaip2ChainIdConstructorParams,
+    Eip155Caip2ChainId, Eip155Caip2ChainIdAdmissionReturn, Eip155Caip2ChainIdConstructorParams,
+    ValidatedCaip2ChainIdParams, ValidatedChainPqCaip2ChainIdParams,
+    ValidatedEip155Caip2ChainIdParams,
+};
+
 /// Domain-separation prefix (`b"CT-SIGNED-INTENT-V1"`) framed ahead of unsigned signed-intent transcripts (`BS32`, `LC-13@v2`, `X33@v2`).
 pub const SIGNED_INTENT_DOMAIN_TAG: &[u8] = b"CT-SIGNED-INTENT-V1";
 
@@ -221,7 +230,7 @@ pub enum IntentAndVoucherDomain {
 pub type IntentAndVoucherDomainAdmissionReturn =
     Result<IntentAndVoucherDomain, IntentAndVoucherFormsError>;
 
-/// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v2`).
+/// Closed additive canonical encoding-version identifier prepended ahead of every product wrapper's `EvmAbiCodec` frame (`XA-01@v3`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IntentAndVoucherEncodingVersion {
     /// Initial `1`-byte versioned `32`-byte-word `EvmAbiCodec` encoding (`"v1"`, wire code `1_u8`).
@@ -232,99 +241,12 @@ pub enum IntentAndVoucherEncodingVersion {
 pub type IntentAndVoucherEncodingVersionAdmissionReturn =
     Result<IntentAndVoucherEncodingVersion, IntentAndVoucherFormsError>;
 
-/// Closed `CAIP-2` chain namespace identifier scoping `Base` `EIP-1193`/`EIP-712` vs `Chain_PQ` `ct_signIntent` external wallet signing (`BS32`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Caip2ChainNamespace {
-    /// `Base` EVM `CAIP-2` chain namespace (`"eip155"`, wire code `1_u8`).
-    Eip155,
-    /// `Chain_PQ` post-quantum `CAIP-2` chain namespace (`"chainpq"`, wire code `2_u8`).
-    ChainPq,
-}
-
-/// Two-arm boundary admission return type for [`Caip2ChainNamespace`].
-pub type Caip2ChainNamespaceAdmissionReturn =
-    Result<Caip2ChainNamespace, IntentAndVoucherFormsError>;
-
-/// Constructor parameters for [`Caip2ChainId::try_new`] (`BS32`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Caip2ChainIdConstructorParams {
-    /// Closed `CAIP-2` chain namespace (`Eip155` or `ChainPq`).
-    pub namespace: Caip2ChainNamespace,
-    /// Non-zero numeric chain identifier (`>= 1`).
-    pub chain_id: u64,
-}
-
-/// Two-arm boundary admission return type for [`Caip2ChainId::try_new`], [`Caip2ChainId::try_from_caip2_text`], [`SignedIntentFormDescriptor::admit_caip2_chain_id`], and [`super::SignedIntentView::caip2_chain_id`].
-pub type Caip2ChainIdAdmissionReturn = Result<Caip2ChainId, IntentAndVoucherFormsError>;
-
-/// Validated `CAIP-2` `<namespace>:<chain_id>` chain identifier enforcing `eip155:<chain_id>` vs `chainpq:<chain_id>` external wallet isolation (`BS32@v2`).
-///
-/// # Examples
-///
-/// ```
-/// // Covers: BS32@v2, XA-01@v2, BRANCH-CAIP2-CHAIN-ID-TRY-NEW-VALID, BRANCH-CAIP2-CHAIN-ID-PARSE-VALID-AND-PROJECTION, BRANCH-CAIP2-CHAIN-ID-CANONICAL-ORDER
-/// // Contract: Caip2ChainId::try_new and try_from_caip2_text construct and parse canonical eip155:<chain_id> and chainpq:<chain_id> identifiers without leading zeros, and derived Ord orders by (namespace, chain_id) numerically across BTreeSet.
-/// // Arrange: Caip2ChainIdConstructorParams for ChainPq chain_id 512001 and Eip155 chain_id 2, plus untrusted strings "eip155:10" and "eip155:8453".
-/// // Act: construct pq_chain and base_two via try_new, parse base_ten and base_chain via try_from_caip2_text, and collect unsorted identifiers with a duplicate into BTreeSet.
-/// // Assert: projections return exact namespaces, chain IDs, decimal references, and formatted CAIP-2 text, numeric Ord ranks eip155:2 < eip155:10 < chainpq:512001, and BTreeSet deduplicates into canonical (namespace, chain_id) order.
-/// use std::collections::BTreeSet;
-/// use protocol_products::intent_and_voucher_forms::{
-///     Caip2ChainId, Caip2ChainIdConstructorParams, Caip2ChainNamespace,
-///     IntentAndVoucherFormsError,
-/// };
-///
-/// // Arrange
-/// let pq_params = Caip2ChainIdConstructorParams {
-///     namespace: Caip2ChainNamespace::ChainPq,
-///     chain_id: 512_001,
-/// };
-/// let base_two_params = Caip2ChainIdConstructorParams {
-///     namespace: Caip2ChainNamespace::Eip155,
-///     chain_id: 2,
-/// };
-///
-/// // Act
-/// let pq_chain = Caip2ChainId::try_new(pq_params)?;
-/// let base_two = Caip2ChainId::try_new(base_two_params)?;
-/// let base_ten = Caip2ChainId::try_from_caip2_text("eip155:10")?;
-/// let base_chain = Caip2ChainId::try_from_caip2_text("eip155:8453")?;
-/// let ordered: Vec<Caip2ChainId> = BTreeSet::from([
-///     pq_chain.clone(),
-///     base_ten.clone(),
-///     base_chain.clone(),
-///     base_two.clone(),
-///     base_chain.clone(),
-/// ])
-/// .into_iter()
-/// .collect();
-///
-/// // Assert
-/// assert_eq!(pq_chain.namespace(), Caip2ChainNamespace::ChainPq);
-/// assert_eq!(pq_chain.chain_id(), 512_001);
-/// assert_eq!(pq_chain.reference(), "512001");
-/// assert_eq!(pq_chain.as_caip2_text(), "chainpq:512001");
-/// assert_eq!(base_chain.namespace(), Caip2ChainNamespace::Eip155);
-/// assert_eq!(base_chain.chain_id(), 8_453);
-/// assert_eq!(base_chain.to_string(), "eip155:8453");
-/// assert!(base_two < base_ten);
-/// assert!(base_ten < pq_chain);
-/// assert_eq!(ordered, vec![base_two, base_ten, base_chain, pq_chain]);
-/// # Ok::<(), IntentAndVoucherFormsError>(())
-/// ```
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Caip2ChainId {
-    pub(super) namespace: Caip2ChainNamespace,
-    pub(super) chain_id: u64,
-    pub(super) reference: String,
-    pub(super) caip2_text: String,
-}
-
 /// Closed signed-intent account, entitlement, settlement, and registry action classification (`LC-13@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: LC-13@v2, XA-01@v2, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2
+/// // Covers: LC-13@v2, XA-01@v3, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2
 /// // Contract: IntentActionKind::requires_control_branch returns true solely for the five control-branch account mutations and round-trips canonical spellings and u8 wire codes.
 /// // Arrange: control-branch RotatePqKeyCommitment and operational Lock variants.
 /// // Act: inspect requires_control_branch, name, wire_code, try_from_name, and try_from_wire_code.
@@ -514,12 +436,12 @@ pub struct VoucherNonceConstructorParams {
 /// Two-arm return type for [`VoucherNonce::try_new`].
 pub type VoucherNonceTryNewReturn = Result<VoucherNonce, IntentAndVoucherFormsError>;
 
-/// Validated explicit non-zero signed claim-voucher replay identifier (`PC-03@v2`, `X33@v2`, `XA-01@v2`).
+/// Validated explicit non-zero signed claim-voucher replay identifier (`PC-03@v2`, `X33@v2`, `XA-01@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: PC-03@v2, X33@v2, XA-01@v2, BRANCH-VOUCHER-NONCE-ZERO-REFUSAL, BRANCH-VOUCHER-NONCE-VALID
+/// // Covers: PC-03@v2, X33@v2, XA-01@v3, BRANCH-VOUCHER-NONCE-ZERO-REFUSAL, BRANCH-VOUCHER-NONCE-VALID
 /// // Contract: VoucherNonce::try_new refuses uninitialized zero nonces and admits positive nonces under VoucherIdentifier mode.
 /// // Arrange: one zero VoucherNonceConstructorParams and one positive VoucherNonceConstructorParams (nonce 7).
 /// // Act: invoke VoucherNonce::try_new on both parameter values.

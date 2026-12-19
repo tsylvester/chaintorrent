@@ -126,7 +126,11 @@ fn verify_signed_intent_product(
         regression,
         accepted_form.admit_caip2_chain_id(caip2_id.as_caip2_text()),
     )?;
-    if readmitted_caip2 != caip2_id {
+    let narrowed_caip2 = caip2_id.clone().into_narrowing();
+    if readmitted_caip2 != caip2_id
+        || narrowed_caip2.namespace() != accepted_form.caip2_namespace()
+        || narrowed_caip2.into_caip2_chain_id() != caip2_id
+    {
         return Err(IntentVoucherConformanceError::ValidSampleDecodeFailed {
             check,
             minimized_regression: regression.clone(),

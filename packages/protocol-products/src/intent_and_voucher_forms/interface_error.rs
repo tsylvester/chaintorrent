@@ -10,9 +10,11 @@ use crate::key_commitment::{KeyCommitmentError, ReplayKeyingModeIdentifier, Sign
 use crate::merkle_commitment::{CommitmentSchemeId, MerkleCommitmentError};
 
 use super::interface::{
-    Caip2ChainNamespace, ClaimVoucherFormDescriptor, IntentAndVoucherDomain,
-    SignedIntentFormDescriptor,
+    ClaimVoucherFormDescriptor, IntentAndVoucherDomain, SignedIntentFormDescriptor,
 };
+use super::interface_caip2::Caip2ChainNamespace;
+#[cfg(any(test, feature = "test-support"))]
+use super::interface_caip2::{Caip2ChainId, ChainPqCaip2ChainId, Eip155Caip2ChainId};
 #[cfg(any(test, feature = "test-support"))]
 use super::interface_products::{
     ClaimVoucherProduct, ClaimVoucherView, SignedIntentProduct, SignedIntentView,
@@ -23,7 +25,7 @@ use super::interface_products::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-01@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
+/// // Covers: XA-01@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
 /// // Contract: Display on IntentAndVoucherFormsError renders canonical scheme spellings and byte bounds with zero raw secret or signature bytes.
 /// // Arrange: IntentAndVoucherFormsError::SignatureLengthOutOfBounds for Ed25519 (64..=64, actual 63).
 /// // Act: format the error via std::fmt::Display.
@@ -218,6 +220,18 @@ pub enum IntentAndVoucherFormsError {
     /// `classical_verifier_key_commitment == pq_verifier_key_commitment` on `BaseDualSigned` was refused.
     DuplicateDualVoucherKeyCommitment,
 }
+
+/// Named `proptest` strategy type for [`Caip2ChainId`].
+#[cfg(any(test, feature = "test-support"))]
+pub type Caip2ChainIdStrategy = BoxedStrategy<Caip2ChainId>;
+
+/// Named `proptest` strategy type for [`Eip155Caip2ChainId`].
+#[cfg(any(test, feature = "test-support"))]
+pub type Eip155Caip2ChainIdStrategy = BoxedStrategy<Eip155Caip2ChainId>;
+
+/// Named `proptest` strategy type for [`ChainPqCaip2ChainId`].
+#[cfg(any(test, feature = "test-support"))]
+pub type ChainPqCaip2ChainIdStrategy = BoxedStrategy<ChainPqCaip2ChainId>;
 
 /// Named `proptest` strategy type for [`SignedIntentProduct`].
 #[cfg(any(test, feature = "test-support"))]

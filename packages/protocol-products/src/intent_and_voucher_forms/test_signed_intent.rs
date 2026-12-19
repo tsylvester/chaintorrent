@@ -33,7 +33,7 @@ use super::{
     build_signed_intent_receipt_params,
 };
 
-/// Covers: BS32@v2, LC-13@v2, X33@v2, XA-01@v2, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-INVALID-VIEW@v2, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-VALID@v2
+/// Covers: BS32@v3, LC-13@v2, X33@v2, XA-01@v3, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-INVALID-VIEW@v2, BRANCH-SIGNED-INTENT-UNSIGNED-FRAME-VALID@v2
 /// Contract: SignedIntentView::encode_unsigned_frame rejects malformed unsigned fields and produces a CAIP-2-namespace-bound domain-tagged EvmAbiCodec transcript frame binding unsigned fields while remaining invariant under signer_scheme, signer_key_commitment, and signature_bytes mutations.
 /// Arrange: valid EvmEip712 and PqNativeMlDsa87 views (counter 0), signature-mutated twins, nonce-advanced counterfactuals (counter 1), and malformed unsigned views (zero chain_id, zero target_contract, zero expiry, zero EIP-712 domain/struct hashes, zero PQ unsigned digest, empty call_payload).
 /// Act: invoke encode_unsigned_frame across valid, signature-mutated, nonce-advanced, and malformed views.
@@ -193,7 +193,7 @@ fn signed_intent_encode_unsigned_frame_validates_unsigned_invariants_and_exclude
     );
 } // signed_intent_encode_unsigned_frame_validates_unsigned_invariants_and_excludes_signatures
 
-/// Covers: BS32@v2, LC-13@v2, X33@v2, XA-01@v2, BRANCH-SIGNED-INTENT-ENCODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-SIGNED-INTENT-ENCODE-SIGNER-OR-SIGNATURE-REFUSAL
+/// Covers: BS32@v3, LC-13@v2, X33@v2, XA-01@v3, BRANCH-SIGNED-INTENT-ENCODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-ENCODE-UNSIGNED-FIELD-REFUSAL, BRANCH-SIGNED-INTENT-ENCODE-SIGNER-OR-SIGNATURE-REFUSAL
 /// Contract: SignedIntentProduct::try_new refuses mismatched descriptor/view pairs, zero or out-of-bounds unsigned fields, non-ML-DSA-87 PQ signers, zero signer_key_commitment, out-of-bounds signature lengths, and all-zero signature bytes.
 /// Arrange: mismatched SignedIntentConstructorParams plus targeted invalid unsigned and signer/signature parameter cases.
 /// Act: invoke SignedIntentProduct::try_new on each defective parameter set.
@@ -332,7 +332,7 @@ fn signed_intent_try_new_refuses_form_mismatch_unsigned_violations_and_invalid_s
     );
 } // signed_intent_try_new_refuses_form_mismatch_unsigned_violations_and_invalid_signers
 
-/// Covers: BS32@v2, LC-13@v2, X33@v2, XA-01@v2, BRANCH-SIGNED-INTENT-ENCODE-VALID@v2, BRANCH-SIGNED-INTENT-DECODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-DECODE-WRAPPER-REFUSAL, BRANCH-SIGNED-INTENT-DECODE-EMPTY-ENCODING, BRANCH-SIGNED-INTENT-DECODE-UNSUPPORTED-VERSION, BRANCH-SIGNED-INTENT-DECODE-CODEC-REFUSAL@v2, BRANCH-SIGNED-INTENT-DECODE-UNKNOWN-WIRE-CODE@v2, BRANCH-SIGNED-INTENT-DECODE-INVARIANT-OR-CANONICAL-REFUSAL@v2, BRANCH-SIGNED-INTENT-DECODE-VALID@v2
+/// Covers: BS32@v3, LC-13@v2, X33@v2, XA-01@v3, BRANCH-SIGNED-INTENT-ENCODE-VALID@v2, BRANCH-SIGNED-INTENT-DECODE-FORM-MISMATCH, BRANCH-SIGNED-INTENT-DECODE-WRAPPER-REFUSAL, BRANCH-SIGNED-INTENT-DECODE-EMPTY-ENCODING, BRANCH-SIGNED-INTENT-DECODE-UNSUPPORTED-VERSION, BRANCH-SIGNED-INTENT-DECODE-CODEC-REFUSAL@v2, BRANCH-SIGNED-INTENT-DECODE-UNKNOWN-WIRE-CODE@v2, BRANCH-SIGNED-INTENT-DECODE-INVARIANT-OR-CANONICAL-REFUSAL@v2, BRANCH-SIGNED-INTENT-DECODE-VALID@v2
 /// Contract: SignedIntentProduct::try_new and decode_receipt round-trip valid V1-versioned EvmEip712 and PqNativeMlDsa87 views without consuming self, while decode_receipt refuses form mismatches, SingleUseWrapper descriptor mismatches, empty V1 encodings, unsupported encoding versions, ABI wire corruptions, unknown action/scheme wire codes, and domain-invariant violations without consuming self.
 /// Arrange: built and try_new EvmEip712 and PqNativeMlDsa87 products, wrapper-mismatched ClaimVoucher custody, empty 1B V1 product, unsupported 0_u8 and 2_u8 version products, non-canonical trailing-padded Bytes20 static word, unknown action_kind (99_u8), unknown signer_scheme (0_u16), and domain-corrupted non-ML-DSA-87 PQ signer encoding wrapped under valid form descriptors.
 /// Act: invoke decode_receipt across valid and corrupted products (including twice on the EvmEip712 product to prove non-consuming borrow semantics).

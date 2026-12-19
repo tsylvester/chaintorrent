@@ -454,6 +454,7 @@ mod descriptors;
 mod error_fmt;
 mod identifiers;
 mod interface;
+mod interface_caip2;
 mod interface_error;
 mod interface_products;
 #[cfg(any(test, feature = "test-support"))]
@@ -483,17 +484,21 @@ mod test_custody_and_errors;
 #[cfg(test)]
 mod test_diagnostics_and_errors;
 #[cfg(test)]
+mod test_form_descriptors;
+#[cfg(test)]
 mod test_signed_intent;
 
 pub use self::identifiers::signature_byte_bounds_for_scheme;
-
 pub use self::interface::{
     CHAIN_PQ_SIGN_INTENT_WALLET_METHOD, CLAIM_VOUCHER_MLDSA87_SIGNING_CONTEXT,
     CLAIM_VOUCHER_SCHEMA_TAG, Caip2ChainId, Caip2ChainIdAdmissionReturn,
-    Caip2ChainIdConstructorParams, Caip2ChainNamespace, Caip2ChainNamespaceAdmissionReturn,
-    ClaimProofClassIdentifier, ClaimProofClassIdentifierAdmissionReturn,
-    ClaimVoucherFormDescriptor, ClaimVoucherFormDescriptorAdmissionReturn, ED25519_SIGNATURE_BYTES,
-    EIP712_HASH_BYTES, INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION, IntentActionKind,
+    Caip2ChainIdConstructorParams, Caip2ChainIdNarrowing, Caip2ChainNamespace,
+    Caip2ChainNamespaceAdmissionReturn, ChainPqCaip2ChainId, ChainPqCaip2ChainIdAdmissionReturn,
+    ChainPqCaip2ChainIdConstructorParams, ClaimProofClassIdentifier,
+    ClaimProofClassIdentifierAdmissionReturn, ClaimVoucherFormDescriptor,
+    ClaimVoucherFormDescriptorAdmissionReturn, ED25519_SIGNATURE_BYTES, EIP712_HASH_BYTES,
+    Eip155Caip2ChainId, Eip155Caip2ChainIdAdmissionReturn, Eip155Caip2ChainIdConstructorParams,
+    INTENT_AND_VOUCHER_KEYED_DIGEST_CUSTOMIZATION, IntentActionKind,
     IntentActionKindAdmissionReturn, IntentAndVoucherDomain, IntentAndVoucherDomainAdmissionReturn,
     IntentAndVoucherEncodingVersion, IntentAndVoucherEncodingVersionAdmissionReturn, IntentNonce,
     IntentNonceConstructorParams, IntentNonceTryNewReturn, IntentVoucherFormSchemaReturn,
@@ -511,15 +516,17 @@ pub use self::interface::{
     MIN_SECP256K1_SIGNATURE_BYTES, MIN_SIGNATURE_BYTES, ML_DSA_65_SIGNATURE_BYTES,
     PQ_CLAIM_VOUCHER_ABI_BYTES, PQ_CLAIM_VOUCHER_ENCODED_BYTES, SIGNED_INTENT_DOMAIN_TAG,
     SignatureByteBoundsForSchemeFn, SignedIntentFormDescriptor,
-    SignedIntentFormDescriptorAdmissionReturn, VoucherNonce, VoucherNonceConstructorParams,
-    VoucherNonceTryNewReturn,
+    SignedIntentFormDescriptorAdmissionReturn, ValidatedCaip2ChainIdParams,
+    ValidatedChainPqCaip2ChainIdParams, ValidatedEip155Caip2ChainIdParams, VoucherNonce,
+    VoucherNonceConstructorParams, VoucherNonceTryNewReturn,
 };
 pub use self::interface_error::IntentAndVoucherFormsError;
 #[cfg(any(test, feature = "test-support"))]
 pub use self::interface_error::{
-    ClaimVoucherProductStrategy, IntentAndVoucherFormsRegressionCase,
-    IntentVoucherConformanceCheck, IntentVoucherConformanceDeps, IntentVoucherConformanceError,
-    IntentVoucherConformanceFn, IntentVoucherConformanceParams, IntentVoucherConformancePayload,
+    Caip2ChainIdStrategy, ChainPqCaip2ChainIdStrategy, ClaimVoucherProductStrategy,
+    Eip155Caip2ChainIdStrategy, IntentAndVoucherFormsRegressionCase, IntentVoucherConformanceCheck,
+    IntentVoucherConformanceDeps, IntentVoucherConformanceError, IntentVoucherConformanceFn,
+    IntentVoucherConformanceParams, IntentVoucherConformancePayload,
     IntentVoucherConformanceReturn, IntentVoucherConformanceSuccessReturn,
     IntentVoucherProductSample, IntentVoucherRegressionCase, MalformedClaimVoucherSample,
     MalformedSignedIntentSample, SignedIntentProductStrategy,
@@ -536,18 +543,25 @@ pub use self::interface_products::{
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{
-    Caip2ChainIdConstructorParamsOverrides, EvmSignedIntentViewOverrides,
+    Caip2ChainIdConstructorParamsOverrides, ChainPqCaip2ChainIdConstructorParamsOverrides,
+    Eip155Caip2ChainIdConstructorParamsOverrides, EvmSignedIntentViewOverrides,
     IntentNonceConstructorParamsOverrides, IntentVoucherKeyedDigestParamsOverrides,
     PqSignedIntentViewOverrides, SignedIntentCommitErrorOverrides,
     SignedIntentConstructorParamsOverrides, SignedIntentProductOverrides,
-    SignedIntentReceiptParamsOverrides, VoucherNonceConstructorParamsOverrides,
-    build_caip2_chain_id, build_caip2_chain_id_constructor_params, build_evm_signed_intent_view,
+    SignedIntentReceiptParamsOverrides, ValidatedCaip2ChainIdParamsOverrides,
+    ValidatedChainPqCaip2ChainIdParamsOverrides, ValidatedEip155Caip2ChainIdParamsOverrides,
+    VoucherNonceConstructorParamsOverrides, build_caip2_chain_id,
+    build_caip2_chain_id_constructor_params, build_chain_pq_caip2_chain_id,
+    build_chain_pq_caip2_chain_id_constructor_params, build_eip155_caip2_chain_id,
+    build_eip155_caip2_chain_id_constructor_params, build_evm_signed_intent_view,
     build_intent_nonce, build_intent_nonce_constructor_params,
     build_intent_voucher_keyed_digest_params, build_pq_signed_intent_view,
     build_signed_intent_commit_error, build_signed_intent_constructor_params,
     build_signed_intent_product, build_signed_intent_product_from_custody,
-    build_signed_intent_receipt_params, build_voucher_nonce,
-    build_voucher_nonce_constructor_params, mock_signature_byte_bounds_for_scheme,
+    build_signed_intent_receipt_params, build_validated_caip2_chain_id_params,
+    build_validated_chain_pq_caip2_chain_id_params, build_validated_eip155_caip2_chain_id_params,
+    build_voucher_nonce, build_voucher_nonce_constructor_params,
+    mock_signature_byte_bounds_for_scheme,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_claim_voucher::{
@@ -579,6 +593,7 @@ pub use self::mock_malformed::{
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_proptest::{
-    arb_claim_voucher_product, arb_claim_voucher_product_for_form, arb_signed_intent_product,
+    arb_caip2_chain_id, arb_chain_pq_caip2_chain_id, arb_claim_voucher_product,
+    arb_claim_voucher_product_for_form, arb_eip155_caip2_chain_id, arb_signed_intent_product,
     arb_signed_intent_product_for_form,
 };

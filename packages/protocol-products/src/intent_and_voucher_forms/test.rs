@@ -28,7 +28,7 @@ use super::{
     signature_byte_bounds_for_scheme,
 };
 
-/// Covers: BS32@v2, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2
+/// Covers: BS32@v3, LC-13@v2, PC-03@v2, XA-01@v3, BRANCH-IDENTIFIER-SPELLING-CODE-AND-POLICY@v2
 /// Contract: IntentAndVoucherDomain, IntentAndVoucherEncodingVersion, Caip2ChainNamespace, IntentActionKind, and ClaimProofClassIdentifier map every closed variant to distinct lowercase snake-case spellings, distinct nonzero u8 wire codes, LC-13@v2 control-branch flags, and PC-03@v2 strength ranks.
 /// Arrange: ALL slices of IntentAndVoucherDomain (7), IntentAndVoucherEncodingVersion (1), Caip2ChainNamespace (2), IntentActionKind (26), and ClaimProofClassIdentifier (2).
 /// Act: collect spellings, wire codes, requires_control_branch variants, and strength_rank values across all five closed sets.
@@ -92,7 +92,7 @@ fn closed_identifiers_expose_distinct_spellings_wire_codes_control_policy_and_st
     );
 } // closed_identifiers_expose_distinct_spellings_wire_codes_control_policy_and_strength_ranks
 
-/// Covers: BS32@v2, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN@v2
+/// Covers: BS32@v3, LC-13@v2, PC-03@v2, XA-01@v3, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-U8-WIRE-CODE-ADMIT-KNOWN@v2, BRANCH-U8-WIRE-CODE-REFUSE-UNKNOWN@v2
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> admit every closed variant of IntentAndVoucherDomain, IntentAndVoucherEncodingVersion, Caip2ChainNamespace, IntentActionKind, and ClaimProofClassIdentifier and fail closed with UnknownIdentifierName or UnknownU8WireCode on unknown spellings or zero/out-of-range codes.
 /// Arrange: ALL variants of all five closed identifiers plus unrecognized spellings and 0_u8 / out-of-range wire codes.
 /// Act: admit every known variant by spelling and wire code, then attempt admission on unrecognized names and wire codes.
@@ -235,7 +235,7 @@ fn closed_identifier_boundary_admissions_round_trip_known_values_and_refuse_unkn
     );
 } // closed_identifier_boundary_admissions_round_trip_known_values_and_refuse_unknowns
 
-/// Covers: X33@v2, XA-01@v2, BRANCH-SIGNATURE-BYTE-BOUNDS-BY-SCHEME
+/// Covers: X33@v2, XA-01@v3, BRANCH-SIGNATURE-BYTE-BOUNDS-BY-SCHEME
 /// Contract: signature_byte_bounds_for_scheme and mock_signature_byte_bounds_for_scheme satisfy SignatureByteBoundsForSchemeFn and map every SignatureSchemeId variant to its exact declared ByteLengthBounds (with built defaults on the mock).
 /// Arrange: SignatureByteBoundsForSchemeFn bindings for production and mock functions plus all eight SignatureSchemeId variants paired with expected ByteLengthBounds constants.
 /// Act: evaluate signature_byte_bounds_for_scheme on each SignatureSchemeId variant and invoke mock_signature_byte_bounds_for_scheme.
@@ -322,7 +322,7 @@ fn signature_byte_bounds_for_scheme_maps_all_eight_schemes_to_declared_widths() 
     );
 } // signature_byte_bounds_for_scheme_maps_all_eight_schemes_to_declared_widths
 
-/// Covers: LC-13@v2, PC-03@v2, X33@v2, XA-01@v2, BRANCH-INTENT-NONCE-INVALID-REPLAY-MODE, BRANCH-INTENT-NONCE-VALID, BRANCH-INTENT-NONCE-CHECKED-NEXT-OVERFLOW@v2, BRANCH-INTENT-NONCE-CHECKED-NEXT-SUCCESS@v2, BRANCH-VOUCHER-NONCE-INVALID-REPLAY-MODE, BRANCH-VOUCHER-NONCE-ZERO-REFUSAL, BRANCH-VOUCHER-NONCE-VALID
+/// Covers: LC-13@v2, PC-03@v2, X33@v2, XA-01@v3, BRANCH-INTENT-NONCE-INVALID-REPLAY-MODE, BRANCH-INTENT-NONCE-VALID, BRANCH-INTENT-NONCE-CHECKED-NEXT-OVERFLOW@v2, BRANCH-INTENT-NONCE-CHECKED-NEXT-SUCCESS@v2, BRANCH-VOUCHER-NONCE-INVALID-REPLAY-MODE, BRANCH-VOUCHER-NONCE-ZERO-REFUSAL, BRANCH-VOUCHER-NONCE-VALID
 /// Contract: IntentNonce::try_new requires IntentCounter, checked_next advances monotonically or refuses u64::MAX wraparound, and VoucherNonce::try_new requires VoucherIdentifier and nonce >= 1.
 /// Arrange: valid and invalid IntentNonceConstructorParams (counter 0, u64::MAX, VoucherIdentifier mode) and VoucherNonceConstructorParams (nonce 0, nonce 9, RotationCounter mode).
 /// Act: invoke IntentNonce::try_new, IntentNonce::checked_next, and VoucherNonce::try_new.
@@ -400,7 +400,7 @@ fn explicit_intent_and_voucher_nonces_enforce_replay_modes_monotonicity_and_nonz
     );
 } // explicit_intent_and_voucher_nonces_enforce_replay_modes_monotonicity_and_nonzero_voucher_bounds
 
-/// Covers: BS32@v2, LC-13@v2, PC-03@v2, XA-01@v2, BRANCH-CLOSED-SET-ORDER
+/// Covers: BS32@v3, LC-13@v2, PC-03@v2, XA-01@v3, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed identifier, form descriptor, and conformance check in intent_and_voucher_forms derives total Ord matching its ALL slice and ascending wire_code order.
 /// Arrange: ALL slices of all five identifiers, both form descriptors, and IntentVoucherConformanceCheck.
 /// Act: collect reversed ALL slices across all eight closed sets into BTreeSet.
