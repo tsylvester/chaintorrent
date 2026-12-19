@@ -69,7 +69,7 @@
 //!     - Constructed in production exclusively via `ValidatedSidecarGateProduct::try_new(params: ValidatedSidecarGateConstructorParams<'_>) -> ValidatedSidecarGateTryNewReturn` (`Result<ValidatedSidecarGateProduct, SidecarStageDeclarationError>`) enforcing `SidecarValidationPhase::ALL` in order (`ReleaseAndHashCardAdmission`, `ManifestGeometryAndExtentBounds`, `LiveParameterSetAndSidecarRoot`, `EntryAndCapsuleWellFormedness`) before any credential exercise (`CR-06`, `EC-01`), and read exclusively via `const fn form(&self) -> ValidatedSidecarGateForm` and `decode_receipt(&self, params: DecodeValidatedSidecarGateParams) -> DecodeValidatedSidecarGateReturn` (`Result<ValidatedSidecarGateView, SidecarStageDeclarationError>`), with zero raw-field getters bypassing `decode_receipt`.
 //!   - Move-only single-use and multi-use custody carriers (omitting `Clone` and `Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display` over [`boundary_wrappers::secret_wrapper`] and [`boundary_wrappers::single_use_wrapper`], plus `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`, with zero shared prefix or suffix across variants):
 //!     - Key and deployment carriers: `SidecarEncapsulatedKeyInput` (`MultiUseInMemory(EncapsulatedKeyProduct)`, `SingleUseMoveOnly(SingleUseEncapsulatedKeyProduct)`), `SidecarPieceGroupKeyInput` (`MultiUseInMemory(PieceGroupKeyProduct)`, `SingleUseMoveOnly(SingleUsePieceGroupKeyProduct)`), `SidecarPieceGroupKeyOutput` (`MultiUseInMemory(PieceGroupKeyProduct)`, `SingleUseMoveOnly(SingleUsePieceGroupKeyProduct)`), and `SidecarDeploymentIdentityInput` (`MultiUseInMemory(DeploymentId)`, `SingleUseMoveOnly(SingleUseDeploymentId)`).
-//!     - Capsule-coin and unified pre-effect recovery carriers: `SidecarCapsuleCoinInput` (`ConfidentialSeed(SecretWrapper)`, `SingleUseEntropy(SingleUseWrapper)`) and `SidecarUnconsumedSingleUseItem` (`EncapsulatedKey(SingleUseEncapsulatedKeyProduct)`, `PieceGroupKey(SingleUsePieceGroupKeyProduct)`, `DeploymentIdentity(SingleUseDeploymentId)`, `CapsuleCoins(SingleUseWrapper)`), each input carrier exposing `const fn custody_mode(&self) -> KeyCustodyLifecycleMode` and `into_unconsumed_single_use_items(self) -> Vec<SidecarUnconsumedSingleUseItem>`.
+//!     - Capsule-coin and unified pre-effect recovery carriers: `SidecarCapsuleCoinInput` (`ConfidentialSeed(SecretWrapper)`, `SingleUseEntropy(SingleUseWrapper)`) and `SidecarUnconsumedSingleUseItem` (`EncapsulatedKey(SingleUseEncapsulatedKeyProduct)`, `PieceGroupKey(SingleUsePieceGroupKeyProduct)`, `DeploymentIdentity(SingleUseDeploymentId)`, `CapsuleCoins(SingleUseWrapper)`), each custody carrier exposing `const fn custody_mode(&self) -> KeyCustodyLifecycleMode` and `into_unconsumed_single_use_items(self) -> Vec<SidecarUnconsumedSingleUseItem>`.
 //!   - Uniquely owned secret-free thread-safe error `SidecarStageDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
 //!     - Callee-error variants surfaced intact via `std::error::Error::source`: `DerivationContext(DerivationContextError)`, `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `DeploymentIdentity(DeploymentIdentityError)`, `PieceGeometry(PieceGeometryError)`, `MerkleCommitment(MerkleCommitmentError)`, `SwarmLocators(SwarmLocatorsError)`, `CredentialForms(CredentialFormsError)`, `CapsuleAndKeyForms(CapsuleAndKeyFormsError)`, and `CompatibilitySuite(CompatibilitySuiteError)`.
 //!     - Identifier, versioned-encoding, and member-declaration variants: `UnknownMemberIdentifierName { unrecognized_name: String }`, `UnknownMemberIdentifierWireCode { wire_code: u8 }`, `UnknownEncodingVersionName { unrecognized_name: String }`, `EmptyCanonicalEncoding`, `UnsupportedEncodingVersion { wire_tag: u8 }`, `MalformedCanonicalFrame`, `NonCanonicalReencoding`, `EmptyAcceptedDeclarationSet { set_field: SidecarDeclarationSetField }`, `MaxGroupsPerBuildOutOfBounds { declared_groups: usize, max_groups: usize }`, and `DeclarationAdmitsDisallowedOptionH1Combination { credential_form: CredentialForm, wrap_suite: SidecarWrapSuiteIdentifier }`.
@@ -78,8 +78,8 @@
 //!     - Header-sidecar bundle variants: `GroupEntryCountExceedsBuildCeiling { actual_entries: usize, max_entries: usize }`, `GroupEntryCountDisagreesWithGeometry { expected_groups: u64, actual_entries: usize }`, `NonContiguousOrMismatchedGroupEntry { expected_group_index: u64, actual_group_index: u64 }`, `EntryBindingDisagreesWithSidecarHeader { group_index: u64 }`, `SidecarCanonicalByteLengthOverflow`, `SidecarCanonicalBytesExceedCeiling { actual_bytes: usize, max_bytes: usize }`, `OutboardRootOrLengthDisagreement { expected_bytes: u64, actual_bytes: u64 }`, and `BundleReceiptFormDisagreement { expected_form: HeaderSidecarBundleForm, actual_form: HeaderSidecarBundleForm }`.
 //!     - Pre-decapsulation gate variants: `GateReceiptFormDisagreement { expected_form: ValidatedSidecarGateForm, actual_form: ValidatedSidecarGateForm }` and `ValidationPhaseInvariantFailed { phase: SidecarValidationPhase }`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Plan-parameter, descriptor, and member-declaration `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders (`SidecarWrapPlanParams`, `SidecarUnwrapPlanParams`, `SidecarBuildPlanParams`, `SidecarValidatePlanParams`, `SidecarKeySlotForm`, `SidecarPieceGroupKeySlotForm`, `SidecarWrapInputForm`, `SidecarUnwrapInputForm`, `SidecarBuildInputForm`, `SidecarValidateInputForm`, `SidecarOutputFieldInheritance`, `SidecarWrapOutputForm`, `SidecarUnwrapOutputForm`, `HeaderSidecarBundleForm`, `ValidatedSidecarGateForm`, `SidecarInnerCapabilityExpectations`, and `SidecarStageMemberDeclarationConstructorParams`, plus `build_sidecar_stage_member_declaration` constructing a real `SidecarStageMemberDeclaration` via `try_new`).
-//!   - Entry, bundle, and gate `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders (`KeyedVerificationSidecarEntryView`, `KeyedVerificationSidecarEntryConstructorParams`, `DecodeKeyedVerificationSidecarEntryParams`, `HeaderSidecarBundleView`, `HeaderSidecarBundleConstructorParams`, `DecodeHeaderSidecarBundleParams`, `ValidatedSidecarGateView`, `ValidatedSidecarGateConstructorParams` taking handed borrows `hash_card`, `admitted_release_set`, and `parameter_set` ahead of `overrides`, and `DecodeValidatedSidecarGateParams`, plus `build_keyed_verification_sidecar_entry`, `build_header_sidecar_bundle`, and `build_validated_sidecar_gate_product` constructing real wrappers via `try_new`).
+//!   - Plan-parameter, descriptor, and member-declaration `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders (`SidecarWrapPlanParams`, `SidecarUnwrapPlanParams`, `SidecarBuildPlanParams`, `SidecarValidatePlanParams`, `SidecarKeySlotForm`, `SidecarPieceGroupKeySlotForm`, `SidecarWrapInputForm`, `SidecarUnwrapInputForm`, `SidecarBuildInputForm`, `SidecarValidateInputForm`, `SidecarOutputFieldInheritance`, `SidecarWrapOutputForm`, `SidecarUnwrapOutputForm`, `HeaderSidecarBundleForm`, `ValidatedSidecarGateForm`, `SidecarInnerCapabilityExpectations`, `SidecarStageMemberDeclarationConstructorParams`, and `SidecarStageMemberDeclaration` via `SidecarStageMemberDeclarationOverrides` and `build_sidecar_stage_member_declaration` constructing a real `SidecarStageMemberDeclaration` via `try_new`).
+//!   - Entry, bundle, and gate `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders (`KeyedVerificationSidecarEntryView`, `KeyedVerificationSidecarEntryConstructorParams`, `DecodeKeyedVerificationSidecarEntryParams`, `HeaderSidecarBundleView`, `HeaderSidecarBundleConstructorParams`, `DecodeHeaderSidecarBundleParams`, `ValidatedSidecarGateView`, `ValidatedSidecarGateConstructorParams` taking handed borrows `hash_card`, `admitted_release_set`, and `parameter_set` ahead of `overrides`, and `DecodeValidatedSidecarGateParams`, plus `KeyedVerificationSidecarEntryOverrides` / `build_keyed_verification_sidecar_entry`, `HeaderSidecarBundleOverrides` / `build_header_sidecar_bundle`, and `ValidatedSidecarGateProductOverrides` / `build_validated_sidecar_gate_product` constructing real wrappers via `try_new`).
 //!   - Multi-sample deterministic seeded `proptest` form builders returning named `BoxedStrategy` aliases (`SidecarStagePlanParamsStrategy`, `KeyedVerificationSidecarEntryStrategy`, `HeaderSidecarBundleFormStrategy`, `HeaderSidecarBundleStrategy`, `ValidatedSidecarGateFormStrategy`, `ValidatedSidecarGateStrategy`: `arb_sidecar_stage_plan_params`, `arb_keyed_verification_sidecar_entry_for_form`, `arb_keyed_verification_sidecar_entry`, `arb_header_sidecar_bundle_form`, `arb_header_sidecar_bundle_for_form`, `arb_header_sidecar_bundle`, `arb_validated_sidecar_gate_form`, `arb_validated_sidecar_gate_for_form`, and `arb_validated_sidecar_gate`):
 //!     Covers all `11` `SidecarEntryFormDescriptor` combinations across `C12MpCat5Asset`..=`C12MpCat3Asset`, `0`-group and multi-group `16 KiB` / `4 MiB` extents across `CounterLayout::{SixtyFourIvSixtyFour, NinetySixIvThirtyTwo}`, Option C1 `Public`/`Keyed`/`Absent` disclosure modes, single-transport and multi-homed sidecar locators, and `FullSidecarBundle` vs `SingleGroupVerifiedSlice` validation scopes.
 //!   - Shrinking malformed-encoding `proptest` generators and persisted minimal regression fixtures (`arb_malformed_keyed_verification_sidecar_entry_for_form`, `arb_malformed_keyed_verification_sidecar_entry`, `arb_malformed_header_sidecar_bundle_for_form`, `arb_malformed_header_sidecar_bundle`, `arb_malformed_validated_sidecar_gate_for_form`, and `arb_malformed_validated_sidecar_gate`):
@@ -162,7 +162,7 @@
 //! Branches (`ValidatedSidecarGateProduct::try_new`, `form`, and `decode_receipt`):
 //! - `BRANCH-GATE-PHASE-ORDER-OR-RECEIPT-REFUSAL`: Condition: `ValidatedSidecarGateProduct::try_new` fails `params.form.validate()`, fails `ReleaseAndHashCardAdmission` (hash-card/release-set receipt or suite/posture/disclosure parity), fails `ManifestGeometryAndExtentBounds` (geometry receipt, `CounterLayout` parity, or `target_group_index` range), fails `LiveParameterSetAndSidecarRoot` (`ParameterSetProduct` receipt, live-set membership in `live_sidecars`, `sidecar_root` parity, or sidecar locator set/target parity), fails `EntryAndCapsuleWellFormedness` (`SidecarEntryProduct`/`CapsuleProduct` receipts, group coverage, or `Keyed` entry parity), or exceeds `MAX_VALIDATED_SIDECAR_GATE_ENCODED_BYTES`, or `decode_receipt` encounters `params.accepted_form != self.form`, `self.encoding.is_empty()`, unsupported `SidecarObjectEncodingVersion` wire tag, malformed `u32le` frame, constituent receipt/invariant failure, or non-canonical `V1` re-encoding.
 //!   Decision: executes `SidecarValidationPhase::ALL` in strict pre-decapsulation sequence on `try_new` and validates `SidecarObjectEncodingVersion::V1` canonical encoding and constituent receipts on `decode_receipt`, halting fail-closed before any credential exercise (`CR-06`, `EC-01`).
-//!   Dependency: `SidecarObjectEncodingVersion::try_from_wire_tag`, `DeploymentHashCardProduct::decode_receipt` from [`protocol_products::compatibility_suite`], `PieceGeometryProduct::decode_receipt` and `GroupIndexProduct::decode_receipt` from [`protocol_products::piece_geometry`], `ParameterSetProduct::decode_receipt` from [`protocol_products::credential_forms`], `MerkleRootProduct::decode_receipt` from [`protocol_products::merkle_commitment`], `SwarmLocatorProduct::decode_receipt` from [`protocol_products::swarm_locators`], and `SidecarEntryProduct::decode_receipt` from [`protocol_products::capsule_and_key_forms`].
+//!   Dependency: `SidecarObjectEncodingVersion::try_from_wire_tag`, `DeploymentHashCardProduct::decode_receipt` from [`protocol_products::compatibility_suite`], `PieceGeometryProduct::decode_receipt`, `PieceGeometry::resolve_group`, and `GroupIndex::try_new` from [`protocol_products::piece_geometry`], `ParameterSetProduct::decode_receipt` from [`protocol_products::credential_forms`], `MerkleRootProduct::decode_receipt` from [`protocol_products::merkle_commitment`], `SwarmLocatorProduct::decode_receipt` from [`protocol_products::swarm_locators`], and `SidecarEntryProduct::decode_receipt` from [`protocol_products::capsule_and_key_forms`].
 //!   Outcome: returns `Err(SidecarStageDeclarationError)` (`GateReceiptFormDisagreement`, `EmptyCanonicalEncoding`, `UnsupportedEncodingVersion`, `MalformedCanonicalFrame`, `NonCanonicalReencoding`, `ValidationPhaseInvariantFailed`, or the triggering phase's upstream error).
 //! - `BRANCH-GATE-VALID-AND-PROJECTIONS`: Condition: `ValidatedSidecarGateProduct::try_new` satisfies `ReleaseAndHashCardAdmission`, `ManifestGeometryAndExtentBounds`, `LiveParameterSetAndSidecarRoot`, and `EntryAndCapsuleWellFormedness` in sequence, `decode_receipt` validates `SidecarObjectEncodingVersion::V1` framing and canonical re-encoding under `params.accepted_form`, `&ValidatedSidecarGateProduct` is queried via `form(&self)`, or `&ValidatedSidecarGateView` is queried via `completed_phases(&self)`.
 //!   Decision: stores private `(form, encoding)` on `try_new`, returns `ValidatedSidecarGateView` from `decode_receipt`, or projects `ValidatedSidecarGateForm` / `SidecarValidationPhase::ALL` without exposing private `encoding` bytes.
@@ -184,3 +184,144 @@
 //!   Decision: replays persisted minimal regression fixtures first (`FileFailurePersistence::SourceParallel("proptest-regressions")`) and emits empty `0`-byte encodings, unsupported `SidecarObjectEncodingVersion` wire tags (`0_u8` and `2_u8..=u8::MAX`), truncated or oversized `u32le` length prefixes, trailing bytes, malformed embedded `protocol-products` sub-frames, and Option H1 / Option C1 / group-coverage / outboard / locator corruptions wrapped under valid form descriptors.
 //!   Dependency: `KeyedVerificationSidecarEntry::decode_receipt`, `HeaderSidecarBundle::decode_receipt`, and `ValidatedSidecarGateProduct::decode_receipt`.
 //!   Outcome: returns named `BoxedStrategy` or fixture slice whose every malformed instance fails `decode_receipt`.
+
+mod bundle;
+mod canonical_wire;
+mod canonical_wire_merkle;
+mod custody_and_error;
+mod error_fmt;
+mod forms_and_plans;
+mod gate;
+mod gate_decode;
+mod identifiers;
+mod identifiers_slots;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod interface_member;
+mod interface_products;
+mod keyed_entry;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_gate_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_inputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_member;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod output_forms;
+mod plan_resolution;
+mod plan_resolution_out;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_custody_and_error;
+#[cfg(test)]
+mod test_forms_and_plans;
+#[cfg(test)]
+mod test_gate_and_proptest;
+#[cfg(test)]
+mod test_keyed_entry;
+#[cfg(test)]
+mod test_member_and_carriers;
+#[cfg(test)]
+mod test_plan_resolution;
+#[cfg(test)]
+mod test_products;
+#[cfg(test)]
+mod test_proptest;
+
+pub use self::interface::{
+    CanonicalSidecarMerkleBytesReturn, DecodeHeaderSidecarBundleParams,
+    DecodeHeaderSidecarBundleReturn, DecodeKeyedVerificationSidecarEntryParams,
+    DecodeKeyedVerificationSidecarEntryReturn, DecodeValidatedSidecarGateParams,
+    DecodeValidatedSidecarGateReturn, HeaderSidecarBundle, HeaderSidecarBundleConstructorParams,
+    HeaderSidecarBundleForm, HeaderSidecarBundleFormValidateReturn,
+    HeaderSidecarBundleTryNewReturn, HeaderSidecarBundleView, KeyCustodyLifecycleMode,
+    KeyedVerificationSidecarEntry, KeyedVerificationSidecarEntryConstructorParams,
+    KeyedVerificationSidecarEntryTryNewReturn, KeyedVerificationSidecarEntryView,
+    MAX_HEADER_SIDECAR_BUNDLE_ENCODED_BYTES, MAX_KEYED_VERIFICATION_ENTRY_ENCODED_BYTES,
+    MAX_SIDECAR_GROUPS_PER_BUILD, MAX_SIDECAR_SWARM_OBJECT_BYTES,
+    MAX_VALIDATED_SIDECAR_GATE_ENCODED_BYTES, SIDECAR_ENTRY_LENGTH_PREFIX_BYTES,
+    SIDECAR_OBJECT_HEADER_FIXED_BYTES, SIDECAR_OBJECT_VERSION_TAG_BYTES, SidecarBuildInputForm,
+    SidecarBuildPlanParams, SidecarBuildSourceMode, SidecarBuildSourceSlotForm,
+    SidecarCapsuleCoinInput, SidecarCapsuleDerivationMode, SidecarCrossSlotRelation,
+    SidecarDeclarationSetField, SidecarDeploymentIdentityInput, SidecarEncapsulatedKeyInput,
+    SidecarInheritedProperty, SidecarInnerCapabilityExpectations, SidecarInputSlot,
+    SidecarKeySlotForm, SidecarLocatorSetKind, SidecarObjectEncodingVersion,
+    SidecarObjectEncodingVersionAdmissionReturn, SidecarOutputFieldInheritance,
+    SidecarPieceGroupKeyInput, SidecarPieceGroupKeyOutput, SidecarPieceGroupKeySlotForm,
+    SidecarPlanParamsValidateReturn, SidecarReleaseAdmissionPolicy, SidecarRequiredInnerFamily,
+    SidecarResolveOutputFormReturn, SidecarStageDeclarationError, SidecarStageIdentifier,
+    SidecarStageIdentifierAdmissionReturn, SidecarStageInputForm,
+    SidecarStageInputFormValidateReturn, SidecarStageMemberDeclaration,
+    SidecarStageMemberDeclarationConstructorParams, SidecarStageMemberDeclarationTryNewReturn,
+    SidecarStageOperationKind, SidecarStageOutputForm, SidecarStageOutputFormValidateReturn,
+    SidecarStagePlanParams, SidecarUnconsumedSingleUseItem, SidecarUnwrapInputForm,
+    SidecarUnwrapOutputForm, SidecarUnwrapPlanParams, SidecarUnwrapSourceKind,
+    SidecarUnwrapSourceSlotForm, SidecarValidateInputForm, SidecarValidatePlanParams,
+    SidecarValidationPhase, SidecarValidationTargetScope, SidecarVerificationCarrierForm,
+    SidecarWrapInputForm, SidecarWrapOutputForm, SidecarWrapPlanParams,
+    ValidatedSidecarGateConstructorParams, ValidatedSidecarGateForm,
+    ValidatedSidecarGateFormValidateReturn, ValidatedSidecarGateProduct,
+    ValidatedSidecarGateTryNewReturn, ValidatedSidecarGateView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    HeaderSidecarBundleFormStrategy, HeaderSidecarBundleStrategy,
+    KeyedVerificationSidecarEntryStrategy, SidecarStagePlanParamsStrategy,
+    ValidatedSidecarGateFormStrategy, ValidatedSidecarGateStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DecodeHeaderSidecarBundleParamsOverrides, DecodeKeyedVerificationSidecarEntryParamsOverrides,
+    DecodeValidatedSidecarGateParamsOverrides, HeaderSidecarBundleConstructorParamsOverrides,
+    HeaderSidecarBundleFormOverrides, HeaderSidecarBundleOverrides,
+    HeaderSidecarBundleViewOverrides, KeyedVerificationSidecarEntryConstructorParamsOverrides,
+    KeyedVerificationSidecarEntryOverrides, KeyedVerificationSidecarEntryViewOverrides,
+    SidecarBuildInputFormOverrides, SidecarBuildPlanParamsOverrides,
+    SidecarInnerCapabilityExpectationsOverrides, SidecarKeySlotFormOverrides,
+    SidecarOutputFieldInheritanceOverrides, SidecarPieceGroupKeySlotFormOverrides,
+    SidecarStageMemberDeclarationConstructorParamsOverrides,
+    SidecarStageMemberDeclarationOverrides, SidecarUnwrapInputFormOverrides,
+    SidecarUnwrapOutputFormOverrides, SidecarUnwrapPlanParamsOverrides,
+    SidecarValidateInputFormOverrides, SidecarValidatePlanParamsOverrides,
+    SidecarWrapInputFormOverrides, SidecarWrapOutputFormOverrides, SidecarWrapPlanParamsOverrides,
+    ValidatedSidecarGateConstructorParamsOverrides, ValidatedSidecarGateFormOverrides,
+    ValidatedSidecarGateProductOverrides, ValidatedSidecarGateViewOverrides,
+    arb_header_sidecar_bundle, arb_header_sidecar_bundle_for_form, arb_header_sidecar_bundle_form,
+    arb_keyed_verification_sidecar_entry, arb_keyed_verification_sidecar_entry_for_form,
+    arb_malformed_header_sidecar_bundle, arb_malformed_header_sidecar_bundle_for_form,
+    arb_malformed_keyed_verification_sidecar_entry,
+    arb_malformed_keyed_verification_sidecar_entry_for_form, arb_malformed_validated_sidecar_gate,
+    arb_malformed_validated_sidecar_gate_for_form, arb_sidecar_stage_plan_params,
+    arb_validated_sidecar_gate, arb_validated_sidecar_gate_for_form,
+    arb_validated_sidecar_gate_form, build_decode_header_sidecar_bundle_params,
+    build_decode_keyed_verification_sidecar_entry_params,
+    build_decode_validated_sidecar_gate_params, build_header_sidecar_bundle,
+    build_header_sidecar_bundle_constructor_params, build_header_sidecar_bundle_form,
+    build_header_sidecar_bundle_view, build_keyed_verification_sidecar_entry,
+    build_keyed_verification_sidecar_entry_constructor_params,
+    build_keyed_verification_sidecar_entry_view, build_sidecar_build_input_form,
+    build_sidecar_build_plan_params, build_sidecar_inner_capability_expectations,
+    build_sidecar_key_slot_form, build_sidecar_output_field_inheritance,
+    build_sidecar_piece_group_key_slot_form, build_sidecar_stage_member_declaration,
+    build_sidecar_stage_member_declaration_constructor_params, build_sidecar_unwrap_input_form,
+    build_sidecar_unwrap_output_form, build_sidecar_unwrap_plan_params,
+    build_sidecar_validate_input_form, build_sidecar_validate_plan_params,
+    build_sidecar_wrap_input_form, build_sidecar_wrap_output_form, build_sidecar_wrap_plan_params,
+    build_validated_sidecar_gate_constructor_params, build_validated_sidecar_gate_form,
+    build_validated_sidecar_gate_product, build_validated_sidecar_gate_view,
+    malformed_header_sidecar_bundle_regression_fixtures,
+    malformed_keyed_verification_entry_regression_fixtures,
+    malformed_validated_sidecar_gate_regression_fixtures,
+};
