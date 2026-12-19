@@ -89,3 +89,313 @@
 //!   Decision: derived `Ord` orders `IdempotencyStoreContractKind::ALL` and `IdempotencyStoreOutputConformanceCheck::ALL` (each with distinct `name` spellings) in strictly ascending declaration order and orders `IdempotencyStoreCallParams`, `IdempotencyCallExecutionContext`, `PrepareRegisteredMemberParams`, `PrepareRegisteredMemberPayload`, `IdempotencyStoreContractRunnerParams`, `IdempotencyStoreContractRunnerPayload`, and `IdempotencyStoreContractReport` deterministically by fields in declared order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns `std::cmp::Ordering` with `IdempotencyStoreContractKind::ALL` and `IdempotencyStoreOutputConformanceCheck::ALL` strictly ascending and `BTreeSet` iteration reproducing each `ALL` slice.
+
+mod dispatch;
+mod envelope_validation;
+mod instrumentation;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds_cases;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_protocol;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_types;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_function;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_cycles;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_fixtures;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_mocks;
+#[cfg(test)]
+mod test_dispatch_and_tracing;
+#[cfg(test)]
+mod test_envelope_mismatch;
+#[cfg(test)]
+mod test_malformed_product_receipts;
+#[cfg(test)]
+mod test_output_form_violation;
+#[cfg(test)]
+mod test_pre_dispatch;
+#[cfg(test)]
+mod test_reference_store;
+#[cfg(test)]
+mod test_reference_store_helpers;
+#[cfg(test)]
+mod test_tracing_harness;
+
+pub use self::interface::{
+    CallIdempotencyStoreFn, IdempotencyCallExecutionContext, IdempotencyStoreCallDeps,
+    IdempotencyStoreCallParams, IdempotencyStoreCallPayload, IdempotencyStoreFamilyCallFuture,
+    IdempotencyStoreFamilyReturn, IdempotencyStoreMemberMap, IdempotencyStoreRegisteredMember,
+    SharedIdempotencyStorePort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    IIdempotencyStoreContractSubjectFactory, IdempotencyStoreContractKind,
+    IdempotencyStoreContractReport, IdempotencyStoreContractRunnerDeps,
+    IdempotencyStoreContractRunnerParams, IdempotencyStoreContractRunnerPayload,
+    IdempotencyStoreContractRunnerReturn, IdempotencyStoreContractViolation,
+    IdempotencyStoreOutputConformanceCheck, PrepareRegisteredMemberParams,
+    PrepareRegisteredMemberPayload, PrepareRegisteredMemberReturn, RunIdempotencyStoreContractFn,
+    SharedIdempotencyStoreContractSubjectFactory,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IdempotencyCallExecutionContextOverrides, IdempotencyStoreCallDepsOverrides,
+    IdempotencyStoreCallParamsOverrides, IdempotencyStoreCallPayloadOverrides,
+    IdempotencyStoreContractReportOverrides, IdempotencyStoreContractRunnerDepsOverrides,
+    IdempotencyStoreContractRunnerParamsOverrides, IdempotencyStoreContractRunnerPayloadOverrides,
+    IdempotencyStoreRegisteredMemberOverrides, PrepareRegisteredMemberParamsOverrides,
+    PrepareRegisteredMemberPayloadOverrides, build_idempotency_call_execution_context,
+    build_idempotency_store_call_deps, build_idempotency_store_call_params,
+    build_idempotency_store_call_payload, build_idempotency_store_contract_report,
+    build_idempotency_store_contract_runner_deps, build_idempotency_store_contract_runner_params,
+    build_idempotency_store_contract_runner_payload, build_idempotency_store_registered_member,
+    build_prepare_registered_member_params, build_prepare_registered_member_payload,
+    mock_call_idempotency_store, mock_run_idempotency_store_consumer_contract,
+    mock_run_idempotency_store_producer_contract, run_idempotency_store_consumer_contract,
+    run_idempotency_store_producer_contract,
+};
+
+use tracing::Instrument;
+
+use self::dispatch::execute_idempotency_store_call;
+
+/// Sole production family-call entrypoint into `idempotency-store-port`, enforcing member selection, pre-dispatch form acceptance, borrow-only envelope and receipt validation with single-use move recovery, direct workspace `tracing` instrumentation, and post-invoke output-form conformance.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, BRANCH-DISPATCH-AND-OUTPUT-CONFORMANT, BRANCH-UNSELECTED-MEMBER-IDENTIFIER
+/// // Contract: call_idempotency_store dispatches admitted operations to the selected registered port member returning conformant outputs unwrapped, and refuses unselected members pre-custody under ValueRefusal.
+/// // Arrange: one registered Redb IIdempotencyStorePort member, empty fallback deps, holder-scoped RenewStageLease plan parameters, and a valid RenewStageLease call payload.
+/// // Act: invoke call_idempotency_store first against empty deps and second against the registered Redb member.
+/// // Assert: empty deps fails with the whole expected ValueRefusal UnselectedIdentifier(Redb) error, and registered deps resolves to Ok(IdempotencyStoreOutput::StageLeaseRenewed) bound to the holder namespace and stage_key.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, FencingToken, IdempotencyScopeKind,
+///     STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SettlementOutcomeRecordVersion, StageIdempotencyKey,
+///     StageIdempotencyKeyConstructorParams,
+/// };
+/// use idempotency_store_port::acceptance::IdempotencyStoreOperationSlotForms;
+/// use idempotency_store_port::call::{
+///     IdempotencyCallExecutionContext, IdempotencyStoreCallDeps, IdempotencyStoreCallParams,
+///     IdempotencyStoreCallPayload, IdempotencyStoreRegisteredMember, call_idempotency_store,
+/// };
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyRecordTableKind, IdempotencyStoreDeclaration,
+///     IdempotencyStoreDeclarationConstructorParams, IdempotencyStoreIdentifier,
+///     IdempotencyStoreInputForm, IdempotencyStoreOperationKind, IdempotencyStoreOutputForm,
+///     IdempotencyStorePlanParams, LeaseDurationBounds, LeaseDurationBoundsConstructorParams,
+///     MAX_LEASE_DURATION_MILLIS, MAX_RETENTION_DURATION_MILLIS, MIN_LEASE_DURATION_MILLIS,
+///     MIN_RETENTION_DURATION_MILLIS, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams, RetentionBounds,
+///     RetentionBoundsConstructorParams,
+/// };
+/// use idempotency_store_port::error::{
+///     IdempotencyStoreError, IdempotencyStorePreCustodyDisposition,
+///     IdempotencyStorePreCustodyRefusal, PreCustodyRefusalErrorParams,
+/// };
+/// use idempotency_store_port::port::{
+///     IIdempotencyStorePort, IdempotencyStoreCallFuture, IdempotencyStoreInput,
+///     IdempotencyStoreOutput, IdempotencyStorePayload, IdempotencyStorePortParams,
+///     RenewStageLeaseRequest, StageLeaseRenewedResponse,
+/// };
+///
+/// struct RenewAdapter {
+///     fallback_key: StageIdempotencyKey,
+/// }
+///
+/// impl IIdempotencyStorePort for RenewAdapter {
+///     fn invoke<'a>(
+///         &'a self,
+///         params: IdempotencyStorePortParams,
+///         payload: IdempotencyStorePayload,
+///     ) -> IdempotencyStoreCallFuture<'a> {
+///         let stage_key = match payload.input {
+///             IdempotencyStoreInput::RenewStageLease(req) => req.stage_key,
+///             IdempotencyStoreInput::AcquireStageLease(req) => req.stage_key,
+///             IdempotencyStoreInput::ResumeStageByKey(req) => req.stage_key,
+///             IdempotencyStoreInput::SettleStageOutcome(req) => req.outcome_record.stage_key(),
+///             IdempotencyStoreInput::ClaimSingleUseOutputs(req) => req.stage_key,
+///             IdempotencyStoreInput::CheckpointSagaRun(_)
+///             | IdempotencyStoreInput::ListLapsedRecords(_)
+///             | IdempotencyStoreInput::PurgeExpiredRecords(_) => self.fallback_key,
+///         };
+///         let out = IdempotencyStoreOutput::StageLeaseRenewed(Box::new(
+///             StageLeaseRenewedResponse {
+///                 output_form: IdempotencyStoreOutputForm::StageLeaseRenewed {
+///                     namespace: params.plan_params.namespace().clone(),
+///                     scope_kind: stage_key.scope_kind(),
+///                 },
+///                 stage_key,
+///                 active_fencing_token: FencingToken::initial(),
+///                 renewed_at_unix_millis: 1_700_000_001_500,
+///                 lease_expires_at_unix_millis: 1_700_000_006_500,
+///             },
+///         ));
+///         Box::pin(std::future::ready(Ok(out)))
+///     }
+/// }
+///
+/// // Arrange
+/// let declaration = IdempotencyStoreDeclaration::try_new(
+///     IdempotencyStoreDeclarationConstructorParams {
+///         identifier: IdempotencyStoreIdentifier::Redb,
+///         supported_tables: BTreeSet::from(IdempotencyRecordTableKind::ALL),
+///         supported_operations: BTreeSet::from(IdempotencyStoreOperationKind::ALL),
+///         supported_record_versions: BTreeSet::from(SettlementOutcomeRecordVersion::ALL),
+///         lease_duration_bounds: LeaseDurationBounds::try_new(
+///             LeaseDurationBoundsConstructorParams {
+///                 min_millis: MIN_LEASE_DURATION_MILLIS,
+///                 max_millis: MAX_LEASE_DURATION_MILLIS,
+///             },
+///         )?,
+///         retention_bounds: RetentionBounds::try_new(RetentionBoundsConstructorParams {
+///             min_millis: MIN_RETENTION_DURATION_MILLIS,
+///             max_millis: MAX_RETENTION_DURATION_MILLIS,
+///         })?,
+///         max_fingerprint_slots: 8,
+///         max_single_use_custody_slots: 8,
+///         max_saga_compensable_stages: 16,
+///         max_scan_batch_records: 128,
+///         enforces_at_rest_secret_encryption: true,
+///         can_raise_post_admission_failure: true,
+///     },
+/// )?;
+/// let namespace = IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///     namespace: "stage.escrow.call".to_owned(),
+/// })?;
+/// let timing_policy = RetentionAndLeasePolicy::try_new(
+///     RetentionAndLeasePolicyConstructorParams {
+///         lease_duration_millis: 5_000,
+///         retention_duration_millis: 60_000,
+///     },
+/// )?;
+/// let plan_params = IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///     namespace: namespace.clone(),
+///     timing_policy,
+///     primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///     additional_tables: BTreeSet::new(),
+///     primary_operation: IdempotencyStoreOperationKind::RenewStageLease,
+///     additional_operations: BTreeSet::new(),
+/// });
+/// let run_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::SagaRun,
+///     correlation_id: [0x31_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x32_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let stage_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x31_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x33_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_100,
+/// })?;
+/// let make_payload = || IdempotencyStoreCallPayload {
+///     execution_context: IdempotencyCallExecutionContext {
+///         run_key,
+///         call_started_at_unix_millis: 1_700_000_001_000,
+///     },
+///     operation_slots: IdempotencyStoreOperationSlotForms::RenewStageLease {
+///         scope_kind: IdempotencyScopeKind::StageExecution,
+///     },
+///     store_payload: IdempotencyStorePayload {
+///         input_form: IdempotencyStoreInputForm::RenewStageLease {
+///             scope_kind: IdempotencyScopeKind::StageExecution,
+///         },
+///         input: IdempotencyStoreInput::RenewStageLease(RenewStageLeaseRequest {
+///             stage_key,
+///             fencing_token: FencingToken::initial(),
+///         }),
+///     },
+/// };
+/// let empty_deps = IdempotencyStoreCallDeps {
+///     members: BTreeMap::new(),
+/// };
+/// let registered_deps = IdempotencyStoreCallDeps {
+///     members: BTreeMap::from([(
+///         IdempotencyStoreIdentifier::Redb,
+///         IdempotencyStoreRegisteredMember {
+///             declaration,
+///             port: Arc::new(RenewAdapter {
+///                 fallback_key: stage_key,
+///             }),
+///         },
+///     )]),
+/// };
+/// let params = IdempotencyStoreCallParams {
+///     identifier: IdempotencyStoreIdentifier::Redb,
+///     plan_params,
+/// };
+/// let expected_refused_err =
+///     IdempotencyStoreError::from_pre_custody_refusal(PreCustodyRefusalErrorParams {
+///         disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
+///         operation_kind: IdempotencyStoreOperationKind::RenewStageLease,
+///         member_identifier: Some(IdempotencyStoreIdentifier::Redb),
+///         refusal: IdempotencyStorePreCustodyRefusal::UnselectedIdentifier {
+///             identifier: IdempotencyStoreIdentifier::Redb,
+///         },
+///         unconsumed_single_use_slots: Vec::new(),
+///     });
+/// let mut cx = Context::from_waker(Waker::noop());
+///
+/// // Act
+/// let mut refused_fut = call_idempotency_store(&empty_deps, params.clone(), make_payload());
+/// let Poll::Ready(Err(refused_err)) = refused_fut.as_mut().poll(&mut cx) else {
+///     return Err("expected ready unselected error".into());
+/// };
+/// let mut ok_fut = call_idempotency_store(&registered_deps, params, make_payload());
+/// let Poll::Ready(Ok(output)) = ok_fut.as_mut().poll(&mut cx) else {
+///     return Err("expected ready renewed output".into());
+/// };
+///
+/// // Assert
+/// assert_eq!(refused_err, expected_refused_err);
+/// assert!(matches!(
+///     output,
+///     IdempotencyStoreOutput::StageLeaseRenewed(ref renewed)
+///         if renewed.output_form.namespace() == &namespace && renewed.stage_key == stage_key
+/// ));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_idempotency_store<'a>(
+    deps: &'a IdempotencyStoreCallDeps,
+    params: IdempotencyStoreCallParams,
+    payload: IdempotencyStoreCallPayload,
+) -> IdempotencyStoreFamilyCallFuture<'a> {
+    let span = tracing::info_span!(
+        "idempotency_store_call",
+        run_key_scope = payload.execution_context.run_key.scope_kind().name(),
+        run_key_issued_at_unix_millis = payload.execution_context.run_key.issued_at_unix_millis(),
+        stage_namespace = params.plan_params.namespace().as_str(),
+        operation_kind = payload.store_payload.input_form.operation_kind().name(),
+        target_table = payload.store_payload.input_form.target_table_kind().name(),
+        member_identifier = params.identifier.name(),
+    );
+    Box::pin(execute_idempotency_store_call(deps, params, payload).instrument(span))
+}
+
+const _: CallIdempotencyStoreFn = call_idempotency_store;
