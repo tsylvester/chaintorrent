@@ -180,3 +180,376 @@
 //!   Decision: aggregates verified probe counts across every port-contract phase via `usize::checked_add` alongside `producer_summary` and `consumer_summary`.
 //!   Dependency: `run_transport_producer_contract`, `run_transport_consumer_contract`, `call_transport` from [`crate::call`], `ITransportPort::invoke` from [`crate::port`], `accept_transport_composition` from [`crate::acceptance`], `usize::checked_add`.
 //!   Outcome: returns `Ok(RunTransportPortContractSuccessReturn { identifier: params.identifier, producer_summary, consumer_summary, verified_translation_determinism_count, verified_multi_homed_object_count, verified_incremental_window_count, verified_piece_corruption_refusal_count, verified_resumable_interruption_count, verified_holder_scope_refusal_count })`.
+
+mod identifiers;
+mod interface;
+mod interface_violation;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_substitute_and_contract;
+mod port_contract_fault_phases;
+mod port_contract_helpers;
+mod port_contract_multi_homed_phase;
+mod port_contract_phases;
+mod port_contract_synthesis;
+mod port_contract_window_and_fault_phases;
+mod simulated_swarm;
+mod substitute;
+mod substitute_faults;
+mod substitute_helpers;
+mod substitute_swarm_ops;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_defective_port;
+#[cfg(test)]
+mod test_identifiers_and_swarm;
+#[cfg(test)]
+mod test_port_contract_runner;
+#[cfg(test)]
+mod test_port_contract_verified;
+#[cfg(test)]
+mod test_simulated_swarm;
+#[cfg(test)]
+mod test_substitute_invoke;
+#[cfg(test)]
+mod test_substitute_outer_faults;
+#[cfg(test)]
+mod test_substitute_resumable;
+#[cfg(test)]
+mod test_substitute_transfers;
+#[cfg(test)]
+mod test_violation_and_preconditions;
+mod violation_fmt;
+
+use std::fmt::{Debug, Formatter};
+use std::time::Instant;
+
+use tracing::Instrument;
+
+use crate::call::{
+    RunTransportConsumerContractDeps, RunTransportConsumerContractParams,
+    RunTransportConsumerContractPayload, RunTransportProducerContractDeps,
+    RunTransportProducerContractParams, RunTransportProducerContractPayload,
+    run_transport_consumer_contract, run_transport_producer_contract,
+};
+use crate::declaration::TransportStagePlanParams;
+
+use self::port_contract_fault_phases::{
+    verify_corrupted_piece_merkle_refusal, verify_interruption_and_missing_window_resume,
+};
+use self::port_contract_helpers::collect_admitted_plans;
+use self::port_contract_multi_homed_phase::verify_multi_homed_shared_object_transfer;
+use self::port_contract_phases::{
+    PortPhaseContext, find_primary_network_pair, verify_translation_determinism_and_isolation,
+};
+use self::port_contract_window_and_fault_phases::{
+    verify_holder_scope_and_direct_port_gate, verify_incremental_staging_and_window_acquisition,
+};
+use self::substitute_faults::{service_state_label, service_state_persistence};
+
+pub use self::interface::{
+    InspectSimulatedSwarmParams, InspectSimulatedSwarmPayload, InspectSubstituteTargetParams,
+    InspectSubstituteTargetPayload, RunTransportPortContractDeps, RunTransportPortContractFn,
+    RunTransportPortContractFuture, RunTransportPortContractParams,
+    RunTransportPortContractPayload, RunTransportPortContractReturn,
+    RunTransportPortContractSuccessReturn, SetSubstituteServiceStateParams,
+    SetSubstituteServiceStatePayload, SimulatedSwarmCatalogSnapshot, SimulatedSwarmObjectKey,
+    SubstituteTargetInspection, TransportAlreadyClaimedFaultConfig, TransportDisconnectRule,
+    TransportKeyPayloadMismatchFaultConfig, TransportLiveLeaseFaultConfig,
+    TransportMemberSourceFaultConfig, TransportPieceCorruptionRule, TransportPortContractPhase,
+    TransportPortContractPhaseAdmissionReturn, TransportPortSubstituteConstructorParams,
+    TransportReplayedFailureFaultConfig, TransportSimulatedSwarmConstructorParams,
+    TransportSimulatedWireFraming, TransportSimulatedWireFramingAdmissionReturn,
+    TransportSubstituteDomain, TransportSubstituteDomainAdmissionReturn,
+    TransportSubstituteFaultPersistence, TransportSubstituteFaultPersistenceAdmissionReturn,
+    TransportSubstituteServiceState,
+};
+pub use self::interface_violation::TransportPortContractViolation;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    InspectSimulatedSwarmParamsOverrides, InspectSimulatedSwarmPayloadOverrides,
+    SimulatedSwarmCatalogSnapshotOverrides, SimulatedSwarmObjectKeyOverrides,
+    TransportAlreadyClaimedFaultConfigOverrides, TransportDisconnectRuleOverrides,
+    TransportKeyPayloadMismatchFaultConfigOverrides, TransportLiveLeaseFaultConfigOverrides,
+    TransportMemberSourceFaultConfigOverrides, TransportPieceCorruptionRuleOverrides,
+    TransportReplayedFailureFaultConfigOverrides,
+    TransportSimulatedSwarmConstructorParamsOverrides, build_inspect_simulated_swarm_params,
+    build_inspect_simulated_swarm_payload, build_simulated_swarm_catalog_snapshot,
+    build_simulated_swarm_object_key, build_transport_already_claimed_fault_config,
+    build_transport_disconnect_rule, build_transport_key_payload_mismatch_fault_config,
+    build_transport_live_lease_fault_config, build_transport_member_source_fault_config,
+    build_transport_piece_corruption_rule, build_transport_replayed_failure_fault_config,
+    build_transport_simulated_swarm, build_transport_simulated_swarm_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_substitute_and_contract::{
+    InspectSubstituteTargetParamsOverrides, InspectSubstituteTargetPayloadOverrides,
+    RunTransportPortContractDepsOverrides, RunTransportPortContractParamsOverrides,
+    RunTransportPortContractPayloadOverrides, RunTransportPortContractSuccessReturnOverrides,
+    SetSubstituteServiceStateParamsOverrides, SetSubstituteServiceStatePayloadOverrides,
+    SubstituteTargetInspectionOverrides, TransportPortSubstituteConstructorParamsOverrides,
+    build_inspect_substitute_target_params, build_inspect_substitute_target_payload,
+    build_run_transport_port_contract_deps, build_run_transport_port_contract_params,
+    build_run_transport_port_contract_payload, build_run_transport_port_contract_success_return,
+    build_set_substitute_service_state_params, build_set_substitute_service_state_payload,
+    build_substitute_target_inspection, build_transport_port_substitute,
+    build_transport_port_substitute_constructor_params, mock_run_transport_port_contract,
+};
+pub use self::simulated_swarm::TransportSimulatedSwarm;
+pub use self::substitute::TransportPortSubstitute;
+
+impl Debug for TransportPortSubstituteConstructorParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TransportPortSubstituteConstructorParams")
+            .field("member_identifier", &self.declaration.identifier().name())
+            .field("has_holder_scope", &self.holder_scope.is_some())
+            .field("initial_state", &service_state_label(&self.initial_state))
+            .field(
+                "initial_state_persistence",
+                &service_state_persistence(&self.initial_state),
+            )
+            .field("simulated_swarm", &self.simulated_swarm)
+            .finish()
+    }
+}
+
+impl Debug for RunTransportPortContractDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunTransportPortContractDeps")
+            .field("call_deps", &self.call_deps)
+            .field("has_peer_seed_port", &self.peer_seed_port.is_some())
+            .field("has_corrupted_piece_port", &true)
+            .field("has_interrupted_transfer_port", &true)
+            .field("has_narrowed_scope_port", &true)
+            .finish()
+    }
+}
+
+/// Executes the reusable `transport-port` port-contract verification suite across producer and consumer contracts, root-to-locator determinism, ciphertext-versus-sidecar object isolation, multi-homed compatible-locator sharing, incremental multi-window staging and acquisition, direct least-authority holder-scope and receipt gating, post-transport Option C1 streaming Merkle corrupted-piece refusal, and interrupted-window resumption (`SW-01`, `EC-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-01, EC-02, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL
+/// // Contract: run_transport_port_contract refuses an unwired subject TransportIdentifier in call_deps fail-closed with SubjectMemberMissingFromCallDeps before claiming port conformance.
+/// // Arrange: empty TransportCallDeps, healthy collaborator TransportPortSubstitute handles, and default RunTransportPortContractParams and RunTransportPortContractPayload.
+/// // Act: poll run_transport_port_contract to completion.
+/// // Assert: returns whole-equal Err(TransportPortContractViolation::SubjectMemberMissingFromCallDeps { identifier: TransportIdentifier::Rqbit }).
+/// use std::collections::BTreeMap;
+/// use std::future::Future;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use transport_port::call::{TransportCallDepsOverrides, build_transport_call_deps};
+/// use transport_port::declaration::TransportIdentifier;
+/// use transport_port::port::SharedTransportPort;
+/// use transport_port::port_substitute::{
+///     RunTransportPortContractDepsOverrides, RunTransportPortContractParamsOverrides,
+///     RunTransportPortContractPayloadOverrides, TransportPortContractViolation,
+///     TransportPortSubstituteConstructorParamsOverrides,
+///     build_run_transport_port_contract_deps, build_run_transport_port_contract_params,
+///     build_run_transport_port_contract_payload, build_transport_port_substitute,
+///     run_transport_port_contract,
+/// };
+///
+/// // Arrange
+/// let port: SharedTransportPort = Arc::new(build_transport_port_substitute(
+///     TransportPortSubstituteConstructorParamsOverrides::default(),
+/// ));
+/// let deps = build_run_transport_port_contract_deps(
+///     build_transport_call_deps(BTreeMap::new(), TransportCallDepsOverrides),
+///     Arc::clone(&port),
+///     Arc::clone(&port),
+///     port,
+///     RunTransportPortContractDepsOverrides::default(),
+/// );
+/// let params = build_run_transport_port_contract_params(
+///     RunTransportPortContractParamsOverrides::default(),
+/// );
+/// let payload = build_run_transport_port_contract_payload(
+///     RunTransportPortContractPayloadOverrides::default(),
+/// );
+///
+/// // Act
+/// let mut fut = run_transport_port_contract(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let Poll::Ready(outcome) = fut.as_mut().poll(&mut cx) else {
+///     panic!("precondition refusal resolves immediately");
+/// };
+///
+/// // Assert
+/// assert_eq!(
+///     outcome,
+///     Err(TransportPortContractViolation::SubjectMemberMissingFromCallDeps {
+///         identifier: TransportIdentifier::Rqbit,
+///     })
+/// );
+/// ```
+pub fn run_transport_port_contract<'a>(
+    deps: &'a RunTransportPortContractDeps,
+    params: RunTransportPortContractParams,
+    payload: RunTransportPortContractPayload,
+) -> RunTransportPortContractFuture<'a> {
+    let span = tracing::info_span!(
+        "run_transport_port_contract",
+        member_identifier = params.identifier.name()
+    );
+    Box::pin(
+        async move {
+            let started_at = Instant::now();
+            if params.declaration.identifier() != params.identifier {
+                return Err(
+                    TransportPortContractViolation::DeclarationIdentifierMismatch {
+                        expected_identifier: params.identifier,
+                        declared_identifier: params.declaration.identifier(),
+                    },
+                );
+            }
+            if params.sample_params.samples_per_form == 0 {
+                return Err(
+                    TransportPortContractViolation::ZeroSamplesPerFormConfigured {
+                        identifier: params.identifier,
+                    },
+                );
+            }
+            let Some(subject_port) = deps.call_deps.members.get(&params.identifier) else {
+                return Err(
+                    TransportPortContractViolation::SubjectMemberMissingFromCallDeps {
+                        identifier: params.identifier,
+                    },
+                );
+            };
+
+            let all_declaration_plans = collect_admitted_plans(&params.declaration, None);
+            let disallowed_by_narrowed: Vec<TransportStagePlanParams> = all_declaration_plans
+                .into_iter()
+                .filter(|plan| {
+                    !params
+                        .narrowed_holder_scope
+                        .permits_stage_plan_params(*plan)
+                })
+                .collect();
+            if disallowed_by_narrowed.is_empty() {
+                return Err(
+                    TransportPortContractViolation::NarrowedHolderScopeDoesNotRestrictDeclaration {
+                        identifier: params.identifier,
+                    },
+                );
+            }
+
+            let admitted_plans =
+                collect_admitted_plans(&params.declaration, params.holder_scope.as_ref());
+            let Some(primary_network_pair) = find_primary_network_pair(&admitted_plans) else {
+                return Err(
+                    TransportPortContractViolation::NoNetworkFormAdmittedForPortVerification {
+                        identifier: params.identifier,
+                    },
+                );
+            };
+
+            let producer_summary = run_transport_producer_contract(
+                &RunTransportProducerContractDeps {
+                    call_deps: deps.call_deps.clone(),
+                    peer_seed_port: deps.peer_seed_port.clone(),
+                },
+                RunTransportProducerContractParams {
+                    identifier: params.identifier,
+                    declaration: params.declaration.clone(),
+                    holder_scope: params.holder_scope.clone(),
+                    sample_params: params.sample_params,
+                },
+                RunTransportProducerContractPayload {
+                    execution_context: payload.execution_context,
+                    seed_peer_endpoints: payload.seed_peer_endpoints.clone(),
+                },
+            )
+            .await
+            .map_err(|violation| {
+                TransportPortContractViolation::ProducerOrConsumerContract(Box::new(violation))
+            })?;
+
+            let consumer_summary = run_transport_consumer_contract(
+                &RunTransportConsumerContractDeps {
+                    call_deps: deps.call_deps.clone(),
+                    peer_seed_port: deps.peer_seed_port.clone(),
+                },
+                RunTransportConsumerContractParams {
+                    identifier: params.identifier,
+                    declaration: params.declaration.clone(),
+                    holder_scope: params.holder_scope.clone(),
+                    sample_params: params.sample_params,
+                },
+                RunTransportConsumerContractPayload {
+                    execution_context: payload.execution_context,
+                    seed_peer_endpoints: payload.seed_peer_endpoints.clone(),
+                    fingerprint_digest_key: payload.fingerprint_digest_key.clone(),
+                    fingerprint_secret_context: payload.fingerprint_secret_context.clone(),
+                },
+            )
+            .await
+            .map_err(|violation| {
+                TransportPortContractViolation::ProducerOrConsumerContract(Box::new(violation))
+            })?;
+
+            let phase_ctx = PortPhaseContext {
+                deps,
+                subject_port,
+                params: &params,
+                payload: &payload,
+                admitted_plans: &admitted_plans,
+            };
+
+            let verified_translation_determinism_count =
+                verify_translation_determinism_and_isolation(
+                    &phase_ctx,
+                    primary_network_pair.seed_plan,
+                    primary_network_pair.acquire_plan,
+                )
+                .await?;
+            let verified_multi_homed_object_count =
+                verify_multi_homed_shared_object_transfer(&phase_ctx, primary_network_pair).await?;
+            let verified_incremental_window_count =
+                verify_incremental_staging_and_window_acquisition(&phase_ctx, primary_network_pair)
+                    .await?;
+            let verified_holder_scope_refusal_count = verify_holder_scope_and_direct_port_gate(
+                &phase_ctx,
+                primary_network_pair,
+                &disallowed_by_narrowed,
+            )
+            .await?;
+            let verified_piece_corruption_refusal_count =
+                verify_corrupted_piece_merkle_refusal(&phase_ctx, primary_network_pair).await?;
+            let verified_resumable_interruption_count =
+                verify_interruption_and_missing_window_resume(&phase_ctx, primary_network_pair)
+                    .await?;
+
+            let elapsed_micros =
+                u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
+            tracing::info!(
+                elapsed_micros,
+                member_identifier = params.identifier.name(),
+                verified_translation_determinism_count,
+                verified_multi_homed_object_count,
+                verified_incremental_window_count,
+                verified_piece_corruption_refusal_count,
+                verified_resumable_interruption_count,
+                verified_holder_scope_refusal_count,
+                "transport port contract suite completed cleanly"
+            );
+
+            Ok(RunTransportPortContractSuccessReturn {
+                identifier: params.identifier,
+                producer_summary,
+                consumer_summary,
+                verified_translation_determinism_count,
+                verified_multi_homed_object_count,
+                verified_incremental_window_count,
+                verified_piece_corruption_refusal_count,
+                verified_resumable_interruption_count,
+                verified_holder_scope_refusal_count,
+            })
+        }
+        .instrument(span),
+    )
+}
