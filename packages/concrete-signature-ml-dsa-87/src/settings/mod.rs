@@ -71,3 +71,287 @@
 //!   Decision: derived `Ord` orders `MlDsa87SettingsUnexpectedJsonKind` strictly in declaration order matching `MlDsa87SettingsUnexpectedJsonKind::ALL` (`Null < Bool < Number < String < Array`) and orders struct values by their declared fields in declared order.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with `MlDsa87SettingsUnexpectedJsonKind::ALL` and `BTreeSet` iteration strictly ascending.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+
+use signature_port::declaration::SignatureIdentifier;
+
+pub use self::interface::{
+    AdmitMlDsa87SettingsDeps, AdmitMlDsa87SettingsFn, AdmitMlDsa87SettingsParams,
+    AdmitMlDsa87SettingsReturn, AdmitMlDsa87SettingsSuccessReturn, ML_DSA_87_MEMBER_IDENTIFIER,
+    MlDsa87Settings, MlDsa87SettingsConfigurationRefusal, MlDsa87SettingsParams,
+    MlDsa87SettingsUnexpectedJsonKind, MlDsa87SettingsUnexpectedJsonKindAdmissionReturn,
+    UnexpectedConfigurationKeys, UnexpectedConfigurationKeysParams,
+    UnknownUnexpectedJsonKindNameError, UnknownUnexpectedJsonKindNameErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    MalformedMlDsa87SettingsValueStrategy, MlDsa87SettingsFuzzRegressionCase,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AdmitMlDsa87SettingsDepsOverrides, AdmitMlDsa87SettingsParamsOverrides,
+    AdmitMlDsa87SettingsSuccessReturnOverrides, MlDsa87SettingsFuzzRegressionCaseOverrides,
+    MlDsa87SettingsParamsOverrides, UnexpectedConfigurationKeysParamsOverrides,
+    UnknownUnexpectedJsonKindNameErrorParamsOverrides, arb_malformed_ml_dsa_87_settings_value,
+    build_admit_ml_dsa_87_settings_deps, build_admit_ml_dsa_87_settings_params,
+    build_admit_ml_dsa_87_settings_success_return, build_ml_dsa_87_settings,
+    build_ml_dsa_87_settings_fuzz_regression_case, build_ml_dsa_87_settings_params,
+    build_unexpected_configuration_keys, build_unexpected_configuration_keys_params,
+    build_unknown_unexpected_json_kind_name_error,
+    build_unknown_unexpected_json_kind_name_error_params, build_valid_ml_dsa_87_settings_value,
+    mock_admit_ml_dsa_87_settings,
+};
+
+impl MlDsa87SettingsUnexpectedJsonKind {
+    /// Complete ordered array of all five closed non-object JSON value-kind variants.
+    pub const ALL: [Self; 5] = [
+        Self::Null,
+        Self::Bool,
+        Self::Number,
+        Self::String,
+        Self::Array,
+    ];
+
+    /// Total canonical lowercase spelling for this non-object JSON value kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Null => "null",
+            Self::Bool => "bool",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Array => "array",
+        }
+    }
+
+    /// Admits boundary text into its owning [`MlDsa87SettingsUnexpectedJsonKind`] variant, refusing `"object"` and unrecognized names.
+    pub fn try_from_name(name: &str) -> MlDsa87SettingsUnexpectedJsonKindAdmissionReturn {
+        for candidate in Self::ALL {
+            if candidate.name() == name {
+                return Ok(candidate);
+            }
+        }
+        Err(UnknownUnexpectedJsonKindNameError::new(
+            UnknownUnexpectedJsonKindNameErrorParams {
+                unrecognized_name: name.to_owned(),
+            },
+        ))
+    }
+}
+
+impl TryFrom<&str> for MlDsa87SettingsUnexpectedJsonKind {
+    type Error = UnknownUnexpectedJsonKindNameError;
+
+    fn try_from(value: &str) -> MlDsa87SettingsUnexpectedJsonKindAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl UnknownUnexpectedJsonKindNameError {
+    /// Constructs [`UnknownUnexpectedJsonKindNameError`] infallibly from [`UnknownUnexpectedJsonKindNameErrorParams`].
+    #[must_use]
+    pub fn new(params: UnknownUnexpectedJsonKindNameErrorParams) -> Self {
+        Self {
+            unrecognized_name: params.unrecognized_name,
+        }
+    }
+
+    /// Borrows the rejected non-object JSON value-kind name.
+    #[must_use]
+    pub fn unrecognized_name(&self) -> &str {
+        &self.unrecognized_name
+    }
+}
+
+impl fmt::Display for UnknownUnexpectedJsonKindNameError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "unrecognized {} non-object JSON value kind name '{}'",
+            ML_DSA_87_MEMBER_IDENTIFIER.name(),
+            self.unrecognized_name,
+        )
+    }
+}
+
+impl Error for UnknownUnexpectedJsonKindNameError {}
+
+impl MlDsa87Settings {
+    /// Constructs the sealed zero-setting [`MlDsa87Settings`] value infallibly with zero runtime checks.
+    #[must_use]
+    pub const fn new(params: MlDsa87SettingsParams) -> Self {
+        let MlDsa87SettingsParams {} = params;
+        Self { _seal: () }
+    }
+
+    /// Projects [`ML_DSA_87_MEMBER_IDENTIFIER`] (`SignatureIdentifier::MlDsa87`).
+    #[must_use]
+    pub const fn member_identifier(self) -> SignatureIdentifier {
+        ML_DSA_87_MEMBER_IDENTIFIER
+    }
+}
+
+impl UnexpectedConfigurationKeys {
+    /// Constructs non-empty [`UnexpectedConfigurationKeys`] infallibly in canonical lexicographic order.
+    #[must_use]
+    pub fn new(params: UnexpectedConfigurationKeysParams) -> Self {
+        let mut keys = params.additional_keys;
+        keys.insert(params.primary_key);
+        Self { keys }
+    }
+
+    /// Borrows the non-empty lexicographically ordered unexpected configuration key names.
+    #[must_use]
+    pub const fn keys(&self) -> &BTreeSet<String> {
+        &self.keys
+    }
+
+    /// Consumes `self` and returns the non-empty lexicographically ordered unexpected configuration key names.
+    #[must_use]
+    pub fn into_keys(self) -> BTreeSet<String> {
+        self.keys
+    }
+}
+
+impl MlDsa87SettingsConfigurationRefusal {
+    /// Projects [`ML_DSA_87_MEMBER_IDENTIFIER`] (`SignatureIdentifier::MlDsa87`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        ML_DSA_87_MEMBER_IDENTIFIER
+    }
+}
+
+impl fmt::Display for MlDsa87SettingsConfigurationRefusal {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let member_name = self.member_identifier().name();
+        match self {
+            Self::NonObjectDocument { actual_kind } => write!(
+                formatter,
+                "{member_name} settings configuration sub-document must be an empty JSON object, got {}",
+                actual_kind.name(),
+            ),
+            Self::ExtraConfigurationKeys { unexpected_keys } => {
+                write!(
+                    formatter,
+                    "{member_name} settings configuration refuses unexpected keys [",
+                )?;
+                for (index, key) in unexpected_keys.keys().iter().enumerate() {
+                    if index > 0 {
+                        formatter.write_str(", ")?;
+                    }
+                    formatter.write_str(key)?;
+                }
+                formatter.write_str("]")
+            }
+        }
+    }
+}
+
+impl Error for MlDsa87SettingsConfigurationRefusal {}
+
+fn refuse_non_object_document(
+    actual_kind: MlDsa87SettingsUnexpectedJsonKind,
+) -> AdmitMlDsa87SettingsReturn {
+    tracing::warn!(
+        member_identifier = ML_DSA_87_MEMBER_IDENTIFIER.name(),
+        actual_kind = actual_kind.name(),
+        disposition = "non_object_document",
+        "refused non-object ml_dsa_87 settings configuration sub-document"
+    );
+    Err(MlDsa87SettingsConfigurationRefusal::NonObjectDocument { actual_kind })
+}
+
+/// Validates an untrusted `serde_json::Value` configuration sub-document for Category 5 `FIPS 204` `ML-DSA-87`, admitting only `{}` (`CR-03`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-03, BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT
+/// // Contract: admit_ml_dsa_87_settings admits an empty JSON object {} and returns the sealed MlDsa87Settings value bound to SignatureIdentifier::MlDsa87.
+/// // Arrange: fieldless AdmitMlDsa87SettingsDeps {} and AdmitMlDsa87SettingsParams {} with empty JSON object {}.
+/// // Act: invoke admit_ml_dsa_87_settings.
+/// // Assert: returns Ok(AdmitMlDsa87SettingsSuccessReturn) whose settings.member_identifier() equals SignatureIdentifier::MlDsa87.
+/// use concrete_signature_ml_dsa_87::settings::{
+///     AdmitMlDsa87SettingsDeps, AdmitMlDsa87SettingsParams,
+///     MlDsa87SettingsConfigurationRefusal, admit_ml_dsa_87_settings,
+/// };
+/// use signature_port::declaration::SignatureIdentifier;
+///
+/// // Arrange
+/// let deps = AdmitMlDsa87SettingsDeps {};
+/// let params = AdmitMlDsa87SettingsParams {};
+///
+/// // Act
+/// let admitted = admit_ml_dsa_87_settings(&deps, params, serde_json::json!({}))?;
+///
+/// // Assert
+/// assert_eq!(admitted.settings.member_identifier(), SignatureIdentifier::MlDsa87);
+/// # Ok::<(), MlDsa87SettingsConfigurationRefusal>(())
+/// ```
+pub fn admit_ml_dsa_87_settings(
+    deps: &AdmitMlDsa87SettingsDeps,
+    params: AdmitMlDsa87SettingsParams,
+    payload: serde_json::Value,
+) -> AdmitMlDsa87SettingsReturn {
+    let AdmitMlDsa87SettingsDeps {} = deps;
+    let AdmitMlDsa87SettingsParams {} = params;
+
+    match payload {
+        serde_json::Value::Null => {
+            refuse_non_object_document(MlDsa87SettingsUnexpectedJsonKind::Null)
+        }
+        serde_json::Value::Bool(_) => {
+            refuse_non_object_document(MlDsa87SettingsUnexpectedJsonKind::Bool)
+        }
+        serde_json::Value::Number(_) => {
+            refuse_non_object_document(MlDsa87SettingsUnexpectedJsonKind::Number)
+        }
+        serde_json::Value::String(_) => {
+            refuse_non_object_document(MlDsa87SettingsUnexpectedJsonKind::String)
+        }
+        serde_json::Value::Array(_) => {
+            refuse_non_object_document(MlDsa87SettingsUnexpectedJsonKind::Array)
+        }
+        serde_json::Value::Object(entries) => {
+            let mut key_iter = entries.into_iter().map(|(key, _value)| key);
+            match key_iter.next() {
+                None => {
+                    let settings = MlDsa87Settings::new(MlDsa87SettingsParams {});
+                    tracing::debug!(
+                        member_identifier = ML_DSA_87_MEMBER_IDENTIFIER.name(),
+                        "admitted empty-object ml_dsa_87 settings configuration sub-document"
+                    );
+                    Ok(AdmitMlDsa87SettingsSuccessReturn { settings })
+                }
+                Some(primary_key) => {
+                    let additional_keys: BTreeSet<String> = key_iter.collect();
+                    let unexpected_keys =
+                        UnexpectedConfigurationKeys::new(UnexpectedConfigurationKeysParams {
+                            primary_key,
+                            additional_keys,
+                        });
+                    tracing::warn!(
+                        member_identifier = ML_DSA_87_MEMBER_IDENTIFIER.name(),
+                        unexpected_key_count = unexpected_keys.keys().len(),
+                        disposition = "extra_configuration_keys",
+                        "refused ml_dsa_87 settings configuration sub-document with extra keys"
+                    );
+                    Err(
+                        MlDsa87SettingsConfigurationRefusal::ExtraConfigurationKeys {
+                            unexpected_keys,
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
