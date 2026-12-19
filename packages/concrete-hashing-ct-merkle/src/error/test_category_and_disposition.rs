@@ -19,7 +19,7 @@ use super::{
     CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery,
 };
 
-/// Covers: CR-02, EC-02, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE
 /// Contract: From<CtMerkleDeclarationError> and From<HashingDeclarationError> wrap upstream declaration errors unchanged, and CtMerkleError::category classifies declaration/identifier refusals as Declaration and stage/slot/disclosure refusals as InputOrDisclosure.
 /// Arrange: upstream CtMerkleDeclarationError and HashingDeclarationError values converted via From::from, UnrecognizedIdentifierName, and all seven InputOrDisclosure variants.
 /// Act: evaluate CtMerkleError::from on both upstream declaration errors and query CtMerkleError::category across all ten variants.
@@ -111,9 +111,9 @@ fn from_upstream_declarations_and_category_classify_declaration_and_input_disclo
     }
 } // from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants
 
-/// Covers: CR-02, EC-02, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2
 /// Contract: CtMerkleError::category classifies every outboard/root, verified-slice, custody-challenge, and sponge/XOF variant into Outboard, VerifiedSlice, CustodyChallenge, or SpongeOrXof.
-/// Arrange: exhaustive table of all 22 Outboard (6), VerifiedSlice (8), CustodyChallenge (6), and SpongeOrXof (2) CtMerkleError variants paired with their expected CtMerkleFailureCategory.
+/// Arrange: exhaustive table of all 24 Outboard (6), VerifiedSlice (10), CustodyChallenge (6), and SpongeOrXof (2) CtMerkleError variants paired with their expected CtMerkleFailureCategory.
 /// Act: evaluate CtMerkleError::category on each variant.
 /// Assert: every variant returns its exact expected CtMerkleFailureCategory.
 #[test]
@@ -121,12 +121,12 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
     // Arrange
     let cases = [
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:all_zero_merkle_root",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:all_zero_merkle_root",
             CtMerkleError::AllZeroMerkleRoot,
             CtMerkleFailureCategory::Outboard,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:object_length_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:object_length_mismatch",
             CtMerkleError::ObjectLengthMismatch {
                 declared_total_bytes: 8_192,
                 actual_object_bytes: 4_096,
@@ -134,7 +134,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::Outboard,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:outboard_exceeds_capacity",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:outboard_exceeds_capacity",
             CtMerkleError::OutboardExceedsCapacity {
                 max_outboard_bytes: 2_096_128,
                 actual_outboard_bytes: 2_096_256,
@@ -142,7 +142,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::Outboard,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:outboard_byte_length_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:outboard_byte_length_mismatch",
             CtMerkleError::OutboardByteLengthMismatch {
                 total_byte_length: 8_192,
                 expected_outboard_bytes: 128,
@@ -151,7 +151,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::Outboard,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:outboard_parent_chaining_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:outboard_parent_chaining_mismatch",
             CtMerkleError::OutboardParentChainingMismatch {
                 parent_node_index: 2,
                 total_parent_nodes: 7,
@@ -159,14 +159,14 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::Outboard,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:outboard_root_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:outboard_root_mismatch",
             CtMerkleError::OutboardRootMismatch {
                 total_byte_length: 32_768,
             },
             CtMerkleFailureCategory::Outboard,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:slice_range_overflow",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_range_overflow",
             CtMerkleError::SliceRangeOverflow {
                 slice_start: u64::MAX,
                 slice_byte_length: 4_096,
@@ -174,7 +174,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:slice_length_exceeds_bound",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_length_exceeds_bound",
             CtMerkleError::SliceLengthExceedsBound {
                 max_slice_bytes: 16_384,
                 actual_slice_bytes: 20_480,
@@ -182,7 +182,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:empty_slice_on_non_empty_object",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:empty_slice_on_non_empty_object",
             CtMerkleError::EmptySliceOnNonEmptyObject {
                 total_byte_length: 8_192,
                 slice_start: 0,
@@ -190,7 +190,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:slice_out_of_object_bounds",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_out_of_object_bounds",
             CtMerkleError::SliceOutOfObjectBounds {
                 total_byte_length: 8_192,
                 slice_start: 4_096,
@@ -199,7 +199,29 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:candidate_slice_length_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_leaf_geometry_mismatch",
+            CtMerkleError::SliceLeafGeometryMismatch {
+                expected_first_leaf_index: 1,
+                actual_first_leaf_index: 2,
+                expected_spanned_leaves: 2,
+                actual_spanned_leaves: 3,
+                expected_final_leaf_bytes: 1_024,
+                actual_final_leaf_bytes: 2_048,
+            },
+            CtMerkleFailureCategory::VerifiedSlice,
+        ),
+        (
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_boundary_witness_length_mismatch",
+            CtMerkleError::SliceBoundaryWitnessLengthMismatch {
+                expected_leading_prefix_bytes: 128,
+                actual_leading_prefix_bytes: 64,
+                expected_trailing_suffix_bytes: 256,
+                actual_trailing_suffix_bytes: 192,
+            },
+            CtMerkleFailureCategory::VerifiedSlice,
+        ),
+        (
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:candidate_slice_length_mismatch",
             CtMerkleError::CandidateSliceLengthMismatch {
                 expected_slice_bytes: 4_096,
                 actual_slice_bytes: 2_048,
@@ -207,7 +229,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:slice_metadata_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_metadata_mismatch",
             CtMerkleError::SliceMetadataMismatch {
                 expected_total_bytes: 16_384,
                 candidate_total_bytes: 8_192,
@@ -215,7 +237,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:slice_proof_byte_length_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_proof_byte_length_mismatch",
             CtMerkleError::SliceProofByteLengthMismatch {
                 total_byte_length: 16_384,
                 slice_start: 4_096,
@@ -226,7 +248,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:slice_authentication_failed",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:slice_authentication_failed",
             CtMerkleError::SliceAuthenticationFailed {
                 total_byte_length: 16_384,
                 slice_start: 4_096,
@@ -235,19 +257,19 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::VerifiedSlice,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:all_zero_challenge_nonce",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:all_zero_challenge_nonce",
             CtMerkleError::AllZeroChallengeNonce,
             CtMerkleFailureCategory::CustodyChallenge,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:challenge_packet_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:challenge_packet_mismatch",
             CtMerkleError::ChallengePacketMismatch {
                 mismatched_field: CtMerkleChallengeField::TargetRoot,
             },
             CtMerkleFailureCategory::CustodyChallenge,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:challenge_leaf_out_of_bounds",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:challenge_leaf_out_of_bounds",
             CtMerkleError::ChallengeLeafOutOfBounds {
                 total_byte_length: 8_192,
                 total_leaf_count: 2,
@@ -256,7 +278,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::CustodyChallenge,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:challenge_leaf_length_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:challenge_leaf_length_mismatch",
             CtMerkleError::ChallengeLeafLengthMismatch {
                 challenged_leaf_index: 1,
                 expected_leaf_bytes: 1_024,
@@ -265,7 +287,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::CustodyChallenge,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:challenge_path_byte_length_mismatch",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:challenge_path_byte_length_mismatch",
             CtMerkleError::ChallengePathByteLengthMismatch {
                 total_byte_length: 16_384,
                 challenged_leaf_index: 3,
@@ -275,7 +297,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::CustodyChallenge,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:challenge_authentication_failed",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:challenge_authentication_failed",
             CtMerkleError::ChallengeAuthenticationFailed {
                 total_byte_length: 16_384,
                 challenged_leaf_index: 3,
@@ -283,7 +305,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::CustodyChallenge,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:invalid_sponge_customization",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:invalid_sponge_customization",
             CtMerkleError::InvalidSpongeCustomization {
                 sponge_mode: CtMerkleSpongeMode::DomainSeparatedCshake256,
                 domain_tag_bytes: 0,
@@ -292,7 +314,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
             CtMerkleFailureCategory::SpongeOrXof,
         ),
         (
-            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE:xof_output_length_out_of_range",
+            "BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2:xof_output_length_out_of_range",
             CtMerkleError::XofOutputLengthOutOfRange {
                 min_bytes: 1,
                 max_bytes: 262_144,
@@ -313,7 +335,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-02, EC-02, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION
 /// Contract: every CtMerkleError reports HashingIdentifier::CtMerkle, HashingRecoverableDisposition::ValueRefusal, and HashingDisposition::ValueRefusal, and all owned error and recovery types satisfy Send + Sync + 'static.
 /// Arrange: six representative CtMerkleError values spanning all six CtMerkleFailureCategory domains.
 /// Act: evaluate member_identifier, recoverable_disposition, and disposition on each error and verify thread-safety trait bounds.

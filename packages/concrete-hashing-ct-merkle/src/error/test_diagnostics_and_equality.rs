@@ -1,4 +1,4 @@
-//! Unit tests proving deterministic secret-free `Display` and `Debug` diagnostics across all `32` [`CtMerkleError`]
+//! Unit tests proving deterministic secret-free `Display` and `Debug` diagnostics across all `34` [`CtMerkleError`]
 //! variants and secret-bearing single-use recovery carriers for [`super`].
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
@@ -31,9 +31,9 @@ use super::{
     build_ct_merkle_hashing_error_params,
 };
 
-/// Covers: CR-02, EC-02, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE
-/// Contract: Display and Debug on all 32 CtMerkleError variants, CtMerkleSingleUseRecovery, and CtMerkleHashingErrorParams render canonical closed identifier spellings, non-secret coordinate bounds, and form-descriptor summaries while omitting raw secret and single-use payload bytes.
-/// Arrange: both wrapped declaration variants, all 30 local CtMerkleError variants with expected canonical tokens, and secret-bearing CtMerkleSingleUseRecovery / CtMerkleHashingErrorParams carrying sentinel secret bytes.
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2
+/// Contract: Display and Debug on all 34 CtMerkleError variants, CtMerkleSingleUseRecovery, and CtMerkleHashingErrorParams render canonical closed identifier spellings, non-secret coordinate bounds, and form-descriptor summaries while omitting raw secret and single-use payload bytes.
+/// Arrange: both wrapped declaration variants, all 32 local CtMerkleError variants with expected canonical tokens, and secret-bearing CtMerkleSingleUseRecovery / CtMerkleHashingErrorParams carrying sentinel secret bytes.
 /// Act: format every CtMerkleError via Display and Debug, and format secret-bearing CtMerkleHashingErrorParams via Debug.
 /// Assert: every Display string contains its canonical identifier spellings and non-secret numeric coordinates, and Debug output on secret-bearing recovery params contains form-descriptor summaries without leaking sentinel secret bytes.
 #[test]
@@ -45,7 +45,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
     let wrapped_hashing_decl = CtMerkleError::HashingDeclaration(inner_hashing_decl.clone());
     let local_variants = [
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:unrecognized_identifier_name",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:unrecognized_identifier_name",
             CtMerkleError::UnrecognizedIdentifierName {
                 identifier_set: CtMerkleErrorIdentifierSet::FailureCategory,
                 unrecognized_name: String::from("bad_cat"),
@@ -53,7 +53,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["failure_category", "bad_cat"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:operation_kind_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:operation_kind_mismatch",
             CtMerkleError::OperationKindMismatch {
                 expected: HashingOperationKind::CommitMerkle,
                 actual: HashingOperationKind::ExpandXof,
@@ -61,14 +61,14 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["commit_merkle", "expand_xof"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:cross_slot_relation_violation",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:cross_slot_relation_violation",
             CtMerkleError::CrossSlotRelationViolation {
                 relation: HashingCrossSlotRelation::ConfidentialSourceRequiresSecretOutput,
             },
             &["confidential_source_requires_secret_output"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:payload_exceeds_capacity_ceiling",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:payload_exceeds_capacity_ceiling",
             CtMerkleError::PayloadExceedsCapacityCeiling {
                 slot: HashingInputSlot::ObjectBytes,
                 max_bytes: 16_777_216,
@@ -77,19 +77,19 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["object_bytes", "16777216", "16777220"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:missing_keyed_verification_secret",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:missing_keyed_verification_secret",
             CtMerkleError::MissingKeyedVerificationSecret,
             &["verification secret"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:unexpected_verification_secret",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:unexpected_verification_secret",
             CtMerkleError::UnexpectedVerificationSecret {
                 compression_mode: CtMerkleTreeCompressionMode::UnkeyedCshake256_512,
             },
             &["unkeyed_cshake256_512"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:verification_secret_length_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:verification_secret_length_mismatch",
             CtMerkleError::VerificationSecretLengthMismatch {
                 expected_bytes: 32,
                 actual_bytes: 24,
@@ -97,17 +97,17 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["32", "24"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:absent_disclosure_forbids_tree_proof",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:absent_disclosure_forbids_tree_proof",
             CtMerkleError::AbsentDisclosureForbidsTreeProof,
             &["absent"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:all_zero_merkle_root",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:all_zero_merkle_root",
             CtMerkleError::AllZeroMerkleRoot,
             &["all-zero"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:object_length_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:object_length_mismatch",
             CtMerkleError::ObjectLengthMismatch {
                 declared_total_bytes: 12_288,
                 actual_object_bytes: 8_192,
@@ -115,7 +115,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["12288", "8192"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:outboard_exceeds_capacity",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:outboard_exceeds_capacity",
             CtMerkleError::OutboardExceedsCapacity {
                 max_outboard_bytes: 2_096_128,
                 actual_outboard_bytes: 2_096_256,
@@ -123,7 +123,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["2096128", "2096256"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:outboard_byte_length_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:outboard_byte_length_mismatch",
             CtMerkleError::OutboardByteLengthMismatch {
                 total_byte_length: 12_288,
                 expected_outboard_bytes: 256,
@@ -132,7 +132,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["12288", "256", "128"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:outboard_parent_chaining_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:outboard_parent_chaining_mismatch",
             CtMerkleError::OutboardParentChainingMismatch {
                 parent_node_index: 4,
                 total_parent_nodes: 9,
@@ -140,14 +140,14 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["4", "9"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:outboard_root_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:outboard_root_mismatch",
             CtMerkleError::OutboardRootMismatch {
                 total_byte_length: 20_480,
             },
             &["20480"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:slice_range_overflow",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_range_overflow",
             CtMerkleError::SliceRangeOverflow {
                 slice_start: 18_446_744_073_709_551_600,
                 slice_byte_length: 4_096,
@@ -155,7 +155,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["18446744073709551600", "4096"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:slice_length_exceeds_bound",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_length_exceeds_bound",
             CtMerkleError::SliceLengthExceedsBound {
                 max_slice_bytes: 16_384,
                 actual_slice_bytes: 32_768,
@@ -163,7 +163,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["16384", "32768"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:empty_slice_on_non_empty_object",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:empty_slice_on_non_empty_object",
             CtMerkleError::EmptySliceOnNonEmptyObject {
                 total_byte_length: 8_192,
                 slice_start: 4_096,
@@ -171,7 +171,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["8192", "4096"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:slice_out_of_object_bounds",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_out_of_object_bounds",
             CtMerkleError::SliceOutOfObjectBounds {
                 total_byte_length: 8_192,
                 slice_start: 6_144,
@@ -180,7 +180,29 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["8192", "6144", "4096"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:candidate_slice_length_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_leaf_geometry_mismatch",
+            CtMerkleError::SliceLeafGeometryMismatch {
+                expected_first_leaf_index: 11,
+                actual_first_leaf_index: 12,
+                expected_spanned_leaves: 3,
+                actual_spanned_leaves: 4,
+                expected_final_leaf_bytes: 777,
+                actual_final_leaf_bytes: 888,
+            },
+            &["11", "12", "3", "4", "777", "888"][..],
+        ),
+        (
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_boundary_witness_length_mismatch",
+            CtMerkleError::SliceBoundaryWitnessLengthMismatch {
+                expected_leading_prefix_bytes: 123,
+                actual_leading_prefix_bytes: 234,
+                expected_trailing_suffix_bytes: 345,
+                actual_trailing_suffix_bytes: 456,
+            },
+            &["123", "234", "345", "456"][..],
+        ),
+        (
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:candidate_slice_length_mismatch",
             CtMerkleError::CandidateSliceLengthMismatch {
                 expected_slice_bytes: 4_096,
                 actual_slice_bytes: 3_072,
@@ -188,7 +210,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["4096", "3072"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:slice_metadata_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_metadata_mismatch",
             CtMerkleError::SliceMetadataMismatch {
                 expected_total_bytes: 65_536,
                 candidate_total_bytes: 32_768,
@@ -196,7 +218,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["65536", "32768"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:slice_proof_byte_length_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_proof_byte_length_mismatch",
             CtMerkleError::SliceProofByteLengthMismatch {
                 total_byte_length: 32_768,
                 slice_start: 4_096,
@@ -207,7 +229,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["32768", "4096", "8192", "384", "256"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:slice_authentication_failed",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:slice_authentication_failed",
             CtMerkleError::SliceAuthenticationFailed {
                 total_byte_length: 32_768,
                 slice_start: 8_192,
@@ -216,19 +238,19 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["32768", "8192", "4096"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:all_zero_challenge_nonce",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:all_zero_challenge_nonce",
             CtMerkleError::AllZeroChallengeNonce,
             &["all-zero"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:challenge_packet_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:challenge_packet_mismatch",
             CtMerkleError::ChallengePacketMismatch {
                 mismatched_field: CtMerkleChallengeField::ChallengedLeafIndex,
             },
             &["challenged_leaf_index"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:challenge_leaf_out_of_bounds",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:challenge_leaf_out_of_bounds",
             CtMerkleError::ChallengeLeafOutOfBounds {
                 total_byte_length: 16_384,
                 total_leaf_count: 4,
@@ -237,7 +259,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["16384", "4", "5"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:challenge_leaf_length_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:challenge_leaf_length_mismatch",
             CtMerkleError::ChallengeLeafLengthMismatch {
                 challenged_leaf_index: 3,
                 expected_leaf_bytes: 512,
@@ -246,7 +268,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["3", "512", "4096"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:challenge_path_byte_length_mismatch",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:challenge_path_byte_length_mismatch",
             CtMerkleError::ChallengePathByteLengthMismatch {
                 total_byte_length: 36_864,
                 challenged_leaf_index: 8,
@@ -256,7 +278,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["36864", "8", "256", "192"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:challenge_authentication_failed",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:challenge_authentication_failed",
             CtMerkleError::ChallengeAuthenticationFailed {
                 total_byte_length: 36_864,
                 challenged_leaf_index: 6,
@@ -264,7 +286,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["36864", "6"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:invalid_sponge_customization",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:invalid_sponge_customization",
             CtMerkleError::InvalidSpongeCustomization {
                 sponge_mode: CtMerkleSpongeMode::DomainSeparatedCshake256,
                 domain_tag_bytes: 300,
@@ -273,7 +295,7 @@ fn display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secr
             &["domain_separated_cshake256", "300", "256"][..],
         ),
         (
-            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE:xof_output_length_out_of_range",
+            "BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2:xof_output_length_out_of_range",
             CtMerkleError::XofOutputLengthOutOfRange {
                 min_bytes: 1,
                 max_bytes: 262_144,

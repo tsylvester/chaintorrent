@@ -31,7 +31,7 @@ use super::{
     build_ct_merkle_hashing_error_params,
 };
 
-/// Covers: CR-02, EC-02, BRANCH-INTO-OPAQUE-MEMBER-ERROR
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-INTO-OPAQUE-MEMBER-ERROR
 /// Contract: CtMerkleError::into_opaque_member_error and OpaqueHashingMemberError::from box CtMerkleError into a uniquely owned thread-safe trait object preserving runtime downcasting and nested Error::source chains.
 /// Arrange: a local OutboardParentChainingMismatch refusal and a wrapped CtMerkleDeclarationError(HashingDeclarationError) refusal.
 /// Act: box the local refusal via into_opaque_member_error, box the wrapped declaration refusal via OpaqueHashingMemberError::from, and embed both inside HashingError for downcast_member_source inspection.
@@ -101,7 +101,7 @@ fn into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_sourc
     );
 } // into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_source_chain
 
-/// Covers: CR-02, EC-02, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY
 /// Contract: CtMerkleError::into_hashing_error constructs a PreEffectMember ValueRefusal HashingError for HashingIdentifier::CtMerkle with zero unconsumed single-use inputs when recovery is Empty or holds only public or multi-use SecretWrapper products.
 /// Arrange: five CtMerkleHashingErrorParams cases built via build_ct_merkle_hashing_error_params (default Empty, CommitMerkle StageInput, multi-use SecretMaterial DigestBytes64 StageInput, PublicBytes DigestSource, and multi-use SecretMaterial DigestSource) and a ChallengeAuthenticationFailed refusal.
 /// Act: invoke into_hashing_error for each case.
@@ -202,7 +202,7 @@ fn into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_sec
     }
 } // into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_secret_inputs
 
-/// Covers: CR-02, EC-02, BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT
+/// Covers: CR-02@v2, EC-02@v2, BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT
 /// Contract: CtMerkleError::into_hashing_error moves unconsumed SingleUseWrapper custody out of StageInput, DigestSource, and SingleUseProduct into PreEffectMember HashingError without copying or committing its payload.
 /// Arrange: four distinct 8-byte Unscoped EntropyDraw SingleUseWrapper payloads wrapped inside DigestBytes64 StageInput, ExpandXof StageInput, SingleUseMaterial DigestSource, and SingleUseProduct, paired with independent expected SingleUseWrapper instances.
 /// Act: invoke into_hashing_error on an InvalidSpongeCustomization refusal for each single-use recovery carrier, downcast the opaque member error, extract unconsumed_single_use_inputs by move, and commit each recovered wrapper once.

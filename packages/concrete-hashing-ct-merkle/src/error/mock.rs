@@ -1,6 +1,6 @@
 //! Reusable `test-support` builders for [`super`].
 
-use super::interface::{CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery};
+use super::interface_descriptors::{CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery};
 
 /// Optional field overrides for [`build_ct_merkle_hashing_error_params`].
 #[derive(Debug, Default, PartialEq, Eq)]

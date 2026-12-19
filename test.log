@@ -1,49 +1,33 @@
-   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lattice-ntt-ring\packages\lattice-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 52.41s
-     Running unittests src\lib.rs (.agent\worktrees\rev-lattice-ntt-ring\target\debug\deps\lattice_capability-9f46020b008935d3.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.32s
+     Running unittests src\lib.rs (.agent\worktrees\rev-ct-merkle-error\target\debug\deps\concrete_hashing_ct_merkle-e4cfb806c5d6b85b.exe)
 
-running 31 tests
-test ntt_ring::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
-test ntt_ring::test::composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse ... ok
-test ntt_ring::test::cyclotomic_degree_metadata_returns_distinct_canonical_dimensions ... ok
-test ntt_ring::test::cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported ... ok
-test ntt_ring::test::cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown ... ok
-test ntt_ring::test::prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes ... ok
-test ntt_ring::test::prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes ... ok
-test ntt_ring::test::splitting_kind_and_signed_operation_names_are_distinct_and_canonical ... ok
-test ntt_ring::test_crt_subring_radix::composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution ... ok
-test ntt_ring::test_crt_subring_radix::radix_2_18_decompose_and_recombine_enforce_bijective_canonical_limbs ... ok
-test ntt_ring::test_crt_subring_radix::subring_split_and_join_enforce_degrees_and_interleave_isometrically ... ok
-test ntt_ring::test_norms_packing::polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts ... ok
-test ntt_ring::test_norms_packing::u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip ... ok
-test ntt_ring::test_norms_packing::unsigned_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
-test ntt_ring::test_ntt::ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds ... ok
-test ntt_ring::test_ntt::ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings ... ok
-test ntt_ring::test_ntt::ntt_inner_product_and_multiply_polynomials_enforce_bounds_and_match_direct_sum_of_products ... ok
-test ntt_ring::test_polynomials_and_errors::crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors ... ok
-test ntt_ring::test_polynomials_and_errors::lattice_ring_error_display_and_source_cover_all_thirty_two_variants ... ok
-test ntt_ring::test_polynomials_and_errors::polynomial_drop_zeroizes_ring_signed_and_ntt_buffers ... ok
-test ntt_ring::test_polynomials_and_errors::ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound ... ok
-test ntt_ring::test_polynomials_and_errors::signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion ... ok
-test ntt_ring::test_ring_ops::add_mod_enforces_ring_matching_and_computes_modular_sum ... ok
-test ntt_ring::test_ring_ops::conjugate_embed_signed_and_center_lift_satisfy_ring_contracts ... ok
-test ntt_ring::test_ring_ops::scale_mod_checks_ring_then_scalar_bound_and_reduces_products ... ok
-test ntt_ring::test_ring_ops::signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results ... ok
-test ntt_ring::test_ring_ops::signed_conjugate_and_signed_negacyclic_mul_enforce_contracts ... ok
-test ntt_ring::test_ring_ops::sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow ... ok
-test ntt_ring::test_secret_conformance::secret_wrapper_polynomial_packing_and_unpacking_enforce_constant_time_bounds_and_round_trip ... ok
-test ntt_ring::test_secret_conformance::signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
-test ntt_ring::test_conformance::run_lattice_ring_conformance_verifies_all_parameter_rings_and_detects_law_violations ... ok
+running 15 tests
+test declaration::test::closed_identifiers_refuse_unknown_spellings_with_typed_category_error ... ok
+test declaration::test_admissions_and_declare::ct_merkle_declaration_error_formats_secret_free_diagnostics_and_exposes_source_strictly_on_family_error ... ok
+test error::test::closed_error_identifiers_admit_every_known_canonical_name_via_method_and_try_from ... ok
+test error::test::closed_error_descriptors_expose_distinct_canonical_spellings_and_strict_ascending_order ... ok
+test error::test::closed_error_identifiers_refuse_unknown_names_with_target_identifier_set ... ok
+test error::test_category_and_disposition::category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_variants ... ok
+test error::test_category_and_disposition::from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants ... ok
+test error::test_category_and_disposition::member_identifier_and_dispositions_report_ct_merkle_value_refusal_across_all_categories ... ok
+test error::test_lifting_and_recovery::into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recovery_carriers ... ok
+test error::test_diagnostics_and_equality::display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secret_leakage ... ok
+test error::test_lifting_and_recovery::into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_secret_inputs ... ok
+test error::test_lifting_and_recovery::into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_source_chain ... ok
+test error::test_source_and_equality::error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_all_local_variants ... ok
+test error::test_source_and_equality::partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carriers ... ok
+test settings::test::non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error ... ok
 
-test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 0.64s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
 
-   Doc-tests lattice_capability
+   Doc-tests concrete_hashing_ct_merkle
 
-running 3 tests
-test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::CyclotomicDegree (line 91) ... ok
-test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::PrimeRingDescriptor (line 179) ... ok
-test packages\lattice-capability\src\ntt_ring\interface_ops.rs - ntt_ring::interface_ops::LatticeRingEngine (line 31) ... ok
+running 4 tests
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleChallengeField (line 99) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 18) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleFailureCategory (line 25) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleSingleUseRecovery (line 167) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
 
-all doctests ran in 9.12s; merged doctests compilation took 8.95s
+all doctests ran in 66.17s; merged doctests compilation took 66.01s

@@ -95,6 +95,7 @@ use crate::declaration::CtMerkleDeclarationError;
 
 mod diagnostics;
 mod interface;
+mod interface_descriptors;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 #[cfg(test)]
@@ -108,10 +109,11 @@ mod test_lifting_and_recovery;
 #[cfg(test)]
 mod test_source_and_equality;
 
-pub use self::interface::{
-    CtMerkleChallengeField, CtMerkleChallengeFieldAdmitReturn, CtMerkleError,
-    CtMerkleErrorIdentifierSet, CtMerkleFailureCategory, CtMerkleFailureCategoryAdmitReturn,
-    CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery,
+pub use self::interface::CtMerkleError;
+pub use self::interface_descriptors::{
+    CtMerkleChallengeField, CtMerkleChallengeFieldAdmitReturn, CtMerkleErrorIdentifierSet,
+    CtMerkleFailureCategory, CtMerkleFailureCategoryAdmitReturn, CtMerkleHashingErrorParams,
+    CtMerkleSingleUseRecovery,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock::{CtMerkleHashingErrorParamsOverrides, build_ct_merkle_hashing_error_params};
@@ -250,6 +252,8 @@ impl CtMerkleError {
             | Self::SliceLengthExceedsBound { .. }
             | Self::EmptySliceOnNonEmptyObject { .. }
             | Self::SliceOutOfObjectBounds { .. }
+            | Self::SliceLeafGeometryMismatch { .. }
+            | Self::SliceBoundaryWitnessLengthMismatch { .. }
             | Self::CandidateSliceLengthMismatch { .. }
             | Self::SliceMetadataMismatch { .. }
             | Self::SliceProofByteLengthMismatch { .. }

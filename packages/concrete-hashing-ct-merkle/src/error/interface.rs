@@ -1,293 +1,14 @@
-//! Closed failure-classification and challenge-field descriptors, move-only single-use input recovery carrier, and
-//! secret-free thread-safe [`CtMerkleError`] surface for [`super`].
+//! Secret-free thread-safe [`CtMerkleError`] surface for [`super`].
 
 use hashing_port::declaration::{
-    HashingCrossSlotRelation, HashingDeclarationError, HashingDigestSourceInput, HashingInput,
-    HashingInputSlot, HashingOperationKind, HashingSingleUseInputProduct,
+    HashingCrossSlotRelation, HashingDeclarationError, HashingInputSlot, HashingOperationKind,
 };
 
 use crate::declaration::{
     CtMerkleDeclarationError, CtMerkleSpongeMode, CtMerkleTreeCompressionMode,
 };
 
-/// Closed refusal-target identifier naming which `concrete-hashing-ct-merkle` error descriptor set failed boundary
-/// text admission.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum CtMerkleErrorIdentifierSet {
-    /// [`CtMerkleFailureCategory`] boundary spelling admission (`"failure_category"`).
-    FailureCategory,
-    /// [`CtMerkleChallengeField`] boundary spelling admission (`"challenge_field"`).
-    ChallengeField,
-}
-
-/// Closed failure-category classification partitioning [`CtMerkleError`] variants across declaration, input/disclosure,
-/// outboard, verified-slice, custody-challenge, and sponge/XOF refusal domains.
-///
-/// # Examples
-///
-/// ```
-/// // Covers: CR-02, EC-02, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
-/// // Contract: CtMerkleFailureCategory and CtMerkleErrorIdentifierSet expose distinct canonical spellings in strictly ascending Ord order, admit every canonical spelling, and fail closed on unrecognized names.
-/// // Arrange: CtMerkleErrorIdentifierSet::ALL, CtMerkleFailureCategory::ALL, and unrecognized boundary text "network_timeout".
-/// // Act: project canonical spellings, round-trip every category via try_from_name, and attempt try_from_name("network_timeout").
-/// // Assert: spellings match canonical snake-case literals, ALL slices ascend strictly under Ord, round-trips equal ALL, and "network_timeout" returns UnrecognizedIdentifierName(FailureCategory).
-/// use concrete_hashing_ct_merkle::error::{
-///     CtMerkleError, CtMerkleErrorIdentifierSet, CtMerkleFailureCategory,
-/// };
-///
-/// // Arrange
-/// let sets = CtMerkleErrorIdentifierSet::ALL;
-/// let categories = CtMerkleFailureCategory::ALL;
-///
-/// // Act
-/// let set_spellings = sets.map(CtMerkleErrorIdentifierSet::name);
-/// let category_spellings = categories.map(CtMerkleFailureCategory::name);
-/// let round_tripped = category_spellings
-///     .into_iter()
-///     .map(CtMerkleFailureCategory::try_from_name)
-///     .collect::<Result<Vec<CtMerkleFailureCategory>, CtMerkleError>>()?;
-/// let refusal = CtMerkleFailureCategory::try_from_name("network_timeout");
-///
-/// // Assert
-/// assert_eq!(set_spellings, ["failure_category", "challenge_field"]);
-/// assert!(sets[0] < sets[1]);
-/// assert_eq!(
-///     category_spellings,
-///     [
-///         "declaration",
-///         "input_or_disclosure",
-///         "outboard",
-///         "verified_slice",
-///         "custody_challenge",
-///         "sponge_or_xof",
-///     ]
-/// );
-/// assert!(categories.windows(2).all(|pair| pair[0] < pair[1]));
-/// assert_eq!(round_tripped, categories);
-/// assert_eq!(
-///     refusal,
-///     Err(CtMerkleError::UnrecognizedIdentifierName {
-///         identifier_set: CtMerkleErrorIdentifierSet::FailureCategory,
-///         unrecognized_name: String::from("network_timeout"),
-///     })
-/// );
-/// # Ok::<(), CtMerkleError>(())
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum CtMerkleFailureCategory {
-    /// Upstream declaration, product-frame, or boundary-identifier admission refusal (`"declaration"`).
-    Declaration,
-    /// Stage operation-kind, cross-slot, slot-capacity, verification-secret, or Option C1 disclosure refusal
-    /// (`"input_or_disclosure"`).
-    InputOrDisclosure,
-    /// Root commitment or `3.125%` `128`-byte-parent pre-order Bao outboard refusal (`"outboard"`).
-    Outboard,
-    /// Streaming `4 KiB`-leaf verified-slice extraction or proof-verification refusal (`"verified_slice"`).
-    VerifiedSlice,
-    /// Random custody-challenge answer or `5,256 B` single-leaf audit-packet verification refusal
-    /// (`"custody_challenge"`).
-    CustodyChallenge,
-    /// Sponge domain-customization or `SHAKE256` / `cSHAKE256` extendable-output (`XOF`) refusal (`"sponge_or_xof"`).
-    SpongeOrXof,
-}
-
-/// Two-arm return alias for [`CtMerkleFailureCategory::try_from_name`] and `TryFrom<&str>`.
-pub type CtMerkleFailureCategoryAdmitReturn = Result<CtMerkleFailureCategory, CtMerkleError>;
-
-/// Closed custody-challenge packet header or coordinate field identifier reported by
-/// [`CtMerkleError::ChallengePacketMismatch`].
-///
-/// # Examples
-///
-/// ```
-/// // Covers: CR-02, EC-02, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
-/// // Contract: CtMerkleChallengeField maps all six audit-packet coordinates to canonical spellings in ascending Ord order, admits known names via TryFrom<&str>, and refuses unknown names.
-/// // Arrange: CtMerkleChallengeField::ALL and unrecognized field spelling "sibling_digest".
-/// // Act: project canonical spellings, admit each via TryFrom<&str>, and attempt TryFrom::try_from("sibling_digest").
-/// // Assert: spellings and ascending Ord match ALL, and "sibling_digest" returns UnrecognizedIdentifierName(ChallengeField).
-/// use concrete_hashing_ct_merkle::error::{
-///     CtMerkleChallengeField, CtMerkleError, CtMerkleErrorIdentifierSet,
-/// };
-///
-/// // Arrange
-/// let fields = CtMerkleChallengeField::ALL;
-///
-/// // Act
-/// let spellings = fields.map(CtMerkleChallengeField::name);
-/// let admitted = spellings
-///     .into_iter()
-///     .map(CtMerkleChallengeField::try_from)
-///     .collect::<Result<Vec<CtMerkleChallengeField>, CtMerkleError>>()?;
-/// let refusal = CtMerkleChallengeField::try_from("sibling_digest");
-///
-/// // Assert
-/// assert_eq!(
-///     spellings,
-///     [
-///         "packet_kind",
-///         "commitment_scheme",
-///         "challenge_nonce",
-///         "target_root",
-///         "total_byte_length",
-///         "challenged_leaf_index",
-///     ]
-/// );
-/// assert!(fields.windows(2).all(|pair| pair[0] < pair[1]));
-/// assert_eq!(admitted, fields);
-/// assert_eq!(
-///     refusal,
-///     Err(CtMerkleError::UnrecognizedIdentifierName {
-///         identifier_set: CtMerkleErrorIdentifierSet::ChallengeField,
-///         unrecognized_name: String::from("sibling_digest"),
-///     })
-/// );
-/// # Ok::<(), CtMerkleError>(())
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum CtMerkleChallengeField {
-    /// Custody-challenge packet phase/kind (`Request` vs `AuditPacket`, `"packet_kind"`).
-    PacketKind,
-    /// Active Merkle commitment scheme identifier (`"commitment_scheme"`).
-    CommitmentScheme,
-    /// `32`-byte custody-challenge nonce (`"challenge_nonce"`).
-    ChallengeNonce,
-    /// Target `64`-byte Merkle root commitment (`"target_root"`).
-    TargetRoot,
-    /// Committed total object byte length (`"total_byte_length"`).
-    TotalByteLength,
-    /// Zero-based challenged `4 KiB` leaf index (`"challenged_leaf_index"`).
-    ChallengedLeafIndex,
-}
-
-/// Two-arm return alias for [`CtMerkleChallengeField::try_from_name`] and `TryFrom<&str>`.
-pub type CtMerkleChallengeFieldAdmitReturn = Result<CtMerkleChallengeField, CtMerkleError>;
-
-/// Move-only pre-effect single-use input recovery carrier supplying unconsumed
-/// [`boundary_wrappers::single_use_wrapper::SingleUseWrapper`] custody to [`CtMerkleError::into_hashing_error`].
-///
-/// # Examples
-///
-/// ```
-/// // Covers: CR-02, EC-02, BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT
-/// // Contract: CtMerkleError::into_hashing_error moves unconsumed SingleUseWrapper custody out of CtMerkleSingleUseRecovery::SingleUseProduct into HashingError without copying or committing its payload.
-/// // Arrange: 4-byte Unscoped EntropyDraw SingleUseWrapper inside HashingSingleUseInputProduct and an InvalidSpongeCustomization refusal.
-/// // Act: lift the refusal into HashingError with CtMerkleSingleUseRecovery::SingleUseProduct, downcast the opaque member source, and extract the unconsumed SingleUseWrapper by move.
-/// // Assert: outer HashingError equals expected PreEffectMember ValueRefusal for HashingIdentifier::CtMerkle, downcast_member_source recovers the exact CtMerkleError, and the recovered SingleUseWrapper commits cleanly once.
-/// use boundary_wrappers::secret_wrapper::{
-///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
-/// };
-/// use boundary_wrappers::single_use_wrapper::{
-///     SingleUseCommitMode, SingleUseCommitParams, SingleUseFormDescriptor, SingleUseMaterial,
-///     SingleUseWrapper, SingleUseWrapperConstructorParams,
-/// };
-/// use concrete_hashing_ct_merkle::declaration::CtMerkleSpongeMode;
-/// use concrete_hashing_ct_merkle::error::{
-///     CtMerkleError, CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery,
-/// };
-/// use hashing_port::declaration::{
-///     HashingIdentifier, HashingSingleUseInputForm, HashingSingleUseInputProduct,
-///     HashingSingleUseInputProductConstructorParams, HashingSingleUseInputView,
-/// };
-/// use hashing_port::error::{
-///     HashingDisposition, HashingError, HashingErrorConstructorParams, HashingErrorOrigin,
-///     HashingRecoverableDisposition,
-/// };
-///
-/// // Arrange
-/// let secret_form = SecretFormDescriptor::EntropyDraw {
-///     declared_byte_length: 4,
-/// };
-/// let single_use_form = SingleUseFormDescriptor::Unscoped { secret_form };
-/// let wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-///     form_descriptor: single_use_form,
-///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
-///         SecretWrapperConstructorParams {
-///             form_descriptor: secret_form,
-///             secret_bytes: vec![0x11, 0x22, 0x33, 0x44],
-///         },
-///     )?),
-/// })?;
-/// let expected_wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
-///     form_descriptor: single_use_form,
-///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
-///         SecretWrapperConstructorParams {
-///             form_descriptor: secret_form,
-///             secret_bytes: vec![0x11, 0x22, 0x33, 0x44],
-///         },
-///     )?),
-/// })?;
-/// let product = HashingSingleUseInputProduct::try_new(
-///     HashingSingleUseInputProductConstructorParams {
-///         form: HashingSingleUseInputForm { single_use_form },
-///         view: HashingSingleUseInputView {
-///             single_use_input: wrapper,
-///         },
-///     },
-/// )
-/// .map_err(|err| err.reason)?;
-/// let expected_member_error = CtMerkleError::InvalidSpongeCustomization {
-///     sponge_mode: CtMerkleSpongeMode::UncustomizedShake256,
-///     domain_tag_bytes: 8,
-///     max_domain_tag_bytes: 256,
-/// };
-/// let expected_hashing_error = HashingError::new(HashingErrorConstructorParams {
-///     origin: HashingErrorOrigin::PreEffectMember {
-///         disposition: HashingRecoverableDisposition::ValueRefusal,
-///         member_identifier: HashingIdentifier::CtMerkle,
-///         source: Box::new(expected_member_error.clone()),
-///         unconsumed_single_use_inputs: vec![expected_wrapper],
-///     },
-/// });
-///
-/// // Act
-/// let hashing_error = expected_member_error.clone().into_hashing_error(
-///     CtMerkleHashingErrorParams {
-///         recovery: CtMerkleSingleUseRecovery::SingleUseProduct(product),
-///     },
-/// );
-///
-/// // Assert
-/// assert_eq!(hashing_error, expected_hashing_error);
-/// assert_eq!(hashing_error.disposition(), HashingDisposition::ValueRefusal);
-/// assert_eq!(hashing_error.member_identifier(), Some(HashingIdentifier::CtMerkle));
-/// assert_eq!(
-///     hashing_error.downcast_member_source::<CtMerkleError>(),
-///     Some(&expected_member_error)
-/// );
-/// let mut recovered = hashing_error.into_unconsumed_single_use_inputs();
-/// assert_eq!(recovered.len(), 1);
-/// if let Some(unconsumed) = recovered.pop() {
-///     let receipt = unconsumed
-///         .commit(SingleUseCommitParams {
-///             mode: SingleUseCommitMode::OutputEmission,
-///         })
-///         .map_err(|err| err.reason)?;
-///     assert_eq!(receipt.form_descriptor, single_use_form);
-/// }
-/// # Ok::<(), Box<dyn std::error::Error>>(())
-/// ```
-#[derive(Debug)]
-#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
-pub enum CtMerkleSingleUseRecovery {
-    /// No move-only single-use input envelope or product was held when the refusal occurred.
-    Empty,
-    /// Full move-aware [`HashingInput`] stage envelope whose unconsumed single-use input (if any) is preserved by move.
-    StageInput(HashingInput),
-    /// Move-aware [`HashingDigestSourceInput`] primary digest/XOF source slot whose unconsumed single-use input (if
-    /// any) is preserved by move.
-    DigestSource(HashingDigestSourceInput),
-    /// Move-only [`HashingSingleUseInputProduct`] whose unconsumed single-use wrapper is preserved by move.
-    SingleUseProduct(HashingSingleUseInputProduct),
-}
-
-/// Move-only conversion parameters required by [`CtMerkleError::into_hashing_error`] so `IHashingPort` entrypoints
-/// explicitly account for single-use input recovery instead of implicitly discarding custody via `?`.
-#[derive(Debug)]
-#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
-pub struct CtMerkleHashingErrorParams {
-    /// Pre-effect move-only single-use input recovery custody carried into [`hashing_port::error::HashingError`].
-    pub recovery: CtMerkleSingleUseRecovery,
-}
+use super::interface_descriptors::{CtMerkleChallengeField, CtMerkleErrorIdentifierSet};
 
 /// Secret-free uniquely owned thread-safe concrete member error for `CT-MERKLE-512-4K-V1` outboard, verified-slice,
 /// custody-challenge, Option C1 disclosure, and `Keccak-f[1600]` sponge/XOF refusals.
@@ -295,11 +16,11 @@ pub struct CtMerkleHashingErrorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, EC-02, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION, BRANCH-INTO-OPAQUE-MEMBER-ERROR, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY, BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE
+/// // Covers: CR-02@v2, EC-02@v2, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION, BRANCH-INTO-OPAQUE-MEMBER-ERROR, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY, BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2
 /// // Contract: CtMerkleError classifies failures deterministically, wraps upstream declaration errors with intact Error::source(), formats secret-free coordinates, boxes into OpaqueHashingMemberError, and lifts into HashingError under ValueRefusal.
-/// // Arrange: a local SliceAuthenticationFailed refusal and a wrapped CtMerkleDeclarationError::PlaintextRoleMissingDisclosureMode refusal.
+/// // Arrange: a local SliceAuthenticationFailed refusal, a SliceLeafGeometryMismatch refusal, a SliceBoundaryWitnessLengthMismatch refusal, and a wrapped CtMerkleDeclarationError::PlaintextRoleMissingDisclosureMode refusal.
 /// // Act: inspect category, member_identifier, dispositions, Display, Error::source(), OpaqueHashingMemberError::from, and into_hashing_error(Empty).
-/// // Assert: categories, CtMerkle member identity, ValueRefusal dispositions, source() presence/absence, coordinate Display text, outer HashingError equality, and downcast_member_source match independent expectations.
+/// // Assert: categories, CtMerkle member identity, ValueRefusal dispositions, source() presence/absence, coordinate Display text, opaque downcast_ref, outer HashingError equality, downcast_member_source, and empty unconsumed_single_use_inputs match independent expectations.
 /// use std::error::Error;
 /// use concrete_hashing_ct_merkle::declaration::CtMerkleDeclarationError;
 /// use concrete_hashing_ct_merkle::error::{
@@ -318,6 +39,20 @@ pub struct CtMerkleHashingErrorParams {
 ///     slice_start: 4_096,
 ///     slice_byte_length: 4_096,
 /// };
+/// let geometry_refusal = CtMerkleError::SliceLeafGeometryMismatch {
+///     expected_first_leaf_index: 1,
+///     actual_first_leaf_index: 2,
+///     expected_spanned_leaves: 2,
+///     actual_spanned_leaves: 3,
+///     expected_final_leaf_bytes: 512,
+///     actual_final_leaf_bytes: 1_024,
+/// };
+/// let witness_refusal = CtMerkleError::SliceBoundaryWitnessLengthMismatch {
+///     expected_leading_prefix_bytes: 64,
+///     actual_leading_prefix_bytes: 32,
+///     expected_trailing_suffix_bytes: 128,
+///     actual_trailing_suffix_bytes: 96,
+/// };
 /// let wrapped_declaration = CtMerkleError::from(
 ///     CtMerkleDeclarationError::PlaintextRoleMissingDisclosureMode,
 /// );
@@ -332,6 +67,8 @@ pub struct CtMerkleHashingErrorParams {
 ///
 /// // Act
 /// let rendered = slice_refusal.to_string();
+/// let geometry_rendered = geometry_refusal.to_string();
+/// let witness_rendered = witness_refusal.to_string();
 /// let opaque = OpaqueHashingMemberError::from(slice_refusal.clone());
 /// let hashing_error = slice_refusal.clone().into_hashing_error(CtMerkleHashingErrorParams {
 ///     recovery: CtMerkleSingleUseRecovery::Empty,
@@ -339,6 +76,8 @@ pub struct CtMerkleHashingErrorParams {
 ///
 /// // Assert
 /// assert_eq!(slice_refusal.category(), CtMerkleFailureCategory::VerifiedSlice);
+/// assert_eq!(geometry_refusal.category(), CtMerkleFailureCategory::VerifiedSlice);
+/// assert_eq!(witness_refusal.category(), CtMerkleFailureCategory::VerifiedSlice);
 /// assert_eq!(wrapped_declaration.category(), CtMerkleFailureCategory::Declaration);
 /// assert_eq!(slice_refusal.member_identifier(), HashingIdentifier::CtMerkle);
 /// assert_eq!(
@@ -347,9 +86,13 @@ pub struct CtMerkleHashingErrorParams {
 /// );
 /// assert_eq!(slice_refusal.disposition(), HashingDisposition::ValueRefusal);
 /// assert!(slice_refusal.source().is_none());
+/// assert!(geometry_refusal.source().is_none());
+/// assert!(witness_refusal.source().is_none());
 /// assert!(wrapped_declaration.source().is_some());
 /// assert!(rendered.contains("16384"));
 /// assert!(rendered.contains("4096"));
+/// assert!(geometry_rendered.contains("512") && geometry_rendered.contains("1024"));
+/// assert!(witness_rendered.contains("64") && witness_rendered.contains("96"));
 /// assert_eq!(opaque.downcast_ref::<CtMerkleError>(), Some(&slice_refusal));
 /// assert_eq!(hashing_error, expected_hashing_error);
 /// assert_eq!(
@@ -477,6 +220,34 @@ pub enum CtMerkleError {
         slice_start: u64,
         /// Byte length of the out-of-bounds slice.
         slice_byte_length: u32,
+    },
+    /// Candidate `MerkleVerifiedSliceView` leaf-interval metadata disagreed with the canonical `4 KiB`-leaf interval
+    /// derived from `(total_byte_length, slice_start, slice_byte_length)`.
+    SliceLeafGeometryMismatch {
+        /// Expected zero-based first spanned `4 KiB` leaf index.
+        expected_first_leaf_index: u64,
+        /// Actual zero-based first spanned `4 KiB` leaf index presented by the slice view.
+        actual_first_leaf_index: u64,
+        /// Expected count of `4 KiB` leaves spanned by the slice.
+        expected_spanned_leaves: u32,
+        /// Actual count of `4 KiB` leaves declared by the slice view.
+        actual_spanned_leaves: u32,
+        /// Expected byte width of the final spanned leaf (`0..=4_096`).
+        expected_final_leaf_bytes: u32,
+        /// Actual byte width of the final spanned leaf declared by the slice view.
+        actual_final_leaf_bytes: u32,
+    },
+    /// Candidate `MerkleVerifiedSliceView` unaligned leading-prefix or trailing-suffix boundary-witness byte lengths
+    /// disagreed with the canonical leaf-boundary witness widths for `(total_byte_length, slice_start, slice_byte_length)`.
+    SliceBoundaryWitnessLengthMismatch {
+        /// Expected byte length of the leading boundary-prefix witness (`0..4_096`).
+        expected_leading_prefix_bytes: usize,
+        /// Actual byte length of the leading boundary-prefix witness presented.
+        actual_leading_prefix_bytes: usize,
+        /// Expected byte length of the trailing boundary-suffix witness (`0..4_096`).
+        expected_trailing_suffix_bytes: usize,
+        /// Actual byte length of the trailing boundary-suffix witness presented.
+        actual_trailing_suffix_bytes: usize,
     },
     /// Candidate verified-slice payload byte count disagreed with declared `expected_slice_bytes`.
     CandidateSliceLengthMismatch {

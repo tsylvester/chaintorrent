@@ -129,6 +129,26 @@ impl fmt::Display for CtMerkleError {
                 f,
                 "CT-Merkle slice out of object bounds: total_byte_length={total_byte_length}, slice_start={slice_start}, slice_byte_length={slice_byte_length}"
             ),
+            Self::SliceLeafGeometryMismatch {
+                expected_first_leaf_index,
+                actual_first_leaf_index,
+                expected_spanned_leaves,
+                actual_spanned_leaves,
+                expected_final_leaf_bytes,
+                actual_final_leaf_bytes,
+            } => write!(
+                f,
+                "CT-Merkle slice leaf geometry mismatch: expected first_leaf_index={expected_first_leaf_index}, spanned_leaves={expected_spanned_leaves}, final_leaf_bytes={expected_final_leaf_bytes}; got first_leaf_index={actual_first_leaf_index}, spanned_leaves={actual_spanned_leaves}, final_leaf_bytes={actual_final_leaf_bytes}"
+            ),
+            Self::SliceBoundaryWitnessLengthMismatch {
+                expected_leading_prefix_bytes,
+                actual_leading_prefix_bytes,
+                expected_trailing_suffix_bytes,
+                actual_trailing_suffix_bytes,
+            } => write!(
+                f,
+                "CT-Merkle slice boundary witness byte length mismatch: expected leading_prefix_bytes={expected_leading_prefix_bytes}, trailing_suffix_bytes={expected_trailing_suffix_bytes}; got leading_prefix_bytes={actual_leading_prefix_bytes}, trailing_suffix_bytes={actual_trailing_suffix_bytes}"
+            ),
             Self::CandidateSliceLengthMismatch {
                 expected_slice_bytes,
                 actual_slice_bytes,
@@ -246,6 +266,8 @@ impl std::error::Error for CtMerkleError {
             | Self::SliceLengthExceedsBound { .. }
             | Self::EmptySliceOnNonEmptyObject { .. }
             | Self::SliceOutOfObjectBounds { .. }
+            | Self::SliceLeafGeometryMismatch { .. }
+            | Self::SliceBoundaryWitnessLengthMismatch { .. }
             | Self::CandidateSliceLengthMismatch { .. }
             | Self::SliceMetadataMismatch { .. }
             | Self::SliceProofByteLengthMismatch { .. }
