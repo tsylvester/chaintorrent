@@ -31,5 +31,5 @@
   >   2. Update the `Coupled:` line in the 7 existing coupled folders (`packages/protocol-products/src/merkle_commitment/mod.rs`, `packages/hashing-port/src/call/mod.rs`, `packages/transport-port/src/{declaration,port,call}/mod.rs`, `packages/seed-host-port/src/{declaration,call}/mod.rs`) to include `transport_port::port_substitute` alongside the other 6 folders (leaving cross-references, `Requirements:`, branch contracts, and prose unchanged).
 
 - **Blocks:** `packages/protocol-products/src/merkle_commitment`, `packages/hashing-port/src/call`, `packages/transport-port/src/declaration`, `packages/transport-port/src/port`, `packages/transport-port/src/call`, `packages/transport-port/src/port_substitute`, `packages/seed-host-port/src/declaration`, `packages/seed-host-port/src/call`, `packages/seed-host-port/src/reconcile`, `packages/seed-host-port/src/port_substitute`, `packages/concrete-hashing-ct-merkle/src/tree_engine`, `packages/concrete-hashing-ct-merkle/src/concrete`
-- **Status:** `open`
-- **Resolution:** pending owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` -> `validate` -> `documentation:` commit -> 8-folder coupled `revise`.
