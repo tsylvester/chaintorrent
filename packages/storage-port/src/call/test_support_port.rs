@@ -66,10 +66,12 @@ pub(super) enum HarnessFaultMode {
     IgnoreBatchCeiling,
     DropSingleUseOnRefusal,
     DropSingleUseOnMalformedDecode,
+    AllowSecretBearingAttachment,
+    AllowReadSnapshotAttachment,
 }
 
 impl HarnessFaultMode {
-    pub(super) const ALL: [Self; 9] = [
+    pub(super) const ALL: [Self; 11] = [
         Self::None,
         Self::EmitCrossDomainTransactionOutput,
         Self::EmitMismatchedCheckpointResultForm,
@@ -79,6 +81,8 @@ impl HarnessFaultMode {
         Self::IgnoreBatchCeiling,
         Self::DropSingleUseOnRefusal,
         Self::DropSingleUseOnMalformedDecode,
+        Self::AllowSecretBearingAttachment,
+        Self::AllowReadSnapshotAttachment,
     ];
 }
 

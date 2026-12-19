@@ -18,17 +18,14 @@ use crate::declaration::{
     StorageTransactionRequestView, StorageTransactionResultForm,
     build_single_use_storage_checkpoint_ticket, build_storage_transaction_request_product,
 };
-use crate::error::{
-    EmptyStorageUnconsumedInputsParams, StorageDisposition, StorageSingleUseInput,
-    StorageUnconsumedInputs,
-};
+use crate::error::{StorageDisposition, StorageSingleUseInput};
 use crate::port::{
     StorageInput, StorageInvocationEnvelope, StorageOutput, StoragePayload,
-    StorageTransactionInvocationInputs, StorageTransactionInvocationInputsParts,
+    StorageTransactionInvocationInputs, StorageTransactionInvocationInputsConstructorParams,
 };
 
 use super::consumer_contract::invoke_consumer_leg;
-use super::contract_draws::{build_multi_input_single_use_vec, build_multi_input_unconsumed};
+use super::contract_draws::build_non_secret_multi_input_single_use_vec;
 use super::contract_staging::{
     mutating_prerequisite_for_checkpoint, plan_for_checkpoint_form, plan_for_transaction_form,
     reconstruct_ticket_from_view, select_scoped_checkpoint_table_schemas,
@@ -129,21 +126,24 @@ async fn verify_tx_bounds(
                 },
             )
             .map_err(|err| format!("in-bound tx try_new failed: {err}"))?;
+            let attached_inputs = if tx_form.mode().mutates_state() {
+                build_non_secret_multi_input_single_use_vec(0x80_u8)?
+            } else {
+                Vec::new()
+            };
+            let tx_inputs = StorageTransactionInvocationInputs::try_new(
+                StorageTransactionInvocationInputsConstructorParams {
+                    request: req,
+                    attached_single_use_inputs: attached_inputs,
+                },
+            )
+            .map_err(|err| format!("StorageTransactionInvocationInputs::try_new failed: {err}"))?;
             let plan = plan_for_transaction_form(tx_form, member_max)?;
             let payload = StoragePayload {
                 idempotency_key: stage_key,
                 fencing_token: tok_opt,
                 input_fingerprint: fp_opt,
-                envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(
-                    StorageTransactionInvocationInputs::from_parts(
-                        StorageTransactionInvocationInputsParts {
-                            request: req,
-                            attached_single_use_inputs: StorageUnconsumedInputs::from_empty(
-                                EmptyStorageUnconsumedInputsParams,
-                            ),
-                        },
-                    ),
-                )),
+                envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(tx_inputs)),
             };
             let out = invoke_consumer_leg(leg, target, plan, payload)
                 .await
@@ -206,20 +206,26 @@ async fn verify_tx_bounds(
                 },
             })
             .map_err(|err| format!("2-op tx try_new failed: {err}"))?;
-        let attached = build_multi_input_unconsumed(0x85_u8)?;
-        let expected = build_multi_input_single_use_vec(0x85_u8)?;
+        let (attached_inputs, expected) = if tx_form.mode().mutates_state() {
+            (
+                build_non_secret_multi_input_single_use_vec(0x85_u8)?,
+                build_non_secret_multi_input_single_use_vec(0x85_u8)?,
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        let over_inputs = StorageTransactionInvocationInputs::try_new(
+            StorageTransactionInvocationInputsConstructorParams {
+                request: over_req,
+                attached_single_use_inputs: attached_inputs,
+            },
+        )
+        .map_err(|err| format!("StorageTransactionInvocationInputs::try_new failed: {err}"))?;
         let over_payload = StoragePayload {
             idempotency_key: stage_key,
             fencing_token: tok_opt,
             input_fingerprint: fp_opt,
-            envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(
-                StorageTransactionInvocationInputs::from_parts(
-                    StorageTransactionInvocationInputsParts {
-                        request: over_req,
-                        attached_single_use_inputs: attached,
-                    },
-                ),
-            )),
+            envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(over_inputs)),
         };
         match invoke_consumer_leg(leg, target, tight_plan, over_payload).await {
             Ok(_) => {
@@ -255,19 +261,27 @@ async fn verify_tx_bounds(
         .map_err(|err| format!("over_member_plan try_new failed: {err}"))?;
         for leg in ConsumerExecutionLeg::ALL {
             let stage_key = cursor.next_admitted_stage_key()?;
-            let attached = build_multi_input_unconsumed(0x86_u8)?;
-            let expected = build_multi_input_single_use_vec(0x86_u8)?;
+            let (attached_inputs, expected) = if tx_form.mode().mutates_state() {
+                (
+                    build_non_secret_multi_input_single_use_vec(0x86_u8)?,
+                    build_non_secret_multi_input_single_use_vec(0x86_u8)?,
+                )
+            } else {
+                (Vec::new(), Vec::new())
+            };
+            let over_member_inputs = StorageTransactionInvocationInputs::try_new(
+                StorageTransactionInvocationInputsConstructorParams {
+                    request: base_product.clone(),
+                    attached_single_use_inputs: attached_inputs,
+                },
+            )
+            .map_err(|err| format!("StorageTransactionInvocationInputs::try_new failed: {err}"))?;
             let payload = StoragePayload {
                 idempotency_key: stage_key,
                 fencing_token: None,
                 input_fingerprint: None,
                 envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(
-                    StorageTransactionInvocationInputs::from_parts(
-                        StorageTransactionInvocationInputsParts {
-                            request: base_product.clone(),
-                            attached_single_use_inputs: attached,
-                        },
-                    ),
+                    over_member_inputs,
                 )),
             };
             match invoke_consumer_leg(leg, target, over_member_plan, payload).await {

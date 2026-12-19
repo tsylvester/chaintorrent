@@ -16,13 +16,14 @@ use crate::error::{
 };
 use crate::port::{
     StorageInput, StorageInvocationEnvelope, StorageOutput, StoragePayload,
-    StorageTransactionInvocationInputs, StorageTransactionInvocationInputsParts,
+    StorageTransactionInvocationInputs, StorageTransactionInvocationInputsConstructorParams,
+    StorageTransactionInvocationInputsParts,
 };
 
 use super::consumer_contract::invoke_consumer_leg;
 use super::contract_draws::{
-    build_multi_input_unconsumed, draw_valid_cp_request_at_path, draw_valid_ticket_at_path,
-    draw_valid_tx_request_at_path,
+    build_non_secret_multi_input_single_use_vec, draw_valid_cp_request_at_path,
+    draw_valid_ticket_at_path, draw_valid_tx_request_at_path,
 };
 use super::contract_staging::{
     normalize_checkpoint_invocation, normalize_transaction_invocation, reconstruct_ticket_from_view,
@@ -119,23 +120,23 @@ async fn verify_accepted_tx_both_legs(
                 })?;
         }
 
-        let attached = if tx_form.mode().mutates_state() {
-            build_multi_input_unconsumed(tx_form.wire_code())?
+        let attached_inputs = if tx_form.mode().mutates_state() {
+            build_non_secret_multi_input_single_use_vec(tx_form.wire_code())?
         } else {
-            StorageUnconsumedInputs::from_empty(EmptyStorageUnconsumedInputsParams)
+            Vec::new()
         };
+        let tx_inputs = StorageTransactionInvocationInputs::try_new(
+            StorageTransactionInvocationInputsConstructorParams {
+                request: normalized.target_request,
+                attached_single_use_inputs: attached_inputs,
+            },
+        )
+        .map_err(|err| format!("StorageTransactionInvocationInputs::try_new failed: {err}"))?;
         let target_payload = StoragePayload {
             idempotency_key: normalized.target_idempotency_key,
             fencing_token: normalized.target_fencing_token,
             input_fingerprint: normalized.target_fingerprint,
-            envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(
-                StorageTransactionInvocationInputs::from_parts(
-                    StorageTransactionInvocationInputsParts {
-                        request: normalized.target_request,
-                        attached_single_use_inputs: attached,
-                    },
-                ),
-            )),
+            envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(tx_inputs)),
         };
         let output = invoke_consumer_leg(leg, target, normalized.plan_params, target_payload)
             .await

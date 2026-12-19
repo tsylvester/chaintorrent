@@ -1,5 +1,5 @@
 //! Unit tests proving [`super::call_storage`] `ResumeByKey` pre-custody refusals across non-irreversible, read-only,
-//! and out-of-scope stage plans under `XA-03`.
+//! and out-of-scope stage plans under `XA-03@v2`.
 
 #![allow(clippy::expect_used)]
 
@@ -27,7 +27,7 @@ use super::{
     build_storage_registered_member, call_storage,
 };
 
-/// Covers: XA-03, BRANCH-CALL-RESUME-BY-KEY-REFUSED
+/// Covers: XA-03@v2, BRANCH-CALL-RESUME-BY-KEY-REFUSED
 /// Contract: call_storage refuses ResumeByKey envelopes when member.declaration.performs_irreversible_effect() is false, when the stage plan is non-mutating, or when accept_storage_forms rejects the plan-derived forms, before invoking IStoragePort.
 /// Arrange: a ReadOnlyIdempotent member (!performs_irreversible_effect) and an irreversible JobStore-scoped member, paired across a 4-case table covering non-irreversible, ReadOnlySnapshot, VerifyCheckpointIntegrity, and out-of-scope CasIndex plans.
 /// Act:     invoke call_storage with ResumeByKey for each case in the table.

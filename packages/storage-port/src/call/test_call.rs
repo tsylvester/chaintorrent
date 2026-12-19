@@ -1,5 +1,5 @@
 //! Unit tests proving [`super::call_storage`] dispatch, pre-custody descriptor refusals, single-use move recovery,
-//! opaque member-source downcasting, and secret-free `tracing` spans and structured outcome events across `XA-03`.
+//! opaque member-source downcasting, and secret-free `tracing` spans and structured outcome events across `XA-03@v2`.
 
 #![allow(clippy::expect_used)]
 
@@ -50,7 +50,7 @@ use super::{
     build_storage_call_params, build_storage_registered_member, call_storage,
 };
 
-/// Covers: XA-03, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: XA-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
 /// Contract: when deps.member(params.identifier) returns None, call_storage refuses dispatch before invoking any IStoragePort, builds coherent StorageFailureContext, emits a secret-free tracing refusal event, and preserves all unconsumed StorageSingleUseInput items in submission order.
 /// Arrange: empty StorageCallDeps, a Fresh(Transaction) payload carrying [CheckpointTicket, DeploymentId, SecretWrapper-backed BoundaryWrapper], and a ResumeByKey Checkpoint payload.
 /// Act:     invoke call_storage against the empty registry for both payloads under a recording tracing subscriber.
@@ -258,7 +258,7 @@ fn call_storage_refuses_unselected_identifier_and_recovers_single_use_inputs_in_
     assert!(rendered_all.contains("duration_micros="));
 } // call_storage_refuses_unselected_identifier_and_recovers_single_use_inputs_in_order
 
-/// Covers: XA-03, BRANCH-CALL-FRESH-RECEIPT-ACCEPTANCE-REFUSED
+/// Covers: XA-03@v2, BRANCH-CALL-FRESH-RECEIPT-ACCEPTANCE-REFUSED
 /// Contract: when on-receipt accept_storage_forms rejects a Fresh Transaction or Checkpoint payload, call_storage refuses ahead of byte decoding, single-use consumption, or IStoragePort::invoke with ReceiptFormRefusal and full by-move single-use recovery.
 /// Arrange: JobStore-scoped Redb member backed by QueueStoragePort, a disallowed SagaRun Transaction payload carrying a SecretWrapper-backed BoundaryWrapper, and a PrepareMigration Checkpoint payload carrying a mismatched CommitMigration ticket.
 /// Act:     invoke call_storage for both invalid Fresh payloads under a recording tracing subscriber.

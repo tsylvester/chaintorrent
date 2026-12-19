@@ -133,13 +133,13 @@ pub type StorageProducerContractFn = for<'a> fn(
 /// Closed check identifier enumerating all four consumer-contract invariants verified by [`super::run_storage_consumer_contract`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StorageConsumerContractCheck {
-    /// Every accepted form and related multi-input combination succeeds across direct `IStoragePort::invoke` and `call_storage` (or returns `ValueRefusal` with single-use recovery when unstageable).
+    /// Every accepted form and non-secret related multi-input combination succeeds across direct `IStoragePort::invoke` and `call_storage` (with empty attachments on `ReadSnapshot`, or `ValueRefusal` with single-use recovery when unstageable).
     AcceptedFormsAndMultiInputCombinationsSucceed,
     /// Every unaccepted closed form variant and cross-slot, cross-domain, `SagaRun`-scope, or invalid `ResumeByKey` case is refused across direct `IStoragePort::invoke` and `call_storage`.
     UnacceptedClosedFormVariantsRefused,
     /// Every admitted declared bound succeeds and every just-out-of-bounds value is refused across direct `IStoragePort::invoke` and `call_storage`.
     DeclaredBoundsAdmittedAndOutOfBoundsRefused,
-    /// Shrinking malformed encodings, contradicting `CompareAndSwapRecord` preconditions, and unseeded checkpoints fail with `ValueRefusal` and intact single-use move recovery.
+    /// Shrinking malformed encodings, contradicting `CompareAndSwapRecord` preconditions, secret-bearing transaction attachments, non-empty `ReadSnapshot` attachments, and unseeded checkpoints fail with `ValueRefusal` and intact single-use move recovery.
     MalformedEncodingsRefusedWithSingleUseRecovery,
 }
 
@@ -257,6 +257,30 @@ pub(super) type InternalPlanDrawReturn = Result<StoragePlanParams, String>;
 pub(super) type InternalSingleUseVecDrawReturn = Result<Vec<StorageSingleUseInput>, String>;
 pub(super) type InternalUnconsumedDrawReturn = Result<StorageUnconsumedInputs, String>;
 pub(super) type InternalOptionalDrawReturn<T> = Result<Option<T>, String>;
+pub(super) type InternalValidTxFrameReturn = Result<ValidTransactionFrame, String>;
+pub(super) type InternalPayloadReturn = Result<StoragePayload, String>;
+pub(super) type InternalCoherentUnacceptedTxReturn = Result<CoherentUnacceptedTxInvocation, String>;
+
+pub(super) struct ValidTransactionFrame {
+    pub(super) request: StorageTransactionRequestProduct,
+    pub(super) idempotency_key: StageIdempotencyKey,
+    pub(super) fencing_token: Option<FencingToken>,
+    pub(super) input_fingerprint: Option<InputFingerprint>,
+}
+
+pub(super) struct ExpectedRefusalCheck {
+    pub(super) leg: ConsumerExecutionLeg,
+    pub(super) plan: StoragePlanParams,
+    pub(super) payload: StoragePayload,
+    pub(super) expected_recovered: Vec<StorageSingleUseInput>,
+    pub(super) accepted_detail: String,
+    pub(super) recovery_detail: String,
+}
+
+pub(super) struct CoherentUnacceptedTxInvocation {
+    pub(super) payload: StoragePayload,
+    pub(super) expected_recovered: Vec<StorageSingleUseInput>,
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct ProducerCaseTarget<'a> {

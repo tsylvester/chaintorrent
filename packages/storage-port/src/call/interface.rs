@@ -90,7 +90,7 @@ pub enum StorageCallDepsError {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-CALL-DEPS-TRY-NEW-VALID-AND-INSPECT, BRANCH-CALL-DEPS-TRY-NEW-DUPLICATE-IDENTIFIER, BRANCH-CALL-DEPS-DIAGNOSTICS-AND-ERROR-SOURCE
+/// // Covers: XA-03@v2, BRANCH-CALL-DEPS-TRY-NEW-VALID-AND-INSPECT, BRANCH-CALL-DEPS-TRY-NEW-DUPLICATE-IDENTIFIER, BRANCH-CALL-DEPS-DIAGNOSTICS-AND-ERROR-SOURCE
 /// // Contract: StorageCallDeps::try_new admits empty and distinct StorageIdentifier registries while refusing duplicate identifiers fail-closed and formatting opaque port markers.
 /// // Arrange: an ExampleStoragePort wrapped in Arc<dyn IStoragePort> and a JobStore-scoped StorageDeclaration for StorageIdentifier::Redb.
 /// // Act: construct empty StorageCallDeps, construct a single-member StorageCallDeps, format Debug, and attempt duplicate Redb registration.
@@ -215,7 +215,7 @@ pub struct StorageCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-CALL-PORT-SUCCESS
+/// // Covers: XA-03@v2, BRANCH-CALL-PORT-SUCCESS
 /// // Contract: call_storage resolves params.identifier in StorageCallDeps, validates on-receipt form acceptance, and returns StorageOutput directly.
 /// // Arrange: an ExampleStoragePort registered under StorageIdentifier::Redb returning a Jobs SnapshotRecords response product.
 /// // Act: invoke call_storage with a Fresh(Transaction) ReadSnapshot payload.

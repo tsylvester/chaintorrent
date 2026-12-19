@@ -1,5 +1,5 @@
 //! Unit tests proving [`super::call_storage`] post-acceptance port error surfacing, opaque member-source reference
-//! downcasting, and direct `StorageOutput` success returns inside `tracing` spans across `XA-03`.
+//! downcasting, and direct `StorageOutput` success returns inside `tracing` spans across `XA-03@v2`.
 
 #![allow(clippy::expect_used)]
 
@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use boundary_wrappers::secret_wrapper::SecretWrapperConstructorParamsOverrides;
 
+use crate::acceptance::StorageOperationDomain;
 use crate::declaration::{
     StorageCheckpointForm, StorageCheckpointInvocationInputsOverrides,
     StorageCheckpointRequestConstructorParamsOverrides,
@@ -37,7 +38,7 @@ use super::{
     build_storage_registered_member, call_storage,
 };
 
-/// Covers: XA-03, BRANCH-CALL-PORT-ERROR-SURFACED-INTACT
+/// Covers: XA-03@v2, BRANCH-CALL-PORT-ERROR-SURFACED-INTACT
 /// Contract: when on-receipt accept_storage_forms succeeds and member.port.invoke returns Err(error), call_storage emits a secret-free tracing error event and surfaces StorageError unchanged with opaque member-source downcasting and unconsumed single-use inputs intact.
 /// Arrange: QueueStoragePort returning a PreEffectFailure StorageError carrying SyntheticStorageMemberError and a SecretWrapper-backed BoundaryWrapper single-use recovery item.
 /// Act:     invoke call_storage with an admitted Fresh(Transaction) payload under a recording tracing subscriber, assert whole-error equality, downcast SyntheticStorageMemberError by reference, and extract unconsumed single-use inputs.
@@ -162,7 +163,7 @@ fn call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
     assert!(!rendered.contains("PORT_ERR_SECRET_SINGLE_USE_00314"));
 } // call_storage_surfaces_port_member_error_and_downcasts_opaque_source_unchanged
 
-/// Covers: XA-03, BRANCH-CALL-PORT-SUCCESS
+/// Covers: XA-03@v2, BRANCH-CALL-PORT-SUCCESS
 /// Contract: when on-receipt accept_storage_forms succeeds and member.port.invoke returns Ok(output), call_storage emits a structured tracing success event naming duration_micros, member, operation_domain, and output result_form identifiers and returns StorageOutput directly.
 /// Arrange: QueueStoragePort loaded with a CommittedWriteReceipt Transaction output and a CheckpointSnapshotReceipt Checkpoint output.
 /// Act:     invoke call_storage for an admitted Fresh(Transaction) write, an admitted ResumeByKey write, and an admitted Fresh(Checkpoint) snapshot under a recording tracing subscriber.
@@ -295,6 +296,14 @@ fn call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_fre
     let rendered = telemetry.rendered_summary();
     assert!(rendered.contains("duration_micros="));
     assert!(rendered.contains(StorageIdentifier::Redb.name()));
+    assert!(rendered.contains(&format!(
+        "operation_domain={}",
+        StorageOperationDomain::Transaction.name()
+    )));
+    assert!(rendered.contains(&format!(
+        "operation_domain={}",
+        StorageOperationDomain::Checkpoint.name()
+    )));
     assert!(rendered.contains(tx_res_form.name()));
     assert!(rendered.contains(cp_res_form.name()));
 } // call_storage_dispatches_admitted_transaction_and_checkpoint_inside_secret_free_tracing_span

@@ -8,28 +8,122 @@ use boundary_wrappers::idempotency_primitives::{
 };
 
 use crate::declaration::{
+    DecodeStorageTransactionRequestParams,
     SingleUseStorageCheckpointTicketConstructorParamsOverrides, StorageCheckpointForm,
     StorageCheckpointInvocationInputs, StorageCheckpointOperationKind,
     StorageCheckpointRequestConstructorParamsOverrides, StoragePlanParams,
     StoragePlanParamsConstructorParams, StorageStageOperationPlan, StorageTableSchemaForm,
-    StorageTransactionForm, StorageTransactionMode,
-    StorageTransactionRequestConstructorParamsOverrides,
-    build_single_use_storage_checkpoint_ticket, build_storage_checkpoint_request_product,
-    build_storage_transaction_request_product,
+    StorageTransactionFencingView, StorageTransactionForm, StorageTransactionMode,
+    StorageTransactionRequestConstructorParams,
+    StorageTransactionRequestConstructorParamsOverrides, StorageTransactionRequestProduct,
+    StorageTransactionRequestView, build_single_use_storage_checkpoint_ticket,
+    build_storage_checkpoint_request_product, build_storage_transaction_request_product,
 };
-use crate::error::{StorageDisposition, StorageSingleUseInput};
+use crate::error::{
+    EmptyStorageUnconsumedInputsParams, StorageDisposition, StorageSingleUseInput,
+    StorageUnconsumedInputs,
+};
 use crate::port::{
     StorageInput, StorageInvocationEnvelope, StoragePayload, StorageTransactionInvocationInputs,
     StorageTransactionInvocationInputsParts,
 };
 
 use super::consumer_contract::invoke_consumer_leg;
-use super::contract_draws::{build_multi_input_single_use_vec, build_multi_input_unconsumed};
+use super::contract_draws::{
+    build_non_secret_multi_input_single_use_vec, build_non_secret_multi_input_unconsumed,
+};
 use super::contract_staging::{plan_for_checkpoint_form, plan_for_transaction_form};
 use super::interface_contract::{
-    ConsumerCaseTarget, ConsumerExecutionLeg, ContractCallCursor, InternalContractStepReturn,
-    RefusalRecoveryAssertionParams, StorageConsumerContractSubject,
+    CoherentUnacceptedTxInvocation, ConsumerCaseTarget, ConsumerExecutionLeg, ContractCallCursor,
+    InternalCoherentUnacceptedTxReturn, InternalContractStepReturn, RefusalRecoveryAssertionParams,
+    StorageConsumerContractSubject,
 };
+
+fn build_coherent_unaccepted_tx_invocation(
+    cursor: &mut ContractCallCursor,
+    tx_form: StorageTransactionForm,
+    tag: u8,
+) -> InternalCoherentUnacceptedTxReturn {
+    let seed_req = build_storage_transaction_request_product(
+        StorageTransactionRequestConstructorParamsOverrides {
+            form: Some(tx_form),
+            view: None,
+        },
+    );
+    let operations = seed_req
+        .decode_receipt(DecodeStorageTransactionRequestParams {
+            accepted_form: tx_form,
+        })
+        .map_err(|err| format!("unaccepted tx seed decode failed: {err}"))?
+        .view
+        .operations;
+    let stage_key = cursor.next_admitted_stage_key()?;
+    let (fencing, fencing_token, input_fingerprint) = match tx_form {
+        StorageTransactionForm::ReadSnapshot { .. } => {
+            (StorageTransactionFencingView::ReadOnly, None, None)
+        }
+        StorageTransactionForm::AtomicWrite { .. } => {
+            let fp = cursor.next_fingerprint(tag)?;
+            (
+                StorageTransactionFencingView::StageIdempotent {
+                    idempotency_key: stage_key,
+                    input_fingerprint: fp,
+                },
+                None,
+                Some(fp),
+            )
+        }
+        StorageTransactionForm::LeaseFencedAtomicWrite { .. } => {
+            let tok = cursor.next_fencing_token()?;
+            let fp = cursor.next_fingerprint(tag)?;
+            (
+                StorageTransactionFencingView::LeaseFenced {
+                    idempotency_key: stage_key,
+                    fencing_token: tok,
+                    input_fingerprint: fp,
+                },
+                Some(tok),
+                Some(fp),
+            )
+        }
+    };
+    let request =
+        StorageTransactionRequestProduct::try_new(StorageTransactionRequestConstructorParams {
+            form: tx_form,
+            view: StorageTransactionRequestView {
+                fencing,
+                operations,
+            },
+        })
+        .map_err(|err| format!("unaccepted tx coherent try_new failed: {err}"))?;
+    let (attached, expected_recovered) = if tx_form.mode().mutates_state() {
+        (
+            build_non_secret_multi_input_unconsumed(tag)?,
+            build_non_secret_multi_input_single_use_vec(tag)?,
+        )
+    } else {
+        (
+            StorageUnconsumedInputs::from_empty(EmptyStorageUnconsumedInputsParams),
+            Vec::new(),
+        )
+    };
+    Ok(CoherentUnacceptedTxInvocation {
+        payload: StoragePayload {
+            idempotency_key: stage_key,
+            fencing_token,
+            input_fingerprint,
+            envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(
+                StorageTransactionInvocationInputs::from_parts(
+                    StorageTransactionInvocationInputsParts {
+                        request,
+                        attached_single_use_inputs: attached,
+                    },
+                ),
+            )),
+        },
+        expected_recovered,
+    })
+}
 
 async fn assert_refused_with_recovery(
     target: ConsumerCaseTarget<'_>,
@@ -80,44 +174,33 @@ pub(super) async fn verify_unaccepted_variants_case(
                 )
                 .await;
             }
-            let tx_form = StorageTransactionForm::ReadSnapshot {
-                table_schema: schema,
-            };
-            let plan = plan_for_transaction_form(tx_form, max_ops)?;
-            let req = build_storage_transaction_request_product(
-                StorageTransactionRequestConstructorParamsOverrides {
-                    form: Some(tx_form),
-                    view: None,
+            for tx_form in [
+                StorageTransactionForm::ReadSnapshot {
+                    table_schema: schema,
                 },
-            );
-            for leg in ConsumerExecutionLeg::ALL {
-                let stage_key = cursor.next_admitted_stage_key()?;
-                let attached = build_multi_input_unconsumed(schema.wire_code())?;
-                let expected = build_multi_input_single_use_vec(schema.wire_code())?;
-                let payload = StoragePayload {
-                    idempotency_key: stage_key,
-                    fencing_token: None,
-                    input_fingerprint: None,
-                    envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(
-                        StorageTransactionInvocationInputs::from_parts(
-                            StorageTransactionInvocationInputsParts {
-                                request: req.clone(),
-                                attached_single_use_inputs: attached,
-                            },
-                        ),
-                    )),
-                };
-                assert_refused_with_recovery(
-                    target,
-                    RefusalRecoveryAssertionParams {
-                        leg,
-                        plan_params: plan,
-                        payload,
-                        expected_recovered: expected,
-                        context_label: schema.name(),
-                    },
-                )
-                .await?;
+                StorageTransactionForm::AtomicWrite {
+                    table_schema: schema,
+                },
+            ] {
+                let plan = plan_for_transaction_form(tx_form, max_ops)?;
+                for leg in ConsumerExecutionLeg::ALL {
+                    let built = build_coherent_unaccepted_tx_invocation(
+                        cursor,
+                        tx_form,
+                        schema.wire_code(),
+                    )?;
+                    assert_refused_with_recovery(
+                        target,
+                        RefusalRecoveryAssertionParams {
+                            leg,
+                            plan_params: plan,
+                            payload: built.payload,
+                            expected_recovered: built.expected_recovered,
+                            context_label: schema.name(),
+                        },
+                    )
+                    .await?;
+                }
             }
             Ok(())
         }
@@ -130,36 +213,16 @@ pub(super) async fn verify_unaccepted_variants_case(
                 return verify_tx_scope_and_domain_refusals(target, cursor, tx_form, max_ops).await;
             }
             let plan = plan_for_transaction_form(tx_form, max_ops)?;
-            let req = build_storage_transaction_request_product(
-                StorageTransactionRequestConstructorParamsOverrides {
-                    form: Some(tx_form),
-                    view: None,
-                },
-            );
             for leg in ConsumerExecutionLeg::ALL {
-                let stage_key = cursor.next_admitted_stage_key()?;
-                let attached = build_multi_input_unconsumed(tx_form.wire_code())?;
-                let expected = build_multi_input_single_use_vec(tx_form.wire_code())?;
-                let payload = StoragePayload {
-                    idempotency_key: stage_key,
-                    fencing_token: None,
-                    input_fingerprint: None,
-                    envelope: StorageInvocationEnvelope::Fresh(StorageInput::Transaction(
-                        StorageTransactionInvocationInputs::from_parts(
-                            StorageTransactionInvocationInputsParts {
-                                request: req.clone(),
-                                attached_single_use_inputs: attached,
-                            },
-                        ),
-                    )),
-                };
+                let built =
+                    build_coherent_unaccepted_tx_invocation(cursor, tx_form, tx_form.wire_code())?;
                 assert_refused_with_recovery(
                     target,
                     RefusalRecoveryAssertionParams {
                         leg,
                         plan_params: plan,
-                        payload,
-                        expected_recovered: expected,
+                        payload: built.payload,
+                        expected_recovered: built.expected_recovered,
                         context_label: tx_form.name(),
                     },
                 )
@@ -299,8 +362,8 @@ async fn verify_tx_scope_and_domain_refusals(
             issued_at_unix_millis: 1_700_000_000_123,
         })
         .map_err(|err| format!("SagaRun key failed: {err}"))?;
-        let attached_saga = build_multi_input_unconsumed(0x71_u8)?;
-        let expected_saga = build_multi_input_single_use_vec(0x71_u8)?;
+        let attached_saga = build_non_secret_multi_input_unconsumed(0x71_u8)?;
+        let expected_saga = build_non_secret_multi_input_single_use_vec(0x71_u8)?;
         let saga_payload = StoragePayload {
             idempotency_key: saga_run_key,
             fencing_token: None,
@@ -327,8 +390,8 @@ async fn verify_tx_scope_and_domain_refusals(
         .await?;
 
         let stage_key = cursor.next_admitted_stage_key()?;
-        let attached_dom = build_multi_input_unconsumed(0x72_u8)?;
-        let expected_dom = build_multi_input_single_use_vec(0x72_u8)?;
+        let attached_dom = build_non_secret_multi_input_unconsumed(0x72_u8)?;
+        let expected_dom = build_non_secret_multi_input_single_use_vec(0x72_u8)?;
         let dom_payload = StoragePayload {
             idempotency_key: stage_key,
             fencing_token: None,

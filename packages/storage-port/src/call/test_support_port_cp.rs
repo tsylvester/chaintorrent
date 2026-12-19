@@ -11,16 +11,16 @@ use crate::declaration::{
     DecodeStorageTransactionRequestParams, MAX_SNAPSHOT_RETURNED_RECORDS, STORAGE_BYTES64_WIDTH,
     StorageCheckpointForm, StorageCheckpointInvocationInputs,
     StorageCheckpointResponseConstructorParams, StorageCheckpointResponseProduct,
-    StorageCheckpointResponseView, StorageCheckpointResultForm, StorageHoldingKind,
-    StorageInputSlot, StorageKeyedRecordEntryView, StorageRootIdentifier, StorageSchemaVersion,
-    StorageStageOperationPlan, StorageTableId, StorageTableOperationView, StorageTableRecordView,
-    StorageTransactionFencingView, StorageTransactionResponseConstructorParams,
-    StorageTransactionResponseProduct, StorageTransactionResponseView,
-    StorageTransactionResultForm,
+    StorageCheckpointResponseView, StorageCheckpointResultForm, StorageCrossSlotRelation,
+    StorageHoldingKind, StorageInputSlot, StorageKeyedRecordEntryView, StorageRootIdentifier,
+    StorageSchemaVersion, StorageStageOperationPlan, StorageTableId, StorageTableOperationView,
+    StorageTableRecordView, StorageTransactionFencingView,
+    StorageTransactionResponseConstructorParams, StorageTransactionResponseProduct,
+    StorageTransactionResponseView, StorageTransactionResultForm,
 };
 use crate::error::{
     CheckpointTicketUnconsumedInputParams, EmptyStorageUnconsumedInputsParams,
-    StorageUnconsumedInputs,
+    StorageSingleUseInput, StorageUnconsumedInputs,
 };
 use crate::port::{StorageOutput, StoragePortParams, StorageTransactionInvocationInputs};
 
@@ -94,6 +94,32 @@ impl ContractTestStoragePort {
             }
         };
         if !fencing_coherent {
+            return self.build_refusal_outcome(
+                StorageInputSlot::TransactionRequestSlot,
+                tx_inputs.into_unconsumed_inputs(),
+            );
+        }
+
+        if self.fault_mode != HarnessFaultMode::AllowReadSnapshotAttachment
+            && !tx_form.mode().mutates_state()
+            && tx_inputs.has_attached_single_use_inputs()
+        {
+            return self.build_refusal_outcome(
+                StorageInputSlot::TransactionRequestSlot,
+                tx_inputs.into_unconsumed_inputs(),
+            );
+        }
+
+        if self.fault_mode != HarnessFaultMode::AllowSecretBearingAttachment
+            && self
+                .declaration
+                .cross_slot_relations()
+                .contains(&StorageCrossSlotRelation::ZeroRawSecretAndZeroErrorPersistence)
+            && tx_inputs
+                .attached_single_use_inputs()
+                .iter()
+                .any(|input| StorageSingleUseInput::secret_form(input).is_some())
+        {
             return self.build_refusal_outcome(
                 StorageInputSlot::TransactionRequestSlot,
                 tx_inputs.into_unconsumed_inputs(),

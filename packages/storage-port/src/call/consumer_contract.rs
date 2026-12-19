@@ -209,8 +209,9 @@ async fn run_and_shrink_consumer_case(
 }
 
 /// Reusable `test-support` consumer-contract test runner exercising both direct [`crate::port::IStoragePort::invoke`]
-/// and [`super::call_storage`] across accepted multi-input forms, unaccepted descriptor refusals, declared bounds, and
-/// shrinking malformed encodings plus `CompareAndSwapRecord` and checkpoint precondition conflicts with single-use recovery.
+/// and [`super::call_storage`] across accepted non-secret multi-input forms (and empty-attachment `ReadSnapshot` reads),
+/// unaccepted descriptor refusals, declared bounds, and shrinking malformed encodings plus secret-bearing, non-empty
+/// `ReadSnapshot`, `CompareAndSwapRecord`, and checkpoint precondition refusals with single-use recovery.
 #[must_use]
 pub fn run_storage_consumer_contract<'a>(
     deps: &'a StorageConsumerContractDeps,

@@ -31,7 +31,7 @@ use super::interface::{StorageCallDeps, StorageCallParams, TelemetryTimer};
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Covers: XA-03@v2, BRANCH-CALL-UNSELECTED-IDENTIFIER
 /// // Contract: call_storage refuses unselected StorageIdentifier registrations before touching any port and recovers attached single-use inputs by move.
 /// // Arrange: empty StorageCallDeps and a Fresh(Checkpoint) PrepareMigration payload carrying a SingleUseStorageCheckpointTicket.
 /// // Act: poll call_storage against the empty registry and extract unconsumed_single_use_inputs from the returned StorageError.
