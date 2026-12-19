@@ -1,0 +1,3 @@
+//! Dynamically dispatchable `Send`-future `IIpcPort` enforcing package-caller isolation, control-principal authentication, and interactive `XA-02` local-presence nonce confirmation over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].
+//!
+//! Plan-only node folder declaring `ipc-port/port` cross-references to [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].

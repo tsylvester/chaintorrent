@@ -1,0 +1,3 @@
+//! Closed `IpcIdentifier` member identifier (`unix_socket`, `named_pipe`), pre-parse frame size bounds, control-principal capability and `XA-02` local-presence nonce form descriptors, and static member declaration over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].
+//!
+//! Plan-only node folder declaring `ipc-port/declaration` cross-references to [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].

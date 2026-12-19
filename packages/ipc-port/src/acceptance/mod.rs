@@ -1,0 +1,3 @@
+//! IPC frame-bound, principal-capability, and presence-confirmation form acceptance function for pre-run fold and receipt checking over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].
+//!
+//! Plan-only node folder declaring `ipc-port/acceptance` cross-references to [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].
