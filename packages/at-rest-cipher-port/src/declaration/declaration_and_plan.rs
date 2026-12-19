@@ -3,13 +3,14 @@
 use std::collections::BTreeSet;
 
 use super::interface::{
-    AtRestCipherDeclaration, AtRestCipherDeclarationConstructorParams,
-    AtRestCipherDeclarationError, AtRestCipherDeclarationTryNewReturn, AtRestCipherFinalityMode,
-    AtRestCipherIdentifier, AtRestCipherOperation, AtRestCipherPlanParams,
-    AtRestCipherSuiteIdentifier, AtRestContextFormDescriptor, AtRestCrashRepetitionPolicy,
-    AtRestCustodyPurpose, AtRestInnerDependencyKind, AtRestInputSlotForms,
-    AtRestPlaintextTargetKind, AtRestPlanParamsValidationReturn, AtRestSlotRelationRule,
-    DeviceCustodyRole, MAX_AT_REST_PLAINTEXT_BYTES, MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES,
+    AtRestCanonicalDeclarationParams, AtRestCipherDeclaration,
+    AtRestCipherDeclarationConstructorParams, AtRestCipherDeclarationError,
+    AtRestCipherDeclarationTryNewReturn, AtRestCipherFinalityMode, AtRestCipherIdentifier,
+    AtRestCipherOperation, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
+    AtRestContextFormDescriptor, AtRestCrashRepetitionPolicy, AtRestCustodyPurpose,
+    AtRestInnerDependencyKind, AtRestInputSlotForms, AtRestPlaintextTargetKind,
+    AtRestPlanParamsValidationReturn, AtRestSlotRelationRule, DeviceCustodyRole,
+    MAX_AT_REST_PLAINTEXT_BYTES, MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES,
     MIN_AT_REST_PLAINTEXT_BYTES,
 };
 
@@ -172,20 +173,19 @@ impl AtRestCipherDeclaration {
         })
     }
 
-    /// Constructs the canonical validated member declaration for `identifier`.
-    pub fn try_canonical_for_member(
-        identifier: AtRestCipherIdentifier,
-    ) -> AtRestCipherDeclarationTryNewReturn {
-        match identifier {
+    /// Infallibly constructs the canonical validated member declaration for `params.identifier` with zero runtime check or `try_new` delegation.
+    #[must_use]
+    pub fn canonical_for_member(params: AtRestCanonicalDeclarationParams) -> Self {
+        match params.identifier {
             AtRestCipherIdentifier::Aes256Gcm => {
                 let accepted_plaintext_target_kinds: BTreeSet<AtRestPlaintextTargetKind> =
                     AtRestPlaintextTargetKind::ALL
                         .into_iter()
                         .filter(|target| !target.is_always_memory_only())
                         .collect();
-                Self::try_new(AtRestCipherDeclarationConstructorParams {
-                    member_identifier: identifier,
-                    supported_suite: identifier.suite(),
+                Self {
+                    member_identifier: params.identifier,
+                    supported_suite: params.identifier.suite(),
                     accepted_operations: BTreeSet::from(AtRestCipherOperation::ALL),
                     accepted_context_forms: BTreeSet::from(AtRestContextFormDescriptor::ALL),
                     accepted_plaintext_target_kinds,
@@ -200,7 +200,7 @@ impl AtRestCipherDeclaration {
                         AtRestCrashRepetitionPolicy::FreshNoncePerSealIdempotentErase,
                     can_raise_runtime_refusal_or_failure: true,
                     can_refuse_after_irreversible_effect: false,
-                })
+                }
             }
         }
     }

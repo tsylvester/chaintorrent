@@ -1,43 +1,37 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
-     Running unittests src\lib.rs (.agent\worktrees\rev-merkle-slice-coupled\target\debug\deps\seed_host_port-9c075823fb01fc13.exe)
+   Compiling at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-at-rest-cipher-port\packages\at-rest-cipher-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 10s
+     Running unittests src\lib.rs (.agent\worktrees\rev-at-rest-cipher-port\target\debug\deps\at_rest_cipher_port-591e8b23456b3626.exe)
 
-running 24 tests
-test declaration::test_forms_and_declarations::input_form_refuses_forbidden_merkle_roles_and_audit_packet_challenge_slot ... ok
-test declaration::test_identifiers_and_ordering::object_role_admits_ciphertext_and_sidecar_and_refuses_plaintext_and_claim_set ... ok
-test declaration::test_forms_and_declarations::input_form_validates_ticket_confidentiality_material_and_deployment_slot_exclusivity ... ok
-test declaration::test::declaration_constants_and_customization_tags_match_declared_bounds ... ok
-test declaration::test_identifiers_and_ordering::identifier_classification_predicates_and_holding_retention_lattice_hold ... ok
-test declaration::test_forms_and_declarations::compute_output_form_enforces_slot_presence_descriptor_alignment_and_inheritance ... ok
-test declaration::test_quota_scope_and_plan::quota_try_new_refuses_bounded_mode_with_missing_or_zero_limit ... ok
-test declaration::test_quota_scope_and_plan::plan_params_enforces_role_holding_kind_finality_and_repetition_rules ... ok
-test acceptance::test_codecs_and_input_slots::accept_seed_host_propagates_declaration_input_slot_and_cross_slot_errors_unchanged ... ok
-test declaration::test_quota_scope_and_plan::authority_scope_enforces_required_sets_holding_rules_and_containment ... ok
-test declaration::test_quota_scope_and_plan::quota_try_new_refuses_unbounded_mode_carrying_byte_limit ... ok
-test declaration::test_identifiers_and_ordering::all_sixteen_closed_identifiers_round_trip_and_refuse_unknown_boundary_values ... ok
-test declaration::test_quota_scope_and_plan::quota_valid_construction_containment_and_overflow_checked_addition ... ok
-test declaration::test_identifiers_and_ordering::closed_sets_and_ordered_descriptors_maintain_strict_total_order ... ok
-test declaration::test_forms_and_declarations::output_form_finality_declaration_and_member_declaration_enforce_invariants ... ok
-test declaration::test_output_and_errors::declaration_error_display_and_error_source_preserve_upstream_errors_and_canonical_names ... ok
-test declaration::test_tickets_and_records::single_use_ticket_refuses_invalid_wrappers_with_move_recovery_and_admits_public_tokens ... ok
-test declaration::test_tickets_and_records::holding_record_capacity_snapshot_and_deduplication_identity_enforce_invariants ... ok
-test declaration::test_tickets_and_records::single_use_ticket_keyed_digest_and_commit_enforce_modes_and_recover_on_refusal ... ok
-test declaration::test_verified_slices::pin_custody_admits_non_leaf_aligned_verified_slices_and_recovers_ticket_on_malformed_slice ... ok
-test declaration::test_requests_io_and_errors::operation_requests_enforce_invariants_and_recover_single_use_tickets ... ok
-test declaration::test_requests_io_and_errors::input_envelope_fingerprinting_deduplication_and_malformed_product_refusals_hold ... ok
-test declaration::test_verified_slices::input_fingerprint_binds_verified_slice_leading_prefix_and_trailing_suffix_witnesses ... ok
-test declaration::test_output_and_errors::output_try_new_enforces_bounds_visibility_audit_and_finalization_invariants ... ok
+running 20 tests
+test acceptance::test_outcomes_and_diagnostics::composition_refusal_error_source_delegates_solely_on_declaration_variant ... ok
+test declaration::test_declaration_and_conformance::diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers ... ok
+test error::test::closed_error_identifiers_expose_distinct_spellings_and_admit_known_names ... ok
+test error::test::closed_error_identifiers_refuse_unknown_boundary_names_fail_closed ... ok
+test error::test::closed_sets_and_recoverable_input_descriptors_order_canonically ... ok
+test error::test::dispositions_classify_recoverable_input_eligibility ... ok
+test error::test::narrowed_dispositions_and_live_refusal_details_widen_infallibly ... ok
+test error::test::refusal_detail_cause_and_recoverable_input_project_closed_kinds_and_descriptors ... ok
+test error::test_error_equality::outer_and_constant_time_wrapper_equality_detects_field_and_secret_content_mismatches ... ok
+test error::test_error_equality::outer_and_constant_time_wrapper_equality_matches_equal_errors_regardless_of_opaque_source ... ok
+test error::test_error_traits::debug_and_display_render_zero_secret_bytes_and_expose_error_sources ... ok
+test error::test_recovery_and_traits::downcast_member_source_returns_none_for_mismatched_error_type ... ok
+test error::test_recovery_and_traits::member_source_error_inspects_metadata_and_downcasts_matching_member_error ... ok
+test error::test_recovery_and_traits::recoverable_input_absent_reports_none_and_preserves_error_across_split ... ok
+test error::test_recovery_and_traits::recoverable_input_present_inspects_descriptors_and_extracts_or_splits_wrappers_intact ... ok
+test error::test_recovery_and_traits::refusal_detail_error_projects_detail_without_member_source ... ok
+test error::test_try_new::new_constructs_error_infallibly_across_all_five_typed_failure_arms ... ok
+test error::test_try_new::try_new_admits_valid_member_source_refusal_detail_and_pre_effect_recoverable_inputs ... ok
+test error::test_try_new::try_new_refuses_recoverable_input_for_post_effect_and_ambiguous_dispositions ... ok
+test error::test_try_new::try_new_refuses_replayed_failure_with_recoverable_input_and_returns_wrapper ... ok
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.07s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.01s
 
-   Doc-tests seed_host_port
+   Doc-tests at_rest_cipher_port
 
-running 5 tests
-test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostHoldingKind (line 119) ... ok
-test packages\seed-host-port\src\declaration\interface_forms.rs - declaration::interface_forms::SeedHostCapacityQuota (line 37) ... ok
-test packages\seed-host-port\src\declaration\interface.rs - declaration::interface::SeedHostOutput (line 394) ... ok
-test packages\seed-host-port\src\declaration\interface_tickets_and_records.rs - declaration::interface_tickets_and_records::SeedHostSingleUseTicket (line 42) ... ok
-test packages\seed-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::SeedHostIdentifier (line 81) ... ok
+running 2 tests
+test packages\at-rest-cipher-port\src\error\interface.rs - error::interface::AtRestCipherDisposition (line 39) ... ok
+test packages\at-rest-cipher-port\src\error\interface.rs - error::interface::AtRestCipherError (line 345) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.07s
 
-all doctests ran in 149.29s; merged doctests compilation took 149.05s
+all doctests ran in 257.49s; merged doctests compilation took 257.31s

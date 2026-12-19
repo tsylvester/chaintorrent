@@ -1,4 +1,4 @@
-//! Move-only [`super::AtRestCustodySubject`], [`super::AtRestCustodySubjectCommitError`], and [`super::AtRestRecoverableInput`] staging, single-use commit/recovery, reconstruction, secret-free formatting, and test-support constant-time equality.
+//! Move-only [`super::AtRestCustodySubject`] and [`super::AtRestCustodySubjectCommitError`] staging, single-use commit/recovery, reconstruction, and secret-free formatting.
 
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
@@ -19,9 +19,8 @@ use super::custody_framing_intents::{
 };
 use super::interface::{
     AtRestCipherDeclarationError, AtRestCustodySubject, AtRestCustodySubjectCommitError,
-    AtRestPlaintextFormDescriptor, AtRestRecoverableInput, CustodySubjectCommitReturn,
-    ReconstructCustodySubjectParams, ReconstructCustodySubjectReturn, StageCustodyPlaintextParams,
-    StageCustodyPlaintextReturn,
+    AtRestPlaintextFormDescriptor, CustodySubjectCommitReturn, ReconstructCustodySubjectParams,
+    ReconstructCustodySubjectReturn, StageCustodyPlaintextParams, StageCustodyPlaintextReturn,
 };
 
 impl AtRestCustodySubject {
@@ -390,37 +389,6 @@ impl Display for AtRestCustodySubjectCommitError {
     }
 }
 
-impl Debug for AtRestRecoverableInput {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let subject_form = self
-            .subject
-            .as_ref()
-            .map(AtRestCustodySubject::form_descriptor);
-        let key_form = self
-            .pairwise_session_key
-            .as_ref()
-            .map(boundary_wrappers::secret_wrapper::SecretWrapper::form_descriptor);
-        f.debug_struct("AtRestRecoverableInput")
-            .field("subject_form", &subject_form)
-            .field("pairwise_session_key_form", &key_form)
-            .finish()
-    }
-}
-
-impl Display for AtRestRecoverableInput {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let subject_label = self
-            .subject
-            .as_ref()
-            .map_or("none", |s| s.form_descriptor().target_kind().name());
-        let has_key = self.pairwise_session_key.is_some();
-        write!(
-            f,
-            "AtRestRecoverableInput(subject={subject_label}, pairwise_session_key={has_key})"
-        )
-    }
-}
-
 impl Debug for ReconstructCustodySubjectParams {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ReconstructCustodySubjectParams")
@@ -430,126 +398,3 @@ impl Debug for ReconstructCustodySubjectParams {
             .finish()
     }
 }
-
-#[cfg(any(test, feature = "test-support"))]
-fn subject_variant_tag(subject: &AtRestCustodySubject) -> u8 {
-    match subject {
-        AtRestCustodySubject::SecretBuffer(_) => 1_u8,
-        AtRestCustodySubject::SingleUseBuffer(_) => 2_u8,
-        AtRestCustodySubject::EnvelopeSecretKey(_) => 3_u8,
-        AtRestCustodySubject::IssuanceSecret(_) => 4_u8,
-        AtRestCustodySubject::AllocatedDeploymentId(_) => 5_u8,
-        AtRestCustodySubject::SignedIntent(_) => 6_u8,
-        AtRestCustodySubject::ClaimVoucher(_) => 7_u8,
-        AtRestCustodySubject::DecryptedCredential(_) => 8_u8,
-        AtRestCustodySubject::SingleUseDecryptedCredential(_) => 9_u8,
-        AtRestCustodySubject::ReissueWitness(_) => 10_u8,
-        AtRestCustodySubject::EncapsulatedKey(_) => 11_u8,
-        AtRestCustodySubject::SingleUseEncapsulatedKey(_) => 12_u8,
-        AtRestCustodySubject::PieceGroupKey(_) => 13_u8,
-        AtRestCustodySubject::SingleUsePieceGroupKey(_) => 14_u8,
-        AtRestCustodySubject::WrapCoins(_) => 15_u8,
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-macro_rules! impl_subject_ct_eq {
-    ($( $variant:ident ),+ $(,)?) => {
-        impl subtle::ConstantTimeEq for AtRestCustodySubject {
-            fn ct_eq(&self, other: &Self) -> subtle::Choice {
-                let tag_eq = subject_variant_tag(self).ct_eq(&subject_variant_tag(other));
-                let inner_eq = match self {
-                    $(
-                        Self::$variant(a) => {
-                            if let Self::$variant(b) = other {
-                                a.ct_eq(b)
-                            } else {
-                                subtle::Choice::from(0_u8)
-                            }
-                        }
-                    )+
-                };
-                tag_eq & inner_eq
-            }
-        }
-    };
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl_subject_ct_eq!(
-    SecretBuffer,
-    SingleUseBuffer,
-    EnvelopeSecretKey,
-    IssuanceSecret,
-    AllocatedDeploymentId,
-    SignedIntent,
-    ClaimVoucher,
-    DecryptedCredential,
-    SingleUseDecryptedCredential,
-    ReissueWitness,
-    EncapsulatedKey,
-    SingleUseEncapsulatedKey,
-    PieceGroupKey,
-    SingleUsePieceGroupKey,
-    WrapCoins,
-);
-
-#[cfg(any(test, feature = "test-support"))]
-impl PartialEq for AtRestCustodySubject {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(subtle::ConstantTimeEq::ct_eq(self, other))
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl Eq for AtRestCustodySubject {}
-
-#[cfg(any(test, feature = "test-support"))]
-impl subtle::ConstantTimeEq for AtRestCustodySubjectCommitError {
-    fn ct_eq(&self, other: &Self) -> subtle::Choice {
-        let reason_eq = subtle::Choice::from(u8::from(self.reason == other.reason));
-        let subject_eq = self.unconsumed.as_ref().ct_eq(other.unconsumed.as_ref());
-        reason_eq & subject_eq
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl PartialEq for AtRestCustodySubjectCommitError {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(subtle::ConstantTimeEq::ct_eq(self, other))
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl Eq for AtRestCustodySubjectCommitError {}
-
-#[cfg(any(test, feature = "test-support"))]
-fn opt_ct_eq<T: subtle::ConstantTimeEq>(left: Option<&T>, right: Option<&T>) -> subtle::Choice {
-    match (left, right) {
-        (None, None) => subtle::Choice::from(1_u8),
-        (Some(a), Some(b)) => a.ct_eq(b),
-        (Some(_), None) | (None, Some(_)) => subtle::Choice::from(0_u8),
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl subtle::ConstantTimeEq for AtRestRecoverableInput {
-    fn ct_eq(&self, other: &Self) -> subtle::Choice {
-        let subj_eq = opt_ct_eq(self.subject.as_ref(), other.subject.as_ref());
-        let key_eq = opt_ct_eq(
-            self.pairwise_session_key.as_ref(),
-            other.pairwise_session_key.as_ref(),
-        );
-        subj_eq & key_eq
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl PartialEq for AtRestRecoverableInput {
-    fn eq(&self, other: &Self) -> bool {
-        bool::from(subtle::ConstantTimeEq::ct_eq(self, other))
-    }
-}
-
-#[cfg(any(test, feature = "test-support"))]
-impl Eq for AtRestRecoverableInput {}

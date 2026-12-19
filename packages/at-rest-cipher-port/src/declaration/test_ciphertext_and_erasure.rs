@@ -23,7 +23,7 @@ use super::{
     build_at_rest_erasure_receipt_view,
 };
 
-/// Covers: CR-07@v2, BRANCH-CIPHERTEXT-TRY-NEW-INVALID
+/// Covers: CR-07@v3, BRANCH-CIPHERTEXT-TRY-NEW-INVALID
 /// Contract: AtRestCiphertextProduct::try_new refuses mismatched view descriptors, all-zero custody/key/AAD identifiers, all-zero nonces, all-zero AEAD buffers, and out-of-bounds ciphertext_and_tag lengths.
 /// Arrange: default ciphertext view alongside seven mutated views violating form, zero-identifier, zero-nonce, zero-payload, and length bounds.
 /// Act: invoke AtRestCiphertextProduct::try_new on each invalid configuration.
@@ -127,7 +127,7 @@ fn ciphertext_try_new_refuses_mismatched_forms_zero_fields_and_wrong_lengths() {
     );
 } // ciphertext_try_new_refuses_mismatched_forms_zero_fields_and_wrong_lengths
 
-/// Covers: CR-07@v2, BRANCH-CIPHERTEXT-TRY-NEW-VALID, BRANCH-CIPHERTEXT-DECODE-REFUSAL, BRANCH-CIPHERTEXT-DECODE-AND-SLICES-VALID
+/// Covers: CR-07@v3, BRANCH-CIPHERTEXT-TRY-NEW-VALID, BRANCH-CIPHERTEXT-DECODE-REFUSAL, BRANCH-CIPHERTEXT-DECODE-AND-SLICES-VALID
 /// Contract: AtRestCiphertextProduct::try_new frames V1 header + payload, decode_receipt round-trips valid frames and rejects corruptions, and view slice projections split ciphertext and 16-byte authentication tag via checked_sub.
 /// Arrange: valid 48-byte AEAD view (32B ciphertext + 16B tag), a truncated manually-constructed 16B view, and corrupt encoded wrappers.
 /// Act: encode/decode valid ciphertext, extract ciphertext_payload_bytes and authentication_tag_bytes, and test corrupt decode refusals.
@@ -208,7 +208,7 @@ fn ciphertext_round_trips_projects_payload_and_tag_and_rejects_corrupt_wire_fram
     );
 } // ciphertext_round_trips_projects_payload_and_tag_and_rejects_corrupt_wire_frames
 
-/// Covers: CR-07@v2, BRANCH-ERASURE-RECEIPT-TRY-NEW-INVALID, BRANCH-ERASURE-RECEIPT-TRY-NEW-VALID, BRANCH-ERASURE-RECEIPT-DECODE-REFUSAL, BRANCH-ERASURE-RECEIPT-DECODE-VALID
+/// Covers: CR-07@v3, BRANCH-ERASURE-RECEIPT-TRY-NEW-INVALID, BRANCH-ERASURE-RECEIPT-TRY-NEW-VALID, BRANCH-ERASURE-RECEIPT-DECODE-REFUSAL, BRANCH-ERASURE-RECEIPT-DECODE-VALID
 /// Contract: AtRestErasureReceiptProduct::try_new enforces non-zero identifiers, purpose-admitted erasure reasons, and key_material_zeroized == true in a fixed 198-byte V1 frame, and decode_receipt rejects corrupt or unzeroized bytes.
 /// Arrange: valid InFlightLeaseEvm erasure receipt view alongside unzeroized, purpose-mismatched, zero-identifier, and corrupt wire variants.
 /// Act: invoke try_new and decode_receipt across valid and invalid inputs.
@@ -304,7 +304,7 @@ fn erasure_receipt_enforces_zeroization_and_purpose_rules_and_round_trips_198_by
     );
 } // erasure_receipt_enforces_zeroization_and_purpose_rules_and_round_trips_198_bytes
 
-/// Covers: CR-07@v2, BRANCH-PRODUCT-KEYED-DIGEST-BOUNDS-OR-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
+/// Covers: CR-07@v3, BRANCH-PRODUCT-KEYED-DIGEST-BOUNDS-OR-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
 /// Contract: keyed_digest refuses caller contexts > 32_768B and invalid digest keys, and computes deterministic domain-separated 64B KMAC256 digests including chunk-folded >32 KiB ciphertext encodings.
 /// Arrange: context, erasure-receipt, and >40 KiB ciphertext products alongside a delegating SecretWrapper, oversized caller context, and empty digest key.
 /// Act: evaluate keyed_digest across oversized context, empty key, and valid small and >40 KiB encodings.

@@ -27,12 +27,12 @@ pub struct AtRestCipherAcceptancePayload {
     pub input_slot_forms: AtRestInputSlotForms,
 }
 
-/// Uniquely owned thread-safe secret-free pre-run fold and pre-decode composition refusal for `at-rest-cipher-port` (`CR-07`, `IW-05`).
+/// Uniquely owned thread-safe secret-free pre-run fold and pre-decode composition refusal for `at-rest-cipher-port` (`CR-07@v2`, `IW-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-REFUSAL-ERROR-SOURCE-DELEGATION
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-REFUSAL-ERROR-SOURCE-DELEGATION
 /// // Contract: AtRestCipherCompositionRefusal formats secret-free canonical identifiers and delegates Error::source solely on Declaration.
 /// // Arrange: a Declaration refusal wrapping MissingPairwiseSessionKeyForm and a local ContextDeviceRoleMismatch refusal.
 /// // Act: format the local refusal and query std::error::Error::source on both variants.

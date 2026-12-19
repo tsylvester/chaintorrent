@@ -402,7 +402,7 @@ pub struct AtRestCorruptedContextOverrides {
     pub corrupted_encoding: Option<Vec<u8>>,
 }
 
-/// Wraps an arbitrary or malformed byte frame directly inside [`AtRestAssociatedDataContext`] without invoking [`AtRestAssociatedDataContext::try_new`] (`CR-07@v2`, `IW-05@v2`).
+/// Wraps an arbitrary or malformed byte frame directly inside [`AtRestAssociatedDataContext`] without invoking [`AtRestAssociatedDataContext::try_new`] (`CR-07@v3`, `IW-05@v3`).
 #[must_use]
 pub fn build_corrupted_at_rest_associated_data_context(
     overrides: AtRestCorruptedContextOverrides,

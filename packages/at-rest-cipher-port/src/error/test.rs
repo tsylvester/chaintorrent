@@ -3,9 +3,7 @@
 use std::collections::BTreeSet;
 
 use boundary_wrappers::idempotency_primitives::{
-    ObservedServiceSettlementConstructorParamsOverrides,
-    SettlementOutcomeEnvelopeConstructorParamsOverrides, SettlementOutcomePayload,
-    build_observed_service_settlement, build_settlement_outcome_envelope,
+    ObservedSettlementOutcomeConstructorParamsOverrides, build_observed_settlement_outcome,
 };
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
@@ -22,6 +20,7 @@ use super::interface::InternalErrorIdentifierAdmissionReturn;
 use super::{
     AtRestCipherCause, AtRestCipherCauseKind, AtRestCipherDisposition, AtRestCipherErrorDomain,
     AtRestCipherErrorValidationReason, AtRestCipherRefusalDetail, AtRestCipherRefusalKind,
+    AtRestLiveRefusalDetail, AtRestPostEffectDisposition, AtRestPreEffectDisposition,
     AtRestReceiptSlot, AtRestRecoverableInputDescriptors,
     AtRestRecoverableInputDescriptorsOverrides, SampleAtRestMemberErrorOverrides,
     build_at_rest_recoverable_input_descriptors, build_opaque_at_rest_member_source,
@@ -37,11 +36,11 @@ fn assert_strictly_ascending_closed_set<T: Copy + Ord + std::fmt::Debug>(all: &[
     assert_eq!(reproduced.as_slice(), all);
 }
 
-/// Covers: CR-07, BRANCH-CLOSED-SET-ORDER
-/// Contract: every closed error identifier orders strictly in ascending ALL declaration order under derived Ord and BTreeSet, and AtRestRecoverableInputDescriptors orders deterministically by subject_form then pairwise_session_key_form.
-/// Arrange: ALL slices of AtRestCipherErrorDomain, AtRestCipherDisposition, AtRestCipherCauseKind, AtRestCipherRefusalKind, and AtRestReceiptSlot, plus single-field variations of AtRestRecoverableInputDescriptors.
-/// Act: compare adjacent ALL pairs, collect reversed ALL slices into BTreeSet, and compare descriptor structs differing in subject_form or pairwise_session_key_form.
-/// Assert: every ALL slice is strictly ascending under Ord, BTreeSet reproduces ALL identically, and descriptor structs order strictly by declared field order.
+/// Covers: CR-07@v2, BRANCH-CLOSED-SET-ORDER@v2
+/// Contract: every closed error identifier, narrowed subset, live refusal detail, and 3-arm AtRestRecoverableInputDescriptors orders strictly in ascending declaration and field order under derived Ord and BTreeSet.
+/// Arrange: ALL slices of AtRestCipherErrorDomain, AtRestCipherDisposition, AtRestPreEffectDisposition, AtRestPostEffectDisposition, AtRestCipherCauseKind, AtRestCipherRefusalKind, and 7-variant AtRestReceiptSlot, plus declared variants and single-field variations of AtRestLiveRefusalDetail and AtRestRecoverableInputDescriptors.
+/// Act: compare adjacent ALL pairs, collect reversed ALL slices into BTreeSet, and compare parameterized variants and single-field variations.
+/// Assert: every ALL slice is strictly ascending under Ord, BTreeSet reproduces ALL identically, and parameterized AtRestLiveRefusalDetail and AtRestRecoverableInputDescriptors order strictly by discriminant then field order.
 #[test]
 fn closed_sets_and_recoverable_input_descriptors_order_canonically() {
     // Arrange
@@ -51,24 +50,36 @@ fn closed_sets_and_recoverable_input_descriptors_order_canonically() {
     let large_key_form = SecretFormDescriptor::WrappingKey {
         declared_byte_length: AT_REST_AES_256_KEY_BYTES,
     };
-    let descriptors_none =
+    let small_subj_form = AtRestPlaintextFormDescriptor::SecretBuffer {
+        secret_form: small_key_form,
+    };
+    let large_subj_form = AtRestPlaintextFormDescriptor::SecretBuffer {
+        secret_form: large_key_form,
+    };
+    let desc_subject_small = AtRestRecoverableInputDescriptors::CustodySubject(small_subj_form);
+    let desc_subject_large = AtRestRecoverableInputDescriptors::CustodySubject(large_subj_form);
+    let desc_key_small = AtRestRecoverableInputDescriptors::PairwiseSessionKey(small_key_form);
+    let desc_key_large = AtRestRecoverableInputDescriptors::PairwiseSessionKey(large_key_form);
+    let desc_both =
         build_at_rest_recoverable_input_descriptors(AtRestRecoverableInputDescriptorsOverrides {
-            subject_form: Some(None),
-            pairwise_session_key_form: Some(None),
+            descriptors: None,
+            subject_form: Some(large_subj_form),
+            pairwise_session_key_form: Some(large_key_form),
         });
-    let descriptors_key_small =
-        build_at_rest_recoverable_input_descriptors(AtRestRecoverableInputDescriptorsOverrides {
-            subject_form: Some(None),
-            pairwise_session_key_form: Some(Some(small_key_form)),
-        });
-    let descriptors_key_large =
-        build_at_rest_recoverable_input_descriptors(AtRestRecoverableInputDescriptorsOverrides {
-            subject_form: Some(None),
-            pairwise_session_key_form: Some(Some(large_key_form)),
-        });
-    let descriptors_with_subject = build_at_rest_recoverable_input_descriptors(
-        AtRestRecoverableInputDescriptorsOverrides::default(),
-    );
+    let live_variants = [
+        AtRestLiveRefusalDetail::ReceiptFormRefusal {
+            expected_slot: AtRestReceiptSlot::PlaintextSubject,
+        },
+        AtRestLiveRefusalDetail::UnselectedIdentifier {
+            identifier: AtRestCipherIdentifier::Aes256Gcm,
+        },
+        AtRestLiveRefusalDetail::LiveLeaseConflict,
+        AtRestLiveRefusalDetail::KeyPayloadMismatch,
+        AtRestLiveRefusalDetail::AlreadyClaimedSingleUseOutput,
+    ];
+    let live_slot_clock = AtRestLiveRefusalDetail::ReceiptFormRefusal {
+        expected_slot: AtRestReceiptSlot::ClockTimestamp,
+    };
 
     // Act
     let domain_reproduced: Vec<AtRestCipherErrorDomain> = AtRestCipherErrorDomain::ALL
@@ -83,12 +94,17 @@ fn closed_sets_and_recoverable_input_descriptors_order_canonically() {
     assert_eq!(domain_reproduced.as_slice(), &AtRestCipherErrorDomain::ALL);
     assert_strictly_ascending_closed_set(&AtRestCipherErrorDomain::ALL);
     assert_strictly_ascending_closed_set(&AtRestCipherDisposition::ALL);
+    assert_strictly_ascending_closed_set(&AtRestPreEffectDisposition::ALL);
+    assert_strictly_ascending_closed_set(&AtRestPostEffectDisposition::ALL);
     assert_strictly_ascending_closed_set(&AtRestCipherCauseKind::ALL);
     assert_strictly_ascending_closed_set(&AtRestCipherRefusalKind::ALL);
     assert_strictly_ascending_closed_set(&AtRestReceiptSlot::ALL);
-    assert!(descriptors_none < descriptors_key_small);
-    assert!(descriptors_key_small < descriptors_key_large);
-    assert!(descriptors_key_large < descriptors_with_subject);
+    assert_strictly_ascending_closed_set(&live_variants);
+    assert!(live_variants[0] < live_slot_clock);
+    assert!(desc_subject_small < desc_subject_large);
+    assert!(desc_subject_large < desc_key_small);
+    assert!(desc_key_small < desc_key_large);
+    assert!(desc_key_large < desc_both);
 } // closed_sets_and_recoverable_input_descriptors_order_canonically
 
 fn assert_identifier_spellings_and_admission<T>(
@@ -113,11 +129,11 @@ fn assert_identifier_spellings_and_admission<T>(
     }
 }
 
-/// Covers: CR-07, BRANCH-ERROR-IDENTIFIER-SPELLING, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME
-/// Contract: every closed error identifier exposes its distinct canonical snake-case spelling and admits known spellings via try_from_name and TryFrom<&str>.
-/// Arrange: canonical spelling tables for AtRestCipherErrorDomain, AtRestCipherDisposition, AtRestCipherCauseKind, AtRestCipherRefusalKind, and AtRestReceiptSlot.
-/// Act: evaluate name, try_from_name, and TryFrom<&str> over every variant in each closed identifier's ALL slice.
-/// Assert: every variant returns its declared distinct snake-case spelling and both boundary admission entrypoints return Ok(variant).
+/// Covers: CR-07@v2, BRANCH-ERROR-IDENTIFIER-SPELLING@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME@v2
+/// Contract: every closed error identifier (including narrowed pre/post-effect disposition subsets and 7-variant AtRestReceiptSlot) exposes its distinct canonical snake-case spelling and admits known boundary spellings via try_from_name and TryFrom<&str>.
+/// Arrange: canonical spelling tables for AtRestCipherErrorDomain, AtRestCipherDisposition, AtRestPreEffectDisposition, AtRestPostEffectDisposition, AtRestCipherCauseKind, AtRestCipherRefusalKind, and 7-variant AtRestReceiptSlot.
+/// Act: evaluate name across all closed identifiers and narrowed subsets, and try_from_name / TryFrom<&str> over every boundary identifier's ALL slice.
+/// Assert: every variant returns its declared distinct snake-case spelling (including "clock_timestamp" and narrowed disposition spellings) and boundary admission entrypoints return Ok(variant).
 #[test]
 fn closed_error_identifiers_expose_distinct_spellings_and_admit_known_names() {
     // Arrange
@@ -150,13 +166,27 @@ fn closed_error_identifiers_expose_distinct_spellings_and_admit_known_names() {
         "ciphertext",
         "erasure_reason",
         "erasure_receipt",
+        "clock_timestamp",
     ];
 
     // Act
     let first_admitted = AtRestCipherDisposition::try_from_name("value_refusal");
+    let pre_spellings: Vec<&'static str> = AtRestPreEffectDisposition::ALL
+        .iter()
+        .map(|d| d.name())
+        .collect();
+    let post_spellings: Vec<&'static str> = AtRestPostEffectDisposition::ALL
+        .iter()
+        .map(|d| d.name())
+        .collect();
 
     // Assert
     assert_eq!(first_admitted, Ok(AtRestCipherDisposition::ValueRefusal));
+    assert_eq!(pre_spellings, vec!["value_refusal", "pre_effect_failure"]);
+    assert_eq!(
+        post_spellings,
+        vec!["settled_post_effect_failure", "ambiguous_in_flight_failure"]
+    );
     assert_identifier_spellings_and_admission(
         &AtRestCipherErrorDomain::ALL,
         &domain_names,
@@ -189,7 +219,7 @@ fn closed_error_identifiers_expose_distinct_spellings_and_admit_known_names() {
     );
 } // closed_error_identifiers_expose_distinct_spellings_and_admit_known_names
 
-/// Covers: CR-07, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-07@v2, BRANCH-ERROR-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2
 /// Contract: try_from_name and TryFrom<&str> fail closed with UnknownIdentifierName carrying the target domain and unrecognized text whenever boundary text matches no canonical spelling.
 /// Arrange: unrecognized boundary strings across all five closed error identifier domains.
 /// Act: invoke try_from_name and TryFrom<&str> for each unrecognized candidate.
@@ -248,7 +278,7 @@ fn closed_error_identifiers_refuse_unknown_boundary_names_fail_closed() {
     );
 } // closed_error_identifiers_refuse_unknown_boundary_names_fail_closed
 
-/// Covers: CR-07, BRANCH-DISPOSITION-ADMITS-RECOVERABLE-INPUT, BRANCH-DISPOSITION-FORBIDS-RECOVERABLE-INPUT
+/// Covers: CR-07@v2, BRANCH-DISPOSITION-ADMITS-RECOVERABLE-INPUT, BRANCH-DISPOSITION-FORBIDS-RECOVERABLE-INPUT
 /// Contract: AtRestCipherDisposition::admits_recoverable_input returns true for ValueRefusal and PreEffectFailure and false for SettledPostEffectFailure and AmbiguousInFlightFailure.
 /// Arrange: table of all four closed AtRestCipherDisposition variants paired with their expected recoverable-input eligibility booleans.
 /// Act: evaluate admits_recoverable_input across each row in the table.
@@ -293,23 +323,17 @@ fn dispositions_classify_recoverable_input_eligibility() {
     }
 } // dispositions_classify_recoverable_input_eligibility
 
-/// Covers: CR-07, BRANCH-CAUSE-AND-REFUSAL-KIND-PROJECTIONS
-/// Contract: AtRestCipherRefusalDetail::kind, AtRestCipherCause::kind, and AtRestRecoverableInputDescriptors::from_recoverable_input project closed classifications and form descriptors without reading secret bytes.
-/// Arrange: all six AtRestCipherRefusalDetail variants, both AtRestCipherCause arms, and an AtRestRecoverableInput carrying a single-use IssuanceSecret subject and a 32-byte pairwise session key.
-/// Act: project kind on each refusal detail and cause arm, and project descriptors via AtRestRecoverableInputDescriptors::from_recoverable_input.
-/// Assert: every refusal detail maps to its exact AtRestCipherRefusalKind, both cause arms map to their AtRestCipherCauseKind, and descriptor projection matches both carried form descriptors.
+/// Covers: CR-07@v2, BRANCH-CAUSE-AND-REFUSAL-KIND-PROJECTIONS@v2
+/// Contract: AtRestCipherRefusalDetail::kind, AtRestCipherCause::kind, and 3-arm AtRestRecoverableInputDescriptors::from_recoverable_input / subject_form / pairwise_session_key_form project closed classifications and form descriptors without reading secret bytes.
+/// Arrange: all six AtRestCipherRefusalDetail variants (over narrowed ObservedSettlementOutcome), both AtRestCipherCause arms, and all three AtRestRecoverableInput arms (CustodySubject, PairwiseSessionKey, SubjectWithPairwise).
+/// Act: project kind on each refusal detail and cause arm, and project descriptors and optional slot forms across all three AtRestRecoverableInput arms.
+/// Assert: every refusal detail maps to its exact AtRestCipherRefusalKind, both cause arms map to their AtRestCipherCauseKind, and all three descriptor arms match their exact projected form descriptors.
 #[test]
 fn refusal_detail_cause_and_recoverable_input_project_closed_kinds_and_descriptors() {
     // Arrange
-    let observed_outcome =
-        build_settlement_outcome_envelope(SettlementOutcomeEnvelopeConstructorParamsOverrides {
-            payload: Some(SettlementOutcomePayload::ObservedSettlement(
-                build_observed_service_settlement(
-                    ObservedServiceSettlementConstructorParamsOverrides::default(),
-                ),
-            )),
-            ..Default::default()
-        });
+    let observed_outcome = build_observed_settlement_outcome(
+        ObservedSettlementOutcomeConstructorParamsOverrides::default(),
+    );
     let refusal_cases = [
         (
             AtRestCipherRefusalDetail::ReceiptFormRefusal {
@@ -354,24 +378,48 @@ fn refusal_detail_cause_and_recoverable_input_project_closed_kinds_and_descripto
     let session_key_form = SecretFormDescriptor::DerivedKeyMaterial {
         declared_byte_length: AT_REST_AES_256_KEY_BYTES,
     };
-    let recoverable = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
-        subject: Some(Some(build_at_rest_custody_subject(
+    let recoverable_subject = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
+        recoverable_input: None,
+        subject: Some(build_at_rest_custody_subject(
             AtRestCustodySubjectOverrides {
                 subject: None,
                 plaintext_form: Some(issuance_form),
             },
-        ))),
-        pairwise_session_key: Some(Some(build_secret_wrapper(
+        )),
+        pairwise_session_key: None,
+    });
+    let recoverable_key = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
+        recoverable_input: None,
+        subject: None,
+        pairwise_session_key: Some(build_secret_wrapper(
             SecretWrapperConstructorParamsOverrides {
                 form_descriptor: Some(session_key_form),
                 secret_bytes: None,
             },
-        ))),
+        )),
+    });
+    let recoverable_both = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
+        recoverable_input: None,
+        subject: Some(build_at_rest_custody_subject(
+            AtRestCustodySubjectOverrides {
+                subject: None,
+                plaintext_form: Some(issuance_form),
+            },
+        )),
+        pairwise_session_key: Some(build_secret_wrapper(
+            SecretWrapperConstructorParamsOverrides {
+                form_descriptor: Some(session_key_form),
+                secret_bytes: None,
+            },
+        )),
     });
 
     // Act
-    let projected_descriptors =
-        AtRestRecoverableInputDescriptors::from_recoverable_input(&recoverable);
+    let projected_subject =
+        AtRestRecoverableInputDescriptors::from_recoverable_input(&recoverable_subject);
+    let projected_key = AtRestRecoverableInputDescriptors::from_recoverable_input(&recoverable_key);
+    let projected_both =
+        AtRestRecoverableInputDescriptors::from_recoverable_input(&recoverable_both);
 
     // Assert
     for (detail, expected_kind) in &refusal_cases {
@@ -380,10 +428,110 @@ fn refusal_detail_cause_and_recoverable_input_project_closed_kinds_and_descripto
     assert_eq!(member_cause.kind(), AtRestCipherCauseKind::MemberSource);
     assert_eq!(refusal_cause.kind(), AtRestCipherCauseKind::RefusalDetail);
     assert_eq!(
-        projected_descriptors,
+        projected_subject,
+        AtRestRecoverableInputDescriptors::CustodySubject(issuance_form)
+    );
+    assert_eq!(projected_subject.subject_form(), Some(issuance_form));
+    assert_eq!(projected_subject.pairwise_session_key_form(), None);
+    assert_eq!(
+        projected_key,
+        AtRestRecoverableInputDescriptors::PairwiseSessionKey(session_key_form)
+    );
+    assert_eq!(projected_key.subject_form(), None);
+    assert_eq!(
+        projected_key.pairwise_session_key_form(),
+        Some(session_key_form)
+    );
+    assert_eq!(
+        projected_both,
         build_at_rest_recoverable_input_descriptors(AtRestRecoverableInputDescriptorsOverrides {
-            subject_form: Some(Some(issuance_form)),
-            pairwise_session_key_form: Some(Some(session_key_form)),
+            descriptors: None,
+            subject_form: Some(issuance_form),
+            pairwise_session_key_form: Some(session_key_form),
         })
     );
+    assert_eq!(projected_both.subject_form(), Some(issuance_form));
+    assert_eq!(
+        projected_both.pairwise_session_key_form(),
+        Some(session_key_form)
+    );
 } // refusal_detail_cause_and_recoverable_input_project_closed_kinds_and_descriptors
+
+/// Covers: CR-07@v2, BRANCH-NARROWED-DISPOSITION-AND-REFUSAL-WIDENING
+/// Contract: AtRestPreEffectDisposition::into_disposition, AtRestPostEffectDisposition::into_disposition, and AtRestLiveRefusalDetail::kind / into_refusal_detail widen infallibly to AtRestCipherDisposition, AtRestCipherRefusalKind, and AtRestCipherRefusalDetail across every variant.
+/// Arrange: all variants of AtRestPreEffectDisposition, AtRestPostEffectDisposition, and AtRestLiveRefusalDetail (including ReceiptFormRefusal(ClockTimestamp)).
+/// Act: evaluate into_disposition on pre/post-effect subsets and kind / into_refusal_detail on all five AtRestLiveRefusalDetail variants.
+/// Assert: pre-effect subsets widen to ValueRefusal and PreEffectFailure (admitting recoverable inputs), post-effect subsets widen to SettledPostEffectFailure and AmbiguousInFlightFailure (forbidding recoverable inputs), and live refusal details match exact kinds and widened AtRestCipherRefusalDetail variants.
+#[test]
+fn narrowed_dispositions_and_live_refusal_details_widen_infallibly() {
+    // Arrange
+    let live_cases = [
+        (
+            AtRestLiveRefusalDetail::ReceiptFormRefusal {
+                expected_slot: AtRestReceiptSlot::ClockTimestamp,
+            },
+            AtRestCipherRefusalKind::ReceiptFormRefusal,
+            AtRestCipherRefusalDetail::ReceiptFormRefusal {
+                expected_slot: AtRestReceiptSlot::ClockTimestamp,
+            },
+        ),
+        (
+            AtRestLiveRefusalDetail::UnselectedIdentifier {
+                identifier: AtRestCipherIdentifier::Aes256Gcm,
+            },
+            AtRestCipherRefusalKind::UnselectedIdentifier,
+            AtRestCipherRefusalDetail::UnselectedIdentifier {
+                identifier: AtRestCipherIdentifier::Aes256Gcm,
+            },
+        ),
+        (
+            AtRestLiveRefusalDetail::LiveLeaseConflict,
+            AtRestCipherRefusalKind::LiveLeaseConflict,
+            AtRestCipherRefusalDetail::LiveLeaseConflict,
+        ),
+        (
+            AtRestLiveRefusalDetail::KeyPayloadMismatch,
+            AtRestCipherRefusalKind::KeyPayloadMismatch,
+            AtRestCipherRefusalDetail::KeyPayloadMismatch,
+        ),
+        (
+            AtRestLiveRefusalDetail::AlreadyClaimedSingleUseOutput,
+            AtRestCipherRefusalKind::AlreadyClaimedSingleUseOutput,
+            AtRestCipherRefusalDetail::AlreadyClaimedSingleUseOutput,
+        ),
+    ];
+
+    // Act
+    let pre_widened = (
+        AtRestPreEffectDisposition::ValueRefusal.into_disposition(),
+        AtRestPreEffectDisposition::PreEffectFailure.into_disposition(),
+    );
+    let post_widened = (
+        AtRestPostEffectDisposition::SettledPostEffect.into_disposition(),
+        AtRestPostEffectDisposition::AmbiguousInFlight.into_disposition(),
+    );
+
+    // Assert
+    assert_eq!(
+        pre_widened,
+        (
+            AtRestCipherDisposition::ValueRefusal,
+            AtRestCipherDisposition::PreEffectFailure
+        )
+    );
+    assert!(pre_widened.0.admits_recoverable_input());
+    assert!(pre_widened.1.admits_recoverable_input());
+    assert_eq!(
+        post_widened,
+        (
+            AtRestCipherDisposition::SettledPostEffectFailure,
+            AtRestCipherDisposition::AmbiguousInFlightFailure
+        )
+    );
+    assert!(!post_widened.0.admits_recoverable_input());
+    assert!(!post_widened.1.admits_recoverable_input());
+    for (live, expected_kind, expected_widened) in live_cases {
+        assert_eq!(live.kind(), expected_kind);
+        assert_eq!(live.into_refusal_detail(), expected_widened);
+    }
+} // narrowed_dispositions_and_live_refusal_details_widen_infallibly

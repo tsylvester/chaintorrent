@@ -3,30 +3,28 @@
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 
-#[cfg(any(test, feature = "test-support"))]
 use crate::declaration::AtRestRecoverableInput;
 
 #[cfg(any(test, feature = "test-support"))]
 use super::interface::SampleAtRestMemberError;
 use super::interface::{
     AtRestCipherCause, AtRestCipherError, AtRestCipherErrorConstructorError,
-    AtRestCipherErrorConstructorParams, AtRestCipherErrorSplit, AtRestCipherErrorValidationReason,
-    AtRestCipherRefusalDetail, AtRestRecoverableInputDescriptors,
+    AtRestCipherErrorConstructorParams, AtRestCipherErrorNewParams, AtRestCipherErrorSplit,
+    AtRestCipherErrorValidationReason, AtRestCipherRefusalDetail, AtRestCipherTypedFailure,
+    AtRestLiveRefusalDetail, AtRestRecoverableInputDescriptors,
 };
 
 fn format_subject_descriptor_label(
     descriptors: Option<AtRestRecoverableInputDescriptors>,
 ) -> &'static str {
-    match descriptors {
-        Some(desc) => desc
-            .subject_form
-            .map_or("none", |form| form.target_kind().name()),
+    match descriptors.and_then(AtRestRecoverableInputDescriptors::subject_form) {
+        Some(form) => form.target_kind().name(),
         None => "none",
     }
 }
 
 fn has_session_key_descriptor(descriptors: Option<AtRestRecoverableInputDescriptors>) -> bool {
-    descriptors.is_some_and(|desc| desc.pairwise_session_key_form.is_some())
+    descriptors.is_some_and(|desc| desc.pairwise_session_key_form().is_some())
 }
 
 impl Display for AtRestCipherRefusalDetail {
@@ -40,10 +38,10 @@ impl Display for AtRestCipherRefusalDetail {
             }
             Self::ReplayedFailure { outcome } => write!(
                 f,
-                "{}: version={}, outcome_kind={}, fencing_token={}, settled_at_unix_millis={}",
+                "{}: version={}, fact_kind={}, fencing_token={}, settled_at_unix_millis={}",
                 self.kind().name(),
                 outcome.record_version().name(),
-                outcome.outcome_kind().name(),
+                outcome.observation().fact_kind().name(),
                 outcome.fencing_token(),
                 outcome.settled_at_unix_millis()
             ),
@@ -51,6 +49,12 @@ impl Display for AtRestCipherRefusalDetail {
             | Self::KeyPayloadMismatch
             | Self::AlreadyClaimedSingleUseOutput => write!(f, "{}", self.kind().name()),
         }
+    }
+}
+
+impl Display for AtRestLiveRefusalDetail {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        Display::fmt(&self.into_refusal_detail(), f)
     }
 }
 
@@ -94,10 +98,6 @@ impl Display for AtRestCipherErrorValidationReason {
                 "unrecognized identifier name '{unrecognized_name}' in domain {}",
                 domain.name()
             ),
-            Self::EmptyRecoverableInput => write!(
-                f,
-                "recoverable_input envelope cannot have both subject and pairwise_session_key empty"
-            ),
             Self::RecoverableInputForbiddenForDisposition { disposition } => write!(
                 f,
                 "recoverable_input is forbidden under disposition {}",
@@ -107,10 +107,6 @@ impl Display for AtRestCipherErrorValidationReason {
                 f,
                 "replayed_failure cannot carry unconsumed recoverable_input wrappers"
             ),
-            Self::ReplayedFailureCarriesOutputProducts => write!(
-                f,
-                "replayed_failure cannot carry committed output_products settlement envelope"
-            ),
         }
     }
 }
@@ -118,6 +114,78 @@ impl Display for AtRestCipherErrorValidationReason {
 impl Error for AtRestCipherErrorValidationReason {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         None
+    }
+}
+
+impl Debug for AtRestCipherTypedFailure {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PreEffectMember {
+                disposition,
+                member_identifier,
+                source,
+                recoverable_input,
+            } => {
+                let descriptors = recoverable_input
+                    .as_ref()
+                    .map(AtRestRecoverableInputDescriptors::from_recoverable_input);
+                f.debug_struct("PreEffectMember")
+                    .field("disposition", &disposition.name())
+                    .field("member_identifier", &member_identifier.name())
+                    .field("source", source)
+                    .field("recoverable_input_descriptors", &descriptors)
+                    .finish()
+            }
+            Self::PostEffectMember {
+                disposition,
+                member_identifier,
+                source,
+            } => f
+                .debug_struct("PostEffectMember")
+                .field("disposition", &disposition.name())
+                .field("member_identifier", &member_identifier.name())
+                .field("source", source)
+                .finish(),
+            Self::PreEffectRefusal {
+                disposition,
+                detail,
+                recoverable_input,
+            } => {
+                let descriptors = recoverable_input
+                    .as_ref()
+                    .map(AtRestRecoverableInputDescriptors::from_recoverable_input);
+                f.debug_struct("PreEffectRefusal")
+                    .field("disposition", &disposition.name())
+                    .field("detail", detail)
+                    .field("recoverable_input_descriptors", &descriptors)
+                    .finish()
+            }
+            Self::PostEffectRefusal {
+                disposition,
+                detail,
+            } => f
+                .debug_struct("PostEffectRefusal")
+                .field("disposition", &disposition.name())
+                .field("detail", detail)
+                .finish(),
+            Self::ReplayedSettlement {
+                disposition,
+                outcome,
+            } => f
+                .debug_struct("ReplayedSettlement")
+                .field("disposition", &disposition.name())
+                .field("outcome", outcome)
+                .finish(),
+        }
+    }
+}
+
+impl Debug for AtRestCipherErrorNewParams {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AtRestCipherErrorNewParams")
+            .field("operation", &self.operation.name())
+            .field("failure", &self.failure)
+            .finish()
     }
 }
 
@@ -150,7 +218,7 @@ impl Debug for AtRestCipherErrorConstructorError {
 
 impl Display for AtRestCipherErrorConstructorError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let descriptors = self.unconsumed_input_descriptors();
+        let descriptors = Some(self.unconsumed_input_descriptors());
         let subject_name = format_subject_descriptor_label(descriptors);
         let has_session_key = has_session_key_descriptor(descriptors);
         write!(
@@ -263,6 +331,141 @@ impl PartialEq for AtRestCipherCause {
 impl Eq for AtRestCipherCause {}
 
 #[cfg(not(any(test, feature = "test-support")))]
+fn recoverable_inputs_equal(
+    left: Option<&AtRestRecoverableInput>,
+    right: Option<&AtRestRecoverableInput>,
+) -> bool {
+    left.map(AtRestRecoverableInputDescriptors::from_recoverable_input)
+        == right.map(AtRestRecoverableInputDescriptors::from_recoverable_input)
+}
+
+#[cfg(any(test, feature = "test-support"))]
+fn recoverable_inputs_equal(
+    left: Option<&AtRestRecoverableInput>,
+    right: Option<&AtRestRecoverableInput>,
+) -> bool {
+    left == right
+}
+
+impl PartialEq for AtRestCipherTypedFailure {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (
+                Self::PreEffectMember {
+                    disposition: l_disp,
+                    member_identifier: l_id,
+                    source: _,
+                    recoverable_input: l_rec,
+                },
+                Self::PreEffectMember {
+                    disposition: r_disp,
+                    member_identifier: r_id,
+                    source: _,
+                    recoverable_input: r_rec,
+                },
+            ) => {
+                l_disp == r_disp
+                    && l_id == r_id
+                    && recoverable_inputs_equal(l_rec.as_ref(), r_rec.as_ref())
+            }
+            (
+                Self::PostEffectMember {
+                    disposition: l_disp,
+                    member_identifier: l_id,
+                    source: _,
+                },
+                Self::PostEffectMember {
+                    disposition: r_disp,
+                    member_identifier: r_id,
+                    source: _,
+                },
+            ) => l_disp == r_disp && l_id == r_id,
+            (
+                Self::PreEffectRefusal {
+                    disposition: l_disp,
+                    detail: l_det,
+                    recoverable_input: l_rec,
+                },
+                Self::PreEffectRefusal {
+                    disposition: r_disp,
+                    detail: r_det,
+                    recoverable_input: r_rec,
+                },
+            ) => {
+                l_disp == r_disp
+                    && l_det == r_det
+                    && recoverable_inputs_equal(l_rec.as_ref(), r_rec.as_ref())
+            }
+            (
+                Self::PostEffectRefusal {
+                    disposition: l_disp,
+                    detail: l_det,
+                },
+                Self::PostEffectRefusal {
+                    disposition: r_disp,
+                    detail: r_det,
+                },
+            ) => l_disp == r_disp && l_det == r_det,
+            (
+                Self::ReplayedSettlement {
+                    disposition: l_disp,
+                    outcome: l_out,
+                },
+                Self::ReplayedSettlement {
+                    disposition: r_disp,
+                    outcome: r_out,
+                },
+            ) => l_disp == r_disp && l_out == r_out,
+            (
+                Self::PreEffectMember { .. },
+                Self::PostEffectMember { .. }
+                | Self::PreEffectRefusal { .. }
+                | Self::PostEffectRefusal { .. }
+                | Self::ReplayedSettlement { .. },
+            )
+            | (
+                Self::PostEffectMember { .. },
+                Self::PreEffectMember { .. }
+                | Self::PreEffectRefusal { .. }
+                | Self::PostEffectRefusal { .. }
+                | Self::ReplayedSettlement { .. },
+            )
+            | (
+                Self::PreEffectRefusal { .. },
+                Self::PreEffectMember { .. }
+                | Self::PostEffectMember { .. }
+                | Self::PostEffectRefusal { .. }
+                | Self::ReplayedSettlement { .. },
+            )
+            | (
+                Self::PostEffectRefusal { .. },
+                Self::PreEffectMember { .. }
+                | Self::PostEffectMember { .. }
+                | Self::PreEffectRefusal { .. }
+                | Self::ReplayedSettlement { .. },
+            )
+            | (
+                Self::ReplayedSettlement { .. },
+                Self::PreEffectMember { .. }
+                | Self::PostEffectMember { .. }
+                | Self::PreEffectRefusal { .. }
+                | Self::PostEffectRefusal { .. },
+            ) => false,
+        }
+    }
+}
+
+impl Eq for AtRestCipherTypedFailure {}
+
+impl PartialEq for AtRestCipherErrorNewParams {
+    fn eq(&self, other: &Self) -> bool {
+        self.operation == other.operation && self.failure == other.failure
+    }
+}
+
+impl Eq for AtRestCipherErrorNewParams {}
+
+#[cfg(not(any(test, feature = "test-support")))]
 impl PartialEq for AtRestCipherErrorConstructorError {
     fn eq(&self, other: &Self) -> bool {
         self.reason == other.reason
@@ -270,59 +473,13 @@ impl PartialEq for AtRestCipherErrorConstructorError {
     }
 }
 
-#[cfg(not(any(test, feature = "test-support")))]
-impl Eq for AtRestCipherErrorConstructorError {}
-
-#[cfg(not(any(test, feature = "test-support")))]
-impl PartialEq for AtRestCipherError {
-    fn eq(&self, other: &Self) -> bool {
-        self.disposition == other.disposition
-            && self.operation == other.operation
-            && self.cause == other.cause
-            && self.recoverable_input_descriptors() == other.recoverable_input_descriptors()
-    }
-}
-
-#[cfg(not(any(test, feature = "test-support")))]
-impl Eq for AtRestCipherError {}
-
-#[cfg(not(any(test, feature = "test-support")))]
-impl PartialEq for AtRestCipherErrorSplit {
-    fn eq(&self, other: &Self) -> bool {
-        let left_descriptors = self
-            .unconsumed_input
-            .as_ref()
-            .map(AtRestRecoverableInputDescriptors::from_recoverable_input);
-        let right_descriptors = other
-            .unconsumed_input
-            .as_ref()
-            .map(AtRestRecoverableInputDescriptors::from_recoverable_input);
-        self.error == other.error && left_descriptors == right_descriptors
-    }
-}
-
-#[cfg(not(any(test, feature = "test-support")))]
-impl Eq for AtRestCipherErrorSplit {}
-
-#[cfg(any(test, feature = "test-support"))]
-fn opt_recoverable_input_ct_eq(
-    left: Option<&AtRestRecoverableInput>,
-    right: Option<&AtRestRecoverableInput>,
-) -> subtle::Choice {
-    match (left, right) {
-        (None, None) => subtle::Choice::from(1_u8),
-        (Some(a), Some(b)) => subtle::ConstantTimeEq::ct_eq(a, b),
-        (Some(_), None) | (None, Some(_)) => subtle::Choice::from(0_u8),
-    }
-}
-
 #[cfg(any(test, feature = "test-support"))]
 impl subtle::ConstantTimeEq for AtRestCipherErrorConstructorError {
     fn ct_eq(&self, other: &Self) -> subtle::Choice {
         let reason_eq = subtle::Choice::from(u8::from(self.reason == other.reason));
-        let input_eq = opt_recoverable_input_ct_eq(
-            self.unconsumed_input.as_deref(),
-            other.unconsumed_input.as_deref(),
+        let input_eq = subtle::ConstantTimeEq::ct_eq(
+            self.unconsumed_input.as_ref(),
+            other.unconsumed_input.as_ref(),
         );
         reason_eq & input_eq
     }
@@ -335,28 +492,30 @@ impl PartialEq for AtRestCipherErrorConstructorError {
     }
 }
 
-#[cfg(any(test, feature = "test-support"))]
 impl Eq for AtRestCipherErrorConstructorError {}
 
-#[cfg(any(test, feature = "test-support"))]
 impl PartialEq for AtRestCipherError {
     fn eq(&self, other: &Self) -> bool {
         self.disposition == other.disposition
             && self.operation == other.operation
             && self.cause == other.cause
-            && self.recoverable_input.as_deref() == other.recoverable_input.as_deref()
+            && recoverable_inputs_equal(
+                self.recoverable_input.as_deref(),
+                other.recoverable_input.as_deref(),
+            )
     }
 }
 
-#[cfg(any(test, feature = "test-support"))]
 impl Eq for AtRestCipherError {}
 
-#[cfg(any(test, feature = "test-support"))]
 impl PartialEq for AtRestCipherErrorSplit {
     fn eq(&self, other: &Self) -> bool {
-        self.error == other.error && self.unconsumed_input == other.unconsumed_input
+        self.error == other.error
+            && recoverable_inputs_equal(
+                self.unconsumed_input.as_ref(),
+                other.unconsumed_input.as_ref(),
+            )
     }
 }
 
-#[cfg(any(test, feature = "test-support"))]
 impl Eq for AtRestCipherErrorSplit {}

@@ -9,8 +9,6 @@
 //! - `CR-07@v2`
 //! - `IW-05@v2`
 //!
-//! Coupled: [`crate::declaration`], [`crate::error`], [`crate::port`]
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across closed enum variants):
 //! - Four-slot trusted acceptance inputs and direct return aliases (`interface.rs`):
 //!   - `AtRestCipherAcceptanceDeps` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): fieldless collaborator struct carrying zero port handles and zero production `Default` implementation because slot-form acceptance is a pure deterministic calculation over declarations, plan parameters, and form descriptors alone.
@@ -127,14 +125,14 @@ pub use self::mock::{
     mock_accept_at_rest_cipher_forms,
 };
 
-/// Evaluates pre-run DAG fold and pre-decode receipt slot-form admission for `at-rest-cipher-port`, returning computed output forms or a composition refusal directly (`CR-07`, `IW-05`).
+/// Evaluates pre-run DAG fold and pre-decode receipt slot-form admission for `at-rest-cipher-port`, returning computed output forms or a composition refusal directly (`CR-07@v2`, `IW-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05, BRANCH-ACCEPT-SEAL-COMPUTED-FORM
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-ACCEPT-SEAL-COMPUTED-FORM@v2
 /// // Contract: accept_at_rest_cipher_forms admits a valid Root HolderKeyring Seal stage and computes its SealedCiphertext output form.
-/// // Arrange: canonical Aes256Gcm declaration, Root HolderKeyring Seal plan parameters, and 32-byte WrappingKey Seal input slots.
+/// // Arrange: canonical Aes256Gcm declaration via AtRestCipherDeclaration::canonical_for_member, Root HolderKeyring Seal plan parameters, and 32-byte WrappingKey Seal input slots.
 /// // Act: invoke accept_at_rest_cipher_forms.
 /// // Assert: returns Ok(AtRestComputedOutputForms::SealedCiphertext) carrying HolderKeyringBlob with inherited suite, context_form, and plaintext_form.
 /// use at_rest_cipher_port::acceptance::{
@@ -142,19 +140,21 @@ pub use self::mock::{
 ///     AtRestCipherCompositionRefusal, accept_at_rest_cipher_forms,
 /// };
 /// use at_rest_cipher_port::declaration::{
-///     AT_REST_AES_256_KEY_BYTES, AtRestCipherDeclaration, AtRestCipherIdentifier,
-///     AtRestCipherOperation, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
-///     AtRestCiphertextFormDescriptor, AtRestComputedOutputForms, AtRestContextFormDescriptor,
-///     AtRestCustodyPurpose, AtRestInputSlotForms, AtRestKeyBindingMode,
-///     AtRestPlaintextFormDescriptor, AtRestSealInputSlots, DeviceCustodyRole,
+///     AT_REST_AES_256_KEY_BYTES, AtRestCanonicalDeclarationParams, AtRestCipherDeclaration,
+///     AtRestCipherIdentifier, AtRestCipherOperation, AtRestCipherPlanParams,
+///     AtRestCipherSuiteIdentifier, AtRestCiphertextFormDescriptor, AtRestComputedOutputForms,
+///     AtRestContextFormDescriptor, AtRestCustodyPurpose, AtRestInputSlotForms,
+///     AtRestKeyBindingMode, AtRestPlaintextFormDescriptor, AtRestSealInputSlots,
+///     DeviceCustodyRole,
 /// };
 /// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 ///
 /// // Arrange
-/// let declaration = AtRestCipherDeclaration::try_canonical_for_member(
-///     AtRestCipherIdentifier::Aes256Gcm,
-/// )
-/// .map_err(AtRestCipherCompositionRefusal::Declaration)?;
+/// let declaration = AtRestCipherDeclaration::canonical_for_member(
+///     AtRestCanonicalDeclarationParams {
+///         identifier: AtRestCipherIdentifier::Aes256Gcm,
+///     },
+/// );
 /// let plaintext_form = AtRestPlaintextFormDescriptor::SecretBuffer {
 ///     secret_form: SecretFormDescriptor::WrappingKey {
 ///         declared_byte_length: AT_REST_AES_256_KEY_BYTES,

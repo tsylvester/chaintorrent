@@ -366,7 +366,7 @@ impl AtRestAssociatedDataContext {
         )
     }
 
-    /// Borrows the stored `V1` canonical or malformed context frame bytes behind `test-support` while keeping `encoding` private in production builds (`CR-07@v2`, `IW-05@v2`).
+    /// Borrows the stored `V1` canonical or malformed context frame bytes behind `test-support` while keeping `encoding` private in production builds (`CR-07@v3`, `IW-05@v3`).
     #[cfg(any(test, feature = "test-support"))]
     #[must_use]
     pub fn raw_encoding_bytes(&self) -> &[u8] {

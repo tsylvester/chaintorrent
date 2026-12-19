@@ -23,23 +23,24 @@ use protocol_products::intent_and_voucher_forms::{
 
 use super::interface::InternalAdmissionReturn;
 use super::mock_plan_and_decl::{
-    AtRestCipherDeclarationConstructorParamsOverrides, AtRestCipherPlanParamsOverrides,
-    AtRestSealInputSlotsOverrides,
+    AtRestCanonicalDeclarationParamsOverrides, AtRestCipherDeclarationConstructorParamsOverrides,
+    AtRestCipherPlanParamsOverrides, AtRestSealInputSlotsOverrides,
 };
 use super::{
     AES_256_GCM_NONCE_BYTES, AES_256_GCM_TAG_BYTES, AT_REST_AES_256_KEY_BYTES,
-    AtRestCipherDeclarationError, AtRestCipherDomain, AtRestCipherEncodingVersion,
-    AtRestCipherFinalityMode, AtRestCipherIdentifier, AtRestCipherOperation,
-    AtRestCipherPlanParams, AtRestCipherSuiteIdentifier, AtRestCiphertextFormDescriptor,
-    AtRestCiphertextFormKind, AtRestComputedOutputForms, AtRestContextFormDescriptor,
-    AtRestCrashRepetitionPolicy, AtRestCustodyPurpose, AtRestDeclarationConformanceCheck,
-    AtRestErasureReason, AtRestErasureReceiptFormDescriptor, AtRestErasureReceiptFormKind,
-    AtRestInnerDependencyKind, AtRestInputSlotForms, AtRestKeyBindingMode,
-    AtRestPlaintextFormDescriptor, AtRestPlaintextTargetKind, AtRestSlotRelationRule,
-    DeviceCustodyRole, MAX_AT_REST_CONTEXT_ENCODED_BYTES, MIN_AT_REST_CONTEXT_ENCODED_BYTES,
-    PlaintextByteBounds, build_at_rest_cipher_declaration, build_at_rest_cipher_plan_params,
-    build_at_rest_erase_input_slots, build_at_rest_open_input_slots,
-    build_at_rest_seal_input_slots,
+    AtRestCanonicalDeclarationParams, AtRestCipherDeclarationError, AtRestCipherDomain,
+    AtRestCipherEncodingVersion, AtRestCipherFinalityMode, AtRestCipherIdentifier,
+    AtRestCipherOperation, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
+    AtRestCiphertextFormDescriptor, AtRestCiphertextFormKind, AtRestComputedOutputForms,
+    AtRestContextFormDescriptor, AtRestCrashRepetitionPolicy, AtRestCustodyPurpose,
+    AtRestDeclarationConformanceCheck, AtRestErasureReason, AtRestErasureReceiptFormDescriptor,
+    AtRestErasureReceiptFormKind, AtRestInnerDependencyKind, AtRestInputSlotForms,
+    AtRestKeyBindingMode, AtRestPlaintextFormDescriptor, AtRestPlaintextTargetKind,
+    AtRestSlotRelationRule, DeviceCustodyRole, MAX_AT_REST_CONTEXT_ENCODED_BYTES,
+    MIN_AT_REST_CONTEXT_ENCODED_BYTES, PlaintextByteBounds,
+    build_at_rest_canonical_declaration_params, build_at_rest_cipher_declaration,
+    build_at_rest_cipher_plan_params, build_at_rest_erase_input_slots,
+    build_at_rest_open_input_slots, build_at_rest_seal_input_slots,
 };
 
 fn assert_strictly_ascending_closed_set<T: Copy + Ord + std::fmt::Debug>(
@@ -115,11 +116,11 @@ macro_rules! assert_wire_domain {
     };
 }
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-CLOSED-SET-ORDER
-/// Contract: every closed set in declaration orders strictly in ascending declaration and wire_code order under derived Ord and BTreeSet.
-/// Arrange: ALL slices of every closed identifier, AtRestContextFormDescriptor, AtRestDeclarationConformanceCheck, and every declared variant plus single-field variations of parameterized descriptors and slot bundles.
-/// Act: compare adjacent ALL pairs, reversed BTreeSet collection, and parameterized variant and single-field ordering.
-/// Assert: every ALL slice is strictly ascending under Ord and wire_code, reversed BTreeSet reproduces ALL, and every parameterized closed set orders strictly across all declared variants and single-field differences.
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CLOSED-SET-ORDER@v2
+/// Contract: every closed set and ordered declaration parameter struct in declaration orders strictly in ascending declaration and wire_code order under derived Ord and BTreeSet.
+/// Arrange: ALL slices of every closed identifier, AtRestContextFormDescriptor, AtRestDeclarationConformanceCheck, AtRestCanonicalDeclarationParams, and every declared variant plus single-field variations of parameterized descriptors and slot bundles.
+/// Act: compare adjacent ALL pairs, reversed BTreeSet collection, canonical declaration params set deduplication, and parameterized variant and single-field ordering.
+/// Assert: every ALL slice is strictly ascending under Ord and wire_code, reversed BTreeSet reproduces ALL, AtRestCanonicalDeclarationParams orders deterministically in BTreeSet, and every parameterized closed set orders strictly across all declared variants and single-field differences.
 #[test]
 fn closed_sets_order_strictly_by_all_wire_code_and_variant_fields() {
     // Arrange
@@ -272,6 +273,13 @@ fn closed_sets_order_strictly_by_all_wire_code_and_variant_fields() {
             ..Default::default()
         });
     let decl_high = build_at_rest_cipher_declaration(Default::default());
+    let canonical_params_a: AtRestCanonicalDeclarationParams =
+        build_at_rest_canonical_declaration_params(Default::default());
+    let canonical_params_b =
+        build_at_rest_canonical_declaration_params(AtRestCanonicalDeclarationParamsOverrides {
+            identifier: Some(AtRestCipherIdentifier::Aes256Gcm),
+        });
+    let canonical_params_set = BTreeSet::from([canonical_params_a, canonical_params_b]);
 
     // Act
     assert_ascending_wire_set!(AtRestCipherDomain);
@@ -307,9 +315,11 @@ fn closed_sets_order_strictly_by_all_wire_code_and_variant_fields() {
     assert!(slots_seal < slots_seal_pq);
     assert!(out_pt < out_pt_large);
     assert!(decl_low < decl_high);
+    assert_eq!(canonical_params_set.len(), 1);
+    assert!(canonical_params_a <= canonical_params_b);
 } // closed_sets_order_strictly_by_all_wire_code_and_variant_fields
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: every closed identifier and AtRestContextFormDescriptor maps to a distinct lowercase snake-case spelling and admits known spellings via try_from_name and TryFrom<&str>.
 /// Arrange: ALL slices of all 16 closed identifiers and AtRestContextFormDescriptor.
 /// Act: evaluate name(), try_from_name(name), and TryFrom::<&str>::try_from(name) across every variant.
@@ -399,7 +409,7 @@ fn closed_identifiers_map_distinct_spellings_and_admit_known_names() {
     }
 } // closed_identifiers_map_distinct_spellings_and_admit_known_names
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: unrecognized boundary text fails closed with AtRestCipherDeclarationError::UnknownIdentifierName naming the target domain.
 /// Arrange: unrecognized strings "admin_delegate_role" and "pairwise_x25519_reader_evm" tested against DeviceCustodyRole and AtRestContextFormDescriptor.
 /// Act: invoke try_from_name on DeviceCustodyRole and AtRestContextFormDescriptor.
@@ -431,7 +441,7 @@ fn closed_identifiers_refuse_unknown_boundary_names() {
     );
 } // closed_identifiers_refuse_unknown_boundary_names
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every closed identifier and AtRestContextFormDescriptor maps to nonzero u8 wire codes, admits known codes, and refuses 0_u8 and out-of-range codes.
 /// Arrange: ALL slices of all 16 closed identifiers and AtRestContextFormDescriptor alongside reserved 0_u8 and out-of-range 0xFE_u8.
 /// Act: evaluate wire_code(), try_from_wire_code, and TryFrom<u8> across valid and invalid codes on every closed domain.
@@ -480,7 +490,7 @@ fn closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown()
     );
 } // closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-SUITE-PURPOSE-AND-CONTEXT-PROJECTIONS
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-SUITE-PURPOSE-AND-CONTEXT-PROJECTIONS
 /// Contract: suite, purpose, target-kind, and context-form projections return fixed widths, key-binding modes, memory-only classifications, and exact context frame bounds.
 /// Arrange: AtRestCipherIdentifier::Aes256Gcm, all AtRestCustodyPurpose, AtRestPlaintextTargetKind, and AtRestContextFormDescriptor variants.
 /// Act: query suite widths, key_binding_mode, is_always_memory_only, and context projections including encoded_byte_bounds.

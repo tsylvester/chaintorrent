@@ -17,14 +17,14 @@ use protocol_products::envelope_and_pop_forms::{
 };
 
 use super::interface::{
-    AtRestCipherDeclaration, AtRestCipherIdentifier, AtRestCipherSuiteIdentifier,
-    AtRestCiphertextFormDescriptor, AtRestContextFormDescriptor, AtRestDeclarationConformanceCheck,
-    AtRestDeclarationConformanceDeps, AtRestDeclarationConformanceError,
-    AtRestDeclarationConformanceParams, AtRestDeclarationConformancePayload,
-    AtRestDeclarationConformanceReturn, AtRestDeclarationConformanceSuccessReturn,
-    AtRestDeclarationProductSample, AtRestDeclarationRegressionCase,
-    AtRestErasureReceiptFormDescriptor, AtRestPlaintextFormDescriptor,
-    InternalConformanceUnitReturn,
+    AtRestCanonicalDeclarationParams, AtRestCipherDeclaration, AtRestCipherIdentifier,
+    AtRestCipherSuiteIdentifier, AtRestCiphertextFormDescriptor, AtRestContextFormDescriptor,
+    AtRestDeclarationConformanceCheck, AtRestDeclarationConformanceDeps,
+    AtRestDeclarationConformanceError, AtRestDeclarationConformanceParams,
+    AtRestDeclarationConformancePayload, AtRestDeclarationConformanceReturn,
+    AtRestDeclarationConformanceSuccessReturn, AtRestDeclarationProductSample,
+    AtRestDeclarationRegressionCase, AtRestErasureReceiptFormDescriptor,
+    AtRestPlaintextFormDescriptor, InternalConformanceUnitReturn,
 };
 use super::mock_conformance_verifiers::{
     increment_verified, persisted_regression_fixtures, replay_regression_case,
@@ -304,22 +304,9 @@ pub fn run_at_rest_cipher_declaration_conformance(
     }
 
     let canonical =
-        AtRestCipherDeclaration::try_canonical_for_member(AtRestCipherIdentifier::Aes256Gcm)
-            .map_err(
-                |error| AtRestDeclarationConformanceError::ValidSampleRejected {
-                    check: AtRestDeclarationConformanceCheck::MemberDeclarationValidation,
-                    minimized_regression: Box::new(AtRestDeclarationRegressionCase {
-                        check: AtRestDeclarationConformanceCheck::MemberDeclarationValidation,
-                        sample: AtRestDeclarationProductSample::MemberDeclaration {
-                            params: build_at_rest_cipher_declaration_constructor_params(
-                                Default::default(),
-                            ),
-                            expect_valid: true,
-                        },
-                    }),
-                    error: Box::new(error),
-                },
-            )?;
+        AtRestCipherDeclaration::canonical_for_member(AtRestCanonicalDeclarationParams {
+            identifier: AtRestCipherIdentifier::Aes256Gcm,
+        });
     if !canonical.admits_context_form(AtRestContextFormDescriptor::HolderKeyringRootEvm) {
         return Err(AtRestDeclarationConformanceError::InvalidSampleAccepted {
             check: AtRestDeclarationConformanceCheck::MemberDeclarationValidation,

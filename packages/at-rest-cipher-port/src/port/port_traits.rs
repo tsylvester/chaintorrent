@@ -65,6 +65,10 @@ impl Debug for AtRestCipherPayload {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AtRestCipherPayload")
             .field("idempotency_key", &self.idempotency_key)
+            .field(
+                "call_started_at_unix_millis",
+                &self.call_started_at_unix_millis,
+            )
             .field("envelope", &self.envelope)
             .finish()
     }
@@ -74,6 +78,7 @@ impl Debug for AtRestOpenOutput {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AtRestOpenOutput")
             .field("subject_form", &self.subject.form_descriptor())
+            .field("completed_at_unix_millis", &self.completed_at_unix_millis)
             .finish()
     }
 }
@@ -88,6 +93,7 @@ impl Debug for AtRestCipherOutput {
                     "single_use_commit_receipt",
                     &output.single_use_commit_receipt,
                 )
+                .field("completed_at_unix_millis", &output.completed_at_unix_millis)
                 .finish(),
             Self::OpenedPlaintext(output) => {
                 f.debug_tuple("OpenedPlaintext").field(output).finish()
@@ -98,6 +104,7 @@ impl Debug for AtRestCipherOutput {
                     "erasure_receipt_form",
                     &output.erasure_receipt.form_descriptor(),
                 )
+                .field("completed_at_unix_millis", &output.completed_at_unix_millis)
                 .finish(),
         }
     }
@@ -178,7 +185,9 @@ impl Eq for AtRestCipherInvocationEnvelope {}
 #[cfg(any(test, feature = "test-support"))]
 impl PartialEq for AtRestCipherPayload {
     fn eq(&self, other: &Self) -> bool {
-        self.idempotency_key == other.idempotency_key && self.envelope == other.envelope
+        self.idempotency_key == other.idempotency_key
+            && self.call_started_at_unix_millis == other.call_started_at_unix_millis
+            && self.envelope == other.envelope
     }
 }
 
@@ -188,7 +197,11 @@ impl Eq for AtRestCipherPayload {}
 #[cfg(any(test, feature = "test-support"))]
 impl PartialEq for AtRestOpenOutput {
     fn eq(&self, other: &Self) -> bool {
-        bool::from(subtle::ConstantTimeEq::ct_eq(&self.subject, &other.subject))
+        let subject_eq = subtle::ConstantTimeEq::ct_eq(&self.subject, &other.subject);
+        let timestamp_eq = subtle::Choice::from(u8::from(
+            self.completed_at_unix_millis == other.completed_at_unix_millis,
+        ));
+        bool::from(subject_eq & timestamp_eq)
     }
 }
 

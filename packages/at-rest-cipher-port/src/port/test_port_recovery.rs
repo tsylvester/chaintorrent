@@ -29,11 +29,11 @@ use super::{
     build_at_rest_cipher_payload, build_at_rest_cipher_port_params, build_at_rest_seal_input,
 };
 
-/// Covers: CR-07, IW-05
-/// Contract: when a dyn-dispatched IAtRestCipherPort call raises a PreEffectFailure with an opaque member error source or encounters ResumeByKey without an active lease, the returned AtRestCipherError matches the whole expected outer error, downcasts its opaque member source by shared reference, and returns both the unconsumed single-use subject and Q17g pairwise_session_key intact by move.
-/// Arrange: a HarnessAtRestPort configured to raise a PreEffectFailure SampleAtRestMemberError on Seal, paired with a PairwiseMlKem1024ReaderEvm stage carrying a single-use RecipientEnvelopeSecret subject ([0x44; 32]) and a 32-byte DerivedKeyMaterial pairwise_session_key ([0x88; 32]), plus a ResumeByKey payload.
-/// Act: invoke Seal and ResumeByKey through &dyn IAtRestCipherPort, assert whole outer error equality, split out unconsumed inputs via split_unconsumed_input, and downcast the stripped error's opaque member source to SampleAtRestMemberError.
-/// Assert: the outer AtRestCipherError equals the expected PreEffectFailure carrying both wrappers, downcasting recovers the exact SampleAtRestMemberError, the extracted AtRestRecoverableInput equals the original single-use subject and pairwise_session_key in constant time, and ResumeByKey returns whole expected LiveLeaseConflict with zero recoverable input.
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-PORT-INTO-RECOVERABLE-INPUT
+/// Contract: when a dyn-dispatched IAtRestCipherPort call refuses a zero ClockTimestamp, raises a PreEffectFailure with an opaque member error source, or encounters ResumeByKey without an active lease, the returned AtRestCipherError matches the whole expected outer error, downcasts its opaque member source by shared reference, and returns both the unconsumed single-use subject and Q17g pairwise_session_key intact by move.
+/// Arrange: a HarnessAtRestPort configured to raise a PreEffectFailure SampleAtRestMemberError on Seal, paired with a PairwiseMlKem1024ReaderEvm stage carrying a single-use RecipientEnvelopeSecret subject ([0x44; 32]) and a 32-byte DerivedKeyMaterial pairwise_session_key ([0x88; 32]), plus a zero-call_started_at_unix_millis payload and a valid-timestamp ResumeByKey payload.
+/// Act: invoke Seal, zero-timestamp ResumeByKey, and valid-timestamp ResumeByKey through &dyn IAtRestCipherPort, assert whole outer error equality on Seal, split out unconsumed inputs via split_unconsumed_input, and downcast the stripped error's opaque member source to SampleAtRestMemberError.
+/// Assert: the outer AtRestCipherError equals the expected PreEffectFailure carrying both wrappers, the stripped error reports no remaining recoverable input and downcasts to the exact SampleAtRestMemberError, the extracted AtRestRecoverableInput equals the original single-use subject and pairwise_session_key in constant time, the zero-timestamp call returns whole expected ReceiptFormRefusal(ClockTimestamp) with zero recoverable input, and ResumeByKey returns whole expected LiveLeaseConflict with zero recoverable input.
 #[test]
 fn dyn_port_preserves_opaque_member_source_and_unconsumed_single_use_wrappers_on_pre_effect_refusals()
  {
@@ -133,8 +133,9 @@ fn dyn_port_preserves_opaque_member_source_and_unconsumed_single_use_wrappers_on
             }),
             recoverable_input: Some(Some(build_at_rest_recoverable_input(
                 AtRestRecoverableInputOverrides {
-                    subject: Some(Some(expected_subject_for_outer)),
-                    pairwise_session_key: Some(Some(session_key.clone())),
+                    recoverable_input: None,
+                    subject: Some(expected_subject_for_outer),
+                    pairwise_session_key: Some(session_key.clone()),
                 },
             ))),
         });
@@ -144,6 +145,15 @@ fn dyn_port_preserves_opaque_member_source_and_unconsumed_single_use_wrappers_on
         .expect_err("configured PreEffectFailure must return Err(AtRestCipherError)");
     assert_eq!(err, expected_outer_err);
     let split = err.split_unconsumed_input();
+    let zero_clock_err = poll_ready(dyn_port.invoke(
+        params.clone(),
+        build_at_rest_cipher_payload(AtRestCipherPayloadOverrides {
+            call_started_at_unix_millis: Some(0),
+            envelope: Some(AtRestCipherInvocationEnvelope::ResumeByKey),
+            ..Default::default()
+        }),
+    ))
+    .expect_err("zero call_started_at_unix_millis refuses on ClockTimestamp");
     let resume_err = poll_ready(dyn_port.invoke(
         params,
         build_at_rest_cipher_payload(AtRestCipherPayloadOverrides {
@@ -165,10 +175,24 @@ fn dyn_port_preserves_opaque_member_source_and_unconsumed_single_use_wrappers_on
         split.unconsumed_input,
         Some(build_at_rest_recoverable_input(
             AtRestRecoverableInputOverrides {
-                subject: Some(Some(expected_subject_for_split)),
-                pairwise_session_key: Some(Some(session_key)),
+                recoverable_input: None,
+                subject: Some(expected_subject_for_split),
+                pairwise_session_key: Some(session_key),
             }
         ))
+    );
+    assert_eq!(
+        zero_clock_err,
+        build_at_rest_cipher_error(AtRestCipherErrorConstructorParamsOverrides {
+            disposition: Some(AtRestCipherDisposition::ValueRefusal),
+            operation: Some(AtRestCipherOperation::Seal),
+            cause: Some(AtRestCipherCause::RefusalDetail(
+                AtRestCipherRefusalDetail::ReceiptFormRefusal {
+                    expected_slot: AtRestReceiptSlot::ClockTimestamp,
+                },
+            )),
+            recoverable_input: Some(None),
+        })
     );
     assert_eq!(
         resume_err,

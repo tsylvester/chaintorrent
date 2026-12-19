@@ -9,8 +9,6 @@
 //! - `CR-07@v3`
 //! - `IW-05@v3`
 //!
-//! Coupled: [`crate::error`], [`crate::port`], [`crate::acceptance`]
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Width, bound, ceiling, and domain-customization constants:
 //!   - Reused upstream framing and cryptographic width constants:
@@ -55,7 +53,6 @@
 //!     - `InFlightLeaseContextView { pub holder_principal: PrincipalId, pub idempotency_key: StageIdempotencyKey, pub fencing_token: FencingToken, pub input_fingerprint: InputFingerprint, pub custody_slot_index: u16 }` and `SettledOutcomeSlotContextView { pub holder_principal: PrincipalId, pub idempotency_key: StageIdempotencyKey, pub fencing_token: FencingToken, pub record_version: SettlementOutcomeRecordVersion, pub custody_mode: OutputSlotCustodyMode, pub slot_index: u16 }` (enforcing `custody_mode.is_encrypted_at_rest()` and `usize::from(slot_index) < MAX_SETTLED_OUTPUT_SLOTS`).
 //!     - `PairwiseReaderSyncContextView { pub pairwise_algebra: EnvelopeAlgebraIdentifier, pub holder_principal: PrincipalId, pub target_role: DeviceCustodyRole, pub root_pq_commitment: PqKeyCommitment, pub reader_device_commitment: HandshakeKeyCommitment, pub pairing_transcript_digest: [u8; BYTES64_IDENTIFIER_BYTES], pub admission_transaction_digest: [u8; BYTES64_IDENTIFIER_BYTES] }` (enforcing `pairwise_algebra.is_pairwise_device_pairing_algebra()`, `target_role == DeviceCustodyRole::Reader`, `SignatureSchemeId::MlDsa87` on `reader_device_commitment`, distinct root-anchor versus reader-device `64`-byte commitments refusing self-pairing, and non-zero `pairing_transcript_digest` and `admission_transaction_digest` per `IW-05`).
 //!     - Closed `AtRestContextView` (`HolderKeyring(HolderKeyringContextView)`, `InFlightLease(InFlightLeaseContextView)`, `SettledOutcomeSlot(SettledOutcomeSlotContextView)`, `PairwiseReaderSync(PairwiseReaderSyncContextView)`, exposing `form_descriptor(&self) -> AtRestContextFormDescriptor`).
-//!     - `#[cfg(any(test, feature = "test-support"))]` `AtRestAssociatedDataContext::raw_encoding_bytes(&self) -> &[u8]`, borrowing `&self.encoding` directly so `test-support` callers inspect canonical or malformed context frames for `AtRestConsumerRegressionCase` capture and boundary-neighbor byte mutation while keeping `encoding` private in production builds (exposing zero secret bytes because `AtRestAssociatedDataContext` holds public/non-secret AEAD associated-data bindings alone; `CR-07@v2`, `IW-05@v2`).
 //!   - Authenticated secret-custody ciphertext product `AtRestCiphertextProduct` (`AtRestCiphertextConstructorParams`, `AtRestCiphertextReceiptParams`, `AtRestCiphertextTryNewReturn`, `AtRestCiphertextDecodeReceiptReturn`) over `AtRestCiphertextView { pub form_descriptor: AtRestCiphertextFormDescriptor, pub ciphertext_custody_id: [u8; BYTES64_IDENTIFIER_BYTES], pub key_slot_id: [u8; BYTES64_IDENTIFIER_BYTES], pub aad_commitment_digest: [u8; BYTES64_IDENTIFIER_BYTES], pub nonce: [u8; AES_256_GCM_NONCE_BYTES], pub ciphertext_and_tag: Vec<u8> }` (exposing `ciphertext_payload_bytes(&self) -> AtRestCiphertextSliceReturn<'_>` and `authentication_tag_bytes(&self) -> AtRestAuthenticationTagReturn` via checked `checked_sub(AES_256_GCM_TAG_BYTES)`).
 //!   - Key-zeroizing custody erasure receipt product `AtRestErasureReceiptProduct` (`AtRestErasureReceiptConstructorParams`, `AtRestErasureReceiptReceiptParams`, `AtRestErasureReceiptTryNewReturn`, `AtRestErasureReceiptDecodeReceiptReturn`) over `AtRestErasureReceiptView { pub form_descriptor: AtRestErasureReceiptFormDescriptor, pub erased_ciphertext_custody_id: [u8; BYTES64_IDENTIFIER_BYTES], pub erased_key_slot_id: [u8; BYTES64_IDENTIFIER_BYTES], pub aad_commitment_digest: [u8; BYTES64_IDENTIFIER_BYTES], pub erasure_reason: AtRestErasureReason, pub key_material_zeroized: bool }` (`Copy`, `Hash`, enforcing `erasure_reason.is_admitted_for_purpose(form_descriptor.purpose())` and `key_material_zeroized == true`).
 //! - Move-only (`!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, form-descriptor-only `Debug` and `Display`, test-only `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`) custody-subject staging, single-use commit, session-key validation, and pre-effect recovery types:
@@ -73,7 +70,7 @@
 //!   - `AtRestCipherDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes, surfacing `SecretWrapper`, `SingleUseWrapper`, `IdempotencyPrimitive`, `DeploymentIdentity`, `KeyCommitment`, `CredentialForms`, `CapsuleAndKeyForms`, `EnvelopeForms`, and `IntentAndVoucherForms` via `std::error::Error::source` alongside closed encoding, bound, custody-class, device-role, key-binding, and declaration validation variants).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - `<Type>Overrides` and `build_<type>` builders for every parameter struct, view struct, slot struct, declaration struct (`AtRestCanonicalDeclarationParamsOverrides`, `build_at_rest_canonical_declaration_params`, `AtRestCipherDeclarationConstructorParamsOverrides`, `build_at_rest_cipher_declaration_constructor_params`, `build_at_rest_cipher_declaration`), product instance (`build_at_rest_associated_data_context`, `build_at_rest_ciphertext_product`, `build_at_rest_erasure_receipt_product`), move-only custody wrappers (`build_at_rest_custody_subject`, `build_at_rest_custody_subject_commit_error`, `build_at_rest_recoverable_input`, `AtRestRecoverableInputPartsOverrides`, `build_at_rest_recoverable_input_parts`), and conformance structs.
-//!   - `AtRestAssociatedDataContext::raw_encoding_bytes(&self) -> &[u8]`, borrowing `&self.encoding` directly so `test-support` callers inspect canonical or malformed context frames for `AtRestConsumerRegressionCase` capture and boundary-neighbor byte mutation while keeping `encoding` private in production builds (exposing zero secret bytes because `AtRestAssociatedDataContext` holds public/non-secret AEAD associated-data bindings alone; `CR-07@v2`, `IW-05@v2`).
+//!   - `AtRestAssociatedDataContext::raw_encoding_bytes(&self) -> &[u8]`, borrowing `&self.encoding` directly so `test-support` callers inspect canonical or malformed context frames for `AtRestConsumerRegressionCase` capture and boundary-neighbor byte mutation while keeping `encoding` private in production builds (exposing zero secret bytes because `AtRestAssociatedDataContext` holds public/non-secret AEAD associated-data bindings alone; `CR-07@v3`, `IW-05@v3`).
 //!   - `AtRestCorruptedContextOverrides { pub form_descriptor: Option<AtRestContextFormDescriptor>, pub corrupted_encoding: Option<Vec<u8>> }` (`Clone`, `Debug`, `Default`, `PartialEq`, `Eq`, `Hash`) and `build_corrupted_at_rest_associated_data_context(overrides: AtRestCorruptedContextOverrides) -> AtRestAssociatedDataContext` (re-exported from `crate::declaration` behind `#[cfg(any(test, feature = "test-support"))]`),
 //!     wrapping `overrides.form_descriptor` (defaulting to `AtRestContextFormDescriptor::HolderKeyringRootEvm` when `None`) and `overrides.corrupted_encoding` (defaulting to `vec![0_u8]` when `None`, an unsupported `0_u8` encoding-version frame refused by `decode_receipt`) directly into `AtRestAssociatedDataContext` without calling `AtRestAssociatedDataContext::try_new`.
 //!   - Named `proptest` strategy aliases (`AtRestContextStrategy`, `AtRestCiphertextStrategy`, `AtRestErasureReceiptStrategy`, `AtRestCustodySubjectStrategy`), multi-sample seeded valid-form builders covering every closed descriptor variant, declared bound extreme, and interior range (`arb_at_rest_associated_data_context_for_form`, `arb_at_rest_associated_data_context`, `arb_at_rest_ciphertext_product_for_form`, `arb_at_rest_ciphertext_product`, `arb_at_rest_erasure_receipt_product_for_form`, `arb_at_rest_erasure_receipt_product`, `arb_admitted_custody_subject_for_context_form`), and shrinking malformed-encoding generators (`arb_malformed_at_rest_associated_data_context`, `arb_malformed_at_rest_ciphertext_product`, `arb_malformed_at_rest_erasure_receipt_product`).
@@ -156,7 +153,7 @@
 //! - `BRANCH-CONTEXT-DECODE-AND-AAD-VALID`: Condition: `self.form_descriptor == params.accepted_form` and `self.encoding` decodes and canonically re-encodes identically. Decision: `form_descriptor` reads `self.form_descriptor`, `decode_receipt` returns the validated `AtRestContextView`, and `encode_aad_transcript` validates the context and prepends `AT_REST_AAD_DOMAIN_TAG` ahead of the canonical context bytes via checked `usize::checked_add`. Dependency: `AtRestAssociatedDataContext::decode_receipt` and `usize::checked_add`. Outcome: returns `AtRestContextFormDescriptor`, `Ok(AtRestContextView)`, or `Ok(Vec<u8>)`.
 //! - `BRANCH-CONTEXT-TEST-SUPPORT-RAW-FRAME`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `AtRestAssociatedDataContext::raw_encoding_bytes(&self)` is called on any valid or corrupted `AtRestAssociatedDataContext`, or `build_corrupted_at_rest_associated_data_context(overrides)` is called with `Default` or caller-supplied `AtRestCorruptedContextOverrides { form_descriptor, corrupted_encoding }`.
 //!   Decision: `raw_encoding_bytes(&self)` borrows `&self.encoding` directly as `&[u8]`, and `build_corrupted_at_rest_associated_data_context` constructs `AtRestAssociatedDataContext` directly from `overrides.form_descriptor.unwrap_or(AtRestContextFormDescriptor::HolderKeyringRootEvm)` and `overrides.corrupted_encoding.unwrap_or_else(|| vec![0_u8])` without invoking `AtRestAssociatedDataContext::try_new`;
-//!   production code constructs `AtRestAssociatedDataContext` exclusively through `try_new` and reads it exclusively through `decode_receipt`, whereas `test-support` consumer-contract and port-contract runners require deterministic raw-frame inspection and arbitrary byte-frame wrapping under an accepted `AtRestContextFormDescriptor` to replay `AtRestConsumerRegressionCase::corrupted_context_bytes` and out-of-bounds neighbor frames (`keyring_blob_version == 0`, `slot_index == 16`) through `call_at_rest_cipher` with zero secret exposure (`CR-07@v2`, `IW-05@v2`).
+//!   production code constructs `AtRestAssociatedDataContext` exclusively through `try_new` and reads it exclusively through `decode_receipt`, whereas `test-support` consumer-contract and port-contract runners require deterministic raw-frame inspection and arbitrary byte-frame wrapping under an accepted `AtRestContextFormDescriptor` to replay `AtRestConsumerRegressionCase::corrupted_context_bytes` and out-of-bounds neighbor frames (`keyring_blob_version == 0`, `slot_index == 16`) through `call_at_rest_cipher` with zero secret exposure (`CR-07@v3`, `IW-05@v3`).
 //!   Dependency: none.
 //!   Outcome: `raw_encoding_bytes(&self)` returns `&[u8]` matching the wrapper's stored encoding slice, and `build_corrupted_at_rest_associated_data_context` returns an `AtRestAssociatedDataContext` whose `form_descriptor()` equals the selected `AtRestContextFormDescriptor` and whose `raw_encoding_bytes()` equals the selected `corrupted_encoding` bytes.
 //!
@@ -231,6 +228,7 @@
 
 mod custody_framing;
 mod custody_framing_intents;
+mod custody_recoverable;
 mod custody_subject;
 mod declaration_and_plan;
 mod descriptors;
@@ -284,11 +282,11 @@ pub use self::interface::{
     AT_REST_ENCODING_CHUNK_DIGEST_CUSTOMIZATION, AT_REST_ERASURE_RECEIPT_ENCODED_BYTES,
     AT_REST_KEYED_DIGEST_CUSTOMIZATION, AT_REST_PLAINTEXT_FORM_WIRE_BYTES,
     AtRestAadTranscriptReturn, AtRestAssociatedDataContext, AtRestAuthenticationTagReturn,
-    AtRestCipherDeclaration, AtRestCipherDeclarationConstructorParams,
-    AtRestCipherDeclarationError, AtRestCipherDeclarationTryNewReturn, AtRestCipherDomain,
-    AtRestCipherDomainAdmissionReturn, AtRestCipherEncodingVersion,
-    AtRestCipherEncodingVersionAdmissionReturn, AtRestCipherFinalityMode,
-    AtRestCipherFinalityModeAdmissionReturn, AtRestCipherIdentifier,
+    AtRestCanonicalDeclarationParams, AtRestCipherDeclaration,
+    AtRestCipherDeclarationConstructorParams, AtRestCipherDeclarationError,
+    AtRestCipherDeclarationTryNewReturn, AtRestCipherDomain, AtRestCipherDomainAdmissionReturn,
+    AtRestCipherEncodingVersion, AtRestCipherEncodingVersionAdmissionReturn,
+    AtRestCipherFinalityMode, AtRestCipherFinalityModeAdmissionReturn, AtRestCipherIdentifier,
     AtRestCipherIdentifierAdmissionReturn, AtRestCipherOperation,
     AtRestCipherOperationAdmissionReturn, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
     AtRestCipherSuiteIdentifierAdmissionReturn, AtRestCiphertextConstructorParams,
@@ -312,8 +310,8 @@ pub use self::interface::{
     AtRestPlaintextByteBoundsReturn, AtRestPlaintextFormAdmissionReturn,
     AtRestPlaintextFormDescriptor, AtRestPlaintextFormWireReturn, AtRestPlaintextTargetKind,
     AtRestPlaintextTargetKindAdmissionReturn, AtRestPlanParamsValidationReturn,
-    AtRestRecoverableInput, AtRestSealInputSlots, AtRestSessionKeyFormValidationReturn,
-    AtRestSessionKeyValidationReturn, AtRestSlotRelationRule,
+    AtRestRecoverableInput, AtRestRecoverableInputParts, AtRestSealInputSlots,
+    AtRestSessionKeyFormValidationReturn, AtRestSessionKeyValidationReturn, AtRestSlotRelationRule,
     AtRestSlotRelationRuleAdmissionReturn, BYTES64_IDENTIFIER_BYTES, CORRELATION_ID_BYTE_LENGTH,
     CustodySubjectCommitReturn, DeviceCustodyRole, DeviceCustodyRoleAdmissionReturn,
     ENCODING_VERSION_TAG_BYTES, EVM_PRINCIPAL_ID_BYTES, HolderKeyringContextView,
@@ -356,9 +354,10 @@ pub use self::mock_conformance::run_at_rest_cipher_declaration_conformance;
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_custody_and_decl::{
     AtRestCustodySubjectCommitErrorOverrides, AtRestCustodySubjectOverrides,
-    AtRestRecoverableInputOverrides, ReconstructCustodySubjectParamsOverrides,
-    StageCustodyPlaintextParamsOverrides, build_at_rest_custody_subject,
-    build_at_rest_custody_subject_commit_error, build_at_rest_recoverable_input,
+    AtRestRecoverableInputOverrides, AtRestRecoverableInputPartsOverrides,
+    ReconstructCustodySubjectParamsOverrides, StageCustodyPlaintextParamsOverrides,
+    build_at_rest_custody_subject, build_at_rest_custody_subject_commit_error,
+    build_at_rest_recoverable_input, build_at_rest_recoverable_input_parts,
     build_reconstruct_custody_subject_params, build_stage_custody_plaintext_params,
 };
 #[cfg(any(test, feature = "test-support"))]
@@ -368,14 +367,15 @@ pub use self::mock_malformed::{
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use self::mock_plan_and_decl::{
-    AtRestCipherDeclarationConstructorParamsOverrides, AtRestCipherPlanParamsOverrides,
-    AtRestDeclarationConformanceDepsOverrides, AtRestDeclarationConformanceParamsOverrides,
-    AtRestDeclarationConformancePayloadOverrides,
+    AtRestCanonicalDeclarationParamsOverrides, AtRestCipherDeclarationConstructorParamsOverrides,
+    AtRestCipherPlanParamsOverrides, AtRestDeclarationConformanceDepsOverrides,
+    AtRestDeclarationConformanceParamsOverrides, AtRestDeclarationConformancePayloadOverrides,
     AtRestDeclarationConformanceSuccessReturnOverrides, AtRestDeclarationRegressionCaseOverrides,
     AtRestEraseInputSlotsOverrides, AtRestOpenInputSlotsOverrides, AtRestSealInputSlotsOverrides,
-    build_at_rest_cipher_declaration, build_at_rest_cipher_declaration_constructor_params,
-    build_at_rest_cipher_plan_params, build_at_rest_declaration_conformance_deps,
-    build_at_rest_declaration_conformance_params, build_at_rest_declaration_conformance_payload,
+    build_at_rest_canonical_declaration_params, build_at_rest_cipher_declaration,
+    build_at_rest_cipher_declaration_constructor_params, build_at_rest_cipher_plan_params,
+    build_at_rest_declaration_conformance_deps, build_at_rest_declaration_conformance_params,
+    build_at_rest_declaration_conformance_payload,
     build_at_rest_declaration_conformance_success_return,
     build_at_rest_declaration_regression_case, build_at_rest_erase_input_slots,
     build_at_rest_open_input_slots, build_at_rest_seal_input_slots,

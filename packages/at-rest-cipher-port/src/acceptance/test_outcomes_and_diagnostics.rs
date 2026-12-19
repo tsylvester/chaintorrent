@@ -28,7 +28,7 @@ use super::{
     mock_accept_at_rest_cipher_forms,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-ACCEPT-SEAL-COMPUTED-FORM
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ACCEPT-SEAL-COMPUTED-FORM@v2
 /// Contract: admitted Seal stages resolve purpose-aligned AtRestCiphertextFormDescriptor variants inheriting suite, context_form, and plaintext_form.
 /// Arrange: valid Seal payloads across HolderKeyring (Reader), InFlightLease, SettledOutcomeSlot, and PairwiseReaderSync (Q17g session key).
 /// Act: invoke accept_at_rest_cipher_forms via AtRestCipherAcceptanceFn on each purpose domain.
@@ -154,7 +154,7 @@ fn accept_at_rest_cipher_forms_computes_sealed_ciphertext_forms_across_purposes(
     }
 } // accept_at_rest_cipher_forms_computes_sealed_ciphertext_forms_across_purposes
 
-/// Covers: CR-07, IW-05, BRANCH-ACCEPT-OPEN-COMPUTED-FORM
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ACCEPT-OPEN-COMPUTED-FORM
 /// Contract: admitted Open stages project OpenedPlaintext directly from slots.ciphertext_form.plaintext_form() with zero runtime ciphertext inspection.
 /// Arrange: valid Open payloads across HolderManagedSlot (InFlightLeaseRecord) and PairwiseSessionDerived (PairwiseEnvelopeSyncPayload with 32-byte WrappingKey).
 /// Act: invoke accept_at_rest_cipher_forms on each Open payload and verify mock_accept_at_rest_cipher_forms conforms to AtRestCipherAcceptanceFn.
@@ -250,7 +250,7 @@ fn accept_at_rest_cipher_forms_projects_opened_plaintext_forms_across_key_modes(
     }
 } // accept_at_rest_cipher_forms_projects_opened_plaintext_forms_across_key_modes
 
-/// Covers: CR-07, IW-05, BRANCH-ACCEPT-ERASE-COMPUTED-FORM
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ACCEPT-ERASE-COMPUTED-FORM
 /// Contract: admitted Erase stages resolve and validate purpose-aligned AtRestErasureReceiptFormDescriptor variants inheriting suite and context_form.
 /// Arrange: valid Erase payloads across HolderKeyring (UpgradeRetired), InFlightLease (LeaseExpired), SettledOutcomeSlot (Claimed), and PairwiseReaderSync (DeviceRevoked).
 /// Act: invoke accept_at_rest_cipher_forms on each Erase payload.
@@ -381,7 +381,7 @@ fn accept_at_rest_cipher_forms_computes_erasure_receipt_forms_across_purposes() 
     }
 } // accept_at_rest_cipher_forms_computes_erasure_receipt_forms_across_purposes
 
-/// Covers: CR-07, BRANCH-REFUSAL-DISPLAY-SECRET-FREE
+/// Covers: CR-07@v2, BRANCH-REFUSAL-DISPLAY-SECRET-FREE
 /// Contract: Display::fmt on every AtRestCipherCompositionRefusal variant delegates Declaration or formats canonical identifier spellings and byte bounds alone.
 /// Arrange: all nine AtRestCipherCompositionRefusal variants including Both Some(role) and None plan_device_role states.
 /// Act: format each variant via to_string().
@@ -494,7 +494,7 @@ fn composition_refusal_display_formats_secret_free_canonical_identifiers_and_bou
     }
 } // composition_refusal_display_formats_secret_free_canonical_identifiers_and_bounds
 
-/// Covers: CR-07, BRANCH-REFUSAL-ERROR-SOURCE-DELEGATION
+/// Covers: CR-07@v2, BRANCH-REFUSAL-ERROR-SOURCE-DELEGATION
 /// Contract: Error::source returns Some(&AtRestCipherDeclarationError) on Declaration preserving upstream source chains and None on all eight local variants.
 /// Arrange: Declaration carrying SecretWrapperError::EmptyDigestKey alongside instances of all eight local composition-refusal variants.
 /// Act: query Error::source on Declaration and on every local composition-refusal variant.

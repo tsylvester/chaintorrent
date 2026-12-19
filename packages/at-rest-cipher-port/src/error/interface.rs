@@ -2,7 +2,7 @@
 
 use std::error::Error;
 
-use boundary_wrappers::idempotency_primitives::SettlementOutcomeEnvelope;
+use boundary_wrappers::idempotency_primitives::ObservedSettlementOutcome;
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 
 use crate::declaration::{
@@ -32,12 +32,12 @@ pub enum AtRestCipherErrorDomain {
 pub type AtRestCipherErrorDomainAdmissionReturn =
     Result<AtRestCipherErrorDomain, AtRestCipherErrorValidationReason>;
 
-/// Concrete-independent failure disposition classifying irreversible-effect and input-recovery semantics (`CR-07`).
+/// Concrete-independent failure disposition classifying irreversible-effect and input-recovery semantics (`CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-DISPOSITION-ADMITS-RECOVERABLE-INPUT, BRANCH-DISPOSITION-FORBIDS-RECOVERABLE-INPUT
+/// // Covers: CR-07@v2, BRANCH-ERROR-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-DISPOSITION-ADMITS-RECOVERABLE-INPUT, BRANCH-DISPOSITION-FORBIDS-RECOVERABLE-INPUT
 /// // Contract: boundary text admits known AtRestCipherDisposition spellings and classifies pre-effect vs post-effect recoverable-input eligibility.
 /// // Arrange: canonical boundary spellings "value_refusal" and "settled_post_effect_failure".
 /// // Act: admit both spellings via AtRestCipherDisposition::try_from_name and evaluate admits_recoverable_input.
@@ -77,6 +77,24 @@ pub enum AtRestCipherDisposition {
 pub type AtRestCipherDispositionAdmissionReturn =
     Result<AtRestCipherDisposition, AtRestCipherErrorValidationReason>;
 
+/// Narrowed pre-effect failure disposition subset admitting optional unconsumed input recovery in [`AtRestCipherError::new`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum AtRestPreEffectDisposition {
+    /// Payload, policy, or receipt refusal with zero irreversible effect performed (`"value_refusal"`).
+    ValueRefusal,
+    /// Failure before an irreversible effect enters in-flight custody (`"pre_effect_failure"`).
+    PreEffectFailure,
+}
+
+/// Narrowed post-effect failure disposition subset forbidding pre-effect input recovery by construction in [`AtRestCipherError::new`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum AtRestPostEffectDisposition {
+    /// Observed failure after an effect has settled (`"settled_post_effect_failure"`).
+    SettledPostEffect,
+    /// Failure while an irreversible effect is in flight and unsettled (`"ambiguous_in_flight_failure"`).
+    AmbiguousInFlight,
+}
+
 /// Closed cause-arm classification distinguishing live opaque member errors from family refusal details.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AtRestCipherCauseKind {
@@ -97,7 +115,7 @@ pub enum AtRestCipherRefusalKind {
     ReceiptFormRefusal,
     /// Requested [`AtRestCipherIdentifier`] was not bound in the call's port map (`"unselected_identifier"`).
     UnselectedIdentifier,
-    /// Replayed data-only [`SettlementOutcomeEnvelope`] recorded an observed service failure (`"replayed_failure"`).
+    /// Replayed data-only [`ObservedSettlementOutcome`] recorded an observed service failure (`"replayed_failure"`).
     ReplayedFailure,
     /// Concurrent active lease already owns the stage's idempotency key (`"live_lease_conflict"`).
     LiveLeaseConflict,
@@ -111,7 +129,7 @@ pub enum AtRestCipherRefusalKind {
 pub type AtRestCipherRefusalKindAdmissionReturn =
     Result<AtRestCipherRefusalKind, AtRestCipherErrorValidationReason>;
 
-/// Closed input and output slot identifier typing [`AtRestCipherRefusalDetail::ReceiptFormRefusal`].
+/// Closed input, output, and `clock-port` timestamp slot identifier typing [`AtRestCipherRefusalDetail::ReceiptFormRefusal`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AtRestReceiptSlot {
     /// Custody plaintext subject slot (`"plaintext_subject"`).
@@ -126,6 +144,8 @@ pub enum AtRestReceiptSlot {
     ErasureReason,
     /// Authenticated erasure-receipt product slot (`"erasure_receipt"`).
     ErasureReceipt,
+    /// `clock-port`-issued call start or completion timestamp slot (`"clock_timestamp"`).
+    ClockTimestamp,
 }
 
 /// Two-arm boundary text admission return type for [`AtRestReceiptSlot::try_from_name`].
@@ -153,8 +173,29 @@ pub enum AtRestCipherRefusalDetail {
     },
     /// Durable idempotency replay surfaced a previously settled data-only failure observation.
     ReplayedFailure {
-        /// Additive-versioned data-only settlement outcome envelope (`ObservedServiceSettlement`).
-        outcome: SettlementOutcomeEnvelope,
+        /// Narrowed additive-versioned data-only external-service failure observation.
+        outcome: ObservedSettlementOutcome,
+    },
+    /// Another execution currently holds an active lease on the stage idempotency key.
+    LiveLeaseConflict,
+    /// Reused stage idempotency key arrived with a mismatched input fingerprint.
+    KeyPayloadMismatch,
+    /// Single-use claim-once custody output has already been claimed or erased.
+    AlreadyClaimedSingleUseOutput,
+}
+
+/// Narrowed live non-replay family refusal subset consumed by [`AtRestCipherTypedFailure::PreEffectRefusal`] and [`AtRestCipherTypedFailure::PostEffectRefusal`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum AtRestLiveRefusalDetail {
+    /// Received boundary input, output, or `clock-port` timestamp failed slot form or receipt verification.
+    ReceiptFormRefusal {
+        /// Typed slot whose form or receipt check failed.
+        expected_slot: AtRestReceiptSlot,
+    },
+    /// Family call requested a member identifier absent from injected port bindings.
+    UnselectedIdentifier {
+        /// Unbound member identifier.
+        identifier: AtRestCipherIdentifier,
     },
     /// Another execution currently holds an active lease on the stage idempotency key.
     LiveLeaseConflict,
@@ -177,13 +218,20 @@ pub enum AtRestCipherCause {
     RefusalDetail(AtRestCipherRefusalDetail),
 }
 
-/// Secret-free form-descriptor projection of [`AtRestRecoverableInput`] for diagnostics, telemetry, and non-test outer equality (`CR-07`).
+/// Closed 3-arm non-empty secret-free form-descriptor projection of [`AtRestRecoverableInput`] for diagnostics, telemetry, and non-test outer equality (`CR-07@v2`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct AtRestRecoverableInputDescriptors {
-    /// Projected [`AtRestPlaintextFormDescriptor`] of the unconsumed custody subject, if present.
-    pub subject_form: Option<AtRestPlaintextFormDescriptor>,
-    /// Projected [`SecretFormDescriptor`] of the unconsumed `Q17g` pairwise session key, if present.
-    pub pairwise_session_key_form: Option<SecretFormDescriptor>,
+pub enum AtRestRecoverableInputDescriptors {
+    /// Projected [`AtRestPlaintextFormDescriptor`] of an unconsumed custody subject alone.
+    CustodySubject(AtRestPlaintextFormDescriptor),
+    /// Projected [`SecretFormDescriptor`] of an unconsumed `Q17g` pairwise session key alone.
+    PairwiseSessionKey(SecretFormDescriptor),
+    /// Projected descriptors of an unconsumed custody subject paired with an unconsumed `Q17g` pairwise session key.
+    SubjectWithPairwise {
+        /// Projected [`AtRestPlaintextFormDescriptor`] of the unconsumed custody subject.
+        subject_form: AtRestPlaintextFormDescriptor,
+        /// Projected [`SecretFormDescriptor`] of the unconsumed `Q17g` pairwise session key.
+        pairwise_session_key_form: SecretFormDescriptor,
+    },
 }
 
 /// Secret-free validation refusal reason returned by identifier text admissions and [`AtRestCipherError::try_new`].
@@ -196,8 +244,6 @@ pub enum AtRestCipherErrorValidationReason {
         /// Unrecognized boundary text preserved for diagnostic reporting.
         unrecognized_name: String,
     },
-    /// Supplied `Some(AtRestRecoverableInput)` carried neither `subject` nor `pairwise_session_key`.
-    EmptyRecoverableInput,
     /// Supplied recoverable input under a post-effect or ambiguous in-flight failure disposition.
     RecoverableInputForbiddenForDisposition {
         /// Disposition that forbids pre-effect input recovery.
@@ -205,8 +251,61 @@ pub enum AtRestCipherErrorValidationReason {
     },
     /// Supplied recoverable input alongside [`AtRestCipherRefusalDetail::ReplayedFailure`].
     ReplayedFailureCannotCarryRecoverableInput,
-    /// Supplied a [`SettlementOutcomeEnvelope`] carrying committed `OutputProducts` inside [`AtRestCipherRefusalDetail::ReplayedFailure`].
-    ReplayedFailureCarriesOutputProducts,
+}
+
+/// Closed 5-arm move-only typed failure sum making invalid disposition/cause/recovery combinations unrepresentable in [`AtRestCipherError::new`].
+pub enum AtRestCipherTypedFailure {
+    /// Live pre-effect member error admitting optional unconsumed input recovery.
+    PreEffectMember {
+        /// Narrowed pre-effect disposition (`ValueRefusal` or `PreEffectFailure`).
+        disposition: AtRestPreEffectDisposition,
+        /// Member identifier of the concrete or adapter that raised `source`.
+        member_identifier: AtRestCipherIdentifier,
+        /// Uniquely owned boxed member error recoverable by shared reference via downcasting.
+        source: OpaqueAtRestMemberSource,
+        /// Optional unconsumed secret and/or move-only single-use custody wrappers.
+        recoverable_input: Option<AtRestRecoverableInput>,
+    },
+    /// Live post-effect or ambiguous in-flight member error carrying zero recoverable inputs.
+    PostEffectMember {
+        /// Narrowed post-effect disposition (`SettledPostEffect` or `AmbiguousInFlight`).
+        disposition: AtRestPostEffectDisposition,
+        /// Member identifier of the concrete or adapter that raised `source`.
+        member_identifier: AtRestCipherIdentifier,
+        /// Uniquely owned boxed member error recoverable by shared reference via downcasting.
+        source: OpaqueAtRestMemberSource,
+    },
+    /// Live pre-effect family refusal detail admitting optional unconsumed input recovery.
+    PreEffectRefusal {
+        /// Narrowed pre-effect disposition (`ValueRefusal` or `PreEffectFailure`).
+        disposition: AtRestPreEffectDisposition,
+        /// Narrowed live non-replay refusal detail.
+        detail: AtRestLiveRefusalDetail,
+        /// Optional unconsumed secret and/or move-only single-use custody wrappers.
+        recoverable_input: Option<AtRestRecoverableInput>,
+    },
+    /// Live post-effect or ambiguous in-flight family refusal detail carrying zero recoverable inputs.
+    PostEffectRefusal {
+        /// Narrowed post-effect disposition (`SettledPostEffect` or `AmbiguousInFlight`).
+        disposition: AtRestPostEffectDisposition,
+        /// Narrowed live non-replay refusal detail.
+        detail: AtRestLiveRefusalDetail,
+    },
+    /// Replayed data-only settled failure observation carrying zero recoverable inputs.
+    ReplayedSettlement {
+        /// Concrete-independent failure disposition recorded for the replayed observation.
+        disposition: AtRestCipherDisposition,
+        /// Narrowed data-only external-service failure observation.
+        outcome: ObservedSettlementOutcome,
+    },
+}
+
+/// Move-only parameters consumed by infallible [`AtRestCipherError::new`].
+pub struct AtRestCipherErrorNewParams {
+    /// Cohesive `at-rest-cipher-port` operation being executed (`Seal`, `Open`, or `Erase`).
+    pub operation: AtRestCipherOperation,
+    /// Closed 5-arm typed failure payload.
+    pub failure: AtRestCipherTypedFailure,
 }
 
 /// Move-only constructor parameters consumed by [`AtRestCipherError::try_new`].
@@ -225,10 +324,10 @@ pub struct AtRestCipherErrorConstructorParams {
 pub type AtRestCipherErrorTryNewReturn =
     Result<AtRestCipherError, AtRestCipherErrorConstructorError>;
 
-/// Move-only constructor refusal pairing [`AtRestCipherErrorValidationReason`] with any caller-supplied unconsumed [`AtRestRecoverableInput`].
+/// Move-only constructor refusal pairing [`AtRestCipherErrorValidationReason`] with the caller's non-nullable unconsumed [`AtRestRecoverableInput`].
 pub struct AtRestCipherErrorConstructorError {
     pub(super) reason: AtRestCipherErrorValidationReason,
-    pub(super) unconsumed_input: Option<Box<AtRestRecoverableInput>>,
+    pub(super) unconsumed_input: Box<AtRestRecoverableInput>,
 }
 
 /// Move-only split record returned by [`AtRestCipherError::split_unconsumed_input`], separating [`AtRestRecoverableInput`] from the stripped [`AtRestCipherError`].
@@ -239,16 +338,16 @@ pub struct AtRestCipherErrorSplit {
     pub unconsumed_input: Option<AtRestRecoverableInput>,
 }
 
-/// Thread-safe, uniquely owned, concrete-independent failure for `at-rest-cipher-port` preserving opaque member sources and unconsumed secret or single-use wrappers (`CR-07`).
+/// Thread-safe, uniquely owned, concrete-independent failure for `at-rest-cipher-port` preserving opaque member sources and unconsumed secret or single-use wrappers (`CR-07@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, BRANCH-ERROR-TRY-NEW-VALID, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-AND-DOWNCAST-HIT, BRANCH-ERROR-RECOVERABLE-INPUT-PRESENT-INSPECT-AND-EXTRACT
-/// // Contract: AtRestCipherError::try_new preserves an opaque member error for reference downcasting and returns unconsumed single-use custody wrappers via split_unconsumed_input.
-/// // Arrange: a boxed member error and a move-only SingleUseWrapper staged inside AtRestRecoverableInput under PreEffectFailure.
-/// // Act: construct AtRestCipherError, split out the unconsumed input, and downcast the remaining stripped error's member source.
-/// // Assert: the single-use subject is recovered intact while the stripped error retains its downcastable member source and reports zero remaining recoverable input.
+/// // Covers: CR-07@v2, BRANCH-ERROR-NEW-INFALLIBLE, BRANCH-ERROR-TRY-NEW-VALID@v2, BRANCH-ERROR-INSPECT-MEMBER-SOURCE-AND-DOWNCAST-HIT, BRANCH-ERROR-RECOVERABLE-INPUT-PRESENT-INSPECT-AND-EXTRACT@v2
+/// // Contract: AtRestCipherError::new and AtRestCipherError::try_new preserve an opaque member error for reference downcasting and return unconsumed single-use custody wrappers via split_unconsumed_input.
+/// // Arrange: a boxed member error and a move-only SingleUseWrapper staged inside AtRestRecoverableInput::CustodySubject under PreEffectFailure, plus a valid boundary constructor parameter record.
+/// // Act: construct AtRestCipherError infallibly via new and fallibly via try_new, split out the unconsumed input, and downcast the remaining stripped error's member source.
+/// // Assert: the single-use subject is recovered intact while the stripped error equals the boundary-constructed error and retains its downcastable member source.
 /// use std::fmt::{Display, Formatter};
 ///
 /// use at_rest_cipher_port::declaration::{
@@ -257,7 +356,8 @@ pub struct AtRestCipherErrorSplit {
 /// };
 /// use at_rest_cipher_port::error::{
 ///     AtRestCipherCause, AtRestCipherDisposition, AtRestCipherError,
-///     AtRestCipherErrorConstructorParams,
+///     AtRestCipherErrorConstructorParams, AtRestCipherErrorNewParams,
+///     AtRestCipherTypedFailure, AtRestPreEffectDisposition,
 /// };
 /// use boundary_wrappers::secret_wrapper::{
 ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
@@ -294,33 +394,42 @@ pub struct AtRestCipherErrorSplit {
 ///     material: SingleUseMaterial::Secret(secret),
 /// })
 /// .expect("secret-backed single-use wrapper satisfies bounds");
-/// let params = AtRestCipherErrorConstructorParams {
+/// let new_params = AtRestCipherErrorNewParams {
+///     operation: AtRestCipherOperation::Seal,
+///     failure: AtRestCipherTypedFailure::PreEffectMember {
+///         disposition: AtRestPreEffectDisposition::PreEffectFailure,
+///         member_identifier: AtRestCipherIdentifier::Aes256Gcm,
+///         source: Box::new(AdapterSlotFault { slot_generation: 7 }),
+///         recoverable_input: Some(AtRestRecoverableInput::CustodySubject(
+///             AtRestCustodySubject::SingleUseBuffer(single_use),
+///         )),
+///     },
+/// };
+/// let boundary_stripped = AtRestCipherError::try_new(AtRestCipherErrorConstructorParams {
 ///     disposition: AtRestCipherDisposition::PreEffectFailure,
 ///     operation: AtRestCipherOperation::Seal,
 ///     cause: AtRestCipherCause::MemberSource {
 ///         member_identifier: AtRestCipherIdentifier::Aes256Gcm,
 ///         source: Box::new(AdapterSlotFault { slot_generation: 7 }),
 ///     },
-///     recoverable_input: Some(AtRestRecoverableInput {
-///         subject: Some(AtRestCustodySubject::SingleUseBuffer(single_use)),
-///         pairwise_session_key: None,
-///     }),
-/// };
+///     recoverable_input: None,
+/// })
+/// .expect("PreEffectFailure without recoverable input satisfies boundary try_new");
 ///
 /// // Act
-/// let err = AtRestCipherError::try_new(params)
-///     .expect("PreEffectFailure admits non-empty recoverable single-use input");
+/// let err = AtRestCipherError::new(new_params);
 /// assert!(err.has_single_use_recoverable_subject());
 /// let split = err.split_unconsumed_input();
 ///
 /// // Assert
 /// assert!(!split.error.has_recoverable_input());
+/// assert_eq!(split.error, boundary_stripped);
 /// assert_eq!(
 ///     split.error.downcast_member_source::<AdapterSlotFault>(),
 ///     Some(&AdapterSlotFault { slot_generation: 7 })
 /// );
 /// let recovered = split.unconsumed_input.expect("single-use input extracted");
-/// assert!(recovered.subject.is_some());
+/// assert!(recovered.subject().is_some());
 /// ```
 pub struct AtRestCipherError {
     pub(super) disposition: AtRestCipherDisposition,

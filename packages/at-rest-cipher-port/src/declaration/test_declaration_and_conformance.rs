@@ -21,7 +21,8 @@ use subtle::ConstantTimeEq;
 
 use super::mock_products::{default_ciphertext_form, default_erasure_receipt_form};
 use super::{
-    AtRestAssociatedDataContext, AtRestCipherDeclaration,
+    AT_REST_AES_256_KEY_BYTES, AtRestAssociatedDataContext,
+    AtRestCanonicalDeclarationParamsOverrides, AtRestCipherDeclaration,
     AtRestCipherDeclarationConstructorParamsOverrides, AtRestCipherDeclarationError,
     AtRestCipherFinalityMode, AtRestCipherIdentifier, AtRestCipherOperation,
     AtRestCipherPlanParamsOverrides, AtRestContextFormDescriptor, AtRestContextReceiptParams,
@@ -31,20 +32,22 @@ use super::{
     AtRestDeclarationConformancePayloadOverrides, AtRestDeclarationProductSample,
     AtRestDeclarationRegressionCase, AtRestInnerDependencyKind, AtRestInputSlotForms,
     AtRestKeyBindingMode, AtRestPlaintextTargetKind, AtRestRecoverableInputOverrides,
-    DeviceCustodyRole, MAX_AT_REST_PLAINTEXT_BYTES, MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES,
-    MIN_AT_REST_PLAINTEXT_BYTES, arb_admitted_custody_subject_for_context_form,
-    arb_at_rest_associated_data_context, arb_at_rest_ciphertext_product,
-    arb_at_rest_erasure_receipt_product, arb_malformed_at_rest_associated_data_context,
-    arb_malformed_at_rest_ciphertext_product, arb_malformed_at_rest_erasure_receipt_product,
+    AtRestRecoverableInputPartsOverrides, DeviceCustodyRole, MAX_AT_REST_PLAINTEXT_BYTES,
+    MAX_PAIRWISE_ENVELOPE_SYNC_PLAINTEXT_BYTES, MIN_AT_REST_PLAINTEXT_BYTES,
+    arb_admitted_custody_subject_for_context_form, arb_at_rest_associated_data_context,
+    arb_at_rest_ciphertext_product, arb_at_rest_erasure_receipt_product,
+    arb_malformed_at_rest_associated_data_context, arb_malformed_at_rest_ciphertext_product,
+    arb_malformed_at_rest_erasure_receipt_product, build_at_rest_canonical_declaration_params,
     build_at_rest_cipher_declaration_constructor_params, build_at_rest_cipher_plan_params,
     build_at_rest_custody_subject_commit_error, build_at_rest_declaration_conformance_deps,
     build_at_rest_declaration_conformance_params, build_at_rest_declaration_conformance_payload,
     build_at_rest_erase_input_slots, build_at_rest_open_input_slots,
-    build_at_rest_recoverable_input, build_at_rest_seal_input_slots,
-    mock_run_at_rest_cipher_declaration_conformance, run_at_rest_cipher_declaration_conformance,
+    build_at_rest_recoverable_input, build_at_rest_recoverable_input_parts,
+    build_at_rest_seal_input_slots, mock_run_at_rest_cipher_declaration_conformance,
+    run_at_rest_cipher_declaration_conformance,
 };
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-PLAN-PARAMS-VALIDATE-INVALID, BRANCH-PLAN-PARAMS-AND-SLOTS-VALID
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-PLAN-PARAMS-VALIDATE-INVALID, BRANCH-PLAN-PARAMS-AND-SLOTS-VALID
 /// Contract: AtRestCipherPlanParams::validate refuses inconsistent key_binding_mode and device_role configurations, admits consistent parameters across all purposes, and AtRestInputSlotForms projects operation and context_form.
 /// Arrange: invalid plan params (wrong key binding, PairwiseReaderSync with Root, HolderKeyring with None, InFlightLease with Some(Root)) alongside valid plan params and Seal/Open/Erase input slot envelopes.
 /// Act: evaluate AtRestCipherPlanParams::validate and AtRestInputSlotForms::operation / context_form.
@@ -129,10 +132,10 @@ fn plan_params_and_input_slot_forms_validate_and_project_accurately() {
     );
 } // plan_params_and_input_slot_forms_validate_and_project_accurately
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-DECLARATION-TRY-NEW-INVALID, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID
-/// Contract: AtRestCipherDeclaration::try_new refuses non-cohesive operations, empty context/target sets, always-memory-only targets, out-of-bounds ceilings, missing slot relations, and inconsistent finality settings, while try_canonical_for_member builds the validated Aes256Gcm declaration.
-/// Arrange: six invalid AtRestCipherDeclarationConstructorParams variations alongside try_canonical_for_member(Aes256Gcm).
-/// Act: evaluate AtRestCipherDeclaration::try_new on invalid sets and try_canonical_for_member on Aes256Gcm.
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARATION-TRY-NEW-INVALID, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID@v2
+/// Contract: AtRestCipherDeclaration::try_new refuses non-cohesive operations, empty context/target sets, always-memory-only targets, out-of-bounds ceilings, missing slot relations, and inconsistent finality settings, while canonical_for_member infallibly builds the validated Aes256Gcm declaration.
+/// Arrange: six invalid AtRestCipherDeclarationConstructorParams variations alongside canonical_for_member(AtRestCanonicalDeclarationParams { identifier: Aes256Gcm }).
+/// Act: evaluate AtRestCipherDeclaration::try_new on invalid sets and canonical_for_member on Aes256Gcm.
 /// Assert: each invalid parameter set returns its exact refusal variant and canonical Aes256Gcm declaration exposes cohesive non-memory-only properties.
 #[test]
 fn declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_and_finality() {
@@ -185,9 +188,11 @@ fn declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_
     );
 
     // Act
-    let canonical =
-        AtRestCipherDeclaration::try_canonical_for_member(AtRestCipherIdentifier::Aes256Gcm)
-            .expect("canonical Aes256Gcm declaration succeeds");
+    let canonical = AtRestCipherDeclaration::canonical_for_member(
+        build_at_rest_canonical_declaration_params(AtRestCanonicalDeclarationParamsOverrides {
+            identifier: Some(AtRestCipherIdentifier::Aes256Gcm),
+        }),
+    );
 
     // Assert
     assert_eq!(
@@ -268,11 +273,11 @@ fn declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_
     );
 } // declaration_try_new_and_canonical_enforce_cohesiveness_memory_only_exclusion_and_finality
 
-/// Covers: CR-07@v2, BRANCH-DEBUG-DISPLAY-SECRET-FREE-AND-ERROR-SOURCE, BRANCH-TEST-CONSTANT-TIME-EQ
-/// Contract: Debug and Display on custody wrappers and declaration/conformance errors emit zero raw secret bytes, Error::source surfaces all nine upstream error variants and AtRestCustodySubjectCommitError, and ConstantTimeEq compares wrappers in constant time.
-/// Arrange: custody wrappers holding ASCII marker "NEVER_LEAK_AT_REST!!", all nine upstream error variants plus a local error variant, and matching/diverging wrappers.
+/// Covers: CR-07@v3, BRANCH-DEBUG-DISPLAY-SECRET-FREE-AND-ERROR-SOURCE@v2, BRANCH-TEST-CONSTANT-TIME-EQ@v2
+/// Contract: Debug and Display on custody subjects, 3-arm AtRestRecoverableInput, AtRestRecoverableInputParts, and declaration/conformance errors emit zero raw secret bytes, Error::source surfaces all nine upstream error variants and AtRestCustodySubjectCommitError, and ConstantTimeEq compares wrappers in constant time.
+/// Arrange: custody wrappers, 3-arm AtRestRecoverableInput, and AtRestRecoverableInputParts holding ASCII marker "NEVER_LEAK_AT_REST!!", all nine upstream error variants plus a local error variant, and matching/diverging wrappers.
 /// Act: render Debug/Display strings, downcast Error::source across all nine upstream error variants, and evaluate ct_eq / PartialEq.
-/// Assert: rendered strings omit "NEVER_LEAK_AT_REST", all nine upstream variants downcast via Error::source while local variants return None, and ct_eq distinguishes matching vs diverging wrappers.
+/// Assert: rendered strings omit "NEVER_LEAK_AT_REST", all nine upstream variants downcast via Error::source while local variants return None, and ct_eq distinguishes matching vs diverging wrappers across subjects, 3-arm recoverable inputs, and recoverable input parts.
 #[test]
 fn diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers() {
     // Arrange
@@ -305,11 +310,48 @@ fn diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers()
             reason: None,
             unconsumed: Some(subj_b),
         });
+    let rec_key_marker = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::DerivedKeyMaterial {
+            declared_byte_length: AT_REST_AES_256_KEY_BYTES,
+        }),
+        secret_bytes: Some(b"NEVER_LEAK_AT_REST!!_PAIRWISE_32".to_vec()),
+    });
     let rec_a = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
-        subject: Some(Some(subj_diff)),
-        pairwise_session_key: Some(None),
+        recoverable_input: None,
+        subject: Some(subj_diff),
+        pairwise_session_key: Some(rec_key_marker.clone()),
     });
     let rec_b = build_at_rest_recoverable_input(Default::default());
+    let rec_key_only = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
+        recoverable_input: None,
+        subject: None,
+        pairwise_session_key: Some(rec_key_marker.clone()),
+    });
+    let parts_a = build_at_rest_recoverable_input_parts(AtRestRecoverableInputPartsOverrides {
+        subject: Some(Some(AtRestCustodySubject::SecretBuffer(
+            build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+                form_descriptor: Some(SecretFormDescriptor::WrappingKey {
+                    declared_byte_length: marker.len(),
+                }),
+                secret_bytes: Some(marker.to_vec()),
+            }),
+        ))),
+        pairwise_session_key: Some(Some(rec_key_marker.clone())),
+    });
+    let parts_a_same =
+        build_at_rest_recoverable_input_parts(AtRestRecoverableInputPartsOverrides {
+            subject: Some(Some(AtRestCustodySubject::SecretBuffer(
+                build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(SecretFormDescriptor::WrappingKey {
+                        declared_byte_length: marker.len(),
+                    }),
+                    secret_bytes: Some(marker.to_vec()),
+                }),
+            ))),
+            pairwise_session_key: Some(Some(rec_key_marker)),
+        });
+    let parts_diff =
+        build_at_rest_recoverable_input_parts(AtRestRecoverableInputPartsOverrides::default());
     let sample_reg = super::build_at_rest_declaration_regression_case(Default::default());
     let conf_valid_err = AtRestDeclarationConformanceError::ValidSampleRejected {
         check: AtRestDeclarationConformanceCheck::ContextValidRoundTrip,
@@ -343,10 +385,12 @@ fn diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers()
     // Act
     let debug_commit = format!("{commit_err_a:?}");
     let display_commit = format!("{commit_err_a}");
-    let debug_rec = format!("{rec_a:?}");
-    let display_rec = format!("{rec_a}");
+    let debug_rec = format!("{rec_a:?} | {rec_key_only:?} | {parts_a:?}");
+    let display_rec = format!("{rec_a} | {rec_key_only} | {parts_a}");
     let commit_ct_same = bool::from(commit_err_a.ct_eq(&commit_err_b));
     let rec_ct_diff = bool::from(rec_a.ct_eq(&rec_b));
+    let parts_ct_same = bool::from(parts_a.ct_eq(&parts_a_same));
+    let parts_ct_diff = bool::from(parts_a.ct_eq(&parts_diff));
 
     // Assert
     assert!(!debug_subj.contains("NEVER_LEAK_AT_REST"));
@@ -366,6 +410,11 @@ fn diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers()
     assert_eq!(commit_err_a, commit_err_b);
     assert!(!rec_ct_diff);
     assert_ne!(rec_a, rec_b);
+    assert_ne!(rec_a, rec_key_only);
+    assert!(parts_ct_same);
+    assert_eq!(parts_a, parts_a_same);
+    assert!(!parts_ct_diff);
+    assert_ne!(parts_a, parts_diff);
     assert!(commit_err_a.source().is_some());
     assert_eq!(
         upstream_errors
@@ -433,7 +482,7 @@ fn diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers()
     assert!(local_err.source().is_none());
 } // diagnostics_omit_secrets_error_sources_downcast_and_ct_eq_compares_wrappers
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-PROPTEST-VALID-AND-MALFORMED-STRATEGIES, BRANCH-DECLARATION-CONFORMANCE-SUCCESS, BRANCH-DECLARATION-CONFORMANCE-FAILURE
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-PROPTEST-VALID-AND-MALFORMED-STRATEGIES, BRANCH-DECLARATION-CONFORMANCE-SUCCESS@v2, BRANCH-DECLARATION-CONFORMANCE-FAILURE
 /// Contract: valid and malformed proptest strategies emit conformant/refused samples, run_at_rest_cipher_declaration_conformance verifies all ten checks on clean fixtures, and halts with AtRestDeclarationConformanceError on a failing regression fixture.
 /// Arrange: seeded TestRunner, clean conformance runner inputs (1 case per form), and a deliberately poisoned regression fixture placing a valid context under ContextMalformedRefusal.
 /// Act: draw samples from arb_at_rest_* and arb_malformed_at_rest_*, run clean conformance, invoke mock_run_at_rest_cipher_declaration_conformance, and run conformance with the poisoned regression fixture.

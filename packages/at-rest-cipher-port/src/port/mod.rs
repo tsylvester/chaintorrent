@@ -8,8 +8,6 @@
 //! - `CR-07@v2`
 //! - `IW-05@v2`
 //!
-//! Coupled: [`crate::declaration`], [`crate::error`], [`crate::acceptance`]
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Per-operation input structs, closed `AtRestCipherInput` sum type, invocation envelope, port call parameters, and family call payload:
 //!   - `AtRestSealInput { pub subject: AtRestCustodySubject, pub context: AtRestAssociatedDataContext, pub pairwise_session_key: Option<SecretWrapper> }` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`):
@@ -70,6 +68,8 @@ mod port_traits;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
+mod test_conversions;
+#[cfg(test)]
 mod test_custody_and_roles;
 #[cfg(test)]
 mod test_port_dispatch;
@@ -93,3 +93,80 @@ pub use self::mock::{
     build_at_rest_open_input, build_at_rest_open_output, build_at_rest_seal_input,
     build_at_rest_seal_output,
 };
+
+use crate::declaration::AtRestRecoverableInput;
+
+impl AtRestSealInput {
+    /// Total infallible consuming conversion into 3-arm [`AtRestRecoverableInput`], dropping non-secret metadata without reading or copying secret bytes (`CR-07@v2`, `IW-05@v2`).
+    #[must_use]
+    pub fn into_recoverable_input(self) -> AtRestRecoverableInput {
+        let Self {
+            subject,
+            context: _,
+            pairwise_session_key,
+        } = self;
+        match pairwise_session_key {
+            None => AtRestRecoverableInput::CustodySubject(subject),
+            Some(pairwise_session_key) => AtRestRecoverableInput::SubjectWithPairwise {
+                subject,
+                pairwise_session_key,
+            },
+        }
+    }
+}
+
+impl AtRestOpenInput {
+    /// Total infallible consuming conversion into `Option<AtRestRecoverableInput>`, preserving any `Q17g` `pairwise_session_key` without reading or copying secret bytes (`CR-07@v2`, `IW-05@v2`).
+    #[must_use]
+    pub fn into_recoverable_input(self) -> Option<AtRestRecoverableInput> {
+        let Self {
+            ciphertext: _,
+            context: _,
+            pairwise_session_key,
+        } = self;
+        pairwise_session_key.map(AtRestRecoverableInput::PairwiseSessionKey)
+    }
+}
+
+impl AtRestCipherInput {
+    /// Total infallible consuming conversion into `Option<AtRestRecoverableInput>` across `Seal`, `Open`, and `Erase`.
+    #[must_use]
+    pub fn into_recoverable_input(self) -> Option<AtRestRecoverableInput> {
+        match self {
+            Self::Seal(input) => Some(input.into_recoverable_input()),
+            Self::Open(input) => input.into_recoverable_input(),
+            Self::Erase(_) => None,
+        }
+    }
+}
+
+impl AtRestCipherInvocationEnvelope {
+    /// Total infallible consuming conversion into `Option<AtRestRecoverableInput>` across `Fresh` and `ResumeByKey`.
+    #[must_use]
+    pub fn into_recoverable_input(self) -> Option<AtRestRecoverableInput> {
+        match self {
+            Self::Fresh(input) => input.into_recoverable_input(),
+            Self::ResumeByKey => None,
+        }
+    }
+}
+
+impl AtRestCipherPayload {
+    /// Total infallible consuming conversion delegating to [`AtRestCipherInvocationEnvelope::into_recoverable_input`].
+    #[must_use]
+    pub fn into_recoverable_input(self) -> Option<AtRestRecoverableInput> {
+        self.envelope.into_recoverable_input()
+    }
+}
+
+impl AtRestCipherOutput {
+    /// Projects the carried variant's `clock-port`-issued completion Unix timestamp in milliseconds without consuming move-only `AtRestOpenOutput`.
+    #[must_use]
+    pub const fn completed_at_unix_millis(&self) -> u64 {
+        match self {
+            Self::SealedCiphertext(output) => output.completed_at_unix_millis,
+            Self::OpenedPlaintext(output) => output.completed_at_unix_millis,
+            Self::ErasureConfirmed(output) => output.completed_at_unix_millis,
+        }
+    }
+}

@@ -42,11 +42,11 @@ const fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
 const fn assert_send_static<T: Send + 'static>() {}
 
-/// Covers: CR-07
-/// Contract: every boundary request, envelope, payload, and output type in port satisfies Send + Sync + 'static (and Send + 'static for AtRestCipherCallFuture) and renders form descriptors alone in Debug with zero raw secret or ciphertext payload bytes.
+/// Covers: CR-07@v2, BRANCH-PORT-DEBUG-AND-TEST-CONSTANT-TIME-EQ
+/// Contract: every boundary request, envelope, payload, and output type in port satisfies Send + Sync + 'static (and Send + 'static for AtRestCipherCallFuture) and renders closed form descriptors and clock-port timestamps alone in Debug with zero raw secret or ciphertext payload bytes.
 /// Arrange: sentinel 32-byte secret buffers ([0x7E; 32] and [0x9D; 32]) wrapped inside AtRestSealInput, AtRestOpenInput, AtRestOpenOutput, AtRestCipherInput, AtRestCipherInvocationEnvelope (Fresh and ResumeByKey), AtRestCipherPayload, and AtRestCipherOutput.
 /// Act: verify Send/Sync/'static bounds and format every boundary value through std::fmt::Debug.
-/// Assert: every formatted Debug output names its closed form descriptor or ResumeByKey variant and omits both decimal and lowercase/uppercase hex representations of the sentinel secret bytes and raw product encoding vectors.
+/// Assert: every formatted Debug output names its closed form descriptor, clock-port timestamps, or ResumeByKey variant and omits both decimal and lowercase/uppercase hex representations of the sentinel secret bytes and raw product encoding vectors.
 #[test]
 fn boundary_requests_envelopes_and_outputs_format_descriptors_without_secret_bytes() {
     // Arrange
@@ -108,6 +108,7 @@ fn boundary_requests_envelopes_and_outputs_format_descriptors_without_secret_byt
                 secret_bytes: Some(vec![0x7E_u8; AT_REST_AES_256_KEY_BYTES]),
             },
         ))),
+        completed_at_unix_millis: None,
     });
     let seal_output = build_at_rest_seal_output(AtRestSealOutputOverrides::default());
     let erase_output = build_at_rest_erase_output(AtRestEraseOutputOverrides::default());
@@ -142,14 +143,18 @@ fn boundary_requests_envelopes_and_outputs_format_descriptors_without_secret_byt
     assert_eq!(rendered_resume, "ResumeByKey");
     assert!(rendered_seal_payload.contains("RecipientEnvelopeSecret"));
     assert!(rendered_seal_payload.contains("DerivedKeyMaterial"));
+    assert!(rendered_seal_payload.contains("1700000000500"));
     assert!(rendered_open_envelope.contains("PairwiseMlKem1024ReaderEvm"));
     assert!(rendered_erase_envelope.contains("DeviceRevoked"));
     assert!(rendered_outputs[0].contains("SealedCiphertext"));
     assert!(rendered_outputs[0].contains("HolderKeyringBlob"));
+    assert!(rendered_outputs[0].contains("1700000001000"));
     assert!(rendered_outputs[1].contains("OpenedPlaintext"));
     assert!(rendered_outputs[1].contains("RecipientEnvelopeSecret"));
+    assert!(rendered_outputs[1].contains("1700000001000"));
     assert!(rendered_outputs[2].contains("ErasureConfirmed"));
     assert!(rendered_outputs[2].contains("Aes256Gcm96Nonce128Tag"));
+    assert!(rendered_outputs[2].contains("1700000001000"));
     for diagnostic in [
         rendered_seal_payload.as_str(),
         rendered_open_envelope.as_str(),
@@ -168,11 +173,11 @@ fn boundary_requests_envelopes_and_outputs_format_descriptors_without_secret_byt
     }
 } // boundary_requests_envelopes_and_outputs_format_descriptors_without_secret_bytes
 
-/// Covers: CR-07, IW-05
-/// Contract: AtRestOpenInput::clone allocates an independent zeroizing SecretWrapper buffer equal under test-configuration constant-time PartialEq, and PartialEq across AtRestSealInput, AtRestOpenInput, AtRestOpenOutput, AtRestCipherInput, AtRestCipherInvocationEnvelope, AtRestCipherPayload, and AtRestCipherOutput discriminates single-byte secret variations and cross-variant mismatches.
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-PORT-DEBUG-AND-TEST-CONSTANT-TIME-EQ
+/// Contract: AtRestOpenInput::clone allocates an independent zeroizing SecretWrapper buffer equal under test-configuration constant-time PartialEq, and PartialEq across AtRestSealInput, AtRestOpenInput, AtRestOpenOutput, AtRestCipherInput, AtRestCipherInvocationEnvelope, AtRestCipherPayload, and AtRestCipherOutput discriminates single-byte secret variations, clock-port timestamp differences, and cross-variant mismatches.
 /// Arrange: PairwiseReaderSync AtRestOpenInput and AtRestSealInput instances with 32-byte session keys ([0x31; 32] vs [0x32; 32] vs None), differing contexts and ciphertexts, and Seal/Open/Erase/ResumeByKey/Output variants.
 /// Act: clone AtRestOpenInput, drop the original after comparing, and evaluate PartialEq across matching instances and every single-field or cross-variant counterfactual.
-/// Assert: cloned AtRestOpenInput equals the original and survives original drop, matching Seal/OpenOutput/Envelope/Payload/Output pairs compare equal, and every single-byte secret, absent-key, context, ciphertext, idempotency-key, or cross-variant counterfactual compares unequal.
+/// Assert: cloned AtRestOpenInput equals the original and survives original drop, matching Seal/OpenOutput/Envelope/Payload/Output pairs compare equal, and every single-byte secret, absent-key, context, ciphertext, idempotency-key, clock-port timestamp, or cross-variant counterfactual compares unequal.
 #[test]
 fn open_input_clone_and_test_equality_discriminate_secret_and_variant_differences() {
     // Arrange
@@ -254,18 +259,27 @@ fn open_input_clone_and_test_equality_discriminate_secret_and_variant_difference
         });
     let payload_resume_a = build_at_rest_cipher_payload(AtRestCipherPayloadOverrides {
         idempotency_key: Some(key_primary),
+        call_started_at_unix_millis: None,
         envelope: Some(AtRestCipherInvocationEnvelope::ResumeByKey),
     });
     let payload_resume_b = build_at_rest_cipher_payload(AtRestCipherPayloadOverrides {
         idempotency_key: Some(key_primary),
+        call_started_at_unix_millis: None,
+        envelope: Some(AtRestCipherInvocationEnvelope::ResumeByKey),
+    });
+    let payload_diff_started_at = build_at_rest_cipher_payload(AtRestCipherPayloadOverrides {
+        idempotency_key: Some(key_primary),
+        call_started_at_unix_millis: Some(1_700_000_009_999),
         envelope: Some(AtRestCipherInvocationEnvelope::ResumeByKey),
     });
     let payload_diff_idempotency_key = build_at_rest_cipher_payload(AtRestCipherPayloadOverrides {
         idempotency_key: Some(key_alternate),
+        call_started_at_unix_millis: None,
         envelope: Some(AtRestCipherInvocationEnvelope::ResumeByKey),
     });
     let payload_fresh_erase = build_at_rest_cipher_payload(AtRestCipherPayloadOverrides {
         idempotency_key: Some(key_primary),
+        call_started_at_unix_millis: None,
         envelope: Some(AtRestCipherInvocationEnvelope::Fresh(
             AtRestCipherInput::Erase(build_at_rest_erase_input(
                 AtRestEraseInputOverrides::default(),
@@ -276,14 +290,22 @@ fn open_input_clone_and_test_equality_discriminate_secret_and_variant_difference
     let out_open_1 =
         AtRestCipherOutput::OpenedPlaintext(build_at_rest_open_output(AtRestOpenOutputOverrides {
             subject: Some(AtRestCustodySubject::SecretBuffer(key_a.clone())),
+            completed_at_unix_millis: None,
         }));
     let out_open_2 =
         AtRestCipherOutput::OpenedPlaintext(build_at_rest_open_output(AtRestOpenOutputOverrides {
+            subject: Some(AtRestCustodySubject::SecretBuffer(key_a.clone())),
+            completed_at_unix_millis: None,
+        }));
+    let out_open_diff_completed_at =
+        AtRestCipherOutput::OpenedPlaintext(build_at_rest_open_output(AtRestOpenOutputOverrides {
             subject: Some(AtRestCustodySubject::SecretBuffer(key_a)),
+            completed_at_unix_millis: Some(1_700_000_009_999),
         }));
     let out_open_diff_secret =
         AtRestCipherOutput::OpenedPlaintext(build_at_rest_open_output(AtRestOpenOutputOverrides {
             subject: Some(AtRestCustodySubject::SecretBuffer(key_b)),
+            completed_at_unix_millis: None,
         }));
     let out_erase = AtRestCipherOutput::ErasureConfirmed(build_at_rest_erase_output(
         AtRestEraseOutputOverrides::default(),
@@ -301,14 +323,16 @@ fn open_input_clone_and_test_equality_discriminate_secret_and_variant_difference
         AtRestCipherInput::Open(open_cloned)
     );
     assert_eq!(payload_resume_a, payload_resume_b);
+    assert_ne!(payload_resume_a, payload_diff_started_at);
     assert_ne!(payload_resume_a, payload_diff_idempotency_key);
     assert_ne!(payload_resume_a, payload_fresh_erase);
     assert_eq!(out_open_1, out_open_2);
+    assert_ne!(out_open_1, out_open_diff_completed_at);
     assert_ne!(out_open_1, out_open_diff_secret);
     assert_ne!(out_open_1, out_erase);
 } // open_input_clone_and_test_equality_discriminate_secret_and_variant_differences
 
-/// Covers: CR-07, IW-05
+/// Covers: CR-07@v2, IW-05@v2
 /// Contract: secret-free AtRestEraseInput, AtRestSealOutput, and AtRestEraseOutput satisfy structural Clone/Eq/Hash across all erasure reasons and multi-use vs single-use commit receipts, while build_at_rest_cipher_port_params aligns plan_params and expected_input_slots bidirectionally across Seal, Open, and Erase.
 /// Arrange: AtRestEraseInput across all five AtRestErasureReason variants, multi-use HolderKeyring vs single-use InFlightLease AtRestSealOutput, AtRestEraseOutput, and AtRestCipherPortParams overrides across Reader HolderKeyring, InFlightLease, SettledOutcomeSlot, and PairwiseReaderSync.
 /// Act: insert secret-free structs with duplicates into HashSet and build AtRestCipherPortParams from plan_params-only and expected_input_slots-only overrides.
@@ -352,6 +376,7 @@ fn erase_input_seal_output_erase_output_and_port_params_preserve_structural_equa
     let single_use_seal_out = build_at_rest_seal_output(AtRestSealOutputOverrides {
         ciphertext: Some(lease_ciphertext),
         single_use_commit_receipt: None,
+        completed_at_unix_millis: None,
     });
     let mut seal_out_set = HashSet::new();
     assert!(seal_out_set.insert(multi_use_seal_out.clone()));

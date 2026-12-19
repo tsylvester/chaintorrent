@@ -312,16 +312,21 @@ pub fn build_at_rest_cipher_port_params(
     }
 }
 
+const DEFAULT_CALL_STARTED_AT_UNIX_MILLIS: u64 = 1_700_000_000_500;
+const DEFAULT_COMPLETED_AT_UNIX_MILLIS: u64 = 1_700_000_001_000;
+
 /// Optional field overrides for [`build_at_rest_cipher_payload`].
 #[derive(Default)]
 pub struct AtRestCipherPayloadOverrides {
     /// Optional replacement `idempotency_key`.
     pub idempotency_key: Option<StageIdempotencyKey>,
+    /// Optional replacement `clock-port`-issued call start Unix timestamp in milliseconds.
+    pub call_started_at_unix_millis: Option<u64>,
     /// Optional replacement `envelope`.
     pub envelope: Option<AtRestCipherInvocationEnvelope>,
 }
 
-/// Builds a valid move-only [`AtRestCipherPayload`] defaulting to a `Fresh(Seal(...))` invocation envelope.
+/// Builds a valid move-only [`AtRestCipherPayload`] defaulting to a `Fresh(Seal(...))` invocation envelope and valid nonzero timestamp.
 #[must_use]
 pub fn build_at_rest_cipher_payload(
     overrides: AtRestCipherPayloadOverrides,
@@ -330,6 +335,9 @@ pub fn build_at_rest_cipher_payload(
         idempotency_key: overrides
             .idempotency_key
             .unwrap_or_else(|| build_stage_idempotency_key(Default::default())),
+        call_started_at_unix_millis: overrides
+            .call_started_at_unix_millis
+            .unwrap_or(DEFAULT_CALL_STARTED_AT_UNIX_MILLIS),
         envelope: overrides.envelope.unwrap_or_else(|| {
             AtRestCipherInvocationEnvelope::Fresh(AtRestCipherInput::Seal(
                 build_at_rest_seal_input(AtRestSealInputOverrides::default()),
@@ -345,9 +353,11 @@ pub struct AtRestSealOutputOverrides {
     pub ciphertext: Option<AtRestCiphertextProduct>,
     /// Optional replacement `single_use_commit_receipt`.
     pub single_use_commit_receipt: Option<Option<SingleUseCommitReceipt>>,
+    /// Optional replacement `clock-port`-issued completion Unix timestamp in milliseconds.
+    pub completed_at_unix_millis: Option<u64>,
 }
 
-/// Builds a valid [`AtRestSealOutput`] with `single_use_commit_receipt` aligned to `ciphertext`'s plaintext multiplicity.
+/// Builds a valid [`AtRestSealOutput`] with `single_use_commit_receipt` aligned to `ciphertext`'s plaintext multiplicity and valid nonzero timestamp.
 #[must_use]
 pub fn build_at_rest_seal_output(overrides: AtRestSealOutputOverrides) -> AtRestSealOutput {
     let ciphertext = overrides.ciphertext.unwrap_or_else(|| {
@@ -377,6 +387,9 @@ pub fn build_at_rest_seal_output(overrides: AtRestSealOutputOverrides) -> AtRest
     AtRestSealOutput {
         ciphertext,
         single_use_commit_receipt,
+        completed_at_unix_millis: overrides
+            .completed_at_unix_millis
+            .unwrap_or(DEFAULT_COMPLETED_AT_UNIX_MILLIS),
     }
 }
 
@@ -385,15 +398,20 @@ pub fn build_at_rest_seal_output(overrides: AtRestSealOutputOverrides) -> AtRest
 pub struct AtRestOpenOutputOverrides {
     /// Optional replacement `subject`.
     pub subject: Option<AtRestCustodySubject>,
+    /// Optional replacement `clock-port`-issued completion Unix timestamp in milliseconds.
+    pub completed_at_unix_millis: Option<u64>,
 }
 
-/// Builds a valid move-only [`AtRestOpenOutput`] wrapping a reconstructed [`AtRestCustodySubject`].
+/// Builds a valid move-only [`AtRestOpenOutput`] wrapping a reconstructed [`AtRestCustodySubject`] and valid nonzero timestamp.
 #[must_use]
 pub fn build_at_rest_open_output(overrides: AtRestOpenOutputOverrides) -> AtRestOpenOutput {
     AtRestOpenOutput {
         subject: overrides.subject.unwrap_or_else(|| {
             build_at_rest_custody_subject(AtRestCustodySubjectOverrides::default())
         }),
+        completed_at_unix_millis: overrides
+            .completed_at_unix_millis
+            .unwrap_or(DEFAULT_COMPLETED_AT_UNIX_MILLIS),
     }
 }
 
@@ -402,9 +420,11 @@ pub fn build_at_rest_open_output(overrides: AtRestOpenOutputOverrides) -> AtRest
 pub struct AtRestEraseOutputOverrides {
     /// Optional replacement `erasure_receipt`.
     pub erasure_receipt: Option<AtRestErasureReceiptProduct>,
+    /// Optional replacement `clock-port`-issued completion Unix timestamp in milliseconds.
+    pub completed_at_unix_millis: Option<u64>,
 }
 
-/// Builds a valid [`AtRestEraseOutput`] confirming deterministic material zeroization.
+/// Builds a valid [`AtRestEraseOutput`] confirming deterministic material zeroization and valid nonzero timestamp.
 #[must_use]
 pub fn build_at_rest_erase_output(overrides: AtRestEraseOutputOverrides) -> AtRestEraseOutput {
     AtRestEraseOutput {
@@ -413,5 +433,8 @@ pub fn build_at_rest_erase_output(overrides: AtRestEraseOutputOverrides) -> AtRe
                 AtRestErasureReceiptConstructorParamsOverrides::default(),
             )
         }),
+        completed_at_unix_millis: overrides
+            .completed_at_unix_millis
+            .unwrap_or(DEFAULT_COMPLETED_AT_UNIX_MILLIS),
     }
 }

@@ -26,11 +26,11 @@ use super::{
     build_at_rest_seal_input,
 };
 
-/// Covers: CR-07, IW-05
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-PORT-OUTPUT-COMPLETED-TIMESTAMP
 /// Contract: &dyn IAtRestCipherPort, Box<dyn IAtRestCipherPort>, and Arc<dyn IAtRestCipherPort> dispatch cohesive Seal, Open, and Erase calls, committing single-use subjects under DurableStoreCustody on Seal, refusing tampered associated-data contexts and repeated single-use claims fail-closed, and confirming key_material_zeroized == true on Erase.
 /// Arrange: an InFlightLease single-use SingleUseDeploymentId sealed via &dyn IAtRestCipherPort and a HolderKeyring multi-use WrappingKey sealed via Box<dyn IAtRestCipherPort> and erased via Arc<dyn IAtRestCipherPort>, plus a tampered InFlightLease context.
 /// Act: Seal, tamper-Open, valid-Open, and repeat-Open the single-use lease record, then Seal, Erase, and post-erase Open the multi-use keyring record.
-/// Assert: single-use Seal emits Some(SingleUseCommitReceipt) under DurableStoreCustody, tampered context Open returns whole expected ReceiptFormRefusal(AssociatedDataContext), valid Open reconstructs the exact SingleUseDeploymentId, repeat Open and post-Erase Open both return whole expected AlreadyClaimedSingleUseOutput, and Erase decodes key_material_zeroized == true.
+/// Assert: opened_once reports completed_at_unix_millis >= MIN_ISSUED_AT_UNIX_MILLIS, single-use Seal emits Some(SingleUseCommitReceipt) under DurableStoreCustody while multi-use Seal emits None, tampered context Open returns whole expected ReceiptFormRefusal(AssociatedDataContext), valid Open reconstructs the exact SingleUseDeploymentId, repeat Open and post-Erase Open both return whole expected AlreadyClaimedSingleUseOutput, and Erase decodes key_material_zeroized == true with erasure_reason == UpgradeRetired.
 #[test]
 fn cohesive_dyn_port_seals_opens_and_erases_custody_subjects_across_borrowed_boxed_and_shared_handles()
  {
@@ -197,6 +197,9 @@ fn cohesive_dyn_port_seals_opens_and_erases_custody_subjects_across_borrowed_box
     .expect_err("Open after Erase must fail closed");
 
     // Assert
+    assert!(
+        opened_once.completed_at_unix_millis() >= crate::declaration::MIN_ISSUED_AT_UNIX_MILLIS
+    );
     let receipt = lease_sealed
         .single_use_commit_receipt
         .expect("single-use Seal emits commit receipt");
@@ -211,6 +214,7 @@ fn cohesive_dyn_port_seals_opens_and_erases_custody_subjects_across_borrowed_box
             subject: Some(AtRestCustodySubject::AllocatedDeploymentId(
                 expected_deployment
             )),
+            completed_at_unix_millis: None,
         }))
     );
     assert_eq!(

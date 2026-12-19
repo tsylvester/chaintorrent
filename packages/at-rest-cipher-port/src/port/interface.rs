@@ -13,16 +13,16 @@ use crate::declaration::{
 };
 use crate::error::AtRestCipherError;
 
-/// Move-only `Seal` operation request pairing a custody-protected or policy-probed [`AtRestCustodySubject`] with its authenticating [`AtRestAssociatedDataContext`] and optional `Q17g` pairwise session key (`CR-07`, `IW-05`).
+/// Move-only `Seal` operation request pairing a custody-protected or policy-probed [`AtRestCustodySubject`] with its authenticating [`AtRestAssociatedDataContext`] and optional `Q17g` pairwise session key (`CR-07@v2`, `IW-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05
-/// // Contract: AtRestSealInput binds a Q17g PairwiseReaderSync RecipientEnvelopeSecret subject and 32-byte DerivedKeyMaterial pairwise_session_key while rendering form descriptors alone in Debug with zero raw secret bytes.
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-PORT-INTO-RECOVERABLE-INPUT, BRANCH-PORT-DEBUG-AND-TEST-CONSTANT-TIME-EQ
+/// // Contract: AtRestSealInput binds a Q17g PairwiseReaderSync RecipientEnvelopeSecret subject and 32-byte DerivedKeyMaterial pairwise_session_key, renders form descriptors alone in Debug with zero raw secret bytes, and converts infallibly into AtRestRecoverableInput::SubjectWithPairwise.
 /// // Arrange: a PairwiseMlKem1024ReaderEvm AtRestAssociatedDataContext, a RecipientEnvelopeSecret custody subject carrying sentinel secret bytes, and a 32-byte DerivedKeyMaterial pairwise_session_key.
-/// // Act: stage the AtRestSealInput's custody plaintext against its context form and format the input via Debug.
-/// // Assert: stage_custody_plaintext admits the RecipientEnvelopeSecret under PairwiseMlKem1024ReaderEvm and the Debug string reports form descriptors while omitting raw secret byte values.
+/// // Act: stage the AtRestSealInput's custody plaintext against its context form, format the input via Debug, and convert via into_recoverable_input.
+/// // Assert: stage_custody_plaintext admits the RecipientEnvelopeSecret under PairwiseMlKem1024ReaderEvm, the Debug string reports form descriptors while omitting raw secret byte values, and into_recoverable_input preserves both wrappers.
 /// use at_rest_cipher_port::declaration::{
 ///     AT_REST_AES_256_KEY_BYTES, AtRestAssociatedDataContext, AtRestCipherDeclarationError,
 ///     AtRestContextConstructorParams, AtRestContextFormDescriptor, AtRestContextView,
@@ -113,6 +113,7 @@ use crate::error::AtRestCipherError;
 ///         context_form,
 ///     })?;
 /// let rendered = format!("{seal_input:?}");
+/// let recoverable = seal_input.into_recoverable_input();
 ///
 /// // Assert
 /// assert_eq!(staged.form_descriptor(), secret_form);
@@ -121,6 +122,8 @@ use crate::error::AtRestCipherError;
 /// assert!(rendered.contains("DerivedKeyMaterial"));
 /// assert!(!rendered.contains("222"));
 /// assert!(!rendered.contains("239"));
+/// assert!(recoverable.subject().is_some());
+/// assert!(recoverable.pairwise_session_key().is_some());
 /// Ok::<(), AtRestCipherDeclarationError>(())
 /// ```
 pub struct AtRestSealInput {
@@ -181,34 +184,42 @@ pub struct AtRestCipherPortParams {
     pub expected_input_slots: AtRestInputSlotForms,
 }
 
-/// Move-only invocation payload shared by [`IAtRestCipherPort::invoke`] and the `at-rest-cipher-port` family call (`CR-07`).
+/// Move-only invocation payload shared by [`IAtRestCipherPort::invoke`] and the `at-rest-cipher-port` family call (`CR-07@v2`).
 pub struct AtRestCipherPayload {
     /// Per-run stage or inner-call idempotency key governing replay and lease fencing.
     pub idempotency_key: StageIdempotencyKey,
+    /// Caller-supplied `clock-port`-issued call start Unix timestamp in milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
+    pub call_started_at_unix_millis: u64,
     /// Stage invocation envelope carrying either a fresh request or key-only resumption.
     pub envelope: AtRestCipherInvocationEnvelope,
 }
 
-/// Secret-free `Seal` operation output pairing the emitted [`AtRestCiphertextProduct`] with an optional [`SingleUseCommitReceipt`] (`CR-07`).
+/// Secret-free `Seal` operation output pairing the emitted [`AtRestCiphertextProduct`] with an optional [`SingleUseCommitReceipt`] and completion timestamp (`CR-07@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AtRestSealOutput {
     /// Authenticated ciphertext product whose closed form descriptor inherits `suite`, `context_form`, and `plaintext_form`.
     pub ciphertext: AtRestCiphertextProduct,
     /// Single-use commit receipt (`None` for multi-use subjects scrubbed on drop, `Some` under `DurableStoreCustody` once committed after encryption).
     pub single_use_commit_receipt: Option<SingleUseCommitReceipt>,
+    /// Adapter-supplied `clock-port`-issued completion Unix timestamp in milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
+    pub completed_at_unix_millis: u64,
 }
 
-/// Move-only `Open` operation output wrapping the authenticated, reconstructed [`AtRestCustodySubject`] (`CR-07`).
+/// Move-only `Open` operation output pairing the authenticated, reconstructed [`AtRestCustodySubject`] with its completion timestamp (`CR-07@v2`).
 pub struct AtRestOpenOutput {
     /// Reconstructed custody subject placed directly into its owning upstream custody wrapper after temporary plaintext zeroization.
     pub subject: AtRestCustodySubject,
+    /// Adapter-supplied `clock-port`-issued completion Unix timestamp in milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
+    pub completed_at_unix_millis: u64,
 }
 
-/// Secret-free `Erase` operation output wrapping the authenticated [`AtRestErasureReceiptProduct`] (`CR-07`, `IW-05`).
+/// Secret-free `Erase` operation output pairing the authenticated [`AtRestErasureReceiptProduct`] with its completion timestamp (`CR-07@v2`, `IW-05@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AtRestEraseOutput {
     /// Validated erasure receipt confirming `key_material_zeroized == true` and purpose-admitted erasure reason.
     pub erasure_receipt: AtRestErasureReceiptProduct,
+    /// Adapter-supplied `clock-port`-issued completion Unix timestamp in milliseconds (`>= MIN_ISSUED_AT_UNIX_MILLIS`).
+    pub completed_at_unix_millis: u64,
 }
 
 /// Move-only closed output sum type aligned variant-for-variant with `AtRestComputedOutputForms` in [`crate::declaration`] (`CR-07`, `IW-05`).
@@ -228,16 +239,16 @@ pub type AtRestCipherCallReturn = Result<AtRestCipherOutput, AtRestCipherError>;
 pub type AtRestCipherCallFuture<'a> =
     Pin<Box<dyn Future<Output = AtRestCipherCallReturn> + Send + 'a>>;
 
-/// Cohesive dynamically dispatchable family port trait encrypting secret-custody encodings at rest, authenticating decryptions under associated data, and deterministically erasing material (`CR-07`, `IW-05`).
+/// Cohesive dynamically dispatchable family port trait encrypting secret-custody encodings at rest, authenticating decryptions under associated data, and deterministically erasing material (`CR-07@v2`, `IW-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, IW-05
-/// // Contract: IAtRestCipherPort dispatches dynamically as &dyn IAtRestCipherPort and Box<dyn IAtRestCipherPort> and preserves unconsumed single-use subjects by move on pre-effect Reader role-isolation refusals.
-/// // Arrange: a dyn-dispatched port refusing Root-confined HolderSeed material on a Reader HolderKeyring stage and a move-only SingleUseWrapper carrying HolderSeed staged in AtRestCipherPayload.
+/// // Covers: CR-07@v2, IW-05@v2, BRANCH-PORT-INTO-RECOVERABLE-INPUT
+/// // Contract: IAtRestCipherPort dispatches dynamically as &dyn IAtRestCipherPort and Box<dyn IAtRestCipherPort> and preserves unconsumed single-use subjects by move via into_recoverable_input and AtRestCipherError::new on pre-effect Reader role-isolation refusals.
+/// // Arrange: a dyn-dispatched port refusing Root-confined HolderSeed material on a Reader HolderKeyring stage and a move-only SingleUseWrapper carrying HolderSeed staged in AtRestCipherPayload with a nonzero clock-port timestamp.
 /// // Act: invoke the port through &dyn IAtRestCipherPort (via Box<dyn IAtRestCipherPort>), poll the returned AtRestCipherCallFuture to completion, assert the whole outer AtRestCipherError, and split out unconsumed pre-effect inputs.
-/// // Assert: the call returns the whole expected outer AtRestCipherError (ValueRefusal, Seal, ReceiptFormRefusal(PlaintextSubject), and unconsumed HolderSeed SingleUseBuffer) and split_unconsumed_input yields the whole stripped error, absent pairwise_session_key, and the original single-use subject intact in constant time.
+/// // Assert: the call returns the whole expected outer AtRestCipherError (ValueRefusal, Seal, ReceiptFormRefusal(PlaintextSubject), and unconsumed HolderSeed SingleUseBuffer) and split_unconsumed_input yields the whole stripped error and the original single-use subject intact in constant time.
 /// use std::future::{Future, ready};
 /// use std::pin::Pin;
 /// use std::task::{Context, Poll, Waker};
@@ -248,10 +259,11 @@ pub type AtRestCipherCallFuture<'a> =
 ///     AtRestContextFormDescriptor, AtRestContextView, AtRestCustodyPurpose, AtRestCustodySubject,
 ///     AtRestInputSlotForms, AtRestKeyBindingMode, AtRestPlaintextFormDescriptor,
 ///     AtRestRecoverableInput, AtRestSealInputSlots, DeviceCustodyRole, HolderKeyringContextView,
+///     MIN_ISSUED_AT_UNIX_MILLIS,
 /// };
 /// use at_rest_cipher_port::error::{
-///     AtRestCipherCause, AtRestCipherDisposition, AtRestCipherError,
-///     AtRestCipherErrorConstructorParams, AtRestCipherRefusalDetail, AtRestReceiptSlot,
+///     AtRestCipherError, AtRestCipherErrorNewParams, AtRestCipherTypedFailure,
+///     AtRestLiveRefusalDetail, AtRestPreEffectDisposition, AtRestReceiptSlot,
 /// };
 /// use at_rest_cipher_port::port::{
 ///     AtRestCipherCallFuture, AtRestCipherInput, AtRestCipherInvocationEnvelope,
@@ -286,34 +298,43 @@ pub type AtRestCipherCallFuture<'a> =
 ///         params: AtRestCipherPortParams,
 ///         payload: AtRestCipherPayload,
 ///     ) -> AtRestCipherCallFuture<'a> {
-///         Box::pin(ready(match payload.envelope {
-///             AtRestCipherInvocationEnvelope::Fresh(AtRestCipherInput::Seal(seal)) => {
-///                 let valid = seal
-///                     .subject
-///                     .form_descriptor()
-///                     .validate_for_context_form(seal.context.form_descriptor())
-///                     .is_ok();
-///                 assert!(!valid);
-///                 Err(AtRestCipherError::try_new(AtRestCipherErrorConstructorParams {
-///                     disposition: AtRestCipherDisposition::ValueRefusal,
-///                     operation: params.plan_params.operation,
-///                     cause: AtRestCipherCause::RefusalDetail(
-///                         AtRestCipherRefusalDetail::ReceiptFormRefusal {
-///                             expected_slot: AtRestReceiptSlot::PlaintextSubject,
+///         Box::pin(ready(if payload.call_started_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+///             Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+///                 operation: params.plan_params.operation,
+///                 failure: AtRestCipherTypedFailure::PreEffectRefusal {
+///                     disposition: AtRestPreEffectDisposition::ValueRefusal,
+///                     detail: AtRestLiveRefusalDetail::ReceiptFormRefusal {
+///                         expected_slot: AtRestReceiptSlot::ClockTimestamp,
+///                     },
+///                     recoverable_input: payload.into_recoverable_input(),
+///                 },
+///             }))
+///         } else {
+///             match payload.envelope {
+///                 AtRestCipherInvocationEnvelope::Fresh(AtRestCipherInput::Seal(seal)) => {
+///                     let valid = seal
+///                         .subject
+///                         .form_descriptor()
+///                         .validate_for_context_form(seal.context.form_descriptor())
+///                         .is_ok();
+///                     assert!(!valid);
+///                     Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+///                         operation: params.plan_params.operation,
+///                         failure: AtRestCipherTypedFailure::PreEffectRefusal {
+///                             disposition: AtRestPreEffectDisposition::ValueRefusal,
+///                             detail: AtRestLiveRefusalDetail::ReceiptFormRefusal {
+///                                 expected_slot: AtRestReceiptSlot::PlaintextSubject,
+///                             },
+///                             recoverable_input: Some(seal.into_recoverable_input()),
 ///                         },
-///                     ),
-///                     recoverable_input: Some(AtRestRecoverableInput {
-///                         subject: Some(seal.subject),
-///                         pairwise_session_key: seal.pairwise_session_key,
-///                     }),
-///                 })
-///                 .expect("ValueRefusal admits pre-effect recoverable input"))
-///             }
-///             AtRestCipherInvocationEnvelope::Fresh(
-///                 AtRestCipherInput::Open(_) | AtRestCipherInput::Erase(_),
-///             )
-///             | AtRestCipherInvocationEnvelope::ResumeByKey => {
-///                 unreachable!("example dispatches Fresh(Seal)")
+///                     }))
+///                 }
+///                 AtRestCipherInvocationEnvelope::Fresh(
+///                     AtRestCipherInput::Open(_) | AtRestCipherInput::Erase(_),
+///                 )
+///                 | AtRestCipherInvocationEnvelope::ResumeByKey => {
+///                     unreachable!("example dispatches Fresh(Seal)")
+///                 }
 ///             }
 ///         }))
 ///     }
@@ -392,6 +413,7 @@ pub type AtRestCipherCallFuture<'a> =
 /// };
 /// let payload = AtRestCipherPayload {
 ///     idempotency_key: build_stage_idempotency_key(Default::default()),
+///     call_started_at_unix_millis: 1_700_000_000_500,
 ///     envelope: AtRestCipherInvocationEnvelope::Fresh(AtRestCipherInput::Seal(AtRestSealInput {
 ///         subject: AtRestCustodySubject::SingleUseBuffer(single_use_seed),
 ///         context,
@@ -415,31 +437,32 @@ pub type AtRestCipherCallFuture<'a> =
 ///         },
 ///     ))),
 /// });
-/// let expected_outer_err = AtRestCipherError::try_new(AtRestCipherErrorConstructorParams {
-///     disposition: AtRestCipherDisposition::ValueRefusal,
+/// let expected_outer_err = AtRestCipherError::new(AtRestCipherErrorNewParams {
 ///     operation: AtRestCipherOperation::Seal,
-///     cause: AtRestCipherCause::RefusalDetail(AtRestCipherRefusalDetail::ReceiptFormRefusal {
-///         expected_slot: AtRestReceiptSlot::PlaintextSubject,
-///     }),
-///     recoverable_input: Some(AtRestRecoverableInput {
-///         subject: Some(AtRestCustodySubject::SingleUseBuffer(expected_outer_seed)),
-///         pairwise_session_key: None,
-///     }),
-/// })
-/// .expect("expected outer ValueRefusal satisfies AtRestCipherError invariants");
+///     failure: AtRestCipherTypedFailure::PreEffectRefusal {
+///         disposition: AtRestPreEffectDisposition::ValueRefusal,
+///         detail: AtRestLiveRefusalDetail::ReceiptFormRefusal {
+///             expected_slot: AtRestReceiptSlot::PlaintextSubject,
+///         },
+///         recoverable_input: Some(AtRestRecoverableInput::CustodySubject(
+///             AtRestCustodySubject::SingleUseBuffer(expected_outer_seed),
+///         )),
+///     },
+/// });
 /// assert_eq!(err, expected_outer_err);
 /// let split = err.split_unconsumed_input();
 ///
 /// // Assert
-/// let expected_stripped_err = AtRestCipherError::try_new(AtRestCipherErrorConstructorParams {
-///     disposition: AtRestCipherDisposition::ValueRefusal,
+/// let expected_stripped_err = AtRestCipherError::new(AtRestCipherErrorNewParams {
 ///     operation: AtRestCipherOperation::Seal,
-///     cause: AtRestCipherCause::RefusalDetail(AtRestCipherRefusalDetail::ReceiptFormRefusal {
-///         expected_slot: AtRestReceiptSlot::PlaintextSubject,
-///     }),
-///     recoverable_input: None,
-/// })
-/// .expect("expected stripped ValueRefusal satisfies AtRestCipherError invariants");
+///     failure: AtRestCipherTypedFailure::PreEffectRefusal {
+///         disposition: AtRestPreEffectDisposition::ValueRefusal,
+///         detail: AtRestLiveRefusalDetail::ReceiptFormRefusal {
+///             expected_slot: AtRestReceiptSlot::PlaintextSubject,
+///         },
+///         recoverable_input: None,
+///     },
+/// });
 /// let expected_recovered_seed = build_single_use_wrapper(
 ///     SingleUseWrapperConstructorParamsOverrides {
 ///         form_descriptor: Some(single_use_form),
@@ -453,8 +476,9 @@ pub type AtRestCipherCallFuture<'a> =
 /// );
 /// assert_eq!(split.error, expected_stripped_err);
 /// let recovered = split.unconsumed_input.expect("recovered pre-effect input");
-/// assert_eq!(recovered.pairwise_session_key, None);
-/// let Some(AtRestCustodySubject::SingleUseBuffer(recovered_seed)) = recovered.subject else {
+/// let parts = recovered.into_parts();
+/// assert_eq!(parts.pairwise_session_key, None);
+/// let Some(AtRestCustodySubject::SingleUseBuffer(recovered_seed)) = parts.subject else {
 ///     panic!("expected unconsumed SingleUseBuffer subject");
 /// };
 /// assert_eq!(recovered_seed, expected_recovered_seed);

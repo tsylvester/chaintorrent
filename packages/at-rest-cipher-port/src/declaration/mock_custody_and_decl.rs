@@ -38,7 +38,8 @@ use protocol_products::intent_and_voucher_forms::{
 use super::interface::{
     AT_REST_AES_256_KEY_BYTES, AtRestCipherDeclarationError, AtRestContextFormDescriptor,
     AtRestCustodySubject, AtRestCustodySubjectCommitError, AtRestPlaintextFormDescriptor,
-    AtRestRecoverableInput, ReconstructCustodySubjectParams, StageCustodyPlaintextParams,
+    AtRestRecoverableInput, AtRestRecoverableInputParts, ReconstructCustodySubjectParams,
+    StageCustodyPlaintextParams,
 };
 use super::mock_products::default_plaintext_form_for_context;
 
@@ -337,24 +338,60 @@ pub fn build_at_rest_custody_subject_commit_error(
 /// Optional field overrides for [`build_at_rest_recoverable_input`].
 #[derive(Default)]
 pub struct AtRestRecoverableInputOverrides {
-    /// Optional replacement `subject` (`None` keeps the default unconsumed subject unless `omit_subject` is `true`).
+    /// Optional explicit move-only [`AtRestRecoverableInput`] instance.
+    pub recoverable_input: Option<AtRestRecoverableInput>,
+    /// Optional replacement `subject`.
+    pub subject: Option<AtRestCustodySubject>,
+    /// Optional replacement `pairwise_session_key`.
+    pub pairwise_session_key: Option<SecretWrapper>,
+}
+
+/// Builds a valid 3-arm move-only [`AtRestRecoverableInput`] defaulting to [`AtRestRecoverableInput::CustodySubject`].
+#[must_use]
+pub fn build_at_rest_recoverable_input(
+    overrides: AtRestRecoverableInputOverrides,
+) -> AtRestRecoverableInput {
+    if let Some(recoverable_input) = overrides.recoverable_input {
+        return recoverable_input;
+    }
+    match (overrides.subject, overrides.pairwise_session_key) {
+        (Some(subject), Some(pairwise_session_key)) => {
+            AtRestRecoverableInput::SubjectWithPairwise {
+                subject,
+                pairwise_session_key,
+            }
+        }
+        (Some(subject), None) => AtRestRecoverableInput::CustodySubject(subject),
+        (None, Some(pairwise_session_key)) => {
+            AtRestRecoverableInput::PairwiseSessionKey(pairwise_session_key)
+        }
+        (None, None) => AtRestRecoverableInput::CustodySubject(build_at_rest_custody_subject(
+            AtRestCustodySubjectOverrides::default(),
+        )),
+    }
+}
+
+/// Optional field overrides for [`build_at_rest_recoverable_input_parts`].
+#[derive(Default)]
+pub struct AtRestRecoverableInputPartsOverrides {
+    /// Optional replacement `subject`.
     pub subject: Option<Option<AtRestCustodySubject>>,
     /// Optional replacement `pairwise_session_key`.
     pub pairwise_session_key: Option<Option<SecretWrapper>>,
 }
 
-/// Builds a valid move-only [`AtRestRecoverableInput`] carrying a non-empty unconsumed custody subject.
+/// Builds a valid move-only [`AtRestRecoverableInputParts`] carrying an unconsumed custody subject by default.
 #[must_use]
-pub fn build_at_rest_recoverable_input(
-    overrides: AtRestRecoverableInputOverrides,
-) -> AtRestRecoverableInput {
+pub fn build_at_rest_recoverable_input_parts(
+    overrides: AtRestRecoverableInputPartsOverrides,
+) -> AtRestRecoverableInputParts {
     let subject = overrides.subject.unwrap_or_else(|| {
         Some(build_at_rest_custody_subject(
             AtRestCustodySubjectOverrides::default(),
         ))
     });
     let pairwise_session_key = overrides.pairwise_session_key.unwrap_or(None);
-    AtRestRecoverableInput {
+    AtRestRecoverableInputParts {
         subject,
         pairwise_session_key,
     }

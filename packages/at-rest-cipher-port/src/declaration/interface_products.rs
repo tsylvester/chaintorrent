@@ -459,7 +459,7 @@ pub type AtRestErasureReceiptDecodeReceiptReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v2, BRANCH-ERASURE-RECEIPT-TRY-NEW-VALID, BRANCH-ERASURE-RECEIPT-DECODE-VALID
+/// // Covers: CR-07@v3, BRANCH-ERASURE-RECEIPT-TRY-NEW-VALID, BRANCH-ERASURE-RECEIPT-DECODE-VALID
 /// // Contract: AtRestErasureReceiptProduct::try_new encodes a key-zeroizing erasure receipt and round-trips through decode_receipt.
 /// // Arrange: InFlightLeaseEvm erasure-receipt form descriptor and non-zero 64-byte identifiers with key_material_zeroized set to true.
 /// // Act: construct AtRestErasureReceiptProduct via try_new and decode via decode_receipt.

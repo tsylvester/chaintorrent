@@ -97,11 +97,80 @@ pub struct ReconstructCustodySubjectParams {
 pub type ReconstructCustodySubjectReturn =
     Result<AtRestCustodySubject, AtRestCipherDeclarationError>;
 
-/// Move-only pre-effect recovery envelope returning unconsumed custody subjects and `Q17g` pairwise session keys on `at-rest-cipher-port/error` refusals.
-pub struct AtRestRecoverableInput {
-    /// Optional unconsumed [`AtRestCustodySubject`] preserved across pre-effect refusals.
+/// Closed 3-arm non-empty move-only pre-effect recovery sum returning unconsumed custody subjects and `Q17g` pairwise session keys on `at-rest-cipher-port/error` refusals (`CR-07@v3`, `IW-05@v3`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-RECOVERABLE-INPUT-PROJECTIONS-AND-PARTS
+/// // Contract: AtRestRecoverableInput projects closed form descriptors and single-use multiplicity without exposing raw secret bytes and destructures into AtRestRecoverableInputParts by move.
+/// // Arrange: a move-only SingleUseDeploymentId subject and a 32-byte DerivedKeyMaterial pairwise session key staged in AtRestRecoverableInput::SubjectWithPairwise.
+/// // Act: inspect subject_form, pairwise_session_key_form, and has_single_use_subject, then consume via into_parts.
+/// // Assert: descriptors match CanonicalBytes64 and DerivedKeyMaterial, has_single_use_subject is true, and into_parts yields both Some(subject) and Some(pairwise_session_key).
+/// use at_rest_cipher_port::declaration::{
+///     AT_REST_AES_256_KEY_BYTES, AtRestCustodySubject, AtRestPlaintextFormDescriptor,
+///     AtRestRecoverableInput,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, build_single_use_deployment_id,
+/// };
+///
+/// // Arrange
+/// let key_form = SecretFormDescriptor::DerivedKeyMaterial {
+///     declared_byte_length: AT_REST_AES_256_KEY_BYTES,
+/// };
+/// let session_key = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: key_form,
+///     secret_bytes: vec![0x9A_u8; AT_REST_AES_256_KEY_BYTES],
+/// })
+/// .expect("32-byte derived session key satisfies bounds");
+/// let recoverable = AtRestRecoverableInput::SubjectWithPairwise {
+///     subject: AtRestCustodySubject::AllocatedDeploymentId(build_single_use_deployment_id(
+///         Default::default(),
+///     )),
+///     pairwise_session_key: session_key,
+/// };
+///
+/// // Act
+/// let subject_form = recoverable.subject_form();
+/// let session_key_form = recoverable.pairwise_session_key_form();
+/// let is_single_use = recoverable.has_single_use_subject();
+/// let parts = recoverable.into_parts();
+///
+/// // Assert
+/// assert_eq!(
+///     subject_form,
+///     Some(AtRestPlaintextFormDescriptor::AllocatedDeploymentId {
+///         deployment_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///     })
+/// );
+/// assert_eq!(session_key_form, Some(key_form));
+/// assert!(is_single_use);
+/// assert!(parts.subject.is_some());
+/// assert!(parts.pairwise_session_key.is_some());
+/// ```
+pub enum AtRestRecoverableInput {
+    /// Unconsumed [`AtRestCustodySubject`] preserved without an external pairwise session key.
+    CustodySubject(AtRestCustodySubject),
+    /// Unconsumed `32`-byte `Q17g` pairwise session-key [`SecretWrapper`] preserved without an unconsumed custody subject.
+    PairwiseSessionKey(SecretWrapper),
+    /// Unconsumed [`AtRestCustodySubject`] paired with an unconsumed `32`-byte `Q17g` pairwise session-key [`SecretWrapper`].
+    SubjectWithPairwise {
+        /// Unconsumed [`AtRestCustodySubject`] preserved across pre-effect refusals.
+        subject: AtRestCustodySubject,
+        /// Unconsumed `32`-byte `Q17g` pairwise session-key [`SecretWrapper`].
+        pairwise_session_key: SecretWrapper,
+    },
+}
+
+/// Move-only destructuring record returned by [`AtRestRecoverableInput::into_parts`] with at least one `Some` field.
+pub struct AtRestRecoverableInputParts {
+    /// Optional unconsumed [`AtRestCustodySubject`] extracted by move.
     pub subject: Option<AtRestCustodySubject>,
-    /// Optional unconsumed `32`-byte `Q17g` pairwise session-key [`SecretWrapper`].
+    /// Optional unconsumed `32`-byte `Q17g` pairwise session-key [`SecretWrapper`] extracted by move.
     pub pairwise_session_key: Option<SecretWrapper>,
 }
 
@@ -188,6 +257,13 @@ pub enum AtRestComputedOutputForms {
     },
 }
 
+/// Parameters for infallible [`AtRestCipherDeclaration::canonical_for_member`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AtRestCanonicalDeclarationParams {
+    /// Declared member identifier whose canonical declaration is requested.
+    pub identifier: AtRestCipherIdentifier,
+}
+
 /// Constructor parameters for [`AtRestCipherDeclaration::try_new`], holding unordered capability sets in `BTreeSet`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AtRestCipherDeclarationConstructorParams {
@@ -219,37 +295,38 @@ pub struct AtRestCipherDeclarationConstructorParams {
     pub can_refuse_after_irreversible_effect: bool,
 }
 
-/// Two-arm validation and construction return type for [`AtRestCipherDeclaration::try_new`] and [`AtRestCipherDeclaration::try_canonical_for_member`].
+/// Two-arm validation and construction return type for [`AtRestCipherDeclaration::try_new`].
 pub type AtRestCipherDeclarationTryNewReturn =
     Result<AtRestCipherDeclaration, AtRestCipherDeclarationError>;
 
-/// Validated member declaration for `at-rest-cipher-port` consumed by pre-run DAG acceptance and the fold (`CR-07`, `IW-05`).
+/// Validated member declaration for `at-rest-cipher-port` consumed by pre-run DAG acceptance and the fold (`CR-07@v3`, `IW-05@v3`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v2, IW-05@v2, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID
-/// // Contract: AtRestCipherDeclaration::try_canonical_for_member constructs the cohesive Aes256Gcm declaration excluding always-memory-only targets.
-/// // Arrange: AtRestCipherIdentifier::Aes256Gcm.
+/// // Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID@v2
+/// // Contract: AtRestCipherDeclaration::canonical_for_member infallibly constructs the cohesive Aes256Gcm declaration excluding always-memory-only targets.
+/// // Arrange: AtRestCanonicalDeclarationParams carrying AtRestCipherIdentifier::Aes256Gcm.
 /// // Act: construct the canonical member declaration and query plaintext target admission.
 /// // Assert: SecretBuffer is admitted while always-memory-only DecryptedCredential is refused.
 /// use at_rest_cipher_port::declaration::{
-///     AtRestCipherDeclaration, AtRestCipherDeclarationError, AtRestCipherIdentifier,
+///     AtRestCanonicalDeclarationParams, AtRestCipherDeclaration, AtRestCipherIdentifier,
 ///     AtRestPlaintextTargetKind,
 /// };
 ///
 /// // Arrange
-/// let member = AtRestCipherIdentifier::Aes256Gcm;
+/// let params = AtRestCanonicalDeclarationParams {
+///     identifier: AtRestCipherIdentifier::Aes256Gcm,
+/// };
 ///
 /// // Act
-/// let declaration = AtRestCipherDeclaration::try_canonical_for_member(member)?;
+/// let declaration = AtRestCipherDeclaration::canonical_for_member(params);
 ///
 /// // Assert
 /// assert!(declaration.admits_plaintext_target_kind(AtRestPlaintextTargetKind::SecretBuffer));
 /// assert!(
 ///     !declaration.admits_plaintext_target_kind(AtRestPlaintextTargetKind::DecryptedCredential)
 /// );
-/// Ok::<(), AtRestCipherDeclarationError>(())
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AtRestCipherDeclaration {

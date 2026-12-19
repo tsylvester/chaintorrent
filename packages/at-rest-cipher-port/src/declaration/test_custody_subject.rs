@@ -25,14 +25,16 @@ use protocol_products::intent_and_voucher_forms::{
 };
 
 use super::{
-    AtRestCipherDeclarationError, AtRestContextFormDescriptor, AtRestCustodySubject,
-    AtRestCustodySubjectCommitErrorOverrides, AtRestCustodySubjectOverrides,
-    AtRestPlaintextFormDescriptor, AtRestPlaintextTargetKind, BYTES64_IDENTIFIER_BYTES,
-    DeviceCustodyRole, ReconstructCustodySubjectParams, StageCustodyPlaintextParams,
-    build_at_rest_custody_subject, build_at_rest_custody_subject_commit_error,
+    AT_REST_AES_256_KEY_BYTES, AtRestCipherDeclarationError, AtRestContextFormDescriptor,
+    AtRestCustodySubject, AtRestCustodySubjectCommitErrorOverrides, AtRestCustodySubjectOverrides,
+    AtRestPlaintextFormDescriptor, AtRestPlaintextTargetKind, AtRestRecoverableInputOverrides,
+    AtRestRecoverableInputPartsOverrides, BYTES64_IDENTIFIER_BYTES, DeviceCustodyRole,
+    ReconstructCustodySubjectParams, StageCustodyPlaintextParams, build_at_rest_custody_subject,
+    build_at_rest_custody_subject_commit_error, build_at_rest_recoverable_input,
+    build_at_rest_recoverable_input_parts,
 };
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-CUSTODY-SUBJECT-FORM-DESCRIPTOR
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-CUSTODY-SUBJECT-FORM-DESCRIPTOR
 /// Contract: AtRestCustodySubject::form_descriptor projects every one of its fifteen variants onto AtRestPlaintextFormDescriptor without touching or consuming wrapped bytes.
 /// Arrange: all fifteen AtRestCustodySubject variants constructed via build_at_rest_custody_subject.
 /// Act: evaluate form_descriptor(&self) across every variant.
@@ -118,7 +120,7 @@ fn custody_subject_projects_all_fifteen_variant_form_descriptors() {
     }
 } // custody_subject_projects_all_fifteen_variant_form_descriptors
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-STAGE-CUSTODY-PLAINTEXT-REFUSED
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-STAGE-CUSTODY-PLAINTEXT-REFUSED
 /// Contract: stage_custody_plaintext refuses mismatched expected_plaintext_form, MemoryOnly subjects, and Reader/PairwiseReaderSync policy violations without consuming move-only inputs.
 /// Arrange: IssuanceSecret subject tested against wrong expected form and against HolderKeyringReaderEvm, plus a MemoryOnly ReissueWitness subject.
 /// Act: invoke stage_custody_plaintext by shared reference, then verify the unconsumed IssuanceSecret subject still stages under HolderKeyringRootEvm.
@@ -191,7 +193,7 @@ fn stage_custody_plaintext_refuses_mismatch_memory_only_and_role_violations_non_
     assert!(later_valid.is_ok());
 } // stage_custody_plaintext_refuses_mismatch_memory_only_and_role_violations_non_consumingly
 
-/// Covers: CR-07@v2, IW-05@v2, BRANCH-STAGE-CUSTODY-PLAINTEXT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-REFUSED
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-STAGE-CUSTODY-PLAINTEXT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-SUCCESS, BRANCH-RECONSTRUCT-CUSTODY-SUBJECT-REFUSED
 /// Contract: stage_custody_plaintext stages every admitted custody-capable target into a zeroize-on-drop SecretWrapper within declared bounds, reconstruct_from_decrypted rebuilds the exact AtRestCustodySubject via upstream try_new, and truncated or forbidden frames fail closed.
 /// Arrange: all seven custody-capable target kinds (SecretBuffer, SingleUseBuffer, EnvelopeSecretKey, IssuanceSecret, AllocatedDeploymentId, SignedIntent, ClaimVoucher) plus a truncated decrypted wrapper and a MemoryOnly target.
 /// Act: stage each subject, reconstruct via reconstruct_from_decrypted, and evaluate truncated and MemoryOnly reconstruction refusals.
@@ -324,7 +326,7 @@ fn custody_subjects_stage_and_reconstruct_across_all_seven_custody_capable_targe
     }
 } // custody_subjects_stage_and_reconstruct_across_all_seven_custody_capable_targets
 
-/// Covers: CR-07@v2, BRANCH-CUSTODY-SUBJECT-COMMIT-MULTI-USE, BRANCH-CUSTODY-SUBJECT-COMMIT-SINGLE-USE-ADMITTED, BRANCH-CUSTODY-SUBJECT-COMMIT-REFUSED-RECOVERABLE
+/// Covers: CR-07@v3, BRANCH-CUSTODY-SUBJECT-COMMIT-MULTI-USE, BRANCH-CUSTODY-SUBJECT-COMMIT-SINGLE-USE-ADMITTED, BRANCH-CUSTODY-SUBJECT-COMMIT-REFUSED-RECOVERABLE
 /// Contract: commit_after_seal returns Ok(None) on multi-use subjects, returns Ok(Some(SingleUseCommitReceipt)) on admitted single-use commits, and preserves the unconsumed AtRestCustodySubject inside AtRestCustodySubjectCommitError on refusal.
 /// Arrange: multi-use SecretBuffer, unscoped single-use SingleUseBuffer (which refuses HolderAssistedGrantEmission and admits DurableStoreCustody), and MemoryOnly ReissueWitness.
 /// Act: commit multi-use SecretBuffer, refuse HolderAssistedGrantEmission on unscoped SingleUseBuffer, inspect reason/source and extract unconsumed subject via into_unconsumed, then commit under DurableStoreCustody, and refuse MemoryOnly witness commit.
@@ -441,3 +443,127 @@ fn custody_subject_commit_after_seal_handles_multi_use_single_use_and_recoverabl
     assert_eq!(witness_refused, expected_witness_err);
     assert_eq!(witness_refused.into_unconsumed(), witness_expected);
 } // custody_subject_commit_after_seal_handles_multi_use_single_use_and_recoverable_refusal
+
+/// Covers: CR-07@v3, IW-05@v3, BRANCH-RECOVERABLE-INPUT-PROJECTIONS-AND-PARTS
+/// Contract: AtRestRecoverableInput borrows Option<&AtRestCustodySubject> and Option<&SecretWrapper>, projects closed form descriptors and single-use multiplicity without reading secret bytes, and destructures by move into AtRestRecoverableInputParts across all three closed arms.
+/// Arrange: CustodySubject (multi-use SecretBuffer), PairwiseSessionKey (32-byte DerivedKeyMaterial), and SubjectWithPairwise (single-use AllocatedDeploymentId + 32-byte DerivedKeyMaterial) instances paired with expected AtRestRecoverableInputParts.
+/// Act: evaluate subject, pairwise_session_key, subject_form, pairwise_session_key_form, has_single_use_subject, and into_parts across all three closed arms.
+/// Assert: each arm projects exact borrows, form descriptors, and single-use booleans (false on multi-use and key-only, true on single-use SubjectWithPairwise), and into_parts matches whole constant-time AtRestRecoverableInputParts equality.
+#[test]
+fn recoverable_input_projects_borrows_forms_multiplicity_and_destructures_into_parts() {
+    // Arrange
+    let multi_form = AtRestPlaintextFormDescriptor::SecretBuffer {
+        secret_form: SecretFormDescriptor::WrappingKey {
+            declared_byte_length: AT_REST_AES_256_KEY_BYTES,
+        },
+    };
+    let single_use_form = AtRestPlaintextFormDescriptor::AllocatedDeploymentId {
+        deployment_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+    };
+    let session_key_form = SecretFormDescriptor::DerivedKeyMaterial {
+        declared_byte_length: AT_REST_AES_256_KEY_BYTES,
+    };
+    let key_bytes = vec![0x6B_u8; AT_REST_AES_256_KEY_BYTES];
+    let subject_only = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides::default());
+    let key_only = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
+        recoverable_input: None,
+        subject: None,
+        pairwise_session_key: Some(build_secret_wrapper(
+            SecretWrapperConstructorParamsOverrides {
+                form_descriptor: Some(session_key_form),
+                secret_bytes: Some(key_bytes.clone()),
+            },
+        )),
+    });
+    let both = build_at_rest_recoverable_input(AtRestRecoverableInputOverrides {
+        recoverable_input: None,
+        subject: Some(build_at_rest_custody_subject(
+            AtRestCustodySubjectOverrides {
+                subject: None,
+                plaintext_form: Some(single_use_form),
+            },
+        )),
+        pairwise_session_key: Some(build_secret_wrapper(
+            SecretWrapperConstructorParamsOverrides {
+                form_descriptor: Some(session_key_form),
+                secret_bytes: Some(key_bytes.clone()),
+            },
+        )),
+    });
+    let expected_subject_parts =
+        build_at_rest_recoverable_input_parts(AtRestRecoverableInputPartsOverrides::default());
+    let expected_key_parts =
+        build_at_rest_recoverable_input_parts(AtRestRecoverableInputPartsOverrides {
+            subject: Some(None),
+            pairwise_session_key: Some(Some(build_secret_wrapper(
+                SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(session_key_form),
+                    secret_bytes: Some(key_bytes.clone()),
+                },
+            ))),
+        });
+    let expected_both_parts =
+        build_at_rest_recoverable_input_parts(AtRestRecoverableInputPartsOverrides {
+            subject: Some(Some(build_at_rest_custody_subject(
+                AtRestCustodySubjectOverrides {
+                    subject: None,
+                    plaintext_form: Some(single_use_form),
+                },
+            ))),
+            pairwise_session_key: Some(Some(build_secret_wrapper(
+                SecretWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(session_key_form),
+                    secret_bytes: Some(key_bytes),
+                },
+            ))),
+        });
+
+    // Act
+    let subject_only_meta = (
+        subject_only.subject().is_some(),
+        subject_only.pairwise_session_key().is_some(),
+        subject_only.subject_form(),
+        subject_only.pairwise_session_key_form(),
+        subject_only.has_single_use_subject(),
+    );
+    let key_only_meta = (
+        key_only.subject().is_some(),
+        key_only.pairwise_session_key().is_some(),
+        key_only.subject_form(),
+        key_only.pairwise_session_key_form(),
+        key_only.has_single_use_subject(),
+    );
+    let both_meta = (
+        both.subject().is_some(),
+        both.pairwise_session_key().is_some(),
+        both.subject_form(),
+        both.pairwise_session_key_form(),
+        both.has_single_use_subject(),
+    );
+    let subject_parts = subject_only.into_parts();
+    let key_parts = key_only.into_parts();
+    let both_parts = both.into_parts();
+
+    // Assert
+    assert_eq!(
+        subject_only_meta,
+        (true, false, Some(multi_form), None, false)
+    );
+    assert_eq!(
+        key_only_meta,
+        (false, true, None, Some(session_key_form), false)
+    );
+    assert_eq!(
+        both_meta,
+        (
+            true,
+            true,
+            Some(single_use_form),
+            Some(session_key_form),
+            true
+        )
+    );
+    assert_eq!(subject_parts, expected_subject_parts);
+    assert_eq!(key_parts, expected_key_parts);
+    assert_eq!(both_parts, expected_both_parts);
+} // recoverable_input_projects_borrows_forms_multiplicity_and_destructures_into_parts

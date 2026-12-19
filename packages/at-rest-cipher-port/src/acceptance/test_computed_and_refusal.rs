@@ -26,7 +26,7 @@ use super::{
     build_at_rest_cipher_acceptance_payload,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-CIPHERTEXT-DESCRIPTOR-INVALID
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CIPHERTEXT-DESCRIPTOR-INVALID
 /// Contract: Open and Erase stages reject internally inconsistent or policy-violating AtRestCiphertextFormDescriptor inputs via Declaration.
 /// Arrange: Open and Erase payloads carrying outer-purpose disagreements, MemoryOnly WrapCoins, or Reader-forbidden IssuanceSecret inside ciphertext_form.
 /// Act: invoke accept_at_rest_cipher_forms on each invalid ciphertext descriptor.
@@ -139,7 +139,7 @@ fn accept_at_rest_cipher_forms_refuses_invalid_ciphertext_descriptor() {
     }
 } // accept_at_rest_cipher_forms_refuses_invalid_ciphertext_descriptor
 
-/// Covers: CR-07, IW-05, BRANCH-CIPHERTEXT-CONTEXT-MISMATCH
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CIPHERTEXT-CONTEXT-MISMATCH
 /// Contract: Open and Erase stages refuse valid ciphertext descriptors whose bound context_form disagrees with slots.context_form.
 /// Arrange: Open stage pairing HolderKeyringRootEvm ciphertext with HolderKeyringRootPq slot, and Erase stage pairing InFlightLeaseEvm ciphertext with InFlightLeasePq slot.
 /// Act: invoke accept_at_rest_cipher_forms on each cross-context Open and Erase payload.
@@ -219,7 +219,7 @@ fn accept_at_rest_cipher_forms_refuses_ciphertext_context_mismatch() {
     }
 } // accept_at_rest_cipher_forms_refuses_ciphertext_context_mismatch
 
-/// Covers: CR-07, BRANCH-UNACCEPTED-PLAINTEXT-TARGET
+/// Covers: CR-07@v2, BRANCH-UNACCEPTED-PLAINTEXT-TARGET
 /// Contract: Seal, Open, and Erase stages consistently refuse plaintext target kinds outside declaration.accepted_plaintext_target_kinds.
 /// Arrange: narrow Aes256Gcm declaration admitting only SecretBuffer paired with valid InFlightLeaseEvm Seal, Open, and Erase slots carrying AllocatedDeploymentId.
 /// Act: invoke accept_at_rest_cipher_forms across Seal, Open, and Erase.
@@ -311,7 +311,7 @@ fn accept_at_rest_cipher_forms_refuses_unaccepted_plaintext_target_across_operat
     }
 } // accept_at_rest_cipher_forms_refuses_unaccepted_plaintext_target_across_operations
 
-/// Covers: CR-07, BRANCH-PLAINTEXT-EXCEEDS-DECLARED-CEILING
+/// Covers: CR-07@v2, BRANCH-PLAINTEXT-EXCEEDS-DECLARED-CEILING
 /// Contract: Seal, Open, and Erase stages refuse plaintext forms whose worst-case declared byte length exceeds declaration.max_plaintext_bytes().
 /// Arrange: narrow HolderKeyringRootEvm declaration with max_plaintext_bytes == 64 paired with Seal, Open, and Erase slots over a 128-byte WrappingKey SecretBuffer.
 /// Act: invoke accept_at_rest_cipher_forms across Seal, Open, and Erase.
@@ -410,7 +410,7 @@ fn accept_at_rest_cipher_forms_refuses_plaintext_exceeding_declared_ceiling_acro
     }
 } // accept_at_rest_cipher_forms_refuses_plaintext_exceeding_declared_ceiling_across_operations
 
-/// Covers: CR-07, IW-05, BRANCH-ERASURE-REASON-INCOMPATIBLE
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-ERASURE-REASON-INCOMPATIBLE
 /// Contract: Erase stages refuse lifecycle erasure reasons that are not admitted for plan_params.purpose.
 /// Arrange: five Erase configurations pairing HolderKeyring, InFlightLease, SettledOutcomeSlot, and PairwiseReaderSync with disallowed AtRestErasureReason variants.
 /// Act: invoke accept_at_rest_cipher_forms on each incompatible erasure transition.
@@ -533,7 +533,7 @@ fn accept_at_rest_cipher_forms_refuses_incompatible_erasure_reason() {
     }
 } // accept_at_rest_cipher_forms_refuses_incompatible_erasure_reason
 
-/// Covers: CR-07, IW-05, BRANCH-UNACCEPTED-CONTEXT-FORM
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-UNACCEPTED-CONTEXT-FORM
 /// Contract: a context_form matching operation, purpose, and device_role outside declaration.accepted_context_forms returns UnacceptedContextForm.
 /// Arrange: narrow Aes256Gcm declaration admitting only HolderKeyringRootEvm paired with valid Root HolderKeyring Seal slots over HolderKeyringRootPq.
 /// Act: invoke accept_at_rest_cipher_forms.

@@ -1,5 +1,7 @@
 //! Reusable `test-support` builders for [`super`] sample member errors, descriptor projections, constructor parameters, constructor refusals, split records, and [`super::AtRestCipherError`] instances.
 
+#![allow(clippy::expect_used)]
+
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 
 use crate::declaration::{
@@ -10,8 +12,9 @@ use crate::declaration::{
 
 use super::interface::{
     AtRestCipherCause, AtRestCipherDisposition, AtRestCipherError,
-    AtRestCipherErrorConstructorError, AtRestCipherErrorConstructorParams, AtRestCipherErrorSplit,
-    AtRestCipherErrorValidationReason, AtRestCipherRefusalDetail, AtRestReceiptSlot,
+    AtRestCipherErrorConstructorError, AtRestCipherErrorConstructorParams,
+    AtRestCipherErrorNewParams, AtRestCipherErrorSplit, AtRestCipherErrorValidationReason,
+    AtRestCipherTypedFailure, AtRestPreEffectDisposition, AtRestReceiptSlot,
     AtRestRecoverableInputDescriptors, OpaqueAtRestMemberSource, SampleAtRestMemberError,
 };
 
@@ -53,26 +56,71 @@ pub fn build_opaque_at_rest_member_source(
 /// Optional field overrides for [`build_at_rest_recoverable_input_descriptors`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct AtRestRecoverableInputDescriptorsOverrides {
+    /// Optional explicit closed 3-arm [`AtRestRecoverableInputDescriptors`] value.
+    pub descriptors: Option<AtRestRecoverableInputDescriptors>,
     /// Optional replacement `subject_form`.
-    pub subject_form: Option<Option<AtRestPlaintextFormDescriptor>>,
+    pub subject_form: Option<AtRestPlaintextFormDescriptor>,
     /// Optional replacement `pairwise_session_key_form`.
-    pub pairwise_session_key_form: Option<Option<SecretFormDescriptor>>,
+    pub pairwise_session_key_form: Option<SecretFormDescriptor>,
 }
 
-/// Builds a valid [`AtRestRecoverableInputDescriptors`] matching [`build_at_rest_recoverable_input`] defaults.
+/// Builds a valid 3-arm [`AtRestRecoverableInputDescriptors`] matching [`build_at_rest_recoverable_input`] defaults.
 #[must_use]
 pub fn build_at_rest_recoverable_input_descriptors(
     overrides: AtRestRecoverableInputDescriptorsOverrides,
 ) -> AtRestRecoverableInputDescriptors {
+    if let Some(descriptors) = overrides.descriptors {
+        return descriptors;
+    }
     let default_subject_form = AtRestPlaintextFormDescriptor::SecretBuffer {
         secret_form: SecretFormDescriptor::WrappingKey {
             declared_byte_length: AT_REST_AES_256_KEY_BYTES,
         },
     };
-    AtRestRecoverableInputDescriptors {
-        subject_form: overrides.subject_form.unwrap_or(Some(default_subject_form)),
-        pairwise_session_key_form: overrides.pairwise_session_key_form.unwrap_or(None),
+    match (overrides.subject_form, overrides.pairwise_session_key_form) {
+        (Some(subject_form), Some(pairwise_session_key_form)) => {
+            AtRestRecoverableInputDescriptors::SubjectWithPairwise {
+                subject_form,
+                pairwise_session_key_form,
+            }
+        }
+        (Some(subject_form), None) => {
+            AtRestRecoverableInputDescriptors::CustodySubject(subject_form)
+        }
+        (None, Some(pairwise_session_key_form)) => {
+            AtRestRecoverableInputDescriptors::PairwiseSessionKey(pairwise_session_key_form)
+        }
+        (None, None) => AtRestRecoverableInputDescriptors::CustodySubject(default_subject_form),
     }
+}
+
+/// Optional field overrides for [`build_at_rest_cipher_error_new_params`].
+#[derive(Default)]
+pub struct AtRestCipherErrorNewParamsOverrides {
+    /// Optional replacement `operation`.
+    pub operation: Option<AtRestCipherOperation>,
+    /// Optional replacement closed 5-arm `failure`.
+    pub failure: Option<AtRestCipherTypedFailure>,
+}
+
+/// Builds valid [`AtRestCipherErrorNewParams`] defaulting to `ValueRefusal` `Seal` carrying a boxed [`SampleAtRestMemberError`].
+#[must_use]
+pub fn build_at_rest_cipher_error_new_params(
+    overrides: AtRestCipherErrorNewParamsOverrides,
+) -> AtRestCipherErrorNewParams {
+    let operation = overrides.operation.unwrap_or(AtRestCipherOperation::Seal);
+    let failure = overrides
+        .failure
+        .unwrap_or_else(|| AtRestCipherTypedFailure::PreEffectMember {
+            disposition: AtRestPreEffectDisposition::ValueRefusal,
+            member_identifier: AtRestCipherIdentifier::Aes256Gcm,
+            source: build_opaque_at_rest_member_source(SampleAtRestMemberErrorOverrides {
+                operation: Some(operation),
+                ..Default::default()
+            }),
+            recoverable_input: None,
+        });
+    AtRestCipherErrorNewParams { operation, failure }
 }
 
 /// Optional field overrides for [`build_at_rest_cipher_error_constructor_params`] and [`build_at_rest_cipher_error`].
@@ -121,15 +169,9 @@ pub fn build_at_rest_cipher_error(
     overrides: AtRestCipherErrorConstructorParamsOverrides,
 ) -> AtRestCipherError {
     let params = build_at_rest_cipher_error_constructor_params(overrides);
-    match AtRestCipherError::try_new(params) {
-        Ok(error) => error,
-        Err(_) => AtRestCipherError {
-            disposition: AtRestCipherDisposition::ValueRefusal,
-            operation: AtRestCipherOperation::Seal,
-            cause: AtRestCipherCause::RefusalDetail(AtRestCipherRefusalDetail::LiveLeaseConflict),
-            recoverable_input: None,
-        },
-    }
+    AtRestCipherError::try_new(params).expect(
+        "build_at_rest_cipher_error overrides must satisfy AtRestCipherError::try_new invariants",
+    )
 }
 
 /// Optional field overrides for [`build_at_rest_cipher_error_constructor_error`].
@@ -137,11 +179,11 @@ pub fn build_at_rest_cipher_error(
 pub struct AtRestCipherErrorConstructorErrorOverrides {
     /// Optional replacement `reason`.
     pub reason: Option<AtRestCipherErrorValidationReason>,
-    /// Optional replacement `unconsumed_input`.
-    pub unconsumed_input: Option<Option<AtRestRecoverableInput>>,
+    /// Optional replacement non-nullable `unconsumed_input`.
+    pub unconsumed_input: Option<AtRestRecoverableInput>,
 }
 
-/// Builds a valid move-only [`AtRestCipherErrorConstructorError`] preserving an unconsumed [`AtRestRecoverableInput`] by default.
+/// Builds a valid move-only [`AtRestCipherErrorConstructorError`] preserving a non-nullable unconsumed [`AtRestRecoverableInput`].
 #[must_use]
 pub fn build_at_rest_cipher_error_constructor_error(
     overrides: AtRestCipherErrorConstructorErrorOverrides,
@@ -151,18 +193,12 @@ pub fn build_at_rest_cipher_error_constructor_error(
             disposition: AtRestCipherDisposition::SettledPostEffectFailure,
         },
     );
-    let unconsumed_input = overrides.unconsumed_input.unwrap_or_else(|| match &reason {
-        AtRestCipherErrorValidationReason::EmptyRecoverableInput => None,
-        AtRestCipherErrorValidationReason::UnknownIdentifierName { .. }
-        | AtRestCipherErrorValidationReason::RecoverableInputForbiddenForDisposition { .. }
-        | AtRestCipherErrorValidationReason::ReplayedFailureCannotCarryRecoverableInput
-        | AtRestCipherErrorValidationReason::ReplayedFailureCarriesOutputProducts => Some(
-            build_at_rest_recoverable_input(AtRestRecoverableInputOverrides::default()),
-        ),
+    let unconsumed_input = overrides.unconsumed_input.unwrap_or_else(|| {
+        build_at_rest_recoverable_input(AtRestRecoverableInputOverrides::default())
     });
     AtRestCipherErrorConstructorError {
         reason,
-        unconsumed_input: unconsumed_input.map(Box::new),
+        unconsumed_input: Box::new(unconsumed_input),
     }
 }
 

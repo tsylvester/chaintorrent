@@ -24,7 +24,7 @@ use super::{
     build_at_rest_cipher_acceptance_payload,
 };
 
-/// Covers: CR-07, IW-05, BRANCH-INVALID-PLAN-PARAMS
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-INVALID-PLAN-PARAMS
 /// Contract: inconsistent stage plan parameters fail closed with AtRestCipherCompositionRefusal::Declaration ahead of slot inspection.
 /// Arrange: five inconsistent AtRestCipherPlanParams combinations across key-binding mode and device role paired with valid Seal slots.
 /// Act: invoke accept_at_rest_cipher_forms on each misconfigured plan-parameter case.
@@ -128,7 +128,7 @@ fn accept_at_rest_cipher_forms_refuses_inconsistent_plan_params() {
     }
 } // accept_at_rest_cipher_forms_refuses_inconsistent_plan_params
 
-/// Covers: CR-07, BRANCH-OPERATION-SLOT-MISMATCH
+/// Covers: CR-07@v2, BRANCH-OPERATION-SLOT-MISMATCH
 /// Contract: valid plan parameters whose operation disagrees with payload.input_slot_forms.operation() return OperationSlotMismatch.
 /// Arrange: valid Seal, Open, and Erase plan parameters paired with disagreeing Open, Erase, and Seal input-slot envelopes.
 /// Act: invoke accept_at_rest_cipher_forms for each operation-slot disagreement.
@@ -189,7 +189,7 @@ fn accept_at_rest_cipher_forms_refuses_operation_slot_mismatch() {
     }
 } // accept_at_rest_cipher_forms_refuses_operation_slot_mismatch
 
-/// Covers: CR-07, IW-05, BRANCH-CONTEXT-PURPOSE-MISMATCH
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-CONTEXT-PURPOSE-MISMATCH
 /// Contract: when plan_params and operation align, a context_form whose purpose disagrees with plan_params.purpose returns ContextPurposeMismatch.
 /// Arrange: valid Seal plan for HolderKeyring paired with Seal input slots carrying InFlightLeaseEvm.
 /// Act: invoke accept_at_rest_cipher_forms.
@@ -221,7 +221,7 @@ fn accept_at_rest_cipher_forms_refuses_context_purpose_mismatch() {
     );
 } // accept_at_rest_cipher_forms_refuses_context_purpose_mismatch
 
-/// Covers: IW-05, BRANCH-CONTEXT-DEVICE-ROLE-MISMATCH
+/// Covers: IW-05@v2, BRANCH-CONTEXT-DEVICE-ROLE-MISMATCH
 /// Contract: when operation and purpose align, a context_form whose device_role disagrees with plan_params.device_role returns ContextDeviceRoleMismatch.
 /// Arrange: HolderKeyring Seal stages pairing Reader plan_params with HolderKeyringRootEvm and Root plan_params with HolderKeyringReaderPq.
 /// Act: invoke accept_at_rest_cipher_forms on each role disagreement.
@@ -280,7 +280,7 @@ fn accept_at_rest_cipher_forms_refuses_context_device_role_mismatch() {
     }
 } // accept_at_rest_cipher_forms_refuses_context_device_role_mismatch
 
-/// Covers: CR-07, IW-05, BRANCH-INVALID-SESSION-KEY-FORM
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-INVALID-SESSION-KEY-FORM
 /// Contract: Seal and Open stages reject unexpected, missing, wrong-width, or disallowed-material pairwise session-key descriptors via Declaration.
 /// Arrange: four Seal and Open payloads violating HolderManagedSlot or PairwiseSessionDerived session-key form invariants.
 /// Act: invoke accept_at_rest_cipher_forms on each session-key form violation.
@@ -408,7 +408,7 @@ fn accept_at_rest_cipher_forms_refuses_invalid_session_key_form() {
     }
 } // accept_at_rest_cipher_forms_refuses_invalid_session_key_form
 
-/// Covers: CR-07, IW-05, BRANCH-SEAL-PLAINTEXT-POLICY-OR-BOUNDS-REFUSAL
+/// Covers: CR-07@v2, IW-05@v2, BRANCH-SEAL-PLAINTEXT-POLICY-OR-BOUNDS-REFUSAL
 /// Contract: Seal stages enforce PlaintextAdmittedForContext across byte bounds, MemoryOnly exclusion, Reader role isolation, multiplicity, and pairwise bounds.
 /// Arrange: nine Seal slot configurations violating zero/oversized length, MemoryOnly custody, Reader role confinement, purpose multiplicity, or Q17g pairwise rules.
 /// Act: invoke accept_at_rest_cipher_forms on each policy-violating Seal configuration.

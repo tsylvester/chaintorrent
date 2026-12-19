@@ -41,7 +41,7 @@ use crate::declaration::{
 
 use super::{AtRestSealInput, AtRestSealInputOverrides, build_at_rest_seal_input};
 
-/// Covers: CR-07, IW-05
+/// Covers: CR-07@v2, IW-05@v2
 /// Contract: AtRestSealInput carries custody-capable upstream products across Root, InFlightLease, and PairwiseReaderSync contexts while confining IssuanceSecret away from Reader keyrings, restricting PairwiseReaderSync to RecipientEnvelopeSecret (refusing ephemeral dk_pair), and refusing every memory-only upstream product fail-closed without consuming the input.
 /// Arrange: AtRestSealInput instances built with PrincipalId, PqKeyCommitment, and MlDsa87 HandshakeKeyCommitment contexts across IssuanceSecretProduct, SingleUseDeploymentId, EnvelopeSecretKeyProduct (recipient vs pairwise ephemeral), SignedIntentProduct, ClaimVoucherProduct, CredentialProduct, SingleUseCredentialProduct, ReissueWitnessProduct, EncapsulatedKeyProduct, SingleUseEncapsulatedKeyProduct, PieceGroupKeyProduct, SingleUsePieceGroupKeyProduct, and WrapCoinsProduct.
 /// Act: run non-consuming stage_custody_plaintext over each AtRestSealInput's subject and context form.

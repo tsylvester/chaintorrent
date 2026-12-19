@@ -5,11 +5,11 @@ use std::collections::BTreeSet;
 use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
 
 use super::interface::{
-    AT_REST_AES_256_KEY_BYTES, AtRestCipherDeclaration, AtRestCipherDeclarationConstructorParams,
-    AtRestCipherFinalityMode, AtRestCipherIdentifier, AtRestCipherOperation,
-    AtRestCipherPlanParams, AtRestCipherSuiteIdentifier, AtRestCiphertextFormDescriptor,
-    AtRestContextFormDescriptor, AtRestCrashRepetitionPolicy, AtRestCustodyPurpose,
-    AtRestDeclarationConformanceCheck, AtRestDeclarationConformanceDeps,
+    AT_REST_AES_256_KEY_BYTES, AtRestCanonicalDeclarationParams, AtRestCipherDeclaration,
+    AtRestCipherDeclarationConstructorParams, AtRestCipherFinalityMode, AtRestCipherIdentifier,
+    AtRestCipherOperation, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
+    AtRestCiphertextFormDescriptor, AtRestContextFormDescriptor, AtRestCrashRepetitionPolicy,
+    AtRestCustodyPurpose, AtRestDeclarationConformanceCheck, AtRestDeclarationConformanceDeps,
     AtRestDeclarationConformanceParams, AtRestDeclarationConformancePayload,
     AtRestDeclarationConformanceReturn, AtRestDeclarationConformanceSuccessReturn,
     AtRestDeclarationProductSample, AtRestDeclarationRegressionCase, AtRestEraseInputSlots,
@@ -168,6 +168,25 @@ pub fn build_at_rest_erase_input_slots(
     }
 }
 
+/// Optional field overrides for [`build_at_rest_canonical_declaration_params`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AtRestCanonicalDeclarationParamsOverrides {
+    /// Optional replacement `identifier`.
+    pub identifier: Option<AtRestCipherIdentifier>,
+}
+
+/// Builds valid [`AtRestCanonicalDeclarationParams`] defaulting to [`AtRestCipherIdentifier::Aes256Gcm`].
+#[must_use]
+pub fn build_at_rest_canonical_declaration_params(
+    overrides: AtRestCanonicalDeclarationParamsOverrides,
+) -> AtRestCanonicalDeclarationParams {
+    AtRestCanonicalDeclarationParams {
+        identifier: overrides
+            .identifier
+            .unwrap_or(AtRestCipherIdentifier::Aes256Gcm),
+    }
+}
+
 /// Optional field overrides for [`build_at_rest_cipher_declaration_constructor_params`] and [`build_at_rest_cipher_declaration`].
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct AtRestCipherDeclarationConstructorParamsOverrides {
@@ -250,29 +269,6 @@ pub fn build_at_rest_cipher_declaration_constructor_params(
     }
 }
 
-fn fallback_canonical_declaration() -> AtRestCipherDeclaration {
-    let accepted_plaintext_target_kinds: BTreeSet<AtRestPlaintextTargetKind> =
-        AtRestPlaintextTargetKind::ALL
-            .into_iter()
-            .filter(|target| !target.is_always_memory_only())
-            .collect();
-    AtRestCipherDeclaration {
-        member_identifier: AtRestCipherIdentifier::Aes256Gcm,
-        supported_suite: AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag,
-        accepted_operations: BTreeSet::from(AtRestCipherOperation::ALL),
-        accepted_context_forms: BTreeSet::from(AtRestContextFormDescriptor::ALL),
-        accepted_plaintext_target_kinds,
-        max_plaintext_bytes: MAX_AT_REST_PLAINTEXT_BYTES,
-        required_slot_relations: BTreeSet::from(AtRestSlotRelationRule::ALL),
-        declared_inner_dependencies: BTreeSet::from([AtRestInnerDependencyKind::ProcessEntropy]),
-        performs_irreversible_side_effect: false,
-        finality_mode: None,
-        crash_repetition_policy: AtRestCrashRepetitionPolicy::FreshNoncePerSealIdempotentErase,
-        can_raise_runtime_refusal_or_failure: true,
-        can_refuse_after_irreversible_effect: false,
-    }
-}
-
 /// Builds a valid [`AtRestCipherDeclaration`] instance through [`AtRestCipherDeclaration::try_new`].
 #[must_use]
 pub fn build_at_rest_cipher_declaration(
@@ -281,7 +277,9 @@ pub fn build_at_rest_cipher_declaration(
     let params = build_at_rest_cipher_declaration_constructor_params(overrides);
     match AtRestCipherDeclaration::try_new(params) {
         Ok(decl) => decl,
-        Err(_) => fallback_canonical_declaration(),
+        Err(_) => AtRestCipherDeclaration::canonical_for_member(
+            build_at_rest_canonical_declaration_params(Default::default()),
+        ),
     }
 }
 

@@ -20,13 +20,13 @@ use crate::declaration::{
     AtRestContextFormDescriptor, AtRestCustodySubject,
     AtRestErasureReceiptConstructorParamsOverrides, AtRestErasureReceiptFormDescriptor,
     AtRestErasureReceiptViewOverrides, AtRestInputSlotForms, AtRestPlaintextFormDescriptor,
-    AtRestRecoverableInput, ReconstructCustodySubjectParams, StageCustodyPlaintextParams,
-    build_at_rest_ciphertext_view, build_at_rest_erasure_receipt_product,
-    build_at_rest_erasure_receipt_view,
+    AtRestRecoverableInput, MIN_ISSUED_AT_UNIX_MILLIS, ReconstructCustodySubjectParams,
+    StageCustodyPlaintextParams, build_at_rest_ciphertext_view,
+    build_at_rest_erasure_receipt_product, build_at_rest_erasure_receipt_view,
 };
 use crate::error::{
-    AtRestCipherCause, AtRestCipherDisposition, AtRestCipherError,
-    AtRestCipherErrorConstructorParams, AtRestCipherRefusalDetail, AtRestReceiptSlot,
+    AtRestCipherError, AtRestCipherErrorNewParams, AtRestCipherTypedFailure,
+    AtRestLiveRefusalDetail, AtRestPreEffectDisposition, AtRestReceiptSlot,
     SampleAtRestMemberErrorOverrides, build_sample_at_rest_member_error,
 };
 
@@ -36,6 +36,8 @@ use super::{
     AtRestCipherPortParams, AtRestEraseInput, AtRestEraseOutput, AtRestOpenInput, AtRestOpenOutput,
     AtRestSealInput, AtRestSealOutput, IAtRestCipherPort,
 };
+
+pub(super) const HARNESS_COMPLETED_AT_UNIX_MILLIS: u64 = 1_700_000_001_000;
 
 struct StoredEntry {
     aad_transcript: Vec<u8>,
@@ -53,16 +55,17 @@ pub(super) struct HarnessAtRestPort {
 impl HarnessAtRestPort {
     fn value_refusal(
         operation: AtRestCipherOperation,
-        detail: AtRestCipherRefusalDetail,
+        detail: AtRestLiveRefusalDetail,
         recoverable_input: Option<AtRestRecoverableInput>,
     ) -> AtRestCipherError {
-        AtRestCipherError::try_new(AtRestCipherErrorConstructorParams {
-            disposition: AtRestCipherDisposition::ValueRefusal,
+        AtRestCipherError::new(AtRestCipherErrorNewParams {
             operation,
-            cause: AtRestCipherCause::RefusalDetail(detail),
-            recoverable_input,
+            failure: AtRestCipherTypedFailure::PreEffectRefusal {
+                disposition: AtRestPreEffectDisposition::ValueRefusal,
+                detail,
+                recoverable_input,
+            },
         })
-        .expect("harness ValueRefusal satisfies AtRestCipherError invariants")
     }
 
     fn execute(
@@ -70,6 +73,15 @@ impl HarnessAtRestPort {
         params: AtRestCipherPortParams,
         payload: AtRestCipherPayload,
     ) -> AtRestCipherCallReturn {
+        if payload.call_started_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+            return Err(Self::value_refusal(
+                params.plan_params.operation,
+                AtRestLiveRefusalDetail::ReceiptFormRefusal {
+                    expected_slot: AtRestReceiptSlot::ClockTimestamp,
+                },
+                payload.into_recoverable_input(),
+            ));
+        }
         match (params.expected_input_slots, payload.envelope) {
             (
                 AtRestInputSlotForms::Seal(slots),
@@ -95,7 +107,7 @@ impl HarnessAtRestPort {
                 AtRestCipherInvocationEnvelope::ResumeByKey,
             ) => Err(Self::value_refusal(
                 params.plan_params.operation,
-                AtRestCipherRefusalDetail::LiveLeaseConflict,
+                AtRestLiveRefusalDetail::LiveLeaseConflict,
                 None,
             )),
             (
@@ -126,16 +138,12 @@ impl HarnessAtRestPort {
         open: AtRestOpenInput,
     ) -> AtRestCipherCallReturn {
         if open.context.form_descriptor() != expected_context_form {
-            let recoverable = open.pairwise_session_key.map(|key| AtRestRecoverableInput {
-                subject: None,
-                pairwise_session_key: Some(key),
-            });
             return Err(Self::value_refusal(
                 AtRestCipherOperation::Open,
-                AtRestCipherRefusalDetail::ReceiptFormRefusal {
+                AtRestLiveRefusalDetail::ReceiptFormRefusal {
                     expected_slot: AtRestReceiptSlot::AssociatedDataContext,
                 },
-                recoverable,
+                open.into_recoverable_input(),
             ));
         }
         let aad = open
@@ -151,36 +159,36 @@ impl HarnessAtRestPort {
         else {
             return Err(Self::value_refusal(
                 AtRestCipherOperation::Open,
-                AtRestCipherRefusalDetail::ReceiptFormRefusal {
+                AtRestLiveRefusalDetail::ReceiptFormRefusal {
                     expected_slot: AtRestReceiptSlot::Ciphertext,
                 },
-                None,
+                open.into_recoverable_input(),
             ));
         };
         let mut guard = self.entries.lock().expect("harness mutex unpoisoned");
         let Some(entry) = guard.get_mut(&ct_view.ciphertext_custody_id) else {
             return Err(Self::value_refusal(
                 AtRestCipherOperation::Open,
-                AtRestCipherRefusalDetail::ReceiptFormRefusal {
+                AtRestLiveRefusalDetail::ReceiptFormRefusal {
                     expected_slot: AtRestReceiptSlot::Ciphertext,
                 },
-                None,
+                open.into_recoverable_input(),
             ));
         };
         if entry.erased {
             return Err(Self::value_refusal(
                 AtRestCipherOperation::Open,
-                AtRestCipherRefusalDetail::AlreadyClaimedSingleUseOutput,
-                None,
+                AtRestLiveRefusalDetail::AlreadyClaimedSingleUseOutput,
+                open.into_recoverable_input(),
             ));
         }
         if entry.aad_transcript != aad {
             return Err(Self::value_refusal(
                 AtRestCipherOperation::Open,
-                AtRestCipherRefusalDetail::ReceiptFormRefusal {
+                AtRestLiveRefusalDetail::ReceiptFormRefusal {
                     expected_slot: AtRestReceiptSlot::AssociatedDataContext,
                 },
-                None,
+                open.into_recoverable_input(),
             ));
         }
         let decrypted = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
@@ -202,6 +210,7 @@ impl HarnessAtRestPort {
         }
         Ok(AtRestCipherOutput::OpenedPlaintext(AtRestOpenOutput {
             subject,
+            completed_at_unix_millis: HARNESS_COMPLETED_AT_UNIX_MILLIS,
         }))
     }
 
@@ -239,6 +248,7 @@ impl HarnessAtRestPort {
             });
         Ok(AtRestCipherOutput::ErasureConfirmed(AtRestEraseOutput {
             erasure_receipt: receipt,
+            completed_at_unix_millis: HARNESS_COMPLETED_AT_UNIX_MILLIS,
         }))
     }
 
@@ -259,21 +269,15 @@ impl HarnessAtRestPort {
                 operation: Some(AtRestCipherOperation::Seal),
                 offending_slot: Some(AtRestReceiptSlot::PlaintextSubject),
             });
-            return Err(
-                AtRestCipherError::try_new(AtRestCipherErrorConstructorParams {
-                    disposition: AtRestCipherDisposition::PreEffectFailure,
-                    operation: AtRestCipherOperation::Seal,
-                    cause: AtRestCipherCause::MemberSource {
-                        member_identifier: AtRestCipherIdentifier::Aes256Gcm,
-                        source: Box::new(fault),
-                    },
-                    recoverable_input: Some(AtRestRecoverableInput {
-                        subject: Some(seal.subject),
-                        pairwise_session_key: seal.pairwise_session_key,
-                    }),
-                })
-                .expect("PreEffectFailure admits non-empty recoverable input"),
-            );
+            return Err(AtRestCipherError::new(AtRestCipherErrorNewParams {
+                operation: AtRestCipherOperation::Seal,
+                failure: AtRestCipherTypedFailure::PreEffectMember {
+                    disposition: AtRestPreEffectDisposition::PreEffectFailure,
+                    member_identifier: AtRestCipherIdentifier::Aes256Gcm,
+                    source: Box::new(fault),
+                    recoverable_input: Some(seal.into_recoverable_input()),
+                },
+            }));
         }
 
         let staged = match seal
@@ -291,13 +295,10 @@ impl HarnessAtRestPort {
                 };
                 return Err(Self::value_refusal(
                     AtRestCipherOperation::Seal,
-                    AtRestCipherRefusalDetail::ReceiptFormRefusal {
+                    AtRestLiveRefusalDetail::ReceiptFormRefusal {
                         expected_slot: slot,
                     },
-                    Some(AtRestRecoverableInput {
-                        subject: Some(seal.subject),
-                        pairwise_session_key: seal.pairwise_session_key,
-                    }),
+                    Some(seal.into_recoverable_input()),
                 ));
             }
         };
@@ -347,6 +348,7 @@ impl HarnessAtRestPort {
         Ok(AtRestCipherOutput::SealedCiphertext(AtRestSealOutput {
             ciphertext,
             single_use_commit_receipt: commit_receipt,
+            completed_at_unix_millis: HARNESS_COMPLETED_AT_UNIX_MILLIS,
         }))
     }
 }
