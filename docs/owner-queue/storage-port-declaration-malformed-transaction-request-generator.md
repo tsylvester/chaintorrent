@@ -20,5 +20,5 @@
 - **Blocks:**
   - `packages/storage-port/src/declaration` (`revise`)
   - `packages/storage-port/src/port_substitute` (held in `.agent/worktrees/impl-storage-port-sub`)
-- **Status:** `open`
-- **Resolution:** awaiting owner review and release.
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` -> `validate` -> `documentation:` commit -> `revise` of `storage-port/declaration`.

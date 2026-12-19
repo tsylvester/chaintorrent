@@ -17,5 +17,5 @@
 - **Blocks:**
   - `packages/signature-port/src/declaration` (`revise`)
   - `packages/signature-port/src/call` (held in `.agent/worktrees/impl-signature-port-call`)
-- **Status:** `open`
-- **Resolution:** awaiting owner review and release.
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` -> `validate` -> `documentation:` commit -> `revise` of `signature-port/declaration`.

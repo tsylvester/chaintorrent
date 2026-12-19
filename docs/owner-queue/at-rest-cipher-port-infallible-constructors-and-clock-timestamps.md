@@ -38,5 +38,5 @@
   > - After the coupled revision of `{declaration, error, port}` lands, dispatch `fix` on `packages/at-rest-cipher-port/src/call/mod.rs` and `packages/at-rest-cipher-port/src/port_substitute/mod.rs` to use `AtRestCipherDeclaration::canonical_for_member`, `into_recoverable_input`, infallible `AtRestCipherError::new`, and deterministic `completed_at_unix_millis.saturating_sub(call_started_at_unix_millis)` (`BRANCH-CALL-ZERO-START-TIMESTAMP-REFUSED` on `AtRestReceiptSlot::ClockTimestamp`) with zero OS clock reads.
 
 - **Blocks:** `packages/at-rest-cipher-port/src/declaration`, `packages/at-rest-cipher-port/src/error`, `packages/at-rest-cipher-port/src/port`, `packages/at-rest-cipher-port/src/call`, `packages/at-rest-cipher-port/src/port_substitute`
-- **Status:** `open`
-- **Resolution:** awaiting owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` -> `validate` -> `documentation:` commit -> coupled `revise` of `at-rest-cipher-port/{declaration,error,port}`.
