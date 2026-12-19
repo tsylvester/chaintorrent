@@ -19,7 +19,8 @@
 //!     - `CallFilesystemFn`: `for<'a, 'port> fn(&'a CallFilesystemDeps<'port>, FilesystemCallParams, FilesystemPortCallPayload) -> FilesystemCallFuture<'a>`, decoupling the per-invocation `'a` borrow of `deps` from the `'port` lifetime of injected declarations and port handles so callers invoke `call_filesystem` repeatedly across a local `CallFilesystemDeps<'port>` without extending the borrow of `deps` to `'port`;
 //!     - `pub fn call_filesystem<'a, 'port>(deps: &'a CallFilesystemDeps<'port>, params: FilesystemCallParams, payload: FilesystemPortCallPayload) -> FilesystemCallFuture<'a>`:
 //!       - Narrows `payload.idempotency_key` via `StageIdempotencyKey::into_narrowing` from [`boundary_wrappers::idempotency_primitives`] (mapping `SagaRun` keys to `ReadCommittedEntry { optional_idempotency_key: None }` or `UnkeyedMutation` and `Execution(exec_key)` keys to `ReadCommittedEntry { optional_idempotency_key: Some(exec_key) }` or `KeyedMutation { operation_kind, idempotency_key: exec_key, optional_fencing_token }`), confines `PrincipalId` to `FilesystemIdentityHolderScope` arms on `FilesystemStageScopeContext::IdentityPartitioned`, narrows `PlaintextCasStore` `MerkleRoot` values via `MerkleRoot::into_narrowing` from [`protocol_products::merkle_commitment`] so only `CtMerkle512Root` populates `PlaintextCas`, and constructs every `FilesystemStageErrorContext` and `FilesystemError` infallibly via `FilesystemStageErrorContext::new` and `FilesystemError::new` from [`crate::error`] with zero `try_new` calls in production code;
-//!       - Records secret-free structured instrumentation span and outcome metadata (`StageIdempotencyKey` scope/correlation/digest, `FilesystemIdentifier::name`, `FilesystemHolderScope::name`, `FilesystemOperationKind::name`, `FilesystemDisposition::name`, `FilesystemRefusalKind::name`, closed form descriptors, and governed byte/deadline setting names).
+//!       - Records secret-free structured instrumentation span and outcome metadata (`StageIdempotencyKey` scope/correlation/digest/timestamp, `FilesystemIdentifier::name`, `FilesystemHolderScope::name`, `FilesystemOperationKind::name`, write-only monotonic `duration_micros: u64` via `std::time::Instant` on non-`wasm32` targets and `0_u64` on `wasm32`, `FilesystemDisposition::name`, canonical `FilesystemRefusalKind::name` / `FilesystemInputSlot::name` / `SettlementOutcomeRecordVersion::name` / `ObservedSettlementFactKind::name` identifier spellings with zero `Display` or `Debug` prose, closed form descriptors, and governed byte/deadline setting names;
+//!         rationale: `filesystem-port` has zero `clock-port` dependency and `CallFilesystemDeps` holds only `IFilesystemPort` bindings, so write-only `std::time::Instant` measures outcome-event telemetry duration alone without influencing any branch decision, return value, or error payload).
 //!   - `FilesystemCallValidationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc` or `Rc` handles, zero raw secret bytes, and zero shared variant prefix or suffix, carried unchanged as `BoxedFilesystemMemberError` inside `FilesystemErrorCause::MemberSource` for call-layer value and post-effect conformance refusals outside the six closed `FilesystemRefusalDetail` variants):
 //!     - `ReadOnlyStageDisallowsKeyResume { operation_kind: FilesystemOperationKind }`;
 //!     - `WritePayloadBytesExceedStageCeiling { actual_bytes: u64, declared_write_max_bytes: u64, stage_max_io_bytes: u64 }`;
@@ -40,7 +41,7 @@
 //!     - `FilesystemProducerContractSuccessReturn` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): `{ pub verified_fresh_cases: u32, pub verified_resume_cases: u32 }`;
 //!     - `FilesystemProducerContractError` (`!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, `PartialEq`, `Eq`, `Send + Sync + 'static`, zero `Arc` or `Rc`, zero raw secret bytes, zero shared variant prefix or suffix):
 //!       - Precondition and declaration-admission variants: `UnregisteredMember { identifier: FilesystemIdentifier }`, `SampleCaseCountOutOfBounds { actual_count: u32, min_count: u32, max_count: u32 }`, `EmptyAdmittedStagePlans`, `StagePlanCountExceedsMaximum { actual_count: usize, max_count: usize }`, and `PlanNotAdmittedByDeclaration { plan_params: FilesystemStagePlanParams, refusal: FilesystemCompositionRefusal }`;
-//!       - Execution and output-conformance variants: `StrategyGeneration { check_kind: FilesystemContractCheckKind, reason: String }`, `UnexpectedCallFailure { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams, error: FilesystemError }`, `OutputConformanceViolation { check_kind: FilesystemContractCheckKind, expected_form: FilesystemOutputFormDescriptor, actual_form: FilesystemOutputFormDescriptor }`, and `CaseCounterOverflow`;
+//!       - Execution and output-conformance variants: `StrategyGeneration { check_kind: FilesystemContractCheckKind, reason: String }`, `UnexpectedCallFailure { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams, error: Box<FilesystemError> }`, `OutputConformanceViolation { check_kind: FilesystemContractCheckKind, expected_form: FilesystemOutputFormDescriptor, actual_form: FilesystemOutputFormDescriptor }`, and `CaseCounterOverflow`;
 //!     - `FilesystemProducerContractReturn` (`Result<FilesystemProducerContractSuccessReturn, FilesystemProducerContractError>`), `FilesystemProducerContractFuture<'a>` (`Pin<Box<dyn Future<Output = FilesystemProducerContractReturn> + Send + 'a>>`), and `RunFilesystemProducerContractFn` (`for<'a, 'port> fn(&'a CallFilesystemDeps<'port>, FilesystemProducerContractParams, FilesystemProducerContractPayload) -> FilesystemProducerContractFuture<'a>`);
 //!     - `pub fn run_filesystem_producer_contract<'a, 'port>(deps: &'a CallFilesystemDeps<'port>, params: FilesystemProducerContractParams, payload: FilesystemProducerContractPayload) -> FilesystemProducerContractFuture<'a>`.
 //!   - Reusable consumer contract runner (`run_filesystem_consumer_contract`):
@@ -49,13 +50,13 @@
 //!     - `FilesystemConsumerContractSuccessReturn` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`): `{ pub verified_accepted_cases: u32, pub verified_unaccepted_descriptor_refusals: u32, pub verified_boundary_cases: u32, pub verified_malformed_value_refusals: u32 }`;
 //!     - `FilesystemConsumerContractError` (`!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, `PartialEq`, `Eq`, `Send + Sync + 'static`, zero `Arc` or `Rc`, zero raw secret bytes, zero shared variant prefix or suffix):
 //!       - Precondition and declaration-admission variants: `UnregisteredMember { identifier: FilesystemIdentifier }`, `SampleCaseCountOutOfBounds { actual_count: u32, min_count: u32, max_count: u32 }`, `EmptyAdmittedStagePlans`, `StagePlanCountExceedsMaximum { actual_count: usize, max_count: usize }`, and `PlanNotAdmittedByDeclaration { plan_params: FilesystemStagePlanParams, refusal: FilesystemCompositionRefusal }`;
-//!       - Strategy, accepted-input, and counter variants: `StrategyGeneration { check_kind: FilesystemContractCheckKind, reason: String }`, `AcceptedInputRejected { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams, error: FilesystemError }`, and `CaseCounterOverflow`;
+//!       - Strategy, accepted-input, and counter variants: `StrategyGeneration { check_kind: FilesystemContractCheckKind, reason: String }`, `AcceptedInputRejected { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams, error: Box<FilesystemError> }`, and `CaseCounterOverflow`;
 //!       - Unaccepted-descriptor, outside-bound, and malformed-encoding admission variants: `UnacceptedDescriptorAdmitted { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams }`, `OutsideBoundInputAdmitted { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams }`, and `MalformedEncodingAdmitted { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams }`;
 //!       - Failure-disposition and single-use recovery violation variants: `WrongFailureDisposition { check_kind: FilesystemContractCheckKind, expected: FilesystemDisposition, actual: FilesystemDisposition }` and `MissingSingleUseRecovery { check_kind: FilesystemContractCheckKind, plan_params: FilesystemStagePlanParams }`;
 //!     - `FilesystemConsumerContractReturn` (`Result<FilesystemConsumerContractSuccessReturn, FilesystemConsumerContractError>`), `FilesystemConsumerContractFuture<'a>` (`Pin<Box<dyn Future<Output = FilesystemConsumerContractReturn> + Send + 'a>>`), and `RunFilesystemConsumerContractFn` (`for<'a, 'port> fn(&'a CallFilesystemDeps<'port>, FilesystemConsumerContractParams, FilesystemConsumerContractPayload) -> FilesystemConsumerContractFuture<'a>`);
 //!     - `pub fn run_filesystem_consumer_contract<'a, 'port>(deps: &'a CallFilesystemDeps<'port>, params: FilesystemConsumerContractParams, payload: FilesystemConsumerContractPayload) -> FilesystemConsumerContractFuture<'a>` (returning boxed `Send` futures so downstream `adapter-filesystem-os` tests `.await` async OS file operations on their `tokio` runtime while `filesystem-port` unit tests poll ready futures with `std::task::Waker::noop()`, and exercising both `call_filesystem` and direct `IFilesystemPort::invoke` with freshly constructed move-only `FilesystemPortCallPayload` instances per probe so an `IFilesystemPort` implementation omitting its own pre-effect slot-form acceptance, declared-bound checks, product `decode_receipt` or cross-slot value checks, `FilesystemDisposition::ValueRefusal` classification, or `FilesystemRecoveredInputs` single-use move recovery fails the runner rather than being masked by `call_filesystem`).
 //!   - Builders, deterministic mock port, and function mocks:
-//!     - `MockFilesystemPort` (`Debug`, implementing `IFilesystemPort` from [`crate::port`] without adding any mock variant to `FilesystemIdentifier`, enabling in-folder unit tests and doctests without depending on downstream `port_substitute`), `MockFilesystemPortOverrides` (`#[derive(Default)]`), and `build_mock_filesystem_port`;
+//!     - `MockFilesystemPort` (`Debug`, implementing `IFilesystemPort` from [`crate::port`] without adding any mock variant to `FilesystemIdentifier`, enabling in-folder unit tests and doctests without depending on downstream `port_substitute`), `MockFilesystemPortOverrides` (`#[derive(Default)]`, holding optional `declaration`, `mode`, `synthetic_disposition`, and `output_override` fields mirrored by `declaration()`, `mode()`, `synthetic_disposition()`, and `output_override()` on `MockFilesystemPort`), and `build_mock_filesystem_port`;
 //!     - `FilesystemMemberBindingOverrides` (`#[derive(Default)]`) and `build_filesystem_member_binding<'port>(declaration: &'port FilesystemDeclaration, port: SharedFilesystemPortRef<'port>, _overrides: FilesystemMemberBindingOverrides) -> FilesystemMemberBinding<'port>` (taking handed `&'port FilesystemDeclaration` and `SharedFilesystemPortRef<'port>` ahead of `overrides`);
 //!     - `CallFilesystemDepsOverrides<'port>` (`Default`) and `build_call_filesystem_deps<'port>(declaration: &'port FilesystemDeclaration, port: SharedFilesystemPortRef<'port>, overrides: CallFilesystemDepsOverrides<'port>) -> CallFilesystemDeps<'port>`;
 //!     - `FilesystemCallParamsOverrides`, `build_filesystem_call_params`, `FilesystemProducerContractParamsOverrides`, `build_filesystem_producer_contract_params`, `FilesystemProducerContractPayloadOverrides`, `build_filesystem_producer_contract_payload`, `FilesystemProducerContractSuccessReturnOverrides`, and `build_filesystem_producer_contract_success_return`;
@@ -112,7 +113,7 @@
 //!   Dependency: `IFilesystemPort::invoke` and `FilesystemOutput::{output_form, target_path, detail}` from [`crate::port`], `FilesystemOperationKind::is_irreversible_mutation` from [`crate::declaration`], `StageIdempotencyKey::into_narrowing` from [`boundary_wrappers::idempotency_primitives`], `MerkleRootProduct::decode_receipt` and `MerkleRoot::into_narrowing` from [`protocol_products::merkle_commitment`], `SecretWrapper::expose_for_custody` from [`boundary_wrappers::secret_wrapper`], and `FilesystemStageErrorContext::new` plus `FilesystemError::new` from [`crate::error`].
 //!   Outcome: returns `Err(FilesystemError)` carrying `FilesystemDisposition::ValueRefusal` (on `ReadCommittedEntry`) or `FilesystemDisposition::SettledPostEffectFailure` (on mutating operations), `FilesystemErrorCause::MemberSource` boxing `FilesystemCallValidationError` (`EmittedOutputFormDisagreement`, `MerkleCommitment`, `ContentAddressedMerkleRootDisagreement`, or `SecretWrapper`), and `optional_recovered_inputs: None`.
 //! - `BRANCH-CALL-DISPATCH-AND-COMMIT-SUCCESS`: Condition: member selection, execution context, `accept_filesystem_stage`, all pre-effect receipt decoders and cross-slot value checks, `binding.port.invoke(...)`, and post-call `FilesystemOutput` conformance against `expected_output_form` succeed across `Fresh` or `ResumeByKey`.
-//!   Decision: emits a secret-free completion event in the family-call instrumentation span and returns the verified `FilesystemOutput` directly without a per-function return wrapper.
+//!   Decision: emits a secret-free completion event carrying `duration_micros` and closed output form descriptors in the family-call instrumentation span and returns the verified `FilesystemOutput` directly without a per-function return wrapper.
 //!   Dependency: `accept_filesystem_stage` from [`crate::acceptance`] and `IFilesystemPort::invoke` from [`crate::port`].
 //!   Outcome: returns `Ok(FilesystemOutput)`.
 //!
@@ -153,7 +154,7 @@
 //!   Decision: verifies acceptance across `call_filesystem` and direct `IFilesystemPort::invoke` (constructing a fresh move-only `FilesystemPortCallPayload` per probe) over every admitted input form combination and at every declared lower and upper bound:
 //!   relative path depth at `MIN_RELATIVE_PATH_DEPTH` and `max_relative_depth`, segment width at `MIN_PATH_SEGMENT_BYTE_LENGTH` and `MAX_PATH_SEGMENT_BYTE_LENGTH`, `PublicOrAtRestCiphertext` write byte length at `0` and `min(write_form.max_payload_bytes(), declaration.max_supported_io_bytes())` or `CustodyProtectedSecret` fixed `secret_form.declared_byte_length()`, non-write stage `max_io_bytes` at `MIN_ATOMIC_WRITE_MAX_BYTES` and `declaration.max_supported_io_bytes()` or write-stage `write_form.max_payload_bytes()`, and `call_deadline_millis` at `MIN_FILESYSTEM_CALL_DEADLINE_MILLIS` and `declaration.max_supported_deadline_millis()`.
 //!   Dependency: `arb_filesystem_fresh_input_for_plan` and `IFilesystemPort::invoke` from [`crate::port`], and `call_filesystem`.
-//!   Outcome: returns `Err(FilesystemConsumerContractError::AcceptedInputRejected { check_kind, plan_params, error })` carrying `FilesystemError` unchanged.
+//!   Outcome: returns `Err(FilesystemConsumerContractError::AcceptedInputRejected { check_kind, plan_params, error: Box::new(error) })` carrying `FilesystemError` unchanged.
 //! - `BRANCH-CONSUMER-CONTRACT-UNACCEPTED-DESCRIPTOR-OR-OUTSIDE-BOUND-VIOLATION`: Condition: an unaccepted closed form-descriptor variant (across `FilesystemHolderScope::ALL`, `FilesystemOperationKind::ALL`, unaccepted `FilesystemPathFormDescriptor` and `PrincipalPermissionFormDescriptor::ALL` `SI-05` postures, `SecretCustodyClass::MemoryOnly` descriptors, or mismatched `AtomicWriteFormDescriptor`, `SingleUseFormDescriptor`, or `MerkleRootForm` slots) or a just-outside-declared-bound case succeeds through `call_filesystem` or direct `IFilesystemPort::invoke` (or its boundary constructor at an absolute `MAX_*` ceiling), fails with a disposition other than `FilesystemDisposition::ValueRefusal`, or omits recovered inputs when single-use or custody-secret wrappers were supplied.
 //!   Decision: exercises every unaccepted closed form-descriptor variant and every just-outside-declared-bound case across both `call_filesystem` and direct `IFilesystemPort::invoke` (`max_relative_depth + 1` relative depth below `MAX_RELATIVE_PATH_DEPTH`, `declaration.max_supported_io_bytes() + 1` non-write stage I/O ceiling below `MAX_ATOMIC_WRITE_PAYLOAD_BYTES`, `PublicOrAtRestCiphertext` or `ResumeByKey` `write_form.max_payload_bytes() + 1` payload bytes below `MAX_ATOMIC_WRITE_PAYLOAD_BYTES`, and `declaration.max_supported_deadline_millis() + 1` deadline below `MAX_FILESYSTEM_CALL_DEADLINE_MILLIS`, plus constructor refusal at `MAX_* + 1` when a declared bound equals its absolute ceiling), verifying closed failure with `FilesystemDisposition::ValueRefusal` and intact single-use and custody-secret recovery in `FilesystemError::into_recovered_inputs()` whenever wrappers were supplied (`None` when zero wrappers were supplied).
 //!   Dependency: `call_filesystem`, `IFilesystemPort::invoke` from [`crate::port`], `FilesystemError::{disposition, into_recovered_inputs}` from [`crate::error`], and constant-time wrapper equality across [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`protocol_products::deployment_identity`].
@@ -173,10 +174,92 @@
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns deterministic `std::cmp::Ordering`, canonical static spellings, and strictly ascending nonzero `u8` wire codes.
 //! - `BRANCH-CONTRACT-RUNNER-ERRORS-DISPLAY-AND-SOURCE`: Condition: `FilesystemProducerContractError` or `FilesystemConsumerContractError` is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`.
-//!   Decision: exhaustive `match` formats secret-free diagnostics from canonical `name()` spellings, numeric bounds, and carried `FilesystemCompositionRefusal` or `FilesystemError` diagnostics without exposing raw secret bytes, returning `Some(refusal)` on `PlanNotAdmittedByDeclaration`, `Some(error)` on `UnexpectedCallFailure` and `AcceptedInputRejected`, and `None` on all local variants.
+//!   Decision: exhaustive `match` formats secret-free diagnostics from canonical `name()` spellings, numeric bounds, and carried `FilesystemCompositionRefusal` or `FilesystemError` diagnostics without exposing raw secret bytes, returning `Some(refusal)` on `PlanNotAdmittedByDeclaration`, `Some(error.as_ref())` on `UnexpectedCallFailure` and `AcceptedInputRejected`, and `None` on all local variants.
 //!   Dependency: `FilesystemIdentifier::name` from [`crate::declaration`], `FilesystemDisposition::name` and `FilesystemError::fmt` from [`crate::error`], and `FilesystemCompositionRefusal::fmt` from [`crate::acceptance`].
 //!   Outcome: writes secret-free diagnostic text and returns `Option<&(dyn std::error::Error + 'static)>`.
 //! - `BRANCH-TEST-SUPPORT-MOCK-PORT-BUILDERS-AND-FUNCTION-MOCKS`: Condition: test or downstream `test-support` consumer invokes `MockFilesystemPort` across `MockFilesystemPortMode` (`ConformantEcho`, `PropagateSyntheticMemberFailure`, `EmitMismatchedOutputForm`, `AdmitUnacceptedOrOutsideBound`, `AdmitMalformedOrMismatchedValue`, or `DropRecoveryOrWrongDisposition`), any `build_*` builder, or `mock_call_filesystem`, `mock_run_filesystem_producer_contract`, or `mock_run_filesystem_consumer_contract`.
 //!   Decision: constructs valid default and override-customized `FilesystemMemberBinding<'port>`, `CallFilesystemDeps<'port>`, `FilesystemCallParams`, producer/consumer contract `Params`, `Payload`, and `SuccessReturn` values, enforces full pre-effect acceptance, declared-bound, receipt-decoder, cross-slot value, and `FilesystemRecoveredInputs` recovery invariants on `MockFilesystemPort` under `ConformantEcho` while deterministically simulating propagated `FilesystemError` failures, post-invoke output-form mismatches, unaccepted/outside-bound admissions, malformed/mismatched-value admissions, or missing-recovery / wrong-disposition refusals across `1_u8..=6_u8` without touching OS disk state, and satisfies `CallFilesystemFn`, `RunFilesystemProducerContractFn`, and `RunFilesystemConsumerContractFn` with zero extra parameters.
 //!   Dependency: `build_filesystem_stage_plan_params` and `FilesystemOutputFormDescriptor::from_admitted_stage` from [`crate::declaration`], `accept_filesystem_stage` from [`crate::acceptance`], `FilesystemStageErrorContext::new`, `FilesystemError::new`, and `build_filesystem_error` from [`crate::error`], and `build_filesystem_output` from [`crate::port`].
 //!   Outcome: returns valid owned fixtures and ready `Pin<Box<dyn Future<...> + Send + 'a>>` test futures.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_boundary_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_shared;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_port;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_port_output;
+mod pre_dispatch_and_audit;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+mod validation_error;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_filesystem_consumer_contract;
+pub use self::dispatch::call_filesystem;
+pub use self::interface::{
+    CallFilesystemDeps, CallFilesystemFn, FilesystemCallFuture, FilesystemCallParams,
+    FilesystemCallReturn, FilesystemCallValidationError, FilesystemMemberBinding,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    DEFAULT_FILESYSTEM_CONTRACT_SAMPLE_CASES, FilesystemConsumerContractError,
+    FilesystemConsumerContractFuture, FilesystemConsumerContractParams,
+    FilesystemConsumerContractPayload, FilesystemConsumerContractReturn,
+    FilesystemConsumerContractSuccessReturn, FilesystemContractCheckKind,
+    FilesystemProducerContractError, FilesystemProducerContractFuture,
+    FilesystemProducerContractParams, FilesystemProducerContractPayload,
+    FilesystemProducerContractReturn, FilesystemProducerContractSuccessReturn,
+    MAX_FILESYSTEM_CONTRACT_SAMPLE_CASES, MAX_FILESYSTEM_CONTRACT_STAGE_PLANS,
+    MIN_FILESYSTEM_CONTRACT_SAMPLE_CASES, MockFilesystemPortMode, RunFilesystemConsumerContractFn,
+    RunFilesystemProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CallFilesystemDepsOverrides, FilesystemCallParamsOverrides,
+    FilesystemConsumerContractParamsOverrides, FilesystemConsumerContractPayloadOverrides,
+    FilesystemConsumerContractSuccessReturnOverrides, FilesystemMemberBindingOverrides,
+    FilesystemProducerContractParamsOverrides, FilesystemProducerContractPayloadOverrides,
+    FilesystemProducerContractSuccessReturnOverrides, MockFilesystemPort,
+    MockFilesystemPortOverrides, build_call_filesystem_deps, build_filesystem_call_params,
+    build_filesystem_consumer_contract_params, build_filesystem_consumer_contract_payload,
+    build_filesystem_consumer_contract_success_return, build_filesystem_member_binding,
+    build_filesystem_producer_contract_params, build_filesystem_producer_contract_payload,
+    build_filesystem_producer_contract_success_return, build_mock_filesystem_port,
+    mock_call_filesystem, mock_run_filesystem_consumer_contract,
+    mock_run_filesystem_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_filesystem_producer_contract;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_and_resume;
+#[cfg(test)]
+mod test_consumer_and_support;
+#[cfg(test)]
+mod test_post_invoke_and_errors;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_receipts_and_post_invoke;
+#[cfg(test)]
+mod test_single_use_and_merkle;
+#[cfg(test)]
+mod test_support_builders;
+#[cfg(test)]
+mod test_telemetry;
