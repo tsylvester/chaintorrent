@@ -7,7 +7,7 @@
 //! - `CR-02@v2`
 //! - `CR-11`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `seed_host_port::declaration`, `seed_host_port::call`
+//! Coupled: `protocol_products::merkle_commitment`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
 //!
 //! Architectural surface and owned types:
 //! - Registered member entry, deterministic collaborator map, and stage call parameters:

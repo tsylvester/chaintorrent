@@ -8,7 +8,7 @@
 //! - `SW-06@v2`
 //! - `EC-02@v3`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::port`, `transport_port::call`, `seed_host_port::declaration`, `seed_host_port::call`
+//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
 //!
 //! Architectural surface and owned types:
 //! - Bounds and domain-customization constants:

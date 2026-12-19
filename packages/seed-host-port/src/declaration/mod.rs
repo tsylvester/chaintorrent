@@ -9,7 +9,7 @@
 //! - `SW-07`
 //! - `PR-05`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `seed_host_port::call`
+//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::call`
 //!
 //! Architectural surface and owned types:
 //! - Width, collection-bound, and domain-customization constants:

@@ -6,7 +6,7 @@
 //! Requirements:
 //! - `SW-01@v2`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `seed_host_port::declaration`, `seed_host_port::call`
+//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
 //!
 //! Architectural surface and owned types:
 //! - Ordered member table, family call dependency, parameter, and payload records, named outcome and future aliases, and sole production family call entrypoint (`interface.rs` and `mod.rs`):

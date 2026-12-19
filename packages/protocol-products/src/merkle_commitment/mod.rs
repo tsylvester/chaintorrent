@@ -8,7 +8,7 @@
 //! - `SW-04@v3`
 //! - `XA-01@v4`
 //!
-//! Coupled: `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `seed_host_port::declaration`, `seed_host_port::call`
+//! Coupled: `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
 //!
 //! Architectural surface and owned types:
 //! - Width and frame-ceiling constants (consuming `MERKLE_U64LE_BYTES` (`8`) and `MerkleU64LeLength` directly from [`canonical_codec::field_frame`] for `CT-MERKLE-512-4K-V1` `u64le` total-byte-length prefixes without redeclaring a local header-width constant):

@@ -7,7 +7,7 @@
 //! Requirements:
 //! - `SW-03@v2`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `seed_host_port::declaration`
+//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`
 //!
 //! Architectural surface and owned types:
 //! - Direct two-arm family-call return, `Send` boxed-future, member-map, and signature aliases (`interface.rs`):

@@ -1,1 +1,6 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.66s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\idempotency-store-port)
+    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\seed-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.23s
