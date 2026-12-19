@@ -188,9 +188,9 @@ fn exercise_identifiers_caip2_and_nonces(data: &[u8]) {
         assert_eq!(narrowed.as_caip2_chain_id(), &caip2);
         assert_eq!(narrowed.into_caip2_chain_id(), caip2);
     }
-    if let Ok(eip155) = Eip155Caip2ChainId::try_new(Eip155Caip2ChainIdConstructorParams {
-        chain_id: raw_num,
-    }) {
+    if let Ok(eip155) =
+        Eip155Caip2ChainId::try_new(Eip155Caip2ChainIdConstructorParams { chain_id: raw_num })
+    {
         assert_eq!(eip155.namespace(), Caip2ChainNamespace::Eip155);
         assert_eq!(eip155.nonzero_chain_id().get(), raw_num);
         assert_eq!(
@@ -204,9 +204,9 @@ fn exercise_identifiers_caip2_and_nonces(data: &[u8]) {
     } else {
         assert_eq!(raw_num, 0);
     }
-    if let Ok(pq) = ChainPqCaip2ChainId::try_new(ChainPqCaip2ChainIdConstructorParams {
-        chain_id: raw_num,
-    }) {
+    if let Ok(pq) =
+        ChainPqCaip2ChainId::try_new(ChainPqCaip2ChainIdConstructorParams { chain_id: raw_num })
+    {
         assert_eq!(pq.namespace(), Caip2ChainNamespace::ChainPq);
         assert_eq!(pq.nonzero_chain_id().get(), raw_num);
         assert_eq!(
@@ -525,7 +525,10 @@ fn exercise_seeded_receipt_decoders(data: &[u8], seed: &[u8; 32]) {
             Caip2ChainId::try_from_caip2_text(sample.as_caip2_text()),
             Ok(sample.clone())
         );
-        assert_eq!(sample.clone().into_narrowing().into_caip2_chain_id(), sample);
+        assert_eq!(
+            sample.clone().into_narrowing().into_caip2_chain_id(),
+            sample
+        );
     }
     if let Ok(tree) = arb_eip155_caip2_chain_id().new_tree(&mut runner) {
         let sample = tree.current();
