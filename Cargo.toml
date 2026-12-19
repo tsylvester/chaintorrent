@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "packages/adapter-entropy-os",
+    "packages/artifact-verifier-port",
     "packages/at-rest-cipher-port",
     "packages/boundary-wrappers",
     "packages/canonical-codec",
