@@ -1,28 +1,39 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
-     Running unittests src\lib.rs (.agent\worktrees\impl-sig-ml-dsa-87-declaration\target\debug\deps\concrete_signature_ml_dsa_87-3e12b3f825ec8431.exe)
+   Compiling signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-sig-port-call\packages\signature-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 51.90s
+     Running unittests src\lib.rs (.agent\worktrees\impl-sig-port-call\target\debug\deps\signature_port-69a3fb28af212e88.exe)
 
-running 12 tests
-test declaration::test::declaration_static_metadata_emitted_forms_and_width_constants_match_fips_204_category_5 ... ok
-test declaration::test::declaration_constructors_and_family_projections_expose_complete_ml_dsa_87_forms ... ok
-test declaration::test::holder_entropy_draw_bounds_and_scope_inner_entropy_declaration_narrow_admitted_bounds_to_32_bytes ... ok
-test declaration::test::operation_entropy_requirement_selects_32_byte_os_hedged_draw_for_sign_and_deterministic_for_verify ... ok
-test declaration::test::scope_inner_entropy_declaration_refuses_inner_declarations_not_enclosing_32_bytes ... ok
-test declaration::test_policies::admits_layer_role_and_message_form_partition_all_closed_variants_for_ml_dsa_87 ... ok
-test declaration::test_policies::admits_single_use_commit_mode_admits_output_emission_alone_and_refuses_custody_and_grant_modes ... ok
-test declaration::test_ordering::closed_set_and_declaration_value_types_order_deterministically_under_ord_and_btreeset ... ok
-test declaration::test_policies::context_byte_bounds_projects_non_empty_1_to_255_and_empty_0_to_0_ranges ... ok
-test declaration::test_policies::frame_verifying_key_commitment_preimage_frames_2592_byte_key_and_refuses_out_of_bounds_lengths ... ok
-test declaration::test_policies::intent_and_voucher_form_projections_map_explicit_context_messages_and_chain_principals ... ok
-test declaration::test_policies::signing_key_wrapper_descriptors_project_raw_secret_and_unscoped_single_use_forms ... ok
+running 20 tests
+test call::test::call_output_projects_operation_emitted_form_and_scheme_id ... ok
+test call::test::closed_set_and_ordered_bundles_satisfy_canonical_total_order ... ok
+test call::test::sign_call_input_projects_forms_and_recovers_single_use_material ... ok
+test call::test::debug_formatting_emits_sorted_member_keys_and_omits_secret_bytes ... ok
+test call::test::verify_call_input_projects_explicit_verifying_key_forms_and_no_recovery ... ok
+test call::test_call_dispatch::call_signature_refuses_unselected_identifier_preserving_single_use_and_telemetry ... ok
+test call::test_call_dispatch::call_signature_refuses_operation_and_slot_form_mismatches_before_port_delegation ... ok
+test call::test_call_execution::call_signature_surfaces_member_errors_intact_with_downcast_recovery_and_telemetry ... ok
+test call::test_call_execution::call_signature_executes_send_sign_and_verify_futures_and_emits_info_telemetry ... ok
+test call::test_consumer_contract::consumer_contract_runner_passes_across_pq_composite_secp256k1_and_nist_members ... ok
+test call::test_consumer_contract::consumer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures ... ok
+test call::test_contract_diagnostics::contract_identifiers_fixture_debug_and_violation_diagnostics_are_exact_and_secret_free ... ok
+test call::test_contract_diagnostics::standalone_function_mocks_and_builders_return_valid_defaults ... ok
+test call::test_consumer_contract::consumer_contract_runner_detects_and_shrinks_acceptance_bounds_and_refusal_violations has been running for over 60 seconds
+test call::test_producer_contract::producer_contract_runner_detects_and_synchronously_shrinks_output_violations has been running for over 60 seconds
+test call::test_consumer_contract::consumer_contract_runner_detects_and_shrinks_acceptance_bounds_and_refusal_violations ... ok
+test call::test_producer_contract::producer_contract_runner_passes_across_pq_composite_and_classical_members ... ok
+test call::test_producer_contract::producer_contract_runner_refuses_invalid_preconditions_and_keypair_fixtures ... ok
+test declaration::test::closed_sets_and_ordered_records_ascend_deterministically ... ok
+test declaration::test_narrowed_slots_and_plan_forms::narrowed_closed_sets_and_scheme_declaration_forms_ascend_deterministically ... ok
+test port::test_dynamic_dispatch::isignature_port_dispatches_dynamically_across_ref_box_and_arc_for_all_eight_schemes ... ok
+test call::test_producer_contract::producer_contract_runner_detects_and_synchronously_shrinks_output_violations ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 329.97s
 
-   Doc-tests concrete_signature_ml_dsa_87
+   Doc-tests signature_port
 
 running 2 tests
-test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87Declaration (line 193) ... ok
-test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87OperationEntropyRequirement (line 121) ... ok
+test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallInput (line 289) ... ok
+test packages\signature-port\src\call\interface.rs - call::interface::SignatureCallDeps (line 21) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.02s
 
-all doctests ran in 32.63s; merged doctests compilation took 32.45s
+all doctests ran in 6.88s; merged doctests compilation took 6.69s

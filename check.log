@@ -1,4 +1,4 @@
-    Checking transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\transport-port)
-    Checking hashing-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\hashing-port)
-    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-transport-port-sub-merkle-slice\packages\seed-host-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.64s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking signature-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-sig-port-call\packages\signature-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.47s

@@ -139,3 +139,260 @@
 //!   Decision: derived `Ord` ranks `SignatureContractCheckKind::ALL` in strictly ascending declared variant order and orders ordered struct bundles deterministically by their carried fields in declared field order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` with `SignatureContractCheckKind::ALL` and `BTreeSet` iteration orders matching identically in strictly ascending order.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bindings;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_phases;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_eval;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_shrinking;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_violation_fmt;
+mod projections;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_execution;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_diagnostics;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_reference_fixtures;
+#[cfg(test)]
+mod test_reference_port;
+
+use tracing::Instrument;
+
+use crate::error::{
+    SignatureDisposition, SignatureError, SignatureErrorClassification, SignatureErrorParams,
+    SignaturePreEffectDisposition, SignatureRecoverableSignCause, SignatureVerifyCause,
+};
+use crate::port::{
+    SignatureSignParams, SignatureSignPayload, SignatureVerifyParams, SignatureVerifyPayload,
+};
+
+pub use self::interface::{
+    CallSignatureFn, SignatureCallDeps, SignatureCallFuture, SignatureCallInput,
+    SignatureCallOutput, SignatureCallParams, SignatureCallPayload, SignatureCallReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    DEFAULT_SIGNATURE_CONTRACT_PROPTEST_CASES, MAX_SIGNATURE_CONTRACT_PROPTEST_CASES,
+    RunSignatureConsumerContractFn, RunSignatureProducerContractFn,
+    SignatureConsumerContractFuture, SignatureConsumerContractPayload,
+    SignatureConsumerContractReturn, SignatureConsumerContractSuccessReturn,
+    SignatureConsumerRegressionCase, SignatureConsumerRegressionSample, SignatureContractCheckKind,
+    SignatureContractKeypairFixture, SignatureContractRegressionCase,
+    SignatureContractRunnerParams, SignatureContractViolation, SignatureProducerContractFuture,
+    SignatureProducerContractPayload, SignatureProducerContractReturn,
+    SignatureProducerContractSuccessReturn, SignatureProducerRegressionCase,
+    SignatureProducerRegressionSample,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SignatureCallDepsOverrides, SignatureCallParamsOverrides, SignatureCallPayloadOverrides,
+    build_signature_call_deps, build_signature_call_params, build_signature_call_payload,
+    mock_call_signature,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_runner::run_signature_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_contract::{
+    SignatureConsumerContractPayloadOverrides, SignatureConsumerContractSuccessReturnOverrides,
+    SignatureConsumerRegressionCaseOverrides, SignatureContractKeypairFixtureOverrides,
+    SignatureContractRunnerParamsOverrides, SignatureProducerContractPayloadOverrides,
+    SignatureProducerContractSuccessReturnOverrides, SignatureProducerRegressionCaseOverrides,
+    build_signature_consumer_contract_payload, build_signature_consumer_contract_success_return,
+    build_signature_consumer_regression_case, build_signature_contract_keypair_fixture,
+    build_signature_contract_runner_params, build_signature_producer_contract_payload,
+    build_signature_producer_contract_success_return, build_signature_producer_regression_case,
+    mock_run_signature_consumer_contract, mock_run_signature_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer_runner::run_signature_producer_contract;
+
+use self::projections::{
+    CallElapsedTimer, emit_call_error_event, encode_lower_hex, find_refused_sign_slot,
+    find_refused_verify_slot,
+};
+
+/// Primary `signature-port` family call entrypoint dispatching `Sign` and `Verify` stages through `&dyn ISignaturePort` inside a structured `signature_call` `tracing` span (`CR-03`, `LC08`, `S40`, `X33`).
+pub fn call_signature<'a>(
+    deps: &'a SignatureCallDeps,
+    params: SignatureCallParams,
+    payload: SignatureCallPayload,
+) -> SignatureCallFuture<'a> {
+    let run_key_hex = encode_lower_hex(payload.idempotency_key.correlation_id());
+    let stage_id_hex = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
+    let execution_scope = payload.idempotency_key.execution_scope_kind().name();
+    let member_identifier = params.identifier.name();
+    let operation = payload.input.operation().name();
+    let span = tracing::info_span!(
+        "signature_call",
+        run_key = run_key_hex.as_str(),
+        stage_id = stage_id_hex.as_str(),
+        execution_scope = execution_scope,
+        member_identifier = member_identifier,
+        operation = operation,
+    );
+    Box::pin(
+        async move {
+            let timer = CallElapsedTimer::start();
+            let stage_key = payload.idempotency_key.into_stage_idempotency_key();
+
+            let Some(member) = deps.members.get(&params.identifier) else {
+                let err = match payload.input {
+                    SignatureCallInput::Sign(sign_input) => {
+                        SignatureError::new(SignatureErrorParams {
+                            member_identifier: params.identifier,
+                            stage_idempotency_key: Some(stage_key),
+                            classification: SignatureErrorClassification::SignPreEffect {
+                                disposition: SignaturePreEffectDisposition::PreEffectFailure,
+                                cause: SignatureRecoverableSignCause::UnselectedIdentifier,
+                                unconsumed_signing_material: sign_input
+                                    .signing_material
+                                    .into_single_use(),
+                            },
+                        })
+                    }
+                    SignatureCallInput::Verify(_) => SignatureError::new(SignatureErrorParams {
+                        member_identifier: params.identifier,
+                        stage_idempotency_key: Some(stage_key),
+                        classification: SignatureErrorClassification::Verify {
+                            disposition: SignatureDisposition::PreEffectFailure,
+                            cause: SignatureVerifyCause::UnselectedIdentifier,
+                        },
+                    }),
+                };
+                emit_call_error_event(&err, timer.elapsed_micros());
+                return Err(err);
+            };
+
+            match payload.input {
+                SignatureCallInput::Sign(sign_input) => {
+                    let sign_forms = SignatureCallInput::project_sign_forms(&sign_input);
+                    if let Some(expected_slot) =
+                        find_refused_sign_slot(&params.plan_params, sign_forms)
+                    {
+                        let err = SignatureError::new(SignatureErrorParams {
+                            member_identifier: params.identifier,
+                            stage_idempotency_key: Some(stage_key),
+                            classification: SignatureErrorClassification::SignPreEffect {
+                                disposition: SignaturePreEffectDisposition::ValueRefusal,
+                                cause: SignatureRecoverableSignCause::ReceiptFormRefusal {
+                                    expected_slot,
+                                },
+                                unconsumed_signing_material: sign_input
+                                    .signing_material
+                                    .into_single_use(),
+                            },
+                        });
+                        emit_call_error_event(&err, timer.elapsed_micros());
+                        return Err(err);
+                    }
+
+                    let sign_outcome = member
+                        .sign(
+                            SignatureSignParams {
+                                plan_params: params.plan_params,
+                            },
+                            SignatureSignPayload {
+                                idempotency_key: stage_key,
+                                input: sign_input,
+                            },
+                        )
+                        .await;
+                    match sign_outcome {
+                        Ok(digital_signature) => {
+                            let form = digital_signature.form_descriptor();
+                            tracing::info!(
+                                duration_micros = timer.elapsed_micros(),
+                                outcome = "ok",
+                                emitted_form = form.name(),
+                                scheme_id = form.scheme_id().name(),
+                                usage_isolation = form.usage_isolation().name(),
+                                "signature call succeeded"
+                            );
+                            Ok(SignatureCallOutput::DigitalSignature(digital_signature))
+                        }
+                        Err(err) => {
+                            emit_call_error_event(&err, timer.elapsed_micros());
+                            Err(err)
+                        }
+                    }
+                }
+                SignatureCallInput::Verify(verify_input) => {
+                    let verify_forms = SignatureCallInput::project_verify_forms(&verify_input);
+                    if let Some(expected_slot) =
+                        find_refused_verify_slot(&params.plan_params, verify_forms)
+                    {
+                        let err = SignatureError::new(SignatureErrorParams {
+                            member_identifier: params.identifier,
+                            stage_idempotency_key: Some(stage_key),
+                            classification: SignatureErrorClassification::Verify {
+                                disposition: SignatureDisposition::ValueRefusal,
+                                cause: SignatureVerifyCause::ReceiptFormRefusal { expected_slot },
+                            },
+                        });
+                        emit_call_error_event(&err, timer.elapsed_micros());
+                        return Err(err);
+                    }
+
+                    let verify_outcome = member
+                        .verify(
+                            SignatureVerifyParams {
+                                plan_params: params.plan_params,
+                            },
+                            SignatureVerifyPayload {
+                                idempotency_key: stage_key,
+                                input: verify_input,
+                            },
+                        )
+                        .await;
+                    match verify_outcome {
+                        Ok(verification_receipt) => {
+                            let form = verification_receipt.form_descriptor();
+                            tracing::info!(
+                                duration_micros = timer.elapsed_micros(),
+                                outcome = "ok",
+                                emitted_form = form.name(),
+                                scheme_id = form.scheme_id().name(),
+                                "signature call succeeded"
+                            );
+                            Ok(SignatureCallOutput::VerificationReceipt(
+                                verification_receipt,
+                            ))
+                        }
+                        Err(err) => {
+                            emit_call_error_event(&err, timer.elapsed_micros());
+                            Err(err)
+                        }
+                    }
+                }
+            }
+        }
+        .instrument(span),
+    )
+}
