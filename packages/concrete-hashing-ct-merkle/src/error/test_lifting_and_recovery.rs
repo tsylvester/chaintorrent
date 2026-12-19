@@ -13,11 +13,11 @@ use boundary_wrappers::single_use_wrapper::{
 };
 use hashing_port::declaration::{
     HashingDeclarationError, HashingDigestSourceInput, HashingDigestSourceInputOverrides,
-    HashingIdentifier, HashingInput, HashingInputOverrides, HashingSingleUseInputForm,
+    HashingIdentifier, HashingInput, HashingInputOverrides, HashingSingleUseInputFormOverrides,
     HashingSingleUseInputProductConstructorParamsOverrides, HashingSingleUseInputViewOverrides,
     build_hashing_byte_input_product, build_hashing_digest_source_input, build_hashing_input,
-    build_hashing_secret_input_product, build_hashing_single_use_input_product,
-    build_hashing_single_use_input_view,
+    build_hashing_secret_input_product, build_hashing_single_use_input_form,
+    build_hashing_single_use_input_product, build_hashing_single_use_input_view,
 };
 use hashing_port::error::{
     HashingDisposition, HashingErrorConstructorParamsOverrides, HashingErrorOrigin,
@@ -31,7 +31,7 @@ use super::{
     build_ct_merkle_hashing_error_params,
 };
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-INTO-OPAQUE-MEMBER-ERROR
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-INTO-OPAQUE-MEMBER-ERROR
 /// Contract: CtMerkleError::into_opaque_member_error and OpaqueHashingMemberError::from box CtMerkleError into a uniquely owned thread-safe trait object preserving runtime downcasting and nested Error::source chains.
 /// Arrange: a local OutboardParentChainingMismatch refusal and a wrapped CtMerkleDeclarationError(HashingDeclarationError) refusal.
 /// Act: box the local refusal via into_opaque_member_error, box the wrapped declaration refusal via OpaqueHashingMemberError::from, and embed both inside HashingError for downcast_member_source inspection.
@@ -101,7 +101,7 @@ fn into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_sourc
     );
 } // into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_source_chain
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY
 /// Contract: CtMerkleError::into_hashing_error constructs a PreEffectMember ValueRefusal HashingError for HashingIdentifier::CtMerkle with zero unconsumed single-use inputs when recovery is Empty or holds only public or multi-use SecretWrapper products.
 /// Arrange: five CtMerkleHashingErrorParams cases built via build_ct_merkle_hashing_error_params (default Empty, CommitMerkle StageInput, multi-use SecretMaterial DigestBytes64 StageInput, PublicBytes DigestSource, and multi-use SecretMaterial DigestSource) and a ChallengeAuthenticationFailed refusal.
 /// Act: invoke into_hashing_error for each case.
@@ -202,9 +202,9 @@ fn into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_sec
     }
 } // into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_secret_inputs
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT
-/// Contract: CtMerkleError::into_hashing_error moves unconsumed SingleUseWrapper custody out of StageInput, DigestSource, and SingleUseProduct into PreEffectMember HashingError without copying or committing its payload.
-/// Arrange: four distinct 8-byte Unscoped EntropyDraw SingleUseWrapper payloads wrapped inside DigestBytes64 StageInput, ExpandXof StageInput, SingleUseMaterial DigestSource, and SingleUseProduct, paired with independent expected SingleUseWrapper instances.
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT@v2
+/// Contract: CtMerkleError::into_hashing_error moves unconsumed SingleUseWrapper custody out of StageInput, DigestSource, SingleUseProduct, and UnconsumedWrapper into PreEffectMember HashingError without copying or committing its payload.
+/// Arrange: five distinct 8-byte Unscoped EntropyDraw SingleUseWrapper payloads carried inside DigestBytes64 StageInput, ExpandXof StageInput, SingleUseMaterial DigestSource, SingleUseProduct, and bare UnconsumedWrapper, paired with independent expected SingleUseWrapper instances.
 /// Act: invoke into_hashing_error on an InvalidSpongeCustomization refusal for each single-use recovery carrier, downcast the opaque member error, extract unconsumed_single_use_inputs by move, and commit each recovered wrapper once.
 /// Assert: every resulting HashingError equals the whole expected PreEffectMember HashingError, downcasts to the exact CtMerkleError, yields the exact unconsumed SingleUseWrapper by move, and commits cleanly under OutputEmission.
 #[test]
@@ -214,7 +214,6 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
         declared_byte_length: 8,
     };
     let single_use_form = SingleUseFormDescriptor::Unscoped { secret_form };
-    let product_form = HashingSingleUseInputForm { single_use_form };
     let member_error = CtMerkleError::InvalidSpongeCustomization {
         sponge_mode: CtMerkleSpongeMode::UncustomizedShake256,
         domain_tag_bytes: 12,
@@ -225,10 +224,11 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
     let xof_stage_bytes = vec![0xB1, 0xB2, 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8];
     let source_bytes = vec![0xC1, 0xC2, 0xC3, 0xC4, 0xC5, 0xC6, 0xC7, 0xC8];
     let product_bytes = vec![0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0xD6, 0xD7, 0xD8];
+    let wrapper_bytes = vec![0xE1, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8];
 
     let cases = [
         (
-            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT:stage_input_digest_bytes64_single_use",
+            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT@v2:stage_input_digest_bytes64_single_use",
             build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
                 recovery: Some(CtMerkleSingleUseRecovery::StageInput(build_hashing_input(
                     HashingInputOverrides {
@@ -237,7 +237,11 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
                             source: HashingDigestSourceInput::SingleUseMaterial(
                                 build_hashing_single_use_input_product(
                                     HashingSingleUseInputProductConstructorParamsOverrides {
-                                        form: Some(product_form),
+                                        form: Some(build_hashing_single_use_input_form(
+                                            HashingSingleUseInputFormOverrides {
+                                                single_use_form: Some(single_use_form),
+                                            },
+                                        )),
                                         view: Some(build_hashing_single_use_input_view(
                                             HashingSingleUseInputViewOverrides {
                                                 single_use_input: Some(build_single_use_wrapper(
@@ -267,7 +271,7 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
             digest_stage_bytes,
         ),
         (
-            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT:stage_input_expand_xof_single_use",
+            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT@v2:stage_input_expand_xof_single_use",
             build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
                 recovery: Some(CtMerkleSingleUseRecovery::StageInput(build_hashing_input(
                     HashingInputOverrides {
@@ -278,7 +282,11 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
                             source: HashingDigestSourceInput::SingleUseMaterial(
                                 build_hashing_single_use_input_product(
                                     HashingSingleUseInputProductConstructorParamsOverrides {
-                                        form: Some(product_form),
+                                        form: Some(build_hashing_single_use_input_form(
+                                            HashingSingleUseInputFormOverrides {
+                                                single_use_form: Some(single_use_form),
+                                            },
+                                        )),
                                         view: Some(build_hashing_single_use_input_view(
                                             HashingSingleUseInputViewOverrides {
                                                 single_use_input: Some(build_single_use_wrapper(
@@ -308,14 +316,18 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
             xof_stage_bytes,
         ),
         (
-            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT:digest_source_single_use",
+            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT@v2:digest_source_single_use",
             build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
                 recovery: Some(CtMerkleSingleUseRecovery::DigestSource(
                     build_hashing_digest_source_input(HashingDigestSourceInputOverrides {
                         value: Some(HashingDigestSourceInput::SingleUseMaterial(
                             build_hashing_single_use_input_product(
                                 HashingSingleUseInputProductConstructorParamsOverrides {
-                                    form: Some(product_form),
+                                    form: Some(build_hashing_single_use_input_form(
+                                        HashingSingleUseInputFormOverrides {
+                                            single_use_form: Some(single_use_form),
+                                        },
+                                    )),
                                     view: Some(build_hashing_single_use_input_view(
                                         HashingSingleUseInputViewOverrides {
                                             single_use_input: Some(build_single_use_wrapper(
@@ -344,12 +356,16 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
             source_bytes,
         ),
         (
-            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT:single_use_product_direct",
+            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT@v2:single_use_product_direct",
             build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
                 recovery: Some(CtMerkleSingleUseRecovery::SingleUseProduct(
                     build_hashing_single_use_input_product(
                         HashingSingleUseInputProductConstructorParamsOverrides {
-                            form: Some(product_form),
+                            form: Some(build_hashing_single_use_input_form(
+                                HashingSingleUseInputFormOverrides {
+                                    single_use_form: Some(single_use_form),
+                                },
+                            )),
                             view: Some(build_hashing_single_use_input_view(
                                 HashingSingleUseInputViewOverrides {
                                     single_use_input: Some(build_single_use_wrapper(
@@ -372,6 +388,23 @@ fn into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recove
                 )),
             }),
             product_bytes,
+        ),
+        (
+            "BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT@v2:unconsumed_wrapper_direct",
+            build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
+                recovery: Some(CtMerkleSingleUseRecovery::UnconsumedWrapper(
+                    build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                        form_descriptor: Some(single_use_form),
+                        material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                            SecretWrapperConstructorParamsOverrides {
+                                form_descriptor: Some(secret_form),
+                                secret_bytes: Some(wrapper_bytes.clone()),
+                            },
+                        ))),
+                    }),
+                )),
+            }),
+            wrapper_bytes,
         ),
     ];
 

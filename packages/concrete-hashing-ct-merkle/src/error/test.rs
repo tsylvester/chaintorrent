@@ -10,7 +10,7 @@ use super::{
     CtMerkleChallengeField, CtMerkleError, CtMerkleErrorIdentifierSet, CtMerkleFailureCategory,
 };
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-CLOSED-SET-SPELLING-AND-ORDER
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-CLOSED-SET-SPELLING-AND-ORDER
 /// Contract: CtMerkleErrorIdentifierSet, CtMerkleFailureCategory, and CtMerkleChallengeField map every closed variant to a distinct canonical snake-case spelling and order strictly ascending across ALL and BTreeSet iteration.
 /// Arrange: ALL slices and reversed variant arrays for CtMerkleErrorIdentifierSet, CtMerkleFailureCategory, and CtMerkleChallengeField.
 /// Act: project canonical spellings via name, compare adjacent pairs via PartialOrd and Ord, and collect reversed slices into BTreeSet.
@@ -119,7 +119,7 @@ fn closed_error_descriptors_expose_distinct_canonical_spellings_and_strict_ascen
     assert_eq!(ordered_fields, challenge_fields);
 } // closed_error_descriptors_expose_distinct_canonical_spellings_and_strict_ascending_order
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
 /// Contract: CtMerkleFailureCategory and CtMerkleChallengeField admit every canonical snake-case spelling through try_from_name and TryFrom<&str>.
 /// Arrange: independent tables of (canonical spelling, expected closed variant) pairs for CtMerkleFailureCategory and CtMerkleChallengeField.
 /// Act: evaluate try_from_name and TryFrom<&str> on each spelling.
@@ -221,7 +221,7 @@ fn closed_error_identifiers_admit_every_known_canonical_name_via_method_and_try_
     }
 } // closed_error_identifiers_admit_every_known_canonical_name_via_method_and_try_from
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: CtMerkleFailureCategory and CtMerkleChallengeField fail closed on unrecognized boundary text with CtMerkleError::UnrecognizedIdentifierName carrying the target CtMerkleErrorIdentifierSet.
 /// Arrange: unrecognized boundary strings (empty, uppercase, cross-set spellings, and unknown labels) for CtMerkleFailureCategory and CtMerkleChallengeField.
 /// Act: evaluate try_from_name and TryFrom<&str> on each unrecognized string.

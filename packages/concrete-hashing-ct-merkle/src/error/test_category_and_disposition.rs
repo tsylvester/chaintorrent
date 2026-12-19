@@ -19,11 +19,11 @@ use super::{
     CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery,
 };
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE
-/// Contract: From<CtMerkleDeclarationError> and From<HashingDeclarationError> wrap upstream declaration errors unchanged, and CtMerkleError::category classifies declaration/identifier refusals as Declaration and stage/slot/disclosure refusals as InputOrDisclosure.
-/// Arrange: upstream CtMerkleDeclarationError and HashingDeclarationError values converted via From::from, UnrecognizedIdentifierName, and all seven InputOrDisclosure variants.
-/// Act: evaluate CtMerkleError::from on both upstream declaration errors and query CtMerkleError::category across all ten variants.
-/// Assert: From::from produces Declaration(error) and HashingDeclaration(error) unchanged, and category returns Declaration for the three declaration variants and InputOrDisclosure for all seven stage/disclosure variants.
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2
+/// Contract: From<CtMerkleDeclarationError> and From<HashingDeclarationError> wrap upstream declaration errors unchanged, and CtMerkleError::category classifies declaration/identifier refusals as Declaration and stage/ResumeByKey/slot/disclosure refusals as InputOrDisclosure.
+/// Arrange: upstream CtMerkleDeclarationError and HashingDeclarationError values converted via From::from, UnrecognizedIdentifierName, and all eight InputOrDisclosure variants (including ResumeByKeyUnsupported).
+/// Act: evaluate CtMerkleError::from on both upstream declaration errors and query CtMerkleError::category across all eleven variants.
+/// Assert: From::from produces Declaration(error) and HashingDeclaration(error) unchanged, and category returns Declaration for the three declaration variants and InputOrDisclosure for all eight stage/ResumeByKey/disclosure variants.
 #[test]
 fn from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants() {
     // Arrange
@@ -35,20 +35,26 @@ fn from_upstream_declarations_and_category_classify_declaration_and_input_disclo
     };
     let input_or_disclosure_cases = [
         (
-            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE:operation_kind_mismatch",
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:operation_kind_mismatch",
             CtMerkleError::OperationKindMismatch {
                 expected: HashingOperationKind::CommitMerkle,
                 actual: HashingOperationKind::VerifySliceProof,
             },
         ),
         (
-            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE:cross_slot_relation_violation",
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:resume_by_key_unsupported",
+            CtMerkleError::ResumeByKeyUnsupported {
+                operation: HashingOperationKind::CommitMerkle,
+            },
+        ),
+        (
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:cross_slot_relation_violation",
             CtMerkleError::CrossSlotRelationViolation {
                 relation: HashingCrossSlotRelation::ExpectedRootMatchesCandidateSlice,
             },
         ),
         (
-            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE:payload_exceeds_capacity_ceiling",
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:payload_exceeds_capacity_ceiling",
             CtMerkleError::PayloadExceedsCapacityCeiling {
                 slot: HashingInputSlot::PayloadBytes,
                 max_bytes: 16_777_216,
@@ -56,24 +62,24 @@ fn from_upstream_declarations_and_category_classify_declaration_and_input_disclo
             },
         ),
         (
-            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE:missing_keyed_verification_secret",
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:missing_keyed_verification_secret",
             CtMerkleError::MissingKeyedVerificationSecret,
         ),
         (
-            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE:unexpected_verification_secret",
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:unexpected_verification_secret",
             CtMerkleError::UnexpectedVerificationSecret {
                 compression_mode: CtMerkleTreeCompressionMode::UnkeyedCshake256_512,
             },
         ),
         (
-            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE:verification_secret_length_mismatch",
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:verification_secret_length_mismatch",
             CtMerkleError::VerificationSecretLengthMismatch {
                 expected_bytes: 32,
                 actual_bytes: 16,
             },
         ),
         (
-            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE:absent_disclosure_forbids_tree_proof",
+            "BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2:absent_disclosure_forbids_tree_proof",
             CtMerkleError::AbsentDisclosureForbidsTreeProof,
         ),
     ];
@@ -111,7 +117,7 @@ fn from_upstream_declarations_and_category_classify_declaration_and_input_disclo
     }
 } // from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2
 /// Contract: CtMerkleError::category classifies every outboard/root, verified-slice, custody-challenge, and sponge/XOF variant into Outboard, VerifiedSlice, CustodyChallenge, or SpongeOrXof.
 /// Arrange: exhaustive table of all 24 Outboard (6), VerifiedSlice (10), CustodyChallenge (6), and SpongeOrXof (2) CtMerkleError variants paired with their expected CtMerkleFailureCategory.
 /// Act: evaluate CtMerkleError::category on each variant.
@@ -335,7 +341,7 @@ fn category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION
 /// Contract: every CtMerkleError reports HashingIdentifier::CtMerkle, HashingRecoverableDisposition::ValueRefusal, and HashingDisposition::ValueRefusal, and all owned error and recovery types satisfy Send + Sync + 'static.
 /// Arrange: six representative CtMerkleError values spanning all six CtMerkleFailureCategory domains.
 /// Act: evaluate member_identifier, recoverable_disposition, and disposition on each error and verify thread-safety trait bounds.

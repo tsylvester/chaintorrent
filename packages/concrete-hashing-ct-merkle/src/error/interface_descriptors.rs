@@ -1,6 +1,7 @@
 //! Closed failure-classification and challenge-field descriptors and move-only single-use input recovery carriers for
 //! [`super`].
 
+use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
 use hashing_port::declaration::{
     HashingDigestSourceInput, HashingInput, HashingSingleUseInputProduct,
 };
@@ -23,7 +24,7 @@ pub enum CtMerkleErrorIdentifierSet {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, EC-02@v2, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// // Covers: CR-02@v3, EC-02@v2, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// // Contract: CtMerkleFailureCategory and CtMerkleErrorIdentifierSet expose distinct canonical spellings in strictly ascending Ord order, admit every canonical spelling, and fail closed on unrecognized names.
 /// // Arrange: CtMerkleErrorIdentifierSet::ALL, CtMerkleFailureCategory::ALL, and unrecognized boundary text "network_timeout".
 /// // Act: project canonical spellings, round-trip every category via try_from_name, and attempt try_from_name("network_timeout").
@@ -97,11 +98,11 @@ pub type CtMerkleFailureCategoryAdmitReturn = Result<CtMerkleFailureCategory, Ct
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, EC-02@v2, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// // Covers: CR-02@v3, EC-02@v2, BRANCH-CLOSED-SET-SPELLING-AND-ORDER, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// // Contract: CtMerkleChallengeField maps all six audit-packet coordinates to canonical spellings in ascending Ord order, admits known names via TryFrom<&str>, and refuses unknown names.
 /// // Arrange: CtMerkleChallengeField::ALL and unrecognized field spelling "sibling_digest".
 /// // Act: project canonical spellings, admit each via TryFrom<&str>, and attempt TryFrom::try_from("sibling_digest").
-/// // Assert: spellings and ascending Ord match ALL, and "sibling_digest" returns UnrecognizedIdentifierName(ChallengeField).
+/// // Assert: spellings and ascending Ord match ALL, admitted variants equal ALL, and "sibling_digest" returns UnrecognizedIdentifierName(ChallengeField).
 /// use concrete_hashing_ct_merkle::error::{
 ///     CtMerkleChallengeField, CtMerkleError, CtMerkleErrorIdentifierSet,
 /// };
@@ -165,11 +166,11 @@ pub type CtMerkleChallengeFieldAdmitReturn = Result<CtMerkleChallengeField, CtMe
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, EC-02@v2, BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT
-/// // Contract: CtMerkleError::into_hashing_error moves unconsumed SingleUseWrapper custody out of CtMerkleSingleUseRecovery::SingleUseProduct into HashingError without copying or committing its payload.
-/// // Arrange: 4-byte Unscoped EntropyDraw SingleUseWrapper inside HashingSingleUseInputProduct and an InvalidSpongeCustomization refusal.
-/// // Act: lift the refusal into HashingError with CtMerkleSingleUseRecovery::SingleUseProduct, downcast the opaque member source, and extract the unconsumed SingleUseWrapper by move.
-/// // Assert: outer HashingError equals expected PreEffectMember ValueRefusal for HashingIdentifier::CtMerkle, downcast_member_source recovers the exact CtMerkleError, and the recovered SingleUseWrapper commits cleanly once.
+/// // Covers: CR-02@v3, EC-02@v2, BRANCH-INTO-HASHING-ERROR-PRESERVES-SINGLE-USE-INPUT@v2
+/// // Contract: CtMerkleError::into_hashing_error moves unconsumed SingleUseWrapper custody out of CtMerkleSingleUseRecovery::SingleUseProduct and CtMerkleSingleUseRecovery::UnconsumedWrapper into HashingError without copying or committing its payload.
+/// // Arrange: 4-byte Unscoped EntropyDraw SingleUseWrapper instances carried via HashingSingleUseInputProduct and directly via CtMerkleSingleUseRecovery::UnconsumedWrapper alongside an InvalidSpongeCustomization refusal.
+/// // Act: lift the refusal into HashingError with SingleUseProduct and UnconsumedWrapper, downcast each opaque member source, and extract each unconsumed SingleUseWrapper by move.
+/// // Assert: both outer HashingError values equal expected PreEffectMember ValueRefusal errors for HashingIdentifier::CtMerkle, downcast_member_source recovers the exact CtMerkleError, and each recovered SingleUseWrapper commits cleanly once.
 /// use boundary_wrappers::secret_wrapper::{
 ///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 /// };
@@ -213,6 +214,24 @@ pub type CtMerkleChallengeFieldAdmitReturn = Result<CtMerkleChallengeField, CtMe
 ///         },
 ///     )?),
 /// })?;
+/// let bare_wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+///     form_descriptor: single_use_form,
+///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
+///         SecretWrapperConstructorParams {
+///             form_descriptor: secret_form,
+///             secret_bytes: vec![0x55, 0x66, 0x77, 0x88],
+///         },
+///     )?),
+/// })?;
+/// let expected_bare_wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+///     form_descriptor: single_use_form,
+///     material: SingleUseMaterial::Secret(SecretWrapper::try_new(
+///         SecretWrapperConstructorParams {
+///             form_descriptor: secret_form,
+///             secret_bytes: vec![0x55, 0x66, 0x77, 0x88],
+///         },
+///     )?),
+/// })?;
 /// let product = HashingSingleUseInputProduct::try_new(
 ///     HashingSingleUseInputProductConstructorParams {
 ///         form: HashingSingleUseInputForm { single_use_form },
@@ -235,11 +254,24 @@ pub type CtMerkleChallengeFieldAdmitReturn = Result<CtMerkleChallengeField, CtMe
 ///         unconsumed_single_use_inputs: vec![expected_wrapper],
 ///     },
 /// });
+/// let expected_bare_hashing_error = HashingError::new(HashingErrorConstructorParams {
+///     origin: HashingErrorOrigin::PreEffectMember {
+///         disposition: HashingRecoverableDisposition::ValueRefusal,
+///         member_identifier: HashingIdentifier::CtMerkle,
+///         source: Box::new(expected_member_error.clone()),
+///         unconsumed_single_use_inputs: vec![expected_bare_wrapper],
+///     },
+/// });
 ///
 /// // Act
 /// let hashing_error = expected_member_error.clone().into_hashing_error(
 ///     CtMerkleHashingErrorParams {
 ///         recovery: CtMerkleSingleUseRecovery::SingleUseProduct(product),
+///     },
+/// );
+/// let bare_hashing_error = expected_member_error.clone().into_hashing_error(
+///     CtMerkleHashingErrorParams {
+///         recovery: CtMerkleSingleUseRecovery::UnconsumedWrapper(bare_wrapper),
 ///     },
 /// );
 ///
@@ -261,6 +293,26 @@ pub type CtMerkleChallengeFieldAdmitReturn = Result<CtMerkleChallengeField, CtMe
 ///         .map_err(|err| err.reason)?;
 ///     assert_eq!(receipt.form_descriptor, single_use_form);
 /// }
+/// assert_eq!(bare_hashing_error, expected_bare_hashing_error);
+/// assert_eq!(bare_hashing_error.disposition(), HashingDisposition::ValueRefusal);
+/// assert_eq!(
+///     bare_hashing_error.member_identifier(),
+///     Some(HashingIdentifier::CtMerkle)
+/// );
+/// assert_eq!(
+///     bare_hashing_error.downcast_member_source::<CtMerkleError>(),
+///     Some(&expected_member_error)
+/// );
+/// let mut bare_recovered = bare_hashing_error.into_unconsumed_single_use_inputs();
+/// assert_eq!(bare_recovered.len(), 1);
+/// if let Some(unconsumed) = bare_recovered.pop() {
+///     let receipt = unconsumed
+///         .commit(SingleUseCommitParams {
+///             mode: SingleUseCommitMode::OutputEmission,
+///         })
+///         .map_err(|err| err.reason)?;
+///     assert_eq!(receipt.form_descriptor, single_use_form);
+/// }
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug)]
@@ -275,6 +327,9 @@ pub enum CtMerkleSingleUseRecovery {
     DigestSource(HashingDigestSourceInput),
     /// Move-only [`HashingSingleUseInputProduct`] whose unconsumed single-use wrapper is preserved by move.
     SingleUseProduct(HashingSingleUseInputProduct),
+    /// Bare unconsumed [`SingleUseWrapper`] recovered directly (for example from
+    /// `SingleUseCommitError::into_unconsumed`) and preserved by move.
+    UnconsumedWrapper(SingleUseWrapper),
 }
 
 /// Move-only conversion parameters required by [`CtMerkleError::into_hashing_error`] so `IHashingPort` entrypoints

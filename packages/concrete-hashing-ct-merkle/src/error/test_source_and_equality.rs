@@ -1,4 +1,4 @@
-//! Unit tests proving `std::error::Error::source` delegation vs local `None` across all `34` [`CtMerkleError`]
+//! Unit tests proving `std::error::Error::source` delegation vs local `None` across all `35` [`CtMerkleError`]
 //! variants and structural `PartialEq` / `Eq` semantics across error variants and single-use recovery carriers for
 //! [`super`].
 
@@ -15,9 +15,9 @@ use boundary_wrappers::single_use_wrapper::{
 };
 use hashing_port::declaration::{
     HashingCrossSlotRelation, HashingDeclarationError, HashingInputSlot, HashingOperationKind,
-    HashingSingleUseInputForm, HashingSingleUseInputProductConstructorParamsOverrides,
-    HashingSingleUseInputViewOverrides, build_hashing_single_use_input_product,
-    build_hashing_single_use_input_view,
+    HashingSingleUseInputFormOverrides, HashingSingleUseInputProductConstructorParamsOverrides,
+    HashingSingleUseInputViewOverrides, build_hashing_single_use_input_form,
+    build_hashing_single_use_input_product, build_hashing_single_use_input_view,
 };
 
 use crate::declaration::{
@@ -30,10 +30,10 @@ use super::{
     build_ct_merkle_hashing_error_params,
 };
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2
-/// Contract: std::error::Error::source returns Some(inner) strictly on CtMerkleError::Declaration and CtMerkleError::HashingDeclaration and returns None on all 32 locally originated CT-MERKLE-512-4K-V1 refusal variants.
-/// Arrange: wrapped CtMerkleDeclarationError and HashingDeclarationError variants alongside all 32 locally originated CtMerkleError variants.
-/// Act: invoke std::error::Error::source on both wrapped upstream variants and all 32 local variants.
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3
+/// Contract: std::error::Error::source returns Some(inner) strictly on CtMerkleError::Declaration and CtMerkleError::HashingDeclaration and returns None on all 33 locally originated CT-MERKLE-512-4K-V1 refusal variants (including ResumeByKeyUnsupported).
+/// Arrange: wrapped CtMerkleDeclarationError and HashingDeclarationError variants alongside all 33 locally originated CtMerkleError variants.
+/// Act: invoke std::error::Error::source on both wrapped upstream variants and all 33 local variants.
 /// Assert: wrapped Declaration and HashingDeclaration variants borrow their exact inner errors via source(), and every local variant returns None.
 #[test]
 fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_all_local_variants()
@@ -45,27 +45,33 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
     let wrapped_hashing_decl = CtMerkleError::HashingDeclaration(inner_hashing_decl.clone());
     let local_variants = [
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:unrecognized_identifier_name",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:unrecognized_identifier_name",
             CtMerkleError::UnrecognizedIdentifierName {
                 identifier_set: CtMerkleErrorIdentifierSet::FailureCategory,
                 unrecognized_name: String::from("bad_cat"),
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:operation_kind_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:operation_kind_mismatch",
             CtMerkleError::OperationKindMismatch {
                 expected: HashingOperationKind::CommitMerkle,
                 actual: HashingOperationKind::ExpandXof,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:cross_slot_relation_violation",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:resume_by_key_unsupported",
+            CtMerkleError::ResumeByKeyUnsupported {
+                operation: HashingOperationKind::AnswerCustodyChallenge,
+            },
+        ),
+        (
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:cross_slot_relation_violation",
             CtMerkleError::CrossSlotRelationViolation {
                 relation: HashingCrossSlotRelation::ConfidentialSourceRequiresSecretOutput,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:payload_exceeds_capacity_ceiling",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:payload_exceeds_capacity_ceiling",
             CtMerkleError::PayloadExceedsCapacityCeiling {
                 slot: HashingInputSlot::ObjectBytes,
                 max_bytes: 16_777_216,
@@ -73,46 +79,46 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:missing_keyed_verification_secret",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:missing_keyed_verification_secret",
             CtMerkleError::MissingKeyedVerificationSecret,
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:unexpected_verification_secret",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:unexpected_verification_secret",
             CtMerkleError::UnexpectedVerificationSecret {
                 compression_mode: CtMerkleTreeCompressionMode::UnkeyedCshake256_512,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:verification_secret_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:verification_secret_length_mismatch",
             CtMerkleError::VerificationSecretLengthMismatch {
                 expected_bytes: 32,
                 actual_bytes: 24,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:absent_disclosure_forbids_tree_proof",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:absent_disclosure_forbids_tree_proof",
             CtMerkleError::AbsentDisclosureForbidsTreeProof,
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:all_zero_merkle_root",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:all_zero_merkle_root",
             CtMerkleError::AllZeroMerkleRoot,
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:object_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:object_length_mismatch",
             CtMerkleError::ObjectLengthMismatch {
                 declared_total_bytes: 12_288,
                 actual_object_bytes: 8_192,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:outboard_exceeds_capacity",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:outboard_exceeds_capacity",
             CtMerkleError::OutboardExceedsCapacity {
                 max_outboard_bytes: 2_096_128,
                 actual_outboard_bytes: 2_096_256,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:outboard_byte_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:outboard_byte_length_mismatch",
             CtMerkleError::OutboardByteLengthMismatch {
                 total_byte_length: 12_288,
                 expected_outboard_bytes: 256,
@@ -120,41 +126,41 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:outboard_parent_chaining_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:outboard_parent_chaining_mismatch",
             CtMerkleError::OutboardParentChainingMismatch {
                 parent_node_index: 4,
                 total_parent_nodes: 9,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:outboard_root_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:outboard_root_mismatch",
             CtMerkleError::OutboardRootMismatch {
                 total_byte_length: 20_480,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_range_overflow",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_range_overflow",
             CtMerkleError::SliceRangeOverflow {
                 slice_start: 18_446_744_073_709_551_600,
                 slice_byte_length: 4_096,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_length_exceeds_bound",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_length_exceeds_bound",
             CtMerkleError::SliceLengthExceedsBound {
                 max_slice_bytes: 16_384,
                 actual_slice_bytes: 32_768,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:empty_slice_on_non_empty_object",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:empty_slice_on_non_empty_object",
             CtMerkleError::EmptySliceOnNonEmptyObject {
                 total_byte_length: 8_192,
                 slice_start: 4_096,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_out_of_object_bounds",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_out_of_object_bounds",
             CtMerkleError::SliceOutOfObjectBounds {
                 total_byte_length: 8_192,
                 slice_start: 6_144,
@@ -162,7 +168,7 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_leaf_geometry_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_leaf_geometry_mismatch",
             CtMerkleError::SliceLeafGeometryMismatch {
                 expected_first_leaf_index: 1,
                 actual_first_leaf_index: 2,
@@ -173,7 +179,7 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_boundary_witness_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_boundary_witness_length_mismatch",
             CtMerkleError::SliceBoundaryWitnessLengthMismatch {
                 expected_leading_prefix_bytes: 64,
                 actual_leading_prefix_bytes: 32,
@@ -182,21 +188,21 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:candidate_slice_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:candidate_slice_length_mismatch",
             CtMerkleError::CandidateSliceLengthMismatch {
                 expected_slice_bytes: 4_096,
                 actual_slice_bytes: 3_072,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_metadata_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_metadata_mismatch",
             CtMerkleError::SliceMetadataMismatch {
                 expected_total_bytes: 65_536,
                 candidate_total_bytes: 32_768,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_proof_byte_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_proof_byte_length_mismatch",
             CtMerkleError::SliceProofByteLengthMismatch {
                 total_byte_length: 32_768,
                 slice_start: 4_096,
@@ -206,7 +212,7 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:slice_authentication_failed",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:slice_authentication_failed",
             CtMerkleError::SliceAuthenticationFailed {
                 total_byte_length: 32_768,
                 slice_start: 8_192,
@@ -214,17 +220,17 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:all_zero_challenge_nonce",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:all_zero_challenge_nonce",
             CtMerkleError::AllZeroChallengeNonce,
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:challenge_packet_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:challenge_packet_mismatch",
             CtMerkleError::ChallengePacketMismatch {
                 mismatched_field: CtMerkleChallengeField::ChallengedLeafIndex,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:challenge_leaf_out_of_bounds",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:challenge_leaf_out_of_bounds",
             CtMerkleError::ChallengeLeafOutOfBounds {
                 total_byte_length: 16_384,
                 total_leaf_count: 4,
@@ -232,7 +238,7 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:challenge_leaf_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:challenge_leaf_length_mismatch",
             CtMerkleError::ChallengeLeafLengthMismatch {
                 challenged_leaf_index: 3,
                 expected_leaf_bytes: 512,
@@ -240,7 +246,7 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:challenge_path_byte_length_mismatch",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:challenge_path_byte_length_mismatch",
             CtMerkleError::ChallengePathByteLengthMismatch {
                 total_byte_length: 36_864,
                 challenged_leaf_index: 8,
@@ -249,14 +255,14 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:challenge_authentication_failed",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:challenge_authentication_failed",
             CtMerkleError::ChallengeAuthenticationFailed {
                 total_byte_length: 36_864,
                 challenged_leaf_index: 6,
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:invalid_sponge_customization",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:invalid_sponge_customization",
             CtMerkleError::InvalidSpongeCustomization {
                 sponge_mode: CtMerkleSpongeMode::DomainSeparatedCshake256,
                 domain_tag_bytes: 300,
@@ -264,7 +270,7 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
             },
         ),
         (
-            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2:xof_output_length_out_of_range",
+            "BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3:xof_output_length_out_of_range",
             CtMerkleError::XofOutputLengthOutOfRange {
                 min_bytes: 1,
                 max_bytes: 262_144,
@@ -297,11 +303,11 @@ fn error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_a
     }
 } // error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_all_local_variants
 
-/// Covers: CR-02@v2, EC-02@v2, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2
-/// Contract: PartialEq and Eq compare CtMerkleError discriminants and carried non-secret coordinate fields across all configurations and compare CtMerkleSingleUseRecovery and CtMerkleHashingErrorParams under test configuration.
-/// Arrange: matching and field-differing CtMerkleError instances across slice authentication, leaf-geometry, boundary-witness, and challenge-field variants, plus matching and differing CtMerkleHashingErrorParams built via build_ct_merkle_hashing_error_params.
+/// Covers: CR-02@v3, EC-02@v2, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v3
+/// Contract: PartialEq and Eq compare CtMerkleError discriminants and carried non-secret coordinate fields (including ResumeByKeyUnsupported) across all configurations and compare CtMerkleSingleUseRecovery (including constant-time SingleUseWrapper equality on UnconsumedWrapper) and CtMerkleHashingErrorParams under test configuration.
+/// Arrange: matching and field-differing CtMerkleError instances across slice authentication, leaf-geometry, boundary-witness, ResumeByKeyUnsupported, and challenge-field variants, plus matching and differing CtMerkleHashingErrorParams across Empty, SingleUseProduct, and UnconsumedWrapper built via build_ct_merkle_hashing_error_params.
 /// Act: compare pairs for equality and inequality.
-/// Assert: identical variants and fields compare equal, differing coordinate or discriminant pairs compare unequal, and test-configuration CtMerkleHashingErrorParams equality distinguishes Empty from SingleUseProduct and differing single-use payloads.
+/// Assert: identical variants and fields compare equal, differing coordinate, operation, or discriminant pairs compare unequal, and test-configuration CtMerkleHashingErrorParams equality distinguishes Empty, SingleUseProduct, UnconsumedWrapper, and differing single-use payloads.
 #[test]
 fn partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carriers() {
     // Arrange
@@ -362,6 +368,15 @@ fn partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carrier
         expected_trailing_suffix_bytes: 128,
         actual_trailing_suffix_bytes: 112,
     };
+    let resume_a = CtMerkleError::ResumeByKeyUnsupported {
+        operation: HashingOperationKind::CommitMerkle,
+    };
+    let resume_a_copy = CtMerkleError::ResumeByKeyUnsupported {
+        operation: HashingOperationKind::CommitMerkle,
+    };
+    let resume_diff_operation = CtMerkleError::ResumeByKeyUnsupported {
+        operation: HashingOperationKind::ExpandXof,
+    };
     let challenge_mismatch = CtMerkleError::ChallengePacketMismatch {
         mismatched_field: CtMerkleChallengeField::ChallengeNonce,
     };
@@ -397,9 +412,11 @@ fn partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carrier
             recovery: Some(CtMerkleSingleUseRecovery::SingleUseProduct(
                 build_hashing_single_use_input_product(
                     HashingSingleUseInputProductConstructorParamsOverrides {
-                        form: Some(HashingSingleUseInputForm {
-                            single_use_form: diff_single_use_form,
-                        }),
+                        form: Some(build_hashing_single_use_input_form(
+                            HashingSingleUseInputFormOverrides {
+                                single_use_form: Some(diff_single_use_form),
+                            },
+                        )),
                         view: Some(build_hashing_single_use_input_view(
                             HashingSingleUseInputViewOverrides {
                                 single_use_input: Some(build_single_use_wrapper(
@@ -421,6 +438,48 @@ fn partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carrier
                 ),
             )),
         });
+    let wrapper_params_a =
+        build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
+            recovery: Some(CtMerkleSingleUseRecovery::UnconsumedWrapper(
+                build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(diff_single_use_form),
+                    material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                        SecretWrapperConstructorParamsOverrides {
+                            form_descriptor: Some(diff_secret_form),
+                            secret_bytes: Some(vec![0xAB; 16]),
+                        },
+                    ))),
+                }),
+            )),
+        });
+    let wrapper_params_b =
+        build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
+            recovery: Some(CtMerkleSingleUseRecovery::UnconsumedWrapper(
+                build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(diff_single_use_form),
+                    material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                        SecretWrapperConstructorParamsOverrides {
+                            form_descriptor: Some(diff_secret_form),
+                            secret_bytes: Some(vec![0xAB; 16]),
+                        },
+                    ))),
+                }),
+            )),
+        });
+    let wrapper_params_diff_payload =
+        build_ct_merkle_hashing_error_params(CtMerkleHashingErrorParamsOverrides {
+            recovery: Some(CtMerkleSingleUseRecovery::UnconsumedWrapper(
+                build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
+                    form_descriptor: Some(diff_single_use_form),
+                    material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
+                        SecretWrapperConstructorParamsOverrides {
+                            form_descriptor: Some(diff_secret_form),
+                            secret_bytes: Some(vec![0xCD; 16]),
+                        },
+                    ))),
+                }),
+            )),
+        });
 
     // Act
     let equal_slices = slice_a == slice_a_copy;
@@ -429,12 +488,18 @@ fn partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carrier
     let unequal_geometries = geometry_a != geometry_diff_final_bytes;
     let equal_witnesses = witness_a == witness_a_copy;
     let unequal_witnesses = witness_a != witness_diff_suffix;
+    let equal_resume = resume_a == resume_a_copy;
+    let unequal_resume_operation = resume_a != resume_diff_operation;
     let unequal_geometry_vs_witness = geometry_a != witness_a;
     let unequal_discriminants = slice_a != challenge_mismatch;
     let equal_empty_params = empty_params_a == empty_params_b;
     let equal_product_params = product_params_a == product_params_b;
+    let equal_wrapper_params = wrapper_params_a == wrapper_params_b;
     let unequal_empty_vs_product = empty_params_a != product_params_a;
+    let unequal_empty_vs_wrapper = empty_params_a != wrapper_params_a;
+    let unequal_product_vs_wrapper = product_params_a != wrapper_params_a;
     let unequal_single_use_payloads = product_params_a != product_params_diff_payload;
+    let unequal_wrapper_payloads = wrapper_params_a != wrapper_params_diff_payload;
 
     // Assert
     assert!(equal_slices);
@@ -443,10 +508,16 @@ fn partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carrier
     assert!(unequal_geometries);
     assert!(equal_witnesses);
     assert!(unequal_witnesses);
+    assert!(equal_resume);
+    assert!(unequal_resume_operation);
     assert!(unequal_geometry_vs_witness);
     assert!(unequal_discriminants);
     assert!(equal_empty_params);
     assert!(equal_product_params);
+    assert!(equal_wrapper_params);
     assert!(unequal_empty_vs_product);
+    assert!(unequal_empty_vs_wrapper);
+    assert!(unequal_product_vs_wrapper);
     assert!(unequal_single_use_payloads);
+    assert!(unequal_wrapper_payloads);
 } // partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carriers

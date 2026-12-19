@@ -236,6 +236,7 @@ impl CtMerkleError {
             | Self::HashingDeclaration(_)
             | Self::UnrecognizedIdentifierName { .. } => CtMerkleFailureCategory::Declaration,
             Self::OperationKindMismatch { .. }
+            | Self::ResumeByKeyUnsupported { .. }
             | Self::CrossSlotRelationViolation { .. }
             | Self::PayloadExceedsCapacityCeiling { .. }
             | Self::MissingKeyedVerificationSecret
@@ -318,6 +319,7 @@ impl CtMerkleError {
             CtMerkleSingleUseRecovery::SingleUseProduct(product) => {
                 vec![product.into_unconsumed_single_use_wrapper()]
             }
+            CtMerkleSingleUseRecovery::UnconsumedWrapper(wrapper) => vec![wrapper],
         };
         let disposition = self.recoverable_disposition();
         let member_identifier = self.member_identifier();

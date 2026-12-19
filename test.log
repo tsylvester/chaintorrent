@@ -1,36 +1,13 @@
-   Compiling chain-forms-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-forms-port-call\packages\chain-forms-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 45s
-     Running unittests src\lib.rs (.agent\worktrees\impl-chain-forms-port-call\target\debug\deps\chain_forms_port-80c0e3f9694b2cae.exe)
+   Compiling concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-ct-merkle-error\packages\concrete-hashing-ct-merkle)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.30s
+   Doc-tests concrete_hashing_ct_merkle
 
-running 20 tests
-test call::test_consumer_contract::consumer_contract_refuses_invalid_declaration_and_zero_proptest_cases ... ok
-test call::test::call_chain_forms_refuses_stateless_resume_by_key_before_member_dispatch ... ok
-test call::test_contract_and_types::deps_debug_renders_registered_identifier_names_in_ascending_order ... ok
-test call::test_contract_runners::producer_contract_refuses_invalid_declaration_and_zero_proptest_cases ... ok
-test call::test_acceptance_and_member_err::call_chain_forms_maps_pre_decode_acceptance_refusals_and_recovers_single_use_wrappers ... ok
-test call::test_contract_and_types::contract_and_receipt_decode_errors_format_secret_free_diagnostics_and_preserve_error_sources ... ok
-test call::test_contract_and_types::contract_checks_and_ordered_structs_satisfy_canonical_spellings_and_closed_set_order ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_derive_principal_to_selected_pq_member ... ok
-test call::test_acceptance_and_member_err::call_chain_forms_surfaces_member_error_opaque_source_and_single_use_inputs_intact ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_assemble_signed_intent_and_returns_move_only_product ... ok
-test call::test::call_chain_forms_refuses_unselected_member_and_recovers_single_use_inputs ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_extract_signed_intent_and_preserves_signed_intent_custody ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_unsigned_intent_and_returns_unconsumed_single_use_attachment ... ok
-test call::test::call_chain_forms_refuses_slot_descriptor_mismatches_in_declared_order_with_recovery ... ok
-test call::test_contract_and_types::standalone_function_mocks_return_valid_member_aligned_defaults ... ok
-test call::test_dispatch_success::call_chain_forms_dispatches_encode_statement_transcript_and_returns_verified_product ... ok
-test call::test_contract_runners::producer_contract_detects_refusals_descriptor_mismatches_receipt_failures_custody_loss_and_nondeterminism ... ok
-test call::test_consumer_contract::consumer_contract_detects_boundary_refusal_out_of_bound_admission_malformed_pass_and_recovery_violations ... ok
-test call::test_consumer_contract::consumer_contract_succeeds_across_persisted_regressions_bounds_malformed_and_resume_for_evm_and_pq ... ok
-test call::test_contract_runners::producer_contract_succeeds_across_persisted_regressions_and_seeded_samples_for_evm_and_pq ... ok
+running 4 tests
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleFailureCategory (line 26) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleSingleUseRecovery (line 168) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 18) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleChallengeField (line 100) ... ok
 
-test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.06s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
 
-   Doc-tests chain_forms_port
-
-running 1 test
-test packages\chain-forms-port\src\call\interface.rs - call::interface::ChainFormsCallDeps (line 21) ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s
-
-all doctests ran in 3.18s; merged doctests compilation took 3.00s
+all doctests ran in 2.72s; merged doctests compilation took 2.58s

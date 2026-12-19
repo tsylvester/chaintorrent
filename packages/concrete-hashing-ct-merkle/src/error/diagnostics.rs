@@ -29,6 +29,11 @@ impl fmt::Display for CtMerkleError {
                 expected.name(),
                 actual.name()
             ),
+            Self::ResumeByKeyUnsupported { operation } => write!(
+                f,
+                "CT-Merkle pure in-process hashing does not support resume-by-key for operation `{}`",
+                operation.name()
+            ),
             Self::CrossSlotRelationViolation { relation } => write!(
                 f,
                 "CT-Merkle cross-slot relation violated: `{}`",
@@ -250,6 +255,7 @@ impl std::error::Error for CtMerkleError {
             Self::HashingDeclaration(inner) => Some(inner),
             Self::UnrecognizedIdentifierName { .. }
             | Self::OperationKindMismatch { .. }
+            | Self::ResumeByKeyUnsupported { .. }
             | Self::CrossSlotRelationViolation { .. }
             | Self::PayloadExceedsCapacityCeiling { .. }
             | Self::MissingKeyedVerificationSecret

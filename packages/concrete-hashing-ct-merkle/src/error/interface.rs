@@ -16,18 +16,18 @@ use super::interface_descriptors::{CtMerkleChallengeField, CtMerkleErrorIdentifi
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v2, EC-02@v2, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION, BRANCH-INTO-OPAQUE-MEMBER-ERROR, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY, BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v2, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2
-/// // Contract: CtMerkleError classifies failures deterministically, wraps upstream declaration errors with intact Error::source(), formats secret-free coordinates, boxes into OpaqueHashingMemberError, and lifts into HashingError under ValueRefusal.
-/// // Arrange: a local SliceAuthenticationFailed refusal, a SliceLeafGeometryMismatch refusal, a SliceBoundaryWitnessLengthMismatch refusal, and a wrapped CtMerkleDeclarationError::PlaintextRoleMissingDisclosureMode refusal.
+/// // Covers: CR-02@v3, EC-02@v2, BRANCH-CATEGORY-DECLARATION-AND-INPUT-DISCLOSURE@v2, BRANCH-CATEGORY-MERKLE-OUTBOARD-SLICE-CHALLENGE-AND-SPONGE@v2, BRANCH-MEMBER-IDENTITY-AND-VALUE-REFUSAL-DISPOSITION, BRANCH-INTO-OPAQUE-MEMBER-ERROR, BRANCH-INTO-HASHING-ERROR-EMPTY-OR-NON-SINGLE-USE-RECOVERY, BRANCH-ERROR-SOURCE-DELEGATION-AND-LOCAL-NONE@v3, BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v3
+/// // Contract: CtMerkleError classifies failures deterministically, wraps upstream declaration errors with intact Error::source(), formats secret-free coordinates and canonical operation names, boxes into OpaqueHashingMemberError, and lifts into HashingError under ValueRefusal.
+/// // Arrange: a local SliceAuthenticationFailed refusal, a SliceLeafGeometryMismatch refusal, a SliceBoundaryWitnessLengthMismatch refusal, a ResumeByKeyUnsupported refusal, and a wrapped CtMerkleDeclarationError::PlaintextRoleMissingDisclosureMode refusal.
 /// // Act: inspect category, member_identifier, dispositions, Display, Error::source(), OpaqueHashingMemberError::from, and into_hashing_error(Empty).
-/// // Assert: categories, CtMerkle member identity, ValueRefusal dispositions, source() presence/absence, coordinate Display text, opaque downcast_ref, outer HashingError equality, downcast_member_source, and empty unconsumed_single_use_inputs match independent expectations.
+/// // Assert: categories, CtMerkle member identity, ValueRefusal dispositions, source() presence/absence, coordinate and operation Display text, opaque downcast_ref, outer HashingError equality, downcast_member_source, and empty unconsumed_single_use_inputs match independent expectations.
 /// use std::error::Error;
 /// use concrete_hashing_ct_merkle::declaration::CtMerkleDeclarationError;
 /// use concrete_hashing_ct_merkle::error::{
 ///     CtMerkleError, CtMerkleFailureCategory, CtMerkleHashingErrorParams,
 ///     CtMerkleSingleUseRecovery,
 /// };
-/// use hashing_port::declaration::HashingIdentifier;
+/// use hashing_port::declaration::{HashingIdentifier, HashingOperationKind};
 /// use hashing_port::error::{
 ///     HashingDisposition, HashingError, HashingErrorConstructorParams, HashingErrorOrigin,
 ///     HashingRecoverableDisposition, OpaqueHashingMemberError,
@@ -53,6 +53,9 @@ use super::interface_descriptors::{CtMerkleChallengeField, CtMerkleErrorIdentifi
 ///     expected_trailing_suffix_bytes: 128,
 ///     actual_trailing_suffix_bytes: 96,
 /// };
+/// let resume_refusal = CtMerkleError::ResumeByKeyUnsupported {
+///     operation: HashingOperationKind::CommitMerkle,
+/// };
 /// let wrapped_declaration = CtMerkleError::from(
 ///     CtMerkleDeclarationError::PlaintextRoleMissingDisclosureMode,
 /// );
@@ -69,6 +72,7 @@ use super::interface_descriptors::{CtMerkleChallengeField, CtMerkleErrorIdentifi
 /// let rendered = slice_refusal.to_string();
 /// let geometry_rendered = geometry_refusal.to_string();
 /// let witness_rendered = witness_refusal.to_string();
+/// let resume_rendered = resume_refusal.to_string();
 /// let opaque = OpaqueHashingMemberError::from(slice_refusal.clone());
 /// let hashing_error = slice_refusal.clone().into_hashing_error(CtMerkleHashingErrorParams {
 ///     recovery: CtMerkleSingleUseRecovery::Empty,
@@ -78,6 +82,10 @@ use super::interface_descriptors::{CtMerkleChallengeField, CtMerkleErrorIdentifi
 /// assert_eq!(slice_refusal.category(), CtMerkleFailureCategory::VerifiedSlice);
 /// assert_eq!(geometry_refusal.category(), CtMerkleFailureCategory::VerifiedSlice);
 /// assert_eq!(witness_refusal.category(), CtMerkleFailureCategory::VerifiedSlice);
+/// assert_eq!(
+///     resume_refusal.category(),
+///     CtMerkleFailureCategory::InputOrDisclosure
+/// );
 /// assert_eq!(wrapped_declaration.category(), CtMerkleFailureCategory::Declaration);
 /// assert_eq!(slice_refusal.member_identifier(), HashingIdentifier::CtMerkle);
 /// assert_eq!(
@@ -88,11 +96,13 @@ use super::interface_descriptors::{CtMerkleChallengeField, CtMerkleErrorIdentifi
 /// assert!(slice_refusal.source().is_none());
 /// assert!(geometry_refusal.source().is_none());
 /// assert!(witness_refusal.source().is_none());
+/// assert!(resume_refusal.source().is_none());
 /// assert!(wrapped_declaration.source().is_some());
 /// assert!(rendered.contains("16384"));
 /// assert!(rendered.contains("4096"));
 /// assert!(geometry_rendered.contains("512") && geometry_rendered.contains("1024"));
 /// assert!(witness_rendered.contains("64") && witness_rendered.contains("96"));
+/// assert!(resume_rendered.contains("commit_merkle"));
 /// assert_eq!(opaque.downcast_ref::<CtMerkleError>(), Some(&slice_refusal));
 /// assert_eq!(hashing_error, expected_hashing_error);
 /// assert_eq!(
@@ -120,6 +130,11 @@ pub enum CtMerkleError {
         expected: HashingOperationKind,
         /// Actual mismatched [`HashingOperationKind`] observed.
         actual: HashingOperationKind,
+    },
+    /// Unsupported `ResumeByKey` invocation rejected by pure in-process deterministic `CT-MERKLE-512-4K-V1`.
+    ResumeByKeyUnsupported {
+        /// [`HashingOperationKind`] for which `ResumeByKey` was invoked.
+        operation: HashingOperationKind,
     },
     /// Input slots violated an enforced [`HashingCrossSlotRelation`] invariant.
     CrossSlotRelationViolation {
