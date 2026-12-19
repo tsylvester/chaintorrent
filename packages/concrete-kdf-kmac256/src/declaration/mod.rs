@@ -137,3 +137,193 @@
 //!   Decision: derived `Ord` orders every owned struct and value type deterministically by declared field order (`None` before `Some(settings)` on `Option<Kmac256Settings>`, and ascending `Ord` and `wire_code` order across every carried closed-set identifier and `BTreeSet` field).
 //!   Dependency: none.
 //!   Outcome: returns deterministic `std::cmp::Ordering` and reproducible `BTreeSet` iteration order.
+
+mod error_fmt;
+mod interface;
+mod invocation_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod static_declaration;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_and_order;
+#[cfg(test)]
+mod test_invocation_forms;
+#[cfg(test)]
+mod test_invocation_pq_and_scope;
+
+use kdf_port::declaration::KdfIdentifier;
+
+pub use self::interface::{
+    KMAC256_DECLARATION_MEMBER, KMAC256_DECLARED_INNER_FAMILY_COUNT, KMAC256_KECCAK_CAPACITY_BITS,
+    KMAC256_KECCAK_RATE_BYTES, KMAC256_MAX_CONTEXT_BYTES, KMAC256_MAX_CUSTOMIZATION_BYTES,
+    KMAC256_MAX_KEY_BYTES, KMAC256_MAX_OUTPUT_BITS, KMAC256_MAX_OUTPUT_BYTES,
+    KMAC256_MIN_CUSTOMIZATION_BYTES, KMAC256_MIN_KEY_BYTES, KMAC256_MIN_OUTPUT_BYTES,
+    KMAC256_SECURITY_STRENGTH_BITS, KMAC256_SIDECAR_WRAP_SUITE, KMAC256_SUITE_KDF,
+    Kmac256DeclarationDeps, Kmac256DeclarationError, Kmac256DeclarationErrorReturn,
+    Kmac256DeclarationFn, Kmac256DeclarationParams, Kmac256DeclarationPayload,
+    Kmac256DeclarationReturn, Kmac256DeclarationSuccessReturn, Kmac256StaticDeclaration,
+    Kmac256StaticDeclarationAdmittedParams, Kmac256StaticDeclarationConstructorParams,
+    Kmac256StaticDeclarationTryNewReturn, Kmac256ValidateInvocationFormsParams,
+    Kmac256ValidateInvocationFormsReturn, Kmac256ValidatedInvocationForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Kmac256DeclarationDepsOverrides, Kmac256DeclarationParamsOverrides,
+    Kmac256DeclarationPayloadOverrides, Kmac256DeclarationSuccessReturnOverrides,
+    Kmac256StaticDeclarationAdmittedParamsOverrides,
+    Kmac256StaticDeclarationConstructorParamsOverrides,
+    Kmac256ValidateInvocationFormsParamsOverrides, build_kmac256_declaration_deps,
+    build_kmac256_declaration_params, build_kmac256_declaration_payload,
+    build_kmac256_declaration_success_return, build_kmac256_static_declaration,
+    build_kmac256_static_declaration_admitted_params,
+    build_kmac256_static_declaration_constructor_params,
+    build_kmac256_validate_invocation_forms_params, build_kmac256_validated_invocation_forms,
+    mock_kmac256_declaration,
+};
+
+/// Collects the pre-fold static [`kdf_port::declaration::KdfMemberDeclaration`] and Option H1 [`Kmac256StaticDeclaration`] for [`KdfIdentifier::Kmac256`], optionally binding pre-admitted [`crate::settings::Kmac256Settings`] (`CR-05`, `CR-11`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-05, CR-11, BRANCH-DECLARATION-MEMBER-MISMATCH, BRANCH-DECLARATION-COLLECT-PRE-SETTINGS, BRANCH-DECLARATION-COLLECT-WITH-ADMITTED-SETTINGS
+/// // Contract: kmac256_declaration collects the canonical Kmac256 KdfMemberDeclaration and Kmac256StaticDeclaration both before and after settings admission and refuses KdfIdentifier::Blake3Keyed with MemberMismatch.
+/// // Arrange: fieldless Kmac256DeclarationDeps, KdfIdentifier::Kmac256 and KdfIdentifier::Blake3Keyed params, and None vs Some(settings) payloads.
+/// // Act: invoke kmac256_declaration across pre-settings, settings-bound, and mismatched member calls.
+/// // Assert: pre-settings and settings-bound calls return Ok with Kmac256 member declaration and expected admitted_settings bindings, while Blake3Keyed returns Err(MemberMismatch).
+/// use concrete_kdf_kmac256::declaration::{
+///     Kmac256DeclarationDeps, Kmac256DeclarationError, Kmac256DeclarationParams,
+///     Kmac256DeclarationPayload, kmac256_declaration,
+/// };
+/// use concrete_kdf_kmac256::settings::{Kmac256Settings, Kmac256SettingsConstructorParams};
+/// use kdf_port::declaration::KdfIdentifier;
+///
+/// // Arrange
+/// let deps = Kmac256DeclarationDeps {};
+/// let kmac_params = Kmac256DeclarationParams {
+///     member: KdfIdentifier::Kmac256,
+/// };
+/// let blake3_params = Kmac256DeclarationParams {
+///     member: KdfIdentifier::Blake3Keyed,
+/// };
+/// let settings = Kmac256Settings::try_new(Kmac256SettingsConstructorParams {
+///     document: serde_json::Value::Object(serde_json::Map::new()),
+/// })
+/// .unwrap();
+///
+/// // Act
+/// let pre_settings = kmac256_declaration(
+///     &deps,
+///     kmac_params,
+///     Kmac256DeclarationPayload {
+///         admitted_settings: None,
+///     },
+/// )
+/// .unwrap();
+/// let with_settings = kmac256_declaration(
+///     &deps,
+///     kmac_params,
+///     Kmac256DeclarationPayload {
+///         admitted_settings: Some(settings),
+///     },
+/// )
+/// .unwrap();
+/// let mismatched = kmac256_declaration(
+///     &deps,
+///     blake3_params,
+///     Kmac256DeclarationPayload {
+///         admitted_settings: None,
+///     },
+/// );
+///
+/// // Assert
+/// assert_eq!(pre_settings.member_declaration.member(), KdfIdentifier::Kmac256);
+/// assert_eq!(pre_settings.static_declaration.admitted_settings(), None);
+/// assert_eq!(
+///     with_settings.static_declaration.admitted_settings(),
+///     Some(settings)
+/// );
+/// assert_eq!(
+///     mismatched,
+///     Err(Kmac256DeclarationError::MemberMismatch {
+///         expected_member: KdfIdentifier::Kmac256,
+///         actual_member: KdfIdentifier::Blake3Keyed,
+///     })
+/// );
+/// ```
+pub fn kmac256_declaration(
+    deps: &Kmac256DeclarationDeps,
+    params: Kmac256DeclarationParams,
+    payload: Kmac256DeclarationPayload,
+) -> Kmac256DeclarationReturn {
+    let Kmac256DeclarationDeps {} = *deps;
+    let _span = tracing::debug_span!(
+        "kmac256_declaration",
+        stage = "member_declaration",
+        member = params.member.name()
+    )
+    .entered();
+
+    match params.member {
+        KdfIdentifier::Blake3Keyed => {
+            let expected_member = KMAC256_DECLARATION_MEMBER;
+            let actual_member = KdfIdentifier::Blake3Keyed;
+            tracing::warn!(
+                expected_member = expected_member.name(),
+                actual_member = actual_member.name(),
+                disposition = "composition_refusal",
+                "refused kmac256 static member declaration for mismatched kdf member"
+            );
+            Err(Kmac256DeclarationError::MemberMismatch {
+                expected_member,
+                actual_member,
+            })
+        }
+        KdfIdentifier::Kmac256 => {
+            let member_declaration = KdfIdentifier::Kmac256
+                .canonical_declaration()
+                .map_err(Kmac256DeclarationError::PortDeclaration)?;
+            match payload.admitted_settings {
+                None => {
+                    let static_declaration = Kmac256StaticDeclaration::from_admitted_settings(
+                        Kmac256StaticDeclarationAdmittedParams {
+                            admitted_settings: None,
+                        },
+                    );
+                    tracing::debug!(
+                        member = KdfIdentifier::Kmac256.name(),
+                        has_admitted_settings = false,
+                        declared_inner_family_count =
+                            static_declaration.declared_inner_family_count(),
+                        "collected pre-settings kmac256 static member declaration"
+                    );
+                    Ok(Kmac256DeclarationSuccessReturn {
+                        member_declaration,
+                        static_declaration,
+                    })
+                }
+                Some(settings) => {
+                    let static_declaration = Kmac256StaticDeclaration::from_admitted_settings(
+                        Kmac256StaticDeclarationAdmittedParams {
+                            admitted_settings: Some(settings),
+                        },
+                    );
+                    tracing::debug!(
+                        member = KdfIdentifier::Kmac256.name(),
+                        has_admitted_settings = true,
+                        declared_setting_count = settings.declared_setting_count(),
+                        declared_inner_family_count =
+                            static_declaration.declared_inner_family_count(),
+                        "collected kmac256 static member declaration with admitted settings"
+                    );
+                    Ok(Kmac256DeclarationSuccessReturn {
+                        member_declaration,
+                        static_declaration,
+                    })
+                }
+            }
+        }
+    }
+}
