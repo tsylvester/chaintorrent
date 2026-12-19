@@ -1,0 +1,3 @@
+//! Concrete-independent `ArtifactVerifierDisposition`, `ArtifactVerifierRefusalDetail`, and thread-safe `ArtifactVerifierError` carrying opaque member sources and single-use input recovery over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`].
+//!
+//! Plan-only node folder declaring `artifact-verifier-port/error` cross-references to [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`].

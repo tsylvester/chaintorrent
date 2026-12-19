@@ -1,0 +1,3 @@
+//! Artifact-verifier trust-policy, signer-policy, and signature-bundle form acceptance function for pre-run fold and receipt checking over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`].
+//!
+//! Plan-only node folder declaring `artifact-verifier-port/acceptance` cross-references to [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`].

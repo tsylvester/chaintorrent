@@ -1,0 +1,3 @@
+//! Dynamically dispatchable `Send`-future `IArtifactVerifierPort` verifying native executable and installer signatures fail-closed before execution over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`].
+//!
+//! Plan-only node folder declaring `artifact-verifier-port/port` cross-references to [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`].
