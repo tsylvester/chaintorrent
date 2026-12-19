@@ -188,7 +188,7 @@ flowchart TB
         d_proc["process-and-custody-ports.md"]
         d_crypto["cryptographic-delivery-families.md"]
         d_ledg["ledger-and-swarm-ports.md"]
-        d_hostp["host-and-stage-ports.md"]
+        d_hostp["host-and-stage-ports.md + 6 split host/CAS/custody/settlement/stage port peers"]
         d_cconc["cryptographic-and-process-concretes.md"]
         d_swad["swarm-and-storage-adapters.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
@@ -238,6 +238,12 @@ flowchart TB
   - [cryptographic-delivery-families.md — Import: boundary-wrappers](./cryptographic-delivery-families.md#import-boundary-wrappers)
   - [ledger-and-swarm-ports.md — Import: boundary-wrappers](./ledger-and-swarm-ports.md#import-boundary-wrappers)
   - [host-and-stage-ports.md — Import: boundary-wrappers](./host-and-stage-ports.md#import-boundary-wrappers)
+  - [host-service-and-redirect-ports.md — Import: boundary-wrappers](./host-service-and-redirect-ports.md#import-boundary-wrappers)
+  - [cas-package-and-ingest-ports.md — Import: boundary-wrappers](./cas-package-and-ingest-ports.md#import-boundary-wrappers)
+  - [custody-and-identity-ports.md — Import: boundary-wrappers](./custody-and-identity-ports.md#import-boundary-wrappers)
+  - [settlement-and-claim-ports.md — Import: boundary-wrappers](./settlement-and-claim-ports.md#import-boundary-wrappers)
+  - [consumption-and-delivery-stage-ports.md — Import: boundary-wrappers](./consumption-and-delivery-stage-ports.md#import-boundary-wrappers)
+  - [resolution-install-and-publish-stage-ports.md — Import: boundary-wrappers](./resolution-install-and-publish-stage-ports.md#import-boundary-wrappers)
   - [cryptographic-and-process-concretes.md — Import: boundary-wrappers](./cryptographic-and-process-concretes.md#import-boundary-wrappers)
   - [swarm-and-storage-adapters.md — Import: boundary-wrappers](./swarm-and-storage-adapters.md#import-boundary-wrappers)
   - [host-custody-and-submission-adapters.md — Import: boundary-wrappers](./host-custody-and-submission-adapters.md#import-boundary-wrappers)
@@ -258,6 +264,12 @@ flowchart TB
   - [cryptographic-delivery-families.md — Import: protocol-products](./cryptographic-delivery-families.md#import-protocol-products)
   - [ledger-and-swarm-ports.md — Import: protocol-products](./ledger-and-swarm-ports.md#import-protocol-products)
   - [host-and-stage-ports.md — Import: protocol-products](./host-and-stage-ports.md#import-protocol-products)
+  - [host-service-and-redirect-ports.md — Import: protocol-products](./host-service-and-redirect-ports.md#import-protocol-products)
+  - [cas-package-and-ingest-ports.md — Import: protocol-products](./cas-package-and-ingest-ports.md#import-protocol-products)
+  - [custody-and-identity-ports.md — Import: protocol-products](./custody-and-identity-ports.md#import-protocol-products)
+  - [settlement-and-claim-ports.md — Import: protocol-products](./settlement-and-claim-ports.md#import-protocol-products)
+  - [consumption-and-delivery-stage-ports.md — Import: protocol-products](./consumption-and-delivery-stage-ports.md#import-protocol-products)
+  - [resolution-install-and-publish-stage-ports.md — Import: protocol-products](./resolution-install-and-publish-stage-ports.md#import-protocol-products)
   - [cryptographic-and-process-concretes.md — Import: protocol-products](./cryptographic-and-process-concretes.md#import-protocol-products)
   - [swarm-and-storage-adapters.md — Import: protocol-products](./swarm-and-storage-adapters.md#import-protocol-products)
   - [host-custody-and-submission-adapters.md — Import: protocol-products](./host-custody-and-submission-adapters.md#import-protocol-products)

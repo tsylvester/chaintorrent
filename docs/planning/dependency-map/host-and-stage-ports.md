@@ -1,9 +1,8 @@
-# Dependency Subgroup: Payload Cipher, Host, Custody, Settlement & Stage Family Ports
+# Dependency Subgroup: Payload Cipher, Header-Sidecar & Platform-Boundary Host Family Ports
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Checked-overflow payload cipher (`cipher-port`) and separated cohesive non-irreversible header-sidecar (`sidecar-stage-port`, no `reconcile`) family port packages mapped at flat `<package>/<folder>` **source-unit** resolution.
-Followed by **family-port package clusters** covering the remaining six of all thirteen injected OS/process/platform-boundary ports (`platform-paths-port`, `ipc-port`, `lifecycle-port`, `credential-store-port`, `firewall-port`, `artifact-verifier-port`), `redirect-port`, CAS/package-host/ingest ports, separated `custody-port` (`+ reconcile`) vs cohesive non-irreversible `pairing-stage-port` (no `reconcile`), wallet/identity/payment/submission/claim ports, and separated non-irreversible read-path `consumption-stage-port` (no `reconcile`) vs write-path irreversible application plan-stage ports (awaiting `refine`, with zero concrete/adapter packages).
+**Role & granularity.** Checked-overflow payload cipher (`cipher-port`), separated cohesive non-irreversible header-sidecar (`sidecar-stage-port`, zero `reconcile`, zero `port_substitute`), and three non-irreversible platform-boundary family ports (`platform-paths-port`, `ipc-port`, `artifact-verifier-port`; completing, together with `{lifecycle,credential-store,firewall}-port` in [host-service-and-redirect-ports.md](./host-service-and-redirect-ports.md), `storage-port` in [ledger-and-swarm-ports.md](./ledger-and-swarm-ports.md), and the six ports in [process-and-custody-ports.md](./process-and-custody-ports.md), all thirteen injected OS/process/platform-boundary families), mapped at flat `<package>/<folder>` **source-unit** resolution with zero concrete or adapter packages.
 
 ---
 
@@ -11,15 +10,11 @@ Followed by **family-port package clusters** covering the remaining six of all t
 
 ### Import: boundary-wrappers
 - **Upstream source:** [foundation-and-core-primitives.md — Export: boundary-wrappers](./foundation-and-core-primitives.md#export-boundary-wrappers)
-- **Consumed by:** All family port packages in this subgroup
+- **Consumed by:** `cipher-port`, `sidecar-stage-port`, `platform-paths-port`, `ipc-port`, `artifact-verifier-port`
 
 ### Import: protocol-products
 - **Upstream source:** [foundation-and-core-primitives.md — Export: protocol-products](./foundation-and-core-primitives.md#export-protocol-products)
-- **Consumed by:** All family port packages in this subgroup
-
-### Import: idempotency-store-port
-- **Upstream source:** [process-and-custody-ports.md — Export: idempotency-store-port](./process-and-custody-ports.md#export-idempotency-store-port)
-- **Consumed by:** Irreversible family port `reconcile` surfaces (`lifecycle-port`, `credential-store-port`, `firewall-port`, `redirect-port`, `cas-port`, `custody-port`, `payment-port`, `submission-port`, `delivery-stage-port`, `identity-stage-port`, `first-finder-stage-port`, `resolution-stage-port`, `install-stage-port`, `publish-stage-port`, `claim-stage-port`; non-irreversible `pairing-stage-port`, `sidecar-stage-port`, and `consumption-stage-port` declare zero `reconcile`)
+- **Consumed by:** `cipher-port`, `sidecar-stage-port`, `platform-paths-port`, `ipc-port`, `artifact-verifier-port`
 
 ### Import: hashing-port
 - **Upstream source:** [cryptographic-delivery-families.md — Export: hashing-port](./cryptographic-delivery-families.md#export-hashing-port)
@@ -29,7 +24,7 @@ Followed by **family-port package clusters** covering the remaining six of all t
 
 ## Components
 
-| Source unit / Family-port cluster | Package role & owns | Depends on | Proves |
+| Source unit | Package role & owns | Depends on | Proves |
 | --- | --- | --- | --- |
 | `cipher-port/declaration` | Family: `CipherIdentifier` (`name()`: `aes_256_ctr`), `64`-bit IV ‖ `64`-bit checked-overflow block-counter layout, `2^68` addressable-byte bounds, and member declaration | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | CR-01 declared checked-overflow payload-cipher counter layout and extent bounds |
 | `cipher-port/error` | Family: `CipherDisposition`, `CipherRefusalDetail`, and `CipherError` returning unconsumed single-use piece-group key wrappers on refusal | `cipher-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | CR-01, CR-07 single-use piece-group key recovery on pre-effect refusal |
@@ -42,37 +37,24 @@ Followed by **family-port package clusters** covering the remaining six of all t
 | `sidecar-stage-port/port` | Family: `dyn`-compatible `ISidecarStagePort` (piece-group key wrap/unwrap, per-set sidecar build, pre-decapsulation sidecar/manifest validation) | `sidecar-stage-port/derivation_context`, `sidecar-stage-port/declaration`, `sidecar-stage-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | CR-06, CR-11, EC-01 dynamically dispatchable sidecar stage port |
 | `sidecar-stage-port/acceptance` | Family: sidecar commitment-scheme, parameter-set liveness, and KDF form acceptance function | `sidecar-stage-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | IC-05, CR-06 fold and receipt sidecar form check |
 | `sidecar-stage-port/call` | Family: single `sidecar-stage-port` family call entrypoint plus producer/consumer contract runners behind `test-support` | `sidecar-stage-port/derivation_context`, `sidecar-stage-port/declaration`, `sidecar-stage-port/error`, `sidecar-stage-port/port`, `sidecar-stage-port/acceptance`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | CR-06, CR-11 sole sidecar transform entrypoint |
-| `platform-paths-port` (family-port cluster) | Family port package: OS store-root directory discovery port across all 6 `ST-02` store roots (`linux`, `macos`, `windows`), acceptance, call, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-03, SI-05, ST-02 platform application-directory port contract |
-| `ipc-port` (family-port cluster) | Family port package: local control-principal framing, `XA-02` interactive local-presence nonce confirmation port, declarations (`unix_socket`, `named_pipe`), acceptance, call, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-01, XA-02, XA-09 least-privileged local IPC and presence-confirmation port |
-| `lifecycle-port` (family-port cluster) | Family port package: single-instance lock and `compensable`/`resumable` OS service persistence port (`systemd`, `launchd`, `windows_service`, `scheduled_task`), `reconcile`, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | SI-06, IC-03 crash-safe OS service lifecycle and reconciliation port |
-| `credential-store-port` (family-port cluster) | Family port package: holder-scoped OS native keystore wrapping-key port (`macos_keychain`, `windows_dpapi`, `linux_secret_service`; `compensable`/`resumable`), `reconcile`, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | IW-04, CR-07 OS native keystore wrapping-key port contract |
-| `firewall-port` (family-port cluster) | Family port package: consented `compensable`/`resumable` host firewall rule port (`windows`, `macos`, `linux`), `reconcile`, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | SI-19, ST-06 consented reversible host firewall port contract |
-| `artifact-verifier-port` (family-port cluster) | Family port package: pre-execution native artifact signature verification port (`sigstore`, `authenticode`, `apple_notarization`), acceptance, call, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-04, IC-02, XA-08, S30 signed-artifact verification port |
-| `redirect-port` (family-port cluster) | Family port package: `compensable` package-manager registry redirect port (`npm`) declaring idempotent backup compensation and finalizer, `reconcile`, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | SI-07, IC-06 reversible package-manager redirect port |
-| `cas-port` (family-port cluster) | Family port package: `compensable`/`resumable` `bytes64` `CT-MERKLE-512-4K-V1`-keyed plaintext tarball CAS port (pinning, quota, zero-symlink project extraction), `reconcile`, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | PR-04, PR-05, PR-06 verified atomic plaintext CAS port |
-| `package-host-port` (family-port cluster) | Family port package: local npm registry protocol, evidence-checked `name@version` → `bytes64` `asset_root` alias resolution (`PR-02`), and packument synthesis port (`PR-09`) + `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-01, PR-01, PR-02, PR-09 local registry serving and fail-closed alias port |
-| `ingest-port` (family-port cluster) | Family port package: upstream tarball and `ECDSA P-256` release-attestation fetch port (`npm`, `LC08`, `S30`) + `port_substitute` | `package-host-port`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | FF-01, PC-02, LC08 upstream ingest and attestation intake port |
-| `custody-port` (family-port cluster) | Family port package: `root`-confined `holder_seed` custody, single-use issuance-secret custody (`R_Z` erased), lease-fenced `IW-04` held-envelope upgrade check, and `IW-05` fresh-profile `root` recovery port (`compensable`/`resumable`), `reconcile`, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | IW-02, IW-04, IW-05, CR-07 persistent secret custody and upgrade port |
-| `pairing-stage-port` (family-port cluster) | Family port package: separated cohesive non-irreversible in-process `Q17g` `0x0042`/`0x0051` reader-pairing session stage port (zero `reconcile`, zero `port_substitute`) + producer/consumer contract runners | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | IW-05, XA-02, X33 cohesive in-process `Q17g` reader-pairing stage port |
-| `wallet-port` (family-port cluster) | Family port package: external signing-only wallet port (`eip1193`, `walletconnect` across `Base` EIP-712 & `Chain_PQ` `CAIP-2` `chainpq:<chain_id>` `ct_signIntent` `BS32`, never holding envelope/issuance secrets) + `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | IW-07, BS32 signing-only external wallet port |
-| `identity-port` (family-port cluster) | Family port package: publisher/escrow identity and `W3C CID v1.0` `RFC 9964` `AKP` + `ChainTorrentModuleLweEnvelopeKey2026` JCS `bytes64` DID document anchor port (zero `reconcile`, zero `port_substitute`) + contract runners | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | IW-01, IW-03, PC-01, PC-02, S42 identity and DID anchor port |
-| `payment-port` (family-port cluster) | Family port package: `CAIP-19` `bytes64` `payment_asset_id` (`BS28`) lock, release, and expiry-refund port (`native`, `contract_asset`; `compensable` lock / `terminal` release), `reconcile`, and `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | LC-05, LC-10, RO-02, BS28 payment-asset settlement port |
-| `submission-port` (family-port cluster) | See [submission-port ownership](#submission-port-ownership) below | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | LC-13, LC07, RO-01, RO-02, XA-11, X33 explicit-nonce signed-intent submission port |
-| `publisher-proof-port` (family-port cluster) | Family port package: strength-ordered publisher-authority proof port (`provenance`, `maintainer_oauth`) + `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | PC-01, PC-02, PC-03 publisher authority proof port |
-| `claim-verifier-port` (family-port cluster) | Family port package: `CT-CLAIM-VOUCHER-V1` request/verification port (`ML-DSA-87` + `Base` dual-signature, explicit `VoucherNonce` `X33`, revocable `VerifierKeys`) + `port_substitute` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | PC-03, PC-04, PC-06, PC-07, XA-11 claim-voucher port |
-| `consumption-stage-port` (family-port cluster) | Family port package: separated cohesive non-irreversible read-path 2-of-3 quorum per-attempt authorization, streaming decrypt, and `HARD`-tier zeroization stage port (zero `reconcile`, zero `port_substitute`) + contract runners | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | EC-03 to EC-08, CR-01, CR-04, CR-07, CR-08, XA-06, XA-10 read-path consumption stage port |
-| `delivery-stage-port` (family-port cluster) | Family port package: write-path irreversible mint (`CD-01`), resale/grant transfer (`CD-02`, `CD-05`, `CD-08`), archive `E_n` pickup (`CD-04`), and claim-lineage (`CD-06`) delivery stage port + `reconcile` (zero `port_substitute`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | CD-01 to CD-06, CD-08 write-path irreversible delivery stage port |
-| `identity-stage-port` (family-port cluster) | Family port package: identity binding, `ML-DSA-87` `pq_key_commitment` rotation, `Q17g` pairing coordination, device admission/revocation, and revoked-device local purge stage port + `reconcile` (zero `port_substitute`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | IW-01 to IW-07, EC-04, LC-13, X33 identity lifecycle stage port |
-| `first-finder-stage-port` (family-port cluster) | Family port package: foreground CAS serve + asynchronous KEM setup, `FF-04` registry-assigned `deployment_id`, `AES-256-CTR` encryption (`k_j` zeroized), race-safe escrow registration, seeding, and initial self-grant stage port (`compensable`/`terminal`/`resumable`) + `reconcile` (zero `port_substitute`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | FF-01 to FF-09, CR-05 First Finder bootstrap stage port |
-| `resolution-stage-port` (family-port cluster) | Family port package: `SI-20` zero-traffic `PCN-CACHE-ONLY-MODE` vs strict 5-stage hedged CAS → local ciphertext → swarm → upstream ingest → bounded grant-wait resolution (`PR-03`), durable batched grant-request (`LC-12`, `PR-10`), `SET_MATCH` prefetch (`PR-11`), and independence-health stage port + `reconcile` (zero `port_substitute`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | PR-03, PR-06 to PR-12, LC-12, SI-13, SI-20, XA-03 resolution and health stage port |
-| `install-stage-port` (family-port cluster) | Family port package: `compensable` clean-machine installation, repair, signed update, reversible redirect, and state-preserving uninstall saga stage port + `reconcile` (zero `port_substitute`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | SI-01 to SI-20, IC-01 to IC-08 installation coordinator stage port |
-| `publish-stage-port` (family-port cluster) | Family port package: explicit publisher `KMAC256` hierarchy, dynamic post-registration unbounded supply (`R10`), mandatory `LI-01` `ContentTermsProduct`, `$0.00` public-plaintext `Base` guard (`LC-03`) vs `Chain_PQ` catalogs, and dependency-closure stage port + `reconcile` (zero `port_substitute`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | PC-01 to PC-03, LC-03, LI-01, FF-09, R10 explicit publisher stage port |
-| `claim-stage-port` (family-port cluster) | Family port package: First-Finder-independent `CT-CLAIM-VOUCHER-V1` escrow claim, claimant parameter-set registration, sidecar addition without re-encryption, and voluntary migration stage port + `reconcile` (zero `port_substitute`) | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [idempotency-store-port](#import-idempotency-store-port) | PC-03 to PC-07, CD-06, LC-09, X33 escrow claim stage port |
-
-#### submission-port ownership
-
-- Declares `SubmissionIdentifier` (`name()`: `self_funded`, `paymaster`, `relayer`, with zero separate `bundler` family `RO-01` and nonzero paid intents routed directly via `self_funded` `RO-02`), spanning Stage-1 `Base` `ERC-4337` and Stage-2 `Chain_PQ` native `LC07` `Sponsorship Envelope`s & `QuotaAllowance`s.
-- Enforces explicit monotonic `IntentNonce` deduplication identity (`X33`, never signature bytes), fencing-token lease custody over single-use signed-intent inputs, additive-versioned data-only settlement outcome records, declared finality modes (`compensable` provisional locks/requests, `terminal` on-chain settlement commit, `resumable` idempotent post-commit receipt confirmation), `reconcile` entrypoint querying chain state after lease lapse, and stateful `port_substitute` behind `test-support`.
+| `platform-paths-port/declaration` | Family: `PlatformPathsIdentifier` (`name()`: `linux`, `macos`, `windows`), all 6 `ST-02` store-root directory form descriptors, and member declaration | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-03, SI-05, ST-02 declared OS store-root directory forms |
+| `platform-paths-port/error` | Family: `PlatformPathsDisposition`, `PlatformPathsRefusalDetail`, and thread-safe `PlatformPathsError` carrying opaque member source | `platform-paths-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-03, SI-05, ST-02, XA-04 fail-closed platform-paths error fidelity |
+| `platform-paths-port/port` | Family: `dyn`-compatible `Send`-future `IPlatformPathsPort` discovering holder-scoped OS defaults across all 6 `ST-02` store roots | `platform-paths-port/declaration`, `platform-paths-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-03, SI-05, ST-02 dynamically dispatchable platform-paths port |
+| `platform-paths-port/acceptance` | Family: platform-paths OS-target and store-root slot form acceptance function | `platform-paths-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | IC-05, SI-03, SI-05, ST-02 pre-run and receipt platform-paths form check |
+| `platform-paths-port/call` | Family: single `platform-paths-port` family call entrypoint plus producer/consumer contract runners behind `test-support` | `platform-paths-port/declaration`, `platform-paths-port/error`, `platform-paths-port/port`, `platform-paths-port/acceptance`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-03, SI-05, ST-02 sole platform-paths entrypoint |
+| `platform-paths-port/port_substitute` | Family (`test-support`): stateful in-memory `IPlatformPathsPort` substitute across `linux`/`macos`/`windows` roots plus port-contract runner | `platform-paths-port/declaration`, `platform-paths-port/error`, `platform-paths-port/port`, `platform-paths-port/acceptance`, `platform-paths-port/call`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-03, SI-05, ST-02 deterministic cross-OS path verification without live OS |
+| `ipc-port/declaration` | Family: `IpcIdentifier` (`name()`: `unix_socket`, `named_pipe`), pre-parse frame size bounds, control-principal & `XA-02` local-presence nonce form descriptors, member declaration, and `fuzz/fuzz_targets/declaration.rs` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-01, XA-02, XA-09 declared local IPC and presence-confirmation forms |
+| `ipc-port/error` | Family: `IpcDisposition`, `IpcRefusalDetail`, and thread-safe `IpcError` carrying opaque member source | `ipc-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-01, XA-02, XA-04, XA-09 fail-closed IPC and principal refusal fidelity |
+| `ipc-port/port` | Family: `dyn`-compatible `Send`-future `IIpcPort` enforcing package-caller isolation, control-principal authentication, and interactive `XA-02` local-presence nonce confirmation | `ipc-port/declaration`, `ipc-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-01, XA-02, XA-09 dynamically dispatchable least-authority IPC port |
+| `ipc-port/acceptance` | Family: IPC frame-bound, principal-capability, and presence-confirmation form acceptance function | `ipc-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | IC-05, XA-01, XA-02, XA-09 pre-run and receipt IPC form check |
+| `ipc-port/call` | Family: single `ipc-port` family call entrypoint plus producer/consumer contract runners behind `test-support` | `ipc-port/declaration`, `ipc-port/error`, `ipc-port/port`, `ipc-port/acceptance`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-01, XA-02, XA-09 sole local IPC entrypoint |
+| `ipc-port/port_substitute` | Family (`test-support`): stateful in-memory `IIpcPort` substitute simulating unprivileged callers, size-bound refusals, and `XA-02` nonce confirmation plus port-contract runner | `ipc-port/declaration`, `ipc-port/error`, `ipc-port/port`, `ipc-port/acceptance`, `ipc-port/call`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | XA-01, XA-02, XA-09 deterministic IPC principal and presence verification |
+| `artifact-verifier-port/declaration` | Family: `ArtifactVerifierIdentifier` (`name()`: `sigstore`, `authenticode`, `apple_notarization`), signed-artifact bundle & provenance form descriptors, member declaration, and `fuzz/fuzz_targets/declaration.rs` | [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-04, IC-02, XA-08, S30 declared signed-artifact verification forms |
+| `artifact-verifier-port/error` | Family: `ArtifactVerifierDisposition`, `ArtifactVerifierRefusalDetail`, and thread-safe `ArtifactVerifierError` carrying opaque member source | `artifact-verifier-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-04, IC-02, XA-04, XA-08, S30 fail-closed artifact verification error fidelity |
+| `artifact-verifier-port/port` | Family: `dyn`-compatible `Send`-future `IArtifactVerifierPort` verifying native executable/installer signatures fail-closed before execution | `artifact-verifier-port/declaration`, `artifact-verifier-port/error`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-04, IC-02, XA-08, S30 dynamically dispatchable artifact-verifier port |
+| `artifact-verifier-port/acceptance` | Family: artifact-verifier trust-policy and signature-bundle form acceptance function | `artifact-verifier-port/declaration`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | IC-05, SI-04, IC-02, XA-08, S30 pre-run and receipt artifact-verifier form check |
+| `artifact-verifier-port/call` | Family: single `artifact-verifier-port` family call entrypoint plus producer/consumer contract runners behind `test-support` | `artifact-verifier-port/declaration`, `artifact-verifier-port/error`, `artifact-verifier-port/port`, `artifact-verifier-port/acceptance`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-04, IC-02, XA-08, S30 sole artifact verification entrypoint |
+| `artifact-verifier-port/port_substitute` | Family (`test-support`): stateful in-memory `IArtifactVerifierPort` substitute simulating valid, revoked, and forged artifacts plus port-contract runner | `artifact-verifier-port/declaration`, `artifact-verifier-port/error`, `artifact-verifier-port/port`, `artifact-verifier-port/acceptance`, `artifact-verifier-port/call`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | SI-04, IC-02, XA-08, S30 deterministic pre-execution signature verification |
 
 ---
 
@@ -83,7 +65,6 @@ flowchart TB
     subgraph upstream["Upstream Peer Imports"]
         u_bw["boundary-wrappers"]
         u_pp["protocol-products"]
-        u_ids["idempotency-store-port"]
         u_hash["hashing-port"]
     end
 
@@ -96,48 +77,23 @@ flowchart TB
         sc_d --> sc_a["sidecar-stage-port/acceptance"] --> sc_c
     end
 
-    subgraph host_pkg_ports["Host, OS Keystore/Firewall, CAS, Custody/Pairing & Settlement Family-Port Clusters"]
+    subgraph platform_ports["Platform-Boundary Host Family Ports (source-unit)"]
         direction TB
-        hp_paths["platform-paths-port"]
-        hp_ipc["ipc-port"]
-        hp_life["lifecycle-port"]
-        hp_cred["credential-store-port"]
-        hp_fw["firewall-port"]
-        hp_art["artifact-verifier-port"]
-        hp_red["redirect-port"]
-        hp_cas["cas-port"]
-        hp_pkg["package-host-port"] --> hp_ing["ingest-port"]
-        hp_cust["custody-port"]
-        hp_pair["pairing-stage-port"]
-        hp_wal["wallet-port"]
-        hp_id["identity-port"]
-        hp_pay["payment-port"]
-        hp_sub["submission-port"]
-        hp_pubp["publisher-proof-port"]
-        hp_clm["claim-verifier-port"]
-    end
+        pp_d["platform-paths-port/declaration"] --> pp_e["platform-paths-port/error"] --> pp_p["platform-paths-port/port"] --> pp_c["platform-paths-port/call"] --> pp_s["platform-paths-port/port_substitute"]
+        pp_d --> pp_a["platform-paths-port/acceptance"] --> pp_c
 
-    subgraph stage_ports["Consumption & Write-Path Application Plan-Stage Family-Port Clusters"]
-        direction TB
-        sp_cons["consumption-stage-port"]
-        sp_del["delivery-stage-port"]
-        sp_id["identity-stage-port"]
-        sp_ff["first-finder-stage-port"]
-        sp_res["resolution-stage-port"]
-        sp_inst["install-stage-port"]
-        sp_pub["publish-stage-port"]
-        sp_clm["claim-stage-port"]
+        ip_d["ipc-port/declaration"] --> ip_e["ipc-port/error"] --> ip_p["ipc-port/port"] --> ip_c["ipc-port/call"] --> ip_s["ipc-port/port_substitute"]
+        ip_d --> ip_a["ipc-port/acceptance"] --> ip_c
+
+        av_d["artifact-verifier-port/declaration"] --> av_e["artifact-verifier-port/error"] --> av_p["artifact-verifier-port/port"] --> av_c["artifact-verifier-port/call"] --> av_s["artifact-verifier-port/port_substitute"]
+        av_d --> av_a["artifact-verifier-port/acceptance"] --> av_c
     end
 
     u_bw --> cipher_sidecar
     u_pp --> cipher_sidecar
     u_hash --> sc_ctx
-    u_bw --> host_pkg_ports
-    u_pp --> host_pkg_ports
-    u_ids --> host_pkg_ports
-    u_bw --> stage_ports
-    u_pp --> stage_ports
-    u_ids --> stage_ports
+    u_bw --> platform_ports
+    u_pp --> platform_ports
 
     subgraph downstream["Downstream Peer Consumers"]
         d_cconc["cryptographic-and-process-concretes.md"]
@@ -149,16 +105,13 @@ flowchart TB
     cp_c --> d_cconc
     cp_c --> d_hcad
     sc_c --> d_hcad
-    host_pkg_ports --> d_hcad
-    stage_ports --> d_hcad
+    platform_ports --> d_hcad
     cp_c --> d_wf
     sc_c --> d_wf
-    host_pkg_ports --> d_wf
-    stage_ports --> d_wf
+    platform_ports --> d_wf
     cp_c --> d_shells
     sc_c --> d_shells
-    host_pkg_ports --> d_shells
-    stage_ports --> d_shells
+    platform_ports --> d_shells
 ```
 
 ---
@@ -180,37 +133,16 @@ flowchart TB
   - [workflows-and-composition.md — Import: sidecar-stage-port](./workflows-and-composition.md#import-sidecar-stage-port)
   - [shells-services-and-release.md — Import: sidecar-stage-port](./shells-services-and-release.md#import-sidecar-stage-port)
 
-### Export: host-and-ipc-ports
-- **Producers:** `platform-paths-port`, `ipc-port`, `lifecycle-port`, `credential-store-port`, `firewall-port`, `artifact-verifier-port`, `redirect-port`
+### Export: platform-boundary-ports
+- **Producers:** `platform-paths-port/{declaration,error,port,acceptance,call,port_substitute}`, `ipc-port/{declaration,error,port,acceptance,call,port_substitute}`, `artifact-verifier-port/{declaration,error,port,acceptance,call,port_substitute}`
 - **Downstream consumers:**
-  - [host-custody-and-submission-adapters.md — Import: host-and-ipc-ports](./host-custody-and-submission-adapters.md#import-host-and-ipc-ports)
-  - [workflows-and-composition.md — Import: host-and-ipc-ports](./workflows-and-composition.md#import-host-and-ipc-ports)
-  - [shells-services-and-release.md — Import: host-and-ipc-ports](./shells-services-and-release.md#import-host-and-ipc-ports)
-
-### Export: cas-package-and-ingest-ports
-- **Producers:** `cas-port`, `package-host-port`, `ingest-port`
-- **Downstream consumers:**
-  - [host-custody-and-submission-adapters.md — Import: cas-package-and-ingest-ports](./host-custody-and-submission-adapters.md#import-cas-package-and-ingest-ports)
-  - [workflows-and-composition.md — Import: cas-package-and-ingest-ports](./workflows-and-composition.md#import-cas-package-and-ingest-ports)
-  - [shells-services-and-release.md — Import: cas-package-and-ingest-ports](./shells-services-and-release.md#import-cas-package-and-ingest-ports)
-
-### Export: custody-identity-and-settlement-ports
-- **Producers:** `custody-port`, `pairing-stage-port`, `wallet-port`, `identity-port`, `payment-port`, `submission-port`, `publisher-proof-port`, `claim-verifier-port`
-- **Downstream consumers:**
-  - [host-custody-and-submission-adapters.md — Import: custody-identity-and-settlement-ports](./host-custody-and-submission-adapters.md#import-custody-identity-and-settlement-ports)
-  - [workflows-and-composition.md — Import: custody-identity-and-settlement-ports](./workflows-and-composition.md#import-custody-identity-and-settlement-ports)
-  - [shells-services-and-release.md — Import: custody-identity-and-settlement-ports](./shells-services-and-release.md#import-custody-identity-and-settlement-ports)
-
-### Export: application-stage-ports
-- **Producers:** `consumption-stage-port`, `delivery-stage-port`, `identity-stage-port`, `first-finder-stage-port`, `resolution-stage-port`, `install-stage-port`, `publish-stage-port`, `claim-stage-port`
-- **Downstream consumers:**
-  - [host-custody-and-submission-adapters.md — Import: application-stage-ports](./host-custody-and-submission-adapters.md#import-application-stage-ports)
-  - [workflows-and-composition.md — Import: application-stage-ports](./workflows-and-composition.md#import-application-stage-ports)
-  - [shells-services-and-release.md — Import: application-stage-ports](./shells-services-and-release.md#import-application-stage-ports)
+  - [host-custody-and-submission-adapters.md — Import: platform-boundary-ports](./host-custody-and-submission-adapters.md#import-platform-boundary-ports)
+  - [workflows-and-composition.md — Import: platform-boundary-ports](./workflows-and-composition.md#import-platform-boundary-ports)
+  - [shells-services-and-release.md — Import: platform-boundary-ports](./shells-services-and-release.md#import-platform-boundary-ports)
 
 ---
 
 ## Threshold Splits
 
-- **Cluster split threshold:** Under `refine`, each family-port cluster expands in place into flat leaf-to-entry `<package>/<folder>` source-unit rows (`declaration` → `error` → `port` → `acceptance` → `call` → `reconcile` where irreversible → `port_substitute` on OS/outside-service boundaries; one primary function per folder and `< 600` lines per file per [standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md) and [file-length.md](../../agents/process/proof/file-length.md)).
-- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever `refine` pushes this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along atomic package seams into `host-ipc-and-package-ports.md` (`cipher-port`, `platform-paths-port`, `ipc-port`, `lifecycle-port`, `credential-store-port`, `firewall-port`, `artifact-verifier-port`, `redirect-port`, `cas-port`, `package-host-port`, `ingest-port`), `custody-identity-and-settlement-ports.md` (`custody-port`, `pairing-stage-port`, `wallet-port`, `identity-port`, `payment-port`, `submission-port`, `publisher-proof-port`, `claim-verifier-port`), and `application-stage-ports.md` (`sidecar-stage-port`, `consumption-stage-port`, `{delivery,identity,first-finder,resolution,install,publish,claim}-stage-port`).
+- **Folder split threshold:** All units in this subgroup (`29` internal nodes) are mapped at `<package>/<folder>` source-unit resolution; any folder whose responsibility grows beyond one primary function or `< 600` lines per file splits into two flat child node folders ([standalone-signature.md](../../agents/standards/code/composition/standalone-signature.md), [file-length.md](../../agents/process/proof/file-length.md)).
+- **Subgroup split threshold & cut seams ([./README.md](./README.md)):** Whenever additions push this file past `~450` lines or `~40` internal Mermaid nodes / `~100` directed edges, split along the independent package seam into `cipher-and-sidecar-ports.md` (`cipher-port`, `sidecar-stage-port`) and `platform-boundary-ports.md` (`platform-paths-port`, `ipc-port`, `artifact-verifier-port`).

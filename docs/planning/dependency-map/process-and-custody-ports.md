@@ -2,7 +2,7 @@
 
 Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./README.md](./README.md)
 
-**Role & granularity.** Six of the thirteen injected OS, process-boundary, and platform-boundary family port packages — operating-system process boundaries (`entropy-port`, `clock-port`, `filesystem-port`) and irreversible-effect saga custody (`idempotency-store-port`, `at-rest-cipher-port`, `operator-escalation-port`; `storage-port` in [ledger-and-swarm-ports.md](./ledger-and-swarm-ports.md) and `{lifecycle,credential-store,firewall,platform-paths,artifact-verifier,ipc}-port` in [host-and-stage-ports.md](./host-and-stage-ports.md) complete all thirteen).
+**Role & granularity.** Six of the thirteen injected OS, process-boundary, and platform-boundary family port packages — operating-system process boundaries (`entropy-port`, `clock-port`, `filesystem-port`) and irreversible-effect saga custody (`idempotency-store-port`, `at-rest-cipher-port`, `operator-escalation-port`; `storage-port` in [ledger-and-swarm-ports.md](./ledger-and-swarm-ports.md), `{platform-paths,artifact-verifier,ipc}-port` in [host-and-stage-ports.md](./host-and-stage-ports.md), and `{lifecycle,credential-store,firewall}-port` in [host-service-and-redirect-ports.md](./host-service-and-redirect-ports.md) complete all thirteen).
 Every port enforces holder-scoped least-authority handles ([least-authority.md](../../agents/standards/code/dependency-injection/least-authority.md)), zero concrete or adapter packages, and zero telemetry adapter wrappers (direct workspace facade per [instrumentation.md](../../agents/standards/code/instrumentation.md)), mapped at flat `<package>/<folder>` **source-unit** resolution (`declaration` → `error` → cohesive `dyn`-compatible `port` → `acceptance` → `call` → `reconcile` where irreversible → `test-support` `port_substitute`).
 
 ---
@@ -120,7 +120,7 @@ flowchart TB
 
     subgraph downstream["Downstream Peer Consumers"]
         d_ledg["ledger-and-swarm-ports.md"]
-        d_hostp["host-and-stage-ports.md"]
+        d_hostp["6 irreversible host/CAS/custody/settlement/stage port peers"]
         d_cconc["cryptographic-and-process-concretes.md"]
         d_swad["swarm-and-storage-adapters.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
@@ -196,7 +196,12 @@ flowchart TB
 - **Producers:** `idempotency-store-port/declaration`, `idempotency-store-port/error`, `idempotency-store-port/port`, `idempotency-store-port/acceptance`, `idempotency-store-port/call`, `idempotency-store-port/port_substitute`
 - **Downstream consumers:**
   - [ledger-and-swarm-ports.md — Import: idempotency-store-port](./ledger-and-swarm-ports.md#import-idempotency-store-port)
-  - [host-and-stage-ports.md — Import: idempotency-store-port](./host-and-stage-ports.md#import-idempotency-store-port)
+  - [host-service-and-redirect-ports.md — Import: idempotency-store-port](./host-service-and-redirect-ports.md#import-idempotency-store-port)
+  - [cas-package-and-ingest-ports.md — Import: idempotency-store-port](./cas-package-and-ingest-ports.md#import-idempotency-store-port)
+  - [custody-and-identity-ports.md — Import: idempotency-store-port](./custody-and-identity-ports.md#import-idempotency-store-port)
+  - [settlement-and-claim-ports.md — Import: idempotency-store-port](./settlement-and-claim-ports.md#import-idempotency-store-port)
+  - [consumption-and-delivery-stage-ports.md — Import: idempotency-store-port](./consumption-and-delivery-stage-ports.md#import-idempotency-store-port)
+  - [resolution-install-and-publish-stage-ports.md — Import: idempotency-store-port](./resolution-install-and-publish-stage-ports.md#import-idempotency-store-port)
   - [cryptographic-and-process-concretes.md — Import: idempotency-store-port](./cryptographic-and-process-concretes.md#import-idempotency-store-port)
   - [swarm-and-storage-adapters.md — Import: idempotency-store-port](./swarm-and-storage-adapters.md#import-idempotency-store-port)
   - [host-custody-and-submission-adapters.md — Import: idempotency-store-port](./host-custody-and-submission-adapters.md#import-idempotency-store-port)
