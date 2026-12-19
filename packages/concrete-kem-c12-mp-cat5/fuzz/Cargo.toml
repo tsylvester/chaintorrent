@@ -1,0 +1,25 @@
+[package]
+name = "concrete-kem-c12-mp-cat5-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.98"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+concrete-kem-c12-mp-cat5 = { path = "..", features = ["test-support"] }
+kem-port = { path = "../../kem-port", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+serde_json = "1.0"
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
