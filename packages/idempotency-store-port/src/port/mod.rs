@@ -63,3 +63,72 @@
 //!   - `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for top-level and stage-operation structs (`IdempotencyStorePortParams`, `IdempotencyStorePayload`, `CustodyCommitConfirmation`, `SettledOutputSlotClaimEntry`, `AcquireStageLeaseRequest`, `StageLeaseGrant`, `SettledStageReplay`, `StageLeaseOrReplayResponse`, `ResumeStageByKeyRequest`, `ResumedInFlightStage`, `StageResumedOrReplayResponse`, `RenewStageLeaseRequest`, `StageLeaseRenewedResponse`, `SettleStageOutcomeRequest`, `StageOutcomeSettledResponse`, `ClaimSingleUseOutputsRequest`, `SingleUseOutputsClaimedResponse`).
 //!   - `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for saga, scan, and purge structs (`CheckpointSagaRunRequest`, `SagaRunCheckpointedResponse`, `LapsedRecordFilter`, `ListLapsedRecordsRequest`, `LapsedStageLeaseSummary`, `LapsedSagaRunSummary`, `LapsedRecordsListedResponse`, `PurgeExpiredRecordsRequest`, `ExpiredRecordsPurgedResponse`) plus valid closed-enum builders (`build_idempotency_store_input`, `build_idempotency_store_output`, `build_stage_lease_acquisition_decision`, `build_stage_resume_decision`, `build_saga_checkpoint_transition`, `build_lapsed_record_entry`), adding zero mock variants to `IdempotencyStoreIdentifier` and leaving the stateful `IIdempotencyStorePort` substitute and port-contract runner to `idempotency-store-port/port_substitute`.
 //!   - Public `///` executable documentation examples and `#[cfg(test)]` unit tests in `test.rs` carrying `Covers: XA-03` prove `dyn IIdempotencyStorePort` (`Arc<dyn IIdempotencyStorePort>`, `Send + Sync`) object-safe dispatchability, strictly ascending `Ord` ordering across `SettledOutputSlotStatus::ALL` and `SettledOutputSlotClaimEntry`, move-only `!Clone` custody across all five single-use custody product kinds, form-descriptor-only `Debug` rendering, and builder validity across all eight store operations.
+
+mod interface;
+mod interface_saga_and_envelopes;
+mod interface_stage;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_payload;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_saga_and_envelopes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_stage;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_stage_settle_and_claim;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders;
+
+pub use self::interface::{
+    AcquireStageLeaseRequest, CheckpointSagaRunRequest, ClaimSingleUseOutputsRequest,
+    CustodyCommitConfirmation, ExpiredRecordsPurgedResponse, IIdempotencyStorePort,
+    IdempotencyStoreCallFuture, IdempotencyStoreInput, IdempotencyStoreOutput,
+    IdempotencyStorePayload, IdempotencyStorePortParams, IdempotencyStorePortReturn,
+    LapsedRecordEntry, LapsedRecordFilter, LapsedRecordsListedResponse, LapsedSagaRunSummary,
+    LapsedStageLeaseSummary, ListLapsedRecordsRequest, PurgeExpiredRecordsRequest,
+    RenewStageLeaseRequest, ResumeStageByKeyRequest, ResumedInFlightStage,
+    SagaCheckpointTransition, SagaRunCheckpointedResponse, SettleStageOutcomeRequest,
+    SettledOutputSlotClaimEntry, SettledOutputSlotStatus, SettledStageReplay,
+    SingleUseOutputsClaimedResponse, StageLeaseAcquisitionDecision, StageLeaseGrant,
+    StageLeaseOrReplayResponse, StageLeaseRenewedResponse, StageOutcomeSettledResponse,
+    StageResumeDecision, StageResumedOrReplayResponse,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcquireStageLeaseRequestOverrides, CheckpointSagaRunRequestOverrides,
+    ClaimSingleUseOutputsRequestOverrides, CustodyCommitConfirmationOverrides,
+    ExpiredRecordsPurgedResponseOverrides, IdempotencyStoreInputOverrides,
+    IdempotencyStoreOutputOverrides, IdempotencyStorePayloadOverrides,
+    IdempotencyStorePortParamsOverrides, LapsedRecordEntryOverrides, LapsedRecordFilterOverrides,
+    LapsedRecordsListedResponseOverrides, LapsedSagaRunSummaryOverrides,
+    LapsedStageLeaseSummaryOverrides, ListLapsedRecordsRequestOverrides,
+    PurgeExpiredRecordsRequestOverrides, RenewStageLeaseRequestOverrides,
+    ResumeStageByKeyRequestOverrides, ResumedInFlightStageOverrides,
+    SagaCheckpointTransitionOverrides, SagaRunCheckpointedResponseOverrides,
+    SettleStageOutcomeRequestOverrides, SettledOutputSlotClaimEntryOverrides,
+    SettledStageReplayOverrides, SingleUseOutputsClaimedResponseOverrides,
+    StageLeaseAcquisitionDecisionOverrides, StageLeaseGrantOverrides,
+    StageLeaseOrReplayResponseOverrides, StageLeaseRenewedResponseOverrides,
+    StageOutcomeSettledResponseOverrides, StageResumeDecisionOverrides,
+    StageResumedOrReplayResponseOverrides, build_acquire_stage_lease_request,
+    build_checkpoint_saga_run_request, build_claim_single_use_outputs_request,
+    build_custody_commit_confirmation, build_expired_records_purged_response,
+    build_idempotency_store_input, build_idempotency_store_output, build_idempotency_store_payload,
+    build_idempotency_store_port_params, build_lapsed_record_entry, build_lapsed_record_filter,
+    build_lapsed_records_listed_response, build_lapsed_saga_run_summary,
+    build_lapsed_stage_lease_summary, build_list_lapsed_records_request,
+    build_purge_expired_records_request, build_renew_stage_lease_request,
+    build_resume_stage_by_key_request, build_resumed_in_flight_stage,
+    build_saga_checkpoint_transition, build_saga_run_checkpointed_response,
+    build_settle_stage_outcome_request, build_settled_output_slot_claim_entry,
+    build_settled_stage_replay, build_single_use_outputs_claimed_response,
+    build_stage_lease_acquisition_decision, build_stage_lease_grant,
+    build_stage_lease_or_replay_response, build_stage_lease_renewed_response,
+    build_stage_outcome_settled_response, build_stage_resume_decision,
+    build_stage_resumed_or_replay_response,
+};
