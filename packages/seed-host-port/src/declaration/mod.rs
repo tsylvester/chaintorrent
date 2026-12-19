@@ -3,11 +3,13 @@
 //! This leaf family-port folder sits at the root of `seed-host-port` with zero process-boundary, concrete, or adapter dependencies. It owns the `seed-host-port` member identifier (`owned`, `rqbit`), `bytes64`-root-keyed ciphertext and header-sidecar holding-reason (`obligated`, `voluntary`), voluntary-retention, quota, and eviction identifiers, holder-scoped least-authority capability bounds, stage plan parameters, closed input and output form descriptors with explicit named-slot inheritance, `compensable` and `resumable` finality declarations, move-only public single-use stage tickets, boundary request and archive records, and pre-effect `NIST SP 800-185` `KMAC256` input-fingerprint and `bytes64` deduplication-identity derivations consumed across sibling `seed-host-port` folders, `settings-catalogue`, `plan-orchestrator`, `adapter-seed-host-owned`, `adapter-seed-host-rqbit`, and composition roots.
 //!
 //! Requirements:
-//! - `SW-03`
-//! - `SW-04`
+//! - `SW-03@v2`
+//! - `SW-04@v2`
 //! - `SW-05`
 //! - `SW-07`
 //! - `PR-05`
+//!
+//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `seed_host_port::call`
 //!
 //! Architectural surface and owned types:
 //! - Width, collection-bound, and domain-customization constants:
@@ -271,7 +273,7 @@
 //!   Outcome: returns `Ok(SeedHostDeduplicationIdentity)` or `Err(SeedHostDeclarationError::ZeroDeduplicationIdentity)`.
 //!
 //! Branches (`SeedHostPinCustodyRequest::try_new`, `SeedHostSettlementRequest::try_new`, `SeedHostUpdatePolicyRequest::try_new`, `SeedHostEvictVoluntaryRequest::try_new`, `SeedHostChallengeCustodyRequest::try_new`, and `SeedHostInspectArchiveRequest::try_new`):
-//! - `BRANCH-PIN-OR-UPDATE-REQUEST-REFUSED-WITH-TICKET-RECOVERY`: Condition: `SeedHostPinCustodyRequest::try_new(params)` or `SeedHostUpdatePolicyRequest::try_new(params)` encounters a forbidden or mismatched Merkle role, missing required `PieceGeometryProduct` or `ParameterSetDigest`, unexpected `PieceGeometryProduct` or `ParameterSetDigest`, `outboard.is_none() && verified_slices.is_empty()` on `PinCustody`, `verified_slices.len() > MAX_PIN_VERIFIED_SLICES`, `locators.len() > MAX_OBJECT_SWARM_LOCATORS`, simultaneous `deployment_id` and `DeploymentId` single-use ticket, or scheme/scope mismatch.
+//! - `BRANCH-PIN-OR-UPDATE-REQUEST-REFUSED-WITH-TICKET-RECOVERY@v2`: Condition: `SeedHostPinCustodyRequest::try_new(params)` or `SeedHostUpdatePolicyRequest::try_new(params)` encounters a forbidden or mismatched Merkle role, missing required `PieceGeometryProduct` or `ParameterSetDigest`, unexpected `PieceGeometryProduct` or `ParameterSetDigest`, `outboard.is_none() && verified_slices.is_empty()` on `PinCustody`, `verified_slices.len() > MAX_PIN_VERIFIED_SLICES`, a `MerkleVerifiedSliceProduct::decode_receipt` refusal (including `V1`/`V2` version, proof geometry, or boundary-leaf witness byte-length mismatch), `locators.len() > MAX_OBJECT_SWARM_LOCATORS`, simultaneous `deployment_id` and `DeploymentId` single-use ticket, or scheme/scope mismatch.
 //!   Decision: rejects the malformed custody-mutation request prior to any effect while moving `params.single_use_ticket` intact into `SeedHostMoveRecoveryError`.
 //!   Dependency: `SeedHostObjectRole::try_from_merkle_object_role`, `PieceGeometryProduct::decode_receipt` from [`protocol_products::piece_geometry`], `MerkleOutboardProduct::decode_receipt` and `MerkleVerifiedSliceProduct::decode_receipt` from [`protocol_products::merkle_commitment`].
 //!   Outcome: returns `Err(SeedHostMoveRecoveryError)` carrying the typed `SeedHostDeclarationError` reason and unconsumed `Option<SeedHostSingleUseTicket>`.
@@ -283,7 +285,7 @@
 //!   Decision: refuses non-settlement operations on `SeedHostSettlementRequest` (`InvalidSettlementOperation`), refuses `Plaintext`/`ClaimSet` or mismatched Merkle roles across all three requests, refuses `locators.len() > MAX_OBJECT_SWARM_LOCATORS`, `AuditPacket` forms (`ChallengeRequestSlotCarriesAuditPacketForm`), or scheme/scope mismatches on `SeedHostChallengeCustodyRequest`, and admits valid requests.
 //!   Dependency: `SeedHostOperationKind::is_saga_settlement_step`, `SeedHostObjectRole::try_from_merkle_object_role`, `MerkleCustodyChallengeForm::is_audit_packet` from [`protocol_products::merkle_commitment`].
 //!   Outcome: returns `Ok(request)` or the matching `Err(SeedHostDeclarationError)`.
-//! - `BRANCH-PIN-AND-UPDATE-REQUESTS-VALID`: Condition: all object-role, slot, slice-count, locator-count, geometry-extent, and scheme/scope checks hold on `SeedHostPinCustodyRequest::try_new` or `SeedHostUpdatePolicyRequest::try_new`.
+//! - `BRANCH-PIN-AND-UPDATE-REQUESTS-VALID@v2`: Condition: all object-role, slot, slice-count, `MerkleVerifiedSliceProduct::decode_receipt` (including boundary-leaf witness prefix and suffix invariants), locator-count, geometry-extent, and scheme/scope checks hold on `SeedHostPinCustodyRequest::try_new` or `SeedHostUpdatePolicyRequest::try_new`.
 //!   Decision: constructs the move-only request holding any `SeedHostSingleUseTicket` in private custody.
 //!   Dependency: `PieceGeometryProduct::decode_receipt` from [`protocol_products::piece_geometry`], `MerkleOutboardProduct::decode_receipt` and `MerkleVerifiedSliceProduct::decode_receipt` from [`protocol_products::merkle_commitment`].
 //!   Outcome: returns `Ok(SeedHostPinCustodyRequest)` or `Ok(SeedHostUpdatePolicyRequest)`.
@@ -297,8 +299,8 @@
 //!   Decision: halts fingerprint derivation and propagates the upstream wrapper or product refusal unchanged inside `SeedHostDeclarationError` without exposing raw secret bytes.
 //!   Dependency: `DeploymentId::decode_receipt`, `ParameterSetDigest::decode_receipt` from [`protocol_products::deployment_identity`], `PieceGeometryProduct::decode_receipt` from [`protocol_products::piece_geometry`], `MerkleRootProduct::decode_receipt`, `MerkleOutboardProduct::decode_receipt`, `MerkleVerifiedSliceProduct::decode_receipt`, `MerkleCustodyChallengeProduct::decode_receipt` from [`protocol_products::merkle_commitment`], `SwarmLocatorProduct::decode_receipt` from [`protocol_products::swarm_locators`], `SeedHostSingleUseTicket::keyed_digest`, `InputFingerprint::from_components` from [`boundary_wrappers::idempotency_primitives`].
 //!   Outcome: returns `Err(SeedHostDeclarationError)`.
-//! - `BRANCH-INPUT-FINGERPRINT-SUCCESS`: Condition: all carried product wrappers decode cleanly, `params.digest_key` lies within `1..=MAX_DIGEST_KEY_BYTE_LENGTH`, and any `SeedHostSingleUseTicket::keyed_digest` succeeds.
-//!   Decision: frames stage-key metadata and receipt-decoded scalar, root, geometry, locator, and challenge fields, reduces each non-empty `<= MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH` chunk of `outboard_bytes`, `proof_bytes`, and `slice_bytes` via `InputFingerprint::from_components` under `SEED_HOST_CHUNK_DIGEST_CUSTOMIZATION` into `64`-byte chunk digests inside the bounded public transcript, collects `0` or `1` ticket `KeyedDigest`, and computes the composite `InputFingerprint` under `SEED_HOST_FINGERPRINT_CUSTOMIZATION`.
+//! - `BRANCH-INPUT-FINGERPRINT-SUCCESS@v2`: Condition: all carried product wrappers decode cleanly, `params.digest_key` lies within `1..=MAX_DIGEST_KEY_BYTE_LENGTH`, and any `SeedHostSingleUseTicket::keyed_digest` succeeds.
+//!   Decision: frames stage-key metadata and receipt-decoded scalar, root, geometry, locator, and challenge fields, reduces each non-empty `<= MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH` chunk of `outboard_bytes`, `proof_bytes`, `slice_bytes`, `leading_leaf_prefix_bytes`, and `trailing_leaf_suffix_bytes` via `InputFingerprint::from_components` under `SEED_HOST_CHUNK_DIGEST_CUSTOMIZATION` into `64`-byte chunk digests inside the bounded public transcript, collects `0` or `1` ticket `KeyedDigest`, and computes the composite `InputFingerprint` under `SEED_HOST_FINGERPRINT_CUSTOMIZATION`.
 //!   Dependency: `SeedHostSingleUseTicket::keyed_digest`, `InputFingerprint::from_components`, `CompositeInputFingerprintParams` from [`boundary_wrappers::idempotency_primitives`].
 //!   Outcome: returns `Ok(InputFingerprint)`.
 //! - `BRANCH-INPUT-DEDUPLICATION-IDENTITY`: Condition: `self.derive_deduplication_identity(params)` derives the pre-effect external deduplication identity from `params.stage_key`.

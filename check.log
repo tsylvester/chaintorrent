@@ -1,1 +1,4 @@
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Checking transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-merkle-slice-witness\packages\transport-port)
+    Checking concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-merkle-slice-witness\packages\concrete-hashing-ct-merkle)
+    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-merkle-slice-witness\packages\seed-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.85s
