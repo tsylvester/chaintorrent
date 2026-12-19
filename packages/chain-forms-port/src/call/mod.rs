@@ -189,3 +189,101 @@
 //!   Decision: derived `Ord` orders every closed check enum strictly in ascending declaration order matching its `ALL` slice and orders `ChainFormsCallParams` and contract parameter/return structs deterministically by declared field order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: `ALL` and `BTreeSet` iteration orders match identically and ordered structs sort deterministically by field order.
+
+mod dispatch;
+mod inspect_slots;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+mod map_refusal_slots;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_cases;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_limits;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_malformed_intents;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_unaccepted;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_unaccepted_identity;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_unaccepted_intents;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_fmt;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_verify;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples_intent;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples_statement;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_and_member_err;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_and_types;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_dispatch_success;
+#[cfg(test)]
+mod test_fixture;
+#[cfg(test)]
+mod test_fixture_assemble;
+#[cfg(test)]
+mod test_fixture_extract;
+#[cfg(test)]
+mod test_fixture_intents;
+#[cfg(test)]
+mod test_fixture_statement;
+
+pub use self::dispatch::call_chain_forms;
+pub use self::interface::{
+    CallChainFormsFn, ChainFormsCallDeps, ChainFormsCallParams, ChainFormsCallPayload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    ChainFormsConsumerContractCheck, ChainFormsConsumerContractDeps,
+    ChainFormsConsumerContractError, ChainFormsConsumerContractFn,
+    ChainFormsConsumerContractParams, ChainFormsConsumerContractPayload,
+    ChainFormsConsumerContractReturn, ChainFormsConsumerContractSuccessReturn,
+    ChainFormsConsumerRegressionCase, ChainFormsProducerContractCheck,
+    ChainFormsProducerContractDeps, ChainFormsProducerContractError, ChainFormsProducerContractFn,
+    ChainFormsProducerContractParams, ChainFormsProducerContractPayload,
+    ChainFormsProducerContractReturn, ChainFormsProducerContractSuccessReturn,
+    ChainFormsProducerRegressionCase, ChainFormsReceiptDecodeError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChainFormsCallDepsOverrides, ChainFormsCallParamsOverrides, ChainFormsCallPayloadOverrides,
+    ChainFormsConsumerContractDepsOverrides, ChainFormsConsumerContractParamsOverrides,
+    ChainFormsConsumerContractPayloadOverrides, ChainFormsConsumerContractSuccessReturnOverrides,
+    ChainFormsConsumerRegressionCaseOverrides, ChainFormsProducerContractDepsOverrides,
+    ChainFormsProducerContractParamsOverrides, ChainFormsProducerContractPayloadOverrides,
+    ChainFormsProducerContractSuccessReturnOverrides, ChainFormsProducerRegressionCaseOverrides,
+    build_chain_forms_call_deps, build_chain_forms_call_params, build_chain_forms_call_payload,
+    build_chain_forms_consumer_contract_deps, build_chain_forms_consumer_contract_params,
+    build_chain_forms_consumer_contract_payload,
+    build_chain_forms_consumer_contract_success_return, build_chain_forms_consumer_regression_case,
+    build_chain_forms_producer_contract_deps, build_chain_forms_producer_contract_params,
+    build_chain_forms_producer_contract_payload,
+    build_chain_forms_producer_contract_success_return, build_chain_forms_producer_regression_case,
+    mock_call_chain_forms, mock_run_chain_forms_consumer_contract,
+    mock_run_chain_forms_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer::run_chain_forms_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer::run_chain_forms_producer_contract;
