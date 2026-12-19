@@ -1,126 +1,51 @@
-   Compiling operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-operator-escalation-port-call\packages\operator-escalation-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.94s
-     Running unittests src\lib.rs (.agent\worktrees\impl-operator-escalation-port-call\target\debug\deps\operator_escalation_port-e2853f6bfca88042.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running unittests src\lib.rs (.agent\worktrees\impl-chain-port-ledger-views\target\debug\deps\chain_port-ece92d1bae1cb041.exe)
 
-running 80 tests
-test acceptance::test::policy_and_order_context_enums_expose_distinct_canonical_spellings ... ok
-test acceptance::test::composition_refusals_render_secret_free_non_debug_display_messages_with_no_source_and_send_sync_bounds ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_non_resumable_stage_expected_finality_modes ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_entitlement_forms ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_concurrent_or_later_refusal_capable_stages ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_slot_alert_form_unsupported_by_member_declaration ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_computes_output_receipt_forms_across_receipt_and_fold_profiles ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_principal_forms ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_signed_intent_form_disagreeing_with_protocol_profile ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_caip2_chain_namespaces ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_simultaneous_signed_intent_and_claim_voucher_witnesses ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_memory_only_custodied_secret_descriptors ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_any_protocol_anchor_field_on_host_only_profile ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_crash_repeating_member_under_key_deduplicated_only_policy ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_incompatible_upstream_durable_job_states ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_memory_only_single_use_descriptors_while_admitting_protected_and_public ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_member_supported_slot_alert_form_disagreeing_with_plan_params ... ok
-test acceptance::test_stage_and_output::accept_operator_escalation_refuses_plan_params_unsupported_by_member_declaration ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_out_of_bounds_custodied_single_use_byte_lengths ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_out_of_bounds_custodied_secret_byte_lengths ... ok
-test acceptance::test_protocol_profiles::accept_operator_escalation_refuses_claim_voucher_form_disagreeing_with_protocol_profile ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_incompatible_upstream_idempotency_scopes ... ok
-test acceptance::test_upstream_bindings::accept_operator_escalation_refuses_absent_plaintext_merkle_root_forms ... ok
-test acceptance::test::closed_sets_and_acceptance_records_order_strictly_ascending_under_ord_and_btree_set ... ok
-test call::test::call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile ... ok
-test call::test_contract_runners::contract_classifiers_order_deterministically_and_map_canonical_spellings ... ok
-test call::test_contract_runners::contract_error_display_and_source_render_secret_free_diagnostics_across_all_variants ... ok
-test declaration::test::incident_kind_protocol_profile_and_durable_job_state_enforce_closed_policy_matrices ... ok
-test call::test::call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope ... ok
-test call::test_resume::call_builders_and_function_mocks_produce_valid_defaults_and_honor_overrides ... ok
-test call::test_resume::call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event ... ok
-test call::test_resume::call_operator_escalation_surfaces_resume_by_key_port_errors_intact ... ok
-test declaration::test_alert_product::alert_try_new_refuses_form_view_mismatch_scope_timestamp_attempt_and_job_state_violations ... ok
-test call::test::call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event ... ok
-test call::test::call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation ... ok
-test call::test::call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact ... ok
-test declaration::test::closed_enums_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs ... ok
-test declaration::test_alert_product::alert_view_projects_matching_form_descriptor_and_diagnostic_across_all_six_variants ... ok
-test declaration::test::closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set ... ok
-test declaration::test_forms_and_declaration::alert_form_descriptor_projects_and_resolves_all_six_closed_pairs ... ok
-test declaration::test_alert_decode::alert_decode_receipt_refuses_form_mismatch_and_every_framing_tag_utf8_and_conformance_violation ... ok
-test declaration::test_forms_and_declaration::canonical_declaration_params_and_valid_member_declaration_expose_all_resumable_properties ... ok
-test declaration::test_error_and_conformance::declaration_error_formats_secret_free_messages_and_exposes_all_seven_upstream_sources ... ok
-test declaration::test_forms_and_declaration::member_declaration_try_new_refuses_every_non_resumable_or_non_leaf_invariant_violation ... ok
-test declaration::test_forms_and_declaration::plan_params_compute_expected_alert_and_receipt_forms ... ok
-test declaration::test_forms_and_declaration::receipt_form_descriptor_maps_from_alert_forms_and_exposes_sorted_inheritance_bindings ... ok
-test declaration::test_alert_decode::alert_try_new_and_decode_receipt_round_trip_all_six_forms_and_witness_variants ... ok
-test declaration::test_receipt_digest_error_and_conformance::receipt_decode_receipt_refuses_form_mismatch_and_malformed_or_non_conformant_frames ... ok
-test declaration::test_receipt_digest_error_and_conformance::receipt_try_new_and_decode_receipt_round_trip_all_six_forms_at_193_bytes ... ok
-test declaration::test_receipt_digest_error_and_conformance::receipt_try_new_refuses_incompatible_scope_preceding_timestamp_and_incompatible_job_state ... ok
-test error::test::cause_kind_refusal_kind_and_refusal_detail_project_canonical_spellings ... ok
-test error::test::disposition_admits_refusal_kind_partitions_all_twenty_four_pairs ... ok
-test error::test::disposition_name_and_is_pre_effect_classify_every_variant ... ok
-test error::test::error_cause_inspects_and_formats_member_source_and_refusal_detail_secret_free ... ok
-test error::test::closed_sets_order_strictly_ascending_and_have_distinct_spellings ... ok
-test error::test::error_cause_outer_equality_matches_member_sources_compares_refusals_and_separates_arms ... ok
-test error::test::validation_error_formats_secret_free_display_and_reports_no_error_source ... ok
-test declaration::test_forms_and_declaration::canonical_declaration_and_infallible_member_declaration_new_seal_all_sixty_three_subsets ... ok
-test declaration::test_alert_try_new_refusals::alert_try_new_refuses_custody_protocol_anchor_compensation_trail_and_ceiling_violations ... ok
-test error::test_error::downcast_member_source_ref_recovers_matching_upstream_errors_and_returns_none_on_mismatch_or_refusal ... ok
-test error::test_error::try_new_refuses_incompatible_refusal_disposition_pairs ... ok
-test error::test_error::try_new_refuses_unexpected_member_on_unselected_identifier ... ok
-test error::test_error_traits::outer_equality_agrees_across_distinct_opaque_sources_and_distinguishes_every_owned_field ... ok
-test error::test_error_new::error_new_constructs_every_typed_failure_arm_infallibly ... ok
-test error::test_error_traits::std_error_source_upcasts_member_source_and_returns_none_on_refusal_detail ... ok
-test error::test_error_traits::display_formats_secret_free_diagnostics_for_member_sources_and_every_refusal_detail ... ok
-test error::test_infallible::replay_disposition_projects_canonical_spellings_and_widens_into_disposition ... ok
-test error::test_error::try_new_admits_member_sources_and_compatible_refusal_details_and_exposes_properties ... ok
-test error::test_infallible::typed_failure_formats_member_source_and_every_refusal_variant_secret_free ... ok
-test error::test_infallible::typed_failure_outer_equality_compares_member_metadata_refusal_fields_and_variant_tags ... ok
-test port::test::escalate_and_reconcile_params_builders_and_total_order_follow_plan_params ... ok
-test port::test::escalate_and_reconcile_payload_and_output_builders_support_populated_and_absent_options ... ok
-test port::test::operator_escalation_input_and_output_builders_preserve_default_and_overridden_products ... ok
-test port::test::operator_escalation_invocation_envelope_distinguishes_fresh_alert_from_resume_by_key ... ok
-test port::test_dispatch::dyn_operator_escalation_port_surfaces_whole_outer_errors_and_recoverable_opaque_member_sources ... ok
-test port::test_dispatch::dyn_operator_escalation_port_dispatches_fresh_resume_and_reconcile_across_send_sync_futures ... ok
-test declaration::test_receipt_digest_error_and_conformance::product_keyed_digest_enforces_context_transcript_and_key_bounds_and_separates_domains ... ok
-test call::test_consumer_contract::consumer_contract_runner_verifies_accepted_forms_bounds_refusals_and_malformed_encodings ... ok
-test call::test_contract_runners::producer_contract_runner_verifies_fresh_and_resume_replay_and_rejects_non_conforming_ports ... ok
-test declaration::test_error_and_conformance::declaration_conformance_suite_replays_regressions_and_verifies_all_forms_and_malformed_generators ... ok
+running 26 tests
+test ledger_views::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
+test ledger_views::test::closed_identifiers_project_exact_canonical_spellings_and_nonzero_wire_codes ... ok
+test ledger_views::test::closed_identifiers_refuse_unknown_spellings_and_reserved_or_out_of_range_wire_codes ... ok
+test ledger_views::test_identifier_projections::chain_and_policy_identifiers_project_widths_pricing_capabilities_and_delivery_bijection ... ok
+test ledger_views::test_assets::escrow_claim_and_unbounded_supply_enforce_zero_price_escrow_pq_anchor_and_no_protocol_cap ... ok
+test ledger_views::test_authorization_views::authorization_item_evaluation_refuses_broadened_envelopeless_or_expired_outcomes_and_admits_validated_arms ... ok
+test ledger_views::test_entitlements_and_accounts::grant_request_records_and_pages_enforce_zero_authority_and_checked_pagination ... ok
+test ledger_views::test_authorization_views::attempt_context_and_batch_request_enforce_chain_forms_pq_signers_and_page_bounds ... ok
+test ledger_views::test_entitlements_and_accounts::payment_lock_enforces_distinct_counterparties_caip19_asset_and_status_timestamps ... ok
+test ledger_views::test::closed_sets_and_ordered_references_obey_canonical_ord_and_wire_code_order ... ok
+test ledger_views::test_references_and_auth::settlement_header_roots_and_reference_refuse_zero_digests_ids_timestamps_and_chain_mismatch ... ok
+test ledger_views::test_references_and_auth::settlement_reference_validates_narrows_computes_age_and_refuses_clock_regression ... ok
+test ledger_views::test_errors_and_proptest::chain_ledger_view_error_renders_secret_free_display_and_preserves_all_fifteen_upstream_sources ... ok
+test ledger_views::test_references_and_auth::reference_tier_inspection_enforces_pricing_floor_hard_destruction_and_tau_soft_freshness ... ok
+test ledger_views::test_authorization_views::authorization_batch_page_enforces_checked_pagination_and_chain_pq_state_proof_coherence ... ok
+test ledger_views::test_proofs_and_resources::proof_packets_and_bundle_enforce_chain_pq_and_strict_four_kib_ceiling ... ok
+test ledger_views::test_resources_and_observation::observation_context_enforces_monotonic_millis_and_borrows_single_use_without_consumption ... ok
+test ledger_views::test_resources_and_observation::resource_estimates_and_sponsorship_allowances_enforce_checked_arithmetic_and_cap_status_order ... ok
+test ledger_views::test_entitlements_and_accounts::entitlement_interval_and_transition_enforce_delivery_reentrancy_envelope_and_txid_rules ... ok
+test ledger_views::test_assets::alias_and_parameter_set_records_enforce_attestation_bounds_and_zero_live_retirement ... ok
+test ledger_views::test_deployments_and_assets::deployment_locators_enforce_bounds_scheme_binding_and_magnet_sufficiency ... ok
+test ledger_views::test_entitlements_and_accounts::account_signers_envelope_keys_and_account_state_enforce_mldsa87_rotation_pop_and_pq_rules ... ok
+test ledger_views::test_proofs_and_resources::archive_envelope_lookup_and_recovery_enforce_recipient_channel_and_chain_alignment ... ok
+test ledger_views::test_assets::asset_ledger_state_enforces_principal_widths_pq_anchor_live_sets_supply_sum_and_ascending_aliases ... ok
+test ledger_views::test_deployments_and_assets::deployment_ledger_record_enforces_chain_suite_pricing_terms_and_sidecar_coverage ... ok
+test ledger_views::test_errors_and_proptest::deterministic_seeded_proptest_strategies_emit_valid_multi_sample_identifiers_and_views ... ok
 
-test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-   Doc-tests operator_escalation_port
+   Doc-tests chain_port
 
-running 31 tests
-test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::EscalationStageRepetitionPolicy (line 28) ... ok
-test packages\operator-escalation-port\src\acceptance\mod.rs - acceptance::accept_operator_escalation (line 152) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::OperatorEscalationIncidentKind (line 225) ... ok
-test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationErrorValidationError (line 287) ... ok
-test packages\operator-escalation-port\src\call\interface.rs - call::interface::OperatorEscalationCallParams (line 49) ... ok
-test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::OperatorEscalationCompositionRefusal (line 166) ... ok
-test packages\operator-escalation-port\src\call\interface.rs - call::interface::ContractCaseKind (line 174) ... ok
-test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::EscalationFinalityOrderContext (line 61) ... ok
-test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationAlertProduct (line 209) ... ok
-test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationAlertFormDescriptor (line 46) ... ok
-test packages\operator-escalation-port\src\declaration\interface_error.rs - declaration::interface_error::OperatorEscalationDeclarationError (line 88) ... ok
-test packages\operator-escalation-port\src\call\interface.rs - call::interface::ProducerContractEnvelopeCoverage (line 143) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::EscalatedDurableJobState (line 416) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::OperatorEscalationIdentifier (line 148) ... ok
-test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationTypedDeclarationParams (line 207) ... ok
-test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationReceiptProduct (line 345) ... ok
-test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationKeyedDigestReturn (line 99) ... ok
-test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationDisposition (line 22) ... ok
-test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationReceiptFormDescriptor (line 105) ... ok
-test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationRefusalDetail (line 158) ... ok
-test packages\operator-escalation-port\src\error\interface_infallible.rs - error::interface_infallible::OperatorEscalationTypedFailure (line 57) ... ok
-test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationError (line 398) ... ok
-test packages\operator-escalation-port\src\error\interface_infallible.rs - error::interface_infallible::OperatorEscalationReplayDisposition (line 16) ... ok
-test packages\operator-escalation-port\src\call\mod.rs - call::call_operator_escalation (line 167) ... ok
-test packages\operator-escalation-port\src\error\interface_infallible.rs - error::interface_infallible::OperatorEscalationErrorParams (line 156) ... ok
-test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::EscalationProtocolProfile (line 266) ... ok
-test packages\operator-escalation-port\src\port\interface.rs - port::interface::OperatorEscalationInput (line 19) ... ok
-test packages\operator-escalation-port\src\port\interface.rs - port::interface::IOperatorEscalationPort (line 185) ... ok
-test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationErrorCause (line 226) ... ok
-test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationMemberDeclaration (line 272) ... ok
-test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationRefusalKind (line 104) ... ok
+running 11 tests
+test packages\chain-port\src\ledger_views\interface_assets.rs - ledger_views::interface_assets::EntitlementSupplyStateView (line 171) ... ok
+test packages\chain-port\src\ledger_views\interface_deployments_and_assets.rs - ledger_views::interface_deployments_and_assets::DeploymentLocatorsView (line 73) ... ok
+test packages\chain-port\src\ledger_views\interface_entitlements_and_accounts.rs - ledger_views::interface_entitlements_and_accounts::AccountDeviceSignerEntry (line 343) ... ok
+test packages\chain-port\src\ledger_views\interface_authorization.rs - ledger_views::interface_authorization::AuthorizationItemEvaluation (line 184) ... ok
+test packages\chain-port\src\ledger_views\interface_proofs_and_resources.rs - ledger_views::interface_proofs_and_resources::CtJmtStateProofPacket (line 43) ... ok
+test packages\chain-port\src\ledger_views\interface.rs - ledger_views::interface::EntitlementTransitionKind (line 271) ... ok
+test packages\chain-port\src\ledger_views\interface_entitlements_and_accounts.rs - ledger_views::interface_entitlements_and_accounts::GrantRequestRecordView (line 219) ... ok
+test packages\chain-port\src\ledger_views\interface.rs - ledger_views::interface::ChainIdentifier (line 91) ... ok
+test packages\chain-port\src\ledger_views\interface_error.rs - ledger_views::interface_error::ChainLedgerViewError (line 74) ... ok
+test packages\chain-port\src\ledger_views\interface_references_and_auth.rs - ledger_views::interface_references_and_auth::SettlementReference (line 110) ... ok
+test packages\chain-port\src\ledger_views\interface_resources_and_observation.rs - ledger_views::interface_resources_and_observation::ChainReadObservationContext (line 290) ... ok
 
-test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
 
-all doctests ran in 8.82s; merged doctests compilation took 8.45s
+all doctests ran in 2.52s; merged doctests compilation took 2.25s

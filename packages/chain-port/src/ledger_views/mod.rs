@@ -60,8 +60,8 @@
 //!   - `SponsorshipQuotaStatus` (`SponsorshipQuotaStatusAdmissionReturn`; `AdmittedWithinCap` `"admitted_within_cap"` at `1_u8`, `GlobalWindowExhausted` `"global_window_exhausted"` at `2_u8`, `LiabilityCeilingReached` `"liability_ceiling_reached"` at `3_u8`, `IdentityWindowExhausted` `"identity_window_exhausted"` at `4_u8`, `LC-07`, `LC-10`) with `const fn is_admitted(self) -> bool` returning `true` solely on `AdmittedWithinCap`.
 //!   - `ArchiveEnvelopeSourceKind` (`ArchiveEnvelopeSourceKindAdmissionReturn`; `BaseCalldataOrEventLog` `"base_calldata_or_event_log"` at `1_u8`, `ChainPqSegregatedTxEnvelopeTree` `"chain_pq_segregated_tx_envelope_tree"` at `2_u8`, `LC-05`, `LC-06`) with `const fn chain_identifier(self) -> ChainIdentifier` mapping `BaseCalldataOrEventLog` to `ChainIdentifier::Base` and `ChainPqSegregatedTxEnvelopeTree` to `ChainIdentifier::ChainPq`.
 //! - Monotonic settlement-tier and header-root references, per-attempt `BS36` authorization batch views, and state-locked deployment / magnet-sufficient `Deployment.locators` views:
-//!   - `SettlementHeaderRoots` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `SettlementHeaderRootsConstructorParams`, `SettlementHeaderRootsTryNewReturn = Result<SettlementHeaderRoots, ChainLedgerViewError>`):
-//!     Closed chain-aligned header commitment sum `BaseEvm { block_hash: [u8; 32], state_root: [u8; 32] }` and `ChainPqMultiRoot { block_hash: [u8; 64], state_root_64b: [u8; 64], ancestry_mmr_root_64b: [u8; 64], receipts_root_64b: [u8; 64], tx_envelope_root_64b: [u8; 64], witness_root_64b: [u8; 64], validators_hash_64b: [u8; 64], next_validators_hash_64b: [u8; 64] }`, constructed via `SettlementHeaderRoots::try_new` refusing any all-zero hash or root digest so zero-initialized headers never pass as committed consensus state, and exposing `const fn chain_identifier(&self) -> ChainIdentifier` (`LC-04`, `LC-06`, `LC04`).
+//!   - `SettlementHeaderRoots` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `ChainPqMultiRootHeaderParams`, `SettlementHeaderRootsConstructorParams`, `SettlementHeaderRootsTryNewReturn = Result<SettlementHeaderRoots, ChainLedgerViewError>`):
+//!     Closed chain-aligned header commitment sum `BaseEvm { block_hash: [u8; 32], state_root: [u8; 32] }` and `ChainPqMultiRoot(Box<ChainPqMultiRootHeaderParams>)` over `Copy` `ChainPqMultiRootHeaderParams { block_hash: [u8; 64], state_root_64b: [u8; 64], ancestry_mmr_root_64b: [u8; 64], receipts_root_64b: [u8; 64], tx_envelope_root_64b: [u8; 64], witness_root_64b: [u8; 64], validators_hash_64b: [u8; 64], next_validators_hash_64b: [u8; 64] }` (boxed in constructor params to bound variant stack delta without forfeiting `Copy` on `SettlementHeaderRoots`), constructed via `SettlementHeaderRoots::try_new` refusing any all-zero hash or root digest so zero-initialized headers never pass as committed consensus state, and exposing `const fn chain_identifier(&self) -> ChainIdentifier` and `const fn chain_pq_multi_root(&self) -> Option<ChainPqMultiRootHeaderParams>` (`LC-04`, `LC-06`, `LC04`).
 //!   - `SettlementReference` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private fields declared in monotonic order `chain_identifier: ChainIdentifier`, `chain_id_number: u64`, `block_height: u64`, `settlement_tier: SettlementTierIdentifier`, `block_timestamp_unix_seconds: u64`, `header_roots: SettlementHeaderRoots`):
 //!     Constructed at untrusted boundaries via `SettlementReference::try_new(params: SettlementReferenceConstructorParams) -> SettlementReferenceTryNewReturn` (refusing `chain_id_number == 0`, `block_timestamp_unix_seconds == 0`, or `chain_identifier != header_roots.chain_identifier()`) and from validated typed state via infallible `SettlementReference::from_validated(params: ValidatedSettlementReferenceParams) -> Self` (taking `std::num::NonZeroU64` `chain_id_number` and `block_timestamp_unix_seconds`, `block_height: u64`, `settlement_tier: SettlementTierIdentifier`, and validated `SettlementHeaderRoots`, deriving `chain_identifier` from `header_roots.chain_identifier()` with zero runtime checks).
 //!     Exposes typed getters, `caip2_chain_id(&self) -> Caip2ChainIdAdmissionReturn` over [`protocol_products::intent_and_voucher_forms`], `fn satisfies_minimum_tier(&self, minimum_tier: SettlementTierIdentifier) -> bool`, `fn has_reached_hard_destruction_tier(&self) -> bool` (`SettlementTierIdentifier::Hard` or higher, `LC-04`), overflow-checked `age_seconds_at(&self, observed_at_unix_seconds: u64) -> SettlementReferenceAgeReturn` (`Result<u64, ChainLedgerViewError>` via `u64::checked_sub`, refusing observations earlier than `block_timestamp_unix_seconds`), and consuming chain narrowing `into_chain_narrowing(self) -> SettlementReferenceChainNarrowing` (`Base(BaseSettlementReference)` and `ChainPq(ChainPqSettlementReference)`, `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, each exposing `const fn into_settlement_reference(self) -> SettlementReference`).
@@ -144,249 +144,450 @@
 //!     - Deployment, asset, supply, and transition domain variants (`Error::source` returning `None`): `LocatorBindingMismatch`, `CommitmentSchemeMismatch { expected: CommitmentSchemeId, actual: CommitmentSchemeId }`, `PlaintextRootDisclosureMismatch`, `AdvisoryPresenceMismatch`, `InvalidAliasBindingRecord`, `RecordFieldMismatch`, `RetiredParameterSetHasLiveEntitlements { live_entitlement_count: u64 }`, `NoLiveParameterSetForDeployedAsset`, `ProtocolSupplyCapForbidden`, `SupplyCountInconsistent`, `InvalidEscrowOrClaimState`, `DirectTransferOrApprovalNotDisabled`, `MissingIntervalEnvelopeDigest`, `ReentrancyGuardNotPostFinalState`, `InvalidTransitionIntervalProgression`, `InvalidUnsignedTxidWidth { chain: ChainIdentifier, actual_bytes: usize }`, `AllZeroUnsignedTxid`, and `InvalidPaymentLockBounds`.
 //!     - Proof-packet, archive, and resource-estimation domain variants (`Error::source` returning `None`): `ProofPacketRequiresChainPq { actual_chain: ChainIdentifier }`, `ProofPacketExceedsFourKibCeiling { actual_bytes: usize, exclusive_ceiling_bytes: usize }`, `InvalidProofInclusionPayload`, `NonRecipientEnvelopeChannel { channel_role: EnvelopeChannelRole }`, `ArchiveSourceChainMismatch { chain: ChainIdentifier, source_kind: ArchiveEnvelopeSourceKind }`, `FeeEstimateArithmeticMismatch`, `InconsistentSponsorshipQuotaStatus { expected: SponsorshipQuotaStatus, actual: SponsorshipQuotaStatus }`, and `ChainPqPosturePresenceMismatch { chain: ChainIdentifier }`.
 //!   - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!     - `#[derive(Default)]` `<Type>Overrides` and `build_<type>` builders for every owned view, reference, proof packet, constructor-params struct, and validated-params struct (taking handed borrows such as `&'a SingleUseWrapper` ahead of `overrides` on `build_single_use_observation_fingerprint_params`, with zero enum builders on closed sums whose arm structs carry their own builders).
+//!     - `#[derive(Default)]` `<Type>Overrides` and `build_<type>` builders for every owned view, reference, proof packet, constructor-params struct (including `ChainPqMultiRootHeaderParamsOverrides` and `build_chain_pq_multi_root_header_params`), and validated-params struct (taking handed borrows such as `&'a SingleUseWrapper` ahead of `overrides` on `build_single_use_observation_fingerprint_params`, with zero enum builders on closed sums whose arm structs carry their own builders).
 //!     - Multi-sample deterministic seeded `proptest` strategies (`BoxedStrategy<...>`) covering `ChainIdentifier::ALL`, all `14` domain-closed policy identifiers, `Base` (`20`/`32` B) and `Chain_PQ` (`64` B) settlement references, paginated `BS36` authorization batches, magnet-sufficient `Deployment.locators` views, asset/supply/entitlement/lock/transition/grant-request/account views, `1`-byte to `4_095`-byte `< 4 KiB` `CT-JMT-512` and `receipts_root_64B` proof packets, archive `E_n` recoveries, and fee / three-dimensional vector / sponsorship-allowance / observation-context views across boundary extremes and interior values.
 //!
 //! Branches (canonical closed-set ordering, spellings, wire codes, and boundary admissions across `ChainLedgerViewsDomain`, `ChainIdentifier`, `BaseCatalogPricingPolicy`, `PqPairingPrecompileMode`, `PqUtilityPrecompilePosture`, `PqStarkVerifierPosture`, `BFreezeContinuityPosture`, `AuthorizationDecision`, `AuthorizationDenialReason`, `ParameterSetLifecycleState`, `EntitlementTransitionKind`, `PaymentLockStatus`, `GrantRequestStatus`, `SponsorshipQuotaStatus`, and `ArchiveEnvelopeSourceKind`):
-//! - `BRANCH-CLOSED-SET-ORDER`: Condition: `ALL` on every closed identifier in `ledger_views`, plus `DeclaredFreshnessWindowSeconds`, `SettlementHeaderRoots`, `SettlementReference`, `BaseSettlementReference`, and `ChainPqSettlementReference`, is compared across adjacent pairs and `BTreeSet` insertion.
-//!   Decision: derived `Ord` ranks every parameterless closed set in strictly ascending `ALL` and `wire_code` order (`1_u8..=N_u8`) and orders composite references deterministically by declared fields.
-//!   Dependency: `Ord::cmp` and each identifier's `wire_code`.
-//!   Outcome: `ALL` and `BTreeSet` iteration orders match identically in strictly ascending order.
-//! - `BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE`: Condition: any closed identifier variant is queried through `name(self)` or `wire_code(self)`.
-//!   Decision: exhaustive `match` maps each variant to its unique lowercase snake-case `&'static str` (`"base"` and `"chain_pq"` on `ChainIdentifier`) and its distinct nonzero `u8` wire code (`0_u8` reserved).
-//!   Dependency: none.
-//!   Outcome: returns the variant's canonical `&'static str` or nonzero `u8` wire code.
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`: Condition: boundary `name` matches one variant's canonical spelling in the target identifier's `ALL` slice.
-//!   Decision: total spelling comparison locates the unique identifier variant owning `name`.
-//!   Dependency: `<Identifier>::name`.
-//!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`: Condition: boundary `name` matches no spelling in the target identifier's `ALL` slice.
-//!   Decision: spelling scan exhausts `ALL` without a match and refuses untrusted text fail-closed.
-//!   Dependency: `<Identifier>::name`.
-//!   Outcome: returns `Err(ChainLedgerViewError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE`: Condition: boundary `wire_code` equals one variant's nonzero `u8` code in `ALL`.
-//!   Decision: total wire-code comparison locates the unique identifier variant owning `wire_code`.
-//!   Dependency: `<Identifier>::wire_code`.
-//!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE`: Condition: boundary `wire_code` is `0_u8` or exceeds the target identifier's highest declared code.
-//!   Decision: wire-code scan exhausts `ALL` without a match, trapping zeroed memory and unrecognized discriminants.
-//!   Dependency: `<Identifier>::wire_code`.
-//!   Outcome: returns `Err(ChainLedgerViewError::UnknownWireCode { domain, wire_code })`.
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: `ALL` on every closed identifier in `ledger_views`, plus `DeclaredFreshnessWindowSeconds`, `SettlementHeaderRoots`, `SettlementReference`, `BaseSettlementReference`, and `ChainPqSettlementReference`, is compared across adjacent pairs and `BTreeSet` insertion. Decision: derived `Ord` ranks every parameterless closed set in strictly ascending `ALL` and `wire_code` order (`1_u8..=N_u8`) and orders composite references deterministically by declared fields. Dependency: `Ord::cmp` and each identifier's `wire_code`. Outcome: `ALL` and `BTreeSet` iteration orders match identically in strictly ascending order.
+//! - `BRANCH-IDENTIFIER-SPELLING-AND-WIRE-CODE`: Condition: any closed identifier variant is queried through `name(self)` or `wire_code(self)`. Decision: exhaustive `match` maps each variant to its unique lowercase snake-case `&'static str` (`"base"` and `"chain_pq"` on `ChainIdentifier`) and its distinct nonzero `u8` wire code (`0_u8` reserved). Dependency: none. Outcome: returns the variant's canonical `&'static str` or nonzero `u8` wire code.
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`: Condition: boundary `name` matches one variant's canonical spelling in the target identifier's `ALL` slice. Decision: total spelling comparison locates the unique identifier variant owning `name`. Dependency: `<Identifier>::name`. Outcome: returns `Ok(variant)`.
+//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`: Condition: boundary `name` matches no spelling in the target identifier's `ALL` slice. Decision: spelling scan exhausts `ALL` without a match and refuses untrusted text fail-closed. Dependency: `<Identifier>::name`. Outcome: returns `Err(ChainLedgerViewError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE`: Condition: boundary `wire_code` equals one variant's nonzero `u8` code in `ALL`. Decision: total wire-code comparison locates the unique identifier variant owning `wire_code`. Dependency: `<Identifier>::wire_code`. Outcome: returns `Ok(variant)`.
+//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE`: Condition: boundary `wire_code` is `0_u8` or exceeds the target identifier's highest declared code. Decision: wire-code scan exhausts `ALL` without a match, trapping zeroed memory and unrecognized discriminants. Dependency: `<Identifier>::wire_code`. Outcome: returns `Err(ChainLedgerViewError::UnknownWireCode { domain, wire_code })`.
 //!
 //! Branches (`ChainIdentifier` and domain policy projections):
-//! - `BRANCH-CHAIN-PROJECTIONS-BASE`: Condition: `self` equals `ChainIdentifier::Base`.
-//!   Decision: exhaustive `match` projects `Base` onto `ChainFormsIdentifier::Evm`, `SuiteChainFormsIdentifier::Evm`, `ChainWordLayout::EvmWords256`, `20`-byte `PrincipalIdFormDescriptor::EvmBytes20`, `32`-byte `EntitlementIdFormDescriptor::EvmUint256`, `32`-byte block/tx hashes, `Caip2ChainNamespace::Eip155`, `SignedIntentFormDescriptor::EvmEip712`, `ClaimVoucherFormDescriptor::BaseDualSigned`, and `requires_ct_jmt_and_receipt_proofs == false`.
-//!   Dependency: none.
-//!   Outcome: returns the `Base` EVM width, form-descriptor, and proof-requirement projections.
-//! - `BRANCH-CHAIN-PROJECTIONS-CHAIN-PQ`: Condition: `self` equals `ChainIdentifier::ChainPq`.
-//!   Decision: exhaustive `match` projects `ChainPq` onto `ChainFormsIdentifier::Pq`, `SuiteChainFormsIdentifier::ChainPq`, `ChainWordLayout::PqWords512`, `64`-byte `PrincipalIdFormDescriptor::ProtocolBytes64` (`LC04`), `64`-byte `EntitlementIdFormDescriptor::ProtocolBytes64`, `64`-byte block/tx hashes, `Caip2ChainNamespace::ChainPq`, `SignedIntentFormDescriptor::PqNativeMlDsa87`, `ClaimVoucherFormDescriptor::PqPureMlDsa87`, and `requires_ct_jmt_and_receipt_proofs == true` (`LC-06`).
-//!   Dependency: none.
-//!   Outcome: returns the `Chain_PQ` `512`-bit width, form-descriptor, and proof-requirement projections.
-//! - `BRANCH-BASE-CATALOG-PRICING-POLICY-ADMITTED`: Condition: `ChainIdentifier::Base` receives `(Some(PublicPlaintextZeroPrice), false, PlaintextRootDisclosureMode::Public)` or `(Some(ProjectDogfoodFlowProof), _, PlaintextRootDisclosureMode::Public)`, or `ChainIdentifier::ChainPq` receives `(None, _, _)`.
-//!   Decision: enforces `$0.00` public-plaintext plus public open-source dogfood policy on `Base` (`LC-03`, `S23`) and unrestricted post-quantum free or confidential paid catalogs on `Chain_PQ` (`S43`).
-//!   Dependency: none.
-//!   Outcome: returns `true`.
-//! - `BRANCH-BASE-CATALOG-PRICING-POLICY-REFUSED`: Condition: `ChainIdentifier::Base` receives `None`, non-`Public` disclosure mode, or `is_priced == true` under `PublicPlaintextZeroPrice`, or `ChainIdentifier::ChainPq` receives `Some(_)`.
-//!   Decision: refuses confidential or non-dogfood priced catalogs on classical `Base` (`LC-03`, `S23`) and refuses `Base`-only policy tags on `Chain_PQ`.
-//!   Dependency: none.
-//!   Outcome: returns `false`.
-//! - `BRANCH-CHAIN-PQ-REFUSES-STANDALONE-CLASSICAL-CAPABILITY`: Condition: `ChainIdentifier::admits_capability_choice` evaluates `AlgebraicCapabilityChoice::{Bls12_381, Bn254}` on `ChainIdentifier::ChainPq` versus lattice/conjunctive capabilities or `Base`.
-//!   Decision: refuses standalone classical pairing capabilities on `Chain_PQ` (`0x01`/`0x07` disabled from genesis, `BS29`) while admitting `ModuleLweCat5`, `ModuleLweCat3`, and conjunctive `DualModuleLweBls12_381`.
-//!   Dependency: none.
-//!   Outcome: returns `false` for standalone `Bls12_381` and `Bn254` on `ChainPq` and `true` otherwise.
-//! - `BRANCH-POLICY-IDENTIFIER-PROJECTIONS`: Condition: `AuthorizationDecision::authorizes_decryption_attempt`, `EntitlementTransitionKind::{delivery_purpose, from_delivery_purpose}`, `SponsorshipQuotaStatus::is_admitted`, or `ArchiveEnvelopeSourceKind::chain_identifier` is invoked.
-//!   Decision: exhaustive matches gate decryption strictly on `AuthorizationDecision::Authorized`, map the four `LC-11` delivery transition kinds bijectively to `DeliveryPurpose`, gate sponsorship admission strictly on `AdmittedWithinCap`, and map archive sources to `Base` or `ChainPq`.
-//!   Dependency: none.
-//!   Outcome: returns the exact projected `bool`, `DeliveryPurpose`, `EntitlementTransitionKind`, or `ChainIdentifier`.
+//! - `BRANCH-CHAIN-PROJECTIONS-BASE`: Condition: `self` equals `ChainIdentifier::Base`. Decision: exhaustive `match` projects `Base` onto `ChainFormsIdentifier::Evm`, `SuiteChainFormsIdentifier::Evm`, `ChainWordLayout::EvmWords256`, `20`-byte `PrincipalIdFormDescriptor::EvmBytes20`, `32`-byte `EntitlementIdFormDescriptor::EvmUint256`, `32`-byte block/tx hashes, `Caip2ChainNamespace::Eip155`, `SignedIntentFormDescriptor::EvmEip712`, `ClaimVoucherFormDescriptor::BaseDualSigned`, and `requires_ct_jmt_and_receipt_proofs == false`. Dependency: none. Outcome: returns the `Base` EVM width, form-descriptor, and proof-requirement projections.
+//! - `BRANCH-CHAIN-PROJECTIONS-CHAIN-PQ`: Condition: `self` equals `ChainIdentifier::ChainPq`. Decision: exhaustive `match` projects `ChainPq` onto `ChainFormsIdentifier::Pq`, `SuiteChainFormsIdentifier::ChainPq`, `ChainWordLayout::PqWords512`, `64`-byte `PrincipalIdFormDescriptor::ProtocolBytes64` (`LC04`), `64`-byte `EntitlementIdFormDescriptor::ProtocolBytes64`, `64`-byte block/tx hashes, `Caip2ChainNamespace::ChainPq`, `SignedIntentFormDescriptor::PqNativeMlDsa87`, `ClaimVoucherFormDescriptor::PqPureMlDsa87`, and `requires_ct_jmt_and_receipt_proofs == true` (`LC-06`). Dependency: none. Outcome: returns the `Chain_PQ` `512`-bit width, form-descriptor, and proof-requirement projections.
+//! - `BRANCH-BASE-CATALOG-PRICING-POLICY-ADMITTED`: Condition: `ChainIdentifier::Base` receives `(Some(PublicPlaintextZeroPrice), false, PlaintextRootDisclosureMode::Public)` or `(Some(ProjectDogfoodFlowProof), _, PlaintextRootDisclosureMode::Public)`, or `ChainIdentifier::ChainPq` receives `(None, _, _)`. Decision: enforces `$0.00` public-plaintext plus public open-source dogfood policy on `Base` (`LC-03`, `S23`) and unrestricted post-quantum free or confidential paid catalogs on `Chain_PQ` (`S43`). Dependency: none. Outcome: returns `true`.
+//! - `BRANCH-BASE-CATALOG-PRICING-POLICY-REFUSED`: Condition: `ChainIdentifier::Base` receives `None`, non-`Public` disclosure mode, or `is_priced == true` under `PublicPlaintextZeroPrice`, or `ChainIdentifier::ChainPq` receives `Some(_)`. Decision: refuses confidential or non-dogfood priced catalogs on classical `Base` (`LC-03`, `S23`) and refuses `Base`-only policy tags on `Chain_PQ`. Dependency: none. Outcome: returns `false`.
+//! - `BRANCH-CHAIN-PQ-REFUSES-STANDALONE-CLASSICAL-CAPABILITY`: Condition: `ChainIdentifier::admits_capability_choice` evaluates `AlgebraicCapabilityChoice::{Bls12_381, Bn254}` on `ChainIdentifier::ChainPq` versus lattice/conjunctive capabilities or `Base`. Decision: refuses standalone classical pairing capabilities on `Chain_PQ` (`0x01`/`0x07` disabled from genesis, `BS29`) while admitting `ModuleLweCat5`, `ModuleLweCat3`, and conjunctive `DualModuleLweBls12_381`. Dependency: none. Outcome: returns `false` for standalone `Bls12_381` and `Bn254` on `ChainPq` and `true` otherwise.
+//! - `BRANCH-POLICY-IDENTIFIER-PROJECTIONS`: Condition: `AuthorizationDecision::authorizes_decryption_attempt`, `EntitlementTransitionKind::{delivery_purpose, from_delivery_purpose}`, `SponsorshipQuotaStatus::is_admitted`, or `ArchiveEnvelopeSourceKind::chain_identifier` is invoked. Decision: exhaustive matches gate decryption strictly on `AuthorizationDecision::Authorized`, map the four `LC-11` delivery transition kinds bijectively to `DeliveryPurpose`, gate sponsorship admission strictly on `AdmittedWithinCap`, and map archive sources to `Base` or `ChainPq`. Dependency: none. Outcome: returns the exact projected `bool`, `DeliveryPurpose`, `EntitlementTransitionKind`, or `ChainIdentifier`.
 //!
 //! Branches (`SettlementHeaderRoots`, `SettlementReference`, and `ReferenceTierInspectionView`):
-//! - `BRANCH-SETTLEMENT-REFERENCE-REFUSE-ZERO-OR-MISMATCHED-ROOTS`: Condition: `SettlementHeaderRoots::try_new` receives any all-zero `32`-byte or `64`-byte header digest, or `SettlementReference::try_new` receives `chain_id_number == 0`, `block_timestamp_unix_seconds == 0`, or `chain_identifier != header_roots.chain_identifier()`.
-//!   Decision: rejects uninitialized zero header digests, zero chain IDs, zero timestamps, and cross-chain root mismatches.
-//!   Dependency: `SettlementHeaderRoots::chain_identifier`.
-//!   Outcome: returns `Err(ChainLedgerViewError::AllZeroHeaderDigest)`, `Err(ChainLedgerViewError::ZeroChainIdNumber)`, `Err(ChainLedgerViewError::ZeroTimestamp)`, or `Err(ChainLedgerViewError::ChainIdentifierMismatch { .. })`.
+//! - `BRANCH-SETTLEMENT-REFERENCE-REFUSE-ZERO-OR-MISMATCHED-ROOTS`: Condition: `SettlementHeaderRoots::try_new` receives any all-zero `32`-byte or `64`-byte header digest, or `SettlementReference::try_new` receives `chain_id_number == 0`, `block_timestamp_unix_seconds == 0`, or `chain_identifier != header_roots.chain_identifier()`. Decision: rejects uninitialized zero header digests, zero chain IDs, zero timestamps, and cross-chain root mismatches. Dependency: `SettlementHeaderRoots::chain_identifier`. Outcome: returns `Err(ChainLedgerViewError::AllZeroHeaderDigest)`, `Err(ChainLedgerViewError::ZeroChainIdNumber)`, `Err(ChainLedgerViewError::ZeroTimestamp)`, or `Err(ChainLedgerViewError::ChainIdentifierMismatch { .. })`.
 //! - `BRANCH-SETTLEMENT-REFERENCE-VALID-AND-INFALLIBLE`: Condition: `SettlementReference::try_new` receives non-zero chain ID, non-zero timestamp, and chain-aligned `SettlementHeaderRoots`, `SettlementReference::from_validated` receives `ValidatedSettlementReferenceParams`, or `SettlementReference::into_chain_narrowing` narrows a validated reference into `BaseSettlementReference` or `ChainPqSettlementReference`.
-//!   Decision: stores validated reference state in monotonic field order, projects `SettlementReferenceChainNarrowing` by exhaustive match on `chain_identifier` checking nothing again, and derives `Caip2ChainId` through `Caip2ChainId::try_new`.
-//!   Dependency: `SettlementHeaderRoots::chain_identifier` and `Caip2ChainId::try_new`.
-//!   Outcome: returns `Ok(SettlementReference)` from `try_new`, `SettlementReference` directly from `from_validated`, or `SettlementReferenceChainNarrowing` round-tripping via `into_settlement_reference`.
-//! - `BRANCH-SETTLEMENT-REFERENCE-AGE-CLOCK-REGRESSION`: Condition: `SettlementReference::age_seconds_at(observed_at_unix_seconds)` is called with `observed_at_unix_seconds < self.block_timestamp_unix_seconds()`.
-//!   Decision: `u64::checked_sub` detects observation timestamp earlier than block timestamp and refuses negative-age wraparound.
-//!   Dependency: `u64::checked_sub`.
-//!   Outcome: returns `Err(ChainLedgerViewError::ObservationPrecedesReference { reference_unix_seconds, observed_unix_seconds })`.
-//! - `BRANCH-SETTLEMENT-REFERENCE-AGE-AND-TIER-CHECKS`: Condition: `observed_at_unix_seconds >= self.block_timestamp_unix_seconds()`, and `satisfies_minimum_tier` or `has_reached_hard_destruction_tier` is queried.
-//!   Decision: computes elapsed age via `u64::checked_sub` and delegates monotonic finality comparison to `SettlementTierIdentifier::satisfies_minimum` (`LC-04`).
-//!   Dependency: `u64::checked_sub` and `SettlementTierIdentifier::satisfies_minimum`.
-//!   Outcome: returns `Ok(age_seconds)` and exact tier satisfaction booleans.
+//!   Decision: stores validated reference state in monotonic field order, projects `SettlementReferenceChainNarrowing` by exhaustive match on `chain_identifier` checking nothing again, and derives `Caip2ChainId` through `Caip2ChainId::try_new`. Dependency: `SettlementHeaderRoots::chain_identifier` and `Caip2ChainId::try_new`. Outcome: returns `Ok(SettlementReference)` from `try_new`, `SettlementReference` directly from `from_validated`, or `SettlementReferenceChainNarrowing` round-tripping via `into_settlement_reference`.
+//! - `BRANCH-SETTLEMENT-REFERENCE-AGE-CLOCK-REGRESSION`: Condition: `SettlementReference::age_seconds_at(observed_at_unix_seconds)` is called with `observed_at_unix_seconds < self.block_timestamp_unix_seconds()`. Decision: `u64::checked_sub` detects observation timestamp earlier than block timestamp and refuses negative-age wraparound. Dependency: `u64::checked_sub`. Outcome: returns `Err(ChainLedgerViewError::ObservationPrecedesReference { reference_unix_seconds, observed_unix_seconds })`.
+//! - `BRANCH-SETTLEMENT-REFERENCE-AGE-AND-TIER-CHECKS`: Condition: `observed_at_unix_seconds >= self.block_timestamp_unix_seconds()`, and `satisfies_minimum_tier` or `has_reached_hard_destruction_tier` is queried. Decision: computes elapsed age via `u64::checked_sub` and delegates monotonic finality comparison to `SettlementTierIdentifier::satisfies_minimum` (`LC-04`). Dependency: `u64::checked_sub` and `SettlementTierIdentifier::satisfies_minimum`. Outcome: returns `Ok(age_seconds)` and exact tier satisfaction booleans.
 //! - `BRANCH-REFERENCE-TIER-INSPECTION-REFUSE-PRICING-FLOOR-OR-HARD-MISMATCH`: Condition: `ReferenceTierInspectionView::try_new` receives `Included` on a priced deployment, `tau_soft_seconds` outside `1..=MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS`, `stricter_local_tier_floor` below `declared_minimum_tier`, `read_reference` below `effective_read_tier`, `observed_at_unix_seconds < read_reference.block_timestamp_unix_seconds()`, or an incompatible `hard_destruction_reference`.
-//!   Decision: enforces `Soft` minimum tier on priced deployments (`LC-04`), non-weakening local tier floors, `Hard` destruction finality, and monotonic observation timestamps.
-//!   Dependency: `SettlementTierIdentifier::validate_for_deployment_pricing`, `SettlementTierIdentifier::satisfies_minimum`, and `SettlementReference::age_seconds_at`.
-//!   Outcome: returns `Err(ChainLedgerViewError::DeploymentIdentity(_))`, `Err(ChainLedgerViewError::InvalidFreshnessWindowSeconds { .. })`, `Err(ChainLedgerViewError::StricterFloorBelowDeclaredMinimum { .. })`, `Err(ChainLedgerViewError::InsufficientSettlementTier { .. })`, `Err(ChainLedgerViewError::InvalidHardDestructionReference)`, or `Err(ChainLedgerViewError::ObservationPrecedesReference { .. })`.
-//! - `BRANCH-REFERENCE-TIER-INSPECTION-VALID`: Condition: pricing tier, optional local floor, `read_reference`, optional `hard_destruction_reference`, `tau_soft_seconds`, and `observed_at_unix_seconds` all satisfy `LC-04` bounds.
-//!   Decision: derives `effective_read_tier`, `reference_age_seconds`, and `is_within_tau_soft = reference_age_seconds <= u64::from(tau_soft_seconds)`.
-//!   Dependency: `SettlementTierIdentifier::validate_for_deployment_pricing` and `SettlementReference::age_seconds_at`.
-//!   Outcome: returns `Ok(ReferenceTierInspectionView)`.
+//!   Decision: enforces `Soft` minimum tier on priced deployments (`LC-04`), non-weakening local tier floors, `Hard` destruction finality, and monotonic observation timestamps. Dependency: `SettlementTierIdentifier::validate_for_deployment_pricing`, `SettlementTierIdentifier::satisfies_minimum`, and `SettlementReference::age_seconds_at`. Outcome: returns `Err(ChainLedgerViewError::DeploymentIdentity(_))`, `Err(ChainLedgerViewError::InvalidFreshnessWindowSeconds { .. })`, `Err(ChainLedgerViewError::StricterFloorBelowDeclaredMinimum { .. })`, `Err(ChainLedgerViewError::InsufficientSettlementTier { .. })`, `Err(ChainLedgerViewError::InvalidHardDestructionReference)`, or `Err(ChainLedgerViewError::ObservationPrecedesReference { .. })`.
+//! - `BRANCH-REFERENCE-TIER-INSPECTION-VALID`: Condition: pricing tier, optional local floor, `read_reference`, optional `hard_destruction_reference`, `tau_soft_seconds`, and `observed_at_unix_seconds` all satisfy `LC-04` bounds. Decision: derives `effective_read_tier`, `reference_age_seconds`, and `is_within_tau_soft = reference_age_seconds <= u64::from(tau_soft_seconds)`. Dependency: `SettlementTierIdentifier::validate_for_deployment_pricing` and `SettlementReference::age_seconds_at`. Outcome: returns `Ok(ReferenceTierInspectionView)`.
 //!
 //! Branches (`AttemptContext`, `AuthorizationEvaluationBatchRequest`, `AuthorizationItemEvaluation`, and `AuthorizationBatchPageView`):
-//! - `BRANCH-ATTEMPT-CONTEXT-REFUSE-FORM-OR-CLASSICAL-PQ-SIGNER`: Condition: `AttemptContext::try_new` receives principal or entitlement forms disagreeing with `settlement_reference.chain_identifier()`, a malformed `bound_handshake_key`, or a classical-only handshake signer scheme on `ChainIdentifier::ChainPq`.
-//!   Decision: enforces chain-aligned `20`/`32` B vs `64` B widths (`LC04`), decodes `bound_handshake_key`, and refuses classical-only signers on `Chain_PQ` (`BS29`, `LC-13`).
-//!   Dependency: `ChainIdentifier::{principal_form, entitlement_form}`, `HandshakeKeyCommitment::decode_receipt`, and `SignatureSchemeId::is_post_quantum_or_hybrid`.
-//!   Outcome: returns `Err(ChainLedgerViewError::PrincipalFormMismatch { .. })`, `Err(ChainLedgerViewError::EntitlementFormMismatch { .. })`, `Err(ChainLedgerViewError::KeyCommitment(_))`, or `Err(ChainLedgerViewError::ClassicalSignerRefusedOnChainPq { .. })`.
-//! - `BRANCH-ATTEMPT-CONTEXT-VALID`: Condition: all identities, handshake commitment, interval, and settlement reference align with the target chain.
-//!   Decision: encapsulates the complete per-attempt authorization context (`LC-02`, `LC-06`, `BS36`).
-//!   Dependency: `HandshakeKeyCommitment::decode_receipt`.
-//!   Outcome: returns `Ok(AttemptContext)`.
-//! - `BRANCH-AUTH-BATCH-REQUEST-REFUSE-BOUNDS-OR-MIXED-REFERENCE`: Condition: `AuthorizationEvaluationBatchRequest::try_new` receives `max_page_items == 0`, `max_page_items > 256`, `contexts.is_empty()`, `contexts.len() > usize::from(max_page_items)`, or any item whose `settlement_reference` differs from the batch `settlement_reference`.
-//!   Decision: enforces bounded `1..=256` batch pagination and single-snapshot reference coherence (`LC-06`, `BS36`).
-//!   Dependency: `AttemptContext::settlement_reference`.
-//!   Outcome: returns `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })` or `Err(ChainLedgerViewError::InconsistentAuthorizationEvaluation)`.
-//! - `BRANCH-AUTH-BATCH-REQUEST-VALID`: Condition: `max_page_items` lies in `1..=256` and `1..=max_page_items` contexts all share `settlement_reference`.
-//!   Decision: encapsulates the zero-gas paginated batch evaluation request.
-//!   Dependency: none.
-//!   Outcome: returns `Ok(AuthorizationEvaluationBatchRequest)`.
+//! - `BRANCH-ATTEMPT-CONTEXT-REFUSE-FORM-OR-CLASSICAL-PQ-SIGNER`: Condition: `AttemptContext::try_new` receives principal or entitlement forms disagreeing with `settlement_reference.chain_identifier()`, a malformed `bound_handshake_key`, or a classical-only handshake signer scheme on `ChainIdentifier::ChainPq`. Decision: enforces chain-aligned `20`/`32` B vs `64` B widths (`LC04`), decodes `bound_handshake_key`, and refuses classical-only signers on `Chain_PQ` (`BS29`, `LC-13`). Dependency: `ChainIdentifier::{principal_form, entitlement_form}`, `HandshakeKeyCommitment::decode_receipt`, and `SignatureSchemeId::is_post_quantum_or_hybrid`. Outcome: returns `Err(ChainLedgerViewError::PrincipalFormMismatch { .. })`, `Err(ChainLedgerViewError::EntitlementFormMismatch { .. })`, `Err(ChainLedgerViewError::KeyCommitment(_))`, or `Err(ChainLedgerViewError::ClassicalSignerRefusedOnChainPq { .. })`.
+//! - `BRANCH-ATTEMPT-CONTEXT-VALID`: Condition: all identities, handshake commitment, interval, and settlement reference align with the target chain. Decision: encapsulates the complete per-attempt authorization context (`LC-02`, `LC-06`, `BS36`). Dependency: `HandshakeKeyCommitment::decode_receipt`. Outcome: returns `Ok(AttemptContext)`.
+//! - `BRANCH-AUTH-BATCH-REQUEST-REFUSE-BOUNDS-OR-MIXED-REFERENCE`: Condition: `AuthorizationEvaluationBatchRequest::try_new` receives `max_page_items == 0`, `max_page_items > 256`, `contexts.is_empty()`, `contexts.len() > usize::from(max_page_items)`, or any item whose `settlement_reference` differs from the batch `settlement_reference`. Decision: enforces bounded `1..=256` batch pagination and single-snapshot reference coherence (`LC-06`, `BS36`). Dependency: `AttemptContext::settlement_reference`. Outcome: returns `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })` or `Err(ChainLedgerViewError::InconsistentAuthorizationEvaluation)`.
+//! - `BRANCH-AUTH-BATCH-REQUEST-VALID`: Condition: `max_page_items` lies in `1..=256` and `1..=max_page_items` contexts all share `settlement_reference`. Decision: encapsulates the zero-gas paginated batch evaluation request. Dependency: none. Outcome: returns `Ok(AuthorizationEvaluationBatchRequest)`.
 //! - `BRANCH-AUTH-ITEM-REFUSE-BROADENED-OR-ENVELOPELESS-OUTCOME`: Condition: `AuthorizationItemEvaluation::try_new` receives `declared_tau_soft_seconds` outside `1..=86_400`, `valid_until_unix_seconds == Some(0)`, `Authorized` with mismatched `active_interval`, all-zero `recorded_envelope_digest`, or expired `valid_until_unix_seconds`, or `PendingSettlement` when `settlement_reference` already satisfies `required_minimum_tier`.
-//!   Decision: refuses broadened authorization (`LC-06`), envelopeless active intervals (`LC-11`), expired `BS36` windows, and inconsistent pending-tier states (`LC-04`).
-//!   Dependency: `SettlementReference::satisfies_minimum_tier`.
-//!   Outcome: returns `Err(ChainLedgerViewError::InvalidFreshnessWindowSeconds { .. })`, `Err(ChainLedgerViewError::ZeroTimestamp)`, `Err(ChainLedgerViewError::MissingIntervalEnvelopeDigest)`, or `Err(ChainLedgerViewError::InconsistentAuthorizationEvaluation)`.
-//! - `BRANCH-AUTH-ITEM-VALID-AND-INFALLIBLE`: Condition: `AuthorizationItemEvaluation::try_new` (or `DeclaredFreshnessWindowSeconds::try_new`, `VerifiedAuthorizedAttemptOutcome::try_new`, or `VerifiedPendingSettlementAttempt::try_new`) receives consistent `AttemptContext`, `tau_soft`, expiry, and outcome invariants, or `AuthorizationItemEvaluation::from_validated` receives `ValidatedAuthorizationItemEvaluationParams`.
-//!   Decision: preserves the full `AttemptContext` alongside its three-state `BS36` evaluation outcome, mapping `ValidatedAuthorizationOutcome` exhaustively with zero runtime checks in `from_validated`.
-//!   Dependency: none.
-//!   Outcome: returns `Ok(AuthorizationItemEvaluation)` (or the validated witness) from `try_new` or `AuthorizationItemEvaluation` directly from `from_validated`.
+//!   Decision: refuses broadened authorization (`LC-06`), envelopeless active intervals (`LC-11`), expired `BS36` windows, and inconsistent pending-tier states (`LC-04`). Dependency: `SettlementReference::satisfies_minimum_tier`. Outcome: returns `Err(ChainLedgerViewError::InvalidFreshnessWindowSeconds { .. })`, `Err(ChainLedgerViewError::ZeroTimestamp)`, `Err(ChainLedgerViewError::MissingIntervalEnvelopeDigest)`, or `Err(ChainLedgerViewError::InconsistentAuthorizationEvaluation)`.
+//! - `BRANCH-AUTH-ITEM-VALID-AND-INFALLIBLE`: Condition: `AuthorizationItemEvaluation::try_new` (or `DeclaredFreshnessWindowSeconds::try_new`, `VerifiedAuthorizedAttemptOutcome::try_new`, or `VerifiedPendingSettlementAttempt::try_new`) receives consistent `AttemptContext`, `tau_soft`, expiry, and outcome invariants, or `AuthorizationItemEvaluation::from_validated` receives `ValidatedAuthorizationItemEvaluationParams`. Decision: preserves the full `AttemptContext` alongside its three-state `BS36` evaluation outcome, mapping `ValidatedAuthorizationOutcome` exhaustively with zero runtime checks in `from_validated`. Dependency: none. Outcome: returns `Ok(AuthorizationItemEvaluation)` (or the validated witness) from `try_new` or `AuthorizationItemEvaluation` directly from `from_validated`.
 //! - `BRANCH-AUTH-BATCH-PAGE-REFUSE-PAGINATION-OR-PROOF-MISMATCH`: Condition: `AuthorizationBatchPageView::try_new` receives `evaluations` outside `1..=256`, checked `page_offset + evaluations.len()` overflowing `u32` or exceeding `total_requested_items`, inconsistent `next_page_offset`, mismatched item or `state_proof` `settlement_reference`, or `state_proof.is_some()` on `Base`.
-//!   Decision: enforces checked pagination arithmetic, single-reference batch coherence, and `Chain_PQ`-only `CT-JMT-512` state proofs (`LC-06`, `BS36`).
-//!   Dependency: `u32::try_from` and `u32::checked_add`.
-//!   Outcome: returns `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::InvalidPaginationBounds { .. })`, `Err(ChainLedgerViewError::InconsistentAuthorizationEvaluation)`, or `Err(ChainLedgerViewError::ProofPacketRequiresChainPq { .. })`.
-//! - `BRANCH-AUTH-BATCH-PAGE-VALID`: Condition: `1..=256` evaluations, checked pagination offsets, and optional `Chain_PQ` state proof all match `settlement_reference`.
-//!   Decision: encapsulates the paginated `BS36` authorization response page.
-//!   Dependency: `u32::try_from` and `u32::checked_add`.
-//!   Outcome: returns `Ok(AuthorizationBatchPageView)`.
+//!   Decision: enforces checked pagination arithmetic, single-reference batch coherence, and `Chain_PQ`-only `CT-JMT-512` state proofs (`LC-06`, `BS36`). Dependency: `u32::try_from` and `u32::checked_add`. Outcome: returns `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::InvalidPaginationBounds { .. })`, `Err(ChainLedgerViewError::InconsistentAuthorizationEvaluation)`, or `Err(ChainLedgerViewError::ProofPacketRequiresChainPq { .. })`.
+//! - `BRANCH-AUTH-BATCH-PAGE-VALID`: Condition: `1..=256` evaluations, checked pagination offsets, and optional `Chain_PQ` state proof all match `settlement_reference`. Decision: encapsulates the paginated `BS36` authorization response page. Dependency: `u32::try_from` and `u32::checked_add`. Outcome: returns `Ok(AuthorizationBatchPageView)`.
 //!
 //! Branches (`DeploymentSidecarLocatorEntry`, `DeploymentLocatorsView`, and `DeploymentLedgerRecordView`):
 //! - `BRANCH-DEPLOYMENT-LOCATORS-REFUSE-INVALID-RECEIPT-SCOPE-OR-PEER-LITERALS`: Condition: `DeploymentSidecarLocatorEntry::try_new` or `DeploymentLocatorsView::try_new` receives empty or `> 8` per-object locators, empty or `> 32` sidecar entries, duplicate `ParameterSetDigest`s, commitment-scheme mismatches, or a `SwarmLocatorProduct` failing `decode_receipt` (including embedded `x.pe=`, raw Layer-1 `ip:port` `BX09`, static seeder snapshots `BX12`, or wrong target `DeploymentId`/`ParameterSetDigest`/`MerkleRoot`).
-//!   Decision: decodes every locator product receipt and enforces magnet-sufficient root/deployment/sidecar binding (`BS20`, `BX09`, `BX12`).
-//!   Dependency: `SwarmLocatorProduct::decode_receipt`.
-//!   Outcome: returns `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::DuplicateCollectionKey)`, `Err(ChainLedgerViewError::CommitmentSchemeMismatch { .. })`, `Err(ChainLedgerViewError::LocatorBindingMismatch)`, or `Err(ChainLedgerViewError::SwarmLocators(_))`.
-//! - `BRANCH-DEPLOYMENT-LOCATORS-VALID`: Condition: ciphertext and per-live-parameter-set sidecar locator lists are non-empty, bounded, duplicate-free, and pass `SwarmLocatorProduct::decode_receipt` against `(deployment_id, parameter_set_digest, root)`.
-//!   Decision: encapsulates the read-only magnet-sufficient `Deployment.locators` view (`FF-04`, `LC-09`, `BS20`).
-//!   Dependency: `SwarmLocatorProduct::decode_receipt`.
-//!   Outcome: returns `Ok(DeploymentSidecarLocatorEntry)` or `Ok(DeploymentLocatorsView)`.
+//!   Decision: decodes every locator product receipt and enforces magnet-sufficient root/deployment/sidecar binding (`BS20`, `BX09`, `BX12`). Dependency: `SwarmLocatorProduct::decode_receipt`. Outcome: returns `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::DuplicateCollectionKey)`, `Err(ChainLedgerViewError::CommitmentSchemeMismatch { .. })`, `Err(ChainLedgerViewError::LocatorBindingMismatch)`, or `Err(ChainLedgerViewError::SwarmLocators(_))`.
+//! - `BRANCH-DEPLOYMENT-LOCATORS-VALID`: Condition: ciphertext and per-live-parameter-set sidecar locator lists are non-empty, bounded, duplicate-free, and pass `SwarmLocatorProduct::decode_receipt` against `(deployment_id, parameter_set_digest, root)`. Decision: encapsulates the read-only magnet-sufficient `Deployment.locators` view (`FF-04`, `LC-09`, `BS20`). Dependency: `SwarmLocatorProduct::decode_receipt`. Outcome: returns `Ok(DeploymentSidecarLocatorEntry)` or `Ok(DeploymentLocatorsView)`.
 //! - `BRANCH-DEPLOYMENT-RECORD-REFUSE-SUITE-PRICING-TERMS-OR-SIDECAR-COVERAGE`: Condition: `DeploymentLedgerRecordView::try_new` receives a malformed `CompatibilityStatementProduct`, `DeploymentHashCardProduct`, `PieceGeometryProduct`, or `ContentTermsProduct`, standalone classical capability on `ChainPq` (`BS29`), `Base` pricing violation or priced `FirstFinderEscrow` (`LC-03`, `S23`), `Included` tier on a priced record (`LC-04`), mismatched Option C1 `PlaintextRootCommitment`, missing sidecar coverage in `locators_view` (`LC-09`), or inconsistent `advisory_root` presence.
-//!   Decision: validates all embedded product receipts and cross-checks chain suite, `LI-01` content terms, `$0.00` `Base`/escrow policy, settlement tier, and live-set sidecar coverage (`FF-04`, `LI-01`, `LC-01`, `LC-03`, `LC-04`, `LC-09`, `R11`, `BS29`, `S23`).
-//!   Dependency: `CompatibilityStatementProduct::decode_receipt`, `DeploymentHashCardProduct::decode_receipt`, `PieceGeometryProduct::decode_receipt`, `ContentTermsProduct::decode_receipt`, `ChainIdentifier::{admits_base_catalog_pricing, admits_capability_choice}`, and `SettlementTierIdentifier::validate_for_deployment_pricing`.
-//!   Outcome: returns the specific upstream product error variant or domain mismatch `ChainLedgerViewError`.
-//! - `BRANCH-DEPLOYMENT-RECORD-VALID`: Condition: all embedded deployment products decode cleanly and satisfy chain, pricing, `LI-01` terms, `LC-04` tier, Option C1 root, and `LC-09` sidecar-locator invariants.
-//!   Decision: encapsulates the registry state-locked `DeploymentLedgerRecordView`.
-//!   Dependency: `CompatibilityStatementProduct::decode_receipt`, `DeploymentHashCardProduct::decode_receipt`, `PieceGeometryProduct::decode_receipt`, and `ContentTermsProduct::decode_receipt`.
-//!   Outcome: returns `Ok(DeploymentLedgerRecordView)`.
+//!   Decision: validates all embedded product receipts and cross-checks chain suite, `LI-01` content terms, `$0.00` `Base`/escrow policy, settlement tier, and live-set sidecar coverage (`FF-04`, `LI-01`, `LC-01`, `LC-03`, `LC-04`, `LC-09`, `R11`, `BS29`, `S23`). Dependency: `CompatibilityStatementProduct::decode_receipt`, `DeploymentHashCardProduct::decode_receipt`, `PieceGeometryProduct::decode_receipt`, `ContentTermsProduct::decode_receipt`, `ChainIdentifier::{admits_base_catalog_pricing, admits_capability_choice}`, and `SettlementTierIdentifier::validate_for_deployment_pricing`. Outcome: returns the specific upstream product error variant or domain mismatch `ChainLedgerViewError`.
+//! - `BRANCH-DEPLOYMENT-RECORD-VALID`: Condition: all embedded deployment products decode cleanly and satisfy chain, pricing, `LI-01` terms, `LC-04` tier, Option C1 root, and `LC-09` sidecar-locator invariants. Decision: encapsulates the registry state-locked `DeploymentLedgerRecordView`. Dependency: `CompatibilityStatementProduct::decode_receipt`, `DeploymentHashCardProduct::decode_receipt`, `PieceGeometryProduct::decode_receipt`, and `ContentTermsProduct::decode_receipt`. Outcome: returns `Ok(DeploymentLedgerRecordView)`.
 //!
 //! Branches (`AliasBindingRecordView`, `AssetParameterSetRecordView`, `EscrowAndClaimStateView`, `EntitlementSupplyStateView`, and `AssetLedgerStateView`):
 //! - `BRANCH-ALIAS-AND-PARAMETER-SET-REFUSE-ATTESTATION-OR-RETIREMENT-VIOLATION`: Condition: `AliasBindingRecordView::try_new` receives zero `namespace_id`, `opaque_key` outside `1..=256`, or inconsistent `UpstreamAttestationPresence` fields, or `AssetParameterSetRecordView::try_new` receives a malformed `ParameterSetProduct`, mismatched `ParameterSetDigest`/`CredentialForm`/`IdentityScope`, or `RetiredZeroLiveEntitlements` with `live_entitlement_count > 0`.
-//!   Decision: enforces append-only alias attestation framing (`LC-01`), non-degenerate `ParameterSetProduct` decoding (`LC-08`), and zero-live-entitlement retirement (`LC-09`).
-//!   Dependency: `ParameterSetProduct::decode_receipt`.
-//!   Outcome: returns `Err(ChainLedgerViewError::InvalidAliasBindingRecord)`, `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::CredentialForms(_))`, `Err(ChainLedgerViewError::RecordFieldMismatch)`, or `Err(ChainLedgerViewError::RetiredParameterSetHasLiveEntitlements { .. })`.
-//! - `BRANCH-ALIAS-AND-PARAMETER-SET-VALID`: Condition: alias key/attestation fields or parameter-set material and lifecycle count satisfy `LC-01`, `LC-08`, and `LC-09`.
-//!   Decision: encapsulates `AliasBindingRecordView` or `AssetParameterSetRecordView`.
-//!   Dependency: `ParameterSetProduct::decode_receipt`.
-//!   Outcome: returns `Ok(AliasBindingRecordView)` or `Ok(AssetParameterSetRecordView)`.
+//!   Decision: enforces append-only alias attestation framing (`LC-01`), non-degenerate `ParameterSetProduct` decoding (`LC-08`), and zero-live-entitlement retirement (`LC-09`). Dependency: `ParameterSetProduct::decode_receipt`. Outcome: returns `Err(ChainLedgerViewError::InvalidAliasBindingRecord)`, `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::CredentialForms(_))`, `Err(ChainLedgerViewError::RecordFieldMismatch)`, or `Err(ChainLedgerViewError::RetiredParameterSetHasLiveEntitlements { .. })`.
+//! - `BRANCH-ALIAS-AND-PARAMETER-SET-VALID`: Condition: alias key/attestation fields or parameter-set material and lifecycle count satisfy `LC-01`, `LC-08`, and `LC-09`. Decision: encapsulates `AliasBindingRecordView` or `AssetParameterSetRecordView`. Dependency: `ParameterSetProduct::decode_receipt`. Outcome: returns `Ok(AliasBindingRecordView)` or `Ok(AssetParameterSetRecordView)`.
 //! - `BRANCH-ESCROW-AND-SUPPLY-REFUSE-CAP-PRICING-OR-CLAIM-VIOLATION`: Condition: `EscrowAndClaimStateView::try_new` receives `FirstFinderEscrow` with `!escrowed_at_zero_price` or `claimed_from_escrow` lacking explicit `VoucherNonce` / `ML-DSA-87` `PqKeyCommitment`, or `EntitlementSupplyStateView::try_new` receives `has_protocol_supply_cap == true`, `active_live_count > minted_count`, or inconsistent `(unit_price_atomic, payment_asset_kind)`.
-//!   Decision: enforces `$0.00` First-Finder escrow (`LC-03`), explicit-nonce `ML-DSA-87`-anchored claim settlement (`LC-07`, `X33`), and dynamic post-registration unbounded entitlement supply (`R10`).
-//!   Dependency: `PqKeyCommitment::decode_receipt`.
-//!   Outcome: returns `Err(ChainLedgerViewError::InvalidEscrowOrClaimState)`, `Err(ChainLedgerViewError::KeyCommitment(_))`, `Err(ChainLedgerViewError::ProtocolSupplyCapForbidden)`, or `Err(ChainLedgerViewError::SupplyCountInconsistent)`.
-//! - `BRANCH-ESCROW-AND-SUPPLY-VALID`: Condition: escrow/claim bindings and unbounded supply counters satisfy `LC-03`, `LC-07`, `LC-10`, `R10`, and `X33`.
-//!   Decision: encapsulates `EscrowAndClaimStateView` or `EntitlementSupplyStateView`.
-//!   Dependency: `PqKeyCommitment::decode_receipt`.
-//!   Outcome: returns `Ok(EscrowAndClaimStateView)` or `Ok(EntitlementSupplyStateView)`.
+//!   Decision: enforces `$0.00` First-Finder escrow (`LC-03`), explicit-nonce `ML-DSA-87`-anchored claim settlement (`LC-07`, `X33`), and dynamic post-registration unbounded entitlement supply (`R10`). Dependency: `PqKeyCommitment::decode_receipt`. Outcome: returns `Err(ChainLedgerViewError::InvalidEscrowOrClaimState)`, `Err(ChainLedgerViewError::KeyCommitment(_))`, `Err(ChainLedgerViewError::ProtocolSupplyCapForbidden)`, or `Err(ChainLedgerViewError::SupplyCountInconsistent)`.
+//! - `BRANCH-ESCROW-AND-SUPPLY-VALID`: Condition: escrow/claim bindings and unbounded supply counters satisfy `LC-03`, `LC-07`, `LC-10`, `R10`, and `X33`. Decision: encapsulates `EscrowAndClaimStateView` or `EntitlementSupplyStateView`. Dependency: `PqKeyCommitment::decode_receipt`. Outcome: returns `Ok(EscrowAndClaimStateView)` or `Ok(EntitlementSupplyStateView)`.
 //! - `BRANCH-ASSET-LEDGER-STATE-REFUSE-WIDTH-ANCHOR-OR-SET-INCONSISTENCY`: Condition: `AssetLedgerStateView::try_new` receives mismatched chain principal widths, invalid `PqKeyCommitment` or `ContentTermsProduct`, standalone classical parameter sets on `ChainPq` (`BS29`), `Base` or escrow nonzero pricing (`LC-03`, `S23`), deployed assets with zero `Live` parameter sets (`LC-09`), checked live-count sum mismatch, duplicate `ParameterSetDigest`/`DeploymentId` keys, or non-ascending `alias_bindings`.
-//!   Decision: validates `ML-DSA-87` authority anchor (`X33`), `LI-01` content terms, `Base` pricing policy, `LC-09` live parameter-set coverage, checked `u64::checked_add` supply parity (`R10`), and strictly ascending append-only aliases (`LC-01`).
-//!   Dependency: `PqKeyCommitment::decode_receipt`, `ContentTermsProduct::decode_receipt`, `ChainIdentifier::{admits_base_catalog_pricing, admits_capability_choice}`, and `u64::checked_add`.
-//!   Outcome: returns the specific upstream product error or domain `ChainLedgerViewError`.
-//! - `BRANCH-ASSET-LEDGER-STATE-VALID`: Condition: all asset principals, `ML-DSA-87` anchor, `LI-01` terms, escrow/claim, unbounded supply, parameter sets, deployments, and append-only aliases validate cleanly.
-//!   Decision: encapsulates `AssetLedgerStateView`.
-//!   Dependency: `PqKeyCommitment::decode_receipt`, `ContentTermsProduct::decode_receipt`, and `u64::checked_add`.
-//!   Outcome: returns `Ok(AssetLedgerStateView)`.
+//!   Decision: validates `ML-DSA-87` authority anchor (`X33`), `LI-01` content terms, `Base` pricing policy, `LC-09` live parameter-set coverage, checked `u64::checked_add` supply parity (`R10`), and strictly ascending append-only aliases (`LC-01`). Dependency: `PqKeyCommitment::decode_receipt`, `ContentTermsProduct::decode_receipt`, `ChainIdentifier::{admits_base_catalog_pricing, admits_capability_choice}`, and `u64::checked_add`. Outcome: returns the specific upstream product error or domain `ChainLedgerViewError`.
+//! - `BRANCH-ASSET-LEDGER-STATE-VALID`: Condition: all asset principals, `ML-DSA-87` anchor, `LI-01` terms, escrow/claim, unbounded supply, parameter sets, deployments, and append-only aliases validate cleanly. Decision: encapsulates `AssetLedgerStateView`. Dependency: `PqKeyCommitment::decode_receipt`, `ContentTermsProduct::decode_receipt`, and `u64::checked_add`. Outcome: returns `Ok(AssetLedgerStateView)`.
 //!
 //! Branches (`EntitlementIntervalStateView`, `PaymentLockStateView`, `EntitlementTransitionRecordView`, `GrantRequestRecordView`, `GrantRequestBatchPageView`, `AccountDeviceSignerEntry`, `RegisteredEnvelopeKeyRecordView`, and `ChainAccountStateView`):
 //! - `BRANCH-ENTITLEMENT-INTERVAL-AND-TRANSITION-REFUSE-DELIVERY-REENTRANCY-OR-REPLAY-VIOLATION`: Condition: `EntitlementIntervalStateView::try_new` or `EntitlementTransitionRecordView::try_new` receives mismatched chain forms, `!direct_transfer_and_approval_disabled`, `!reentrancy_guard_post_final_state`, all-zero `recorded_envelope_digest` (`LC-11`), non-recipient or standalone-classical-on-`ChainPq` key/verifier (`LC-08`, `BS29`), `u64::checked_add(1)` overflow or invalid interval/counterparty progression (`LC-05`), or wrong-width/all-zero `unsigned_txid` (`X33`).
-//!   Decision: enforces single-asset delivery-only transitions, post-final-state reentrancy guard, mandatory interval envelope recording (`LC-11`), checked `u64::checked_add(1)` interval advancement, and explicit-nonce `unsigned_txid` replay keying (`LC-02`, `LC-05`, `BS29`, `X33`).
-//!   Dependency: `EnvelopePublicKeyProduct::decode_receipt`, `VerifierForm::{statement_version, capability_choice}`, and `u64::checked_add`.
-//!   Outcome: returns `Err(ChainLedgerViewError::DirectTransferOrApprovalNotDisabled)`, `Err(ChainLedgerViewError::ReentrancyGuardNotPostFinalState)`, `Err(ChainLedgerViewError::MissingIntervalEnvelopeDigest)`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::InvalidTransitionIntervalProgression)`, `Err(ChainLedgerViewError::InvalidUnsignedTxidWidth { .. })`, `Err(ChainLedgerViewError::AllZeroUnsignedTxid)`, or the specific form/capability error.
-//! - `BRANCH-ENTITLEMENT-INTERVAL-AND-TRANSITION-VALID`: Condition: single-asset interval state or delivery transition record satisfies `LC-02`, `LC-05`, `LC-08`, `LC-11`, `BS29`, `BS36`, and `X33`.
-//!   Decision: encapsulates `EntitlementIntervalStateView` or `EntitlementTransitionRecordView`.
-//!   Dependency: `EnvelopePublicKeyProduct::decode_receipt` and `u64::checked_add`.
-//!   Outcome: returns `Ok(EntitlementIntervalStateView)` or `Ok(EntitlementTransitionRecordView)`.
-//! - `BRANCH-PAYMENT-LOCK-REFUSE-BOUNDS-OR-STATUS-MISMATCH`: Condition: `PaymentLockStateView::try_new` receives mismatched chain forms, `seller_principal == buyer_principal`, malformed `PaymentAssetId`, `opened_at_unix_seconds == 0`, `expires_at_unix_seconds <= opened_at_unix_seconds`, or `settled_or_refunded_at_unix_seconds` contradicting `lock_status`.
-//!   Decision: enforces distinct counterparties, `CAIP-19` `bytes64` payment-asset conformance, bounded published expiry, and truthful release/refund timestamps (`LC-05`, `LC-10`).
-//!   Dependency: `PaymentAssetId::decode_receipt`.
-//!   Outcome: returns `Err(ChainLedgerViewError::InvalidPaymentLockBounds)`, `Err(ChainLedgerViewError::DeploymentIdentity(_))`, or principal/entitlement form mismatch error.
-//! - `BRANCH-PAYMENT-LOCK-VALID`: Condition: counterparties, `PaymentAssetId`, adapter principal, expiry window, and `PaymentLockStatus` timestamps all hold.
-//!   Decision: encapsulates `PaymentLockStateView`.
-//!   Dependency: `PaymentAssetId::decode_receipt`.
-//!   Outcome: returns `Ok(PaymentLockStateView)`.
+//!   Decision: enforces single-asset delivery-only transitions, post-final-state reentrancy guard, mandatory interval envelope recording (`LC-11`), checked `u64::checked_add(1)` interval advancement, and explicit-nonce `unsigned_txid` replay keying (`LC-02`, `LC-05`, `BS29`, `X33`). Dependency: `EnvelopePublicKeyProduct::decode_receipt`, `VerifierForm::{statement_version, capability_choice}`, and `u64::checked_add`. Outcome: returns `Err(ChainLedgerViewError::DirectTransferOrApprovalNotDisabled)`, `Err(ChainLedgerViewError::ReentrancyGuardNotPostFinalState)`, `Err(ChainLedgerViewError::MissingIntervalEnvelopeDigest)`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::InvalidTransitionIntervalProgression)`, `Err(ChainLedgerViewError::InvalidUnsignedTxidWidth { .. })`, `Err(ChainLedgerViewError::AllZeroUnsignedTxid)`, or the specific form/capability error.
+//! - `BRANCH-ENTITLEMENT-INTERVAL-AND-TRANSITION-VALID`: Condition: single-asset interval state or delivery transition record satisfies `LC-02`, `LC-05`, `LC-08`, `LC-11`, `BS29`, `BS36`, and `X33`. Decision: encapsulates `EntitlementIntervalStateView` or `EntitlementTransitionRecordView`. Dependency: `EnvelopePublicKeyProduct::decode_receipt` and `u64::checked_add`. Outcome: returns `Ok(EntitlementIntervalStateView)` or `Ok(EntitlementTransitionRecordView)`.
+//! - `BRANCH-PAYMENT-LOCK-REFUSE-BOUNDS-OR-STATUS-MISMATCH`: Condition: `PaymentLockStateView::try_new` receives mismatched chain forms, `seller_principal == buyer_principal`, malformed `PaymentAssetId`, `opened_at_unix_seconds == 0`, `expires_at_unix_seconds <= opened_at_unix_seconds`, or `settled_or_refunded_at_unix_seconds` contradicting `lock_status`. Decision: enforces distinct counterparties, `CAIP-19` `bytes64` payment-asset conformance, bounded published expiry, and truthful release/refund timestamps (`LC-05`, `LC-10`). Dependency: `PaymentAssetId::decode_receipt`. Outcome: returns `Err(ChainLedgerViewError::InvalidPaymentLockBounds)`, `Err(ChainLedgerViewError::DeploymentIdentity(_))`, or principal/entitlement form mismatch error.
+//! - `BRANCH-PAYMENT-LOCK-VALID`: Condition: counterparties, `PaymentAssetId`, adapter principal, expiry window, and `PaymentLockStatus` timestamps all hold. Decision: encapsulates `PaymentLockStateView`. Dependency: `PaymentAssetId::decode_receipt`. Outcome: returns `Ok(PaymentLockStateView)`.
 //! - `BRANCH-GRANT-REQUEST-REFUSE-AUTHORITY-OR-PAGINATION-VIOLATION`: Condition: `GrantRequestRecordView::try_new` receives `confers_decryption_authority == true`, `opened_at_unix_seconds == 0`, or inconsistent `(status, closed_at_unix_seconds, fulfilling_entitlement_id)`, or `GrantRequestBatchPageView::try_new` violates `0..=256` bounds, chain principal/entitlement forms, duplicate `(requester, asset)` keys, `u32::try_from`/`u32::checked_add` pagination overflow or offset bounds, or `Chain_PQ`-only `state_proof` reference rules.
-//!   Decision: enforces zero decryption authority on grant requests (`LC-12`) and checked paginated read coherence (`LC-06`).
-//!   Dependency: `u32::try_from` and `u32::checked_add`.
-//!   Outcome: returns `Err(ChainLedgerViewError::OpenGrantRequestCannotAuthorize)`, `Err(ChainLedgerViewError::ZeroTimestamp)`, `Err(ChainLedgerViewError::InvalidGrantRequestState)`, `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::DuplicateCollectionKey)`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::InvalidPaginationBounds { .. })`, `Err(ChainLedgerViewError::ProofPacketRequiresChainPq { .. })`, `Err(ChainLedgerViewError::SettlementReferenceMismatch)`, or form mismatch error.
-//! - `BRANCH-GRANT-REQUEST-VALID`: Condition: durable grant-request record or batch page satisfies `LC-06` and `LC-12` with `confers_decryption_authority == false`.
-//!   Decision: encapsulates `GrantRequestRecordView` or `GrantRequestBatchPageView`.
-//!   Dependency: `u32::try_from` and `u32::checked_add`.
-//!   Outcome: returns `Ok(GrantRequestRecordView)` or `Ok(GrantRequestBatchPageView)`.
+//!   Decision: enforces zero decryption authority on grant requests (`LC-12`) and checked paginated read coherence (`LC-06`). Dependency: `u32::try_from` and `u32::checked_add`. Outcome: returns `Err(ChainLedgerViewError::OpenGrantRequestCannotAuthorize)`, `Err(ChainLedgerViewError::ZeroTimestamp)`, `Err(ChainLedgerViewError::InvalidGrantRequestState)`, `Err(ChainLedgerViewError::CollectionCountOutOfBounds { .. })`, `Err(ChainLedgerViewError::DuplicateCollectionKey)`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::InvalidPaginationBounds { .. })`, `Err(ChainLedgerViewError::ProofPacketRequiresChainPq { .. })`, `Err(ChainLedgerViewError::SettlementReferenceMismatch)`, or form mismatch error.
+//! - `BRANCH-GRANT-REQUEST-VALID`: Condition: durable grant-request record or batch page satisfies `LC-06` and `LC-12` with `confers_decryption_authority == false`. Decision: encapsulates `GrantRequestRecordView` or `GrantRequestBatchPageView`. Dependency: `u32::try_from` and `u32::checked_add`. Outcome: returns `Ok(GrantRequestRecordView)` or `Ok(GrantRequestBatchPageView)`.
 //! - `BRANCH-ACCOUNT-AND-ENVELOPE-KEYS-REFUSE-ROTATION-POP-OR-PQ-SCHEME-VIOLATION`: Condition: `AccountDeviceSignerEntry::try_new`, `RegisteredEnvelopeKeyRecordView::try_new`, or `ChainAccountStateView::try_new` receives classical-only signers or standalone classical `ElGamal*` keys on `ChainPq` (`BS29`), `has_pq_rotation_authority` granted to `Secp256k1` or any non-`MlDsa87` scheme (`X33`), `PairwiseDevicePairing` envelope members on-chain (`LC-08`), malformed `HandshakeKeyCommitment`/`PqKeyCommitment`/`DidDocumentAnchor`/`EnvelopePublicKeyProduct`, zero active control-branch signers, or duplicate signer/suite keys.
-//!   Decision: enforces `ML-DSA-87`-only rotation/migration authority (`X33`), PoP-verified recipient envelope-key registration (`LC-08`), `Chain_PQ` post-quantum signer rules (`BS29`, `LC-13`), and bounded device/envelope-key registries.
-//!   Dependency: `HandshakeKeyCommitment::decode_receipt`, `PqKeyCommitment::decode_receipt`, `DidDocumentAnchor::decode_receipt`, `EnvelopePublicKeyProduct::decode_receipt`, `SignatureSchemeId::has_pq_rotation_and_migration_authority`, and `EnvelopeIdentifier::{channel_role, public_key_form, pop_statement_form}`.
-//!   Outcome: returns `Err(ChainLedgerViewError::InvalidPqRotationAuthorityFlag { .. })`, `Err(ChainLedgerViewError::ClassicalSignerRefusedOnChainPq { .. })`, `Err(ChainLedgerViewError::NonRecipientEnvelopeChannel { .. })`, `Err(ChainLedgerViewError::InvalidAccountSignerState)`, `Err(ChainLedgerViewError::InvalidRegisteredEnvelopeKeyState)`, or the specific product/collection error.
-//! - `BRANCH-ACCOUNT-AND-ENVELOPE-KEYS-VALID`: Condition: device signers, registered recipient envelope keys, `ML-DSA-87` `PqKeyCommitment`, `DidDocumentAnchor`, and explicit `IntentNonce` all validate cleanly.
-//!   Decision: encapsulates `AccountDeviceSignerEntry`, `RegisteredEnvelopeKeyRecordView`, or `ChainAccountStateView`.
-//!   Dependency: `HandshakeKeyCommitment::decode_receipt`, `PqKeyCommitment::decode_receipt`, `DidDocumentAnchor::decode_receipt`, and `EnvelopePublicKeyProduct::decode_receipt`.
-//!   Outcome: returns `Ok(AccountDeviceSignerEntry)`, `Ok(RegisteredEnvelopeKeyRecordView)`, or `Ok(ChainAccountStateView)`.
+//!   Decision: enforces `ML-DSA-87`-only rotation/migration authority (`X33`), PoP-verified recipient envelope-key registration (`LC-08`), `Chain_PQ` post-quantum signer rules (`BS29`, `LC-13`), and bounded device/envelope-key registries. Dependency: `HandshakeKeyCommitment::decode_receipt`, `PqKeyCommitment::decode_receipt`, `DidDocumentAnchor::decode_receipt`, `EnvelopePublicKeyProduct::decode_receipt`, `SignatureSchemeId::has_pq_rotation_and_migration_authority`, and `EnvelopeIdentifier::{channel_role, public_key_form, pop_statement_form}`. Outcome: returns `Err(ChainLedgerViewError::InvalidPqRotationAuthorityFlag { .. })`, `Err(ChainLedgerViewError::ClassicalSignerRefusedOnChainPq { .. })`, `Err(ChainLedgerViewError::NonRecipientEnvelopeChannel { .. })`, `Err(ChainLedgerViewError::InvalidAccountSignerState)`, `Err(ChainLedgerViewError::InvalidRegisteredEnvelopeKeyState)`, or the specific product/collection error.
+//! - `BRANCH-ACCOUNT-AND-ENVELOPE-KEYS-VALID`: Condition: device signers, registered recipient envelope keys, `ML-DSA-87` `PqKeyCommitment`, `DidDocumentAnchor`, and explicit `IntentNonce` all validate cleanly. Decision: encapsulates `AccountDeviceSignerEntry`, `RegisteredEnvelopeKeyRecordView`, or `ChainAccountStateView`. Dependency: `HandshakeKeyCommitment::decode_receipt`, `PqKeyCommitment::decode_receipt`, `DidDocumentAnchor::decode_receipt`, and `EnvelopePublicKeyProduct::decode_receipt`. Outcome: returns `Ok(AccountDeviceSignerEntry)`, `Ok(RegisteredEnvelopeKeyRecordView)`, or `Ok(ChainAccountStateView)`.
 //!
 //! Branches (`CtJmtStateProofPacket`, `ChainReceiptEventProofPacket`, `VerifiedChainProofBundle`, `ArchiveEnvelopeLookupKey`, and `RecoveredArchiveEnvelope`):
 //! - `BRANCH-PROOF-PACKET-REFUSE-NON-PQ-EMPTY-OR-FOUR-KIB-OVERFLOW`: Condition: `CtJmtStateProofPacket::try_new`, `ChainReceiptEventProofPacket::try_new`, or `VerifiedChainProofBundle::try_new` receives `ChainIdentifier::Base`, `20`-byte principals, empty proof bytes, `usize::checked_add` overflow or checked proof-plus-MMR size `>= 4_096` (`>= 4 KiB`), inconsistent `is_inclusion`/`proved_leaf_value_64b`, zero txid/primary topic, empty/oversized bundle, or mismatched `settlement_reference`.
-//!   Decision: restricts `CT-JMT-512` `ct_getProof` and `receipts_root_64B` packets to `64`-byte `Chain_PQ` references and enforces the strict `< 4 KiB` (`1..=4_095` B) size ceiling via `usize::checked_add` (`LC-06`).
-//!   Dependency: `usize::checked_add`.
-//!   Outcome: returns `Err(ChainLedgerViewError::ProofPacketRequiresChainPq { .. })`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::ProofPacketExceedsFourKibCeiling { .. })`, `Err(ChainLedgerViewError::InvalidProofInclusionPayload)`, `Err(ChainLedgerViewError::SettlementReferenceMismatch)`, or collection/form error.
-//! - `BRANCH-PROOF-PACKET-AND-BUNDLE-VALID`: Condition: `Chain_PQ` state proof, receipt event proof, or non-empty proof bundle carries valid `64`-byte targets and strictly `< 4_096` proof bytes at a common `SettlementReference`.
-//!   Decision: encapsulates `CtJmtStateProofPacket`, `ChainReceiptEventProofPacket`, or `VerifiedChainProofBundle`.
-//!   Dependency: `usize::checked_add`.
-//!   Outcome: returns `Ok(CtJmtStateProofPacket)`, `Ok(ChainReceiptEventProofPacket)`, or `Ok(VerifiedChainProofBundle)`.
+//!   Decision: restricts `CT-JMT-512` `ct_getProof` and `receipts_root_64B` packets to `64`-byte `Chain_PQ` references and enforces the strict `< 4 KiB` (`1..=4_095` B) size ceiling via `usize::checked_add` (`LC-06`). Dependency: `usize::checked_add`. Outcome: returns `Err(ChainLedgerViewError::ProofPacketRequiresChainPq { .. })`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::ProofPacketExceedsFourKibCeiling { .. })`, `Err(ChainLedgerViewError::InvalidProofInclusionPayload)`, `Err(ChainLedgerViewError::SettlementReferenceMismatch)`, or collection/form error.
+//! - `BRANCH-PROOF-PACKET-AND-BUNDLE-VALID`: Condition: `Chain_PQ` state proof, receipt event proof, or non-empty proof bundle carries valid `64`-byte targets and strictly `< 4_096` proof bytes at a common `SettlementReference`. Decision: encapsulates `CtJmtStateProofPacket`, `ChainReceiptEventProofPacket`, or `VerifiedChainProofBundle`. Dependency: `usize::checked_add`. Outcome: returns `Ok(CtJmtStateProofPacket)`, `Ok(ChainReceiptEventProofPacket)`, or `Ok(VerifiedChainProofBundle)`.
 //! - `BRANCH-ARCHIVE-ENVELOPE-REFUSE-WIDTH-PAIRWISE-OR-SOURCE-MISMATCH`: Condition: `ArchiveEnvelopeLookupKey::try_new` or `RecoveredArchiveEnvelope::try_new` receives principal/entitlement width mismatch, `ArchiveEnvelopeSourceKind` or `settlement_reference` disagreeing with `lookup_key.chain_identifier()`, `PairwiseDevicePairing` `EnvelopeIdentifier`, standalone classical `ElGamal*` on `ChainPq` (`BS29`), malformed `EnvelopeProduct`, all-zero `recorded_envelope_digest`, or `tx_envelope_inclusion_proof_bytes` present on `Base` or `>= 4_096` bytes on `ChainPq`.
-//!   Decision: enforces recipient-delivery-only archive `E_n` recovery (`LC-05`, `LC-06`, `LC-11`), `Chain_PQ` `tx_envelope_root_64B` `< 4 KiB` proof bounds, and `BS29` algebra rules.
-//!   Dependency: `EnvelopeIdentifier::{channel_role, accepted_envelope_forms}` and `EnvelopeProduct::decode_receipt`.
-//!   Outcome: returns `Err(ChainLedgerViewError::ArchiveSourceChainMismatch { .. })`, `Err(ChainLedgerViewError::NonRecipientEnvelopeChannel { .. })`, `Err(ChainLedgerViewError::EnvelopeForms(_))`, `Err(ChainLedgerViewError::ProofPacketExceedsFourKibCeiling { .. })`, or form/digest error.
-//! - `BRANCH-ARCHIVE-ENVELOPE-VALID-AND-INFALLIBLE-KEY`: Condition: `ArchiveEnvelopeLookupKey::try_new` receives chain-aligned lookup coordinates, `ArchiveEnvelopeLookupKey::from_validated` receives `ValidatedArchiveEnvelopeLookupKeyParams` over a validated `ValidatedArchiveEntitlementTarget`, or `RecoveredArchiveEnvelope::try_new` receives chain-aligned coordinates and a valid recipient-delivery `EnvelopeProduct`.
-//!   Decision: encapsulates `ArchiveEnvelopeLookupKey` (extracting validated `(chain_identifier, entitlement_contract, entitlement_id)` by exhaustive `match` with zero runtime checks in `from_validated`) or `RecoveredArchiveEnvelope`.
-//!   Dependency: `EnvelopeProduct::decode_receipt`.
-//!   Outcome: returns `Ok(ArchiveEnvelopeLookupKey)`, `ArchiveEnvelopeLookupKey`, or `Ok(RecoveredArchiveEnvelope)`.
+//!   Decision: enforces recipient-delivery-only archive `E_n` recovery (`LC-05`, `LC-06`, `LC-11`), `Chain_PQ` `tx_envelope_root_64B` `< 4 KiB` proof bounds, and `BS29` algebra rules. Dependency: `EnvelopeIdentifier::{channel_role, accepted_envelope_forms}` and `EnvelopeProduct::decode_receipt`. Outcome: returns `Err(ChainLedgerViewError::ArchiveSourceChainMismatch { .. })`, `Err(ChainLedgerViewError::NonRecipientEnvelopeChannel { .. })`, `Err(ChainLedgerViewError::EnvelopeForms(_))`, `Err(ChainLedgerViewError::ProofPacketExceedsFourKibCeiling { .. })`, or form/digest error.
+//! - `BRANCH-ARCHIVE-ENVELOPE-VALID-AND-INFALLIBLE-KEY`: Condition: `ArchiveEnvelopeLookupKey::try_new` receives chain-aligned lookup coordinates, `ArchiveEnvelopeLookupKey::from_validated` receives `ValidatedArchiveEnvelopeLookupKeyParams` over a validated `ValidatedArchiveEntitlementTarget`, or `RecoveredArchiveEnvelope::try_new` receives chain-aligned coordinates and a valid recipient-delivery `EnvelopeProduct`. Decision: encapsulates `ArchiveEnvelopeLookupKey` (extracting validated `(chain_identifier, entitlement_contract, entitlement_id)` by exhaustive `match` with zero runtime checks in `from_validated`) or `RecoveredArchiveEnvelope`. Dependency: `EnvelopeProduct::decode_receipt`. Outcome: returns `Ok(ArchiveEnvelopeLookupKey)`, `ArchiveEnvelopeLookupKey`, or `Ok(RecoveredArchiveEnvelope)`.
 //!
 //! Branches (`BaseFeeEstimate`, `ChainPqVectorResourceEstimate`, `SponsorshipAllowanceEvaluation`, `ChainResourceEstimate`, and `ChainReadObservationContext`):
 //! - `BRANCH-RESOURCE-ESTIMATE-REFUSE-ARITHMETIC-OR-CHAIN-POSTURE-MISMATCH`: Condition: `BaseFeeEstimate::try_new` or `ChainPqVectorResourceEstimate::try_new` receives zero gas, priority fee above max fee, or `u128::checked_mul`/`checked_add` overflow or total mismatch, or `ChainResourceEstimate::try_new` mismatches `ChainIdentifier` against `ChainMeteringEstimate`, sponsorship principal width, or `Chain_PQ` precompile posture presence.
-//!   Decision: enforces overflow-checked `Base` EIP-1559/L1-data and `Chain_PQ` three-dimensional `[exec_gas, transient_witness_bytes, archive_bytes]` + `StateSlotQuota` fee totals and chain-aligned precompile postures (`LC-07`, `LC-10`, `R13`).
-//!   Dependency: `u128::checked_mul` and `u128::checked_add`.
-//!   Outcome: returns `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::FeeEstimateArithmeticMismatch)`, `Err(ChainLedgerViewError::ChainIdentifierMismatch { .. })`, or `Err(ChainLedgerViewError::ChainPqPosturePresenceMismatch { .. })`.
+//!   Decision: enforces overflow-checked `Base` EIP-1559/L1-data and `Chain_PQ` three-dimensional `[exec_gas, transient_witness_bytes, archive_bytes]` + `StateSlotQuota` fee totals and chain-aligned precompile postures (`LC-07`, `LC-10`, `R13`). Dependency: `u128::checked_mul` and `u128::checked_add`. Outcome: returns `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::FeeEstimateArithmeticMismatch)`, `Err(ChainLedgerViewError::ChainIdentifierMismatch { .. })`, or `Err(ChainLedgerViewError::ChainPqPosturePresenceMismatch { .. })`.
 //! - `BRANCH-RESOURCE-ESTIMATE-VALID-AND-INFALLIBLE`: Condition: `BaseFeeEstimate::try_new`, `ChainPqVectorResourceEstimate::try_new`, or `ChainResourceEstimate::try_new` receives exact checked fee totals and chain-aligned metering/posture arms, or `ChainResourceEstimate::from_validated` receives `ValidatedChainResourceEstimateParams` over narrowed `BaseSettlementReference`/`BaseSponsorshipAllowanceEvaluation` or `ChainPqSettlementReference`/`ChainPqSponsorshipAllowanceEvaluation`.
-//!   Decision: encapsulates the validated fee or three-dimensional vector resource estimate, mapping `ValidatedChainResourceMeteringBundle` exhaustively with zero runtime checks in `from_validated`.
-//!   Dependency: `u128::checked_mul` and `u128::checked_add`.
-//!   Outcome: returns `Ok(BaseFeeEstimate)`, `Ok(ChainPqVectorResourceEstimate)`, `Ok(ChainResourceEstimate)`, or `ChainResourceEstimate`.
-//! - `BRANCH-SPONSORSHIP-ALLOWANCE-REFUSE-INCONSISTENT-CAP-STATUS-OR-OVERFLOW`: Condition: `SponsorshipAllowanceEvaluation::try_new` receives zero budget/cost limits, prior spend exceeding its limit, `u128::checked_add` overflow, or `quota_status` disagreeing with checked global-then-liability-then-identity cap evaluation (`u128::checked_add`).
-//!   Decision: verifies global window, liability ceiling, and per-identity sponsorship caps with checked addition so exhaustion always reports its exact failure status and never yields a false admission (`LC-07`, `LC-10`).
-//!   Dependency: `u128::checked_add`.
-//!   Outcome: returns `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::FeeEstimateArithmeticMismatch)`, or `Err(ChainLedgerViewError::InconsistentSponsorshipQuotaStatus { expected, actual })`.
-//! - `BRANCH-SPONSORSHIP-ALLOWANCE-VALID`: Condition: limits are nonzero and `quota_status` matches the checked global, liability, and per-identity budget comparison, or `SponsorshipAllowanceEvaluation::into_chain_narrowing` narrows a validated evaluation by `acting_principal.form_descriptor()`.
-//!   Decision: encapsulates `SponsorshipAllowanceEvaluation` and projects `SponsorshipAllowanceChainNarrowing` (`Base` vs `ChainPq`) exhaustively with zero runtime checks.
-//!   Dependency: `u128::checked_add` and `PrincipalId::form_descriptor`.
-//!   Outcome: returns `Ok(SponsorshipAllowanceEvaluation)` or `SponsorshipAllowanceChainNarrowing` round-tripping via `into_sponsorship_allowance_evaluation`.
-//! - `BRANCH-OBSERVATION-CONTEXT-FINGERPRINT-BORROWS-SINGLE-USE-WITHOUT-CONSUMPTION`: Condition: `ChainReadObservationContext::fingerprint_single_use_target` borrows `&SingleUseWrapper` with `digest_key` and `context`.
-//!   Decision: delegates borrow-only `KMAC256` fingerprinting to `SingleUseWrapper::keyed_digest` under `CHAIN_READ_OBSERVATION_DIGEST_CUSTOMIZATION` and wraps the resulting `KeyedDigest` in `InputFingerprint::try_new` without consuming the single-use wrapper.
-//!   Dependency: `SingleUseWrapper::keyed_digest` and `InputFingerprint::try_new`.
-//!   Outcome: returns `Ok(InputFingerprint)` or propagates `Err(ChainLedgerViewError::SingleUseWrapper(_))` / `Err(ChainLedgerViewError::IdempotencyPrimitive(_))`.
-//! - `BRANCH-OBSERVATION-CONTEXT-REFUSE-TIMESTAMP-OR-DIGEST-VIOLATION`: Condition: `VerifiedReferenceObservationClock::try_new` or `ChainReadObservationContext::try_new` receives `observed_at_unix_millis == 0`, `block_timestamp_unix_seconds.checked_mul(1_000)` overflow, or `observed_at_unix_millis` earlier than the block timestamp in milliseconds.
-//!   Decision: enforces monotonic millisecond observation ordering via `u64::checked_mul(1_000)`.
-//!   Dependency: `u64::checked_mul`.
-//!   Outcome: returns `Err(ChainLedgerViewError::ZeroTimestamp)`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, or `Err(ChainLedgerViewError::ObservationPrecedesReference { .. })`.
-//! - `BRANCH-OBSERVATION-CONTEXT-VALID-AND-INFALLIBLE`: Condition: `VerifiedReferenceObservationClock::try_new` or `ChainReadObservationContext::try_new` receives monotonic `observed_at_unix_millis`, or `ChainReadObservationContext::from_validated` receives `ValidatedChainReadObservationContextParams` over `VerifiedReferenceObservationClock`.
-//!   Decision: encapsulates `VerifiedReferenceObservationClock` or the read-path observation context with optional `StageIdempotencyKey`, `FencingToken`, and `InputFingerprint` (with zero runtime checks in `from_validated`).
-//!   Dependency: `u64::checked_mul`.
-//!   Outcome: returns `Ok(VerifiedReferenceObservationClock)`, `Ok(ChainReadObservationContext)`, or `ChainReadObservationContext`.
+//!   Decision: encapsulates the validated fee or three-dimensional vector resource estimate, mapping `ValidatedChainResourceMeteringBundle` exhaustively with zero runtime checks in `from_validated`. Dependency: `u128::checked_mul` and `u128::checked_add`. Outcome: returns `Ok(BaseFeeEstimate)`, `Ok(ChainPqVectorResourceEstimate)`, `Ok(ChainResourceEstimate)`, or `ChainResourceEstimate`.
+//! - `BRANCH-SPONSORSHIP-ALLOWANCE-REFUSE-INCONSISTENT-CAP-STATUS-OR-OVERFLOW`: Condition: `SponsorshipAllowanceEvaluation::try_new` receives zero budget/cost limits, prior spend exceeding its limit, `u128::checked_add` overflow, or `quota_status` disagreeing with checked global-then-liability-then-identity cap evaluation (`u128::checked_add`). Decision: verifies global window, liability ceiling, and per-identity sponsorship caps with checked addition so exhaustion always reports its exact failure status and never yields a false admission (`LC-07`, `LC-10`). Dependency: `u128::checked_add`. Outcome: returns `Err(ChainLedgerViewError::ArithmeticOverflow)`, `Err(ChainLedgerViewError::FeeEstimateArithmeticMismatch)`, or `Err(ChainLedgerViewError::InconsistentSponsorshipQuotaStatus { expected, actual })`.
+//! - `BRANCH-SPONSORSHIP-ALLOWANCE-VALID`: Condition: limits are nonzero and `quota_status` matches the checked global, liability, and per-identity budget comparison, or `SponsorshipAllowanceEvaluation::into_chain_narrowing` narrows a validated evaluation by `acting_principal.form_descriptor()`. Decision: encapsulates `SponsorshipAllowanceEvaluation` and projects `SponsorshipAllowanceChainNarrowing` (`Base` vs `ChainPq`) exhaustively with zero runtime checks. Dependency: `u128::checked_add` and `PrincipalId::form_descriptor`. Outcome: returns `Ok(SponsorshipAllowanceEvaluation)` or `SponsorshipAllowanceChainNarrowing` round-tripping via `into_sponsorship_allowance_evaluation`.
+//! - `BRANCH-OBSERVATION-CONTEXT-FINGERPRINT-BORROWS-SINGLE-USE-WITHOUT-CONSUMPTION`: Condition: `ChainReadObservationContext::fingerprint_single_use_target` borrows `&SingleUseWrapper` with `digest_key` and `context`. Decision: delegates borrow-only `KMAC256` fingerprinting to `SingleUseWrapper::keyed_digest` under `CHAIN_READ_OBSERVATION_DIGEST_CUSTOMIZATION` and wraps the resulting `KeyedDigest` in `InputFingerprint::try_new` without consuming the single-use wrapper. Dependency: `SingleUseWrapper::keyed_digest` and `InputFingerprint::try_new`. Outcome: returns `Ok(InputFingerprint)` or propagates `Err(ChainLedgerViewError::SingleUseWrapper(_))` / `Err(ChainLedgerViewError::IdempotencyPrimitive(_))`.
+//! - `BRANCH-OBSERVATION-CONTEXT-REFUSE-TIMESTAMP-OR-DIGEST-VIOLATION`: Condition: `VerifiedReferenceObservationClock::try_new` or `ChainReadObservationContext::try_new` receives `observed_at_unix_millis == 0`, `block_timestamp_unix_seconds.checked_mul(1_000)` overflow, or `observed_at_unix_millis` earlier than the block timestamp in milliseconds. Decision: enforces monotonic millisecond observation ordering via `u64::checked_mul(1_000)`. Dependency: `u64::checked_mul`. Outcome: returns `Err(ChainLedgerViewError::ZeroTimestamp)`, `Err(ChainLedgerViewError::ArithmeticOverflow)`, or `Err(ChainLedgerViewError::ObservationPrecedesReference { .. })`.
+//! - `BRANCH-OBSERVATION-CONTEXT-VALID-AND-INFALLIBLE`: Condition: `VerifiedReferenceObservationClock::try_new` or `ChainReadObservationContext::try_new` receives monotonic `observed_at_unix_millis`, or `ChainReadObservationContext::from_validated` receives `ValidatedChainReadObservationContextParams` over `VerifiedReferenceObservationClock`. Decision: encapsulates `VerifiedReferenceObservationClock` or the read-path observation context with optional `StageIdempotencyKey`, `FencingToken`, and `InputFingerprint` (with zero runtime checks in `from_validated`). Dependency: `u64::checked_mul`. Outcome: returns `Ok(VerifiedReferenceObservationClock)`, `Ok(ChainReadObservationContext)`, or `ChainReadObservationContext`.
 //!
 //! Branches (`ChainLedgerViewError::fmt` for `std::fmt::Display` and `std::error::Error::source`):
-//! - `BRANCH-LEDGER-VIEW-ERROR-DISPLAY-AND-SOURCE`: Condition: any `ChainLedgerViewError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`.
-//!   Decision: exhaustive `match` renders a secret-free diagnostic formatting closed identifiers through `name()` (never `Debug` text or raw secret bytes), returning `Some(inner)` from `source()` on the fifteen upstream callee-error variants and `None` on every domain variant originating in `chain-port/ledger_views`.
-//!   Dependency: `name()` on owned and upstream closed identifiers, `std::fmt::Formatter::write_fmt`, and `std::error::Error::source`.
-//!   Outcome: `fmt` writes the secret-free diagnostic message and returns `std::fmt::Result`, and `source` returns `Some(inner)` or `None`.
+//! - `BRANCH-LEDGER-VIEW-ERROR-DISPLAY-AND-SOURCE`: Condition: any `ChainLedgerViewError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` renders a secret-free diagnostic formatting closed identifiers through `name()` (never `Debug` text or raw secret bytes), returning `Some(inner)` from `source()` on the fifteen upstream callee-error variants and `None` on every domain variant originating in `chain-port/ledger_views`. Dependency: `name()` on owned and upstream closed identifiers, `std::fmt::Formatter::write_fmt`, and `std::error::Error::source`. Outcome: `fmt` writes the secret-free diagnostic message and returns `std::fmt::Result`, and `source` returns `Some(inner)` or `None`.
+
+mod accounts;
+mod asset_records;
+mod assets;
+mod authorization_views;
+mod deployment_locators;
+mod deployments;
+mod entitlements_and_grants;
+mod error_fmt;
+mod grant_requests;
+mod identifiers;
+mod interface;
+mod interface_assets;
+mod interface_authorization;
+mod interface_deployments_and_assets;
+mod interface_entitlements_and_accounts;
+mod interface_error;
+mod interface_proofs_and_resources;
+mod interface_references_and_auth;
+mod interface_resources_and_observation;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_accounts;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_assets;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_authorization;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_deployments;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_entitlements_and_grants;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_macros;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proofs_and_archive;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_views;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_resources_and_observation;
+mod policy_identifiers;
+mod proofs_and_archive;
+mod references_and_auth;
+mod resources_and_observation;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_assets;
+#[cfg(test)]
+mod test_authorization_views;
+#[cfg(test)]
+mod test_deployments_and_assets;
+#[cfg(test)]
+mod test_entitlements_and_accounts;
+#[cfg(test)]
+mod test_errors_and_proptest;
+#[cfg(test)]
+mod test_identifier_projections;
+#[cfg(test)]
+mod test_proofs_and_resources;
+#[cfg(test)]
+mod test_references_and_auth;
+#[cfg(test)]
+mod test_resources_and_observation;
+
+pub use self::interface::{
+    ArchiveEnvelopeSourceKind, ArchiveEnvelopeSourceKindAdmissionReturn, AuthorizationDecision,
+    AuthorizationDecisionAdmissionReturn, AuthorizationDenialReason,
+    AuthorizationDenialReasonAdmissionReturn, BFreezeContinuityPosture,
+    BFreezeContinuityPostureAdmissionReturn, BaseCatalogPricingPolicy,
+    BaseCatalogPricingPolicyAdmissionReturn, CHAIN_READ_OBSERVATION_DIGEST_CUSTOMIZATION,
+    CT_PROOF_PACKET_EXCLUSIVE_CEILING_BYTES, ChainIdentifier, ChainIdentifierAdmissionReturn,
+    ChainLedgerViewsDomain, ChainLedgerViewsDomainAdmissionReturn, EntitlementTransitionKind,
+    EntitlementTransitionKindAdmissionReturn, GrantRequestStatus,
+    GrantRequestStatusAdmissionReturn, MAX_ACCOUNT_DEVICE_SIGNERS,
+    MAX_ACCOUNT_REGISTERED_ENVELOPE_KEYS, MAX_ALIAS_OPAQUE_KEY_BYTES, MAX_ANCESTRY_MMR_PEAK_BYTES,
+    MAX_ASSET_ALIAS_BINDINGS, MAX_ASSET_DEPLOYMENTS, MAX_ASSET_PARAMETER_SETS,
+    MAX_AUTHORIZATION_BATCH_PAGE_ITEMS, MAX_CT_PROOF_PACKET_BYTES,
+    MAX_GRANT_REQUEST_BATCH_PAGE_ITEMS, MAX_RECEIPT_EVENT_DATA_BYTES, MAX_RECEIPT_EVENT_TOPICS,
+    ParameterSetLifecycleState, ParameterSetLifecycleStateAdmissionReturn, PaymentLockStatus,
+    PaymentLockStatusAdmissionReturn, PqPairingPrecompileMode,
+    PqPairingPrecompileModeAdmissionReturn, PqStarkVerifierPosture,
+    PqStarkVerifierPostureAdmissionReturn, PqUtilityPrecompilePosture,
+    PqUtilityPrecompilePostureAdmissionReturn, SponsorshipQuotaStatus,
+    SponsorshipQuotaStatusAdmissionReturn,
+};
+pub use self::interface_assets::{
+    AliasBindingRecordView, AliasBindingRecordViewConstructorParams,
+    AliasBindingRecordViewTryNewReturn, AssetLedgerStateView,
+    AssetLedgerStateViewConstructorParams, AssetLedgerStateViewTryNewReturn,
+    AssetParameterSetRecordView, AssetParameterSetRecordViewConstructorParams,
+    AssetParameterSetRecordViewTryNewReturn, EntitlementSupplyStateView,
+    EntitlementSupplyStateViewConstructorParams, EntitlementSupplyStateViewTryNewReturn,
+    EscrowAndClaimStateView, EscrowAndClaimStateViewConstructorParams,
+    EscrowAndClaimStateViewTryNewReturn,
+};
+pub use self::interface_authorization::{
+    AuthorizationBatchPageView, AuthorizationBatchPageViewConstructorParams,
+    AuthorizationBatchPageViewTryNewReturn, AuthorizationEvaluationBatchRequest,
+    AuthorizationEvaluationBatchRequestConstructorParams,
+    AuthorizationEvaluationBatchRequestTryNewReturn, AuthorizationEvaluationOutcome,
+    AuthorizationItemEvaluation, AuthorizationItemEvaluationConstructorParams,
+    AuthorizationItemEvaluationTryNewReturn, DeclaredFreshnessWindowSeconds,
+    DeclaredFreshnessWindowSecondsConstructorParams, DeclaredFreshnessWindowSecondsTryNewReturn,
+    DeniedAuthorizationAttemptParams, ValidatedAuthorizationItemEvaluationParams,
+    ValidatedAuthorizationOutcome, VerifiedAuthorizedAttemptOutcome,
+    VerifiedAuthorizedAttemptOutcomeConstructorParams,
+    VerifiedAuthorizedAttemptOutcomeTryNewReturn, VerifiedPendingSettlementAttempt,
+    VerifiedPendingSettlementAttemptConstructorParams,
+    VerifiedPendingSettlementAttemptTryNewReturn,
+};
+pub use self::interface_deployments_and_assets::{
+    DeploymentLedgerRecordView, DeploymentLedgerRecordViewConstructorParams,
+    DeploymentLedgerRecordViewTryNewReturn, DeploymentLocatorsView,
+    DeploymentLocatorsViewConstructorParams, DeploymentLocatorsViewTryNewReturn,
+    DeploymentSidecarLocatorEntry, DeploymentSidecarLocatorEntryConstructorParams,
+    DeploymentSidecarLocatorEntryTryNewReturn,
+};
+pub use self::interface_entitlements_and_accounts::{
+    AccountDeviceSignerEntry, AccountDeviceSignerEntryConstructorParams,
+    AccountDeviceSignerEntryTryNewReturn, ChainAccountStateView,
+    ChainAccountStateViewConstructorParams, ChainAccountStateViewTryNewReturn,
+    EntitlementIntervalStateView, EntitlementIntervalStateViewConstructorParams,
+    EntitlementIntervalStateViewTryNewReturn, EntitlementTransitionRecordView,
+    EntitlementTransitionRecordViewConstructorParams, EntitlementTransitionRecordViewTryNewReturn,
+    GrantRequestBatchPageView, GrantRequestBatchPageViewConstructorParams,
+    GrantRequestBatchPageViewTryNewReturn, GrantRequestRecordView,
+    GrantRequestRecordViewConstructorParams, GrantRequestRecordViewTryNewReturn,
+    PaymentLockStateView, PaymentLockStateViewConstructorParams, PaymentLockStateViewTryNewReturn,
+    RegisteredEnvelopeKeyRecordView, RegisteredEnvelopeKeyRecordViewConstructorParams,
+    RegisteredEnvelopeKeyRecordViewTryNewReturn,
+};
+pub use self::interface_error::ChainLedgerViewError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    AccountDeviceSignerEntryStrategy, AliasBindingRecordViewStrategy,
+    ArchiveEnvelopeLookupKeyStrategy, ArchiveEnvelopeSourceKindStrategy,
+    AssetLedgerStateViewStrategy, AssetParameterSetRecordViewStrategy, AttemptContextStrategy,
+    AuthorizationBatchPageViewStrategy, AuthorizationDecisionStrategy,
+    AuthorizationDenialReasonStrategy, AuthorizationEvaluationBatchRequestStrategy,
+    AuthorizationItemEvaluationStrategy, BFreezeContinuityPostureStrategy,
+    BaseCatalogPricingPolicyStrategy, BaseFeeEstimateStrategy, ChainAccountStateViewStrategy,
+    ChainIdentifierStrategy, ChainLedgerViewsDomainStrategy, ChainPqVectorResourceEstimateStrategy,
+    ChainReadObservationContextStrategy, ChainReceiptEventProofPacketStrategy,
+    ChainResourceEstimateStrategy, CtJmtStateProofPacketStrategy,
+    DeploymentLedgerRecordViewStrategy, DeploymentLocatorsViewStrategy,
+    DeploymentSidecarLocatorEntryStrategy, EntitlementIntervalStateViewStrategy,
+    EntitlementSupplyStateViewStrategy, EntitlementTransitionKindStrategy,
+    EntitlementTransitionRecordViewStrategy, EscrowAndClaimStateViewStrategy,
+    GrantRequestBatchPageViewStrategy, GrantRequestRecordViewStrategy, GrantRequestStatusStrategy,
+    ParameterSetLifecycleStateStrategy, PaymentLockStateViewStrategy, PaymentLockStatusStrategy,
+    PqPairingPrecompileModeStrategy, PqStarkVerifierPostureStrategy,
+    PqUtilityPrecompilePostureStrategy, RecoveredArchiveEnvelopeStrategy,
+    ReferenceTierInspectionViewStrategy, RegisteredEnvelopeKeyRecordViewStrategy,
+    SettlementHeaderRootsStrategy, SettlementReferenceStrategy,
+    SponsorshipAllowanceEvaluationStrategy, SponsorshipQuotaStatusStrategy,
+    VerifiedChainProofBundleStrategy,
+};
+pub use self::interface_proofs_and_resources::{
+    ArchiveEnvelopeLookupKey, ArchiveEnvelopeLookupKeyConstructorParams,
+    ArchiveEnvelopeLookupKeyTryNewReturn, ChainReceiptEventProofPacket,
+    ChainReceiptEventProofPacketConstructorParams, ChainReceiptEventProofPacketTryNewReturn,
+    CtJmtStateProofPacket, CtJmtStateProofPacketConstructorParams,
+    CtJmtStateProofPacketTryNewReturn, RecoveredArchiveEnvelope,
+    RecoveredArchiveEnvelopeConstructorParams, RecoveredArchiveEnvelopeTryNewReturn,
+    ValidatedArchiveEntitlementTarget, ValidatedArchiveEnvelopeLookupKeyParams,
+    VerifiedChainProofBundle, VerifiedChainProofBundleConstructorParams,
+    VerifiedChainProofBundleTryNewReturn,
+};
+pub use self::interface_references_and_auth::{
+    AttemptContext, AttemptContextConstructorParams, AttemptContextTryNewReturn,
+    BaseSettlementReference, ChainPqMultiRootHeaderParams, ChainPqSettlementReference,
+    ReferenceTierInspectionView, ReferenceTierInspectionViewConstructorParams,
+    ReferenceTierInspectionViewTryNewReturn, SettlementHeaderRoots,
+    SettlementHeaderRootsConstructorParams, SettlementHeaderRootsTryNewReturn, SettlementReference,
+    SettlementReferenceAgeReturn, SettlementReferenceChainNarrowing,
+    SettlementReferenceConstructorParams, SettlementReferenceTryNewReturn,
+    ValidatedSettlementReferenceParams,
+};
+pub use self::interface_resources_and_observation::{
+    BaseFeeEstimate, BaseFeeEstimateConstructorParams, BaseFeeEstimateTryNewReturn,
+    BaseSponsorshipAllowanceEvaluation, ChainMeteringEstimate,
+    ChainPqSponsorshipAllowanceEvaluation, ChainPqVectorResourceEstimate,
+    ChainPqVectorResourceEstimateConstructorParams, ChainPqVectorResourceEstimateTryNewReturn,
+    ChainReadObservationContext, ChainReadObservationContextConstructorParams,
+    ChainReadObservationContextTryNewReturn, ChainResourceEstimate,
+    ChainResourceEstimateConstructorParams, ChainResourceEstimateTryNewReturn,
+    ObservationFingerprintReturn, SingleUseObservationFingerprintParams,
+    SponsorshipAllowanceChainNarrowing, SponsorshipAllowanceEvaluation,
+    SponsorshipAllowanceEvaluationConstructorParams, SponsorshipAllowanceEvaluationTryNewReturn,
+    ValidatedChainReadObservationContextParams, ValidatedChainResourceEstimateParams,
+    ValidatedChainResourceMeteringBundle, VerifiedReferenceObservationClock,
+    VerifiedReferenceObservationClockConstructorParams,
+    VerifiedReferenceObservationClockTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AttemptContextConstructorParamsOverrides, AttemptContextOverrides,
+    BaseSettlementReferenceOverrides, ChainPqMultiRootHeaderParamsOverrides,
+    ChainPqSettlementReferenceOverrides, ReferenceTierInspectionViewConstructorParamsOverrides,
+    ReferenceTierInspectionViewOverrides, SettlementHeaderRootsOverrides,
+    SettlementReferenceConstructorParamsOverrides, SettlementReferenceOverrides,
+    ValidatedSettlementReferenceParamsOverrides, build_attempt_context,
+    build_attempt_context_constructor_params, build_base_settlement_reference,
+    build_chain_pq_multi_root_header_params, build_chain_pq_settlement_reference,
+    build_reference_tier_inspection_view, build_reference_tier_inspection_view_constructor_params,
+    build_settlement_header_roots, build_settlement_reference,
+    build_settlement_reference_constructor_params, build_validated_settlement_reference_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_accounts::{
+    AccountDeviceSignerEntryConstructorParamsOverrides, AccountDeviceSignerEntryOverrides,
+    ChainAccountStateViewConstructorParamsOverrides, ChainAccountStateViewOverrides,
+    RegisteredEnvelopeKeyRecordViewConstructorParamsOverrides,
+    RegisteredEnvelopeKeyRecordViewOverrides, build_account_device_signer_entry,
+    build_account_device_signer_entry_constructor_params, build_chain_account_state_view,
+    build_chain_account_state_view_constructor_params, build_registered_envelope_key_record_view,
+    build_registered_envelope_key_record_view_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_assets::{
+    AliasBindingRecordViewConstructorParamsOverrides, AliasBindingRecordViewOverrides,
+    AssetLedgerStateViewConstructorParamsOverrides, AssetLedgerStateViewOverrides,
+    AssetParameterSetRecordViewConstructorParamsOverrides, AssetParameterSetRecordViewOverrides,
+    EntitlementSupplyStateViewConstructorParamsOverrides, EntitlementSupplyStateViewOverrides,
+    EscrowAndClaimStateViewConstructorParamsOverrides, EscrowAndClaimStateViewOverrides,
+    build_alias_binding_record_view, build_alias_binding_record_view_constructor_params,
+    build_asset_ledger_state_view, build_asset_ledger_state_view_constructor_params,
+    build_asset_parameter_set_record_view,
+    build_asset_parameter_set_record_view_constructor_params, build_entitlement_supply_state_view,
+    build_entitlement_supply_state_view_constructor_params, build_escrow_and_claim_state_view,
+    build_escrow_and_claim_state_view_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_authorization::{
+    AuthorizationBatchPageViewConstructorParamsOverrides, AuthorizationBatchPageViewOverrides,
+    AuthorizationEvaluationBatchRequestConstructorParamsOverrides,
+    AuthorizationEvaluationBatchRequestOverrides,
+    AuthorizationItemEvaluationConstructorParamsOverrides, AuthorizationItemEvaluationOverrides,
+    DeclaredFreshnessWindowSecondsConstructorParamsOverrides,
+    DeclaredFreshnessWindowSecondsOverrides, DeniedAuthorizationAttemptParamsOverrides,
+    ValidatedAuthorizationItemEvaluationParamsOverrides,
+    VerifiedAuthorizedAttemptOutcomeConstructorParamsOverrides,
+    VerifiedAuthorizedAttemptOutcomeOverrides,
+    VerifiedPendingSettlementAttemptConstructorParamsOverrides,
+    VerifiedPendingSettlementAttemptOverrides, build_authorization_batch_page_view,
+    build_authorization_batch_page_view_constructor_params,
+    build_authorization_evaluation_batch_request,
+    build_authorization_evaluation_batch_request_constructor_params,
+    build_authorization_item_evaluation, build_authorization_item_evaluation_constructor_params,
+    build_declared_freshness_window_seconds,
+    build_declared_freshness_window_seconds_constructor_params,
+    build_denied_authorization_attempt_params,
+    build_validated_authorization_item_evaluation_params,
+    build_verified_authorized_attempt_outcome,
+    build_verified_authorized_attempt_outcome_constructor_params,
+    build_verified_pending_settlement_attempt,
+    build_verified_pending_settlement_attempt_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_deployments::{
+    DeploymentLedgerRecordViewConstructorParamsOverrides, DeploymentLedgerRecordViewOverrides,
+    DeploymentLocatorsViewConstructorParamsOverrides, DeploymentLocatorsViewOverrides,
+    DeploymentSidecarLocatorEntryConstructorParamsOverrides,
+    DeploymentSidecarLocatorEntryOverrides, build_deployment_ledger_record_view,
+    build_deployment_ledger_record_view_constructor_params, build_deployment_locators_view,
+    build_deployment_locators_view_constructor_params, build_deployment_sidecar_locator_entry,
+    build_deployment_sidecar_locator_entry_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_entitlements_and_grants::{
+    EntitlementIntervalStateViewConstructorParamsOverrides, EntitlementIntervalStateViewOverrides,
+    EntitlementTransitionRecordViewConstructorParamsOverrides,
+    EntitlementTransitionRecordViewOverrides, GrantRequestBatchPageViewConstructorParamsOverrides,
+    GrantRequestBatchPageViewOverrides, GrantRequestRecordViewConstructorParamsOverrides,
+    GrantRequestRecordViewOverrides, PaymentLockStateViewConstructorParamsOverrides,
+    PaymentLockStateViewOverrides, build_entitlement_interval_state_view,
+    build_entitlement_interval_state_view_constructor_params,
+    build_entitlement_transition_record_view,
+    build_entitlement_transition_record_view_constructor_params,
+    build_grant_request_batch_page_view, build_grant_request_batch_page_view_constructor_params,
+    build_grant_request_record_view, build_grant_request_record_view_constructor_params,
+    build_payment_lock_state_view, build_payment_lock_state_view_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proofs_and_archive::{
+    ArchiveEnvelopeLookupKeyConstructorParamsOverrides, ArchiveEnvelopeLookupKeyOverrides,
+    ChainReceiptEventProofPacketConstructorParamsOverrides, ChainReceiptEventProofPacketOverrides,
+    CtJmtStateProofPacketConstructorParamsOverrides, CtJmtStateProofPacketOverrides,
+    RecoveredArchiveEnvelopeConstructorParamsOverrides, RecoveredArchiveEnvelopeOverrides,
+    ValidatedArchiveEnvelopeLookupKeyParamsOverrides,
+    VerifiedChainProofBundleConstructorParamsOverrides, VerifiedChainProofBundleOverrides,
+    build_archive_envelope_lookup_key, build_archive_envelope_lookup_key_constructor_params,
+    build_chain_receipt_event_proof_packet,
+    build_chain_receipt_event_proof_packet_constructor_params, build_ct_jmt_state_proof_packet,
+    build_ct_jmt_state_proof_packet_constructor_params, build_recovered_archive_envelope,
+    build_recovered_archive_envelope_constructor_params,
+    build_validated_archive_envelope_lookup_key_params, build_verified_chain_proof_bundle,
+    build_verified_chain_proof_bundle_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_alias_binding_record_view, arb_archive_envelope_source_kind, arb_asset_ledger_state_view,
+    arb_asset_parameter_set_record_view, arb_attempt_context, arb_attempt_context_for_chain,
+    arb_authorization_batch_page_view, arb_authorization_decision, arb_authorization_denial_reason,
+    arb_authorization_evaluation_batch_request, arb_authorization_item_evaluation,
+    arb_b_freeze_continuity_posture, arb_base_catalog_pricing_policy, arb_chain_identifier,
+    arb_chain_ledger_views_domain, arb_deployment_ledger_record_view, arb_deployment_locators_view,
+    arb_deployment_sidecar_locator_entry, arb_entitlement_supply_state_view,
+    arb_entitlement_transition_kind, arb_escrow_and_claim_state_view, arb_grant_request_status,
+    arb_parameter_set_lifecycle_state, arb_payment_lock_status, arb_pq_pairing_precompile_mode,
+    arb_pq_stark_verifier_posture, arb_pq_utility_precompile_posture,
+    arb_reference_tier_inspection_view, arb_settlement_header_roots,
+    arb_settlement_header_roots_for_chain, arb_settlement_reference,
+    arb_settlement_reference_for_chain, arb_sponsorship_quota_status,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_views::{
+    arb_account_device_signer_entry, arb_archive_envelope_lookup_key, arb_base_fee_estimate,
+    arb_chain_account_state_view, arb_chain_pq_vector_resource_estimate,
+    arb_chain_read_observation_context, arb_chain_receipt_event_proof_packet,
+    arb_chain_resource_estimate, arb_ct_jmt_state_proof_packet,
+    arb_entitlement_interval_state_view, arb_entitlement_transition_record_view,
+    arb_grant_request_batch_page_view, arb_grant_request_record_view, arb_payment_lock_state_view,
+    arb_recovered_archive_envelope, arb_registered_envelope_key_record_view,
+    arb_sponsorship_allowance_evaluation, arb_verified_chain_proof_bundle,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_resources_and_observation::{
+    BaseFeeEstimateConstructorParamsOverrides, BaseFeeEstimateOverrides,
+    BaseSponsorshipAllowanceEvaluationOverrides, ChainPqSponsorshipAllowanceEvaluationOverrides,
+    ChainPqVectorResourceEstimateConstructorParamsOverrides,
+    ChainPqVectorResourceEstimateOverrides, ChainReadObservationContextConstructorParamsOverrides,
+    ChainReadObservationContextOverrides, ChainResourceEstimateConstructorParamsOverrides,
+    ChainResourceEstimateOverrides, SingleUseObservationFingerprintParamsOverrides,
+    SponsorshipAllowanceEvaluationConstructorParamsOverrides,
+    SponsorshipAllowanceEvaluationOverrides, ValidatedChainReadObservationContextParamsOverrides,
+    ValidatedChainResourceEstimateParamsOverrides,
+    VerifiedReferenceObservationClockConstructorParamsOverrides,
+    VerifiedReferenceObservationClockOverrides, build_base_fee_estimate,
+    build_base_fee_estimate_constructor_params, build_base_sponsorship_allowance_evaluation,
+    build_chain_pq_sponsorship_allowance_evaluation, build_chain_pq_vector_resource_estimate,
+    build_chain_pq_vector_resource_estimate_constructor_params,
+    build_chain_read_observation_context, build_chain_read_observation_context_constructor_params,
+    build_chain_resource_estimate, build_chain_resource_estimate_constructor_params,
+    build_single_use_observation_fingerprint_params, build_sponsorship_allowance_evaluation,
+    build_sponsorship_allowance_evaluation_constructor_params,
+    build_validated_chain_read_observation_context_params,
+    build_validated_chain_resource_estimate_params, build_verified_reference_observation_clock,
+    build_verified_reference_observation_clock_constructor_params,
+};

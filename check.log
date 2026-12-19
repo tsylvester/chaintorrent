@@ -1,2 +1,2 @@
-    Checking operator-escalation-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-operator-escalation-port-call\packages\operator-escalation-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.08s
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.46s
