@@ -121,3 +121,408 @@
 //!   Decision: derived `Ord` orders `MlDsa87OperationEntropyRequirement::DeterministicVerification` strictly before `MlDsa87OperationEntropyRequirement::HedgedRandomnessDraw { .. }`, orders parameterized `HedgedRandomnessDraw` values by their declared fields in declared order, and orders `MlDsa87DeclarationParams`, `MlDsa87DeclarationFromSettingsParams`, and `MlDsa87Declaration` deterministically by their declared fields.
 //!   Dependency: none.
 //!   Outcome: returns deterministic `std::cmp::Ordering` with `BTreeSet` iteration strictly ascending.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_ordering;
+#[cfg(test)]
+mod test_policies;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseFormDescriptor};
+use entropy_port::declaration::{
+    EntropyDeclaration, EntropyDeclarationReturn, EntropyDrawBounds,
+    EntropyDrawBoundsConstructorParams, EntropyDrawBoundsReturn, EntropyHandleScope,
+    EntropyHandleScopeConstructorParams, EntropyIdentifier, EntropyInputForms, EntropyOutputForms,
+    EntropyPlanParams,
+};
+use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+use protocol_products::intent_and_voucher_forms::{
+    ClaimVoucherFormDescriptor, SignedIntentFormDescriptor,
+};
+use protocol_products::key_commitment::{KeyCommitmentPreimageReturn, SignatureSchemeId};
+use signature_port::declaration::{
+    DigitalSignatureFormDescriptor, FullNonEmptyDomainContextBoundsParams,
+    MlDsa87AcceptedMessageForm, MlDsa87SigningKeyForm, NonEmptyDomainContextBounds,
+    SignatureByteWidthBounds, SignatureCollaboratorSet, SignatureContextPolicy,
+    SignatureEffectProfile, SignatureExactByteWidthParams, SignatureIdentifier,
+    SignatureKeyUsageIsolation, SignatureLayerRole, SignatureMemberDeclaration,
+    SignatureMemberDeclarationFromSchemeParams, SignatureMessageFormDescriptor,
+    SignatureOperationKind, SignatureSchemeDeclarationForms, SignatureVerificationFormDescriptor,
+    VerifyingKeyFormDescriptor,
+};
+
+use crate::settings::{MlDsa87Settings, MlDsa87SettingsParams};
+
+pub use self::interface::{
+    ML_DSA_87_CLAIM_VOUCHER_SIGNING_CONTEXT, ML_DSA_87_COLLABORATOR_SET, ML_DSA_87_EFFECT_PROFILE,
+    ML_DSA_87_EMPTY_DOMAIN_CONTEXT_BYTES, ML_DSA_87_EXPANDED_PRIVATE_KEY_BYTES,
+    ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES, ML_DSA_87_INNER_ENTROPY_DRAW_FORM,
+    ML_DSA_87_INNER_ENTROPY_IDENTIFIER, ML_DSA_87_INNER_ENTROPY_INPUT_FORMS,
+    ML_DSA_87_INNER_ENTROPY_OUTPUT_FORMS, ML_DSA_87_INNER_ENTROPY_PLAN_PARAMS,
+    ML_DSA_87_INNER_ENTROPY_REQUEST_FORM, ML_DSA_87_INNER_ENTROPY_SECRET_FORM,
+    ML_DSA_87_KEY_COMMITMENT_BYTES, ML_DSA_87_KEY_USAGE_ISOLATION,
+    ML_DSA_87_MAX_DOMAIN_CONTEXT_BYTES, ML_DSA_87_MAX_MESSAGE_BYTES, ML_DSA_87_MIN_MESSAGE_BYTES,
+    ML_DSA_87_MIN_NON_EMPTY_DOMAIN_CONTEXT_BYTES, ML_DSA_87_SCHEME_ID, ML_DSA_87_SCHEME_WIRE_CODE,
+    ML_DSA_87_SEED_SIGNING_KEY_BYTES, ML_DSA_87_SIGNATURE_BYTE_LENGTH,
+    ML_DSA_87_SINGLE_USE_COMMIT_MODE, ML_DSA_87_VERIFYING_KEY_BYTES, MlDsa87Declaration,
+    MlDsa87DeclarationFromSettingsParams, MlDsa87DeclarationParams,
+    MlDsa87OperationEntropyRequirement,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    MlDsa87DeclarationFromSettingsParamsOverrides, MlDsa87DeclarationParamsOverrides,
+    build_ml_dsa_87_declaration, build_ml_dsa_87_declaration_from_settings_params,
+    build_ml_dsa_87_declaration_params,
+};
+
+impl MlDsa87Declaration {
+    /// Constructs the static [`MlDsa87Declaration`] infallibly for pre-fold declaration collection before runtime settings delivery (`CR-03`).
+    #[must_use]
+    pub fn new(params: MlDsa87DeclarationParams) -> Self {
+        let MlDsa87DeclarationParams {} = params;
+        Self::from_settings(MlDsa87DeclarationFromSettingsParams {
+            settings: MlDsa87Settings::new(MlDsa87SettingsParams {}),
+        })
+    }
+
+    /// Constructs the static [`MlDsa87Declaration`] infallibly from admitted [`MlDsa87Settings`] across all four `MlDsa87SigningKeyForm::ALL` and all seven `MlDsa87AcceptedMessageForm::ALL` variants (`CR-03`).
+    #[must_use]
+    pub fn from_settings(params: MlDsa87DeclarationFromSettingsParams) -> Self {
+        let family_declaration =
+            SignatureMemberDeclaration::new(SignatureMemberDeclarationFromSchemeParams {
+                member_identifier: params.settings.member_identifier(),
+                scheme_forms: SignatureSchemeDeclarationForms::MlDsa87 {
+                    primary_signing_key_form: MlDsa87SigningKeyForm::IdentitySeed,
+                    additional_signing_key_forms: BTreeSet::from(MlDsa87SigningKeyForm::ALL),
+                    primary_message_form:
+                        MlDsa87AcceptedMessageForm::HandshakeAndContentNonEmptyContext,
+                    additional_message_forms: BTreeSet::from(MlDsa87AcceptedMessageForm::ALL),
+                },
+            });
+        tracing::debug!(
+            member_identifier = params.settings.member_identifier().name(),
+            inner_entropy_identifier = ML_DSA_87_INNER_ENTROPY_IDENTIFIER.name(),
+            hedged_entropy_bytes = ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES,
+            "constructed static ml_dsa_87 member declaration"
+        );
+        Self {
+            settings: params.settings,
+            family_declaration,
+            inner_entropy_identifier: ML_DSA_87_INNER_ENTROPY_IDENTIFIER,
+            inner_entropy_plan_params: ML_DSA_87_INNER_ENTROPY_PLAN_PARAMS,
+            inner_entropy_input_forms: ML_DSA_87_INNER_ENTROPY_INPUT_FORMS,
+            inner_entropy_output_forms: ML_DSA_87_INNER_ENTROPY_OUTPUT_FORMS,
+            inner_entropy_secret_form: ML_DSA_87_INNER_ENTROPY_SECRET_FORM,
+        }
+    }
+
+    /// Projects the sealed zero-setting [`MlDsa87Settings`] bound to `self`.
+    #[must_use]
+    pub const fn settings(&self) -> MlDsa87Settings {
+        self.settings
+    }
+
+    /// Borrows the underlying `signature-port` [`SignatureMemberDeclaration`].
+    #[must_use]
+    pub const fn family_declaration(&self) -> &SignatureMemberDeclaration {
+        &self.family_declaration
+    }
+
+    /// Consumes `self` and moves out the underlying [`SignatureMemberDeclaration`].
+    #[must_use]
+    pub fn into_family_declaration(self) -> SignatureMemberDeclaration {
+        self.family_declaration
+    }
+
+    /// Projects [`SignatureIdentifier::MlDsa87`] from `self.family_declaration`.
+    #[must_use]
+    pub fn member_identifier(&self) -> SignatureIdentifier {
+        self.family_declaration.member_identifier()
+    }
+
+    /// Projects [`SignatureSchemeId::MlDsa87`] from `self.family_declaration`.
+    #[must_use]
+    pub fn scheme_id(&self) -> SignatureSchemeId {
+        self.family_declaration.scheme_id()
+    }
+
+    /// Projects the `u16` wire code (`0x0001_u16`) of `self.scheme_id()`.
+    #[must_use]
+    pub fn scheme_wire_code(&self) -> u16 {
+        self.family_declaration.scheme_id().wire_code()
+    }
+
+    /// Projects [`SignatureCollaboratorSet::RandomSource`] from `self.family_declaration`.
+    #[must_use]
+    pub fn collaborator_set(&self) -> SignatureCollaboratorSet {
+        self.family_declaration.collaborator_set()
+    }
+
+    /// Projects [`SignatureKeyUsageIsolation::SingleSchemeIsolated`] from `self.family_declaration`.
+    #[must_use]
+    pub fn key_usage_isolation(&self) -> SignatureKeyUsageIsolation {
+        self.family_declaration.key_usage_isolation()
+    }
+
+    /// Projects [`SignatureEffectProfile::PureInProcessTransform`] from `self.family_declaration`.
+    #[must_use]
+    pub fn effect_profile(&self) -> SignatureEffectProfile {
+        self.family_declaration.effect_profile()
+    }
+
+    /// Returns `true`, reflecting exclusive `ML-DSA-87` post-quantum rotation and migration authority (`CR-03`).
+    #[must_use]
+    pub fn has_pq_rotation_and_migration_authority(&self) -> bool {
+        self.family_declaration
+            .has_pq_rotation_and_migration_authority()
+    }
+
+    /// Always returns `false` because address derivation belongs exclusively to `chain-forms-port` (`CR-03`).
+    #[must_use]
+    pub fn exposes_address_derivation(&self) -> bool {
+        self.family_declaration.exposes_address_derivation()
+    }
+
+    /// Always returns `false` so every concrete implements `ISignaturePort` whole without subset-only public-key recovery (`CR-03`).
+    #[must_use]
+    pub fn exposes_public_key_recovery(&self) -> bool {
+        self.family_declaration.exposes_public_key_recovery()
+    }
+
+    /// Projects [`VerifyingKeyFormDescriptor::MlDsa87`] for `self.family_declaration.scheme_id()`.
+    #[must_use]
+    pub const fn emitted_verifying_key_form(&self) -> VerifyingKeyFormDescriptor {
+        VerifyingKeyFormDescriptor::for_scheme(self.family_declaration.scheme_id())
+    }
+
+    /// Projects [`DigitalSignatureFormDescriptor::MlDsa87`] emitted by `sign`.
+    #[must_use]
+    pub fn emitted_signature_form(&self) -> DigitalSignatureFormDescriptor {
+        self.family_declaration.emitted_signature_form()
+    }
+
+    /// Projects [`SignatureVerificationFormDescriptor::MlDsa87`] emitted by `verify`.
+    #[must_use]
+    pub fn emitted_verification_form(&self) -> SignatureVerificationFormDescriptor {
+        self.family_declaration.emitted_verification_form()
+    }
+
+    /// Projects exact `4_627..=4_627` byte-width bounds for `ML-DSA-87` signatures.
+    #[must_use]
+    pub fn signature_byte_bounds(&self) -> SignatureByteWidthBounds {
+        self.emitted_signature_form().signature_byte_bounds()
+    }
+
+    /// Projects the fixed inner `entropy-port` member selection (`EntropyIdentifier::Os`).
+    #[must_use]
+    pub const fn inner_entropy_identifier(&self) -> EntropyIdentifier {
+        self.inner_entropy_identifier
+    }
+
+    /// Projects the fixed `32`-byte [`EntropyPlanParams`] for hedged `ML-DSA-87` signing.
+    #[must_use]
+    pub const fn inner_entropy_plan_params(&self) -> EntropyPlanParams {
+        self.inner_entropy_plan_params
+    }
+
+    /// Projects the fixed `32`-byte [`EntropyInputForms`] (`FreshDraw { draw_byte_length: 32 }`) for hedged signing.
+    #[must_use]
+    pub const fn inner_entropy_input_forms(&self) -> EntropyInputForms {
+        self.inner_entropy_input_forms
+    }
+
+    /// Projects the fixed `32`-byte [`EntropyOutputForms`] (`SecretRandomBytes { draw_byte_length: 32 }`) for hedged signing.
+    #[must_use]
+    pub const fn inner_entropy_output_forms(&self) -> EntropyOutputForms {
+        self.inner_entropy_output_forms
+    }
+
+    /// Projects the fixed `32`-byte memory-only [`SecretFormDescriptor`] (`EntropyDraw { declared_byte_length: 32 }`).
+    #[must_use]
+    pub const fn inner_entropy_secret_form(&self) -> SecretFormDescriptor {
+        self.inner_entropy_secret_form
+    }
+
+    /// Selects the per-operation inner `entropy-port` requirement (`HedgedRandomnessDraw` for `Sign`, `DeterministicVerification` for `Verify`, `CR-03`).
+    #[must_use]
+    pub const fn operation_entropy_requirement(
+        &self,
+        operation: SignatureOperationKind,
+    ) -> MlDsa87OperationEntropyRequirement {
+        match operation {
+            SignatureOperationKind::Sign => {
+                MlDsa87OperationEntropyRequirement::HedgedRandomnessDraw {
+                    inner_identifier: self.inner_entropy_identifier,
+                    plan_params: self.inner_entropy_plan_params,
+                    expected_input_forms: self.inner_entropy_input_forms,
+                    expected_output_forms: self.inner_entropy_output_forms,
+                    secret_form: self.inner_entropy_secret_form,
+                }
+            }
+            SignatureOperationKind::Verify => {
+                MlDsa87OperationEntropyRequirement::DeterministicVerification
+            }
+        }
+    }
+
+    /// Constructs the exact `32..=32` least-authority holder [`EntropyDrawBounds`] for hedged `ML-DSA-87` signing (`CR-03`).
+    pub fn holder_entropy_draw_bounds(&self) -> EntropyDrawBoundsReturn {
+        let draw_byte_length = self.inner_entropy_plan_params.draw_byte_length;
+        EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+            min_draw_byte_length: draw_byte_length,
+            max_draw_byte_length: draw_byte_length,
+        })
+    }
+
+    /// Narrows `inner_declaration` strictly to `32..=32` bytes without permitting widening (`CR-03`).
+    pub fn scope_inner_entropy_declaration(
+        &self,
+        inner_declaration: &EntropyDeclaration,
+    ) -> EntropyDeclarationReturn {
+        let holder_draw_bounds = self.holder_entropy_draw_bounds()?;
+        let handle_scope = match EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+            member_draw_bounds: inner_declaration.draw_bounds(),
+            holder_draw_bounds,
+        }) {
+            Ok(scope) => scope,
+            Err(error) => {
+                tracing::warn!(
+                    member_identifier = self.member_identifier().name(),
+                    inner_entropy_identifier = inner_declaration.identifier().name(),
+                    allowed_min_bytes = inner_declaration.draw_bounds().min_draw_byte_length(),
+                    allowed_max_bytes = inner_declaration.draw_bounds().max_draw_byte_length(),
+                    requested_bytes = holder_draw_bounds.min_draw_byte_length(),
+                    disposition = "handle_scope_exceeds_bounds",
+                    "refused widening inner entropy declaration beyond member draw bounds"
+                );
+                return Err(error);
+            }
+        };
+        inner_declaration.try_with_handle_scope(handle_scope)
+    }
+
+    /// Projects `1..=255` domain-context bounds for [`SignatureContextPolicy::RequiredNonEmpty`] and `0..=0` for [`SignatureContextPolicy::EmptyExternalStandard`] (`CR-03`).
+    #[must_use]
+    pub const fn context_byte_bounds(
+        &self,
+        context_policy: SignatureContextPolicy,
+    ) -> SignatureByteWidthBounds {
+        match context_policy {
+            SignatureContextPolicy::RequiredNonEmpty => {
+                NonEmptyDomainContextBounds::full_policy_range(
+                    FullNonEmptyDomainContextBoundsParams {},
+                )
+                .into_byte_width_bounds()
+            }
+            SignatureContextPolicy::EmptyExternalStandard => {
+                SignatureByteWidthBounds::exact(SignatureExactByteWidthParams {
+                    exact_bytes: ML_DSA_87_EMPTY_DOMAIN_CONTEXT_BYTES,
+                })
+            }
+        }
+    }
+
+    /// Returns `true` when `layer_role` admits `self.family_declaration.scheme_id()` (`CR-03`).
+    #[must_use]
+    pub const fn admits_layer_role(&self, layer_role: SignatureLayerRole) -> bool {
+        layer_role.admits_scheme(self.family_declaration.scheme_id())
+    }
+
+    /// Returns `true` when `message_form` admits `self.family_declaration.scheme_id()` (`CR-03`).
+    #[must_use]
+    pub const fn admits_message_form(&self, message_form: SignatureMessageFormDescriptor) -> bool {
+        message_form.admits_scheme(self.family_declaration.scheme_id())
+    }
+
+    /// Projects the raw-key [`SecretFormDescriptor`] (`IdentitySigningKey` or `PostQuantumAnchorKey`, `32` or `4_896` bytes) for `key_form`.
+    #[must_use]
+    pub const fn signing_key_raw_secret_form(
+        &self,
+        key_form: MlDsa87SigningKeyForm,
+    ) -> SecretFormDescriptor {
+        key_form
+            .into_form_descriptor()
+            .raw_key_secret_form_descriptor()
+    }
+
+    /// Projects the `SingleUseFormDescriptor::Unscoped` descriptor governing `SingleUseSigningMaterial` for `key_form`.
+    #[must_use]
+    pub const fn signing_key_single_use_form(
+        &self,
+        key_form: MlDsa87SigningKeyForm,
+    ) -> SingleUseFormDescriptor {
+        key_form.into_form_descriptor().single_use_form_descriptor()
+    }
+
+    /// Admits [`SingleUseCommitMode::OutputEmission`] alone and refuses [`SingleUseCommitMode::DurableStoreCustody`] and [`SingleUseCommitMode::HolderAssistedGrantEmission`] (`CR-03`).
+    #[must_use]
+    pub const fn admits_single_use_commit_mode(&self, mode: SingleUseCommitMode) -> bool {
+        match mode {
+            SingleUseCommitMode::OutputEmission => true,
+            SingleUseCommitMode::DurableStoreCustody
+            | SingleUseCommitMode::HolderAssistedGrantEmission => false,
+        }
+    }
+
+    /// Frames the injective `b"CT-KEY-COMMIT-V1" || u16be(0x0001) || u32be(2592) || pk` commitment preimage for an exact `2,592`-byte `ML-DSA-87` public key (`CR-03`).
+    pub fn frame_verifying_key_commitment_preimage(
+        &self,
+        public_key_bytes: &[u8],
+    ) -> KeyCommitmentPreimageReturn {
+        let outcome = self
+            .family_declaration
+            .scheme_id()
+            .frame_commitment_preimage(public_key_bytes);
+        if outcome.is_err() {
+            tracing::warn!(
+                member_identifier = self.member_identifier().name(),
+                expected_bytes = ML_DSA_87_VERIFYING_KEY_BYTES,
+                actual_bytes = public_key_bytes.len(),
+                disposition = "public_key_length_out_of_bounds",
+                "refused verifying-key commitment preimage with out-of-bounds ml_dsa_87 public-key length"
+            );
+        }
+        outcome
+    }
+
+    /// Maps `intent_form` onto its `ML-DSA-87`-admitted explicit-context [`SignatureMessageFormDescriptor`] (`CR-03`).
+    #[must_use]
+    pub const fn intent_message_form(
+        &self,
+        intent_form: SignedIntentFormDescriptor,
+    ) -> SignatureMessageFormDescriptor {
+        match intent_form {
+            SignedIntentFormDescriptor::EvmEip712 => {
+                SignatureMessageFormDescriptor::BaseChainExplicitContextIntent
+            }
+            SignedIntentFormDescriptor::PqNativeMlDsa87 => {
+                SignatureMessageFormDescriptor::ChainPqNativeIntentNonEmptyContext
+            }
+        }
+    }
+
+    /// Projects the target-chain [`PrincipalIdFormDescriptor`] (`EvmBytes20` vs `ProtocolBytes64`) for `intent_form` without exposing address derivation.
+    #[must_use]
+    pub const fn intent_principal_form(
+        &self,
+        intent_form: SignedIntentFormDescriptor,
+    ) -> PrincipalIdFormDescriptor {
+        intent_form.principal_form()
+    }
+
+    /// Projects the target-chain [`PrincipalIdFormDescriptor`] (`EvmBytes20` vs `ProtocolBytes64`) for `voucher_form` without exposing address derivation.
+    #[must_use]
+    pub const fn voucher_principal_form(
+        &self,
+        voucher_form: ClaimVoucherFormDescriptor,
+    ) -> PrincipalIdFormDescriptor {
+        voucher_form.principal_form()
+    }
+}

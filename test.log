@@ -1,41 +1,28 @@
-   Compiling concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-kmac256-error\packages\concrete-kdf-kmac256)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 12s
-     Running unittests src\lib.rs (.agent\worktrees\impl-kdf-kmac256-error\target\debug\deps\concrete_kdf_kmac256-cc88381bdf3d3a28.exe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
+     Running unittests src\lib.rs (.agent\worktrees\impl-sig-ml-dsa-87-declaration\target\debug\deps\concrete_signature_ml_dsa_87-3e12b3f825ec8431.exe)
 
-running 22 tests
-test declaration::test_error_and_order::declaration_error_display_renders_canonical_secret_free_diagnostics_across_all_variants ... ok
-test declaration::test_error_and_order::declaration_error_source_delegates_to_inner_port_declaration_error ... ok
-test declaration::test_error_and_order::declaration_error_source_is_none_for_all_twelve_direct_variants_and_thread_safe ... ok
-test declaration::test_error_and_order::declaration_owned_records_order_deterministically_under_ord_and_btreeset ... ok
-test error::test::error_identifiers_admit_every_known_name_via_try_from_name_and_try_from_str ... ok
-test error::test::closed_identifier_sets_order_strictly_ascending_under_ord_and_btreeset ... ok
-test error::test::error_identifiers_admit_every_known_wire_code_via_try_from_wire_code_and_try_from_u8 ... ok
-test error::test::error_identifiers_map_every_variant_to_distinct_ascending_nonzero_wire_code ... ok
-test error::test::error_identifiers_refuse_unrecognized_names_closed_at_boundary ... ok
-test error::test::error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spelling ... ok
-test error::test::error_identifiers_refuse_zero_and_out_of_range_wire_codes ... ok
-test error::test::identifier_admission_error_formats_secret_free_display_and_reports_no_source ... ok
-test error::test_conversions_and_diagnostics::kmac256_error_converts_concrete_and_port_declaration_errors_intact ... ok
-test error::test_conversions_and_diagnostics::kmac256_error_downcast_from_kdf_error_and_cause_refuses_mismatched_members_family_refusals_and_foreign_sources ... ok
-test error::test_conversions_and_diagnostics::kmac256_error_outer_equality_compares_all_non_opaque_fields_and_ignores_opaque_source_identity ... ok
-test error::test_conversions_and_diagnostics::kmac256_error_packages_uniquely_owned_opaque_member_error_and_kdf_error_cause_preserving_single_use_recovery ... ok
-test error::test_diagnostics::kmac256_error_display_renders_canonical_secret_free_diagnostics_across_all_seventeen_variants ... ok
-test error::test_diagnostics::kmac256_error_source_delegates_on_opaque_and_declaration_variants_and_returns_none_on_thirteen_direct_variants ... ok
-test error::test_inner_sources::kmac256_error_recovers_matching_opaque_inner_sources_by_reference_across_decode_framing_and_encode_variants ... ok
-test error::test_inner_sources::kmac256_error_returns_none_for_mismatched_inner_source_type_and_all_fourteen_non_opaque_variants ... ok
-test error::test_projections_and_sources::kmac256_error_maps_all_seventeen_variants_bijectively_to_kind_kmac256_member_and_value_refusal_disposition ... ok
-test error::test_projections_and_sources::kmac256_error_projects_domain_profile_affected_slot_and_declaration_error_across_direct_and_declaration_variants ... ok
+running 12 tests
+test declaration::test::declaration_static_metadata_emitted_forms_and_width_constants_match_fips_204_category_5 ... ok
+test declaration::test::declaration_constructors_and_family_projections_expose_complete_ml_dsa_87_forms ... ok
+test declaration::test::holder_entropy_draw_bounds_and_scope_inner_entropy_declaration_narrow_admitted_bounds_to_32_bytes ... ok
+test declaration::test::operation_entropy_requirement_selects_32_byte_os_hedged_draw_for_sign_and_deterministic_for_verify ... ok
+test declaration::test::scope_inner_entropy_declaration_refuses_inner_declarations_not_enclosing_32_bytes ... ok
+test declaration::test_policies::admits_layer_role_and_message_form_partition_all_closed_variants_for_ml_dsa_87 ... ok
+test declaration::test_policies::admits_single_use_commit_mode_admits_output_emission_alone_and_refuses_custody_and_grant_modes ... ok
+test declaration::test_ordering::closed_set_and_declaration_value_types_order_deterministically_under_ord_and_btreeset ... ok
+test declaration::test_policies::context_byte_bounds_projects_non_empty_1_to_255_and_empty_0_to_0_ranges ... ok
+test declaration::test_policies::frame_verifying_key_commitment_preimage_frames_2592_byte_key_and_refuses_out_of_bounds_lengths ... ok
+test declaration::test_policies::intent_and_voucher_form_projections_map_explicit_context_messages_and_chain_principals ... ok
+test declaration::test_policies::signing_key_wrapper_descriptors_project_raw_secret_and_unscoped_single_use_forms ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
 
-   Doc-tests concrete_kdf_kmac256
+   Doc-tests concrete_signature_ml_dsa_87
 
-running 4 tests
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256Error (line 219) ... ok
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256ErrorDomain (line 16) ... ok
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256IdentifierAdmissionError (line 153) ... ok
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256RefusalKind (line 78) ... ok
+running 2 tests
+test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87Declaration (line 193) ... ok
+test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87OperationEntropyRequirement (line 121) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.09s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.02s
 
-all doctests ran in 8.74s; merged doctests compilation took 8.52s
+all doctests ran in 32.63s; merged doctests compilation took 32.45s
