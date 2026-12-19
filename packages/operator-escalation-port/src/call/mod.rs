@@ -22,7 +22,7 @@
 //!     Names the direct two-arm family outcome, the heap-allocated `Send` future, and the standalone four-slot function-pointer signature in `interface.rs`, implemented by `pub fn call_operator_escalation<'a>(deps: &'a OperatorEscalationCallDeps, params: OperatorEscalationCallParams, payload: OperatorEscalationCallPayload) -> OperatorEscalationCallFuture<'a>`.
 //!   - Direct workspace instrumentation and pre-dispatch acceptance rationale (`XA-04`, `RO-05`):
 //!     `call_operator_escalation` executes inside a direct workspace instrumentation span carrying the run key (`payload.idempotency_key.correlation_id()`), stage identifier (`payload.idempotency_key.stage_identity_digest()` and `payload.idempotency_key.scope_kind().name()`), and member identifier (`params.identifier.name()`), emitting a structured secret-free outcome event on every exit path with canonical `.name()` spellings (`disposition`, optional `refusal_kind`, `degraded_dependency`, `recovery_action`, and alert/receipt form descriptors) and zero `Debug`-formatted identifiers or raw secrets.
-//!     On `OperatorEscalationInvocationEnvelope::Fresh`, `call_operator_escalation` runs pre-dispatch slot-form acceptance via `accept_operator_escalation` in [`crate::acceptance`] against `params.identifier.canonical_declaration_params()` and `params.plan_params` so plan-disagreeing alert descriptors fail closed as `ReceiptFormRefusal` before crossing into `IOperatorEscalationPort::escalate_incident`, while member-specific narrower declaration checks and `ResumeByKey` store-custody replay delegate directly to the selected `IOperatorEscalationPort` handle.
+//!     On `OperatorEscalationInvocationEnvelope::Fresh`, `call_operator_escalation` runs pre-dispatch slot-form acceptance via `accept_operator_escalation` in [`crate::acceptance`] against `params.identifier.canonical_declaration()` and `params.plan_params` so plan-disagreeing alert descriptors fail closed as `ReceiptFormRefusal` before crossing into `IOperatorEscalationPort::escalate_incident`, while member-specific narrower declaration checks and `ResumeByKey` store-custody replay delegate directly to the selected `IOperatorEscalationPort` handle.
 //! - `#[cfg(any(test, feature = "test-support"))]` builders, standalone function mocks, and reusable producer and consumer contract test runners:
 //!   - Family-call builders and function mock: `OperatorEscalationCallDepsOverrides` (`Default`), `build_operator_escalation_call_deps`, `OperatorEscalationCallParamsOverrides` (`Default`), `build_operator_escalation_call_params`, `OperatorEscalationCallPayloadOverrides` (`Default`), `build_operator_escalation_call_payload`, and `mock_call_operator_escalation` (matching `OperatorEscalationCallFn` with zero configuration wrappers or call-recording state).
 //!   - Contract-runner sample bounds and closed-set classifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL` in strictly ascending `Ord` order, and `const fn name(self) -> &'static str` with zero wildcard arms):
@@ -46,12 +46,12 @@
 //! Branches (`call_operator_escalation`):
 //! - `BRANCH-CALL-UNSELECTED-IDENTIFIER`: Condition: `deps.members.get(&params.identifier)` returns `None`.
 //!   Decision: refuses dispatch generically without matching on `params.identifier` (so adding a further member to `OperatorEscalationIdentifier` modifies zero lines in `call`) before inspecting `payload.envelope` or performing any process-boundary side effect.
-//!   Constructs `OperatorEscalationError` with `OperatorEscalationDisposition::PreEffectFailure`, `OperatorEscalationErrorCause::RefusalDetail(OperatorEscalationRefusalDetail::UnselectedIdentifier { identifier: params.identifier })`, `degraded_dependency: DegradedDependencyKind::LocalIpcChannel`, `recovery_action: OperatorRecoveryAction::RunGuidedRepair`, `member_identifier: Some(params.identifier)`, `idempotency_key: Some(payload.idempotency_key)`, and `escalated_capability: None` (with zero single-use wrapper recovery state because `OperatorEscalationInvocationEnvelope` holds zero `SingleUseWrapper` inputs).
-//!   Dependency: `BTreeMap::get`, `OperatorEscalationIdentifier::name` in [`crate::declaration`], `StageIdempotencyKey` accessors in [`boundary_wrappers::idempotency_primitives`], and `OperatorEscalationError::try_new` in [`crate::error`].
+//!   Constructs `OperatorEscalationError` with `OperatorEscalationDisposition::PreEffectFailure`, `OperatorEscalationErrorCause::RefusalDetail(OperatorEscalationRefusalDetail::UnselectedIdentifier { identifier: params.identifier })`, `degraded_dependency: DegradedDependencyKind::LocalIpcChannel`, `recovery_action: OperatorRecoveryAction::RunGuidedRepair`, `member_identifier: None`, `idempotency_key: Some(payload.idempotency_key)`, and `escalated_capability: None` (with zero single-use wrapper recovery state because `OperatorEscalationInvocationEnvelope` holds zero `SingleUseWrapper` inputs).
+//!   Dependency: `BTreeMap::get`, `OperatorEscalationIdentifier::name` in [`crate::declaration`], `StageIdempotencyKey` accessors in [`boundary_wrappers::idempotency_primitives`], and `OperatorEscalationError::new` in [`crate::error`].
 //!   Outcome: emits the secret-free failure event in the family-call instrumentation span and returns `Err(OperatorEscalationError)` (`OperatorEscalationDisposition::PreEffectFailure`, `OperatorEscalationRefusalDetail::UnselectedIdentifier { identifier: params.identifier }`).
-//! - `BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM`: Condition: `deps.members.get(&params.identifier)` returns `Some(_)`, `payload.envelope` is `OperatorEscalationInvocationEnvelope::Fresh(input)`, and `accept_operator_escalation` over `OperatorEscalationMemberDeclaration::try_new(params.identifier.canonical_declaration_params())` and `params.plan_params` (under `Resumable` finality, `StrictlyDownstream`, `CrashRepetitionAdmitted`, `incident_alert_form: input.incident_alert.form_descriptor()`, and `upstream_descriptors: None`) returns `Err(_)` because `input.incident_alert.form_descriptor()` disagrees with `params.plan_params.expected_alert_form()` or is unsupported by `params.identifier`'s canonical declaration.
+//! - `BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM`: Condition: `deps.members.get(&params.identifier)` returns `Some(_)`, `payload.envelope` is `OperatorEscalationInvocationEnvelope::Fresh(input)`, and `accept_operator_escalation` over `params.identifier.canonical_declaration()` and `params.plan_params` (under `Resumable` finality, `StrictlyDownstream`, `CrashRepetitionAdmitted`, `incident_alert_form: input.incident_alert.form_descriptor()`, and `upstream_descriptors: None`) returns `Err(_)` because `input.incident_alert.form_descriptor()` disagrees with `params.plan_params.expected_alert_form()` or is unsupported by `params.identifier`'s canonical declaration.
 //!   Decision: refuses the mismatched `OperatorEscalationInputSlot::IncidentAlert` form descriptor ahead of payload decoding or port invocation, constructing `OperatorEscalationError` with `OperatorEscalationDisposition::ValueRefusal`, `OperatorEscalationErrorCause::RefusalDetail(OperatorEscalationRefusalDetail::ReceiptFormRefusal { expected_slot: OperatorEscalationInputSlot::IncidentAlert, received_form: input.incident_alert.form_descriptor() })`, `degraded_dependency: DegradedDependencyKind::LocalIpcChannel`, `recovery_action: OperatorRecoveryAction::RunGuidedRepair`, `member_identifier: Some(params.identifier)`, `idempotency_key: Some(payload.idempotency_key)`, and `escalated_capability: None`.
-//!   Dependency: `BTreeMap::get`, `OperatorEscalationIdentifier::canonical_declaration_params`, `OperatorEscalationMemberDeclaration::try_new`, and `OperatorEscalationAlertProduct::form_descriptor` in [`crate::declaration`], `accept_operator_escalation` in [`crate::acceptance`], and `OperatorEscalationError::try_new` in [`crate::error`].
+//!   Dependency: `BTreeMap::get`, `OperatorEscalationIdentifier::canonical_declaration` and `OperatorEscalationAlertProduct::form_descriptor` in [`crate::declaration`], `accept_operator_escalation` in [`crate::acceptance`], and `OperatorEscalationError::new` in [`crate::error`].
 //!   Outcome: emits the secret-free failure event in the family-call instrumentation span and returns `Err(OperatorEscalationError)` (`OperatorEscalationDisposition::ValueRefusal`, `OperatorEscalationRefusalDetail::ReceiptFormRefusal { expected_slot: OperatorEscalationInputSlot::IncidentAlert, received_form }`).
 //! - `BRANCH-CALL-FRESH-PORT-ERROR`: Condition: `deps.members.get(&params.identifier)` returns `Some(member)`, `payload.envelope` is `OperatorEscalationInvocationEnvelope::Fresh(input)` passing pre-dispatch `accept_operator_escalation`, and `member.escalate_incident(EscalateIncidentParams { plan_params: params.plan_params }, EscalateIncidentPayload { idempotency_key: payload.idempotency_key, envelope: OperatorEscalationInvocationEnvelope::Fresh(input) }).await` returns `Err(error)`.
 //!   Decision: clones the `OperatorEscalationPortHandle` (`Arc<dyn IOperatorEscalationPort>`) ahead of `.await`, awaits the member future, and surfaces the member's `OperatorEscalationError` across `ValueRefusal`, `PreEffectFailure`, `AmbiguousInFlightFailure`, and `SettledPostEffectFailure` (preserving opaque `MemberSource` downcasting and `RefusalDetail` intact) without wrapping or altering it.
@@ -75,3 +75,515 @@
 //!   Decision: derived `Ord` orders `OperatorEscalationCallParams` deterministically by `identifier` (`OperatorEscalationIdentifier::ALL` ascending `wire_code` order) and then by `plan_params` (`expected_incident_kind`, then `expected_protocol_profile`).
 //!   Dependency: `Ord::cmp` over `OperatorEscalationIdentifier` and `OperatorEscalationPlanParams` in [`crate::declaration`].
 //!   Outcome: returns deterministic `std::cmp::Ordering` matching `BTreeSet` iteration order.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_contract_runners;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_default_port;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_runners;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_resume;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    ContractCaseKind, DEFAULT_CONTRACT_SAMPLES_PER_FORM, MAX_CONTRACT_SAMPLES_PER_FORM,
+    MIN_CONTRACT_SAMPLES_PER_FORM, OperatorEscalationConsumerContractFn,
+    OperatorEscalationConsumerContractFuture, OperatorEscalationConsumerContractPayload,
+    OperatorEscalationConsumerContractReturn, OperatorEscalationConsumerContractSuccessReturn,
+    OperatorEscalationContractError, OperatorEscalationContractRunnerParams,
+    OperatorEscalationProducerContractFn, OperatorEscalationProducerContractFuture,
+    OperatorEscalationProducerContractPayload, OperatorEscalationProducerContractReturn,
+    OperatorEscalationProducerContractSuccessReturn, ProducerContractEnvelopeCoverage,
+};
+pub use self::interface::{
+    OperatorEscalationCallDeps, OperatorEscalationCallFn, OperatorEscalationCallFuture,
+    OperatorEscalationCallParams, OperatorEscalationCallPayload, OperatorEscalationCallReturn,
+    OperatorEscalationMemberMap, OperatorEscalationPortHandle,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    OperatorEscalationCallDepsOverrides, OperatorEscalationCallParamsOverrides,
+    OperatorEscalationCallPayloadOverrides, OperatorEscalationConsumerContractPayloadOverrides,
+    OperatorEscalationConsumerContractSuccessReturnOverrides,
+    OperatorEscalationContractRunnerParamsOverrides,
+    OperatorEscalationProducerContractPayloadOverrides,
+    OperatorEscalationProducerContractSuccessReturnOverrides, build_operator_escalation_call_deps,
+    build_operator_escalation_call_params, build_operator_escalation_call_payload,
+    build_operator_escalation_consumer_contract_payload,
+    build_operator_escalation_consumer_contract_success_return,
+    build_operator_escalation_contract_runner_params,
+    build_operator_escalation_producer_contract_payload,
+    build_operator_escalation_producer_contract_success_return, mock_call_operator_escalation,
+    mock_run_operator_escalation_consumer_contract, mock_run_operator_escalation_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_contract::run_operator_escalation_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_contract_runners::run_operator_escalation_producer_contract;
+
+use std::sync::Arc;
+
+use tracing::Instrument;
+
+use crate::acceptance::{
+    EscalationFinalityOrderContext, EscalationStageRepetitionPolicy,
+    OperatorEscalationAcceptanceDeps, OperatorEscalationAcceptanceParams,
+    OperatorEscalationAcceptancePayload, accept_operator_escalation,
+};
+use crate::declaration::{
+    DegradedDependencyKind, OperatorEscalationFinalityMode, OperatorEscalationInputSlot,
+    OperatorRecoveryAction,
+};
+use crate::error::{
+    OperatorEscalationError, OperatorEscalationErrorParams, OperatorEscalationTypedFailure,
+};
+use crate::port::{
+    EscalateIncidentParams, EscalateIncidentPayload, OperatorEscalationInvocationEnvelope,
+};
+
+use self::telemetry::{
+    emit_call_failure_event, emit_fresh_success_event, emit_resume_success_event, encode_lower_hex,
+};
+
+/// Dispatches an `operator-escalation-port` invocation by [`crate::declaration::OperatorEscalationIdentifier`] across `Fresh` and `ResumeByKey` envelopes inside a secret-free workspace instrumentation span (`XA-04`, `RO-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-04, RO-05, BRANCH-CALL-FRESH-SUCCESS, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// // Contract: call_operator_escalation dispatches matching Fresh alerts to the selected IOperatorEscalationPort member, refuses plan-disagreeing Fresh alert forms ahead of port dispatch with ReceiptFormRefusal, and refuses unregistered identifiers with UnselectedIdentifier.
+/// // Arrange: an in-memory IOperatorEscalationPort bound to OperatorEscalationIdentifier::Ipc, an empty OperatorEscalationCallDeps, HostOnly UnresolvableLease plan_params, a matching HostProcessUnresolvableLease alert, and a plan-disagreeing HostProcessCompensationAlert product.
+/// // Act: poll call_operator_escalation on the matching Fresh alert, on the plan-disagreeing Fresh alert, and on the empty deps map.
+/// // Assert: matching call returns Ok(OperatorEscalationOutput) with HostUnresolvableLeaseRecorded, plan-disagreeing call returns Err equal to the whole expected ValueRefusal ReceiptFormRefusal OperatorEscalationError, and empty-deps call returns Err equal to the whole expected PreEffectFailure UnselectedIdentifier OperatorEscalationError.
+/// use std::collections::BTreeMap;
+/// use std::future::Future;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     FencingToken, FencingTokenConstructorParams, IdempotencyScopeKind, InputFingerprint,
+///     InputFingerprintConstructorParams, StageIdempotencyKey,
+///     StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::KeyedDigest;
+/// use operator_escalation_port::call::{
+///     OperatorEscalationCallDeps, OperatorEscalationCallFuture, OperatorEscalationCallParams,
+///     OperatorEscalationCallPayload, OperatorEscalationMemberMap, OperatorEscalationPortHandle,
+///     call_operator_escalation,
+/// };
+/// use operator_escalation_port::declaration::{
+///     CORRELATION_ID_BYTE_LENGTH, CompensationStepSummary, CustodiedMaterialSummary,
+///     DegradedDependencyKind, EscalatedCapabilityKind, EscalatedDurableJobState,
+///     EscalationCompatibilityStatus, EscalationDiagnosticContext, EscalationProtocolProfile,
+///     EscalationRecordDisposition, HostCompensationAlertView, HostUnresolvableLeaseAlertView,
+///     OperatorEscalationAlertFormDescriptor, OperatorEscalationAlertProduct,
+///     OperatorEscalationAlertProductConstructorParams,
+///     OperatorEscalationAlertProductReceiptParams, OperatorEscalationAlertView,
+///     OperatorEscalationIdentifier, OperatorEscalationIncidentKind,
+///     OperatorEscalationInputSlot, OperatorEscalationPlanParams,
+///     OperatorEscalationReceiptFormDescriptor, OperatorEscalationReceiptProduct,
+///     OperatorEscalationReceiptProductConstructorParams, OperatorEscalationReceiptView,
+///     OperatorRecoveryAction, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+/// };
+/// use operator_escalation_port::error::{
+///     OperatorEscalationDisposition, OperatorEscalationError, OperatorEscalationErrorParams,
+///     OperatorEscalationTypedFailure,
+/// };
+/// use operator_escalation_port::port::{
+///     EscalateIncidentFuture, EscalateIncidentParams, EscalateIncidentPayload,
+///     IOperatorEscalationPort, OperatorEscalationInput,
+///     OperatorEscalationInvocationEnvelope, OperatorEscalationOutput,
+///     ReconcileIncidentFuture, ReconcileIncidentOutput, ReconcileIncidentParams,
+///     ReconcileIncidentPayload,
+/// };
+///
+/// struct DocPort;
+///
+/// impl IOperatorEscalationPort for DocPort {
+///     fn escalate_incident<'a>(
+///         &'a self,
+///         params: EscalateIncidentParams,
+///         payload: EscalateIncidentPayload,
+///     ) -> EscalateIncidentFuture<'a> {
+///         Box::pin(async move {
+///             match payload.envelope {
+///                 OperatorEscalationInvocationEnvelope::Fresh(input) => {
+///                     let decoded = input
+///                         .incident_alert
+///                         .decode_receipt(OperatorEscalationAlertProductReceiptParams {
+///                             accepted_form: params.plan_params.expected_alert_form(),
+///                         })
+///                         .map_err(|err| {
+///                             OperatorEscalationError::new(OperatorEscalationErrorParams {
+///                                 failure: OperatorEscalationTypedFailure::MemberSource {
+///                                     disposition: OperatorEscalationDisposition::ValueRefusal,
+///                                     source: Box::new(err),
+///                                     member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+///                                 },
+///                                 degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+///                                 recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///                                 idempotency_key: Some(payload.idempotency_key),
+///                                 escalated_capability: None,
+///                             })
+///                         })?;
+///                     let diag = decoded.diagnostic();
+///                     let receipt = OperatorEscalationReceiptProduct::try_new(
+///                         OperatorEscalationReceiptProductConstructorParams {
+///                             form_descriptor: params.plan_params.expected_receipt_form(),
+///                             view: OperatorEscalationReceiptView {
+///                                 idempotency_key: diag.idempotency_key,
+///                                 fencing_token: diag.fencing_token,
+///                                 alert_fingerprint: diag.input_fingerprint,
+///                                 failed_capability: diag.failed_capability,
+///                                 degraded_dependency: diag.degraded_dependency,
+///                                 compatibility_status: diag.compatibility_status,
+///                                 durable_job_state: diag.durable_job_state,
+///                                 recovery_action: diag.recovery_action,
+///                                 record_disposition: EscalationRecordDisposition::NewlyRecorded,
+///                                 recorded_at_unix_millis: diag.escalated_at_unix_millis,
+///                             },
+///                         },
+///                     )
+///                     .map_err(|err| {
+///                         OperatorEscalationError::new(OperatorEscalationErrorParams {
+///                             failure: OperatorEscalationTypedFailure::MemberSource {
+///                                 disposition: OperatorEscalationDisposition::ValueRefusal,
+///                                 source: Box::new(err),
+///                                 member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+///                             },
+///                             degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+///                             recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///                             idempotency_key: Some(payload.idempotency_key),
+///                             escalated_capability: None,
+///                         })
+///                     })?;
+///                     Ok(OperatorEscalationOutput {
+///                         acknowledgement_receipt: receipt,
+///                     })
+///                 }
+///                 OperatorEscalationInvocationEnvelope::ResumeByKey => {
+///                     Err(OperatorEscalationError::new(OperatorEscalationErrorParams {
+///                         failure: OperatorEscalationTypedFailure::LiveLeaseConflict {
+///                             member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+///                         },
+///                         degraded_dependency: DegradedDependencyKind::DurableStore,
+///                         recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///                         idempotency_key: Some(payload.idempotency_key),
+///                         escalated_capability: None,
+///                     }))
+///                 }
+///             }
+///         })
+///     }
+///
+///     fn reconcile_incident<'a>(
+///         &'a self,
+///         _params: ReconcileIncidentParams,
+///         _payload: ReconcileIncidentPayload,
+///     ) -> ReconcileIncidentFuture<'a> {
+///         Box::pin(async {
+///             Ok(ReconcileIncidentOutput {
+///                 recorded_receipt: None,
+///             })
+///         })
+///     }
+/// }
+///
+/// // Arrange
+/// let handle: OperatorEscalationPortHandle = Arc::new(DocPort);
+/// let wired_deps = OperatorEscalationCallDeps {
+///     members: BTreeMap::from([(OperatorEscalationIdentifier::Ipc, handle)]),
+/// };
+/// let empty_deps = OperatorEscalationCallDeps {
+///     members: OperatorEscalationMemberMap::new(),
+/// };
+/// let call_params = OperatorEscalationCallParams {
+///     identifier: OperatorEscalationIdentifier::Ipc,
+///     plan_params: OperatorEscalationPlanParams {
+///         expected_incident_kind: OperatorEscalationIncidentKind::UnresolvableLease,
+///         expected_protocol_profile: EscalationProtocolProfile::HostOnly,
+///     },
+/// };
+/// let stage_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let comp_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::SagaCompensation,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x44_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let token = FencingToken::try_new(FencingTokenConstructorParams { sequence: 1 })?;
+/// let fingerprint = InputFingerprint::try_new(InputFingerprintConstructorParams {
+///     digest: KeyedDigest { bytes: [0x33_u8; 64] },
+/// })?;
+/// let custodied_material = CustodiedMaterialSummary {
+///     custodied_secret_form: None,
+///     custodied_single_use_form: None,
+///     content_commitment: None,
+/// };
+/// let matching_alert = OperatorEscalationAlertProduct::try_new(
+///     OperatorEscalationAlertProductConstructorParams {
+///         form_descriptor: OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
+///         view: OperatorEscalationAlertView::HostProcessUnresolvableLease(
+///             HostUnresolvableLeaseAlertView {
+///                 diagnostic: EscalationDiagnosticContext {
+///                     idempotency_key: stage_key,
+///                     fencing_token: token,
+///                     input_fingerprint: fingerprint,
+///                     escalated_at_unix_millis: 1_700_000_005_000,
+///                     attempt_count: 1,
+///                     observed_settlement_fact: None,
+///                     failed_capability: EscalatedCapabilityKind::FilesystemCommit,
+///                     degraded_dependency: DegradedDependencyKind::LocalFilesystem,
+///                     compatibility_status: EscalationCompatibilityStatus::SuiteAdmitted,
+///                     durable_job_state: EscalatedDurableJobState::LapsedInFlightUnresolvable,
+///                     recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///                     custodied_material,
+///                 },
+///             },
+///         ),
+///     },
+/// )?;
+/// let mismatched_alert = OperatorEscalationAlertProduct::try_new(
+///     OperatorEscalationAlertProductConstructorParams {
+///         form_descriptor: OperatorEscalationAlertFormDescriptor::HostProcessCompensationAlert,
+///         view: OperatorEscalationAlertView::HostProcessCompensationAlert(
+///             HostCompensationAlertView {
+///                 diagnostic: EscalationDiagnosticContext {
+///                     idempotency_key: comp_key,
+///                     fencing_token: token,
+///                     input_fingerprint: fingerprint,
+///                     escalated_at_unix_millis: 1_700_000_005_000,
+///                     attempt_count: 1,
+///                     observed_settlement_fact: None,
+///                     failed_capability: EscalatedCapabilityKind::PackageManagerRedirect,
+///                     degraded_dependency: DegradedDependencyKind::PackageToolchain,
+///                     compatibility_status: EscalationCompatibilityStatus::SuiteAdmitted,
+///                     durable_job_state: EscalatedDurableJobState::CompensationHalted,
+///                     recovery_action: OperatorRecoveryAction::RevertPackageRedirectCleanly,
+///                     custodied_material,
+///                 },
+///                 compensation_steps: vec![CompensationStepSummary {
+///                     step_key: comp_key,
+///                     fencing_token: token,
+///                     failed_capability: EscalatedCapabilityKind::PackageManagerRedirect,
+///                     observed_settlement_fact: None,
+///                 }],
+///             },
+///         ),
+///     },
+/// )?;
+/// let poll_now = |mut fut: OperatorEscalationCallFuture<'_>| {
+///     let waker = Waker::noop();
+///     let mut cx = Context::from_waker(waker);
+///     match fut.as_mut().poll(&mut cx) {
+///         Poll::Ready(val) => val,
+///         Poll::Pending => panic!("ready future"),
+///     }
+/// };
+///
+/// // Act
+/// let ok_res = poll_now(call_operator_escalation(
+///     &wired_deps,
+///     call_params,
+///     OperatorEscalationCallPayload {
+///         idempotency_key: stage_key,
+///         envelope: OperatorEscalationInvocationEnvelope::Fresh(OperatorEscalationInput {
+///             incident_alert: matching_alert.clone(),
+///         }),
+///     },
+/// ));
+/// let mismatch_res = poll_now(call_operator_escalation(
+///     &wired_deps,
+///     call_params,
+///     OperatorEscalationCallPayload {
+///         idempotency_key: stage_key,
+///         envelope: OperatorEscalationInvocationEnvelope::Fresh(OperatorEscalationInput {
+///             incident_alert: mismatched_alert,
+///         }),
+///     },
+/// ));
+/// let unselected_res = poll_now(call_operator_escalation(
+///     &empty_deps,
+///     call_params,
+///     OperatorEscalationCallPayload {
+///         idempotency_key: stage_key,
+///         envelope: OperatorEscalationInvocationEnvelope::Fresh(OperatorEscalationInput {
+///             incident_alert: matching_alert,
+///         }),
+///     },
+/// ));
+///
+/// // Assert
+/// assert_eq!(
+///     ok_res?.acknowledgement_receipt.form_descriptor(),
+///     OperatorEscalationReceiptFormDescriptor::HostUnresolvableLeaseRecorded
+/// );
+/// let expected_mismatch_err = OperatorEscalationError::new(OperatorEscalationErrorParams {
+///     failure: OperatorEscalationTypedFailure::ReceiptFormRefusal {
+///         expected_slot: OperatorEscalationInputSlot::IncidentAlert,
+///         received_form: OperatorEscalationAlertFormDescriptor::HostProcessCompensationAlert,
+///         member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+///     },
+///     degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+///     recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///     idempotency_key: Some(stage_key),
+///     escalated_capability: None,
+/// });
+/// let expected_unselected_err = OperatorEscalationError::new(OperatorEscalationErrorParams {
+///     failure: OperatorEscalationTypedFailure::UnselectedIdentifier {
+///         identifier: OperatorEscalationIdentifier::Ipc,
+///     },
+///     degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+///     recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///     idempotency_key: Some(stage_key),
+///     escalated_capability: None,
+/// });
+/// assert_eq!(mismatch_res, Err(expected_mismatch_err));
+/// assert_eq!(unselected_res, Err(expected_unselected_err));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_operator_escalation<'a>(
+    deps: &'a OperatorEscalationCallDeps,
+    params: OperatorEscalationCallParams,
+    payload: OperatorEscalationCallPayload,
+) -> OperatorEscalationCallFuture<'a> {
+    let selected_member = deps.members.get(&params.identifier).map(Arc::clone);
+
+    Box::pin(async move {
+        let run_key = encode_lower_hex(payload.idempotency_key.correlation_id());
+        let stage_digest = encode_lower_hex(payload.idempotency_key.stage_identity_digest());
+        let idempotency_scope = payload.idempotency_key.scope_kind().name();
+        let member_identifier = params.identifier.name();
+        let span = tracing::info_span!(
+            "operator_escalation_call",
+            run_key = run_key.as_str(),
+            stage_identity_digest = stage_digest.as_str(),
+            idempotency_scope = idempotency_scope,
+            member_identifier = member_identifier,
+        );
+        async move {
+            let Some(member_handle) = selected_member else {
+                let error = OperatorEscalationError::new(OperatorEscalationErrorParams {
+                    failure: OperatorEscalationTypedFailure::UnselectedIdentifier {
+                        identifier: params.identifier,
+                    },
+                    degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+                    recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+                    idempotency_key: Some(payload.idempotency_key),
+                    escalated_capability: None,
+                });
+                emit_call_failure_event(&error, None);
+                return Err(error);
+            };
+
+            match payload.envelope {
+                OperatorEscalationInvocationEnvelope::Fresh(input) => {
+                    let received_form = input.incident_alert.form_descriptor();
+                    if accept_operator_escalation(
+                        &OperatorEscalationAcceptanceDeps,
+                        OperatorEscalationAcceptanceParams {
+                            declaration: params.identifier.canonical_declaration(),
+                            plan_params: params.plan_params,
+                            stage_expected_finality: OperatorEscalationFinalityMode::Resumable,
+                            finality_order_context:
+                                EscalationFinalityOrderContext::StrictlyDownstream,
+                            repetition_policy:
+                                EscalationStageRepetitionPolicy::CrashRepetitionAdmitted,
+                        },
+                        OperatorEscalationAcceptancePayload {
+                            incident_alert_form: received_form,
+                            upstream_descriptors: None,
+                        },
+                    )
+                    .is_err()
+                    {
+                        let error = OperatorEscalationError::new(OperatorEscalationErrorParams {
+                            failure: OperatorEscalationTypedFailure::ReceiptFormRefusal {
+                                expected_slot: OperatorEscalationInputSlot::IncidentAlert,
+                                received_form,
+                                member_identifier: Some(params.identifier),
+                            },
+                            degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+                            recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+                            idempotency_key: Some(payload.idempotency_key),
+                            escalated_capability: None,
+                        });
+                        emit_call_failure_event(&error, Some(received_form));
+                        return Err(error);
+                    }
+
+                    let outcome = member_handle
+                        .escalate_incident(
+                            EscalateIncidentParams {
+                                plan_params: params.plan_params,
+                            },
+                            EscalateIncidentPayload {
+                                idempotency_key: payload.idempotency_key,
+                                envelope: OperatorEscalationInvocationEnvelope::Fresh(input),
+                            },
+                        )
+                        .await;
+                    match outcome {
+                        Ok(output) => {
+                            emit_fresh_success_event(
+                                received_form,
+                                output.acknowledgement_receipt.form_descriptor(),
+                            );
+                            Ok(output)
+                        }
+                        Err(error) => {
+                            emit_call_failure_event(&error, Some(received_form));
+                            Err(error)
+                        }
+                    }
+                }
+                OperatorEscalationInvocationEnvelope::ResumeByKey => {
+                    let outcome = member_handle
+                        .escalate_incident(
+                            EscalateIncidentParams {
+                                plan_params: params.plan_params,
+                            },
+                            EscalateIncidentPayload {
+                                idempotency_key: payload.idempotency_key,
+                                envelope: OperatorEscalationInvocationEnvelope::ResumeByKey,
+                            },
+                        )
+                        .await;
+                    match outcome {
+                        Ok(output) => {
+                            emit_resume_success_event(
+                                output.acknowledgement_receipt.form_descriptor(),
+                            );
+                            Ok(output)
+                        }
+                        Err(error) => {
+                            emit_call_failure_event(&error, None);
+                            Err(error)
+                        }
+                    }
+                }
+            }
+        }
+        .instrument(span)
+        .await
+    })
+}
