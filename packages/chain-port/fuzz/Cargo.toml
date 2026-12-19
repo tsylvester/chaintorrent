@@ -1,0 +1,30 @@
+[package]
+name = "chain-port-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.98"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+boundary-wrappers = { path = "../../boundary-wrappers", features = ["test-support"] }
+chain-forms-port = { path = "../../chain-forms-port", features = ["test-support"] }
+chain-port = { path = "..", features = ["test-support"] }
+libfuzzer-sys = "0.4"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+protocol-products = { path = "../../protocol-products", features = ["test-support"] }
+
+[[bin]]
+name = "declaration"
+path = "fuzz_targets/declaration.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]
+
+[patch.crates-io]
+halo2curves = { git = "https://github.com/tsylvester/halo2curves", branch = "gt-accessor" }

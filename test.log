@@ -1,24 +1,50 @@
-   Compiling concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-kmac256-concrete\packages\concrete-kdf-kmac256)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 57s
-   Doc-tests concrete_kdf_kmac256
+   Compiling chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-port-decl\packages\chain-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 34s
+     Running unittests src\lib.rs (.agent\worktrees\impl-chain-port-decl\target\debug\deps\chain_port-b00c1bdada75a139.exe)
 
-running 15 tests
-test packages\concrete-kdf-kmac256\src\concrete\interface.rs - concrete::interface::Kmac256Kdf (line 35) ... ok
-test packages\concrete-kdf-kmac256\src\concrete\interface.rs - concrete::interface::Kmac256Kdf (line 95) ... ok
-test packages\concrete-kdf-kmac256\src\declaration\interface.rs - declaration::interface::Kmac256DeclarationError (line 372) ... ok
-test packages\concrete-kdf-kmac256\src\declaration\interface.rs - declaration::interface::Kmac256StaticDeclaration (line 93) ... ok
-test packages\concrete-kdf-kmac256\src\declaration\interface.rs - declaration::interface::Kmac256ValidatedInvocationForms (line 237) ... ok
-test packages\concrete-kdf-kmac256\src\declaration\mod.rs - declaration::kmac256_declaration (line 190) ... ok
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256Error (line 219) ... ok
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256ErrorDomain (line 16) ... ok
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256IdentifierAdmissionError (line 153) ... ok
-test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256RefusalKind (line 78) ... ok
-test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::AdmitKmac256SettingsPayload (line 96) ... ok
-test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::Kmac256Settings (line 182) ... ok
-test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::Kmac256SettingsConfigurationRefusal (line 282) ... ok
-test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::Kmac256SettingsJsonKind (line 17) ... ok
-test packages\concrete-kdf-kmac256\src\settings\mod.rs - settings::admit_kmac256_settings (line 311) ... ok
+running 28 tests
+test declaration::test::closed_identifiers_admit_every_known_name_and_wire_code ... ok
+test declaration::test::closed_identifiers_project_exact_canonical_spellings_and_nonzero_wire_codes ... ok
+test declaration::test::closed_identifiers_refuse_unknown_spellings_and_reserved_or_out_of_range_wire_codes ... ok
+test declaration::test::closed_sets_and_composite_records_obey_canonical_ord_and_wire_code_order ... ok
+test declaration::test_capabilities::base_capabilities_and_witnesses_refuse_wrong_namespace_duplicate_contracts_disabled_guards_and_low_quorum ... ok
+test declaration::test_capabilities::base_capabilities_try_new_and_from_validated_encapsulate_classical_launch_invariants ... ok
+test declaration::test_capabilities::bfreeze_continuity_summary_and_snapshot_admit_valid_ct_merkle_512_anchors_and_project_postures ... ok
+test declaration::test_capabilities::bfreeze_digest_and_snapshot_refuse_zero_height_zero_roots_blake3_secp256k1_and_reencryption ... ok
+test declaration::test_capabilities::chain_service_capabilities_projects_common_metadata_and_enforces_hash_card_and_form_predicates ... ok
+test declaration::test_errors_and_proptest::local_declaration_errors_render_secret_free_identifier_spellings_and_none_error_source ... ok
+test declaration::test_errors_and_proptest::proptest_closed_identifiers_subsets_scopes_capabilities_members_plans_and_slot_forms_preserve_invariants ... ok
+test declaration::test_errors_and_proptest::upstream_declaration_errors_convert_from_ledger_views_and_preserve_downcastable_opaque_sources ... ok
+test declaration::test_member_and_plan::member_declaration_and_relational_witnesses_refuse_chain_caip2_forms_envelope_table_and_effect_violations ... ok
+test declaration::test_member_and_plan::member_declaration_fingerprint_produces_deterministic_domain_separated_input_fingerprints ... ok
+test declaration::test_member_and_plan::member_declaration_fingerprint_refuses_oversized_context_and_propagates_secret_wrapper_refusals ... ok
+test declaration::test_member_and_plan::member_declaration_try_new_from_validated_and_operation_table_expose_read_only_slot_metadata ... ok
+test declaration::test_pq_capabilities::chain_pq_capabilities_and_bound_witnesses_refuse_4kib_proof_overflow_undersized_runtime_and_sub_bft_poa ... ok
+test declaration::test_pq_capabilities::chain_pq_capabilities_refuse_wrong_namespace_width_disabled_precompiles_and_disallowed_verifiers ... ok
+test declaration::test_pq_capabilities::chain_pq_capabilities_try_new_and_from_validated_encapsulate_post_quantum_runtime_invariants ... ok
+test declaration::test_projections::declared_effect_projects_read_only_and_irreversible_posture_flags ... ok
+test declaration::test_projections::input_slots_flag_borrow_only_inspection_solely_on_estimation_and_never_consume_single_use ... ok
+test declaration::test_projections::priced_tier_narrowed_subsets_policy_sets_and_estimation_forms_project_exact_targets ... ok
+test declaration::test_scope::access_scope_evaluates_operation_contract_namespace_and_subscope_containment_without_widening ... ok
+test declaration::test_scope::access_scope_refuses_mismatched_caip2_namespace_empty_operations_and_unpermitted_archive_recovery ... ok
+test declaration::test_scope::allowlist_witnesses_access_scope_from_validated_and_chain_narrowing_preserve_exact_authority ... ok
+test declaration::test_scope::allowlist_witnesses_and_access_scope_refuse_wrong_width_out_of_bounds_and_invalid_alias_namespaces ... ok
+test declaration::test_stage_plan::stage_plan_params_and_operation_witnesses_refuse_unscoped_ops_pq_only_on_base_included_priced_tier_and_disallowed_policies ... ok
+test declaration::test_stage_plan::stage_plan_params_try_new_from_validated_and_thirteen_slot_form_bundles_project_exact_operations_and_chains ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.05s
 
-all doctests ran in 123.12s; merged doctests compilation took 122.79s
+   Doc-tests chain_port
+
+running 7 tests
+test packages\chain-port\src\declaration\interface.rs - declaration::interface::ChainOperation (line 67) ... ok
+test packages\chain-port\src\declaration\interface_capabilities.rs - declaration::interface_capabilities::ChainServiceCapabilities (line 498) ... ok
+test packages\chain-port\src\declaration\interface_forms_and_tables.rs - declaration::interface_forms_and_tables::ResourceEstimationInputForm (line 41) ... ok
+test packages\chain-port\src\declaration\interface_member_and_plan.rs - declaration::interface_member_and_plan::ChainMemberDeclaration (line 228) ... ok
+test packages\chain-port\src\declaration\interface_scope.rs - declaration::interface_scope::ChainAccessScope (line 169) ... ok
+test packages\chain-port\src\declaration\interface_stage_plan.rs - declaration::interface_stage_plan::ChainStagePlanParams (line 260) ... ok
+test packages\chain-port\src\declaration\pq_capabilities.rs - declaration::pq_capabilities::ChainPqServiceCapabilities::from_validated (line 182) ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.05s
+
+all doctests ran in 4.94s; merged doctests compilation took 4.71s

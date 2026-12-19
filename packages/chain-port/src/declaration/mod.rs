@@ -235,3 +235,316 @@
 //!
 //! Branches (canonical closed-set ordering across all nine wire-coded identifier enums, all seven narrowed closed-set subsets, `ValidatedBasePricingPolicySet`, `ChainContractTargetScope`, `ChainNamespaceTargetScope`, `ChainAccessScope`, `BaseServiceCapabilities`, `ImportedHardBFreezeSnapshot`, `ChainPqBFreezeContinuitySummary`, `ChainPqServiceCapabilities`, `ChainServiceCapabilities`, `ChainDeclaredEffect`, `ChainMemberDeclaration`, `ValidatedStageSettlementTierPolicy`, `ResourceEstimationInputForm`, `ChainStagePlanParams`, `ChainInputForms`, `ChainOutputForms`, `ChainOutputSlotInheritance`, and `ChainOperationSlotDeclaration`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set values in `declaration` are compared through `PartialOrd` or `Ord` or collected into `BTreeSet`. Decision: derived `Ord` orders every parameterless closed set strictly in declaration order matching its `ALL` slice (and ascending `wire_code` `1_u8..=N_u8` on wire-coded identifiers) and orders composite declaration, capability, plan-parameter, and slot-form records deterministically by declared fields. Dependency: `Ord::cmp` and each wire-coded identifier's `wire_code`. Outcome: `ALL` and `BTreeSet` iteration orders match identically in strictly ascending order.
+
+mod capabilities;
+mod error_fmt;
+mod forms_and_tables;
+mod identifiers;
+mod interface;
+mod interface_capabilities;
+mod interface_error;
+mod interface_forms_and_tables;
+mod interface_member_and_plan;
+mod interface_scope;
+mod interface_slot_tables;
+mod interface_stage_plan;
+mod member_and_plan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_capabilities;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_forms_assets;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_forms_tail;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_member_and_plan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_pq_capabilities;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_member_and_plan;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_stage_plan;
+mod pq_capabilities;
+mod scope;
+mod service_capabilities;
+mod stage_plan;
+mod subset_projections;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_capabilities;
+#[cfg(test)]
+mod test_errors_and_proptest;
+#[cfg(test)]
+mod test_member_and_plan;
+#[cfg(test)]
+mod test_pq_capabilities;
+#[cfg(test)]
+mod test_projections;
+#[cfg(test)]
+mod test_scope;
+#[cfg(test)]
+mod test_stage_plan;
+
+pub use self::forms_and_tables::CHAIN_OPERATION_DECLARATIONS;
+pub use self::interface::{
+    BaseRecipientArchiveEnvelopeForm, BaseUnpricedHashCardForm,
+    CHAIN_DECLARATION_KEYED_DIGEST_CUSTOMIZATION, CHAIN_PQ_MAX_CONTRACT_CODE_BYTES,
+    ChainCrashRepetitionPolicy, ChainCrashRepetitionPolicyAdmissionReturn, ChainCrossSlotRelation,
+    ChainCrossSlotRelationAdmissionReturn, ChainDeclarationDomain,
+    ChainDeclarationDomainAdmissionReturn, ChainEffectPosture, ChainEffectPostureAdmissionReturn,
+    ChainFinalityMode, ChainFinalityModeAdmissionReturn, ChainInputSlot,
+    ChainInputSlotAdmissionReturn, ChainOperation, ChainOperationAdmissionReturn, ChainOutputSlot,
+    ChainOutputSlotAdmissionReturn, ChainPqAdmittedVerifierForm, ChainPqPricedHashCardForm,
+    ChainPqRecipientArchiveEnvelopeForm, EVM_BLOCK_HASH_BYTES, MAX_ALIAS_NAMESPACE_BYTES,
+    MAX_SCOPE_ALLOWED_CONTRACTS, MAX_SCOPE_ALLOWED_NAMESPACES, MIN_ALIAS_NAMESPACE_BYTES,
+    MIN_POA_VALIDATOR_OPERATOR_COUNT, MIN_QUORUM_ENDPOINT_COUNT, NonArchiveChainOperation,
+    PricedSettlementTier, PricedSettlementTierAdmissionReturn, PureLatticePqVerifierForm,
+    REQUIRED_QUORUM_AGREEMENT_COUNT, ValidatedBasePricingPolicySet,
+};
+pub use self::interface_capabilities::{
+    BaseServiceCapabilities, BaseServiceCapabilitiesConstructorParams,
+    BaseServiceCapabilitiesTryNewReturn, BoundedChainPqMaxContractCodeBytes,
+    BoundedChainPqMaxContractCodeBytesConstructorParams,
+    BoundedChainPqMaxContractCodeBytesTryNewReturn, BoundedChainPqTxMaxBytes,
+    BoundedChainPqTxMaxBytesConstructorParams, BoundedChainPqTxMaxBytesTryNewReturn,
+    BoundedCtJmtProofCeilingBytes, BoundedCtJmtProofCeilingBytesConstructorParams,
+    BoundedCtJmtProofCeilingBytesTryNewReturn, BoundedPoaValidatorCount,
+    BoundedPoaValidatorCountConstructorParams, BoundedPoaValidatorCountTryNewReturn,
+    BoundedQuorumEndpointCount, BoundedQuorumEndpointCountConstructorParams,
+    BoundedQuorumEndpointCountTryNewReturn, ChainPqBFreezeContinuitySummary,
+    ChainPqServiceCapabilities, ChainPqServiceCapabilitiesConstructorParams,
+    ChainPqServiceCapabilitiesTryNewReturn, ChainServiceCapabilities, DistinctBaseContractPair,
+    DistinctBaseContractPairConstructorParams, DistinctBaseContractPairTryNewReturn,
+    DistinctChainPqContractPair, DistinctChainPqContractPairConstructorParams,
+    DistinctChainPqContractPairTryNewReturn, ImportedHardBFreezeSnapshot,
+    ImportedHardBFreezeSnapshotConstructorParams, ImportedHardBFreezeSnapshotTryNewReturn,
+    NonZeroEvmDigest32, NonZeroEvmDigest32ConstructorParams, NonZeroEvmDigest32TryNewReturn,
+    ValidatedBaseServiceCapabilitiesParams, ValidatedChainPqServiceCapabilitiesParams,
+    ValidatedChainPqVerifierPolicy, ValidatedImportedHardBFreezeSnapshotParams,
+};
+pub use self::interface_error::ChainDeclarationError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    BaseRecipientArchiveEnvelopeFormStrategy, BaseServiceCapabilitiesStrategy,
+    BaseUnpricedHashCardFormStrategy, ChainAccessScopeStrategy, ChainCrashRepetitionPolicyStrategy,
+    ChainCrossSlotRelationStrategy, ChainDeclarationDomainStrategy, ChainEffectPostureStrategy,
+    ChainFinalityModeStrategy, ChainInputFormsStrategy, ChainInputSlotStrategy,
+    ChainMemberDeclarationStrategy, ChainOperationStrategy, ChainOutputFormsStrategy,
+    ChainOutputSlotStrategy, ChainPqAdmittedVerifierFormStrategy,
+    ChainPqBFreezeContinuitySummaryStrategy, ChainPqPricedHashCardFormStrategy,
+    ChainPqRecipientArchiveEnvelopeFormStrategy, ChainPqServiceCapabilitiesStrategy,
+    ChainServiceCapabilitiesStrategy, ChainStagePlanParamsStrategy,
+    ImportedHardBFreezeSnapshotStrategy, NonArchiveChainOperationStrategy,
+    PricedSettlementTierStrategy, PureLatticePqVerifierFormStrategy,
+    ResourceEstimationInputFormStrategy, ValidatedBasePricingPolicySetStrategy,
+};
+pub use self::interface_forms_and_tables::{
+    CurrentSettlementReferenceInputForms, CurrentSettlementReferenceOutputForms,
+    EstimateFeeAndResourcesInputForms, EstimateFeeAndResourcesOutputForms,
+    EvaluateAuthorizationBatchInputForms, EvaluateAuthorizationBatchOutputForms,
+    EvaluateAuthorizationInputForms, EvaluateAuthorizationOutputForms,
+    InspectReferenceTierInputForms, InspectReferenceTierOutputForms,
+    ReadAccountAndEnvelopeKeysInputForms, ReadAccountAndEnvelopeKeysOutputForms,
+    ReadAssetSupplyAndParameterSetsInputForms, ReadAssetSupplyAndParameterSetsOutputForms,
+    ReadDeploymentAndLocatorsInputForms, ReadDeploymentAndLocatorsOutputForms,
+    ReadEntitlementTransitionsAndLocksInputForms, ReadEntitlementTransitionsAndLocksOutputForms,
+    ReadGrantRequestsBatchInputForms, ReadGrantRequestsBatchOutputForms,
+    ReadServiceDeclarationInputForms, ReadServiceDeclarationOutputForms,
+    RecoverArchiveEnvelopeInputForms, RecoverArchiveEnvelopeOutputForms,
+    ResourceEstimationInputForm, VerifyStateAndEventProofsInputForms,
+    VerifyStateAndEventProofsOutputForms,
+};
+pub use self::interface_member_and_plan::{
+    ChainDeclarationFingerprintReturn, ChainDeclaredEffect, ChainMemberDeclaration,
+    ChainMemberDeclarationConstructorParams, ChainMemberDeclarationTryNewReturn,
+    ValidatedBaseScopeAndCapabilitiesParams, ValidatedChainMemberBinding,
+    ValidatedChainMemberDeclarationParams, ValidatedChainPqScopeAndCapabilitiesParams,
+    VerifiedBaseScopeAndCapabilities, VerifiedBaseScopeAndCapabilitiesConstructorParams,
+    VerifiedBaseScopeAndCapabilitiesTryNewReturn, VerifiedChainPqScopeAndCapabilities,
+    VerifiedChainPqScopeAndCapabilitiesConstructorParams,
+    VerifiedChainPqScopeAndCapabilitiesTryNewReturn,
+};
+pub use self::interface_scope::{
+    BaseChainAccessScope, ChainAccessScope, ChainAccessScopeChainNarrowing,
+    ChainAccessScopeConstructorParams, ChainAccessScopeTryNewReturn, ChainContractTargetScope,
+    ChainNamespaceTargetScope, ChainPqChainAccessScope, ValidatedChainAccessScopeParams,
+    ValidatedChainContractBinding, ValidatedOperationsAndNamespaces,
+    VerifiedAliasNamespaceAllowlist, VerifiedAliasNamespaceAllowlistConstructorParams,
+    VerifiedAliasNamespaceAllowlistTryNewReturn, VerifiedBaseContractAllowlist,
+    VerifiedBaseContractAllowlistConstructorParams, VerifiedBaseContractAllowlistTryNewReturn,
+    VerifiedChainPqContractAllowlist, VerifiedChainPqContractAllowlistConstructorParams,
+    VerifiedChainPqContractAllowlistTryNewReturn,
+};
+pub use self::interface_slot_tables::{
+    ChainInputForms, ChainOperationSlotDeclaration, ChainOutputForms, ChainOutputSlotInheritance,
+};
+pub use self::interface_stage_plan::{
+    ChainStagePlanParams, ChainStagePlanParamsConstructorParams, ChainStagePlanParamsTryNewReturn,
+    ValidatedBaseOperationScopeParams, ValidatedBaseStagePricingAndHashCard,
+    ValidatedChainPqOperationScopeParams, ValidatedChainPqStagePricingAndHashCard,
+    ValidatedChainStagePlanBinding, ValidatedChainStagePlanParams, ValidatedOperationIncludedScope,
+    ValidatedStageSettlementTierPolicy, VerifiedBaseOperationScope,
+    VerifiedBaseOperationScopeConstructorParams, VerifiedBaseOperationScopeTryNewReturn,
+    VerifiedChainPqOperationScope, VerifiedChainPqOperationScopeConstructorParams,
+    VerifiedChainPqOperationScopeTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    BaseChainAccessScopeOverrides, ChainAccessScopeConstructorParamsOverrides,
+    ChainAccessScopeOverrides, ChainPqChainAccessScopeOverrides,
+    ValidatedChainAccessScopeParamsOverrides,
+    VerifiedAliasNamespaceAllowlistConstructorParamsOverrides,
+    VerifiedAliasNamespaceAllowlistOverrides,
+    VerifiedBaseContractAllowlistConstructorParamsOverrides,
+    VerifiedBaseContractAllowlistOverrides,
+    VerifiedChainPqContractAllowlistConstructorParamsOverrides,
+    VerifiedChainPqContractAllowlistOverrides, build_base_chain_access_scope,
+    build_chain_access_scope, build_chain_access_scope_constructor_params,
+    build_chain_pq_chain_access_scope, build_validated_chain_access_scope_params,
+    build_verified_alias_namespace_allowlist,
+    build_verified_alias_namespace_allowlist_constructor_params,
+    build_verified_base_contract_allowlist,
+    build_verified_base_contract_allowlist_constructor_params,
+    build_verified_chain_pq_contract_allowlist,
+    build_verified_chain_pq_contract_allowlist_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_capabilities::{
+    BaseServiceCapabilitiesConstructorParamsOverrides, BaseServiceCapabilitiesOverrides,
+    BoundedChainPqMaxContractCodeBytesConstructorParamsOverrides,
+    BoundedChainPqMaxContractCodeBytesOverrides,
+    BoundedChainPqTxMaxBytesConstructorParamsOverrides, BoundedChainPqTxMaxBytesOverrides,
+    BoundedCtJmtProofCeilingBytesConstructorParamsOverrides,
+    BoundedCtJmtProofCeilingBytesOverrides, BoundedPoaValidatorCountConstructorParamsOverrides,
+    BoundedPoaValidatorCountOverrides, BoundedQuorumEndpointCountConstructorParamsOverrides,
+    BoundedQuorumEndpointCountOverrides, DistinctBaseContractPairConstructorParamsOverrides,
+    DistinctBaseContractPairOverrides, DistinctChainPqContractPairConstructorParamsOverrides,
+    DistinctChainPqContractPairOverrides, NonZeroEvmDigest32ConstructorParamsOverrides,
+    NonZeroEvmDigest32Overrides, ValidatedBaseServiceCapabilitiesParamsOverrides,
+    build_base_service_capabilities, build_base_service_capabilities_constructor_params,
+    build_bounded_chain_pq_max_contract_code_bytes,
+    build_bounded_chain_pq_max_contract_code_bytes_constructor_params,
+    build_bounded_chain_pq_tx_max_bytes, build_bounded_chain_pq_tx_max_bytes_constructor_params,
+    build_bounded_ct_jmt_proof_ceiling_bytes,
+    build_bounded_ct_jmt_proof_ceiling_bytes_constructor_params, build_bounded_poa_validator_count,
+    build_bounded_poa_validator_count_constructor_params, build_bounded_quorum_endpoint_count,
+    build_bounded_quorum_endpoint_count_constructor_params, build_distinct_base_contract_pair,
+    build_distinct_base_contract_pair_constructor_params, build_distinct_chain_pq_contract_pair,
+    build_distinct_chain_pq_contract_pair_constructor_params, build_non_zero_evm_digest32,
+    build_non_zero_evm_digest32_constructor_params,
+    build_validated_base_service_capabilities_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_forms::{
+    CurrentSettlementReferenceInputFormsOverrides, CurrentSettlementReferenceOutputFormsOverrides,
+    EvaluateAuthorizationBatchInputFormsOverrides, EvaluateAuthorizationBatchOutputFormsOverrides,
+    EvaluateAuthorizationInputFormsOverrides, EvaluateAuthorizationOutputFormsOverrides,
+    InspectReferenceTierInputFormsOverrides, InspectReferenceTierOutputFormsOverrides,
+    ReadDeploymentAndLocatorsInputFormsOverrides, ReadDeploymentAndLocatorsOutputFormsOverrides,
+    ReadServiceDeclarationInputFormsOverrides, ReadServiceDeclarationOutputFormsOverrides,
+    build_current_settlement_reference_input_forms,
+    build_current_settlement_reference_output_forms,
+    build_evaluate_authorization_batch_input_forms,
+    build_evaluate_authorization_batch_output_forms, build_evaluate_authorization_input_forms,
+    build_evaluate_authorization_output_forms, build_inspect_reference_tier_input_forms,
+    build_inspect_reference_tier_output_forms, build_read_deployment_and_locators_input_forms,
+    build_read_deployment_and_locators_output_forms, build_read_service_declaration_input_forms,
+    build_read_service_declaration_output_forms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_forms_assets::{
+    ReadAssetSupplyAndParameterSetsInputFormsOverrides,
+    ReadAssetSupplyAndParameterSetsOutputFormsOverrides,
+    ReadEntitlementTransitionsAndLocksInputFormsOverrides,
+    ReadEntitlementTransitionsAndLocksOutputFormsOverrides,
+    build_read_asset_supply_and_parameter_sets_input_forms,
+    build_read_asset_supply_and_parameter_sets_output_forms,
+    build_read_entitlement_transitions_and_locks_input_forms,
+    build_read_entitlement_transitions_and_locks_output_forms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_forms_tail::{
+    ChainOperationSlotDeclarationOverrides, ChainOutputSlotInheritanceOverrides,
+    EstimateFeeAndResourcesInputFormsOverrides, EstimateFeeAndResourcesOutputFormsOverrides,
+    ReadAccountAndEnvelopeKeysInputFormsOverrides, ReadAccountAndEnvelopeKeysOutputFormsOverrides,
+    ReadGrantRequestsBatchInputFormsOverrides, ReadGrantRequestsBatchOutputFormsOverrides,
+    RecoverArchiveEnvelopeInputFormsOverrides, RecoverArchiveEnvelopeOutputFormsOverrides,
+    VerifyStateAndEventProofsInputFormsOverrides, VerifyStateAndEventProofsOutputFormsOverrides,
+    build_chain_operation_slot_declaration, build_chain_output_slot_inheritance,
+    build_estimate_fee_and_resources_input_forms, build_estimate_fee_and_resources_output_forms,
+    build_read_account_and_envelope_keys_input_forms,
+    build_read_account_and_envelope_keys_output_forms, build_read_grant_requests_batch_input_forms,
+    build_read_grant_requests_batch_output_forms, build_recover_archive_envelope_input_forms,
+    build_recover_archive_envelope_output_forms, build_verify_state_and_event_proofs_input_forms,
+    build_verify_state_and_event_proofs_output_forms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_member_and_plan::{
+    ChainMemberDeclarationConstructorParamsOverrides, ChainMemberDeclarationOverrides,
+    ValidatedBaseScopeAndCapabilitiesParamsOverrides,
+    ValidatedChainMemberDeclarationParamsOverrides,
+    ValidatedChainPqScopeAndCapabilitiesParamsOverrides,
+    VerifiedBaseScopeAndCapabilitiesConstructorParamsOverrides,
+    VerifiedBaseScopeAndCapabilitiesOverrides,
+    VerifiedChainPqScopeAndCapabilitiesConstructorParamsOverrides,
+    VerifiedChainPqScopeAndCapabilitiesOverrides, build_chain_member_declaration,
+    build_chain_member_declaration_constructor_params,
+    build_validated_base_scope_and_capabilities_params,
+    build_validated_chain_member_declaration_params,
+    build_validated_chain_pq_scope_and_capabilities_params,
+    build_verified_base_scope_and_capabilities,
+    build_verified_base_scope_and_capabilities_constructor_params,
+    build_verified_chain_pq_scope_and_capabilities,
+    build_verified_chain_pq_scope_and_capabilities_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_pq_capabilities::{
+    ChainPqServiceCapabilitiesConstructorParamsOverrides, ChainPqServiceCapabilitiesOverrides,
+    ImportedHardBFreezeSnapshotConstructorParamsOverrides, ImportedHardBFreezeSnapshotOverrides,
+    ValidatedChainPqServiceCapabilitiesParamsOverrides,
+    ValidatedImportedHardBFreezeSnapshotParamsOverrides, build_chain_pq_service_capabilities,
+    build_chain_pq_service_capabilities_constructor_params, build_imported_hard_b_freeze_snapshot,
+    build_imported_hard_b_freeze_snapshot_constructor_params,
+    build_validated_chain_pq_service_capabilities_params,
+    build_validated_imported_hard_b_freeze_snapshot_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_base_recipient_archive_envelope_form, arb_base_service_capabilities,
+    arb_base_unpriced_hash_card_form, arb_chain_access_scope, arb_chain_crash_repetition_policy,
+    arb_chain_cross_slot_relation, arb_chain_declaration_domain, arb_chain_effect_posture,
+    arb_chain_finality_mode, arb_chain_input_slot, arb_chain_operation, arb_chain_output_slot,
+    arb_chain_pq_admitted_verifier_form, arb_chain_pq_b_freeze_continuity_summary,
+    arb_chain_pq_priced_hash_card_form, arb_chain_pq_recipient_archive_envelope_form,
+    arb_chain_pq_service_capabilities, arb_chain_service_capabilities,
+    arb_imported_hard_b_freeze_snapshot, arb_non_archive_chain_operation,
+    arb_priced_settlement_tier, arb_pure_lattice_pq_verifier_form,
+    arb_validated_base_pricing_policy_set,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_forms::{arb_chain_input_forms, arb_chain_output_forms};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_member_and_plan::{
+    arb_chain_member_declaration, arb_chain_stage_plan_params, arb_resource_estimation_input_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_stage_plan::{
+    ChainStagePlanParamsConstructorParamsOverrides, ChainStagePlanParamsOverrides,
+    ValidatedBaseOperationScopeParamsOverrides, ValidatedChainPqOperationScopeParamsOverrides,
+    ValidatedChainStagePlanParamsOverrides, VerifiedBaseOperationScopeConstructorParamsOverrides,
+    VerifiedBaseOperationScopeOverrides, VerifiedChainPqOperationScopeConstructorParamsOverrides,
+    VerifiedChainPqOperationScopeOverrides, build_chain_stage_plan_params,
+    build_chain_stage_plan_params_constructor_params, build_validated_base_operation_scope_params,
+    build_validated_chain_pq_operation_scope_params, build_validated_chain_stage_plan_params,
+    build_verified_base_operation_scope, build_verified_base_operation_scope_constructor_params,
+    build_verified_chain_pq_operation_scope,
+    build_verified_chain_pq_operation_scope_constructor_params,
+};
