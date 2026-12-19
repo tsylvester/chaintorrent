@@ -1,6 +1,6 @@
 //! Static Category 5 `[MP12]` `Module-LWE` `C12-MP` member declaration (`IdentityScope::Asset`, supply-independent `O(1)` capsule geometry, unbounded-hop `reissue`, fixed inner `entropy-port`, `hashing-port`, and `kdf-port` selections, and zero pairing or hash-to-scalar collaborator dependency).
 //!
-//! Composes [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::delivery_statements`], [`protocol_products::compatibility_suite`], [`entropy_port::declaration`], [`hashing_port::declaration`], [`kdf_port::declaration`], and [`kem_port::declaration`].
+//! Composes [`crate::settings`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], [`protocol_products::delivery_statements`], [`protocol_products::compatibility_suite`], [`entropy_port::declaration`], [`hashing_port::declaration`], [`kdf_port::declaration`], and [`kem_port::declaration`].
 //!
 //! This declaration folder of `concrete-kem-c12-mp-cat5` sits directly above [`crate::settings`] with zero process-boundary calls, zero algebraic-capability types on its public surface, and zero pairing or hash-to-scalar collaborator dependencies (`CR-08`).
 //! It binds an admitted zero-setting `C12MpCat5Settings` value from [`crate::settings`] to the canonical `KemMemberDeclaration` for `KemIdentifier::C12MpCat5` from [`kem_port::declaration`]:
@@ -261,3 +261,320 @@
 //!   Decision: derived `Ord` orders `C12MpCat5DeclarationDomain` and `C12MpCat5InnerFamily` strictly in declaration and ascending `wire_code` order matching their `ALL` slices, and orders `C12MpCat5InnerSelections`, `C12MpCat5Declaration`, `ResolveC12MpCat5DeclarationDeps`, `ResolveC12MpCat5DeclarationParams`, `ResolveC12MpCat5DeclarationPayload`, and `ResolveC12MpCat5DeclarationSuccessReturn` deterministically by their declared fields.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending.
+
+use std::collections::BTreeSet;
+
+use entropy_port::declaration::{
+    EntropyDrawBounds, EntropyDrawBoundsConstructorParams, EntropyHandleScope,
+    EntropyHandleScopeConstructorParams, MAX_ENTROPY_DRAW_BYTE_LENGTH,
+    MIN_ENTROPY_DRAW_BYTE_LENGTH,
+};
+
+mod error_fmt;
+mod inner_selections;
+mod interface;
+mod interface_error;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_collaborators_and_resolve;
+#[cfg(test)]
+mod test_declaration;
+#[cfg(test)]
+mod test_errors;
+#[cfg(test)]
+mod test_inner_selections;
+#[cfg(test)]
+mod test_inner_selections_kdf_and_forms;
+
+pub use self::interface::{
+    C12_MP_CAT5_CAPABILITY_CHOICE, C12_MP_CAT5_CREDENTIAL_FORM, C12_MP_CAT5_DECLARATION_MEMBER,
+    C12_MP_CAT5_HASHING_CUSTOMIZATION_MODE, C12_MP_CAT5_HASHING_INPUT_ROLE,
+    C12_MP_CAT5_HASHING_OPERATIONS, C12_MP_CAT5_HASHING_SECURITY_TIER, C12_MP_CAT5_IDENTITY_SCOPE,
+    C12_MP_CAT5_INNER_ENTROPY_MEMBER, C12_MP_CAT5_INNER_HASHING_MEMBER,
+    C12_MP_CAT5_INNER_KDF_MEMBER, C12_MP_CAT5_KDF_CROSS_SLOT_RELATION,
+    C12_MP_CAT5_KDF_ENCAPS_PROFILE, C12_MP_CAT5_KDF_ENCAPS_WIDTH, C12_MP_CAT5_KDF_OPERATION_MODE,
+    C12_MP_CAT5_MAX_ENTROPY_DRAW_BYTES, C12_MP_CAT5_MIN_ENTROPY_DRAW_BYTES,
+    C12_MP_CAT5_MIN_HASHING_XOF_CEILING_BYTES, C12_MP_CAT5_STATEMENT_FORM,
+    C12_MP_CAT5_SUITE_CONSTRUCTION, C12MpCat5Declaration, C12MpCat5DeclarationConstructReturn,
+    C12MpCat5DeclarationConstructorParams, C12MpCat5DeclarationDomain,
+    C12MpCat5DeclarationDomainAdmissionReturn, C12MpCat5DeclarationError,
+    C12MpCat5EntropyDrawFormReturn, C12MpCat5EntropyRequestFormReturn,
+    C12MpCat5HashingAdmissionReturn, C12MpCat5InnerFamily, C12MpCat5InnerFamilyAdmissionReturn,
+    C12MpCat5InnerSelections, C12MpCat5InnerSelectionsConstructReturn,
+    C12MpCat5InnerSelectionsConstructorParams, C12MpCat5KdfAdmissionReturn,
+    C12MpCat5OutputFormsReturn, C12MpCat5ScopedEntropyDeclarationReturn,
+    C12MpCat5StagePlanAdmissionReturn, ResolveC12MpCat5DeclarationDeps,
+    ResolveC12MpCat5DeclarationErrorReturn, ResolveC12MpCat5DeclarationFn,
+    ResolveC12MpCat5DeclarationParams, ResolveC12MpCat5DeclarationPayload,
+    ResolveC12MpCat5DeclarationReturn, ResolveC12MpCat5DeclarationSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    C12MpCat5DeclarationConstructorParamsOverrides,
+    C12MpCat5InnerSelectionsConstructorParamsOverrides, ResolveC12MpCat5DeclarationDepsOverrides,
+    ResolveC12MpCat5DeclarationParamsOverrides, ResolveC12MpCat5DeclarationPayloadOverrides,
+    ResolveC12MpCat5DeclarationSuccessReturnOverrides, build_c12_mp_cat5_declaration,
+    build_c12_mp_cat5_declaration_constructor_params, build_c12_mp_cat5_inner_selections,
+    build_c12_mp_cat5_inner_selections_constructor_params,
+    build_resolve_c12_mp_cat5_declaration_deps, build_resolve_c12_mp_cat5_declaration_params,
+    build_resolve_c12_mp_cat5_declaration_payload,
+    build_resolve_c12_mp_cat5_declaration_success_return, mock_resolve_c12_mp_cat5_declaration,
+};
+
+impl C12MpCat5DeclarationDomain {
+    /// Complete ordered array of all closed [`C12MpCat5DeclarationDomain`] variants.
+    pub const ALL: [Self; 2] = [Self::Domain, Self::InnerFamily];
+
+    /// Total canonical lowercase snake-case spelling for this declaration domain.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Domain => "domain",
+            Self::InnerFamily => "inner_family",
+        }
+    }
+
+    /// Admits boundary text into its owning closed [`C12MpCat5DeclarationDomain`] variant.
+    pub fn try_from_name(name: &str) -> C12MpCat5DeclarationDomainAdmissionReturn {
+        for variant in Self::ALL {
+            if variant.name() == name {
+                return Ok(variant);
+            }
+        }
+        Err(C12MpCat5DeclarationError::UnknownIdentifierName {
+            domain: Self::Domain,
+            unrecognized_name: name.to_owned(),
+        })
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8..=2_u8`, `0_u8` reserved outside `ALL`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Domain => 1_u8,
+            Self::InnerFamily => 2_u8,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning closed [`C12MpCat5DeclarationDomain`] variant (`0_u8` refused).
+    pub fn try_from_wire_code(wire_code: u8) -> C12MpCat5DeclarationDomainAdmissionReturn {
+        for variant in Self::ALL {
+            if variant.wire_code() == wire_code {
+                return Ok(variant);
+            }
+        }
+        Err(C12MpCat5DeclarationError::UnknownWireCode {
+            domain: Self::Domain,
+            wire_code,
+        })
+    }
+}
+
+impl TryFrom<&str> for C12MpCat5DeclarationDomain {
+    type Error = C12MpCat5DeclarationError;
+
+    fn try_from(value: &str) -> C12MpCat5DeclarationDomainAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for C12MpCat5DeclarationDomain {
+    type Error = C12MpCat5DeclarationError;
+
+    fn try_from(value: u8) -> C12MpCat5DeclarationDomainAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+impl C12MpCat5InnerFamily {
+    /// Complete ordered array of all three closed [`C12MpCat5InnerFamily`] variants (`CR-08`).
+    pub const ALL: [Self; 3] = [Self::Entropy, Self::Hashing, Self::Kdf];
+
+    /// Total canonical lowercase snake-case spelling for this inner collaborator family.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Entropy => "entropy_port",
+            Self::Hashing => "hashing_port",
+            Self::Kdf => "kdf_port",
+        }
+    }
+
+    /// Admits boundary text into its owning closed [`C12MpCat5InnerFamily`] variant.
+    pub fn try_from_name(name: &str) -> C12MpCat5InnerFamilyAdmissionReturn {
+        for variant in Self::ALL {
+            if variant.name() == name {
+                return Ok(variant);
+            }
+        }
+        Err(C12MpCat5DeclarationError::UnknownIdentifierName {
+            domain: C12MpCat5DeclarationDomain::InnerFamily,
+            unrecognized_name: name.to_owned(),
+        })
+    }
+
+    /// Distinct nonzero `u8` wire code (`1_u8..=3_u8`, `0_u8` reserved outside `ALL`).
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::Entropy => 1_u8,
+            Self::Hashing => 2_u8,
+            Self::Kdf => 3_u8,
+        }
+    }
+
+    /// Admits a boundary `u8` wire code into its owning closed [`C12MpCat5InnerFamily`] variant (`0_u8` refused).
+    pub fn try_from_wire_code(wire_code: u8) -> C12MpCat5InnerFamilyAdmissionReturn {
+        for variant in Self::ALL {
+            if variant.wire_code() == wire_code {
+                return Ok(variant);
+            }
+        }
+        Err(C12MpCat5DeclarationError::UnknownWireCode {
+            domain: C12MpCat5DeclarationDomain::InnerFamily,
+            wire_code,
+        })
+    }
+}
+
+impl TryFrom<&str> for C12MpCat5InnerFamily {
+    type Error = C12MpCat5DeclarationError;
+
+    fn try_from(value: &str) -> C12MpCat5InnerFamilyAdmissionReturn {
+        Self::try_from_name(value)
+    }
+}
+
+impl TryFrom<u8> for C12MpCat5InnerFamily {
+    type Error = C12MpCat5DeclarationError;
+
+    fn try_from(value: u8) -> C12MpCat5InnerFamilyAdmissionReturn {
+        Self::try_from_wire_code(value)
+    }
+}
+
+/// Resolves the validated static [`C12MpCat5Declaration`] for `KemIdentifier::C12MpCat5` from an admitted zero-setting [`crate::settings::C12MpCat5Settings`] payload (`CD-08`, `CR-08`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CD-08, CR-08, BRANCH-RESOLVE-STATIC-DECLARATION-ADMITTED, BRANCH-RESOLVE-REFUSE-MEMBER-SELECTION-MISMATCH
+/// // Contract: resolve_c12_mp_cat5_declaration seals the canonical Category 5 C12-MP declaration for KemIdentifier::C12MpCat5 and refuses mismatched member selections closed.
+/// // Arrange: zero-setting C12MpCat5Settings, ResolveC12MpCat5DeclarationDeps, C12MpCat5 params, and DualC12Bls12_381 params.
+/// // Act: invoke resolve_c12_mp_cat5_declaration on both parameter records.
+/// // Assert: C12MpCat5 resolves Ok with Asset scope and zero pairing collaborators, and DualC12Bls12_381 returns Err(MemberSelectionMismatch).
+/// use concrete_kem_c12_mp_cat5::declaration::{
+///     C12MpCat5DeclarationError, ResolveC12MpCat5DeclarationDeps,
+///     ResolveC12MpCat5DeclarationParams, ResolveC12MpCat5DeclarationPayload,
+///     resolve_c12_mp_cat5_declaration,
+/// };
+/// use concrete_kem_c12_mp_cat5::settings::{
+///     C12MpCat5Settings, C12MpCat5SettingsConstructorParams,
+/// };
+/// use kem_port::declaration::KemIdentifier;
+/// use protocol_products::credential_forms::IdentityScope;
+///
+/// // Arrange
+/// let settings = C12MpCat5Settings::try_new(C12MpCat5SettingsConstructorParams {
+///     expected_member: KemIdentifier::C12MpCat5,
+///     raw_document: serde_json::json!({}),
+/// })
+/// .expect("empty JSON object satisfies zero-setting admission");
+/// let deps = ResolveC12MpCat5DeclarationDeps {};
+/// let payload = ResolveC12MpCat5DeclarationPayload { settings };
+///
+/// // Act
+/// let admitted = resolve_c12_mp_cat5_declaration(
+///     &deps,
+///     ResolveC12MpCat5DeclarationParams {
+///         expected_member: KemIdentifier::C12MpCat5,
+///     },
+///     payload,
+/// )?;
+/// let refused = resolve_c12_mp_cat5_declaration(
+///     &deps,
+///     ResolveC12MpCat5DeclarationParams {
+///         expected_member: KemIdentifier::DualC12Bls12_381,
+///     },
+///     payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(admitted.declaration.identity_scope(), IdentityScope::Asset);
+/// assert!(!admitted.declaration.uses_pairing_collaborators());
+/// assert_eq!(
+///     refused,
+///     Err(C12MpCat5DeclarationError::MemberSelectionMismatch {
+///         expected: KemIdentifier::C12MpCat5,
+///         actual: KemIdentifier::DualC12Bls12_381,
+///     })
+/// );
+/// # Ok::<(), C12MpCat5DeclarationError>(())
+/// ```
+pub fn resolve_c12_mp_cat5_declaration(
+    deps: &ResolveC12MpCat5DeclarationDeps,
+    params: ResolveC12MpCat5DeclarationParams,
+    payload: ResolveC12MpCat5DeclarationPayload,
+) -> ResolveC12MpCat5DeclarationReturn {
+    let _ = deps;
+    let expected = payload.settings.member_identifier();
+    if params.expected_member != expected {
+        return Err(C12MpCat5DeclarationError::MemberSelectionMismatch {
+            expected,
+            actual: params.expected_member,
+        });
+    }
+
+    let kem_declaration = expected
+        .canonical_declaration()
+        .map_err(C12MpCat5DeclarationError::KemDeclaration)?;
+
+    let member_draw_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+        min_draw_byte_length: MIN_ENTROPY_DRAW_BYTE_LENGTH,
+        max_draw_byte_length: MAX_ENTROPY_DRAW_BYTE_LENGTH,
+    })
+    .map_err(C12MpCat5DeclarationError::EntropyDeclaration)?;
+
+    let entropy_draw_bounds = EntropyDrawBounds::try_new(EntropyDrawBoundsConstructorParams {
+        min_draw_byte_length: C12_MP_CAT5_MIN_ENTROPY_DRAW_BYTES,
+        max_draw_byte_length: C12_MP_CAT5_MAX_ENTROPY_DRAW_BYTES,
+    })
+    .map_err(C12MpCat5DeclarationError::EntropyDeclaration)?;
+
+    let entropy_handle_scope = EntropyHandleScope::try_new(EntropyHandleScopeConstructorParams {
+        member_draw_bounds,
+        holder_draw_bounds: entropy_draw_bounds,
+    })
+    .map_err(C12MpCat5DeclarationError::EntropyDeclaration)?;
+
+    let inner_selections =
+        C12MpCat5InnerSelections::try_new(C12MpCat5InnerSelectionsConstructorParams {
+            declared_families: BTreeSet::from(C12MpCat5InnerFamily::ALL),
+            entropy_member: C12_MP_CAT5_INNER_ENTROPY_MEMBER,
+            entropy_draw_bounds,
+            entropy_handle_scope,
+            hashing_member: C12_MP_CAT5_INNER_HASHING_MEMBER,
+            hashing_security_tier: C12_MP_CAT5_HASHING_SECURITY_TIER,
+            hashing_customization_mode: C12_MP_CAT5_HASHING_CUSTOMIZATION_MODE,
+            hashing_byte_input_role: C12_MP_CAT5_HASHING_INPUT_ROLE,
+            hashing_operations: BTreeSet::from(C12_MP_CAT5_HASHING_OPERATIONS),
+            min_hashing_xof_ceiling_bytes: C12_MP_CAT5_MIN_HASHING_XOF_CEILING_BYTES,
+            kdf_member: C12_MP_CAT5_INNER_KDF_MEMBER,
+            kdf_operation_mode: C12_MP_CAT5_KDF_OPERATION_MODE,
+            kdf_domain_profile: C12_MP_CAT5_KDF_ENCAPS_PROFILE,
+            kdf_output_width: C12_MP_CAT5_KDF_ENCAPS_WIDTH,
+            kdf_cross_slot_relation: C12_MP_CAT5_KDF_CROSS_SLOT_RELATION,
+        })?;
+
+    let declaration = C12MpCat5Declaration::try_new(C12MpCat5DeclarationConstructorParams {
+        settings: payload.settings,
+        kem_declaration,
+        inner_selections,
+    })?;
+
+    Ok(ResolveC12MpCat5DeclarationSuccessReturn { declaration })
+}
