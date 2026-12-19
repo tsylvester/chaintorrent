@@ -8,7 +8,7 @@
 //! Requirements:
 //! - `CR-07@v2`
 //!
-//! Coupled: [`crate::declaration`], [`crate::port`]
+//! Coupled: [`crate::declaration`], [`crate::port`], [`crate::acceptance`]
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants and zero numeric error codes):
 //! - Closed error-domain, failure-disposition, cause-kind, refusal-kind, and receipt-slot identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in strictly ascending `Ord` order, total lowercase snake-case `const fn name(self) -> &'static str` for structured instrumentation rendering without `Debug` formatting, and boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`) returning its named `*AdmissionReturn` alias (`Result<<Identifier>, AtRestCipherErrorValidationReason>`), while declaring zero wire codes because errors are never persisted in outcome records or wire frames:

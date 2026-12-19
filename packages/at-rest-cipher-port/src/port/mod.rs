@@ -8,7 +8,7 @@
 //! - `CR-07@v2`
 //! - `IW-05@v2`
 //!
-//! Coupled: [`crate::declaration`], [`crate::error`]
+//! Coupled: [`crate::declaration`], [`crate::error`], [`crate::acceptance`]
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Per-operation input structs, closed `AtRestCipherInput` sum type, invocation envelope, port call parameters, and family call payload:

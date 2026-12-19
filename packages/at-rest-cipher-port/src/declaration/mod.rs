@@ -9,7 +9,7 @@
 //! - `CR-07@v3`
 //! - `IW-05@v3`
 //!
-//! Coupled: [`crate::error`], [`crate::port`]
+//! Coupled: [`crate::error`], [`crate::port`], [`crate::acceptance`]
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Width, bound, ceiling, and domain-customization constants:

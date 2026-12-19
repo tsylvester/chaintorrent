@@ -1,2 +1,5 @@
-    Checking ipc-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\frame-ipc-port\packages\ipc-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.44s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-at-rest-cipher-acceptance\packages\at-rest-cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.73s
