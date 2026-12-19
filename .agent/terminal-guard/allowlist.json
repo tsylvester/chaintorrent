@@ -51,6 +51,7 @@
     "git restore --staged --worktree --source"
   ],
   "roles": {
+    "refine": ["mkdir"],
     "frame": ["@format", "mkdir"],
     "plan": ["@format", "mkdir"],
     "correction": ["@format", "mkdir"],
