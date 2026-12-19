@@ -30,14 +30,14 @@
 //!
 //! Branches (`admit_ml_dsa_87_settings`):
 //! - `BRANCH-SETTINGS-ADMIT-EMPTY-OBJECT`: Condition: `payload` is `serde_json::Value::Object(entries)` where `entries` holds zero keys (`{}`).
-//!   Decision: exhaustive `match` on `payload` (naming every `serde_json::Value` variant without a wildcard arm) confirms an object document and `entries.into_keys().next()` yields `None`, admitting the zero-setting configuration without applying hidden defaults (`CR-03`).
+//!   Decision: exhaustive `match` on `payload` (naming every `serde_json::Value` variant without a wildcard arm) confirms an object document and `entries.into_iter().next()` yields `None`, admitting the zero-setting configuration without applying hidden defaults (`CR-03`).
 //!   Dependency: `MlDsa87Settings::new` and `SignatureIdentifier::name`.
 //!   Outcome: emits a structured `tracing` admission event carrying `ML_DSA_87_MEMBER_IDENTIFIER.name()` (`"ml_dsa_87"`) and returns `Ok(AdmitMlDsa87SettingsSuccessReturn { settings })` with `settings.member_identifier() == SignatureIdentifier::MlDsa87`.
 //! - `BRANCH-SETTINGS-REFUSE-NON-OBJECT`: Condition: `payload` is `serde_json::Value::Null`, `serde_json::Value::Bool(_)`, `serde_json::Value::Number(_)`, `serde_json::Value::String(_)`, or `serde_json::Value::Array(_)`.
 //!   Decision: exhaustive `match` on `payload` maps each non-object `serde_json::Value` variant to its corresponding `MlDsa87SettingsUnexpectedJsonKind` variant (`Null`, `Bool`, `Number`, `String`, or `Array`) and fails closed without healing `null` or non-object JSON into `{}` (`CR-03`).
 //!   Dependency: `MlDsa87SettingsUnexpectedJsonKind::name` and `SignatureIdentifier::name`.
 //!   Outcome: emits a structured `tracing` configuration-refusal event carrying `ML_DSA_87_MEMBER_IDENTIFIER.name()` and `actual_kind.name()` without raw payload values, and returns `Err(MlDsa87SettingsConfigurationRefusal::NonObjectDocument { actual_kind })`.
-//! - `BRANCH-SETTINGS-REFUSE-EXTRA-KEYS`: Condition: `payload` is `serde_json::Value::Object(entries)` holding one or more configuration keys (`entries.into_keys().next()` yields `Some(primary_key)`).
+//! - `BRANCH-SETTINGS-REFUSE-EXTRA-KEYS`: Condition: `payload` is `serde_json::Value::Object(entries)` holding one or more configuration keys (`entries.into_iter().next()` yields `Some((primary_key, _))`).
 //!   Decision: discards all raw JSON field values so secret material accidentally placed under an unknown key is never retained or logged, collects remaining keys into `additional_keys: BTreeSet<String>`, seals `UnexpectedConfigurationKeys::new(UnexpectedConfigurationKeysParams { primary_key, additional_keys })`, and refuses extra configuration keys closed because Category 5 `FIPS 204` `ML-DSA-87` fixes every parameter in protocol specification (`CR-03`).
 //!   Dependency: `UnexpectedConfigurationKeys::new` and `SignatureIdentifier::name`.
 //!   Outcome: emits a structured `tracing` configuration-refusal event carrying `ML_DSA_87_MEMBER_IDENTIFIER.name()` and the unexpected key count without raw JSON field values, and returns `Err(MlDsa87SettingsConfigurationRefusal::ExtraConfigurationKeys { unexpected_keys })`.
