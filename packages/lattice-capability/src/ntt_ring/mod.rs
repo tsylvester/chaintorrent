@@ -31,7 +31,7 @@
 //!
 //! Requirements:
 //! - `CR-08`
-//! - `CR-09`
+//! - `CR-09@v2`
 //! - `E93`
 //!
 //! Architectural surface and owned types:
@@ -92,6 +92,7 @@
 //!     exposing `crt_ring(&self) -> &CompositeCrtRingDescriptor`, `primary(&self) -> &RingPolynomial`, and
 //!     `auxiliary(&self) -> &RingPolynomial`) and `Radix2Pow18Split` (`{ target_ring, signed_limbs, ring_limbs }`
 //!     carrying balanced `[-131_072, 131_071]` signed limb polynomials and their `R_{q_{zkp}}` embeddings).
+//!   - Behind `#[cfg(test)]`, private thread-local `Drop` observers for `RingPolynomial`, `SignedPolynomial`, and `NttPolynomial` are gated by thread-local `ARMED: std::cell::Cell<bool>` initialized to `false`: an arming `clear_*` call sets `ARMED` to `true` and clears the snapshot store, each `observe_*` hook returns immediately without copying or retaining dropped buffers when `ARMED` is `false`, and the following `take_*` call resets `ARMED` to `false` and drains the store so non-zeroization test workloads retain zero dropped-buffer snapshots outside armed assertion windows.
 //! - Cohesive algebraic-capability trait `ILatticeRingCapability: Send + Sync` (implemented by stateless
 //!   `LatticeRingEngine`, constructed via
 //!   `LatticeRingEngine::new(params: LatticeRingEngineConstructorParams) -> LatticeRingEngine`) exposing fixed 3-arity
@@ -271,10 +272,10 @@
 //!   Outcome: returns `Ok(CrtRingPolynomial)`.
 //!
 //! Branches (`RingPolynomial::drop`, `SignedPolynomial::drop`, `NttPolynomial::drop`, and `LatticeRingError::fmt` for `std::fmt::Display`):
-//! - `BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS`: Condition: `RingPolynomial`, `SignedPolynomial`, or `NttPolynomial` drops at scope exit or error unwind.
-//!   Decision: overwrites every element of the private coefficient or quadratic-slot buffer in place with zero prior to releasing heap memory.
+//! - `BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS@v2`: Condition: `RingPolynomial`, `SignedPolynomial`, or `NttPolynomial` drops at scope exit or error unwind (inside or outside an armed `#[cfg(test)]` `clear_*`..`take_*` zeroization assertion window).
+//!   Decision: overwrites every element of the private coefficient or quadratic-slot buffer in place with zero prior to releasing heap memory, while `#[cfg(test)]` `observe_*` hooks check thread-local `ARMED: std::cell::Cell<bool>` (`false` by default, set `true` by `clear_*`, and reset `false` with store drain by `take_*`) and return immediately without copying when `ARMED` is `false`.
 //!   Dependency: `zeroize::Zeroize::zeroize`.
-//!   Outcome: leaves zero residual witness, credential, or trapdoor coefficients in released heap allocations.
+//!   Outcome: leaves zero residual witness, credential, or trapdoor coefficients in released heap allocations, records post-scrub snapshots during armed `#[cfg(test)]` `clear_*`..`take_*` assertion windows, and retains zero dropped-buffer snapshots when `ARMED` is `false`.
 //! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `LatticeRingError` variant is formatted via `std::fmt::Display`.
 //!   Decision: exhaustive `match` renders non-secret structural dimensions, indices, moduli, and bounds or delegates intact to `EndianBoundaryError::fmt` or `SecretWrapperError::fmt`.
 //!   Dependency: `EndianBoundaryError::fmt`, `SecretWrapperError::fmt`, `std::fmt::Formatter::write_fmt`.
