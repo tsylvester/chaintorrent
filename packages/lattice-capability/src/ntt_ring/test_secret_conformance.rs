@@ -27,7 +27,7 @@ use super::mock_packing::{
     build_unpack_signed_bit_packed_polynomial_payload,
 };
 
-/// Covers: CR-09, E93, BRANCH-SIGNED-BIT-PACK-DEGREE-MISMATCH, BRANCH-SIGNED-BIT-PACK-BOUND-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-PACK-WIDTH-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-PACK-COEFF-OUT-OF-RANGE, BRANCH-SIGNED-BIT-PACK-SUCCESS, BRANCH-SIGNED-BIT-UNPACK-BOUND-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-UNPACK-WIDTH-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-UNPACK-BYTE-LENGTH-MISMATCH, BRANCH-SIGNED-BIT-UNPACK-VALUE-OUT-OF-RANGE, BRANCH-SIGNED-BIT-UNPACK-SUCCESS
+/// Covers: CR-09@v2, E93, BRANCH-SIGNED-BIT-PACK-DEGREE-MISMATCH, BRANCH-SIGNED-BIT-PACK-BOUND-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-PACK-WIDTH-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-PACK-COEFF-OUT-OF-RANGE, BRANCH-SIGNED-BIT-PACK-SUCCESS, BRANCH-SIGNED-BIT-UNPACK-BOUND-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-UNPACK-WIDTH-OUT-OF-BOUNDS, BRANCH-SIGNED-BIT-UNPACK-BYTE-LENGTH-MISMATCH, BRANCH-SIGNED-BIT-UNPACK-VALUE-OUT-OF-RANGE, BRANCH-SIGNED-BIT-UNPACK-SUCCESS
 /// Contract: pack_signed_bit_packed_polynomial and unpack_signed_bit_packed_polynomial enforce degree, bound, bit_width, exact byte length, and biased 0..=2*bound range, round-tripping signed polynomials losslessly.
 /// Arrange: Subring128 signed polynomial in [-5, 5] (bound = 5, 2*bound = 10 -> required_bits = 4, 64 bytes), out-of-range coeff -6 at index 2, and corrupted biased nibble 13 > 10 at index 1.
 /// Act: invoke signed bit-pack and unpack across all 8 refusal branches and valid round trip.
@@ -266,7 +266,7 @@ fn signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip() {
     assert_eq!(unpacked, valid_poly);
 } // signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip
 
-/// Covers: CR-08, CR-09, E93, BRANCH-PACK-SECRET-DIMENSION-OUT-OF-BOUNDS, BRANCH-PACK-SECRET-BOUND-OUT-OF-BOUNDS, BRANCH-PACK-SECRET-DEGREE-MISMATCH, BRANCH-PACK-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-PACK-SECRET-SUCCESS, BRANCH-UNPACK-SECRET-DIMENSION-OUT-OF-BOUNDS, BRANCH-UNPACK-SECRET-BOUND-OUT-OF-BOUNDS, BRANCH-UNPACK-SECRET-MATERIAL-KIND-MISMATCH, BRANCH-UNPACK-SECRET-BYTE-LENGTH-MISMATCH, BRANCH-UNPACK-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-UNPACK-SECRET-SUCCESS
+/// Covers: CR-08, CR-09@v2, E93, BRANCH-PACK-SECRET-DIMENSION-OUT-OF-BOUNDS, BRANCH-PACK-SECRET-BOUND-OUT-OF-BOUNDS, BRANCH-PACK-SECRET-DEGREE-MISMATCH, BRANCH-PACK-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-PACK-SECRET-SUCCESS, BRANCH-UNPACK-SECRET-DIMENSION-OUT-OF-BOUNDS, BRANCH-UNPACK-SECRET-BOUND-OUT-OF-BOUNDS, BRANCH-UNPACK-SECRET-MATERIAL-KIND-MISMATCH, BRANCH-UNPACK-SECRET-BYTE-LENGTH-MISMATCH, BRANCH-UNPACK-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-UNPACK-SECRET-SUCCESS
 /// Contract: pack_secret_polynomials and unpack_secret_polynomials enforce module dimensions, bounds, degrees, SecretMaterialKind, declared byte length, and constant-time lowest-coordinate secret coefficient bounds without leaking secret values.
 /// Arrange: 2-element Subring128 secret vector in [-5, 5] (bound = 5, 128 bytes total under ProtocolWitness), out-of-bounds secret coeff -8 at (1, 3), and corrupted SecretWrapper carrying 0xFF nibbles (> 10).
 /// Act: invoke pack_secret_polynomials and unpack_secret_polynomials across all 9 refusal branches and valid 2-polynomial round trip.

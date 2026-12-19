@@ -235,7 +235,7 @@ fn polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts(
     assert_eq!(check_ok.l2_norm_squared, 259);
 } // polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts
 
-/// Covers: CR-09, E93, BRANCH-PACK-U64LE-RING-MISMATCH, BRANCH-PACK-U64LE-SUCCESS, BRANCH-UNPACK-U64LE-ENDIAN-BOUNDARY-REFUSAL, BRANCH-UNPACK-U64LE-COUNT-MISMATCH, BRANCH-UNPACK-U64LE-SUCCESS
+/// Covers: CR-09@v2, E93, BRANCH-PACK-U64LE-RING-MISMATCH, BRANCH-PACK-U64LE-SUCCESS, BRANCH-UNPACK-U64LE-ENDIAN-BOUNDARY-REFUSAL, BRANCH-UNPACK-U64LE-COUNT-MISMATCH, BRANCH-UNPACK-U64LE-SUCCESS
 /// Contract: pack_u64le_coeffs and unpack_u64le_coeffs delegate BS33 8-byte little-endian validation to LittleEndianU64Coeffs, enforce exact degree count, and round-trip canonical residues.
 /// Arrange: Subring128 ring (p = 3253), mismatched ring (q_2 = 660061), unaligned 13-byte slice, truncated 8-byte slice, and valid 1024-byte u64le frame.
 /// Act: evaluate pack_u64le_coeffs and unpack_u64le_coeffs across all refusal and valid cases.
@@ -341,7 +341,7 @@ fn u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip() {
     assert_eq!(unpacked, poly);
 } // u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip
 
-/// Covers: CR-09, E93, BRANCH-BIT-PACK-RING-MISMATCH, BRANCH-BIT-PACK-WIDTH-OUT-OF-BOUNDS, BRANCH-BIT-PACK-SUCCESS, BRANCH-BIT-UNPACK-WIDTH-OUT-OF-BOUNDS, BRANCH-BIT-UNPACK-BYTE-LENGTH-MISMATCH, BRANCH-BIT-UNPACK-VALUE-OUT-OF-RANGE, BRANCH-BIT-UNPACK-SUCCESS
+/// Covers: CR-09@v2, E93, BRANCH-BIT-PACK-RING-MISMATCH, BRANCH-BIT-PACK-WIDTH-OUT-OF-BOUNDS, BRANCH-BIT-PACK-SUCCESS, BRANCH-BIT-UNPACK-WIDTH-OUT-OF-BOUNDS, BRANCH-BIT-UNPACK-BYTE-LENGTH-MISMATCH, BRANCH-BIT-UNPACK-VALUE-OUT-OF-RANGE, BRANCH-BIT-UNPACK-SUCCESS
 /// Contract: pack_bit_packed_polynomial and unpack_bit_packed_polynomial enforce ring matching, modulus_bits..=62 width, exact (d / 8) * bit_width length, and < p residues at lowest index.
 /// Arrange: Subring128 ring (p = 3253, modulus_bits = 12, exact 192 bytes), mismatched ring (q_2 = 660061), under-width 11, over-width 63, and corrupted 12-bit entry 4095 >= 3253 at index 1.
 /// Act: invoke unsigned bit-pack and unpack across all 5 refusal branches and valid 192-byte round trip.

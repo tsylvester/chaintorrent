@@ -1,61 +1,49 @@
-   Compiling concrete-kem-c12-mp-cat5 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kem-c12-declaration\packages\concrete-kem-c12-mp-cat5)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 42s
-     Running unittests src\lib.rs (.agent\worktrees\impl-kem-c12-declaration\target\debug\deps\concrete_kem_c12_mp_cat5-efe91dedcdf7a004.exe)
+   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lattice-ntt-ring\packages\lattice-capability)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 52.41s
+     Running unittests src\lib.rs (.agent\worktrees\rev-lattice-ntt-ring\target\debug\deps\lattice_capability-9f46020b008935d3.exe)
 
-running 38 tests
-test declaration::test::declaration_domain_and_inner_family_admit_known_names_and_wire_codes_via_try_from ... ok
-test declaration::test::declaration_domain_and_inner_family_expose_distinct_canonical_spellings_and_wire_codes ... ok
-test declaration::test::closed_set_and_ordered_declaration_types_sort_deterministically_in_ascending_order ... ok
-test declaration::test::declaration_domain_and_inner_family_refuse_unknown_names_and_wire_codes_closed ... ok
-test declaration::test_collaborators_and_resolve::admit_inner_entropy_declaration_narrows_enclosing_os_bounds_and_refuses_insufficient_bounds ... ok
-test declaration::test_collaborators_and_resolve::admit_inner_hashing_declaration_admits_ct_merkle_cat5_and_refuses_deficient_declarations_in_check_order ... ok
-test declaration::test_collaborators_and_resolve::resolve_c12_mp_cat5_declaration_admits_c12_mp_cat5_and_refuses_mismatched_members ... ok
-test declaration::test_collaborators_and_resolve::admit_inner_kdf_declaration_admits_kmac256_and_refuses_deficient_declarations_in_check_order ... ok
-test declaration::test_declaration::declaration_accepted_input_slot_forms_and_cross_slot_relations_cover_all_five_operations ... ok
-test declaration::test_declaration::declaration_admit_stage_plan_params_enforces_grant_scope_operation_purpose_and_commit_modes ... ok
-test declaration::test_declaration::declaration_compute_output_slot_forms_admits_asset_scope_and_refuses_entitlement_scope ... ok
-test declaration::test_declaration::declaration_suite_compatibility_predicates_admit_cat5_pq_suites_and_refuse_classical_or_mismatched_suites ... ok
-test declaration::test_declaration::declaration_try_new_admits_c12_mp_cat5_and_projects_static_metadata ... ok
-test declaration::test_declaration::declaration_try_new_refuses_foreign_kem_member_declarations ... ok
-test declaration::test_errors::declaration_error_display_formats_canonical_spellings_without_debug_tokens_and_delegates_sources ... ok
-test declaration::test_inner_selections::inner_selections_try_new_refuses_incomplete_declared_family_sets ... ok
-test declaration::test_inner_selections::inner_selections_try_new_refuses_non_canonical_entropy_draw_intervals_and_mismatched_handle_scopes ... ok
-test declaration::test_inner_selections::inner_selections_try_new_refuses_non_canonical_hashing_profile_fields_in_check_order ... ok
-test declaration::test_inner_selections_kdf_and_forms::inner_selections_expected_entropy_forms_admit_in_scope_widths_and_refuse_out_of_scope_widths ... ok
-test declaration::test_inner_selections_kdf_and_forms::inner_selections_try_new_admits_canonical_profile_and_exposes_read_only_getters ... ok
-test declaration::test_inner_selections_kdf_and_forms::inner_selections_try_new_refuses_non_canonical_kdf_profile_fields_in_check_order ... ok
-test settings::test::domain_and_json_value_kind_admit_every_known_name_via_method_and_try_from ... ok
-test settings::test::domain_and_json_value_kind_admit_every_known_wire_code_via_method_and_try_from ... ok
-test settings::test::domain_and_json_value_kind_refuse_unknown_names_with_typed_domain_errors ... ok
-test settings::test::domain_and_json_value_kind_refuse_zero_and_out_of_range_wire_codes ... ok
-test settings::test::domain_and_json_value_kind_spellings_are_distinct_and_canonical ... ok
-test settings::test::domain_and_json_value_kind_wire_codes_are_distinct_nonzero_and_ascending ... ok
-test settings::test::json_value_kind_classifies_every_serde_json_value_variant ... ok
-test settings::test::try_new_admits_empty_object_and_exposes_canonical_zero_setting_accessors ... ok
-test settings::test::try_new_refuses_every_non_object_json_document_without_default_healing ... ok
-test settings::test::try_new_refuses_foreign_kem_member_identifiers_before_document_inspection ... ok
-test settings::test_admission_and_errors::admit_settings_admits_empty_json_object_and_matches_function_signature ... ok
-test settings::test::try_new_refuses_unexpected_keys_and_bounds_reported_keys_to_sixteen_smallest ... ok
-test settings::test_admission_and_errors::admit_settings_refuses_foreign_member_identifier_ahead_of_payload ... ok
-test settings::test_admission_and_errors::admit_settings_refuses_non_object_payloads ... ok
-test settings::test_admission_and_errors::closed_sets_and_ordered_settings_records_obey_canonical_total_order ... ok
-test settings::test_admission_and_errors::configuration_error_display_is_secret_free_and_source_is_none ... ok
-test settings::test_admission_and_errors::admit_settings_refuses_extra_keys_and_seeded_malformed_documents ... ok
+running 31 tests
+test ntt_ring::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering ... ok
+test ntt_ring::test::composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse ... ok
+test ntt_ring::test::cyclotomic_degree_metadata_returns_distinct_canonical_dimensions ... ok
+test ntt_ring::test::cyclotomic_degree_try_from_degree_admits_known_and_refuses_unsupported ... ok
+test ntt_ring::test::cyclotomic_degree_try_from_name_admits_known_and_refuses_unknown ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_refuses_out_of_bounds_composite_and_incompatible_primes ... ok
+test ntt_ring::test::prime_ring_descriptor_try_new_admits_five_mod_eight_and_ntt_native_primes ... ok
+test ntt_ring::test::splitting_kind_and_signed_operation_names_are_distinct_and_canonical ... ok
+test ntt_ring::test_crt_subring_radix::composite_crt_embed_multiply_and_reconstruct_recover_exact_centered_convolution ... ok
+test ntt_ring::test_crt_subring_radix::radix_2_18_decompose_and_recombine_enforce_bijective_canonical_limbs ... ok
+test ntt_ring::test_crt_subring_radix::subring_split_and_join_enforce_degrees_and_interleave_isometrically ... ok
+test ntt_ring::test_norms_packing::polynomial_and_vector_norms_and_bound_checks_enforce_exact_integer_contracts ... ok
+test ntt_ring::test_norms_packing::u64le_packing_and_unpacking_delegate_bs33_checks_and_round_trip ... ok
+test ntt_ring::test_norms_packing::unsigned_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_ntt::ntt_add_and_ntt_pointwise_mul_preserve_homomorphism_and_recenter_chained_crt_bounds ... ok
+test ntt_ring::test_ntt::ntt_forward_and_ntt_inverse_round_trip_native_and_five_mod_eight_rings ... ok
+test ntt_ring::test_ntt::ntt_inner_product_and_multiply_polynomials_enforce_bounds_and_match_direct_sum_of_products ... ok
+test ntt_ring::test_polynomials_and_errors::crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors ... ok
+test ntt_ring::test_polynomials_and_errors::lattice_ring_error_display_and_source_cover_all_thirty_two_variants ... ok
+test ntt_ring::test_polynomials_and_errors::polynomial_drop_zeroizes_ring_signed_and_ntt_buffers ... ok
+test ntt_ring::test_polynomials_and_errors::ring_polynomial_try_new_enforces_count_and_lowest_index_residue_bound ... ok
+test ntt_ring::test_polynomials_and_errors::signed_polynomial_try_new_enforces_count_and_lowest_index_min_exclusion ... ok
+test ntt_ring::test_ring_ops::add_mod_enforces_ring_matching_and_computes_modular_sum ... ok
+test ntt_ring::test_ring_ops::conjugate_embed_signed_and_center_lift_satisfy_ring_contracts ... ok
+test ntt_ring::test_ring_ops::scale_mod_checks_ring_then_scalar_bound_and_reduces_products ... ok
+test ntt_ring::test_ring_ops::signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results ... ok
+test ntt_ring::test_ring_ops::signed_conjugate_and_signed_negacyclic_mul_enforce_contracts ... ok
+test ntt_ring::test_ring_ops::sub_mod_and_neg_mod_enforce_ring_matching_and_wrap_underflow ... ok
+test ntt_ring::test_secret_conformance::secret_wrapper_polynomial_packing_and_unpacking_enforce_constant_time_bounds_and_round_trip ... ok
+test ntt_ring::test_secret_conformance::signed_bit_packing_and_unpacking_enforce_bounds_and_round_trip ... ok
+test ntt_ring::test_conformance::run_lattice_ring_conformance_verifies_all_parameter_rings_and_detects_law_violations ... ok
 
-test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 0.64s
 
-   Doc-tests concrete_kem_c12_mp_cat5
+   Doc-tests lattice_capability
 
-running 8 tests
-test packages\concrete-kem-c12-mp-cat5\src\declaration\interface.rs - declaration::interface::C12MpCat5InnerFamily (line 119) ... ok
-test packages\concrete-kem-c12-mp-cat5\src\declaration\interface.rs - declaration::interface::C12MpCat5Declaration (line 347) ... ok
-test packages\concrete-kem-c12-mp-cat5\src\declaration\interface.rs - declaration::interface::C12MpCat5InnerSelections (line 204) ... ok
-test packages\concrete-kem-c12-mp-cat5\src\declaration\interface.rs - declaration::interface::ResolveC12MpCat5DeclarationFn (line 481) ... ok
-test packages\concrete-kem-c12-mp-cat5\src\declaration\mod.rs - declaration::resolve_c12_mp_cat5_declaration (line 464) ... ok
-test packages\concrete-kem-c12-mp-cat5\src\settings\interface.rs - settings::interface::AdmitC12MpCat5SettingsFn (line 144) ... ok
-test packages\concrete-kem-c12-mp-cat5\src\settings\interface.rs - settings::interface::C12MpCat5Settings (line 63) ... ok
-test packages\concrete-kem-c12-mp-cat5\src\settings\mod.rs - settings::admit_c12_mp_cat5_settings (line 424) ... ok
+running 3 tests
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::CyclotomicDegree (line 91) ... ok
+test packages\lattice-capability\src\ntt_ring\interface.rs - ntt_ring::interface::PrimeRingDescriptor (line 179) ... ok
+test packages\lattice-capability\src\ntt_ring\interface_ops.rs - ntt_ring::interface_ops::LatticeRingEngine (line 31) ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.02s
 
-all doctests ran in 9.23s; merged doctests compilation took 8.79s
+all doctests ran in 9.12s; merged doctests compilation took 8.95s

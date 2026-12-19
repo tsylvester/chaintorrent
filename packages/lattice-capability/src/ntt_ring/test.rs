@@ -3,7 +3,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
 use canonical_codec::field_frame::MERKLE_U64LE_BYTES;
@@ -21,20 +21,30 @@ use super::mock::{
 };
 
 thread_local! {
+    static ARMED: Cell<bool> = const { Cell::new(false) };
     static SCRUBBED_U64_SNAPSHOTS: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
     static SCRUBBED_I64_SNAPSHOTS: RefCell<Vec<Vec<i64>>> = const { RefCell::new(Vec::new()) };
     static SCRUBBED_SLOT_SNAPSHOTS: RefCell<Vec<Vec<QuadraticSlot>>> = const { RefCell::new(Vec::new()) };
 }
 
 pub(super) fn observe_scrubbed_u64_slice(values: &[u64]) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_U64_SNAPSHOTS.with(|cell| cell.borrow_mut().push(values.to_vec()));
 }
 
 pub(super) fn observe_scrubbed_i64_slice(values: &[i64]) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_I64_SNAPSHOTS.with(|cell| cell.borrow_mut().push(values.to_vec()));
 }
 
 pub(super) fn observe_scrubbed_slot_slice(slots: &[QuadraticSlot]) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_SLOT_SNAPSHOTS.with(|cell| cell.borrow_mut().push(slots.to_vec()));
 }
 
@@ -42,17 +52,21 @@ pub(super) fn clear_scrubbed_observations() {
     SCRUBBED_U64_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_I64_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_SLOT_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+    ARMED.with(|armed| armed.set(true));
 }
 
 pub(super) fn take_scrubbed_u64_snapshots() -> Vec<Vec<u64>> {
+    ARMED.with(|armed| armed.set(false));
     SCRUBBED_U64_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 pub(super) fn take_scrubbed_i64_snapshots() -> Vec<Vec<i64>> {
+    ARMED.with(|armed| armed.set(false));
     SCRUBBED_I64_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 pub(super) fn take_scrubbed_slot_snapshots() -> Vec<Vec<QuadraticSlot>> {
+    ARMED.with(|armed| armed.set(false));
     SCRUBBED_SLOT_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
@@ -402,7 +416,7 @@ fn composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_i
     );
 } // composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_inverse
 
-/// Covers: CR-08, CR-09, E93, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-08, CR-09@v2, E93, BRANCH-CLOSED-SET-ORDER
 /// Contract: CyclotomicDegree, ModulusSplittingKind, SignedRingOperation, and LatticeRingConformanceCheck derive total Ord matching their ALL slices.
 /// Arrange: ALL slices of CyclotomicDegree, ModulusSplittingKind, SignedRingOperation, and LatticeRingConformanceCheck.
 /// Act: verify strict ascending Ord windows across each ALL slice and collect reversed ALL slices into BTreeSet.
@@ -411,15 +425,37 @@ fn composite_crt_ring_descriptor_try_new_validates_factors_and_computes_garner_i
 fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
     use super::mock_conformance::LatticeRingConformanceCheck;
 
-    fn assert_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
-        assert!(all.windows(2).all(|w| w[0] < w[1]));
-        let set: BTreeSet<T> = all.iter().rev().copied().collect();
-        assert_eq!(set.into_iter().collect::<Vec<_>>(), all);
+    fn check_ordered<T: Copy + Ord>(all: &[T]) -> (bool, Vec<T>) {
+        let strictly_ascending = all.windows(2).all(|w| w[0] < w[1]);
+        let collected = all
+            .iter()
+            .rev()
+            .copied()
+            .collect::<BTreeSet<T>>()
+            .into_iter()
+            .collect();
+        (strictly_ascending, collected)
     }
 
-    // Arrange / Act / Assert
-    assert_ord(&CyclotomicDegree::ALL);
-    assert_ord(&ModulusSplittingKind::ALL);
-    assert_ord(&SignedRingOperation::ALL);
-    assert_ord(&LatticeRingConformanceCheck::ALL);
+    // Arrange
+    let degrees = CyclotomicDegree::ALL;
+    let splittings = ModulusSplittingKind::ALL;
+    let signed_ops = SignedRingOperation::ALL;
+    let checks = LatticeRingConformanceCheck::ALL;
+
+    // Act
+    let (degrees_asc, degrees_set) = check_ordered(&degrees);
+    let (splittings_asc, splittings_set) = check_ordered(&splittings);
+    let (signed_ops_asc, signed_ops_set) = check_ordered(&signed_ops);
+    let (checks_asc, checks_set) = check_ordered(&checks);
+
+    // Assert
+    assert!(degrees_asc);
+    assert!(splittings_asc);
+    assert!(signed_ops_asc);
+    assert!(checks_asc);
+    assert_eq!(degrees_set.as_slice(), degrees.as_slice());
+    assert_eq!(splittings_set.as_slice(), splittings.as_slice());
+    assert_eq!(signed_ops_set.as_slice(), signed_ops.as_slice());
+    assert_eq!(checks_set.as_slice(), checks.as_slice());
 } // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

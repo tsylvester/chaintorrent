@@ -203,36 +203,50 @@ fn crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors() {
     assert_eq!(valid.auxiliary().ring(), crt_ring.auxiliary_ring());
 } // crt_ring_polynomial_try_new_checks_primary_then_auxiliary_descriptors
 
-/// Covers: CR-08, CR-09, E93, BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS
-/// Contract: dropping RingPolynomial, SignedPolynomial, and NttPolynomial scrubs every element of their private buffers with zero.
-/// Arrange: clear drop observer snapshots, construct nonzero RingPolynomial, SignedPolynomial, and NttPolynomial (both Native and FiveModEight).
-/// Act: drop all four polynomial instances inside an inner scope.
-/// Assert: recorded pre-release snapshots exist for u64, i64, and QuadraticSlot buffers and every observed element equals zero.
+/// Covers: CR-08, CR-09@v2, E93, BRANCH-POLYNOMIAL-DROP-ZEROIZES-BUFFERS@v2
+/// Contract: dropping RingPolynomial, SignedPolynomial, and NttPolynomial scrubs every private buffer element with zero, records post-scrub snapshots only inside an armed clear..take window, and retains zero snapshots when disarmed by default or after take.
+/// Arrange: Subring128 IncompleteNttNative ring descriptor alongside default FiveModEight polynomial builders on a thread with default-disarmed drop observers.
+/// Act: drop nonzero RingPolynomial, SignedPolynomial, and Native/FiveModEight NttPolynomial instances while default-disarmed, inside an armed clear_scrubbed_observations..take_* window, and again after take_* disarms the observers.
+/// Assert: default-disarmed and post-take snapshot drains are empty, while armed u64, i64, and QuadraticSlot snapshot drains are non-empty (at least 5 slot buffers) with every recorded element equal to zero.
 #[test]
 fn polynomial_drop_zeroizes_ring_signed_and_ntt_buffers() {
     // Arrange
-    clear_scrubbed_observations();
     let native_ring = build_prime_ring_descriptor(PrimeRingDescriptorConstructorParamsOverrides {
         degree: Some(CyclotomicDegree::Subring128),
         modulus: Some(CT_MLWE_CAT3_NTT_P),
     });
-
-    // Act
-    {
+    let drop_sample_polynomials = || {
         let _ring_poly = build_ring_polynomial(RingPolynomialConstructorParamsOverrides::default());
         let _signed_poly =
             build_signed_polynomial(SignedPolynomialConstructorParamsOverrides::default());
         let _crt_ntt = build_ntt_polynomial(NttPolynomialOverrides::default());
         let _native_ntt = build_ntt_polynomial(NttPolynomialOverrides {
-            ring: Some(native_ring),
+            ring: Some(native_ring.clone()),
             polynomial: None,
         });
-    }
+    };
 
-    // Assert
+    // Act
+    drop_sample_polynomials();
+    let default_disarmed_u64 = take_scrubbed_u64_snapshots();
+    let default_disarmed_i64 = take_scrubbed_i64_snapshots();
+    let default_disarmed_slots = take_scrubbed_slot_snapshots();
+
+    clear_scrubbed_observations();
+    drop_sample_polynomials();
     let u64_snaps = take_scrubbed_u64_snapshots();
     let i64_snaps = take_scrubbed_i64_snapshots();
     let slot_snaps = take_scrubbed_slot_snapshots();
+
+    drop_sample_polynomials();
+    let post_take_disarmed_u64 = take_scrubbed_u64_snapshots();
+    let post_take_disarmed_i64 = take_scrubbed_i64_snapshots();
+    let post_take_disarmed_slots = take_scrubbed_slot_snapshots();
+
+    // Assert
+    assert!(default_disarmed_u64.is_empty());
+    assert!(default_disarmed_i64.is_empty());
+    assert!(default_disarmed_slots.is_empty());
     assert!(!u64_snaps.is_empty());
     assert!(!i64_snaps.is_empty());
     assert!(slot_snaps.len() >= 5);
@@ -251,9 +265,12 @@ fn polynomial_drop_zeroizes_ring_signed_and_ntt_buffers() {
             .iter()
             .all(|buf| { !buf.is_empty() && buf.iter().all(|slot| slot.c0 == 0 && slot.c1 == 0) })
     );
+    assert!(post_take_disarmed_u64.is_empty());
+    assert!(post_take_disarmed_i64.is_empty());
+    assert!(post_take_disarmed_slots.is_empty());
 } // polynomial_drop_zeroizes_ring_signed_and_ntt_buffers
 
-/// Covers: CR-08, CR-09, E93, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// Covers: CR-08, CR-09@v2, E93, BRANCH-ERROR-DISPLAY-SECRET-FREE
 /// Contract: Display and Error::source on LatticeRingError format secret-free structural metadata across all 32 variants and expose callee sources intact.
 /// Arrange: all 32 LatticeRingError variants including EndianBoundary(EndianBoundaryError) and SecretWrapper(SecretWrapperError).
 /// Act: format every variant with Display and inspect Error::source.

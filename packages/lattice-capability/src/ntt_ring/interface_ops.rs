@@ -29,7 +29,7 @@ pub struct LatticeRingEngineConstructorParams;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-08, CR-09, E93, BRANCH-ENGINE-NEW, BRANCH-MULTIPLY-POLY-SUCCESS, BRANCH-PACK-U64LE-SUCCESS, BRANCH-UNPACK-U64LE-SUCCESS
+/// // Covers: CR-08, CR-09@v2, E93, BRANCH-ENGINE-NEW, BRANCH-MULTIPLY-POLY-SUCCESS, BRANCH-PACK-U64LE-SUCCESS, BRANCH-UNPACK-U64LE-SUCCESS
 /// // Contract: LatticeRingEngine multiplies polynomials in R_p = Z_p[X]/(X^d + 1) and round-trips canonical BS33 u64le framing.
 /// // Arrange: Subring128 ring over E77_SET2_P (3253), a(X) = 1 + X^127, and b(X) = X.
 /// // Act: multiply a(X) * b(X) via multiply_polynomials (yielding X - 1 mod X^128 + 1 = 3252 + X) and pack/unpack u64le bytes.

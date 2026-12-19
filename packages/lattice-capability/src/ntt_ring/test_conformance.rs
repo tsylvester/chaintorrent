@@ -268,7 +268,7 @@ impl ILatticeRingCapability for PerturbedAddCapability {
     }
 }
 
-/// Covers: CR-08, CR-09, E93, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
+/// Covers: CR-08, CR-09@v2, E93, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
 /// Contract: run_lattice_ring_conformance succeeds across all 18 E77/E93/E94 parameter-table rings on LatticeRingEngine and halts with LatticeRingConformanceError when a law is violated.
 /// Arrange: default LatticeRingEngine across full parameter-table conformance payload and PerturbedAddCapability over Subring128 E77_SET2_P.
 /// Act: invoke run_lattice_ring_conformance on LatticeRingEngine and on PerturbedAddCapability.

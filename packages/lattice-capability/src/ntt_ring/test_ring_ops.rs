@@ -485,7 +485,7 @@ fn signed_add_and_signed_sub_enforce_degrees_lowest_overflow_and_exact_results()
 /// Contract: signed_conjugate evaluates σ_{-1} over Z[X]/(X^d + 1) and signed_negacyclic_mul computes exact negacyclic products while halting at lowest overflowing output index.
 /// Arrange: Subring128 polynomials (3 - 2*X + 5*X^127) and (4 + X), overflowing i64 convolution pair at output index 1, and mismatched Primary256 polynomial.
 /// Act: invoke signed_conjugate and signed_negacyclic_mul on mismatched, overflowing, and valid inputs.
-/// Assert: degree mismatches fail, overflow reports output index 1, conjugate yields [3, -5, 0, ..., 2], and negacyclic product yields [7, 1, -2, 0, ..., 20].
+/// Assert: degree mismatches fail, overflow reports output index 1, conjugate yields [3, -5, 0, ..., 2], and negacyclic product yields [7, -5, -2, 0, ..., 20].
 #[test]
 fn signed_conjugate_and_signed_negacyclic_mul_enforce_contracts() {
     // Arrange
