@@ -2,8 +2,9 @@
     "loopBound": 3, 
     "pollTimeoutSeconds": 15, 
     "worktreeRoot": ".agent/worktrees", 
-    "maxConcurrentRuns": 8, 
-    "handoffEveryCommits": 25, 
+    "maxConcurrentRuns": 16, 
+    "maxConcurrentRunChecks": 4,
+    "handoffUpdateEveryCommits": 5, 
     "authors": [{ "name": "default" }],
     "orchestrationHelpers": {
         "capability": "lowest",
