@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-apply-at-rest-cipher-acceptance\packages\at-rest-cipher-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.73s
+    Checking seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\val-seed-host-port-reconcile\packages\seed-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.76s
