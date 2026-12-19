@@ -172,3 +172,67 @@
 //!   Decision: derived `Ord` orders every unit closed set strictly in declaration order matching `StorageSubstituteMode::ALL`, `StorageOuterEdgePreCustodyFault::ALL`, and `StoragePortContractCheck::ALL`, and orders parameterized closed sets and ordered records deterministically by variant then declared fields.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with `StorageSubstituteMode::ALL`, `StorageOuterEdgePreCustodyFault::ALL`, and `StoragePortContractCheck::ALL` strictly ascending.
+
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_state;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod port_contract;
+mod port_contract_checks;
+mod port_contract_cursor;
+mod port_contract_draws;
+mod port_contract_fencing;
+mod port_contract_lifecycle;
+mod port_contract_migration;
+mod port_contract_refusals;
+mod substitute;
+mod substitute_commit;
+mod substitute_helpers;
+mod substitute_staging;
+mod substitute_tx_and_cp;
+mod substitute_validate;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_checkpoint_migration;
+#[cfg(test)]
+mod test_diagnostics_and_new;
+#[cfg(test)]
+mod test_invoke_commit_retention;
+#[cfg(test)]
+mod test_invoke_crash_and_commit;
+#[cfg(test)]
+mod test_invoke_idempotency;
+#[cfg(test)]
+mod test_invoke_refusals;
+#[cfg(test)]
+mod test_invoke_state_machine;
+#[cfg(test)]
+mod test_invoke_validation;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_port_contract_runner;
+
+pub use self::interface::{
+    InMemoryStoragePortConstructorParams, MAX_PORT_CONTRACT_CASES_PER_FORM,
+    StorageOuterEdgePreCustodyFault, StoragePortContractCheck, StoragePortContractDeps,
+    StoragePortContractError, StoragePortContractFn, StoragePortContractFuture,
+    StoragePortContractParams, StoragePortContractPayload, StoragePortContractRegressionCase,
+    StoragePortContractReturn, StoragePortContractSubject, StoragePortContractSuccessReturn,
+    StorageSubstituteMemberError, StorageSubstituteMode, StorageSubstituteServiceState,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    InMemoryStoragePortConstructorParamsOverrides, StoragePortContractDepsOverrides,
+    StoragePortContractParamsOverrides, StoragePortContractPayloadOverrides,
+    StoragePortContractRegressionCaseOverrides, StoragePortContractSuccessReturnOverrides,
+    build_in_memory_storage_port, build_in_memory_storage_port_constructor_params,
+    build_storage_port_contract_deps, build_storage_port_contract_params,
+    build_storage_port_contract_payload, build_storage_port_contract_regression_case,
+    build_storage_port_contract_success_return, mock_run_storage_port_contract,
+};
+pub use self::port_contract::run_storage_port_contract;
+pub use self::substitute::InMemoryStoragePort;

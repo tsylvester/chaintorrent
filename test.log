@@ -1,30 +1,38 @@
-   Compiling idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-call\packages\idempotency-store-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 12s
-     Running unittests src\lib.rs (.agent\worktrees\impl-idempotency-store-port-call\target\debug\deps\idempotency_store_port-6c5705a5e067e4ad.exe)
+   Compiling storage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-storage-port-substitute\packages\storage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 32s
+     Running unittests src\lib.rs (.agent\worktrees\impl-storage-port-substitute\target\debug\deps\storage_port-9cfc6e5b66afc473.exe)
 
-running 12 tests
-test call::test::closed_sets_and_call_records_preserve_canonical_total_ordering ... ok
-test call::test::debug_formatting_renders_declaration_and_form_descriptors_without_secret_bytes ... ok
-test call::test::zero_call_started_at_timestamp_refuses_timing_window_and_recovers_single_use_slots ... ok
-test call::test::unselected_member_identifier_refuses_pre_custody_and_recovers_single_use_slots ... ok
-test call::test_contracts_and_mocks::function_mocks_and_builders_produce_aligned_outputs_and_reports_across_all_operations ... ok
-test call::test_dispatch_and_tracing::conformant_dispatch_emits_span_duration_and_setting_events_across_all_eight_operations ... ok
-test call::test_dispatch_and_tracing::port_error_propagates_intact_with_opaque_source_and_lapsed_lease_duration_telemetry ... ok
-test call::test_envelope_mismatch::pre_dispatch_input_envelope_mismatches_refuse_and_recover_inputs ... ok
-test call::test_malformed_product_receipts::pre_dispatch_malformed_product_receipts_refuse_and_recover_inputs ... ok
-test call::test_output_form_violation::post_invoke_output_form_violations_fail_closed_with_operation_aligned_post_custody_disposition ... ok
-test call::test_pre_dispatch::pre_dispatch_acceptance_refusals_map_exhaustively_to_scoped_slots_and_recover_inputs ... ok
-test call::test_contracts_and_mocks::producer_and_consumer_contract_runners_verify_reference_store_and_detect_faults ... ok
+running 20 tests
+test port_substitute::test::substitute_identifiers_and_service_state_mode_project_distinct_canonical_spellings ... ok
+test port_substitute::test::substitute_member_error_delegates_callee_sources_to_inner_errors ... ok
+test port_substitute::test::closed_set_types_and_ordered_records_order_strictly_ascending ... ok
+test port_substitute::test_checkpoint_migration::invoke_checkpoint_verify_missing_and_duplicate_create_refusals ... ok
+test port_substitute::test_checkpoint_migration::invoke_prepare_and_commit_migration_enforce_single_use_ticket_nonces ... ok
+test port_substitute::test_diagnostics_and_new::substitute_diagnostics_and_local_error_sources_render_secret_free_text ... ok
+test port_substitute::test_diagnostics_and_new::in_memory_storage_port_new_initializes_all_closed_service_states ... ok
+test port_substitute::test_invoke_commit_retention::invoke_atomic_transaction_commit_retention_merge_and_post_commit_notification_drop ... ok
+test port_substitute::test_invoke_idempotency::invoke_idempotency_key_payload_mismatch_already_claimed_and_settled_replay_failure ... ok
+test port_substitute::test_invoke_crash_and_commit::invoke_simulated_crash_before_commit_and_ambiguous_in_flight_lease_takeover ... ok
+test port_substitute::test_invoke_idempotency::invoke_unknown_resume_by_key_superseded_fencing_token_and_budget_domain_quota_refused ... ok
+test port_substitute::test_invoke_refusals::invoke_fresh_receipt_acceptance_refused_recovers_single_use_inputs ... ok
+test port_substitute::test_invoke_refusals::invoke_resume_by_key_acceptance_refused_rejects_read_only_and_non_irreversible_plans ... ok
+test port_substitute::test_invoke_refusals::invoke_outer_edge_pre_custody_failure_surfaces_typed_fault_and_recovers_inputs ... ok
+test port_substitute::test_invoke_state_machine::invoke_read_snapshot_returns_isolated_ascending_bounded_records ... ok
+test port_substitute::test_invoke_state_machine::invoke_settled_replay_output_and_mid_batch_conflict_rollback_with_replayed_failure ... ok
+test port_substitute::test_port_contract::invoke_checkpoint_create_verify_and_root_isolated_rollback ... ok
+test port_substitute::test_invoke_validation::invoke_decode_or_pre_custody_validation_refuses_invalid_frames_metadata_bounds_and_attachments ... ok
+test port_substitute::test_port_contract_runner::run_storage_port_contract_rejects_invalid_params_unselected_member_and_contract_violations ... ok
+test port_substitute::test_port_contract_runner::run_storage_port_producer_and_consumer_contracts_succeed_over_in_memory_storage_port ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.07s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.68s
 
-   Doc-tests idempotency_store_port
+   Doc-tests storage_port
 
 running 3 tests
-test packages\idempotency-store-port\src\call\interface.rs - call::interface::IdempotencyStoreCallParams (line 166) ... ok
-test packages\idempotency-store-port\src\call\interface.rs - call::interface::IdempotencyStoreRegisteredMember (line 53) ... ok
-test packages\idempotency-store-port\src\call\mod.rs - call::call_idempotency_store (line 186) ... ok
+test packages\storage-port\src\port_substitute\interface.rs - port_substitute::interface::InMemoryStoragePortConstructorParams (line 197) ... ok
+test packages\storage-port\src\port_substitute\interface.rs - port_substitute::interface::StorageSubstituteMode (line 42) ... ok
+test packages\storage-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::StoragePortContractParams (line 69) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.04s
 
-all doctests ran in 7.56s; merged doctests compilation took 7.25s
+all doctests ran in 22.96s; merged doctests compilation took 22.72s

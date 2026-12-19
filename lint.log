@@ -1,2 +1,5 @@
-    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-idempotency-store-port-call\packages\idempotency-store-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.05s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking storage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-storage-port-substitute\packages\storage-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.40s
