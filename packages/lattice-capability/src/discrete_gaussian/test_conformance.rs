@@ -223,7 +223,7 @@ impl IDiscreteGaussianCapability for FaultyDiscreteGaussianCapability {
     }
 }
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
 /// Contract: run_discrete_gaussian_conformance succeeds on DiscreteGaussianEngine and halts with the exact violated check on each defective double.
 /// Arrange: DiscreteGaussianEngine and 7 FaultyDiscreteGaussianCapability doubles (one per DiscreteGaussianConformanceCheck::ALL variant).
 /// Act: execute run_discrete_gaussian_conformance on DiscreteGaussianEngine and on all 7 defective capability doubles.

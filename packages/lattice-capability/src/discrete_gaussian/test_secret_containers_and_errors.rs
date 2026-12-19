@@ -28,7 +28,7 @@ use super::test::{
     take_scrubbed_i64_slice_snapshots, take_scrubbed_i128_snapshots,
 };
 
-/// Covers: CR-07, CR-08, E94, BRANCH-COSET-CENTER-DENOMINATOR-OUT-OF-BOUNDS, BRANCH-COSET-CENTER-NUMERATOR-MIN-OVERFLOW, BRANCH-COSET-CENTER-VALID
+/// Covers: CR-07@v2, CR-08, E94, BRANCH-COSET-CENTER-DENOMINATOR-OUT-OF-BOUNDS, BRANCH-COSET-CENTER-NUMERATOR-MIN-OVERFLOW, BRANCH-COSET-CENTER-VALID
 /// Contract: RationalCosetCenter::try_new refuses zero/over-limit denominators and i128::MIN numerator without leaking secrets and admits valid bounds.
 /// Arrange: denominator 0, denominator MAX + 1, numerator i128::MIN, and valid boundary extremes -i128::MAX and +i128::MAX over MAX_COSET_CENTER_DENOMINATOR.
 /// Act: invoke RationalCosetCenter::try_new on all five parameter sets.
@@ -102,7 +102,7 @@ fn rational_coset_center_try_new_validates_denominator_and_excludes_i128_min() {
     assert_eq!((pos_ok.numerator(), pos_ok.denominator()), (i128::MAX, 1));
 } // rational_coset_center_try_new_validates_denominator_and_excludes_i128_min
 
-/// Covers: CR-07, E94, BRANCH-SCALAR-SAMPLE-MIN-OVERFLOW, BRANCH-SCALAR-SAMPLE-VALID, BRANCH-SCALAR-BATCH-COUNT-OUT-OF-BOUNDS, BRANCH-SCALAR-BATCH-LOWEST-INDEX-MIN-OVERFLOW, BRANCH-SCALAR-BATCH-VALID
+/// Covers: CR-07@v2, E94, BRANCH-SCALAR-SAMPLE-MIN-OVERFLOW, BRANCH-SCALAR-SAMPLE-VALID, BRANCH-SCALAR-BATCH-COUNT-OUT-OF-BOUNDS, BRANCH-SCALAR-BATCH-LOWEST-INDEX-MIN-OVERFLOW, BRANCH-SCALAR-BATCH-VALID
 /// Contract: CosetScalarSample::try_new and CosetScalarSamples::try_new enforce non-empty bounded counts and record the lowest i64::MIN index.
 /// Arrange: i64::MIN scalar, valid -i64::MAX scalar, empty batch, MAX + 1 batch, batch with i64::MIN at indices 2 and 4, and valid batch.
 /// Act: invoke CosetScalarSample::try_new and CosetScalarSamples::try_new across all six inputs.
@@ -178,15 +178,26 @@ fn coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min
     assert!(!valid_batch_ok.is_empty());
 } // coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min_index
 
-/// Covers: CR-07, E94, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ
-/// Contract: RationalCosetCenter, CosetScalarSample, and CosetScalarSamples redact secrets in Debug/Display, scrub buffers on Drop, and compare via ConstantTimeEq.
-/// Arrange: secret center -424_242/7, secret scalar -313_131, and secret batch [-515_151, 616_161] alongside matching and differing peers.
-/// Act: format Debug/Display, evaluate ct_eq/eq across matching and counterfactual differing values, drop the containers, and read scrubbed snapshots.
-/// Assert: formatted outputs omit all secret digits, ct_eq/eq discriminate equal vs unequal values, and Drop snapshots are all zero.
+/// Covers: CR-07@v2, E94, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2
+/// Contract: RationalCosetCenter, CosetScalarSample, and CosetScalarSamples redact secrets in Debug/Display, scrub buffers on Drop (retaining snapshots only while ARMED inside clear_*..take_* and retaining zero snapshots when disarmed), and compare via ConstantTimeEq.
+/// Arrange: secret center -424_242/7, secret scalar -313_131, and secret batch [-515_151, 616_161] alongside matching/differing peers and unarmed values dropped before arming and after take_*.
+/// Act: drop unarmed values before arming, format Debug/Display, evaluate ct_eq/eq across matching and counterfactual differing values, arm via clear_scrubbed_observations, drop the primary containers, take snapshots to disarm, and drop clones while disarmed.
+/// Assert: unarmed drops before arming and after take_* retain zero snapshots, formatted outputs omit all secret digits, ct_eq/eq discriminate equal vs unequal values, and armed Drop snapshots are all zero.
 #[test]
 fn secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time() {
     // Arrange
-    clear_scrubbed_observations();
+    let unarmed_center =
+        build_rational_coset_center(RationalCosetCenterConstructorParamsOverrides {
+            numerator: Some(-111_222),
+            denominator: Some(3),
+        });
+    let unarmed_scalar = build_coset_scalar_sample(CosetScalarSampleConstructorParamsOverrides {
+        value: Some(-222_333),
+    });
+    let unarmed_batch = build_coset_scalar_samples(CosetScalarSamplesConstructorParamsOverrides {
+        samples: Some(vec![-333_444, 444_555]),
+    });
+
     let center = build_rational_coset_center(RationalCosetCenterConstructorParamsOverrides {
         numerator: Some(-424_242),
         denominator: Some(7),
@@ -223,6 +234,13 @@ fn secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_
     });
 
     // Act
+    drop(unarmed_center);
+    drop(unarmed_scalar);
+    drop(unarmed_batch);
+    let unarmed_before_i128 = take_scrubbed_i128_snapshots();
+    let unarmed_before_i64_scalar = take_scrubbed_i64_scalar_snapshots();
+    let unarmed_before_i64_slices = take_scrubbed_i64_slice_snapshots();
+
     let diagnostics =
         format!("{center:?} | {center} | {scalar:?} | {scalar} | {batch:?} | {batch}");
     let eq_checks = (
@@ -235,6 +253,7 @@ fn secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_
         !bool::from(batch.ct_eq(&batch_diff_val)) && batch != batch_diff_val,
         !bool::from(batch.ct_eq(&batch_diff_len)) && batch != batch_diff_len,
     );
+    clear_scrubbed_observations();
     drop(center);
     drop(scalar);
     drop(batch);
@@ -242,7 +261,17 @@ fn secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_
     let scrubbed_i64_scalar = take_scrubbed_i64_scalar_snapshots();
     let scrubbed_i64_slices = take_scrubbed_i64_slice_snapshots();
 
+    drop(center_same);
+    drop(scalar_same);
+    drop(batch_same);
+    let disarmed_after_i128 = take_scrubbed_i128_snapshots();
+    let disarmed_after_i64_scalar = take_scrubbed_i64_scalar_snapshots();
+    let disarmed_after_i64_slices = take_scrubbed_i64_slice_snapshots();
+
     // Assert
+    assert!(unarmed_before_i128.is_empty());
+    assert!(unarmed_before_i64_scalar.is_empty());
+    assert!(unarmed_before_i64_slices.is_empty());
     assert!(diagnostics.contains('7') && diagnostics.contains('2'));
     assert!(!diagnostics.contains("424242"));
     assert!(!diagnostics.contains("313131"));
@@ -252,9 +281,12 @@ fn secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_
     assert_eq!(scrubbed_i128, vec![0_i128]);
     assert_eq!(scrubbed_i64_scalar, vec![0_i64]);
     assert_eq!(scrubbed_i64_slices, vec![vec![0_i64, 0_i64]]);
+    assert!(disarmed_after_i128.is_empty());
+    assert!(disarmed_after_i64_scalar.is_empty());
+    assert!(disarmed_after_i64_slices.is_empty());
 } // secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-ERROR-DISPLAY-SECRET-FREE
 /// Contract: every DiscreteGaussianError variant formats a non-empty secret-free Display diagnostic and delegates LatticeRing source intact.
 /// Arrange: all 16 DiscreteGaussianError variants including LatticeRing(SignedCoefficientMinOverflow { index: 9 }).
 /// Act: format each variant via Display and inspect std::error::Error::source across non-delegating and LatticeRing variants.

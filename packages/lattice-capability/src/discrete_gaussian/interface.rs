@@ -86,7 +86,7 @@ pub const BEZOUT_FG_TERNARY_WEIGHT: usize = 32;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CR-08, E93, E94, BRANCH-DIST-KIND-METADATA, BRANCH-DIST-KIND-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-07@v2, CR-08, E93, E94, BRANCH-DIST-KIND-METADATA, BRANCH-DIST-KIND-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
 /// // Contract: DiscreteDistributionKind exposes canonical spellings, strictly ascending nonzero framing tags, and boundary admission.
 /// // Arrange: DiscreteDistributionKind::ALL across all 5 closed variants.
 /// // Act: inspect name and tag on ZeroCenteredGaussian and FixedWeightTernary and admit "integer_coset_gaussian".
@@ -204,7 +204,7 @@ pub type RationalCosetCenterTryNewReturn = Result<RationalCosetCenter, DiscreteG
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CR-08, E94, BRANCH-COSET-CENTER-VALID, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ
+/// // Covers: CR-07@v2, CR-08, E94, BRANCH-COSET-CENTER-VALID, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2
 /// // Contract: RationalCosetCenter::try_new admits valid secret numerators and renders only non-secret denominator in Debug and Display.
 /// // Arrange: secret numerator -777_777 over non-secret denominator 2.
 /// // Act: construct RationalCosetCenter and format with Debug and Display.

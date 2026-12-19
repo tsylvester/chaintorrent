@@ -19,7 +19,7 @@ use crate::ntt_ring::MAX_MODULE_DIMENSION;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, E93, E94, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// // Covers: CR-07@v2, E93, E94, BRANCH-ERROR-DISPLAY-SECRET-FREE
 /// // Contract: DiscreteGaussianError::fmt renders non-secret structural bounds, counts, degrees, or indices alone.
 /// // Arrange: DiscreteGaussianError::TernaryWeightExceedsDegree on Subring128 with actual_weight 200.
 /// // Act: format the error via std::fmt::Display.

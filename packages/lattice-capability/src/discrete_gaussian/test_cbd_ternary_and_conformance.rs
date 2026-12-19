@@ -38,7 +38,7 @@ use super::mock_ternary::{
     build_sample_uniform_ternary_vector_payload,
 };
 
-/// Covers: CR-07, CR-08, E93, BRANCH-CBD2-POLY-INPUT-BOUNDS-REFUSAL, BRANCH-CBD2-POLY-SUCCESS, BRANCH-CBD2-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-CBD2-VECTOR-DELEGATION-FAILURE, BRANCH-CBD2-VECTOR-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, BRANCH-CBD2-POLY-INPUT-BOUNDS-REFUSAL, BRANCH-CBD2-POLY-SUCCESS, BRANCH-CBD2-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-CBD2-VECTOR-DELEGATION-FAILURE, BRANCH-CBD2-VECTOR-SUCCESS
 /// Contract: sample_cbd2_polynomial and sample_cbd2_vector enforce dimension and framing bounds and sample deterministic [-2, 2] polynomials hitting full CBD_2 support.
 /// Arrange: valid 32-byte seed, 16-byte under-min seed, 257-byte domain tag, polynomial_count 0 and MAX+1, and valid Primary256 vector of 2 polynomials.
 /// Act: invoke sample_cbd2_polynomial and sample_cbd2_vector across all refusal and valid configurations.
@@ -178,7 +178,7 @@ fn sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomia
     assert_ne!(vec_ok[0], vec_ok[1]);
 } // sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomial_eta2
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-UNIFORM-TERNARY-POLY-INPUT-BOUNDS-REFUSAL, BRANCH-UNIFORM-TERNARY-POLY-SUCCESS, BRANCH-UNIFORM-TERNARY-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-UNIFORM-TERNARY-VECTOR-DELEGATION-FAILURE, BRANCH-UNIFORM-TERNARY-VECTOR-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-UNIFORM-TERNARY-POLY-INPUT-BOUNDS-REFUSAL, BRANCH-UNIFORM-TERNARY-POLY-SUCCESS, BRANCH-UNIFORM-TERNARY-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-UNIFORM-TERNARY-VECTOR-DELEGATION-FAILURE, BRANCH-UNIFORM-TERNARY-VECTOR-SUCCESS
 /// Contract: sample_uniform_ternary_polynomial and sample_uniform_ternary_vector enforce dimension and framing bounds and sample {-1, 0, 1} polynomials.
 /// Arrange: valid 32-byte seed, oversized 65537-byte context, empty domain tag, polynomial_count 0, and valid Subring128 vector of 2 polynomials.
 /// Act: invoke sample_uniform_ternary_polynomial and sample_uniform_ternary_vector across refusal and valid inputs.
@@ -291,7 +291,7 @@ fn sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balan
     assert_ne!(vec_ok[0], vec_ok[1]);
 } // sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balanced_trits
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-FIXED-WEIGHT-TERNARY-WEIGHT-EXCEEDS-DEGREE, BRANCH-FIXED-WEIGHT-TERNARY-POLY-INPUT-BOUNDS-REFUSAL, BRANCH-FIXED-WEIGHT-TERNARY-POLY-SUCCESS, BRANCH-FIXED-WEIGHT-TERNARY-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-FIXED-WEIGHT-TERNARY-VECTOR-DELEGATION-FAILURE, BRANCH-FIXED-WEIGHT-TERNARY-VECTOR-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-FIXED-WEIGHT-TERNARY-WEIGHT-EXCEEDS-DEGREE, BRANCH-FIXED-WEIGHT-TERNARY-POLY-INPUT-BOUNDS-REFUSAL, BRANCH-FIXED-WEIGHT-TERNARY-POLY-SUCCESS, BRANCH-FIXED-WEIGHT-TERNARY-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-FIXED-WEIGHT-TERNARY-VECTOR-DELEGATION-FAILURE, BRANCH-FIXED-WEIGHT-TERNARY-VECTOR-SUCCESS
 /// Contract: fixed-weight ternary polynomial and vector methods enforce dimension ahead of weight ahead of framing and produce exact L1 weight w in {-1, 0, 1}.
 /// Arrange: Subring128 with weight 129 (> 128), empty domain tag, dimension 0 with weight 129, and E94 weights 8 and 32 on Primary256.
 /// Act: invoke sample_fixed_weight_ternary_polynomial and sample_fixed_weight_ternary_vector across refusal and valid E94 inputs.

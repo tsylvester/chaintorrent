@@ -3,7 +3,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
 use super::interface::{
@@ -17,42 +17,56 @@ use super::mock::{
 use super::mock_conformance::DiscreteGaussianConformanceCheck;
 
 thread_local! {
+    static ARMED: Cell<bool> = const { Cell::new(false) };
     static SCRUBBED_I128_SNAPSHOTS: RefCell<Vec<i128>> = const { RefCell::new(Vec::new()) };
     static SCRUBBED_I64_SCALAR_SNAPSHOTS: RefCell<Vec<i64>> = const { RefCell::new(Vec::new()) };
     static SCRUBBED_I64_SLICE_SNAPSHOTS: RefCell<Vec<Vec<i64>>> = const { RefCell::new(Vec::new()) };
 }
 
 pub(super) fn observe_scrubbed_i128(value: i128) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_I128_SNAPSHOTS.with(|cell| cell.borrow_mut().push(value));
 }
 
 pub(super) fn observe_scrubbed_i64_scalar(value: i64) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_I64_SCALAR_SNAPSHOTS.with(|cell| cell.borrow_mut().push(value));
 }
 
 pub(super) fn observe_scrubbed_i64_slice(values: &[i64]) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_I64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().push(values.to_vec()));
 }
 
 pub(super) fn clear_scrubbed_observations() {
+    ARMED.with(|armed| armed.set(true));
     SCRUBBED_I128_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_I64_SCALAR_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_I64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
 }
 
 pub(super) fn take_scrubbed_i128_snapshots() -> Vec<i128> {
+    ARMED.with(|armed| armed.set(false));
     SCRUBBED_I128_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 pub(super) fn take_scrubbed_i64_scalar_snapshots() -> Vec<i64> {
+    ARMED.with(|armed| armed.set(false));
     SCRUBBED_I64_SCALAR_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 pub(super) fn take_scrubbed_i64_slice_snapshots() -> Vec<Vec<i64>> {
+    ARMED.with(|armed| armed.set(false));
     SCRUBBED_I64_SLICE_SNAPSHOTS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-DIST-KIND-METADATA
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-DIST-KIND-METADATA
 /// Contract: DiscreteDistributionKind::name and tag map every closed variant to its distinct canonical spelling and nonzero framing tag 1..=5.
 /// Arrange: DiscreteDistributionKind::ALL across all 5 closed variants.
 /// Act: evaluate name and tag on each variant in DiscreteDistributionKind::ALL.
@@ -281,7 +295,7 @@ fn gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tai
     assert_eq!(w_narrow.tailcut_abs_bound(), 2);
 } // gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tailcuts
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CLOSED-SET-ORDER
 /// Contract: DiscreteDistributionKind and DiscreteGaussianConformanceCheck derive total Ord matching their ALL slices and ascending tags.
 /// Arrange: ALL slices of DiscreteDistributionKind and DiscreteGaussianConformanceCheck.
 /// Act: collect reversed ALL slices into BTreeSet and DiscreteGaussianConformanceCheck::name spellings into BTreeSet.

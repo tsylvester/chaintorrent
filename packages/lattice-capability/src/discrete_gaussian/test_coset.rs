@@ -33,7 +33,7 @@ use super::mock_ops::{
     build_sample_coset_scalars_params, build_sample_coset_scalars_payload,
 };
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-COSET-SCALARS-COUNT-OUT-OF-BOUNDS, BRANCH-COSET-SCALARS-INPUT-BOUNDS-REFUSAL, BRANCH-COSET-SCALARS-OVERFLOW, BRANCH-COSET-SCALARS-DIRECT-CDF-SUCCESS, BRANCH-COSET-SCALARS-WIDE-REJECTION-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-COSET-SCALARS-COUNT-OUT-OF-BOUNDS, BRANCH-COSET-SCALARS-INPUT-BOUNDS-REFUSAL, BRANCH-COSET-SCALARS-OVERFLOW, BRANCH-COSET-SCALARS-DIRECT-CDF-SUCCESS, BRANCH-COSET-SCALARS-WIDE-REJECTION-SUCCESS
 /// Contract: sample_coset_scalars validates batch count, framing bounds, and lowest-index i64 overflow in constant time and samples exact 1D cosets in both regimes.
 /// Arrange: empty and MAX+1 center slices, empty domain tag, overflowing centers at indices 1 (+i128::MAX) and 3 (-i128::MAX), narrow σ=1/16 at f=1/2, direct σ=4.5, and wide σ=9.0.
 /// Act: invoke sample_coset_scalars across all refusal and direct-CDF / wide-rejection coset configurations plus +100 integer-shifted centers.
@@ -233,7 +233,7 @@ fn sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regime
     assert_eq!(wide_shifted.samples(), expected_shifted.as_slice());
 } // sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regimes
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-COSET-SCALAR-DELEGATION-FAILURE, BRANCH-COSET-SCALAR-SUCCESS, BRANCH-COSET-POLY-CENTER-COUNT-MISMATCH, BRANCH-COSET-POLY-DELEGATION-FAILURE, BRANCH-COSET-POLY-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-COSET-SCALAR-DELEGATION-FAILURE, BRANCH-COSET-SCALAR-SUCCESS, BRANCH-COSET-POLY-CENTER-COUNT-MISMATCH, BRANCH-COSET-POLY-DELEGATION-FAILURE, BRANCH-COSET-POLY-SUCCESS
 /// Contract: sample_coset_scalar and sample_coset_polynomial enforce center count ahead of framing, propagate delegation errors intact, and match sample_coset_scalars.
 /// Arrange: valid Subring128 128-center vector, mismatched 127-center vector, overflowing center, and valid single center.
 /// Act: invoke sample_coset_scalar and sample_coset_polynomial across refusal and valid inputs and compare against sample_coset_scalars.

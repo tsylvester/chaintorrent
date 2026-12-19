@@ -28,7 +28,7 @@ use super::mock_ops::{
     build_sample_gaussian_vector_params, build_sample_gaussian_vector_payload,
 };
 
-/// Covers: CR-07, CR-08, E93, BRANCH-ENGINE-NEW, BRANCH-GAUSSIAN-POLY-SEED-LENGTH-OUT-OF-BOUNDS, BRANCH-GAUSSIAN-POLY-EMPTY-DOMAIN-TAG, BRANCH-GAUSSIAN-POLY-DOMAIN-TAG-EXCEEDS-MAXIMUM, BRANCH-GAUSSIAN-POLY-CONTEXT-EXCEEDS-MAXIMUM
+/// Covers: CR-07@v2, CR-08, E93, BRANCH-ENGINE-NEW, BRANCH-GAUSSIAN-POLY-SEED-LENGTH-OUT-OF-BOUNDS, BRANCH-GAUSSIAN-POLY-EMPTY-DOMAIN-TAG, BRANCH-GAUSSIAN-POLY-DOMAIN-TAG-EXCEEDS-MAXIMUM, BRANCH-GAUSSIAN-POLY-CONTEXT-EXCEEDS-MAXIMUM
 /// Contract: DiscreteGaussianEngine::new constructs the engine and sample_gaussian_polynomial enforces seed, domain_tag, and transcript_context bounds in order.
 /// Arrange: 31-byte under-min seed, 1025-byte over-max seed, valid 32-byte seed, empty domain tag, 257-byte domain tag, and 65537-byte transcript context.
 /// Act: construct DiscreteGaussianEngine via new and invoke sample_gaussian_polynomial across each invalid framing input and a valid counterfactual baseline.
@@ -153,7 +153,7 @@ fn sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds() {
     assert!(valid_res.is_ok());
 } // sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-GAUSSIAN-POLY-DIRECT-CDF-SUCCESS, BRANCH-GAUSSIAN-POLY-WIDE-REJECTION-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-GAUSSIAN-POLY-DIRECT-CDF-SUCCESS, BRANCH-GAUSSIAN-POLY-WIDE-REJECTION-SUCCESS
 /// Contract: sample_gaussian_polynomial samples deterministic tailcut-bounded polynomials across direct-CDF (σ <= 8) and wide-rejection (8 < σ <= 2^45) regimes.
 /// Arrange: direct-CDF width 9/6 (= 3/2) and wide-rejection widths 9/1 and 2^45 across Primary256 and Subring128.
 /// Act: sample polynomials under unreduced 9/6 vs canonical 3/2 and under wide widths 9/1 and 2^45.
@@ -274,7 +274,7 @@ fn sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes() {
     );
 } // sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes
 
-/// Covers: CR-07, CR-08, E93, BRANCH-GAUSSIAN-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-GAUSSIAN-VECTOR-DELEGATION-FAILURE, BRANCH-GAUSSIAN-VECTOR-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, BRANCH-GAUSSIAN-VECTOR-DIMENSION-OUT-OF-BOUNDS, BRANCH-GAUSSIAN-VECTOR-DELEGATION-FAILURE, BRANCH-GAUSSIAN-VECTOR-SUCCESS
 /// Contract: sample_gaussian_vector enforces 1..=MAX_MODULE_DIMENSION ahead of framing checks, surfaces framing errors unchanged, and samples distinct vector polynomials.
 /// Arrange: polynomial_count 0 and MAX + 1 with empty domain tag, valid polynomial_count 3 with empty domain tag, and valid polynomial_count 3 with valid framing.
 /// Act: invoke sample_gaussian_vector across all four configurations.

@@ -19,7 +19,7 @@ pub struct DiscreteGaussianEngineConstructorParams;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, CR-08, E93, E94, BRANCH-ENGINE-NEW, BRANCH-GAUSSIAN-POLY-DIRECT-CDF-SUCCESS, BRANCH-FIXED-WEIGHT-TERNARY-POLY-SUCCESS
+/// // Covers: CR-07@v2, CR-08, E93, E94, BRANCH-ENGINE-NEW, BRANCH-GAUSSIAN-POLY-DIRECT-CDF-SUCCESS, BRANCH-FIXED-WEIGHT-TERNARY-POLY-SUCCESS
 /// // Contract: DiscreteGaussianEngine samples deterministic bounded Gaussian and exact fixed-weight ternary polynomials from a SecretWrapper seed.
 /// // Arrange: 32-byte HolderSeed SecretWrapper, GaussianWidth 3/2 (1.5), and Subring128 degree with ternary weight 8.
 /// // Act: sample a direct-CDF Gaussian polynomial twice and an E94 weight-8 ternary polynomial once.
