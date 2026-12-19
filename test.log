@@ -1,42 +1,24 @@
-   Compiling discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-discovery-port-sub\packages\discovery-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6m 36s
-     Running unittests src\lib.rs (.agent\worktrees\impl-discovery-port-sub\target\debug\deps\discovery_port-3647839b3c7b3963.exe)
+   Compiling concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-kmac256-concrete\packages\concrete-kdf-kmac256)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 57s
+   Doc-tests concrete_kdf_kmac256
 
-running 25 tests
-test port_substitute::test::closed_identifier_enums_round_trip_order_spellings_and_wire_codes ... ok
-test port_substitute::test::malicious_behavior_kind_and_service_state_mode_projections_match_variants ... ok
-test port_substitute::test::outer_edge_fault_disposition_classifies_pre_effect_and_value_refusal ... ok
-test port_substitute::test::parameterized_closed_enums_order_by_variant_then_fields ... ok
-test port_substitute::test_errors::error_projections_source_chains_and_display_diagnostics_follow_contract ... ok
-test port_substitute::test_fixture_and_harness::fixture_seed_query_and_harness_apply_scenario_control_substitute_state ... ok
-test port_substitute::test_fixture_and_harness::invoke_available_truncates_at_effective_limit_and_emits_bound_telemetry ... ok
-test port_substitute::test_invoke_behaviors::invoke_malicious_behaviors_emit_adversarial_batches_and_enforce_hard_ceiling ... ok
-test port_substitute::test_invoke_behaviors::invoke_seeder_map_chain_locator_and_endpoint_policy_failures_fail_closed ... ok
-test port_substitute::test_invoke_guards::invoke_maps_pre_decode_query_receipt_refusals_without_consuming_steps ... ok
-test port_substitute::test_invoke_guards::invoke_refuses_divergent_multi_homed_object_roots ... ok
-test port_substitute::test_invoke_guards::invoke_refuses_malformed_locator_payload_with_value_refusal ... ok
-test port_substitute::test_invoke_guards::invoke_refuses_resume_by_key_without_consuming_steps_and_bounds_audit_ring ... ok
-test port_substitute::test_invoke_guards::invoke_refuses_unselected_member_before_receipt_or_scripted_steps ... ok
-test port_substitute::test_invoke_guards::invoke_surfaces_opaque_pre_effect_error_when_mutex_is_poisoned ... ok
-test port_substitute::test_invoke_guards::invoke_surfaces_scripted_and_active_outer_edge_faults_with_downcast_and_telemetry ... ok
-test port_substitute::test_port_contract::run_discovery_port_contract_reports_consumer_refusal_failure ... ok
-test port_substitute::test_port_contract::run_discovery_port_contract_reports_producer_conformance_failure ... ok
-test port_substitute::test_port_contract::run_discovery_port_contract_reports_stateful_fault_and_resilience_stage_failures ... ok
-test port_substitute::test_port_contract::run_discovery_port_contract_succeeds_for_dht_and_seeder_map_substitutes ... ok
-test port_substitute::test_values_and_state::bounded_endpoint_batch_enforces_bounds_and_infallible_constructors ... ok
-test port_substitute::test_values_and_state::substitute_constructors_enforce_bounds_and_initialize_state ... ok
-test port_substitute::test_values_and_state::substitute_control_methods_refuse_poisoned_mutex_without_panicking ... ok
-test port_substitute::test_values_and_state::substitute_mutations_handle_overflow_fifo_eviction_and_clear ... ok
-test port_substitute::test_values_and_state::substitute_object_entry_enforces_bounds_and_deployment_scoped_locators ... ok
+running 15 tests
+test packages\concrete-kdf-kmac256\src\concrete\interface.rs - concrete::interface::Kmac256Kdf (line 35) ... ok
+test packages\concrete-kdf-kmac256\src\concrete\interface.rs - concrete::interface::Kmac256Kdf (line 95) ... ok
+test packages\concrete-kdf-kmac256\src\declaration\interface.rs - declaration::interface::Kmac256DeclarationError (line 372) ... ok
+test packages\concrete-kdf-kmac256\src\declaration\interface.rs - declaration::interface::Kmac256StaticDeclaration (line 93) ... ok
+test packages\concrete-kdf-kmac256\src\declaration\interface.rs - declaration::interface::Kmac256ValidatedInvocationForms (line 237) ... ok
+test packages\concrete-kdf-kmac256\src\declaration\mod.rs - declaration::kmac256_declaration (line 190) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256Error (line 219) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256ErrorDomain (line 16) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256IdentifierAdmissionError (line 153) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256RefusalKind (line 78) ... ok
+test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::AdmitKmac256SettingsPayload (line 96) ... ok
+test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::Kmac256Settings (line 182) ... ok
+test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::Kmac256SettingsConfigurationRefusal (line 282) ... ok
+test packages\concrete-kdf-kmac256\src\settings\interface.rs - settings::interface::Kmac256SettingsJsonKind (line 17) ... ok
+test packages\concrete-kdf-kmac256\src\settings\mod.rs - settings::admit_kmac256_settings (line 311) ... ok
 
-test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 141 filtered out; finished in 0.27s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
 
-   Doc-tests discovery_port
-
-running 2 tests
-test packages\discovery-port\src\port_substitute\interface.rs - port_substitute::interface::DiscoveryOuterEdgeFault (line 54) ... ok
-test packages\discovery-port\src\port_substitute\interface_harness.rs - port_substitute::interface_harness::DiscoveryPortContractDeps (line 91) ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.06s
-
-all doctests ran in 25.92s; merged doctests compilation took 25.67s
+all doctests ran in 123.12s; merged doctests compilation took 122.79s
