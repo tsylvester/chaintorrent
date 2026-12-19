@@ -1,40 +1,41 @@
-   Compiling sidecar-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-sidecar-stage-declaration\packages\sidecar-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 09s
-     Running unittests src\lib.rs (.agent\worktrees\impl-sidecar-stage-declaration\target\debug\deps\sidecar_stage_port-70015b607c4ef185.exe)
+   Compiling concrete-signature-ml-dsa-87 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-sig-ml-dsa-87-error\packages\concrete-signature-ml-dsa-87)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 48s
+     Running unittests src\lib.rs (.agent\worktrees\impl-sig-ml-dsa-87-error\target\debug\deps\concrete_signature_ml_dsa_87-3e12b3f825ec8431.exe)
 
-running 20 tests
-test declaration::test::closed_identifier_spellings_wire_discriminants_and_predicates_match_contract ... ok
-test declaration::test::member_identifier_and_encoding_version_admit_known_spellings_and_wire_discriminants ... ok
-test declaration::test::closed_set_identifiers_and_parameterized_forms_order_canonically ... ok
-test declaration::test::member_identifier_and_encoding_version_refuse_unknown_spellings_and_wire_discriminants ... ok
-test declaration::test_forms_and_plans::form_and_plan_descriptors_project_metadata_and_inherited_slots ... ok
-test declaration::test_forms_and_plans::forms_and_plans_refuse_disallowed_posture_disclosure_and_option_h1_combinations ... ok
-test declaration::test_custody_and_error::custody_carriers_preserve_single_use_recovery_render_secret_free_diagnostics_and_surface_error_sources ... ok
-test declaration::test_gate_and_proptest::validated_sidecar_gate_round_trips_full_bundle_single_slice_and_multi_homed_locators ... ok
-test declaration::test_gate_and_proptest::validated_sidecar_gate_enforces_strict_four_phase_pre_decapsulation_order_and_receipt_refusals ... ok
-test declaration::test_keyed_entry::keyed_verification_entry_refuses_option_h1_digest_mask_and_receipt_corruptions ... ok
-test declaration::test_keyed_entry::keyed_verification_entry_round_trips_v1_encoding_and_projects_metadata ... ok
-test declaration::test_member_and_carriers::member_declaration_admits_valid_sets_and_projects_non_irreversible_posture ... ok
-test declaration::test_member_and_carriers::member_declaration_refuses_empty_sets_bounds_violations_and_unsatisfiable_option_h1 ... ok
-test declaration::test_plan_resolution::resolve_output_form_and_input_validate_refuse_operation_and_cross_slot_disagreements ... ok
-test declaration::test_plan_resolution::valid_forms_and_plan_params_validate_and_resolve_output_forms_across_all_operations ... ok
-test declaration::test_products::header_sidecar_bundle_encodes_v1_merkle_stream_and_round_trips_receipt ... ok
-test declaration::test_products::header_sidecar_bundle_refuses_outboard_framing_and_receipt_corruptions ... ok
-test declaration::test_products::header_sidecar_bundle_refuses_form_count_keyed_parity_contiguity_and_binding_violations ... ok
-test declaration::test_proptest::proptest_malformed_generators_replay_persisted_fixtures_and_fail_decode_receipt ... ok
-test declaration::test_proptest::proptest_valid_form_builders_pass_validate_and_decode_receipt_conformance ... ok
+running 23 tests
+test error::test::closed_error_identifiers_admit_every_known_canonical_name_round_trip ... ok
+test error::test::closed_error_identifiers_refuse_unknown_and_non_canonical_names ... ok
+test error::test::closed_error_identifiers_spell_and_display_distinct_snake_case_names ... ok
+test error::test::closed_sets_and_narrowing_types_order_strictly_ascending_under_ord_and_btreeset ... ok
+test error::test::identifier_admission_error_constructs_projects_and_displays_canonical_domain ... ok
+test error::test::signing_key_descriptor_narrowing_refuses_all_ten_foreign_scheme_forms ... ok
+test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_expanded_forms ... ok
+test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_seed_forms ... ok
+test error::test_dispositions::disposition_classifies_collaborator_failures_as_pre_effect_failure ... ok
+test error::test_dispositions::disposition_classifies_signature_and_fips204_refusals_as_value_refusal ... ok
+test error::test_conversions_and_fmt::display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_free ... ok
+test error::test_dispositions::disposition_preserves_value_refusal_for_inner_entropy_value_refusal ... ok
+test error::test_error_custody::confined_local_refusals_expose_no_callee_error_or_std_error_source ... ok
+test error::test_equality::structural_equality_matches_identical_variants_and_distinguishes_differences ... ok
+test error::test_error_custody::error_preserves_idempotency_primitive_error_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_inner_entropy_composition_refusal_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_inner_entropy_declaration_error_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_inner_entropy_error_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_signature_composition_refusals_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_signature_declaration_error_and_chains_error_source ... ok
+test error::test_projections::error_new_and_projections_cover_all_twenty_one_reason_variants ... ok
+test error::test_signature_error_conversions::into_verify_signature_error_preserves_member_source_and_idempotency_key ... ok
+test error::test_signature_error_conversions::into_sign_signature_error_preserves_member_source_idempotency_key_and_single_use_material ... ok
 
-test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.21s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
 
-   Doc-tests sidecar_stage_port
+   Doc-tests concrete_signature_ml_dsa_87
 
-running 5 tests
-test packages\sidecar-stage-port\src\declaration\interface.rs - declaration::interface::SidecarStageIdentifier (line 68) ... ok
-test packages\sidecar-stage-port\src\declaration\interface_error.rs - declaration::interface_error::SidecarStageDeclarationError (line 43) ... ok
-test packages\sidecar-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::SidecarStagePlanParams (line 150) ... ok
-test packages\sidecar-stage-port\src\declaration\interface_member.rs - declaration::interface_member::SidecarStageMemberDeclaration (line 164) ... ok
-test packages\sidecar-stage-port\src\declaration\interface_products.rs - declaration::interface_products::HeaderSidecarBundle (line 102) ... ok
+running 3 tests
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87IdentifierDomain (line 20) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87Error (line 371) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87SigningKeyEncoding (line 110) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.02s
 
-all doctests ran in 5.66s; merged doctests compilation took 5.42s
+all doctests ran in 24.29s; merged doctests compilation took 24.13s

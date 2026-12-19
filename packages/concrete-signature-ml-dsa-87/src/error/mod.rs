@@ -150,3 +150,217 @@
 //!   Decision: derived `Ord` orders every parameterless closed set strictly in ascending declaration order matching its `ALL` slice and orders parameterized `MlDsa87SigningKeyEncoding` and `MlDsa87SigningKeyDescriptorNarrowing` values by variant in declared order and then by payload in declared order.
 //!   Dependency: none.
 //!   Outcome: `ALL` is strictly ascending under `Ord`, collecting reversed `ALL` into `BTreeSet` reproduces `ALL`, and parameterized variants order deterministically by variant and inner identifier.
+
+mod formatting;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod projections;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conversions_and_fmt;
+#[cfg(test)]
+mod test_dispositions;
+#[cfg(test)]
+mod test_equality;
+#[cfg(test)]
+mod test_error_custody;
+#[cfg(test)]
+mod test_projections;
+#[cfg(test)]
+mod test_signature_error_conversions;
+
+use entropy_port::declaration::EntropyIdentifier;
+use entropy_port::error::EntropyDisposition;
+use signature_port::declaration::SignatureIdentifier;
+use signature_port::error::{
+    SignatureDisposition, SignatureError, SignatureErrorClassification, SignatureErrorParams,
+    SignaturePreEffectDisposition, SignatureRecoverableSignCause, SignatureVerifyCause,
+};
+
+use crate::declaration::ML_DSA_87_INNER_ENTROPY_IDENTIFIER;
+
+pub use self::interface::{
+    MlDsa87Error, MlDsa87ErrorKind, MlDsa87ErrorKindAdmissionReturn, MlDsa87ErrorParams,
+    MlDsa87ErrorReason, MlDsa87ExpandedSigningKeyForm,
+    MlDsa87ExpandedSigningKeyFormAdmissionReturn, MlDsa87IdentifierAdmissionError,
+    MlDsa87IdentifierAdmissionErrorParams, MlDsa87IdentifierDomain,
+    MlDsa87IdentifierDomainAdmissionReturn, MlDsa87SeedSigningKeyForm,
+    MlDsa87SeedSigningKeyFormAdmissionReturn, MlDsa87SignErrorConversionParams,
+    MlDsa87SigningKeyDescriptorNarrowing, MlDsa87SigningKeyEncoding,
+    MlDsa87VerifyErrorConversionParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    MlDsa87ErrorParamsOverrides, MlDsa87IdentifierAdmissionErrorParamsOverrides,
+    MlDsa87SignErrorConversionParamsOverrides, MlDsa87VerifyErrorConversionParamsOverrides,
+    build_ml_dsa_87_error, build_ml_dsa_87_error_params,
+    build_ml_dsa_87_identifier_admission_error, build_ml_dsa_87_identifier_admission_error_params,
+    build_ml_dsa_87_sign_error_conversion_params, build_ml_dsa_87_verify_error_conversion_params,
+};
+
+impl MlDsa87ErrorReason {
+    /// Projects the closed [`MlDsa87ErrorKind`] corresponding to this failure reason without touching any inner error.
+    #[must_use]
+    pub const fn kind(&self) -> MlDsa87ErrorKind {
+        match self {
+            Self::Entropy(_) => MlDsa87ErrorKind::Entropy,
+            Self::IdempotencyPrimitive(_) => MlDsa87ErrorKind::IdempotencyPrimitive,
+            Self::EntropyDeclaration(_) => MlDsa87ErrorKind::EntropyDeclaration,
+            Self::EntropyAcceptance(_) => MlDsa87ErrorKind::EntropyAcceptance,
+            Self::SignatureDeclaration(_) => MlDsa87ErrorKind::SignatureDeclaration,
+            Self::SignatureAcceptance(_) => MlDsa87ErrorKind::SignatureAcceptance,
+            Self::UnexpectedEntropyDrawForm { .. } => MlDsa87ErrorKind::UnexpectedEntropyDrawForm,
+            Self::EntropyDrawByteWidth { .. } => MlDsa87ErrorKind::EntropyDrawByteWidth,
+            Self::DisallowedLayerRole { .. } => MlDsa87ErrorKind::DisallowedLayerRole,
+            Self::DisallowedMessageForm { .. } => MlDsa87ErrorKind::DisallowedMessageForm,
+            Self::DisallowedSigningKeyForm { .. } => MlDsa87ErrorKind::DisallowedSigningKeyForm,
+            Self::DisallowedVerifyingKeyForm { .. } => MlDsa87ErrorKind::DisallowedVerifyingKeyForm,
+            Self::DisallowedDigitalSignatureForm { .. } => {
+                MlDsa87ErrorKind::DisallowedDigitalSignatureForm
+            }
+            Self::SigningKeyByteWidth { .. } => MlDsa87ErrorKind::SigningKeyByteWidth,
+            Self::MalformedExpandedSigningKey { .. } => {
+                MlDsa87ErrorKind::MalformedExpandedSigningKey
+            }
+            Self::VerifyingKeyByteWidth { .. } => MlDsa87ErrorKind::VerifyingKeyByteWidth,
+            Self::MalformedVerifyingKey => MlDsa87ErrorKind::MalformedVerifyingKey,
+            Self::DomainContextLengthOutOfBounds { .. } => {
+                MlDsa87ErrorKind::DomainContextLengthOutOfBounds
+            }
+            Self::HedgedSigningRejected { .. } => MlDsa87ErrorKind::HedgedSigningRejected,
+            Self::SignatureByteWidth { .. } => MlDsa87ErrorKind::SignatureByteWidth,
+            Self::CryptographicVerificationFailed { .. } => {
+                MlDsa87ErrorKind::CryptographicVerificationFailed
+            }
+        }
+    }
+
+    /// Maps `self` into its [`SignaturePreEffectDisposition`] (`ValueRefusal` or `PreEffectFailure`) under `SignatureEffectProfile::PureInProcessTransform` (`CR-03`).
+    #[must_use]
+    pub fn pre_effect_disposition(&self) -> SignaturePreEffectDisposition {
+        match self {
+            Self::Entropy(inner) => match inner.disposition() {
+                EntropyDisposition::ValueRefusal => SignaturePreEffectDisposition::ValueRefusal,
+                EntropyDisposition::PreEffectFailure
+                | EntropyDisposition::SettledPostEffectFailure
+                | EntropyDisposition::AmbiguousInFlightFailure => {
+                    SignaturePreEffectDisposition::PreEffectFailure
+                }
+            },
+            Self::IdempotencyPrimitive(_)
+            | Self::EntropyDeclaration(_)
+            | Self::EntropyAcceptance(_)
+            | Self::UnexpectedEntropyDrawForm { .. }
+            | Self::EntropyDrawByteWidth { .. } => SignaturePreEffectDisposition::PreEffectFailure,
+            Self::SignatureDeclaration(_)
+            | Self::SignatureAcceptance(_)
+            | Self::DisallowedLayerRole { .. }
+            | Self::DisallowedMessageForm { .. }
+            | Self::DisallowedSigningKeyForm { .. }
+            | Self::DisallowedVerifyingKeyForm { .. }
+            | Self::DisallowedDigitalSignatureForm { .. }
+            | Self::SigningKeyByteWidth { .. }
+            | Self::MalformedExpandedSigningKey { .. }
+            | Self::VerifyingKeyByteWidth { .. }
+            | Self::MalformedVerifyingKey
+            | Self::DomainContextLengthOutOfBounds { .. }
+            | Self::HedgedSigningRejected { .. }
+            | Self::SignatureByteWidth { .. }
+            | Self::CryptographicVerificationFailed { .. } => {
+                SignaturePreEffectDisposition::ValueRefusal
+            }
+        }
+    }
+}
+
+impl MlDsa87Error {
+    /// Constructs [`MlDsa87Error`] infallibly from [`MlDsa87ErrorParams`] with zero runtime checks (`CR-03`).
+    #[must_use]
+    pub fn new(params: MlDsa87ErrorParams) -> Self {
+        Self {
+            reason: params.reason,
+        }
+    }
+
+    /// Projects [`SignatureIdentifier::MlDsa87`].
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        SignatureIdentifier::MlDsa87
+    }
+
+    /// Projects the fixed inner `entropy-port` member selection ([`EntropyIdentifier::Os`]).
+    #[must_use]
+    pub const fn inner_entropy_identifier(&self) -> EntropyIdentifier {
+        ML_DSA_87_INNER_ENTROPY_IDENTIFIER
+    }
+
+    /// Borrows the sealed [`MlDsa87ErrorReason`].
+    #[must_use]
+    pub const fn reason(&self) -> &MlDsa87ErrorReason {
+        &self.reason
+    }
+
+    /// Projects the closed [`MlDsa87ErrorKind`] for `self`.
+    #[must_use]
+    pub const fn kind(&self) -> MlDsa87ErrorKind {
+        self.reason.kind()
+    }
+
+    /// Projects the narrowed [`SignaturePreEffectDisposition`] (`ValueRefusal` or `PreEffectFailure`).
+    #[must_use]
+    pub fn pre_effect_disposition(&self) -> SignaturePreEffectDisposition {
+        self.reason.pre_effect_disposition()
+    }
+
+    /// Widens `self.pre_effect_disposition()` into [`SignatureDisposition`].
+    #[must_use]
+    pub fn disposition(&self) -> SignatureDisposition {
+        self.pre_effect_disposition().into_disposition()
+    }
+
+    /// Consumes `self` and moves out its owned [`MlDsa87ErrorReason`].
+    #[must_use]
+    pub fn into_reason(self) -> MlDsa87ErrorReason {
+        self.reason
+    }
+
+    /// Converts `self` into a `SignPreEffect` [`SignatureError`], preserving `self` behind `OpaqueSignatureMemberError` and returning any unconsumed `SingleUseSigningMaterial` by move (`CR-03`).
+    #[must_use]
+    pub fn into_sign_signature_error(
+        self,
+        params: MlDsa87SignErrorConversionParams<'_>,
+    ) -> SignatureError {
+        let disposition = self.pre_effect_disposition();
+        let member_identifier = params.declaration.member_identifier();
+        SignatureError::new(SignatureErrorParams {
+            member_identifier,
+            stage_idempotency_key: params.stage_idempotency_key,
+            classification: SignatureErrorClassification::SignPreEffect {
+                disposition,
+                cause: SignatureRecoverableSignCause::MemberSource(Box::new(self)),
+                unconsumed_signing_material: params.unconsumed_signing_material,
+            },
+        })
+    }
+
+    /// Converts `self` into a `Verify` [`SignatureError`], preserving `self` behind `OpaqueSignatureMemberError` (`CR-03`).
+    #[must_use]
+    pub fn into_verify_signature_error(
+        self,
+        params: MlDsa87VerifyErrorConversionParams<'_>,
+    ) -> SignatureError {
+        let disposition = self.disposition();
+        let member_identifier = params.declaration.member_identifier();
+        SignatureError::new(SignatureErrorParams {
+            member_identifier,
+            stage_idempotency_key: params.stage_idempotency_key,
+            classification: SignatureErrorClassification::Verify {
+                disposition,
+                cause: SignatureVerifyCause::MemberSource(Box::new(self)),
+            },
+        })
+    }
+}

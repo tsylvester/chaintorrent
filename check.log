@@ -1,4 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.56s
+    Checking concrete-signature-ml-dsa-87 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-sig-ml-dsa-87-error\packages\concrete-signature-ml-dsa-87)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.49s
