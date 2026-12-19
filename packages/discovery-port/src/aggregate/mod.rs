@@ -95,3 +95,433 @@
 //!   Decision: `Option::and_then` over `NonEmptyDiscoverySourceFailures::downcast_member_source::<E>(member)` returns `None`.
 //!   Dependency: `NonEmptyDiscoverySourceFailures::downcast_member_source` from [`crate::error`].
 //!   Outcome: returns `None`.
+
+mod execution;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_clean_union;
+#[cfg(test)]
+mod test_exhaustion_and_conflicts;
+#[cfg(test)]
+mod test_isolation_and_exhaustion;
+#[cfg(test)]
+mod test_preflight_and_abort;
+#[cfg(test)]
+mod test_stage_acceptance_refusals;
+mod validation;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::error::Error;
+
+use crate::admit_peers::{AdmitPeersDeps, AdmitPeersParams, AdmitPeersPayload, admit_peers};
+use crate::declaration::{DiscoveryIdentifier, DiscoveryMemberCandidateBatch};
+use crate::error::{
+    DiscoveryCandidateSourceFailureMap, DiscoveryDisposition, DiscoveryError,
+    DiscoveryExhaustedSourcesErrorParams, DiscoveryRefusalDetail,
+    DiscoveryRefusalDetailErrorParams, DiscoverySourceAggregationError,
+    NonEmptyDiscoverySourceFailures, NonEmptyDiscoverySourceFailuresConstructorParams,
+};
+
+use self::execution::{poll_configured_member_futures, prepare_concurrent_dispatch};
+pub use self::interface::{
+    AggregateDiscoveryDeps, AggregateDiscoveryFn, AggregateDiscoveryFuture,
+    AggregateDiscoveryParams, AggregateDiscoveryPayload, AggregateDiscoveryReturn,
+    AggregateDiscoverySuccessReturn, DiscoveryMemberDeclarationMap, DiscoveryMemberPortMap,
+};
+use self::interface::{
+    ConcurrentPollCompletion, MemberBatchValidationContext, PreparedConcurrentDispatch,
+    ResolvedMemberOutcome,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AggregateDiscoveryDepsOverrides, AggregateDiscoveryParamsOverrides,
+    AggregateDiscoveryPayloadOverrides, AggregateDiscoverySuccessReturnOverrides,
+    build_aggregate_discovery_deps, build_aggregate_discovery_params,
+    build_aggregate_discovery_payload, build_aggregate_discovery_success_return,
+    mock_aggregate_discovery,
+};
+use self::telemetry::{
+    build_stage_span, emit_isolated_source_event, emit_stage_completion_event,
+    emit_stage_error_event,
+};
+use self::validation::validate_resolved_member_batch;
+
+impl AggregateDiscoverySuccessReturn {
+    /// Downcasts `member`'s isolated non-authoritative opaque member source error to `&E` when `self.isolated_source_failures` holds runtime type `E` under `member` (`SW-02`).
+    #[must_use]
+    pub fn downcast_isolated_member_source<E: Error + 'static>(
+        &self,
+        member: DiscoveryIdentifier,
+    ) -> Option<&E> {
+        self.isolated_source_failures
+            .as_ref()
+            .and_then(|isolated| isolated.downcast_member_source::<E>(member))
+    }
+}
+
+/// Polls every configured [`crate::port::IDiscoveryPort::invoke`] future concurrently without holding any lock guard, borrowed cell, or `!Send` span guard across `.await`, isolating failing non-authoritative sources while unioning honest sibling candidates in arrival order (`SW-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SW-02, BRANCH-PARTIAL-SOURCE-ISOLATION-WITH-SIBLING-SUCCESS, BRANCH-ISOLATED-SOURCE-DOWNCAST-HIT, BRANCH-ISOLATED-SOURCE-DOWNCAST-MISS
+/// // Contract: aggregate_discovery polls configured discovery ports concurrently lock-free across .await, isolates a failing PreEffectFailure sibling with opaque member-source downcasting preserved, and admits the honest sibling's candidate peers.
+/// // Arrange: a GlobalUnicast stage plan configuring Dht and Tracker over a BitTorrentV1RootOnly query where Dht fails with a PreEffectFailure DiscoveryDeclarationError::EmptyQueryLocators opaque member source and Tracker emits 1.1.1.1:6881.
+/// // Act: invoke aggregate_discovery and poll the returned Send AggregateDiscoveryFuture to completion.
+/// // Assert: succeeded_sources is {Tracker}, candidate_peer_set holds 1 admitted peer, downcast_isolated_member_source recovers Dht's DiscoveryDeclarationError, and downcast_isolated_member_source returns None on Tracker.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::future::Future;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use discovery_port::aggregate::{
+///     AggregateDiscoveryDeps, AggregateDiscoveryParams, AggregateDiscoveryPayload,
+///     DiscoveryMemberDeclarationMap, DiscoveryMemberPortMap, aggregate_discovery,
+/// };
+/// use discovery_port::declaration::{
+///     DiscoveryAdmittedPeerPolicy, DiscoveryCrashRepetition, DiscoveryDeclaration,
+///     DiscoveryDeclarationConstructorParams, DiscoveryDeclarationError, DiscoveryEffectPosture,
+///     DiscoveryIdentifier, DiscoveryInnerServiceExpectation, DiscoveryInvocationEnvelope,
+///     DiscoveryInvocationPayload, DiscoveryLocatorQuery, DiscoveryMemberCandidateBatch,
+///     DiscoveryStagePlanParams, DiscoveryStagePlanParamsConstructorParams,
+///     SingleDiscoveryLocatorQueryParams, SingleDiscoveryMemberCandidateBatchParams,
+/// };
+/// use discovery_port::error::{
+///     DiscoveryDisposition, DiscoveryError, DiscoveryMemberSourceErrorParams,
+/// };
+/// use discovery_port::port::{DiscoveryPortCallFuture, DiscoveryPortParams, IDiscoveryPort};
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleRoot, MerkleRootConstructorParams,
+/// };
+/// use protocol_products::swarm_locators::{
+///     BTIH_V1_BYTE_LENGTH, BitTorrentV1LocatorView, CandidatePeerEndpoint, CandidatePeerForm,
+///     CandidatePeerPolicy, CandidatePeerProduct, CandidatePeerProductConstructorParams,
+///     CandidatePeerView, DiscoverySourceId, Ipv4PeerEndpoint, SwarmCodecKind, SwarmLocatorForm,
+///     SwarmLocatorPayloadView, SwarmLocatorProduct, SwarmLocatorProductConstructorParams,
+///     SwarmLocatorTargetView, SwarmLocatorView,
+/// };
+///
+/// struct FailingDhtPort;
+///
+/// impl IDiscoveryPort for FailingDhtPort {
+///     fn invoke<'a>(
+///         &'a self,
+///         _params: DiscoveryPortParams,
+///         _payload: DiscoveryInvocationPayload,
+///     ) -> DiscoveryPortCallFuture<'a> {
+///         Box::pin(std::future::ready(Err(DiscoveryError::from_member_source(
+///             DiscoveryMemberSourceErrorParams {
+///                 disposition: DiscoveryDisposition::PreEffectFailure,
+///                 member: DiscoveryIdentifier::Dht,
+///                 source: Box::new(DiscoveryDeclarationError::EmptyQueryLocators),
+///             },
+///         ))))
+///     }
+/// }
+///
+/// struct HonestTrackerPort {
+///     batch: DiscoveryMemberCandidateBatch,
+/// }
+///
+/// impl IDiscoveryPort for HonestTrackerPort {
+///     fn invoke<'a>(
+///         &'a self,
+///         _params: DiscoveryPortParams,
+///         _payload: DiscoveryInvocationPayload,
+///     ) -> DiscoveryPortCallFuture<'a> {
+///         let batch = self.batch.clone();
+///         Box::pin(std::future::ready(Ok(batch)))
+///     }
+/// }
+///
+/// // Arrange
+/// let object_root = MerkleRoot::try_new(MerkleRootConstructorParams {
+///     scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///     bytes: [0x7B_u8; MERKLE_ROOT_BYTE_LENGTH],
+/// })?;
+/// let locator = SwarmLocatorProduct::try_new(SwarmLocatorProductConstructorParams {
+///     form: SwarmLocatorForm::BitTorrentV1RootOnly {
+///         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         codec_kind: SwarmCodecKind::FieldFrame,
+///     },
+///     view: SwarmLocatorView {
+///         target: SwarmLocatorTargetView::RootOnly { object_root },
+///         addressing: SwarmLocatorPayloadView::BitTorrentV1(BitTorrentV1LocatorView {
+///             btih: [0x4C_u8; BTIH_V1_BYTE_LENGTH],
+///             magnet_uri: format!("magnet:?xt=urn:btih:{}", "4c".repeat(BTIH_V1_BYTE_LENGTH)),
+///         }),
+///     },
+/// })?;
+/// let query = DiscoveryLocatorQuery::from_single_locator(SingleDiscoveryLocatorQueryParams {
+///     locator,
+/// });
+/// let query_form = query.query_form();
+/// let tracker_candidate = CandidatePeerProduct::try_new(CandidatePeerProductConstructorParams {
+///     form: CandidatePeerForm::GlobalUnicastAdmitted {
+///         scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+///         codec_kind: SwarmCodecKind::FieldFrame,
+///     },
+///     view: CandidatePeerView {
+///         source_id: DiscoverySourceId::Tracker,
+///         object_root,
+///         endpoint: CandidatePeerEndpoint::Ipv4(Ipv4PeerEndpoint {
+///             octets: [1, 1, 1, 1],
+///             port: 6_881,
+///         }),
+///     },
+/// })?;
+/// let tracker_batch = DiscoveryMemberCandidateBatch::from_single_candidate(
+///     SingleDiscoveryMemberCandidateBatchParams {
+///         source: DiscoveryIdentifier::Tracker,
+///         candidate: tracker_candidate,
+///     },
+/// );
+/// let dht_declaration = DiscoveryDeclaration::try_new(DiscoveryDeclarationConstructorParams {
+///     identifier: DiscoveryIdentifier::Dht,
+///     accepted_query_forms: BTreeSet::from([query_form]),
+///     emission_policy: CandidatePeerPolicy::GlobalUnicastAdmitted,
+///     supported_output_codecs: BTreeSet::from([SwarmCodecKind::FieldFrame]),
+///     max_candidates_per_query: 16,
+///     inner_service_expectation: DiscoveryInnerServiceExpectation::None,
+///     effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+///     crash_repetition: DiscoveryCrashRepetition::SafeIdempotentRetry,
+///     can_raise_post_admission_failure: true,
+/// })?;
+/// let tracker_declaration = DiscoveryDeclaration::try_new(DiscoveryDeclarationConstructorParams {
+///     identifier: DiscoveryIdentifier::Tracker,
+///     accepted_query_forms: BTreeSet::from([query_form]),
+///     emission_policy: CandidatePeerPolicy::GlobalUnicastAdmitted,
+///     supported_output_codecs: BTreeSet::from([SwarmCodecKind::FieldFrame]),
+///     max_candidates_per_query: 16,
+///     inner_service_expectation: DiscoveryInnerServiceExpectation::None,
+///     effect_posture: DiscoveryEffectPosture::ReadOnlyNonIrreversible,
+///     crash_repetition: DiscoveryCrashRepetition::SafeIdempotentRetry,
+///     can_raise_post_admission_failure: true,
+/// })?;
+/// let declarations = DiscoveryMemberDeclarationMap::from([
+///     (DiscoveryIdentifier::Dht, dht_declaration),
+///     (DiscoveryIdentifier::Tracker, tracker_declaration),
+/// ]);
+/// let stage_plan = DiscoveryStagePlanParams::try_new(
+///     DiscoveryStagePlanParamsConstructorParams {
+///         configured_sources: BTreeSet::from([
+///             DiscoveryIdentifier::Dht,
+///             DiscoveryIdentifier::Tracker,
+///         ]),
+///         admitted_peer_policy: DiscoveryAdmittedPeerPolicy::GlobalUnicast,
+///         output_codec_kind: SwarmCodecKind::FieldFrame,
+///         max_candidates_per_source: 16,
+///         max_aggregated_candidates: 32,
+///         minimum_seeder_map_settlement_tier: SettlementTierIdentifier::Soft,
+///     },
+/// )?;
+/// let key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let dht_port: Arc<dyn IDiscoveryPort> = Arc::new(FailingDhtPort);
+/// let tracker_port: Arc<dyn IDiscoveryPort> =
+///     Arc::new(HonestTrackerPort { batch: tracker_batch });
+/// let deps = AggregateDiscoveryDeps {
+///     members: DiscoveryMemberPortMap::from([
+///         (DiscoveryIdentifier::Dht, dht_port),
+///         (DiscoveryIdentifier::Tracker, tracker_port),
+///     ]),
+/// };
+///
+/// // Act
+/// let mut fut = aggregate_discovery(
+///     &deps,
+///     AggregateDiscoveryParams {
+///         declarations,
+///         stage_plan,
+///         seeder_map_chain_service: None,
+///     },
+///     AggregateDiscoveryPayload {
+///         invocation: DiscoveryInvocationPayload {
+///             idempotency_key: key,
+///             envelope: DiscoveryInvocationEnvelope::Fresh(query),
+///         },
+///         existing_peer_set: None,
+///     },
+/// );
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let Poll::Ready(Ok(outcome)) = fut.as_mut().poll(&mut cx) else {
+///     return Err("expected Ready(Ok(_))".into());
+/// };
+///
+/// // Assert
+/// assert_eq!(outcome.succeeded_sources, BTreeSet::from([DiscoveryIdentifier::Tracker]));
+/// assert_eq!(outcome.candidate_peer_set.candidates().len(), 1);
+/// assert_eq!(
+///     outcome.downcast_isolated_member_source::<DiscoveryDeclarationError>(
+///         DiscoveryIdentifier::Dht
+///     ),
+///     Some(&DiscoveryDeclarationError::EmptyQueryLocators)
+/// );
+/// assert_eq!(
+///     outcome.downcast_isolated_member_source::<DiscoveryDeclarationError>(
+///         DiscoveryIdentifier::Tracker
+///     ),
+///     None
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn aggregate_discovery<'a>(
+    deps: &'a AggregateDiscoveryDeps,
+    params: AggregateDiscoveryParams,
+    payload: AggregateDiscoveryPayload,
+) -> AggregateDiscoveryFuture<'a> {
+    let span = build_stage_span(&params.stage_plan, &payload.invocation.idempotency_key);
+    Box::pin(async move {
+        let idempotency_key = payload.invocation.idempotency_key;
+        let prepared = span.in_scope(|| prepare_concurrent_dispatch(deps, &params, &payload))?;
+        let PreparedConcurrentDispatch {
+            query,
+            accepted_forms,
+            in_flight,
+        } = prepared;
+
+        let completion = poll_configured_member_futures(in_flight, &span).await?;
+        let ConcurrentPollCompletion {
+            resolved_outcomes,
+            poll_pass_count,
+        } = completion;
+
+        span.in_scope(|| {
+            let validation_ctx = MemberBatchValidationContext {
+                params: &params,
+                accepted_forms: &accepted_forms,
+                query: &query,
+                idempotency_key,
+            };
+            let mut succeeded_sources = BTreeSet::new();
+            let mut arrival_ordered_valid_batches: Vec<DiscoveryMemberCandidateBatch> =
+                Vec::with_capacity(resolved_outcomes.len());
+            let mut candidate_failures: DiscoveryCandidateSourceFailureMap = BTreeMap::new();
+
+            for resolved in resolved_outcomes {
+                match resolved {
+                    ResolvedMemberOutcome::PortFailure {
+                        invoked_member,
+                        error,
+                    } => {
+                        emit_isolated_source_event(invoked_member, &error, poll_pass_count);
+                        candidate_failures.insert(invoked_member, error);
+                    }
+                    ResolvedMemberOutcome::Batch {
+                        invoked_member,
+                        batch,
+                    } => match validate_resolved_member_batch(
+                        &validation_ctx,
+                        invoked_member,
+                        &batch,
+                    ) {
+                        Ok(()) => {
+                            succeeded_sources.insert(invoked_member);
+                            arrival_ordered_valid_batches.push(batch);
+                        }
+                        Err(batch_err) => {
+                            emit_isolated_source_event(invoked_member, &batch_err, poll_pass_count);
+                            candidate_failures.insert(invoked_member, batch_err);
+                        }
+                    },
+                }
+            }
+
+            let isolated_source_failures = if candidate_failures.is_empty() {
+                None
+            } else {
+                let synthesized_disposition = candidate_failures
+                    .values()
+                    .map(DiscoveryError::disposition)
+                    .max()
+                    .unwrap_or(DiscoveryDisposition::ValueRefusal);
+                match NonEmptyDiscoverySourceFailures::try_new(
+                    NonEmptyDiscoverySourceFailuresConstructorParams {
+                        failures: candidate_failures,
+                    },
+                ) {
+                    Ok(validated_failures) => {
+                        if succeeded_sources.is_empty() {
+                            let exhausted_err = DiscoveryError::from_exhausted_sources(
+                                DiscoveryExhaustedSourcesErrorParams {
+                                    exhausted: validated_failures,
+                                },
+                            );
+                            emit_stage_error_event(
+                                &exhausted_err,
+                                "all_configured_sources_exhausted",
+                                poll_pass_count,
+                            );
+                            return Err(exhausted_err);
+                        }
+                        Some(validated_failures)
+                    }
+                    Err(aggregation_err) => {
+                        let offending_member = match aggregation_err {
+                            DiscoverySourceAggregationError::EmptySourceFailures => None,
+                            DiscoverySourceAggregationError::NestedExhaustedSources { member } => {
+                                Some(member)
+                            }
+                            DiscoverySourceAggregationError::MemberKeyMismatch {
+                                expected_member,
+                                ..
+                            } => Some(expected_member),
+                        };
+                        let err = DiscoveryError::from_refusal_detail(
+                            DiscoveryRefusalDetailErrorParams {
+                                disposition: synthesized_disposition,
+                                member: offending_member,
+                                detail: DiscoveryRefusalDetail::SourceAggregation(aggregation_err),
+                            },
+                        );
+                        emit_stage_error_event(
+                            &err,
+                            "source_failure_attribution_conflict",
+                            poll_pass_count,
+                        );
+                        return Err(err);
+                    }
+                }
+            };
+
+            let union_outcome = admit_peers(
+                &AdmitPeersDeps,
+                AdmitPeersParams {
+                    stage_plan: params.stage_plan.clone(),
+                    expected_member_forms: accepted_forms.member_output_forms.clone(),
+                },
+                AdmitPeersPayload {
+                    query,
+                    existing_peer_set: payload.existing_peer_set,
+                    batches: arrival_ordered_valid_batches,
+                },
+            )?;
+
+            let success_return = AggregateDiscoverySuccessReturn {
+                accepted_forms,
+                candidate_peer_set: union_outcome.candidate_peer_set,
+                expected_object_root: union_outcome.expected_object_root,
+                succeeded_sources,
+                isolated_source_failures,
+                newly_admitted_count: union_outcome.newly_admitted_count,
+                duplicate_count: union_outcome.duplicate_count,
+                capacity_dropped_count: union_outcome.capacity_dropped_count,
+            };
+            emit_stage_completion_event(&success_return, poll_pass_count);
+            Ok(success_return)
+        })
+    })
+}
