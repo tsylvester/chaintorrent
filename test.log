@@ -1,13 +1,11 @@
-   Compiling concrete-hashing-ct-merkle v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-ct-merkle-error\packages\concrete-hashing-ct-merkle)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.30s
-   Doc-tests concrete_hashing_ct_merkle
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+   Doc-tests concrete_kem_c12_mp_cat5
 
-running 4 tests
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleFailureCategory (line 26) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleSingleUseRecovery (line 168) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 18) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleChallengeField (line 100) ... ok
+running 3 tests
+test packages\concrete-kem-c12-mp-cat5\src\error\interface.rs - error::interface::C12MpCat5Error (line 284) ... ok
+test packages\concrete-kem-c12-mp-cat5\src\error\interface.rs - error::interface::C12MpCat5AlgebraicReason (line 117) ... ok
+test packages\concrete-kem-c12-mp-cat5\src\error\interface.rs - error::interface::C12MpCat5ErrorKind (line 22) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s
 
-all doctests ran in 2.72s; merged doctests compilation took 2.58s
+all doctests ran in 14.41s; merged doctests compilation took 14.24s

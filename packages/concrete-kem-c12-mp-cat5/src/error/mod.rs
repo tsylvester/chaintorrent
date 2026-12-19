@@ -35,7 +35,7 @@
 //!     - Concrete refusal arm: `Refusal(C12MpCat5RefusalDetail)`.
 //!     - Exposes `const fn kind(&self) -> C12MpCat5ErrorKind`, `const fn inner_family(&self) -> Option<C12MpCat5InnerFamily>`, and `fn kem_disposition(&self) -> KemDisposition` (projecting `EntropyDisposition`, `HashingDisposition`, and `KdfDisposition` 1-to-1 onto `KemDisposition`, mapping all five declaration/product-framing arms to `KemDisposition::PreEffectFailure`, and delegating `Refusal(detail)` to `detail.kem_disposition()`).
 //!   - Constructor parameter struct `C12MpCat5ErrorConstructorParams` (`!Clone`, `!Copy`, `Debug`, `PartialEq`, `Eq`, `Send + Sync + 'static`; `{ pub origin: C12MpCat5ErrorOrigin }`) and uniquely owned secret-safe thread-safe member error `C12MpCat5Error` (`!Clone`, `!Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding private `origin: C12MpCat5ErrorOrigin` with zero `Arc`/`Rc` handles and zero raw secret bytes):
-//!     - Constructed via total `const fn new(params: C12MpCat5ErrorConstructorParams) -> Self` (paired with `From<C12MpCat5ErrorConstructorParams>`, `From<C12MpCat5ErrorOrigin>`, `From<EntropyError>`, `From<HashingError>`, `From<KdfError>`, `From<C12MpCat5DeclarationError>`, `From<KemDeclarationError>`, `From<EntropyDeclarationError>`, `From<HashingDeclarationError>`, `From<KdfDeclarationError>`, and `From<C12MpCat5RefusalDetail>`).
+//!     - Constructed via total `fn new(params: C12MpCat5ErrorConstructorParams) -> Self` (paired with `From<C12MpCat5ErrorConstructorParams>`, `From<C12MpCat5ErrorOrigin>`, `From<EntropyError>`, `From<HashingError>`, `From<KdfError>`, `From<C12MpCat5DeclarationError>`, `From<KemDeclarationError>`, `From<EntropyDeclarationError>`, `From<HashingDeclarationError>`, `From<KdfDeclarationError>`, and `From<C12MpCat5RefusalDetail>`).
 //!       Rationale: `C12MpCat5ErrorOrigin` encodes every valid Category 5 `C12-MP` failure arm as a closed sum of validated upstream errors and closed refusal descriptors with zero illegal field combinations, and `EntropyError`, `HashingError`, `KdfError`, and all five declaration errors implement `PartialEq` and `Eq` across all build configurations without exposing secret comparison oracles; `C12MpCat5Error::new` is therefore total (`-> Self`) under workspace `unwrap_used`/`expect_used`/`panic` denials while keeping `C12MpCat5Error`'s representation private and deriving `PartialEq` and `Eq` across all feature sets.
 //!     - Member, origin, kind, inner-family, and disposition projections: `const fn member_identifier(&self) -> KemIdentifier` (returning `C12_MP_CAT5_DECLARATION_MEMBER`, `KemIdentifier::C12MpCat5`), `const fn origin(&self) -> &C12MpCat5ErrorOrigin`, `const fn kind(&self) -> C12MpCat5ErrorKind`, `const fn inner_family(&self) -> Option<C12MpCat5InnerFamily>`, and `fn kem_disposition(&self) -> KemDisposition`.
 //!     - Typed inner-error and refusal-detail reference accessors: `const fn entropy_error(&self) -> Option<&EntropyError>`, `const fn hashing_error(&self) -> Option<&HashingError>`, `const fn kdf_error(&self) -> Option<&KdfError>`, `const fn declaration_error(&self) -> Option<&C12MpCat5DeclarationError>`, `const fn kem_declaration_error(&self) -> Option<&KemDeclarationError>`, `const fn entropy_declaration_error(&self) -> Option<&EntropyDeclarationError>`, `const fn hashing_declaration_error(&self) -> Option<&HashingDeclarationError>`, `const fn kdf_declaration_error(&self) -> Option<&KdfDeclarationError>`, and `const fn refusal_detail(&self) -> Option<C12MpCat5RefusalDetail>`.
@@ -219,3 +219,324 @@
 //!   Decision: derived `Ord` orders `C12MpCat5ErrorKind::ALL`, `C12MpCat5RefusalKind::ALL`, and `C12MpCat5AlgebraicReason::ALL` strictly in ascending declaration order, and orders `C12MpCat5RefusalDetail` strictly by declared variant discriminant then carried field order.
 //!   Dependency: none.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending, `BTreeSet` iteration matching `ALL`, and parameterized `C12MpCat5RefusalDetail` variants strictly ascending across declared variants and differing carried fields.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod origin_and_error;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_accessors_and_extraction;
+#[cfg(test)]
+mod test_kem_lifting;
+#[cfg(test)]
+mod test_origin_and_error;
+
+use kem_port::declaration::KemOperation;
+use kem_port::error::KemDisposition;
+
+use crate::declaration::C12MpCat5InnerFamily;
+
+pub use self::interface::{
+    C12MpCat5AlgebraicReason, C12MpCat5Error, C12MpCat5ErrorConstructorParams, C12MpCat5ErrorKind,
+    C12MpCat5ErrorOrigin, C12MpCat5ExtractEntropyErrorReturn, C12MpCat5ExtractHashingErrorReturn,
+    C12MpCat5ExtractKdfErrorReturn, C12MpCat5RefusalDetail, C12MpCat5RefusalKind,
+    C12MpCat5StdErrorSource,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    C12MpCat5ErrorConstructorParamsOverrides, build_c12_mp_cat5_error,
+    build_c12_mp_cat5_error_constructor_params,
+};
+
+impl C12MpCat5ErrorKind {
+    /// Complete ordered array of all nine closed [`C12MpCat5ErrorKind`] variants in ascending `Ord` order.
+    pub const ALL: [Self; 9] = [
+        Self::Entropy,
+        Self::Hashing,
+        Self::Kdf,
+        Self::Declaration,
+        Self::KemDeclaration,
+        Self::EntropyDeclaration,
+        Self::HashingDeclaration,
+        Self::KdfDeclaration,
+        Self::Refusal,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this error kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Entropy => "entropy",
+            Self::Hashing => "hashing",
+            Self::Kdf => "kdf",
+            Self::Declaration => "declaration",
+            Self::KemDeclaration => "kem_declaration",
+            Self::EntropyDeclaration => "entropy_declaration",
+            Self::HashingDeclaration => "hashing_declaration",
+            Self::KdfDeclaration => "kdf_declaration",
+            Self::Refusal => "refusal",
+        }
+    }
+
+    /// Projects the inner collaborator family (`Entropy`, `Hashing`, or `Kdf`) when this error kind originates in an inner port, or `None` otherwise (`CR-08`).
+    #[must_use]
+    pub const fn inner_family(self) -> Option<C12MpCat5InnerFamily> {
+        match self {
+            Self::Entropy | Self::EntropyDeclaration => Some(C12MpCat5InnerFamily::Entropy),
+            Self::Hashing | Self::HashingDeclaration => Some(C12MpCat5InnerFamily::Hashing),
+            Self::Kdf | Self::KdfDeclaration => Some(C12MpCat5InnerFamily::Kdf),
+            Self::Declaration | Self::KemDeclaration | Self::Refusal => None,
+        }
+    }
+}
+
+impl std::fmt::Display for C12MpCat5ErrorKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl C12MpCat5RefusalKind {
+    /// Complete ordered array of all eight closed [`C12MpCat5RefusalKind`] variants in ascending `Ord` order.
+    pub const ALL: [Self; 8] = [
+        Self::InputProductReceipt,
+        Self::CrossSlotBinding,
+        Self::SingleUseCustody,
+        Self::OutputProductEncoding,
+        Self::EntropyOutputWidth,
+        Self::HashingOutputForm,
+        Self::KdfOutputForm,
+        Self::AlgebraicInvariant,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this refusal kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::InputProductReceipt => "input_product_receipt",
+            Self::CrossSlotBinding => "cross_slot_binding",
+            Self::SingleUseCustody => "single_use_custody",
+            Self::OutputProductEncoding => "output_product_encoding",
+            Self::EntropyOutputWidth => "entropy_output_width",
+            Self::HashingOutputForm => "hashing_output_form",
+            Self::KdfOutputForm => "kdf_output_form",
+            Self::AlgebraicInvariant => "algebraic_invariant",
+        }
+    }
+
+    /// Projects the inner collaborator family (`Entropy`, `Hashing`, or `Kdf`) for collaborator output-form refusals, or `None` for KEM-local refusals (`CR-08`).
+    #[must_use]
+    pub const fn inner_family(self) -> Option<C12MpCat5InnerFamily> {
+        match self {
+            Self::EntropyOutputWidth => Some(C12MpCat5InnerFamily::Entropy),
+            Self::HashingOutputForm => Some(C12MpCat5InnerFamily::Hashing),
+            Self::KdfOutputForm => Some(C12MpCat5InnerFamily::Kdf),
+            Self::InputProductReceipt
+            | Self::CrossSlotBinding
+            | Self::SingleUseCustody
+            | Self::OutputProductEncoding
+            | Self::AlgebraicInvariant => None,
+        }
+    }
+}
+
+impl std::fmt::Display for C12MpCat5RefusalKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl C12MpCat5AlgebraicReason {
+    /// Complete ordered array of all nine closed [`C12MpCat5AlgebraicReason`] variants in ascending `Ord` order.
+    pub const ALL: [Self; 9] = [
+        Self::TrapdoorGeneration,
+        Self::ParameterSetGeometry,
+        Self::IssuanceTrapdoorGeometry,
+        Self::PreimageGaussianSampling,
+        Self::CredentialHeadReconstruction,
+        Self::CosetReissueSampling,
+        Self::CosetInvariantMismatch,
+        Self::FoDerandomizedNoiseBounds,
+        Self::FoCapsuleReencryptionMismatch,
+    ];
+
+    /// Total canonical lowercase snake-case spelling for this algebraic refusal reason.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::TrapdoorGeneration => "trapdoor_generation",
+            Self::ParameterSetGeometry => "parameter_set_geometry",
+            Self::IssuanceTrapdoorGeometry => "issuance_trapdoor_geometry",
+            Self::PreimageGaussianSampling => "preimage_gaussian_sampling",
+            Self::CredentialHeadReconstruction => "credential_head_reconstruction",
+            Self::CosetReissueSampling => "coset_reissue_sampling",
+            Self::CosetInvariantMismatch => "coset_invariant_mismatch",
+            Self::FoDerandomizedNoiseBounds => "fo_derandomized_noise_bounds",
+            Self::FoCapsuleReencryptionMismatch => "fo_capsule_reencryption_mismatch",
+        }
+    }
+
+    /// Maps this algebraic or Fujisaki–Okamoto refusal reason onto its concrete-independent [`KemDisposition`].
+    #[must_use]
+    pub const fn kem_disposition(self) -> KemDisposition {
+        match self {
+            Self::TrapdoorGeneration
+            | Self::PreimageGaussianSampling
+            | Self::CosetReissueSampling => KemDisposition::PreEffectFailure,
+            Self::ParameterSetGeometry
+            | Self::IssuanceTrapdoorGeometry
+            | Self::CredentialHeadReconstruction
+            | Self::CosetInvariantMismatch
+            | Self::FoDerandomizedNoiseBounds
+            | Self::FoCapsuleReencryptionMismatch => KemDisposition::ValueRefusal,
+        }
+    }
+}
+
+impl std::fmt::Display for C12MpCat5AlgebraicReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+impl C12MpCat5RefusalDetail {
+    /// Projects the closed [`C12MpCat5RefusalKind`] classifier for this refusal detail.
+    #[must_use]
+    pub const fn kind(self) -> C12MpCat5RefusalKind {
+        match self {
+            Self::InputProductReceipt { .. } => C12MpCat5RefusalKind::InputProductReceipt,
+            Self::CrossSlotBinding { .. } => C12MpCat5RefusalKind::CrossSlotBinding,
+            Self::SingleUseCustody { .. } => C12MpCat5RefusalKind::SingleUseCustody,
+            Self::OutputProductEncoding { .. } => C12MpCat5RefusalKind::OutputProductEncoding,
+            Self::EntropyOutputWidth { .. } => C12MpCat5RefusalKind::EntropyOutputWidth,
+            Self::HashingOutputForm { .. } => C12MpCat5RefusalKind::HashingOutputForm,
+            Self::KdfOutputForm { .. } => C12MpCat5RefusalKind::KdfOutputForm,
+            Self::AlgebraicInvariant { .. } => C12MpCat5RefusalKind::AlgebraicInvariant,
+        }
+    }
+
+    /// Projects the originating inner collaborator family (`Entropy`, `Hashing`, or `Kdf`), or `None` for KEM-local refusals.
+    #[must_use]
+    pub const fn inner_family(self) -> Option<C12MpCat5InnerFamily> {
+        self.kind().inner_family()
+    }
+
+    /// Projects the target [`KemOperation`] on operation-scoped refusal details, or `None` on inner-collaborator output-form refusals.
+    #[must_use]
+    pub const fn operation(self) -> Option<KemOperation> {
+        match self {
+            Self::InputProductReceipt { operation, .. }
+            | Self::CrossSlotBinding { operation, .. }
+            | Self::SingleUseCustody { operation, .. }
+            | Self::OutputProductEncoding { operation, .. }
+            | Self::AlgebraicInvariant { operation, .. } => Some(operation),
+            Self::EntropyOutputWidth { .. }
+            | Self::HashingOutputForm { .. }
+            | Self::KdfOutputForm { .. } => None,
+        }
+    }
+
+    /// Maps this refusal detail onto its concrete-independent [`KemDisposition`].
+    #[must_use]
+    pub const fn kem_disposition(self) -> KemDisposition {
+        match self {
+            Self::InputProductReceipt { .. } | Self::CrossSlotBinding { .. } => {
+                KemDisposition::ValueRefusal
+            }
+            Self::SingleUseCustody { .. }
+            | Self::OutputProductEncoding { .. }
+            | Self::EntropyOutputWidth { .. }
+            | Self::HashingOutputForm { .. }
+            | Self::KdfOutputForm { .. } => KemDisposition::PreEffectFailure,
+            Self::AlgebraicInvariant { reason, .. } => reason.kem_disposition(),
+        }
+    }
+}
+
+impl std::fmt::Display for C12MpCat5RefusalDetail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match *self {
+            Self::InputProductReceipt { operation, slot } => write!(
+                f,
+                "{}: operation={} slot={}",
+                self.kind().name(),
+                operation.name(),
+                slot.name()
+            ),
+            Self::CrossSlotBinding {
+                operation,
+                relation,
+                slot,
+            } => write!(
+                f,
+                "{}: operation={} relation={} slot={}",
+                self.kind().name(),
+                operation.name(),
+                relation.name(),
+                slot.name()
+            ),
+            Self::SingleUseCustody {
+                operation,
+                product_kind,
+            } => write!(
+                f,
+                "{}: operation={} product_kind={}",
+                self.kind().name(),
+                operation.name(),
+                product_kind.name()
+            ),
+            Self::OutputProductEncoding { operation, slot } => write!(
+                f,
+                "{}: operation={} slot={}",
+                self.kind().name(),
+                operation.name(),
+                slot.name()
+            ),
+            Self::EntropyOutputWidth {
+                member,
+                expected_bytes,
+                actual_bytes,
+            } => write!(
+                f,
+                "{}: member={} expected_bytes={expected_bytes} actual_bytes={actual_bytes}",
+                self.kind().name(),
+                member.name()
+            ),
+            Self::HashingOutputForm {
+                member,
+                expected_operation,
+                expected_bytes,
+                actual_bytes,
+            } => write!(
+                f,
+                "{}: member={} expected_operation={} expected_bytes={expected_bytes} actual_bytes={actual_bytes}",
+                self.kind().name(),
+                member.name(),
+                expected_operation.name()
+            ),
+            Self::KdfOutputForm {
+                member,
+                operation_mode,
+                domain_profile,
+                expected_bytes,
+                actual_bytes,
+            } => write!(
+                f,
+                "{}: member={} operation_mode={} domain_profile={} expected_bytes={expected_bytes} actual_bytes={actual_bytes}",
+                self.kind().name(),
+                member.name(),
+                operation_mode.name(),
+                domain_profile.name()
+            ),
+            Self::AlgebraicInvariant { operation, reason } => write!(
+                f,
+                "{}: operation={} reason={}",
+                self.kind().name(),
+                operation.name(),
+                reason.name()
+            ),
+        }
+    }
+}
