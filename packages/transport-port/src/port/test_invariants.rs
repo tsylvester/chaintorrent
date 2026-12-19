@@ -278,7 +278,7 @@ impl ITransportPort for InvariantCheckingPort {
     }
 }
 
-/// Covers: SW-01, SW-06
+/// Covers: SW-01@v2, SW-06
 /// Contract: a cohesive ITransportPort implementer serves all TransportOperationKind::ALL variants whole through invoke, preserving independent HeaderSidecar (DeploymentId, ParameterSetDigest) addressing alongside DeploymentCiphertext transfers.
 /// Arrange: an InvariantCheckingPort with full holder scope behind SharedTransportPort, a HeaderSidecar TranslateRootToLocator call, a DeploymentCiphertext AcquireVerifiedPieces call, and a DeploymentCiphertext StageVerifiedObjectForSeeding call.
 /// Act: invoke all three TransportOperationKind::ALL operations through the same SharedTransportPort handle and validate each emitted TransportFamilyOutput against computed_output_form.
@@ -374,7 +374,7 @@ fn cohesive_port_executes_all_transport_operation_kinds_and_isolates_header_side
     ));
 } // cohesive_port_executes_all_transport_operation_kinds_and_isolates_header_sidecar_targets
 
-/// Covers: SW-01, SW-06
+/// Covers: SW-01@v2, SW-06
 /// Contract: pre-decode holder-scope and input-envelope form checks return whole ValueRefusal TransportError values (HolderScopeRefusal and ReceiptFormRefusal) preserving resumable pre-effect state.
 /// Arrange: a translation-only InvariantCheckingPort, a full-scope InvariantCheckingPort, default AcquireVerifiedPieces TransportPortParams and payload, and a mismatched TranslateRootToLocator payload.
 /// Act: invoke the translation-only port with AcquireVerifiedPieces and invoke the full-scope port with AcquireVerifiedPieces params paired with a TranslateRootToLocator payload.
@@ -448,7 +448,7 @@ fn port_surfaces_holder_scope_and_pre_decode_receipt_refusals_as_resumable_value
     }
 } // port_surfaces_holder_scope_and_pre_decode_receipt_refusals_as_resumable_value_refusals
 
-/// Covers: SW-01
+/// Covers: SW-01@v2
 /// Contract: any piece failing post-transport streaming Merkle verification against the authenticated bytes64 MerkleRoot is refused before storage as TransportError (ValueRefusal, PieceMerkleVerificationRefusal).
 /// Arrange: default 2-piece AcquireVerifiedPieces TransportPortParams and payload requesting [PieceIndex(0), PieceIndex(1)], and an InvariantCheckingPort rejecting PieceIndex(1) under StreamingMerklePathMismatch.
 /// Act: invoke the BorrowedTransportPort handle and drive its TransportPortCallFuture to completion.

@@ -119,6 +119,7 @@ pub(super) fn build_root_leaf_slice_for_target(
             final_leaf_byte_length: Some(0),
             proof_bytes: Some(proof_bytes),
             slice_bytes: Some(Vec::new()),
+            ..Default::default()
         });
     build_merkle_verified_slice_product(MerkleVerifiedSliceProductConstructorParamsOverrides {
         form: Some(form),
@@ -167,6 +168,7 @@ pub(super) fn build_slice_for_target_window(
         final_leaf_byte_length: Some(final_leaf_byte_length),
         proof_bytes: Some(proof_bytes),
         slice_bytes: Some(vec![fill_byte; slice_byte_length]),
+        ..Default::default()
     });
     build_merkle_verified_slice_product(MerkleVerifiedSliceProductConstructorParamsOverrides {
         form: Some(form),

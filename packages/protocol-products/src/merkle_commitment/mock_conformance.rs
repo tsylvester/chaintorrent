@@ -338,13 +338,25 @@ pub fn mock_run_merkle_commitment_form_conformance(
     ))
 }
 
-pub(super) fn classify_refusal_check(raw_bytes: &[u8]) -> MerkleFormConformanceCheck {
+pub(super) fn classify_refusal_check(
+    raw_bytes: &[u8],
+    supports_v2: bool,
+) -> MerkleFormConformanceCheck {
     match raw_bytes.first().copied() {
         None => MerkleFormConformanceCheck::EmptyEncodingRefused,
-        Some(tag) if MerkleCommitmentEncodingVersion::try_from_wire_tag(tag).is_err() => {
-            MerkleFormConformanceCheck::UnsupportedVersionRejected
-        }
-        Some(_) => MerkleFormConformanceCheck::MalformedPayloadDenied,
+        Some(tag) => match MerkleCommitmentEncodingVersion::try_from_wire_tag(tag) {
+            Err(_) => MerkleFormConformanceCheck::UnsupportedVersionRejected,
+            Ok(MerkleCommitmentEncodingVersion::V1) => {
+                MerkleFormConformanceCheck::MalformedPayloadDenied
+            }
+            Ok(MerkleCommitmentEncodingVersion::V2) => {
+                if supports_v2 {
+                    MerkleFormConformanceCheck::MalformedPayloadDenied
+                } else {
+                    MerkleFormConformanceCheck::UnsupportedVersionRejected
+                }
+            }
+        },
     }
 }
 

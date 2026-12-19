@@ -52,6 +52,9 @@ pub const MAX_OUTBOARD_PAYLOAD_BYTES: usize = 2_096_128;
 /// Maximum encoded frame byte ceiling for [`MerkleOutboardProduct`] (`2_097_152`).
 pub const MAX_MERKLE_OUTBOARD_ENCODED_BYTES: usize = 2_097_152;
 
+/// Maximum byte length of each partial boundary-leaf witness vector (`4_095`, `CT_MERKLE_512_4K_LEAF_BYTES - 1`).
+pub const MAX_SLICE_BOUNDARY_WITNESS_BYTES: usize = 4_095;
+
 /// Maximum pre-order Bao slice proof byte length (`524_288`).
 pub const MAX_SLICE_PROOF_BYTES: usize = 524_288;
 
@@ -78,7 +81,7 @@ pub const MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES: usize = 65_536;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v3, XA-01@v3, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
+/// // Covers: CR-02@v4, XA-01@v4, BRANCH-SCHEME-ID-NAME, BRANCH-SCHEME-ID-WIRE-CODE, BRANCH-SCHEME-ID-GEOMETRY-CONSTANTS
 /// // Contract: CommitmentSchemeId maps CtMerkle512_4kV1 and Blake3Bao1k to distinct spellings, wire codes, and Bao widths.
 /// // Arrange: both closed CommitmentSchemeId variants.
 /// // Act: inspect name, wire_code, leaf_byte_length, chaining_value_byte_length, and parent_node_byte_length.
@@ -142,7 +145,7 @@ pub struct SliceGeometryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-02@v2, XA-01@v3, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN
+/// // Covers: EC-02@v3, XA-01@v4, BRANCH-DISCLOSURE-MODE-NAME-AND-WIRE-CODE, BRANCH-DISCLOSURE-MODE-ADMIT-KNOWN
 /// // Contract: PlaintextRootDisclosureMode maps Public, Keyed, and Absent to distinct spellings and wire codes round-trip.
 /// // Arrange: PlaintextRootDisclosureMode::ALL.
 /// // Act: project name and wire_code and admit back through try_from_name and try_from_wire_code.
@@ -200,6 +203,8 @@ pub enum MerkleObjectRole {
 pub enum MerkleCommitmentEncodingVersion {
     /// Initial `1`-byte additive wire version (`"v1"`, wire tag `1_u8`).
     V1,
+    /// Additive `1`-byte wire version (`"v2"`, wire tag `2_u8`) carrying boundary-leaf witness vectors on verified slices.
+    V2,
 }
 
 /// Constructor input for [`MerkleRoot::try_new`].
@@ -225,7 +230,7 @@ pub struct MerkleRootFromFieldValueParams<'a> {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
+/// // Covers: CR-02@v4, XA-01@v4, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
 /// // Contract: MerkleRoot::try_new admits canonical non-zero CtMerkle512_4kV1 and zero-padded Blake3Bao1k roots and round-trips FieldValue::Bytes64.
 /// // Arrange: 64-byte CtMerkle512_4kV1 payload and 32-byte-active zero-padded Blake3Bao1k payload.
 /// // Act: construct both MerkleRoot values and round-trip through to_field_value and try_from_field_value.
@@ -285,7 +290,7 @@ pub struct PlaintextRootCommitmentConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: EC-02@v2, CR-02@v3, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
+/// // Covers: EC-02@v3, CR-02@v4, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
 /// // Contract: PlaintextRootCommitment enforces CtMerkle512_4kV1 under Public regardless of deployment_scheme_id and zero sentinel under Absent.
 /// // Arrange: non-zero 64-byte root paired with Blake3Bao1k deployment_scheme_id under Public, and all-zero bytes under Absent.
 /// // Act: construct both PlaintextRootCommitment instances.
@@ -457,6 +462,17 @@ pub enum MerkleCommitmentError {
         expected_final_leaf_bytes: u32,
         /// Actual `final_leaf_byte_length`.
         actual_final_leaf_bytes: u32,
+    },
+    /// Slice boundary-leaf witness byte vector lengths disagreed with expected partial boundary-leaf witness lengths.
+    SliceBoundaryWitnessLengthMismatch {
+        /// Expected byte length of `leading_leaf_prefix_bytes`.
+        expected_leading_prefix_bytes: usize,
+        /// Actual byte length of `leading_leaf_prefix_bytes`.
+        actual_leading_prefix_bytes: usize,
+        /// Expected byte length of `trailing_leaf_suffix_bytes`.
+        expected_trailing_suffix_bytes: usize,
+        /// Actual byte length of `trailing_leaf_suffix_bytes`.
+        actual_trailing_suffix_bytes: usize,
     },
     /// Slice `proof_bytes[0..8]` `u64le` prefix disagreed with `total_byte_length`.
     SliceProofLengthPrefixMismatch {

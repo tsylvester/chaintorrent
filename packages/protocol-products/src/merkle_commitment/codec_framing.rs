@@ -18,9 +18,9 @@ use super::interface::{
     MAX_CHALLENGE_LEAF_BYTES, MAX_CHALLENGE_PATH_BYTES,
     MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES, MAX_CUSTODY_CHALLENGE_REQUEST_ENCODED_BYTES,
     MAX_MERKLE_OUTBOARD_ENCODED_BYTES, MAX_MERKLE_ROOT_ENCODED_BYTES,
-    MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES,
-    MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES, MerkleCodecKind,
-    MerkleCommitmentEncodingVersion, MerkleCommitmentError,
+    MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_BOUNDARY_WITNESS_BYTES,
+    MAX_SLICE_PROOF_BYTES, MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES,
+    MerkleCodecKind, MerkleCommitmentEncodingVersion, MerkleCommitmentError,
 };
 
 fn build_product_schema(
@@ -78,7 +78,7 @@ pub(super) fn outboard_frame_schema() -> Result<FieldFrameSchema, MerkleCommitme
     )
 }
 
-pub(super) fn slice_frame_schema() -> Result<FieldFrameSchema, MerkleCommitmentError> {
+pub(super) fn slice_v1_frame_schema() -> Result<FieldFrameSchema, MerkleCommitmentError> {
     build_product_schema(
         vec![
             FieldDescriptor::Uint8,
@@ -97,6 +97,39 @@ pub(super) fn slice_frame_schema() -> Result<FieldFrameSchema, MerkleCommitmentE
             FieldDescriptor::Bytes(ByteLengthBounds {
                 min_bytes: 0,
                 max_bytes: MAX_VERIFIED_SLICE_BYTES,
+            }),
+        ],
+        MAX_MERKLE_SLICE_ENCODED_BYTES,
+    )
+}
+
+pub(super) fn slice_v2_frame_schema() -> Result<FieldFrameSchema, MerkleCommitmentError> {
+    build_product_schema(
+        vec![
+            FieldDescriptor::Uint8,
+            FieldDescriptor::Uint8,
+            FieldDescriptor::Uint8,
+            FieldDescriptor::Bytes64,
+            FieldDescriptor::Uint64,
+            FieldDescriptor::Uint64,
+            FieldDescriptor::Uint64,
+            FieldDescriptor::Uint32,
+            FieldDescriptor::Uint32,
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_SLICE_PROOF_BYTES,
+            }),
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_VERIFIED_SLICE_BYTES,
+            }),
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_SLICE_BOUNDARY_WITNESS_BYTES,
+            }),
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_SLICE_BOUNDARY_WITNESS_BYTES,
             }),
         ],
         MAX_MERKLE_SLICE_ENCODED_BYTES,
@@ -140,7 +173,8 @@ pub(super) fn challenge_audit_frame_schema() -> Result<FieldFrameSchema, MerkleC
     )
 }
 
-pub(super) fn encode_canonical_frame(
+pub(super) fn encode_versioned_canonical_frame(
+    version: MerkleCommitmentEncodingVersion,
     codec_kind: MerkleCodecKind,
     schema: FieldFrameSchema,
     fields: Vec<FieldValue>,
@@ -162,22 +196,30 @@ pub(super) fn encode_canonical_frame(
         .map_err(MerkleCommitmentError::CanonicalCodec)?;
     let cap = 1_usize.checked_add(inner.len()).unwrap_or(inner.len());
     let mut versioned = Vec::with_capacity(cap);
-    versioned.push(MerkleCommitmentEncodingVersion::V1.wire_tag());
+    versioned.push(version.wire_tag());
     versioned.extend_from_slice(&inner);
     inner.zeroize();
     Ok(versioned)
 }
 
-pub(super) fn decode_canonical_frame(
+pub(super) fn encode_canonical_frame(
     codec_kind: MerkleCodecKind,
     schema: FieldFrameSchema,
-    bytes: &[u8],
+    fields: Vec<FieldValue>,
+) -> Result<Vec<u8>, MerkleCommitmentError> {
+    encode_versioned_canonical_frame(
+        MerkleCommitmentEncodingVersion::V1,
+        codec_kind,
+        schema,
+        fields,
+    )
+}
+
+pub(super) fn decode_frame_body(
+    codec_kind: MerkleCodecKind,
+    schema: FieldFrameSchema,
+    inner_bytes: &[u8],
 ) -> Result<FieldFrame, MerkleCommitmentError> {
-    let Some((&wire_tag, inner_bytes)) = bytes.split_first() else {
-        return Err(MerkleCommitmentError::EmptyCanonicalEncoding);
-    };
-    let MerkleCommitmentEncodingVersion::V1 =
-        MerkleCommitmentEncodingVersion::try_from_wire_tag(wire_tag)?;
     let params = DecodeFrameParams { schema };
     let payload = DecodeFramePayload { bytes: inner_bytes };
     let decoded: DecodeFrameReturn = match codec_kind {
@@ -191,6 +233,46 @@ pub(super) fn decode_canonical_frame(
     decoded
         .map(|ok| ok.frame)
         .map_err(MerkleCommitmentError::CanonicalCodec)
+}
+
+pub(super) fn decode_canonical_frame(
+    codec_kind: MerkleCodecKind,
+    schema: FieldFrameSchema,
+    bytes: &[u8],
+) -> Result<FieldFrame, MerkleCommitmentError> {
+    let Some((&wire_tag, inner_bytes)) = bytes.split_first() else {
+        return Err(MerkleCommitmentError::EmptyCanonicalEncoding);
+    };
+    let version = MerkleCommitmentEncodingVersion::try_from_wire_tag(wire_tag)?;
+    if version != MerkleCommitmentEncodingVersion::V1 {
+        return Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: wire_tag,
+        });
+    }
+    decode_frame_body(codec_kind, schema, inner_bytes)
+}
+
+pub(super) fn decode_versioned_canonical_frame(
+    codec_kind: MerkleCodecKind,
+    bytes: &[u8],
+    schema_for_version: impl FnOnce(
+        MerkleCommitmentEncodingVersion,
+    ) -> Result<FieldFrameSchema, MerkleCommitmentError>,
+) -> Result<
+    (
+        MerkleCommitmentEncodingVersion,
+        FieldFrameSchema,
+        FieldFrame,
+    ),
+    MerkleCommitmentError,
+> {
+    let Some((&wire_tag, inner_bytes)) = bytes.split_first() else {
+        return Err(MerkleCommitmentError::EmptyCanonicalEncoding);
+    };
+    let version = MerkleCommitmentEncodingVersion::try_from_wire_tag(wire_tag)?;
+    let schema = schema_for_version(version)?;
+    let frame = decode_frame_body(codec_kind, schema.clone(), inner_bytes)?;
+    Ok((version, schema, frame))
 }
 
 impl Display for MerkleCommitmentError {
@@ -340,6 +422,15 @@ impl Display for MerkleCommitmentError {
                 f,
                 "slice final leaf length {actual_final_leaf_bytes} != expected {expected_final_leaf_bytes}"
             ),
+            Self::SliceBoundaryWitnessLengthMismatch {
+                expected_leading_prefix_bytes,
+                actual_leading_prefix_bytes,
+                expected_trailing_suffix_bytes,
+                actual_trailing_suffix_bytes,
+            } => write!(
+                f,
+                "slice boundary witness lengths (leading={actual_leading_prefix_bytes}B, trailing={actual_trailing_suffix_bytes}B) != expected (leading={expected_leading_prefix_bytes}B, trailing={expected_trailing_suffix_bytes}B)"
+            ),
             Self::SliceProofLengthPrefixMismatch {
                 declared_total_bytes,
                 prefix_total_bytes,
@@ -426,6 +517,7 @@ impl Error for MerkleCommitmentError {
             | Self::SliceRangeOutOfBounds { .. }
             | Self::SliceLeafGeometryMismatch { .. }
             | Self::SliceFinalLeafLengthMismatch { .. }
+            | Self::SliceBoundaryWitnessLengthMismatch { .. }
             | Self::SliceProofLengthPrefixMismatch { .. }
             | Self::SliceProofByteLengthMismatch { .. }
             | Self::AllZeroChallengeNonce

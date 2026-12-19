@@ -44,7 +44,7 @@ pub(super) fn drive_bounded_future<T>(mut future: TestDrivenFuture<'_, T>) -> T 
     panic!("bounded test future did not resolve within 32 polls");
 }
 
-/// Covers: SW-01, EC-02, BRANCH-SUBSTITUTE-SECRET-FREE-DEBUG
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-SUBSTITUTE-SECRET-FREE-DEBUG
 /// Contract: TransportSimulatedSwarm, TransportPortSubstituteConstructorParams, TransportPortSubstitute, RunTransportPortContractDeps, and RunTransportPortContractDepsOverrides format deterministic secret-free metadata via Debug without exposing raw bytes or requiring Debug on dyn ITransportPort, and mock_run_transport_port_contract resolves to a built RunTransportPortContractSuccessReturn.
 /// Arrange: a TransportSimulatedSwarm, a ReplayedFailureFault carrying sentinel fact bytes, a TransportPortSubstitute, RunTransportPortContractDeps with wired Rqbit and collaborator handles, and a SecretWrapper carrying raw secret bytes in RunTransportPortContractPayload.
 /// Act: format all four owned types and RunTransportPortContractDepsOverrides via Debug, and invoke mock_run_transport_port_contract.

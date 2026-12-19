@@ -37,7 +37,7 @@ use super::interface::SeedHostMemberHandle;
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER
+/// // Covers: SW-03@v2, BRANCH-CONTRACT-IDENTIFIER-METADATA-ADMISSION-AND-ORDER@v2
 /// // Contract: SeedHostContractDomain, SeedHostContractEntryMode, and SeedHostContractCheckKind expose canonical spellings, nonzero ascending wire codes, and fail-closed boundary admissions.
 /// // Arrange: SeedHostContractDomain::EntryMode, SeedHostContractEntryMode::DirectPort, and SeedHostContractCheckKind::MalformedEncodingValueRefusal.
 /// // Act: query name, wire_code, try_from_name, and try_from_wire_code, plus unknown wire code 0_u8.

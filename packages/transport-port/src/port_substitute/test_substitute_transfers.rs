@@ -47,7 +47,7 @@ use super::{
     build_transport_port_substitute, build_transport_simulated_swarm,
 };
 
-/// Covers: SW-01, EC-02, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR
 /// Contract: TransportPortSubstitute::invoke deterministically derives a non-zero 20-byte BTIH and magnet:?xt=urn:btih:<40-hex> URI free of x.pe= and raw IP literals on BitTorrentV1 and preserves relay_hint_uri on MerkleStreamNative across DeploymentCiphertext, HeaderSidecar, and RootScopedCiphertext targets.
 /// Arrange: a HealthySwarm TransportPortSubstitute, a DeploymentCiphertext BitTorrentV1 translation envelope, and a HeaderSidecar MerkleStreamNative translation envelope carrying a DNS relay hint URI.
 /// Act: invoke TranslateRootToLocator twice on the BitTorrentV1 envelope and once on the MerkleStreamNative envelope.
@@ -166,7 +166,7 @@ fn invoke_translates_authenticated_roots_to_deterministic_bittorrent_and_native_
     );
 } // invoke_translates_authenticated_roots_to_deterministic_bittorrent_and_native_locators
 
-/// Covers: SW-01, EC-02, BRANCH-INVOKE-CORRUPTED-PIECE-MERKLE-REFUSAL
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-INVOKE-CORRUPTED-PIECE-MERKLE-REFUSAL
 /// Contract: TransportPortSubstitute::invoke rejects corrupted pieces on both LegacySha1PieceHashPassed and NativeStreamingFrameReceived wire framings via PieceMerkleVerificationRefusal under ValueRefusal before any bytes enter TransportSimulatedSwarm or the local verified-piece ledger.
 /// Arrange: a 2-piece RootScopedCiphertext target, a shared TransportSimulatedSwarm, a seeder substitute configured with OneShot LegacySha1PieceHashPassed targeting PieceIndex(1), and a leecher substitute configured with Permanent NativeStreamingFrameReceived targeting None (leading piece).
 /// Act: invoke StageVerifiedObjectForSeeding on the seeder (failing on PieceIndex(1)), inspect swarm state, retry StageVerifiedObjectForSeeding after OneShot reset, then invoke AcquireVerifiedPieces twice on the Permanent corrupted-piece leecher.
@@ -352,7 +352,7 @@ fn invoke_rejects_corrupted_pieces_via_post_transport_merkle_verification_before
     assert!(leecher_inspection.locally_verified_piece_indices.is_empty());
 } // invoke_rejects_corrupted_pieces_via_post_transport_merkle_verification_before_storage
 
-/// Covers: SW-01, EC-02, BRANCH-INVOKE-DISCONNECT-AT-VERIFIED-BOUNDARY, BRANCH-INVOKE-STAGE-VERIFIED-OBJECT-FOR-SEEDING, BRANCH-INVOKE-ACQUIRE-VERIFIED-PIECES-SUCCESS, BRANCH-SUBSTITUTE-INSPECT-TARGET-STAGED-OR-VERIFIED
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-INVOKE-DISCONNECT-AT-VERIFIED-BOUNDARY, BRANCH-INVOKE-STAGE-VERIFIED-OBJECT-FOR-SEEDING, BRANCH-INVOKE-ACQUIRE-VERIFIED-PIECES-SUCCESS@v2, BRANCH-SUBSTITUTE-INSPECT-TARGET-STAGED-OR-VERIFIED
 /// Contract: TransportPortSubstitute::invoke interrupts 0-byte EmptyObjectRootLeaf seed staging under DisconnectFault with InitialWindowGeometry::EmptyObject, stages the 0-byte root leaf on OneShot retry, acquires EmptyObjectRootLeaf with remaining_unfetched_piece_count == 0, and sets locally_verified_empty_root_leaf == true in inspect_target_state.
 /// Arrange: a shared TransportSimulatedSwarm across seeder and leecher substitutes, a 0-byte RootScopedCiphertext target under FieldFrame and BitTorrentV1, and a OneShot DisconnectFault installed on the seeder via set_service_state.
 /// Act: invoke StageVerifiedObjectForSeeding under DisconnectFault, retry StageVerifiedObjectForSeeding after OneShot reset, invoke AcquireVerifiedPieces for EmptyObjectRootLeaf on the leecher, and inspect target state.

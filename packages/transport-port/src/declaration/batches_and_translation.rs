@@ -143,7 +143,7 @@ impl VerifiedPieceBatchPayload {
                     );
                 }
                 Ok(VerifiedPieceBatchPayloadView::EmptyObjectRootLeaf {
-                    root_leaf_view: decoded.view,
+                    root_leaf_view: Box::new(decoded.view),
                 })
             }
             Self::Pieces { pieces } => {

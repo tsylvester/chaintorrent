@@ -41,7 +41,7 @@ fn deterministic_runner(seed_byte: u8) -> TestRunner {
     )
 }
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-PIECE-TARGET-OR-INDEX-REFUSAL
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-PIECE-TARGET-OR-INDEX-REFUSAL
 /// Contract: VerifiedTransportPiece::try_new and validate_receipt refuse targets failing expected_target_form and refuse piece_index >= piece_count.
 /// Arrange: constructor params with mismatched expected_target_form, constructor params with out-of-range piece_index 5 on a 2-piece target, and a valid piece validated against a mismatched expected_target_form.
 /// Act: invoke VerifiedTransportPiece::try_new and validate_receipt.
@@ -110,7 +110,7 @@ fn verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piec
     );
 } // verified_transport_piece_refuses_mismatched_target_form_and_out_of_range_piece_index
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-PIECE-SLICE-COUNT-OUT-OF-BOUNDS
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-PIECE-SLICE-COUNT-OUT-OF-BOUNDS
 /// Contract: VerifiedTransportPiece::try_new rejects empty verified_slices and vectors exceeding MAX_VERIFIED_SLICES_PER_PIECE (16).
 /// Arrange: constructor params with 0 verified slices and constructor params with 17 verified slices.
 /// Act: invoke VerifiedTransportPiece::try_new on both slice vectors.
@@ -154,7 +154,7 @@ fn verified_transport_piece_refuses_empty_and_oversized_slice_vectors() {
     );
 } // verified_transport_piece_refuses_empty_and_oversized_slice_vectors
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-PIECE-SLICE-DECODE-OR-ROOT-REFUSAL
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-PIECE-SLICE-DECODE-OR-ROOT-REFUSAL@v2
 /// Contract: VerifiedTransportPiece::try_new refuses malformed MerkleVerifiedSliceProduct frames and slices disagreeing with target on MerkleRoot or total_byte_length.
 /// Arrange: a malformed MerkleVerifiedSliceProduct from protocol_products, a slice committed to a different MerkleRoot, and a slice committed to a different total_byte_length.
 /// Act: invoke VerifiedTransportPiece::try_new on each slice vector.
@@ -286,11 +286,11 @@ fn verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagree
     );
 } // verified_transport_piece_refuses_malformed_slices_and_root_or_extent_disagreements
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-PIECE-SLICE-WINDOW-OR-SPAN-REFUSAL, BRANCH-PIECE-VALID-AND-REASSEMBLE
-/// Contract: VerifiedTransportPiece refuses gapped, overlapping, wrong-offset, or incomplete slice windows and validates and reassembles contiguous multi-slice piece payloads in exact slice order.
-/// Arrange: gapped and incomplete 4 KiB slices on a 16 KiB piece, plus four contiguous 4 KiB slices with distinct fill bytes [0x10, 0x20, 0x30, 0x40] covering piece 1 (offset 16_384..32_768).
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-PIECE-SLICE-WINDOW-OR-SPAN-REFUSAL, BRANCH-PIECE-VALID-AND-REASSEMBLE@v2
+/// Contract: VerifiedTransportPiece refuses gapped, overlapping, wrong-offset, or incomplete slice windows and validates and reassembles contiguous multi-slice piece payloads (including non-leaf-aligned slices carrying boundary-leaf witnesses) in exact slice order, excluding witness bytes.
+/// Arrange: gapped and incomplete 4 KiB slices on a 16 KiB piece, four contiguous 4 KiB slices with distinct fill bytes [0x10, 0x20, 0x30, 0x40] covering piece 1, and two non-leaf-aligned slices ([16_384..16_401] + [16_401..32_768]) carrying non-empty boundary-leaf witnesses.
 /// Act: invoke VerifiedTransportPiece::try_new, validate_receipt, and reassemble_verified_bytes.
-/// Assert: gapped slices return Err(NonContiguousVerifiedSliceWindow), short slices return Err(IncompleteVerifiedPieceSpan), and 4 contiguous slices reassemble into the exact 16_384-byte payload.
+/// Assert: gapped slices return Err(NonContiguousVerifiedSliceWindow), short slices return Err(IncompleteVerifiedPieceSpan), 4 contiguous slices reassemble into the exact 16_384-byte payload, and non-leaf-aligned slices carry non-empty witnesses while reassemble_verified_bytes returns strictly the 16_384 slice_bytes excluding witnesses.
 #[test]
 fn verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice_payloads() {
     // Arrange
@@ -303,6 +303,10 @@ fn verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice
         build_slice_for_target_window(&target, 20_480, 4_096, 0x20),
         build_slice_for_target_window(&target, 24_576, 4_096, 0x30),
         build_slice_for_target_window(&target, 28_672, 4_096, 0x40),
+    ];
+    let non_aligned_two = vec![
+        build_slice_for_target_window(&target, 16_384, 17, 0xA1),
+        build_slice_for_target_window(&target, 16_401, 16_367, 0xB2),
     ];
 
     // Act
@@ -330,15 +334,30 @@ fn verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice
         piece_index: Some(piece_one_idx),
         verified_slices: Some(contiguous_four),
     });
+    let non_aligned_piece = build_verified_transport_piece(VerifiedTransportPieceOverrides {
+        expected_target_form: Some(target.form()),
+        target: Some(target.clone()),
+        piece_index: Some(piece_one_idx),
+        verified_slices: Some(non_aligned_two),
+    });
     let view = multi_piece
         .validate_receipt(build_validate_verified_transport_piece_params(
             &target,
             Default::default(),
         ))
         .expect("contiguous multi-slice piece validates cleanly");
+    let non_aligned_view = non_aligned_piece
+        .validate_receipt(build_validate_verified_transport_piece_params(
+            &target,
+            Default::default(),
+        ))
+        .expect("non-leaf-aligned piece validates cleanly");
     let reassembled = multi_piece
         .reassemble_verified_bytes()
         .expect("contiguous multi-slice piece reassembles cleanly");
+    let non_aligned_reassembled = non_aligned_piece
+        .reassemble_verified_bytes()
+        .expect("non-leaf-aligned piece reassembles cleanly");
 
     // Assert
     assert_eq!(
@@ -369,4 +388,22 @@ fn verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice
     assert_eq!(&reassembled[4_096..8_192], &[0x20_u8; 4_096]);
     assert_eq!(&reassembled[8_192..12_288], &[0x30_u8; 4_096]);
     assert_eq!(&reassembled[12_288..16_384], &[0x40_u8; 4_096]);
+    assert_eq!(
+        non_aligned_view.decoded_slices[0]
+            .trailing_leaf_suffix_bytes
+            .len(),
+        4_079
+    );
+    assert_eq!(
+        non_aligned_view.decoded_slices[1]
+            .leading_leaf_prefix_bytes
+            .len(),
+        17
+    );
+    assert_eq!(
+        non_aligned_reassembled.len(),
+        usize::try_from(MIN_PIECE_SIZE_BYTES).expect("MIN_PIECE_SIZE_BYTES fits usize")
+    );
+    assert_eq!(&non_aligned_reassembled[..17], &[0xA1_u8; 17]);
+    assert_eq!(&non_aligned_reassembled[17..], &[0xB2_u8; 16_367]);
 } // verified_transport_piece_enforces_contiguous_span_and_reassembles_multi_slice_payloads

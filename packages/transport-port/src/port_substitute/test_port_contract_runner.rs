@@ -43,7 +43,7 @@ use super::{
     build_transport_simulated_swarm, run_transport_port_contract,
 };
 
-/// Covers: SW-01, EC-02, BRANCH-PORT-CONTRACT-TRANSLATION-OR-MULTI-HOMED-VIOLATION
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-TRANSLATION-OR-MULTI-HOMED-VIOLATION@v2
 /// Contract: run_transport_port_contract halts with whole-equal NonDeterministicRootToLocatorTranslation when repeat TranslateRootToLocator calls diverge and halts with whole-equal MultiHomedObjectDivergence when multi-homed compatible locators bound to one bytes64-root-keyed object yield divergent piece bytes.
 /// Arrange: narrowed Rqbit declaration, deterministic sample_params (samples_per_form = 1), ScriptedDefectMode::ALL, and two post-consumer defective subject ports (NonDeterministicTranslationPostConsumer and DivergeMultiHomedPieceBytesPostConsumer).
 /// Act: inspect ScriptedDefectMode::ALL ordering and execute run_transport_port_contract against both defective subject configurations.
@@ -234,7 +234,7 @@ fn run_transport_port_contract_detects_translation_and_multi_homed_violations() 
     );
 } // run_transport_port_contract_detects_translation_and_multi_homed_violations
 
-/// Covers: SW-01, EC-02, BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION@v2
 /// Contract: run_transport_port_contract halts on inconsistent incremental seed-staging counts, invalid sequential missing-piece remaining counts, and lax or misclassified direct narrowed holder-scope gates.
 /// Arrange: narrowed Rqbit declaration, deterministic sample_params (samples_per_form = 1), and a four-case table of incremental and scope-gate defect configurations paired with whole expected TransportPortContractViolation outcomes.
 /// Act: execute run_transport_port_contract over each row and recover the opaque member source on the misclassified scope-gate row.
@@ -307,7 +307,7 @@ fn run_transport_port_contract_detects_incremental_and_scope_gate_violations() {
 
     let cases = [
         (
-            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION:corrupt_incremental_staging",
+            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION@v2:corrupt_incremental_staging",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(
@@ -337,7 +337,7 @@ fn run_transport_port_contract_detects_incremental_and_scope_gate_violations() {
             },
         ),
         (
-            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION:corrupt_incremental_acquisition",
+            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION@v2:corrupt_incremental_acquisition",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(
@@ -366,7 +366,7 @@ fn run_transport_port_contract_detects_incremental_and_scope_gate_violations() {
             },
         ),
         (
-            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION:lax_narrowed_scope",
+            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION@v2:lax_narrowed_scope",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(
@@ -399,7 +399,7 @@ fn run_transport_port_contract_detects_incremental_and_scope_gate_violations() {
             },
         ),
         (
-            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION:misclassified_narrowed_scope",
+            "BRANCH-PORT-CONTRACT-INCREMENTAL-OR-SCOPE-GATE-VIOLATION@v2:misclassified_narrowed_scope",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(

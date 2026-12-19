@@ -1,4 +1,4 @@
-//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::merkle_commitment` untrusted intakes (`CR-02@v3`, `EC-02@v2`, `SW-04@v2`, `XA-01@v3`).
+//! Coverage-guided `libfuzzer-sys` fuzz target for `protocol_products::merkle_commitment` untrusted intakes (`CR-02@v4`, `EC-02@v3`, `SW-04@v3`, `XA-01@v4`).
 
 #![no_main]
 

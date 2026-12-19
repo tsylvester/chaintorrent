@@ -32,7 +32,7 @@ use super::{
     build_seed_host_plan_params, build_seed_host_slot_inheritance,
 };
 
-/// Covers: SW-03, SW-04, BRANCH-INPUT-FORM-FORBIDDEN-MERKLE-ROLE-OR-AUDIT-SLOT
+/// Covers: SW-03@v2, SW-04@v2, BRANCH-INPUT-FORM-FORBIDDEN-MERKLE-ROLE-OR-AUDIT-SLOT
 /// Contract: SeedHostInputForm::try_new refuses Plaintext or ClaimSet Merkle slot descriptors and AuditPacket descriptors in challenge_request_form.
 /// Arrange: input-form constructor params carrying PlaintextPublic target_root_form, ClaimSet target_root_form, PlaintextKeyed outboard_form, PlaintextPublic verified_slice_form, and AuditPacket challenge_request_form.
 /// Act: invoke SeedHostInputForm::try_new on each malformed descriptor configuration.
@@ -107,7 +107,7 @@ fn input_form_refuses_forbidden_merkle_roles_and_audit_packet_challenge_slot() {
     );
 } // input_form_refuses_forbidden_merkle_roles_and_audit_packet_challenge_slot
 
-/// Covers: SW-03, SW-07, BRANCH-INPUT-FORM-INVALID-TICKET-OR-DUPLICATE-DEPLOYMENT, BRANCH-INPUT-FORM-TRY-NEW-VALID
+/// Covers: SW-03@v2, SW-07, BRANCH-INPUT-FORM-INVALID-TICKET-OR-DUPLICATE-DEPLOYMENT, BRANCH-INPUT-FORM-TRY-NEW-VALID
 /// Contract: SeedHostInputForm::try_new refuses secret-backed tickets, unsupported public ticket material kinds, and duplicate DeploymentId plus DeploymentId single-use ticket slots, while admitting valid public ticket descriptors.
 /// Arrange: input-form constructor params with Secret single_use_ticket_form, SignedIntent public single_use_ticket_form, simultaneous deployment_id_form and DeploymentId ticket form, and valid PresenceConfirmationNonce ticket form.
 /// Act: invoke SeedHostInputForm::try_new across all four configurations.
@@ -181,7 +181,7 @@ fn input_form_validates_ticket_confidentiality_material_and_deployment_slot_excl
     assert_eq!(valid.single_use_ticket_form(), Some(valid_presence_form));
 } // input_form_validates_ticket_confidentiality_material_and_deployment_slot_exclusivity
 
-/// Covers: SW-03, SW-04, SW-07, BRANCH-COMPUTE-OUTPUT-FORM-SLOT-PRESENCE-REFUSED, BRANCH-COMPUTE-OUTPUT-FORM-DESCRIPTOR-MISMATCH, BRANCH-COMPUTE-OUTPUT-FORM-VALID
+/// Covers: SW-03@v2, SW-04@v2, SW-07, BRANCH-COMPUTE-OUTPUT-FORM-SLOT-PRESENCE-REFUSED, BRANCH-COMPUTE-OUTPUT-FORM-DESCRIPTOR-MISMATCH, BRANCH-COMPUTE-OUTPUT-FORM-VALID
 /// Contract: SeedHostInputForm::compute_output_form refuses missing required slots, unexpected slots, and role/scheme/codec/scope descriptor mismatches, and computes output forms with inherited_slots and provisional_on_return on valid plans.
 /// Arrange: PinCustody plans missing TargetRoot, PieceGeometry, Outboard/VerifiedSlice, or Sidecar DeploymentId/ParameterSetDigest, unexpected ParameterSetDigest on Ciphertext, mismatched role/scheme/MerkleCodec/SwarmCodec/SwarmLocatorScope, and valid PinCustody (with SingleUseTicket DeploymentId) and ChallengeCustody forms.
 /// Act: invoke compute_output_form across all cases.
@@ -375,7 +375,7 @@ fn compute_output_form_enforces_slot_presence_descriptor_alignment_and_inheritan
     );
 } // compute_output_form_enforces_slot_presence_descriptor_alignment_and_inheritance
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, BRANCH-OUTPUT-FORM-TRY-NEW, BRANCH-FINALITY-DECLARATION-TRY-NEW, BRANCH-DECLARATION-TRY-NEW
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, BRANCH-OUTPUT-FORM-TRY-NEW, BRANCH-FINALITY-DECLARATION-TRY-NEW, BRANCH-DECLARATION-TRY-NEW
 /// Contract: SeedHostOutputForm::try_new, SeedHostFinalityDeclaration::try_new, and SeedHostDeclaration::try_new refuse inconsistent audit-packet, provisional, inheritance, finality, codec/geometry, ticket, and delegation invariants while admitting valid declarations.
 /// Arrange: output forms with Request in audit-packet slot, mismatched provisional flag, and unpopulated/duplicate inherited output slots; finality declarations with empty modes or post-effect refusal without admission/Compensable; member declarations with empty codecs, empty geometry on Ciphertext PinCustody, secret ticket form, and Rqbit without custody challenge; plus valid declarations.
 /// Act: invoke try_new across all configurations.

@@ -81,7 +81,7 @@ impl IHashingPort for QueuedErrorPort {
     }
 }
 
-/// Covers: CR-02, CR-11, BRANCH-CALL-DISPATCH-SUCCESS
+/// Covers: CR-02@v2, CR-11, BRANCH-CALL-DISPATCH-SUCCESS
 /// Contract: call_hashing enters the "hashing_port.call" info_span carrying (run_key, stage_id, member_id, operation_kind, invocation_kind) and emits a secret-free structured tracing::info! completion event on Ok(output) carrying duration_micros, operation_kind, output_form_kind, and the closed HashingSlotForm::StageOutput(output.form()) descriptor summary without leaking raw secret or single-use bytes.
 /// Arrange: CtMerkle ReferenceTestHashingPort, InnerFamilyCall StageIdempotencyKey (0xAB correlation_id, 0xCD stage_identity_digest), confidential single-use DigestBytes64 call carrying ASCII secret "TOP_SECRET_SU_PAYLOAD_01", and CallTelemetrySubscriber.
 /// Act: invoke call_hashing inside CallTelemetrySubscriber::capture.
@@ -212,7 +212,7 @@ struct RefusalTelemetryOutcome {
     expected_replayed_outcome_kind: Option<&'static str>,
 }
 
-/// Covers: CR-02, CR-11, BRANCH-CALL-MEMBER-ERROR-SURFACED
+/// Covers: CR-02@v2, CR-11, BRANCH-CALL-MEMBER-ERROR-SURFACED
 /// Contract: call_hashing emits a secret-free structured tracing::warn! event on surfaced port errors without dumping opaque MemberSource error strings and records canonical metadata across ReplayedFailure, LiveLeaseConflict, KeyPayloadMismatch, and AlreadyClaimedSingleUseOutput refusal details.
 /// Arrange: QueuedErrorPort wired under CtMerkle, one default opaque MemberSource call carrying "OPAQUE_MEMBER_SECRET_MARKER", and four queued family-level RefusalDetail errors (ReplayedFailure, LiveLeaseConflict, KeyPayloadMismatch, AlreadyClaimedSingleUseOutput).
 /// Act: invoke call_hashing across all five error origins inside dedicated CallTelemetrySubscriber scopes.
@@ -416,7 +416,7 @@ fn call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusa
     }
 } // call_hashing_emits_secret_free_warn_telemetry_across_member_source_and_refusal_details
 
-/// Covers: CR-02, BRANCH-CALL-OUTPUT-FORM-MISMATCH-REFUSAL
+/// Covers: CR-02@v2, BRANCH-CALL-OUTPUT-FORM-MISMATCH-REFUSAL
 /// Contract: call_hashing emits a structured tracing::warn! event inside "hashing_port.call" carrying expected_form_kind "stage_output", expected_form summary, received_form_kind "stage_output", and received_form summary on StageOutputEnvelope when emitted output.form() diverges from expected_output_form.
 /// Arrange: CtMerkle FixedOutcomePort emitting outboard None on a CommitMerkle stage requesting emit_outboard true, and CallTelemetrySubscriber.
 /// Act: invoke call_hashing inside CallTelemetrySubscriber::capture.

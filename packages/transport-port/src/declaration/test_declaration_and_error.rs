@@ -25,7 +25,7 @@ use super::{
     build_transport_stage_plan_params_constructor_params,
 };
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-PLAN-PARAMS-POLICY-REFUSAL, BRANCH-PLAN-PARAMS-VALID-AND-PROJECTIONS
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-PLAN-PARAMS-POLICY-REFUSAL, BRANCH-PLAN-PARAMS-VALID-AND-PROJECTIONS
 /// Contract: TransportStagePlanParams refuses ObservedUnfiltered, refuses peer_dial_policy on TranslateRootToLocator, refuses None peer_dial_policy on network operations, and deterministically computes input and output forms.
 /// Arrange: constructor params for ObservedUnfiltered, translation with policy, network operations without policy, and valid params across all three TransportOperationKind variants.
 /// Act: invoke TransportStagePlanParams::try_new, expected_input_form, and computed_output_form.
@@ -155,7 +155,7 @@ fn stage_plan_params_refuse_invalid_peer_dial_policies_and_project_deterministic
     );
 } // stage_plan_params_refuse_invalid_peer_dial_policies_and_project_deterministic_forms
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-HOLDER-SCOPE-TRY-NEW-REFUSAL, BRANCH-HOLDER-SCOPE-VALID-AND-CHECKS
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-HOLDER-SCOPE-TRY-NEW-REFUSAL, BRANCH-HOLDER-SCOPE-VALID-AND-CHECKS
 /// Contract: TransportHolderScope refuses empty sets, ObservedUnfiltered policy, network operations without policies, and translation-only scopes with policies, and verifies permits_operation, permits_stage_plan_params, and non-widening is_narrower_or_equal_to.
 /// Arrange: invalid holder-scope constructor params for each refusal condition plus valid parent, narrower network child, and translation-only holder scopes.
 /// Act: invoke TransportHolderScope::try_new, permits_operation, permits_stage_plan_params, and is_narrower_or_equal_to.
@@ -283,7 +283,7 @@ fn holder_scope_refuses_empty_unfiltered_or_inconsistent_sets_and_enforces_non_w
     assert!(!parent.is_narrower_or_equal_to(&child));
 } // holder_scope_refuses_empty_unfiltered_or_inconsistent_sets_and_enforces_non_widening_authority
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-TRY-NEW-REFUSAL, BRANCH-DECLARATION-TRY-NEW-VALID
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-TRY-NEW-REFUSAL, BRANCH-DECLARATION-TRY-NEW-VALID
 /// Contract: TransportDeclaration::try_new refuses empty capability BTreeSets, ObservedUnfiltered peer dial policies, non-cohesive operation sets, and incomplete slot-relation sets, and exposes validated capability accessors.
 /// Arrange: declaration constructor params testing empty capability sets, ObservedUnfiltered policy, missing StageVerifiedObjectForSeeding, missing VerifiedPiecesCoverRequestedGeometrySpans, and a valid cohesive Rqbit declaration.
 /// Act: invoke TransportDeclaration::try_new across all refusal cases and inspect all accessors on the valid declaration.
@@ -396,7 +396,7 @@ fn transport_declaration_enforces_cohesive_operations_complete_slot_relations_an
     );
 } // transport_declaration_enforces_cohesive_operations_complete_slot_relations_and_capability_sets
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-PLAN-PARAMS-INFALLIBLE
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-PLAN-PARAMS-INFALLIBLE
 /// Contract: TransportStagePlanParams::from_operation_plan maps TranslateRootToLocator and Dialing stage operation plans infallibly in const and runtime contexts onto exact TransportStagePlanParams instances.
 /// Arrange: AdmittedTransportStagePlanParams across TranslateRootToLocator, AcquireVerifiedPieces with LocalNetworkAdmitted, and StageVerifiedObjectForSeeding with GlobalUnicastAdmitted.
 /// Act: invoke TransportStagePlanParams::from_operation_plan (including in a const binding) and compare against TransportStagePlanParams::try_new.
@@ -475,7 +475,7 @@ fn stage_plan_params_from_operation_plan_maps_translation_and_dialing_plans_infa
     );
 } // stage_plan_params_from_operation_plan_maps_translation_and_dialing_plans_infallibly
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-HOLDER-SCOPE-INFALLIBLE
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-HOLDER-SCOPE-INFALLIBLE
 /// Contract: TransportHolderScope::from_admitted constructs non-empty, bogon-filtered, operation-consistent capability BTreeSets across TranslationOnly and Dialing scopes with zero runtime checks.
 /// Arrange: AdmittedTransportHolderScopeParams for a minimal TranslationOnly scope and a full Dialing scope.
 /// Act: invoke TransportHolderScope::from_admitted on both parameter structs.
@@ -516,7 +516,7 @@ fn holder_scope_from_admitted_constructs_translation_and_dialing_scopes_infallib
     assert!(translation_scope.is_narrower_or_equal_to(&dialing_scope));
 } // holder_scope_from_admitted_constructs_translation_and_dialing_scopes_infallibly
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-INFALLIBLE
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-INFALLIBLE
 /// Contract: TransportDeclaration::from_admitted populates cohesive TransportOperationKind::ALL, complete TransportSlotRelation::ALL, and non-empty bogon-filtered capability BTreeSets from (first_*, additional_*) fields with zero runtime checks.
 /// Arrange: default AdmittedTransportDeclarationParams covering all variants and a single-capability-per-field AdmittedTransportDeclarationParams.
 /// Act: invoke TransportDeclaration::from_admitted on both parameter structs.

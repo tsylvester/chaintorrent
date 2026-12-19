@@ -8,8 +8,6 @@
 //! - `SW-04@v3`
 //! - `XA-01@v4`
 //!
-//! Coupled: `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
-//!
 //! Architectural surface and owned types:
 //! - Width and frame-ceiling constants (consuming `MERKLE_U64LE_BYTES` (`8`) and `MerkleU64LeLength` directly from [`canonical_codec::field_frame`] for `CT-MERKLE-512-4K-V1` `u64le` total-byte-length prefixes without redeclaring a local header-width constant):
 //!   - Commitment and secret widths: `MERKLE_ROOT_BYTE_LENGTH` (`64`, fixed `bytes64` commitment width holding full `512`-bit `CT-MERKLE-512-4K-V1` roots and zero-right-padded `32`-byte `BLAKE3`/`Bao` roots), `VERIFICATION_SECRET_BYTE_LENGTH` (`32`, `256`-bit `Keyed`-mode root verification secret width), and `CUSTODY_CHALLENGE_NONCE_BYTES` (`32`, `256`-bit per-challenge replay-prevention nonce width).
@@ -418,7 +416,11 @@ mod interface_products;
 #[cfg(any(test, feature = "test-support"))]
 mod mock;
 #[cfg(any(test, feature = "test-support"))]
+mod mock_challenge;
+#[cfg(any(test, feature = "test-support"))]
 mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_checks;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_conformance_runner;
 #[cfg(any(test, feature = "test-support"))]
@@ -445,6 +447,10 @@ mod test_form_descriptors;
 mod test_root_and_secret;
 #[cfg(test)]
 mod test_streaming_products;
+#[cfg(test)]
+mod test_verification_secret;
+#[cfg(test)]
+mod test_verified_slice;
 
 pub use self::interface::{
     BLAKE3_BAO_1K_LEAF_BYTES, BLAKE3_BAO_CHAINING_VALUE_BYTES, BLAKE3_BAO_PARENT_NODE_BYTES,
@@ -456,12 +462,12 @@ pub use self::interface::{
     LeafGeometryParams, MAX_CHALLENGE_LEAF_BYTES, MAX_CHALLENGE_PATH_BYTES,
     MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES, MAX_CUSTODY_CHALLENGE_REQUEST_ENCODED_BYTES,
     MAX_MERKLE_OUTBOARD_ENCODED_BYTES, MAX_MERKLE_ROOT_ENCODED_BYTES,
-    MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES,
-    MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES, MERKLE_ROOT_BYTE_LENGTH,
-    MerkleCodecKind, MerkleCodecKindAdmitReturn, MerkleCommitmentEncodingVersion,
-    MerkleCommitmentEncodingVersionAdmitReturn, MerkleCommitmentError,
-    MerkleCustodyChallengeProductTryNewReturn, MerkleKeyedDigestReturn, MerkleObjectRole,
-    MerkleOutboardProductTryNewReturn, MerkleRoot, MerkleRootConstructorParams,
+    MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_BOUNDARY_WITNESS_BYTES,
+    MAX_SLICE_PROOF_BYTES, MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES,
+    MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCodecKindAdmitReturn,
+    MerkleCommitmentEncodingVersion, MerkleCommitmentEncodingVersionAdmitReturn,
+    MerkleCommitmentError, MerkleCustodyChallengeProductTryNewReturn, MerkleKeyedDigestReturn,
+    MerkleObjectRole, MerkleOutboardProductTryNewReturn, MerkleRoot, MerkleRootConstructorParams,
     MerkleRootFromFieldValueParams, MerkleRootNarrowing, MerkleRootProductTryNewReturn,
     MerkleRootTryNewReturn, MerkleVerificationSecretProductTryNewReturn,
     MerkleVerifiedSliceProductTryNewReturn, PlaintextRootCommitment,

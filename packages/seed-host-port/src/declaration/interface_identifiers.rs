@@ -79,7 +79,7 @@ pub type SeedHostDomainAdmissionReturn = Result<SeedHostDomain, SeedHostDeclarat
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03, SW-04, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-MEMBER-DELEGATION-CLASSIFICATION
+/// // Covers: SW-03@v2, SW-04@v2, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-MEMBER-DELEGATION-CLASSIFICATION
 /// // Contract: SeedHostIdentifier maps Owned and Rqbit to canonical spellings, nonzero wire codes, round-trip admissions, and delegation flags.
 /// // Arrange: SeedHostIdentifier::Owned and SeedHostIdentifier::Rqbit.
 /// // Act: inspect name, wire_code, is_delegated, try_from_name, and try_from_wire_code.

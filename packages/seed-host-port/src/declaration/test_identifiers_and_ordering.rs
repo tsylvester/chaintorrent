@@ -45,7 +45,7 @@ where
     assert_eq!(ordered.as_slice(), all);
 }
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, PR-05, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed-set identifier ALL array and every ordered quota, scope, plan, form, inheritance, finality, declaration, and deduplication type orders strictly in declaration and ascending wire-code order.
 /// Arrange: all sixteen identifier ALL arrays plus ordered pairs of quota, authority-scope, plan-params, input-form, slot-inheritance, output-form, finality-declaration, declaration, and deduplication-identity values.
 /// Act: compare adjacent ALL items, reverse-insert into BTreeSet, and compare distinct struct values under Ord.
@@ -240,7 +240,7 @@ fn assert_identifier_name_and_wire_contract<T>(
     );
 }
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, PR-05, BRANCH-IDENTIFIER-CANONICAL-NAME, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: all sixteen closed-set identifiers map variants to distinct snake-case spellings and nonzero wire codes, admit known boundary values, and fail closed under their SeedHostDomain on unknown names or wire codes.
 /// Arrange: complete expected (spelling, wire_code) tables for all sixteen closed-set identifier enums plus unknown text and reserved/out-of-range wire codes 0 and 255.
 /// Act: evaluate name, Display, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across every enum.
@@ -463,7 +463,7 @@ fn all_sixteen_closed_identifiers_round_trip_and_refuse_unknown_boundary_values(
     );
 } // all_sixteen_closed_identifiers_round_trip_and_refuse_unknown_boundary_values
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-MEMBER-DELEGATION-CLASSIFICATION, BRANCH-HOLDING-KIND-EVICTION-AND-RETENTION, BRANCH-CUSTODY-STATE-AND-OPERATION-CLASSIFICATION
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, PR-05, BRANCH-MEMBER-DELEGATION-CLASSIFICATION, BRANCH-HOLDING-KIND-EVICTION-AND-RETENTION, BRANCH-CUSTODY-STATE-AND-OPERATION-CLASSIFICATION
 /// Contract: member delegation, holding eviction/merge, voluntary retention, archive visibility, operation irreversibility, and saga settlement predicates classify every closed variant deterministically.
 /// Arrange: all closed variants of SeedHostIdentifier, SeedHostHoldingKind, VoluntaryHoldingPolicy, SeedHostCustodyState, and SeedHostOperationKind.
 /// Act: evaluate is_delegated, admits_eviction, merge_retention, retains_voluntary_after_use, is_visible_in_archive, is_irreversible, and is_saga_settlement_step.
@@ -504,7 +504,7 @@ fn identifier_classification_predicates_and_holding_retention_lattice_hold() {
     );
 } // identifier_classification_predicates_and_holding_retention_lattice_hold
 
-/// Covers: SW-03, BRANCH-OBJECT-ROLE-TO-MERKLE, BRANCH-OBJECT-ROLE-ADMIT-CIPHERTEXT-OR-SIDECAR, BRANCH-OBJECT-ROLE-REFUSE-PLAINTEXT-OR-CLAIM-SET
+/// Covers: SW-03@v2, BRANCH-OBJECT-ROLE-TO-MERKLE, BRANCH-OBJECT-ROLE-ADMIT-CIPHERTEXT-OR-SIDECAR, BRANCH-OBJECT-ROLE-REFUSE-PLAINTEXT-OR-CLAIM-SET
 /// Contract: SeedHostObjectRole maps Ciphertext and Sidecar losslessly to and from MerkleObjectRole while refusing Plaintext and ClaimSet.
 /// Arrange: SeedHostObjectRole::ALL and all four MerkleObjectRole variants.
 /// Act: evaluate to_merkle_object_role and try_from_merkle_object_role.

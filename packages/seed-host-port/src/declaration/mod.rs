@@ -9,8 +9,6 @@
 //! - `SW-07`
 //! - `PR-05`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::call`
-//!
 //! Architectural surface and owned types:
 //! - Width, collection-bound, and domain-customization constants:
 //!   - `MIN_BOUNDED_QUOTA_BYTES` (`1_u64`, requiring a strictly positive byte ceiling whenever bounded quota mode is selected so zero-initialized quota values fail closed rather than aliasing voluntary retention suppression).
@@ -372,6 +370,8 @@ mod test_quota_scope_and_plan;
 mod test_requests_io_and_errors;
 #[cfg(test)]
 mod test_tickets_and_records;
+#[cfg(test)]
+mod test_verified_slices;
 
 pub use interface::{
     MAX_ARCHIVE_HOLDING_RECORDS, MAX_EVICTED_ROOTS_PER_CALL, MAX_OBJECT_SWARM_LOCATORS,

@@ -205,6 +205,8 @@ pub fn build_structural_seed_host_merkle_fixture(
                     final_leaf_byte_length: 0,
                     proof_bytes,
                     slice_bytes: Vec::new(),
+                    leading_leaf_prefix_bytes: Vec::new(),
+                    trailing_leaf_suffix_bytes: Vec::new(),
                 },
             })
             .map_err(|e| {
@@ -252,6 +254,20 @@ pub fn build_structural_seed_host_merkle_fixture(
                 .unwrap_or(BAO_U64LE_HEADER_BYTES);
             let mut proof_bytes = vec![0x33_u8; proof_len];
             proof_bytes[..BAO_U64LE_HEADER_BYTES].copy_from_slice(&total_byte_length.to_le_bytes());
+            let first_leaf_start_usize =
+                usize::try_from(first_leaf_index.saturating_mul(leaf_bytes_u64))
+                    .unwrap_or(offset_usize);
+            let last_leaf_end_usize = usize::try_from(
+                last_leaf_index
+                    .saturating_mul(leaf_bytes_u64)
+                    .saturating_add(u64::from(final_leaf_byte_length)),
+            )
+            .unwrap_or(end_usize)
+            .min(payload.object_bytes.len());
+            let leading_leaf_prefix_bytes =
+                payload.object_bytes[first_leaf_start_usize..offset_usize].to_vec();
+            let trailing_leaf_suffix_bytes =
+                payload.object_bytes[end_usize..last_leaf_end_usize].to_vec();
             let slice_product =
                 MerkleVerifiedSliceProduct::try_new(MerkleVerifiedSliceProductConstructorParams {
                     form: slice_form,
@@ -266,6 +282,8 @@ pub fn build_structural_seed_host_merkle_fixture(
                         final_leaf_byte_length,
                         proof_bytes,
                         slice_bytes: chunk.to_vec(),
+                        leading_leaf_prefix_bytes,
+                        trailing_leaf_suffix_bytes,
                     },
                 })
                 .map_err(|e| {

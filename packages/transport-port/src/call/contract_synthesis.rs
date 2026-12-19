@@ -190,6 +190,8 @@ pub(super) fn synthesize_verified_payload_for_indices(
                     final_leaf_byte_length: 0,
                     proof_bytes,
                     slice_bytes: Vec::new(),
+                    leading_leaf_prefix_bytes: Vec::new(),
+                    trailing_leaf_suffix_bytes: Vec::new(),
                 },
             })
             .map_err(|err| map_decl(TransportDeclarationError::MerkleCommitment(err)))?;
@@ -294,6 +296,27 @@ pub(super) fn synthesize_verified_payload_for_indices(
             if let Some(prefix) = proof_bytes.get_mut(..8) {
                 prefix.copy_from_slice(&total_byte_length.to_le_bytes());
             }
+            let Some(first_leaf_start) = first_leaf_index.checked_mul(leaf_bytes_u64) else {
+                break;
+            };
+            let Some(leading_len_u64) = slice_start.checked_sub(first_leaf_start) else {
+                break;
+            };
+            let Ok(leading_len) = usize::try_from(leading_len_u64) else {
+                break;
+            };
+            let Some(last_leaf_end) = last_leaf_index
+                .checked_mul(leaf_bytes_u64)
+                .and_then(|start| start.checked_add(u64::from(final_leaf_byte_length)))
+            else {
+                break;
+            };
+            let Some(trailing_len_u64) = last_leaf_end.checked_sub(slice_end) else {
+                break;
+            };
+            let Ok(trailing_len) = usize::try_from(trailing_len_u64) else {
+                break;
+            };
             let slice =
                 MerkleVerifiedSliceProduct::try_new(MerkleVerifiedSliceProductConstructorParams {
                     form: slice_form,
@@ -308,6 +331,8 @@ pub(super) fn synthesize_verified_payload_for_indices(
                         final_leaf_byte_length,
                         proof_bytes,
                         slice_bytes: vec![0x42_u8; chunk_len],
+                        leading_leaf_prefix_bytes: vec![0x21_u8; leading_len],
+                        trailing_leaf_suffix_bytes: vec![0x24_u8; trailing_len],
                     },
                 })
                 .map_err(|err| map_decl(TransportDeclarationError::MerkleCommitment(err)))?;

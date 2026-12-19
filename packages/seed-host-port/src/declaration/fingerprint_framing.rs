@@ -184,7 +184,17 @@ pub(super) fn frame_verified_slice(
     transcript.extend_from_slice(&decoded.view.spanned_leaf_count.to_le_bytes());
     transcript.extend_from_slice(&decoded.view.final_leaf_byte_length.to_le_bytes());
     append_chunk_reduced_buffer(transcript, digest_key, &decoded.view.proof_bytes)?;
-    append_chunk_reduced_buffer(transcript, digest_key, &decoded.view.slice_bytes)
+    append_chunk_reduced_buffer(transcript, digest_key, &decoded.view.slice_bytes)?;
+    append_chunk_reduced_buffer(
+        transcript,
+        digest_key,
+        &decoded.view.leading_leaf_prefix_bytes,
+    )?;
+    append_chunk_reduced_buffer(
+        transcript,
+        digest_key,
+        &decoded.view.trailing_leaf_suffix_bytes,
+    )
 }
 
 pub(super) fn frame_locator(

@@ -75,6 +75,7 @@ pub fn arb_merkle_verified_slice_product(
         Just((leaf_u64, 0_u64, leaf_usize)),
         Just((leaf_u64 + 1, leaf_u64, 1_usize)),
         Just((leaf_u64 * 2 + 23, 0_u64, leaf_usize * 2 + 23)),
+        Just((leaf_u64 * 2 + 23, 17_u64, leaf_usize + 5)),
         Just((leaf_u64 * 1_024, 0_u64, leaf_usize * 4)),
         (
             1_u64..=(leaf_u64 * 8),
@@ -109,6 +110,7 @@ pub fn build_merkle_verified_slice_form_samples(
         (leaf_u64, 0_u64, leaf_usize),
         (leaf_u64 + 1, leaf_u64, 1_usize),
         (leaf_u64 * 2 + 23, leaf_u64, leaf_usize + 23),
+        (leaf_u64 * 2 + 23, 17_u64, leaf_usize + 5),
         (leaf_u64 * 1_024, 0_u64, leaf_usize * 4),
     ];
     let mut samples: Vec<MerkleVerifiedSliceProduct> = boundary_ranges

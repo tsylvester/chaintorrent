@@ -115,7 +115,7 @@ fn check_output_receipt(
     .map(|_| ())
 }
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-FORM-SAMPLES-PASS-RECEIPT
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-FORM-SAMPLES-PASS-RECEIPT@v2
 /// Contract: single-instance builders, boundary-sample batch emitters, per-form and all-form seeded proptest strategies, and relational output strategies emit targets, envelopes, and outputs across declared bounds that pass validate_receipt and validate_against_request.
 /// Arrange: representative closed target, envelope, and output forms (DeploymentCiphertext, HeaderSidecar, RootScopedCiphertext across CtMerkle512_4kV1 and Blake3Bao1k, FieldFrame and EvmAbi, BitTorrentV1 and MerkleStreamNative), TransportFormSampleParams, and FileFailurePersistence TestRunners.
 /// Act: build single-instance defaults, emit boundary+seeded form sample batches, and run arb_swarm_object_target_for_form, arb_swarm_object_target, arb_transport_transfer_envelope_for_form, arb_transport_transfer_envelope, arb_transport_family_output_for_form, arb_transport_family_output, and arb_transport_family_output_for_envelope.
@@ -452,7 +452,7 @@ fn validate_output_against_envelope(
     }
 }
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-MALFORMED-SAMPLES-FAIL-RECEIPT
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-MALFORMED-SAMPLES-FAIL-RECEIPT
 /// Contract: persisted minimal regression fixtures replayed ahead of seeded generation and shrinking malformed, out-of-bound, and request-mismatched generators all return Err(TransportDeclarationError) from validate_receipt or validate_against_request.
 /// Arrange: persisted envelope and family-output regression fixture corpora, representative target/envelope/output form descriptors (including ExtentWireWidth::TwoFiftySix and CandidatePeerPolicy::ObservedUnfiltered), valid translation/acquisition/seeding requests, and FileFailurePersistence TestRunners.
 /// Act: replay every persisted regression fixture before seeded runs, then execute arb_malformed_swarm_object_target_for_form, arb_malformed_transport_transfer_envelope_for_form, arb_malformed_transport_transfer_envelope, arb_malformed_transport_family_output_for_form, arb_malformed_transport_family_output, and arb_mismatched_transport_output_for_envelope.

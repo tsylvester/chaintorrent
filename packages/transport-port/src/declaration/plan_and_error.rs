@@ -403,7 +403,7 @@ impl TransportDeclaration {
     /// # Examples
     ///
     /// ```
-    /// // Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-PLAN-PARAMS-VALID-AND-PROJECTIONS, BRANCH-HOLDER-SCOPE-VALID-AND-CHECKS
+    /// // Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-PLAN-PARAMS-VALID-AND-PROJECTIONS, BRANCH-HOLDER-SCOPE-VALID-AND-CHECKS
     /// // Contract: TransportDeclaration, TransportStagePlanParams, and TransportHolderScope validate cohesive operations, bogon-filtered peer dial policies, and non-widening holder authority.
     /// // Arrange: cohesive capability BTreeSets for TransportIdentifier::Rqbit, AcquireVerifiedPieces stage plan params, and a narrower holder scope.
     /// // Act: construct TransportDeclaration, TransportStagePlanParams, and parent/child TransportHolderScope instances.

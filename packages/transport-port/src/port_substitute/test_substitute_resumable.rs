@@ -2,7 +2,12 @@
 
 use std::collections::BTreeSet;
 
-use protocol_products::merkle_commitment::MerkleCodecKind;
+use protocol_products::merkle_commitment::{
+    DecodeMerkleVerifiedSliceParamsOverrides, MerkleCodecKind,
+    MerkleVerifiedSliceProductConstructorParamsOverrides, MerkleVerifiedSliceViewOverrides,
+    SliceGeometryParams, build_decode_merkle_verified_slice_params,
+    build_merkle_verified_slice_product, build_merkle_verified_slice_view,
+};
 use protocol_products::piece_geometry::{
     AddressableExtentConstructorParamsOverrides, PieceGeometryConstructorParamsOverrides,
     PieceGeometryProductOverrides, PieceGeometryViewOverrides,
@@ -44,11 +49,11 @@ use super::{
     build_transport_port_substitute, build_transport_simulated_swarm,
 };
 
-/// Covers: SW-01, EC-02, BRANCH-INVOKE-DISCONNECT-AT-VERIFIED-BOUNDARY, BRANCH-INVOKE-STAGE-VERIFIED-OBJECT-FOR-SEEDING, BRANCH-INVOKE-ACQUIRE-UNSEEDED-OR-MISSING-PIECE-INTERRUPTED, BRANCH-INVOKE-ACQUIRE-VERIFIED-PIECES-SUCCESS, BRANCH-SUBSTITUTE-INSPECT-TARGET-STAGED-OR-VERIFIED
-/// Contract: TransportPortSubstitute::invoke interrupts unseeded or missing-piece acquisitions with NoReachableCandidatePeers (committing any leading verified prefix), interrupts DisconnectFault transfers at a verified piece boundary, stages multi-piece objects across multi-homed locators, re-encodes verified slices across MerkleCodecKind callers, and projects exact cumulative progress via inspect_target_state.
-/// Arrange: a shared TransportSimulatedSwarm across seeder and leecher substitutes and a 3-piece Ciphertext object staged incrementally across FieldFrame and EvmAbi and acquired under EvmAbi with a OneShot DisconnectFault after 1 verified piece.
-/// Act: attempt unseeded acquisition, stage piece 0 under FieldFrame, attempt full 3-piece acquisition (committing piece 0 and interrupting at missing piece 1), stage piece 1 under FieldFrame and piece 2 under EvmAbi with a second compatible locator, trigger DisconnectFault on a fresh leecher acquiring [0, 1, 2] (committing piece 0), and resume missing [1, 2] under EvmAbi.
-/// Assert: every interruption returns whole-equal ResumableTransferInterrupted under PreEffectFailure with exact resumption cursor, resumed EvmAbi acquisition re-encodes FieldFrame piece 1 to EvmAbi with remaining_unfetched_piece_count == 0, and inspect_target_state reports exact staged piece count, deduplicated multi-homed locators, locally verified piece indices, false locally_verified_empty_root_leaf, and recorded invocation count.
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-INVOKE-DISCONNECT-AT-VERIFIED-BOUNDARY, BRANCH-INVOKE-STAGE-VERIFIED-OBJECT-FOR-SEEDING, BRANCH-INVOKE-ACQUIRE-UNSEEDED-OR-MISSING-PIECE-INTERRUPTED, BRANCH-INVOKE-ACQUIRE-VERIFIED-PIECES-SUCCESS@v2, BRANCH-SUBSTITUTE-INSPECT-TARGET-STAGED-OR-VERIFIED
+/// Contract: TransportPortSubstitute::invoke interrupts unseeded or missing-piece acquisitions with NoReachableCandidatePeers (committing any leading verified prefix), interrupts DisconnectFault transfers at a verified piece boundary, stages multi-piece objects across multi-homed locators, re-encodes verified slices across MerkleCodecKind callers while preserving non-empty boundary-leaf witness bytes (leading_leaf_prefix_bytes and trailing_leaf_suffix_bytes), and projects exact cumulative progress via inspect_target_state.
+/// Arrange: a shared TransportSimulatedSwarm across seeder and leecher substitutes and a 3-piece Ciphertext object staged incrementally across FieldFrame (with non-leaf-aligned sub-leaf slices carrying distinct trailing_leaf_suffix_bytes and leading_leaf_prefix_bytes on piece 1) and EvmAbi and acquired under EvmAbi with a OneShot DisconnectFault after 1 verified piece.
+/// Act: attempt unseeded acquisition, stage piece 0 under FieldFrame, attempt full 3-piece acquisition (committing piece 0 and interrupting at missing piece 1), stage non-leaf-aligned piece 1 under FieldFrame and piece 2 under EvmAbi with a second compatible locator, trigger DisconnectFault on a fresh leecher acquiring [0, 1, 2] (committing piece 0), and resume missing [1, 2] under EvmAbi.
+/// Assert: every interruption returns whole-equal ResumableTransferInterrupted under PreEffectFailure with exact resumption cursor, resumed EvmAbi acquisition re-encodes FieldFrame piece 1 to EvmAbi preserving exact leading_leaf_prefix_bytes and trailing_leaf_suffix_bytes while reassemble_verified_bytes excludes witness bytes and remaining_unfetched_piece_count == 0, and inspect_target_state reports exact staged piece count, deduplicated multi-homed locators, locally verified piece indices, false locally_verified_empty_root_leaf, and recorded invocation count.
 #[test]
 fn invoke_stages_acquires_interrupts_and_resumes_multi_homed_and_empty_swarm_objects() {
     // Arrange
@@ -168,11 +173,73 @@ fn invoke_stages_acquires_interrupts_and_resumes_multi_homed_and_empty_swarm_obj
             }),
             candidate_peers: Some(Vec::new()),
         });
+    let field_slice_form = field_target.form().merkle_verified_slice_form();
+    let scheme_id = field_slice_form.scheme_id();
+    let p1_first_proof_len = scheme_id
+        .expected_slice_proof_byte_length(SliceGeometryParams {
+            total_byte_length: 49_152,
+            first_leaf_index: 4,
+            last_leaf_index: 4,
+        })
+        .expect("p1 leading sub-leaf proof length computes");
+    let mut p1_first_proof = vec![0x63_u8; p1_first_proof_len];
+    p1_first_proof[..8].copy_from_slice(&49_152_u64.to_le_bytes());
+    let p1_second_proof_len = scheme_id
+        .expected_slice_proof_byte_length(SliceGeometryParams {
+            total_byte_length: 49_152,
+            first_leaf_index: 4,
+            last_leaf_index: 7,
+        })
+        .expect("p1 trailing sub-leaf proof length computes");
+    let mut p1_second_proof = vec![0x63_u8; p1_second_proof_len];
+    p1_second_proof[..8].copy_from_slice(&49_152_u64.to_le_bytes());
+    let expected_p1_trailing_witness = vec![0xC7_u8; 4_079];
+    let expected_p1_leading_witness = vec![0x5A_u8; 17];
+    let p1_slice_leading =
+        build_merkle_verified_slice_product(MerkleVerifiedSliceProductConstructorParamsOverrides {
+            form: Some(field_slice_form),
+            view: Some(build_merkle_verified_slice_view(
+                MerkleVerifiedSliceViewOverrides {
+                    scheme_id: Some(scheme_id),
+                    disclosure_mode: Some(field_slice_form.disclosure_mode()),
+                    root: Some(field_target.decoded_root()),
+                    total_byte_length: Some(49_152),
+                    slice_start: Some(16_384),
+                    first_leaf_index: Some(4),
+                    spanned_leaf_count: Some(1),
+                    final_leaf_byte_length: Some(4_096),
+                    proof_bytes: Some(p1_first_proof),
+                    slice_bytes: Some(vec![0xA1_u8; 17]),
+                    leading_leaf_prefix_bytes: Some(Vec::new()),
+                    trailing_leaf_suffix_bytes: Some(expected_p1_trailing_witness.clone()),
+                },
+            )),
+        });
+    let p1_slice_trailing =
+        build_merkle_verified_slice_product(MerkleVerifiedSliceProductConstructorParamsOverrides {
+            form: Some(field_slice_form),
+            view: Some(build_merkle_verified_slice_view(
+                MerkleVerifiedSliceViewOverrides {
+                    scheme_id: Some(scheme_id),
+                    disclosure_mode: Some(field_slice_form.disclosure_mode()),
+                    root: Some(field_target.decoded_root()),
+                    total_byte_length: Some(49_152),
+                    slice_start: Some(16_401),
+                    first_leaf_index: Some(4),
+                    spanned_leaf_count: Some(4),
+                    final_leaf_byte_length: Some(4_096),
+                    proof_bytes: Some(p1_second_proof),
+                    slice_bytes: Some(vec![0xB2_u8; 16_367]),
+                    leading_leaf_prefix_bytes: Some(expected_p1_leading_witness.clone()),
+                    trailing_leaf_suffix_bytes: Some(Vec::new()),
+                },
+            )),
+        });
     let piece_p1_field = build_verified_transport_piece(VerifiedTransportPieceOverrides {
         expected_target_form: Some(field_target.form()),
         target: Some(field_target.clone()),
         piece_index: Some(p1),
-        verified_slices: None,
+        verified_slices: Some(vec![p1_slice_leading, p1_slice_trailing]),
     });
     let seed_p1_env =
         build_object_seeding_transfer_envelope(ObjectSeedingTransferEnvelopeOverrides {
@@ -437,10 +504,46 @@ fn invoke_stages_acquires_interrupts_and_resumes_multi_homed_and_empty_swarm_obj
     };
     assert_eq!(pieces.len(), 2);
     assert_eq!(pieces[0].piece_index(), p1);
+    assert_eq!(pieces[0].verified_slices().len(), 2);
     assert_eq!(
         pieces[0].verified_slices()[0].form().codec_kind(),
         MerkleCodecKind::EvmAbi
     );
+    assert_eq!(
+        pieces[0].verified_slices()[1].form().codec_kind(),
+        MerkleCodecKind::EvmAbi
+    );
+    let evm_slice_form = evm_target.form().merkle_verified_slice_form();
+    let decoded_p1_s0 = pieces[0].verified_slices()[0]
+        .decode_receipt(build_decode_merkle_verified_slice_params(
+            DecodeMerkleVerifiedSliceParamsOverrides {
+                accepted_form: Some(evm_slice_form),
+            },
+        ))
+        .expect("re-encoded EvmAbi sub-leaf slice 0 decodes cleanly");
+    let decoded_p1_s1 = pieces[0].verified_slices()[1]
+        .decode_receipt(build_decode_merkle_verified_slice_params(
+            DecodeMerkleVerifiedSliceParamsOverrides {
+                accepted_form: Some(evm_slice_form),
+            },
+        ))
+        .expect("re-encoded EvmAbi sub-leaf slice 1 decodes cleanly");
+    assert!(decoded_p1_s0.view.leading_leaf_prefix_bytes.is_empty());
+    assert_eq!(
+        decoded_p1_s0.view.trailing_leaf_suffix_bytes,
+        expected_p1_trailing_witness
+    );
+    assert_eq!(
+        decoded_p1_s1.view.leading_leaf_prefix_bytes,
+        expected_p1_leading_witness
+    );
+    assert!(decoded_p1_s1.view.trailing_leaf_suffix_bytes.is_empty());
+    let reassembled_p1 = pieces[0]
+        .reassemble_verified_bytes()
+        .expect("re-encoded EvmAbi piece 1 reassembles cleanly");
+    assert_eq!(reassembled_p1.len(), 16_384);
+    assert_eq!(&reassembled_p1[..17], &[0xA1_u8; 17]);
+    assert_eq!(&reassembled_p1[17..], &[0xB2_u8; 16_367]);
     assert_eq!(pieces[1].piece_index(), p2);
 
     assert_eq!(

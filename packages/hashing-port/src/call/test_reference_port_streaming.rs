@@ -85,27 +85,47 @@ pub(super) fn handle_extract_verified_slice(
     }
 
     let leaf_width_u64 = u64::try_from(scheme_id.leaf_byte_length()).expect("leaf fits u64");
-    let (first_leaf, last_leaf, slice_bytes) = if total == 0 {
+    let (
+        first_leaf,
+        last_leaf,
+        final_leaf_byte_length,
+        slice_bytes,
+        leading_leaf_prefix_bytes,
+        trailing_leaf_suffix_bytes,
+    ) = if total == 0 {
         if range_view.slice_start != 0 || range_view.slice_byte_length != 0 {
             return Err(member_value_refusal(id, op, 534, Vec::new()));
         }
-        (0_u64, 0_u64, Vec::new())
+        (0_u64, 0_u64, 0_u32, Vec::new(), Vec::new(), Vec::new())
     } else {
         let len_u64 = u64::from(range_view.slice_byte_length);
         let Some(end) = range_view.slice_start.checked_add(len_u64) else {
             return Err(member_value_refusal(id, op, 535, Vec::new()));
         };
-        if len_u64 == 0 || end > total || range_view.slice_start % leaf_width_u64 != 0 {
+        if len_u64 == 0 || end > total {
             return Err(member_value_refusal(id, op, 536, Vec::new()));
-        }
-        if end < total && end % leaf_width_u64 != 0 {
-            return Err(member_value_refusal(id, op, 537, Vec::new()));
         }
         let first = range_view.slice_start / leaf_width_u64;
         let last = (end - 1) / leaf_width_u64;
+        let final_leaf_len = scheme_id
+            .expected_leaf_byte_length(LeafGeometryParams {
+                total_byte_length: total,
+                leaf_index: last,
+            })
+            .ok_or_else(|| member_value_refusal(id, op, 539, Vec::new()))?;
+        let first_leaf_start = usize::try_from(first * leaf_width_u64).expect("fits usize");
+        let last_leaf_end =
+            usize::try_from(last * leaf_width_u64 + u64::from(final_leaf_len)).expect("fits usize");
         let s_idx = usize::try_from(range_view.slice_start).expect("start fits usize");
         let e_idx = usize::try_from(end).expect("end fits usize");
-        (first, last, bytes[s_idx..e_idx].to_vec())
+        (
+            first,
+            last,
+            final_leaf_len,
+            bytes[s_idx..e_idx].to_vec(),
+            bytes[first_leaf_start..s_idx].to_vec(),
+            bytes[e_idx..last_leaf_end].to_vec(),
+        )
     };
 
     let mut proof_bytes = total.to_le_bytes().to_vec();
@@ -122,12 +142,6 @@ pub(super) fn handle_extract_verified_slice(
         return Err(member_value_refusal(id, op, 538, Vec::new()));
     }
     let spanned_leaf_count = u32::try_from(last_leaf - first_leaf + 1).expect("spanned fits u32");
-    let final_leaf_byte_length = scheme_id
-        .expected_leaf_byte_length(LeafGeometryParams {
-            total_byte_length: total,
-            leaf_index: last_leaf,
-        })
-        .ok_or_else(|| member_value_refusal(id, op, 539, Vec::new()))?;
 
     let verified_slice =
         MerkleVerifiedSliceProduct::try_new(MerkleVerifiedSliceProductConstructorParams {
@@ -143,6 +157,8 @@ pub(super) fn handle_extract_verified_slice(
                 final_leaf_byte_length,
                 proof_bytes,
                 slice_bytes,
+                leading_leaf_prefix_bytes,
+                trailing_leaf_suffix_bytes,
             },
         })
         .map_err(|_| member_value_refusal(id, op, 540, Vec::new()))?;
@@ -186,17 +202,14 @@ pub(super) fn handle_verify_slice_proof(
     }
 
     let scheme_id = verified_bytes_form.scheme_id();
-    let leaf_width_u64 = u64::try_from(scheme_id.leaf_byte_length()).expect("leaf fits u64");
-    if slice_view.total_byte_length > 0 {
-        let end = slice_view
-            .slice_start
-            .saturating_add(u64::try_from(slice_view.slice_bytes.len()).unwrap_or(0));
-        if slice_view.slice_start % leaf_width_u64 != 0
-            || (end < slice_view.total_byte_length && end % leaf_width_u64 != 0)
-        {
-            return Err(member_value_refusal(id, op, 554, Vec::new()));
-        }
-    }
+    let mut full_spanned_bytes = Vec::with_capacity(
+        slice_view.leading_leaf_prefix_bytes.len()
+            + slice_view.slice_bytes.len()
+            + slice_view.trailing_leaf_suffix_bytes.len(),
+    );
+    full_spanned_bytes.extend_from_slice(&slice_view.leading_leaf_prefix_bytes);
+    full_spanned_bytes.extend_from_slice(&slice_view.slice_bytes);
+    full_spanned_bytes.extend_from_slice(&slice_view.trailing_leaf_suffix_bytes);
     let key = make_bao_key(
         scheme_id,
         verified_bytes_form.role(),
@@ -209,7 +222,7 @@ pub(super) fn handle_verify_slice_proof(
         key: &key,
         total_byte_length: slice_view.total_byte_length,
         proof_tail: &slice_view.proof_bytes[8..],
-        slice_bytes: &slice_view.slice_bytes,
+        slice_bytes: &full_spanned_bytes,
     };
     let mut cursors = (0_usize, 0_usize);
     let Some(root_cv) = verify_spanned_subtree(
@@ -224,7 +237,7 @@ pub(super) fn handle_verify_slice_proof(
         return Err(member_value_refusal(id, op, 555, Vec::new()));
     };
     if cursors.0 != ctx.proof_tail.len()
-        || cursors.1 != slice_view.slice_bytes.len()
+        || cursors.1 != full_spanned_bytes.len()
         || cv_to_merkle_root(scheme_id, &root_cv) != target_root
     {
         return Err(member_value_refusal(id, op, 556, Vec::new()));

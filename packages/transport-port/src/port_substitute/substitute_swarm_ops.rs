@@ -280,9 +280,11 @@ pub(super) fn synthesize_streaming_pieces_beyond_outboard_ceiling(
             let slice_start = piece_offset
                 .checked_add(cursor_u64)
                 .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
-            let last_byte_u128 = u128::from(slice_start)
+            let slice_end_u128 = u128::from(slice_start)
                 .checked_add(u128::from(chunk_u64))
-                .and_then(|end| end.checked_sub(1_u128))
+                .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
+            let last_byte_u128 = slice_end_u128
+                .checked_sub(1_u128)
                 .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
             let last_byte = u64::try_from(last_byte_u128)
                 .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
@@ -311,6 +313,23 @@ pub(super) fn synthesize_streaming_pieces_beyond_outboard_ceiling(
                     last_leaf_index,
                 })
                 .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
+            let first_leaf_start_u128 = u128::from(first_leaf_index)
+                .checked_mul(u128::from(leaf_bytes_u64))
+                .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
+            let leading_len_u128 = u128::from(slice_start)
+                .checked_sub(first_leaf_start_u128)
+                .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
+            let leading_len = usize::try_from(leading_len_u128)
+                .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+            let last_leaf_end_u128 = u128::from(last_leaf_index)
+                .checked_mul(u128::from(leaf_bytes_u64))
+                .and_then(|start| start.checked_add(u128::from(final_leaf_byte_length)))
+                .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
+            let trailing_len_u128 = last_leaf_end_u128
+                .checked_sub(slice_end_u128)
+                .ok_or(TransportDeclarationError::CheckedArithmeticOverflow)?;
+            let trailing_len = usize::try_from(trailing_len_u128)
+                .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
             let mut proof_bytes = vec![0x63_u8; proof_len];
             if let Some(prefix) = proof_bytes.get_mut(..8) {
                 prefix.copy_from_slice(&total_byte_length.to_le_bytes());
@@ -329,6 +348,8 @@ pub(super) fn synthesize_streaming_pieces_beyond_outboard_ceiling(
                         final_leaf_byte_length,
                         proof_bytes,
                         slice_bytes: vec![0x42_u8; chunk_len],
+                        leading_leaf_prefix_bytes: vec![0x21_u8; leading_len],
+                        trailing_leaf_suffix_bytes: vec![0x24_u8; trailing_len],
                     },
                 })
                 .map_err(TransportDeclarationError::MerkleCommitment)?;

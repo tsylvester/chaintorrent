@@ -41,7 +41,7 @@ pub enum TransportStageOperationPlan {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-PLAN-PARAMS-INFALLIBLE, BRANCH-HOLDER-SCOPE-INFALLIBLE
+/// // Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-PLAN-PARAMS-INFALLIBLE, BRANCH-HOLDER-SCOPE-INFALLIBLE
 /// // Contract: TransportStagePlanParams::from_operation_plan and TransportHolderScope::from_admitted construct valid bogon-filtered stage plans and holder scopes infallibly with zero runtime checks.
 /// // Arrange: AdmittedTransportStagePlanParams and AdmittedTransportHolderScopeParams for AcquireVerifiedPieces under GlobalUnicastAdmitted.
 /// // Act: construct TransportStagePlanParams and TransportHolderScope through their infallible constructors.

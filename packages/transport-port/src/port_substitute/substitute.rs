@@ -64,7 +64,7 @@ struct SubstituteRuntimeState {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR
+/// // Covers: SW-01@v2, EC-02@v2, BRANCH-SUBSTITUTE-NEW-EXPLICIT-STATE, BRANCH-INVOKE-TRANSLATE-ROOT-TO-LOCATOR
 /// // Contract: TransportPortSubstitute::new constructs an explicit-state ITransportPort substitute that translates an authenticated 0-byte SwarmObjectTarget into a canonical BitTorrentV1 SwarmLocatorProduct.
 /// // Arrange: HealthySwarm TransportPortSubstituteConstructorParams, a TranslateRootToLocator TransportPortParams, and a 0-byte translation TransportPortPayload.
 /// // Act: construct TransportPortSubstitute::new and poll ITransportPort::invoke.

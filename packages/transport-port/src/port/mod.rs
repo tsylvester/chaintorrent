@@ -7,8 +7,6 @@
 //! - `SW-01@v2`
 //! - `SW-06`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
-//!
 //! Architectural surface and owned types:
 //! - Port invocation parameter and payload structs (`interface.rs`):
 //!   - `TransportPortParams { pub plan_params: TransportStagePlanParams }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`):

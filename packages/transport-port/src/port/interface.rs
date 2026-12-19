@@ -22,7 +22,7 @@ pub struct TransportPortParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, SW-06
+/// // Covers: SW-01@v2, SW-06
 /// // Contract: AcquireVerifiedPieces over BorrowedTransportPort refuses corrupted unverified pieces as ValueRefusal (PieceMerkleVerificationRefusal) and reports mid-window peer disconnects as PreEffectFailure (ResumableTransferInterrupted) with exact missing-piece progress and zero unauthenticated partial byte exposure.
 /// // Arrange: a 2-piece (32 KiB) RootScopedCiphertext SwarmObjectTarget, AcquireVerifiedPieces TransportPortParams and TransportPortPayload requesting [PieceIndex(0), PieceIndex(1)], and two BorrowedTransportPort substitutes simulating pre-storage Merkle failure and mid-window peer disconnection after PieceIndex(0).
 /// // Act: invoke both BorrowedTransportPort handles with (params, payload) and poll their TransportPortCallFuture values.
@@ -317,7 +317,7 @@ pub type TransportPortCallFuture<'a> =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, SW-06
+/// // Covers: SW-01@v2, SW-06
 /// // Contract: dyn ITransportPort dispatches Send futures polymorphically across BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort to translate a verified object root into a SwarmLocatorProduct matching computed_output_form.
 /// // Arrange: a 0-byte RootScopedCiphertext CtMerkle512_4kV1 SwarmObjectTarget, matching outboard and root-leaf slice, fold-admitted TranslateRootToLocator TransportPortParams, TransportPortPayload, and a dyn-compatible ITransportPort implementer.
 /// // Act: invoke the port polymorphically through BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort handles and poll each Send TransportPortCallFuture to completion.
@@ -478,6 +478,8 @@ pub type TransportPortCallFuture<'a> =
 ///             final_leaf_byte_length: 0,
 ///             proof_bytes: 0_u64.to_le_bytes().to_vec(),
 ///             slice_bytes: Vec::new(),
+///             leading_leaf_prefix_bytes: Vec::new(),
+///             trailing_leaf_suffix_bytes: Vec::new(),
 ///         },
 ///     },
 /// )

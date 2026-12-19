@@ -34,7 +34,7 @@ use super::{
     build_transport_replayed_failure_fault_config,
 };
 
-/// Covers: SW-01, BRANCH-INVOKE-OUTER-EDGE-SERVICE-FAULT
+/// Covers: SW-01@v2, BRANCH-INVOKE-OUTER-EDGE-SERVICE-FAULT
 /// Contract: TransportPortSubstitute::invoke surfaces all five outer-edge fault states (OpaqueMemberSourceFault, LiveLeaseConflictFault, KeyPayloadMismatchFault, AlreadyClaimedOutputFault, and ReplayedFailureFault) infallibly without mutating swarm state, resetting OneShot faults atomically to HealthySwarm and retaining Permanent faults across repeated calls.
 /// Arrange: a valid TranslateRootToLocator request and a TransportPortSubstitute exercised sequentially across all five outer-edge fault states under OneShot and Permanent persistence.
 /// Act: trigger each OneShot outer-edge fault followed by a healthy retry, then install a Permanent AlreadyClaimedOutputFault and invoke twice.

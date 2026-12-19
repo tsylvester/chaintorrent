@@ -29,7 +29,7 @@ use super::{
     build_seed_host_holding_record, build_seed_host_output_constructor_params,
 };
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-OUTPUT-TRY-NEW-REFUSED, BRANCH-OUTPUT-TRY-NEW-VALID
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, PR-05, BRANCH-OUTPUT-TRY-NEW-REFUSED, BRANCH-OUTPUT-TRY-NEW-VALID
 /// Contract: SeedHostOutput::try_new refuses over-bound eviction/archive vectors, Plaintext/ClaimSet roots, Provisional finalized holdings, non-AuditPacket or unverified challenge outputs, and hidden archive entries, while admitting valid outputs across all seven operation variants.
 /// Arrange: invalid VoluntaryEvicted (>4096 roots and Plaintext root), CustodyCompensated (ClaimSet root), CustodyFinalized (Provisional holding), CustodyChallengeVerified (Request form and Provisional holding), ArchiveSnapshot (Provisional holding and >65536 records), and valid outputs for all seven operations.
 /// Act: invoke SeedHostOutput::try_new across all invalid and valid payloads.
@@ -296,7 +296,7 @@ fn output_try_new_enforces_bounds_visibility_audit_and_finalization_invariants()
     );
 } // output_try_new_enforces_bounds_visibility_audit_and_finalization_invariants
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-ERROR-DISPLAY-AND-SOURCE
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, PR-05, BRANCH-ERROR-DISPLAY-AND-SOURCE
 /// Contract: SeedHostDeclarationError formats non-empty secret-free diagnostics using canonical identifier spellings and exposes Some(inner) from Error::source on all seven upstream wrapper/product variants and None on owned variants.
 /// Arrange: all seven upstream wrapper/product error variants plus representative owned identifier, quota, scope, plan, slot, ticket, and archive SeedHostDeclarationError variants.
 /// Act: format each error via Display and query std::error::Error::source with reference downcasting.

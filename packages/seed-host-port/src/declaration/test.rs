@@ -11,7 +11,7 @@ use super::{
     build_seed_host_capacity_quota_constructor_params,
 };
 
-/// Covers: SW-03, SW-05, SW-07, PR-05, BRANCH-QUOTA-TRY-NEW-VALID
+/// Covers: SW-03@v2, SW-05, SW-07, PR-05, BRANCH-QUOTA-TRY-NEW-VALID
 /// Contract: width, collection-bound, and domain-separation KMAC256 customization constants match their declared protocol bounds and SeedHostCapacityQuota::try_new admits MIN_BOUNDED_QUOTA_BYTES.
 /// Arrange: exported constants in seed_host_port::declaration and BoundedBytes quota parameters at MIN_BOUNDED_QUOTA_BYTES.
 /// Act: inspect each constant's value and byte length and construct SeedHostCapacityQuota::try_new at MIN_BOUNDED_QUOTA_BYTES.

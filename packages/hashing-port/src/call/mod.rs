@@ -7,8 +7,6 @@
 //! - `CR-02@v2`
 //! - `CR-11`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
-//!
 //! Architectural surface and owned types:
 //! - Registered member entry, deterministic collaborator map, and stage call parameters:
 //!   - `HashingCallMember { pub declaration: HashingMemberDeclaration, pub port: SharedHashingPort }` (`Clone`, metadata-only `std::fmt::Debug` formatting `declaration` alone without requiring `Debug` on `dyn IHashingPort` or touching secret bytes, `Send + Sync + 'static`):
@@ -374,7 +372,7 @@ fn execute_call_hashing(
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02, CR-11, BRANCH-CALL-DISPATCH-SUCCESS, BRANCH-CALL-UNSELECTED-MEMBER
+/// // Covers: CR-02@v2, CR-11, BRANCH-CALL-DISPATCH-SUCCESS, BRANCH-CALL-UNSELECTED-MEMBER
 /// // Contract: call_hashing dispatches accepted Fresh calls to the selected member returning Ok(output) and refuses unwired identifiers with ValueRefusal UnselectedIdentifier.
 /// // Arrange: a CtMerkle stub port returning a PlaintextAbsent CommitMerkle root product, HashingCallDeps wiring CtMerkle alone, and CtMerkle and unwired Blake3Bao CommitMerkle calls.
 /// // Act: invoke call_hashing for CtMerkle and for unwired Blake3Bao.

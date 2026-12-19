@@ -185,7 +185,7 @@ fn mk_seed_sample(
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-FORM-SAMPLES-PASS-RECEIPT
+/// // Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-FORM-SAMPLES-PASS-RECEIPT@v2
 /// // Contract: build_transport_transfer_envelope_form_samples emits boundary and seeded envelopes that all pass validate_receipt under their declared form.
 /// // Arrange: default AcquireVerifiedPieces TransportTransferEnvelopeForm and TransportFormSampleParams with 1 seeded sample.
 /// // Act: emit form samples via build_transport_transfer_envelope_form_samples and validate each sample's receipt.

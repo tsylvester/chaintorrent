@@ -50,7 +50,7 @@ use super::{
     build_seed_host_ticket_digest_params,
 };
 
-/// Covers: SW-03, SW-07, BRANCH-TICKET-TRY-NEW-REFUSED-WRAPPER, BRANCH-TICKET-TRY-NEW-VALID, BRANCH-MOVE-RECOVERY-ERROR-EXTRACTION
+/// Covers: SW-03@v2, SW-07, BRANCH-TICKET-TRY-NEW-REFUSED-WRAPPER, BRANCH-TICKET-TRY-NEW-VALID, BRANCH-MOVE-RECOVERY-ERROR-EXTRACTION
 /// Contract: SeedHostSingleUseTicket::try_new refuses secret-backed or unsupported SingleUseWrapper payloads while recovering the unconsumed wrapper by move, and admits DeploymentAllocation and PresenceConfirmationNonce payloads with form-descriptor-only formatting.
 /// Arrange: a secret-backed SingleUseWrapper carrying ASCII secret "SECRET_TICKET_BYTES", a SignedIntent public wrapper, a valid PresenceConfirmationNonce wrapper carrying ASCII "PUBLIC_NONCE_BYTES!!", and a SeedHostMoveRecoveryError.
 /// Act: attempt try_new on all three payloads, inspect reason/source/Debug/Display, and extract unconsumed wrappers and tickets.
@@ -208,7 +208,7 @@ fn single_use_ticket_refuses_invalid_wrappers_with_move_recovery_and_admits_publ
     assert_eq!(parts.unconsumed_ticket, Some(expected_recovery_ticket));
 } // single_use_ticket_refuses_invalid_wrappers_with_move_recovery_and_admits_public_tokens
 
-/// Covers: SW-03, SW-07, BRANCH-TICKET-KEYED-DIGEST, BRANCH-TICKET-COMMIT-REFUSED-MODE, BRANCH-TICKET-COMMIT-SUCCESS
+/// Covers: SW-03@v2, SW-07, BRANCH-TICKET-KEYED-DIGEST, BRANCH-TICKET-COMMIT-REFUSED-MODE, BRANCH-TICKET-COMMIT-SUCCESS
 /// Contract: SeedHostSingleUseTicket computes deterministic keyed digests, propagates empty-key refusals, refuses HolderAssistedGrantEmission while preserving self, commits valid allocations/nonces, and recovers self when inner SingleUseDeploymentId::commit fails.
 /// Arrange: DeploymentAllocation and PresenceConfirmation tickets, valid and empty-key SeedHostTicketDigestParams, HolderAssistedGrantEmission and OutputEmission commit params, and a seeded malformed SingleUseDeploymentId ticket.
 /// Act: evaluate keyed_digest and commit_for_custody_or_emission across valid and refused inputs.
@@ -375,7 +375,7 @@ fn single_use_ticket_keyed_digest_and_commit_enforce_modes_and_recover_on_refusa
     );
 } // single_use_ticket_keyed_digest_and_commit_enforce_modes_and_recover_on_refusal
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-HOLDING-RECORD-VALIDATION-REFUSED, BRANCH-HOLDING-RECORD-TRY-NEW-VALID, BRANCH-CAPACITY-SNAPSHOT-TRY-NEW, BRANCH-DEDUPLICATION-IDENTITY-TRY-NEW
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, PR-05, BRANCH-HOLDING-RECORD-VALIDATION-REFUSED, BRANCH-HOLDING-RECORD-TRY-NEW-VALID, BRANCH-CAPACITY-SNAPSHOT-TRY-NEW, BRANCH-DEDUPLICATION-IDENTITY-TRY-NEW
 /// Contract: SeedHostHoldingRecord::try_new, SeedHostCapacitySnapshot::try_new, and SeedHostDeduplicationIdentity::try_new enforce role, geometry parity, locator bound/scope/scheme, audit visibility, byte-sum overflow/mismatch, and non-zero 64-byte deduplication invariants.
 /// Arrange: holding records with Plaintext root, role mismatch, parameter_set_digest on Ciphertext, >16 locators, scope mismatch, geometry byte mismatch, and Provisional with Some(audit_status), plus valid holding record; capacity snapshots with u64 overflow, mismatched sum, and exact sum; zero and non-zero 64-byte deduplication identities.
 /// Act: invoke try_new across all configurations.

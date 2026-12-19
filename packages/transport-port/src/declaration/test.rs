@@ -55,7 +55,7 @@ fn assert_closed_identifier_surface<T>(
     let _ = expected_domain;
 }
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
 /// Contract: every closed identifier enum in declaration maps ALL variants to distinct snake-case spellings and ascending nonzero wire codes that round-trip try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8>.
 /// Arrange: ALL arrays and expected canonical spellings across all thirteen closed identifier enums plus declared bounds constants.
 /// Act: query name, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> over every variant.
@@ -250,7 +250,7 @@ fn closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_roun
     assert_eq!(TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION.len(), 39);
 } // closed_identifiers_project_distinct_spellings_and_nonzero_wire_codes_and_round_trip_admissions
 
-/// Covers: SW-01@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
+/// Covers: SW-01@v3, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
 /// Contract: every closed identifier enum refuses unrecognized spellings with UnknownIdentifierName and refuses 0_u8 and out-of-range wire codes with UnknownWireCode.
 /// Arrange: unrecognized text "unknown_variant" and wire codes 0_u8 and out-of-range codes across all thirteen closed identifier domains.
 /// Act: invoke try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across all thirteen enums.
@@ -437,7 +437,7 @@ fn closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes()
     );
 } // closed_identifiers_refuse_unknown_spellings_and_zero_or_unmapped_wire_codes
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2
 /// Contract: closed identifier domain projections map TransportObjectKind onto MerkleObjectRole and SwarmLocatorScope, TransportOperationKind onto uses_network_peers, TransportFinalityProfile onto performs_irreversible_side_effect, TransportPostAdmissionRefusalCapability onto can_raise_post_admission_refusal, TransportPeerDialPolicy onto bogon-filtered CandidatePeerPolicy, and TransportDialingOperationKind onto network TransportOperationKind.
 /// Arrange: all variants of TransportObjectKind, TransportOperationKind, TransportFinalityProfile, TransportPostAdmissionRefusalCapability, TransportPeerDialPolicy, and TransportDialingOperationKind.
 /// Act: invoke merkle_object_role, locator_scope, uses_network_peers, performs_irreversible_side_effect, can_raise_post_admission_refusal, into_candidate_peer_policy, and into_operation_kind.
@@ -504,7 +504,7 @@ fn closed_identifier_domain_projections_map_object_roles_scopes_network_usage_fi
     );
 } // closed_identifier_domain_projections_map_object_roles_scopes_network_usage_finality_and_refusal
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-DIALING-OPERATION-NARROWING
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-DIALING-OPERATION-NARROWING
 /// Contract: TransportDialingOperationKind::narrow partitions TransportOperationKind::TranslateRootToLocator into TranslationOnly and AcquireVerifiedPieces / StageVerifiedObjectForSeeding into Dialing in a single exhaustive match.
 /// Arrange: all three closed variants of TransportOperationKind::ALL.
 /// Act: invoke TransportDialingOperationKind::narrow on each TransportOperationKind variant (including in const context).

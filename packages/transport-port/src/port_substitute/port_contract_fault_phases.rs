@@ -314,10 +314,14 @@ pub(super) async fn verify_interruption_and_missing_window_resume(
                     let mut idx_u64 = cursor.index();
                     while idx_u64 < target.piece_count() {
                         remaining.push(mk_idx(idx_u64)?);
-                        let Some(next) = idx_u64.checked_add(1) else {
-                            break;
-                        };
-                        idx_u64 = next;
+                        idx_u64 = idx_u64.checked_add(1).ok_or_else(|| {
+                            TransportPortContractViolation::PortOutputValidationFailed {
+                                phase,
+                                error: Box::new(
+                                    TransportDeclarationError::CheckedArithmeticOverflow,
+                                ),
+                            }
+                        })?;
                     }
                     remaining
                 }

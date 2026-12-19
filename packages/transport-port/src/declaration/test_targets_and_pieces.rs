@@ -50,7 +50,7 @@ fn deterministic_runner(seed_byte: u8) -> TestRunner {
     )
 }
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-TARGET-FORM-MISMATCH, BRANCH-TARGET-IDENTITY-KIND-MISMATCH
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-TARGET-FORM-MISMATCH, BRANCH-TARGET-IDENTITY-KIND-MISMATCH
 /// Contract: SwarmObjectTarget refuses mismatched validate_receipt accepted_form and refuses mismatched (form.object_kind, identity) pairs on try_new.
 /// Arrange: a valid DeploymentCiphertext target paired with a HeaderSidecar accepted_form, and constructor params pairing HeaderSidecar form with RootScopedCiphertext identity.
 /// Act: invoke SwarmObjectTarget::validate_receipt and SwarmObjectTarget::try_new.
@@ -95,7 +95,7 @@ fn swarm_object_target_refuses_mismatched_receipt_form_and_identity_kind() {
     );
 } // swarm_object_target_refuses_mismatched_receipt_form_and_identity_kind
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-TARGET-IDENTITY-PRODUCT-REFUSAL, BRANCH-TARGET-MERKLE-ROOT-REFUSAL, BRANCH-TARGET-GEOMETRY-DECODE-REFUSAL
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-TARGET-IDENTITY-PRODUCT-REFUSAL, BRANCH-TARGET-MERKLE-ROOT-REFUSAL, BRANCH-TARGET-GEOMETRY-DECODE-REFUSAL
 /// Contract: SwarmObjectTarget::try_new delegates DeploymentId, ParameterSetDigest, MerkleRootProduct, and PieceGeometryProduct conformance to protocol_products and propagates refusals intact with downcastable Error::source.
 /// Arrange: malformed DeploymentId, ParameterSetDigest, MerkleRootProduct, and PieceGeometryProduct instances generated from protocol_products malformed-encoding generators.
 /// Act: invoke SwarmObjectTarget::try_new with each malformed product wrapper.
@@ -238,7 +238,7 @@ fn swarm_object_target_propagates_malformed_identity_merkle_root_and_geometry_pr
     );
 } // swarm_object_target_propagates_malformed_identity_merkle_root_and_geometry_product_refusals
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-TARGET-EXTENT-EXCEEDS-U64, BRANCH-TARGET-PIECE-SIZE-EXCEEDS-CEILING
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-TARGET-EXTENT-EXCEEDS-U64, BRANCH-TARGET-PIECE-SIZE-EXCEEDS-CEILING
 /// Contract: SwarmObjectTarget::try_new refuses TwoFiftySix extents above u64::MAX and refuses piece widths exceeding MAX_TRANSPORT_PIECE_PAYLOAD_BYTES (16 MiB).
 /// Arrange: a TwoFiftySix PieceGeometryProduct with total_bytes = u128::from(u64::MAX) + 1, and a PieceGeometryProduct with 32 MiB piece_size.
 /// Act: invoke SwarmObjectTarget::try_new on both oversized geometry products.
@@ -341,7 +341,7 @@ fn swarm_object_target_refuses_extents_above_u64_ceiling_and_oversized_piece_wid
     );
 } // swarm_object_target_refuses_extents_above_u64_ceiling_and_oversized_piece_widths
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-TARGET-VALID
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-TARGET-VALID
 /// Contract: SwarmObjectTarget::try_new and validate_receipt admit DeploymentCiphertext, HeaderSidecar, and RootScopedCiphertext targets across CtMerkle512_4kV1 and Blake3Bao1k and expose exact accessors and views.
 /// Arrange: valid DeploymentCiphertext, HeaderSidecar (Blake3Bao1k + EvmAbi), and RootScopedCiphertext targets from build_swarm_object_target.
 /// Act: validate receipts on all three targets and inspect accessors.

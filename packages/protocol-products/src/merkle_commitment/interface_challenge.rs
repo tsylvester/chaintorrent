@@ -98,7 +98,7 @@ pub struct DecodeMerkleCustodyChallengeSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-04@v2, CR-02@v3, XA-01@v3, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS@v2
+/// // Covers: SW-04@v3, CR-02@v4, XA-01@v4, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS@v2
 /// // Contract: MerkleCustodyChallengeProduct encodes a 9-level 4 KiB CT-MERKLE-512-4K-V1 5,256-byte audit packet and verifies relation against its Request.
 /// // Arrange: 2 MiB (512-leaf) CtMerkle512_4kV1 challenge Request and matching 4096B leaf + 1160B path AuditPacket.
 /// // Act: encode Request and AuditPacket and call decode_receipt with expected_request Some(&request).

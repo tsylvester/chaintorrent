@@ -8,7 +8,8 @@ use proptest::prelude::{BoxedStrategy, Just, Strategy};
 use proptest::prop_oneof;
 
 use super::interface::{
-    CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId, PlaintextRootDisclosureMode,
+    CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId, MerkleCommitmentEncodingVersion,
+    PlaintextRootDisclosureMode,
 };
 use super::interface_products::{
     MerkleCustodyChallengeForm, MerkleCustodyChallengeProduct, MerkleCustodyChallengeView,
@@ -16,8 +17,9 @@ use super::interface_products::{
 };
 use super::mock::{canonical_root_bytes_for_scheme, canonical_root_for_scheme};
 use super::mock_malformed::{
-    arb_wire_corruptions, challenge_audit_schema, challenge_request_schema, encode_for_codec,
-    slice_schema,
+    arb_slice_wire_corruptions, arb_wire_corruptions, challenge_audit_schema,
+    challenge_request_schema, encode_for_codec, encode_for_codec_version, slice_v1_schema,
+    slice_v2_schema,
 };
 use super::mock_proptest::{
     RelatedCustodyChallengeStrategyParams, RelatedMerkleCustodyChallengePair,
@@ -36,7 +38,8 @@ use super::mock_streaming::{
 pub fn arb_malformed_merkle_verified_slice_product(
     form: MerkleVerifiedSliceForm,
 ) -> BoxedStrategy<MerkleVerifiedSliceProduct> {
-    let schema = slice_schema();
+    let v1_schema = slice_v1_schema();
+    let v2_schema = slice_v2_schema();
     let seed_product =
         build_merkle_verified_slice_product(MerkleVerifiedSliceProductConstructorParamsOverrides {
             form: Some(form),
@@ -56,10 +59,35 @@ pub fn arb_malformed_merkle_verified_slice_product(
     let valid_proof = synthesize_slice_proof_bytes(scheme_id, total, 0, 0, 0x33);
     let valid_slice = vec![0x44_u8; leaf_bytes];
 
-    let wire_arm = arb_wire_corruptions(codec_kind, schema.clone(), seed_product.canonical_bytes);
-    let bad_range = encode_for_codec(
+    let v1_seed = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V1,
         codec_kind,
-        &schema,
+        &v1_schema,
+        vec![
+            FieldValue::Uint8(role_code),
+            FieldValue::Uint8(scheme_code),
+            FieldValue::Uint8(disc_code),
+            FieldValue::Bytes64(root_bytes),
+            FieldValue::Uint64(total),
+            FieldValue::Uint64(0),
+            FieldValue::Uint64(0),
+            FieldValue::Uint32(1),
+            FieldValue::Uint32(leaf_u32),
+            FieldValue::Bytes(valid_proof.clone()),
+            FieldValue::Bytes(valid_slice.clone()),
+        ],
+    );
+    let wire_arm = arb_slice_wire_corruptions(
+        codec_kind,
+        v1_schema.clone(),
+        v1_seed,
+        v2_schema.clone(),
+        seed_product.canonical_bytes,
+    );
+    let bad_range = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V2,
+        codec_kind,
+        &v2_schema,
         vec![
             FieldValue::Uint8(role_code),
             FieldValue::Uint8(scheme_code),
@@ -72,11 +100,14 @@ pub fn arb_malformed_merkle_verified_slice_product(
             FieldValue::Uint32(leaf_u32),
             FieldValue::Bytes(valid_proof.clone()),
             FieldValue::Bytes(valid_slice.clone()),
+            FieldValue::Bytes(Vec::new()),
+            FieldValue::Bytes(Vec::new()),
         ],
     );
-    let bad_leaf_geom = encode_for_codec(
+    let bad_leaf_geom = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V2,
         codec_kind,
-        &schema,
+        &v2_schema,
         vec![
             FieldValue::Uint8(role_code),
             FieldValue::Uint8(scheme_code),
@@ -89,11 +120,14 @@ pub fn arb_malformed_merkle_verified_slice_product(
             FieldValue::Uint32(leaf_u32),
             FieldValue::Bytes(valid_proof.clone()),
             FieldValue::Bytes(valid_slice.clone()),
+            FieldValue::Bytes(Vec::new()),
+            FieldValue::Bytes(Vec::new()),
         ],
     );
-    let bad_final_leaf = encode_for_codec(
+    let bad_final_leaf = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V2,
         codec_kind,
-        &schema,
+        &v2_schema,
         vec![
             FieldValue::Uint8(role_code),
             FieldValue::Uint8(scheme_code),
@@ -104,15 +138,76 @@ pub fn arb_malformed_merkle_verified_slice_product(
             FieldValue::Uint64(0),
             FieldValue::Uint32(1),
             FieldValue::Uint32(leaf_u32.saturating_sub(1)),
-            FieldValue::Bytes(valid_proof),
+            FieldValue::Bytes(valid_proof.clone()),
             FieldValue::Bytes(valid_slice.clone()),
+            FieldValue::Bytes(Vec::new()),
+            FieldValue::Bytes(Vec::new()),
+        ],
+    );
+    let bad_leading_witness = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V2,
+        codec_kind,
+        &v2_schema,
+        vec![
+            FieldValue::Uint8(role_code),
+            FieldValue::Uint8(scheme_code),
+            FieldValue::Uint8(disc_code),
+            FieldValue::Bytes64(root_bytes),
+            FieldValue::Uint64(total),
+            FieldValue::Uint64(0),
+            FieldValue::Uint64(0),
+            FieldValue::Uint32(1),
+            FieldValue::Uint32(leaf_u32),
+            FieldValue::Bytes(valid_proof.clone()),
+            FieldValue::Bytes(valid_slice.clone()),
+            FieldValue::Bytes(vec![0x77_u8; 3]),
+            FieldValue::Bytes(Vec::new()),
+        ],
+    );
+    let bad_trailing_witness = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V2,
+        codec_kind,
+        &v2_schema,
+        vec![
+            FieldValue::Uint8(role_code),
+            FieldValue::Uint8(scheme_code),
+            FieldValue::Uint8(disc_code),
+            FieldValue::Bytes64(root_bytes),
+            FieldValue::Uint64(total),
+            FieldValue::Uint64(0),
+            FieldValue::Uint64(0),
+            FieldValue::Uint32(1),
+            FieldValue::Uint32(leaf_u32),
+            FieldValue::Bytes(valid_proof.clone()),
+            FieldValue::Bytes(valid_slice.clone()),
+            FieldValue::Bytes(Vec::new()),
+            FieldValue::Bytes(vec![0x88_u8; 5]),
+        ],
+    );
+    let non_aligned_v1 = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V1,
+        codec_kind,
+        &v1_schema,
+        vec![
+            FieldValue::Uint8(role_code),
+            FieldValue::Uint8(scheme_code),
+            FieldValue::Uint8(disc_code),
+            FieldValue::Bytes64(root_bytes),
+            FieldValue::Uint64(total),
+            FieldValue::Uint64(1),
+            FieldValue::Uint64(0),
+            FieldValue::Uint32(1),
+            FieldValue::Uint32(leaf_u32),
+            FieldValue::Bytes(valid_proof),
+            FieldValue::Bytes(vec![0x44_u8; leaf_bytes.saturating_sub(1)]),
         ],
     );
     let mut bad_proof_prefix_bytes = synthesize_slice_proof_bytes(scheme_id, total, 0, 0, 0x33);
     bad_proof_prefix_bytes[..8].copy_from_slice(&(total + 99).to_le_bytes());
-    let bad_proof_prefix = encode_for_codec(
+    let bad_proof_prefix = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V2,
         codec_kind,
-        &schema,
+        &v2_schema,
         vec![
             FieldValue::Uint8(role_code),
             FieldValue::Uint8(scheme_code),
@@ -125,11 +220,14 @@ pub fn arb_malformed_merkle_verified_slice_product(
             FieldValue::Uint32(leaf_u32),
             FieldValue::Bytes(bad_proof_prefix_bytes),
             FieldValue::Bytes(valid_slice.clone()),
+            FieldValue::Bytes(Vec::new()),
+            FieldValue::Bytes(Vec::new()),
         ],
     );
-    let short_proof_header = encode_for_codec(
+    let short_proof_header = encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V2,
         codec_kind,
-        &schema,
+        &v2_schema,
         vec![
             FieldValue::Uint8(role_code),
             FieldValue::Uint8(scheme_code),
@@ -142,6 +240,8 @@ pub fn arb_malformed_merkle_verified_slice_product(
             FieldValue::Uint32(leaf_u32),
             FieldValue::Bytes(vec![0x33_u8; 3]),
             FieldValue::Bytes(valid_slice),
+            FieldValue::Bytes(Vec::new()),
+            FieldValue::Bytes(Vec::new()),
         ],
     );
 
@@ -150,6 +250,9 @@ pub fn arb_malformed_merkle_verified_slice_product(
         Just(bad_range),
         Just(bad_leaf_geom),
         Just(bad_final_leaf),
+        Just(bad_leading_witness),
+        Just(bad_trailing_witness),
+        Just(non_aligned_v1),
         Just(bad_proof_prefix),
         Just(short_proof_header),
     ]

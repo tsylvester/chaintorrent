@@ -242,6 +242,8 @@ pub(super) fn synthesize_contract_payload(
                     final_leaf_byte_length: 0,
                     proof_bytes,
                     slice_bytes: Vec::new(),
+                    leading_leaf_prefix_bytes: Vec::new(),
+                    trailing_leaf_suffix_bytes: Vec::new(),
                 },
             })
             .map_err(|err| map_decl(TransportDeclarationError::MerkleCommitment(err)))?;
@@ -263,16 +265,16 @@ pub(super) fn synthesize_contract_payload(
                     PieceIndex::try_new(PieceIndexConstructorParams { index: idx_u64 })
                         .map_err(|err| map_decl(TransportDeclarationError::PieceGeometry(err)))?,
                 );
-                let Some(next) = idx_u64.checked_add(1) else {
-                    break;
-                };
-                idx_u64 = next;
+                idx_u64 = idx_u64.checked_add(1).ok_or_else(|| {
+                    map_decl(TransportDeclarationError::CheckedArithmeticOverflow)
+                })?;
             }
             all
         }
     };
 
-    let leaf_bytes_u64 = u64::try_from(scheme_id.leaf_byte_length()).unwrap_or(1_u64);
+    let leaf_bytes_u64 = u64::try_from(scheme_id.leaf_byte_length())
+        .map_err(|_| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
     let total_byte_length = target.total_byte_length();
     let mut pieces = Vec::with_capacity(indices.len());
 
@@ -290,55 +292,73 @@ pub(super) fn synthesize_contract_payload(
         let mut verified_slices = Vec::new();
         let mut cursor_bytes: usize = 0;
         while cursor_bytes < total_piece_bytes {
-            let Some(remaining) = total_piece_bytes.checked_sub(cursor_bytes) else {
-                break;
+            let remaining = total_piece_bytes
+                .checked_sub(cursor_bytes)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let chunk_len = if cursor_bytes == 0
+                && total_piece_bytes > 17
+                && total_piece_bytes <= MAX_VERIFIED_SLICE_BYTES
+                && leaf_bytes_u64 > 17
+            {
+                17
+            } else {
+                remaining.min(MAX_VERIFIED_SLICE_BYTES)
             };
-            let chunk_len = remaining.min(MAX_VERIFIED_SLICE_BYTES);
-            let Ok(cursor_u64) = u64::try_from(cursor_bytes) else {
-                break;
-            };
-            let Ok(chunk_u64) = u64::try_from(chunk_len) else {
-                break;
-            };
-            let Some(slice_start) = piece_offset.checked_add(cursor_u64) else {
-                break;
-            };
-            let Some(slice_end) = slice_start.checked_add(chunk_u64) else {
-                break;
-            };
-            let Some(first_leaf_index) = slice_start.checked_div(leaf_bytes_u64) else {
-                break;
-            };
-            let Some(last_byte) = slice_end.checked_sub(1) else {
-                break;
-            };
-            let Some(last_leaf_index) = last_byte.checked_div(leaf_bytes_u64) else {
-                break;
-            };
-            let Some(spanned_u64) = last_leaf_index
+            let cursor_u64 = u64::try_from(cursor_bytes)
+                .map_err(|_| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let chunk_u64 = u64::try_from(chunk_len)
+                .map_err(|_| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let slice_start = piece_offset
+                .checked_add(cursor_u64)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let slice_end = slice_start
+                .checked_add(chunk_u64)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let first_leaf_index = slice_start
+                .checked_div(leaf_bytes_u64)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let last_byte = slice_end
+                .checked_sub(1)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let last_leaf_index = last_byte
+                .checked_div(leaf_bytes_u64)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let spanned_u64 = last_leaf_index
                 .checked_sub(first_leaf_index)
                 .and_then(|diff| diff.checked_add(1))
-            else {
-                break;
-            };
-            let Ok(spanned_leaf_count) = u32::try_from(spanned_u64) else {
-                break;
-            };
-            let Some(final_leaf_byte_length) =
-                scheme_id.expected_leaf_byte_length(LeafGeometryParams {
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let spanned_leaf_count = u32::try_from(spanned_u64)
+                .map_err(|_| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let final_leaf_byte_length = scheme_id
+                .expected_leaf_byte_length(LeafGeometryParams {
                     total_byte_length,
                     leaf_index: last_leaf_index,
                 })
-            else {
-                break;
-            };
-            let Some(proof_len) = scheme_id.expected_slice_proof_byte_length(SliceGeometryParams {
-                total_byte_length,
-                first_leaf_index,
-                last_leaf_index,
-            }) else {
-                break;
-            };
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let proof_len = scheme_id
+                .expected_slice_proof_byte_length(SliceGeometryParams {
+                    total_byte_length,
+                    first_leaf_index,
+                    last_leaf_index,
+                })
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let first_leaf_start = first_leaf_index
+                .checked_mul(leaf_bytes_u64)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let leading_len_u64 = slice_start
+                .checked_sub(first_leaf_start)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let leading_len = usize::try_from(leading_len_u64)
+                .map_err(|_| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let last_leaf_end = last_leaf_index
+                .checked_mul(leaf_bytes_u64)
+                .and_then(|start| start.checked_add(u64::from(final_leaf_byte_length)))
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let trailing_len_u64 = last_leaf_end
+                .checked_sub(slice_end)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
+            let trailing_len = usize::try_from(trailing_len_u64)
+                .map_err(|_| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
             let mut proof_bytes = vec![0x63_u8; proof_len];
             if let Some(prefix) = proof_bytes.get_mut(..8) {
                 prefix.copy_from_slice(&total_byte_length.to_le_bytes());
@@ -357,14 +377,15 @@ pub(super) fn synthesize_contract_payload(
                         final_leaf_byte_length,
                         proof_bytes,
                         slice_bytes: vec![piece_fill; chunk_len],
+                        leading_leaf_prefix_bytes: vec![piece_fill; leading_len],
+                        trailing_leaf_suffix_bytes: vec![piece_fill; trailing_len],
                     },
                 })
                 .map_err(|err| map_decl(TransportDeclarationError::MerkleCommitment(err)))?;
             verified_slices.push(slice);
-            let Some(next_cursor) = cursor_bytes.checked_add(chunk_len) else {
-                break;
-            };
-            cursor_bytes = next_cursor;
+            cursor_bytes = cursor_bytes
+                .checked_add(chunk_len)
+                .ok_or_else(|| map_decl(TransportDeclarationError::CheckedArithmeticOverflow))?;
         }
         pieces.push(
             VerifiedTransportPiece::try_new(VerifiedTransportPieceConstructorParams {

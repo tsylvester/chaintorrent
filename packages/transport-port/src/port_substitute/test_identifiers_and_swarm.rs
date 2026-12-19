@@ -35,7 +35,7 @@ use super::{
     build_transport_piece_corruption_rule, build_transport_simulated_swarm_constructor_params,
 };
 
-/// Covers: SW-01, EC-02, BRANCH-SUBSTITUTE-IDENTIFIER-METADATA-AND-ORDER
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-SUBSTITUTE-IDENTIFIER-METADATA-AND-ORDER
 /// Contract: all four closed substitute identifiers expose strictly ascending ALL arrays, distinct lowercase snake-case spellings, and distinct nonzero wire codes (reserving 0_u8), and derived Ord orders closed identifiers and all parameter/rule/key/snapshot structs deterministically.
 /// Arrange: ALL arrays for TransportSubstituteDomain, TransportSimulatedWireFraming, TransportSubstituteFaultPersistence, and TransportPortContractPhase, plus distinct pairs of all fourteen Ord-bearing rule, key, parameter, snapshot, and summary structs.
 /// Act: inspect spellings and wire codes, collect reversed ALL slices into BTreeSet, and compare all fourteen Ord-bearing record types.
@@ -284,7 +284,7 @@ fn closed_identifiers_and_ord_records_project_canonical_metadata_and_strict_orde
     );
 } // closed_identifiers_and_ord_records_project_canonical_metadata_and_strict_ordering
 
-/// Covers: SW-01, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN
+/// Covers: SW-01@v2, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN
 /// Contract: try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> admit every variant in ALL across all four closed substitute identifiers and fail closed with UnknownIdentifierName or UnknownWireCode on unrecognized spellings, 0_u8, and out-of-range wire codes.
 /// Arrange: every variant in TransportSubstituteDomain::ALL, TransportSimulatedWireFraming::ALL, TransportSubstituteFaultPersistence::ALL, and TransportPortContractPhase::ALL, plus invalid names and wire codes (0_u8 and 99_u8).
 /// Act: admit every known variant by spelling and wire code via both inherent methods and TryFrom, and attempt boundary admission on unknown names and wire codes.

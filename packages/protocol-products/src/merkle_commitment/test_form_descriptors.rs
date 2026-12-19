@@ -20,7 +20,7 @@ use super::{
     build_plaintext_root_commitment_constructor_params,
 };
 
-/// Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-ALL-ZERO-REFUSED, BRANCH-MERKLE-ROOT-BLAKE3-PADDING-REFUSED, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-WRONG-KIND, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
+/// Covers: CR-02@v4, XA-01@v4, BRANCH-MERKLE-ROOT-ALL-ZERO-REFUSED, BRANCH-MERKLE-ROOT-BLAKE3-PADDING-REFUSED, BRANCH-MERKLE-ROOT-VALID, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-WRONG-KIND, BRANCH-MERKLE-ROOT-FROM-FIELD-VALUE-DELEGATE
 /// Contract: MerkleRoot refuses all-zero active bytes, non-zero Blake3Bao1k trailing padding, and non-Bytes64 FieldValue, while admitting canonical roots.
 /// Arrange: all-zero CtMerkle512 and Blake3Bao1k params, dirty-padded Blake3Bao1k params, valid roots (explicit 0x37 CtMerkle512 bytes and Blake3Bao1k), and FieldValue::Bytes32 vs Bytes64.
 /// Act: invoke MerkleRoot::try_new, scheme_id/as_bytes/to_bytes projections, ordering comparisons, to_field_value, and try_from_field_value.
@@ -101,7 +101,7 @@ fn merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind() {
     assert!(valid_ct < valid_bao);
 } // merkle_root_validates_active_bytes_blake3_padding_and_field_value_kind
 
-/// Covers: CR-02@v3, XA-01@v3, BRANCH-CT-MERKLE-512-ROOT-ALL-ZERO-REFUSED
+/// Covers: CR-02@v4, XA-01@v4, BRANCH-CT-MERKLE-512-ROOT-ALL-ZERO-REFUSED
 /// Contract: CtMerkle512Root::try_new refuses all-zero 64-byte root buffers with AllZeroMerkleRoot under CtMerkle512_4kV1.
 /// Arrange: CtMerkle512RootConstructorParams carrying [0_u8; MERKLE_ROOT_BYTE_LENGTH].
 /// Act: invoke CtMerkle512Root::try_new on the all-zero parameters.
@@ -126,7 +126,7 @@ fn ct_merkle_512_root_try_new_refuses_all_zero_root_bytes() {
     );
 } // ct_merkle_512_root_try_new_refuses_all_zero_root_bytes
 
-/// Covers: CR-02@v3, XA-01@v3, BRANCH-CT-MERKLE-512-ROOT-VALID-AND-WIDENING
+/// Covers: CR-02@v4, XA-01@v4, BRANCH-CT-MERKLE-512-ROOT-VALID-AND-WIDENING
 /// Contract: CtMerkle512Root::try_new seals non-zero 64-byte commitments, projects CtMerkle512_4kV1 and root bytes, and widens infallibly to MerkleRoot.
 /// Arrange: trailing-nonzero 64-byte buffer ([0_u8; 32] prefix with non-zero byte 63), full non-zero [0x5A_u8; 64] built CtMerkle512Root, and expected MerkleRoot.
 /// Act: construct via CtMerkle512Root::try_new, query scheme_id, as_bytes, and to_bytes, compare Ord, and widen via into_merkle_root.
@@ -159,7 +159,7 @@ fn ct_merkle_512_root_admits_nonzero_bytes_projects_metadata_and_widens_infallib
     assert_eq!(widened, expected_merkle_root);
 } // ct_merkle_512_root_admits_nonzero_bytes_projects_metadata_and_widens_infallibly
 
-/// Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-NARROW-CT-MERKLE-512
+/// Covers: CR-02@v4, XA-01@v4, BRANCH-MERKLE-ROOT-NARROW-CT-MERKLE-512
 /// Contract: MerkleRoot::into_narrowing returns MerkleRootNarrowing::CtMerkle512_4kV1(CtMerkle512Root) preserving bytes when scheme_id is CtMerkle512_4kV1.
 /// Arrange: validated CtMerkle512_4kV1 MerkleRoot with pattern [0xC9_u8; MERKLE_ROOT_BYTE_LENGTH].
 /// Act: consume the MerkleRoot via MerkleRoot::into_narrowing.
@@ -189,7 +189,7 @@ fn merkle_root_into_narrowing_constructs_ct_merkle_512_root_preserving_bytes() {
     }
 } // merkle_root_into_narrowing_constructs_ct_merkle_512_root_preserving_bytes
 
-/// Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-NARROW-BLAKE3-BAO
+/// Covers: CR-02@v4, XA-01@v4, BRANCH-MERKLE-ROOT-NARROW-BLAKE3-BAO
 /// Contract: MerkleRoot::into_narrowing returns MerkleRootNarrowing::Blake3Bao1k(self) unchanged when scheme_id is Blake3Bao1k, ordering after CtMerkle512_4kV1 under Ord.
 /// Arrange: validated Blake3Bao1k MerkleRoot and narrowed CtMerkle512_4kV1 MerkleRootNarrowing.
 /// Act: consume the Blake3Bao1k MerkleRoot via MerkleRoot::into_narrowing and compare Ord across arms.
@@ -215,7 +215,7 @@ fn merkle_root_into_narrowing_preserves_blake3_bao_merkle_root_unchanged() {
     assert!(ct_narrowed < narrowed);
 } // merkle_root_into_narrowing_preserves_blake3_bao_merkle_root_unchanged
 
-/// Covers: EC-02@v2, CR-02@v3, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-KEYED-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-NON-ZERO-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
+/// Covers: EC-02@v3, CR-02@v4, BRANCH-PLAINTEXT-COMMITMENT-PUBLIC-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-KEYED-VALID-OR-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-NON-ZERO-REFUSED, BRANCH-PLAINTEXT-COMMITMENT-ABSENT-VALID
 /// Contract: PlaintextRootCommitment enforces Option C1 Public=CtMerkle512_4kV1, Keyed=deployment_scheme_id, and Absent=[0_u8; 64].
 /// Arrange: Public (valid + all-zero under Blake3Bao1k deployment), Keyed (valid + dirty-padded Blake3Bao1k), and Absent (non-zero + all-zero).
 /// Act: construct PlaintextRootCommitment via try_new for all six cases.
@@ -302,7 +302,7 @@ fn plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules() 
     assert_eq!(absent_ok.wire_root_bytes(), [0_u8; MERKLE_ROOT_BYTE_LENGTH]);
 } // plaintext_root_commitment_enforces_option_c1_public_keyed_and_absent_rules
 
-/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-FORM-DESCRIPTOR-METADATA
+/// Covers: CR-02@v4, EC-02@v3, SW-04@v3, XA-01@v4, BRANCH-FORM-DESCRIPTOR-METADATA
 /// Contract: closed form descriptors project role, scheme_id, disclosure_mode, codec_kind, and is_audit_packet exhaustively across ALL arrays.
 /// Arrange: MerkleRootForm::ALL (18), MerkleOutboardForm::ALL (14), MerkleVerifiedSliceForm::ALL (14), and MerkleCustodyChallengeForm::ALL (8).
 /// Act: inspect metadata projections across all 54 variants.
@@ -407,50 +407,70 @@ fn form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metada
     assert_eq!(audit_form.codec_kind(), MerkleCodecKind::EvmAbi);
 } // form_descriptors_project_closed_role_scheme_disclosure_codec_and_phase_metadata
 
-/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-02@v4, EC-02@v3, SW-04@v3, XA-01@v4, BRANCH-CLOSED-SET-ORDER@v2
 /// Contract: every closed identifier, form descriptor, and conformance check in merkle_commitment derives total Ord matching its ALL slice and ascending wire_code/wire_tag order.
-/// Arrange: ALL slices of all five identifiers, all five form descriptors, and MerkleFormConformanceCheck.
+/// Arrange: ALL slices of all five identifiers (including MerkleCommitmentEncodingVersion::ALL = [V1, V2]), all five form descriptors, and MerkleFormConformanceCheck.
 /// Act: verify strict ascending Ord windows (and ascending wire_code/wire_tag on coded identifiers) and collect reversed ALL slices into BTreeSet.
 /// Assert: every adjacent pair satisfies w[0] < w[1] and every BTreeSet reproduces ALL in exact order.
 #[test]
 fn closed_sets_satisfy_canonical_ord_and_btreeset_ordering() {
-    fn assert_closed_set_ord<T: Copy + Ord + std::fmt::Debug>(all: &[T]) {
-        assert!(all.windows(2).all(|w| w[0] < w[1]));
+    // Arrange
+    fn is_strictly_ascending_with_btreeset<T: Copy + Ord + std::fmt::Debug>(all: &[T]) -> bool {
+        let windows_strict = all.windows(2).all(|w| w[0] < w[1]);
         let set: BTreeSet<T> = all.iter().rev().copied().collect();
         let ordered: Vec<T> = set.into_iter().collect();
-        assert_eq!(ordered.as_slice(), all);
+        windows_strict && ordered.as_slice() == all
     }
+    let schemes = CommitmentSchemeId::ALL;
+    let modes = PlaintextRootDisclosureMode::ALL;
+    let codecs = MerkleCodecKind::ALL;
+    let roles = MerkleObjectRole::ALL;
+    let versions = MerkleCommitmentEncodingVersion::ALL;
+    let root_forms = MerkleRootForm::ALL;
+    let secret_forms = MerkleVerificationSecretForm::ALL;
+    let outboard_forms = MerkleOutboardForm::ALL;
+    let slice_forms = MerkleVerifiedSliceForm::ALL;
+    let challenge_forms = MerkleCustodyChallengeForm::ALL;
+    let conformance_checks = MerkleFormConformanceCheck::ALL;
 
-    // Arrange / Act / Assert
-    assert_closed_set_ord(&CommitmentSchemeId::ALL);
-    assert!(
-        CommitmentSchemeId::ALL
+    // Act
+    let schemes_ok = is_strictly_ascending_with_btreeset(&schemes)
+        && schemes
             .windows(2)
-            .all(|w| w[0].wire_code() < w[1].wire_code())
-    );
-    assert_closed_set_ord(&PlaintextRootDisclosureMode::ALL);
-    assert!(
-        PlaintextRootDisclosureMode::ALL
+            .all(|w| w[0].wire_code() < w[1].wire_code());
+    let modes_ok = is_strictly_ascending_with_btreeset(&modes)
+        && modes
             .windows(2)
-            .all(|w| w[0].wire_code() < w[1].wire_code())
-    );
-    assert_closed_set_ord(&MerkleCodecKind::ALL);
-    assert!(
-        MerkleCodecKind::ALL
+            .all(|w| w[0].wire_code() < w[1].wire_code());
+    let codecs_ok = is_strictly_ascending_with_btreeset(&codecs)
+        && codecs
             .windows(2)
-            .all(|w| w[0].wire_code() < w[1].wire_code())
-    );
-    assert_closed_set_ord(&MerkleObjectRole::ALL);
-    assert!(
-        MerkleObjectRole::ALL
+            .all(|w| w[0].wire_code() < w[1].wire_code());
+    let roles_ok = is_strictly_ascending_with_btreeset(&roles)
+        && roles
             .windows(2)
-            .all(|w| w[0].wire_code() < w[1].wire_code())
-    );
-    assert_closed_set_ord(&MerkleCommitmentEncodingVersion::ALL);
-    assert_closed_set_ord(&MerkleRootForm::ALL);
-    assert_closed_set_ord(&MerkleVerificationSecretForm::ALL);
-    assert_closed_set_ord(&MerkleOutboardForm::ALL);
-    assert_closed_set_ord(&MerkleVerifiedSliceForm::ALL);
-    assert_closed_set_ord(&MerkleCustodyChallengeForm::ALL);
-    assert_closed_set_ord(&MerkleFormConformanceCheck::ALL);
+            .all(|w| w[0].wire_code() < w[1].wire_code());
+    let versions_ok = is_strictly_ascending_with_btreeset(&versions)
+        && versions
+            .windows(2)
+            .all(|w| w[0].wire_tag() < w[1].wire_tag());
+    let root_forms_ok = is_strictly_ascending_with_btreeset(&root_forms);
+    let secret_forms_ok = is_strictly_ascending_with_btreeset(&secret_forms);
+    let outboard_forms_ok = is_strictly_ascending_with_btreeset(&outboard_forms);
+    let slice_forms_ok = is_strictly_ascending_with_btreeset(&slice_forms);
+    let challenge_forms_ok = is_strictly_ascending_with_btreeset(&challenge_forms);
+    let checks_ok = is_strictly_ascending_with_btreeset(&conformance_checks);
+
+    // Assert
+    assert!(schemes_ok);
+    assert!(modes_ok);
+    assert!(codecs_ok);
+    assert!(roles_ok);
+    assert!(versions_ok);
+    assert!(root_forms_ok);
+    assert!(secret_forms_ok);
+    assert!(outboard_forms_ok);
+    assert!(slice_forms_ok);
+    assert!(challenge_forms_ok);
+    assert!(checks_ok);
 } // closed_sets_satisfy_canonical_ord_and_btreeset_ordering

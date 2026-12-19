@@ -75,7 +75,7 @@ pub type TransportIdentifierAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, EC-02@v2, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
+/// // Covers: SW-01@v3, EC-02@v3, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2
 /// // Contract: TransportObjectKind maps each variant to distinct canonical spellings, nonzero wire codes, Merkle roles, and locator scopes that round-trip boundary admission.
 /// // Arrange: TransportObjectKind::DeploymentCiphertext, HeaderSidecar, and RootScopedCiphertext.
 /// // Act: project name, wire_code, merkle_object_role, and locator_scope, and admit via try_from_name and try_from_wire_code.
@@ -255,7 +255,7 @@ pub type TransportCapabilityFieldAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-INFALLIBLE
+/// // Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-INFALLIBLE
 /// // Contract: TransportDeclaration::from_admitted constructs a cohesive bogon-filtered member declaration infallibly with zero runtime checks.
 /// // Arrange: AdmittedTransportDeclarationParams for TransportIdentifier::Rqbit with GlobalUnicastAdmitted peer dial policy.
 /// // Act: construct TransportDeclaration via TransportDeclaration::from_admitted.
@@ -329,7 +329,7 @@ pub type TransportPeerDialPolicyAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06@v2, BRANCH-DIALING-OPERATION-NARROWING, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2, BRANCH-CLOSED-SET-ORDER@v2
+/// // Covers: SW-01@v3, SW-06@v2, BRANCH-DIALING-OPERATION-NARROWING, BRANCH-IDENTIFIER-DOMAIN-PROJECTION@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2, BRANCH-CLOSED-SET-ORDER@v2
 /// // Contract: TransportDialingOperationKind narrows TransportOperationKind without runtime re-checks, projects into bogon-filtered operations/policies, refuses unknown boundary names and zero wire codes, and orders strictly ascending across ALL.
 /// // Arrange: TranslateRootToLocator and AcquireVerifiedPieces operations, GlobalUnicastAdmitted peer dial policy, and invalid name/wire-code boundary inputs.
 /// // Act: invoke narrow, into_operation_kind, into_candidate_peer_policy, try_from_name, try_from_wire_code, and Ord comparisons.
@@ -444,7 +444,7 @@ pub struct TransportOutputFieldInheritance {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, EC-02@v2, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION, BRANCH-OUTPUT-FORM-INHERITANCE
+/// // Covers: SW-01@v3, EC-02@v3, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION, BRANCH-OUTPUT-FORM-INHERITANCE
 /// // Contract: TransportObjectTargetForm and TransportLocatorTranslationForm deterministically project slot form descriptors and input-slot inheritance without runtime payload values.
 /// // Arrange: a HeaderSidecar TransportObjectTargetForm and a BitTorrentV1 TransportLocatorTranslationForm.
 /// // Act: project deployment_id_form, parameter_set_digest_form, merkle_root_form, swarm_locator_form, and field_inheritance.

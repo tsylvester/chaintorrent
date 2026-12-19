@@ -3,7 +3,9 @@
 use boundary_wrappers::idempotency_primitives::{
     CompositeInputFingerprintParams, InputFingerprint, MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH,
 };
-use boundary_wrappers::secret_wrapper::KeyedDigestParams;
+use boundary_wrappers::secret_wrapper::{
+    KeyedDigestParams, MAX_DIGEST_CONTEXT_BYTE_LENGTH, MAX_DIGEST_KEY_BYTE_LENGTH,
+};
 use protocol_products::merkle_commitment::MerkleOutboardView;
 use protocol_products::piece_geometry::{ExtentWireWidth, PieceGeometryWireEncoding};
 use protocol_products::swarm_locators::{
@@ -72,21 +74,51 @@ fn push_target_transcript(buf: &mut Vec<u8>, target: &SwarmObjectTargetView) -> 
     Ok(())
 }
 
+fn push_chunk_reduced_bytes(
+    buf: &mut Vec<u8>,
+    digest_key: &[u8],
+    bytes: &[u8],
+) -> InternalUnitReturn {
+    let total_len_u32 = u32::try_from(bytes.len())
+        .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+    buf.extend_from_slice(&total_len_u32.to_le_bytes());
+    if bytes.is_empty() {
+        buf.extend_from_slice(&0_u32.to_le_bytes());
+        return Ok(());
+    }
+    let chunks: Vec<&[u8]> = bytes
+        .chunks(MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH)
+        .collect();
+    let chunk_count_u32 = u32::try_from(chunks.len())
+        .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
+    buf.extend_from_slice(&chunk_count_u32.to_le_bytes());
+    for chunk in chunks {
+        let chunk_fp = InputFingerprint::from_components(CompositeInputFingerprintParams {
+            digest_key,
+            customization: TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,
+            public_input_bytes: chunk,
+            secret_digests: &[],
+        })
+        .map_err(TransportDeclarationError::IdempotencyPrimitives)?;
+        buf.extend_from_slice(chunk_fp.as_bytes());
+    }
+    Ok(())
+}
+
 fn push_outboard_transcript(
     buf: &mut Vec<u8>,
+    digest_key: &[u8],
     outboard: &MerkleOutboardView,
 ) -> InternalUnitReturn {
     buf.push(outboard.scheme_id.wire_code());
     buf.extend_from_slice(outboard.root.as_bytes());
     buf.extend_from_slice(&outboard.total_byte_length.to_le_bytes());
-    let outboard_len_u32 = u32::try_from(outboard.outboard_bytes.len())
-        .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
-    buf.extend_from_slice(&outboard_len_u32.to_le_bytes());
-    Ok(())
+    push_chunk_reduced_bytes(buf, digest_key, &outboard.outboard_bytes)
 }
 
 fn push_payload_transcript(
     buf: &mut Vec<u8>,
+    digest_key: &[u8],
     payload: &VerifiedPieceBatchPayloadView,
 ) -> InternalUnitReturn {
     match payload {
@@ -95,6 +127,10 @@ fn push_payload_transcript(
             buf.push(root_leaf_view.scheme_id.wire_code());
             buf.extend_from_slice(root_leaf_view.root.as_bytes());
             buf.extend_from_slice(&root_leaf_view.total_byte_length.to_le_bytes());
+            push_chunk_reduced_bytes(buf, digest_key, &root_leaf_view.proof_bytes)?;
+            push_chunk_reduced_bytes(buf, digest_key, &root_leaf_view.slice_bytes)?;
+            push_chunk_reduced_bytes(buf, digest_key, &root_leaf_view.leading_leaf_prefix_bytes)?;
+            push_chunk_reduced_bytes(buf, digest_key, &root_leaf_view.trailing_leaf_suffix_bytes)?;
         }
         VerifiedPieceBatchPayloadView::Pieces { pieces } => {
             buf.push(2_u8);
@@ -113,9 +149,10 @@ fn push_payload_transcript(
                     buf.extend_from_slice(&slice.first_leaf_index.to_le_bytes());
                     buf.extend_from_slice(&slice.spanned_leaf_count.to_le_bytes());
                     buf.extend_from_slice(&slice.final_leaf_byte_length.to_le_bytes());
-                    let slice_len_u32 = u32::try_from(slice.slice_bytes.len())
-                        .map_err(|_| TransportDeclarationError::CheckedArithmeticOverflow)?;
-                    buf.extend_from_slice(&slice_len_u32.to_le_bytes());
+                    push_chunk_reduced_bytes(buf, digest_key, &slice.proof_bytes)?;
+                    push_chunk_reduced_bytes(buf, digest_key, &slice.slice_bytes)?;
+                    push_chunk_reduced_bytes(buf, digest_key, &slice.leading_leaf_prefix_bytes)?;
+                    push_chunk_reduced_bytes(buf, digest_key, &slice.trailing_leaf_suffix_bytes)?;
                 }
             }
         }
@@ -179,6 +216,7 @@ fn push_peers_transcript(buf: &mut Vec<u8>, peers: &[CandidatePeerView]) -> Inte
 
 fn assemble_envelope_public_transcript(
     view: &TransportTransferEnvelopeView,
+    digest_key: &[u8],
 ) -> InternalBytesReturn {
     let mut buf = Vec::with_capacity(256);
     match view {
@@ -187,8 +225,8 @@ fn assemble_envelope_public_transcript(
             buf.push(inner.form.locator_form().locator_kind().wire_code());
             buf.push(inner.form.locator_form().codec_kind().wire_code());
             push_target_transcript(&mut buf, &inner.target)?;
-            push_outboard_transcript(&mut buf, &inner.outboard)?;
-            push_payload_transcript(&mut buf, &inner.verified_payload)?;
+            push_outboard_transcript(&mut buf, digest_key, &inner.outboard)?;
+            push_payload_transcript(&mut buf, digest_key, &inner.verified_payload)?;
             match &inner.relay_hint_uri {
                 Some(uri) => {
                     buf.push(1_u8);
@@ -229,13 +267,29 @@ fn assemble_envelope_public_transcript(
             }
             push_target_transcript(&mut buf, &inner.target)?;
             push_locators_transcript(&mut buf, &inner.locators)?;
-            push_outboard_transcript(&mut buf, &inner.outboard)?;
-            push_payload_transcript(&mut buf, &inner.verified_payload)?;
+            push_outboard_transcript(&mut buf, digest_key, &inner.outboard)?;
+            push_payload_transcript(&mut buf, digest_key, &inner.verified_payload)?;
             push_peers_transcript(&mut buf, &inner.candidate_peers)?;
         }
     }
-    let _ = MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH;
     Ok(buf)
+}
+
+fn reduce_public_transcript(mut transcript: Vec<u8>, digest_key: &[u8]) -> InternalBytesReturn {
+    while transcript.len() > MAX_DIGEST_CONTEXT_BYTE_LENGTH {
+        let mut next = Vec::with_capacity(
+            transcript
+                .len()
+                .div_ceil(MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH)
+                .saturating_mul(64)
+                .saturating_add(9),
+        );
+        // Domain-separate chunk-reduced transcripts from unreduced transcripts (which begin with TransportOperationKind::wire_code() in 1..=3).
+        next.push(0xFF_u8);
+        push_chunk_reduced_bytes(&mut next, digest_key, &transcript)?;
+        transcript = next;
+    }
+    Ok(transcript)
 }
 
 impl TransportTransferEnvelope {
@@ -303,7 +357,20 @@ impl TransportTransferEnvelope {
         let validated = self.validate_receipt(ValidateTransportTransferEnvelopeParams {
             accepted_form: self.form(),
         })?;
-        let public_transcript = assemble_envelope_public_transcript(&validated)?;
+        if let Some(secret) = params.secret_context
+            && (params.digest_key.is_empty()
+                || params.digest_key.len() > MAX_DIGEST_KEY_BYTE_LENGTH)
+        {
+            let _ = secret
+                .keyed_digest(KeyedDigestParams {
+                    digest_key: params.digest_key,
+                    customization: TRANSPORT_DECLARATION_FINGERPRINT_CUSTOMIZATION,
+                    context: &[],
+                })
+                .map_err(TransportDeclarationError::SecretWrapper)?;
+        }
+        let raw_transcript = assemble_envelope_public_transcript(&validated, params.digest_key)?;
+        let public_transcript = reduce_public_transcript(raw_transcript, params.digest_key)?;
         match params.secret_context {
             Some(secret) => {
                 let secret_digest = secret

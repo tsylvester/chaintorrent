@@ -31,14 +31,14 @@ use transport_port::declaration::{
     RootToLocatorTranslationEnvelopeConstructorParamsOverrides, SwarmObjectIdentity,
     SwarmObjectTarget, SwarmObjectTargetConstructorParamsOverrides, SwarmObjectTargetOverrides,
     TransportCapabilityField, TransportCrashRepetitionPolicy, TransportDeclaration,
-    TransportDeclarationConstructorParamsOverrides, TransportDomain, TransportFamilyOutput,
-    TransportFinalityProfile, TransportFingerprintParamsOverrides, TransportHolderScope,
-    TransportHolderScopeConstructorParamsOverrides, TransportIdentifier, TransportInputSlot,
-    TransportLocatorTranslationConstructorParamsOverrides, TransportLocatorTranslationForm,
-    TransportLocatorTranslationProduct, TransportObjectKind, TransportObjectTargetForm,
-    TransportObjectTargetFormOverrides, TransportOperationKind,
-    TransportPieceVerificationAuthority, TransportPostAdmissionRefusalCapability,
-    TransportSlotRelation, TransportStagePlanParams,
+    TransportDeclarationConstructorParamsOverrides, TransportDialingOperationKind, TransportDomain,
+    TransportFamilyOutput, TransportFinalityProfile, TransportFingerprintParamsOverrides,
+    TransportHolderScope, TransportHolderScopeConstructorParamsOverrides, TransportIdentifier,
+    TransportInputSlot, TransportLocatorTranslationConstructorParamsOverrides,
+    TransportLocatorTranslationForm, TransportLocatorTranslationProduct, TransportObjectKind,
+    TransportObjectTargetForm, TransportObjectTargetFormOverrides, TransportOperationKind,
+    TransportPeerDialPolicy, TransportPieceVerificationAuthority,
+    TransportPostAdmissionRefusalCapability, TransportSlotRelation, TransportStagePlanParams,
     TransportStagePlanParamsConstructorParamsOverrides, TransportTransferEnvelope,
     TransportTransferEnvelopeForm, TransportVerifiedOutputForm,
     ValidateTransportFamilyOutputParamsOverrides, ValidateTransportTransferEnvelopeParamsOverrides,
@@ -46,7 +46,8 @@ use transport_port::declaration::{
     VerifiedSeedStagingOutput, VerifiedSeedStagingOutputConstructorParamsOverrides,
     VerifiedTransportPiece, VerifiedTransportPieceConstructorParamsOverrides,
     build_object_seeding_envelope_constructor_params, build_object_seeding_transfer_envelope,
-    build_piece_acquisition_envelope_constructor_params, build_root_to_locator_translation_envelope,
+    build_piece_acquisition_envelope_constructor_params,
+    build_root_to_locator_translation_envelope,
     build_root_to_locator_translation_envelope_constructor_params, build_swarm_object_target,
     build_swarm_object_target_constructor_params, build_transport_declaration_constructor_params,
     build_transport_fingerprint_params, build_transport_holder_scope_constructor_params,
@@ -112,6 +113,8 @@ fn exercise_identifiers_and_declarations(data: &[u8]) {
                 TransportCrashRepetitionPolicy,
                 TransportPostAdmissionRefusalCapability,
                 TransportCapabilityField,
+                TransportPeerDialPolicy,
+                TransportDialingOperationKind,
             ]
         );
     }
@@ -131,6 +134,8 @@ fn exercise_identifiers_and_declarations(data: &[u8]) {
                 TransportCrashRepetitionPolicy,
                 TransportPostAdmissionRefusalCapability,
                 TransportCapabilityField,
+                TransportPeerDialPolicy,
+                TransportDialingOperationKind,
             ]
         );
     }
@@ -161,8 +166,8 @@ fn exercise_identifiers_and_declarations(data: &[u8]) {
         2 => Some(CandidatePeerPolicy::LocalNetworkAdmitted),
         _ => Some(CandidatePeerPolicy::GlobalUnicastAdmitted),
     };
-    let _ = TransportStagePlanParams::try_new(
-        build_transport_stage_plan_params_constructor_params(
+    let _ =
+        TransportStagePlanParams::try_new(build_transport_stage_plan_params_constructor_params(
             TransportStagePlanParamsConstructorParamsOverrides {
                 operation_kind: Some(op),
                 target_form: Some(target_form),
@@ -170,8 +175,7 @@ fn exercise_identifiers_and_declarations(data: &[u8]) {
                 swarm_codec_kind: Some(swarm_codec_kind),
                 peer_dial_policy: Some(policy_choice),
             },
-        ),
-    );
+        ));
 
     let mut allowed_ops = BTreeSet::new();
     if (b0 & 1) != 0 {

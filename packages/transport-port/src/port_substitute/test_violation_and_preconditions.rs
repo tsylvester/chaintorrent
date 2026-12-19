@@ -49,7 +49,7 @@ use super::{
     build_transport_port_substitute, run_transport_port_contract,
 };
 
-/// Covers: SW-01, EC-02, BRANCH-PORT-VIOLATION-DISPLAY-SECRET-FREE, BRANCH-PORT-VIOLATION-SOURCE-DELEGATE, BRANCH-PORT-VIOLATION-SOURCE-LOCAL
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-VIOLATION-DISPLAY-SECRET-FREE, BRANCH-PORT-VIOLATION-SOURCE-DELEGATE, BRANCH-PORT-VIOLATION-SOURCE-LOCAL
 /// Contract: TransportPortContractViolation formats all nineteen variants with canonical secret-free identifier and phase spellings via Display, returns None from Error::source on all fourteen local variants, and exposes wrapped cause references unchanged across all five delegating variants.
 /// Arrange: all fourteen local TransportPortContractViolation variants and all five delegating variants (ProducerOrConsumerContract, AcceptanceRejectedAdmittedPortForm, PortOperationFailed, PortOutputValidationFailed, and UnexpectedPortRefusalShape) carrying a SyntheticTransportMemberError inside TransportError.
 /// Act: format every variant through Display, check Error::source on all nineteen variants, and downcast the wrapped causes.
@@ -298,7 +298,7 @@ fn port_contract_violation_formats_secret_free_diagnostics_and_exposes_intact_er
     );
 } // port_contract_violation_formats_secret_free_diagnostics_and_exposes_intact_error_sources
 
-/// Covers: SW-01, EC-02, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-PRECONDITION-REFUSAL, BRANCH-PORT-CONTRACT-PRODUCER-OR-CONSUMER-FAILURE
 /// Contract: run_transport_port_contract fails closed under PreconditionAndScopeCheck on zero samples_per_form, unwired subject members, vacuous narrowed holder scopes, or holder scopes excluding network operations, and wraps producer or consumer contract failures intact inside ProducerOrConsumerContract.
 /// Arrange: narrowed Rqbit declaration, empty and wired RunTransportPortContractDeps, a vacuous narrowed_holder_scope permitting all declaration forms, a TranslationOnly active holder_scope excluding network transfers, a Permanent OpaqueMemberSourceFault subject port (failing producer dispatch), and an empty fingerprint_digest_key payload (failing consumer fingerprinting).
 /// Act: invoke run_transport_port_contract across all four invalid precondition configurations and both producer and consumer failure configurations.

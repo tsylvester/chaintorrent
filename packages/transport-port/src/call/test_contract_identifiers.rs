@@ -44,7 +44,7 @@ use super::{
     mock_run_transport_consumer_contract, mock_run_transport_producer_contract,
 };
 
-/// Covers: SW-01, BRANCH-CONTRACT-IDENTIFIER-METADATA-AND-ORDER
+/// Covers: SW-01@v2, BRANCH-CONTRACT-IDENTIFIER-METADATA-AND-ORDER
 /// Contract: TransportContractDomain and TransportContractPhase map every closed variant to distinct lowercase snake-case spellings and nonzero wire codes in strictly ascending ALL and Ord order, and contract parameter and success-return records order deterministically.
 /// Arrange: TransportContractDomain::ALL, TransportContractPhase::ALL, paired RunTransportProducerContract* and RunTransportConsumerContract* parameter and success-return records, and function mocks.
 /// Act: inspect name, wire_code, and reversed BTreeSet ordering across all closed sets and contract records, and invoke mock_run_transport_producer_contract and mock_run_transport_consumer_contract.
@@ -234,7 +234,7 @@ fn contract_identifiers_and_records_project_metadata_and_canonical_order() {
     );
 } // contract_identifiers_and_records_project_metadata_and_canonical_order
 
-/// Covers: SW-01, BRANCH-CONTRACT-IDENTIFIER-BOUNDARY-ADMISSION
+/// Covers: SW-01@v2, BRANCH-CONTRACT-IDENTIFIER-BOUNDARY-ADMISSION
 /// Contract: TransportContractDomain and TransportContractPhase admit exact spellings and nonzero wire codes via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and refuse unrecognized spellings or 0_u8 and out-of-range wire codes fail-closed.
 /// Arrange: all variants of TransportContractDomain::ALL and TransportContractPhase::ALL, plus unknown spellings ("", "DOMAIN", "bogus_phase") and invalid wire codes (0_u8, 3_u8, 10_u8, u8::MAX).
 /// Act: evaluate try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across valid and invalid inputs.
@@ -333,7 +333,7 @@ fn contract_identifiers_admit_known_spellings_and_wire_codes_and_refuse_unknowns
     }
 } // contract_identifiers_admit_known_spellings_and_wire_codes_and_refuse_unknowns
 
-/// Covers: SW-01, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
+/// Covers: SW-01@v2, BRANCH-CONTRACT-VIOLATION-DISPLAY-AND-SOURCE
 /// Contract: RunTransportProducerContractDeps and RunTransportConsumerContractDeps format secret-free member spellings and peer_seed_port presence via Debug, and TransportContractViolation renders secret-free Display text across all 16 variants while exposing intact Error::source causes for downcasting.
 /// Arrange: contract runner Deps with None and Some(peer_seed_port), and all 16 TransportContractViolation variants carrying live TransportCompositionRefusal, TransportError (with SyntheticTransportMemberError), and TransportDeclarationError causes.
 /// Act: format Deps via Debug, format each TransportContractViolation via Display, and query std::error::Error::source with reference downcasting.

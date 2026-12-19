@@ -34,7 +34,7 @@ use super::{
     build_transport_output_field_inheritance, build_transport_stage_plan_params,
 };
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-FORM-DESCRIPTOR-SLOT-PROJECTION
 /// Contract: TransportObjectTargetForm, TransportLocatorTranslationForm, TransportTransferEnvelopeForm, TransportVerifiedOutputForm, and SwarmObjectIdentity deterministically project slot form descriptors and kinds across all closed variants.
 /// Arrange: all 96 TransportObjectTargetForm::ALL variants, all 384 TransportLocatorTranslationForm::ALL variants, all three TransportTransferEnvelopeForm arms, all 1_152 TransportVerifiedOutputForm::ALL variants, and all three SwarmObjectIdentity variants.
 /// Act: query slot projections and operation/object kinds across every closed form combination.
@@ -187,7 +187,7 @@ fn form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_comb
     );
 } // form_descriptors_project_slot_forms_and_object_identity_kinds_across_all_combinations
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-OUTPUT-FORM-INHERITANCE
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-OUTPUT-FORM-INHERITANCE
 /// Contract: TransportLocatorTranslationForm::field_inheritance and TransportVerifiedOutputForm::field_inheritance bind target properties to ObjectTarget and bind locator properties to StagePlanParams on LocatorTranslation or SwarmLocators on VerifiedPieceBatch and StagedSeedReceipt.
 /// Arrange: a TransportLocatorTranslationForm and all three TransportVerifiedOutputForm arms.
 /// Act: invoke field_inheritance on each output form descriptor.
@@ -274,7 +274,7 @@ fn assert_cloned_strictly_ascending<T: Clone + Ord + std::fmt::Debug>(items: &[T
     assert_eq!(round_tripped, items);
 }
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-CLOSED-SET-ORDER@v2
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-CLOSED-SET-ORDER@v2
 /// Contract: derived Ord across all thirteen identifier enums, TransportDialingOperationNarrowing, TransportFieldOrigin, TransportOutputFieldInheritance, TransportObjectTargetForm::ALL, TransportLocatorTranslationForm::ALL, TransportTransferEnvelopeForm, TransportVerifiedOutputForm::ALL, TransportStageOperationPlan, AdmittedTransportStagePlanParams, TransportStagePlanParams, TransportHolderOperationScope, AdmittedTransportHolderScopeParams, TransportHolderScope, AdmittedTransportDeclarationParams, and TransportDeclaration is strictly ascending and reproducible in BTreeSet.
 /// Arrange: ALL slices for every unparameterized and enumerated closed set plus ordered variants and single-field variations for parameterized closed-set and parameter types.
 /// Act: compare adjacent ALL elements under Ord, round-trip reversed slices through BTreeSet, and compare parameterized closed-set variants and single-field variations.

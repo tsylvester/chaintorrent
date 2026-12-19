@@ -69,7 +69,7 @@ fn deterministic_draw<T: std::fmt::Debug>(
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-DECLARATION-MALFORMED-SAMPLES-FAIL-RECEIPT
+/// // Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-DECLARATION-MALFORMED-SAMPLES-FAIL-RECEIPT
 /// // Contract: malformed_transport_transfer_envelope_regression_fixtures emits persisted malformed and out-of-bound envelopes that all fail validate_receipt under their outer form descriptor.
 /// // Arrange: load deterministic envelope regression fixtures via malformed_transport_transfer_envelope_regression_fixtures.
 /// // Act: invoke TransportTransferEnvelope::validate_receipt on each fixture under its own form().

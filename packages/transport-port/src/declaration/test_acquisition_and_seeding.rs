@@ -46,7 +46,7 @@ fn seeded_runner(seed_byte: u8) -> TestRunner {
     )
 }
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-ACQUIRE-ENVELOPE-SELECTION-REFUSAL, BRANCH-ACQUIRE-ENVELOPE-PEER-SET-REFUSAL, BRANCH-ACQUIRE-ENVELOPE-VALID
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-ACQUIRE-ENVELOPE-SELECTION-REFUSAL, BRANCH-ACQUIRE-ENVELOPE-PEER-SET-REFUSAL, BRANCH-ACQUIRE-ENVELOPE-VALID
 /// Contract: PieceAcquisitionTransferEnvelope enforces empty/non-empty selection partitioning, ascending in-range missing-piece bounds, and bounded root-matched deduplicated candidate peers, and projects PieceAcquisitionEnvelopeView.
 /// Arrange: invalid selections (EmptyObjectRootLeaf on non-empty, MissingPieces on 0-byte, empty/1025-element/out-of-range/non-ascending indices), invalid peer sets (257 peers, malformed peer, wrong-root peer, duplicate deduplication key across Dht and Pex), and a valid multi-homed acquisition envelope.
 /// Act: invoke PieceAcquisitionTransferEnvelope::try_new and validate_receipt across all cases.
@@ -321,7 +321,7 @@ fn piece_acquisition_envelope_enforces_resumable_selection_candidate_peer_dedupl
     assert_eq!(valid_view.candidate_peers.len(), 1);
 } // piece_acquisition_envelope_enforces_resumable_selection_candidate_peer_deduplication_and_valid_projection
 
-/// Covers: SW-01@v2, SW-06@v2, BRANCH-SEED-ENVELOPE-REFUSAL, BRANCH-SEED-ENVELOPE-VALID
+/// Covers: SW-01@v3, SW-06@v2, BRANCH-SEED-ENVELOPE-REFUSAL, BRANCH-SEED-ENVELOPE-VALID
 /// Contract: ObjectSeedingTransferEnvelope refuses mismatched forms, ObservedUnfiltered policy, invalid locators/outboard/payload/peers, and admits full or resumed incremental verified batches.
 /// Arrange: wrong-form, ObservedUnfiltered, empty-locator, mismatched-outboard, empty-batch, and duplicate-peer seeding fixtures alongside a valid incremental 1-of-2 piece seeding envelope.
 /// Act: invoke ObjectSeedingTransferEnvelope::try_new and validate_receipt across all cases.

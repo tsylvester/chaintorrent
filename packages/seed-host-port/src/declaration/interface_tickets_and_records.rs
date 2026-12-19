@@ -40,7 +40,7 @@ pub struct SeedHostSingleUseTicketConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03, SW-07, BRANCH-TICKET-TRY-NEW-VALID, BRANCH-TICKET-COMMIT-SUCCESS
+/// // Covers: SW-03@v2, SW-07, BRANCH-TICKET-TRY-NEW-VALID, BRANCH-TICKET-COMMIT-SUCCESS
 /// // Contract: SeedHostSingleUseTicket wraps a SingleUseDeploymentId allocation and commits once under DurableStoreCustody into a recorded DeploymentId.
 /// // Arrange: a non-zero 64-byte SingleUseDeploymentId under CanonicalBytes64.
 /// // Act: construct SeedHostSingleUseTicket and consume via commit_for_custody_or_emission(DurableStoreCustody).

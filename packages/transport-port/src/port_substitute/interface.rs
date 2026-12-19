@@ -76,7 +76,7 @@ pub type TransportSubstituteFaultPersistenceAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-SUBSTITUTE-IDENTIFIER-METADATA-AND-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN
+/// // Covers: SW-01@v2, EC-02@v2, BRANCH-SUBSTITUTE-IDENTIFIER-METADATA-AND-ORDER, BRANCH-SUBSTITUTE-IDENTIFIER-ADMIT-KNOWN, BRANCH-SUBSTITUTE-IDENTIFIER-REFUSE-UNKNOWN
 /// // Contract: closed port_substitute identifiers map each variant to a distinct lowercase snake-case spelling and nonzero wire code in strictly ascending ALL order and refuse unknown spellings and 0_u8 wire codes fail-closed.
 /// // Arrange: TransportPortContractPhase::ALL, TransportSimulatedWireFraming::LegacySha1PieceHashPassed, an unrecognized spelling, and reserved wire code 0_u8.
 /// // Act: project name and wire_code, round-trip known boundary inputs via try_from_name and try_from_wire_code, and evaluate unknown boundary inputs.
@@ -245,7 +245,7 @@ pub enum TransportSubstituteServiceState {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-OBJECT-KEY-FROM-TARGET
+/// // Covers: SW-01@v2, EC-02@v2, BRANCH-OBJECT-KEY-FROM-TARGET
 /// // Contract: SimulatedSwarmObjectKey::from_target maps RootScopedCiphertext and DeploymentCiphertext targets sharing one bytes64 MerkleRoot and piece geometry to an equal key while isolating HeaderSidecar targets under MerkleObjectRole::Sidecar.
 /// // Arrange: default 32 KiB piece geometry and shared bytes64 root across RootScopedCiphertext, DeploymentCiphertext, and HeaderSidecar SwarmObjectTarget instances built via build_swarm_object_target.
 /// // Act: project SimulatedSwarmObjectKey::from_target across all three targets.

@@ -301,6 +301,7 @@ pub fn build_seed_host_merkle_object_fixture(
             final_leaf_byte_length: Some(4_096_u32),
             proof_bytes: None,
             slice_bytes: Some(vec![0x42_u8; DEFAULT_FIXTURE_OBJECT_BYTES]),
+            ..Default::default()
         });
         vec![build_merkle_verified_slice_product(
             MerkleVerifiedSliceProductConstructorParamsOverrides {

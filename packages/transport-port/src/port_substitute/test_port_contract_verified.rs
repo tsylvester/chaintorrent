@@ -46,7 +46,7 @@ use super::{
     build_transport_simulated_swarm, run_transport_port_contract,
 };
 
-/// Covers: SW-01, EC-02, BRANCH-PORT-CONTRACT-VERIFIED
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-VERIFIED@v2
 /// Contract: run_transport_port_contract verifies producer and consumer contracts, TranslateRootToLocator determinism and ciphertext-versus-sidecar target isolation, multi-homed compatible-locator shared-object retrieval, incremental multi-window staging and acquisition, direct least-authority holder-scope and receipt gating, post-transport streaming Merkle corrupted-piece refusal, and interrupted-window PreEffectFailure resumption over TransportPortSubstitute.
 /// Arrange: a multi-protocol Rqbit declaration admitting DeploymentCiphertext, HeaderSidecar, and RootScopedCiphertext across BitTorrentV1 and MerkleStreamNative, executed both in single-substitute in-place mode (peer_seed_port: None) and in companion seeder/leecher mode sharing one TransportSimulatedSwarm (peer_seed_port: Some).
 /// Act: execute run_transport_port_contract across both in-place and companion-seeded TransportPortSubstitute topologies.
@@ -235,7 +235,7 @@ fn run_transport_port_contract_verifies_substitute_in_place_and_across_shared_pe
     }
 } // run_transport_port_contract_verifies_substitute_in_place_and_across_shared_peer_swarm
 
-/// Covers: SW-01, EC-02, BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION
+/// Covers: SW-01@v2, EC-02@v2, BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v2
 /// Contract: run_transport_port_contract fails closed when corrupted_piece_port accepts a corrupted piece or misclassifies its refusal outside ValueRefusal PieceMerkleVerificationRefusal, or when interrupted_transfer_port fails to interrupt, misclassifies its interruption outside PreEffectFailure, or reports invalid TransportResumableWindowProgress.
 /// Arrange: narrowed Rqbit declaration, healthy subject and narrowed-scope ports, and a five-case table of defective corruption and interruption collaborator configurations paired with whole expected TransportPortContractViolation outcomes.
 /// Act: execute run_transport_port_contract across all five corruption and interruption-resume violation cases.
@@ -307,7 +307,7 @@ fn run_transport_port_contract_detects_piece_corruption_and_interruption_resume_
 
     let cases = [
         (
-            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION:lax_corrupt_port",
+            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v2:lax_corrupt_port",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(
@@ -339,7 +339,7 @@ fn run_transport_port_contract_detects_piece_corruption_and_interruption_resume_
             },
         ),
         (
-            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION:wrong_corrupt_disposition",
+            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v2:wrong_corrupt_disposition",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(
@@ -412,7 +412,7 @@ fn run_transport_port_contract_detects_piece_corruption_and_interruption_resume_
             },
         ),
         (
-            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION:non_interrupting_port",
+            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v2:non_interrupting_port",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(
@@ -444,7 +444,7 @@ fn run_transport_port_contract_detects_piece_corruption_and_interruption_resume_
             },
         ),
         (
-            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION:wrong_interrupt_disposition",
+            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v2:wrong_interrupt_disposition",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(
@@ -514,7 +514,7 @@ fn run_transport_port_contract_detects_piece_corruption_and_interruption_resume_
             },
         ),
         (
-            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION:invalid_window_progress",
+            "BRANCH-PORT-CONTRACT-CORRUPTION-OR-RESUME-VIOLATION@v2:invalid_window_progress",
             build_run_transport_port_contract_deps(
                 build_transport_call_deps(
                     From::<[(TransportIdentifier, SharedTransportPort); 1]>::from([(

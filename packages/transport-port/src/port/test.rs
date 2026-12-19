@@ -104,7 +104,7 @@ impl ITransportPort for EchoOperationPort {
     }
 }
 
-/// Covers: SW-01, SW-06
+/// Covers: SW-01@v2, SW-06
 /// Contract: build_transport_port_params(Default::default()) and build_transport_port_payload(Default::default()) produce AcquireVerifiedPieces fixtures whose expected_input_form equals envelope.form() and passes receipt validation.
 /// Arrange: default TransportPortParamsOverrides and default TransportPortPayloadOverrides.
 /// Act: invoke build_transport_port_params and build_transport_port_payload and validate the built envelope against params.plan_params.expected_input_form().
@@ -133,7 +133,7 @@ fn default_port_builders_align_expected_input_form_with_acquisition_envelope() {
     assert!(receipt_result.is_ok());
 } // default_port_builders_align_expected_input_form_with_acquisition_envelope
 
-/// Covers: SW-01, SW-06
+/// Covers: SW-01@v2, SW-06
 /// Contract: build_transport_port_params and build_transport_port_payload honor explicit plan_params, execution_context, and envelope overrides while preserving deterministic Ord ordering across TransportPortParams values.
 /// Arrange: TranslateRootToLocator and StageVerifiedObjectForSeeding stage plan parameters, a distinct StageIdempotencyKey execution context, and matching translation and seeding envelopes.
 /// Act: construct TransportPortParams and TransportPortPayload with explicit overrides and insert all three operation TransportPortParams into a BTreeSet.
@@ -226,7 +226,7 @@ fn port_builders_apply_explicit_overrides_and_preserve_total_order_on_params() {
     );
 } // port_builders_apply_explicit_overrides_and_preserve_total_order_on_params
 
-/// Covers: SW-01, SW-06
+/// Covers: SW-01@v2, SW-06
 /// Contract: BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort satisfy Send + Sync, support concurrent shared-reference invocations without &mut exclusivity, and return Send TransportPortCallFuture values resolving to identical verified outputs.
 /// Arrange: EchoOperationPort wired behind BorrowedTransportPort, OwnedTransportPort, and SharedTransportPort, plus default AcquireVerifiedPieces TransportPortParams and TransportPortPayload.
 /// Act: create two concurrent TransportPortCallFuture values simultaneously on BorrowedTransportPort and invoke OwnedTransportPort and SharedTransportPort, polling all four Send futures to completion.

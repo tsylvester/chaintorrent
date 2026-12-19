@@ -21,9 +21,9 @@ use super::{
     mock_run_merkle_commitment_form_conformance, run_merkle_commitment_form_conformance,
 };
 
-/// Covers: SW-04@v2, CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2
+/// Covers: SW-04@v3, CR-02@v4, EC-02@v3, XA-01@v4, BRANCH-ERROR-DISPLAY-SECRET-FREE@v3
 /// Contract: every MerkleCommitmentError variant formats secret-free diagnostics, preserves Error::source, and is Send + Sync + 'static.
-/// Arrange: sample list covering all 36 MerkleCommitmentError variants.
+/// Arrange: sample list covering all 37 MerkleCommitmentError variants (including SliceBoundaryWitnessLengthMismatch).
 /// Act: format every variant via Display, inspect Error::source, and verify Send + Sync + 'static bound.
 /// Assert: every formatted message is non-empty, and source() returns Some only on SecretWrapper, EndianBoundary, and CanonicalCodec variants.
 #[test]
@@ -112,6 +112,12 @@ fn merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_sta
             expected_final_leaf_bytes: 100,
             actual_final_leaf_bytes: 4096,
         },
+        MerkleCommitmentError::SliceBoundaryWitnessLengthMismatch {
+            expected_leading_prefix_bytes: 17,
+            actual_leading_prefix_bytes: 0,
+            expected_trailing_suffix_bytes: 5,
+            actual_trailing_suffix_bytes: 0,
+        },
         MerkleCommitmentError::SliceProofLengthPrefixMismatch {
             declared_total_bytes: 100,
             prefix_total_bytes: 200,
@@ -155,7 +161,7 @@ fn merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_sta
     }
 } // merkle_commitment_error_formats_all_variants_secret_free_and_is_send_sync_static
 
-/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-FORM-CONFORMANCE-RUNNER-SUCCESS@v2, BRANCH-FORM-CONFORMANCE-RUNNER-VIOLATION@v2
+/// Covers: CR-02@v4, EC-02@v3, SW-04@v3, XA-01@v4, BRANCH-FORM-CONFORMANCE-RUNNER-SUCCESS@v3, BRANCH-FORM-CONFORMANCE-RUNNER-VIOLATION@v3
 /// Contract: run_merkle_commitment_form_conformance passes across all closed form variants and halts immediately when a persisted regression case violates polarity.
 /// Arrange: default conformance deps/params/payload, an expected-valid regression with wrong accepted_form, and an expected-malformed regression carrying a valid product.
 /// Act: invoke run_merkle_commitment_form_conformance on valid payload and both failing regression payloads, project MerkleFormConformanceCheck::ALL names, and invoke mock_run_merkle_commitment_form_conformance.

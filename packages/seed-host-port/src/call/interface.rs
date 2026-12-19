@@ -37,7 +37,7 @@ pub type CallSeedHostFn = for<'a> fn(
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03, BRANCH-CALL-BUNDLE-DIAGNOSTICS-ORDER-AND-TEST-EQUALITY
+/// // Covers: SW-03@v2, BRANCH-CALL-BUNDLE-DIAGNOSTICS-ORDER-AND-TEST-EQUALITY
 /// // Contract: SeedHostCallDeps formats registered SeedHostIdentifier keys in ascending BTreeMap order without requiring Debug on dyn ISeedHostPort, and SeedHostCallParams orders deterministically by identifier then plan_params.
 /// // Arrange: Rqbit and Owned ISeedHostPort handles inserted in reverse order into SeedHostMemberMap alongside Rqbit and Owned SeedHostCallParams.
 /// // Act: format SeedHostCallDeps via Debug and collect SeedHostCallParams into a BTreeSet.
@@ -140,7 +140,7 @@ pub struct SeedHostCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03, BRANCH-CALL-FRESH-DISPATCH-SUCCESS, BRANCH-CALL-UNSELECTED-MEMBER-REFUSED
+/// // Covers: SW-03@v2, BRANCH-CALL-FRESH-DISPATCH-SUCCESS, BRANCH-CALL-UNSELECTED-MEMBER-REFUSED
 /// // Contract: call_seed_host forwards selected Fresh invocations to the matching ISeedHostPort handle with lease_context None and refuses unselected identifiers infallibly via SeedHostError::new with UnselectedIdentifier.
 /// // Arrange: an Owned ISeedHostPort handle registered in SeedHostCallDeps, an InspectArchive Fresh payload, and Owned versus unselected Rqbit SeedHostCallParams.
 /// // Act: invoke call_seed_host first with Owned and second with Rqbit, polling both returned SeedHostCallFuture instances.

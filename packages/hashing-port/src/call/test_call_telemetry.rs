@@ -49,7 +49,7 @@ use super::{
     build_hashing_call_deps, build_hashing_call_member, build_hashing_call_params, call_hashing,
 };
 
-/// Covers: CR-02, CR-11, BRANCH-CALL-UNSELECTED-MEMBER
+/// Covers: CR-02@v2, CR-11, BRANCH-CALL-UNSELECTED-MEMBER
 /// Contract: call_hashing emits a structured tracing::warn! event inside "hashing_port.call" carrying duration_micros, disposition "value_refusal", cause_kind "refusal_detail", refusal_detail "unselected_identifier", refused_member_id "blake3_bao", unconsumed_single_use_count 1, and zero cause_member_id or secret leakage when the requested member is absent or mismatched.
 /// Arrange: empty HashingCallDeps, StageExecution StageIdempotencyKey (0x12 correlation_id, 0x34 stage_identity_digest), Blake3Bao DigestBytes64 call carrying single-use secret "UNSELECTED_SU_SECRET", and CallTelemetrySubscriber.
 /// Act: invoke call_hashing inside CallTelemetrySubscriber::capture.
@@ -185,7 +185,7 @@ fn call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_co
     }
 } // call_hashing_emits_warn_event_in_span_on_unselected_member_with_single_use_count
 
-/// Covers: CR-02, CR-11, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSAL
+/// Covers: CR-02@v2, CR-11, BRANCH-CALL-RECEIPT-ACCEPTANCE-REFUSAL
 /// Contract: call_hashing emits a structured tracing::warn! event inside "hashing_port.call" carrying receipt_form_refusal slot and received_form descriptor metadata with absent expected_form and unconsumed_single_use_count ahead of any port call when accept_hashing_forms refuses a Fresh input form.
 /// Arrange: CtMerkle FixedOutcomePort, StageExecution StageIdempotencyKey, one CommitMerkle PayloadBytes role-mismatch call, and one confidential single-use DigestBytes64 call targeting public output.
 /// Act: invoke call_hashing on each pre-dispatch refusal inside its own CallTelemetrySubscriber scope.
@@ -412,7 +412,7 @@ fn call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals()
     }
 } // call_hashing_emits_warn_event_in_span_on_slot_and_envelope_receipt_refusals
 
-/// Covers: CR-02, BRANCH-CALL-RESUME-BY-KEY-PORT-REFUSAL-OR-FAIL-CLOSED
+/// Covers: CR-02@v2, BRANCH-CALL-RESUME-BY-KEY-PORT-REFUSAL-OR-FAIL-CLOSED
 /// Contract: call_hashing records invocation_kind "resume_by_key" on the "hashing_port.call" span and emits a structured tracing::warn! event both when a conforming member refuses ResumeByKey (cause_kind "member_source", cause_member_id "ct_merkle") and when a non-conforming member returns Ok(output) (cause_kind "refusal_detail", refusal_slot_kind "stage_output_envelope", expected_form None).
 /// Arrange: CtMerkle ReferenceTestHashingPort, rogue FixedOutcomePort returning Ok(default output), AuditCustodyResponse call params, ResumeByKey payloads, and two CallTelemetrySubscriber instances.
 /// Act: invoke call_hashing with ResumeByKey against both deps maps inside their subscriber scopes.

@@ -206,7 +206,7 @@ struct UnselectedMemberOutcome {
     expected_error: SeedHostError,
 }
 
-/// Covers: SW-03, BRANCH-CALL-UNSELECTED-MEMBER-REFUSED
+/// Covers: SW-03@v2, BRANCH-CALL-UNSELECTED-MEMBER-REFUSED
 /// Contract: when params.identifier is absent from deps.members, call_seed_host refuses dispatch prior to any port invocation, constructs ValueRefusal UnselectedIdentifier infallibly via SeedHostError::new, recovers any unconsumed SeedHostSingleUseTicket intact by move, and emits secret-free tracing metadata with run_key, stage_id, and duration_micros.
 /// Arrange: SeedHostCallDeps registering only Owned alongside a 4-row unselected Rqbit table (Fresh with DeploymentAllocation ticket containing sentinel ASCII bytes, Fresh with PresenceConfirmation ticket containing sentinel ASCII bytes, Fresh without ticket, and ResumeByKey).
 /// Act: invoke call_seed_host for each row inside a capturing tracing subscriber and extract into_unconsumed_single_use_ticket.
@@ -433,7 +433,7 @@ fn call_seed_host_refuses_unselected_member_and_recovers_single_use_ticket_by_mo
     assert!(!rendered_events.contains("NONCE_TICKET_SENTINEL"));
 } // call_seed_host_refuses_unselected_member_and_recovers_single_use_ticket_by_move
 
-/// Covers: SW-03, BRANCH-CALL-FRESH-DISPATCH-SUCCESS
+/// Covers: SW-03@v2, BRANCH-CALL-FRESH-DISPATCH-SUCCESS
 /// Contract: when deps.members contains params.identifier and payload.envelope is Fresh(input), call_seed_host forwards SeedHostPortParams and SeedHostPortPayload with lease_context None to the selected member alone and resolves directly to Ok(output).
 /// Arrange: SeedHostCallDeps wiring both Owned (4096-byte snapshot) and Rqbit (8192-byte snapshot), Rqbit SeedHostCallParams, and a Fresh PinCustody SeedHostCallPayload.
 /// Act: invoke call_seed_host selecting Rqbit inside a capturing tracing subscriber and inspect recorded port invocations on both members.
@@ -520,7 +520,7 @@ fn call_seed_host_dispatches_fresh_envelope_with_none_lease_context_to_selected_
     assert!(rendered_events.contains("duration_micros"));
 } // call_seed_host_dispatches_fresh_envelope_with_none_lease_context_to_selected_member
 
-/// Covers: SW-03, BRANCH-CALL-RESUME-BY-KEY-DISPATCH-SUCCESS
+/// Covers: SW-03@v2, BRANCH-CALL-RESUME-BY-KEY-DISPATCH-SUCCESS
 /// Contract: when deps.members contains params.identifier and payload.envelope is ResumeByKey, call_seed_host forwards ResumeByKey with lease_context None to ISeedHostPort::invoke without re-supplying moved inputs and resolves directly to Ok(output).
 /// Arrange: SeedHostCallDeps wiring Owned (ArchiveSnapshot output) and Rqbit (CustodyPinned output), Owned InspectArchive SeedHostCallParams, and a ResumeByKey SeedHostCallPayload carrying an InnerFamilyCall StageIdempotencyKey.
 /// Act: invoke call_seed_host selecting Owned and poll the returned SeedHostCallFuture.

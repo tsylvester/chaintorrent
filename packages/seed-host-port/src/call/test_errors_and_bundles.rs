@@ -60,7 +60,7 @@ impl ISeedHostPort for QueuedErrorPort {
     }
 }
 
-/// Covers: SW-03, BRANCH-CALL-MEMBER-ERROR-SURFACED-UNCHANGED
+/// Covers: SW-03@v2, BRANCH-CALL-MEMBER-ERROR-SURFACED-UNCHANGED
 /// Contract: when a selected member resolves to Err(error) across ValueRefusal, PreEffectFailure, SettledPostEffectFailure, or AmbiguousInFlightFailure and MemberSource or RefusalDetail causes, call_seed_host surfaces error unchanged while preserving downcast_member_source and into_unconsumed_single_use_ticket and emitting secret-free failure events with duration_micros and slot identifiers.
 /// Arrange: a 4-error QueuedErrorPort covering ValueRefusal RefusalDetail with ticket, PreEffectFailure MemberSource with SampleSeedHostMemberError and ticket, SettledPostEffectFailure RefusalDetail without ticket, and AmbiguousInFlightFailure MemberSource with SampleSeedHostMemberError.
 /// Act: invoke call_seed_host across Fresh and ResumeByKey envelopes inside a capturing tracing subscriber, assert whole-error equality, downcast MemberSource references, and extract unconsumed tickets.
@@ -306,7 +306,7 @@ fn call_seed_host_surfaces_member_errors_unchanged_preserving_downcast_and_ticke
     assert!(!rendered_events.contains("TICKET_PAYLOAD_NEVER_LOGGED"));
 } // call_seed_host_surfaces_member_errors_unchanged_preserving_downcast_and_ticket_recovery
 
-/// Covers: SW-03, BRANCH-CALL-BUNDLE-DIAGNOSTICS-ORDER-AND-TEST-EQUALITY
+/// Covers: SW-03@v2, BRANCH-CALL-BUNDLE-DIAGNOSTICS-ORDER-AND-TEST-EQUALITY
 /// Contract: SeedHostCallDeps Debug renders registered SeedHostIdentifier keys in ascending BTreeMap order, SeedHostCallParams orders deterministically by identifier then plan_params, SeedHostCallPayload formats secret-free Debug and evaluates test-configuration PartialEq, and mock_call_seed_host conforms to CallSeedHostFn.
 /// Arrange: SeedHostCallDeps with Owned and Rqbit handles, three SeedHostCallParams differing in identifier and operation, two matching and one differing SeedHostCallPayload carrying single-use tickets with sentinel ASCII bytes, and mock_call_seed_host bound to CallSeedHostFn.
 /// Act: format SeedHostCallDeps and SeedHostCallPayload via Debug, sort SeedHostCallParams in a BTreeSet, compare SeedHostCallPayload instances, and poll mock_call_seed_host.

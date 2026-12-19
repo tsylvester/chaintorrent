@@ -50,7 +50,7 @@ fn seeded_runner(seed_byte: u8) -> TestRunner {
     )
 }
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-TRANSLATION-ENVELOPE-FORM-OR-OUTBOARD-REFUSAL, BRANCH-TRANSLATION-ENVELOPE-INCOMPLETE-OR-HINT-REFUSAL, BRANCH-TRANSLATION-ENVELOPE-VALID
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-TRANSLATION-ENVELOPE-FORM-OR-OUTBOARD-REFUSAL, BRANCH-TRANSLATION-ENVELOPE-INCOMPLETE-OR-HINT-REFUSAL, BRANCH-TRANSLATION-ENVELOPE-VALID
 /// Contract: RootToLocatorTranslationEnvelope enforces form equality, outboard root/extent parity, relay hint rules across BitTorrentV1 and MerkleStreamNative, and complete piece coverage.
 /// Arrange: valid translation envelopes (BitTorrentV1, MerkleStreamNative, and 0-byte EmptyObjectRootLeaf) alongside wrong-form, malformed/mismatched-outboard, forbidden-hint, invalid-IP-hint, and incomplete-piece fixtures.
 /// Act: invoke RootToLocatorTranslationEnvelope::try_new and validate_receipt across all cases.
@@ -270,7 +270,7 @@ fn root_to_locator_translation_envelope_enforces_form_outboard_complete_pieces_a
     );
 } // root_to_locator_translation_envelope_enforces_form_outboard_complete_pieces_and_relay_hints
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-ACQUIRE-ENVELOPE-FORM-OR-POLICY-REFUSAL, BRANCH-ACQUIRE-ENVELOPE-LOCATOR-SET-REFUSAL
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-ACQUIRE-ENVELOPE-FORM-OR-POLICY-REFUSAL, BRANCH-ACQUIRE-ENVELOPE-LOCATOR-SET-REFUSAL
 /// Contract: PieceAcquisitionTransferEnvelope refuses mismatched forms, ObservedUnfiltered peer policy, empty/oversized/duplicate locator sets, malformed locators, and locator target-binding disagreements.
 /// Arrange: valid acquisition envelope plus wrong-form, ObservedUnfiltered, empty/9-element/duplicate locator vectors, malformed locator product, and wrong-target locator product.
 /// Act: invoke PieceAcquisitionTransferEnvelope::try_new and validate_receipt across all cases.

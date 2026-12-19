@@ -418,21 +418,23 @@ impl MerkleObjectRole {
 
 impl MerkleCommitmentEncodingVersion {
     /// Complete ordered list of all closed [`MerkleCommitmentEncodingVersion`] variants.
-    pub const ALL: [Self; 1] = [Self::V1];
+    pub const ALL: [Self; 2] = [Self::V1, Self::V2];
 
     /// Returns the total canonical lowercase ASCII spelling for this encoding version.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::V1 => "v1",
+            Self::V2 => "v2",
         }
     }
 
-    /// Returns the distinct nonzero `1`-byte wire tag (`1_u8`) for this encoding version.
+    /// Returns the distinct nonzero `1`-byte wire tag (`1_u8` or `2_u8`) for this encoding version.
     #[must_use]
     pub const fn wire_tag(self) -> u8 {
         match self {
             Self::V1 => 1_u8,
+            Self::V2 => 2_u8,
         }
     }
 

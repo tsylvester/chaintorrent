@@ -45,7 +45,7 @@ use super::{
     build_validate_verified_piece_batch_params, build_verified_transport_piece,
 };
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-BATCH-EMPTY-OBJECT-MISMATCH-OR-SLICE-REFUSAL, BRANCH-BATCH-PIECES-BOUNDS-OR-ORDER-REFUSAL, BRANCH-BATCH-PAYLOAD-VALID
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-BATCH-EMPTY-OBJECT-MISMATCH-OR-SLICE-REFUSAL, BRANCH-BATCH-PIECES-BOUNDS-OR-ORDER-REFUSAL, BRANCH-BATCH-PAYLOAD-VALID
 /// Contract: VerifiedPieceBatchPayload::validate_for_target partitions 0-byte root-leaf objects from non-empty ascending piece batches and rejects malformed root leaves, non-zero root-leaf bytes, empty/oversized batches, and duplicate/descending piece indices.
 /// Arrange: a 0-byte target and a 2-piece target paired with EmptyObjectRootLeaf, non-zero slice on 0-byte target, malformed root leaf, empty/1025-piece/descending batches, and valid root-leaf and ascending batch payloads.
 /// Act: invoke VerifiedPieceBatchPayload::validate_for_target across all cases.
@@ -282,7 +282,7 @@ fn verified_piece_batch_payload_enforces_empty_object_root_leaf_and_non_empty_ba
     ));
 } // verified_piece_batch_payload_enforces_empty_object_root_leaf_and_non_empty_batch_partitioning
 
-/// Covers: SW-01@v2, EC-02@v2, BRANCH-TRANSLATION-FORM-OR-DEPENDENCY-REFUSAL, BRANCH-TRANSLATION-TARGET-BINDING-DISAGREEMENT, BRANCH-TRANSLATION-PRODUCT-VALID
+/// Covers: SW-01@v3, EC-02@v3, BRANCH-TRANSLATION-FORM-OR-DEPENDENCY-REFUSAL, BRANCH-TRANSLATION-TARGET-BINDING-DISAGREEMENT, BRANCH-TRANSLATION-PRODUCT-VALID
 /// Contract: TransportLocatorTranslationProduct enforces translation form parity, propagates target and SwarmLocatorProduct decode refusals, and enforces exact (scope, deployment_id, parameter_set_digest, MerkleRoot) binding across ciphertext and header-sidecar targets.
 /// Arrange: valid translation product, mismatched accepted_form, malformed locator product, and a sidecar target paired with another parameter set's sidecar locator.
 /// Act: invoke TransportLocatorTranslationProduct::try_new and validate_receipt.

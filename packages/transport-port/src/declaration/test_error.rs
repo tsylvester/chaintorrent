@@ -18,7 +18,7 @@ use super::{
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: SW-01@v2, SW-06@v2, EC-02@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-LOCAL
+/// Covers: SW-01@v3, SW-06@v2, EC-02@v3, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-LOCAL
 /// Contract: TransportDeclarationError is Send + Sync + 'static, formats non-empty secret-free Display diagnostics across every variant without exposing raw unrecognized strings, delegates Error::source across all six upstream error wrappers, and returns None on local variants.
 /// Arrange: all six upstream error variants and representative local variants across identifier, target, piece, batch, translation, envelope, output, holder-scope, and declaration categories, including UnknownIdentifierName holding "RAW_SECRET_MATERIAL_DO_NOT_LEAK".
 /// Act: format Display text and inspect std::error::Error::source with downcasting on every variant.

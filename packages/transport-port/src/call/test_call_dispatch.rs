@@ -42,7 +42,7 @@ use super::{
     call_transport,
 };
 
-/// Covers: SW-01, BRANCH-CALL-OUTPUT-CONFORMANCE-OR-BINDING-REFUSAL
+/// Covers: SW-01@v2, BRANCH-CALL-OUTPUT-CONFORMANCE-OR-BINDING-REFUSAL
 /// Contract: when a member emits an output matching computed_output_form that fails output receipt validation or disagrees with the request's target, active locator, piece selection, or registered locators, call_transport refuses it with ValueRefusal and DeclarationValidation at EmittedOutput.
 /// Arrange: four cases covering malformed emitted output receipt, TranslateRootToLocator target disagreement, AcquireVerifiedPieces unrequested active locator, and StageVerifiedObjectForSeeding registered-locators mismatch.
 /// Act: invoke call_transport for each case against a port emitting that case's offending output.
@@ -279,7 +279,7 @@ impl tracing::Subscriber for RecordingCallSubscriber {
     fn exit(&self, _span: &tracing::span::Id) {}
 }
 
-/// Covers: SW-01, BRANCH-CALL-DISPATCH-SUCCESS
+/// Covers: SW-01@v2, BRANCH-CALL-DISPATCH-SUCCESS
 /// Contract: call_transport dispatches TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding to the selected ITransportPort inside a "transport_port.call" span, validates output receipt and request binding, and emits structured completion events.
 /// Arrange: populated TransportCallDeps with a conformant Rqbit test port, aligned stage plan parameters and envelopes for all three cohesive TransportOperationKind operations, and a scoped RecordingCallSubscriber.
 /// Act: invoke call_transport across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding inside the recording tracing subscriber.

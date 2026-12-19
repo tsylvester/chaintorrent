@@ -153,7 +153,7 @@ fn quota_valid_construction_containment_and_overflow_checked_addition() {
     assert_eq!(over_result, Ok(false));
 } // quota_valid_construction_containment_and_overflow_checked_addition
 
-/// Covers: SW-03, SW-05, BRANCH-SCOPE-EMPTY-REQUIRED-SET-REFUSED, BRANCH-SCOPE-HOLDING-AUTHORITY-REFUSED, BRANCH-SCOPE-TRY-NEW-VALID-AND-CONTAINMENT
+/// Covers: SW-03@v2, SW-05, BRANCH-SCOPE-EMPTY-REQUIRED-SET-REFUSED, BRANCH-SCOPE-HOLDING-AUTHORITY-REFUSED, BRANCH-SCOPE-TRY-NEW-VALID-AND-CONTAINMENT
 /// Contract: SeedHostAuthorityScope::try_new refuses empty operations/roles/schemes and missing holding-kind authority, and admits valid scopes enforcing subscope and plan-parameter containment.
 /// Arrange: scopes with empty operations, empty roles, empty schemes, PinCustody without holding kinds, EvictVoluntary with Obligated-only holding kinds, and valid parent/narrower/wider scopes and plan params.
 /// Act: invoke SeedHostAuthorityScope::try_new, admits_subscope, and admits_plan_params.
@@ -302,7 +302,7 @@ fn authority_scope_enforces_required_sets_holding_rules_and_containment() {
     assert!(!parent_scope.admits_plan_params(&quota_widened_plan));
 } // authority_scope_enforces_required_sets_holding_rules_and_containment
 
-/// Covers: SW-03, SW-04, SW-05, SW-07, PR-05, BRANCH-PLAN-PARAMS-ROLE-REFUSED, BRANCH-PLAN-PARAMS-HOLDING-KIND-REFUSED, BRANCH-PLAN-PARAMS-FINALITY-OR-REPETITION-REFUSED, BRANCH-PLAN-PARAMS-TRY-NEW-VALID
+/// Covers: SW-03@v2, SW-04@v2, SW-05, SW-07, PR-05, BRANCH-PLAN-PARAMS-ROLE-REFUSED, BRANCH-PLAN-PARAMS-HOLDING-KIND-REFUSED, BRANCH-PLAN-PARAMS-FINALITY-OR-REPETITION-REFUSED, BRANCH-PLAN-PARAMS-TRY-NEW-VALID
 /// Contract: SeedHostPlanParams::try_new enforces per-operation object-role, holding-kind, finality, and crash-repetition invariants and exposes copy accessors on valid stage plans.
 /// Arrange: plan params omitting role on PinCustody, omitting holding_kind on PinCustody, evicting Obligated, carrying holding_kind on ChallengeCustody, omitting finality on PinCustody, requesting Compensable on FinalizeCustody, requesting finality or crash-repetition on InspectArchive, and a valid PinCustody plan.
 /// Act: invoke SeedHostPlanParams::try_new across all configurations and inspect getters on the valid plan.

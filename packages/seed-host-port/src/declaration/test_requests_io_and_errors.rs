@@ -65,7 +65,7 @@ use super::{
     build_seed_host_update_policy_request_constructor_params,
 };
 
-/// Covers: SW-03, SW-05, SW-07, BRANCH-PIN-OR-UPDATE-REQUEST-REFUSED-WITH-TICKET-RECOVERY, BRANCH-EVICT-REQUEST-REFUSED-OR-ADMITTED, BRANCH-SETTLEMENT-CHALLENGE-AND-ARCHIVE-REQUESTS, BRANCH-PIN-AND-UPDATE-REQUESTS-VALID
+/// Covers: SW-03@v2, SW-05, SW-07, BRANCH-PIN-OR-UPDATE-REQUEST-REFUSED-WITH-TICKET-RECOVERY@v2, BRANCH-EVICT-REQUEST-REFUSED-OR-ADMITTED, BRANCH-SETTLEMENT-CHALLENGE-AND-ARCHIVE-REQUESTS, BRANCH-PIN-AND-UPDATE-REQUESTS-VALID@v2
 /// Contract: all six operation request constructors enforce role, proof/slice/locator bounds, deployment exclusivity, challenge Request-only form, and settlement operation invariants while recovering single-use tickets intact on pre-effect refusal.
 /// Arrange: invalid PinCustody (missing outboard+slices, >256 slices, duplicate deployment+ticket, each with a handed ticket), invalid UpdateHoldingPolicy (piece_geometry on Sidecar with ticket), invalid EvictVoluntary (ClaimSet root with ticket), invalid Settlement/Challenge/InspectArchive requests, and valid PinCustody/UpdatePolicy/EvictVoluntary/Settlement/Challenge/InspectArchive requests.
 /// Act: invoke try_new on all request configurations and extract unconsumed tickets from refused move-recovery errors.
@@ -302,7 +302,7 @@ fn operation_requests_enforce_invariants_and_recover_single_use_tickets() {
     assert!(valid_archive.target_root().is_none());
 } // operation_requests_enforce_invariants_and_recover_single_use_tickets
 
-/// Covers: SW-03, SW-07, BRANCH-INPUT-CONSTRUCTION-PROJECTION-AND-RECOVERY, BRANCH-INPUT-FINGERPRINT-REFUSAL, BRANCH-INPUT-FINGERPRINT-SUCCESS, BRANCH-INPUT-DEDUPLICATION-IDENTITY
+/// Covers: SW-03@v2, SW-07, BRANCH-INPUT-CONSTRUCTION-PROJECTION-AND-RECOVERY, BRANCH-INPUT-FINGERPRINT-REFUSAL, BRANCH-INPUT-FINGERPRINT-SUCCESS@v2, BRANCH-INPUT-DEDUPLICATION-IDENTITY
 /// Contract: SeedHostInput and SeedHostInvocationEnvelope project descriptor-only forms, extract single-use tickets on Fresh, compute deterministic chunk-reduced KMAC256 fingerprints, refuse invalid keys or malformed product wrappers, and derive non-zero 64-byte child deduplication identities.
 /// Arrange: Fresh PinCustody SeedHostInput carrying a single-use ticket, ResumeByKey envelope, valid and empty-key fingerprint params, SagaRun vs StageExecution stage keys, and malformed protocol-products wrappers from regression fixtures and proptest generators.
 /// Act: inspect operation_kind/input_form/is_resume_by_key, compute_input_fingerprint, derive_deduplication_identity, and extract tickets.

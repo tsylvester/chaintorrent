@@ -82,7 +82,7 @@ pub(super) enum SwarmAcquireEvaluation {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-01, EC-02, BRANCH-SWARM-NEW-AND-CATALOG-SNAPSHOT
+/// // Covers: SW-01@v2, EC-02@v2, BRANCH-SWARM-NEW-AND-CATALOG-SNAPSHOT
 /// // Contract: TransportSimulatedSwarm::new initializes an empty shared catalog whose inspect_catalog snapshot reports zero staged objects and zero registered locators.
 /// // Arrange: default TransportSimulatedSwarmConstructorParams, InspectSimulatedSwarmParams, and InspectSimulatedSwarmPayload.
 /// // Act: construct TransportSimulatedSwarm::new and query inspect_catalog.

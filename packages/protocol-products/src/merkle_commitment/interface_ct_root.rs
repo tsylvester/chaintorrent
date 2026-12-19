@@ -15,7 +15,7 @@ pub struct CtMerkle512RootConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v3, XA-01@v3, BRANCH-CT-MERKLE-512-ROOT-ALL-ZERO-REFUSED, BRANCH-CT-MERKLE-512-ROOT-VALID-AND-WIDENING
+/// // Covers: CR-02@v4, XA-01@v4, BRANCH-CT-MERKLE-512-ROOT-ALL-ZERO-REFUSED, BRANCH-CT-MERKLE-512-ROOT-VALID-AND-WIDENING
 /// // Contract: CtMerkle512Root::try_new refuses all-zero 64-byte commitments and seals non-zero 64-byte commitments with deterministic projections and infallible widening to MerkleRoot.
 /// // Arrange: all-zero 64-byte buffer and non-zero 64-byte buffer [0x4B_u8; 64].
 /// // Act: evaluate CtMerkle512Root::try_new on both buffers, inspect scheme_id, as_bytes, and to_bytes, and widen via into_merkle_root.
@@ -61,7 +61,7 @@ pub struct CtMerkle512Root {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v3, XA-01@v3, BRANCH-MERKLE-ROOT-NARROW-CT-MERKLE-512, BRANCH-MERKLE-ROOT-NARROW-BLAKE3-BAO
+/// // Covers: CR-02@v4, XA-01@v4, BRANCH-MERKLE-ROOT-NARROW-CT-MERKLE-512, BRANCH-MERKLE-ROOT-NARROW-BLAKE3-BAO
 /// // Contract: MerkleRoot::into_narrowing partitions validated CtMerkle512_4kV1 and Blake3Bao1k roots into MerkleRootNarrowing without fallible re-validation.
 /// // Arrange: validated CtMerkle512_4kV1 MerkleRoot and zero-right-padded Blake3Bao1k MerkleRoot.
 /// // Act: consume both MerkleRoot instances via MerkleRoot::into_narrowing.

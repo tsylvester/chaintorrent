@@ -114,7 +114,7 @@ pub struct DecodeMerkleRootSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-02@v3, EC-02@v2, XA-01@v3, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS@v2
+/// // Covers: CR-02@v4, EC-02@v3, XA-01@v4, BRANCH-ROOT-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-ROOT-PRODUCT-DECODE-SUCCESS@v2
 /// // Contract: MerkleRootProduct::try_new and decode_receipt round-trip a valid MerkleRootView under EvmAbi framing.
 /// // Arrange: CtMerkle512_4kV1 MerkleRoot, MerkleRootForm::PlaintextPublic (EvmAbi), and matching MerkleRootView.
 /// // Act: encode MerkleRootProduct via try_new and decode it via decode_receipt.
@@ -201,7 +201,7 @@ pub struct DecodeMerkleVerificationSecretSuccessReturn {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-04@v2, EC-02@v2, BRANCH-SECRET-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-DEBUG-DISPLAY-AND-TEST-CT-EQ
+/// // Covers: SW-04@v3, EC-02@v3, BRANCH-SECRET-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-DECODE-SUCCESS@v2, BRANCH-SECRET-PRODUCT-DEBUG-DISPLAY-AND-TEST-CT-EQ
 /// // Contract: MerkleVerificationSecretProduct wraps canonical secret frame bytes in SecretWrapper, renders zero raw secret bytes, and round-trips decode_receipt.
 /// // Arrange: 32-byte ASCII secret wrapped in SecretFormDescriptor::VerificationSecret (32B) and FieldFrame secret form.
 /// // Act: encode MerkleVerificationSecretProduct, format Debug/Display, and decode_receipt.
@@ -389,6 +389,10 @@ pub struct MerkleVerifiedSliceView {
     pub proof_bytes: Vec<u8>,
     /// Verified payload bytes spanning `[slice_start .. slice_start + slice_bytes.len())`.
     pub slice_bytes: Vec<u8>,
+    /// Unclipped leading boundary-leaf prefix bytes `object_bytes[first_leaf_index * leaf_bytes .. slice_start]`.
+    pub leading_leaf_prefix_bytes: Vec<u8>,
+    /// Unclipped trailing boundary-leaf suffix bytes `object_bytes[slice_end .. last_leaf_index * leaf_bytes + final_leaf_byte_length]`.
+    pub trailing_leaf_suffix_bytes: Vec<u8>,
 }
 
 /// Constructor parameters for [`MerkleVerifiedSliceProduct::try_new`].

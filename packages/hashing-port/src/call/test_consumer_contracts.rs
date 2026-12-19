@@ -63,7 +63,7 @@ impl IHashingPort for SwallowingRefusalPort {
     }
 }
 
-/// Covers: CR-02, BRANCH-CONSUMER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
+/// Covers: CR-02@v2, BRANCH-CONSUMER-CONTRACT-ZERO-CASE-BUDGET-REFUSED
 /// Contract: run_hashing_consumer_contract refuses generated_cases_per_check == 0 ahead of executing regression or seeded proptest suites with ZeroConsumerCasesExecuted on CommitMerkle.
 /// Arrange: CtMerkle consumer-contract deps, generated_cases_per_check 0, and a default regression payload.
 /// Act: invoke run_hashing_consumer_contract with generated_cases_per_check 0.
@@ -96,7 +96,7 @@ fn consumer_contract_runner_refuses_zero_case_generation_budget() {
     );
 } // consumer_contract_runner_refuses_zero_case_generation_budget
 
-/// Covers: CR-02, CR-11, BRANCH-CONSUMER-CONTRACT-REGRESSION-OR-GENERATED-FAILURE
+/// Covers: CR-02@v2, CR-11, BRANCH-CONSUMER-CONTRACT-REGRESSION-OR-GENERATED-FAILURE@v2
 /// Contract: run_hashing_consumer_contract halts immediately naming AcceptedFormCombinationSucceeds when an accepted form fails, MalformedOrInvalidValueRefused when a refusal case succeeds, and SingleUseInputsRecoveredOnRefusal when a refusing port drops unconsumed SingleUseWrapper inputs.
 /// Arrange: SwallowingRefusalPort (dropping single-use wrappers and refusing accepted forms), FixedProducerOutputPort (accepting ResumeByKey), and three targeted regression cases.
 /// Act: invoke run_hashing_consumer_contract on each faulty regression scenario.
@@ -238,7 +238,7 @@ fn consumer_contract_runner_classifies_accepted_refusal_and_single_use_recovery_
     );
 } // consumer_contract_runner_classifies_accepted_refusal_and_single_use_recovery_failures
 
-/// Covers: CR-02, CR-11, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-VERIFIED
+/// Covers: CR-02@v2, CR-11, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-VERIFIED@v2
 /// Contract: run_hashing_consumer_contract replays persisted Succeeds and FailsWithValueRefusal regression cases ahead of accepted-form, unaccepted-descriptor, declared-bound, malformed-value, corrupted-domain, ResumeByKey, and constant-time single-use recovery checks across both CtMerkle and Blake3Bao declarations.
 /// Arrange: CtMerkle and Blake3Bao reference ports, one Succeeds and one single-use FailsWithValueRefusal regression case on CtMerkle, and generated_cases_per_check 1.
 /// Act: execute run_hashing_consumer_contract for both CtMerkle and Blake3Bao declarations.

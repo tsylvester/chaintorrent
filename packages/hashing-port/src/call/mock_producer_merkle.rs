@@ -15,8 +15,9 @@ use protocol_products::merkle_commitment::{
 
 use crate::declaration::{
     DecodeHashingByteInputParams, HashingByteInputForm, HashingByteInputProduct, HashingInput,
-    HashingMemberDeclaration, HashingOperationKind, HashingOutput, HashingStagePlanParams,
-    MAX_HASHING_PUBLIC_INPUT_BYTES, arb_hashing_byte_input_product,
+    HashingMemberDeclaration, HashingOperationKind, HashingOutput, HashingSliceRangeForm,
+    HashingSliceRangeProduct, HashingSliceRangeProductConstructorParams, HashingSliceRangeView,
+    HashingStagePlanParams, MAX_HASHING_PUBLIC_INPUT_BYTES, arb_hashing_byte_input_product,
 };
 use crate::port::{HashingInvocationEnvelope, HashingPortPayload};
 
@@ -219,6 +220,78 @@ pub(super) fn run_one_merkle_profile(
                 None,
             )?;
             checked_producer_tally_pub(&mut count, 1, HashingOperationKind::VerifySliceProof)?;
+
+            if total_len >= 3 {
+                let non_aligned_len = u32::try_from((total_len - 2).min(u64::from(max_slice)))
+                    .expect("non-aligned len fits u32")
+                    .max(1);
+                let non_aligned_range =
+                    HashingSliceRangeProduct::try_new(HashingSliceRangeProductConstructorParams {
+                        form: HashingSliceRangeForm {
+                            max_slice_bytes: max_slice,
+                        },
+                        view: HashingSliceRangeView {
+                            slice_start: 1,
+                            slice_byte_length: non_aligned_len,
+                        },
+                    })
+                    .expect("non-leaf-aligned slice range valid");
+                let na_extract_out = invoke_and_verify_producer_case(
+                    call_deps,
+                    decl,
+                    HashingStagePlanParams::ExtractVerifiedSlice {
+                        max_slice_bytes: max_slice,
+                    },
+                    HashingPortPayload {
+                        idempotency_key: key,
+                        envelope: HashingInvocationEnvelope::Fresh(
+                            HashingInput::ExtractVerifiedSlice {
+                                object_bytes: sample.object_bytes.clone(),
+                                outboard: outboard_prod.clone(),
+                                slice_range: non_aligned_range,
+                                verification_secret: sample.secret.clone(),
+                            },
+                        ),
+                    },
+                    None,
+                )?;
+                checked_producer_tally_pub(
+                    &mut count,
+                    1,
+                    HashingOperationKind::ExtractVerifiedSlice,
+                )?;
+                let HashingOutput::ExtractVerifiedSlice {
+                    verified_slice: na_slice,
+                } = na_extract_out
+                else {
+                    return Err(HashingProducerContractError {
+                        failed_check: HashingProducerContractCheck::OutputDescriptorMatchesComputed,
+                        operation: HashingOperationKind::ExtractVerifiedSlice,
+                        detail: String::from(
+                            "unexpected non-ExtractVerifiedSlice output on non-leaf-aligned slice",
+                        ),
+                    });
+                };
+                let _ = invoke_and_verify_producer_case(
+                    call_deps,
+                    decl,
+                    HashingStagePlanParams::VerifySliceProof {
+                        max_slice_bytes: max_slice,
+                    },
+                    HashingPortPayload {
+                        idempotency_key: key,
+                        envelope: HashingInvocationEnvelope::Fresh(
+                            HashingInput::VerifySliceProof {
+                                expected_root: root_prod.clone(),
+                                candidate_slice: na_slice,
+                                verification_secret: sample.secret.clone(),
+                            },
+                        ),
+                    },
+                    None,
+                )?;
+                checked_producer_tally_pub(&mut count, 1, HashingOperationKind::VerifySliceProof)?;
+            }
 
             let root_view = root_prod
                 .decode_receipt(DecodeMerkleRootParams {

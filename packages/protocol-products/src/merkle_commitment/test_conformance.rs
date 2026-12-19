@@ -8,22 +8,24 @@ use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRu
 
 use super::{
     CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId, DecodeMerkleCustodyChallengeParamsOverrides,
-    DecodeMerkleRootParamsOverrides, MerkleCodecKind, MerkleCommitmentError,
-    MerkleCustodyChallengeAuditPacketViewOverrides, MerkleCustodyChallengeForm,
-    MerkleCustodyChallengeProduct, MerkleCustodyChallengeProductConstructorParamsOverrides,
+    DecodeMerkleRootParamsOverrides, DecodeMerkleVerifiedSliceParamsOverrides, MerkleCodecKind,
+    MerkleCommitmentError, MerkleCustodyChallengeAuditPacketViewOverrides,
+    MerkleCustodyChallengeForm, MerkleCustodyChallengeProduct,
+    MerkleCustodyChallengeProductConstructorParamsOverrides,
     MerkleCustodyChallengeRequestViewOverrides, MerkleCustodyChallengeView,
-    MerkleFormSampleParamsOverrides, MerkleRootForm,
+    MerkleFormSampleParamsOverrides, MerkleRootForm, MerkleVerifiedSliceForm,
     RelatedCustodyChallengeStrategyParamsOverrides, arb_malformed_merkle_root_product,
-    arb_merkle_root_product, arb_mismatched_merkle_custody_challenge_pair,
+    arb_malformed_merkle_verified_slice_product, arb_merkle_root_product,
+    arb_merkle_verified_slice_product, arb_mismatched_merkle_custody_challenge_pair,
     arb_related_merkle_custody_challenge_pair, build_decode_merkle_custody_challenge_params,
-    build_decode_merkle_root_params, build_merkle_custody_challenge_audit_packet_view,
-    build_merkle_custody_challenge_product,
+    build_decode_merkle_root_params, build_decode_merkle_verified_slice_params,
+    build_merkle_custody_challenge_audit_packet_view, build_merkle_custody_challenge_product,
     build_merkle_custody_challenge_product_constructor_params,
     build_merkle_custody_challenge_request_view, build_merkle_form_sample_params,
     build_merkle_root_form_samples, build_related_custody_challenge_strategy_params,
 };
 
-/// Covers: SW-04@v2, CR-02@v3, BRANCH-CHALLENGE-PRODUCT-VALIDATION-REFUSAL@v2
+/// Covers: SW-04@v3, CR-02@v4, BRANCH-CHALLENGE-PRODUCT-VALIDATION-REFUSAL@v2
 /// Contract: MerkleCustodyChallengeProduct::try_new refuses phase/scheme mismatch, zero nonce, OOB leaf index, leaf-length mismatch, <8B path header, and path prefix/length errors.
 /// Arrange: seven invalid Request and AuditPacket constructor fixtures targeting each distinct challenge refusal variant.
 /// Act: invoke MerkleCustodyChallengeProduct::try_new on all seven fixtures.
@@ -193,11 +195,11 @@ fn merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mi
     );
 } // merkle_custody_challenge_product_try_new_refuses_phase_nonce_leaf_and_path_mismatches
 
-/// Covers: SW-04@v2, CR-02@v3, XA-01@v3, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-CHALLENGE-PRODUCT-DECODE-UNSUPPORTED-VERSION, BRANCH-CHALLENGE-PRODUCT-DECODE-FORM-CODEC-OR-RELATION-REFUSAL@v2
-/// Contract: MerkleCustodyChallengeProduct round-trips all 8 forms (including 5,256B 9-level audit packet and relational matching) and refuses form, empty, unsupported-version, codec, and relation mismatches.
-/// Arrange: valid products for all 8 challenge forms, a 9-level 512-leaf Request+AuditPacket pair, a nonce-mismatched Request, and empty, unsupported-version (wire tag 3), and V1-prefixed truncated wrappers.
+/// Covers: SW-04@v3, CR-02@v4, XA-01@v4, BRANCH-CHALLENGE-PRODUCT-ENCODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-SUCCESS@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-EMPTY-ENCODING, BRANCH-CHALLENGE-PRODUCT-DECODE-UNSUPPORTED-VERSION@v2, BRANCH-CHALLENGE-PRODUCT-DECODE-FORM-CODEC-OR-RELATION-REFUSAL@v2
+/// Contract: MerkleCustodyChallengeProduct round-trips all 8 forms (including 5,256B 9-level audit packet and relational matching) and refuses form, empty, unsupported-version (including V2=2 and 3), codec, and relation mismatches.
+/// Arrange: valid products for all 8 challenge forms, a 9-level 512-leaf Request+AuditPacket pair, a nonce-mismatched Request, and empty, unsupported-version (wire tags 2 and 3), and V1-prefixed truncated wrappers.
 /// Act: round-trip all 8 forms, verify relational decode (matching and mismatched), verify expected_request on a Request form, and decode form-mismatched, empty, unsupported-version, and truncated wrappers.
-/// Assert: all 8 forms round-trip form and view, 9-level packet totals 5,256B, matching relation succeeds, and refusals return CustodyChallengeRelationMismatch, FormDescriptorMismatch, EmptyCanonicalEncoding, UnsupportedEncodingVersion, and CanonicalCodec.
+/// Assert: all 8 forms round-trip form and view, 9-level packet totals 5,256B, matching relation succeeds, and refusals return CustodyChallengeRelationMismatch, FormDescriptorMismatch, EmptyCanonicalEncoding, UnsupportedEncodingVersion (2 and 3), and CanonicalCodec.
 #[test]
 fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching() {
     // Arrange
@@ -257,6 +259,10 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
     let empty_wrapper = MerkleCustodyChallengeProduct {
         form: req_form,
         canonical_bytes: Vec::new(),
+    };
+    let bad_v2_version = MerkleCustodyChallengeProduct {
+        form: req_form,
+        canonical_bytes: vec![2_u8, 0xAA_u8],
     };
     let bad_version = MerkleCustodyChallengeProduct {
         form: req_form,
@@ -326,6 +332,12 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
             accepted_form: Some(req_form),
         },
     ));
+    let v2_ver_err = bad_v2_version.decode_receipt(build_decode_merkle_custody_challenge_params(
+        None,
+        DecodeMerkleCustodyChallengeParamsOverrides {
+            accepted_form: Some(req_form),
+        },
+    ));
     let ver_err = bad_version.decode_receipt(build_decode_merkle_custody_challenge_params(
         None,
         DecodeMerkleCustodyChallengeParamsOverrides {
@@ -363,6 +375,12 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
         Err(MerkleCommitmentError::EmptyCanonicalEncoding)
     );
     assert_eq!(
+        v2_ver_err,
+        Err(MerkleCommitmentError::UnsupportedEncodingVersion {
+            unsupported_wire_tag: 2_u8,
+        })
+    );
+    assert_eq!(
         ver_err,
         Err(MerkleCommitmentError::UnsupportedEncodingVersion {
             unsupported_wire_tag: 3_u8,
@@ -379,10 +397,10 @@ fn merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_mat
     );
 } // merkle_custody_challenge_product_verifies_5256_byte_packet_and_relational_matching
 
-/// Covers: CR-02@v3, EC-02@v2, SW-04@v2, XA-01@v3, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v2, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Covers: CR-02@v4, EC-02@v3, SW-04@v3, XA-01@v4, BRANCH-PROPTEST-VALID-FORM-BUILDERS@v3, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v3
 /// Contract: proptest valid form builders and sample emitters always pass decode_receipt while shrinking malformed and mismatched generators always fail decode_receipt.
-/// Arrange: deterministic seeded TestRunner, MerkleRootForm::PlaintextPublic (EvmAbi), 5-sample root batch, and RelatedCustodyChallengeStrategyParams.
-/// Act: decode the 5-sample root batch and run seeded proptest cases over arb_merkle_root_product, arb_malformed_merkle_root_product, arb_related_merkle_custody_challenge_pair, and arb_mismatched_merkle_custody_challenge_pair.
+/// Arrange: deterministic seeded TestRunner, MerkleRootForm::PlaintextPublic (EvmAbi), MerkleVerifiedSliceForm::PlaintextPublic (FieldFrame), 5-sample root batch, and RelatedCustodyChallengeStrategyParams.
+/// Act: decode the 5-sample root batch and run seeded proptest cases over arb_merkle_root_product, arb_malformed_merkle_root_product, arb_merkle_verified_slice_product, arb_malformed_merkle_verified_slice_product, arb_related_merkle_custody_challenge_pair, and arb_mismatched_merkle_custody_challenge_pair.
 /// Assert: all 5 batch samples, every valid sample, and every related pair pass decode_receipt, and every malformed sample and mismatched pair returns Err.
 #[test]
 fn proptest_valid_and_malformed_generators_satisfy_conformance_polarity() {
@@ -390,6 +408,9 @@ fn proptest_valid_and_malformed_generators_satisfy_conformance_polarity() {
     let seed = [0x51_u8; 32];
     let root_form = MerkleRootForm::PlaintextPublic {
         codec_kind: MerkleCodecKind::EvmAbi,
+    };
+    let slice_form = MerkleVerifiedSliceForm::PlaintextPublic {
+        codec_kind: MerkleCodecKind::FieldFrame,
     };
     let rel_params = build_related_custody_challenge_strategy_params(
         RelatedCustodyChallengeStrategyParamsOverrides::default(),
@@ -447,6 +468,26 @@ fn proptest_valid_and_malformed_generators_satisfy_conformance_polarity() {
                 Ok(_) => Err(TestCaseError::fail("malformed root unexpectedly decoded")),
             }
         });
+    let valid_slice_run = make_runner().run(&arb_merkle_verified_slice_product(slice_form), |p| {
+        p.decode_receipt(build_decode_merkle_verified_slice_params(
+            DecodeMerkleVerifiedSliceParamsOverrides {
+                accepted_form: Some(slice_form),
+            },
+        ))
+        .map(|_| ())
+        .map_err(|e| TestCaseError::fail(e.to_string()))
+    });
+    let malformed_slice_run = make_runner().run(
+        &arb_malformed_merkle_verified_slice_product(slice_form),
+        |p| match p.decode_receipt(build_decode_merkle_verified_slice_params(
+            DecodeMerkleVerifiedSliceParamsOverrides {
+                accepted_form: Some(slice_form),
+            },
+        )) {
+            Err(_) => Ok(()),
+            Ok(_) => Err(TestCaseError::fail("malformed slice unexpectedly decoded")),
+        },
+    );
     let related_pair_run = make_runner().run(
         &arb_related_merkle_custody_challenge_pair(rel_params),
         |pair| {
@@ -481,6 +522,8 @@ fn proptest_valid_and_malformed_generators_satisfy_conformance_polarity() {
     assert!(batch_decoded.iter().all(Result::is_ok));
     assert_eq!(valid_root_run, Ok(()));
     assert_eq!(malformed_root_run, Ok(()));
+    assert_eq!(valid_slice_run, Ok(()));
+    assert_eq!(malformed_slice_run, Ok(()));
     assert_eq!(related_pair_run, Ok(()));
     assert_eq!(mismatched_pair_run, Ok(()));
 } // proptest_valid_and_malformed_generators_satisfy_conformance_polarity

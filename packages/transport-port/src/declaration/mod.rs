@@ -8,8 +8,6 @@
 //! - `SW-06@v2`
 //! - `EC-02@v3`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::port`, `transport_port::call`, `transport_port::port_substitute`, `seed_host_port::declaration`, `seed_host_port::call`
-//!
 //! Architectural surface and owned types:
 //! - Bounds and domain-customization constants:
 //!   - `MAX_TRANSPORT_LOCATOR_SET_COUNT` (`8`, bounding multi-homed compatible `SwarmLocatorProduct` entries attached to one swarm object transfer envelope so multi-homed `BitTorrentV1` and reserved `MerkleStreamNative` locators compose for one `bytes64` object root without unbounded locator-list allocation).
@@ -373,6 +371,8 @@ mod test_declaration_and_error;
 mod test_envelopes_and_outputs;
 #[cfg(test)]
 mod test_error;
+#[cfg(test)]
+mod test_fingerprint_witnesses;
 #[cfg(test)]
 mod test_form_conformance;
 #[cfg(test)]

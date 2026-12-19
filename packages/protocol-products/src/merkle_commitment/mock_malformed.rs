@@ -24,10 +24,10 @@ use super::interface::{
     CommitmentSchemeId, MAX_CHALLENGE_LEAF_BYTES, MAX_CHALLENGE_PATH_BYTES,
     MAX_CUSTODY_CHALLENGE_AUDIT_PACKET_ENCODED_BYTES, MAX_CUSTODY_CHALLENGE_REQUEST_ENCODED_BYTES,
     MAX_MERKLE_OUTBOARD_ENCODED_BYTES, MAX_MERKLE_ROOT_ENCODED_BYTES,
-    MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_PROOF_BYTES,
-    MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES, MERKLE_ROOT_BYTE_LENGTH,
-    MerkleCodecKind, MerkleCommitmentEncodingVersion, PlaintextRootDisclosureMode,
-    VERIFICATION_SECRET_BYTE_LENGTH,
+    MAX_MERKLE_SLICE_ENCODED_BYTES, MAX_OUTBOARD_PAYLOAD_BYTES, MAX_SLICE_BOUNDARY_WITNESS_BYTES,
+    MAX_SLICE_PROOF_BYTES, MAX_VERIFICATION_SECRET_ENCODED_BYTES, MAX_VERIFIED_SLICE_BYTES,
+    MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleCommitmentEncodingVersion,
+    PlaintextRootDisclosureMode, VERIFICATION_SECRET_BYTE_LENGTH,
 };
 use super::interface_products::{
     MerkleOutboardForm, MerkleOutboardProduct, MerkleRootForm, MerkleRootProduct,
@@ -54,6 +54,10 @@ pub(super) fn prepend_v1_tag(frame_bytes: Vec<u8>) -> Vec<u8> {
     prepend_wire_tag(MerkleCommitmentEncodingVersion::V1.wire_tag(), &frame_bytes)
 }
 
+pub(super) fn prepend_v2_tag(frame_bytes: Vec<u8>) -> Vec<u8> {
+    prepend_wire_tag(MerkleCommitmentEncodingVersion::V2.wire_tag(), &frame_bytes)
+}
+
 fn build_schema(
     descriptors: Vec<FieldDescriptor>,
     outer_max_encoded_bytes: usize,
@@ -62,12 +66,13 @@ fn build_schema(
         descriptors,
         max_encoded_bytes: outer_max_encoded_bytes
             .checked_sub(1_usize)
-            .expect("inner V1 ceiling reserves 1 byte for version wire tag"),
+            .expect("inner ceiling reserves 1 byte for version wire tag"),
     })
     .expect("product schema descriptors and max_encoded_bytes are within canonical bounds")
 }
 
-pub(super) fn encode_for_codec(
+pub(super) fn encode_for_codec_version(
+    version: MerkleCommitmentEncodingVersion,
     codec_kind: MerkleCodecKind,
     schema: &FieldFrameSchema,
     fields: Vec<FieldValue>,
@@ -92,7 +97,20 @@ pub(super) fn encode_for_codec(
                 .bytes
         }
     };
-    prepend_v1_tag(inner)
+    prepend_wire_tag(version.wire_tag(), &inner)
+}
+
+pub(super) fn encode_for_codec(
+    codec_kind: MerkleCodecKind,
+    schema: &FieldFrameSchema,
+    fields: Vec<FieldValue>,
+) -> Vec<u8> {
+    encode_for_codec_version(
+        MerkleCommitmentEncodingVersion::V1,
+        codec_kind,
+        schema,
+        fields,
+    )
 }
 
 pub(super) fn arb_wire_corruptions(
@@ -116,6 +134,55 @@ pub(super) fn arb_wire_corruptions(
     }
     .prop_map(prepend_v1_tag);
     prop_oneof![Just(Vec::new()), bad_version_arm, codec_corrupt_arm].boxed()
+}
+
+pub(super) fn arb_slice_wire_corruptions(
+    codec_kind: MerkleCodecKind,
+    v1_schema: FieldFrameSchema,
+    v1_seed_versioned_bytes: Vec<u8>,
+    v2_schema: FieldFrameSchema,
+    v2_seed_versioned_bytes: Vec<u8>,
+) -> BoxedStrategy<Vec<u8>> {
+    let v1_inner = v1_seed_versioned_bytes
+        .get(1..)
+        .unwrap_or_default()
+        .to_vec();
+    let v2_inner = v2_seed_versioned_bytes
+        .get(1..)
+        .unwrap_or_default()
+        .to_vec();
+    let seed_for_bad_ver = v2_inner.clone();
+    let bad_version_arm = prop_oneof![Just(0_u8), 3_u8..=u8::MAX]
+        .prop_map(move |bad_tag| prepend_wire_tag(bad_tag, &seed_for_bad_ver));
+    let v1_corrupt_arm = match codec_kind {
+        MerkleCodecKind::FieldFrame => arb_malformed_frame_bytes(MalformedFrameStrategyParams {
+            schema: v1_schema,
+            canonical_bytes: v1_inner,
+        }),
+        MerkleCodecKind::EvmAbi => arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
+            schema: v1_schema,
+            canonical_bytes: v1_inner,
+        }),
+    }
+    .prop_map(prepend_v1_tag);
+    let v2_corrupt_arm = match codec_kind {
+        MerkleCodecKind::FieldFrame => arb_malformed_frame_bytes(MalformedFrameStrategyParams {
+            schema: v2_schema,
+            canonical_bytes: v2_inner,
+        }),
+        MerkleCodecKind::EvmAbi => arb_malformed_evm_abi_bytes(MalformedEvmAbiStrategyParams {
+            schema: v2_schema,
+            canonical_bytes: v2_inner,
+        }),
+    }
+    .prop_map(prepend_v2_tag);
+    prop_oneof![
+        Just(Vec::new()),
+        bad_version_arm,
+        v1_corrupt_arm,
+        v2_corrupt_arm,
+    ]
+    .boxed()
 }
 
 fn root_schema() -> FieldFrameSchema {
@@ -154,7 +221,7 @@ fn outboard_schema() -> FieldFrameSchema {
     )
 }
 
-pub(super) fn slice_schema() -> FieldFrameSchema {
+pub(super) fn slice_v1_schema() -> FieldFrameSchema {
     build_schema(
         vec![
             FieldDescriptor::Uint8,
@@ -173,6 +240,39 @@ pub(super) fn slice_schema() -> FieldFrameSchema {
             FieldDescriptor::Bytes(ByteLengthBounds {
                 min_bytes: 0,
                 max_bytes: MAX_VERIFIED_SLICE_BYTES,
+            }),
+        ],
+        MAX_MERKLE_SLICE_ENCODED_BYTES,
+    )
+}
+
+pub(super) fn slice_v2_schema() -> FieldFrameSchema {
+    build_schema(
+        vec![
+            FieldDescriptor::Uint8,
+            FieldDescriptor::Uint8,
+            FieldDescriptor::Uint8,
+            FieldDescriptor::Bytes64,
+            FieldDescriptor::Uint64,
+            FieldDescriptor::Uint64,
+            FieldDescriptor::Uint64,
+            FieldDescriptor::Uint32,
+            FieldDescriptor::Uint32,
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_SLICE_PROOF_BYTES,
+            }),
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_VERIFIED_SLICE_BYTES,
+            }),
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_SLICE_BOUNDARY_WITNESS_BYTES,
+            }),
+            FieldDescriptor::Bytes(ByteLengthBounds {
+                min_bytes: 0,
+                max_bytes: MAX_SLICE_BOUNDARY_WITNESS_BYTES,
             }),
         ],
         MAX_MERKLE_SLICE_ENCODED_BYTES,

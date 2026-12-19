@@ -392,7 +392,7 @@ pub struct SeedHostOutputConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-03, PR-05, BRANCH-OUTPUT-TRY-NEW-VALID
+/// // Covers: SW-03@v2, PR-05, BRANCH-OUTPUT-TRY-NEW-VALID
 /// // Contract: SeedHostOutput::try_new admits an ArchiveSnapshot containing visible verified holdings and reports InspectArchive operation_kind.
 /// // Arrange: an empty visible ArchiveSnapshot payload and an exact 0-byte SeedHostCapacitySnapshot.
 /// // Act: construct SeedHostOutput::try_new and inspect operation_kind and capacity_snapshot.

@@ -23,7 +23,9 @@ use crate::port::{HashingInvocationEnvelope, HashingPortPayload};
 use super::call_hashing;
 use super::interface::{HashingCallDeps, HashingCallParams};
 use super::mock_consumer_malformed_merkle::{build_keyed_secret, root_from_view};
-use super::mock_consumer_runner::{assert_port_value_refusal, checked_consumer_tally};
+use super::mock_consumer_runner::{
+    assert_call_accepted, assert_port_value_refusal, checked_consumer_tally,
+};
 use super::mock_contract_impls::AcceptedMerkleProfile;
 use super::mock_contract_interface::{
     HashingConsumerContractCheck, HashingConsumerContractDeps, HashingConsumerContractError,
@@ -150,6 +152,114 @@ pub(super) fn verify_corrupted_domain_merkle_refusals(
                     verification_secret: fx.sec_a.clone(),
                 },
                 "verify_slice_tampered_payload_byte",
+            )?,
+            HashingOperationKind::VerifySliceProof,
+        )?;
+    }
+
+    if fx.obj_len >= 3 {
+        let non_aligned_len =
+            u32::try_from((fx.obj_len - 2).min(usize::try_from(fx.max_slice_u32).unwrap_or(1)))
+                .expect("non-aligned len fits u32")
+                .max(1);
+        let non_aligned_range =
+            HashingSliceRangeProduct::try_new(HashingSliceRangeProductConstructorParams {
+                form: fx.range_form,
+                view: HashingSliceRangeView {
+                    slice_start: 1,
+                    slice_byte_length: non_aligned_len,
+                },
+            })
+            .expect("non-leaf-aligned range valid");
+        let na_extract = call_hashing(
+            call_deps,
+            HashingCallParams {
+                identifier: decl.identifier(),
+                plan_params: HashingStagePlanParams::ExtractVerifiedSlice {
+                    max_slice_bytes: fx.max_slice_u32,
+                },
+            },
+            HashingPortPayload {
+                idempotency_key: key,
+                envelope: HashingInvocationEnvelope::Fresh(HashingInput::ExtractVerifiedSlice {
+                    object_bytes: fx.obj_a.clone(),
+                    outboard: fx.outboard_a.clone(),
+                    slice_range: non_aligned_range,
+                    verification_secret: fx.sec_a.clone(),
+                }),
+            },
+        )
+        .expect("non-leaf-aligned ExtractVerifiedSlice setup succeeds");
+        let HashingOutput::ExtractVerifiedSlice {
+            verified_slice: na_slice,
+        } = na_extract
+        else {
+            unreachable!("ExtractVerifiedSlice produces slice");
+        };
+        checked_consumer_tally(
+            &mut total,
+            assert_call_accepted(
+                call_deps,
+                deps,
+                HashingConsumerContractCheck::AcceptedFormCombinationSucceeds,
+                verify_plan.clone(),
+                HashingPortPayload {
+                    idempotency_key: key,
+                    envelope: HashingInvocationEnvelope::Fresh(HashingInput::VerifySliceProof {
+                        expected_root: fx.root_a.clone(),
+                        candidate_slice: na_slice.clone(),
+                        verification_secret: fx.sec_a.clone(),
+                    }),
+                },
+                "verify_non_leaf_aligned_slice_accepted",
+            )?,
+            HashingOperationKind::VerifySliceProof,
+        )?;
+        let na_view = na_slice
+            .decode_receipt(DecodeMerkleVerifiedSliceParams {
+                accepted_form: fx.slice_form,
+            })
+            .expect("non-leaf-aligned slice decodes")
+            .view;
+        let mut tampered_prefix_view = na_view.clone();
+        tampered_prefix_view.leading_leaf_prefix_bytes[0] ^= 0xFF;
+        let tampered_prefix_slice =
+            MerkleVerifiedSliceProduct::try_new(MerkleVerifiedSliceProductConstructorParams {
+                form: fx.slice_form,
+                view: tampered_prefix_view,
+            })
+            .expect("tampered leading witness remains canonically framed");
+        checked_consumer_tally(
+            &mut total,
+            refuse_fresh(
+                verify_plan.clone(),
+                HashingInput::VerifySliceProof {
+                    expected_root: fx.root_a.clone(),
+                    candidate_slice: tampered_prefix_slice,
+                    verification_secret: fx.sec_a.clone(),
+                },
+                "verify_slice_tampered_leading_leaf_prefix_byte",
+            )?,
+            HashingOperationKind::VerifySliceProof,
+        )?;
+        let mut tampered_suffix_view = na_view;
+        tampered_suffix_view.trailing_leaf_suffix_bytes[0] ^= 0xFF;
+        let tampered_suffix_slice =
+            MerkleVerifiedSliceProduct::try_new(MerkleVerifiedSliceProductConstructorParams {
+                form: fx.slice_form,
+                view: tampered_suffix_view,
+            })
+            .expect("tampered trailing witness remains canonically framed");
+        checked_consumer_tally(
+            &mut total,
+            refuse_fresh(
+                verify_plan.clone(),
+                HashingInput::VerifySliceProof {
+                    expected_root: fx.root_a.clone(),
+                    candidate_slice: tampered_suffix_slice,
+                    verification_secret: fx.sec_a.clone(),
+                },
+                "verify_slice_tampered_trailing_leaf_suffix_byte",
             )?,
             HashingOperationKind::VerifySliceProof,
         )?;
