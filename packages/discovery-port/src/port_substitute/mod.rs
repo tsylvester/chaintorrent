@@ -270,3 +270,102 @@
 //!   Decision: sums `producer_cases_verified`, `consumer_cases_verified`, and `stateful_and_resilience_cases_verified` via `usize::checked_add`.
 //!   Dependency: `run_discovery_producer_contract`, `run_discovery_consumer_contract`, and `call_discovery` from [`crate::call`], `IDiscoveryPort::invoke` from [`crate::port`], `IDiscoveryPortContractHarness::apply_scenario`, `usize::checked_add`.
 //!   Outcome: returns `Ok(DiscoveryPortContractSuccessReturn { producer_cases_verified, consumer_cases_verified, stateful_and_resilience_cases_verified, total_cases_verified })`.
+
+mod contract_resilience;
+mod contract_runner;
+mod contract_stateful;
+mod errors;
+mod identifiers;
+mod interface;
+mod interface_harness;
+mod invoke;
+mod invoke_helpers;
+mod invoke_traits;
+mod mock;
+mod mock_harness;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_errors;
+#[cfg(test)]
+mod test_fixture_and_harness;
+#[cfg(test)]
+mod test_helpers;
+#[cfg(test)]
+mod test_invoke_behaviors;
+#[cfg(test)]
+mod test_invoke_guards;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_values_and_state;
+mod values;
+
+pub use self::contract_runner::run_discovery_port_contract;
+
+pub use self::interface::{
+    DiscoveryBoundedEndpointBatch, DiscoveryBoundedEndpointBatchConstructorParams,
+    DiscoveryBoundedEndpointBatchTryNewReturn, DiscoveryMaliciousBehavior,
+    DiscoveryMaliciousBehaviorKind, DiscoveryMaliciousBehaviorKindAdmissionReturn,
+    DiscoveryOuterEdgeFault, DiscoveryOuterEdgeFaultAdmissionReturn, DiscoveryPortContractCheck,
+    DiscoveryPortContractCheckAdmissionReturn, DiscoveryPortSubstitute,
+    DiscoveryPortSubstituteConstructorParams, DiscoveryPortSubstituteDomain,
+    DiscoveryPortSubstituteDomainAdmissionReturn, DiscoveryPortSubstituteError,
+    DiscoveryPortSubstituteSnapshot, DiscoveryPortSubstituteSnapshotReturn,
+    DiscoveryPortSubstituteStateParams, DiscoveryPortSubstituteTryNewReturn,
+    DiscoverySubstituteInvocationRecord, DiscoverySubstituteMemberError,
+    DiscoverySubstituteMutationReturn, DiscoverySubstituteObjectEntry,
+    DiscoverySubstituteObjectEntryConstructorParams, DiscoverySubstituteObjectEntryTryNewReturn,
+    DiscoverySubstituteScriptedStep, DiscoverySubstituteServiceMode,
+    DiscoverySubstituteServiceModeAdmissionReturn, DiscoverySubstituteServiceState,
+    DiscoverySubstituteStateSummary, EmptyDiscoverySubstituteObjectEntryParams,
+    EnqueueDiscoverySubstituteStepsParams, MAX_SUBSTITUTE_RECORDED_INVOCATIONS,
+    MAX_SUBSTITUTE_SCRIPTED_STEPS, MAX_SUBSTITUTE_SEEDED_PEERS_PER_OBJECT,
+    MAX_SUBSTITUTE_TRACKED_OBJECTS, PairEndpointBatchParams, SetDiscoverySubstituteStateParams,
+    SingleEndpointBatchParams, SinglePeerDiscoverySubstituteObjectEntryParams,
+    UpsertDiscoverySubstituteObjectParams,
+};
+pub use self::interface_harness::{
+    ApplyDiscoveryPortContractScenarioParams, ApplyDiscoveryPortContractScenarioPayload,
+    ApplyDiscoveryPortContractScenarioReturn, ApplyDiscoveryPortContractScenarioSuccessReturn,
+    DiscoveryPortContractDeps, DiscoveryPortContractError, DiscoveryPortContractFn,
+    DiscoveryPortContractFuture, DiscoveryPortContractParams, DiscoveryPortContractPayload,
+    DiscoveryPortContractReturn, DiscoveryPortContractScenario, DiscoveryPortContractSuccessReturn,
+    IDiscoveryPortContractHarness,
+};
+pub use self::mock::{
+    ApplyDiscoveryPortContractScenarioParamsOverrides,
+    ApplyDiscoveryPortContractScenarioPayloadOverrides,
+    ApplyDiscoveryPortContractScenarioSuccessReturnOverrides,
+    DiscoveryBoundedEndpointBatchConstructorParamsOverrides,
+    DiscoveryBoundedEndpointBatchOverrides, DiscoveryPortContractDepsOverrides,
+    DiscoveryPortContractErrorOverrides, DiscoveryPortContractParamsOverrides,
+    DiscoveryPortContractPayloadOverrides, DiscoveryPortContractSuccessReturnOverrides,
+    DiscoveryPortSubstituteConstructorParamsOverrides, DiscoveryPortSubstituteOverrides,
+    DiscoveryPortSubstituteSnapshotOverrides, DiscoveryPortSubstituteStateParamsOverrides,
+    DiscoverySubstituteInvocationRecordOverrides,
+    DiscoverySubstituteObjectEntryConstructorParamsOverrides,
+    DiscoverySubstituteObjectEntryOverrides, DiscoverySubstituteStateSummaryOverrides,
+    EmptyDiscoverySubstituteObjectEntryParamsOverrides,
+    EnqueueDiscoverySubstituteStepsParamsOverrides, PairEndpointBatchParamsOverrides,
+    SetDiscoverySubstituteStateParamsOverrides, SingleEndpointBatchParamsOverrides,
+    SinglePeerDiscoverySubstituteObjectEntryParamsOverrides,
+    UpsertDiscoverySubstituteObjectParamsOverrides,
+    build_apply_discovery_port_contract_scenario_params,
+    build_apply_discovery_port_contract_scenario_payload,
+    build_apply_discovery_port_contract_scenario_success_return,
+    build_discovery_bounded_endpoint_batch,
+    build_discovery_bounded_endpoint_batch_constructor_params, build_discovery_port_contract_deps,
+    build_discovery_port_contract_error, build_discovery_port_contract_params,
+    build_discovery_port_contract_payload, build_discovery_port_contract_success_return,
+    build_discovery_port_substitute, build_discovery_port_substitute_constructor_params,
+    build_discovery_port_substitute_snapshot, build_discovery_port_substitute_state_params,
+    build_discovery_substitute_invocation_record, build_discovery_substitute_object_entry,
+    build_discovery_substitute_object_entry_constructor_params,
+    build_discovery_substitute_state_summary, build_empty_discovery_substitute_object_entry_params,
+    build_enqueue_discovery_substitute_steps_params, build_pair_endpoint_batch_params,
+    build_set_discovery_substitute_state_params, build_single_endpoint_batch_params,
+    build_single_peer_discovery_substitute_object_entry_params,
+    build_upsert_discovery_substitute_object_params, mock_run_discovery_port_contract,
+};
