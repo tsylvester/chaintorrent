@@ -1,33 +1,41 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.32s
-     Running unittests src\lib.rs (.agent\worktrees\rev-ct-merkle-error\target\debug\deps\concrete_hashing_ct_merkle-e4cfb806c5d6b85b.exe)
+   Compiling concrete-kdf-kmac256 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-kdf-kmac256-error\packages\concrete-kdf-kmac256)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 12s
+     Running unittests src\lib.rs (.agent\worktrees\impl-kdf-kmac256-error\target\debug\deps\concrete_kdf_kmac256-cc88381bdf3d3a28.exe)
 
-running 15 tests
-test declaration::test::closed_identifiers_refuse_unknown_spellings_with_typed_category_error ... ok
-test declaration::test_admissions_and_declare::ct_merkle_declaration_error_formats_secret_free_diagnostics_and_exposes_source_strictly_on_family_error ... ok
-test error::test::closed_error_identifiers_admit_every_known_canonical_name_via_method_and_try_from ... ok
-test error::test::closed_error_descriptors_expose_distinct_canonical_spellings_and_strict_ascending_order ... ok
-test error::test::closed_error_identifiers_refuse_unknown_names_with_target_identifier_set ... ok
-test error::test_category_and_disposition::category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_variants ... ok
-test error::test_category_and_disposition::from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants ... ok
-test error::test_category_and_disposition::member_identifier_and_dispositions_report_ct_merkle_value_refusal_across_all_categories ... ok
-test error::test_lifting_and_recovery::into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recovery_carriers ... ok
-test error::test_diagnostics_and_equality::display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secret_leakage ... ok
-test error::test_lifting_and_recovery::into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_secret_inputs ... ok
-test error::test_lifting_and_recovery::into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_source_chain ... ok
-test error::test_source_and_equality::error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_all_local_variants ... ok
-test error::test_source_and_equality::partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carriers ... ok
-test settings::test::non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error ... ok
+running 22 tests
+test declaration::test_error_and_order::declaration_error_display_renders_canonical_secret_free_diagnostics_across_all_variants ... ok
+test declaration::test_error_and_order::declaration_error_source_delegates_to_inner_port_declaration_error ... ok
+test declaration::test_error_and_order::declaration_error_source_is_none_for_all_twelve_direct_variants_and_thread_safe ... ok
+test declaration::test_error_and_order::declaration_owned_records_order_deterministically_under_ord_and_btreeset ... ok
+test error::test::error_identifiers_admit_every_known_name_via_try_from_name_and_try_from_str ... ok
+test error::test::closed_identifier_sets_order_strictly_ascending_under_ord_and_btreeset ... ok
+test error::test::error_identifiers_admit_every_known_wire_code_via_try_from_wire_code_and_try_from_u8 ... ok
+test error::test::error_identifiers_map_every_variant_to_distinct_ascending_nonzero_wire_code ... ok
+test error::test::error_identifiers_refuse_unrecognized_names_closed_at_boundary ... ok
+test error::test::error_identifiers_map_every_variant_to_distinct_canonical_snake_case_spelling ... ok
+test error::test::error_identifiers_refuse_zero_and_out_of_range_wire_codes ... ok
+test error::test::identifier_admission_error_formats_secret_free_display_and_reports_no_source ... ok
+test error::test_conversions_and_diagnostics::kmac256_error_converts_concrete_and_port_declaration_errors_intact ... ok
+test error::test_conversions_and_diagnostics::kmac256_error_downcast_from_kdf_error_and_cause_refuses_mismatched_members_family_refusals_and_foreign_sources ... ok
+test error::test_conversions_and_diagnostics::kmac256_error_outer_equality_compares_all_non_opaque_fields_and_ignores_opaque_source_identity ... ok
+test error::test_conversions_and_diagnostics::kmac256_error_packages_uniquely_owned_opaque_member_error_and_kdf_error_cause_preserving_single_use_recovery ... ok
+test error::test_diagnostics::kmac256_error_display_renders_canonical_secret_free_diagnostics_across_all_seventeen_variants ... ok
+test error::test_diagnostics::kmac256_error_source_delegates_on_opaque_and_declaration_variants_and_returns_none_on_thirteen_direct_variants ... ok
+test error::test_inner_sources::kmac256_error_recovers_matching_opaque_inner_sources_by_reference_across_decode_framing_and_encode_variants ... ok
+test error::test_inner_sources::kmac256_error_returns_none_for_mismatched_inner_source_type_and_all_fourteen_non_opaque_variants ... ok
+test error::test_projections_and_sources::kmac256_error_maps_all_seventeen_variants_bijectively_to_kind_kmac256_member_and_value_refusal_disposition ... ok
+test error::test_projections_and_sources::kmac256_error_projects_domain_profile_affected_slot_and_declaration_error_across_direct_and_declaration_variants ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.03s
 
-   Doc-tests concrete_hashing_ct_merkle
+   Doc-tests concrete_kdf_kmac256
 
 running 4 tests
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleChallengeField (line 99) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 18) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleFailureCategory (line 25) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleSingleUseRecovery (line 167) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256Error (line 219) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256ErrorDomain (line 16) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256IdentifierAdmissionError (line 153) ... ok
+test packages\concrete-kdf-kmac256\src\error\interface.rs - error::interface::Kmac256RefusalKind (line 78) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.09s
 
-all doctests ran in 66.17s; merged doctests compilation took 66.01s
+all doctests ran in 8.74s; merged doctests compilation took 8.52s

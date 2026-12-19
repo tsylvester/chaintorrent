@@ -113,3 +113,325 @@
 //!   Decision: exhaustive `match` identifies zero underlying callee error source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conversions_and_diagnostics;
+#[cfg(test)]
+mod test_diagnostics;
+#[cfg(test)]
+mod test_inner_sources;
+#[cfg(test)]
+mod test_projections_and_sources;
+
+use std::error::Error;
+
+use crate::declaration::{KMAC256_DECLARATION_MEMBER, Kmac256DeclarationError};
+use kdf_port::declaration::{KdfDeclarationError, KdfDomainProfile, KdfIdentifier, KdfInputSlot};
+use kdf_port::error::{
+    KdfDisposition, KdfError, KdfErrorCause, KdfPreEffectDisposition, OpaqueKdfMemberError,
+};
+
+pub use self::interface::{
+    Kmac256Error, Kmac256ErrorDomain, Kmac256ErrorDomainAdmissionReturn,
+    Kmac256IdentifierAdmissionError, Kmac256RefusalKind, Kmac256RefusalKindAdmissionReturn,
+};
+
+const fn port_declaration_domain_profile(error: &KdfDeclarationError) -> Option<KdfDomainProfile> {
+    match error {
+        KdfDeclarationError::OperationModeProfileMismatch { domain_profile, .. }
+        | KdfDeclarationError::CustomizationPolicyProfileMismatch { domain_profile }
+        | KdfDeclarationError::ProfileOutputFormIncompatible { domain_profile, .. }
+        | KdfDeclarationError::UnsupportedMemberDomainProfile { domain_profile, .. } => {
+            Some(*domain_profile)
+        }
+        KdfDeclarationError::UnknownIdentifierName { .. }
+        | KdfDeclarationError::UnknownWireCode { .. }
+        | KdfDeclarationError::EmptyCustomDomainLabel
+        | KdfDeclarationError::CustomDomainLabelExceedsMaximum { .. }
+        | KdfDeclarationError::InvalidCustomDomainLabelAscii
+        | KdfDeclarationError::ReservedProtocolDomainLabel { .. }
+        | KdfDeclarationError::OutputWidthBelowMinimum { .. }
+        | KdfDeclarationError::OutputWidthExceedsMaximum { .. }
+        | KdfDeclarationError::OutputBitLengthOverflow { .. }
+        | KdfDeclarationError::PublicSingleUseKeyMaterialForbidden { .. }
+        | KdfDeclarationError::KeyLengthOutOfBounds { .. }
+        | KdfDeclarationError::InvalidDualKemCapsuleForm { .. }
+        | KdfDeclarationError::IncompatibleSidecarWrapSuite { .. }
+        | KdfDeclarationError::PublicSingleUseOutputForbidden
+        | KdfDeclarationError::DecryptedCredentialOutputForbidden
+        | KdfDeclarationError::OutputFormByteLengthOutOfBounds { .. }
+        | KdfDeclarationError::OutputWidthFormLengthMismatch { .. }
+        | KdfDeclarationError::EmptyDeclarationCapabilitySet { .. }
+        | KdfDeclarationError::UnsupportedMemberOperationMode { .. }
+        | KdfDeclarationError::SecondaryKeySetInconsistentWithMode { .. }
+        | KdfDeclarationError::InvalidDeclarationByteBounds { .. }
+        | KdfDeclarationError::IrreversibleEffectForbiddenOnKdfPort { .. }
+        | KdfDeclarationError::InvalidCrashRepetitionForPureKdf { .. }
+        | KdfDeclarationError::InvalidPostAdmissionRefusalFlags { .. } => None,
+    }
+}
+
+const fn declaration_domain_profile(error: &Kmac256DeclarationError) -> Option<KdfDomainProfile> {
+    match error {
+        Kmac256DeclarationError::UnexpectedSecondaryKeySlot { domain_profile, .. }
+        | Kmac256DeclarationError::MissingSecondaryKeySlot { domain_profile }
+        | Kmac256DeclarationError::ContextKindMismatch { domain_profile, .. } => {
+            Some(*domain_profile)
+        }
+        Kmac256DeclarationError::PortDeclaration(inner) => port_declaration_domain_profile(inner),
+        Kmac256DeclarationError::MemberMismatch { .. }
+        | Kmac256DeclarationError::SuiteIdentifierMismatch { .. }
+        | Kmac256DeclarationError::WrapSuiteMismatch { .. }
+        | Kmac256DeclarationError::CounterLayoutMismatch { .. }
+        | Kmac256DeclarationError::SidecarCredentialFormMismatch { .. }
+        | Kmac256DeclarationError::LatticeFoSeedWidthMismatch { .. }
+        | Kmac256DeclarationError::DualKemHalfFormMismatch { .. }
+        | Kmac256DeclarationError::Q17gHybridHalfWidthMismatch { .. }
+        | Kmac256DeclarationError::InheritedIdentityScopeMismatch { .. } => None,
+    }
+}
+
+const fn declaration_affected_slot(error: &Kmac256DeclarationError) -> Option<KdfInputSlot> {
+    match error {
+        Kmac256DeclarationError::ContextKindMismatch { .. }
+        | Kmac256DeclarationError::CounterLayoutMismatch { .. } => {
+            Some(KdfInputSlot::DerivationContext)
+        }
+        Kmac256DeclarationError::SidecarCredentialFormMismatch { .. }
+        | Kmac256DeclarationError::LatticeFoSeedWidthMismatch { .. }
+        | Kmac256DeclarationError::InheritedIdentityScopeMismatch { .. } => {
+            Some(KdfInputSlot::PrimaryKey)
+        }
+        Kmac256DeclarationError::UnexpectedSecondaryKeySlot { .. }
+        | Kmac256DeclarationError::MissingSecondaryKeySlot { .. } => {
+            Some(KdfInputSlot::SecondaryKey)
+        }
+        Kmac256DeclarationError::MemberMismatch { .. }
+        | Kmac256DeclarationError::SuiteIdentifierMismatch { .. }
+        | Kmac256DeclarationError::WrapSuiteMismatch { .. }
+        | Kmac256DeclarationError::DualKemHalfFormMismatch { .. }
+        | Kmac256DeclarationError::Q17gHybridHalfWidthMismatch { .. }
+        | Kmac256DeclarationError::PortDeclaration(_) => None,
+    }
+}
+
+impl Kmac256Error {
+    /// Classifies this `KMAC256` member error bijectively onto [`Kmac256RefusalKind`].
+    #[must_use]
+    pub const fn kind(&self) -> Kmac256RefusalKind {
+        match self {
+            Self::EmptyCustomization { .. } => Kmac256RefusalKind::EmptyCustomization,
+            Self::CustomizationExceedsMaximum { .. } => {
+                Kmac256RefusalKind::CustomizationExceedsMaximum
+            }
+            Self::NonCanonicalCustomizationAscii { .. } => {
+                Kmac256RefusalKind::NonCanonicalCustomizationAscii
+            }
+            Self::CustomizationPolicyMismatch { .. } => {
+                Kmac256RefusalKind::CustomizationPolicyMismatch
+            }
+            Self::ReservedCustomizationLabel { .. } => {
+                Kmac256RefusalKind::ReservedCustomizationLabel
+            }
+            Self::OutputWidthBelowMinimum { .. } => Kmac256RefusalKind::OutputWidthBelowMinimum,
+            Self::OutputWidthExceedsMaximum { .. } => Kmac256RefusalKind::OutputWidthExceedsMaximum,
+            Self::OutputBitLengthOverflow { .. } => Kmac256RefusalKind::OutputBitLengthOverflow,
+            Self::OutputWidthFormMismatch { .. } => Kmac256RefusalKind::OutputWidthFormMismatch,
+            Self::KeyLengthOutOfBounds { .. } => Kmac256RefusalKind::KeyLengthOutOfBounds,
+            Self::KeyLengthFormMismatch { .. } => Kmac256RefusalKind::KeyLengthFormMismatch,
+            Self::EmptyRequiredContext { .. } => Kmac256RefusalKind::EmptyRequiredContext,
+            Self::ContextLengthExceedsMaximum { .. } => {
+                Kmac256RefusalKind::ContextLengthExceedsMaximum
+            }
+            Self::InputDecode { .. } => Kmac256RefusalKind::InputDecode,
+            Self::TranscriptFraming { .. } => Kmac256RefusalKind::TranscriptFraming,
+            Self::OutputEncode { .. } => Kmac256RefusalKind::OutputEncode,
+            Self::Declaration(_) => Kmac256RefusalKind::Declaration,
+        }
+    }
+
+    /// Returns the owning `kdf-port` member identifier ([`KMAC256_DECLARATION_MEMBER`] = [`KdfIdentifier::Kmac256`]).
+    #[must_use]
+    pub const fn member(&self) -> KdfIdentifier {
+        let _ = self.kind();
+        KMAC256_DECLARATION_MEMBER
+    }
+
+    /// Returns the narrowed pre-effect failure disposition ([`KdfPreEffectDisposition::ValueRefusal`]) admitting unconsumed single-use input recovery.
+    #[must_use]
+    pub const fn pre_effect_disposition(&self) -> KdfPreEffectDisposition {
+        let _ = self.kind();
+        KdfPreEffectDisposition::ValueRefusal
+    }
+
+    /// Returns the concrete-independent `kdf-port` failure disposition ([`KdfDisposition::ValueRefusal`]).
+    #[must_use]
+    pub const fn disposition(&self) -> KdfDisposition {
+        self.pre_effect_disposition().to_disposition()
+    }
+
+    /// Projects the [`KdfDomainProfile`] context associated with this refusal when present.
+    #[must_use]
+    pub const fn domain_profile(&self) -> Option<KdfDomainProfile> {
+        match self {
+            Self::EmptyCustomization { domain_profile }
+            | Self::CustomizationExceedsMaximum { domain_profile, .. }
+            | Self::NonCanonicalCustomizationAscii { domain_profile }
+            | Self::CustomizationPolicyMismatch { domain_profile }
+            | Self::ReservedCustomizationLabel { domain_profile }
+            | Self::OutputWidthFormMismatch { domain_profile, .. }
+            | Self::EmptyRequiredContext { domain_profile, .. }
+            | Self::TranscriptFraming { domain_profile, .. } => Some(*domain_profile),
+            Self::Declaration(inner) => declaration_domain_profile(inner),
+            Self::OutputWidthBelowMinimum { .. }
+            | Self::OutputWidthExceedsMaximum { .. }
+            | Self::OutputBitLengthOverflow { .. }
+            | Self::KeyLengthOutOfBounds { .. }
+            | Self::KeyLengthFormMismatch { .. }
+            | Self::ContextLengthExceedsMaximum { .. }
+            | Self::InputDecode { .. }
+            | Self::OutputEncode { .. } => None,
+        }
+    }
+
+    /// Projects the single affected [`KdfInputSlot`] when this refusal localizes to one input slot.
+    #[must_use]
+    pub const fn affected_slot(&self) -> Option<KdfInputSlot> {
+        match self {
+            Self::KeyLengthOutOfBounds { slot, .. }
+            | Self::KeyLengthFormMismatch { slot, .. }
+            | Self::InputDecode { slot, .. } => Some(*slot),
+            Self::EmptyRequiredContext { .. } | Self::ContextLengthExceedsMaximum { .. } => {
+                Some(KdfInputSlot::DerivationContext)
+            }
+            Self::Declaration(inner) => declaration_affected_slot(inner),
+            Self::EmptyCustomization { .. }
+            | Self::CustomizationExceedsMaximum { .. }
+            | Self::NonCanonicalCustomizationAscii { .. }
+            | Self::CustomizationPolicyMismatch { .. }
+            | Self::ReservedCustomizationLabel { .. }
+            | Self::OutputWidthBelowMinimum { .. }
+            | Self::OutputWidthExceedsMaximum { .. }
+            | Self::OutputBitLengthOverflow { .. }
+            | Self::OutputWidthFormMismatch { .. }
+            | Self::TranscriptFraming { .. }
+            | Self::OutputEncode { .. } => None,
+        }
+    }
+
+    /// Borrows the carried [`Kmac256DeclarationError`] when `self` is [`Self::Declaration`].
+    #[must_use]
+    pub const fn declaration_error(&self) -> Option<&Kmac256DeclarationError> {
+        match self {
+            Self::Declaration(inner) => Some(inner),
+            Self::EmptyCustomization { .. }
+            | Self::CustomizationExceedsMaximum { .. }
+            | Self::NonCanonicalCustomizationAscii { .. }
+            | Self::CustomizationPolicyMismatch { .. }
+            | Self::ReservedCustomizationLabel { .. }
+            | Self::OutputWidthBelowMinimum { .. }
+            | Self::OutputWidthExceedsMaximum { .. }
+            | Self::OutputBitLengthOverflow { .. }
+            | Self::OutputWidthFormMismatch { .. }
+            | Self::KeyLengthOutOfBounds { .. }
+            | Self::KeyLengthFormMismatch { .. }
+            | Self::EmptyRequiredContext { .. }
+            | Self::ContextLengthExceedsMaximum { .. }
+            | Self::InputDecode { .. }
+            | Self::TranscriptFraming { .. }
+            | Self::OutputEncode { .. } => None,
+        }
+    }
+
+    /// Borrows the uniquely owned opaque inner error source on [`Self::InputDecode`], [`Self::TranscriptFraming`], or [`Self::OutputEncode`].
+    #[must_use]
+    pub fn opaque_inner_source(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
+        match self {
+            Self::InputDecode { source, .. }
+            | Self::TranscriptFraming { source, .. }
+            | Self::OutputEncode { source, .. } => Some(source.as_ref()),
+            Self::EmptyCustomization { .. }
+            | Self::CustomizationExceedsMaximum { .. }
+            | Self::NonCanonicalCustomizationAscii { .. }
+            | Self::CustomizationPolicyMismatch { .. }
+            | Self::ReservedCustomizationLabel { .. }
+            | Self::OutputWidthBelowMinimum { .. }
+            | Self::OutputWidthExceedsMaximum { .. }
+            | Self::OutputBitLengthOverflow { .. }
+            | Self::OutputWidthFormMismatch { .. }
+            | Self::KeyLengthOutOfBounds { .. }
+            | Self::KeyLengthFormMismatch { .. }
+            | Self::EmptyRequiredContext { .. }
+            | Self::ContextLengthExceedsMaximum { .. }
+            | Self::Declaration(_) => None,
+        }
+    }
+
+    /// Downcasts the opaque inner error source by shared reference to `E` when `E` matches the dynamic error type inside [`Self::InputDecode`], [`Self::TranscriptFraming`], or [`Self::OutputEncode`].
+    #[must_use]
+    pub fn downcast_inner_source<E: Error + 'static>(&self) -> Option<&E> {
+        match self {
+            Self::InputDecode { source, .. }
+            | Self::TranscriptFraming { source, .. }
+            | Self::OutputEncode { source, .. } => source.downcast_ref::<E>(),
+            Self::EmptyCustomization { .. }
+            | Self::CustomizationExceedsMaximum { .. }
+            | Self::NonCanonicalCustomizationAscii { .. }
+            | Self::CustomizationPolicyMismatch { .. }
+            | Self::ReservedCustomizationLabel { .. }
+            | Self::OutputWidthBelowMinimum { .. }
+            | Self::OutputWidthExceedsMaximum { .. }
+            | Self::OutputBitLengthOverflow { .. }
+            | Self::OutputWidthFormMismatch { .. }
+            | Self::KeyLengthOutOfBounds { .. }
+            | Self::KeyLengthFormMismatch { .. }
+            | Self::EmptyRequiredContext { .. }
+            | Self::ContextLengthExceedsMaximum { .. }
+            | Self::Declaration(_) => None,
+        }
+    }
+
+    /// Boxes `self` with unique ownership into [`OpaqueKdfMemberError`] (`Box<dyn std::error::Error + Send + Sync + 'static>`).
+    #[must_use]
+    pub fn into_opaque_member_error(self) -> OpaqueKdfMemberError {
+        Box::new(self)
+    }
+
+    /// Consumes `self` with unique ownership into [`KdfErrorCause::OpaqueMemberSource`].
+    #[must_use]
+    pub fn into_kdf_error_cause(self) -> KdfErrorCause {
+        KdfErrorCause::OpaqueMemberSource(self.into_opaque_member_error())
+    }
+
+    /// Recovers `&Kmac256Error` by shared reference from `error` when `error.member()` equals `Some(KdfIdentifier::Kmac256)` and `error.cause()` holds a boxed [`Kmac256Error`].
+    #[must_use]
+    pub fn downcast_from_kdf_error(error: &KdfError) -> Option<&Self> {
+        match error.member() {
+            Some(KdfIdentifier::Kmac256) => error.downcast_member_source::<Self>(),
+            Some(KdfIdentifier::Blake3Keyed) | None => None,
+        }
+    }
+
+    /// Recovers `&Kmac256Error` by shared reference from `cause` when `cause` is [`KdfErrorCause::OpaqueMemberSource`] holding a boxed [`Kmac256Error`].
+    #[must_use]
+    pub fn downcast_from_cause(cause: &KdfErrorCause) -> Option<&Self> {
+        cause.downcast_member_source::<Self>()
+    }
+}
+
+impl From<Kmac256DeclarationError> for Kmac256Error {
+    fn from(error: Kmac256DeclarationError) -> Self {
+        Self::Declaration(error)
+    }
+}
+
+impl From<KdfDeclarationError> for Kmac256Error {
+    fn from(error: KdfDeclarationError) -> Self {
+        Self::Declaration(Kmac256DeclarationError::PortDeclaration(error))
+    }
+}
