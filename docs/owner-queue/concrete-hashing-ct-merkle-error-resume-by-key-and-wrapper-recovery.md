@@ -24,5 +24,5 @@
   >     - `BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v2` -> `BRANCH-ERROR-DIAGNOSTICS-AND-EQUALITY-SECRET-FREE@v3` (formatting `ResumeByKeyUnsupported` via `operation.name()`, delegating `Debug` and test-config constant-time `PartialEq` on `UnconsumedWrapper(wrapper)` to `SingleUseWrapper`).
 
 - **Blocks:** `packages/concrete-hashing-ct-merkle/src/error`, `packages/concrete-hashing-ct-merkle/src/concrete`
-- **Status:** `open`
-- **Resolution:** pending owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` -> `validate` -> `documentation:` commit -> `revise`.
