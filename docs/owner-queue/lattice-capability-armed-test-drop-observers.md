@@ -37,5 +37,5 @@
   >   - Add the matching declarative `#[cfg(test)]` `ARMED: std::cell::Cell<bool>` observer contract on `Lnp22VeDeliveryWitness` in `packages/lattice-capability/src/lnp22_ve_prover/mod.rs` without `@v2` tag versioning (`lnp22_ve_prover` is still plan-only on `main`, and `.agent/worktrees/impl-lattice-lnp22_ve_prover` already has `ARMED: Cell<bool>` applied in `lnp22_ve_prover/test.rs`).
 
 - **Blocks:** `packages/lattice-capability/src/ntt_ring`, `packages/lattice-capability/src/discrete_gaussian`, `packages/lattice-capability/src/abdlop_commitment`, `packages/lattice-capability/src/mp12_trapdoor`, `packages/lattice-capability/src/mlwe_envelope_pop`, `packages/lattice-capability/src/lnp22_ve_prover`, `packages/lattice-capability/src/lnp22_ve_verifier`
-- **Status:** `open`
-- **Resolution:** pending owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** approved and released by owner; awaiting `correction` -> `validate` -> `documentation:` commit.
