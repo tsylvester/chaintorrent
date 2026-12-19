@@ -18,5 +18,5 @@
   >        - Version `BRANCH-ACCEPT-SEAL-COMPUTED-FORM` -> `BRANCH-ACCEPT-SEAL-COMPUTED-FORM@v2` so `revise` updates `acceptance`'s `///` doctest on `accept_at_rest_cipher_forms` and `@v2` `Covers:` headers alongside the already-revised `{declaration,error,port}` files in `.agent/worktrees/rev-at-rest-cipher-port`.
 
 - **Blocks:** `packages/at-rest-cipher-port/src/declaration`, `packages/at-rest-cipher-port/src/error`, `packages/at-rest-cipher-port/src/port`, `packages/at-rest-cipher-port/src/acceptance`, `packages/at-rest-cipher-port/src/call`, `packages/at-rest-cipher-port/src/port_substitute`
-- **Status:** `open`
-- **Resolution:** pending owner review and release (`Status: released`).
+- **Status:** `released`
+- **Resolution:** released by owner; pending `correction` application and documentation commit.
