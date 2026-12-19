@@ -10,3 +10,4 @@ One role's declaration; the common rules of every declaration are in [roles](../
 - **Routes:**
   - the report → [orchestrate](orchestrate.md), which routes each failure it holds as a failed check of the run whose unit it checked;
   - a command refused or not finished → [orchestrate](orchestrate.md), which redispatches the same selection up to `loopBound` times for the unit, then routes it to the owner queue.
+- **Count:** Only one `run-checks` subagent can be dispatched at a time. 
