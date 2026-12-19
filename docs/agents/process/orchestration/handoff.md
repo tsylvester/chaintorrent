@@ -41,12 +41,12 @@ On entry, the orchestrator reads its role's live handoff, if one exists, and val
 - The exit commit exists and is an ancestor of `HEAD` (`git merge-base --is-ancestor <exit> HEAD`). `HEAD` need not equal it: commits made after it are expected.
 - Each commit in `<exit>..HEAD` is folded into the state walk by the paths it touches (`git log --name-only --format=%H <exit>..HEAD`):
   - a commit that lands an in-flight unit's files completed that unit: its in-flight claim is dropped and the walk takes it from the commit;
-  - a commit, other than that unit's own, that touches an in-flight unit's write set leaves its worktree stale: its claim is dropped and the unit is dispatched again from the new `HEAD`;
+  - a commit, other than that unit's own, that touches an in-flight unit's write set leaves its worktree to be resumed ([units and worktrees](units-and-worktrees.md));
   - a commit that touches a path an open ledger item blocks is added to that item for the owner, and the item stays open;
   - any other commit changes nothing in the handoff, and the walk absorbs it.
-- Each worktree the handoff names exists and holds the changes it states.
+- Each worktree the handoff names exists. Work a run added after the draft is expected; the worktree is resumed ([units and worktrees](units-and-worktrees.md)).
 - The open ledger items match the handoff's, apart from what a commit in `<exit>..HEAD` explains.
 
-Where the handoff is valid, the orchestrator moves it to `archive/` (`mv .agent/handoffs/<file> .agent/handoffs/archive/<file>`, or `Move-Item`; [terminal-policy](../terminal-policy/engine.md)) and writes a new live handoff named for its own entry point, whose entry state is the validated exit state. Where it is invalid — the exit commit is missing or is not an ancestor of `HEAD`, a named worktree is missing or differs, or the ledger differs in a way no later commit explains — it moves it to `archive/` unchanged, takes its entry state from the walk alone, and records the discrepancy as an owner-queue item.
+Where the handoff is valid, the orchestrator moves it to `archive/` (`mv .agent/handoffs/<file> .agent/handoffs/archive/<file>`, or `Move-Item`; [terminal-policy](../terminal-policy/engine.md)) and writes a new live handoff named for its own entry point, whose entry state is the validated exit state. Where it is invalid — the exit commit is missing or is not an ancestor of `HEAD`, a named worktree is missing, or the ledger differs in a way no later commit explains — it moves it to `archive/` unchanged, takes its entry state from the walk alone, and records the discrepancy as an owner-queue item.
 
 The handoff never drives readiness. It is checked against the walk and never substituted for it.

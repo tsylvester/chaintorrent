@@ -17,6 +17,7 @@ import {
   parseAllowlist,
   parseRecord,
   parseWorktreeRoot,
+  readSettingsFile,
   roleOf,
   withoutLocation,
   withoutReceipt,
@@ -217,6 +218,21 @@ test("parseWorktreeRoot returns null for anything else", () => {
   // Assert
   assert.deepEqual(results, [null, null, null, null, null]);
 }); // parseWorktreeRoot returns null for anything else
+
+/**
+ * Contract: the repo's own settings file parses and names its worktree root, so worktree locations and receipts are judged.
+ * Arrange: the text of .agent/orchestrate/settings.json.
+ * Act:     parseWorktreeRoot on it.
+ * Assert:  the configured worktree root.
+ */
+test("parseWorktreeRoot reads the repo's own settings file", () => {
+  // Arrange
+  const text = readSettingsFile();
+  // Act
+  const result = text === null ? null : parseWorktreeRoot(text);
+  // Assert
+  assert.equal(result, WORKTREE_ROOT);
+}); // parseWorktreeRoot reads the repo's own settings file
 
 // --- roleOf --------------------------------------------------------------------
 

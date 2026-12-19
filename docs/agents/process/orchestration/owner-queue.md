@@ -8,7 +8,7 @@ The owner queue is a ledger on disk: one file per item at `docs/owner-queue/<id>
 
 Each item states:
 
-- **Kind:** a question; a decision; a discovery report; a proposed correction; a live adapter drift; a pending dependency-map loop pass; a stale chain document recorded in the build view; a held finding against a chain document; a finding against a build-view entry (a linked-out entry or refined row a planning change would alter); non-conforming folders a planning-document edit left; a handoff discrepancy; a `loopBound` exhausted; or an item the owner deferred.
+- **Kind:** a question; a decision; a discovery report; a proposed correction; a live adapter drift; a pending dependency-map loop pass; a stale chain document recorded in the build view; a held finding against a chain document; a finding against a build-view entry (a linked-out entry or refined row a planning change would alter); a handoff discrepancy; a `loopBound` exhausted; or an item the owner deferred.
 - **Source:** the run and its role and selection, with its report quoted verbatim.
 - **Blocks:** each unit, document, research area, or path the item holds.
 - **Status:** `open`; `released` (a proposed correction the owner has released); `answered`; `answered, awaiting planning update` (a build-view answer, quoted in the item, not yet carried into the entry or folder that halted); or `awaiting research <area>`.
@@ -18,7 +18,7 @@ Each item states:
 
 - The orchestrator ([orchestrate](../roles/orchestrators/orchestrate.md) or [orchestrate-planning](../roles/orchestrators/orchestrate-planning.md)) creates an item for each route to the owner queue, and amends an item as its status changes or a later commit bears on what it blocks. This, with the [handoff](handoff.md), is the one exception to the orchestrator authoring no content ([Orchestrator mode](../modes/orchestrator.md)).
 - The owner may edit any item, and releases a proposed correction by setting its status to `released`.
-- An item is deleted only when it is resolved. [orchestrate](../roles/orchestrators/orchestrate.md) deletes it in the commit that resolves it, with its resolution stated in that commit's message. [orchestrate-planning](../roles/orchestrators/orchestrate-planning.md), which makes no commit, deletes it on disk (the path-scoped `rm` or `Remove-Item` for an uncommitted item, `git rm --` for a committed one; [terminal-policy](../terminal-policy/engine.md)) and states its resolution in its report, so the owner's next document commit carries the deletion. An item is never deleted to clear the queue.
+- An item is deleted when it is resolved. [orchestrate](../roles/orchestrators/orchestrate.md) deletes it in the commit that resolves it, with its resolution stated in that commit's message. [orchestrate-planning](../roles/orchestrators/orchestrate-planning.md), which makes no commit, deletes it on disk (the path-scoped `rm` or `Remove-Item` for an uncommitted item, `git rm --` in a [run-git](../roles/orchestrators/run-git.md) run for a committed one; [terminal-policy](../terminal-policy/engine.md)) and states its resolution in its report, so the owner's next document commit carries the deletion. An item is never deleted to clear the queue.
 
 ## Reading it
 

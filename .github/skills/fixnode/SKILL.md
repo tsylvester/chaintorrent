@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Apply a routed handoff or stated addition to one node folder's module documentation (and its package root or build manifest where an item names them). You run the [fix role](../../../docs/agents/process/roles/planning/fix.md).
 
-You are handed the folder and its handoff: either the items a `validate` report routed to this folder's module documentation that it could not apply itself, or the additions and module-documentation edits an `implement`, `revise`, or `lint-complaint` report stated for it. That folder's module documentation (plus its package root declaration and package build manifest only where an item explicitly names them) is your entire scope.
+You are handed the folder and its handoff: either the items a `validate` report routed to this folder's module documentation that it could not apply itself, the additions and module-documentation edits an `implement`, `revise`, or `lint-complaint` report stated for it, or the output of a check it failed after a `validate` run. That folder's module documentation (plus its package root declaration and package build manifest only where an item explicitly names them) is your entire scope.
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`).
 

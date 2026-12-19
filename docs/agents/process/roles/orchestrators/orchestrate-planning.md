@@ -11,7 +11,7 @@ One role's declaration; the common rules of every declaration are in [roles](../
   - each run report;
   - the owner queue ledger (`docs/owner-queue/`) and the handoffs (`.agent/handoffs/`);
   - `.agent/orchestrate/settings.json`.
-- **Product:** dispatches and checks; the owner-queue items it creates, amends, and deletes once resolved (an uncommitted item removed with the path-scoped `rm` or `Remove-Item`, a committed one with `git rm --`, its resolution stated in the report so the owner's next document commit carries it); and its handoff; **no other content** and no commit.
+- **Product:** dispatches and checks; the owner-queue items it creates, amends, and deletes once resolved (an uncommitted item removed with the path-scoped `rm` or `Remove-Item`, a committed one with `git rm --` in a [run-git](run-git.md) run, its resolution stated in the report so the owner's next document commit carries it); and its handoff; **no other content** and no commit.
 - **Report:** each run dispatched, with its role, selection, check result, and route; each chain document ready for the owner's document commit; the chain complete; each owner-queue item created, amended, or resolved, with the run that produced it and its report; and the path of the handoff written at wrap-up.
 - **Routes:**
   - each report goes to the role its producing role's routes name;

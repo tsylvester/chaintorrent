@@ -4,5 +4,17 @@
     "worktreeRoot": ".agent/worktrees", 
     "maxConcurrentRuns": 8, 
     "handoffEveryCommits": 25, 
-    "authors": [{ "name": "default" }] 
+    "authors": [{ "name": "default" }],
+    "orchestrationHelpers": {
+        "capability": "lowest",
+        "reasoning": "lowest"
+    },
+    "standardSubAgent": {
+        "capability": "mid",
+        "reasoning": "mid"
+    },
+    "planningSubAgent": {
+        "capability": "high",
+        "reasoning": "high"
+    }
 }

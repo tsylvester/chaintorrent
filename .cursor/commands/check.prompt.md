@@ -6,6 +6,6 @@ Verify that every current `REQ-ID` (including `@vN`) and every current `BRANCH-I
 
 Produce the EO&D report as `docs/agents/process/modes.md` defines it — findings grouped by file, each with its nature, severity, quoted evidence or failing-test proof (`docs/agents/standards/testing/tests.md`), and proposed solution.
 
-`"No EO&D detected; residual risks: …"` is a complete and valid conclusion when the folder meets its module documentation and all governing topics. Do not manufacture non-issues and do not return `"verify if"` / `"check that"` placeholders. Do not edit files, run tests, or run denied terminal commands (`docs/agents/process/environment.md`). Explain, propose, halt.
+`"No EO&D detected"` is a complete and valid conclusion when the folder meets its module documentation and all governing topics. Do not manufacture non-issues and do not return `"verify if"` / `"check that"` placeholders. Do not edit files, run tests, or run denied terminal commands (`docs/agents/process/environment.md`). Explain, propose, halt.
 
 Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.

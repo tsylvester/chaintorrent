@@ -3,7 +3,7 @@ name: lintercomplaint
 description: linterComplaint
 disable-model-invocation: true
 ---
-The linter or documentation check is complaining about a node folder's files. You run the [lint-complaint role](../../../docs/agents/process/roles/implementation/lint-complaint.md); you are handed its selection: the node folder, and the verbatim lint/check output of its `implement`, `revise`, or `test-failure` run. Read → Analyze → Explain → Propose → (Edit → Lint) → Halt (`docs/agents/process/turn/loop.md`).
+The linter or documentation check is complaining about a node folder's files. You run the [lint-complaint role](../../../docs/agents/process/roles/implementation/lint-complaint.md); you are handed its selection: the node folder, and the verbatim lint/check output of its `implement`, `revise`, `test-failure`, or `validate` run. Read → Analyze → Explain → Propose → (Edit → Lint) → Halt (`docs/agents/process/turn/loop.md`).
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`). The lint output you are handed is the folder's condition: do not run a check before your first edit.
 

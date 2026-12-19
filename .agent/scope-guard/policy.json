@@ -49,6 +49,10 @@
       "read": [".cursor/commands/runChecks.prompt.md"],
       "write": []
     },
+    "run-git": {
+      "read": [".cursor/commands/runGit.prompt.md"],
+      "write": []
+    },
     "planning-correction": {
       "read": "any",
       "write": ["docs/planning/"]

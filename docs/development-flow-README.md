@@ -50,20 +50,21 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 | [research-conclude](agents/process/roles/document/research/research-conclude.md) | `researchConclude` | `research-conclude` | an area whose stable walk reconciled its current re-derivation |
 | [author-document](agents/process/roles/document/author-document.md) | `authorDocument` | `author-document` | a ready chain document (with its author, and, for a review-stage document, the proposal author it reviews, in multi-author mode); in amend mode, also the upstream change |
 | [validate-document](agents/process/roles/document/validate-document.md) | `validateDocument` | `validate-document` | a chain document written and not validated clean |
-| [planning-correction](agents/process/roles/planning/planning-correction.md) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, an `implement` or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats |
+| [planning-correction](agents/process/roles/planning/planning-correction.md) | `planningCorrection` | `planning-correction` | a `validate` or `validate-document` finding against a planning document, an `implement`, `revise`, or `lint-complaint` addition whose edit lies in a planning document, or a reported instance with the original finding it repeats |
 | [refine](agents/process/roles/planning/refine.md) | `refine` | `refine` | a milestone with no entry under `docs/planning/milestones/`, every folder of whose Entry milestones has committed module documentation |
 | [frame](agents/process/roles/planning/frame.md) | `frame` | `frame` | a milestone whose Scope names its source units by folder module path |
 | [plan](agents/process/roles/planning/plan.md) | `plan` | `plan` | a package holding source units the milestone's Scope names |
 | [generate](agents/process/roles/planning/generate.md) | `generateNode` | `generate` | a declared or updated folder whose cross-referenced folders are validated |
 | [validate](agents/process/roles/planning/validate.md) | `validateNode` | `validate` | a planned or amended folder, a built folder whose module documentation a [detached](agents/process/orchestration/detached.md) fix edited, or a documented folder whose module documentation does not conform to a source-unit row or milestone entry a planning-document edit altered, before its documentation commit, a documented folder whose module documentation cross-references a folder whose module documentation a `test-failure` run edited, or a built folder before its node commit, with its check and test output |
-| [fix](agents/process/roles/planning/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation and could not apply itself, or the additions and module-documentation edits an `implement`, `revise`, or `lint-complaint` report stated |
+| [fix](agents/process/roles/planning/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation and could not apply itself, the additions and module-documentation edits an `implement`, `revise`, or `lint-complaint` report stated, or the output of a check it failed after a `validate` run |
 | [implement](agents/process/roles/implementation/implement.md) | `implementNode` | `implement` | a validated, committed plan-only folder |
 | [revise](agents/process/roles/implementation/revise.md) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
-| [lint-complaint](agents/process/roles/implementation/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, or `test-failure` run failed lint, with the verbatim lint output |
+| [lint-complaint](agents/process/roles/implementation/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, `test-failure`, or `validate` run failed lint, with the verbatim lint output |
 | [test-failure](agents/process/roles/implementation/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
 | [correction](agents/process/roles/planning/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
 | [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | an owner-queue item whose proposed correction the owner has released |
 | [run-checks](agents/process/roles/orchestrators/run-checks.md) | `runChecks` | `run-checks` | a worktree and the exact check and test commands to run in it, in order |
+| [run-git](agents/process/roles/orchestrators/run-git.md) | `runGit` | `run-git` | the exact git commands of one step, in order |
 
 ### Interactive prompts
 
@@ -81,11 +82,11 @@ These prompts serve the owner working by hand inside a folder or a test file. No
 
 ## Guards and who does what
 
-The orchestrator runs as a root session, which carries no role. Every run it dispatches carries its role into the tool hooks, so the scope guard limits it to its role's paths and the terminal guard admits only read-only checks and the categories its role's entry in the allowlist names (tests, benchmarks, advisory, fuzz, and format for `run-checks`); see [.agent/scope-guard/README.md](../.agent/scope-guard/README.md), "Environment contract", and [terminal-policy](agents/process/terminal-policy.md).
+The orchestrator runs as a root session, which carries no role. Every run it dispatches carries its role into the tool hooks, so the scope guard limits it to its role's paths and the terminal guard admits only read-only checks and the categories its role's entry in the allowlist names (for example, tests, benchmarks, advisory, fuzz, and format for `run-checks`); see [.agent/scope-guard/README.md](../.agent/scope-guard/README.md), "Environment contract", and [terminal-policy](agents/process/terminal-policy.md).
 
 When hand-feeding, carry the role the same way so the guards still apply: in Claude Code, start the session with `claude --agent <role>`; in Cursor, set `AGENT_ROLE` in the session's environment. A session started with no role is a root session, and the scope guard makes no decision for it.
 
-Only the `run-checks` runs the `orchestrate` role dispatches confirm tests, only `orchestrate` makes planning and node commits, and no agent makes a document commit. When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
+Only the `run-checks` runs the `orchestrate` role dispatches confirm tests, only `orchestrate` makes planning and node commits (run by its `run-git` runs), and no agent makes a document commit ([environment](agents/process/environment.md)). When hand-feeding, the owner runs the tests, supplies their output to the role that needs it, and makes every commit ([environment](agents/process/environment.md), [workplan-structure](agents/standards/structure/workplan-structure/commits.md)).
 
 ## Find your drop-in point
 
@@ -135,7 +136,9 @@ Its report lists every run, every commit, and the open owner-queue items. It wri
 
 ### The owner queue
 
-Anything the rules and sources cannot settle waits for you in the owner queue, a ledger of one file per item under `docs/owner-queue/` ([owner queue ledger](agents/process/orchestration/owner-queue.md)): a question or decision, a discovery report, a proposed correction, a live adapter drift, a pending dependency-map loop pass, a finding held for a later document, a finding against a build-view entry, folders that no longer conform to a changed row or entry, a handoff discrepancy, a deferred item, or a selection that exhausted `loopBound`. The planning orchestrator deletes an item once it resolves. The orchestrator keeps working everything that does not depend on it, and when an item is the only thing holding a path, it asks whether you want to answer it now. A question is answered in an interview turn; one you can't answer becomes research. An answer that changes a build-view entry is marked `answered, awaiting planning update` until `planningCorrection` applies it. A proposed correction is released by setting its item's status to `released`, then applied by `correction`; until it is released, no role works it. An item is deleted only when it resolves.
+Anything the rules and sources cannot settle waits for you in the owner queue, a ledger of one file per item under `docs/owner-queue/` ([owner queue ledger](agents/process/orchestration/owner-queue.md)): a question or decision, a discovery report, a proposed correction, a live adapter drift, a pending dependency-map loop pass, a finding held for a later document, a finding against a build-view entry, a handoff discrepancy, a deferred item, or a selection that exhausted `loopBound`.
+
+The orchestrator keeps working everything that does not depend on it, and when an item is the only thing holding a path, it asks whether you want to answer it now. A question is answered in an interview turn; one you can't answer becomes research. An answer that changes a build-view entry is marked `answered, awaiting planning update` until `planningCorrection` applies it. A proposed correction is released by setting its item's status to `released`, then applied by `correction`; until it is released, no role works it. An item is deleted only when it resolves.
 
 ## Hand-feeding the planning flow
 

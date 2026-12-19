@@ -6,8 +6,8 @@
     "An entry '@<category>' in 'allow', 'root', or 'roles', or a '@<category>' key in 'receipts', stands for every prefix any toolchain binds under that category.",
     "Each other entry is a literal command prefix; a command matches if it equals the entry or begins with the entry followed by a space, and contains no shell metacharacters outside an admitted receipt suffix.",
     "Prefix matching cannot exclude a trailing --fix or --write flag, so agents must not pass one, per the policy's no-fix rule.",
-    "'format' and 'mkdir' are the policy's admitted exceptions to the read-only gate, admitted only to the roles 'roles' names: 'format' rewrites one package's files ('cargo fmt -p <package>'), and 'mkdir' creates empty directories, which the file tools cannot.",
-    "'allow' entries are admitted to every session. 'root' entries are admitted, in addition, to a session that carries no role: the root session, where the orchestrator and interactive user-driven sessions run. 'node --test' in 'root' runs this workflow's own guard and hook tests. The root session runs no test, bench, advisory, fuzz, or format command: the orchestrator dispatches each to the 'run-checks' role.",
+    "'format', 'mkdir', and the git commands of 'run-git' are the policy's admitted exceptions to the read-only gate, admitted only to the roles 'roles' names: 'format' rewrites one package's files ('cargo fmt -p <package>'), 'mkdir' creates empty directories, which the file tools cannot, and 'run-git' runs the repository-changing git commands the orchestrators hand it.",
+    "'allow' entries are admitted to every session. 'root' entries are admitted, in addition, to a session that carries no role: the root session, where the orchestrator and interactive user-driven sessions run. 'node --test' in 'root' runs this workflow's own guard and hook tests. 'root' holds run-git's git commands because a harness whose guard sees no role judges them as the root session's; the orchestrators run none of them themselves. The root session runs no test, bench, advisory, fuzz, or format command: the orchestrator dispatches each to the 'run-checks' role.",
     "A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' and the entries 'roles' names for its role.",
     "'paths' admits the root session a file move or delete: a command whose first word is a key, which passes no flag, and whose every operand lies strictly beneath one of that key's folders. It archives handoffs and deletes resolved owner-queue items (docs/agents/process/orchestration/handoff.md, owner-queue.md).",
     "'receipts' maps each command prefix or category that takes a receipt to its receipt file.",
@@ -47,6 +47,7 @@
     "git worktree add --detach",
     "git worktree remove",
     "git worktree prune",
+    "git checkout --detach",
     "git merge-base --is-ancestor",
     "git restore --staged --worktree --source"
   ],
@@ -59,8 +60,18 @@
     "revise": ["@test", "@bench", "@format", "mkdir"],
     "lint-complaint": ["@format"],
     "test-failure": ["@format"],
-    "validate": ["@format"],
-    "run-checks": ["@test", "@bench", "@advisory", "@fuzz", "@format"]
+    "validate": ["@test", "@format"],
+    "run-checks": ["@test", "@bench", "@advisory", "@fuzz", "@format"],
+    "run-git": [
+      "git worktree add --detach",
+      "git worktree remove",
+      "git worktree prune",
+      "git checkout --detach",
+      "git add --",
+      "git rm --",
+      "git commit -m",
+      "git restore --staged --worktree --source"
+    ]
   },
   "paths": {
     "mv": [".agent/handoffs/"],
