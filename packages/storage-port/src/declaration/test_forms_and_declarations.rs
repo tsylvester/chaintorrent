@@ -40,7 +40,7 @@ macro_rules! assert_form_round_trip {
     }};
 }
 
-/// Covers: XA-03, SW-05, BRANCH-FORM-DESCRIPTOR-SPELLING-WIRE-CODE-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-OUTPUT-FORM-COMPUTATION-AND-INHERITANCE
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-WIRE-CODE-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-FORM-DESCRIPTOR-REFUSE-UNKNOWN, BRANCH-OUTPUT-FORM-COMPUTATION-AND-INHERITANCE
 /// Contract: all five closed form-descriptor enums expose distinct spellings, wire codes, and metadata projections, round-trip boundary admissions, refuse unknown inputs, and compute output forms with strictly ascending inheritance slices.
 /// Arrange: ALL slices of StorageTableSchemaForm (17), StorageTransactionForm (51), StorageTransactionResultForm (51), StorageCheckpointForm (30), and StorageCheckpointResultForm (30).
 /// Act: query projections, admit valid spellings and wire codes, refuse unknown spellings and 0_u8/u8::MAX wire codes, and compute output forms and inherited_input_fields.
@@ -218,7 +218,7 @@ fn closed_form_descriptors_project_metadata_round_trip_and_compute_output_inheri
     );
 } // closed_form_descriptors_project_metadata_round_trip_and_compute_output_inheritance
 
-/// Covers: XA-03, SW-05, BRANCH-KEY-CANONICAL-SORT-BYTES-REFUSAL, BRANCH-KEY-CANONICAL-SORT-BYTES-VALID
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-KEY-CANONICAL-SORT-BYTES-REFUSAL, BRANCH-KEY-CANONICAL-SORT-BYTES-VALID
 /// Contract: StorageTableKeyView::canonical_sort_bytes refuses all-zero 64-byte keys and non-CtMerkle512_4kV1 CasAssetRoot keys, and emits canonical big-endian sort bytes for valid CiphertextRoot, CasAssetRoot, Entitlement, and Bytes64Key keys.
 /// Arrange: all-zero Bytes64Key, Blake3Bao1k CasAssetRoot, Blake3Bao1k CiphertextRoot, CtMerkle512_4kV1 CasAssetRoot, EvmUint256 and ProtocolBytes64 EntitlementId keys, and non-zero Bytes64Key.
 /// Act: evaluate canonical_sort_bytes on each key variant.
@@ -291,7 +291,7 @@ fn table_key_canonical_sort_bytes_enforces_non_zero_and_cas_scheme_invariants() 
     assert!(low_bytes < high_bytes);
 } // table_key_canonical_sort_bytes_enforces_non_zero_and_cas_scheme_invariants
 
-/// Covers: XA-03, SW-05, BRANCH-DECLARATION-TRY-NEW-INVALID-ROOTS-OR-VERSION-RANGE, BRANCH-DECLARATION-TRY-NEW-UNSCOPED-FORMS, BRANCH-DECLARATION-TRY-NEW-INVALID-BATCH-RELATIONS-OR-FINALITY, BRANCH-DECLARATION-TRY-NEW-VALID
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-DECLARATION-TRY-NEW-INVALID-ROOTS-OR-VERSION-RANGE, BRANCH-DECLARATION-TRY-NEW-UNSCOPED-FORMS, BRANCH-DECLARATION-TRY-NEW-INVALID-BATCH-RELATIONS-OR-FINALITY, BRANCH-DECLARATION-TRY-NEW-VALID
 /// Contract: StorageDeclaration::try_new enforces non-empty store-root scoping, table/transaction/checkpoint closure, batch limits, non-empty cross-slot relations, and finality/crash-repetition coherence, admitting valid declarations with read-only getters.
 /// Arrange: table of invalid StorageDeclarationConstructorParams cases covering empty roots, unscoped table/transaction/checkpoint forms, out-of-range batch ceilings, empty relations, finality/irreversibility mismatches, ReadOnlyIdempotent with mutations, and invalid refusal_can_follow_own_effect, plus a valid scoped declaration.
 /// Act: evaluate StorageDeclaration::try_new across every invalid case and the valid case.
@@ -510,7 +510,7 @@ fn storage_declaration_try_new_enforces_scope_closure_batch_relations_and_finali
     assert!(!valid.refusal_can_follow_own_effect());
 } // storage_declaration_try_new_enforces_scope_closure_batch_relations_and_finality
 
-/// Covers: XA-03, BRANCH-PLAN-PARAMS-TRY-NEW-INVALID, BRANCH-PLAN-PARAMS-TRY-NEW-VALID
+/// Covers: XA-03@v2, BRANCH-PLAN-PARAMS-TRY-NEW-INVALID, BRANCH-PLAN-PARAMS-TRY-NEW-VALID
 /// Contract: StoragePlanParams::try_new refuses zero or over-limit max_batch_operations and fenced ReadOnlySnapshot plans, while admitting valid transaction and checkpoint stage plans.
 /// Arrange: zero-batch transaction plan, over-limit transaction plan, fenced ReadOnlySnapshot plan, valid ReadWriteAtomic plan, and valid PrepareSchemaMigration checkpoint plan.
 /// Act: evaluate StoragePlanParams::try_new on each plan parameter struct.

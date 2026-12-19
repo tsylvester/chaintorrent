@@ -80,7 +80,7 @@ macro_rules! assert_closed_identifier_round_trip_and_refusals {
     }};
 }
 
-/// Covers: XA-03, SW-05, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
 /// Contract: every closed identifier enum exposes distinct canonical snake-case spellings and nonzero wire codes that round-trip boundary admission and refuse unknown names and zero/out-of-range wire codes fail-closed.
 /// Arrange: ALL slices across all nineteen closed identifier enums alongside unrecognized spellings and reserved 0_u8 / u8::MAX wire codes.
 /// Act: evaluate name, wire_code, try_from_name, TryFrom<&str>, try_from_wire_code, and TryFrom<u8> across every enum.
@@ -173,7 +173,7 @@ fn closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns() 
     );
 } // closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns
 
-/// Covers: XA-03, SW-05, BRANCH-SCHEMA-VERSION-WITHIN-RETAINED-RANGE, BRANCH-SCHEMA-VERSION-OUTSIDE-RETAINED-RANGE, BRANCH-HOLDING-KIND-OBLIGATED-NON-EVICTABLE, BRANCH-HOLDING-KIND-VOLUNTARY-EVICTABLE, BRANCH-HOLDING-KIND-MERGE-RETENTION-OBLIGATED, BRANCH-HOLDING-KIND-MERGE-RETENTION-VOLUNTARY, BRANCH-TABLE-AND-OPERATION-CLASSIFICATION-PROJECTIONS
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-SCHEMA-VERSION-WITHIN-RETAINED-RANGE, BRANCH-SCHEMA-VERSION-OUTSIDE-RETAINED-RANGE, BRANCH-HOLDING-KIND-OBLIGATED-NON-EVICTABLE, BRANCH-HOLDING-KIND-VOLUNTARY-EVICTABLE, BRANCH-HOLDING-KIND-MERGE-RETENTION-OBLIGATED, BRANCH-HOLDING-KIND-MERGE-RETENTION-VOLUNTARY, BRANCH-TABLE-AND-OPERATION-CLASSIFICATION-PROJECTIONS
 /// Contract: schema-version range checks, SW-05 holding-kind eviction and merge predicates, and table/operation classification projections return their exact closed metadata values.
 /// Arrange: StorageSchemaVersion::V1 and wire-code boundary triples, Obligated/Voluntary pairs, all 11 StorageTableId variants, all transaction/record/checkpoint operation variants, and all 5 StorageTableOperationView arms.
 /// Act: evaluate is_within_retained_range, is_schema_wire_code_within_retained_range, is_evictable, merge_retention, budget_domain, store_root, mutates_state, is_mutation, operation_kind, and requires_single_use_ticket.
@@ -339,7 +339,7 @@ macro_rules! assert_all_strictly_ascending_and_wire_ordered {
     }};
 }
 
-/// Covers: XA-03, SW-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord across all nineteen closed identifiers, all five closed form descriptors, StorageFormConformanceCheck, StorageFormInheritanceRule, StorageStageOperationPlan, StoragePlanParams, and StorageDeclaration is strictly ascending in declaration and wire_code order.
 /// Arrange: ALL slices of every parameterless and parameterized closed set alongside single-field and cross-variant instances of StorageFormInheritanceRule, StorageStageOperationPlan, StoragePlanParams, and StorageDeclaration.
 /// Act: compare adjacent pairs under Ord/wire_code and insert reversed sequences into BTreeSet.

@@ -385,11 +385,15 @@ mod mock_conformance;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_conformance_checks;
 #[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_regressions;
+#[cfg(any(test, feature = "test-support"))]
 mod mock_conformance_runner;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_declarations;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed_checkpoint;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_products;
 #[cfg(any(test, feature = "test-support"))]

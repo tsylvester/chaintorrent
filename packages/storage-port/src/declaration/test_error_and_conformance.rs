@@ -15,7 +15,8 @@ use protocol_products::deployment_identity::DeploymentIdentityError;
 use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCommitmentError};
 use protocol_products::swarm_locators::SwarmLocatorsError;
 
-use super::interface::{StorageDeclarationDomain, StorageDeclarationError};
+use super::interface::{StorageDeclarationDomain, StorageDeclarationError, StorageEncodingVersion};
+use super::interface_forms::StorageTransactionForm;
 use super::interface_products::{
     DecodeSingleUseStorageCheckpointTicketParams, DecodeStorageCheckpointRequestParams,
     DecodeStorageCheckpointResponseParams, DecodeStorageTransactionRequestParams,
@@ -32,9 +33,10 @@ use super::mock_conformance::{
 };
 use super::mock_conformance_runner::run_storage_declaration_form_conformance;
 use super::mock_malformed::{
-    arb_malformed_single_use_storage_checkpoint_ticket, arb_malformed_storage_checkpoint_request,
-    arb_malformed_storage_checkpoint_response, arb_malformed_storage_transaction_request,
-    arb_malformed_storage_transaction_response,
+    REGRESSION_SEED_5890546410361081527, arb_malformed_single_use_storage_checkpoint_ticket,
+    arb_malformed_storage_checkpoint_request, arb_malformed_storage_checkpoint_response,
+    arb_malformed_storage_transaction_request, arb_malformed_storage_transaction_request_for_form,
+    arb_malformed_storage_transaction_response, expand_regression_chacha_seed,
 };
 use super::mock_products::{
     StorageTransactionRequestConstructorParamsOverrides, build_storage_transaction_request_product,
@@ -45,7 +47,7 @@ use super::mock_proptest::{
     arb_storage_transaction_response,
 };
 
-/// Covers: XA-03, SW-05, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-DELEGATE, BRANCH-ERROR-SOURCE-NONE
 /// Contract: StorageDeclarationError formats secret-free canonical diagnostics across all variants, delegates Error::source on all six callee wrappers, and returns None on all direct declaration variants.
 /// Arrange: all six callee-wrapped StorageDeclarationError variants and representative direct declaration variants.
 /// Act: format each variant via Display and inspect Error::source with reference downcasting.
@@ -193,11 +195,11 @@ fn storage_declaration_error_formats_secret_free_diagnostics_and_delegates_error
     }
 } // storage_declaration_error_formats_secret_free_diagnostics_and_delegates_error_sources
 
-/// Covers: XA-03, SW-05, BRANCH-PROPTEST-VALID-FORM-BUILDERS, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS
-/// Contract: arb_* strategies emit valid V1-prefixed product instances that pass decode_receipt across all five product wrappers, and arb_malformed_* strategies emit corrupt instances refused by decode_receipt.
-/// Arrange: deterministic ChaCha-seeded TestRunner and all five pairs of valid and malformed proptest strategies.
-/// Act: draw seeded samples from each valid and malformed strategy and evaluate decode_receipt.
-/// Assert: every valid strategy sample passes decode_receipt and every malformed strategy sample returns Err.
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-PROPTEST-VALID-FORM-BUILDERS, BRANCH-PROPTEST-MALFORMED-ENCODING-GENERATORS@v2
+/// Contract: arb_* strategies emit valid V1-prefixed product instances that pass decode_receipt across all five product wrappers, and arb_malformed_* strategies emit corrupt instances refused by decode_receipt including sibling SW-05@v2 ReadSnapshot CiphertextIndex forms ALL[0] and ALL[1] under seed 5890546410361081527.
+/// Arrange: deterministic ChaCha-seeded TestRunner, all five pairs of valid and malformed proptest strategies, and ChaCha seeds derived from REGRESSION_SEED_5890546410361081527 for StorageTransactionForm::ALL[0], ALL[1], and arb_malformed_storage_transaction_request.
+/// Act: draw seeded samples from each valid and malformed strategy and evaluate decode_receipt across all five wrappers and sibling ReadSnapshot CiphertextIndex regression seeds.
+/// Assert: every valid strategy sample passes decode_receipt and every malformed strategy sample (including ALL[0], ALL[1], and union samples under seed 5890546410361081527) returns Err.
 #[test]
 fn proptest_valid_and_malformed_product_generators_pass_and_fail_decode_receipt() {
     // Arrange
@@ -209,10 +211,49 @@ fn proptest_valid_and_malformed_product_generators_pass_and_fail_decode_receipt(
         },
         TestRng::from_seed(RngAlgorithm::ChaCha, &[0x4E_u8; 32]),
     );
+    let tx_all0 = StorageTransactionForm::ALL[0];
+    let tx_all1 = StorageTransactionForm::ALL[1];
 
     // Act
     let mut valid_outcomes = Vec::with_capacity(20);
     let mut malformed_outcomes = Vec::with_capacity(20);
+    let mut regression_malformed_outcomes = Vec::with_capacity(24);
+    for case_idx in 0..8_u32 {
+        for (sub_salt, target_form) in [(1_u8, Some(tx_all0)), (2_u8, Some(tx_all1)), (3_u8, None)]
+        {
+            let mut reg_runner = TestRunner::new_with_rng(
+                Config {
+                    cases: 1,
+                    failure_persistence: None,
+                    ..Config::default()
+                },
+                TestRng::from_seed(
+                    RngAlgorithm::ChaCha,
+                    &expand_regression_chacha_seed(
+                        REGRESSION_SEED_5890546410361081527,
+                        case_idx,
+                        sub_salt,
+                    ),
+                ),
+            );
+            let sample = match target_form {
+                Some(form) => arb_malformed_storage_transaction_request_for_form(form)
+                    .new_tree(&mut reg_runner)
+                    .expect("regression malformed tx req for form tree")
+                    .current(),
+                None => arb_malformed_storage_transaction_request()
+                    .new_tree(&mut reg_runner)
+                    .expect("regression malformed tx req union tree")
+                    .current(),
+            };
+            let accepted_form = target_form.unwrap_or_else(|| sample.form());
+            regression_malformed_outcomes.push(
+                sample
+                    .decode_receipt(DecodeStorageTransactionRequestParams { accepted_form })
+                    .is_err(),
+            );
+        }
+    }
     for _ in 0..4 {
         let valid_tx_req = arb_storage_transaction_request()
             .new_tree(&mut runner)
@@ -352,20 +393,29 @@ fn proptest_valid_and_malformed_product_generators_pass_and_fail_decode_receipt(
     // Assert
     assert!(valid_outcomes.into_iter().all(|passed| passed));
     assert!(malformed_outcomes.into_iter().all(|refused| refused));
+    assert!(
+        regression_malformed_outcomes
+            .into_iter()
+            .all(|refused| refused)
+    );
 } // proptest_valid_and_malformed_product_generators_pass_and_fail_decode_receipt
 
-/// Covers: XA-03, SW-05, BRANCH-FORM-CONFORMANCE-RUNNER-VIOLATION, BRANCH-FORM-CONFORMANCE-RUNNER-SUCCESS
-/// Contract: run_storage_declaration_form_conformance halts with StorageFormConformanceError when a replayed regression fixture violates its expected conformance check, and returns Ok(StorageFormConformanceSuccessReturn) across all closed forms when conformant.
-/// Arrange: conformance runner deps/params, one violating payload marking an empty encoding as expect_valid, one violating payload marking a valid product as expect_valid == false, and the default persisted regression payload.
-/// Act: invoke run_storage_declaration_form_conformance on both violating payloads and the conformant payload, plus mock_run_storage_declaration_form_conformance.
-/// Assert: violating payloads halt at ValidRoundTrip and MalformedRejected respectively, mock_run_storage_declaration_form_conformance returns cases_verified == 1, and the conformant payload verifies all forms with cases_verified > 1_000.
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-FORM-CONFORMANCE-RUNNER-VIOLATION@v2, BRANCH-FORM-CONFORMANCE-RUNNER-SUCCESS@v2
+/// Contract: run_storage_declaration_form_conformance halts with StorageFormConformanceError when a replayed regression fixture (including an ALL[0]/ALL[1] cross-stamped ReadSnapshot CiphertextIndex frame) violates its expected conformance check, and returns Ok(StorageFormConformanceSuccessReturn) across all closed forms after replaying persisted ALL[0], ALL[1], and seed 5890546410361081527 regression fixtures.
+/// Arrange: conformance runner deps and seed-5890546410361081527 params, one violating payload marking an empty encoding as expect_valid, one violating payload stamping ALL[0] header wire code onto an ALL[1] ReadSnapshot CiphertextIndex body with expect_valid == false, and the default persisted regression payload.
+/// Act: invoke run_storage_declaration_form_conformance on both violating payloads and the default persisted regression payload, plus mock_run_storage_declaration_form_conformance.
+/// Assert: default persisted regression payload includes 16 fixtures covering ALL[0], ALL[1], and seed 5890546410361081527, violating payloads halt at ValidRoundTrip and MalformedRejected respectively, mock_run_storage_declaration_form_conformance returns cases_verified == 1, and the conformant payload verifies all forms with cases_verified > 1_000.
 #[test]
 fn storage_declaration_form_conformance_runner_detects_violations_and_verifies_all_forms() {
     // Arrange
     let deps = build_storage_form_conformance_deps(StorageFormConformanceDepsOverrides);
     let params = build_storage_form_conformance_params(StorageFormConformanceParamsOverrides {
         proptest_cases: Some(1),
-        seed: Some([0x73_u8; 32]),
+        seed: Some(expand_regression_chacha_seed(
+            REGRESSION_SEED_5890546410361081527,
+            0,
+            0,
+        )),
     });
     let broken_valid_payload =
         build_storage_form_conformance_payload(StorageFormConformancePayloadOverrides {
@@ -383,23 +433,48 @@ fn storage_declaration_form_conformance_runner_detects_violations_and_verifies_a
                 },
             )]),
         });
+    let tx_all0 = StorageTransactionForm::ALL[0];
+    let tx_all1 = StorageTransactionForm::ALL[1];
+    let mut cross_stamped_all1_body = build_storage_transaction_request_product(
+        StorageTransactionRequestConstructorParamsOverrides {
+            form: Some(tx_all1),
+            view: None,
+        },
+    )
+    .canonical_bytes;
+    cross_stamped_all1_body[0] = StorageEncodingVersion::V1.wire_code();
+    cross_stamped_all1_body[1] = tx_all0.wire_code();
     let broken_malformed_payload =
         build_storage_form_conformance_payload(StorageFormConformancePayloadOverrides {
             regression_cases: Some(vec![build_storage_form_conformance_regression_case(
                 StorageFormConformanceRegressionCaseOverrides {
-                    case_label: Some(String::from("broken_malformed_case")),
+                    case_label: Some(String::from("broken_all0_stamped_all1_case")),
                     expect_valid: Some(false),
                     subject: Some(StorageFormConformanceSubject::TransactionRequest {
-                        accepted_form: DEFAULT_TRANSACTION_FORM,
-                        product: build_storage_transaction_request_product(
-                            StorageTransactionRequestConstructorParamsOverrides::default(),
-                        ),
+                        accepted_form: tx_all0,
+                        product: StorageTransactionRequestProduct {
+                            form: tx_all0,
+                            canonical_bytes: cross_stamped_all1_body,
+                        },
                     }),
                 },
             )]),
         });
     let valid_payload =
         build_storage_form_conformance_payload(StorageFormConformancePayloadOverrides::default());
+    let persisted_regression_count = valid_payload.regression_cases.len();
+    let has_seed_5890546410361081527_fixture = valid_payload
+        .regression_cases
+        .iter()
+        .any(|c| !c.expect_valid && c.case_label.contains("5890546410361081527"));
+    let has_all0_and_all1_fixtures = valid_payload
+        .regression_cases
+        .iter()
+        .any(|c| !c.expect_valid && c.case_label.contains("all0"))
+        && valid_payload
+            .regression_cases
+            .iter()
+            .any(|c| !c.expect_valid && c.case_label.contains("all1"));
 
     // Act
     let broken_valid_res =
@@ -411,6 +486,9 @@ fn storage_declaration_form_conformance_runner_detects_violations_and_verifies_a
     let full_res = run_storage_declaration_form_conformance(&deps, params, valid_payload);
 
     // Assert
+    assert_eq!(persisted_regression_count, 16);
+    assert!(has_seed_5890546410361081527_fixture);
+    assert!(has_all0_and_all1_fixtures);
     assert_eq!(
         broken_valid_res,
         Err(StorageFormConformanceError {
@@ -423,7 +501,7 @@ fn storage_declaration_form_conformance_runner_detects_violations_and_verifies_a
         broken_malformed_res,
         Err(StorageFormConformanceError {
             check: StorageFormConformanceCheck::MalformedRejected,
-            detail: String::from("broken_malformed_case"),
+            detail: String::from("broken_all0_stamped_all1_case"),
             decode_error: None,
         })
     );

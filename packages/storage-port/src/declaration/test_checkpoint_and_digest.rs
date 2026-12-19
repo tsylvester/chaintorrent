@@ -49,7 +49,7 @@ use super::mock_products::{
     build_storage_transaction_request_product, build_storage_transaction_response_product,
 };
 
-/// Covers: XA-03, BRANCH-SINGLE-USE-TICKET-ENCODE-DISALLOWED-FORM-OR-INVALID-VIEW, BRANCH-SINGLE-USE-TICKET-ENCODE-VALID, BRANCH-SINGLE-USE-TICKET-DECODE-VALID
+/// Covers: XA-03@v2, BRANCH-SINGLE-USE-TICKET-ENCODE-DISALLOWED-FORM-OR-INVALID-VIEW, BRANCH-SINGLE-USE-TICKET-ENCODE-VALID, BRANCH-SINGLE-USE-TICKET-DECODE-VALID
 /// Contract: SingleUseStorageCheckpointTicket::try_new refuses non-migration forms and zero nonce/commitment/timestamp fields, and encodes valid 109-byte migration tickets that borrow-decode cleanly.
 /// Arrange: CreateCheckpoint form, zero presence_nonce, zero migration_target_commitment, zero issued_at_unix_millis, and valid PrepareMigration parameters.
 /// Act: evaluate SingleUseStorageCheckpointTicket::try_new on each input and decode_receipt on the valid ticket.
@@ -132,7 +132,7 @@ fn single_use_checkpoint_ticket_enforces_form_and_field_bounds_and_round_trips_b
     assert_eq!(decoded_view, Ok(expected_view));
 } // single_use_checkpoint_ticket_enforces_form_and_field_bounds_and_round_trips_borrow_decode
 
-/// Covers: XA-03, BRANCH-SINGLE-USE-TICKET-DECODE-FORM-OR-WRAPPER-REFUSAL, BRANCH-SINGLE-USE-TICKET-DECODE-VERSION-OR-DOMAIN-REFUSAL, BRANCH-SINGLE-USE-TICKET-COMMIT-PRE-CONSUME-OR-MODE-REFUSAL, BRANCH-SINGLE-USE-TICKET-COMMIT-SUCCESS, BRANCH-SINGLE-USE-TICKET-DIAGNOSTICS-SOURCE-RECOVERY-AND-TEST-CT-EQ
+/// Covers: XA-03@v2, BRANCH-SINGLE-USE-TICKET-DECODE-FORM-OR-WRAPPER-REFUSAL, BRANCH-SINGLE-USE-TICKET-DECODE-VERSION-OR-DOMAIN-REFUSAL, BRANCH-SINGLE-USE-TICKET-COMMIT-PRE-CONSUME-OR-MODE-REFUSAL, BRANCH-SINGLE-USE-TICKET-COMMIT-SUCCESS, BRANCH-SINGLE-USE-TICKET-DIAGNOSTICS-SOURCE-RECOVERY-AND-TEST-CT-EQ
 /// Contract: SingleUseStorageCheckpointTicket refuses form/wrapper/version/domain mismatches without consuming self, recovers unconsumed self on pre-commit or HolderAssistedGrantEmission refusal, emits descriptor-only Debug/Display, and supports constant-time equality under test configuration.
 /// Arrange: valid ticket carrying recognizable ASCII bytes in presence_nonce, wrapper-mismatched ticket, bad-version ticket, and second identical ticket for constant-time comparison and move recovery.
 /// Act: test decode_receipt refusals, Debug/Display secret safety, HolderAssistedGrantEmission commit refusal + into_unconsumed recovery + OutputEmission commit, and pre-commit corrupt ticket recovery.
@@ -308,7 +308,7 @@ fn single_use_ticket_decode_refusals_diagnostics_constant_time_eq_and_unconsumed
     );
 } // single_use_ticket_decode_refusals_diagnostics_constant_time_eq_and_unconsumed_recovery
 
-/// Covers: XA-03, BRANCH-CHECKPOINT-INVOCATION-VALIDATE-TICKET-OR-REQUEST-REFUSAL, BRANCH-CHECKPOINT-INVOCATION-VALIDATE-SUCCESS, BRANCH-CHECKPOINT-REQUEST-ENCODE-REFUSAL, BRANCH-CHECKPOINT-REQUEST-ENCODE-VALID, BRANCH-CHECKPOINT-REQUEST-DECODE-REFUSAL, BRANCH-CHECKPOINT-REQUEST-DECODE-VALID, BRANCH-CHECKPOINT-RESPONSE-ENCODE-REFUSAL, BRANCH-CHECKPOINT-RESPONSE-ENCODE-VALID, BRANCH-CHECKPOINT-RESPONSE-DECODE-REFUSAL, BRANCH-CHECKPOINT-RESPONSE-DECODE-VALID
+/// Covers: XA-03@v2, BRANCH-CHECKPOINT-INVOCATION-VALIDATE-TICKET-OR-REQUEST-REFUSAL, BRANCH-CHECKPOINT-INVOCATION-VALIDATE-SUCCESS, BRANCH-CHECKPOINT-REQUEST-ENCODE-REFUSAL, BRANCH-CHECKPOINT-REQUEST-ENCODE-VALID, BRANCH-CHECKPOINT-REQUEST-DECODE-REFUSAL, BRANCH-CHECKPOINT-REQUEST-DECODE-VALID, BRANCH-CHECKPOINT-RESPONSE-ENCODE-REFUSAL, BRANCH-CHECKPOINT-RESPONSE-ENCODE-VALID, BRANCH-CHECKPOINT-RESPONSE-DECODE-REFUSAL, BRANCH-CHECKPOINT-RESPONSE-DECODE-VALID
 /// Contract: StorageCheckpointRequestProduct, StorageCheckpointInvocationInputs, and StorageCheckpointResponseProduct enforce digest, timestamp, table-schema, migration-ticket presence, output inheritance, and V1 framing invariants without consuming tickets.
 /// Arrange: invalid/valid checkpoint requests, invocation bundles missing or unexpectedly carrying migration tickets, valid non-migration and migration bundles, and invalid/valid checkpoint responses.
 /// Act: evaluate try_new, decode_receipt, and validate_for_form across each fixture.
@@ -510,7 +510,7 @@ fn checkpoint_products_and_invocation_inputs_enforce_ticket_table_and_inheritanc
     );
 } // checkpoint_products_and_invocation_inputs_enforce_ticket_table_and_inheritance_contracts
 
-/// Covers: XA-03, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
+/// Covers: XA-03@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAX, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-REFUSAL, BRANCH-PRODUCT-KEYED-DIGEST-SUCCESS
 /// Contract: keyed_digest across all five storage boundary products refuses oversized caller context, checked transcript overflow, and empty/invalid digest keys, and produces deterministic domain-separated 64-byte KMAC256 digests without consuming products.
 /// Arrange: all five built storage products, a SecretWrapper, oversized context (> MAX_STORAGE_DIGEST_CONTEXT_BYTES), empty digest key, overflowing transcript dimensions, and valid digest parameters.
 /// Act: evaluate keyed_digest across all five products and compute_storage_transcript_dimensions at u32/usize overflow boundaries.

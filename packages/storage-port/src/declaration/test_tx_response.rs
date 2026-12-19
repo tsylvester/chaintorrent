@@ -27,7 +27,7 @@ use super::mock_products::{
     build_storage_transaction_response_product, build_storage_transaction_response_view,
 };
 
-/// Covers: XA-03, SW-05, BRANCH-TX-RESPONSE-ENCODE-VARIANT-OR-INVARIANT-REFUSAL, BRANCH-TX-RESPONSE-ENCODE-VALID, BRANCH-TX-RESPONSE-DECODE-FORM-OR-INHERITANCE-REFUSAL, BRANCH-TX-RESPONSE-DECODE-EMPTY-OVERSIZED-OR-VERSION-REFUSAL, BRANCH-TX-RESPONSE-DECODE-FRAME-OR-INVARIANT-REFUSAL, BRANCH-TX-RESPONSE-DECODE-VALID
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-TX-RESPONSE-ENCODE-VARIANT-OR-INVARIANT-REFUSAL, BRANCH-TX-RESPONSE-ENCODE-VALID, BRANCH-TX-RESPONSE-DECODE-FORM-OR-INHERITANCE-REFUSAL, BRANCH-TX-RESPONSE-DECODE-EMPTY-OVERSIZED-OR-VERSION-REFUSAL, BRANCH-TX-RESPONSE-DECODE-FRAME-OR-INVARIANT-REFUSAL, BRANCH-TX-RESPONSE-DECODE-VALID
 /// Contract: StorageTransactionResponseProduct enforces SnapshotRecords vs CommittedWriteReceipt alignment, ascending snapshot keys, write-commit fencing/retention bounds, output-form inheritance on decode, and V1 frame integrity.
 /// Arrange: mismatched response arm, unsorted snapshot keys, oversized snapshot list, unfenced receipt carrying fencing token, non-CiphertextIndex receipt carrying retained_holding_kind, valid snapshot & write responses, mismatched expected_request_form, and corrupt frames.
 /// Act: evaluate StorageTransactionResponseProduct::try_new and decode_receipt across all cases.

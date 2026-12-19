@@ -30,7 +30,7 @@ pub struct StorageFormInheritanceRule {
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-05, XA-03, BRANCH-FORM-DESCRIPTOR-SPELLING-WIRE-CODE-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-OUTPUT-FORM-COMPUTATION-AND-INHERITANCE
+/// // Covers: SW-05@v2, XA-03@v2, BRANCH-FORM-DESCRIPTOR-SPELLING-WIRE-CODE-AND-PROJECTIONS, BRANCH-FORM-DESCRIPTOR-ADMIT-KNOWN, BRANCH-OUTPUT-FORM-COMPUTATION-AND-INHERITANCE
 /// // Contract: StorageTableSchemaForm projects isolated SW-05 budget/commitment/locator metadata and StorageTransactionResultForm computes output forms from request forms.
 /// // Arrange: CasIndex and Blake3Bao1k BitTorrentV1 CiphertextIndex table-schema forms and a LeaseFencedAtomicWrite transaction form.
 /// // Act: project commitment_scheme_id, budget_domain, store_root, round-trip wire_code, and compute StorageTransactionResultForm::from_request_form.
@@ -332,7 +332,7 @@ pub struct StorageDeclarationConstructorParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-PLAN-PARAMS-TRY-NEW-VALID
+/// // Covers: XA-03@v2, BRANCH-DECLARATION-TRY-NEW-VALID, BRANCH-PLAN-PARAMS-TRY-NEW-VALID
 /// // Contract: StorageDeclaration::try_new and StoragePlanParams::try_new admit holder-scoped store-root capabilities and valid transaction stage plans.
 /// // Arrange: JobStore-scoped declaration accepting Jobs V1 forms and a ReadWriteAtomic Jobs stage plan.
 /// // Act: construct StorageDeclaration and StoragePlanParams via try_new.

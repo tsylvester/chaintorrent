@@ -217,7 +217,7 @@ pub type StorageBudgetDomainAdmissionReturn = Result<StorageBudgetDomain, Storag
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-05, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-HOLDING-KIND-OBLIGATED-NON-EVICTABLE, BRANCH-HOLDING-KIND-VOLUNTARY-EVICTABLE, BRANCH-HOLDING-KIND-MERGE-RETENTION-OBLIGATED, BRANCH-HOLDING-KIND-MERGE-RETENTION-VOLUNTARY
+/// // Covers: SW-05@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-HOLDING-KIND-OBLIGATED-NON-EVICTABLE, BRANCH-HOLDING-KIND-VOLUNTARY-EVICTABLE, BRANCH-HOLDING-KIND-MERGE-RETENTION-OBLIGATED, BRANCH-HOLDING-KIND-MERGE-RETENTION-VOLUNTARY
 /// // Contract: StorageHoldingKind round-trips canonical spellings and nonzero wire codes, marks Obligated non-evictable and Voluntary evictable, and preserves Obligated under merge_retention.
 /// // Arrange: StorageHoldingKind::Obligated and StorageHoldingKind::Voluntary.
 /// // Act: inspect name, wire_code, boundary admissions, is_evictable, and merge_retention combinations.
@@ -263,7 +263,7 @@ pub type StorageHoldingKindAdmissionReturn = Result<StorageHoldingKind, StorageD
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-05, XA-03, BRANCH-TABLE-AND-OPERATION-CLASSIFICATION-PROJECTIONS
+/// // Covers: SW-05@v2, XA-03@v2, BRANCH-TABLE-AND-OPERATION-CLASSIFICATION-PROJECTIONS
 /// // Contract: StorageTableId isolates CiphertextIndex, CasIndex, and metadata tables into separate budget domains and owning store roots.
 /// // Arrange: StorageTableId::CiphertextIndex, StorageTableId::CasIndex, and StorageTableId::Jobs.
 /// // Act: project budget_domain and store_root on each table identifier.

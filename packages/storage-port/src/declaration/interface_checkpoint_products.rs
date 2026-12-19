@@ -69,7 +69,7 @@ pub type DecodeSingleUseStorageCheckpointTicketReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SINGLE-USE-TICKET-ENCODE-VALID, BRANCH-SINGLE-USE-TICKET-DECODE-VALID, BRANCH-SINGLE-USE-TICKET-COMMIT-SUCCESS
+/// // Covers: XA-03@v2, BRANCH-SINGLE-USE-TICKET-ENCODE-VALID, BRANCH-SINGLE-USE-TICKET-DECODE-VALID, BRANCH-SINGLE-USE-TICKET-COMMIT-SUCCESS
 /// // Contract: SingleUseStorageCheckpointTicket wraps a 109-byte migration ticket in move-only custody, supports borrow-only decode_receipt, and consumes once via commit.
 /// // Arrange: PrepareMigration checkpoint form and non-zero SingleUseCheckpointTicketView.
 /// // Act: construct SingleUseStorageCheckpointTicket, borrow-decode via decode_receipt, and consume via commit(DurableStoreCustody).

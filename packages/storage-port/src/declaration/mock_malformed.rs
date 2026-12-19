@@ -1,48 +1,74 @@
-//! Shrinking malformed-encoding `proptest` generators (`arb_malformed_*`) across all five owned storage
-//! boundary product wrappers.
+//! Shrinking malformed-encoding `proptest` generators (`arb_malformed_*`) for transaction products
+//! and re-exported checkpoint malformed-encoding generators.
 
 #![allow(clippy::expect_used, clippy::arithmetic_side_effects)]
 
-use boundary_wrappers::secret_wrapper::{
-    SecretFormDescriptor, SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
-};
-use boundary_wrappers::single_use_wrapper::{
-    PublicSingleUseMaterialKind, SingleUseFormDescriptor, SingleUseMaterial,
-    SingleUseWrapperConstructorParamsOverrides, build_single_use_wrapper,
+use boundary_wrappers::idempotency_primitives::{
+    FencingTokenConstructorParamsOverrides, build_fencing_token,
 };
 use proptest::collection;
 use proptest::prelude::{BoxedStrategy, Just, Strategy, any};
 use proptest::prop_oneof;
 use proptest::strategy::Union;
+use protocol_products::merkle_commitment::CommitmentSchemeId;
 
 use super::interface::{
-    InternalCorruptFrameBytesStrategy, MAX_STORAGE_CHECKPOINT_REQUEST_ENCODED_BYTES,
-    MAX_STORAGE_CHECKPOINT_RESPONSE_ENCODED_BYTES, MAX_STORAGE_TRANSACTION_REQUEST_ENCODED_BYTES,
-    MAX_STORAGE_TRANSACTION_RESPONSE_ENCODED_BYTES, SINGLE_USE_CHECKPOINT_TICKET_ENCODED_BYTES,
-    StorageEncodingVersion,
+    InternalCorruptFrameBytesStrategy, MAX_STORAGE_TRANSACTION_REQUEST_ENCODED_BYTES,
+    MAX_STORAGE_TRANSACTION_RESPONSE_ENCODED_BYTES, STORAGE_BYTES64_WIDTH, StorageEncodingVersion,
+    StorageHoldingKind,
 };
 use super::interface_forms::{
-    StorageCheckpointForm, StorageCheckpointResultForm, StorageTransactionForm,
-    StorageTransactionResultForm,
+    StorageTableSchemaForm, StorageTransactionForm, StorageTransactionResultForm,
 };
 use super::interface_products::{
-    SingleUseStorageCheckpointTicket, StorageCheckpointRequestProduct,
-    StorageCheckpointResponseProduct, StorageTransactionRequestProduct,
-    StorageTransactionResponseProduct,
+    CiphertextHoldingRecordView, StorageTableKeyView, StorageTableOperationView,
+    StorageTableRecordView, StorageTransactionRequestProduct, StorageTransactionResponseProduct,
+};
+use super::mock::{
+    build_locator_for_ciphertext, build_merkle_root_for_scheme, valid_key_for_table_schema,
+    valid_record_for_table_schema,
 };
 use super::mock_products::{
-    SingleUseStorageCheckpointTicketConstructorParamsOverrides,
-    StorageCheckpointRequestConstructorParamsOverrides,
-    StorageCheckpointResponseConstructorParamsOverrides,
     StorageTransactionRequestConstructorParamsOverrides,
     StorageTransactionResponseConstructorParamsOverrides,
-    build_single_use_storage_checkpoint_ticket, build_storage_checkpoint_request_product,
-    build_storage_checkpoint_response_product, build_storage_transaction_request_product,
-    build_storage_transaction_response_product,
+    build_storage_transaction_request_product, build_storage_transaction_response_product,
+    valid_fencing_for_tx_form,
 };
-use super::mock_proptest::ticket_bearing_checkpoint_forms;
+use super::wire_codec::FrameWriter;
 
-fn arb_corrupt_canonical_frame(
+pub use super::mock_malformed_checkpoint::{
+    arb_malformed_single_use_storage_checkpoint_ticket,
+    arb_malformed_single_use_storage_checkpoint_ticket_for_form,
+    arb_malformed_storage_checkpoint_request, arb_malformed_storage_checkpoint_request_for_form,
+    arb_malformed_storage_checkpoint_response, arb_malformed_storage_checkpoint_response_for_form,
+};
+
+pub(super) const REGRESSION_SEED_5890546410361081527: u64 = 5_890_546_410_361_081_527_u64;
+
+pub(super) fn expand_regression_chacha_seed(
+    sample_seed: u64,
+    case_index: u32,
+    sub_salt: u8,
+) -> [u8; 32] {
+    let mut seed = [0_u8; 32];
+    let s0 = sample_seed.to_be_bytes();
+    let s1 = u64::from(case_index)
+        .wrapping_mul(0xD6E8_FEB8_6659_FD93_u64)
+        .to_be_bytes();
+    let s2 = (sample_seed ^ u64::from(sub_salt)).to_le_bytes();
+    let s3 = sample_seed
+        .rotate_left(17)
+        .wrapping_add(u64::from(sub_salt))
+        .to_be_bytes();
+    seed[0..8].copy_from_slice(&s0);
+    seed[8..16].copy_from_slice(&s1);
+    seed[16..24].copy_from_slice(&s2);
+    seed[24..32].copy_from_slice(&s3);
+    seed[31] |= 1_u8;
+    seed
+}
+
+pub(super) fn arb_corrupt_canonical_frame(
     seed_canonical: Vec<u8>,
     max_encoded_bytes: usize,
 ) -> InternalCorruptFrameBytesStrategy {
@@ -105,53 +131,193 @@ fn arb_corrupt_canonical_frame(
     .boxed()
 }
 
-/// Shrinking malformed-encoding `proptest` generator for [`StorageTransactionRequestProduct`] under `form`.
-pub fn arb_malformed_storage_transaction_request_for_form(
-    form: StorageTransactionForm,
-) -> BoxedStrategy<StorageTransactionRequestProduct> {
-    let seed_product = build_storage_transaction_request_product(
-        StorageTransactionRequestConstructorParamsOverrides {
-            form: Some(form),
-            view: None,
-        },
-    );
-    let other_form = StorageTransactionForm::ALL
-        .into_iter()
+pub(super) fn assemble_malformed_versioned_product_strategy<F, P, B, W>(
+    form: F,
+    all_forms: &[F],
+    max_encoded_bytes: usize,
+    build_valid_canonical_bytes: B,
+    extra_malformed_frames: Vec<Vec<u8>>,
+    wrap_product: W,
+) -> BoxedStrategy<P>
+where
+    F: Copy + Eq + 'static,
+    P: std::fmt::Debug + 'static,
+    B: Fn(F) -> Vec<u8>,
+    W: Fn(F, Vec<u8>) -> P + Send + Sync + 'static,
+{
+    let seed_bytes = build_valid_canonical_bytes(form);
+    let mismatched_header_form = all_forms
+        .iter()
+        .copied()
         .find(|candidate| *candidate != form)
-        .unwrap_or(form);
-    let other_valid_bytes = build_storage_transaction_request_product(
+        .expect("closed form descriptor slice holds multiple distinct variants");
+    let mismatched_header_bytes = build_valid_canonical_bytes(mismatched_header_form);
+    let mut arms = Vec::with_capacity(2 + extra_malformed_frames.len());
+    arms.push(arb_corrupt_canonical_frame(seed_bytes, max_encoded_bytes));
+    arms.push(Just(mismatched_header_bytes).boxed());
+    for frame in extra_malformed_frames {
+        arms.push(Just(frame).boxed());
+    }
+    Union::new(arms)
+        .prop_map(move |canonical_bytes| wrap_product(form, canonical_bytes))
+        .boxed()
+}
+
+pub(super) fn build_tx_request_incompatible_fencing_bytes(form: StorageTransactionForm) -> Vec<u8> {
+    let incompatible_form = StorageTransactionForm::ALL
+        .into_iter()
+        .find(|candidate| {
+            candidate.table_schema() == form.table_schema()
+                && (candidate.mode(), candidate.requires_fencing_token())
+                    != (form.mode(), form.requires_fencing_token())
+        })
+        .or_else(|| {
+            StorageTransactionForm::ALL.into_iter().find(|candidate| {
+                (candidate.mode(), candidate.requires_fencing_token())
+                    != (form.mode(), form.requires_fencing_token())
+            })
+        })
+        .expect("every StorageTransactionForm has an incompatible fencing mode variant");
+    let mut raw = build_storage_transaction_request_product(
         StorageTransactionRequestConstructorParamsOverrides {
-            form: Some(other_form),
+            form: Some(incompatible_form),
             view: None,
         },
     )
     .canonical_bytes;
-    let fencing_or_mutation_corrupt = {
-        let mut raw = other_valid_bytes.clone();
-        if raw.len() >= 2 {
-            raw[1] = form.wire_code();
+    raw[0] = StorageEncodingVersion::V1.wire_code();
+    raw[1] = form.wire_code();
+    raw
+}
+
+fn build_tx_request_domain_violation_bytes(form: StorageTransactionForm) -> Vec<u8> {
+    let schema = form.table_schema();
+    let bad_op = if !form.mode().mutates_state() {
+        StorageTableOperationView::DeleteByKey {
+            key: valid_key_for_table_schema(schema, 0x33_u8),
         }
-        raw
+    } else {
+        match schema {
+            StorageTableSchemaForm::CasIndex { .. } => StorageTableOperationView::DeleteByKey {
+                key: StorageTableKeyView::CasAssetRoot(build_merkle_root_for_scheme(
+                    CommitmentSchemeId::Blake3Bao1k,
+                    0x33_u8,
+                )),
+            },
+            StorageTableSchemaForm::CiphertextIndex {
+                scheme_id,
+                locator_kind,
+                ..
+            } => {
+                let root = build_merkle_root_for_scheme(scheme_id, 0x33_u8);
+                let loc = build_locator_for_ciphertext(scheme_id, locator_kind, root, 0x2B_u8);
+                StorageTableOperationView::UpsertRecord {
+                    key: StorageTableKeyView::CiphertextRoot(root),
+                    record: StorageTableRecordView::CiphertextHolding(Box::new(
+                        CiphertextHoldingRecordView {
+                            holding_kind: StorageHoldingKind::Obligated,
+                            ciphertext_byte_length: 4_096,
+                            deployment_id: None,
+                            locators: vec![loc.clone(), loc],
+                            held_sidecars: Vec::new(),
+                        },
+                    )),
+                }
+            }
+            StorageTableSchemaForm::Entitlements { .. }
+            | StorageTableSchemaForm::Settings { .. }
+            | StorageTableSchemaForm::ConsentTrace { .. }
+            | StorageTableSchemaForm::Jobs { .. }
+            | StorageTableSchemaForm::Resolutions { .. }
+            | StorageTableSchemaForm::Requests { .. }
+            | StorageTableSchemaForm::Independence { .. }
+            | StorageTableSchemaForm::StateViews { .. }
+            | StorageTableSchemaForm::Health { .. } => StorageTableOperationView::DeleteByKey {
+                key: StorageTableKeyView::Bytes64Key([0_u8; STORAGE_BYTES64_WIDTH]),
+            },
+        }
     };
-    prop_oneof![
-        arb_corrupt_canonical_frame(
-            seed_product.canonical_bytes,
-            MAX_STORAGE_TRANSACTION_REQUEST_ENCODED_BYTES,
-        )
-        .prop_map(move |canonical_bytes| StorageTransactionRequestProduct {
-            form,
+    let mut writer = FrameWriter::with_v1_header(
+        form.wire_code(),
+        MAX_STORAGE_TRANSACTION_REQUEST_ENCODED_BYTES,
+    );
+    writer
+        .write_fencing_view(&valid_fencing_for_tx_form(form))
+        .expect("fencing view serializes within request ceiling");
+    writer
+        .write_u16_be(1_u16)
+        .expect("op count serializes within request ceiling");
+    writer
+        .write_table_operation(&bad_op)
+        .expect("domain-violating operation serializes within request ceiling");
+    writer
+        .finish()
+        .expect("domain-violating transaction request fits within ceiling")
+}
+
+fn build_tx_request_disjoint_key_bytes(form: StorageTransactionForm) -> Vec<u8> {
+    let disjoint_key = match form.table_schema() {
+        StorageTableSchemaForm::CiphertextIndex { .. }
+        | StorageTableSchemaForm::CasIndex { .. }
+        | StorageTableSchemaForm::Entitlements { .. } => {
+            StorageTableKeyView::Bytes64Key([0x41_u8; STORAGE_BYTES64_WIDTH])
+        }
+        StorageTableSchemaForm::Settings { .. }
+        | StorageTableSchemaForm::ConsentTrace { .. }
+        | StorageTableSchemaForm::Jobs { .. }
+        | StorageTableSchemaForm::Resolutions { .. }
+        | StorageTableSchemaForm::Requests { .. }
+        | StorageTableSchemaForm::Independence { .. }
+        | StorageTableSchemaForm::StateViews { .. }
+        | StorageTableSchemaForm::Health { .. } => StorageTableKeyView::CasAssetRoot(
+            build_merkle_root_for_scheme(CommitmentSchemeId::CtMerkle512_4kV1, 0x41_u8),
+        ),
+    };
+    let mut writer = FrameWriter::with_v1_header(
+        form.wire_code(),
+        MAX_STORAGE_TRANSACTION_REQUEST_ENCODED_BYTES,
+    );
+    writer
+        .write_fencing_view(&valid_fencing_for_tx_form(form))
+        .expect("fencing view serializes within request ceiling");
+    writer
+        .write_u16_be(1_u16)
+        .expect("op count serializes within request ceiling");
+    writer
+        .write_table_operation(&StorageTableOperationView::GetByKey { key: disjoint_key })
+        .expect("disjoint key GetByKey serializes within request ceiling");
+    writer
+        .finish()
+        .expect("disjoint key transaction request fits within ceiling")
+}
+
+/// Shrinking malformed-encoding `proptest` generator for [`StorageTransactionRequestProduct`] under `form`.
+pub fn arb_malformed_storage_transaction_request_for_form(
+    form: StorageTransactionForm,
+) -> BoxedStrategy<StorageTransactionRequestProduct> {
+    assemble_malformed_versioned_product_strategy(
+        form,
+        &StorageTransactionForm::ALL,
+        MAX_STORAGE_TRANSACTION_REQUEST_ENCODED_BYTES,
+        |candidate| {
+            build_storage_transaction_request_product(
+                StorageTransactionRequestConstructorParamsOverrides {
+                    form: Some(candidate),
+                    view: None,
+                },
+            )
+            .canonical_bytes
+        },
+        vec![
+            build_tx_request_incompatible_fencing_bytes(form),
+            build_tx_request_domain_violation_bytes(form),
+            build_tx_request_disjoint_key_bytes(form),
+        ],
+        |target_form, canonical_bytes| StorageTransactionRequestProduct {
+            form: target_form,
             canonical_bytes,
-        }),
-        Just(StorageTransactionRequestProduct {
-            form,
-            canonical_bytes: other_valid_bytes,
-        }),
-        Just(StorageTransactionRequestProduct {
-            form,
-            canonical_bytes: fencing_or_mutation_corrupt,
-        }),
-    ]
-    .boxed()
+        },
+    )
 }
 
 /// Shrinking malformed-encoding `proptest` generator across all `51` [`StorageTransactionForm::ALL`] variants.
@@ -165,53 +331,110 @@ pub fn arb_malformed_storage_transaction_request() -> BoxedStrategy<StorageTrans
     .boxed()
 }
 
-/// Shrinking malformed-encoding `proptest` generator for [`StorageTransactionResponseProduct`] under `form`.
-pub fn arb_malformed_storage_transaction_response_for_form(
+fn build_tx_response_incompatible_mode_or_fencing_bytes(
     form: StorageTransactionResultForm,
-) -> BoxedStrategy<StorageTransactionResponseProduct> {
-    let seed_product = build_storage_transaction_response_product(
-        StorageTransactionResponseConstructorParamsOverrides {
-            form: Some(form),
-            view: None,
-        },
-    );
-    let other_form = StorageTransactionResultForm::ALL
+) -> Vec<u8> {
+    let incompatible_form = StorageTransactionResultForm::ALL
         .into_iter()
-        .find(|candidate| *candidate != form)
-        .unwrap_or(form);
-    let other_valid_bytes = build_storage_transaction_response_product(
+        .find(|candidate| {
+            candidate.table_schema() == form.table_schema()
+                && (candidate.mode(), candidate.is_fenced()) != (form.mode(), form.is_fenced())
+        })
+        .or_else(|| {
+            StorageTransactionResultForm::ALL
+                .into_iter()
+                .find(|candidate| {
+                    (candidate.mode(), candidate.is_fenced()) != (form.mode(), form.is_fenced())
+                })
+        })
+        .expect("every StorageTransactionResultForm has an incompatible mode or fencing variant");
+    let mut raw = build_storage_transaction_response_product(
         StorageTransactionResponseConstructorParamsOverrides {
-            form: Some(other_form),
+            form: Some(incompatible_form),
             view: None,
         },
     )
     .canonical_bytes;
-    let header_patched_mismatch = {
-        let mut raw = other_valid_bytes.clone();
-        if raw.len() >= 2 {
-            raw[1] = form.wire_code();
+    raw[0] = StorageEncodingVersion::V1.wire_code();
+    raw[1] = form.wire_code();
+    raw
+}
+
+fn build_tx_response_domain_violation_bytes(form: StorageTransactionResultForm) -> Vec<u8> {
+    let mut writer = FrameWriter::with_v1_header(
+        form.wire_code(),
+        MAX_STORAGE_TRANSACTION_RESPONSE_ENCODED_BYTES,
+    );
+    match form {
+        StorageTransactionResultForm::SnapshotRecords { table_schema } => {
+            let key = valid_key_for_table_schema(table_schema, 0x35_u8);
+            let record = valid_record_for_table_schema(table_schema, &key, 0x46_u8);
+            writer
+                .write_u8(1_u8)
+                .expect("snapshot arm tag writes within ceiling");
+            writer
+                .write_u16_be(2_u16)
+                .expect("snapshot record count writes within ceiling");
+            for _ in 0..2 {
+                writer
+                    .write_table_key(&key)
+                    .expect("duplicate snapshot key writes within ceiling");
+                writer
+                    .write_table_record(&record)
+                    .expect("duplicate snapshot record writes within ceiling");
+            }
         }
-        raw
-    };
-    prop_oneof![
-        arb_corrupt_canonical_frame(
-            seed_product.canonical_bytes,
-            MAX_STORAGE_TRANSACTION_RESPONSE_ENCODED_BYTES,
-        )
-        .prop_map(move |canonical_bytes| StorageTransactionResponseProduct {
-            form,
+        StorageTransactionResultForm::CommittedWriteReceipt { fenced, .. } => {
+            writer
+                .write_u8(2_u8)
+                .expect("committed write arm tag writes within ceiling");
+            writer
+                .write_u16_be(1_u16)
+                .expect("applied count writes within ceiling");
+            writer
+                .write_u64_be(0_u64)
+                .expect("zero timestamp writes within ceiling");
+            writer
+                .write_optional_fencing_token(fenced.then(|| {
+                    build_fencing_token(FencingTokenConstructorParamsOverrides::default())
+                }))
+                .expect("optional fencing token writes within ceiling");
+            writer
+                .write_bool(false)
+                .expect("retained_holding_kind None writes within ceiling");
+        }
+    }
+    writer
+        .finish()
+        .expect("domain-violating transaction response fits within ceiling")
+}
+
+/// Shrinking malformed-encoding `proptest` generator for [`StorageTransactionResponseProduct`] under `form`.
+pub fn arb_malformed_storage_transaction_response_for_form(
+    form: StorageTransactionResultForm,
+) -> BoxedStrategy<StorageTransactionResponseProduct> {
+    assemble_malformed_versioned_product_strategy(
+        form,
+        &StorageTransactionResultForm::ALL,
+        MAX_STORAGE_TRANSACTION_RESPONSE_ENCODED_BYTES,
+        |candidate| {
+            build_storage_transaction_response_product(
+                StorageTransactionResponseConstructorParamsOverrides {
+                    form: Some(candidate),
+                    view: None,
+                },
+            )
+            .canonical_bytes
+        },
+        vec![
+            build_tx_response_incompatible_mode_or_fencing_bytes(form),
+            build_tx_response_domain_violation_bytes(form),
+        ],
+        |target_form, canonical_bytes| StorageTransactionResponseProduct {
+            form: target_form,
             canonical_bytes,
-        }),
-        Just(StorageTransactionResponseProduct {
-            form,
-            canonical_bytes: other_valid_bytes,
-        }),
-        Just(StorageTransactionResponseProduct {
-            form,
-            canonical_bytes: header_patched_mismatch,
-        }),
-    ]
-    .boxed()
+        },
+    )
 }
 
 /// Shrinking malformed-encoding `proptest` generator across all `51` [`StorageTransactionResultForm::ALL`] variants.
@@ -221,221 +444,6 @@ pub fn arb_malformed_storage_transaction_response()
         StorageTransactionResultForm::ALL
             .into_iter()
             .map(arb_malformed_storage_transaction_response_for_form),
-    )
-    .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator for [`SingleUseStorageCheckpointTicket`] under `checkpoint_form`.
-pub fn arb_malformed_single_use_storage_checkpoint_ticket_for_form(
-    checkpoint_form: StorageCheckpointForm,
-) -> BoxedStrategy<SingleUseStorageCheckpointTicket> {
-    let migration_form = if checkpoint_form.requires_single_use_ticket() {
-        checkpoint_form
-    } else {
-        super::mock::DEFAULT_MIGRATION_CHECKPOINT_FORM
-    };
-    let seed_ticket = build_single_use_storage_checkpoint_ticket(
-        SingleUseStorageCheckpointTicketConstructorParamsOverrides {
-            checkpoint_form: Some(migration_form),
-            view: None,
-        },
-    );
-    let valid_bytes = seed_ticket.wrapper.expose_secret_bytes().to_vec();
-    let expected_su_form = migration_form
-        .single_use_ticket_form()
-        .expect("migration form carries single_use_ticket_form");
-
-    let bad_ver_bytes = {
-        let mut b = valid_bytes.clone();
-        b[0] = 2_u8;
-        b
-    };
-    let zero_ver_bytes = {
-        let mut b = valid_bytes.clone();
-        b[0] = 0_u8;
-        b
-    };
-    let bad_hdr_bytes = {
-        let mut b = valid_bytes.clone();
-        b[1] = 0_u8;
-        b
-    };
-    let zero_nonce_bytes = {
-        let mut b = valid_bytes.clone();
-        b[5..37].fill(0_u8);
-        b
-    };
-    let zero_commit_bytes = {
-        let mut b = valid_bytes.clone();
-        b[37..101].fill(0_u8);
-        b
-    };
-    let zero_ts_bytes = {
-        let mut b = valid_bytes;
-        b[101..109].fill(0_u8);
-        b
-    };
-
-    prop_oneof![
-        Just((0_u8, bad_ver_bytes)),
-        Just((0_u8, zero_ver_bytes)),
-        Just((0_u8, bad_hdr_bytes)),
-        Just((0_u8, zero_nonce_bytes)),
-        Just((0_u8, zero_commit_bytes)),
-        Just((0_u8, zero_ts_bytes)),
-        Just((1_u8, vec![0x55_u8; 32])),
-        Just((
-            2_u8,
-            vec![0x66_u8; SINGLE_USE_CHECKPOINT_TICKET_ENCODED_BYTES]
-        )),
-    ]
-    .prop_map(move |(mode, payload)| match mode {
-        1_u8 => {
-            let wrong_len_form = SingleUseFormDescriptor::PublicUnscoped {
-                material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce,
-                declared_byte_length: payload.len(),
-            };
-            SingleUseStorageCheckpointTicket {
-                checkpoint_form,
-                wrapper: build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(wrong_len_form),
-                    material: Some(SingleUseMaterial::Public(payload)),
-                }),
-            }
-        }
-        2_u8 => {
-            let secret_form = SecretFormDescriptor::ProtocolWitness {
-                declared_byte_length: payload.len(),
-            };
-            SingleUseStorageCheckpointTicket {
-                checkpoint_form,
-                wrapper: build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-                    form_descriptor: Some(SingleUseFormDescriptor::Unscoped { secret_form }),
-                    material: Some(SingleUseMaterial::Secret(build_secret_wrapper(
-                        SecretWrapperConstructorParamsOverrides {
-                            form_descriptor: Some(secret_form),
-                            secret_bytes: Some(payload),
-                        },
-                    ))),
-                }),
-            }
-        }
-        _ => SingleUseStorageCheckpointTicket {
-            checkpoint_form,
-            wrapper: build_single_use_wrapper(SingleUseWrapperConstructorParamsOverrides {
-                form_descriptor: Some(expected_su_form),
-                material: Some(SingleUseMaterial::Public(payload)),
-            }),
-        },
-    })
-    .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator across all `12` ticket-bearing [`StorageCheckpointForm`] variants.
-pub fn arb_malformed_single_use_storage_checkpoint_ticket()
--> BoxedStrategy<SingleUseStorageCheckpointTicket> {
-    Union::new(
-        ticket_bearing_checkpoint_forms()
-            .into_iter()
-            .map(arb_malformed_single_use_storage_checkpoint_ticket_for_form),
-    )
-    .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator for [`StorageCheckpointRequestProduct`] under `form`.
-pub fn arb_malformed_storage_checkpoint_request_for_form(
-    form: StorageCheckpointForm,
-) -> BoxedStrategy<StorageCheckpointRequestProduct> {
-    let seed_product = build_storage_checkpoint_request_product(
-        StorageCheckpointRequestConstructorParamsOverrides {
-            form: Some(form),
-            view: None,
-        },
-    );
-    let other_form = StorageCheckpointForm::ALL
-        .into_iter()
-        .find(|candidate| *candidate != form)
-        .unwrap_or(form);
-    let other_valid_bytes = build_storage_checkpoint_request_product(
-        StorageCheckpointRequestConstructorParamsOverrides {
-            form: Some(other_form),
-            view: None,
-        },
-    )
-    .canonical_bytes;
-    prop_oneof![
-        arb_corrupt_canonical_frame(
-            seed_product.canonical_bytes,
-            MAX_STORAGE_CHECKPOINT_REQUEST_ENCODED_BYTES,
-        )
-        .prop_map(move |canonical_bytes| StorageCheckpointRequestProduct {
-            form,
-            canonical_bytes,
-        }),
-        Just(StorageCheckpointRequestProduct {
-            form,
-            canonical_bytes: other_valid_bytes,
-        }),
-    ]
-    .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator across all `30` [`StorageCheckpointForm::ALL`] variants.
-pub fn arb_malformed_storage_checkpoint_request() -> BoxedStrategy<StorageCheckpointRequestProduct>
-{
-    Union::new(
-        StorageCheckpointForm::ALL
-            .into_iter()
-            .map(arb_malformed_storage_checkpoint_request_for_form),
-    )
-    .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator for [`StorageCheckpointResponseProduct`] under `form`.
-pub fn arb_malformed_storage_checkpoint_response_for_form(
-    form: StorageCheckpointResultForm,
-) -> BoxedStrategy<StorageCheckpointResponseProduct> {
-    let seed_product = build_storage_checkpoint_response_product(
-        StorageCheckpointResponseConstructorParamsOverrides {
-            form: Some(form),
-            view: None,
-        },
-    );
-    let other_form = StorageCheckpointResultForm::ALL
-        .into_iter()
-        .find(|candidate| *candidate != form)
-        .unwrap_or(form);
-    let other_valid_bytes = build_storage_checkpoint_response_product(
-        StorageCheckpointResponseConstructorParamsOverrides {
-            form: Some(other_form),
-            view: None,
-        },
-    )
-    .canonical_bytes;
-    prop_oneof![
-        arb_corrupt_canonical_frame(
-            seed_product.canonical_bytes,
-            MAX_STORAGE_CHECKPOINT_RESPONSE_ENCODED_BYTES,
-        )
-        .prop_map(move |canonical_bytes| StorageCheckpointResponseProduct {
-            form,
-            canonical_bytes,
-        }),
-        Just(StorageCheckpointResponseProduct {
-            form,
-            canonical_bytes: other_valid_bytes,
-        }),
-    ]
-    .boxed()
-}
-
-/// Shrinking malformed-encoding `proptest` generator across all `30` [`StorageCheckpointResultForm::ALL`] variants.
-pub fn arb_malformed_storage_checkpoint_response() -> BoxedStrategy<StorageCheckpointResponseProduct>
-{
-    Union::new(
-        StorageCheckpointResultForm::ALL
-            .into_iter()
-            .map(arb_malformed_storage_checkpoint_response_for_form),
     )
     .boxed()
 }

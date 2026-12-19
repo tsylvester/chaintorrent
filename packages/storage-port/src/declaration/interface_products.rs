@@ -292,7 +292,7 @@ pub type DecodeStorageTransactionRequestReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SW-05, XA-03, BRANCH-TX-REQUEST-ENCODE-VALID, BRANCH-TX-REQUEST-DECODE-VALID
+/// // Covers: SW-05@v2, XA-03@v2, BRANCH-TX-REQUEST-ENCODE-VALID, BRANCH-TX-REQUEST-DECODE-VALID
 /// // Contract: StorageTransactionRequestProduct canonically encodes and decodes a SW-05 CiphertextIndex snapshot lookup round-trip.
 /// // Arrange: ReadSnapshot CiphertextIndex transaction request parameters over a CtMerkle512_4kV1 CiphertextRoot key.
 /// // Act: construct StorageTransactionRequestProduct via try_new and validate via decode_receipt.

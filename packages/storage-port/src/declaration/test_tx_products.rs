@@ -29,7 +29,7 @@ use super::mock_products::{
     build_storage_transaction_request_constructor_params, build_storage_transaction_request_view,
 };
 
-/// Covers: XA-03, BRANCH-TX-REQUEST-ENCODE-FENCING-OR-BATCH-REFUSAL
+/// Covers: XA-03@v2, BRANCH-TX-REQUEST-ENCODE-FENCING-OR-BATCH-REFUSAL
 /// Contract: StorageTransactionRequestProduct::try_new refuses mismatched fencing headers, empty operation batches, and batches exceeding MAX_TRANSACTION_OPERATIONS.
 /// Arrange: ReadSnapshot with StageIdempotent fencing, AtomicWrite with zero operations, and AtomicWrite with MAX_TRANSACTION_OPERATIONS + 1 operations.
 /// Act: evaluate StorageTransactionRequestProduct::try_new on each invalid request.
@@ -107,7 +107,7 @@ fn tx_request_try_new_refuses_fencing_mismatch_and_batch_bounds_violations() {
     );
 } // tx_request_try_new_refuses_fencing_mismatch_and_batch_bounds_violations
 
-/// Covers: XA-03, SW-05, BRANCH-TX-REQUEST-ENCODE-READ-ONLY-MUTATION-OR-RANGE-REFUSAL, BRANCH-TX-REQUEST-ENCODE-SCHEMA-KEY-OR-RECORD-REFUSAL, BRANCH-TX-REQUEST-ENCODE-CIPHERTEXT-OR-CAS-DOMAIN-REFUSAL, BRANCH-TX-REQUEST-ENCODE-VALID
+/// Covers: XA-03@v2, SW-05@v2, BRANCH-TX-REQUEST-ENCODE-READ-ONLY-MUTATION-OR-RANGE-REFUSAL, BRANCH-TX-REQUEST-ENCODE-SCHEMA-KEY-OR-RECORD-REFUSAL, BRANCH-TX-REQUEST-ENCODE-CIPHERTEXT-OR-CAS-DOMAIN-REFUSAL, BRANCH-TX-REQUEST-ENCODE-VALID
 /// Contract: StorageTransactionRequestProduct::try_new refuses mutations in ReadSnapshot, inverted/out-of-bounds RangeScan, mismatched keys/records, zero digests/timestamps, oversized payloads, and SW-05 CAS/CiphertextIndex domain violations, while encoding valid multi-homed SW-05 transactions.
 /// Arrange: ReadSnapshot with DeleteByKey, inverted and zero-limit RangeScan, mismatched key/record schemas, zero timestamp, oversized metadata payload, StateViews without settlement_tier, non-Jobs with stage_idempotency_key, Blake3Bao1k and zero-length CasIndex cases, duplicate CiphertextIndex locators, and a valid multi-homed CiphertextIndex upsert.
 /// Act: evaluate StorageTransactionRequestProduct::try_new on each invalid case and the valid multi-homed CiphertextIndex case.
@@ -476,7 +476,7 @@ fn tx_request_try_new_enforces_read_only_range_schema_and_sw05_domain_invariants
     assert_eq!(valid_ct_product.form(), write_ct_form);
 } // tx_request_try_new_enforces_read_only_range_schema_and_sw05_domain_invariants
 
-/// Covers: XA-03, BRANCH-TX-REQUEST-DECODE-FORM-MISMATCH, BRANCH-TX-REQUEST-DECODE-EMPTY-OR-OVERSIZED-ENCODING, BRANCH-TX-REQUEST-DECODE-UNSUPPORTED-VERSION, BRANCH-TX-REQUEST-DECODE-FRAME-OR-INVARIANT-REFUSAL, BRANCH-TX-REQUEST-DECODE-VALID
+/// Covers: XA-03@v2, BRANCH-TX-REQUEST-DECODE-FORM-MISMATCH, BRANCH-TX-REQUEST-DECODE-EMPTY-OR-OVERSIZED-ENCODING, BRANCH-TX-REQUEST-DECODE-UNSUPPORTED-VERSION, BRANCH-TX-REQUEST-DECODE-FRAME-OR-INVARIANT-REFUSAL, BRANCH-TX-REQUEST-DECODE-VALID
 /// Contract: StorageTransactionRequestProduct::decode_receipt refuses mismatched forms, empty/oversized buffers, unsupported versions, and corrupt/trailing frames, and decodes valid V1 frames round-trip.
 /// Arrange: valid request product, mismatched accepted_form, empty product, oversized product, version-2 product, trailing-byte product, and zero-header-byte product.
 /// Act: evaluate decode_receipt across each product wrapper.
