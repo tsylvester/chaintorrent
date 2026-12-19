@@ -25,6 +25,7 @@ members = [
     "packages/kdf-port",
     "packages/kem-port",
     "packages/lattice-capability",
+    "packages/lifecycle-port",
     "packages/operator-escalation-port",
     "packages/pairing-capability",
     "packages/pairing-protocol-capability",
