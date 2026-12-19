@@ -90,12 +90,14 @@ impl ITransportPort for ScriptedDefectivePort {
             ScriptedDefectMode::InterruptWithAllPiecesVerifiedProgress => {
                 let target = payload.envelope.target();
                 let progress = TransportResumableWindowProgress::from_window_state(
-                    build_transport_window_progress_params(TransportWindowProgressParamsOverrides {
-                        geometry_form: Some(target.form().geometry_form),
-                        state: Some(TransportWindowProgressState::AllPiecesVerified {
-                            verified_piece_count: target.piece_count().saturating_add(2),
-                        }),
-                    }),
+                    build_transport_window_progress_params(
+                        TransportWindowProgressParamsOverrides {
+                            geometry_form: Some(target.form().geometry_form),
+                            state: Some(TransportWindowProgressState::AllPiecesVerified {
+                                verified_piece_count: target.piece_count().saturating_add(2),
+                            }),
+                        },
+                    ),
                 );
                 let object_scope = match target.identity() {
                     SwarmObjectIdentity::DeploymentCiphertext { deployment_id } => {
@@ -233,15 +235,14 @@ impl ITransportPort for ScriptedDefectivePort {
                     && u64::try_from(pieces.len()).ok() != Some(req.target().piece_count())
                 {
                     let total_pieces = req.target().piece_count();
-                    let bogus = build_verified_seed_staging_output(
-                        VerifiedSeedStagingOutputOverrides {
+                    let bogus =
+                        build_verified_seed_staging_output(VerifiedSeedStagingOutputOverrides {
                             form: Some(plan_params.computed_output_form()),
                             target: Some(req.target().clone()),
                             registered_locators: Some(req.locators().to_vec()),
                             staged_piece_count: Some(total_pieces),
                             complete_object_staged: Some(true),
-                        },
-                    );
+                        });
                     return Box::pin(ready(Ok(TransportFamilyOutput::ObjectStagedForSeeding(
                         bogus,
                     ))));

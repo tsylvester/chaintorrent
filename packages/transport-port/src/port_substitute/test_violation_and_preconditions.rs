@@ -236,7 +236,9 @@ fn port_contract_violation_formats_secret_free_diagnostics_and_exposes_intact_er
     // Act
     let local_renderings_and_sources: Vec<_> = local_variants
         .iter()
-        .map(|(local, expected_name)| (format!("{local}"), *expected_name, local.source().is_none()))
+        .map(|(local, expected_name)| {
+            (format!("{local}"), *expected_name, local.source().is_none())
+        })
         .collect();
     let delegated_contract_text = format!("{delegated_contract}");
     let recovered_contract = delegated_contract
