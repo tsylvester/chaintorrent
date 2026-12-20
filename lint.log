@@ -1,2 +1,5 @@
-    Checking filesystem-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-filesystem-port-reconcile\packages\filesystem-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.87s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking at-rest-cipher-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-at-rest-cipher-call\packages\at-rest-cipher-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.10s

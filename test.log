@@ -1,25 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.21s
 ────────────
- Nextest run ID d259076a-fe7d-4d0d-bd65-454a79919571 with nextest profile: measure
-    Starting 18 tests across 1 binary (135 tests skipped)
-        PASS [   0.596s] ( 1/18) filesystem-port reconcile::test::closed_reconcile_identifiers_round_trip_refuse_unknowns_and_order_deterministically
-        PASS [   0.455s] ( 2/18) filesystem-port reconcile::test::disposition_escalation_flag_and_ordered_structs_behave_deterministically
-        PASS [   0.309s] ( 3/18) filesystem-port reconcile::test_error_classification::reconcile_error_disposition_classifies_every_variant_and_underlying_disposition
-        PASS [   0.268s] ( 4/18) filesystem-port reconcile::test_error_classification::reconcile_error_source_downcast_recovery_formatting_and_equality
-        PASS [   0.309s] ( 5/18) filesystem-port reconcile::test_post_reclamation::target_probe_converged_short_circuit_cleans_staging_and_settles_merkle_summary
-        PASS [   0.254s] ( 6/18) filesystem-port reconcile::test_post_reclamation::target_probe_errors_and_conflicts_fail_closed_preserving_custody
-        PASS [   0.396s] ( 7/18) filesystem-port reconcile::test_pre_reclamation::companion_probe_and_staging_cleanup_plan_refusals_block_reclamation
-        PASS [   1.056s] ( 8/18) filesystem-port reconcile::test_pre_reclamation::primary_acceptance_directive_custody_and_outcome_form_refusals_block_reclamation
-        PASS [   0.558s] ( 9/18) filesystem-port reconcile::test_pre_reclamation::read_only_and_invalid_execution_contexts_are_rejected_pre_reclamation
-        PASS [   0.429s] (10/18) filesystem-port reconcile::test_pre_reclamation::unselected_filesystem_member_refuses_before_store_or_port_io
-        PASS [   0.424s] (11/18) filesystem-port reconcile::test_projections_and_errors::directive_projects_all_five_operations_and_staging_key_selection
-        PASS [   0.599s] (12/18) filesystem-port reconcile::test_projections_and_errors::success_projections_and_metadata_only_formatting_never_leak_secrets
-        PASS [   0.700s] (13/18) filesystem-port reconcile::test_projections_and_errors::test_support_builders_and_function_mock_produce_valid_aligned_values
-        PASS [   0.713s] (14/18) filesystem-port reconcile::test_resume_and_no_effect::no_effect_observed_cleans_staging_encodes_16_byte_fact_and_releases_single_use_inputs
-        PASS [   0.429s] (15/18) filesystem-port reconcile::test_resume_and_no_effect::resume_port_converged_transfers_claim_once_custody_and_rejects_mismatched_output
-        PASS [   0.657s] (16/18) filesystem-port reconcile::test_resume_and_no_effect::resume_port_failures_retain_store_custody_and_classify_retry_vs_escalation
-        PASS [   0.415s] (17/18) filesystem-port reconcile::test_store_resume::settled_replay_short_circuits_and_stale_lapsed_token_pin_fails_closed
-        PASS [   0.477s] (18/18) filesystem-port reconcile::test_store_resume::store_resume_errors_surface_verbatim_without_touching_filesystem_port
+ Nextest run ID ee37d9dd-d628-4d39-9006-5c24609a4f88 with nextest profile: measure
+    Starting 16 tests across 1 binary (74 tests skipped)
+        PASS [   0.236s] ( 1/16) at-rest-cipher-port call::test::expected_slots_acceptance_refusals_map_to_deterministic_receipt_slots
+        PASS [   0.347s] ( 2/16) at-rest-cipher-port call::test::unselected_identifier_refuses_and_recovers_wrappers_across_envelopes
+        PASS [   0.270s] ( 3/16) at-rest-cipher-port call::test::zero_start_timestamp_refused_before_port_dispatch_with_recovery
+        PASS [   2.642s] ( 4/16) at-rest-cipher-port call::test_call_outcomes::call_at_rest_cipher_succeeds_across_seal_open_erase_and_resume
+        PASS [   0.322s] ( 5/16) at-rest-cipher-port call::test_call_outcomes::emitted_output_form_and_timestamp_mismatches_refused_with_operation_disposition
+        PASS [   0.306s] ( 6/16) at-rest-cipher-port call::test_call_outcomes::port_error_propagated_unchanged_preserving_member_source_and_recovery
+        PASS [   0.448s] ( 7/16) at-rest-cipher-port call::test_consumer_contract::consumer_contract_detects_corrupted_admission_wrong_disposition_missing_recovery_and_tamper
+        PASS [   0.390s] ( 8/16) at-rest-cipher-port call::test_consumer_contract::consumer_contract_refuses_zero_cases_per_form
+        PASS [   1.297s] ( 9/16) at-rest-cipher-port call::test_consumer_contract::consumer_contract_succeeds_with_regressions_and_all_four_suites
+        PASS [   0.316s] (10/16) at-rest-cipher-port call::test_consumer_contract::contract_errors_format_secret_free_display_and_delegate_error_source
+        PASS [   0.345s] (11/16) at-rest-cipher-port call::test_fresh_and_traits::call_deps_debug_formats_registered_identifiers_only
+        PASS [   0.405s] (12/16) at-rest-cipher-port call::test_fresh_and_traits::contract_check_order_spellings_params_ord_and_function_mocks
+        PASS [   0.676s] (13/16) at-rest-cipher-port call::test_fresh_and_traits::fresh_receipt_slot_mismatch_refuses_in_fixed_slot_order_with_recovery
+        PASS [   0.242s] (14/16) at-rest-cipher-port call::test_producer_contract::producer_contract_refuses_zero_cases_per_form
+        PASS [   0.502s] (15/16) at-rest-cipher-port call::test_producer_contract::producer_contract_succeeds_across_all_canonical_context_forms
+        PASS [   0.324s] (16/16) at-rest-cipher-port call::test_producer_contract::producer_contract_surfaces_family_call_commit_mode_and_round_trip_failures
 ────────────
-     Summary [   9.045s] 18 tests run: 18 passed, 135 skipped
+     Summary [   9.070s] 16 tests run: 16 passed, 74 skipped

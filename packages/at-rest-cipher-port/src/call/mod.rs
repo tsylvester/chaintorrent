@@ -118,3 +118,242 @@
 //!   Decision: formats canonical identifier and check spellings (`name()`) and declared byte bounds alone with zero raw secret bytes (`CR-07`), and delegates `Error::source` to `Some(inner)` on `Declaration`, `Composition`, `FamilyCall`, and `AcceptedCaseFailed` while returning `None` on local leaf variants.
 //!   Dependency: `AtRestProducerContractCheck::name`, `AtRestConsumerContractCheck::name`, and `Error::source` on [`crate::declaration`], [`crate::acceptance`], and [`crate::error`] error types.
 //!   Outcome: writes secret-free diagnostic text returning `std::fmt::Result`, or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_unaccepted;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_traits;
+mod dispatch;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_outcomes;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_fresh_and_traits;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_support_port;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_consumer::run_at_rest_cipher_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::contract_producer::run_at_rest_cipher_producer_contract;
+pub use self::interface::{
+    AtRestCipherCallDeps, AtRestCipherCallFn, AtRestCipherCallParams, AtRestCipherPortBindings,
+    SharedAtRestCipherPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    AtRestConsumerContractCheck, AtRestConsumerContractDeps, AtRestConsumerContractError,
+    AtRestConsumerContractFn, AtRestConsumerContractFuture, AtRestConsumerContractParams,
+    AtRestConsumerContractPayload, AtRestConsumerContractReturn,
+    AtRestConsumerContractSuccessReturn, AtRestConsumerRegressionCase, AtRestProducerContractCheck,
+    AtRestProducerContractDeps, AtRestProducerContractError, AtRestProducerContractFn,
+    AtRestProducerContractFuture, AtRestProducerContractParams, AtRestProducerContractPayload,
+    AtRestProducerContractReturn, AtRestProducerContractSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AtRestCipherCallDepsOverrides, AtRestCipherCallParamsOverrides,
+    AtRestConsumerContractDepsOverrides, AtRestConsumerContractParamsOverrides,
+    AtRestConsumerContractPayloadOverrides, AtRestConsumerContractSuccessReturnOverrides,
+    AtRestConsumerRegressionCaseOverrides, AtRestProducerContractDepsOverrides,
+    AtRestProducerContractParamsOverrides, AtRestProducerContractPayloadOverrides,
+    AtRestProducerContractSuccessReturnOverrides, build_at_rest_cipher_call_deps,
+    build_at_rest_cipher_call_params, build_at_rest_consumer_contract_deps,
+    build_at_rest_consumer_contract_params, build_at_rest_consumer_contract_payload,
+    build_at_rest_consumer_contract_success_return, build_at_rest_consumer_regression_case,
+    build_at_rest_producer_contract_deps, build_at_rest_producer_contract_params,
+    build_at_rest_producer_contract_payload, build_at_rest_producer_contract_success_return,
+    mock_call_at_rest_cipher, mock_run_at_rest_cipher_consumer_contract,
+    mock_run_at_rest_cipher_producer_contract,
+};
+
+use crate::port::{AtRestCipherCallFuture, AtRestCipherPayload};
+
+/// Single `at-rest-cipher-port` family call entrypoint dispatching by [`crate::declaration::AtRestCipherIdentifier`] over injected [`crate::port::IAtRestCipherPort`] bindings (`CR-07`, `IW-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: CR-07, IW-05, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DEPS-DEBUG-IDENTIFIERS-ONLY
+/// // Contract: call_at_rest_cipher refuses an unbound member identifier with PreEffectFailure while preserving unconsumed wrappers by move, and Debug on AtRestCipherCallDeps renders registered identifiers only.
+/// // Arrange: empty AtRestCipherCallDeps, canonical Seal AtRestCipherCallParams, and a Fresh Seal AtRestCipherPayload.
+/// // Act: format deps via Debug, invoke call_at_rest_cipher, and poll the returned sendable future.
+/// // Assert: Debug lists AtRestCipherCallDeps without adapter internals and call_at_rest_cipher returns PreEffectFailure carrying UnselectedIdentifier and the unconsumed custody subject.
+/// use std::collections::BTreeMap;
+/// use std::future::Future;
+/// use std::pin::Pin;
+/// use std::task::{Context, Poll, Waker};
+///
+/// use at_rest_cipher_port::call::{
+///     AtRestCipherCallDeps, AtRestCipherCallParams, call_at_rest_cipher,
+/// };
+/// use at_rest_cipher_port::declaration::{
+///     AT_REST_AES_256_KEY_BYTES, AtRestAssociatedDataContext, AtRestCipherIdentifier,
+///     AtRestCipherOperation, AtRestCipherPlanParams, AtRestCipherSuiteIdentifier,
+///     AtRestContextConstructorParams, AtRestContextFormDescriptor, AtRestContextView,
+///     AtRestCustodyPurpose, AtRestCustodySubject, AtRestInputSlotForms, AtRestKeyBindingMode,
+///     AtRestPlaintextFormDescriptor, AtRestRecoverableInput, AtRestSealInputSlots,
+///     DeviceCustodyRole, HolderKeyringContextView, MIN_ISSUED_AT_UNIX_MILLIS,
+/// };
+/// use at_rest_cipher_port::error::{
+///     AtRestCipherError, AtRestCipherErrorNewParams, AtRestCipherTypedFailure,
+///     AtRestLiveRefusalDetail, AtRestPreEffectDisposition,
+/// };
+/// use at_rest_cipher_port::port::{
+///     AtRestCipherInput, AtRestCipherInvocationEnvelope, AtRestCipherPayload, AtRestSealInput,
+/// };
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use protocol_products::deployment_identity::{
+///     BYTES64_IDENTIFIER_BYTES, EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId,
+///     PrincipalIdConstructorParams, PrincipalIdFormDescriptor, PrincipalIdView,
+/// };
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitment, HandshakeKeyCommitmentConstructorParams,
+///     HandshakeKeyCommitmentFormDescriptor, HandshakeKeyCommitmentView, InitialPqKeyCommitmentView,
+///     PqKeyCommitment, PqKeyCommitmentConstructorParams, PqKeyCommitmentFormDescriptor,
+///     PqKeyCommitmentView, SignatureSchemeId,
+/// };
+///
+/// // Arrange
+/// let deps = AtRestCipherCallDeps {
+///     members: BTreeMap::new(),
+/// };
+/// let secret_form = SecretFormDescriptor::WrappingKey {
+///     declared_byte_length: AT_REST_AES_256_KEY_BYTES,
+/// };
+/// let plaintext_form = AtRestPlaintextFormDescriptor::SecretBuffer { secret_form };
+/// let context_form = AtRestContextFormDescriptor::HolderKeyringRootEvm;
+/// let params = AtRestCipherCallParams {
+///     identifier: AtRestCipherIdentifier::Aes256Gcm,
+///     plan_params: AtRestCipherPlanParams {
+///         operation: AtRestCipherOperation::Seal,
+///         purpose: AtRestCustodyPurpose::HolderKeyring,
+///         suite: AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag,
+///         key_binding_mode: AtRestKeyBindingMode::HolderManagedSlot,
+///         device_role: Some(DeviceCustodyRole::Root),
+///     },
+///     expected_input_slots: AtRestInputSlotForms::Seal(AtRestSealInputSlots {
+///         plaintext_form,
+///         context_form,
+///         pairwise_session_key_form: None,
+///     }),
+/// };
+/// let holder_principal = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x11_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })
+/// .expect("valid EVM principal");
+/// let pq_anchor_commitment = PqKeyCommitment::try_new(PqKeyCommitmentConstructorParams {
+///     form_descriptor: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     view: PqKeyCommitmentView::InitialAnchor(InitialPqKeyCommitmentView {
+///         scheme_id: SignatureSchemeId::MlDsa87,
+///         commitment: [0x22_u8; BYTES64_IDENTIFIER_BYTES],
+///     }),
+/// })
+/// .expect("valid PQ anchor commitment");
+/// let device_signer_commitment =
+///     HandshakeKeyCommitment::try_new(HandshakeKeyCommitmentConstructorParams {
+///         form_descriptor: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         view: HandshakeKeyCommitmentView {
+///             scheme_id: SignatureSchemeId::MlDsa87,
+///             commitment: [0x33_u8; BYTES64_IDENTIFIER_BYTES],
+///         },
+///     })
+///     .expect("valid handshake commitment");
+/// let context = AtRestAssociatedDataContext::try_new(AtRestContextConstructorParams {
+///     form_descriptor: context_form,
+///     view: AtRestContextView::HolderKeyring(HolderKeyringContextView {
+///         holder_principal,
+///         device_role: DeviceCustodyRole::Root,
+///         pq_anchor_commitment,
+///         device_signer_commitment,
+///         wrapping_key_slot_id: [0x44_u8; BYTES64_IDENTIFIER_BYTES],
+///         keyring_blob_version: 1,
+///     }),
+/// })
+/// .expect("valid HolderKeyring context");
+/// let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: secret_form,
+///     secret_bytes: vec![0x55_u8; AT_REST_AES_256_KEY_BYTES],
+/// })
+/// .expect("valid wrapping key");
+/// let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x66_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x77_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: MIN_ISSUED_AT_UNIX_MILLIS,
+/// })
+/// .expect("valid idempotency key");
+/// let payload = AtRestCipherPayload {
+///     idempotency_key,
+///     call_started_at_unix_millis: MIN_ISSUED_AT_UNIX_MILLIS,
+///     envelope: AtRestCipherInvocationEnvelope::Fresh(AtRestCipherInput::Seal(AtRestSealInput {
+///         subject: AtRestCustodySubject::SecretBuffer(secret),
+///         context,
+///         pairwise_session_key: None,
+///     })),
+/// };
+///
+/// // Act
+/// let debug_text = format!("{deps:?}");
+/// let mut fut = call_at_rest_cipher(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let Poll::Ready(Err(err)) = Pin::as_mut(&mut fut).poll(&mut cx) else {
+///     panic!("expected ready PreEffectFailure refusal");
+/// };
+///
+/// // Assert
+/// let expected_secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: secret_form,
+///     secret_bytes: vec![0x55_u8; AT_REST_AES_256_KEY_BYTES],
+/// })
+/// .expect("valid wrapping key");
+/// let expected_err = AtRestCipherError::new(AtRestCipherErrorNewParams {
+///     operation: AtRestCipherOperation::Seal,
+///     failure: AtRestCipherTypedFailure::PreEffectRefusal {
+///         disposition: AtRestPreEffectDisposition::PreEffectFailure,
+///         detail: AtRestLiveRefusalDetail::UnselectedIdentifier {
+///             identifier: AtRestCipherIdentifier::Aes256Gcm,
+///         },
+///         recoverable_input: Some(AtRestRecoverableInput::CustodySubject(
+///             AtRestCustodySubject::SecretBuffer(expected_secret),
+///         )),
+///     },
+/// });
+/// assert!(debug_text.contains("AtRestCipherCallDeps"));
+/// assert_eq!(err, expected_err);
+/// assert!(err.into_unconsumed_input().is_some());
+/// ```
+pub fn call_at_rest_cipher<'a>(
+    deps: &'a AtRestCipherCallDeps,
+    params: AtRestCipherCallParams,
+    payload: AtRestCipherPayload,
+) -> AtRestCipherCallFuture<'a> {
+    self::dispatch::execute_call_at_rest_cipher(deps, params, payload)
+}

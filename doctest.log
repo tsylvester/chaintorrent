@@ -1,13 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s
-   Doc-tests filesystem_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+   Doc-tests at_rest_cipher_port
 
-running 5 tests
-test packages\filesystem-port\src\reconcile\interface.rs - reconcile::interface::FilesystemReconcileRegisteredMember (line 69) ... ok
-test packages\filesystem-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FilesystemReconcileDisposition (line 107) ... ok
-test packages\filesystem-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FilesystemReconcileDomain (line 31) ... ok
-test packages\filesystem-port\src\reconcile\interface.rs - reconcile::interface::FilesystemReconcileDirective (line 188) ... ok
-test packages\filesystem-port\src\reconcile\dispatch.rs - reconcile::dispatch::reconcile_filesystem_stage (line 324) ... ok
+running 3 tests
+test packages\at-rest-cipher-port\src\call\contract_producer.rs - call::contract_producer::run_at_rest_cipher_producer_contract (line 42) ... ok
+test packages\at-rest-cipher-port\src\call\mod.rs - call::call_at_rest_cipher (line 194) ... ok
+test packages\at-rest-cipher-port\src\call\contract_consumer.rs - call::contract_consumer::run_at_rest_cipher_consumer_contract (line 327) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.03s
 
-all doctests ran in 16.42s; merged doctests compilation took 16.20s
+all doctests ran in 34.37s; merged doctests compilation took 34.02s
