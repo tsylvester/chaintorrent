@@ -1,26 +1,20 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
 ────────────
- Nextest run ID 08ed8c44-f06a-48be-ae05-e58f7b9c713d with nextest profile: measure
-    Starting 19 tests across 1 binary (73 tests skipped)
-        PASS [   4.717s] ( 1/19) platform-paths-port call::test_producer_contract::producer_contract_refuses_invalid_runner_inputs
-        PASS [   4.719s] ( 2/19) platform-paths-port call::test_dispatch_refusals::call_refuses_unselected_identifier_before_port_dispatch
-        PASS [   4.731s] ( 3/19) platform-paths-port call::test_dispatch::call_discovers_six_conformant_store_roots_across_members
-        PASS [   4.742s] ( 4/19) platform-paths-port call::test::call_params_and_payload_project_port_inputs
-        PASS [   4.746s] ( 5/19) platform-paths-port call::test::function_aliases_and_test_support_mocks_bind_cleanly
-        PASS [   4.756s] ( 6/19) platform-paths-port call::test::registered_member_constructs_and_renders_metadata_only_debug
-        PASS [   4.765s] ( 7/19) platform-paths-port call::test_consumer_contract::consumer_contract_refuses_invalid_runner_inputs
-        PASS [   4.796s] ( 8/19) platform-paths-port call::test::call_deps_try_new_refuses_lowest_ordered_key_mismatch
-        PASS [   4.807s] ( 9/19) platform-paths-port call::test::call_deps_infallible_wiring_and_try_new_valid_preserve_alignment
-        PASS [   4.812s] (10/19) platform-paths-port call::test_producer_contract::producer_contract_detects_non_compliant_producers
-        PASS [   5.380s] (11/19) platform-paths-port call::test_consumer_contract::consumer_contract_detects_non_compliant_consumers
-        PASS [   5.380s] (12/19) platform-paths-port call::test_consumer_contract::consumer_contract_verifies_narrowed_and_full_compliant_members
-        PASS [   5.380s] (13/19) platform-paths-port call::test_dispatch::call_refuses_non_conformant_port_output_receipt
-        PASS [   5.380s] (14/19) platform-paths-port call::test_dispatch::call_propagates_port_error_unchanged
-        PASS [   5.380s] (15/19) platform-paths-port call::test_dispatch_refusals::call_refuses_all_input_slot_form_mismatches_without_invoking_port
-        PASS [   5.380s] (16/19) platform-paths-port call::test_producer_contract::producer_contract_verifies_all_accepted_combinations
-        PASS [   5.380s] (17/19) platform-paths-port call::test_producer_contract::contract_stage_ordering_spelling_and_violation_display_source
-        PASS [   5.380s] (18/19) platform-paths-port call::test::call_types_follow_canonical_declaration_order
-        PASS [   5.380s] (19/19) platform-paths-port call::test_dispatch_refusals::call_refuses_all_stage_acceptance_failures_with_opaque_source
+ Nextest run ID b5fa5261-dd79-4d35-8330-ea959bad2fa0 with nextest profile: measure
+    Starting 13 tests across 1 binary
+        PASS [   3.407s] ( 1/13) package-host-port declaration::test_loopback_and_alias::loopback_registry_product_enforces_raw_request_and_receipt_invariants
+        PASS [   3.407s] ( 2/13) package-host-port declaration::test_identifiers_and_values::closed_identifiers_and_descriptors_enforce_canonical_order_and_boundary_admissions
+        PASS [   3.407s] ( 3/13) package-host-port declaration::test_packument_and_fingerprint::portable_packument_product_and_synthesis_enforce_portability_and_outage_rules
+        PASS [   3.407s] ( 4/13) package-host-port declaration::test_values::integrity_host_tarball_statement_roots_and_route_enforce_invariants
+        PASS [   3.408s] ( 5/13) package-host-port declaration::test_alias::alias_candidate_evaluation_is_fail_closed_and_order_independent
+        PASS [   3.408s] ( 6/13) package-host-port declaration::test_declaration_errors_and_conformance::declaration_error_display_is_secret_free_and_source_delegates_unchanged
+        PASS [   3.407s] ( 7/13) package-host-port declaration::test_packument_and_fingerprint::product_fingerprints_are_injective_secret_safe_and_bound_checked
+        PASS [   3.942s] ( 8/13) package-host-port declaration::test_declaration_errors_and_conformance::proptest_generators_and_conformance_runner_verify_valid_and_malformed_products
+        PASS [   3.942s] ( 9/13) package-host-port declaration::test_values::pre_parse_request_ceiling_enforces_bounds_and_raw_byte_admission
+        PASS [   3.942s] (10/13) package-host-port declaration::test_values::package_name_version_alias_key_and_dist_tag_enforce_grammar_and_ordering
+        PASS [   3.942s] (11/13) package-host-port declaration::test_identifiers_and_values::evidence_policy_and_namespace_posture_projections_match_contract
+        PASS [   3.942s] (12/13) package-host-port declaration::test_declaration_errors_and_conformance::member_declaration_enforces_least_authority_bounds_and_execution_keys
+        PASS [   3.943s] (13/13) package-host-port declaration::test_alias::client_evidence_alias_product_enforces_option_c1_policy_and_canonical_frames
 ────────────
-     Summary [   5.381s] 19 tests run: 19 passed, 73 skipped
+     Summary [   3.943s] 13 tests run: 13 passed, 0 skipped

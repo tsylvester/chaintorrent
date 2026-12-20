@@ -73,7 +73,7 @@
 //!   - Alias and form-mismatch refusals: `AllZeroSourceKeyId`, `InvalidAliasSignatureLength { actual_bytes: usize, max_bytes: usize }`, `EmptyCompetingRoots`, `TooManyAliasCandidates { actual_count: usize, max_count: usize }`, `TooManyTrustedSourceKeys { actual_count: usize, max_count: usize }`, `AliasStatementKeyMismatch { expected_alias: PackageAliasKey, covered_alias: PackageAliasKey }`, `AliasEvidenceViolatesPolicy { policy: AliasEvidencePolicy, evidence_kind: AliasEvidenceKind }`, `CompetingOrUnverifiedAliasRoots { alias_key: PackageAliasKey, competing_roots: CompetingAssetRoots }`, `FormDescriptorMismatch`, `ViewDoesNotMatchForm`, and `PublicPlaintextRequiresCtMerkle512 { actual_scheme: CommitmentSchemeId }`.
 //!   - Packument and declaration refusals: `EmptyPackumentVersions`, `TooManyPackumentVersions { actual_count: usize, max_count: usize }`, `TooManyPackumentDistTags { actual_count: usize, max_count: usize }`, `InvalidTarballPackageJson { byte_length: usize }`, `TarballUrlMismatch`, `AliasStatementIntegrityMismatch`, `DistTagReferencesMissingVersion { dist_tag: DistTagName, referenced_version: PackageVersion }`, `InvertedDeclarationCeilingRange { min_bytes: u32, max_bytes: u32 }`, `LeastAuthorityForbidsSingleUseSlot { slot: PackageHostInputSlot, forbidden_form: SingleUseFormDescriptor }`, and `IncompleteMemberDeclaration`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Standard `<Type>Overrides` and `build_<type>` builders for every owned value struct, view struct, `*ConstructorParams`, `Decode*Params`, `EvaluateAliasCandidatesParams`, `SynthesizePortablePackumentParams`, `RawLoopbackRequestParams` and `ProductFingerprintParams` (taking handed borrows ahead of `Overrides`), `PackageHostStagePlanParams`, `PackageHostInputFormBundle`, `PackageHostOutputFormBundle`, `PackageHostOutputInheritance`, `PackageHostMemberDeclarationConstructorParams` + `build_package_host_member_declaration`, and valid product instances (`build_loopback_registry_product`, `build_client_evidence_alias_product`, `build_portable_packument_product`).
+//!   - Standard `<Type>Overrides` and `build_<type>` builders for every owned value struct, view struct, `*ConstructorParams`, `Decode*Params`, `EvaluateAliasCandidatesParams`, `SynthesizePortablePackumentParams`, `CanonicalTarballUrlFromAliasParams`, `RawLoopbackRequestParams`, and `ProductFingerprintParams` (taking handed borrows ahead of `Overrides`), `PackageHostStagePlanParams`, `PackageHostInputFormBundle`, `PackageHostOutputFormBundle`, `PackageHostOutputInheritance`, `PackageHostMemberDeclarationConstructorParams` + `build_package_host_member_declaration`, and valid product instances (`build_loopback_registry_product`, `build_client_evidence_alias_product`, `build_portable_packument_product`).
 //!   - Multi-sample deterministic seeded `proptest` form builders (`arb_loopback_registry_product`, `build_loopback_registry_form_samples`, `arb_client_evidence_alias_product`, `build_client_evidence_alias_form_samples`, `arb_portable_packument_product`, `build_portable_packument_form_samples`) and shrinking malformed-encoding `proptest` generators (`arb_malformed_loopback_registry_product`, `arb_malformed_client_evidence_alias_product`, `arb_malformed_portable_packument_product`).
 //!   - Four-slot conformance runner `run_package_host_declaration_form_conformance(deps: &PackageHostFormConformanceDeps, params: PackageHostFormConformanceParams, payload: PackageHostFormConformancePayload) -> PackageHostFormConformanceReturn` replaying persisted `PackageHostFormRegressionCase` fixtures ahead of seeded `proptest` samples across closed `PackageHostFormConformanceCheck` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `RegressionFixtureReplay`, `ValidFormRoundTrip`, `CanonicalReencodingDeterminism`, `MalformedEncodingRefusal`, `ALL`, `name`).
 //! - Coverage-guided fuzz target `fuzz/fuzz_targets/declaration.rs` in `packages/package-host-port/fuzz` exercising only the public and `test-support` surface across all closed identifier `try_from_name` / `try_from_wire_code` admissions, `PreParseRequestCeiling::admit_raw_bytes`, `LoopbackRegistryProduct::try_from_raw_request`, `LoopbackRegistryRoute::try_from_request_target`, `PackageName::try_new`, `PackageVersion::try_new`, `PackageAliasKey::try_new`, `DistTagName::try_new`, `PackageIntegrityDigest::try_from_sri_str`, `CanonicalRegistryHost::try_new`, `CanonicalTarballUrl::try_new`, and `decode_receipt` on `LoopbackRegistryProduct`, `ClientEvidenceAliasProduct`, and `PortablePackumentProduct`, seeded from `arb_malformed_*` with reduced failing inputs persisted as `PackageHostFormRegressionCase` fixtures replayed by the unit tests (`XA-01`).
@@ -385,3 +385,173 @@
 //!   Decision: records total verified conformance cases across all three product wrappers.
 //!   Dependency: `LoopbackRegistryProduct::decode_receipt`, `ClientEvidenceAliasProduct::decode_receipt`, `PortablePackumentProduct::decode_receipt`.
 //!   Outcome: returns `Ok(PackageHostFormConformanceSuccessReturn { cases_verified })`.
+
+mod codec;
+mod declarations;
+mod error;
+mod fingerprint;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_products;
+mod interface_values;
+mod product_alias;
+mod product_loopback;
+mod product_packument;
+mod values_integrity_and_routes;
+mod values_names;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_values;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_views;
+
+#[cfg(test)]
+mod test_alias;
+#[cfg(test)]
+mod test_declaration_errors_and_conformance;
+#[cfg(test)]
+mod test_identifiers_and_values;
+#[cfg(test)]
+mod test_loopback_and_alias;
+#[cfg(test)]
+mod test_packument_and_fingerprint;
+#[cfg(test)]
+mod test_values;
+
+pub use interface::{
+    AliasCandidateEvaluationReturn, AliasEvidenceKind, AliasEvidenceKindAdmissionReturn,
+    AliasEvidencePolicy, AliasEvidencePolicyAdmissionReturn, AliasLookupQueryView,
+    AliasResolutionRecordView, AliasStatementRecord, AssembledPackumentView, CanonicalRegistryHost,
+    CanonicalRegistryHostConstructorParams, CanonicalRegistryHostReturn, CanonicalTarballUrl,
+    CanonicalTarballUrlConstructorParams, CanonicalTarballUrlFromAliasParams,
+    CanonicalTarballUrlReturn, ClientEvidenceAliasFormDescriptor, ClientEvidenceAliasProduct,
+    ClientEvidenceAliasProductConstructorParams, ClientEvidenceAliasTryNewReturn,
+    ClientEvidenceAliasView, ClientHeldAliasEvidence, CompetingAssetRoots,
+    CompetingAssetRootsConstructorParams, CompetingAssetRootsReturn,
+    DecodeClientEvidenceAliasParams, DecodeClientEvidenceAliasReturn, DecodeLoopbackRegistryParams,
+    DecodeLoopbackRegistryReturn, DecodePortablePackumentParams, DecodePortablePackumentReturn,
+    DistTagName, DistTagNameConstructorParams, DistTagNameReturn, DistTagsTrustClass,
+    DistTagsTrustClassAdmissionReturn, ENCODING_VERSION_TAG_BYTES, EvaluateAliasCandidatesParams,
+    INTEGRITY_SHA512_BYTE_LENGTH, IntegrityAlgorithmIdentifier,
+    IntegrityAlgorithmIdentifierAdmissionReturn, LedgerAliasCandidate, LoopbackHttpMethod,
+    LoopbackHttpMethodAdmissionReturn, LoopbackInboundRequestView, LoopbackOutboundResponseView,
+    LoopbackRegistryFormDescriptor, LoopbackRegistryProduct,
+    LoopbackRegistryProductConstructorParams, LoopbackRegistryRoute, LoopbackRegistryRouteReturn,
+    LoopbackRegistryTryNewReturn, LoopbackRegistryView, MAX_ALIAS_CANDIDATE_ENTRIES,
+    MAX_ALIAS_SIGNATURE_BYTES, MAX_CANONICAL_REGISTRY_HOST_BYTES, MAX_CANONICAL_TARBALL_URL_BYTES,
+    MAX_CLIENT_EVIDENCE_ALIAS_ENCODED_BYTES, MAX_DIST_TAG_BYTES,
+    MAX_LOOPBACK_REGISTRY_ENCODED_BYTES, MAX_PACKAGE_JSON_BYTES, MAX_PACKAGE_NAME_BYTES,
+    MAX_PACKAGE_VERSION_BYTES, MAX_PACKUMENT_DIST_TAGS, MAX_PACKUMENT_VERSIONS,
+    MAX_PORTABLE_PACKUMENT_ENCODED_BYTES, MAX_PRE_PARSE_REQUEST_CEILING_BYTES,
+    MAX_PRODUCT_FINGERPRINT_CONTEXT_BYTES, MAX_PRODUCT_FINGERPRINT_DESCRIPTOR_PARAM_BYTES,
+    MAX_SRI_INTEGRITY_STRING_BYTES, MAX_TARBALL_RESPONSE_BYTES, MAX_TRUSTED_SOURCE_KEYS,
+    MIN_CANONICAL_REGISTRY_HOST_BYTES, MIN_DIST_TAG_BYTES, MIN_PACKAGE_NAME_BYTES,
+    MIN_PACKAGE_VERSION_BYTES, MIN_PRE_PARSE_REQUEST_CEILING_BYTES, MetadataStorePolicy,
+    MetadataStorePolicyAdmissionReturn, NAMESPACE_ID_BYTE_LENGTH,
+    PACKAGE_HOST_FINGERPRINT_CUSTOMIZATION, PACKAGE_HOST_SECRET_DIGEST_CUSTOMIZATION,
+    PRODUCT_FINGERPRINT_HEADER_BYTES, PRODUCT_FINGERPRINT_LENGTH_PREFIX_BYTES, PackageAliasKey,
+    PackageAliasKeyConstructorParams, PackageAliasKeyReturn, PackageHostAuthorityScope,
+    PackageHostAuthorityScopeAdmissionReturn, PackageHostCrashRepetition,
+    PackageHostCrashRepetitionAdmissionReturn, PackageHostCrossSlotRelation,
+    PackageHostCrossSlotRelationAdmissionReturn, PackageHostDeclarationError, PackageHostDomain,
+    PackageHostDomainAdmissionReturn, PackageHostEffectPosture,
+    PackageHostEffectPostureAdmissionReturn, PackageHostEncodingVersion,
+    PackageHostEncodingVersionAdmissionReturn, PackageHostIdentifier,
+    PackageHostIdentifierAdmissionReturn, PackageHostInheritedProperty,
+    PackageHostInheritedPropertyAdmissionReturn, PackageHostInnerSelection,
+    PackageHostInnerSelectionAdmissionReturn, PackageHostInputFormBundle, PackageHostInputSlot,
+    PackageHostInputSlotAdmissionReturn, PackageHostMemberDeclaration,
+    PackageHostMemberDeclarationConstructorParams, PackageHostMemberDeclarationReturn,
+    PackageHostOperationKind, PackageHostOperationKindAdmissionReturn, PackageHostOutputFormBundle,
+    PackageHostOutputInheritance, PackageHostOutputSlot, PackageHostOutputSlotAdmissionReturn,
+    PackageHostStagePlanParams, PackageIntegrityDigest, PackageIntegrityDigestConstructorParams,
+    PackageIntegrityDigestReturn, PackageName, PackageNameConstructorParams, PackageNameReturn,
+    PackageNamespaceIdentifier, PackageNamespaceIdentifierAdmissionReturn, PackageVersion,
+    PackageVersionConstructorParams, PackageVersionReleaseRank, PackageVersionReturn,
+    PackumentSynthesisInputView, PackumentVersionInput, PackumentVersionRecord,
+    PortablePackumentFormDescriptor, PortablePackumentProduct,
+    PortablePackumentProductConstructorParams, PortablePackumentTryNewReturn,
+    PortablePackumentView, PreParseRequestCeiling, PreParseRequestCeilingConstructorParams,
+    PreParseRequestCeilingReturn, ProductFingerprintParams, ProductFingerprintReturn,
+    RawLoopbackRequestParams, RawRequestBytesAdmissionReturn, SemverPreIdentifier,
+    SignedAliasStatement, SignedAliasStatementConstructorParams, SignedAliasStatementReturn,
+    SynthesizePortablePackumentParams, SynthesizePortablePackumentReturn,
+    UpstreamRegistryAvailability, UpstreamRegistryAvailabilityAdmissionReturn,
+    ValidatedPackageAliasKeyParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AliasLookupQueryViewOverrides, AssembledPackumentViewOverrides,
+    CanonicalRegistryHostConstructorParamsOverrides, CanonicalTarballUrlConstructorParamsOverrides,
+    CanonicalTarballUrlFromAliasParamsOverrides,
+    ClientEvidenceAliasProductConstructorParamsOverrides, ClientHeldAliasEvidenceOverrides,
+    CompetingAssetRootsConstructorParamsOverrides, DecodeClientEvidenceAliasParamsOverrides,
+    DecodeLoopbackRegistryParamsOverrides, DecodePortablePackumentParamsOverrides,
+    DistTagNameConstructorParamsOverrides, EvaluateAliasCandidatesParamsOverrides,
+    LedgerAliasCandidateOverrides, LoopbackInboundRequestViewOverrides,
+    LoopbackRegistryProductConstructorParamsOverrides, PackageAliasKeyConstructorParamsOverrides,
+    PackageHostFormConformanceCheck, PackageHostFormConformanceDeps,
+    PackageHostFormConformanceError, PackageHostFormConformanceParams,
+    PackageHostFormConformanceParamsOverrides, PackageHostFormConformancePayload,
+    PackageHostFormConformancePayloadOverrides, PackageHostFormConformanceReturn,
+    PackageHostFormConformanceSuccessReturn, PackageHostFormProductSample,
+    PackageHostFormRegressionCase, PackageHostInputFormBundleOverrides,
+    PackageHostMemberDeclarationConstructorParamsOverrides, PackageHostOutputFormBundleOverrides,
+    PackageHostOutputInheritanceOverrides, PackageHostStagePlanParamsOverrides,
+    PackageIntegrityDigestConstructorParamsOverrides, PackageNameConstructorParamsOverrides,
+    PackageVersionConstructorParamsOverrides, PackumentSynthesisInputViewOverrides,
+    PackumentVersionInputOverrides, PackumentVersionRecordOverrides,
+    PortablePackumentProductConstructorParamsOverrides,
+    PreParseRequestCeilingConstructorParamsOverrides, ProductFingerprintParamsOverrides,
+    RawLoopbackRequestParamsOverrides, SignedAliasStatementConstructorParamsOverrides,
+    SynthesizePortablePackumentParamsOverrides, ValidatedPackageAliasKeyParamsOverrides,
+    arb_client_evidence_alias_product, arb_loopback_registry_product,
+    arb_malformed_client_evidence_alias_product, arb_malformed_loopback_registry_product,
+    arb_malformed_portable_packument_product, arb_portable_packument_product,
+    build_alias_lookup_query_view, build_assembled_packument_view, build_canonical_registry_host,
+    build_canonical_registry_host_constructor_params, build_canonical_tarball_url,
+    build_canonical_tarball_url_constructor_params, build_canonical_tarball_url_from_alias_params,
+    build_client_evidence_alias_form_samples, build_client_evidence_alias_product,
+    build_client_evidence_alias_product_constructor_params, build_client_held_alias_evidence,
+    build_competing_asset_roots, build_competing_asset_roots_constructor_params,
+    build_decode_client_evidence_alias_params, build_decode_loopback_registry_params,
+    build_decode_portable_packument_params, build_dist_tag_name,
+    build_dist_tag_name_constructor_params, build_evaluate_alias_candidates_params,
+    build_ledger_alias_candidate, build_loopback_inbound_request_view,
+    build_loopback_registry_form_samples, build_loopback_registry_product,
+    build_loopback_registry_product_constructor_params, build_package_alias_key,
+    build_package_alias_key_constructor_params, build_package_host_form_conformance_params,
+    build_package_host_form_conformance_payload, build_package_host_input_form_bundle,
+    build_package_host_member_declaration,
+    build_package_host_member_declaration_constructor_params,
+    build_package_host_output_form_bundle, build_package_host_output_inheritance,
+    build_package_host_stage_plan_params, build_package_integrity_digest,
+    build_package_integrity_digest_constructor_params, build_package_name,
+    build_package_name_constructor_params, build_package_version,
+    build_package_version_constructor_params, build_packument_synthesis_input_view,
+    build_packument_version_input, build_packument_version_record,
+    build_portable_packument_form_samples, build_portable_packument_product,
+    build_portable_packument_product_constructor_params, build_pre_parse_request_ceiling,
+    build_pre_parse_request_ceiling_constructor_params, build_product_fingerprint_params,
+    build_raw_loopback_request_params, build_signed_alias_statement,
+    build_signed_alias_statement_constructor_params, build_synthesize_portable_packument_params,
+    build_validated_package_alias_key_params, persisted_package_host_form_regression_cases,
+    run_package_host_declaration_form_conformance,
+};

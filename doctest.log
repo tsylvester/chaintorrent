@@ -1,10 +1,17 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests platform_paths_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests package_host_port
 
-running 2 tests
-test packages\platform-paths-port\src\call\mod.rs - call::call_platform_paths (line 251) ... ok
-test packages\platform-paths-port\src\call\interface.rs - call::interface::PlatformPathsCallDeps (line 65) ... ok
+running 9 tests
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::LoopbackHttpMethod (line 232) ... ok
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::PackageNamespaceIdentifier (line 201) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PackageVersion (line 148) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PreParseRequestCeiling (line 28) ... ok
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::AliasEvidenceKind (line 303) ... ok
+test packages\package-host-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::PackageHostIdentifier (line 152) ... ok
+test packages\package-host-port\src\declaration\interface_products.rs - declaration::interface_products::LoopbackRegistryProduct (line 124) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PackageIntegrityDigest (line 252) ... ok
+test packages\package-host-port\src\declaration\interface_values.rs - declaration::interface_values::PackageName (line 82) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 4.11s; merged doctests compilation took 3.93s
+all doctests ran in 2.16s; merged doctests compilation took 2.02s
