@@ -117,3 +117,71 @@
 //!   Decision: formats closed operation identifiers, slot counts, and form descriptors alone through [`boundary_wrappers::secret_wrapper`] and [`boundary_wrappers::single_use_wrapper`] without reading or emitting raw secret bytes, and under `#[cfg(any(test, feature = "test-support"))]` delegates secret and single-use equality to constant-time wrapper comparisons.
 //!   Dependency: `SecretWrapper::fmt`, `SingleUseWrapper::fmt`, and test-configuration `PartialEq::eq` across [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`protocol_products::merkle_commitment`], [`protocol_products::capsule_and_key_forms`], and [`crate::declaration`].
 //!   Outcome: writes secret-free diagnostic output returning `std::fmt::Result`, or returns `bool` under test-configuration equality.
+
+mod diagnostics_and_equality;
+#[cfg(any(test, feature = "test-support"))]
+mod equality;
+mod interface;
+mod interface_build_validate;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_build_validate;
+mod projections;
+mod recovery;
+mod slot_validation;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics;
+#[cfg(test)]
+mod test_equality;
+#[cfg(test)]
+mod test_projections;
+#[cfg(test)]
+mod test_receipt_refusal;
+#[cfg(test)]
+mod test_recovery_and_diagnostics;
+#[cfg(test)]
+mod test_slot_validation;
+#[cfg(test)]
+mod test_slot_validation_gate;
+
+pub use interface::{
+    BuildHeaderSidecarFuture, BuildHeaderSidecarInput, BuildHeaderSidecarOutput,
+    BuildHeaderSidecarParams, BuildHeaderSidecarPayload, BuildHeaderSidecarReturn,
+    BuildHeaderSidecarSlotCheckReturn, ISidecarStagePort, ReceiptFormRefusalParams,
+    SharedSidecarStagePort, SidecarBuildSourceInput, SidecarEncapsulateGroupBuildInput,
+    SidecarKeyedVerificationBuildInput, SidecarStageInput, SidecarStageOutput,
+    SidecarStageSlotCheckReturn, SidecarUnwrapSourceInput, SidecarVerificationCarrierInput,
+    UnwrapPieceGroupKeyFuture, UnwrapPieceGroupKeyInput, UnwrapPieceGroupKeyOutput,
+    UnwrapPieceGroupKeyParams, UnwrapPieceGroupKeyPayload, UnwrapPieceGroupKeyReturn,
+    ValidateManifestAndSidecarFuture, ValidateManifestAndSidecarInput,
+    ValidateManifestAndSidecarOutput, ValidateManifestAndSidecarParams,
+    ValidateManifestAndSidecarPayload, ValidateManifestAndSidecarReturn,
+    ValidateManifestAndSidecarSlotCheckReturn, WrapPieceGroupKeyFuture, WrapPieceGroupKeyInput,
+    WrapPieceGroupKeyOutput, WrapPieceGroupKeyParams, WrapPieceGroupKeyPayload,
+    WrapPieceGroupKeyReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    BuildHeaderSidecarInputOverrides, BuildHeaderSidecarOutputOverrides,
+    BuildHeaderSidecarParamsOverrides, BuildHeaderSidecarPayloadOverrides,
+    ReceiptFormRefusalParamsOverrides, SidecarEncapsulateGroupBuildInputOverrides,
+    SidecarKeyedVerificationBuildInputOverrides, UnwrapPieceGroupKeyInputOverrides,
+    UnwrapPieceGroupKeyOutputOverrides, UnwrapPieceGroupKeyParamsOverrides,
+    UnwrapPieceGroupKeyPayloadOverrides, ValidateManifestAndSidecarInputOverrides,
+    ValidateManifestAndSidecarOutputOverrides, ValidateManifestAndSidecarParamsOverrides,
+    ValidateManifestAndSidecarPayloadOverrides, WrapPieceGroupKeyInputOverrides,
+    WrapPieceGroupKeyOutputOverrides, WrapPieceGroupKeyParamsOverrides,
+    WrapPieceGroupKeyPayloadOverrides, build_build_header_sidecar_input,
+    build_build_header_sidecar_output, build_build_header_sidecar_params,
+    build_build_header_sidecar_payload, build_receipt_form_refusal_params,
+    build_sidecar_encapsulate_group_build_input, build_sidecar_keyed_verification_build_input,
+    build_unwrap_piece_group_key_input, build_unwrap_piece_group_key_output,
+    build_unwrap_piece_group_key_params, build_unwrap_piece_group_key_payload,
+    build_validate_manifest_and_sidecar_input, build_validate_manifest_and_sidecar_output,
+    build_validate_manifest_and_sidecar_params, build_validate_manifest_and_sidecar_payload,
+    build_wrap_piece_group_key_input, build_wrap_piece_group_key_output,
+    build_wrap_piece_group_key_params, build_wrap_piece_group_key_payload,
+};
