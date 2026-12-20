@@ -1259,7 +1259,6 @@ dependencies = [
  "boundary-wrappers",
  "proptest",
  "protocol-products",
- "subtle",
  "tracing",
 ]
 

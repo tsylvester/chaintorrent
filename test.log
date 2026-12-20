@@ -1,14 +1,33 @@
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.81s
-   Doc-tests lattice_capability
+   Compiling discovery-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\fix-discovery-port-cargo\packages\discovery-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.02s
+   Doc-tests discovery_port
 
-running 5 tests
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12GadgetDescriptor (line 203) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12HintColumnKind (line 144) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12TrapdoorDistributionKind (line 76) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface_error.rs - mp12_trapdoor::interface_error::Mp12TrapdoorError (line 23) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface_ops.rs - mp12_trapdoor::interface_ops::Mp12TrapdoorEngine (line 46) ... ok
+running 24 tests
+test packages\discovery-port\src\acceptance\interface.rs - acceptance::interface::AcceptDiscoveryParams (line 63) ... ok
+test packages\discovery-port\src\acceptance\interface.rs - acceptance::interface::DiscoveryAcceptedForms (line 274) ... ok
+test packages\discovery-port\src\admit_peers\interface.rs - admit_peers::interface::AdmitPeersSuccessReturn (line 78) ... ok
+test packages\discovery-port\src\admit_peers\mod.rs - admit_peers::admit_peers (line 143) ... ok
+test packages\discovery-port\src\aggregate\interface.rs - aggregate::interface::AggregateDiscoveryDeps (line 107) ... ok
+test packages\discovery-port\src\aggregate\mock.rs - aggregate::mock::build_aggregate_discovery_params (line 75) ... ok
+test packages\discovery-port\src\aggregate\mod.rs - aggregate::aggregate_discovery (line 171) ... ok
+test packages\discovery-port\src\call\interface.rs - call::interface::DiscoveryCallDeps (line 84) ... ok
+test packages\discovery-port\src\call\interface.rs - call::interface::DiscoveryCallSelection (line 48) ... ok
+test packages\discovery-port\src\call\interface.rs - call::interface::DiscoveryOutput (line 194) ... ok
+test packages\discovery-port\src\call\mod.rs - call::call_discovery (line 278) ... ok
+test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DeploymentScopedLocatorForm (line 254) ... ok
+test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DiscoveryIdentifier (line 158) ... ok
+test packages\discovery-port\src\declaration\interface.rs - declaration::interface::DiscoveryPerSourceCandidateLimit (line 75) ... ok
+test packages\discovery-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::DiscoveryStagePlanParams (line 220) ... ok
+test packages\discovery-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::SeederMapInnerChainReadExpectation (line 45) ... ok
+test packages\discovery-port\src\error\interface.rs - error::interface::DiscoveryDisposition (line 42) ... ok
+test packages\discovery-port\src\error\interface.rs - error::interface::DiscoveryError (line 501) ... ok
+test packages\discovery-port\src\error\interface.rs - error::interface::NonEmptyDiscoverySourceFailures (line 405) ... ok
+test packages\discovery-port\src\port\interface.rs - port::interface::DiscoveryPortParams (line 15) ... ok
+test packages\discovery-port\src\port\interface.rs - port::interface::IDiscoveryPort (line 85) ... ok
+test packages\discovery-port\src\port\mock.rs - port::mock::build_discovery_port_params (line 20) ... ok
+test packages\discovery-port\src\port_substitute\interface.rs - port_substitute::interface::DiscoveryOuterEdgeFault (line 54) ... ok
+test packages\discovery-port\src\port_substitute\interface_harness.rs - port_substitute::interface_harness::DiscoveryPortContractDeps (line 91) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 1.13s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
 
-all doctests ran in 19.83s; merged doctests compilation took 18.57s
+all doctests ran in 3.35s; merged doctests compilation took 2.83s
