@@ -713,6 +713,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "cas-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "subtle",
+ "tracing",
+]
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1259,6 +1271,7 @@ dependencies = [
  "boundary-wrappers",
  "proptest",
  "protocol-products",
+ "subtle",
  "tracing",
 ]
 
