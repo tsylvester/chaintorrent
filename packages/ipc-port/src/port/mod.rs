@@ -42,3 +42,29 @@
 //!   Interactive confirmation completes exclusively through a daemon-owned `IpcPresenceConfirmationSurface` (`DaemonDesktopDialog` or `PlatformNativePrompt`) that no IPC message or project lifecycle script can satisfy; operator rejection prior to commit returns `PresenceConfirmationRejected` (`ValueRefusal`) carrying unconsumed `caller_principal` and `presence_nonce`, whereas approval derives `nonce_digest`, commits `SingleUsePresenceNonce` once under `SingleUseCommitMode::OutputEmission`, records `(confirmation_surface, principal, operation, confirmed)` in `consent_trace` (`consent_trace_recorded == true`), and returns `IpcOutput` pairing a validated `Outbound` `IpcFrameEnvelopeProduct` (admitted by `params.emitted_outbound_frame_forms` and `max_outbound_frame_bytes`) with `IpcPresenceConfirmationOutcome::Confirmed(IpcConfirmedPresenceOutput)`.
 //! - Non-blocking concurrency, cancel safety, opaque member sources, and observability: every `IpcCallFuture` runs without thread-blocking calls and holds zero lock guards or borrowed cells across `.await` points, cancels cleanly prior to single-use prompt commit without consuming `SingleUsePresenceNonce` or recording `consent_trace` approval, wraps platform socket or named-pipe failures as uniquely owned opaque `Box<dyn std::error::Error + Send + Sync + 'static>` member sources (`IpcError::from_pre_effect_member_source` or `IpcError::from_post_custody_member_source`), and emits secret-free spans and structured events carrying identifiers and form descriptors alone.
 //! - Interface-only obligation surface: this folder holds only boundary types, named return and future aliases, and the `IIpcPort` trait interface with zero standalone functions or method bodies, so it carries no function branch contract and proves `XA-01`, `XA-02`, and `XA-09` through `///` executable documentation examples on its exported types and tagged unit tests in `test.rs`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_dispatch_presence;
+#[cfg(test)]
+mod test_dispatch_refusals;
+
+pub use self::interface::{
+    IIpcPort, IpcCallFuture, IpcConfirmedPresenceOutput, IpcControlPrincipalBinding, IpcInput,
+    IpcOutput, IpcPortAuthorityBinding, IpcPortParams, IpcPortPayload, IpcPortReturn,
+    IpcPresenceConfirmationOutcome, IpcPresenceEscalationBinding,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IpcConfirmedPresenceOutputOverrides, IpcControlPrincipalBindingOverrides, IpcInputOverrides,
+    IpcOutputOverrides, IpcPortParamsOverrides, IpcPortPayloadOverrides,
+    IpcPresenceEscalationBindingOverrides, build_ipc_confirmed_presence_output,
+    build_ipc_control_principal_binding, build_ipc_input, build_ipc_output, build_ipc_port_params,
+    build_ipc_port_payload, build_ipc_presence_escalation_binding,
+};

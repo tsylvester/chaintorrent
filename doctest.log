@@ -1,11 +1,22 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-   Doc-tests lifecycle_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests ipc_port
 
-running 3 tests
-test packages\lifecycle-port\src\error\interface.rs - error::interface::LifecycleDisposition (line 42) ... ok
-test packages\lifecycle-port\src\error\interface.rs - error::interface::LifecycleReceiptSlot (line 135) ... ok
-test packages\lifecycle-port\src\error\interface_error.rs - error::interface_error::LifecycleError (line 176) ... ok
+running 14 tests
+test packages\ipc-port\src\acceptance\interface.rs - acceptance::interface::IpcCompositionRefusal (line 90) ... ok
+test packages\ipc-port\src\acceptance\mod.rs - acceptance::accept_ipc_forms (line 184) ... ok
+test packages\ipc-port\src\error\interface.rs - error::interface::IpcLiveRefusalDetail (line 233) ... ok
+test packages\ipc-port\src\declaration\interface.rs - declaration::interface::IpcIdentifier (line 155) ... ok
+test packages\ipc-port\src\declaration\interface_products.rs - declaration::interface_products::IpcFrameEnvelopeProduct (line 349) ... ok
+test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcError (line 219) ... ok
+test packages\ipc-port\src\port\interface.rs - port::interface::IpcOutput (line 306) ... ok
+test packages\ipc-port\src\port\interface.rs - port::interface::IpcPortAuthorityBinding (line 45) ... ok
+test packages\ipc-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::IpcFrameBoundFormDescriptor (line 19) ... ok
+test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcUnconsumedInputs (line 18) ... ok
+test packages\ipc-port\src\error\interface.rs - error::interface::IpcDisposition (line 52) ... ok
+test packages\ipc-port\src\port\interface.rs - port::interface::IIpcPort (line 430) ... ok
+test packages\ipc-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::IpcEndpointLabel (line 187) ... ok
+test packages\ipc-port\src\port\interface.rs - port::interface::IpcInput (line 144) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
 
-all doctests ran in 2.57s; merged doctests compilation took 2.44s
+all doctests ran in 3.28s; merged doctests compilation took 2.97s

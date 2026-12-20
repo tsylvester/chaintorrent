@@ -1,31 +1,15 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID f5a17c95-8037-48ad-aba5-ed4517461a06 with nextest profile: measure
-    Starting 24 tests across 1 binary (21 tests skipped)
-        PASS [   4.195s] ( 1/24) lifecycle-port error::test_lifecycle_error::lifecycle_error_new_maps_all_verified_spec_variants
-        PASS [   4.300s] ( 2/24) lifecycle-port error::test_narrowing_and_refusal::refusal_details_and_causes_project_kinds_widenings_and_canonical_display
-        PASS [   4.308s] ( 3/24) lifecycle-port error::test::unit_identifiers_refuse_unknown_name_with_typed_domain_and_display
-        PASS [   4.311s] ( 4/24) lifecycle-port error::test_narrowing_and_refusal::receipt_slot_converts_input_slots_bijectively
-        PASS [   4.328s] ( 5/24) lifecycle-port error::test_narrowing_and_refusal::test_support_builders_align_defaults_and_honor_overrides
-        PASS [   4.328s] ( 6/24) lifecycle-port error::test_lifecycle_error_behavior::outer_equality_ignores_opaque_member_payload_and_compares_structured_fields
-        PASS [   4.364s] ( 7/24) lifecycle-port error::test_lifecycle_error_behavior::downcast_member_source_returns_none_on_type_mismatch_or_refusal_detail
-        PASS [   4.373s] ( 8/24) lifecycle-port error::test_lifecycle_error_behavior::lifecycle_error_projects_cause_and_authorization_metadata_non_consumingly
-        PASS [   4.376s] ( 9/24) lifecycle-port error::test_narrowing_and_refusal::receipt_slot_outcome_projects_to_no_input_slot
-        PASS [   4.392s] (10/24) lifecycle-port error::test_lifecycle_error::construction_error_exposes_diagnostics_equality_and_consuming_recovery
-        PASS [   4.407s] (11/24) lifecycle-port error::test_lifecycle_error::try_new_admits_valid_pre_and_post_custody_combinations
-        PASS [   4.433s] (12/24) lifecycle-port error::test_lifecycle_error_behavior::std_error_source_delegates_unchanged_member_source
-        PASS [   4.437s] (13/24) lifecycle-port error::test_lifecycle_error::try_new_refuses_unconsumed_authorization_on_replayed_failure
-        PASS [   4.461s] (14/24) lifecycle-port error::test::unit_identifiers_spellings_display_and_known_name_admission_round_trip
-        PASS [   4.494s] (15/24) lifecycle-port error::test_lifecycle_error_behavior::recovery_action_maps_every_refusal_detail_and_member_disposition
-        PASS [   4.495s] (16/24) lifecycle-port error::test_lifecycle_error_behavior::consuming_extractors_move_out_unconsumed_authorization_and_parts
-        PASS [   4.498s] (17/24) lifecycle-port error::test_narrowing_and_refusal::post_custody_dispositions_forbid_recovery_narrow_and_widen_preserving_spelling
-        PASS [   4.501s] (18/24) lifecycle-port error::test::parameterized_closed_sets_order_by_variant_then_fields
-        PASS [   4.510s] (19/24) lifecycle-port error::test_lifecycle_error_behavior::std_error_source_returns_none_for_refusal_detail
-        PASS [   4.518s] (20/24) lifecycle-port error::test_lifecycle_error::try_new_refuses_unconsumed_authorization_on_post_custody_dispositions
-        PASS [   4.520s] (21/24) lifecycle-port error::test_lifecycle_error_behavior::downcast_member_source_recovers_matching_member_error_by_reference
-        PASS [   4.521s] (22/24) lifecycle-port error::test::unit_identifiers_all_slices_are_strictly_ascending_under_ord
-        PASS [   4.534s] (23/24) lifecycle-port error::test_lifecycle_error_behavior::debug_and_display_render_canonical_identifiers_without_leaking_nonce_bytes
-        PASS [   4.537s] (24/24) lifecycle-port error::test_narrowing_and_refusal::pre_custody_dispositions_admit_recovery_narrow_and_widen_preserving_spelling
+ Nextest run ID 6d31e1f8-8b31-4cb7-99e5-e031ec4c3433 with nextest profile: measure
+    Starting 8 tests across 1 binary (58 tests skipped)
+        PASS [   1.084s] (1/8) ipc-port port::test::authority_bindings_and_port_params_order_monotonically_and_honor_overrides
+        PASS [   1.148s] (2/8) ipc-port port::test::ipc_output_and_confirmed_presence_builders_distinguish_not_required_from_confirmed
+        PASS [   1.248s] (3/8) ipc-port port::test::port_types_satisfy_send_sync_static_and_dyn_object_safety_bounds
+        PASS [   1.287s] (4/8) ipc-port port::test_dispatch::dyn_iipc_port_isolates_package_callers_and_admits_read_only_queries
+        PASS [   1.309s] (5/8) ipc-port port::test_dispatch_refusals::dyn_iipc_port_refuses_form_operation_identity_and_fingerprint_mismatches_with_recovery
+        PASS [   1.326s] (6/8) ipc-port port::test_dispatch_presence::dyn_iipc_port_enforces_interactive_presence_expiry_rejection_and_single_use_commit
+        PASS [   1.345s] (7/8) ipc-port port::test_dispatch_refusals::dyn_iipc_port_surfaces_opaque_pre_effect_and_post_custody_member_sources_intact
+        PASS [   1.453s] (8/8) ipc-port port::test::ipc_input_and_payload_builders_align_defaults_and_redact_secret_and_nonce_debug
 ────────────
-     Summary [   4.538s] 24 tests run: 24 passed, 21 skipped
+     Summary [   1.454s] 8 tests run: 8 passed, 58 skipped
