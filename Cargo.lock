@@ -1795,6 +1795,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ingest-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "package-host-port",
+ "proptest",
+ "protocol-products",
+ "subtle",
+ "tracing",
+]
+
+[[package]]
 name = "ipc-port"
 version = "0.1.0"
 dependencies = [

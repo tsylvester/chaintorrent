@@ -24,6 +24,7 @@ members = [
     "packages/hash-to-scalar-capability",
     "packages/hashing-port",
     "packages/idempotency-store-port",
+    "packages/ingest-port",
     "packages/ipc-port",
     "packages/kdf-port",
     "packages/kem-port",
