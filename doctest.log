@@ -1,12 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests pairing_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+   Doc-tests cas_port
 
 running 4 tests
-test packages\pairing-stage-port\src\declaration\interface.rs - declaration::interface::PairingKemSuite (line 108) ... ok
-test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStageDeclaration (line 448) ... ok
-test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStagePlanParams (line 123) ... ok
-test packages\pairing-stage-port\src\declaration\interface_custody_and_error.rs - declaration::interface_custody_and_error::SingleUsePairingDecapsulationKey (line 41) ... ok
+test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasRootFormDescriptor (line 444) ... ok
+test packages\cas-port\src\declaration\interface_slots.rs - declaration::interface_slots::CasStagePlanParams (line 180) ... ok
+test packages\cas-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::CasMemberDeclaration (line 274) ... ok
+test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasIdentifier (line 113) ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 2.16s; merged doctests compilation took 2.02s
+all doctests ran in 55.21s; merged doctests compilation took 55.08s

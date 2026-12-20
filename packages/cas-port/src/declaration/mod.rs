@@ -343,3 +343,116 @@
 //!   Decision: exhaustive `match` with zero wildcard arms formats a secret-free diagnostic message from numeric bounds and closed-set `.name()` spellings alone and returns `Some(inner)` on `SecretWrapper(inner)` and `IdempotencyPrimitive(inner)` and `None` on every local variant.
 //!   Dependency: `CasDeclarationDomain::name`, `CasOperationKind::name`, `OutputSlotCustodyMode::name`, `MerkleRootForm`, `SingleUseFormDescriptor::fmt`, `SecretWrapperError::fmt`, and `IdempotencyPrimitiveError::fmt`.
 //!   Outcome: writes a secret-free diagnostic string or returns the exact underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod declarations_and_error;
+mod forms_and_values;
+mod identifiers;
+mod identifiers_slots_and_helpers;
+mod interface;
+mod interface_declarations;
+mod interface_error;
+mod interface_slots;
+mod member_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_slots;
+mod slots_and_fingerprint;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_declarations_and_error;
+#[cfg(test)]
+mod test_forms_and_values;
+#[cfg(test)]
+mod test_member_and_error;
+#[cfg(test)]
+mod test_slots_and_fingerprint;
+
+pub use self::interface::{
+    CAS_DECLARATION_DIGEST_CUSTOMIZATION, CAS_FINGERPRINT_FRAME_VERSION_V1,
+    CasAdmittedFinalityMode, CasAdmittedFinalityModeAdmissionReturn, CasAdmittedOutputFormsParams,
+    CasCachePolicyReportFormDescriptor, CasCiphertextIsolationForm,
+    CasCiphertextIsolationFormAdmissionReturn, CasCohesiveMemberDeclarationParams,
+    CasCohesiveOperationTable, CasCommitArtifactFormsCheckParams, CasCommitOutputFormsParams,
+    CasCommitProvenanceForm, CasCommitProvenanceKind, CasCommitProvenanceKindAdmissionReturn,
+    CasCompensableRefusalProfile, CasCrashRepetitionBehavior,
+    CasCrashRepetitionBehaviorAdmissionReturn, CasCrossSlotRelation,
+    CasCrossSlotRelationAdmissionReturn, CasDeclarationDomain, CasDeclarationDomainAdmissionReturn,
+    CasDeclarationError, CasEvictionFormDescriptor, CasEvictionFormDescriptorAdmissionReturn,
+    CasEvictionWarningKind, CasEvictionWarningKindAdmissionReturn, CasFinalityMode,
+    CasFinalityModeAdmissionReturn, CasFinalityModeNarrowing, CasFinalizeOutputFormsParams,
+    CasHitAccessBoundaryForm, CasHitAccessBoundaryFormAdmissionReturn, CasIdentifier,
+    CasIdentifierAdmissionReturn, CasIndependentCiphertextGuarantee, CasInheritedProperty,
+    CasInheritedPropertyAdmissionReturn, CasInnerSelectionPolicy,
+    CasInnerSelectionPolicyAdmissionReturn, CasInputSlotForms, CasInputSlotName,
+    CasInputSlotNameAdmissionReturn, CasLocalHitBoundaryGuarantee, CasMemberDeclaration,
+    CasMemberDeclarationConstructorParams, CasMemberDeclarationTryNewReturn,
+    CasNonZeroQuotaBytesParams, CasOperationDeclaration, CasOperationDeclarationConstructorParams,
+    CasOperationDeclarationTryNewReturn, CasOperationKind, CasOperationKindAdmissionReturn,
+    CasOutputSlotForms, CasOutputSlotFormsConstructorParams, CasOutputSlotFormsTryNewReturn,
+    CasOutputSlotName, CasOutputSlotNameAdmissionReturn, CasPinFormDescriptor,
+    CasPinFormDescriptorAdmissionReturn, CasPinOperationKind, CasPinOutcomeFormDescriptor,
+    CasPinOutputFormsParams, CasPlanFingerprintParams, CasPlanFingerprintReturn,
+    CasPolicyOperationKind, CasPolicyOutputFormsParams, CasPrimaryExecutionScopeProfile,
+    CasPrimaryFinalityProfile, CasPrimaryIrreversibleOperationKind,
+    CasProjectPinFromFingerprintParams, CasProjectPinId, CasProjectPinIdConstructorParams,
+    CasProjectPinIdTryNewReturn, CasProvenanceAcceptanceProfile, CasPublicOutputCustodyGuarantee,
+    CasQuotaBytes, CasQuotaBytesConstructorParams, CasQuotaBytesTryNewReturn,
+    CasQuotaFormDescriptor, CasQuotaMode, CasQuotaModeAdmissionReturn, CasReadOnlyOperationKind,
+    CasRootFormAdmissionReturn, CasRootFormDescriptor, CasServeHitOutputFormsParams,
+    CasServedArtifactFormDescriptor, CasSingleUseSlotCheckReturn, CasSlotInheritanceRule,
+    CasStagePlanParams, CasSymlinkPolicyForm, CasSymlinkPolicyFormAdmissionReturn,
+    CasTarballByteLimit, CasTarballByteLimitConstructorParams, CasTarballByteLimitTryNewReturn,
+    CasTarballLimitPreset, CasTarballLimitPresetAdmissionReturn, CasTarballLimitPresetParams,
+    CasValidCompensationOperationParams, CasValidEvictionOperationParams,
+    CasValidFinalizerOperationParams, CasValidOperationDeclarationParams,
+    CasValidPrimaryIrreversibleParams, CasValidReadOnlyOperationParams, CasZeroSymlinkGuarantee,
+    MAX_CAS_FINGERPRINT_CONTEXT_BYTES, MAX_CAS_TARBALL_BYTE_LENGTH, MIN_CAS_QUOTA_BYTES,
+    MIN_CAS_TARBALL_BYTE_LENGTH,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CasCachePolicyReportFormDescriptorOverrides, CasCommitArtifactFormsCheckParamsOverrides,
+    CasInputSlotFormsOverrides, CasNonZeroQuotaBytesParamsOverrides,
+    CasPinOutcomeFormDescriptorOverrides, CasProjectPinFromFingerprintParamsOverrides,
+    CasProjectPinIdConstructorParamsOverrides, CasQuotaBytesConstructorParamsOverrides,
+    CasServedArtifactFormDescriptorOverrides, CasSlotInheritanceRuleOverrides,
+    CasTarballByteLimitConstructorParamsOverrides, CasTarballLimitPresetParamsOverrides,
+    build_cas_cache_policy_report_form_descriptor, build_cas_commit_artifact_forms_check_params,
+    build_cas_input_slot_forms, build_cas_non_zero_quota_bytes_params,
+    build_cas_pin_outcome_form_descriptor, build_cas_project_pin_from_fingerprint_params,
+    build_cas_project_pin_id, build_cas_project_pin_id_constructor_params, build_cas_quota_bytes,
+    build_cas_quota_bytes_constructor_params, build_cas_served_artifact_form_descriptor,
+    build_cas_slot_inheritance_rule, build_cas_tarball_byte_limit,
+    build_cas_tarball_byte_limit_constructor_params, build_cas_tarball_limit_preset_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_declarations::{
+    CasCohesiveMemberDeclarationParamsOverrides, CasCohesiveOperationTableOverrides,
+    CasMemberDeclarationConstructorParamsOverrides,
+    CasOperationDeclarationConstructorParamsOverrides,
+    CasValidCompensationOperationParamsOverrides, CasValidEvictionOperationParamsOverrides,
+    CasValidFinalizerOperationParamsOverrides, CasValidPrimaryIrreversibleParamsOverrides,
+    CasValidReadOnlyOperationParamsOverrides, build_cas_cohesive_member_declaration_params,
+    build_cas_cohesive_operation_table, build_cas_member_declaration,
+    build_cas_member_declaration_constructor_params, build_cas_operation_declaration,
+    build_cas_operation_declaration_constructor_params,
+    build_cas_valid_compensation_operation_params, build_cas_valid_eviction_operation_params,
+    build_cas_valid_finalizer_operation_params, build_cas_valid_primary_irreversible_params,
+    build_cas_valid_read_only_operation_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_slots::{
+    CasCommitOutputFormsParamsOverrides, CasFinalizeOutputFormsParamsOverrides,
+    CasOutputSlotFormsConstructorParamsOverrides, CasPinOutputFormsParamsOverrides,
+    CasPlanFingerprintParamsOverrides, CasPolicyOutputFormsParamsOverrides,
+    CasServeHitOutputFormsParamsOverrides, CasStagePlanParamsOverrides,
+    build_cas_commit_output_forms_params, build_cas_finalize_output_forms_params,
+    build_cas_output_slot_forms, build_cas_output_slot_forms_constructor_params,
+    build_cas_pin_output_forms_params, build_cas_plan_fingerprint_params,
+    build_cas_policy_output_forms_params, build_cas_serve_hit_output_forms_params,
+    build_cas_stage_plan_params,
+};

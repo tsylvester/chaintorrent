@@ -1,47 +1,27 @@
 info: experimental features enabled: wrapper-scripts
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID 39a93bc9-4767-4c0a-9c70-a0987670dd40 with nextest profile: measure
-    Starting 40 tests across 1 binary
-        PASS [   2.958s] ( 1/40) pairing-stage-port declaration::test::parameterized_form_sums_preserve_declared_variant_and_field_order
-        PASS [   6.054s] ( 2/40) pairing-stage-port declaration::test_descriptors_and_coverage::recipient_delivery_secret_form_refuses_pairwise_ephemeral_forms
-        PASS [   3.734s] ( 3/40) pairing-stage-port declaration::test_descriptors_and_coverage::verified_admission_settlement_tier_narrows_confirmed_tiers_and_refuses_included
-        PASS [   6.816s] ( 4/40) pairing-stage-port declaration::test_declaration_and_error::declaration_error_display_and_source_cover_all_variants_and_thread_safety
-        PASS [   7.080s] ( 5/40) pairing-stage-port declaration::test_custody_and_recovery::single_use_carriers_constant_time_equality_discriminates_arms_and_payloads
-        PASS [   7.104s] ( 6/40) pairing-stage-port declaration::test_descriptors_and_coverage::recipient_delivery_secret_form_projections_and_narrowing_round_trip
-        PASS [   7.300s] ( 7/40) pairing-stage-port declaration::test_descriptors_and_coverage::session_form_presence_coins_and_erasure_flags_match_q17g_contract
-        PASS [   7.327s] ( 8/40) pairing-stage-port declaration::test_descriptors_and_coverage::q17g_coverage_profiles_expand_exact_compatible_sets
-        PASS [   7.422s] ( 9/40) pairing-stage-port declaration::test::pairing_kem_suite_hybrid_p384_projects_expected_descriptors
-        PASS [   7.421s] (10/40) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_unreachable_classical_secret_form_on_chain_pq_only
-        PASS [   7.540s] (11/40) pairing-stage-port declaration::test_descriptors_and_coverage::session_form_admits_commit_reveal_form_confines_challenge_step_to_commit_reveal
-        PASS [   7.568s] (12/40) pairing-stage-port declaration::test_context_and_plan::plan_params_computes_deterministic_input_and_output_forms_for_every_session_step
-        PASS [   7.592s] (13/40) pairing-stage-port declaration::test::pairing_kem_suite_from_non_pairwise_envelope_algebra_refuses_all_recipient_algebras
-        PASS [   7.650s] (14/40) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_and_infallible_new_q17g_construct_matching_valid_declarations
-        PASS [   7.732s] (15/40) pairing-stage-port declaration::test_descriptors_and_coverage::effect_and_failure_posture_report_non_irreversible_in_process_invariants
-        PASS [   7.808s] (16/40) pairing-stage-port declaration::test::pairing_kem_suite_pure_ml_kem_1024_projects_expected_descriptors
-        PASS [   7.808s] (17/40) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_incompatible_sas_and_commit_reveal_forms
-        PASS [   7.808s] (18/40) pairing-stage-port declaration::test_descriptors_and_coverage::commit_reveal_requires_reveal_phase_matches_bootstrap_form
-        PASS [   7.808s] (19/40) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_consume_refuses_custody_and_grant_and_recovers_unconsumed_key
-        PASS [   7.859s] (20/40) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_non_ml_dsa_87_non_kmac256_and_non_intent_counter
-        PASS [   7.896s] (21/40) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_empty_synced_recipient_secret_forms
-        PASS [   7.922s] (22/40) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_and_consume_for_unwrap_succeeds_under_output_emission
-        PASS [   7.978s] (23/40) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_every_empty_accepted_set
-        PASS [   8.011s] (24/40) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_classical_secret_form_on_chain_pq
-        PASS [   8.219s] (25/40) pairing-stage-port declaration::test::pairing_kem_suite_from_pairwise_envelope_algebra_admits_both_suites
-        PASS [   8.422s] (26/40) pairing-stage-port declaration::test_descriptors_and_coverage::sas_confirmation_presence_nonce_form_returns_32_byte_public_presence_descriptor
-        PASS [   8.651s] (27/40) pairing-stage-port declaration::test_custody_and_recovery::single_use_carriers_debug_and_display_emit_metadata_only_without_secret_bytes
-        PASS [   8.735s] (28/40) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_refuses_mismatched_session_guard_form
-        PASS [   8.761s] (29/40) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_missing_slot_relation_or_inner_collaborator
-        PASS [   8.808s] (30/40) pairing-stage-port declaration::test_descriptors_and_coverage::sas_confirmation_admits_commit_reveal_form_enforces_qr_presence_boundary
-        PASS [   8.826s] (31/40) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_refuses_mismatched_secret_key_form
-        PASS [   8.841s] (32/40) pairing-stage-port declaration::test::closed_set_enums_satisfy_canonical_order_spelling_and_admission
-        PASS [   8.862s] (33/40) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_incompatible_session_and_commit_reveal_forms
-        PASS [   3.270s] (34/40) pairing-stage-port declaration::test_transcript_context::synced_envelope_secret_slot_key_admits_non_zero_digest
-        PASS [   2.411s] (35/40) pairing-stage-port declaration::test_transcript_context::transcript_context_refuses_zero_admission_tx_digest
-        PASS [   2.387s] (36/40) pairing-stage-port declaration::test_transcript_context::transcript_context_refuses_zero_explicit_session_nonce
-        PASS [   2.800s] (37/40) pairing-stage-port declaration::test_transcript_context::synced_envelope_secret_slot_key_refuses_zero_parameter_set_digest
-        PASS [   2.173s] (38/40) pairing-stage-port declaration::test_transcript_context::transcript_fingerprint_surfaces_idempotency_error_on_empty_digest_key
-        PASS [   2.685s] (39/40) pairing-stage-port declaration::test_transcript_context::transcript_context_admits_valid_binding_and_projects_principal_form
-        PASS [   2.237s] (40/40) pairing-stage-port declaration::test_transcript_context::transcript_fingerprint_is_deterministic_and_binds_context_fields
+ Nextest run ID 10247982-c0bb-4a79-ba6c-17296471b703 with nextest profile: measure
+    Starting 20 tests across 1 binary
+        PASS [   3.039s] ( 1/20) cas-port declaration::test::boundary_admitted_closed_sets_order_spell_and_round_trip
+        PASS [   3.040s] ( 2/20) cas-port declaration::test::operation_kind_classifies_irreversible_and_read_only_operations
+        PASS [   3.046s] ( 3/20) cas-port declaration::test_forms_and_values::project_pin_id_validates_bounds_and_converts_from_fingerprint
+        PASS [   3.046s] ( 4/20) cas-port declaration::test_forms_and_values::quota_bytes_validates_positive_ceiling_and_wraps_non_zero
+        PASS [   3.071s] ( 5/20) cas-port declaration::test_slots_and_fingerprint::output_slot_forms_from_admitted_and_try_new_round_trip_all_operations
+        PASS [   3.078s] ( 6/20) cas-port declaration::test_member_and_error::member_declaration_try_new_refuses_incomplete_or_non_compliant_declarations
+        PASS [   5.930s] ( 7/20) cas-port declaration::test_slots_and_fingerprint::output_slot_forms_try_new_refuses_invalid_slots_policies_and_inheritance
+        PASS [   5.930s] ( 8/20) cas-port declaration::test_forms_and_values::quota_and_provenance_form_descriptors_project_expected_fields
+        PASS [   5.931s] ( 9/20) cas-port declaration::test_forms_and_values::root_form_matches_and_rejects_commit_artifact_slot_combinations
+        PASS [   5.931s] (10/20) cas-port declaration::test_slots_and_fingerprint::stage_plan_input_fingerprint_validates_inputs_and_distinguishes_fields
+        PASS [   5.931s] (11/20) cas-port declaration::test_declarations_and_error::operation_declaration_from_valid_and_try_new_round_trip
+        PASS [   5.931s] (12/20) cas-port declaration::test_forms_and_values::root_form_refuses_all_non_plaintext_public_variants
+        PASS [   5.931s] (13/20) cas-port declaration::test_member_and_error::member_declaration_from_cohesive_and_try_new_round_trip_and_lookup
+        PASS [   5.931s] (14/20) cas-port declaration::test_member_and_error::declaration_error_display_and_source_cover_all_variants
+        PASS [   5.931s] (15/20) cas-port declaration::test_forms_and_values::input_slot_forms_validates_single_use_ticket_slot
+        PASS [   5.931s] (16/20) cas-port declaration::test_forms_and_values::root_form_admits_plaintext_public_and_projects_forms
+        PASS [   5.930s] (17/20) cas-port declaration::test_forms_and_values::tarball_byte_limit_enforces_bounds_and_maps_presets
+        PASS [   5.931s] (18/20) cas-port declaration::test::finality_mode_narrows_and_admitted_finality_widens
+        PASS [   5.931s] (19/20) cas-port declaration::test::helper_and_parameterized_closed_sets_order_spell_and_widen
+        PASS [   5.931s] (20/20) cas-port declaration::test_declarations_and_error::operation_declaration_try_new_refuses_invalid_combinations
 ────────────
-     Summary [   9.538s] 40 tests run: 40 passed, 0 skipped
+     Summary [   5.932s] 20 tests run: 20 passed, 0 skipped
