@@ -123,3 +123,46 @@
 //!   Decision: exhaustive `match` naming every local variant explicitly reports zero nested error source.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod accept;
+mod interface;
+mod refusal;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admitted;
+#[cfg(test)]
+mod test_execution_scope;
+#[cfg(test)]
+mod test_finality_and_crash_repetition;
+#[cfg(test)]
+mod test_holder_and_slots;
+#[cfg(test)]
+mod test_mocks;
+#[cfg(test)]
+mod test_refusal_and_mocks;
+#[cfg(test)]
+mod test_refusal_identifier;
+#[cfg(test)]
+mod test_wrapping_key_forms;
+#[cfg(test)]
+mod test_wrapping_key_slots;
+
+pub use accept::accept_credential_store;
+pub use interface::{
+    CredentialStoreAcceptanceDeps, CredentialStoreAcceptanceFn, CredentialStoreAcceptanceParams,
+    CredentialStoreAcceptancePayload, CredentialStoreAcceptanceReturn,
+    CredentialStoreCompositionRefusal,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    CredentialStoreAcceptanceDepsOverrides, CredentialStoreAcceptanceParamsOverrides,
+    CredentialStoreAcceptancePayloadOverrides, build_credential_store_acceptance_deps,
+    build_credential_store_acceptance_params, build_credential_store_acceptance_payload,
+    mock_accept_credential_store,
+};
