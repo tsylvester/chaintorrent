@@ -167,3 +167,344 @@
 //!   Decision: compares disposition, stage context (`operation`, `member_identifier`), `SidecarStageCause` or `OpaqueMemberError` (ignoring opaque member-source payloads), and unconsumed single-use items (via `SidecarUnconsumedItemDescriptor` sequences in non-test builds and constant-time wrapper equality under `#[cfg(any(test, feature = "test-support"))]`), formats closed identifiers and form descriptors alone with zero raw secret bytes, and returns `Some(&**source)` on `MemberSource`, `detail.callee_source()` on `RefusalDetail`, and `None` on `SidecarStageErrorTryNewError`.
 //!   Dependency: `SidecarStageCause::eq`, `SidecarUnconsumedItemDescriptor::from_item`, `SidecarStageRefusalDetail::callee_source`, `SecretWrapper::fmt` from [`boundary_wrappers::secret_wrapper`], and `SingleUseWrapper::fmt` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `bool`, secret-free `std::fmt::Result`, or `Option<&(dyn std::error::Error + 'static)>`.
+
+mod descriptors;
+mod diagnostics_and_equality;
+mod interface;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_error_recovery_and_diagnostics;
+#[cfg(test)]
+mod test_refusal;
+#[cfg(test)]
+mod test_refusal_narrowing;
+
+use std::error::Error;
+
+use crate::declaration::{
+    SidecarStageIdentifier, SidecarStageOperationKind, SidecarUnconsumedSingleUseItem,
+    SidecarValidationPhase,
+};
+
+use self::diagnostics_and_equality::project_unconsumed_descriptors;
+
+pub use self::interface::{
+    NonRecoverableSidecarRefusalDetail, NonRecoverableSidecarRefusalKind, OpaqueMemberError,
+    PostCustodyMemberSourceErrorParams, PostCustodySidecarDisposition,
+    PreEffectMemberSourceErrorParams, PreEffectRefusalErrorParams, PreEffectSidecarDisposition,
+    PreEffectSidecarRefusalDetail, RefusalWithoutRecoveryErrorParams,
+    SidecarRecoveredSingleUseInputs, SidecarStageCause, SidecarStageCauseKind,
+    SidecarStageDisposition, SidecarStageDispositionNarrowing, SidecarStageError,
+    SidecarStageErrorConstructorParams, SidecarStageErrorParts, SidecarStageErrorTryNewError,
+    SidecarStageErrorTryNewReturn, SidecarStageRefusalDetail, SidecarStageRefusalDetailNarrowing,
+    SidecarUnconsumedItemDescriptor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PostCustodyMemberSourceErrorParamsOverrides, PreEffectMemberSourceErrorParamsOverrides,
+    PreEffectRefusalErrorParamsOverrides, RefusalWithoutRecoveryErrorParamsOverrides,
+    SidecarRecoveredSingleUseInputsOverrides, SidecarStageErrorConstructorParamsOverrides,
+    SidecarStageErrorPartsOverrides, SyntheticSidecarMemberError,
+    SyntheticSidecarMemberErrorOverrides, build_post_custody_member_source_error_params,
+    build_pre_effect_member_source_error_params, build_pre_effect_refusal_error_params,
+    build_refusal_without_recovery_error_params, build_sidecar_recovered_single_use_inputs,
+    build_sidecar_stage_error, build_sidecar_stage_error_constructor_params,
+    build_sidecar_stage_error_parts, build_synthetic_sidecar_member_error,
+};
+
+impl SidecarStageError {
+    /// Validates single-use recovery custody invariants and constructs [`SidecarStageError`], returning rejected unconsumed wrappers intact inside [`SidecarStageErrorTryNewError`] on violation.
+    pub fn try_new(params: SidecarStageErrorConstructorParams) -> SidecarStageErrorTryNewReturn {
+        let SidecarStageErrorConstructorParams {
+            disposition,
+            operation,
+            member_identifier,
+            cause,
+            unconsumed_single_use_inputs,
+        } = params;
+        if unconsumed_single_use_inputs.is_empty() {
+            return Ok(Self {
+                disposition,
+                operation,
+                member_identifier,
+                cause,
+                unconsumed_single_use_inputs,
+            });
+        }
+        let pre_disposition = match disposition.into_narrowing() {
+            SidecarStageDispositionNarrowing::PreEffect(pre) => pre,
+            SidecarStageDispositionNarrowing::PostCustody(post) => {
+                return Err(
+                    SidecarStageErrorTryNewError::DisallowedForPostCustodyDisposition {
+                        disposition: post,
+                        unconsumed_single_use_inputs,
+                    },
+                );
+            }
+        };
+        let admitted_cause = match cause {
+            SidecarStageCause::MemberSource(source) => SidecarStageCause::MemberSource(source),
+            SidecarStageCause::RefusalDetail(detail) => match detail.into_narrowing() {
+                SidecarStageRefusalDetailNarrowing::PreEffect(pre_detail) => {
+                    SidecarStageCause::RefusalDetail(pre_detail.into_refusal_detail())
+                }
+                SidecarStageRefusalDetailNarrowing::NonRecoverable(non_recoverable) => {
+                    return Err(
+                        SidecarStageErrorTryNewError::ForbiddenOnReplayOrClaimedOutput {
+                            refusal_kind: non_recoverable.kind(),
+                            unconsumed_single_use_inputs,
+                        },
+                    );
+                }
+            },
+        };
+        Ok(Self {
+            disposition: pre_disposition.into_disposition(),
+            operation,
+            member_identifier,
+            cause: admitted_cause,
+            unconsumed_single_use_inputs,
+        })
+    }
+
+    /// Infallibly constructs a pre-effect [`SidecarStageError`] carrying an opaque concrete member error and any unconsumed single-use inputs.
+    #[must_use]
+    pub fn from_pre_effect_member_source(params: PreEffectMemberSourceErrorParams) -> Self {
+        Self {
+            disposition: params.disposition.into_disposition(),
+            operation: params.operation,
+            member_identifier: params.member_identifier,
+            cause: SidecarStageCause::MemberSource(params.source),
+            unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+        }
+    }
+
+    /// Infallibly constructs a post-custody [`SidecarStageError`] carrying an opaque concrete member error and zero unconsumed single-use inputs.
+    #[must_use]
+    pub fn from_post_custody_member_source(params: PostCustodyMemberSourceErrorParams) -> Self {
+        Self {
+            disposition: params.disposition.into_disposition(),
+            operation: params.operation,
+            member_identifier: params.member_identifier,
+            cause: SidecarStageCause::MemberSource(params.source),
+            unconsumed_single_use_inputs: Vec::new(),
+        }
+    }
+
+    /// Infallibly constructs a pre-effect [`SidecarStageError`] carrying a narrowed [`PreEffectSidecarRefusalDetail`] and any unconsumed single-use inputs.
+    #[must_use]
+    pub fn from_pre_effect_refusal(params: PreEffectRefusalErrorParams) -> Self {
+        Self {
+            disposition: params.disposition.into_disposition(),
+            operation: params.operation,
+            member_identifier: params.member_identifier,
+            cause: SidecarStageCause::RefusalDetail(params.detail.into_refusal_detail()),
+            unconsumed_single_use_inputs: params.unconsumed_single_use_inputs,
+        }
+    }
+
+    /// Infallibly constructs a [`SidecarStageError`] carrying any [`SidecarStageRefusalDetail`] with zero unconsumed single-use inputs.
+    #[must_use]
+    pub fn from_refusal_without_recovery(params: RefusalWithoutRecoveryErrorParams) -> Self {
+        Self {
+            disposition: params.disposition,
+            operation: params.operation,
+            member_identifier: params.member_identifier,
+            cause: SidecarStageCause::RefusalDetail(params.detail),
+            unconsumed_single_use_inputs: Vec::new(),
+        }
+    }
+
+    /// Returns this error's concrete-independent [`SidecarStageDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> SidecarStageDisposition {
+        self.disposition
+    }
+
+    /// Returns the optional [`SidecarStageOperationKind`] active when this error arose.
+    #[must_use]
+    pub const fn operation(&self) -> Option<SidecarStageOperationKind> {
+        self.operation
+    }
+
+    /// Returns the optional [`SidecarStageIdentifier`] naming the member involved.
+    #[must_use]
+    pub const fn member_identifier(&self) -> Option<SidecarStageIdentifier> {
+        self.member_identifier
+    }
+
+    /// Returns the closed [`SidecarStageCauseKind`] classifying this error's cause arm.
+    #[must_use]
+    pub const fn cause_kind(&self) -> SidecarStageCauseKind {
+        self.cause.kind()
+    }
+
+    /// Borrows `Some(&SidecarStageRefusalDetail)` when this error carries a family-level refusal detail, or `None` on an opaque member source.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&SidecarStageRefusalDetail> {
+        self.cause.refusal_detail()
+    }
+
+    /// Projects the governing pre-decapsulation [`SidecarValidationPhase`] when this error carries a content-validation refusal detail, or `None` otherwise.
+    #[must_use]
+    pub const fn validation_phase(&self) -> Option<SidecarValidationPhase> {
+        match self.cause.refusal_detail() {
+            Some(detail) => detail.validation_phase(),
+            None => None,
+        }
+    }
+
+    /// Borrows the opaque thread-safe concrete member error trait object when present, or `None` on a family-level refusal detail.
+    #[must_use]
+    pub fn member_source(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
+        self.cause.member_source()
+    }
+
+    /// Recovers a typed shared reference `Some(&E)` when this error carries an opaque concrete member error of dynamic type `E`, or `None` otherwise.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        match self.cause.member_source() {
+            Some(source) => source.downcast_ref::<E>(),
+            None => None,
+        }
+    }
+
+    /// Returns the count of unconsumed single-use inputs preserved inside this error.
+    #[must_use]
+    pub fn unconsumed_single_use_count(&self) -> usize {
+        self.unconsumed_single_use_inputs.len()
+    }
+
+    /// Returns `true` when at least one unconsumed single-use input is preserved inside this error.
+    #[must_use]
+    pub fn has_unconsumed_single_use_inputs(&self) -> bool {
+        !self.unconsumed_single_use_inputs.is_empty()
+    }
+
+    /// Projects secret-free [`SidecarUnconsumedItemDescriptor`] values for every unconsumed single-use input in caller slot-submission order.
+    #[must_use]
+    pub fn unconsumed_single_use_descriptors(&self) -> Vec<SidecarUnconsumedItemDescriptor> {
+        project_unconsumed_descriptors(&self.unconsumed_single_use_inputs)
+    }
+
+    /// Consumes this error and returns all unconsumed single-use inputs by move in caller slot-submission order.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> Vec<SidecarUnconsumedSingleUseItem> {
+        self.unconsumed_single_use_inputs
+    }
+
+    /// Consumes this error and partitions all unconsumed single-use inputs by move in caller slot-submission order into [`SidecarRecoveredSingleUseInputs`].
+    #[must_use]
+    pub fn into_recovered_keys(self) -> SidecarRecoveredSingleUseInputs {
+        let mut piece_group_keys = Vec::new();
+        let mut encapsulated_keys = Vec::new();
+        let mut deployment_identities = Vec::new();
+        let mut capsule_coins = Vec::new();
+        for item in self.unconsumed_single_use_inputs {
+            match item {
+                SidecarUnconsumedSingleUseItem::PieceGroupKey(key) => piece_group_keys.push(key),
+                SidecarUnconsumedSingleUseItem::EncapsulatedKey(encap) => {
+                    encapsulated_keys.push(encap)
+                }
+                SidecarUnconsumedSingleUseItem::DeploymentIdentity(deploy) => {
+                    deployment_identities.push(deploy)
+                }
+                SidecarUnconsumedSingleUseItem::CapsuleCoins(coins) => capsule_coins.push(coins),
+            }
+        }
+        SidecarRecoveredSingleUseInputs {
+            piece_group_keys,
+            encapsulated_keys,
+            deployment_identities,
+            capsule_coins,
+        }
+    }
+
+    /// Consumes this error into its owned [`SidecarStageErrorParts`] decomposition.
+    #[must_use]
+    pub fn into_parts(self) -> SidecarStageErrorParts {
+        SidecarStageErrorParts {
+            disposition: self.disposition,
+            operation: self.operation,
+            member_identifier: self.member_identifier,
+            cause: self.cause,
+            unconsumed_single_use_inputs: self.unconsumed_single_use_inputs,
+        }
+    }
+}
+
+impl SidecarStageErrorTryNewError {
+    /// Returns the count of rejected unconsumed single-use inputs preserved inside this validation error.
+    #[must_use]
+    pub fn unconsumed_single_use_count(&self) -> usize {
+        match self {
+            Self::DisallowedForPostCustodyDisposition {
+                unconsumed_single_use_inputs,
+                ..
+            }
+            | Self::ForbiddenOnReplayOrClaimedOutput {
+                unconsumed_single_use_inputs,
+                ..
+            } => unconsumed_single_use_inputs.len(),
+        }
+    }
+
+    /// Projects secret-free [`SidecarUnconsumedItemDescriptor`] values for every rejected unconsumed single-use input in caller slot-submission order.
+    #[must_use]
+    pub fn unconsumed_single_use_descriptors(&self) -> Vec<SidecarUnconsumedItemDescriptor> {
+        match self {
+            Self::DisallowedForPostCustodyDisposition {
+                unconsumed_single_use_inputs,
+                ..
+            }
+            | Self::ForbiddenOnReplayOrClaimedOutput {
+                unconsumed_single_use_inputs,
+                ..
+            } => project_unconsumed_descriptors(unconsumed_single_use_inputs),
+        }
+    }
+
+    /// Consumes this validation error and returns all rejected unconsumed single-use inputs by move without dropping them.
+    #[must_use]
+    pub fn into_unconsumed_single_use_inputs(self) -> Vec<SidecarUnconsumedSingleUseItem> {
+        match self {
+            Self::DisallowedForPostCustodyDisposition {
+                unconsumed_single_use_inputs,
+                ..
+            }
+            | Self::ForbiddenOnReplayOrClaimedOutput {
+                unconsumed_single_use_inputs,
+                ..
+            } => unconsumed_single_use_inputs,
+        }
+    }
+}
+
+impl SidecarRecoveredSingleUseInputs {
+    /// Returns `true` when zero unconsumed single-use wrappers were recovered across all four slots.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.piece_group_keys.is_empty()
+            && self.encapsulated_keys.is_empty()
+            && self.deployment_identities.is_empty()
+            && self.capsule_coins.is_empty()
+    }
+
+    /// Returns the total count of recovered unconsumed single-use wrappers across all four slots using `usize::saturating_add`.
+    #[must_use]
+    pub fn total_count(&self) -> usize {
+        self.piece_group_keys
+            .len()
+            .saturating_add(self.encapsulated_keys.len())
+            .saturating_add(self.deployment_identities.len())
+            .saturating_add(self.capsule_coins.len())
+    }
+}
