@@ -208,3 +208,178 @@
 //! Branches (`run_artifact_verifier_declaration_conformance` behind `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-CONFORMANCE-RUNNER-VALID-AND-MALFORMED-PASS`: Condition: every persisted `ArtifactVerifierDeclarationRegressionCase` fixture and every sample in `payload` satisfies form round-trip decoding, canonical re-encoding determinism, domain-separated `keyed_digest` uniqueness, and fail-closed rejection on malformed encodings. Decision: executes all selected `ArtifactVerifierConformanceCheck` obligations in deterministic `BTreeSet` order with checked sample counters. Dependency: `SignedArtifactBundle::decode_receipt`, `ArtifactProvenanceBundle::decode_receipt`, `VerifiedArtifactAttestation::decode_receipt`, and each product's `try_new` and `keyed_digest`. Outcome: returns `Ok(ArtifactVerifierDeclarationConformanceSuccessReturn)` recording verified sample counts.
 //! - `BRANCH-CONFORMANCE-RUNNER-VIOLATION-DETECTED`: Condition: a persisted regression case or payload sample fails valid round-trip decoding, produces non-deterministic re-encoded views or colliding `keyed_digest` outputs, or admits a malformed canonical encoding. Decision: halts on the violating sample and captures its typed conformance failure detail. Dependency: product `decode_receipt`, `try_new`, and `keyed_digest`. Outcome: returns `Err(ArtifactVerifierDeclarationConformanceError)`.
+
+mod descriptors;
+mod envelope_plan_decl;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_envelopes;
+mod interface_error;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_decl;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+mod products;
+mod products_attestation;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_envelope_plan_decl;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_products;
+#[cfg(test)]
+mod test_products_decode_digest;
+#[cfg(test)]
+mod test_values_and_trust;
+mod values_and_trust;
+
+pub use self::interface::{
+    ARTIFACT_PROVENANCE_HEADER_BYTES, ARTIFACT_VERIFIER_FINGERPRINT_CUSTOMIZATION,
+    ARTIFACT_VERIFIER_PRODUCT_DIGEST_CUSTOMIZATION,
+    ARTIFACT_VERIFIER_SINGLE_USE_DIGEST_CUSTOMIZATION, ArtifactProvenanceFormDescriptor,
+    ArtifactProvenanceFormDescriptorAdmissionReturn, ArtifactTargetArchitecture,
+    ArtifactTargetArchitectureAdmissionReturn, ArtifactTargetOs, ArtifactTargetOsAdmissionReturn,
+    ArtifactUpdateChannel, ArtifactUpdateChannelAdmissionReturn, ArtifactVerifierCrashRepetition,
+    ArtifactVerifierCrashRepetitionAdmissionReturn, ArtifactVerifierCrossSlotRelation,
+    ArtifactVerifierCrossSlotRelationAdmissionReturn, ArtifactVerifierDomain,
+    ArtifactVerifierDomainAdmissionReturn, ArtifactVerifierEncodingVersion,
+    ArtifactVerifierEncodingVersionAdmissionReturn, ArtifactVerifierIdentifier,
+    ArtifactVerifierIdentifierAdmissionReturn, ArtifactVerifierInnerSelectionPolicy,
+    ArtifactVerifierInnerSelectionPolicyAdmissionReturn, ArtifactVerifierInputSlot,
+    ArtifactVerifierInputSlotAdmissionReturn, ArtifactVerifierRequiredSlotSet,
+    ArtifactVerifierRequiredSlotSetAdmissionReturn, ArtifactVerifierSideEffectDeclaration,
+    ArtifactVerifierSideEffectDeclarationAdmissionReturn, DowngradeComparisonPolicy,
+    DowngradeComparisonPolicyAdmissionReturn, INPUT_SLOT_PRESENCE_HEADER_BYTES,
+    MAX_ARTIFACT_PROVENANCE_ENCODED_BYTES, MAX_PROVENANCE_PAYLOAD_BYTES,
+    MAX_SIGNATURE_BUNDLE_BYTES, MAX_SIGNED_ARTIFACT_BUNDLE_ENCODED_BYTES, MAX_TRUSTED_SIGNER_KEYS,
+    MAX_VERIFIED_ARTIFACT_BYTES, MIN_ARTIFACT_PROVENANCE_ENCODED_BYTES,
+    MIN_PROVENANCE_PAYLOAD_BYTES, MIN_SIGNATURE_BUNDLE_BYTES,
+    MIN_SIGNED_ARTIFACT_BUNDLE_ENCODED_BYTES, MIN_VERIFIED_ARTIFACT_BYTES, NativeArtifactRole,
+    NativeArtifactRoleAdmissionReturn, RotationAnchorRequirement,
+    RotationAnchorRequirementAdmissionReturn, SIGNED_ARTIFACT_BUNDLE_HEADER_BYTES,
+    SignedArtifactBundleFormDescriptor, SignedArtifactBundleFormDescriptorAdmissionReturn,
+    SignerTimestampDecision, SignerTimestampDecisionAdmissionReturn, SigningKeyLifecycleState,
+    SigningKeyLifecycleStateAdmissionReturn, SingleUseTicketRequirement,
+    SingleUseTicketRequirementAdmissionReturn, VERIFIED_ARTIFACT_ATTESTATION_ENCODED_BYTES,
+    VerifiedArtifactAttestationFormDescriptor,
+    VerifiedArtifactAttestationFormDescriptorAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    ArtifactProvenanceBundleStrategy, SignedArtifactBundleStrategy,
+    VerifiedArtifactAttestationStrategy,
+};
+pub use self::interface_envelopes::{
+    ArtifactInputFingerprintParams, ArtifactInputFingerprintReturn, ArtifactVerifierDeclaration,
+    ArtifactVerifierDeclarationConstructorParams, ArtifactVerifierDeclarationReturn,
+    ArtifactVerifierExecutionContext, ArtifactVerifierExecutionContextConstructorParams,
+    ArtifactVerifierExecutionContextReturn, ArtifactVerifierInput, ArtifactVerifierInputForms,
+    ArtifactVerifierOutput, ArtifactVerifierOutputForms, ArtifactVerifierPlanParams,
+    ArtifactVerifierPlanParamsConstructorParams, ArtifactVerifierPlanParamsReturn,
+    CanonicalMemberDeclarationParams, ValidatedArtifactExecutionContextParams,
+    VerifiedAttestationSlotInheritance,
+};
+pub use self::interface_error::ArtifactVerifierDeclarationError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    ArtifactVerifierConformanceCheck, ArtifactVerifierDeclarationConformanceDeps,
+    ArtifactVerifierDeclarationConformanceError, ArtifactVerifierDeclarationConformanceFn,
+    ArtifactVerifierDeclarationConformanceParams, ArtifactVerifierDeclarationConformancePayload,
+    ArtifactVerifierDeclarationConformanceReturn,
+    ArtifactVerifierDeclarationConformanceSuccessReturn, ArtifactVerifierDeclarationRegressionCase,
+    ArtifactVerifierProductSample,
+};
+pub use self::interface_products::{
+    ArtifactProvenanceBundle, ArtifactProvenanceBundleConstructorParams,
+    ArtifactProvenanceBundleDecodeReceiptReturn, ArtifactProvenanceBundleReceiptParams,
+    ArtifactProvenanceBundleTryNewReturn, ArtifactProvenanceBundleView, ArtifactReleaseVersion,
+    ArtifactReleaseVersionConstructorParams, ArtifactReleaseVersionReturn,
+    ArtifactVerifierProductDigestReturn, SignedArtifactBundle,
+    SignedArtifactBundleConstructorParams, SignedArtifactBundleDecodeReceiptReturn,
+    SignedArtifactBundleReceiptParams, SignedArtifactBundleTryNewReturn, SignedArtifactBundleView,
+    SignerKeyTrustRule, SignerKeyTrustRuleConstructorParams, SignerKeyTrustRuleReturn,
+    SignerKeyTrustRuleSpec, TrustedSignerKeyId, TrustedSignerKeyIdConstructorParams,
+    TrustedSignerKeyIdReturn, VerifiedArtifactAttestation,
+    VerifiedArtifactAttestationConstructorParams, VerifiedArtifactAttestationDecodeReceiptReturn,
+    VerifiedArtifactAttestationReceiptParams, VerifiedArtifactAttestationTryNewReturn,
+    VerifiedArtifactAttestationView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArtifactInputFingerprintParamsOverrides, ArtifactReleaseVersionConstructorParamsOverrides,
+    ArtifactVerifierExecutionContextConstructorParamsOverrides,
+    ArtifactVerifierInputFormsOverrides, ArtifactVerifierInputOverrides,
+    ArtifactVerifierOutputFormsOverrides, ArtifactVerifierOutputOverrides,
+    SignerKeyTrustRuleConstructorParamsOverrides, TrustedSignerKeyIdConstructorParamsOverrides,
+    ValidatedArtifactExecutionContextParamsOverrides, VerifiedAttestationSlotInheritanceOverrides,
+    build_artifact_input_fingerprint_params, build_artifact_release_version,
+    build_artifact_release_version_constructor_params, build_artifact_verifier_execution_context,
+    build_artifact_verifier_execution_context_constructor_params, build_artifact_verifier_input,
+    build_artifact_verifier_input_forms, build_artifact_verifier_output,
+    build_artifact_verifier_output_forms, build_signer_key_trust_rule,
+    build_signer_key_trust_rule_constructor_params, build_trusted_signer_key_id,
+    build_trusted_signer_key_id_constructor_params,
+    build_validated_artifact_execution_context_params, build_verified_attestation_slot_inheritance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_artifact_verifier_declaration_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_artifact_provenance_bundle, arb_malformed_signed_artifact_bundle,
+    arb_malformed_verified_artifact_attestation,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan_decl::{
+    ArtifactVerifierDeclarationConstructorParamsOverrides,
+    ArtifactVerifierPlanParamsConstructorParamsOverrides,
+    CanonicalMemberDeclarationParamsOverrides, build_artifact_verifier_declaration,
+    build_artifact_verifier_declaration_constructor_params, build_artifact_verifier_plan_params,
+    build_artifact_verifier_plan_params_constructor_params,
+    build_canonical_member_declaration_params, mock_run_artifact_verifier_declaration_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_products::{
+    ArtifactProvenanceBundleConstructorParamsOverrides,
+    ArtifactProvenanceBundleReceiptParamsOverrides, ArtifactProvenanceBundleViewOverrides,
+    ArtifactVerifierDeclarationConformanceDepsOverrides,
+    ArtifactVerifierDeclarationConformanceParamsOverrides,
+    ArtifactVerifierDeclarationConformancePayloadOverrides,
+    ArtifactVerifierDeclarationConformanceSuccessReturnOverrides,
+    ArtifactVerifierDeclarationRegressionCaseOverrides,
+    SignedArtifactBundleConstructorParamsOverrides, SignedArtifactBundleReceiptParamsOverrides,
+    SignedArtifactBundleViewOverrides, VerifiedArtifactAttestationConstructorParamsOverrides,
+    VerifiedArtifactAttestationReceiptParamsOverrides, VerifiedArtifactAttestationViewOverrides,
+    build_artifact_provenance_bundle, build_artifact_provenance_bundle_constructor_params,
+    build_artifact_provenance_bundle_receipt_params, build_artifact_provenance_bundle_view,
+    build_artifact_verifier_declaration_conformance_deps,
+    build_artifact_verifier_declaration_conformance_params,
+    build_artifact_verifier_declaration_conformance_payload,
+    build_artifact_verifier_declaration_conformance_success_return,
+    build_artifact_verifier_declaration_regression_case, build_signed_artifact_bundle,
+    build_signed_artifact_bundle_constructor_params, build_signed_artifact_bundle_receipt_params,
+    build_signed_artifact_bundle_view, build_verified_artifact_attestation,
+    build_verified_artifact_attestation_constructor_params,
+    build_verified_artifact_attestation_receipt_params, build_verified_artifact_attestation_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_artifact_provenance_bundle, arb_artifact_provenance_bundle_for_form,
+    arb_signed_artifact_bundle, arb_signed_artifact_bundle_for_form,
+    arb_verified_artifact_attestation, arb_verified_artifact_attestation_for_form,
+};

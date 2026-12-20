@@ -1,11 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
-   Doc-tests platform_paths_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+   Doc-tests artifact_verifier_port
 
-running 3 tests
-test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsDisposition (line 61) ... ok
-test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsError (line 361) ... ok
-test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsRefusalDetail (line 185) ... ok
+running 5 tests
+test packages\artifact-verifier-port\src\declaration\interface.rs - declaration::interface::ArtifactVerifierIdentifier (line 160) ... ok
+test packages\artifact-verifier-port\src\declaration\interface_envelopes.rs - declaration::interface_envelopes::ArtifactVerifierDeclaration (line 247) ... ok
+test packages\artifact-verifier-port\src\declaration\interface_products.rs - declaration::interface_products::ArtifactReleaseVersion (line 40) ... ok
+test packages\artifact-verifier-port\src\declaration\interface_products.rs - declaration::interface_products::SignedArtifactBundle (line 226) ... ok
+test packages\artifact-verifier-port\src\declaration\interface_products.rs - declaration::interface_products::SignerKeyTrustRule (line 139) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.55s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
 
-all doctests ran in 352.45s; merged doctests compilation took 351.80s
+all doctests ran in 159.46s; merged doctests compilation took 159.13s
