@@ -93,3 +93,185 @@
 //! Branches (`CustodyCompositionRefusal::fmt` for `std::fmt::Display` and `std::error::Error::source`):
 //! - `BRANCH-REFUSAL-DISPLAY-SECRET-FREE`: Condition: any `CustodyCompositionRefusal` variant is formatted through `std::fmt::Display`. Decision: exhaustive `match` formats non-secret closed identifier spellings (`name()`), form-descriptor summaries, byte-length bounds, or `CustodyDeclarationError`'s secret-free `Display` text without reading or emitting any secret byte (`CR-07`). Dependency: `<Identifier>::name` from [`crate::declaration`], `SecretFormDescriptor::fmt` from [`boundary_wrappers::secret_wrapper`], `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`], and `std::fmt::Formatter::write_fmt`. Outcome: writes a secret-free composition-refusal summary and returns `std::fmt::Result`.
 //! - `BRANCH-REFUSAL-SOURCE-DELEGATION`: Condition: `std::error::Error::source(&self)` is called on any `CustodyCompositionRefusal` variant. Decision: exhaustive `match` returns `Some(err)` on `CustodyCompositionRefusal::Declaration(err)` preserving typed error-trait downcasting to `CustodyDeclarationError`, and returns `None` on every local composition-refusal variant. Dependency: none. Outcome: returns `Some(&dyn std::error::Error)` on `Declaration` and `None` on all other variants.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_accept_operations;
+#[cfg(test)]
+mod test_capability_refusals;
+#[cfg(test)]
+mod test_plan_and_slot_refusals;
+#[cfg(test)]
+mod test_plan_refusals;
+#[cfg(test)]
+mod test_slot_refusals;
+#[cfg(test)]
+mod test_suite_and_recovery_refusals;
+mod validation;
+
+use self::validation::{
+    accept_operation_form, validate_plan_and_declaration, validate_slot_observations,
+};
+
+pub use self::interface::{
+    CustodyAcceptanceDeps, CustodyAcceptanceFn, CustodyAcceptanceParams, CustodyAcceptancePayload,
+    CustodyAcceptanceReturn, CustodyCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CustodyAcceptanceDepsOverrides, CustodyAcceptanceParamsOverrides,
+    CustodyAcceptancePayloadOverrides, build_custody_acceptance_deps,
+    build_custody_acceptance_params, build_custody_acceptance_payload, mock_accept_custody,
+};
+
+/// Evaluates `custody-port` device-role confinement, additive blob-version progression, upgrade-verification suite readiness, finality and crash-repetition wiring, and pre-decode secret/single-use/envelope slot descriptors without reading payload bytes (`IC-05`, `IW-02`, `IW-04`, `IW-05`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, IW-02, IW-04, IW-05, CR-07, BRANCH-ACCEPT-PROVISION-ROOT-AUTHORITY, BRANCH-REFUSE-SECRET-CUSTODY-CLASS-OR-ROLE
+/// // Contract: accept_custody projects ProvisionRootAuthority output forms from validated member declarations and stage plan parameters while refusing MemoryOnly DecryptedCredential persistence fail-closed.
+/// // Arrange: a RootSingleDevice Keyring declaration, Root ProvisionRootAuthority stage plan params, one pure DAG payload, and one payload carrying a MemoryOnly DecryptedCredential secret slot.
+/// // Act: call accept_custody on both payloads.
+/// // Assert: the valid payload yields Ok(CustodyOutputFormDescriptor::ProvisionRootAuthority) and the MemoryOnly payload yields Err(CustodyCompositionRefusal::Declaration(MemoryOnlySecretPersistenceForbidden)).
+/// use std::collections::BTreeSet;
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionIdempotencyScopeKind, SettlementOutcomeRecordVersion,
+/// };
+/// use boundary_wrappers::secret_wrapper::{SecretFormDescriptor, SecretMaterialKind};
+/// use custody_port::acceptance::{
+///     CustodyAcceptanceDeps, CustodyAcceptanceParams, CustodyAcceptancePayload,
+///     CustodyCompositionRefusal, accept_custody,
+/// };
+/// use custody_port::declaration::{
+///     CustodyBlobVersion, CustodyCrashRepetitionBehavior, CustodyDeclarationError,
+///     CustodyIdentifier, CustodyInputFormDescriptor, CustodyKdfProfile,
+///     CustodyMemberDeclaration, CustodyMemberDeclarationInfallibleParams, CustodyOperationKind,
+///     CustodyOutputFormDescriptor, CustodyRecoveryMode, CustodyRoleTopologySpec,
+///     CustodyStagePlanParams, CustodyStagePlanParamsInfallibleParams, CustodyUserPresenceMode,
+///     DeviceAdmissionCapability, RecipientEnvelopeAlgebra, RoleAndFinalityScopedOperationPlan,
+///     RootOnlyCompensableOperation, WrappingKeyProtectionKind,
+/// };
+/// use protocol_products::credential_forms::{CredentialForm, IssuanceSecretFormDescriptor};
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
+/// };
+///
+/// // Arrange
+/// let declaration = CustodyMemberDeclaration::new(CustodyMemberDeclarationInfallibleParams {
+///     identifier: CustodyIdentifier::Keyring,
+///     emitted_blob_version: CustodyBlobVersion::V1,
+///     additional_readable_blob_versions: BTreeSet::new(),
+///     primary_outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///     additional_outcome_record_versions: BTreeSet::new(),
+///     role_topology: CustodyRoleTopologySpec::RootSingleDevice {
+///         device_admission: DeviceAdmissionCapability::Disabled,
+///         primary_issuance_form: IssuanceSecretFormDescriptor::C12MpCat5Asset,
+///         additional_issuance_forms: BTreeSet::new(),
+///         primary_pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         additional_pq_anchor_forms: BTreeSet::new(),
+///         primary_recovery_mode: CustodyRecoveryMode::PreserveBindings,
+///         additional_recovery_modes: BTreeSet::new(),
+///         supports_root_publisher_seed: true,
+///         primary_operation: CustodyOperationKind::ProvisionRootAuthority,
+///         additional_operations: BTreeSet::new(),
+///     },
+///     primary_wrapping_protection: WrappingKeyProtectionKind::OsNativeKeystore,
+///     additional_wrapping_protections: BTreeSet::new(),
+///     primary_kdf_profile: CustodyKdfProfile::Kmac256Sp800_185,
+///     additional_kdf_profiles: BTreeSet::new(),
+///     primary_user_presence_mode: CustodyUserPresenceMode::InteractiveDaemonConfirmation,
+///     additional_user_presence_modes: BTreeSet::new(),
+///     primary_signing_scheme: SignatureSchemeId::MlDsa87,
+///     additional_signing_schemes: BTreeSet::new(),
+///     primary_principal_id_form: PrincipalIdFormDescriptor::EvmBytes20,
+///     additional_principal_id_forms: BTreeSet::new(),
+///     primary_handshake_commitment_form:
+///         HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///     additional_handshake_commitment_forms: BTreeSet::new(),
+///     primary_recipient_envelope_algebra: RecipientEnvelopeAlgebra::ModuleLweCat5,
+///     additional_recipient_envelope_algebras: BTreeSet::new(),
+///     primary_upgrade_verification_suite: CredentialForm::C12MpCat5Asset,
+///     additional_upgrade_verification_suites: BTreeSet::new(),
+///     crash_repetition_behavior: CustodyCrashRepetitionBehavior::DeduplicatedByKeyAndBlobIdentity,
+/// });
+/// let plan_params = CustodyStagePlanParams::new(CustodyStagePlanParamsInfallibleParams {
+///     operation_plan: RoleAndFinalityScopedOperationPlan::RootCompensable {
+///         operation: RootOnlyCompensableOperation::ProvisionRootAuthority,
+///         execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///     },
+///     expected_blob_version: CustodyBlobVersion::V1,
+///     wrapping_key_protection: WrappingKeyProtectionKind::OsNativeKeystore,
+///     kdf_profile: CustodyKdfProfile::Kmac256Sp800_185,
+///     user_presence_mode: CustodyUserPresenceMode::InteractiveDaemonConfirmation,
+///     admits_crash_repetition: false,
+/// });
+/// let params = CustodyAcceptanceParams {
+///     declaration,
+///     plan_params,
+/// };
+/// let input_form = CustodyInputFormDescriptor::ProvisionRootAuthority {
+///     blob_version: CustodyBlobVersion::V1,
+///     principal_id_form: PrincipalIdFormDescriptor::EvmBytes20,
+///     handshake_commitment_form:
+///         HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///     signing_scheme: SignatureSchemeId::MlDsa87,
+///     pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+/// };
+/// let valid_payload = CustodyAcceptancePayload {
+///     input_form: input_form.clone(),
+///     observed_key_scope: None,
+///     secret_slot_forms: BTreeSet::new(),
+///     single_use_issuance_form: None,
+///     envelope_secret_key_forms: BTreeSet::new(),
+/// };
+/// let memory_only_payload = CustodyAcceptancePayload {
+///     input_form,
+///     observed_key_scope: None,
+///     secret_slot_forms: BTreeSet::from([SecretFormDescriptor::DecryptedCredential {
+///         declared_byte_length: 64,
+///     }]),
+///     single_use_issuance_form: None,
+///     envelope_secret_key_forms: BTreeSet::new(),
+/// };
+///
+/// // Act
+/// let accepted = accept_custody(&CustodyAcceptanceDeps, params.clone(), valid_payload);
+/// let refused = accept_custody(&CustodyAcceptanceDeps, params, memory_only_payload);
+///
+/// // Assert
+/// assert_eq!(
+///     accepted,
+///     Ok(CustodyOutputFormDescriptor::ProvisionRootAuthority {
+///         blob_version: CustodyBlobVersion::V1,
+///         principal_id_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         handshake_commitment_form:
+///             HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     })
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(CustodyCompositionRefusal::Declaration(
+///         CustodyDeclarationError::MemoryOnlySecretPersistenceForbidden {
+///             material_kind: SecretMaterialKind::DecryptedCredential,
+///         }
+///     ))
+/// );
+/// ```
+pub fn accept_custody(
+    deps: &CustodyAcceptanceDeps,
+    params: CustodyAcceptanceParams,
+    payload: CustodyAcceptancePayload,
+) -> CustodyAcceptanceReturn {
+    let &CustodyAcceptanceDeps = deps;
+    validate_plan_and_declaration(&params, &payload)?;
+    let observations = validate_slot_observations(&params.plan_params, &payload)?;
+    accept_operation_form(&params, payload.input_form, &observations)
+}
