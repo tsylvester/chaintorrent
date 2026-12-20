@@ -1,11 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
-   Doc-tests at_rest_cipher_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests ipc_port
 
-running 3 tests
-test packages\at-rest-cipher-port\src\call\contract_producer.rs - call::contract_producer::run_at_rest_cipher_producer_contract (line 42) ... ok
-test packages\at-rest-cipher-port\src\call\mod.rs - call::call_at_rest_cipher (line 194) ... ok
-test packages\at-rest-cipher-port\src\call\contract_consumer.rs - call::contract_consumer::run_at_rest_cipher_consumer_contract (line 327) ... ok
+running 4 tests
+test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcUnconsumedInputs (line 18) ... ok
+test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcError (line 219) ... ok
+test packages\ipc-port\src\error\interface.rs - error::interface::IpcLiveRefusalDetail (line 233) ... ok
+test packages\ipc-port\src\error\interface.rs - error::interface::IpcDisposition (line 52) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
 
-all doctests ran in 34.37s; merged doctests compilation took 34.02s
+all doctests ran in 6.71s; merged doctests compilation took 6.53s

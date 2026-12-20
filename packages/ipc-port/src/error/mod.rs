@@ -38,8 +38,8 @@
 //!     - Exposes `const fn empty() -> Self`, `const fn is_empty(&self) -> bool`, `control_principal_token_secret_form(&self) -> Option<SecretFormDescriptor>`, and `presence_nonce_single_use_form(&self) -> Option<SingleUseFormDescriptor>`.
 //!     - Implements form-descriptor-only `Debug` and `Display` so raw `VerificationSecret` bytes and single-use nonce bytes never appear in diagnostics (`XA-04`), and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`.
 //!   - `OpaqueIpcMemberError` (`Box<dyn std::error::Error + Send + Sync + 'static>`), `IpcErrorCauseParams` (`MemberSource { member_id: IpcIdentifier, source: OpaqueIpcMemberError }` and `RefusalDetail { member_id: Option<IpcIdentifier>, detail: IpcRefusalDetail }`), `IpcErrorCause` (`MemberSource { member_id: IpcIdentifier, source: OpaqueIpcMemberError }` and `RefusalDetail(IpcRefusalDetail)`), and borrowed two-arm view `IpcErrorCauseRef<'a>` (`MemberSource { member_id: IpcIdentifier, source: &'a (dyn std::error::Error + Send + Sync + 'static) }` and `RefusalDetail(&'a IpcRefusalDetail)`).
-//!   - `IpcErrorValidationReason` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`; `UnconsumedInputsForbiddenForPostCustodyDisposition { disposition: IpcDisposition }`, `UnconsumedInputsForbiddenForReplayedFailure`, `InvalidDispositionForReplayedFailure { disposition: IpcDisposition }`) paired inside move-only `IpcErrorConstructionError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, `Display`, `std::error::Error`, form-descriptor-only `Debug`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, constructed via `IpcErrorConstructionError::new(params: IpcErrorConstructionErrorParams) -> Self` and exposing `const fn reason(&self) -> IpcErrorValidationReason`, `const fn unconsumed_inputs(&self) -> &IpcUnconsumedInputs`, and `into_unconsumed_inputs(self) -> IpcUnconsumedInputs`).
-//!   - `IpcError` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, holding private `disposition: IpcDisposition`, `member_id: Option<IpcIdentifier>`, `cause: IpcErrorCause`, and `unconsumed_inputs: IpcUnconsumedInputs`):
+//!   - `IpcErrorValidationReason` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`; `UnconsumedInputsForbiddenForPostCustodyDisposition { disposition: IpcDisposition }`, `UnconsumedInputsForbiddenForReplayedFailure`, `InvalidDispositionForReplayedFailure { disposition: IpcDisposition }`) paired inside move-only `IpcErrorConstructionError` (`!Clone`, `!Copy`, `Send + Sync + 'static`, `Display`, `std::error::Error`, form-descriptor-only `Debug`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`, boxing its private `unconsumed_inputs` inside `Box<IpcUnconsumedInputs>` below `clippy::result_large_err`, constructed via `IpcErrorConstructionError::new(params: IpcErrorConstructionErrorParams) -> Self` and exposing `const fn reason(&self) -> IpcErrorValidationReason`, `const fn unconsumed_inputs(&self) -> &IpcUnconsumedInputs`, and `into_unconsumed_inputs(self) -> IpcUnconsumedInputs`).
+//!   - `IpcError` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, boxing private `disposition: IpcDisposition`, `member_id: Option<IpcIdentifier>`, `cause: IpcErrorCause`, and `unconsumed_inputs: IpcUnconsumedInputs` inside private `Box<IpcErrorInner>` to stay pointer-sized below `clippy::result_large_err`):
 //!     - Fallible boundary constructor `IpcError::try_new(params: IpcErrorConstructorParams) -> IpcErrorReturn` (`Result<IpcError, IpcErrorConstructionError>`).
 //!     - Five disjoint exhaustive infallible constructors covering every valid `IpcError` state for production callers with zero runtime checks, `unwrap`, `expect`, or `panic!`:
 //!       - `IpcError::from_pre_effect_member_source(params: PreEffectMemberSourceErrorParams) -> Self` (`disposition: IpcPreEffectDisposition`, `member_id: IpcIdentifier`, `source: OpaqueIpcMemberError`, `unconsumed_inputs: IpcUnconsumedInputs`).
@@ -299,3 +299,178 @@
 //!   Decision: compares `disposition`, `member_id`, full `IpcRefusalDetail` structural equality, and constant-time `unconsumed_inputs` equality.
 //!   Dependency: `IpcRefusalDetail::eq` and `IpcUnconsumedInputs::eq`.
 //!   Outcome: returns `true` when `disposition`, `member_id`, `IpcRefusalDetail`, and `unconsumed_inputs` all match, and `false` otherwise.
+
+mod classification;
+mod diagnostics_and_equality;
+#[cfg(any(test, feature = "test-support"))]
+mod equality;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_classification;
+#[cfg(test)]
+mod test_construction_and_recovery;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+mod unconsumed_and_validation;
+
+use std::error::Error;
+
+use crate::declaration::{IpcIdentifier, IpcSupplyChainThreatKind};
+
+use self::classification::{ADAPTER_EXECUTION_CLASS, classify_refusal_detail};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::SampleIpcMemberError;
+pub use self::interface::{
+    IpcDisposition, IpcDispositionAdmissionReturn, IpcDispositionNarrowing, IpcError,
+    IpcErrorAdmissionError, IpcErrorCause, IpcErrorCauseParams, IpcErrorCauseRef,
+    IpcErrorConstructionError, IpcErrorConstructionErrorParams, IpcErrorConstructorParams,
+    IpcErrorDomain, IpcErrorDomainAdmissionReturn, IpcErrorParts, IpcErrorReturn,
+    IpcErrorValidationReason, IpcFailedCapability, IpcFailedCapabilityAdmissionReturn,
+    IpcLiveRefusalDetail, IpcPostCustodyDisposition, IpcPostCustodyDispositionAdmissionReturn,
+    IpcPreEffectDisposition, IpcPreEffectDispositionAdmissionReturn, IpcRecoveryAction,
+    IpcRecoveryActionAdmissionReturn, IpcRefusalDetail, IpcRefusalDetailNarrowing,
+    IpcReplayedDispositionNarrowing, IpcSettledFailureDisposition,
+    IpcSettledFailureDispositionAdmissionReturn, IpcUnconsumedInputs, OpaqueIpcMemberError,
+    PostCustodyMemberSourceErrorParams, PostCustodyRefusalErrorParams,
+    PreEffectMemberSourceErrorParams, PreEffectRefusalErrorParams, ReplayedFailureErrorParams,
+};
+use self::interface_error::IpcErrorInner;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IpcErrorConstructionErrorParamsOverrides, IpcErrorConstructorParamsOverrides,
+    IpcErrorPartsOverrides, IpcUnconsumedInputsOverrides,
+    PostCustodyMemberSourceErrorParamsOverrides, PostCustodyRefusalErrorParamsOverrides,
+    PreEffectMemberSourceErrorParamsOverrides, PreEffectRefusalErrorParamsOverrides,
+    ReplayedFailureErrorParamsOverrides, SampleIpcMemberErrorOverrides, build_ipc_error,
+    build_ipc_error_construction_error, build_ipc_error_construction_error_params,
+    build_ipc_error_constructor_params, build_ipc_error_parts, build_ipc_unconsumed_inputs,
+    build_post_custody_member_source_error_params, build_post_custody_member_source_ipc_error,
+    build_post_custody_refusal_error_params, build_post_custody_refusal_ipc_error,
+    build_pre_effect_member_source_error_params, build_pre_effect_member_source_ipc_error,
+    build_pre_effect_refusal_error_params, build_pre_effect_refusal_ipc_error,
+    build_replayed_failure_error_params, build_replayed_failure_ipc_error,
+    build_sample_ipc_member_error,
+};
+
+impl IpcError {
+    /// Returns the concrete-independent [`IpcDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> IpcDisposition {
+        self.inner.disposition
+    }
+
+    /// Returns the optional [`IpcIdentifier`] attributed to this failure.
+    #[must_use]
+    pub const fn member_id(&self) -> Option<IpcIdentifier> {
+        self.inner.member_id
+    }
+
+    /// Returns a borrowed two-arm [`IpcErrorCauseRef`] view over this error's cause.
+    #[must_use]
+    pub fn cause(&self) -> IpcErrorCauseRef<'_> {
+        match &self.inner.cause {
+            IpcErrorCause::MemberSource { member_id, source } => IpcErrorCauseRef::MemberSource {
+                member_id: *member_id,
+                source: source.as_ref(),
+            },
+            IpcErrorCause::RefusalDetail(detail) => IpcErrorCauseRef::RefusalDetail(detail),
+        }
+    }
+
+    /// Borrows the closed [`IpcRefusalDetail`] when this failure originated in a family refusal, or `None` on opaque member sources.
+    #[must_use]
+    pub fn refusal_detail(&self) -> Option<&IpcRefusalDetail> {
+        match &self.inner.cause {
+            IpcErrorCause::MemberSource { .. } => None,
+            IpcErrorCause::RefusalDetail(detail) => Some(detail),
+        }
+    }
+
+    /// Borrows the opaque thread-safe member error source on `MemberSource`, or `None` on family refusals.
+    #[must_use]
+    pub fn member_source(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
+        match &self.inner.cause {
+            IpcErrorCause::MemberSource { source, .. } => Some(source.as_ref()),
+            IpcErrorCause::RefusalDetail(_) => None,
+        }
+    }
+
+    /// Reference-downcasts an opaque `MemberSource` to concrete error type `E`, returning `None` on type mismatch or `RefusalDetail` causes.
+    #[must_use]
+    pub fn downcast_member_source<E: Error + 'static>(&self) -> Option<&E> {
+        self.member_source()
+            .and_then(<dyn Error + Send + Sync + 'static>::downcast_ref::<E>)
+    }
+
+    /// Deterministically identifies the failed `XA-04` capability for this IPC error.
+    #[must_use]
+    pub fn failed_capability(&self) -> IpcFailedCapability {
+        match &self.inner.cause {
+            IpcErrorCause::MemberSource { .. } => ADAPTER_EXECUTION_CLASS.failed_capability,
+            IpcErrorCause::RefusalDetail(detail) => {
+                classify_refusal_detail(detail).failed_capability
+            }
+        }
+    }
+
+    /// Deterministically identifies the safe least-authority `XA-04` recovery action for this IPC error.
+    #[must_use]
+    pub fn recovery_action(&self) -> IpcRecoveryAction {
+        match &self.inner.cause {
+            IpcErrorCause::MemberSource { .. } => ADAPTER_EXECUTION_CLASS.recovery_action,
+            IpcErrorCause::RefusalDetail(detail) => classify_refusal_detail(detail).recovery_action,
+        }
+    }
+
+    /// Deterministically identifies the countered `XA-09` supply-chain threat surface, if any.
+    #[must_use]
+    pub fn countered_threat(&self) -> Option<IpcSupplyChainThreatKind> {
+        match &self.inner.cause {
+            IpcErrorCause::MemberSource { .. } => ADAPTER_EXECUTION_CLASS.countered_threat,
+            IpcErrorCause::RefusalDetail(detail) => {
+                classify_refusal_detail(detail).countered_threat
+            }
+        }
+    }
+
+    /// Borrows the move-only [`IpcUnconsumedInputs`] container without moving or consuming it.
+    #[must_use]
+    pub const fn unconsumed_inputs(&self) -> &IpcUnconsumedInputs {
+        &self.inner.unconsumed_inputs
+    }
+
+    /// Returns `true` when this error holds at least one unconsumed move-only boundary input for recovery.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        !self.inner.unconsumed_inputs.is_empty()
+    }
+
+    /// Consumes `self` by value and moves out [`IpcUnconsumedInputs`] intact for caller or saga recovery.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> IpcUnconsumedInputs {
+        self.inner.unconsumed_inputs
+    }
+
+    /// Consumes `self` by value and decomposes it into owned [`IpcErrorParts`].
+    #[must_use]
+    pub fn into_parts(self) -> IpcErrorParts {
+        let IpcErrorInner {
+            disposition,
+            member_id,
+            cause,
+            unconsumed_inputs,
+        } = *self.inner;
+        IpcErrorParts {
+            disposition,
+            member_id,
+            cause,
+            unconsumed_inputs,
+        }
+    }
+}

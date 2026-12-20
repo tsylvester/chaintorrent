@@ -1,23 +1,20 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.21s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.39s
 ────────────
- Nextest run ID ee37d9dd-d628-4d39-9006-5c24609a4f88 with nextest profile: measure
-    Starting 16 tests across 1 binary (74 tests skipped)
-        PASS [   0.236s] ( 1/16) at-rest-cipher-port call::test::expected_slots_acceptance_refusals_map_to_deterministic_receipt_slots
-        PASS [   0.347s] ( 2/16) at-rest-cipher-port call::test::unselected_identifier_refuses_and_recovers_wrappers_across_envelopes
-        PASS [   0.270s] ( 3/16) at-rest-cipher-port call::test::zero_start_timestamp_refused_before_port_dispatch_with_recovery
-        PASS [   2.642s] ( 4/16) at-rest-cipher-port call::test_call_outcomes::call_at_rest_cipher_succeeds_across_seal_open_erase_and_resume
-        PASS [   0.322s] ( 5/16) at-rest-cipher-port call::test_call_outcomes::emitted_output_form_and_timestamp_mismatches_refused_with_operation_disposition
-        PASS [   0.306s] ( 6/16) at-rest-cipher-port call::test_call_outcomes::port_error_propagated_unchanged_preserving_member_source_and_recovery
-        PASS [   0.448s] ( 7/16) at-rest-cipher-port call::test_consumer_contract::consumer_contract_detects_corrupted_admission_wrong_disposition_missing_recovery_and_tamper
-        PASS [   0.390s] ( 8/16) at-rest-cipher-port call::test_consumer_contract::consumer_contract_refuses_zero_cases_per_form
-        PASS [   1.297s] ( 9/16) at-rest-cipher-port call::test_consumer_contract::consumer_contract_succeeds_with_regressions_and_all_four_suites
-        PASS [   0.316s] (10/16) at-rest-cipher-port call::test_consumer_contract::contract_errors_format_secret_free_display_and_delegate_error_source
-        PASS [   0.345s] (11/16) at-rest-cipher-port call::test_fresh_and_traits::call_deps_debug_formats_registered_identifiers_only
-        PASS [   0.405s] (12/16) at-rest-cipher-port call::test_fresh_and_traits::contract_check_order_spellings_params_ord_and_function_mocks
-        PASS [   0.676s] (13/16) at-rest-cipher-port call::test_fresh_and_traits::fresh_receipt_slot_mismatch_refuses_in_fixed_slot_order_with_recovery
-        PASS [   0.242s] (14/16) at-rest-cipher-port call::test_producer_contract::producer_contract_refuses_zero_cases_per_form
-        PASS [   0.502s] (15/16) at-rest-cipher-port call::test_producer_contract::producer_contract_succeeds_across_all_canonical_context_forms
-        PASS [   0.324s] (16/16) at-rest-cipher-port call::test_producer_contract::producer_contract_surfaces_family_call_commit_mode_and_round_trip_failures
+ Nextest run ID 742479c9-6c0d-43bf-bfd0-55359ce105bd with nextest profile: measure
+    Starting 13 tests across 1 binary (24 tests skipped)
+        PASS [   0.607s] ( 1/13) ipc-port error::test::closed_set_identifiers_and_narrowing_sums_honor_order_and_admissions
+        PASS [   0.533s] ( 2/13) ipc-port error::test::disposition_recovery_and_narrowing_round_trip
+        PASS [   0.347s] ( 3/13) ipc-port error::test::refusal_detail_widening_and_narrowing_cover_all_variants
+        PASS [   0.319s] ( 4/13) ipc-port error::test_classification::classify_caller_authority_isolation_variants
+        PASS [   0.309s] ( 5/13) ipc-port error::test_classification::classify_frame_boundary_refusals_and_declaration_errors
+        PASS [   0.291s] ( 6/13) ipc-port error::test_classification::classify_idempotency_claim_once_and_adapter_execution
+        PASS [   0.342s] ( 7/13) ipc-port error::test_classification::classify_interactive_presence_confirmation_variants
+        PASS [   0.468s] ( 8/13) ipc-port error::test_classification::classify_member_selection_and_principal_authentication
+        PASS [   0.273s] ( 9/13) ipc-port error::test_construction_and_recovery::infallible_constructors_inspection_downcasting_and_extraction
+        PASS [   0.299s] (10/13) ipc-port error::test_construction_and_recovery::try_new_enforces_invariants_and_recovers_unconsumed_inputs
+        PASS [   0.287s] (11/13) ipc-port error::test_construction_and_recovery::unconsumed_inputs_emptiness_and_form_projections
+        PASS [   0.291s] (12/13) ipc-port error::test_diagnostics_and_equality::diagnostics_are_secret_free_and_render_xa04_guidance
+        PASS [   0.931s] (13/13) ipc-port error::test_diagnostics_and_equality::outer_equality_handles_member_source_and_refusal_detail_arms
 ────────────
-     Summary [   9.070s] 16 tests run: 16 passed, 74 skipped
+     Summary [   5.299s] 13 tests run: 13 passed, 24 skipped
