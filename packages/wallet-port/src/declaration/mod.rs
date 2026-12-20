@@ -46,15 +46,19 @@
 //!     - Projections: `const fn for_caip2_namespace(namespace: Caip2ChainNamespace) -> Self`, `const fn caip2_namespace(self) -> Caip2ChainNamespace`, `const fn signing_protocol(self) -> WalletSigningProtocol`, `const fn principal_form(self) -> PrincipalIdFormDescriptor`, `const fn emitted_signed_intent_form(self) -> SignedIntentFormDescriptor`, `const fn header_byte_length(self) -> usize` (`220` vs `352`), `const fn max_encoded_byte_length(self) -> usize` (`1_573_084` vs `1_573_216`), and `const fn target_signed_intent_single_use_form(self, declared_byte_length: usize) -> SingleUseFormDescriptor` (`SingleUseFormDescriptor::PublicUnscoped { material_kind: PublicSingleUseMaterialKind::SignedIntent, declared_byte_length }`).
 //!     - Predicates: `const fn admits_wallet_identifier(self, wallet_identifier: WalletIdentifier) -> bool` and `const fn admits_signer_scheme(self, scheme_id: SignatureSchemeId, action_kind: IntentActionKind) -> bool`.
 //! - Validated `CAIP-10` account-session bindings, process-boundary call bounds, and holder-scoped least-authority access scope (zero production `Default`, private validated fields, derived total `Ord`):
-//!   - `Caip10AccountId` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`; private fields in declared order `chain_id: Caip2ChainId`, `principal: PrincipalId`, and `caip10_text: String` so derived `Ord` orders deterministically by `Caip2ChainId` then `PrincipalId` with `caip10_text` functionally determined, `Caip10AccountIdReturn = Result<Caip10AccountId, WalletDeclarationError>`, `BS32`):
+//!   - `Caip10AccountId` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`; private fields in declared order `chain_id: Caip2ChainId`, `principal: PrincipalId`, `caip10_text: String`, and `narrowed: Caip10NarrowedParts` so derived `Ord` orders deterministically by `Caip2ChainId` then `PrincipalId` with `caip10_text` and `narrowed` functionally determined, `Caip10AccountIdReturn = Result<Caip10AccountId, WalletDeclarationError>`, `BS32`):
 //!     - Boundary constructors: `Caip10AccountId::try_new(params: Caip10AccountIdConstructorParams) -> Caip10AccountIdReturn` over `Caip10AccountIdConstructorParams { pub chain_id: Caip2ChainId, pub principal: PrincipalId }` (enforcing `principal.form_descriptor() == WalletSigningProtocol::for_caip2_namespace(chain_id.namespace()).principal_form()`, validating `principal.decode_receipt(...)`, and formatting canonical lowercase `"<caip2_chain_id>:0x<lowercase_hex>"`), and `Caip10AccountId::try_from_caip10_text(caip10_text: &str) -> Caip10AccountIdReturn` (`TryFrom<&str>`, enforcing `MIN_CAIP10_ACCOUNT_ID_BYTES..=MAX_CAIP10_ACCOUNT_ID_BYTES`, exact two-colon `<namespace>:<reference>:0x<lowercase_hex>` ASCII syntax, `Caip2ChainId::try_from_caip2_text`, `40`-hex-digit `20`-byte non-zero `EvmBytes20` on `Eip155`, and `128`-hex-digit `64`-byte non-zero `ProtocolBytes64` on `ChainPq`).
 //!     - Namespace-narrowed `Eip155Caip10AccountId` (`Eip155Caip10AccountIdConstructorParams { pub chain_id: Eip155Caip2ChainId, pub address_bytes: [u8; EVM_PRINCIPAL_ID_BYTES] }`, `Eip155Caip10AccountIdReturn`) and `ChainPqCaip10AccountId` (`ChainPqCaip10AccountIdConstructorParams { pub chain_id: ChainPqCaip2ChainId, pub address_bytes: [u8; BYTES64_IDENTIFIER_BYTES] }`, `ChainPqCaip10AccountIdReturn`), closed consuming sum `Caip10AccountIdNarrowing` (`Eip155(Eip155Caip10AccountId)`, `ChainPq(ChainPqCaip10AccountId)`), `Caip10AccountId::into_narrowing(self) -> Caip10AccountIdNarrowing`, `Caip10AccountId::from_narrowed(narrowed: Caip10AccountIdNarrowing) -> Self`, accessors `chain_id`, `caip2_namespace`, `principal`, `principal_form`, `as_caip10_text`, and `Display::fmt`.
 //!   - `WalletCallBounds` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `signing_deadline_millis: u64`, `max_rpc_response_bytes: u32`, `max_transient_retries: u8`, `initial_backoff_millis: Option<u64>`, `max_backoff_millis: Option<u64>`):
 //!     - Constructed via `WalletCallBounds::try_new(params: WalletCallBoundsConstructorParams) -> WalletCallBoundsReturn` (`Result<WalletCallBounds, WalletDeclarationError>`), enforcing `MIN_WALLET_SIGNING_DEADLINE_MILLIS..=MAX_WALLET_SIGNING_DEADLINE_MILLIS`, `MIN_WALLET_RPC_RESPONSE_CEILING_BYTES..=MAX_WALLET_RPC_RESPONSE_CEILING_BYTES`, `max_transient_retries <= MAX_WALLET_TRANSIENT_RETRY_ATTEMPTS`, `None` backoff fields when `max_transient_retries == 0`, and ordered `MIN_WALLET_RETRY_BACKOFF_MILLIS..=MAX_WALLET_RETRY_BACKOFF_MILLIS` `initial <= max <= signing_deadline_millis` when `max_transient_retries >= 1`.
 //!     - Exposes field getters, `const fn admits_namespace_response_floor(self, namespace: Caip2ChainNamespace) -> bool` (requiring `max_rpc_response_bytes >= MIN_CHAIN_PQ_RPC_RESPONSE_CEILING_BYTES` on `ChainPq`), and pre-parse `admit_raw_rpc_response_bytes<'a>(&self, raw_bytes: &'a [u8]) -> RawWalletRpcBytesAdmissionReturn<'a>` (`Result<&'a [u8], WalletDeclarationError>`).
+//!     - Pre-validated `Chain_PQ` response-floor wrapper `VerifiedChainPqCallBounds` (`VerifiedChainPqCallBoundsConstructorParams`, `VerifiedChainPqCallBoundsReturn = Result<VerifiedChainPqCallBounds, WalletDeclarationError>`), admitted via `VerifiedChainPqCallBounds::try_new` to guarantee `admits_namespace_response_floor(Caip2ChainNamespace::ChainPq)` (`>= MIN_CHAIN_PQ_RPC_RESPONSE_CEILING_BYTES`) by construction for infallible `Chain_PQ` `CanonicalWalletNamespaceProfile` declarations.
 //!   - `WalletAccessScope` (`Clone`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; private `wallet_identifier: WalletIdentifier`, `allowed_chains: BTreeSet<Caip2ChainId>`, `allowed_accounts: BTreeSet<Caip10AccountId>`, `allowed_contracts: BTreeSet<PrincipalId>`, `allowed_actions: BTreeSet<IntentActionKind>`):
 //!     - Boundary admission via `WalletAccessScope::try_new(params: WalletAccessScopeConstructorParams) -> WalletAccessScopeReturn` (`Result<WalletAccessScope, WalletDeclarationError>`), enforcing non-empty bounded sets (`1..=MAX_WALLET_ALLOWED_CHAINS`, `1..=MAX_WALLET_ALLOWED_ACCOUNTS`, `1..=MAX_WALLET_ALLOWED_CONTRACTS`, and non-empty `allowed_actions`), `wallet_identifier.admits_caip2_namespace(chain.namespace())` on every chain (`BS32`), `allowed_chains.contains(account.chain_id())` on every account, and width-matched `PrincipalId` contract forms covered by `allowed_chains`.
-//!     - Infallible typed-state construction via `WalletAccessScope::from_validated(params: ValidatedWalletAccessScopeParams) -> Self` over closed `ValidatedWalletChainScope` (`Eip1193Base { primary_account: Eip155Caip10AccountId, additional_accounts: BTreeSet<Eip155Caip10AccountId>, contracts: VerifiedEvmContractSet }` or `WalletConnectScoped(VerifiedWalletConnectScope)`, where `VerifiedEvmContractSet` and `VerifiedWalletConnectScope` encapsulate private non-empty bounded `BTreeSet`s admitted via `try_new`), plus getters, `admits_chain`, `admits_account`, `admits_target_contract`, `admits_action`, and `contains_subscope(&self, requested: &WalletAccessScope) -> bool` preventing any holder from widening its scoped wallet handle's authority.
+//!     - Infallible typed-state construction via `WalletAccessScope::from_validated(params: ValidatedWalletAccessScopeParams) -> Self` over closed `ValidatedWalletChainScope` (`Eip1193Base { accounts: VerifiedEip155AccountSet, contracts: VerifiedEvmContractSet }` or `WalletConnectScoped(VerifiedWalletConnectScope)`), plus getters, `admits_chain`, `admits_account`, `admits_target_contract`, `admits_action`, and `contains_subscope(&self, requested: &WalletAccessScope) -> bool` preventing any holder from widening its scoped wallet handle's authority.
+//!     - Pre-validated typed-state account-set, contract-set, and `WalletConnect` scope wrappers encapsulating private non-empty bounded `BTreeSet`s admitted via `try_new` for infallible `WalletAccessScope::from_validated` and `WalletMemberDeclaration::from_profile` construction:
+//!       - Single-namespace sets: `VerifiedEip155AccountSet` (`VerifiedEip155AccountSetConstructorParams`, `VerifiedEip155AccountSetReturn = Result<VerifiedEip155AccountSet, WalletDeclarationError>`), `VerifiedEvmContractSet` (`VerifiedEvmContractSetConstructorParams`, `VerifiedEvmContractSetReturn = Result<VerifiedEvmContractSet, WalletDeclarationError>`), and `VerifiedChainPqContractSet` (`VerifiedChainPqContractSetConstructorParams`, `VerifiedChainPqContractSetReturn = Result<VerifiedChainPqContractSet, WalletDeclarationError>`).
+//!       - Dual-chain and `WalletConnect` bundles: `VerifiedDualChainContractSet` (`VerifiedDualChainContractSetConstructorParams`, `VerifiedDualChainContractSetReturn = Result<VerifiedDualChainContractSet, WalletDeclarationError>`) and `VerifiedWalletConnectScope` (`VerifiedWalletConnectScopeConstructorParams`, `VerifiedWalletConnectScopeReturn = Result<VerifiedWalletConnectScope, WalletDeclarationError>`).
 //! - Typed views and owned boundary product wrappers (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`), each keeping `form_descriptor` and `1`-byte `WalletEncodingVersion::V1`-prefixed deterministic big-endian canonical `encoding: Vec<u8>` in private fields (sized via checked `usize::checked_add` and `u32::try_from`) with production construction exclusively via `try_new` and validation exclusively via `decode_receipt` / `decode_untrusted_bytes`:
 //!   - `WalletSessionBinding` (`WalletSessionBindingConstructorParams`, `WalletSessionBindingReceiptParams`, `UntrustedWalletSessionDecodeParams<'a>`, `WalletSessionBindingTryNewReturn`, `WalletSessionBindingDecodeReceiptReturn`, `WalletProductDigestReturn`):
 //!     - Carries `WalletSessionBindingView { pub wallet_identifier: WalletIdentifier, pub active_chain_id: Caip2ChainId, pub active_account: Caip10AccountId, pub signing_protocol: WalletSigningProtocol, pub signer_scheme: SignatureSchemeId, pub signer_key_commitment: [u8; BYTES64_IDENTIFIER_BYTES], pub isolation_posture: WalletCustodyIsolationPosture }`.
@@ -84,430 +88,428 @@
 //!   - Identifier-admission and digest-transcript variants: `UnknownIdentifierName { domain: WalletDeclarationDomain, unrecognized_name: String }`, `UnknownWireCode { domain: WalletDeclarationDomain, wire_code: u8 }`, `DigestContextExceedsMaximum { actual_bytes: usize, max_bytes: usize }`, and `DigestTranscriptLengthOverflow { context_bytes: usize, encoding_bytes: usize }`.
 //!   - Signing-only secret-isolation (`IW-07`) and execution-context variants: `CustodySecretForbiddenInExternalWallet { material_kind: SecretMaterialKind }`, `CryptographicRuntimeSecretForbiddenInExternalWallet { material_kind: SecretMaterialKind }`, `SecretSingleUseTicketForbiddenInExternalWallet`, `InvalidPresenceTicketForm { actual_form: SingleUseFormDescriptor }`, `UnexpectedTransportAuthSecret`, and `SagaRunScopeKeyRefused`.
 //!   - `CAIP-10` and `BS32` namespace/protocol variants: `Caip10LengthOutOfBounds { min_bytes: usize, max_bytes: usize, actual_bytes: usize }`, `InvalidCaip10AccountSyntax { byte_length: usize }`, `Caip10PrincipalNamespaceMismatch { namespace: Caip2ChainNamespace, actual_principal_form: PrincipalIdFormDescriptor }`, `NamespaceUnsupportedByWalletMember { wallet_identifier: WalletIdentifier, namespace: Caip2ChainNamespace }`, and `SessionProtocolMismatch { expected_protocol: WalletSigningProtocol, actual_protocol: WalletSigningProtocol }`.
-//!   - Session, signing-request, account, and scheme parity variants: `SessionFormMismatch { expected_form: WalletSessionFormDescriptor, actual_form: WalletSessionFormDescriptor }`, `SigningRequestFormMismatch { expected_form: WalletSigningRequestFormDescriptor, actual_form: WalletSigningRequestFormDescriptor }`, `SessionWalletMemberMismatch { expected_member: WalletIdentifier, actual_member: WalletIdentifier }`, `AccountChainIdMismatch { expected_chain_id: Caip2ChainId, actual_chain_id: Caip2ChainId }`, and `DisallowedSignerSchemeForProtocolOrAction { protocol: WalletSigningProtocol, action_kind: IntentActionKind, actual_scheme: SignatureSchemeId }`.
+//!   - Session, signing-request, account, and scheme parity variants: `SessionFormMismatch { expected_form: WalletSessionFormDescriptor, actual_form: WalletSessionFormDescriptor }`, `SigningRequestFormMismatch { expected_form: WalletSigningRequestFormDescriptor, actual_form: WalletSigningRequestFormDescriptor }`, `SessionWalletMemberMismatch { expected_member: WalletIdentifier, actual_member: WalletIdentifier }`, `AccountChainIdMismatch { expected_chain_id: Box<Caip2ChainId>, actual_chain_id: Box<Caip2ChainId> }`, and `DisallowedSignerSchemeForProtocolOrAction { protocol: WalletSigningProtocol, action_kind: IntentActionKind, actual_scheme: SignatureSchemeId }`.
 //!   - Product field-invariant variants: `ZeroTargetContract`, `ZeroActingIdentity`, `ZeroIntentExpiry`, `ZeroEip712DomainSeparator`, `ZeroEip712StructHash`, `ZeroUnsignedIntentDigest`, `ZeroSignerKeyCommitment`, and `CallPayloadLengthOutOfBounds { min_bytes: usize, max_bytes: usize, actual_bytes: usize }`.
-//!   - Call-bounds and access-scope variants: `SigningDeadlineOutOfBounds { min_millis: u64, max_millis: u64, actual_millis: u64 }`, `RpcResponseCeilingOutOfBounds { min_bytes: u32, max_bytes: u32, actual_bytes: u32 }`, `ChainPqRpcResponseCeilingBelowFloor { min_chain_pq_bytes: u32, actual_bytes: u32 }`, `EmptyWalletRpcResponse`, `WalletRpcResponseExceedsCeiling { ceiling_bytes: u32, actual_bytes: usize }`, `TransientRetryAttemptsExceedMaximum { max_attempts: u8, actual_attempts: u8 }`, `UnexpectedBackoffWithoutRetries`, `MissingBackoffForRetries`, `RetryBackoffOutOfBounds { min_millis: u64, max_millis: u64, initial_millis: u64, max_backoff_millis: u64, deadline_millis: u64 }`, `ScopeCollectionExceedsMaximum { domain: WalletDeclarationDomain, max_items: usize, actual_items: usize }`, `ScopeAccountOutsideAllowedChains { account: Caip10AccountId }`, and `ScopeContractPrincipalFormUnsupported { contract_form: PrincipalIdFormDescriptor }`.
+//!   - Call-bounds and access-scope variants: `SigningDeadlineOutOfBounds { min_millis: u64, max_millis: u64, actual_millis: u64 }`, `RpcResponseCeilingOutOfBounds { min_bytes: u32, max_bytes: u32, actual_bytes: u32 }`, `ChainPqRpcResponseCeilingBelowFloor { min_chain_pq_bytes: u32, actual_bytes: u32 }`, `EmptyWalletRpcResponse`, `WalletRpcResponseExceedsCeiling { ceiling_bytes: u32, actual_bytes: usize }`, `TransientRetryAttemptsExceedMaximum { max_attempts: u8, actual_attempts: u8 }`, `UnexpectedBackoffWithoutRetries`, `MissingBackoffForRetries`, `RetryBackoffOutOfBounds { min_millis: u64, max_millis: u64, initial_millis: u64, max_backoff_millis: u64, deadline_millis: u64 }`, `ScopeCollectionExceedsMaximum { domain: WalletDeclarationDomain, max_items: usize, actual_items: usize }`, `ScopeAccountOutsideAllowedChains { account: Box<Caip10AccountId> }`, and `ScopeContractPrincipalFormUnsupported { contract_form: PrincipalIdFormDescriptor }`.
 //!   - Plan-parameter and declaration-coherence variants: `EmptyRequiredDeclarationSet { required_set: WalletRequiredDeclarationSet }`, `PlanOperationRequestFormInconsistent { operation: WalletOperationKind, has_request_form: bool }`, `PlanPqAnchorPolicyInsufficient { required_minimum: WalletPqAnchorRequirement, actual_policy: WalletPqAnchorRequirement }`, `DeclarationScopeMemberMismatch { declared_member: WalletIdentifier, scope_member: WalletIdentifier }`, `DeclarationSessionFormBelongsToDifferentMember { declared_member: WalletIdentifier, session_form: WalletSessionFormDescriptor }`, `DeclarationRequestFormsMismatchSessionForms`, `DeclarationEmittedFormsMismatchRequestForms`, `DeclarationMissingMlDsa87ForPqOrRotation`, and `DeclarationMissingRequiredPqAnchorForms`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - `PartialEq` and `Eq` on move-only `WalletInput` and `WalletOutput` (delegating to `SingleUseWrapper`, `SecretWrapper`, and `SignedIntentProduct` test-configuration constant-time equality).
-//!   - Owned-object `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for every owned struct, view struct, `*ConstructorParams`, `*ReceiptParams`, `UntrustedWallet*DecodeParams`, `AssembleSignedIntentParams`, form bundles, execution context, boundary input/output objects, call bounds, access scope, plan parameters, and member declarations (`build_caip10_account_id`, `build_eip155_caip10_account_id`, `build_chain_pq_caip10_account_id`, `build_wallet_call_bounds`, `build_wallet_access_scope`, `build_wallet_session_binding`, `build_wallet_signing_request`, `build_wallet_execution_context`, `build_wallet_input`, `build_wallet_output`, `build_wallet_stage_plan_params`, `build_wallet_member_declaration`, and handed-borrow `build_wallet_input_fingerprint_params` reusing `build_product_keyed_digest_params` from [`protocol_products::deployment_identity`]).
+//!   - Owned-object `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for every owned struct, view struct, `*ConstructorParams`, `*ReceiptParams`, `UntrustedWallet*DecodeParams`, `AssembleSignedIntentParams`, form bundles, execution context, boundary input/output objects, call bounds, access scope, pre-validated typed-state wrappers, plan parameters, and member declarations (`build_caip10_account_id`, `build_eip155_caip10_account_id`, `build_chain_pq_caip10_account_id`, `build_wallet_call_bounds`, `build_wallet_access_scope`, `build_wallet_session_binding`, `build_wallet_signing_request`, `build_wallet_execution_context`, `build_wallet_input`, `build_wallet_output`, `build_wallet_stage_plan_params`, `build_wallet_member_declaration`, and handed-borrow `build_wallet_input_fingerprint_params` reusing `build_product_keyed_digest_params` from [`protocol_products::deployment_identity`]):
+//!     - Pre-validated typed-state wrapper overrides and builders: `VerifiedChainPqCallBoundsConstructorParamsOverrides`, `build_verified_chain_pq_call_bounds_constructor_params`, `build_verified_chain_pq_call_bounds`, `VerifiedEip155AccountSetConstructorParamsOverrides`, `build_verified_eip155_account_set_constructor_params`, `build_verified_eip155_account_set`, `VerifiedEvmContractSetConstructorParamsOverrides`, `build_verified_evm_contract_set_constructor_params`, `build_verified_evm_contract_set`, `VerifiedChainPqContractSetConstructorParamsOverrides`, `build_verified_chain_pq_contract_set_constructor_params`, `build_verified_chain_pq_contract_set`, `VerifiedDualChainContractSetConstructorParamsOverrides`, `build_verified_dual_chain_contract_set_constructor_params`, `build_verified_dual_chain_contract_set`, `VerifiedWalletConnectScopeConstructorParamsOverrides`, `build_verified_wallet_connect_scope_constructor_params`, and `build_verified_wallet_connect_scope`.
 //!   - Named `proptest` strategy return aliases (`Caip10AccountIdStrategy = BoxedStrategy<Caip10AccountId>`, `WalletSessionBindingStrategy = BoxedStrategy<WalletSessionBinding>`, `WalletSigningRequestStrategy = BoxedStrategy<WalletSigningRequest>`, `RawWalletProductBytesStrategy = BoxedStrategy<Vec<u8>>`, `MalformedCaip10TextStrategy = BoxedStrategy<String>`) and multi-sample seeded form builders (`arb_caip10_account_id_for_namespace`, `arb_caip10_account_id`, `arb_wallet_session_binding_for_form`, `arb_wallet_session_binding`, `arb_wallet_signing_request_for_form`, `arb_wallet_signing_request`).
 //!   - Malformed-wrapper builders (`MalformedWalletSessionBindingParams`, `MalformedWalletSessionBindingParamsOverrides`, `build_malformed_wallet_session_binding`, `MalformedWalletSigningRequestParams`, `MalformedWalletSigningRequestParamsOverrides`, `build_malformed_wallet_signing_request`) and shrinking malformed-encoding generators (`arb_malformed_caip10_account_text`, `arb_malformed_wallet_session_binding_bytes`, `arb_malformed_wallet_session_binding_for_form`, `arb_malformed_wallet_session_binding`, `arb_malformed_wallet_signing_request_bytes`, `arb_malformed_wallet_signing_request_for_form`, `arb_malformed_wallet_signing_request`):
 //!     Emit corrupt canonical encodings both as raw byte frames and wrapped under valid `WalletSessionFormDescriptor` and `WalletSigningRequestFormDescriptor` descriptors covering empty inputs, oversized pre-parse frames, unsupported `WalletEncodingVersion` wire codes (`0_u8`, `2_u8..=u8::MAX`), truncated and trailing byte frames, unrecognized wire codes, illegal `Eip1193` + `ChainPq` pairings (`BS32`), non-`ML-DSA-87` `ChainPq` or `RotatePqKeyCommitment` schemes, zero chain IDs, zero principals/commitments/digests/expiries, and out-of-bounds `call_payload` lengths.
 //!   - Reusable four-slot conformance runner `run_wallet_declaration_conformance(deps: &WalletDeclarationConformanceDeps, params: WalletDeclarationConformanceParams, payload: WalletDeclarationConformancePayload) -> WalletDeclarationConformanceReturn` (`Result<WalletDeclarationConformanceSuccessReturn, WalletDeclarationConformanceError>`, `WalletDeclarationConformanceFn`), standalone function mock `mock_run_wallet_declaration_conformance`, closed `WalletDeclarationConformanceCheck` (`ALL`, `name`: `Caip10ValidRoundTrip`, `Caip10MalformedRejected`, `SessionBindingValidRoundTrip`, `SessionBindingMalformedRejected`, `SigningRequestValidRoundTrip`, `SigningRequestSignedIntentPreservation`, `SigningRequestMalformedRejected`, `SigningOnlySecretIsolation`, `Eip1193BaseOnlyNamespaceScoping`), cloneable `WalletDeclarationSample`, and persisted regression fixture `WalletDeclarationRegressionCase` (`Overrides` and `build_*` builders for all conformance types).
-//! - Coverage-guided fuzz target `fuzz/fuzz_targets/declaration.rs` in `packages/wallet-port/fuzz` exercising only the public and `test-support` surface across `WalletSessionBinding::decode_untrusted_bytes`, `WalletSessionBinding::decode_receipt`, `WalletSigningRequest::decode_untrusted_bytes`, `WalletSigningRequest::decode_receipt`, `Caip10AccountId::try_from_caip10_text`, `WalletCallBounds::admit_raw_rpc_response_bytes`, `WalletCustodyIsolationPosture::verify_secret_isolation`, and all closed identifier and form-descriptor `try_from_name` / `try_from_wire_code` boundary admissions, seeded from `arb_malformed_*` with reduced failing inputs persisted as `WalletDeclarationRegressionCase` fixtures replayed by the unit tests before seeded generation (`IW-07`, `BS32`).
+//! - Coverage-guided fuzz target `fuzz/fuzz_targets/declaration.rs` hosted by `packages/wallet-port/fuzz/Cargo.toml` (`wallet-port-fuzz`), exercising only the public and `test-support` surface across `WalletSessionBinding::decode_untrusted_bytes`, `WalletSessionBinding::decode_receipt`, `WalletSigningRequest::decode_untrusted_bytes`, `WalletSigningRequest::decode_receipt`, `Caip10AccountId::try_from_caip10_text`, `WalletCallBounds::admit_raw_rpc_response_bytes`, `WalletCustodyIsolationPosture::verify_secret_isolation`, and all closed identifier and form-descriptor `try_from_name` / `try_from_wire_code` boundary admissions, seeded from `arb_malformed_*` with reduced failing inputs persisted as `WalletDeclarationRegressionCase` fixtures replayed by the unit tests before seeded generation (`IW-07`, `BS32`).
 //!
 //! Branches (canonical `Ord`, `ALL`, and `BTreeSet` ordering across closed identifiers, form descriptors, `Caip10AccountId`, `WalletCallBounds`, `WalletAccessScope`, `WalletExecutionContext`, `WalletInputForms`, `WalletOutputForms`, `WalletStagePlanParams`, and `WalletMemberDeclaration`):
-//! - `BRANCH-CLOSED-SET-ORDER`:
-//!   Condition: every closed-set `ALL` array (including `#[cfg(any(test, feature = "test-support"))]` `WalletDeclarationConformanceCheck`) is compared across adjacent pairs and `BTreeSet` insertion, and ordered sums and structs (`Caip10AccountIdNarrowing`, `Caip10AccountId`, `WalletCallBounds`, `WalletAccessScope`, `WalletExecutionContext`, `WalletInputForms`, `WalletOutputInheritanceRule`, `WalletOutputSlotInheritance`, `WalletOutputForms`, `WalletStagePlanParams`, `WalletMemberDeclaration`) are compared across distinct variants and single-field differences.
-//!   Decision: derived `Ord` ranks every unit closed-set variant in strictly ascending `ALL` order (matching ascending `wire_code` `1_u8..=N_u8` on wire-coded closed sets) and orders parameterized sums and records deterministically by variant then declared fields.
-//!   Dependency: `Ord::cmp` and `<ClosedSet>::wire_code`.
-//!   Outcome: `ALL` and `BTreeSet` iteration orders match identically in strictly ascending `Ord` and `wire_code` order.
+//! - `BRANCH-CLOSED-SET-ORDER`: Condition: every closed-set `ALL` array (including `#[cfg(any(test, feature = "test-support"))]` `WalletDeclarationConformanceCheck`) is compared across adjacent pairs and `BTreeSet` insertion, and ordered sums and structs (`Caip10AccountIdNarrowing`, `ValidatedWalletChainScope`, `CanonicalWalletNamespaceProfile`, `Caip10AccountId`, `WalletCallBounds`, `WalletAccessScope`, `WalletExecutionContext`, `WalletInputForms`, `WalletOutputInheritanceRule`, `WalletOutputSlotInheritance`, `WalletOutputForms`, `WalletStagePlanParams`, `WalletMemberDeclaration`) are compared across distinct variants and single-field differences. Decision: derived `Ord` ranks every unit closed-set variant in strictly ascending `ALL` order (matching ascending `wire_code` `1_u8..=N_u8` on wire-coded closed sets) and orders parameterized sums and records deterministically by variant then declared fields.
+//!   Dependency: `Ord::cmp` and `<ClosedSet>::wire_code`. Outcome: `ALL` and `BTreeSet` iteration orders match identically in strictly ascending `Ord` and `wire_code` order.
 //!
 //! Branches (`name`, `try_from_name`, `wire_code`, and `try_from_wire_code` across all closed identifiers and form descriptors):
-//! - `BRANCH-IDENTIFIER-SPELLING`:
-//!   Condition: any closed variant of the folder's unit closed-set identifiers, `WalletSessionFormDescriptor`, `WalletSigningRequestFormDescriptor`, or `WalletDeclarationConformanceCheck` is queried via `name(self)`.
-//!   Decision: exhaustive `match` maps each closed variant to its distinct static canonical snake-case `&'static str` spelling (`"eip1193"` and `"walletconnect"` on `WalletIdentifier`).
-//!   Dependency: none.
-//!   Outcome: returns the variant's distinct `&'static str` spelling.
-//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`:
-//!   Condition: boundary `name` matches one spelling in the target wire-coded closed set's `ALL` slice.
-//!   Decision: total spelling comparison across `ALL` locates the unique variant owning `name`.
-//!   Dependency: `<ClosedSet>::name`.
-//!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`:
-//!   Condition: boundary `name` matches no spelling in the target wire-coded closed set's `ALL` slice (including `"none"`, `"mock"`, `"frame"`, empty text, or whitespace-padded names).
-//!   Decision: spelling scan exhausts `ALL` without a match and fails closed.
-//!   Dependency: `<ClosedSet>::name`.
-//!   Outcome: returns `Err(WalletDeclarationError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
-//! - `BRANCH-IDENTIFIER-WIRE-CODE`:
-//!   Condition: any closed variant of the folder's wire-coded identifiers or form descriptors is queried via `wire_code(self)`.
-//!   Decision: exhaustive `match` maps each variant to its distinct nonzero `u8` wire code in `1_u8..=N_u8` (`0_u8` reserved).
-//!   Dependency: none.
-//!   Outcome: returns the variant's nonzero `u8` wire code.
-//! - `BRANCH-WIRE-CODE-ADMIT-KNOWN`:
-//!   Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target closed set's `ALL` slice.
-//!   Decision: exhaustive `match` maps `wire_code` to its owning variant.
-//!   Dependency: `<ClosedSet>::wire_code`.
-//!   Outcome: returns `Ok(variant)`.
-//! - `BRANCH-WIRE-CODE-REFUSE-UNKNOWN`:
-//!   Condition: boundary `wire_code` matches no variant in the target closed set's `ALL` slice (including `0_u8` and out-of-range codes).
-//!   Decision: boundary check fails closed on unrecognized `u8` wire code.
-//!   Dependency: `<ClosedSet>::wire_code`.
-//!   Outcome: returns `Err(WalletDeclarationError::UnknownWireCode { domain, wire_code })`.
+//! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of the folder's unit closed-set identifiers, `WalletSessionFormDescriptor`, `WalletSigningRequestFormDescriptor`, or `WalletDeclarationConformanceCheck` is queried via `name(self)`. Decision: exhaustive `match` maps each closed variant to its distinct static canonical snake-case `&'static str` spelling (`"eip1193"` and `"walletconnect"` on `WalletIdentifier`).
+//!   Dependency: none. Outcome: returns the variant's distinct `&'static str` spelling.
+//! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`: Condition: boundary `name` matches one spelling in the target wire-coded closed set's `ALL` slice. Decision: total spelling comparison across `ALL` locates the unique variant owning `name`.
+//!   Dependency: `<ClosedSet>::name`. Outcome: returns `Ok(variant)`.
+//! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`: Condition: boundary `name` matches no spelling in the target wire-coded closed set's `ALL` slice (including `"none"`, `"mock"`, `"frame"`, empty text, or whitespace-padded names). Decision: spelling scan exhausts `ALL` without a match and fails closed.
+//!   Dependency: `<ClosedSet>::name`. Outcome: returns `Err(WalletDeclarationError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
+//! - `BRANCH-IDENTIFIER-WIRE-CODE`: Condition: any closed variant of the folder's wire-coded identifiers or form descriptors is queried via `wire_code(self)`. Decision: exhaustive `match` maps each variant to its distinct nonzero `u8` wire code in `1_u8..=N_u8` (`0_u8` reserved).
+//!   Dependency: none. Outcome: returns the variant's nonzero `u8` wire code.
+//! - `BRANCH-WIRE-CODE-ADMIT-KNOWN`: Condition: boundary `wire_code` equals the declared nonzero `u8` code of a variant in the target closed set's `ALL` slice. Decision: exhaustive `match` maps `wire_code` to its owning variant.
+//!   Dependency: `<ClosedSet>::wire_code`. Outcome: returns `Ok(variant)`.
+//! - `BRANCH-WIRE-CODE-REFUSE-UNKNOWN`: Condition: boundary `wire_code` matches no variant in the target closed set's `ALL` slice (including `0_u8` and out-of-range codes). Decision: boundary check fails closed on unrecognized `u8` wire code.
+//!   Dependency: `<ClosedSet>::wire_code`. Outcome: returns `Err(WalletDeclarationError::UnknownWireCode { domain, wire_code })`.
 //!
 //! Branches (`WalletIdentifier`, `WalletSigningProtocol`, `WalletOperationKind`, `WalletSessionFormDescriptor`, and `WalletSigningRequestFormDescriptor` `BS32` namespace, protocol, principal, and `ML-DSA-87` authority rules):
-//! - `BRANCH-WALLET-MEMBER-NAMESPACE-EIP1193-BASE-ONLY`:
-//!   Condition: `WalletIdentifier::Eip1193` is evaluated via `admits_caip2_namespace`, `admits_signing_protocol`, or `WalletSigningRequestFormDescriptor::admits_wallet_identifier`.
-//!   Decision: exhaustive `match` admits `Caip2ChainNamespace::Eip155`, `WalletSigningProtocol::Eip712TypedDataV4`, and `WalletSigningRequestFormDescriptor::BaseEip712` while refusing `Caip2ChainNamespace::ChainPq`, `WalletSigningProtocol::ChainPqCtSignIntent`, and `WalletSigningRequestFormDescriptor::ChainPqSignIntent` so `EIP-1193` stays strictly scoped to `Base` `eip155:<chain_id>` (`BS32`).
-//!   Dependency: `WalletSigningProtocol::caip2_namespace` and `WalletSigningRequestFormDescriptor::caip2_namespace`.
-//!   Outcome: returns `true` exclusively on `Base` `eip155` / `EIP-712` forms and `false` on `Chain_PQ` forms.
-//! - `BRANCH-WALLET-MEMBER-NAMESPACE-WALLETCONNECT-DUAL`:
-//!   Condition: `WalletIdentifier::WalletConnect` is evaluated via `admits_caip2_namespace`, `admits_signing_protocol`, or `WalletSigningRequestFormDescriptor::admits_wallet_identifier`.
-//!   Decision: exhaustive `match` admits both `Caip2ChainNamespace::Eip155` (`EIP-712`) and `Caip2ChainNamespace::ChainPq` (`WalletConnect v2` `ct_signIntent`, `BS32`).
-//!   Dependency: `WalletSigningProtocol::caip2_namespace` and `WalletSigningRequestFormDescriptor::caip2_namespace`.
-//!   Outcome: returns `true` across both `Base` and `Chain_PQ` namespaces, protocols, and signing-request forms.
-//! - `BRANCH-SIGNING-PROTOCOL-AND-FORM-PROJECTIONS`:
-//!   Condition: `WalletSigningProtocol`, `WalletOperationKind`, `WalletSessionFormDescriptor`, or `WalletSigningRequestFormDescriptor` is queried for `for_caip2_namespace`, `rpc_method_name`, `caip2_namespace`, `principal_form`, `signed_intent_form`, `requires_signing_request`, `emits_signed_intent`, `wallet_identifier`, `signing_protocol`, `compatible_signing_request_form`, `encoded_byte_length`, `emitted_signed_intent_form`, `header_byte_length`, `max_encoded_byte_length`, or `target_signed_intent_single_use_form`.
-//!   Decision: exhaustive `match` projects fixed deterministic protocol, RPC method (`"eth_signTypedData_v4"` vs `"ct_signIntent"`), `CAIP-2` namespace, `PrincipalIdFormDescriptor` (`EvmBytes20` vs `ProtocolBytes64`), `SignedIntentFormDescriptor` (`EvmEip712` vs `PqNativeMlDsa87`), `PublicSingleUseMaterialKind::SignedIntent` descriptor, and exact byte widths without reading payload values (`IW-07`, `BS32`).
-//!   Dependency: `PublicSingleUseMaterialKind::SignedIntent` and `SingleUseFormDescriptor::PublicUnscoped` from [`boundary_wrappers::single_use_wrapper`], `PrincipalIdFormDescriptor` from [`protocol_products::deployment_identity`], and `Caip2ChainNamespace` and `SignedIntentFormDescriptor` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: returns the exact projected identifier, descriptor, static RPC method name, `bool`, or `usize` byte width.
-//! - `BRANCH-SIGNER-SCHEME-PQ-AND-ROTATION-MLDSA87-GUARD`:
-//!   Condition: `WalletSigningProtocol::admits_signer_scheme` or `WalletSigningRequestFormDescriptor::admits_signer_scheme` is evaluated where `protocol == WalletSigningProtocol::ChainPqCtSignIntent` or `action_kind == IntentActionKind::RotatePqKeyCommitment`.
-//!   Decision: delegates authority check to `SignatureSchemeId::has_pq_rotation_and_migration_authority`, admitting `SignatureSchemeId::MlDsa87` alone and refusing all `7` non-`ML-DSA-87` schemes (`BS32`).
-//!   Dependency: `SignatureSchemeId::has_pq_rotation_and_migration_authority` from [`protocol_products::key_commitment`] and `IntentActionKind` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: returns `true` for `SignatureSchemeId::MlDsa87` and `false` for every other scheme.
-//! - `BRANCH-SIGNER-SCHEME-BASE-NON-ROTATION-ADMITTED`:
-//!   Condition: `WalletSigningProtocol::admits_signer_scheme` or `WalletSigningRequestFormDescriptor::admits_signer_scheme` is evaluated where `protocol == WalletSigningProtocol::Eip712TypedDataV4` and `action_kind != IntentActionKind::RotatePqKeyCommitment`.
-//!   Decision: exhaustive `match` over all `8` `SignatureSchemeId` variants admits `Base` `ERC-1271` / `EIP-712` external-wallet signer schemes (`IW-07`, `BS32`).
-//!   Dependency: `SignatureSchemeId` from [`protocol_products::key_commitment`] and `IntentActionKind` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: returns `true`.
-//! - `BRANCH-SESSION-FORM-RESOLVE-ADMITTED`:
-//!   Condition: `WalletSessionFormDescriptor::resolve(wallet_identifier, namespace)` receives `(Eip1193, Eip155)`, `(WalletConnect, Eip155)`, or `(WalletConnect, ChainPq)`.
-//!   Decision: exhaustive `match` selects `Eip1193BaseEip712`, `WalletConnectBaseEip712`, or `WalletConnectChainPqSignIntent`.
-//!   Dependency: none.
-//!   Outcome: returns `Ok(WalletSessionFormDescriptor)`.
-//! - `BRANCH-SESSION-FORM-RESOLVE-EIP1193-CHAINPQ-REFUSED`:
-//!   Condition: `WalletSessionFormDescriptor::resolve(WalletIdentifier::Eip1193, Caip2ChainNamespace::ChainPq)` is called.
-//!   Decision: refuses `Chain_PQ` namespace on `EIP-1193` fail-closed (`BS32`).
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { wallet_identifier: WalletIdentifier::Eip1193, namespace: Caip2ChainNamespace::ChainPq })`.
+//! - `BRANCH-WALLET-MEMBER-NAMESPACE-EIP1193-BASE-ONLY`: Condition: `WalletIdentifier::Eip1193` is evaluated via `admits_caip2_namespace`, `admits_signing_protocol`, or `WalletSigningRequestFormDescriptor::admits_wallet_identifier`. Decision: exhaustive `match` admits `Caip2ChainNamespace::Eip155`, `WalletSigningProtocol::Eip712TypedDataV4`, and `WalletSigningRequestFormDescriptor::BaseEip712` while refusing `Caip2ChainNamespace::ChainPq`, `WalletSigningProtocol::ChainPqCtSignIntent`, and `WalletSigningRequestFormDescriptor::ChainPqSignIntent` so `EIP-1193` stays strictly scoped to `Base` `eip155:<chain_id>` (`BS32`).
+//!   Dependency: `WalletSigningProtocol::caip2_namespace` and `WalletSigningRequestFormDescriptor::caip2_namespace`. Outcome: returns `true` exclusively on `Base` `eip155` / `EIP-712` forms and `false` on `Chain_PQ` forms.
+//! - `BRANCH-WALLET-MEMBER-NAMESPACE-WALLETCONNECT-DUAL`: Condition: `WalletIdentifier::WalletConnect` is evaluated via `admits_caip2_namespace`, `admits_signing_protocol`, or `WalletSigningRequestFormDescriptor::admits_wallet_identifier`. Decision: exhaustive `match` admits both `Caip2ChainNamespace::Eip155` (`EIP-712`) and `Caip2ChainNamespace::ChainPq` (`WalletConnect v2` `ct_signIntent`, `BS32`).
+//!   Dependency: `WalletSigningProtocol::caip2_namespace` and `WalletSigningRequestFormDescriptor::caip2_namespace`. Outcome: returns `true` across both `Base` and `Chain_PQ` namespaces, protocols, and signing-request forms.
+//! - `BRANCH-SIGNING-PROTOCOL-AND-FORM-PROJECTIONS`: Condition: `WalletSigningProtocol`, `WalletOperationKind`, `WalletSessionFormDescriptor`, or `WalletSigningRequestFormDescriptor` is queried for `for_caip2_namespace`, `rpc_method_name`, `caip2_namespace`, `principal_form`, `signed_intent_form`, `requires_signing_request`, `emits_signed_intent`, `wallet_identifier`, `signing_protocol`, `compatible_signing_request_form`, `encoded_byte_length`, `emitted_signed_intent_form`, `header_byte_length`, `max_encoded_byte_length`, or `target_signed_intent_single_use_form`. Decision: exhaustive `match` projects fixed deterministic protocol, RPC method (`"eth_signTypedData_v4"` vs `"ct_signIntent"`), `CAIP-2` namespace, `PrincipalIdFormDescriptor` (`EvmBytes20` vs `ProtocolBytes64`), `SignedIntentFormDescriptor` (`EvmEip712` vs `PqNativeMlDsa87`), `PublicSingleUseMaterialKind::SignedIntent` descriptor, and exact byte widths without reading payload values (`IW-07`, `BS32`).
+//!   Dependency: `PublicSingleUseMaterialKind::SignedIntent` and `SingleUseFormDescriptor::PublicUnscoped` from [`boundary_wrappers::single_use_wrapper`], `PrincipalIdFormDescriptor` from [`protocol_products::deployment_identity`], and `Caip2ChainNamespace` and `SignedIntentFormDescriptor` from [`protocol_products::intent_and_voucher_forms`]. Outcome: returns the exact projected identifier, descriptor, static RPC method name, `bool`, or `usize` byte width.
+//! - `BRANCH-SIGNER-SCHEME-PQ-AND-ROTATION-MLDSA87-GUARD`: Condition: `WalletSigningProtocol::admits_signer_scheme` or `WalletSigningRequestFormDescriptor::admits_signer_scheme` is evaluated where `protocol == WalletSigningProtocol::ChainPqCtSignIntent` or `action_kind == IntentActionKind::RotatePqKeyCommitment`. Decision: delegates authority check to `SignatureSchemeId::has_pq_rotation_and_migration_authority`, admitting `SignatureSchemeId::MlDsa87` alone and refusing all `7` non-`ML-DSA-87` schemes (`BS32`).
+//!   Dependency: `SignatureSchemeId::has_pq_rotation_and_migration_authority` from [`protocol_products::key_commitment`] and `IntentActionKind` from [`protocol_products::intent_and_voucher_forms`]. Outcome: returns `true` for `SignatureSchemeId::MlDsa87` and `false` for every other scheme.
+//! - `BRANCH-SIGNER-SCHEME-BASE-NON-ROTATION-ADMITTED`: Condition: `WalletSigningProtocol::admits_signer_scheme` or `WalletSigningRequestFormDescriptor::admits_signer_scheme` is evaluated where `protocol == WalletSigningProtocol::Eip712TypedDataV4` and `action_kind != IntentActionKind::RotatePqKeyCommitment`. Decision: exhaustive `match` over all `8` `SignatureSchemeId` variants admits `Base` `ERC-1271` / `EIP-712` external-wallet signer schemes (`IW-07`, `BS32`).
+//!   Dependency: `SignatureSchemeId` from [`protocol_products::key_commitment`] and `IntentActionKind` from [`protocol_products::intent_and_voucher_forms`]. Outcome: returns `true`.
+//! - `BRANCH-SESSION-FORM-RESOLVE-ADMITTED`: Condition: `WalletSessionFormDescriptor::resolve(wallet_identifier, namespace)` receives `(Eip1193, Eip155)`, `(WalletConnect, Eip155)`, or `(WalletConnect, ChainPq)`. Decision: exhaustive `match` selects `Eip1193BaseEip712`, `WalletConnectBaseEip712`, or `WalletConnectChainPqSignIntent`.
+//!   Dependency: none. Outcome: returns `Ok(WalletSessionFormDescriptor)`.
+//! - `BRANCH-SESSION-FORM-RESOLVE-EIP1193-CHAINPQ-REFUSED`: Condition: `WalletSessionFormDescriptor::resolve(WalletIdentifier::Eip1193, Caip2ChainNamespace::ChainPq)` is called. Decision: refuses `Chain_PQ` namespace on `EIP-1193` fail-closed (`BS32`).
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { wallet_identifier: WalletIdentifier::Eip1193, namespace: Caip2ChainNamespace::ChainPq })`.
 //!
 //! Branches (`WalletCustodyIsolationPosture`, `WalletPqAnchorRequirement`, `WalletPresenceTicketPolicy`, `WalletSessionAuthPolicy`, `WalletEffectPosture`, and `WalletOutputSlotInheritance`):
-//! - `BRANCH-ISOLATION-REFUSE-CUSTODY-PROTECTED-SECRET`:
-//!   Condition: `WalletCustodyIsolationPosture::verify_secret_isolation(self, secret_form)` receives any `SecretFormDescriptor` whose `custody_class()` equals `SecretCustodyClass::CustodyProtected` (`IdentitySigningKey`, `PostQuantumAnchorKey`, `RecipientEnvelopeSecret`, `IssuanceSecret`, `HolderSeed`, `PublisherDerivationSeed`, or `WrappingKey`).
-//!   Decision: refuses all persistent and custody-protected secret kinds so envelope keys, `[MP12]` `T_0` or scalar `α` issuance secrets, publisher derivation seeds, and `holder_seed` never cross into external wallets (`IW-07`).
-//!   Dependency: `SecretFormDescriptor::custody_class` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`].
-//!   Outcome: returns `Err(WalletDeclarationError::CustodySecretForbiddenInExternalWallet { material_kind: secret_form.material_kind() })`.
-//! - `BRANCH-ISOLATION-REFUSE-NON-TRANSPORT-MEMORY-SECRET`:
-//!   Condition: `WalletCustodyIsolationPosture::verify_secret_isolation(self, secret_form)` receives a `MemoryOnly` `SecretFormDescriptor` whose `material_kind()` is not `SecretMaterialKind::VerificationSecret` (`DecryptedCredential`, `PieceGroupKey`, `CipherState`, `EphemeralPairingSecret`, `TrapdoorSetupIntermediate`, `ProtocolWitness`, `DerivedKeyMaterial`, or `EntropyDraw`).
-//!   Decision: refuses decrypt-capable, piece-group, pairing, trapdoor, witness, cipher, KDF, and entropy runtime secrets across external wallet slots (`IW-07`).
-//!   Dependency: `SecretFormDescriptor::custody_class` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`].
-//!   Outcome: returns `Err(WalletDeclarationError::CryptographicRuntimeSecretForbiddenInExternalWallet { material_kind: secret_form.material_kind() })`.
-//! - `BRANCH-ISOLATION-ADMIT-MEMORY-VERIFICATION-TOKEN`:
-//!   Condition: `WalletCustodyIsolationPosture::verify_secret_isolation(self, secret_form)` receives `SecretFormDescriptor::VerificationSecret { .. }` (`SecretCustodyClass::MemoryOnly`), or `holds_envelope_or_issuance_secrets(self)` is queried.
-//!   Decision: admits transient memory-only relay/transport session authentication tokens while confirming `holds_envelope_or_issuance_secrets` is `false` (`IW-07`).
-//!   Dependency: `SecretFormDescriptor::custody_class` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`].
-//!   Outcome: returns `Ok(secret_form)` (and `false` on `holds_envelope_or_issuance_secrets`).
-//! - `BRANCH-PQ-ANCHOR-POLICY-ADMITTED`:
-//!   Condition: `WalletPqAnchorRequirement::admits_form(self, form)` evaluates `NotRequired` with `None | Some(_)`, `InitialOrRotatedMlDsa87` with `Some(InitialMlDsa87Anchor | RotationGuardedMlDsa87)`, or `RotationGuardedMlDsa87` with `Some(RotationGuardedMlDsa87)`.
-//!   Decision: exhaustive `match` confirms the `PqKeyCommitmentFormDescriptor` slot meets the stage's post-quantum anchor policy.
-//!   Dependency: `PqKeyCommitmentFormDescriptor` from [`protocol_products::key_commitment`].
-//!   Outcome: returns `true`.
-//! - `BRANCH-PQ-ANCHOR-POLICY-REFUSED`:
-//!   Condition: `WalletPqAnchorRequirement::admits_form(self, form)` evaluates `InitialOrRotatedMlDsa87` or `RotationGuardedMlDsa87` with `None`, or `RotationGuardedMlDsa87` with `Some(InitialMlDsa87Anchor)`.
-//!   Decision: exhaustive `match` refuses missing or non-rotation-guarded post-quantum anchor form.
-//!   Dependency: `PqKeyCommitmentFormDescriptor` from [`protocol_products::key_commitment`].
-//!   Outcome: returns `false`.
-//! - `BRANCH-PRESENCE-TICKET-POLICY-ADMITTED`:
-//!   Condition: `WalletPresenceTicketPolicy::admits_single_use_form(self, form)` evaluates `OptionalPublicPresenceNonce` with `None`, or either policy variant with `Some(SingleUseFormDescriptor::PublicUnscoped { material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce, .. })`.
-//!   Decision: exhaustive `match` confirms public `Unscoped` `PresenceConfirmationNonce` single-use authorization or allowed absence (`IW-07`).
-//!   Dependency: `SingleUseFormDescriptor::scope` and `SingleUseFormDescriptor::public_material_kind` from [`boundary_wrappers::single_use_wrapper`].
-//!   Outcome: returns `true`.
-//! - `BRANCH-PRESENCE-TICKET-POLICY-REFUSE-SECRET-OR-WRONG-KIND`:
-//!   Condition: `WalletPresenceTicketPolicy::admits_single_use_form(self, form)` evaluates `MandatoryConfirmation` with `None`, or either policy variant with `Some(form)` carrying `SingleUsePayloadKind::Secret` or any non-`PresenceConfirmationNonce` `PublicSingleUseMaterialKind`.
-//!   Decision: refuses missing required presence nonce, secret-backed single-use wrappers, and non-presence public single-use wrappers (`IW-07`).
-//!   Dependency: `SingleUseFormDescriptor::payload_kind` and `SingleUseFormDescriptor::public_material_kind` from [`boundary_wrappers::single_use_wrapper`].
-//!   Outcome: returns `false`.
-//! - `BRANCH-SESSION-AUTH-POLICY-ADMITTED`:
-//!   Condition: `WalletSessionAuthPolicy::admits_secret_form(self, form)` evaluates `NoTransportAuthSecret` with `None`, or `MemoryOnlyVerificationToken` with `None` or `Some(SecretFormDescriptor::VerificationSecret { .. })`.
-//!   Decision: exhaustive `match` admits absent transport auth secret or memory-only `VerificationSecret` token (`IW-07`).
-//!   Dependency: `WalletCustodyIsolationPosture::verify_secret_isolation`.
-//!   Outcome: returns `true`.
-//! - `BRANCH-SESSION-AUTH-POLICY-REFUSED`:
-//!   Condition: `WalletSessionAuthPolicy::admits_secret_form(self, form)` evaluates `NoTransportAuthSecret` with `Some(_)`, or `MemoryOnlyVerificationToken` with `Some(form)` failing `verify_secret_isolation`.
-//!   Decision: refuses unexpected transport auth secret or forbidden custody/cryptographic secret kind (`IW-07`).
-//!   Dependency: `WalletCustodyIsolationPosture::verify_secret_isolation`.
-//!   Outcome: returns `false`.
-//! - `BRANCH-EFFECT-POSTURE-AND-INHERITANCE-CANONICAL`:
-//!   Condition: `WalletEffectPosture::SigningOnlyNonIrreversible` is queried for `performs_irreversible_effect`, `can_raise_post_admission_refusal`, or `refusal_can_follow_own_effect`, or `WalletOutputSlotInheritance` is queried via `canonical()` or `rules_for_operation(operation)`.
-//!   Decision: reports `false` for irreversible effect, `true` for post-admission refusal (external user rejection or wallet chain mismatch), and `false` for post-effect refusal, while binding `VerifiedSessionBinding` inheritance to `WalletInputSlot::SessionBinding` and (on `SignExplicitNonceIntent`) `SignedIntent` inheritance to `WalletInputSlot::SigningRequest`.
-//!   Dependency: none.
-//!   Outcome: returns the exact `bool`, canonical `WalletOutputSlotInheritance`, or ordered `BTreeSet<WalletOutputInheritanceRule>`.
+//! - `BRANCH-ISOLATION-REFUSE-CUSTODY-PROTECTED-SECRET`: Condition: `WalletCustodyIsolationPosture::verify_secret_isolation(self, secret_form)` receives any `SecretFormDescriptor` whose `custody_class()` equals `SecretCustodyClass::CustodyProtected` (`IdentitySigningKey`, `PostQuantumAnchorKey`, `RecipientEnvelopeSecret`, `IssuanceSecret`, `HolderSeed`, `PublisherDerivationSeed`, or `WrappingKey`). Decision: refuses all persistent and custody-protected secret kinds so envelope keys, `[MP12]` `T_0` or scalar `α` issuance secrets, publisher derivation seeds, and `holder_seed` never cross into external wallets (`IW-07`).
+//!   Dependency: `SecretFormDescriptor::custody_class` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`]. Outcome: returns `Err(WalletDeclarationError::CustodySecretForbiddenInExternalWallet { material_kind: secret_form.material_kind() })`.
+//! - `BRANCH-ISOLATION-REFUSE-NON-TRANSPORT-MEMORY-SECRET`: Condition: `WalletCustodyIsolationPosture::verify_secret_isolation(self, secret_form)` receives a `MemoryOnly` `SecretFormDescriptor` whose `material_kind()` is not `SecretMaterialKind::VerificationSecret` (`DecryptedCredential`, `PieceGroupKey`, `CipherState`, `EphemeralPairingSecret`, `TrapdoorSetupIntermediate`, `ProtocolWitness`, `DerivedKeyMaterial`, or `EntropyDraw`). Decision: refuses decrypt-capable, piece-group, pairing, trapdoor, witness, cipher, KDF, and entropy runtime secrets across external wallet slots (`IW-07`).
+//!   Dependency: `SecretFormDescriptor::custody_class` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`]. Outcome: returns `Err(WalletDeclarationError::CryptographicRuntimeSecretForbiddenInExternalWallet { material_kind: secret_form.material_kind() })`.
+//! - `BRANCH-ISOLATION-ADMIT-MEMORY-VERIFICATION-TOKEN`: Condition: `WalletCustodyIsolationPosture::verify_secret_isolation(self, secret_form)` receives `SecretFormDescriptor::VerificationSecret { .. }` (`SecretCustodyClass::MemoryOnly`), or `holds_envelope_or_issuance_secrets(self)` is queried. Decision: admits transient memory-only relay/transport session authentication tokens while confirming `holds_envelope_or_issuance_secrets` is `false` (`IW-07`).
+//!   Dependency: `SecretFormDescriptor::custody_class` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`]. Outcome: returns `Ok(secret_form)` (and `false` on `holds_envelope_or_issuance_secrets`).
+//! - `BRANCH-PQ-ANCHOR-POLICY-ADMITTED`: Condition: `WalletPqAnchorRequirement::admits_form(self, form)` evaluates `NotRequired` with `None | Some(_)`, `InitialOrRotatedMlDsa87` with `Some(InitialMlDsa87Anchor | RotationGuardedMlDsa87)`, or `RotationGuardedMlDsa87` with `Some(RotationGuardedMlDsa87)`. Decision: exhaustive `match` confirms the `PqKeyCommitmentFormDescriptor` slot meets the stage's post-quantum anchor policy.
+//!   Dependency: `PqKeyCommitmentFormDescriptor` from [`protocol_products::key_commitment`]. Outcome: returns `true`.
+//! - `BRANCH-PQ-ANCHOR-POLICY-REFUSED`: Condition: `WalletPqAnchorRequirement::admits_form(self, form)` evaluates `InitialOrRotatedMlDsa87` or `RotationGuardedMlDsa87` with `None`, or `RotationGuardedMlDsa87` with `Some(InitialMlDsa87Anchor)`. Decision: exhaustive `match` refuses missing or non-rotation-guarded post-quantum anchor form.
+//!   Dependency: `PqKeyCommitmentFormDescriptor` from [`protocol_products::key_commitment`]. Outcome: returns `false`.
+//! - `BRANCH-PRESENCE-TICKET-POLICY-ADMITTED`: Condition: `WalletPresenceTicketPolicy::admits_single_use_form(self, form)` evaluates `OptionalPublicPresenceNonce` with `None`, or either policy variant with `Some(SingleUseFormDescriptor::PublicUnscoped { material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce, .. })`. Decision: exhaustive `match` confirms public `Unscoped` `PresenceConfirmationNonce` single-use authorization or allowed absence (`IW-07`).
+//!   Dependency: `SingleUseFormDescriptor::scope` and `SingleUseFormDescriptor::public_material_kind` from [`boundary_wrappers::single_use_wrapper`]. Outcome: returns `true`.
+//! - `BRANCH-PRESENCE-TICKET-POLICY-REFUSE-SECRET-OR-WRONG-KIND`: Condition: `WalletPresenceTicketPolicy::admits_single_use_form(self, form)` evaluates `MandatoryConfirmation` with `None`, or either policy variant with `Some(form)` carrying `SingleUsePayloadKind::Secret` or any non-`PresenceConfirmationNonce` `PublicSingleUseMaterialKind`. Decision: refuses missing required presence nonce, secret-backed single-use wrappers, and non-presence public single-use wrappers (`IW-07`).
+//!   Dependency: `SingleUseFormDescriptor::payload_kind` and `SingleUseFormDescriptor::public_material_kind` from [`boundary_wrappers::single_use_wrapper`]. Outcome: returns `false`.
+//! - `BRANCH-SESSION-AUTH-POLICY-ADMITTED`: Condition: `WalletSessionAuthPolicy::admits_secret_form(self, form)` evaluates `NoTransportAuthSecret` with `None`, or `MemoryOnlyVerificationToken` with `None` or `Some(SecretFormDescriptor::VerificationSecret { .. })`. Decision: exhaustive `match` admits absent transport auth secret or memory-only `VerificationSecret` token (`IW-07`).
+//!   Dependency: `WalletCustodyIsolationPosture::verify_secret_isolation`. Outcome: returns `true`.
+//! - `BRANCH-SESSION-AUTH-POLICY-REFUSED`: Condition: `WalletSessionAuthPolicy::admits_secret_form(self, form)` evaluates `NoTransportAuthSecret` with `Some(_)`, or `MemoryOnlyVerificationToken` with `Some(form)` failing `verify_secret_isolation`. Decision: refuses unexpected transport auth secret or forbidden custody/cryptographic secret kind (`IW-07`).
+//!   Dependency: `WalletCustodyIsolationPosture::verify_secret_isolation`. Outcome: returns `false`.
+//! - `BRANCH-EFFECT-POSTURE-AND-INHERITANCE-CANONICAL`: Condition: `WalletEffectPosture::SigningOnlyNonIrreversible` is queried for `performs_irreversible_effect`, `can_raise_post_admission_refusal`, or `refusal_can_follow_own_effect`, or `WalletOutputSlotInheritance` is queried via `canonical()` or `rules_for_operation(operation)`. Decision: reports `false` for irreversible effect, `true` for post-admission refusal (external user rejection or wallet chain mismatch), and `false` for post-effect refusal, while binding `VerifiedSessionBinding` inheritance to `WalletInputSlot::SessionBinding` and (on `SignExplicitNonceIntent`) `SignedIntent` inheritance to `WalletInputSlot::SigningRequest`.
+//!   Dependency: none. Outcome: returns the exact `bool`, canonical `WalletOutputSlotInheritance`, or ordered `BTreeSet<WalletOutputInheritanceRule>`.
 //!
 //! Branches (`Caip10AccountId`, `Eip155Caip10AccountId`, `ChainPqCaip10AccountId`, `Caip10AccountIdNarrowing`, and `Display`):
-//! - `BRANCH-CAIP10-TRY-NEW-PRINCIPAL-FORM-MISMATCH`:
-//!   Condition: `Caip10AccountId::try_new(params)` receives `params.principal.form_descriptor()` unequal to `WalletSigningProtocol::for_caip2_namespace(params.chain_id.namespace()).principal_form()` (`Eip155` paired with `ProtocolBytes64`, or `ChainPq` paired with `EvmBytes20`).
-//!   Decision: refuses cross-width `CAIP-10` account binding ahead of hex formatting (`BS32`).
-//!   Dependency: `Caip2ChainId::namespace` from [`protocol_products::intent_and_voucher_forms`], `PrincipalId::form_descriptor` from [`protocol_products::deployment_identity`], and `WalletSigningProtocol::for_caip2_namespace`.
-//!   Outcome: returns `Err(WalletDeclarationError::Caip10PrincipalNamespaceMismatch { namespace: params.chain_id.namespace(), actual_principal_form: params.principal.form_descriptor() })`.
-//! - `BRANCH-CAIP10-TRY-NEW-INVALID-PRINCIPAL-RECEIPT`:
-//!   Condition: `params.principal.form_descriptor()` matches `params.chain_id.namespace()`, and `params.principal.decode_receipt(...)` rejects a malformed or corrupted `PrincipalId` encoding.
-//!   Decision: propagates the receipt-decoder conformance refusal intact without formatting `CAIP-10` text.
-//!   Dependency: `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`].
-//!   Outcome: returns `Err(WalletDeclarationError::DeploymentIdentity(error))` unchanged.
-//! - `BRANCH-CAIP10-TRY-NEW-VALID`:
-//!   Condition: `params.principal.form_descriptor()` matches `params.chain_id.namespace()` (`EvmBytes20` on `Eip155`; `ProtocolBytes64` on `ChainPq`), and `params.principal.decode_receipt(...)` succeeds (or `Eip155Caip10AccountId::try_new` / `ChainPqCaip10AccountId::try_new` receives non-zero `20`-byte / `64`-byte address bytes).
-//!   Decision: formats canonical lowercase `"<caip2_chain_id>:0x<lowercase_hex>"` (`51..=70` bytes on `Eip155`; `140..=159` bytes on `ChainPq`) and stores `(chain_id, principal, caip10_text)` (`BS32`).
-//!   Dependency: `Caip2ChainId::as_caip2_text` from [`protocol_products::intent_and_voucher_forms`] and `PrincipalId::try_new` / `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`].
-//!   Outcome: returns `Ok(Caip10AccountId)` (or `Ok(Eip155Caip10AccountId)` / `Ok(ChainPqCaip10AccountId)`).
-//! - `BRANCH-CAIP10-PARSE-LENGTH-OUT-OF-BOUNDS`:
-//!   Condition: `Caip10AccountId::try_from_caip10_text(caip10_text)` receives `caip10_text.len() < MIN_CAIP10_ACCOUNT_ID_BYTES` (`51`) or `caip10_text.len() > MAX_CAIP10_ACCOUNT_ID_BYTES` (`159`).
-//!   Decision: refuses undersized or oversized untrusted `CAIP-10` text before splitting colons or decoding hex (`BS32`).
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::Caip10LengthOutOfBounds { min_bytes: MIN_CAIP10_ACCOUNT_ID_BYTES, max_bytes: MAX_CAIP10_ACCOUNT_ID_BYTES, actual_bytes: caip10_text.len() })`.
-//! - `BRANCH-CAIP10-PARSE-SYNTAX-OR-CHAIN-REFUSED`:
-//!   Condition: `caip10_text.len()` lies within `MIN_CAIP10_ACCOUNT_ID_BYTES..=MAX_CAIP10_ACCOUNT_ID_BYTES`, and `caip10_text` does not contain exact two `:` delimiters, fails `Caip2ChainId::try_from_caip2_text` on `<namespace>:<reference>`, or lacks the leading `"0x"` account prefix.
-//!   Decision: refuses malformed `CAIP-10` framing or propagates `IntentAndVoucherFormsError` from `CAIP-2` chain parsing unchanged (`BS32`).
-//!   Dependency: `Caip2ChainId::try_from_caip2_text` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: returns `Err(WalletDeclarationError::InvalidCaip10AccountSyntax { byte_length: caip10_text.len() })` or `Err(WalletDeclarationError::IntentAndVoucherForms(error))`.
-//! - `BRANCH-CAIP10-PARSE-HEX-WIDTH-OR-ZERO-PRINCIPAL-REFUSED`:
-//!   Condition: `<namespace>:<reference>` parses into `Caip2ChainId` with `"0x"` account prefix, and the hex body length disagrees with the namespace (`!= 40` on `Eip155` or `!= 128` on `ChainPq`), contains uppercase or non-hex ASCII bytes, or decodes to all-zero principal bytes rejected by `PrincipalId::try_new`.
-//!   Decision: refuses non-canonical hex, wrong address byte width, or all-zero burn/uninitialized account principal (`BS32`).
-//!   Dependency: `PrincipalId::try_new` from [`protocol_products::deployment_identity`].
-//!   Outcome: returns `Err(WalletDeclarationError::InvalidCaip10AccountSyntax { byte_length: caip10_text.len() })` or `Err(WalletDeclarationError::DeploymentIdentity(error))`.
-//! - `BRANCH-CAIP10-PARSE-VALID-AND-NARROWING`:
-//!   Condition: `caip10_text` carries a valid `Caip2ChainId` prefix and canonical lowercase `"0x"` non-zero `20`-byte (`Eip155`) or `64`-byte (`ChainPq`) hex principal, or a validated `Caip10AccountId` is narrowed via `into_narrowing`, widened via `from_narrowed`, inspected via getters, or formatted via `Display`.
-//!   Decision: constructs `Caip10AccountId`, narrows via one exhaustive `match` on `chain_id.into_narrowing()` without redundant checks, and formats `as_caip10_text()` directly.
-//!   Dependency: `Caip2ChainId::into_narrowing` from [`protocol_products::intent_and_voucher_forms`] and `PrincipalId::try_new` from [`protocol_products::deployment_identity`].
-//!   Outcome: returns `Ok(Caip10AccountId)`, the matching `Caip10AccountIdNarrowing` arm, widened `Caip10AccountId`, or formatted `std::fmt::Result`.
+//! - `BRANCH-CAIP10-TRY-NEW-PRINCIPAL-FORM-MISMATCH`: Condition: `Caip10AccountId::try_new(params)` receives `params.principal.form_descriptor()` unequal to `WalletSigningProtocol::for_caip2_namespace(params.chain_id.namespace()).principal_form()` (`Eip155` paired with `ProtocolBytes64`, or `ChainPq` paired with `EvmBytes20`). Decision: refuses cross-width `CAIP-10` account binding ahead of hex formatting (`BS32`).
+//!   Dependency: `Caip2ChainId::namespace` from [`protocol_products::intent_and_voucher_forms`], `PrincipalId::form_descriptor` from [`protocol_products::deployment_identity`], and `WalletSigningProtocol::for_caip2_namespace`. Outcome: returns `Err(WalletDeclarationError::Caip10PrincipalNamespaceMismatch { namespace: params.chain_id.namespace(), actual_principal_form: params.principal.form_descriptor() })`.
+//! - `BRANCH-CAIP10-TRY-NEW-INVALID-PRINCIPAL-RECEIPT`: Condition: `params.principal.form_descriptor()` matches `params.chain_id.namespace()`, and `params.principal.decode_receipt(...)` rejects a malformed or corrupted `PrincipalId` encoding. Decision: propagates the receipt-decoder conformance refusal intact without formatting `CAIP-10` text.
+//!   Dependency: `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`]. Outcome: returns `Err(WalletDeclarationError::DeploymentIdentity(error))` unchanged.
+//! - `BRANCH-CAIP10-TRY-NEW-VALID`: Condition: `params.principal.form_descriptor()` matches `params.chain_id.namespace()` (`EvmBytes20` on `Eip155`; `ProtocolBytes64` on `ChainPq`), and `params.principal.decode_receipt(...)` succeeds (or `Eip155Caip10AccountId::try_new` / `ChainPqCaip10AccountId::try_new` receives non-zero `20`-byte / `64`-byte address bytes). Decision: formats canonical lowercase `"<caip2_chain_id>:0x<lowercase_hex>"` (`51..=70` bytes on `Eip155`; `140..=159` bytes on `ChainPq`) and stores `(chain_id, principal, caip10_text)` (`BS32`).
+//!   Dependency: `Caip2ChainId::as_caip2_text` from [`protocol_products::intent_and_voucher_forms`] and `PrincipalId::try_new` / `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`]. Outcome: returns `Ok(Caip10AccountId)` (or `Ok(Eip155Caip10AccountId)` / `Ok(ChainPqCaip10AccountId)`).
+//! - `BRANCH-CAIP10-PARSE-LENGTH-OUT-OF-BOUNDS`: Condition: `Caip10AccountId::try_from_caip10_text(caip10_text)` receives `caip10_text.len() < MIN_CAIP10_ACCOUNT_ID_BYTES` (`51`) or `caip10_text.len() > MAX_CAIP10_ACCOUNT_ID_BYTES` (`159`). Decision: refuses undersized or oversized untrusted `CAIP-10` text before splitting colons or decoding hex (`BS32`).
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::Caip10LengthOutOfBounds { min_bytes: MIN_CAIP10_ACCOUNT_ID_BYTES, max_bytes: MAX_CAIP10_ACCOUNT_ID_BYTES, actual_bytes: caip10_text.len() })`.
+//! - `BRANCH-CAIP10-PARSE-SYNTAX-OR-CHAIN-REFUSED`: Condition: `caip10_text.len()` lies within `MIN_CAIP10_ACCOUNT_ID_BYTES..=MAX_CAIP10_ACCOUNT_ID_BYTES`, and `caip10_text` does not contain exact two `:` delimiters, fails `Caip2ChainId::try_from_caip2_text` on `<namespace>:<reference>`, or lacks the leading `"0x"` account prefix. Decision: refuses malformed `CAIP-10` framing or propagates `IntentAndVoucherFormsError` from `CAIP-2` chain parsing unchanged (`BS32`).
+//!   Dependency: `Caip2ChainId::try_from_caip2_text` from [`protocol_products::intent_and_voucher_forms`]. Outcome: returns `Err(WalletDeclarationError::InvalidCaip10AccountSyntax { byte_length: caip10_text.len() })` or `Err(WalletDeclarationError::IntentAndVoucherForms(error))`.
+//! - `BRANCH-CAIP10-PARSE-HEX-WIDTH-OR-ZERO-PRINCIPAL-REFUSED`: Condition: `<namespace>:<reference>` parses into `Caip2ChainId` with `"0x"` account prefix, and the hex body length disagrees with the namespace (`!= 40` on `Eip155` or `!= 128` on `ChainPq`), contains uppercase or non-hex ASCII bytes, or decodes to all-zero principal bytes rejected by `PrincipalId::try_new`. Decision: refuses non-canonical hex, wrong address byte width, or all-zero burn/uninitialized account principal (`BS32`).
+//!   Dependency: `PrincipalId::try_new` from [`protocol_products::deployment_identity`]. Outcome: returns `Err(WalletDeclarationError::InvalidCaip10AccountSyntax { byte_length: caip10_text.len() })` or `Err(WalletDeclarationError::DeploymentIdentity(error))`.
+//! - `BRANCH-CAIP10-PARSE-VALID-AND-NARROWING`: Condition: `caip10_text` carries a valid `Caip2ChainId` prefix and canonical lowercase `"0x"` non-zero `20`-byte (`Eip155`) or `64`-byte (`ChainPq`) hex principal, or a validated `Caip10AccountId` is narrowed via `into_narrowing`, widened via `from_narrowed`, inspected via getters, or formatted via `Display`. Decision: constructs `Caip10AccountId`, narrows via one exhaustive consuming `match` on pre-validated `Caip10NarrowedParts` checking nothing again, and formats `as_caip10_text()` directly.
+//!   Dependency: `Caip2ChainId::into_narrowing` from [`protocol_products::intent_and_voucher_forms`] and `PrincipalId::try_new` from [`protocol_products::deployment_identity`]. Outcome: returns `Ok(Caip10AccountId)`, the matching `Caip10AccountIdNarrowing` arm, widened `Caip10AccountId`, or formatted `std::fmt::Result`.
 //!
 //! Branches (`WalletCallBounds::try_new`, `admits_namespace_response_floor`, and `admit_raw_rpc_response_bytes`):
-//! - `BRANCH-CALL-BOUNDS-DEADLINE-OR-CEILING-REFUSED`:
-//!   Condition: `params.signing_deadline_millis` lies outside `MIN_WALLET_SIGNING_DEADLINE_MILLIS..=MAX_WALLET_SIGNING_DEADLINE_MILLIS` (`1_000..=300_000`), or `params.max_rpc_response_bytes` lies outside `MIN_WALLET_RPC_RESPONSE_CEILING_BYTES..=MAX_WALLET_RPC_RESPONSE_CEILING_BYTES` (`256..=65_536`).
-//!   Decision: refuses unbounded, zero, or out-of-range signing deadline or pre-parse RPC response ceiling.
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::SigningDeadlineOutOfBounds { .. })` or `Err(WalletDeclarationError::RpcResponseCeilingOutOfBounds { .. })`.
-//! - `BRANCH-CALL-BOUNDS-RETRY-OR-BACKOFF-REFUSED`:
-//!   Condition: deadline and response ceiling are valid, and `params.max_transient_retries > MAX_WALLET_TRANSIENT_RETRY_ATTEMPTS` (`3`), `params.max_transient_retries == 0` with `Some(_)` backoff, `params.max_transient_retries >= 1` with `None` backoff, or backoff values violate `MIN_WALLET_RETRY_BACKOFF_MILLIS <= initial <= max <= MIN(MAX_WALLET_RETRY_BACKOFF_MILLIS, signing_deadline_millis)`.
-//!   Decision: refuses unbounded retry counts or inconsistent retry backoff windows.
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::TransientRetryAttemptsExceedMaximum { .. })`, `Err(WalletDeclarationError::UnexpectedBackoffWithoutRetries)`, `Err(WalletDeclarationError::MissingBackoffForRetries)`, or `Err(WalletDeclarationError::RetryBackoffOutOfBounds { .. })`.
-//! - `BRANCH-CALL-BOUNDS-VALID-AND-NAMESPACE-FLOOR`:
-//!   Condition: all deadline, pre-parse RPC response ceiling, retry count, and backoff invariants hold, and `admits_namespace_response_floor(self, namespace)` is evaluated across `Eip155` and `ChainPq`.
-//!   Decision: constructs `WalletCallBounds` and verifies `max_rpc_response_bytes >= MIN_CHAIN_PQ_RPC_RESPONSE_CEILING_BYTES` (`12_288`) whenever `namespace == Caip2ChainNamespace::ChainPq` (`true` for all valid ceilings on `Eip155`).
-//!   Dependency: `Caip2ChainNamespace` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: `try_new` returns `Ok(WalletCallBounds)` and `admits_namespace_response_floor` returns `true` when the namespace floor is met and `false` otherwise.
-//! - `BRANCH-RAW-RPC-BYTES-EMPTY-OR-OVERSIZED-REFUSED`:
-//!   Condition: `admit_raw_rpc_response_bytes(&self, raw_bytes)` receives `raw_bytes.is_empty()` or `u32::try_from(raw_bytes.len())` fails or exceeds `self.max_rpc_response_bytes`.
-//!   Decision: refuses empty or oversized untrusted external-wallet RPC response buffer before JSON or signature parsing.
-//!   Dependency: `u32::try_from`.
-//!   Outcome: returns `Err(WalletDeclarationError::EmptyWalletRpcResponse)` or `Err(WalletDeclarationError::WalletRpcResponseExceedsCeiling { ceiling_bytes: self.max_rpc_response_bytes, actual_bytes: raw_bytes.len() })`.
-//! - `BRANCH-RAW-RPC-BYTES-ADMITTED`:
-//!   Condition: `1 <= raw_bytes.len()` and `u32::try_from(raw_bytes.len()) == Ok(len)` with `len <= self.max_rpc_response_bytes`.
-//!   Decision: admits the bounded untrusted RPC response slice in place without copying.
-//!   Dependency: `u32::try_from`.
-//!   Outcome: returns `Ok(raw_bytes)`.
+//! - `BRANCH-CALL-BOUNDS-DEADLINE-OR-CEILING-REFUSED`: Condition: `params.signing_deadline_millis` lies outside `MIN_WALLET_SIGNING_DEADLINE_MILLIS..=MAX_WALLET_SIGNING_DEADLINE_MILLIS` (`1_000..=300_000`), or `params.max_rpc_response_bytes` lies outside `MIN_WALLET_RPC_RESPONSE_CEILING_BYTES..=MAX_WALLET_RPC_RESPONSE_CEILING_BYTES` (`256..=65_536`). Decision: refuses unbounded, zero, or out-of-range signing deadline or pre-parse RPC response ceiling.
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::SigningDeadlineOutOfBounds { .. })` or `Err(WalletDeclarationError::RpcResponseCeilingOutOfBounds { .. })`.
+//! - `BRANCH-CALL-BOUNDS-RETRY-OR-BACKOFF-REFUSED`: Condition: deadline and response ceiling are valid, and `params.max_transient_retries > MAX_WALLET_TRANSIENT_RETRY_ATTEMPTS` (`3`), `params.max_transient_retries == 0` with `Some(_)` backoff, `params.max_transient_retries >= 1` with `None` backoff, or backoff values violate `MIN_WALLET_RETRY_BACKOFF_MILLIS <= initial <= max <= MIN(MAX_WALLET_RETRY_BACKOFF_MILLIS, signing_deadline_millis)`. Decision: refuses unbounded retry counts or inconsistent retry backoff windows.
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::TransientRetryAttemptsExceedMaximum { .. })`, `Err(WalletDeclarationError::UnexpectedBackoffWithoutRetries)`, `Err(WalletDeclarationError::MissingBackoffForRetries)`, or `Err(WalletDeclarationError::RetryBackoffOutOfBounds { .. })`.
+//! - `BRANCH-CALL-BOUNDS-VALID-AND-NAMESPACE-FLOOR`: Condition: all deadline, pre-parse RPC response ceiling, retry count, and backoff invariants hold, and `admits_namespace_response_floor(self, namespace)` is evaluated across `Eip155` and `ChainPq`. Decision: constructs `WalletCallBounds` and verifies `max_rpc_response_bytes >= MIN_CHAIN_PQ_RPC_RESPONSE_CEILING_BYTES` (`12_288`) whenever `namespace == Caip2ChainNamespace::ChainPq` (`true` for all valid ceilings on `Eip155`).
+//!   Dependency: `Caip2ChainNamespace` from [`protocol_products::intent_and_voucher_forms`]. Outcome: `try_new` returns `Ok(WalletCallBounds)` and `admits_namespace_response_floor` returns `true` when the namespace floor is met and `false` otherwise.
+//! - `BRANCH-RAW-RPC-BYTES-EMPTY-OR-OVERSIZED-REFUSED`: Condition: `admit_raw_rpc_response_bytes(&self, raw_bytes)` receives `raw_bytes.is_empty()` or `u32::try_from(raw_bytes.len())` fails or exceeds `self.max_rpc_response_bytes`. Decision: refuses empty or oversized untrusted external-wallet RPC response buffer before JSON or signature parsing.
+//!   Dependency: `u32::try_from`. Outcome: returns `Err(WalletDeclarationError::EmptyWalletRpcResponse)` or `Err(WalletDeclarationError::WalletRpcResponseExceedsCeiling { ceiling_bytes: self.max_rpc_response_bytes, actual_bytes: raw_bytes.len() })`.
+//! - `BRANCH-RAW-RPC-BYTES-ADMITTED`: Condition: `1 <= raw_bytes.len()` and `u32::try_from(raw_bytes.len()) == Ok(len)` with `len <= self.max_rpc_response_bytes`. Decision: admits the bounded untrusted RPC response slice in place without copying.
+//!   Dependency: `u32::try_from`. Outcome: returns `Ok(raw_bytes)`.
 //!
 //! Branches (`WalletAccessScope::try_new`, `from_validated`, `admits_*`, and `contains_subscope`):
-//! - `BRANCH-SCOPE-EMPTY-OR-OVERSIZED-SET-REFUSED`:
-//!   Condition: `params.allowed_chains`, `params.allowed_accounts`, `params.allowed_contracts`, or `params.allowed_actions` is empty, or `allowed_chains.len() > MAX_WALLET_ALLOWED_CHAINS`, `allowed_accounts.len() > MAX_WALLET_ALLOWED_ACCOUNTS`, or `allowed_contracts.len() > MAX_WALLET_ALLOWED_CONTRACTS`.
-//!   Decision: refuses zero-authority or unbounded holder access scope collections.
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::EmptyRequiredDeclarationSet { required_set })` or `Err(WalletDeclarationError::ScopeCollectionExceedsMaximum { domain, max_items, actual_items })`.
-//! - `BRANCH-SCOPE-MEMBER-NAMESPACE-REFUSED`:
-//!   Condition: scope collections are non-empty and within bounds, and some `chain` in `params.allowed_chains` satisfies `!params.wallet_identifier.admits_caip2_namespace(chain.namespace())` (`WalletIdentifier::Eip1193` paired with `chainpq:<chain_id>`).
-//!   Decision: refuses `Chain_PQ` chain scope on an `EIP-1193` adapter handle (`BS32`).
-//!   Dependency: `WalletIdentifier::admits_caip2_namespace` and `Caip2ChainId::namespace` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: returns `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { wallet_identifier: params.wallet_identifier, namespace: chain.namespace() })`.
-//! - `BRANCH-SCOPE-ACCOUNT-OR-CONTRACT-UNCOVERED`:
-//!   Condition: chains are valid for `params.wallet_identifier`, and some `account` in `params.allowed_accounts` has `!params.allowed_chains.contains(account.chain_id())`, or some `contract` in `params.allowed_contracts` fails `PrincipalId::decode_receipt` or has a `PrincipalIdFormDescriptor` matching no chain in `params.allowed_chains`.
-//!   Decision: refuses orphaned signer accounts or width-mismatched/corrupted target contract principals.
-//!   Dependency: `Caip10AccountId::chain_id`, `PrincipalId::form_descriptor`, and `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`].
-//!   Outcome: returns `Err(WalletDeclarationError::ScopeAccountOutsideAllowedChains { account })`, `Err(WalletDeclarationError::DeploymentIdentity(error))`, or `Err(WalletDeclarationError::ScopeContractPrincipalFormUnsupported { contract_form })`.
-//! - `BRANCH-SCOPE-VALID-AND-SUBSCOPE-CHECK`:
-//!   Condition: all chain, account, contract, and action sets are non-empty, bounded, and consistent (or `from_validated` receives `ValidatedWalletAccessScopeParams`), and `admits_chain`, `admits_account`, `admits_target_contract`, `admits_action`, or `contains_subscope` is evaluated.
-//!   Decision: constructs `WalletAccessScope` and evaluates exact `BTreeSet` membership or subset containment (`self.wallet_identifier == requested.wallet_identifier` plus subset checks across all four sets) so holders never widen their handle's scope.
-//!   Dependency: `BTreeSet::contains` and `BTreeSet::is_subset`.
-//!   Outcome: returns `Ok(WalletAccessScope)` (or `WalletAccessScope`) and exact `bool` containment results.
+//! - `BRANCH-SCOPE-EMPTY-OR-OVERSIZED-SET-REFUSED`: Condition: `params.allowed_chains`, `params.allowed_accounts`, `params.allowed_contracts`, or `params.allowed_actions` is empty, or `allowed_chains.len() > MAX_WALLET_ALLOWED_CHAINS`, `allowed_accounts.len() > MAX_WALLET_ALLOWED_ACCOUNTS`, or `allowed_contracts.len() > MAX_WALLET_ALLOWED_CONTRACTS`. Decision: refuses zero-authority or unbounded holder access scope collections.
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::EmptyRequiredDeclarationSet { required_set })` or `Err(WalletDeclarationError::ScopeCollectionExceedsMaximum { domain, max_items, actual_items })`.
+//! - `BRANCH-SCOPE-MEMBER-NAMESPACE-REFUSED`: Condition: scope collections are non-empty and within bounds, and some `chain` in `params.allowed_chains` satisfies `!params.wallet_identifier.admits_caip2_namespace(chain.namespace())` (`WalletIdentifier::Eip1193` paired with `chainpq:<chain_id>`). Decision: refuses `Chain_PQ` chain scope on an `EIP-1193` adapter handle (`BS32`).
+//!   Dependency: `WalletIdentifier::admits_caip2_namespace` and `Caip2ChainId::namespace` from [`protocol_products::intent_and_voucher_forms`]. Outcome: returns `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { wallet_identifier: params.wallet_identifier, namespace: chain.namespace() })`.
+//! - `BRANCH-SCOPE-ACCOUNT-OR-CONTRACT-UNCOVERED`: Condition: chains are valid for `params.wallet_identifier`, and some `account` in `params.allowed_accounts` has `!params.allowed_chains.contains(account.chain_id())`, or some `contract` in `params.allowed_contracts` fails `PrincipalId::decode_receipt` or has a `PrincipalIdFormDescriptor` matching no chain in `params.allowed_chains`. Decision: refuses orphaned signer accounts or width-mismatched/corrupted target contract principals.
+//!   Dependency: `Caip10AccountId::chain_id`, `PrincipalId::form_descriptor`, and `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`]. Outcome: returns `Err(WalletDeclarationError::ScopeAccountOutsideAllowedChains { account })`, `Err(WalletDeclarationError::DeploymentIdentity(error))`, or `Err(WalletDeclarationError::ScopeContractPrincipalFormUnsupported { contract_form })`.
+//! - `BRANCH-SCOPE-VALID-AND-SUBSCOPE-CHECK`: Condition: all chain, account, contract, and action sets are non-empty, bounded, and consistent (or `from_validated` receives `ValidatedWalletAccessScopeParams`), and `admits_chain`, `admits_account`, `admits_target_contract`, `admits_action`, or `contains_subscope` is evaluated. Decision: constructs `WalletAccessScope` and evaluates exact `BTreeSet` membership or subset containment (`self.wallet_identifier == requested.wallet_identifier` plus subset checks across all four sets) so holders never widen their handle's scope.
+//!   Dependency: `BTreeSet::contains` and `BTreeSet::is_subset`. Outcome: returns `Ok(WalletAccessScope)` (or `WalletAccessScope`) and exact `bool` containment results.
 //!
 //! Branches (`WalletExecutionContext::try_new`, `WalletExecutionContext::from_execution_key`, and accessors):
-//! - `BRANCH-EXECUTION-CONTEXT-SAGA-RUN-KEY-REFUSED`:
-//!   Condition: `params.idempotency_key.into_narrowing()` yields `StageIdempotencyKeyNarrowing::SagaRun(_)`.
-//!   Decision: refuses `SagaRun`-level key at a `wallet-port` stage or inner-call execution boundary.
-//!   Dependency: `StageIdempotencyKey::into_narrowing` from [`boundary_wrappers::idempotency_primitives`].
-//!   Outcome: returns `Err(WalletDeclarationError::SagaRunScopeKeyRefused)`.
-//! - `BRANCH-EXECUTION-CONTEXT-ADMITTED-AND-INFALLIBLE`:
-//!   Condition: `params.idempotency_key.into_narrowing()` yields `StageIdempotencyKeyNarrowing::Execution(execution_key)`, or `from_execution_key` receives `ValidatedWalletExecutionContextParams`.
-//!   Decision: binds narrowed `ExecutionStageIdempotencyKey` and `InputFingerprint` with zero redundant checks.
-//!   Dependency: `StageIdempotencyKey::into_narrowing` and `ExecutionStageIdempotencyKey::into_stage_idempotency_key` from [`boundary_wrappers::idempotency_primitives`].
-//!   Outcome: returns `Ok(WalletExecutionContext)` (or `WalletExecutionContext`) exposing `execution_idempotency_key()`, `stage_idempotency_key()`, and `input_fingerprint()`.
+//! - `BRANCH-EXECUTION-CONTEXT-SAGA-RUN-KEY-REFUSED`: Condition: `params.idempotency_key.into_narrowing()` yields `StageIdempotencyKeyNarrowing::SagaRun(_)`. Decision: refuses `SagaRun`-level key at a `wallet-port` stage or inner-call execution boundary.
+//!   Dependency: `StageIdempotencyKey::into_narrowing` from [`boundary_wrappers::idempotency_primitives`]. Outcome: returns `Err(WalletDeclarationError::SagaRunScopeKeyRefused)`.
+//! - `BRANCH-EXECUTION-CONTEXT-ADMITTED-AND-INFALLIBLE`: Condition: `params.idempotency_key.into_narrowing()` yields `StageIdempotencyKeyNarrowing::Execution(execution_key)`, or `from_execution_key` receives `ValidatedWalletExecutionContextParams`. Decision: binds narrowed `ExecutionStageIdempotencyKey` and `InputFingerprint` with zero redundant checks.
+//!   Dependency: `StageIdempotencyKey::into_narrowing` and `ExecutionStageIdempotencyKey::into_stage_idempotency_key` from [`boundary_wrappers::idempotency_primitives`]. Outcome: returns `Ok(WalletExecutionContext)` (or `WalletExecutionContext`) exposing `execution_idempotency_key()`, `stage_idempotency_key()`, and `input_fingerprint()`.
 //!
 //! Branches (`WalletSessionBinding::try_new`, `form_descriptor`, `decode_receipt`, `decode_untrusted_bytes`, and `keyed_digest`):
-//! - `BRANCH-SESSION-ENCODE-MEMBER-NAMESPACE-OR-PROTOCOL-MISMATCH`:
-//!   Condition: `params.view.wallet_identifier != params.form_descriptor.wallet_identifier()`, `params.view.active_chain_id.namespace() != params.form_descriptor.caip2_namespace()`, or `params.view.signing_protocol != params.form_descriptor.signing_protocol()`.
-//!   Decision: refuses session binding whose member, `CAIP-2` namespace, or signing protocol disagrees with `params.form_descriptor` (`BS32`).
-//!   Dependency: `WalletSessionFormDescriptor::wallet_identifier`, `WalletSessionFormDescriptor::caip2_namespace`, and `WalletSessionFormDescriptor::signing_protocol`.
-//!   Outcome: returns `Err(WalletDeclarationError::SessionWalletMemberMismatch { .. })`, `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { .. })`, or `Err(WalletDeclarationError::SessionProtocolMismatch { .. })`.
-//! - `BRANCH-SESSION-ENCODE-ACCOUNT-SCHEME-OR-COMMITMENT-REFUSED`:
-//!   Condition: member, namespace, and protocol match `params.form_descriptor`, and `params.view.active_account.chain_id() != &params.view.active_chain_id`, `params.form_descriptor == WalletSessionFormDescriptor::WalletConnectChainPqSignIntent` with `!params.view.signer_scheme.has_pq_rotation_and_migration_authority()`, or `params.view.signer_key_commitment == [0_u8; BYTES64_IDENTIFIER_BYTES]`.
-//!   Decision: refuses cross-chain `CAIP-10` account binding, non-`ML-DSA-87` `Chain_PQ` session signer (`BS32`), or zeroed `64`-byte key commitment.
-//!   Dependency: `Caip10AccountId::chain_id` and `SignatureSchemeId::has_pq_rotation_and_migration_authority` from [`protocol_products::key_commitment`].
-//!   Outcome: returns `Err(WalletDeclarationError::AccountChainIdMismatch { .. })`, `Err(WalletDeclarationError::DisallowedSignerSchemeForProtocolOrAction { .. })`, or `Err(WalletDeclarationError::ZeroSignerKeyCommitment)`.
-//! - `BRANCH-SESSION-ENCODE-VALID`:
-//!   Condition: every `WalletSessionBindingView` field satisfies `params.form_descriptor`, `BS32`, and `IW-07` invariants.
-//!   Decision: serializes `WalletEncodingVersion::V1.wire_code()` (`1_u8`) ahead of the fixed `98`-byte (`Eip155`) or `142`-byte (`ChainPq`) big-endian session fields via checked `usize::checked_add`.
-//!   Dependency: `WalletEncodingVersion::wire_code`, `<ClosedSet>::wire_code`, `SignatureSchemeId::wire_code` from [`protocol_products::key_commitment`], and `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`].
-//!   Outcome: returns `Ok(WalletSessionBinding)` holding private `form_descriptor` and `99`-byte or `143`-byte `encoding`.
-//! - `BRANCH-SESSION-DECODE-RECEIPT-FORM-MISMATCH`:
-//!   Condition: `self.form_descriptor != params.accepted_form` on `WalletSessionBinding::decode_receipt(&self, params)`.
-//!   Decision: refuses unaccepted session form descriptor ahead of byte parsing.
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::SessionFormMismatch { expected_form: params.accepted_form, actual_form: self.form_descriptor })`.
-//! - `BRANCH-SESSION-DECODE-UNTRUSTED-FRAMING-OR-VERSION-REFUSED`:
-//!   Condition: the encoded session slice (`&self.encoding` under `target_form = params.accepted_form` when `self.form_descriptor == params.accepted_form` on `decode_receipt`, or `params.raw_bytes` under `target_form = params.expected_form` on `decode_untrusted_bytes`) is empty, exceeds `MAX_WALLET_SESSION_BINDING_ENCODED_BYTES` (`143`), fails `WalletEncodingVersion::try_from_wire_code(bytes[0])` (`0_u8` or `2_u8..=u8::MAX`), or has `bytes.len() != target_form.encoded_byte_length()`.
-//!   Decision: refuses empty, oversized, unrecognized-version, or wrong-length wrapped or untrusted session bytes before field decoding.
-//!   Dependency: `WalletEncodingVersion::try_from_wire_code` and `WalletSessionFormDescriptor::encoded_byte_length`.
-//!   Outcome: returns `Err(WalletDeclarationError::EmptyProductEncoding)`, `Err(WalletDeclarationError::ProductEncodingExceedsMaximum { .. })`, `Err(WalletDeclarationError::UnsupportedEncodingVersion { wire_code })`, or `Err(WalletDeclarationError::InvalidFixedEncodingLength { .. })`.
-//! - `BRANCH-SESSION-DECODE-WIRE-CODE-OR-INVARIANT-REFUSED`:
-//!   Condition: the encoded session slice (`&self.encoding` on `decode_receipt` or `params.raw_bytes` on `decode_untrusted_bytes`) has `WalletEncodingVersion::V1` and exact `target_form.encoded_byte_length()`, and any closed wire code (`WalletIdentifier`, `Caip2ChainNamespace`, `WalletSigningProtocol`, `SignatureSchemeId`, `WalletCustodyIsolationPosture`), zero `u64` `chain_id`, all-zero `20`/`64`-byte principal, `BS32` invariant, or canonical re-encoding byte check fails.
-//!   Decision: rejects malformed wire code or domain-invalid wrapped or untrusted session payload fail-closed.
-//!   Dependency: `<ClosedSet>::try_from_wire_code`, `Caip2ChainId::try_new` from [`protocol_products::intent_and_voucher_forms`], `PrincipalId::try_new` from [`protocol_products::deployment_identity`], `SignatureSchemeId::try_from_wire_code` from [`protocol_products::key_commitment`], and `WalletSessionBinding::try_new`.
-//!   Outcome: returns `Err(WalletDeclarationError)` naming the violated wire code or invariant.
-//! - `BRANCH-SESSION-DECODE-VALID`:
-//!   Condition: `self.form_descriptor == params.accepted_form` and `&self.encoding` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks (on `decode_receipt`), or `params.raw_bytes` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks under `params.expected_form` (on `decode_untrusted_bytes`).
-//!   Decision: reconstructs the validated `WalletSessionBindingView` (or `WalletSessionBinding`).
-//!   Dependency: `WalletSessionBinding::try_new`.
-//!   Outcome: returns `Ok(WalletSessionBindingView)` on `decode_receipt` and `Ok(WalletSessionBinding)` on `decode_untrusted_bytes`.
-//! - `BRANCH-SESSION-KEYED-DIGEST`:
-//!   Condition: `WalletSessionBinding::keyed_digest(&self, params)` is evaluated with `params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`) vs `params.context.len() <= MAX_PRODUCT_DIGEST_CONTEXT_BYTES`.
-//!   Decision: refuses oversized context with `DigestContextExceedsMaximum`, or frames `[1_u8, self.form_descriptor.wire_code()]`, `u32le(params.context.len())`, `params.context`, `u32le(self.encoding.len())`, and `self.encoding` via checked arithmetic into `params.secret.keyed_digest` under `WALLET_PRODUCT_DIGEST_CUSTOMIZATION`.
-//!   Dependency: `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], `u32::try_from`, and `usize::checked_add`.
-//!   Outcome: returns `Err(WalletDeclarationError::DigestContextExceedsMaximum { .. })`, `Err(WalletDeclarationError::SecretWrapper(error))`, or `Ok(KeyedDigest)`.
+//! - `BRANCH-SESSION-ENCODE-MEMBER-NAMESPACE-OR-PROTOCOL-MISMATCH`: Condition: `params.view.wallet_identifier != params.form_descriptor.wallet_identifier()`, `params.view.active_chain_id.namespace() != params.form_descriptor.caip2_namespace()`, or `params.view.signing_protocol != params.form_descriptor.signing_protocol()`. Decision: refuses session binding whose member, `CAIP-2` namespace, or signing protocol disagrees with `params.form_descriptor` (`BS32`).
+//!   Dependency: `WalletSessionFormDescriptor::wallet_identifier`, `WalletSessionFormDescriptor::caip2_namespace`, and `WalletSessionFormDescriptor::signing_protocol`. Outcome: returns `Err(WalletDeclarationError::SessionWalletMemberMismatch { .. })`, `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { .. })`, or `Err(WalletDeclarationError::SessionProtocolMismatch { .. })`.
+//! - `BRANCH-SESSION-ENCODE-ACCOUNT-SCHEME-OR-COMMITMENT-REFUSED`: Condition: member, namespace, and protocol match `params.form_descriptor`, and `params.view.active_account.chain_id() != &params.view.active_chain_id`, `params.form_descriptor == WalletSessionFormDescriptor::WalletConnectChainPqSignIntent` with `!params.view.signer_scheme.has_pq_rotation_and_migration_authority()`, or `params.view.signer_key_commitment == [0_u8; BYTES64_IDENTIFIER_BYTES]`. Decision: refuses cross-chain `CAIP-10` account binding, non-`ML-DSA-87` `Chain_PQ` session signer (`BS32`), or zeroed `64`-byte key commitment.
+//!   Dependency: `Caip10AccountId::chain_id` and `SignatureSchemeId::has_pq_rotation_and_migration_authority` from [`protocol_products::key_commitment`]. Outcome: returns `Err(WalletDeclarationError::AccountChainIdMismatch { .. })`, `Err(WalletDeclarationError::DisallowedSignerSchemeForProtocolOrAction { .. })`, or `Err(WalletDeclarationError::ZeroSignerKeyCommitment)`.
+//! - `BRANCH-SESSION-ENCODE-VALID`: Condition: every `WalletSessionBindingView` field satisfies `params.form_descriptor`, `BS32`, and `IW-07` invariants. Decision: serializes `WalletEncodingVersion::V1.wire_code()` (`1_u8`) ahead of the fixed `98`-byte (`Eip155`) or `142`-byte (`ChainPq`) big-endian session fields via checked `usize::checked_add`.
+//!   Dependency: `WalletEncodingVersion::wire_code`, `<ClosedSet>::wire_code`, `SignatureSchemeId::wire_code` from [`protocol_products::key_commitment`], and `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`]. Outcome: returns `Ok(WalletSessionBinding)` holding private `form_descriptor` and `99`-byte or `143`-byte `encoding`.
+//! - `BRANCH-SESSION-DECODE-RECEIPT-FORM-MISMATCH`: Condition: `self.form_descriptor != params.accepted_form` on `WalletSessionBinding::decode_receipt(&self, params)`. Decision: refuses unaccepted session form descriptor ahead of byte parsing.
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::SessionFormMismatch { expected_form: params.accepted_form, actual_form: self.form_descriptor })`.
+//! - `BRANCH-SESSION-DECODE-UNTRUSTED-FRAMING-OR-VERSION-REFUSED`: Condition: the encoded session slice (`&self.encoding` under `target_form = params.accepted_form` when `self.form_descriptor == params.accepted_form` on `decode_receipt`, or `params.raw_bytes` under `target_form = params.expected_form` on `decode_untrusted_bytes`) is empty, exceeds `MAX_WALLET_SESSION_BINDING_ENCODED_BYTES` (`143`), fails `WalletEncodingVersion::try_from_wire_code(bytes[0])` (`0_u8` or `2_u8..=u8::MAX`), or has `bytes.len() != target_form.encoded_byte_length()`. Decision: refuses empty, oversized, unrecognized-version, or wrong-length wrapped or untrusted session bytes before field decoding.
+//!   Dependency: `WalletEncodingVersion::try_from_wire_code` and `WalletSessionFormDescriptor::encoded_byte_length`. Outcome: returns `Err(WalletDeclarationError::EmptyProductEncoding)`, `Err(WalletDeclarationError::ProductEncodingExceedsMaximum { .. })`, `Err(WalletDeclarationError::UnsupportedEncodingVersion { wire_code })`, or `Err(WalletDeclarationError::InvalidFixedEncodingLength { .. })`.
+//! - `BRANCH-SESSION-DECODE-WIRE-CODE-OR-INVARIANT-REFUSED`: Condition: the encoded session slice (`&self.encoding` on `decode_receipt` or `params.raw_bytes` on `decode_untrusted_bytes`) has `WalletEncodingVersion::V1` and exact `target_form.encoded_byte_length()`, and any closed wire code (`WalletIdentifier`, `Caip2ChainNamespace`, `WalletSigningProtocol`, `SignatureSchemeId`, `WalletCustodyIsolationPosture`), zero `u64` `chain_id`, all-zero `20`/`64`-byte principal, `BS32` invariant, or canonical re-encoding byte check fails. Decision: rejects malformed wire code or domain-invalid wrapped or untrusted session payload fail-closed.
+//!   Dependency: `<ClosedSet>::try_from_wire_code`, `Caip2ChainId::try_new` from [`protocol_products::intent_and_voucher_forms`], `PrincipalId::try_new` from [`protocol_products::deployment_identity`], `SignatureSchemeId::try_from_wire_code` from [`protocol_products::key_commitment`], and `WalletSessionBinding::try_new`. Outcome: returns `Err(WalletDeclarationError)` naming the violated wire code or invariant.
+//! - `BRANCH-SESSION-DECODE-VALID`: Condition: `self.form_descriptor == params.accepted_form` and `&self.encoding` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks (on `decode_receipt`), or `params.raw_bytes` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks under `params.expected_form` (on `decode_untrusted_bytes`). Decision: reconstructs the validated `WalletSessionBindingView` (or `WalletSessionBinding`).
+//!   Dependency: `WalletSessionBinding::try_new`. Outcome: returns `Ok(WalletSessionBindingView)` on `decode_receipt` and `Ok(WalletSessionBinding)` on `decode_untrusted_bytes`.
+//! - `BRANCH-SESSION-KEYED-DIGEST`: Condition: `WalletSessionBinding::keyed_digest(&self, params)` is evaluated with `params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`) vs `params.context.len() <= MAX_PRODUCT_DIGEST_CONTEXT_BYTES`. Decision: refuses oversized context with `DigestContextExceedsMaximum`, or frames `[1_u8, self.form_descriptor.wire_code()]`, `u32le(params.context.len())`, `params.context`, `u32le(self.encoding.len())`, and `self.encoding` via checked arithmetic into `params.secret.keyed_digest` under `WALLET_PRODUCT_DIGEST_CUSTOMIZATION`.
+//!   Dependency: `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], `u32::try_from`, and `usize::checked_add`. Outcome: returns `Err(WalletDeclarationError::DigestContextExceedsMaximum { .. })`, `Err(WalletDeclarationError::SecretWrapper(error))`, or `Ok(KeyedDigest)`.
 //!
 //! Branches (`WalletSigningRequest::try_new`, `form_descriptor`, `decode_receipt`, `decode_untrusted_bytes`, `keyed_digest`, and `WalletSigningRequestView::assemble_signed_intent`):
-//! - `BRANCH-REQUEST-ENCODE-FORM-OR-ACCOUNT-MISMATCH`:
-//!   Condition: `params.form_descriptor != params.view.form_descriptor()`, or `params.view.expected_signer_account().chain_id() != &params.view.caip2_chain_id()`.
-//!   Decision: refuses mismatched signing-request form descriptor/view arm or cross-chain `CAIP-10` signer account (`BS32`).
-//!   Dependency: `WalletSigningRequestView::form_descriptor`, `WalletSigningRequestView::caip2_chain_id`, and `WalletSigningRequestView::expected_signer_account`.
-//!   Outcome: returns `Err(WalletDeclarationError::SigningRequestFormMismatch { .. })` or `Err(WalletDeclarationError::AccountChainIdMismatch { .. })`.
-//! - `BRANCH-REQUEST-ENCODE-ZERO-FIELD-OR-PAYLOAD-BOUNDS-REFUSED`:
-//!   Condition: descriptor and signer-account chain match, and `target_contract` is all-zero, `acting_identity` is all-zero, `expires_at_unix_seconds == 0`, `eip712_domain_separator` or `eip712_struct_hash` is `[0_u8; 32]` (`BaseEip712`), `unsigned_intent_digest` is `[0_u8; 64]` (`ChainPqSignIntent`), `expected_signer_key_commitment` is `[0_u8; 64]`, or `call_payload.len()` lies outside `MIN_INTENT_CALL_PAYLOAD_BYTES..=MAX_INTENT_CALL_PAYLOAD_BYTES` (`1..=1_572_864`).
-//!   Decision: refuses uninitialized zero fields or empty/oversized `call_payload` ahead of frame allocation (`IW-07`, `BS32`).
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::ZeroTargetContract)`, `Err(WalletDeclarationError::ZeroActingIdentity)`, `Err(WalletDeclarationError::ZeroIntentExpiry)`, `Err(WalletDeclarationError::ZeroEip712DomainSeparator)`, `Err(WalletDeclarationError::ZeroEip712StructHash)`, `Err(WalletDeclarationError::ZeroUnsignedIntentDigest)`, `Err(WalletDeclarationError::ZeroSignerKeyCommitment)`, or `Err(WalletDeclarationError::CallPayloadLengthOutOfBounds { .. })`.
-//! - `BRANCH-REQUEST-ENCODE-DISALLOWED-SIGNER-SCHEME-REFUSED`:
-//!   Condition: unsigned fields and commitment are non-zero and bounded, and `!params.form_descriptor.admits_signer_scheme(expected_signer_scheme, action_kind)` (any non-`ML-DSA-87` scheme on `ChainPqSignIntent` or on `IntentActionKind::RotatePqKeyCommitment`).
-//!   Decision: refuses non-`ML-DSA-87` post-quantum or rotation signing requests ahead of external wallet dispatch (`BS32`).
-//!   Dependency: `WalletSigningRequestFormDescriptor::admits_signer_scheme`.
-//!   Outcome: returns `Err(WalletDeclarationError::DisallowedSignerSchemeForProtocolOrAction { protocol: params.form_descriptor.signing_protocol(), action_kind, actual_scheme: expected_signer_scheme })`.
-//! - `BRANCH-REQUEST-ENCODE-VALID`:
-//!   Condition: all `WalletSigningRequestView` fields satisfy their form, `CAIP-10`, payload-bound, and `BS32` signer-scheme invariants.
-//!   Decision: sizes the frame via `header_byte_length().checked_add(call_payload.len())` and `u32::try_from(call_payload.len())` (returning `EncodingLengthOverflow` on overflow) and serializes `WalletEncodingVersion::V1.wire_code()` (`1_u8`) ahead of the fixed big-endian header and `call_payload`.
-//!   Dependency: `WalletEncodingVersion::wire_code`, `IntentActionKind::wire_code` from [`protocol_products::intent_and_voucher_forms`], `SignatureSchemeId::wire_code` from [`protocol_products::key_commitment`], `usize::checked_add`, and `u32::try_from`.
-//!   Outcome: returns `Ok(WalletSigningRequest)` holding private `form_descriptor` and canonical `encoding`.
-//! - `BRANCH-REQUEST-DECODE-RECEIPT-FORM-MISMATCH`:
-//!   Condition: `self.form_descriptor != params.accepted_form` on `WalletSigningRequest::decode_receipt(&self, params)`.
-//!   Decision: refuses unaccepted signing-request form descriptor ahead of byte parsing.
-//!   Dependency: none.
-//!   Outcome: returns `Err(WalletDeclarationError::SigningRequestFormMismatch { expected_form: params.accepted_form, actual_form: self.form_descriptor })`.
-//! - `BRANCH-REQUEST-DECODE-UNTRUSTED-FRAMING-OR-VERSION-REFUSED`:
-//!   Condition: the encoded signing-request slice (`&self.encoding` under `target_form = params.accepted_form` when `self.form_descriptor == params.accepted_form` on `decode_receipt`, or `params.raw_bytes` under `target_form = params.expected_form` on `decode_untrusted_bytes`) is empty, exceeds `target_form.max_encoded_byte_length()`, fails `WalletEncodingVersion::try_from_wire_code(bytes[0])`, has `bytes.len() < target_form.header_byte_length()`, or has `target_form.header_byte_length().checked_add(declared_payload_len) != Some(bytes.len())` (truncated or trailing bytes).
-//!   Decision: refuses empty, oversized, unrecognized-version, truncated, or trailing-byte wrapped or untrusted signing-request frames before constructing views.
-//!   Dependency: `WalletEncodingVersion::try_from_wire_code`, `WalletSigningRequestFormDescriptor::header_byte_length`, `WalletSigningRequestFormDescriptor::max_encoded_byte_length`, and `usize::checked_add`.
-//!   Outcome: returns `Err(WalletDeclarationError::EmptyProductEncoding)`, `Err(WalletDeclarationError::ProductEncodingExceedsMaximum { .. })`, `Err(WalletDeclarationError::UnsupportedEncodingVersion { wire_code })`, `Err(WalletDeclarationError::TruncatedEncodingFrame { .. })`, or `Err(WalletDeclarationError::TrailingEncodingBytes { .. })`.
-//! - `BRANCH-REQUEST-DECODE-WIRE-CODE-OR-INVARIANT-REFUSED`:
-//!   Condition: the encoded signing-request slice (`&self.encoding` on `decode_receipt` or `params.raw_bytes` on `decode_untrusted_bytes`) has valid `V1` header and payload framing, and `chain_id == 0`, `expected_signer_account` principal is all-zero, `IntentActionKind::try_from_wire_code` or `SignatureSchemeId::try_from_wire_code` fails, or `WalletSigningRequest::try_new` / canonical re-encoding byte equality rejects a violated field invariant.
-//!   Decision: rejects malformed wire code or domain-invalid wrapped or untrusted signing-request payload fail-closed.
-//!   Dependency: `Eip155Caip2ChainId::try_new`, `ChainPqCaip2ChainId::try_new`, `IntentActionKind::try_from_wire_code`, and `IntentNonce::try_new` from [`protocol_products::intent_and_voucher_forms`], `SignatureSchemeId::try_from_wire_code` from [`protocol_products::key_commitment`], and `WalletSigningRequest::try_new`.
-//!   Outcome: returns `Err(WalletDeclarationError)` naming the violated wire code or invariant.
-//! - `BRANCH-REQUEST-DECODE-VALID`:
-//!   Condition: `self.form_descriptor == params.accepted_form` and `&self.encoding` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks (on `decode_receipt`), or `params.raw_bytes` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks under `params.expected_form` (on `decode_untrusted_bytes`).
-//!   Decision: reconstructs the validated `WalletSigningRequestView` (or `WalletSigningRequest`).
-//!   Dependency: `WalletSigningRequest::try_new`.
-//!   Outcome: returns `Ok(WalletSigningRequestView)` on `decode_receipt` and `Ok(WalletSigningRequest)` on `decode_untrusted_bytes`.
-//! - `BRANCH-REQUEST-CHUNK-FOLDED-KEYED-DIGEST`:
-//!   Condition: `WalletSigningRequest::keyed_digest(&self, params)` is evaluated with `params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`) vs `params.context.len() <= MAX_PRODUCT_DIGEST_CONTEXT_BYTES` across payloads up to `1_572_864` bytes.
-//!   Decision: refuses oversized context with `DigestContextExceedsMaximum`, or hashes each `WALLET_DIGEST_ENCODING_CHUNK_BYTES` (`32_768`-byte) slice of `self.encoding` under `WALLET_ENCODING_CHUNK_DIGEST_CUSTOMIZATION` (`<= 49` chunk digests) and folds `[2_u8, self.form_descriptor.wire_code()]`, `params.context`, total byte length, chunk count, and concatenated `64`-byte chunk digests under `WALLET_PRODUCT_DIGEST_CUSTOMIZATION` strictly within `MAX_DIGEST_CONTEXT_BYTE_LENGTH` (`65_536`).
-//!   Dependency: `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], `u32::try_from`, and `usize::checked_add`.
-//!   Outcome: returns `Err(WalletDeclarationError::DigestContextExceedsMaximum { .. })`, `Err(WalletDeclarationError::SecretWrapper(error))`, or `Ok(KeyedDigest)`.
-//! - `BRANCH-ASSEMBLE-SIGNED-INTENT-SIGNATURE-REFUSED`:
-//!   Condition: `WalletSigningRequestView::assemble_signed_intent(&self, params)` receives `params.signature_bytes` that is all-zero or outside `signature_byte_bounds_for_scheme(self.expected_signer_scheme())` (or `self` carries an invalid unsigned field rejected by `SignedIntentProduct::try_new`).
-//!   Decision: delegates full signed-intent validation to `SignedIntentProduct::try_new` and surfaces `IntentAndVoucherFormsError` intact (`IW-07`, `BS32`).
-//!   Dependency: `SignedIntentProduct::try_new` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: returns `Err(WalletDeclarationError::IntentAndVoucherForms(error))` unchanged.
-//! - `BRANCH-ASSEMBLE-SIGNED-INTENT-PRESERVES-UNSIGNED-FIELDS`:
-//!   Condition: `WalletSigningRequestView::assemble_signed_intent(&self, params)` receives non-zero `params.signature_bytes` within `signature_byte_bounds_for_scheme(self.expected_signer_scheme())` (`4_627` bytes on `ChainPqSignIntent`).
-//!   Decision: constructs `EvmSignedIntentView` (`BaseEip712`) or `PqSignedIntentView` (`ChainPqSignIntent`) copying every unsigned call, chain, contract, `IntentNonce`, expiry, digest, scheme, and key-commitment field unchanged and encodes move-only `SignedIntentProduct::try_new` (`IW-07`, `BS32`).
-//!   Dependency: `SignedIntentProduct::try_new` from [`protocol_products::intent_and_voucher_forms`].
-//!   Outcome: returns `Ok(SignedIntentProduct)` whose `decode_receipt` view matches every unsigned field of `self` byte-for-byte.
+//! - `BRANCH-REQUEST-ENCODE-FORM-OR-ACCOUNT-MISMATCH`: Condition: `params.form_descriptor != params.view.form_descriptor()`, or `params.view.expected_signer_account().chain_id() != &params.view.caip2_chain_id()`. Decision: refuses mismatched signing-request form descriptor/view arm or cross-chain `CAIP-10` signer account (`BS32`).
+//!   Dependency: `WalletSigningRequestView::form_descriptor`, `WalletSigningRequestView::caip2_chain_id`, and `WalletSigningRequestView::expected_signer_account`. Outcome: returns `Err(WalletDeclarationError::SigningRequestFormMismatch { .. })` or `Err(WalletDeclarationError::AccountChainIdMismatch { .. })`.
+//! - `BRANCH-REQUEST-ENCODE-ZERO-FIELD-OR-PAYLOAD-BOUNDS-REFUSED`: Condition: descriptor and signer-account chain match, and `target_contract` is all-zero, `acting_identity` is all-zero, `expires_at_unix_seconds == 0`, `eip712_domain_separator` or `eip712_struct_hash` is `[0_u8; 32]` (`BaseEip712`), `unsigned_intent_digest` is `[0_u8; 64]` (`ChainPqSignIntent`), `expected_signer_key_commitment` is `[0_u8; 64]`, or `call_payload.len()` lies outside `MIN_INTENT_CALL_PAYLOAD_BYTES..=MAX_INTENT_CALL_PAYLOAD_BYTES` (`1..=1_572_864`). Decision: refuses uninitialized zero fields or empty/oversized `call_payload` ahead of frame allocation (`IW-07`, `BS32`).
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::ZeroTargetContract)`, `Err(WalletDeclarationError::ZeroActingIdentity)`, `Err(WalletDeclarationError::ZeroIntentExpiry)`, `Err(WalletDeclarationError::ZeroEip712DomainSeparator)`, `Err(WalletDeclarationError::ZeroEip712StructHash)`, `Err(WalletDeclarationError::ZeroUnsignedIntentDigest)`, `Err(WalletDeclarationError::ZeroSignerKeyCommitment)`, or `Err(WalletDeclarationError::CallPayloadLengthOutOfBounds { .. })`.
+//! - `BRANCH-REQUEST-ENCODE-DISALLOWED-SIGNER-SCHEME-REFUSED`: Condition: unsigned fields and commitment are non-zero and bounded, and `!params.form_descriptor.admits_signer_scheme(expected_signer_scheme, action_kind)` (any non-`ML-DSA-87` scheme on `ChainPqSignIntent` or on `IntentActionKind::RotatePqKeyCommitment`). Decision: refuses non-`ML-DSA-87` post-quantum or rotation signing requests ahead of external wallet dispatch (`BS32`).
+//!   Dependency: `WalletSigningRequestFormDescriptor::admits_signer_scheme`. Outcome: returns `Err(WalletDeclarationError::DisallowedSignerSchemeForProtocolOrAction { protocol: params.form_descriptor.signing_protocol(), action_kind, actual_scheme: expected_signer_scheme })`.
+//! - `BRANCH-REQUEST-ENCODE-VALID`: Condition: all `WalletSigningRequestView` fields satisfy their form, `CAIP-10`, payload-bound, and `BS32` signer-scheme invariants. Decision: sizes the frame via `header_byte_length().checked_add(call_payload.len())` and `u32::try_from(call_payload.len())` (returning `EncodingLengthOverflow` on overflow) and serializes `WalletEncodingVersion::V1.wire_code()` (`1_u8`) ahead of the fixed big-endian header and `call_payload`.
+//!   Dependency: `WalletEncodingVersion::wire_code`, `IntentActionKind::wire_code` from [`protocol_products::intent_and_voucher_forms`], `SignatureSchemeId::wire_code` from [`protocol_products::key_commitment`], `usize::checked_add`, and `u32::try_from`. Outcome: returns `Ok(WalletSigningRequest)` holding private `form_descriptor` and canonical `encoding`.
+//! - `BRANCH-REQUEST-DECODE-RECEIPT-FORM-MISMATCH`: Condition: `self.form_descriptor != params.accepted_form` on `WalletSigningRequest::decode_receipt(&self, params)`. Decision: refuses unaccepted signing-request form descriptor ahead of byte parsing.
+//!   Dependency: none. Outcome: returns `Err(WalletDeclarationError::SigningRequestFormMismatch { expected_form: params.accepted_form, actual_form: self.form_descriptor })`.
+//! - `BRANCH-REQUEST-DECODE-UNTRUSTED-FRAMING-OR-VERSION-REFUSED`: Condition: the encoded signing-request slice (`&self.encoding` under `target_form = params.accepted_form` when `self.form_descriptor == params.accepted_form` on `decode_receipt`, or `params.raw_bytes` under `target_form = params.expected_form` on `decode_untrusted_bytes`) is empty, exceeds `target_form.max_encoded_byte_length()`, fails `WalletEncodingVersion::try_from_wire_code(bytes[0])`, has `bytes.len() < target_form.header_byte_length()`, or has `target_form.header_byte_length().checked_add(declared_payload_len) != Some(bytes.len())` (truncated or trailing bytes). Decision: refuses empty, oversized, unrecognized-version, truncated, or trailing-byte wrapped or untrusted signing-request frames before constructing views.
+//!   Dependency: `WalletEncodingVersion::try_from_wire_code`, `WalletSigningRequestFormDescriptor::header_byte_length`, `WalletSigningRequestFormDescriptor::max_encoded_byte_length`, and `usize::checked_add`. Outcome: returns `Err(WalletDeclarationError::EmptyProductEncoding)`, `Err(WalletDeclarationError::ProductEncodingExceedsMaximum { .. })`, `Err(WalletDeclarationError::UnsupportedEncodingVersion { wire_code })`, `Err(WalletDeclarationError::TruncatedEncodingFrame { .. })`, or `Err(WalletDeclarationError::TrailingEncodingBytes { .. })`.
+//! - `BRANCH-REQUEST-DECODE-WIRE-CODE-OR-INVARIANT-REFUSED`: Condition: the encoded signing-request slice (`&self.encoding` on `decode_receipt` or `params.raw_bytes` on `decode_untrusted_bytes`) has valid `V1` header and payload framing, and `chain_id == 0`, `expected_signer_account` principal is all-zero, `IntentActionKind::try_from_wire_code` or `SignatureSchemeId::try_from_wire_code` fails, or `WalletSigningRequest::try_new` / canonical re-encoding byte equality rejects a violated field invariant. Decision: rejects malformed wire code or domain-invalid wrapped or untrusted signing-request payload fail-closed.
+//!   Dependency: `Eip155Caip2ChainId::try_new`, `ChainPqCaip2ChainId::try_new`, `IntentActionKind::try_from_wire_code`, and `IntentNonce::try_new` from [`protocol_products::intent_and_voucher_forms`], `SignatureSchemeId::try_from_wire_code` from [`protocol_products::key_commitment`], and `WalletSigningRequest::try_new`. Outcome: returns `Err(WalletDeclarationError)` naming the violated wire code or invariant.
+//! - `BRANCH-REQUEST-DECODE-VALID`: Condition: `self.form_descriptor == params.accepted_form` and `&self.encoding` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks (on `decode_receipt`), or `params.raw_bytes` passes all `V1` framing, wire-code, domain-invariant, and canonical re-encoding checks under `params.expected_form` (on `decode_untrusted_bytes`). Decision: reconstructs the validated `WalletSigningRequestView` (or `WalletSigningRequest`).
+//!   Dependency: `WalletSigningRequest::try_new`. Outcome: returns `Ok(WalletSigningRequestView)` on `decode_receipt` and `Ok(WalletSigningRequest)` on `decode_untrusted_bytes`.
+//! - `BRANCH-REQUEST-CHUNK-FOLDED-KEYED-DIGEST`: Condition: `WalletSigningRequest::keyed_digest(&self, params)` is evaluated with `params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`) vs `params.context.len() <= MAX_PRODUCT_DIGEST_CONTEXT_BYTES` across payloads up to `1_572_864` bytes. Decision: refuses oversized context with `DigestContextExceedsMaximum`, or hashes each `WALLET_DIGEST_ENCODING_CHUNK_BYTES` (`32_768`-byte) slice of `self.encoding` under `WALLET_ENCODING_CHUNK_DIGEST_CUSTOMIZATION` (`<= 49` chunk digests) and folds `[2_u8, self.form_descriptor.wire_code()]`, `params.context`, total byte length, chunk count, and concatenated `64`-byte chunk digests under `WALLET_PRODUCT_DIGEST_CUSTOMIZATION` strictly within `MAX_DIGEST_CONTEXT_BYTE_LENGTH` (`65_536`).
+//!   Dependency: `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], `u32::try_from`, and `usize::checked_add`. Outcome: returns `Err(WalletDeclarationError::DigestContextExceedsMaximum { .. })`, `Err(WalletDeclarationError::SecretWrapper(error))`, or `Ok(KeyedDigest)`.
+//! - `BRANCH-ASSEMBLE-SIGNED-INTENT-SIGNATURE-REFUSED`: Condition: `WalletSigningRequestView::assemble_signed_intent(&self, params)` receives `params.signature_bytes` that is all-zero or outside `signature_byte_bounds_for_scheme(self.expected_signer_scheme())` (or `self` carries an invalid unsigned field rejected by `SignedIntentProduct::try_new`). Decision: delegates full signed-intent validation to `SignedIntentProduct::try_new` and surfaces `IntentAndVoucherFormsError` intact (`IW-07`, `BS32`).
+//!   Dependency: `SignedIntentProduct::try_new` from [`protocol_products::intent_and_voucher_forms`]. Outcome: returns `Err(WalletDeclarationError::IntentAndVoucherForms(error))` unchanged.
+//! - `BRANCH-ASSEMBLE-SIGNED-INTENT-PRESERVES-UNSIGNED-FIELDS`: Condition: `WalletSigningRequestView::assemble_signed_intent(&self, params)` receives non-zero `params.signature_bytes` within `signature_byte_bounds_for_scheme(self.expected_signer_scheme())` (`4_627` bytes on `ChainPqSignIntent`). Decision: constructs `EvmSignedIntentView` (`BaseEip712`) or `PqSignedIntentView` (`ChainPqSignIntent`) copying every unsigned call, chain, contract, `IntentNonce`, expiry, digest, scheme, and key-commitment field unchanged and encodes move-only `SignedIntentProduct::try_new` (`IW-07`, `BS32`).
+//!   Dependency: `SignedIntentProduct::try_new` from [`protocol_products::intent_and_voucher_forms`]. Outcome: returns `Ok(SignedIntentProduct)` whose `decode_receipt` view matches every unsigned field of `self` byte-for-byte.
 //!
 //! Branches (`WalletInput::input_forms`, `WalletInput::validate_signing_only_isolation`, `WalletInput::compute_input_fingerprint`, and `WalletOutput::output_forms`):
-//! - `BRANCH-WALLET-INPUT-ISOLATION-REFUSED`:
-//!   Condition: `self.presence_ticket` carries `SingleUsePayloadKind::Secret` or any `SingleUseFormDescriptor` other than `PublicUnscoped { material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce, .. }`, or `self.session_auth_token` carries a `SecretFormDescriptor` rejected by `WalletCustodyIsolationPosture::SigningOnlyZeroCustodySecrets.verify_secret_isolation`.
-//!   Decision: refuses secret-backed single-use wrappers, non-presence public single-use wrappers, custody-protected secrets, and cryptographic runtime secrets without consuming `self` (`IW-07`).
-//!   Dependency: `SingleUseWrapper::form_descriptor` from [`boundary_wrappers::single_use_wrapper`], `SecretWrapper::form_descriptor` from [`boundary_wrappers::secret_wrapper`], and `WalletCustodyIsolationPosture::verify_secret_isolation`.
-//!   Outcome: returns `Err(WalletDeclarationError::SecretSingleUseTicketForbiddenInExternalWallet)`, `Err(WalletDeclarationError::InvalidPresenceTicketForm { .. })`, `Err(WalletDeclarationError::CustodySecretForbiddenInExternalWallet { .. })`, or `Err(WalletDeclarationError::CryptographicRuntimeSecretForbiddenInExternalWallet { .. })`.
-//! - `BRANCH-WALLET-INPUT-ISOLATION-ADMITTED`:
-//!   Condition: `self.presence_ticket` is `None` or `PublicUnscoped` `PresenceConfirmationNonce`, and `self.session_auth_token` is `None` or `MemoryOnly` `VerificationSecret`.
-//!   Decision: confirms zero custody, envelope, issuance, or derivation secret material enters `wallet-port` (`IW-07`).
-//!   Dependency: `WalletCustodyIsolationPosture::verify_secret_isolation`.
-//!   Outcome: returns `Ok(WalletCustodyIsolationPosture::SigningOnlyZeroCustodySecrets)`.
-//! - `BRANCH-WALLET-INPUT-FINGERPRINT-CONTEXT-OR-KEY-REFUSED`:
-//!   Condition: `params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`), `self.validate_signing_only_isolation()` fails, or `params.digest_key` is empty or exceeds `MAX_DIGEST_KEY_BYTE_LENGTH` (`1024`).
-//!   Decision: refuses oversized context, forbidden secret slot, or invalid digest key without consuming `self`.
-//!   Dependency: `WalletInput::validate_signing_only_isolation`, `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], `SingleUseWrapper::keyed_digest` from [`boundary_wrappers::single_use_wrapper`], and `InputFingerprint::from_components` from [`boundary_wrappers::idempotency_primitives`].
-//!   Outcome: returns `Err(WalletDeclarationError::DigestContextExceedsMaximum { .. })` or propagates the isolation, wrapper, or `IdempotencyPrimitive` error unchanged.
-//! - `BRANCH-WALLET-INPUT-FINGERPRINT-SUCCESS`:
-//!   Condition: `self.validate_signing_only_isolation()` succeeds, `params.context.len() <= MAX_PRODUCT_DIGEST_CONTEXT_BYTES`, and `params.digest_key` is valid (`1..=1024` bytes).
-//!   Decision: frames the `7`-byte `WALLET_INPUT_SLOT_HEADER_BYTES` prefix and `params.context` into `public_input` (`<= 33 KiB << MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH`) and collects component `KeyedDigest`s across `session_binding`, optional `signing_request` (chunk-folded), optional `signer_key_commitment`, optional `pq_rotation_anchor`, optional `presence_ticket`, and optional `session_auth_token` (`<= 6` digests << `MAX_FINGERPRINT_SECRET_DIGEST_COUNT = 64`) into `InputFingerprint::from_components` under `WALLET_INPUT_FINGERPRINT_CUSTOMIZATION` without consuming `self`.
-//!   Dependency: `WalletSessionBinding::keyed_digest`, `WalletSigningRequest::keyed_digest`, `HandshakeKeyCommitment::keyed_digest` and `PqKeyCommitment::keyed_digest` from [`protocol_products::key_commitment`], `SingleUseWrapper::keyed_digest` from [`boundary_wrappers::single_use_wrapper`], `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], and `InputFingerprint::from_components` from [`boundary_wrappers::idempotency_primitives`].
-//!   Outcome: returns `Ok(InputFingerprint)`.
-//! - `BRANCH-WALLET-INPUT-AND-OUTPUT-FORMS-PROJECTION`:
-//!   Condition: `WalletInput::input_forms(&self)` or `WalletOutput::output_forms(&self)` is called by shared reference.
-//!   Decision: borrows each occupied product or wrapper slot's `form_descriptor()` without consuming move-only `SingleUseWrapper` or `SignedIntentProduct` values and pairs `WalletOutputForms` with `WalletOutputSlotInheritance::canonical()`.
-//!   Dependency: `WalletSessionBinding::form_descriptor`, `WalletSigningRequest::form_descriptor`, `HandshakeKeyCommitment::form_descriptor`, `PqKeyCommitment::form_descriptor`, `SingleUseWrapper::form_descriptor`, `SecretWrapper::form_descriptor`, `SignedIntentProduct::form_descriptor`, and `WalletOutputSlotInheritance::canonical`.
-//!   Outcome: returns `WalletInputForms` or `WalletOutputForms` by value.
+//! - `BRANCH-WALLET-INPUT-ISOLATION-REFUSED`: Condition: `self.presence_ticket` carries `SingleUsePayloadKind::Secret` or any `SingleUseFormDescriptor` other than `PublicUnscoped { material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce, .. }`, or `self.session_auth_token` carries a `SecretFormDescriptor` rejected by `WalletCustodyIsolationPosture::SigningOnlyZeroCustodySecrets.verify_secret_isolation`. Decision: refuses secret-backed single-use wrappers, non-presence public single-use wrappers, custody-protected secrets, and cryptographic runtime secrets without consuming `self` (`IW-07`).
+//!   Dependency: `SingleUseWrapper::form_descriptor` from [`boundary_wrappers::single_use_wrapper`], `SecretWrapper::form_descriptor` from [`boundary_wrappers::secret_wrapper`], and `WalletCustodyIsolationPosture::verify_secret_isolation`. Outcome: returns `Err(WalletDeclarationError::SecretSingleUseTicketForbiddenInExternalWallet)`, `Err(WalletDeclarationError::InvalidPresenceTicketForm { .. })`, `Err(WalletDeclarationError::CustodySecretForbiddenInExternalWallet { .. })`, or `Err(WalletDeclarationError::CryptographicRuntimeSecretForbiddenInExternalWallet { .. })`.
+//! - `BRANCH-WALLET-INPUT-ISOLATION-ADMITTED`: Condition: `self.presence_ticket` is `None` or `PublicUnscoped` `PresenceConfirmationNonce`, and `self.session_auth_token` is `None` or `MemoryOnly` `VerificationSecret`. Decision: confirms zero custody, envelope, issuance, or derivation secret material enters `wallet-port` (`IW-07`).
+//!   Dependency: `WalletCustodyIsolationPosture::verify_secret_isolation`. Outcome: returns `Ok(WalletCustodyIsolationPosture::SigningOnlyZeroCustodySecrets)`.
+//! - `BRANCH-WALLET-INPUT-FINGERPRINT-CONTEXT-OR-KEY-REFUSED`: Condition: `params.context.len() > MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`), `self.validate_signing_only_isolation()` fails, or `params.digest_key` is empty or exceeds `MAX_DIGEST_KEY_BYTE_LENGTH` (`1024`). Decision: refuses oversized context, forbidden secret slot, or invalid digest key without consuming `self`.
+//!   Dependency: `WalletInput::validate_signing_only_isolation`, `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], `SingleUseWrapper::keyed_digest` from [`boundary_wrappers::single_use_wrapper`], and `InputFingerprint::from_components` from [`boundary_wrappers::idempotency_primitives`]. Outcome: returns `Err(WalletDeclarationError::DigestContextExceedsMaximum { .. })` or propagates the isolation, wrapper, or `IdempotencyPrimitive` error unchanged.
+//! - `BRANCH-WALLET-INPUT-FINGERPRINT-SUCCESS`: Condition: `self.validate_signing_only_isolation()` succeeds, `params.context.len() <= MAX_PRODUCT_DIGEST_CONTEXT_BYTES`, and `params.digest_key` is valid (`1..=1024` bytes). Decision: frames the `7`-byte `WALLET_INPUT_SLOT_HEADER_BYTES` prefix and `params.context` into `public_input` (`<= 33 KiB << MAX_FINGERPRINT_PUBLIC_INPUT_BYTE_LENGTH`) and collects component `KeyedDigest`s across `session_binding`, optional `signing_request` (chunk-folded), optional `signer_key_commitment`, optional `pq_rotation_anchor`, optional `presence_ticket`, and optional `session_auth_token` (`<= 6` digests << `MAX_FINGERPRINT_SECRET_DIGEST_COUNT = 64`) into `InputFingerprint::from_components` under `WALLET_INPUT_FINGERPRINT_CUSTOMIZATION` without consuming `self`.
+//!   Dependency: `WalletSessionBinding::keyed_digest`, `WalletSigningRequest::keyed_digest`, `HandshakeKeyCommitment::keyed_digest` and `PqKeyCommitment::keyed_digest` from [`protocol_products::key_commitment`], `SingleUseWrapper::keyed_digest` from [`boundary_wrappers::single_use_wrapper`], `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], and `InputFingerprint::from_components` from [`boundary_wrappers::idempotency_primitives`]. Outcome: returns `Ok(InputFingerprint)`.
+//! - `BRANCH-WALLET-INPUT-AND-OUTPUT-FORMS-PROJECTION`: Condition: `WalletInput::input_forms(&self)` or `WalletOutput::output_forms(&self)` is called by shared reference. Decision: borrows each occupied product or wrapper slot's `form_descriptor()` without consuming move-only `SingleUseWrapper` or `SignedIntentProduct` values and pairs `WalletOutputForms` with `WalletOutputSlotInheritance::canonical()`.
+//!   Dependency: `WalletSessionBinding::form_descriptor`, `WalletSigningRequest::form_descriptor`, `HandshakeKeyCommitment::form_descriptor`, `PqKeyCommitment::form_descriptor`, `SingleUseWrapper::form_descriptor`, `SecretWrapper::form_descriptor`, `SignedIntentProduct::form_descriptor`, and `WalletOutputSlotInheritance::canonical`. Outcome: returns `WalletInputForms` or `WalletOutputForms` by value.
 //!
 //! Branches (`WalletStagePlanParams::try_new` and `WalletStagePlanParams::expected_output_forms`):
-//! - `BRANCH-PLAN-PARAMS-NAMESPACE-PROTOCOL-OR-ACCOUNT-MISMATCH`:
-//!   Condition: `params.expected_signing_protocol != WalletSigningProtocol::for_caip2_namespace(params.target_chain_id.namespace())`, `params.expected_session_form.caip2_namespace() != params.target_chain_id.namespace()`, or `params.expected_signer_account.chain_id() != &params.target_chain_id`.
-//!   Decision: refuses stage plan parameters with conflicting `CAIP-2` namespace, signing protocol, session form, or `CAIP-10` signer account (`BS32`).
-//!   Dependency: `WalletSigningProtocol::for_caip2_namespace`, `WalletSessionFormDescriptor::caip2_namespace`, and `Caip10AccountId::chain_id`.
-//!   Outcome: returns `Err(WalletDeclarationError::SessionProtocolMismatch { .. })`, `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { .. })`, or `Err(WalletDeclarationError::AccountChainIdMismatch { .. })`.
-//! - `BRANCH-PLAN-PARAMS-OPERATION-OR-EMPTY-SET-REFUSED`:
-//!   Condition: `(params.operation == WalletOperationKind::InspectActiveSession && params.expected_signing_request_form.is_some())`, `(params.operation == WalletOperationKind::SignExplicitNonceIntent && params.expected_signing_request_form != Some(params.expected_session_form.compatible_signing_request_form()))`, any of `allowed_target_contracts`, `allowed_actions`, or `allowed_signing_schemes` is empty, `allowed_target_contracts.len() > MAX_WALLET_ALLOWED_CONTRACTS`, or any contract principal fails `decode_receipt` or disagrees with `expected_signing_protocol.principal_form()`.
-//!   Decision: refuses inconsistent operation/request-form pairing, empty required plan sets, or width-mismatched target contracts.
-//!   Dependency: `WalletSessionFormDescriptor::compatible_signing_request_form`, `WalletSigningProtocol::principal_form`, and `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`].
-//!   Outcome: returns `Err(WalletDeclarationError::PlanOperationRequestFormInconsistent { .. })`, `Err(WalletDeclarationError::SigningRequestFormMismatch { .. })`, `Err(WalletDeclarationError::EmptyRequiredDeclarationSet { .. })`, `Err(WalletDeclarationError::ScopeCollectionExceedsMaximum { .. })`, `Err(WalletDeclarationError::ScopeContractPrincipalFormUnsupported { .. })`, or `Err(WalletDeclarationError::DeploymentIdentity(error))`.
-//! - `BRANCH-PLAN-PARAMS-SCHEME-ANCHOR-OR-RESPONSE-FLOOR-REFUSED`:
-//!   Condition: some `(scheme, action)` in `allowed_signing_schemes × allowed_actions` fails `expected_signing_protocol.admits_signer_scheme(scheme, action)`, `pq_anchor_requirement` falls below `InitialOrRotatedMlDsa87` on `ChainPq` or below `RotationGuardedMlDsa87` when `RotatePqKeyCommitment` is allowed, or `!params.call_bounds.admits_namespace_response_floor(params.target_chain_id.namespace())`.
-//!   Decision: refuses non-`ML-DSA-87` post-quantum/rotation plan schemes (`BS32`), insufficient post-quantum anchor policy, or undersized `Chain_PQ` RPC response ceiling ahead of the fold.
-//!   Dependency: `WalletSigningProtocol::admits_signer_scheme` and `WalletCallBounds::admits_namespace_response_floor`.
-//!   Outcome: returns `Err(WalletDeclarationError::DisallowedSignerSchemeForProtocolOrAction { .. })`, `Err(WalletDeclarationError::PlanPqAnchorPolicyInsufficient { .. })`, or `Err(WalletDeclarationError::ChainPqRpcResponseCeilingBelowFloor { .. })`.
-//! - `BRANCH-PLAN-PARAMS-VALID-AND-OUTPUT-FORMS`:
-//!   Condition: all `WalletStagePlanParams` namespace, protocol, operation, contract, action, scheme, anchor, and response-floor checks pass.
-//!   Decision: constructs `WalletStagePlanParams` and projects `expected_output_forms(&self)` deterministically (`emitted_signed_intent_form: None` on `InspectActiveSession`; `Some(request_form.emitted_signed_intent_form())` on `SignExplicitNonceIntent`).
-//!   Dependency: `WalletSigningRequestFormDescriptor::emitted_signed_intent_form` and `WalletOutputSlotInheritance::canonical`.
-//!   Outcome: `try_new` returns `Ok(WalletStagePlanParams)` and `expected_output_forms` returns `WalletOutputForms`.
+//! - `BRANCH-PLAN-PARAMS-NAMESPACE-PROTOCOL-OR-ACCOUNT-MISMATCH`: Condition: `params.expected_signing_protocol != WalletSigningProtocol::for_caip2_namespace(params.target_chain_id.namespace())`, `params.expected_session_form.caip2_namespace() != params.target_chain_id.namespace()`, or `params.expected_signer_account.chain_id() != &params.target_chain_id`. Decision: refuses stage plan parameters with conflicting `CAIP-2` namespace, signing protocol, session form, or `CAIP-10` signer account (`BS32`).
+//!   Dependency: `WalletSigningProtocol::for_caip2_namespace`, `WalletSessionFormDescriptor::caip2_namespace`, and `Caip10AccountId::chain_id`. Outcome: returns `Err(WalletDeclarationError::SessionProtocolMismatch { .. })`, `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { .. })`, or `Err(WalletDeclarationError::AccountChainIdMismatch { .. })`.
+//! - `BRANCH-PLAN-PARAMS-OPERATION-OR-EMPTY-SET-REFUSED`: Condition: `(params.operation == WalletOperationKind::InspectActiveSession && params.expected_signing_request_form.is_some())`, `(params.operation == WalletOperationKind::SignExplicitNonceIntent && params.expected_signing_request_form != Some(params.expected_session_form.compatible_signing_request_form()))`, any of `allowed_target_contracts`, `allowed_actions`, or `allowed_signing_schemes` is empty, `allowed_target_contracts.len() > MAX_WALLET_ALLOWED_CONTRACTS`, or any contract principal fails `decode_receipt` or disagrees with `expected_signing_protocol.principal_form()`. Decision: refuses inconsistent operation/request-form pairing, empty required plan sets, or width-mismatched target contracts.
+//!   Dependency: `WalletSessionFormDescriptor::compatible_signing_request_form`, `WalletSigningProtocol::principal_form`, and `PrincipalId::decode_receipt` from [`protocol_products::deployment_identity`]. Outcome: returns `Err(WalletDeclarationError::PlanOperationRequestFormInconsistent { .. })`, `Err(WalletDeclarationError::SigningRequestFormMismatch { .. })`, `Err(WalletDeclarationError::EmptyRequiredDeclarationSet { .. })`, `Err(WalletDeclarationError::ScopeCollectionExceedsMaximum { .. })`, `Err(WalletDeclarationError::ScopeContractPrincipalFormUnsupported { .. })`, or `Err(WalletDeclarationError::DeploymentIdentity(error))`.
+//! - `BRANCH-PLAN-PARAMS-SCHEME-ANCHOR-OR-RESPONSE-FLOOR-REFUSED`: Condition: some `(scheme, action)` in `allowed_signing_schemes × allowed_actions` fails `expected_signing_protocol.admits_signer_scheme(scheme, action)`, `pq_anchor_requirement` falls below `InitialOrRotatedMlDsa87` on `ChainPq` or below `RotationGuardedMlDsa87` when `RotatePqKeyCommitment` is allowed, or `!params.call_bounds.admits_namespace_response_floor(params.target_chain_id.namespace())`. Decision: refuses non-`ML-DSA-87` post-quantum/rotation plan schemes (`BS32`), insufficient post-quantum anchor policy, or undersized `Chain_PQ` RPC response ceiling ahead of the fold.
+//!   Dependency: `WalletSigningProtocol::admits_signer_scheme` and `WalletCallBounds::admits_namespace_response_floor`. Outcome: returns `Err(WalletDeclarationError::DisallowedSignerSchemeForProtocolOrAction { .. })`, `Err(WalletDeclarationError::PlanPqAnchorPolicyInsufficient { .. })`, or `Err(WalletDeclarationError::ChainPqRpcResponseCeilingBelowFloor { .. })`.
+//! - `BRANCH-PLAN-PARAMS-VALID-AND-OUTPUT-FORMS`: Condition: all `WalletStagePlanParams` namespace, protocol, operation, contract, action, scheme, anchor, and response-floor checks pass. Decision: constructs `WalletStagePlanParams` and projects `expected_output_forms(&self)` deterministically (`emitted_signed_intent_form: None` on `InspectActiveSession`; `Some(request_form.emitted_signed_intent_form())` on `SignExplicitNonceIntent`).
+//!   Dependency: `WalletSigningRequestFormDescriptor::emitted_signed_intent_form` and `WalletOutputSlotInheritance::canonical`. Outcome: `try_new` returns `Ok(WalletStagePlanParams)` and `expected_output_forms` returns `WalletOutputForms`.
 //!
 //! Branches (`WalletMemberDeclaration::try_new` and `WalletMemberDeclaration::from_profile`):
-//! - `BRANCH-DECLARATION-EMPTY-SET-OR-SECRET-TICKET-REFUSED`:
-//!   Condition: any required declaration set (`accepted_operations`, `accepted_session_forms`, `accepted_signing_request_forms`, `accepted_signer_commitment_forms`, `supported_signing_schemes`, `emitted_signed_intent_forms`, `output_inheritance_rules`, `required_cross_slot_relations`) is empty, or `params.accepted_presence_ticket_payload_kinds.contains(&SingleUsePayloadKind::Secret)`.
-//!   Decision: refuses incomplete member declarations and refuses secret-backed single-use presence tickets (`IW-07`).
-//!   Dependency: `SingleUsePayloadKind` from [`boundary_wrappers::single_use_wrapper`].
-//!   Outcome: returns `Err(WalletDeclarationError::EmptyRequiredDeclarationSet { required_set })` or `Err(WalletDeclarationError::SecretSingleUseTicketForbiddenInExternalWallet)`.
-//! - `BRANCH-DECLARATION-MEMBER-SCOPE-OR-FORM-COHERENCE-REFUSED`:
-//!   Condition: `params.access_scope.wallet_identifier() != params.member_id`, some `session_form` in `accepted_session_forms` has `session_form.wallet_identifier() != params.member_id` (including `Eip1193` declaring `WalletConnectChainPqSignIntent`, `BS32`), `accepted_signing_request_forms` differs from the image of `accepted_session_forms` under `compatible_signing_request_form`, `emitted_signed_intent_forms` differs from the image of `accepted_signing_request_forms` under `emitted_signed_intent_form`, or some chain in `access_scope.allowed_chains()` has a namespace absent from `accepted_session_forms`.
-//!   Decision: refuses member-scope mismatches, illegal `Eip1193` `Chain_PQ` forms (`BS32`), or misaligned session/request/emitted-intent form sets.
-//!   Dependency: `WalletAccessScope::wallet_identifier`, `WalletSessionFormDescriptor::wallet_identifier`, `WalletSessionFormDescriptor::compatible_signing_request_form`, and `WalletSigningRequestFormDescriptor::emitted_signed_intent_form`.
-//!   Outcome: returns `Err(WalletDeclarationError::DeclarationScopeMemberMismatch { .. })`, `Err(WalletDeclarationError::DeclarationSessionFormBelongsToDifferentMember { .. })`, `Err(WalletDeclarationError::DeclarationRequestFormsMismatchSessionForms)`, `Err(WalletDeclarationError::DeclarationEmittedFormsMismatchRequestForms)`, or `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { .. })`.
-//! - `BRANCH-DECLARATION-MISSING-MLDSA87-PQ-ANCHOR-OR-RESPONSE-FLOOR-REFUSED`:
-//!   Condition: `ChainPqSignIntent` is in `accepted_signing_request_forms` or `IntentActionKind::RotatePqKeyCommitment` is in `access_scope.allowed_actions()`, and `!supported_signing_schemes.contains(&SignatureSchemeId::MlDsa87)`, `accepted_pq_anchor_forms.is_empty()` (or lacks `RotationGuardedMlDsa87` when `RotatePqKeyCommitment` is allowed), or `ChainPq` is declared with `!params.call_bounds.admits_namespace_response_floor(Caip2ChainNamespace::ChainPq)`.
-//!   Decision: enforces `ML-DSA-87` signing support, `PqKeyCommitmentFormDescriptor` slot coverage, and `12 KiB` `Chain_PQ` RPC response floor (`BS32`).
-//!   Dependency: `WalletCallBounds::admits_namespace_response_floor`.
-//!   Outcome: returns `Err(WalletDeclarationError::DeclarationMissingMlDsa87ForPqOrRotation)`, `Err(WalletDeclarationError::DeclarationMissingRequiredPqAnchorForms)`, or `Err(WalletDeclarationError::ChainPqRpcResponseCeilingBelowFloor { .. })`.
-//! - `BRANCH-DECLARATION-VALID-AND-CANONICAL-PROFILE`:
-//!   Condition: all `WalletMemberDeclaration` member, scope, isolation, form-alignment, `ML-DSA-87`/anchor, and response-floor checks pass, or `WalletMemberDeclaration::from_profile` receives a validated `CanonicalWalletNamespaceProfile`.
-//!   Decision: constructs `WalletMemberDeclaration` with `WalletCustodyIsolationPosture::SigningOnlyZeroCustodySecrets`, `WalletEffectPosture::SigningOnlyNonIrreversible`, and `WalletCrashRepetition::SideEffectFreePromptRepeatable`.
-//!   Dependency: `WalletOutputSlotInheritance::rules_for_operation`.
-//!   Outcome: returns `Ok(WalletMemberDeclaration)` on `try_new` and `WalletMemberDeclaration` on `from_profile`.
+//! - `BRANCH-DECLARATION-EMPTY-SET-OR-SECRET-TICKET-REFUSED`: Condition: any required declaration set (`accepted_operations`, `accepted_session_forms`, `accepted_signing_request_forms`, `accepted_signer_commitment_forms`, `supported_signing_schemes`, `emitted_signed_intent_forms`, `output_inheritance_rules`, `required_cross_slot_relations`) is empty, or `params.accepted_presence_ticket_payload_kinds.contains(&SingleUsePayloadKind::Secret)`. Decision: refuses incomplete member declarations and refuses secret-backed single-use presence tickets (`IW-07`).
+//!   Dependency: `SingleUsePayloadKind` from [`boundary_wrappers::single_use_wrapper`]. Outcome: returns `Err(WalletDeclarationError::EmptyRequiredDeclarationSet { required_set })` or `Err(WalletDeclarationError::SecretSingleUseTicketForbiddenInExternalWallet)`.
+//! - `BRANCH-DECLARATION-MEMBER-SCOPE-OR-FORM-COHERENCE-REFUSED`: Condition: `params.access_scope.wallet_identifier() != params.member_id`, some `session_form` in `accepted_session_forms` has `session_form.wallet_identifier() != params.member_id` (including `Eip1193` declaring `WalletConnectChainPqSignIntent`, `BS32`), `accepted_signing_request_forms` differs from the image of `accepted_session_forms` under `compatible_signing_request_form`, `emitted_signed_intent_forms` differs from the image of `accepted_signing_request_forms` under `emitted_signed_intent_form`, or some chain in `access_scope.allowed_chains()` has a namespace absent from `accepted_session_forms`. Decision: refuses member-scope mismatches, illegal `Eip1193` `Chain_PQ` forms (`BS32`), or misaligned session/request/emitted-intent form sets.
+//!   Dependency: `WalletAccessScope::wallet_identifier`, `WalletSessionFormDescriptor::wallet_identifier`, `WalletSessionFormDescriptor::compatible_signing_request_form`, and `WalletSigningRequestFormDescriptor::emitted_signed_intent_form`. Outcome: returns `Err(WalletDeclarationError::DeclarationScopeMemberMismatch { .. })`, `Err(WalletDeclarationError::DeclarationSessionFormBelongsToDifferentMember { .. })`, `Err(WalletDeclarationError::DeclarationRequestFormsMismatchSessionForms)`, `Err(WalletDeclarationError::DeclarationEmittedFormsMismatchRequestForms)`, or `Err(WalletDeclarationError::NamespaceUnsupportedByWalletMember { .. })`.
+//! - `BRANCH-DECLARATION-MISSING-MLDSA87-PQ-ANCHOR-OR-RESPONSE-FLOOR-REFUSED`: Condition: `ChainPqSignIntent` is in `accepted_signing_request_forms` or `IntentActionKind::RotatePqKeyCommitment` is in `access_scope.allowed_actions()`, and `!supported_signing_schemes.contains(&SignatureSchemeId::MlDsa87)`, `accepted_pq_anchor_forms.is_empty()` (or lacks `RotationGuardedMlDsa87` when `RotatePqKeyCommitment` is allowed), or `ChainPq` is declared with `!params.call_bounds.admits_namespace_response_floor(Caip2ChainNamespace::ChainPq)`. Decision: enforces `ML-DSA-87` signing support, `PqKeyCommitmentFormDescriptor` slot coverage, and `12 KiB` `Chain_PQ` RPC response floor (`BS32`).
+//!   Dependency: `WalletCallBounds::admits_namespace_response_floor`. Outcome: returns `Err(WalletDeclarationError::DeclarationMissingMlDsa87ForPqOrRotation)`, `Err(WalletDeclarationError::DeclarationMissingRequiredPqAnchorForms)`, or `Err(WalletDeclarationError::ChainPqRpcResponseCeilingBelowFloor { .. })`.
+//! - `BRANCH-DECLARATION-VALID-AND-CANONICAL-PROFILE`: Condition: all `WalletMemberDeclaration` member, scope, isolation, form-alignment, `ML-DSA-87`/anchor, and response-floor checks pass, or `WalletMemberDeclaration::from_profile` receives a validated `CanonicalWalletNamespaceProfile`. Decision: constructs `WalletMemberDeclaration` with `WalletCustodyIsolationPosture::SigningOnlyZeroCustodySecrets`, `WalletEffectPosture::SigningOnlyNonIrreversible`, and `WalletCrashRepetition::SideEffectFreePromptRepeatable`.
+//!   Dependency: `WalletOutputSlotInheritance::rules_for_operation`. Outcome: returns `Ok(WalletMemberDeclaration)` on `try_new` and `WalletMemberDeclaration` on `from_profile`.
 //!
 //! Branches (`WalletDeclarationError::fmt` for `std::fmt::Display` and `std::error::Error::source`):
-//! - `BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE`:
-//!   Condition: any `WalletDeclarationError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`.
-//!   Decision: exhaustive `match` renders a secret-free diagnostic message from identifiers, bounds, or upstream errors alone and returns `Some(source)` exclusively on `SecretWrapper`, `SingleUseWrapper`, `IdempotencyPrimitive`, `DeploymentIdentity`, `KeyCommitment`, and `IntentAndVoucherForms` (`None` on all local variants).
-//!   Dependency: `<ClosedSet>::name` and upstream `Display` / `Error::source` implementations.
-//!   Outcome: writes secret-free `Display` output and returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+//! - `BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `WalletDeclarationError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` renders a secret-free diagnostic message from identifiers, bounds, or upstream errors alone and returns `Some(source)` exclusively on `SecretWrapper`, `SingleUseWrapper`, `IdempotencyPrimitive`, `DeploymentIdentity`, `KeyCommitment`, and `IntentAndVoucherForms` (`None` on all local variants).
+//!   Dependency: `<ClosedSet>::name` and upstream `Display` / `Error::source` implementations. Outcome: writes secret-free `Display` output and returns the exact `Option<&(dyn std::error::Error + 'static)>`.
 //!
 //! Branches (`run_wallet_declaration_conformance` behind `#[cfg(any(test, feature = "test-support"))]`):
-//! - `BRANCH-CONFORMANCE-REGRESSION-AND-SEEDED-PASS`:
-//!   Condition: every persisted `WalletDeclarationRegressionCase` in `payload.regression_cases` (replayed ahead of seeded generation) and every seeded `proptest` sample across `params.proptest_cases` passes valid `decode_receipt` and `decode_untrusted_bytes` round-trip, deterministic canonical re-encoding, `assemble_signed_intent` unsigned-field preservation, malformed wrapped-product and raw-byte rejection across `decode_receipt` and `decode_untrusted_bytes`, `IW-07` secret-isolation refusal, and `BS32` `Eip1193` `Base`-only scoping.
-//!   Decision: verifies all nine `WalletDeclarationConformanceCheck` invariants across regression fixtures and seeded samples with checked case counting.
-//!   Dependency: `Caip10AccountId::try_from_caip10_text`, `WalletSessionBinding::decode_receipt`, `WalletSessionBinding::decode_untrusted_bytes`, `WalletSigningRequest::decode_receipt`, `WalletSigningRequest::decode_untrusted_bytes`, `WalletSigningRequestView::assemble_signed_intent`, `WalletCustodyIsolationPosture::verify_secret_isolation`, and `WalletSessionFormDescriptor::resolve`.
-//!   Outcome: returns `Ok(WalletDeclarationConformanceSuccessReturn { cases_verified })`.
-//! - `BRANCH-CONFORMANCE-INVARIANT-OR-MALFORMED-FAILURE`:
-//!   Condition: a persisted regression case or seeded sample fails valid `decode_receipt` or `decode_untrusted_bytes` round-trip decoding, alters canonical re-encoding or unsigned intent fields, accepts a malformed wrapped product, malformed byte frame, or malformed `CAIP-10` string, admits a forbidden secret kind, or admits `ChainPq` on `Eip1193`.
-//!   Decision: halts conformance execution immediately with a typed `WalletDeclarationConformanceError` carrying the failing check and reduced sample.
-//!   Dependency: `Caip10AccountId::try_from_caip10_text`, `WalletSessionBinding::decode_receipt`, `WalletSessionBinding::decode_untrusted_bytes`, `WalletSigningRequest::decode_receipt`, `WalletSigningRequest::decode_untrusted_bytes`, and `WalletCustodyIsolationPosture::verify_secret_isolation`.
-//!   Outcome: returns `Err(WalletDeclarationConformanceError)`.
+//! - `BRANCH-CONFORMANCE-REGRESSION-AND-SEEDED-PASS`: Condition: every persisted `WalletDeclarationRegressionCase` in `payload.regression_cases` (replayed ahead of seeded generation) and every seeded `proptest` sample across `params.proptest_cases` passes valid `decode_receipt` and `decode_untrusted_bytes` round-trip, deterministic canonical re-encoding, `assemble_signed_intent` unsigned-field preservation, malformed wrapped-product and raw-byte rejection across `decode_receipt` and `decode_untrusted_bytes`, `IW-07` secret-isolation refusal, and `BS32` `Eip1193` `Base`-only scoping. Decision: verifies all nine `WalletDeclarationConformanceCheck` invariants across regression fixtures and seeded samples with checked case counting.
+//!   Dependency: `Caip10AccountId::try_from_caip10_text`, `WalletSessionBinding::decode_receipt`, `WalletSessionBinding::decode_untrusted_bytes`, `WalletSigningRequest::decode_receipt`, `WalletSigningRequest::decode_untrusted_bytes`, `WalletSigningRequestView::assemble_signed_intent`, `WalletCustodyIsolationPosture::verify_secret_isolation`, and `WalletSessionFormDescriptor::resolve`. Outcome: returns `Ok(WalletDeclarationConformanceSuccessReturn { cases_verified })`.
+//! - `BRANCH-CONFORMANCE-INVARIANT-OR-MALFORMED-FAILURE`: Condition: a persisted regression case or seeded sample fails valid `decode_receipt` or `decode_untrusted_bytes` round-trip decoding, alters canonical re-encoding or unsigned intent fields, accepts a malformed wrapped product, malformed byte frame, or malformed `CAIP-10` string, admits a forbidden secret kind, or admits `ChainPq` on `Eip1193`. Decision: halts conformance execution immediately with a typed `WalletDeclarationConformanceError` carrying the failing check and reduced sample.
+//!   Dependency: `Caip10AccountId::try_from_caip10_text`, `WalletSessionBinding::decode_receipt`, `WalletSessionBinding::decode_untrusted_bytes`, `WalletSigningRequest::decode_receipt`, `WalletSigningRequest::decode_untrusted_bytes`, and `WalletCustodyIsolationPosture::verify_secret_isolation`. Outcome: returns `Err(WalletDeclarationConformanceError)`.
+
+mod account_scope;
+mod caip10;
+#[cfg(any(test, feature = "test-support"))]
+mod conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod conformance_checks;
+mod descriptors;
+mod error_fmt;
+mod identifiers;
+mod input_plan_declaration;
+mod interface;
+mod interface_account_scope;
+mod interface_error;
+mod interface_plan_declaration;
+mod interface_products;
+mod member_declaration;
+mod policies;
+mod session_product;
+mod signing_request_product;
+mod signing_request_view;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_io;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_declaration;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_scope;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_access_scope;
+#[cfg(test)]
+mod test_account_scope;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_input_plan_declaration;
+#[cfg(test)]
+mod test_member_declaration;
+#[cfg(test)]
+mod test_ordering;
+#[cfg(test)]
+mod test_ordering_records;
+#[cfg(test)]
+mod test_policies;
+#[cfg(test)]
+mod test_products;
+#[cfg(test)]
+mod test_signing_request;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::conformance::run_wallet_declaration_conformance;
+pub use self::interface::{
+    BASE_EIP712_SIGNING_REQUEST_HEADER_BYTES, CAIP10_HEX_PREFIX, CHAIN_PQ_CAIP10_HEX_BODY_BYTES,
+    CHAIN_PQ_SIGNING_REQUEST_HEADER_BYTES, EVM_CAIP10_HEX_BODY_BYTES,
+    EVM_EIP712_SIGN_TYPED_DATA_V4_METHOD, MAX_BASE_EIP712_SIGNING_REQUEST_ENCODED_BYTES,
+    MAX_CAIP10_ACCOUNT_ID_BYTES, MAX_CHAIN_PQ_CAIP10_ACCOUNT_ID_BYTES,
+    MAX_CHAIN_PQ_SIGNING_REQUEST_ENCODED_BYTES, MAX_EVM_CAIP10_ACCOUNT_ID_BYTES,
+    MAX_WALLET_ALLOWED_ACCOUNTS, MAX_WALLET_ALLOWED_CHAINS, MAX_WALLET_ALLOWED_CONTRACTS,
+    MAX_WALLET_RETRY_BACKOFF_MILLIS, MAX_WALLET_RPC_RESPONSE_CEILING_BYTES,
+    MAX_WALLET_SESSION_BINDING_ENCODED_BYTES, MAX_WALLET_SIGNING_DEADLINE_MILLIS,
+    MAX_WALLET_SIGNING_REQUEST_ENCODED_BYTES, MAX_WALLET_TRANSIENT_RETRY_ATTEMPTS,
+    MIN_BASE_EIP712_SIGNING_REQUEST_ENCODED_BYTES, MIN_CAIP10_ACCOUNT_ID_BYTES,
+    MIN_CHAIN_PQ_CAIP10_ACCOUNT_ID_BYTES, MIN_CHAIN_PQ_RPC_RESPONSE_CEILING_BYTES,
+    MIN_CHAIN_PQ_SIGNING_REQUEST_ENCODED_BYTES, MIN_EVM_CAIP10_ACCOUNT_ID_BYTES,
+    MIN_WALLET_RETRY_BACKOFF_MILLIS, MIN_WALLET_RPC_RESPONSE_CEILING_BYTES,
+    MIN_WALLET_SIGNING_DEADLINE_MILLIS, WALLET_DIGEST_ENCODING_CHUNK_BYTES,
+    WALLET_ENCODING_CHUNK_DIGEST_CUSTOMIZATION, WALLET_INPUT_FINGERPRINT_CUSTOMIZATION,
+    WALLET_INPUT_SLOT_HEADER_BYTES, WALLET_PRODUCT_DIGEST_CUSTOMIZATION,
+    WALLET_SESSION_AUTH_DIGEST_CUSTOMIZATION, WALLET_SESSION_BINDING_CHAIN_PQ_ENCODED_BYTES,
+    WALLET_SESSION_BINDING_EVM_ENCODED_BYTES, WALLET_TICKET_DIGEST_CUSTOMIZATION,
+    WalletCrashRepetition, WalletCrashRepetitionAdmissionReturn, WalletCrossSlotRelation,
+    WalletCrossSlotRelationAdmissionReturn, WalletCustodyIsolationPosture,
+    WalletCustodyIsolationPostureAdmissionReturn, WalletDeclarationDomain,
+    WalletDeclarationDomainAdmissionReturn, WalletEffectPosture,
+    WalletEffectPostureAdmissionReturn, WalletEncodingVersion,
+    WalletEncodingVersionAdmissionReturn, WalletIdentifier, WalletIdentifierAdmissionReturn,
+    WalletInheritedProperty, WalletInheritedPropertyAdmissionReturn, WalletInnerFamilyKind,
+    WalletInnerFamilyKindAdmissionReturn, WalletInputSlot, WalletInputSlotAdmissionReturn,
+    WalletOperationKind, WalletOperationKindAdmissionReturn, WalletOutputSlot,
+    WalletOutputSlotAdmissionReturn, WalletPqAnchorRequirement,
+    WalletPqAnchorRequirementAdmissionReturn, WalletPresenceTicketPolicy,
+    WalletPresenceTicketPolicyAdmissionReturn, WalletRequiredDeclarationSet,
+    WalletRequiredDeclarationSetAdmissionReturn, WalletSecretIsolationCheckReturn,
+    WalletSessionAuthPolicy, WalletSessionAuthPolicyAdmissionReturn, WalletSessionFormDescriptor,
+    WalletSessionFormDescriptorAdmissionReturn, WalletSessionFormResolveReturn,
+    WalletSigningProtocol, WalletSigningProtocolAdmissionReturn,
+    WalletSigningRequestFormDescriptor, WalletSigningRequestFormDescriptorAdmissionReturn,
+};
+pub use self::interface_account_scope::{
+    Caip10AccountId, Caip10AccountIdConstructorParams, Caip10AccountIdNarrowing,
+    Caip10AccountIdReturn, ChainPqCaip10AccountId, ChainPqCaip10AccountIdConstructorParams,
+    ChainPqCaip10AccountIdReturn, Eip155Caip10AccountId, Eip155Caip10AccountIdConstructorParams,
+    Eip155Caip10AccountIdReturn, RawWalletRpcBytesAdmissionReturn,
+    ValidatedWalletAccessScopeParams, ValidatedWalletChainScope,
+    ValidatedWalletExecutionContextParams, VerifiedChainPqCallBounds,
+    VerifiedChainPqCallBoundsConstructorParams, VerifiedChainPqCallBoundsReturn,
+    VerifiedChainPqContractSet, VerifiedChainPqContractSetConstructorParams,
+    VerifiedChainPqContractSetReturn, VerifiedDualChainContractSet,
+    VerifiedDualChainContractSetConstructorParams, VerifiedDualChainContractSetReturn,
+    VerifiedEip155AccountSet, VerifiedEip155AccountSetConstructorParams,
+    VerifiedEip155AccountSetReturn, VerifiedEvmContractSet,
+    VerifiedEvmContractSetConstructorParams, VerifiedEvmContractSetReturn,
+    VerifiedWalletConnectScope, VerifiedWalletConnectScopeConstructorParams,
+    VerifiedWalletConnectScopeReturn, WalletAccessScope, WalletAccessScopeConstructorParams,
+    WalletAccessScopeReturn, WalletCallBounds, WalletCallBoundsConstructorParams,
+    WalletCallBoundsReturn, WalletExecutionContext, WalletExecutionContextConstructorParams,
+    WalletExecutionContextReturn,
+};
+pub use self::interface_error::WalletDeclarationError;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_error::{
+    Caip10AccountIdStrategy, MalformedCaip10TextStrategy, MalformedWalletSessionBindingParams,
+    MalformedWalletSigningRequestParams, RawWalletProductBytesStrategy,
+    WalletDeclarationConformanceCheck, WalletDeclarationConformanceDeps,
+    WalletDeclarationConformanceError, WalletDeclarationConformanceFn,
+    WalletDeclarationConformanceParams, WalletDeclarationConformancePayload,
+    WalletDeclarationConformanceReturn, WalletDeclarationConformanceSuccessReturn,
+    WalletDeclarationRegressionCase, WalletDeclarationSample, WalletSessionBindingStrategy,
+    WalletSigningRequestStrategy,
+};
+pub use self::interface_products::{
+    AssembleSignedIntentParams, AssembleSignedIntentReturn, BaseEip712SigningRequestView,
+    CanonicalWalletDeclarationParams, CanonicalWalletNamespaceProfile, ChainPqSigningRequestView,
+    UntrustedWalletSessionDecodeParams, UntrustedWalletSigningRequestDecodeParams, WalletInput,
+    WalletInputFingerprintParams, WalletInputFingerprintReturn, WalletInputForms,
+    WalletIsolationValidationReturn, WalletMemberDeclaration,
+    WalletMemberDeclarationConstructorParams, WalletMemberDeclarationReturn, WalletOutput,
+    WalletOutputForms, WalletOutputInheritanceRule, WalletOutputSlotInheritance,
+    WalletProductDigestReturn, WalletSessionBinding, WalletSessionBindingConstructorParams,
+    WalletSessionBindingDecodeReceiptReturn, WalletSessionBindingReceiptParams,
+    WalletSessionBindingTryNewReturn, WalletSessionBindingView, WalletSigningRequest,
+    WalletSigningRequestConstructorParams, WalletSigningRequestDecodeReceiptReturn,
+    WalletSigningRequestReceiptParams, WalletSigningRequestTryNewReturn, WalletSigningRequestView,
+    WalletStagePlanParams, WalletStagePlanParamsConstructorParams, WalletStagePlanParamsReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    Caip10AccountIdConstructorParamsOverrides, ChainPqCaip10AccountIdConstructorParamsOverrides,
+    Eip155Caip10AccountIdConstructorParamsOverrides, ValidatedWalletAccessScopeParamsOverrides,
+    ValidatedWalletExecutionContextParamsOverrides,
+    VerifiedChainPqCallBoundsConstructorParamsOverrides,
+    VerifiedChainPqContractSetConstructorParamsOverrides,
+    VerifiedDualChainContractSetConstructorParamsOverrides,
+    VerifiedEip155AccountSetConstructorParamsOverrides,
+    VerifiedEvmContractSetConstructorParamsOverrides,
+    VerifiedWalletConnectScopeConstructorParamsOverrides,
+    WalletAccessScopeConstructorParamsOverrides, WalletCallBoundsConstructorParamsOverrides,
+    WalletExecutionContextConstructorParamsOverrides, WalletInputFingerprintParamsOverrides,
+    build_caip10_account_id, build_caip10_account_id_constructor_params,
+    build_chain_pq_caip10_account_id, build_chain_pq_caip10_account_id_constructor_params,
+    build_eip155_caip10_account_id, build_eip155_caip10_account_id_constructor_params,
+    build_validated_wallet_access_scope_params, build_validated_wallet_execution_context_params,
+    build_verified_chain_pq_call_bounds, build_verified_chain_pq_call_bounds_constructor_params,
+    build_verified_chain_pq_contract_set, build_verified_chain_pq_contract_set_constructor_params,
+    build_verified_dual_chain_contract_set,
+    build_verified_dual_chain_contract_set_constructor_params, build_verified_eip155_account_set,
+    build_verified_eip155_account_set_constructor_params, build_verified_evm_contract_set,
+    build_verified_evm_contract_set_constructor_params, build_verified_wallet_connect_scope,
+    build_verified_wallet_connect_scope_constructor_params, build_wallet_access_scope,
+    build_wallet_access_scope_constructor_params, build_wallet_call_bounds,
+    build_wallet_call_bounds_constructor_params, build_wallet_execution_context,
+    build_wallet_execution_context_constructor_params, build_wallet_input_fingerprint_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    WalletDeclarationConformanceDepsOverrides, WalletDeclarationConformanceErrorOverrides,
+    WalletDeclarationConformanceParamsOverrides, WalletDeclarationConformancePayloadOverrides,
+    WalletDeclarationConformanceSuccessReturnOverrides, WalletDeclarationRegressionCaseOverrides,
+    build_wallet_declaration_conformance_deps, build_wallet_declaration_conformance_error,
+    build_wallet_declaration_conformance_params, build_wallet_declaration_conformance_payload,
+    build_wallet_declaration_conformance_success_return, build_wallet_declaration_regression_case,
+    mock_run_wallet_declaration_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    MalformedWalletSessionBindingParamsOverrides, MalformedWalletSigningRequestParamsOverrides,
+    arb_malformed_caip10_account_text, arb_malformed_wallet_session_binding,
+    arb_malformed_wallet_session_binding_bytes, arb_malformed_wallet_session_binding_for_form,
+    arb_malformed_wallet_signing_request, arb_malformed_wallet_signing_request_bytes,
+    arb_malformed_wallet_signing_request_for_form, build_malformed_wallet_session_binding,
+    build_malformed_wallet_signing_request,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan_declaration::{
+    CanonicalWalletDeclarationParamsOverrides, WalletInputFormsOverrides, WalletInputOverrides,
+    WalletMemberDeclarationConstructorParamsOverrides, WalletOutputFormsOverrides,
+    WalletOutputInheritanceRuleOverrides, WalletOutputOverrides,
+    WalletOutputSlotInheritanceOverrides, WalletStagePlanParamsConstructorParamsOverrides,
+    build_canonical_wallet_declaration_params, build_wallet_input, build_wallet_input_forms,
+    build_wallet_member_declaration, build_wallet_member_declaration_constructor_params,
+    build_wallet_output, build_wallet_output_forms, build_wallet_output_inheritance_rule,
+    build_wallet_output_slot_inheritance, build_wallet_stage_plan_params,
+    build_wallet_stage_plan_params_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_products::{
+    AssembleSignedIntentParamsOverrides, BaseEip712SigningRequestViewOverrides,
+    ChainPqSigningRequestViewOverrides, UntrustedWalletSessionDecodeParamsOverrides,
+    UntrustedWalletSigningRequestDecodeParamsOverrides,
+    WalletSessionBindingConstructorParamsOverrides, WalletSessionBindingReceiptParamsOverrides,
+    WalletSessionBindingViewOverrides, WalletSigningRequestConstructorParamsOverrides,
+    WalletSigningRequestReceiptParamsOverrides, build_assemble_signed_intent_params,
+    build_base_eip712_signing_request_view, build_chain_pq_signing_request_view,
+    build_untrusted_wallet_session_decode_params,
+    build_untrusted_wallet_signing_request_decode_params, build_wallet_session_binding,
+    build_wallet_session_binding_constructor_params, build_wallet_session_binding_receipt_params,
+    build_wallet_session_binding_view, build_wallet_signing_request,
+    build_wallet_signing_request_constructor_params, build_wallet_signing_request_receipt_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_caip10_account_id, arb_caip10_account_id_for_namespace, arb_wallet_session_binding,
+    arb_wallet_session_binding_for_form, arb_wallet_signing_request,
+    arb_wallet_signing_request_for_form,
+};
