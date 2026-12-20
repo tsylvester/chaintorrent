@@ -1,10 +1,10 @@
-# Discovery report: `chain-port/acceptance` module documentation diverges from committed `chain-port/declaration` surface
+# Proposed correction: `chain-port/acceptance` module documentation realigned to committed `chain-port/declaration` surface
 
-- **Kind:** discovery report
+- **Kind:** proposed correction
 - **Source:** `impl-chain-port-acceptance` (`implement` on `packages/chain-port/src/acceptance` in `.agent/worktrees/impl-chain-port-acceptance`)
 - **Blocks:** `packages/chain-port/src/acceptance` (`chain-port/acceptance`)
-- **Status:** `open`
-- **Resolution:** pending owner review / planning update to `packages/chain-port/src/acceptance/mod.rs`.
+- **Status:** `released`
+- **Resolution:** approved and released by owner; routed to `correction` on `packages/chain-port/src/acceptance/mod.rs`.
 
 ## Quoted Report
 
