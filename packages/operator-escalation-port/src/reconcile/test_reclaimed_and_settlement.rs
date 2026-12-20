@@ -38,6 +38,7 @@ use super::interface::{
     OperatorEscalationReconcileErrorReturn, OperatorEscalationReconcileProtocolError,
     OperatorEscalationReconcileRequest, ReconciledReceiptViolationKind,
 };
+use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
 use super::mock::{
     OperatorEscalationReconcilePayloadOverrides, SingleEscalationReconcileRequestOverrides,
     build_escalation_reconcile_execution_context, build_operator_escalation_reconcile_params,
@@ -92,8 +93,10 @@ fn reclaimed_stage_with_single_use_custody_refuses_before_port_io() {
         });
 
     // Act
-    let (result, telemetry) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let PolledWithTelemetry {
+        output: result,
+        telemetry,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -113,11 +116,14 @@ fn reclaimed_stage_with_single_use_custody_refuses_before_port_io() {
 /// Contract: port errors from reconcile_incident propagate verbatim inside OperatorEscalation without writing a store outcome, emitting timing_policy.lease_duration_millis and repetition_policy when retry_alert is Some.
 /// Arrange: lapsed stage lease in substitute store, valid retry_alert, and ScriptedEscalationPort returning an AmbiguousInFlightFailure MemberSource error.
 /// Act: invoke reconcile_operator_escalation with telemetry capture.
-/// Assert: returns Err(OperatorEscalation(AmbiguousInFlightFailure)) downcastable to io::Error, and emits both timing_policy.lease_duration_millis and repetition_policy setting events.
+/// Assert: returns Err(OperatorEscalation(AmbiguousInFlightFailure)) downcastable to io::Error after 1 port call, and emits both timing_policy.lease_duration_millis and repetition_policy setting events.
 #[test]
 fn port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry() {
     // Arrange
-    let (substitute, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let params = build_operator_escalation_reconcile_params(Default::default());
     let stage_key = build_stage_idempotency_key(Default::default());
     let run_key = build_escalation_reconcile_execution_context(Default::default()).run_key;
@@ -194,8 +200,10 @@ fn port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry() {
     });
 
     // Act
-    let (result, telemetry) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let PolledWithTelemetry {
+        output: result,
+        telemetry,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -256,7 +264,10 @@ fn port_receipt_conformance_refuses_all_six_invalid_receipt_cases_before_settlem
         },
     );
     let make_lapsed_deps = |receipt| {
-        let (sub, sdeps) = new_substitute_and_deps(1_700_000_000_000);
+        let SubstituteStoreAndDeps {
+            substitute: sub,
+            store_deps: sdeps,
+        } = new_substitute_and_deps(1_700_000_000_000);
         let _ = seed_stage_lease(SeedStageLeaseParams {
             store_deps: &sdeps,
             store_plan_params: &params.store_plan_params,
@@ -382,36 +393,42 @@ fn port_receipt_conformance_refuses_all_six_invalid_receipt_cases_before_settlem
         });
 
     // Act
-    let (res_form, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let res_form = poll_future_with_telemetry(reconcile_operator_escalation(
         &make_lapsed_deps(wrong_form_receipt),
         params.clone(),
         probe_payload.clone(),
-    ));
-    let (res_corrupt, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let res_corrupt = poll_future_with_telemetry(reconcile_operator_escalation(
         &make_lapsed_deps(corrupt_receipt),
         params.clone(),
         probe_payload.clone(),
-    ));
-    let (res_key, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let res_key = poll_future_with_telemetry(reconcile_operator_escalation(
         &make_lapsed_deps(wrong_key_receipt),
         params.clone(),
         probe_payload.clone(),
-    ));
-    let (res_fp, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let res_fp = poll_future_with_telemetry(reconcile_operator_escalation(
         &make_lapsed_deps(wrong_fp_receipt),
         params.clone(),
         probe_payload.clone(),
-    ));
-    let (res_unexpected_new, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let res_unexpected_new = poll_future_with_telemetry(reconcile_operator_escalation(
         &make_lapsed_deps(unexpected_new_receipt),
         params.clone(),
         probe_payload,
-    ));
-    let (res_stale_tok, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let res_stale_tok = poll_future_with_telemetry(reconcile_operator_escalation(
         &make_lapsed_deps(stale_token_new_receipt),
         params,
         retry_payload,
-    ));
+    ))
+    .output;
 
     // Assert
     assert_eq!(

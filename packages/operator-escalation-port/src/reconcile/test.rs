@@ -33,9 +33,11 @@ use super::interface::{
     ReconciledReceiptViolationKind,
 };
 use super::mock::{
-    EscalationDigestKeyMaterialOverrides, EscalationReconcileExecutionContextOverrides,
+    CommittedEscalationReceiptRecordOverrides, EscalationDigestKeyMaterialOverrides,
+    EscalationReconcileExecutionContextOverrides, NoEffectEscalationSettledRecordOverrides,
     OperatorEscalationReconcileDepsOverrides, OperatorEscalationReconcileMemberOverrides,
     OperatorEscalationReconcileParamsOverrides, OperatorEscalationReconcilePayloadOverrides,
+    PendingEscalationRetryRecordOverrides, SettledEscalationReplayRecordOverrides,
     build_committed_escalation_receipt_record, build_escalation_digest_key_material,
     build_escalation_reconcile_execution_context, build_lapsed_escalation_batch_reconcile_report,
     build_lapsed_escalation_batch_reconcile_request, build_no_effect_escalation_settled_record,
@@ -49,6 +51,17 @@ use super::mock::{
     mock_reconcile_operator_escalation,
 };
 use super::test_harness::{ScriptedEscalationPort, poll_ready_future};
+
+fn assert_btree_set_preserves_order<T: Copy + Ord + std::fmt::Debug>(items: &[T]) {
+    let ordered: Vec<T> = items
+        .iter()
+        .copied()
+        .rev()
+        .collect::<BTreeSet<T>>()
+        .into_iter()
+        .collect();
+    assert_eq!(ordered.as_slice(), items);
+}
 
 /// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// Contract: every closed enum in reconcile exposes strictly ascending ALL slices matching BTreeSet iteration and distinct canonical lowercase snake-case name() spellings.
@@ -110,51 +123,11 @@ fn closed_enums_expose_ascending_order_and_canonical_spellings() {
             "unexpected_new_record_without_retry_alert",
         ]
     );
-    assert_eq!(
-        policies
-            .into_iter()
-            .rev()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>(),
-        policies
-    );
-    assert_eq!(
-        modes
-            .into_iter()
-            .rev()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>(),
-        modes
-    );
-    assert_eq!(
-        resolutions
-            .into_iter()
-            .rev()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>(),
-        resolutions
-    );
-    assert_eq!(
-        conflicts
-            .into_iter()
-            .rev()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>(),
-        conflicts
-    );
-    assert_eq!(
-        violations
-            .into_iter()
-            .rev()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>(),
-        violations
-    );
+    assert_btree_set_preserves_order(&policies);
+    assert_btree_set_preserves_order(&modes);
+    assert_btree_set_preserves_order(&resolutions);
+    assert_btree_set_preserves_order(&conflicts);
+    assert_btree_set_preserves_order(&violations);
 } // closed_enums_expose_ascending_order_and_canonical_spellings
 
 /// Covers: XA-03, XA-04@v2, BRANCH-CLOSED-SET-ORDER
@@ -215,17 +188,47 @@ fn union_projections_map_all_request_outcome_and_success_arms() {
     let batch_req = OperatorEscalationReconcileRequest::LapsedBatch(
         build_lapsed_escalation_batch_reconcile_request(Default::default()),
     );
+    let key_settled = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+        stage_identity_digest: Some([0xA1_u8; 64]),
+        ..Default::default()
+    });
+    let key_committed =
+        build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+            stage_identity_digest: Some([0xA2_u8; 64]),
+            ..Default::default()
+        });
+    let key_no_effect =
+        build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+            stage_identity_digest: Some([0xA3_u8; 64]),
+            ..Default::default()
+        });
+    let key_pending = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+        stage_identity_digest: Some([0xA4_u8; 64]),
+        ..Default::default()
+    });
     let settled = EscalationRecordReconcileOutcome::SettledReplay(
-        build_settled_escalation_replay_record(Default::default()),
+        build_settled_escalation_replay_record(SettledEscalationReplayRecordOverrides {
+            stage_key: Some(key_settled),
+            ..Default::default()
+        }),
     );
     let committed = EscalationRecordReconcileOutcome::ReceiptCommitted(
-        build_committed_escalation_receipt_record(Default::default()),
+        build_committed_escalation_receipt_record(CommittedEscalationReceiptRecordOverrides {
+            stage_key: Some(key_committed),
+            ..Default::default()
+        }),
     );
     let no_effect = EscalationRecordReconcileOutcome::NoEffectSettled(
-        build_no_effect_escalation_settled_record(Default::default()),
+        build_no_effect_escalation_settled_record(NoEffectEscalationSettledRecordOverrides {
+            stage_key: Some(key_no_effect),
+            ..Default::default()
+        }),
     );
     let pending = EscalationRecordReconcileOutcome::RetryPending(
-        build_pending_escalation_retry_record(Default::default()),
+        build_pending_escalation_retry_record(PendingEscalationRetryRecordOverrides {
+            stage_key: Some(key_pending),
+            ..Default::default()
+        }),
     );
     let single_success =
         OperatorEscalationReconcileSuccessReturn::SingleKey(Box::new(settled.clone()));
@@ -258,8 +261,10 @@ fn union_projections_map_all_request_outcome_and_success_arms() {
         )
     );
     assert_eq!(resolution_kinds, EscalationReconcileResolutionKind::ALL);
-    let default_key = build_stage_idempotency_key(Default::default());
-    assert_eq!(stage_keys, [default_key; 4]);
+    assert_eq!(
+        stage_keys,
+        [key_settled, key_committed, key_no_effect, key_pending]
+    );
     assert_eq!(
         success_modes,
         (
@@ -465,15 +470,27 @@ fn protocol_error_display_is_secret_free_and_source_matches_upstream_variants() 
         ),
     ];
 
-    // Act & Assert
-    for (variant, expects_source, expected_substr) in variants {
-        let rendered = variant.to_string();
+    // Act
+    let evaluated: Vec<_> = variants
+        .into_iter()
+        .map(|(variant, expects_source, expected_substr)| {
+            (
+                variant.to_string(),
+                variant.source().is_some(),
+                expects_source,
+                expected_substr,
+            )
+        })
+        .collect();
+
+    // Assert
+    for (rendered, has_source, expects_source, expected_substr) in evaluated {
         assert!(
             rendered.to_ascii_lowercase().contains(expected_substr),
             "Display {rendered:?} missing {expected_substr:?}"
         );
         assert!(!rendered.contains("RAW_UNTRUSTED_PROTOCOL_TOKEN"));
-        assert_eq!(variant.source().is_some(), expects_source);
+        assert_eq!(has_source, expects_source);
     }
 } // protocol_error_display_is_secret_free_and_source_matches_upstream_variants
 
@@ -486,10 +503,12 @@ fn protocol_error_display_is_secret_free_and_source_matches_upstream_variants() 
 fn reconcile_error_return_preserves_display_and_typed_source_across_all_four_arms() {
     // Arrange
     let store_inner = build_idempotency_store_error(Default::default());
+    let expected_store_inner = build_idempotency_store_error(Default::default());
     let store_expected_msg = store_inner.to_string();
     let store_err = OperatorEscalationReconcileErrorReturn::IdempotencyStore(Box::new(store_inner));
 
     let esc_inner = build_operator_escalation_error(Default::default());
+    let expected_esc_inner = build_operator_escalation_error(Default::default());
     let esc_expected_msg = esc_inner.to_string();
     let esc_err = OperatorEscalationReconcileErrorReturn::OperatorEscalation(Box::new(esc_inner));
 
@@ -517,16 +536,16 @@ fn reconcile_error_return_preserves_display_and_typed_source_across_all_four_arm
 
     // Assert
     assert_eq!(store_err.to_string(), store_expected_msg);
-    assert!(store_src.is_some());
+    assert_eq!(store_src, Some(&expected_store_inner));
     assert_eq!(esc_err.to_string(), esc_expected_msg);
-    assert!(esc_src.is_some());
+    assert_eq!(esc_src, Some(&expected_esc_inner));
     assert_eq!(comp_err.to_string(), comp_expected_msg);
     assert_eq!(comp_src, Some(&comp_inner));
     assert_eq!(proto_err.to_string(), proto_expected_msg);
     assert_eq!(proto_src, Some(&proto_inner));
 } // reconcile_error_return_preserves_display_and_typed_source_across_all_four_arms
 
-/// Covers: XA-03, XA-04@v2
+/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNION-PROJECTIONS
 /// Contract: mock_reconcile_operator_escalation implements ReconcileOperatorEscalationFn with zero extra parameters and builders return valid defaults.
 /// Arrange: ReconcileOperatorEscalationFn pointer bound to mock_reconcile_operator_escalation and default built deps, params, payload, request, success, and error returns.
 /// Act: invoke mock_reconcile_operator_escalation through ReconcileOperatorEscalationFn and poll the returned Send future.

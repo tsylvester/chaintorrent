@@ -24,6 +24,10 @@ use crate::port::{
 };
 
 use super::interface::SharedOperatorEscalationPort;
+use super::interface_outcomes::{
+    InternalTelemetryEventMap, InternalTelemetryEventRef, PolledWithTelemetry,
+    SharedRecordedTelemetryState,
+};
 
 pub(super) fn poll_ready_future<F: Future>(future: F) -> F::Output {
     let waker = Waker::noop();
@@ -49,13 +53,13 @@ impl RecordedTelemetry {
             .any(|event| event.get("setting").map(String::as_str) == Some(setting))
     }
 
-    pub(super) fn last_event(&self) -> Option<&BTreeMap<String, String>> {
+    pub(super) fn last_event(&self) -> InternalTelemetryEventRef<'_> {
         self.events.last()
     }
 }
 
 struct MapFieldVisitor<'a> {
-    target: &'a mut BTreeMap<String, String>,
+    target: &'a mut InternalTelemetryEventMap,
 }
 
 impl Visit for MapFieldVisitor<'_> {
@@ -80,12 +84,12 @@ impl Visit for MapFieldVisitor<'_> {
 
 struct TelemetryCaptureSubscriber {
     owner_thread: ThreadId,
-    state: Arc<Mutex<RecordedTelemetry>>,
+    state: SharedRecordedTelemetryState,
     next_id: AtomicUsize,
 }
 
 impl TelemetryCaptureSubscriber {
-    fn new(owner_thread: ThreadId, state: Arc<Mutex<RecordedTelemetry>>) -> Self {
+    fn new(owner_thread: ThreadId, state: SharedRecordedTelemetryState) -> Self {
         Self {
             owner_thread,
             state,
@@ -180,7 +184,7 @@ impl ThreadTelemetryGuard {
     }
 }
 
-pub(super) fn poll_future_with_telemetry<F, T>(future: F) -> (T, RecordedTelemetry)
+pub(super) fn poll_future_with_telemetry<F, T>(future: F) -> PolledWithTelemetry<T>
 where
     F: Future<Output = T>,
 {
@@ -188,12 +192,15 @@ where
     let output = poll_ready_future(future);
     let captured = telemetry_guard.snapshot();
     drop(telemetry_guard);
-    (output, captured)
+    PolledWithTelemetry {
+        output,
+        telemetry: captured,
+    }
 }
 
 pub(super) struct ScriptedEscalationPort {
     reconcile_calls: AtomicUsize,
-    recorded_payloads: Mutex<Vec<(ReconcileIncidentParams, ReconcileIncidentPayload)>>,
+    recorded_payloads: Mutex<Vec<ReconcileIncidentPayload>>,
     responses: Mutex<VecDeque<ReconcileIncidentReturn>>,
 }
 
@@ -215,9 +222,7 @@ impl ScriptedEscalationPort {
         self.reconcile_calls.load(Ordering::SeqCst)
     }
 
-    pub(super) fn recorded_payloads(
-        &self,
-    ) -> Vec<(ReconcileIncidentParams, ReconcileIncidentPayload)> {
+    pub(super) fn recorded_payloads(&self) -> Vec<ReconcileIncidentPayload> {
         self.recorded_payloads
             .lock()
             .expect("recorded_payloads lock unpoisoned")
@@ -236,14 +241,14 @@ impl IOperatorEscalationPort for ScriptedEscalationPort {
 
     fn reconcile_incident<'a>(
         &'a self,
-        params: ReconcileIncidentParams,
+        _params: ReconcileIncidentParams,
         payload: ReconcileIncidentPayload,
     ) -> ReconcileIncidentFuture<'a> {
         let _ = self.reconcile_calls.fetch_add(1, Ordering::SeqCst);
         self.recorded_payloads
             .lock()
             .expect("recorded_payloads lock unpoisoned")
-            .push((params, payload));
+            .push(payload);
         let outcome = self
             .responses
             .lock()

@@ -22,8 +22,9 @@ use super::interface::{
     OperatorEscalationReconcileProtocolError,
 };
 use super::interface_outcomes::{
-    InternalListedStoreOutputReturn, InternalMergeBindingsReturn, InternalResumedStoreOutputReturn,
-    InternalSettledStoreOutputReturn,
+    InternalListedStoreOutputReturn, InternalMergeBindingsReturn, InternalMergedFieldReturn,
+    InternalResumedStoreOutputReturn, InternalSettledStoreOutputReturn,
+    ProjectedReplayWitnessForms,
 };
 
 pub(super) const fn empty_upstream_bindings() -> EscalationUpstreamDescriptorBindings {
@@ -77,26 +78,34 @@ const fn project_content_commitment_root_form(anchor: ContentCommitmentAnchor) -
 const fn project_replay_witness_forms(
     namespace: Caip2ChainNamespace,
     witness: Option<EscalationReplayWitness>,
-) -> (
-    Option<SignedIntentFormDescriptor>,
-    Option<ClaimVoucherFormDescriptor>,
-) {
+) -> ProjectedReplayWitnessForms {
     match witness {
         Some(EscalationReplayWitness::AccountIntent { .. }) => {
             let intent_form = match namespace {
                 Caip2ChainNamespace::Eip155 => SignedIntentFormDescriptor::EvmEip712,
                 Caip2ChainNamespace::ChainPq => SignedIntentFormDescriptor::PqNativeMlDsa87,
             };
-            (Some(intent_form), None)
+            ProjectedReplayWitnessForms {
+                signed_intent_form: Some(intent_form),
+                claim_voucher_form: None,
+            }
         }
         Some(EscalationReplayWitness::EscrowClaimVoucher { .. }) => {
             let voucher_form = match namespace {
                 Caip2ChainNamespace::Eip155 => ClaimVoucherFormDescriptor::BaseDualSigned,
                 Caip2ChainNamespace::ChainPq => ClaimVoucherFormDescriptor::PqPureMlDsa87,
             };
-            (None, Some(voucher_form))
+            ProjectedReplayWitnessForms {
+                signed_intent_form: None,
+                claim_voucher_form: Some(voucher_form),
+            }
         }
-        Some(EscalationReplayWitness::AnchorKeyRotation { .. }) | None => (None, None),
+        Some(EscalationReplayWitness::AnchorKeyRotation { .. }) | None => {
+            ProjectedReplayWitnessForms {
+                signed_intent_form: None,
+                claim_voucher_form: None,
+            }
+        }
     }
 }
 
@@ -140,8 +149,7 @@ pub(super) fn project_bindings_from_alert_view(
     };
     if let Some(anchor) = protocol_anchor_of_view(view) {
         let namespace = anchor.caip2_chain_id.namespace();
-        let (signed_intent_form, claim_voucher_form) =
-            project_replay_witness_forms(namespace, anchor.replay_witness);
+        let projected_witness = project_replay_witness_forms(namespace, anchor.replay_witness);
         bindings.caip2_namespace = Some(namespace);
         bindings.principal_form = anchor
             .principal_id
@@ -156,8 +164,8 @@ pub(super) fn project_bindings_from_alert_view(
             .as_ref()
             .map(HandshakeKeyCommitment::form_descriptor);
         bindings.credential_form = anchor.credential_form;
-        bindings.signed_intent_form = signed_intent_form;
-        bindings.claim_voucher_form = claim_voucher_form;
+        bindings.signed_intent_form = projected_witness.signed_intent_form;
+        bindings.claim_voucher_form = projected_witness.claim_voucher_form;
     }
     bindings
 }
@@ -184,7 +192,7 @@ fn merge_field<T: Copy + Eq>(
     field_name: EscalationDescriptorConflictField,
     base: Option<T>,
     projected: Option<T>,
-) -> Result<Option<T>, EscalationDescriptorConflictField> {
+) -> InternalMergedFieldReturn<T> {
     match (base, projected) {
         (Some(a), Some(b)) if a != b => Err(field_name),
         (Some(a), _) => Ok(Some(a)),

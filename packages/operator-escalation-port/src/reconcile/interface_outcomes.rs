@@ -10,6 +10,9 @@ use idempotency_store_port::declaration::{
     IdempotencyStoreDeclarationError, IdempotencyStoreOperationKind,
 };
 use idempotency_store_port::error::IdempotencyStoreError;
+use protocol_products::intent_and_voucher_forms::{
+    ClaimVoucherFormDescriptor, SignedIntentFormDescriptor,
+};
 
 use crate::acceptance::{
     EscalationUpstreamDescriptorBindings, OperatorEscalationAcceptedForms,
@@ -404,13 +407,20 @@ pub(super) type InternalBatchReconcileReturn =
 pub(super) type InternalExecuteReconcileReturn =
     Result<OperatorEscalationReconcileSuccessReturn, InternalReconcileError>;
 
-pub(super) type InternalDecodedReplayReceiptReturn = Result<
-    (
-        OperatorEscalationReceiptProduct,
-        OperatorEscalationReceiptView,
-    ),
-    InternalReconcileError,
->;
+pub(super) struct ProjectedReplayWitnessForms {
+    pub(super) signed_intent_form: Option<SignedIntentFormDescriptor>,
+    pub(super) claim_voucher_form: Option<ClaimVoucherFormDescriptor>,
+}
+
+pub(super) type InternalMergedFieldReturn<T> = Result<Option<T>, EscalationDescriptorConflictField>;
+
+pub(super) struct DecodedReplayReceipt {
+    pub(super) acknowledgement_receipt: OperatorEscalationReceiptProduct,
+    pub(super) receipt_view: OperatorEscalationReceiptView,
+}
+
+pub(super) type InternalDecodedReplayReceiptReturn =
+    Result<DecodedReplayReceipt, InternalReconcileError>;
 
 pub(super) type InternalByteReadReturn = Result<u8, InternalReconcileError>;
 
@@ -425,3 +435,26 @@ pub(super) type InternalResumedStoreOutputReturn =
 
 pub(super) type InternalSettledStoreOutputReturn =
     Result<Box<idempotency_store_port::port::StageOutcomeSettledResponse>, InternalReconcileError>;
+
+#[cfg(test)]
+pub(super) type InternalTelemetryEventMap = BTreeMap<String, String>;
+
+#[cfg(test)]
+pub(super) type InternalTelemetryEventRef<'a> = Option<&'a InternalTelemetryEventMap>;
+
+#[cfg(test)]
+pub(super) type SharedRecordedTelemetryState =
+    std::sync::Arc<std::sync::Mutex<super::test_harness::RecordedTelemetry>>;
+
+#[cfg(test)]
+pub(super) struct PolledWithTelemetry<T> {
+    pub(super) output: T,
+    pub(super) telemetry: super::test_harness::RecordedTelemetry,
+}
+
+#[cfg(test)]
+pub(super) struct SubstituteStoreAndDeps {
+    pub(super) substitute:
+        std::sync::Arc<idempotency_store_port::port_substitute::IdempotencyStorePortSubstitute>,
+    pub(super) store_deps: idempotency_store_port::call::IdempotencyStoreCallDeps,
+}

@@ -43,6 +43,7 @@ use super::interface::{
     OperatorEscalationReconcileProtocolError, OperatorEscalationReconcileRequest,
     OperatorEscalationReconcileSuccessReturn,
 };
+use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
 use super::mock::{
     OperatorEscalationReconcileParamsOverrides, OperatorEscalationReconcilePayloadOverrides,
     SingleEscalationReconcileRequestOverrides, build_escalation_reconcile_execution_context,
@@ -189,16 +190,18 @@ fn receipt_settlement_store_error_and_unexpected_output_propagate_fail_closed() 
         );
 
     // Act
-    let (err_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let err_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_err,
         params.clone(),
         payload.clone(),
-    ));
-    let (mismatch_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_mismatch,
         params,
         payload,
-    ));
+    ))
+    .output;
     let direct_mismatch = super::descriptor_projection::expect_stage_outcome_settled(
         IdempotencyStoreOutput::StageLeaseRenewed(Box::new(build_stage_lease_renewed_response(
             Default::default(),
@@ -237,7 +240,10 @@ fn receipt_settlement_store_error_and_unexpected_output_propagate_fail_closed() 
 #[test]
 fn receipt_committed_success_settles_durably_and_replays_as_settled_replay() {
     // Arrange
-    let (substitute, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let params = build_operator_escalation_reconcile_params(Default::default());
     let stage_key = build_stage_idempotency_key(Default::default());
     let run_key = build_escalation_reconcile_execution_context(Default::default()).run_key;
@@ -294,16 +300,20 @@ fn receipt_committed_success_settles_durably_and_replays_as_settled_replay() {
     let deps = make_deps(store_deps, port.handle(), None);
 
     // Act
-    let (commit_res, commit_tel) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let PolledWithTelemetry {
+        output: commit_res,
+        telemetry: commit_tel,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params.clone(),
         single_key_payload(stage_key, Some(retry_alert)),
     ));
-    let (replay_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let replay_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params,
         single_key_payload(stage_key, None),
-    ));
+    ))
+    .output;
 
     // Assert
     match commit_res {
@@ -346,7 +356,7 @@ fn receipt_committed_success_settles_durably_and_replays_as_settled_replay() {
 /// Contract: recorded_receipt: None refuses retry_alert: Some(_) with MissingReceiptAfterRetry, returns RetryPending under AwaitRetry, refuses SettleNoEffect on MayRepeatAfterCrash with CrashRepeatingNoEffectUnprovable, and settles data-only NoEffectObserved under SettleNoEffect on KeyDeduplicated.
 /// Arrange: four lapsed stage leases paired with scripted recorded_receipt: None across (1) retry_alert=Some, (2) probe + AwaitRetry, (3) probe + SettleNoEffect + MayRepeatAfterCrash, and (4) probe + SettleNoEffect + KeyDeduplicated.
 /// Act: invoke reconcile_operator_escalation across all four fixtures.
-/// Assert: returns MissingReceiptAfterRetry, RetryPending, CrashRepeatingNoEffectUnprovable, and NoEffectSettled(ObservedSettlementFactKind::NoEffectObserved) respectively.
+/// Assert: returns MissingReceiptAfterRetry, RetryPending, CrashRepeatingNoEffectUnprovable, and NoEffectSettled(ObservedSettlementFactKind::NoEffectObserved) with resolution_kind="no_effect_settled" telemetry respectively.
 #[test]
 fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_effect_settlement()
 {
@@ -370,7 +380,10 @@ fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_
         },
     );
     let make_absent_deps = |expected_form, declaration| {
-        let (sub, sdeps) = new_substitute_and_deps(1_700_000_000_000);
+        let SubstituteStoreAndDeps {
+            substitute: sub,
+            store_deps: sdeps,
+        } = new_substitute_and_deps(1_700_000_000_000);
         let default_params = build_operator_escalation_reconcile_params(Default::default());
         let tok = seed_stage_lease(SeedStageLeaseParams {
             store_deps: &sdeps,
@@ -476,20 +489,22 @@ fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_
     let probe_payload = single_key_payload(stage_key, None);
 
     // Act
-    let (missing_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let missing_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_missing_after_retry,
         build_operator_escalation_reconcile_params(Default::default()),
         single_key_payload(stage_key, Some(retry_alert)),
-    ));
-    let (await_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let await_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_await,
         build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
             absent_sink_policy: Some(OperatorEscalationAbsentSinkPolicy::AwaitRetry),
             ..Default::default()
         }),
         probe_payload.clone(),
-    ));
-    let (repeating_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let repeating_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_repeating,
         build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
             repetition_policy: Some(EscalationStageRepetitionPolicy::CrashRepetitionAdmitted),
@@ -497,8 +512,12 @@ fn absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_
             ..Default::default()
         }),
         probe_payload.clone(),
-    ));
-    let (no_effect_res, no_effect_tel) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let PolledWithTelemetry {
+        output: no_effect_res,
+        telemetry: no_effect_tel,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_no_effect,
         build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
             absent_sink_policy: Some(OperatorEscalationAbsentSinkPolicy::SettleNoEffect),

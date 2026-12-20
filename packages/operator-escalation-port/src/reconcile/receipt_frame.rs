@@ -22,8 +22,8 @@ use super::interface::{
     ReconciledReceiptViolationKind,
 };
 use super::interface_outcomes::{
-    InternalByteReadReturn, InternalDecodedReplayReceiptReturn, InternalFixedBytesReadReturn,
-    InternalReconcileError,
+    DecodedReplayReceipt, InternalByteReadReturn, InternalDecodedReplayReceiptReturn,
+    InternalFixedBytesReadReturn, InternalReconcileError,
 };
 
 fn protocol_err(err: OperatorEscalationReconcileProtocolError) -> InternalReconcileError {
@@ -268,5 +268,8 @@ pub(super) fn decode_and_normalize_settled_receipt_slot(
         .map_err(|err| {
             protocol_err(OperatorEscalationReconcileProtocolError::SettledReceiptDecode(err))
         })?;
-    Ok((sealed_product, verified_view))
+    Ok(DecodedReplayReceipt {
+        acknowledgement_receipt: sealed_product,
+        receipt_view: verified_view,
+    })
 }

@@ -26,6 +26,7 @@ use super::interface::{
     EscalationDescriptorConflictField, OperatorEscalationReconcileErrorReturn,
     OperatorEscalationReconcileProtocolError, OperatorEscalationReconcileRequest,
 };
+use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
 use super::mock::{
     EscalationReconcileExecutionContextOverrides, OperatorEscalationReconcileParamsOverrides,
     OperatorEscalationReconcilePayloadOverrides, SingleEscalationReconcileRequestOverrides,
@@ -64,8 +65,10 @@ fn unselected_escalation_member_refuses_ahead_of_store_and_port_io() {
     });
 
     // Act
-    let (result, telemetry) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let PolledWithTelemetry {
+        output: result,
+        telemetry,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -118,7 +121,10 @@ fn unselected_escalation_member_refuses_ahead_of_store_and_port_io() {
 #[test]
 fn zero_start_timestamp_refuses_ahead_of_acceptance_and_store_io() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let port = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps = make_deps(store_deps, port.handle(), None);
     let params = build_operator_escalation_reconcile_params(Default::default());
@@ -134,8 +140,10 @@ fn zero_start_timestamp_refuses_ahead_of_acceptance_and_store_io() {
         });
 
     // Act
-    let (result, telemetry) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let PolledWithTelemetry {
+        output: result,
+        telemetry,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     assert_eq!(
@@ -176,7 +184,10 @@ fn zero_start_timestamp_refuses_ahead_of_acceptance_and_store_io() {
 #[test]
 fn stage_composition_refusal_rejects_key_scope_conflict_and_acceptance_violations() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let port = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps_canonical = make_deps(store_deps.clone(), port.handle(), None);
 
@@ -210,24 +221,27 @@ fn stage_composition_refusal_rejects_key_scope_conflict_and_acceptance_violation
     let deps_repeating = make_deps(store_deps, port.handle(), Some(repeating_decl));
 
     // Act
-    let (conflict_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let conflict_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_canonical,
         build_operator_escalation_reconcile_params(Default::default()),
         key_conflict_payload,
-    ));
-    let (ordering_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let ordering_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_canonical,
         ordering_params,
         build_operator_escalation_reconcile_payload(Default::default()),
-    ));
-    let (rep_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let rep_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_repeating,
         build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
             repetition_policy: Some(EscalationStageRepetitionPolicy::KeyDeduplicatedOnly),
             ..Default::default()
         }),
         build_operator_escalation_reconcile_payload(Default::default()),
-    ));
+    ))
+    .output;
 
     // Assert
     assert_eq!(
@@ -263,7 +277,10 @@ fn stage_composition_refusal_rejects_key_scope_conflict_and_acceptance_violation
 #[test]
 fn retry_alert_slot_form_refusal_rejects_plan_mismatched_alert_before_decode() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let port = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps = make_deps(store_deps, port.handle(), None);
     let params = build_operator_escalation_reconcile_params(Default::default());
@@ -298,8 +315,8 @@ fn retry_alert_slot_form_refusal_rejects_plan_mismatched_alert_before_decode() {
     });
 
     // Act
-    let (result, _) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let result =
+        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload)).output;
 
     // Assert
     assert_eq!(

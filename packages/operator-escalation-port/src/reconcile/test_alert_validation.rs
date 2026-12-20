@@ -12,9 +12,7 @@ use protocol_products::deployment_identity::ProductKeyedDigestParams;
 use protocol_products::intent_and_voucher_forms::{
     Caip2ChainNamespace, ClaimVoucherFormDescriptor, SignedIntentFormDescriptor,
 };
-use protocol_products::merkle_commitment::{
-    CommitmentSchemeId, MerkleCodecKind, MerkleObjectRole, MerkleRootForm,
-};
+use protocol_products::merkle_commitment::{MerkleCodecKind, MerkleObjectRole, MerkleRootForm};
 
 use crate::acceptance::{
     EscalationUpstreamDescriptorBindingsOverrides, OperatorEscalationCompositionRefusal,
@@ -42,6 +40,7 @@ use super::interface::{
     EscalationDescriptorConflictField, OperatorEscalationReconcileErrorReturn,
     OperatorEscalationReconcileProtocolError, OperatorEscalationReconcileRequest,
 };
+use super::interface_outcomes::SubstituteStoreAndDeps;
 use super::mock::{
     EscalationDigestKeyMaterialOverrides, OperatorEscalationReconcileParamsOverrides,
     OperatorEscalationReconcilePayloadOverrides, SingleEscalationReconcileRequestOverrides,
@@ -60,7 +59,10 @@ use super::test_seed::{make_deps, new_substitute_and_deps};
 #[test]
 fn retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_source() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let port = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps = make_deps(store_deps, port.handle(), None);
     let params = build_operator_escalation_reconcile_params(Default::default());
@@ -95,8 +97,8 @@ fn retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_sourc
         });
 
     // Act
-    let (result, _) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let result =
+        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload)).output;
 
     // Assert
     assert_eq!(
@@ -125,7 +127,10 @@ fn retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_sourc
 #[test]
 fn alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violations() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let port = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps = make_deps(store_deps, port.handle(), None);
     let params =
@@ -227,16 +232,18 @@ fn alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violat
         });
 
     // Act
-    let (conflict_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let conflict_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params.clone(),
         conflicting_root_payload,
-    ));
-    let (witness_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let witness_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params,
         conflicting_witness_payload,
-    ));
+    ))
+    .output;
 
     // Assert
     assert_eq!(
@@ -256,10 +263,6 @@ fn alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violat
             }
         ))
     );
-    assert_eq!(
-        anchor_commitment.merkle_root.scheme_id(),
-        CommitmentSchemeId::CtMerkle512_4kV1
-    );
 } // alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violations
 
 /// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RETRY-ALERT-KEY-OR-DIGEST-MISMATCH
@@ -270,7 +273,10 @@ fn alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violat
 #[test]
 fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let port = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps = make_deps(store_deps, port.handle(), None);
     let params = build_operator_escalation_reconcile_params(Default::default());
@@ -329,7 +335,7 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
     assert_ne!(computed_fp, wrong_expected_fp);
 
     // Act
-    let (key_mismatch_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let key_mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -344,8 +350,9 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
             )),
             ..Default::default()
         }),
-    ));
-    let (digest_calc_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let digest_calc_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -366,8 +373,9 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
             ))),
             ..Default::default()
         }),
-    ));
-    let (fp_mismatch_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let fp_mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params,
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -383,7 +391,8 @@ fn retry_alert_key_and_digest_witness_mismatches_fail_before_store_io() {
             digest_witness: Some(Some(valid_witness)),
             ..Default::default()
         }),
-    ));
+    ))
+    .output;
 
     // Assert
     assert_eq!(

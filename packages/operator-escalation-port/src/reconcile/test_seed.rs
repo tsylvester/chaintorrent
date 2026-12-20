@@ -18,13 +18,13 @@ use idempotency_store_port::call::{
     build_idempotency_store_registered_member, call_idempotency_store,
 };
 use idempotency_store_port::declaration::{
-    IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
+    ClassifiedOutcomeRecord, IdempotencyOutcomeRecord, IdempotencyOutcomeRecordConstructorParams,
     IdempotencyOutcomeRecordForm, IdempotencyStoreIdentifier, IdempotencyStorePlanParams,
     InputFingerprintRecord, InputFingerprintRecordOverrides, MultiUseOutputCustodyMode,
-    ObservedSettlementOutcomeFormParams, OutcomeOutputSlotDeclaration,
-    ServiceDeduplicationIdentity, SingleOutputOutcomeFormParams, SingleUseCustodySlot,
-    ValidOutcomeOutputSlotKind, ValidOutcomeOutputSlotParams, build_idempotency_store_declaration,
-    build_input_fingerprint_record,
+    ObservedSettlementOutcomeFormParams, ObservedSettlementOutcomeRecord,
+    OutcomeOutputSlotDeclaration, ServiceDeduplicationIdentity, SingleOutputOutcomeFormParams,
+    SingleUseCustodySlot, ValidOutcomeOutputSlotKind, ValidOutcomeOutputSlotParams,
+    build_idempotency_store_declaration, build_input_fingerprint_record,
 };
 use idempotency_store_port::port::{
     AcquireStageLeaseRequest, IIdempotencyStorePort, IdempotencyStoreInput, IdempotencyStoreOutput,
@@ -46,6 +46,7 @@ use super::interface::{
     OperatorEscalationReconcileDeps, OperatorEscalationReconcileMemberMap,
     SharedOperatorEscalationPort,
 };
+use super::interface_outcomes::SubstituteStoreAndDeps;
 use super::mock::{
     OperatorEscalationReconcileDepsOverrides, OperatorEscalationReconcileMemberOverrides,
     build_operator_escalation_reconcile_deps, build_operator_escalation_reconcile_member,
@@ -87,12 +88,7 @@ pub(super) fn make_deps(
     })
 }
 
-pub(super) fn new_substitute_and_deps(
-    initial_unix_millis: u64,
-) -> (
-    Arc<IdempotencyStorePortSubstitute>,
-    IdempotencyStoreCallDeps,
-) {
+pub(super) fn new_substitute_and_deps(initial_unix_millis: u64) -> SubstituteStoreAndDeps {
     let store_declaration = build_idempotency_store_declaration(Default::default());
     let substitute = Arc::new(build_idempotency_store_port_substitute(
         IdempotencyStorePortSubstituteConstructorParamsOverrides {
@@ -103,8 +99,11 @@ pub(super) fn new_substitute_and_deps(
     ));
     let cloned: Arc<IdempotencyStorePortSubstitute> = Arc::clone(&substitute);
     let port: Arc<dyn IIdempotencyStorePort> = cloned;
-    let deps = make_store_call_deps_for_port(port);
-    (substitute, deps)
+    let store_deps = make_store_call_deps_for_port(port);
+    SubstituteStoreAndDeps {
+        substitute,
+        store_deps,
+    }
 }
 
 pub(super) fn encode_v1_receipt_slot_bytes(
@@ -361,7 +360,9 @@ pub(super) struct SeedSettledObservedParams<'a> {
     pub(super) fact_kind: ObservedSettlementFactKind,
 }
 
-pub(super) fn seed_settled_observed_failure(params: SeedSettledObservedParams<'_>) {
+pub(super) fn seed_settled_observed_failure(
+    params: SeedSettledObservedParams<'_>,
+) -> ObservedSettlementOutcomeRecord {
     let SeedSettledObservedParams {
         store_deps,
         store_plan_params,
@@ -395,6 +396,12 @@ pub(super) fn seed_settled_observed_failure(params: SeedSettledObservedParams<'_
             output_slot_declarations: Vec::new(),
         })
         .expect("valid observed outcome record");
+    let observed_outcome = match ObservedSettlementOutcomeRecord::classify(outcome_record.clone()) {
+        ClassifiedOutcomeRecord::ObservedSettlement(observed_record) => *observed_record,
+        ClassifiedOutcomeRecord::OutputProducts(_) => {
+            panic!("seeded observed failure must classify as ObservedSettlement")
+        }
+    };
     let outcome_form = IdempotencyOutcomeRecordForm::from_observed_settlement_form(
         ObservedSettlementOutcomeFormParams {
             minimum_record_version: SettlementOutcomeRecordVersion::V1,
@@ -433,4 +440,5 @@ pub(super) fn seed_settled_observed_failure(params: SeedSettledObservedParams<'_
         },
     ))
     .expect("seed observed SettleStageOutcome succeeds");
+    observed_outcome
 }

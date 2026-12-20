@@ -41,7 +41,9 @@ use super::interface::{
     OperatorEscalationReconcileErrorReturn, OperatorEscalationReconcileProtocolError,
     PendingEscalationRetryRecord, ReconciledReceiptViolationKind, SettledEscalationReplayRecord,
 };
-use super::interface_outcomes::{InternalReconcileError, InternalRecordReconcileReturn};
+use super::interface_outcomes::{
+    DecodedReplayReceipt, InternalReconcileError, InternalRecordReconcileReturn,
+};
 use super::receipt_frame::{
     decode_and_normalize_settled_receipt_slot, encode_receipt_slot_v1_bytes,
 };
@@ -124,13 +126,15 @@ pub(super) fn handle_settled_replay(
                 ));
             }
 
-            let (acknowledgement_receipt, receipt_view) =
-                decode_and_normalize_settled_receipt_slot(
-                    stage_key,
-                    outcome_record.input_fingerprint(),
-                    ctx.accepted_forms.emitted_receipt_form,
-                    slot0.encoded_bytes(),
-                )?;
+            let DecodedReplayReceipt {
+                acknowledgement_receipt,
+                receipt_view,
+            } = decode_and_normalize_settled_receipt_slot(
+                stage_key,
+                outcome_record.input_fingerprint(),
+                ctx.accepted_forms.emitted_receipt_form,
+                slot0.encoded_bytes(),
+            )?;
 
             Ok(EscalationRecordReconcileOutcome::SettledReplay(
                 SettledEscalationReplayRecord {

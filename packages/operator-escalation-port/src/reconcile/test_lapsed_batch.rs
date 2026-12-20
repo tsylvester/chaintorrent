@@ -1,6 +1,6 @@
 //! Unit tests covering `LapsedBatch` scan error/mismatch propagation, batch entry invariant refusals, `deduplication_summary` upstream descriptor projection, and successful empty and full-limit batch completion for [`super::reconcile_operator_escalation`].
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
@@ -10,9 +10,8 @@ use boundary_wrappers::idempotency_primitives::{
 };
 use boundary_wrappers::secret_wrapper::KeyedDigest;
 use idempotency_store_port::declaration::{
-    DerivedTablePlanParams, IdempotencyRecordTableKind, IdempotencyStoreIdentifier,
-    IdempotencyStoreOperationKind, IdempotencyStoreOutputForm, IdempotencyStorePlanParams,
-    build_idempotency_namespace, build_retention_and_lease_policy, build_single_use_custody_slot,
+    IdempotencyRecordTableKind, IdempotencyStoreIdentifier, IdempotencyStoreOperationKind,
+    IdempotencyStoreOutputForm, build_single_use_custody_slot,
 };
 use idempotency_store_port::error::{
     DeduplicationDescriptorSummaryOverrides, IdempotencyStoreError,
@@ -51,6 +50,7 @@ use super::interface::{
     OperatorEscalationReconcileErrorReturn, OperatorEscalationReconcileProtocolError,
     OperatorEscalationReconcileRequest, OperatorEscalationReconcileSuccessReturn,
 };
+use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
 use super::mock::{
     EscalationReconcileExecutionContextOverrides, LapsedEscalationBatchReconcileRequestOverrides,
     OperatorEscalationReconcileParamsOverrides, OperatorEscalationReconcilePayloadOverrides,
@@ -73,7 +73,10 @@ use super::test_seed::{
 #[test]
 fn lapsed_batch_scan_propagates_store_error_and_refuses_mismatched_output() {
     // Arrange
-    let (substitute, store_deps_err) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute,
+        store_deps: store_deps_err,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let _ = substitute.transition_service_state(
         TransitionSubstituteStateParams {
             target_state: IdempotencyStoreSubstituteState::PreCustodyUnavailable,
@@ -131,16 +134,18 @@ fn lapsed_batch_scan_propagates_store_error_and_refuses_mismatched_output() {
         );
 
     // Act
-    let (err_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let err_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_err,
         params.clone(),
         payload.clone(),
-    ));
-    let (mismatch_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let mismatch_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_mismatch,
         params,
         payload,
-    ));
+    ))
+    .output;
     let direct_mismatch = super::descriptor_projection::expect_lapsed_records_listed(
         IdempotencyStoreOutput::StageLeaseRenewed(Box::new(build_stage_lease_renewed_response(
             Default::default(),
@@ -219,7 +224,10 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
     );
 
     // (2) Lapsed stage carrying single-use custody slot
-    let (sub_custody, store_deps_custody) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: sub_custody,
+        store_deps: store_deps_custody,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let stage_key_custody = build_stage_idempotency_key(Default::default());
     let run_key = build_escalation_reconcile_execution_context(Default::default()).run_key;
     let fp = build_input_fingerprint(Default::default());
@@ -237,7 +245,10 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
     let deps_custody = make_deps(store_deps_custody, port.handle(), None);
 
     // (3) Lapsed stage with mismatched retry_alerts_by_key digest fingerprint
-    let (sub_fp, store_deps_fp) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: sub_fp,
+        store_deps: store_deps_fp,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let stage_key_fp = build_stage_idempotency_key(Default::default());
     let recorded_fp = build_input_fingerprint(InputFingerprintConstructorParamsOverrides {
         digest: Some(KeyedDigest {
@@ -285,7 +296,7 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
     assert_ne!(computed_fp, recorded_fp);
 
     // Act
-    let (saga_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let saga_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_saga,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -294,8 +305,9 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
             )),
             ..Default::default()
         }),
-    ));
-    let (custody_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let custody_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_custody,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -304,8 +316,9 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
             )),
             ..Default::default()
         }),
-    ));
-    let (fp_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    ))
+    .output;
+    let fp_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_fp,
         params,
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -320,7 +333,8 @@ fn lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
             digest_witness: Some(Some(witness)),
             ..Default::default()
         }),
-    ));
+    ))
+    .output;
 
     // Assert
     assert_eq!(
@@ -409,8 +423,8 @@ fn lapsed_batch_projects_deduplication_summary_and_refuses_conflict() {
         });
 
     // Act
-    let (result, _) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let result =
+        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload)).output;
 
     // Assert
     assert_eq!(
@@ -428,33 +442,23 @@ fn lapsed_batch_projects_deduplication_summary_and_refuses_conflict() {
 /// Contract: LapsedBatch completes empty 0-entry batches and multi-entry batches reaching batch_limit, emitting declaration.max_scan_batch_records when entries.len() == batch_limit, preserving ascending reconciled_records and next_cursor, and computing saturating_sub duration_millis.
 /// Arrange: (1) empty substitute store, and (2) substitute store with 3 lapsed leases queried with batch_limit=2 under AwaitRetry and scripted recorded_receipt=None responses.
 /// Act: invoke reconcile_operator_escalation on both empty and bounded batches with telemetry capture.
-/// Assert: empty batch returns 0 records and next_cursor=None without max_scan_batch_records event; full batch returns 2 ascending RetryPending records with next_cursor=Some(second_key), emits declaration.max_scan_batch_records and timing_policy.lease_duration_millis, and records positive duration_millis.
+/// Assert: empty batch returns 0 records and next_cursor=None without max_scan_batch_records event; full batch returns 2 ascending RetryPending records with next_cursor=Some(second_key), emits declaration.max_scan_batch_records and timing_policy.lease_duration_millis, records positive duration_millis, and forwards advanced fencing token 2 to reconcile_incident.
 #[test]
 fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() {
     // Arrange
-    let (sub_empty, store_deps_empty) = new_substitute_and_deps(1_700_000_010_000);
+    let SubstituteStoreAndDeps {
+        substitute: sub_empty,
+        store_deps: store_deps_empty,
+    } = new_substitute_and_deps(1_700_000_010_000);
     let _ = &sub_empty;
     let port_empty = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps_empty = make_deps(store_deps_empty, port_empty.handle(), None);
-    let store_plan_params = IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
-        namespace: build_idempotency_namespace(Default::default()),
-        timing_policy: build_retention_and_lease_policy(Default::default()),
-        primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
-        additional_tables: BTreeSet::new(),
-        primary_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
-        additional_operations: BTreeSet::from([
-            IdempotencyStoreOperationKind::AcquireStageLease,
-            IdempotencyStoreOperationKind::SettleStageOutcome,
-            IdempotencyStoreOperationKind::ListLapsedRecords,
-        ]),
-    });
-    let params =
-        build_operator_escalation_reconcile_params(OperatorEscalationReconcileParamsOverrides {
-            store_plan_params: Some(store_plan_params.clone()),
-            ..Default::default()
-        });
+    let params = build_operator_escalation_reconcile_params(Default::default());
 
-    let (sub_full, store_deps_full) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: sub_full,
+        store_deps: store_deps_full,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let run_key = build_escalation_reconcile_execution_context(Default::default()).run_key;
     let fp = build_input_fingerprint(Default::default());
     let key_1 = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
@@ -472,7 +476,7 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
     for key in [key_3, key_1, key_2] {
         let _ = seed_stage_lease(SeedStageLeaseParams {
             store_deps: &store_deps_full,
-            store_plan_params: &store_plan_params,
+            store_plan_params: &params.store_plan_params,
             run_key,
             stage_key: key,
             fingerprint: fp,
@@ -481,7 +485,7 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
             single_use_custody_inputs: Vec::new(),
         });
     }
-    advance_substitute_past_lease(&sub_full, &store_plan_params);
+    advance_substitute_past_lease(&sub_full, &params.store_plan_params);
     let port_full = Arc::new(ScriptedEscalationPort::new(vec![
         Ok(build_reconcile_incident_output(
             ReconcileIncidentOutputOverrides {
@@ -497,7 +501,10 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
     let deps_full = make_deps(store_deps_full, port_full.handle(), None);
 
     // Act
-    let (empty_res, empty_tel) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let PolledWithTelemetry {
+        output: empty_res,
+        telemetry: empty_tel,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_empty,
         params.clone(),
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -512,7 +519,10 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
             ..Default::default()
         }),
     ));
-    let (full_res, full_tel) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let PolledWithTelemetry {
+        output: full_res,
+        telemetry: full_tel,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_full,
         params,
         build_operator_escalation_reconcile_payload(OperatorEscalationReconcilePayloadOverrides {
@@ -578,7 +588,7 @@ fn lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry() 
         Some("1000")
     );
     assert_eq!(
-        port_full.recorded_payloads()[0].1.fencing_token,
+        port_full.recorded_payloads()[0].fencing_token,
         FencingToken::initial().advance().expect("token 2")
     );
 } // lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry

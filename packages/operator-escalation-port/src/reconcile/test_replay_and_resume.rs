@@ -21,10 +21,8 @@ use idempotency_store_port::declaration::{
 use idempotency_store_port::error::{
     IdempotencyStoreError, IdempotencyStorePostCustodyDisposition,
     IdempotencyStorePreCustodyDisposition, IdempotencyStorePreCustodyRefusal,
-    IdempotencyStoreStageOperationKind, IdempotencyStoreStageSlotKind, OperationScopedReceiptSlot,
-    PostCustodyEmittedOutputRefusalParams, PreCustodyReceiptRefusalErrorParams,
-    PreCustodyRefusalErrorParams, ReceiptFormRefusalContext, RecordNotFoundContext,
-    RecordNotFoundFromKeyParams, ScopedReceiptFormRefusalParams,
+    PostCustodyEmittedOutputRefusalParams, PreCustodyRefusalErrorParams, RecordNotFoundContext,
+    RecordNotFoundFromKeyParams, ReplayedFailureErrorParams,
 };
 use idempotency_store_port::port::{
     IdempotencyStoreOutput, SettledStageReplay, StageLeaseRenewedResponseOverrides,
@@ -48,6 +46,7 @@ use super::interface::{
     OperatorEscalationReconcileRequest, OperatorEscalationReconcileSuccessReturn,
     ReconciledReceiptViolationKind,
 };
+use super::interface_outcomes::{PolledWithTelemetry, SubstituteStoreAndDeps};
 use super::mock::{
     OperatorEscalationReconcilePayloadOverrides, SingleEscalationReconcileRequestOverrides,
     build_escalation_reconcile_execution_context, build_operator_escalation_reconcile_params,
@@ -109,7 +108,10 @@ fn scripted_settled_replay_deps(
 #[test]
 fn resume_store_error_and_unexpected_output_propagate_without_port_io() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let port = Arc::new(ScriptedEscalationPort::new(Vec::new()));
     let deps_missing = make_deps(store_deps, port.handle(), None);
     let params = build_operator_escalation_reconcile_params(Default::default());
@@ -163,13 +165,15 @@ fn resume_store_error_and_unexpected_output_propagate_without_port_io() {
     );
 
     // Act
-    let (missing_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let missing_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps_missing,
         params.clone(),
         payload.clone(),
-    ));
-    let (wrong_res, _) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps_wrong, params, payload));
+    ))
+    .output;
+    let wrong_res =
+        poll_future_with_telemetry(reconcile_operator_escalation(&deps_wrong, params, payload))
+            .output;
     let direct_mismatch = super::descriptor_projection::expect_stage_resumed_or_replay(
         IdempotencyStoreOutput::StageLeaseRenewed(Box::new(build_stage_lease_renewed_response(
             Default::default(),
@@ -201,11 +205,11 @@ fn resume_store_error_and_unexpected_output_propagate_without_port_io() {
     assert_eq!(port.reconcile_call_count(), 0);
 } // resume_store_error_and_unexpected_output_propagate_without_port_io
 
-/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-SETTLED-REPLAY-OBSERVED-FAILURE
-/// Contract: SettledReplay carrying an ObservedSettlement outcome record narrows to ObservedSettlementOutcome and fails closed with OperatorEscalationError ValueRefusal ReplayedFailure (zero stored errors or codes) without invoking reconcile_incident.
+/// Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-RESUME-STORE-ERROR-PROPAGATED, BRANCH-RECONCILE-SETTLED-REPLAY-OBSERVED-FAILURE
+/// Contract: SettledReplay carrying an ObservedSettlement outcome record narrows to ObservedSettlementOutcome and fails closed with OperatorEscalationError ValueRefusal ReplayedFailure (zero stored errors or codes) without invoking reconcile_incident, while a real substitute settled with ObservedSettlement propagates IdempotencyStoreError ValueRefusal ReplayedFailure unchanged.
 /// Arrange: ScriptedStorePort returning StageResumedOrReplay::SettledReplay over a validated ObservedSettlement NoEffectObserved outcome record, plus real substitute verification via seed_settled_observed_failure.
 /// Act: invoke reconcile_operator_escalation on the settled observed-failure stage key.
-/// Assert: scripted replay returns whole-equal Err(OperatorEscalation(ValueRefusal, ReplayedFailure)), substitute replay propagates whole-equal Err(IdempotencyStore(ValueRefusal, ReceiptFormRefusal { ResumeStageByKey, OutcomeRecordEnvelope })), and port calls remain 0.
+/// Assert: scripted replay returns whole-equal Err(OperatorEscalation(ValueRefusal, ReplayedFailure)), substitute replay propagates whole-equal Err(IdempotencyStore(ValueRefusal, ReplayedFailure(ObservedSettlementOutcomeRecord))), and port calls remain 0.
 #[test]
 fn settled_replay_observed_failure_surfaces_data_only_replayed_failure() {
     // Arrange
@@ -259,7 +263,10 @@ fn settled_replay_observed_failure_surfaces_data_only_replayed_failure() {
     let deps = scripted_settled_replay_deps(&params, &port, outcome_record, 1_700_000_063_000);
 
     // Also verify real substitute settled observed failure path propagates cleanly
-    let (_sub, real_store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps: real_store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let tok = seed_stage_lease(SeedStageLeaseParams {
         store_deps: &real_store_deps,
         store_plan_params: &params.store_plan_params,
@@ -270,7 +277,7 @@ fn settled_replay_observed_failure_surfaces_data_only_replayed_failure() {
         deduplication_identity: None,
         single_use_custody_inputs: Vec::new(),
     });
-    seed_settled_observed_failure(SeedSettledObservedParams {
+    let seeded_observed_outcome = seed_settled_observed_failure(SeedSettledObservedParams {
         store_deps: &real_store_deps,
         store_plan_params: &params.store_plan_params,
         run_key,
@@ -280,33 +287,26 @@ fn settled_replay_observed_failure_surfaces_data_only_replayed_failure() {
         settled_at_unix_millis: 1_700_000_002_000,
         fact_kind: ObservedSettlementFactKind::NoEffectObserved,
     });
-    let expected_store_form_refusal = IdempotencyStoreError::from_pre_custody_receipt_refusal(
-        PreCustodyReceiptRefusalErrorParams {
+    let expected_store_replayed_failure =
+        IdempotencyStoreError::from_replayed_failure(ReplayedFailureErrorParams {
             disposition: IdempotencyStorePreCustodyDisposition::ValueRefusal,
+            operation_kind: IdempotencyStoreOperationKind::ResumeStageByKey,
             member_identifier: Some(IdempotencyStoreIdentifier::Redb),
-            receipt_refusal: ReceiptFormRefusalContext::from_scoped_slot(
-                ScopedReceiptFormRefusalParams {
-                    target: OperationScopedReceiptSlot::StageTable {
-                        stage_operation: IdempotencyStoreStageOperationKind::ResumeStageByKey,
-                        rejected_slot: IdempotencyStoreStageSlotKind::OutcomeRecordEnvelope,
-                    },
-                    declaration_error: None,
-                },
-            ),
-            unconsumed_single_use_slots: Vec::new(),
-        },
-    );
+            observed_outcome: seeded_observed_outcome,
+        });
     let real_deps = make_deps(real_store_deps, port.handle(), None);
     let payload = single_key_payload(stage_key);
 
     // Act
-    let (scripted_res, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+    let scripted_res = poll_future_with_telemetry(reconcile_operator_escalation(
         &deps,
         params.clone(),
         payload.clone(),
-    ));
-    let (real_res, _) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&real_deps, params, payload));
+    ))
+    .output;
+    let real_res =
+        poll_future_with_telemetry(reconcile_operator_escalation(&real_deps, params, payload))
+            .output;
 
     // Assert
     assert_eq!(
@@ -318,7 +318,7 @@ fn settled_replay_observed_failure_surfaces_data_only_replayed_failure() {
     assert_eq!(
         real_res,
         Err(OperatorEscalationReconcileErrorReturn::IdempotencyStore(
-            Box::new(expected_store_form_refusal)
+            Box::new(expected_store_replayed_failure)
         ))
     );
     assert_eq!(port.reconcile_call_count(), 0);
@@ -393,7 +393,10 @@ fn settled_replay_invalid_slot_or_receipt_refuses_fail_closed() {
         scripted_settled_replay_deps(&params, &port, two_slot_rec, 1_700_000_062_000);
 
     let seed_with_bytes = |bytes: Vec<u8>| {
-        let (_sub, sdeps) = new_substitute_and_deps(1_700_000_000_000);
+        let SubstituteStoreAndDeps {
+            substitute: _sub,
+            store_deps: sdeps,
+        } = new_substitute_and_deps(1_700_000_000_000);
         let tok = seed_stage_lease(SeedStageLeaseParams {
             store_deps: &sdeps,
             store_plan_params: &params.store_plan_params,
@@ -480,11 +483,12 @@ fn settled_replay_invalid_slot_or_receipt_refuses_fail_closed() {
     let outcomes: Vec<_> = cases
         .into_iter()
         .map(|(deps, expected)| {
-            let (actual, _) = poll_future_with_telemetry(reconcile_operator_escalation(
+            let actual = poll_future_with_telemetry(reconcile_operator_escalation(
                 deps,
                 params.clone(),
                 payload.clone(),
-            ));
+            ))
+            .output;
             (actual, expected)
         })
         .collect();
@@ -503,11 +507,14 @@ fn settled_replay_invalid_slot_or_receipt_refuses_fail_closed() {
 /// Contract: SettledReplay carrying a valid 193-byte V1 slot 0 decodes, normalizes record_disposition to DeduplicatedReplay, and returns SettledReplay without calling reconcile_incident.
 /// Arrange: substitute store seeded with a settled NewlyRecorded 193-byte V1 acknowledgement receipt for stage_key.
 /// Act: invoke reconcile_operator_escalation on SingleKey.
-/// Assert: returns Ok(SingleKey(SettledReplay)) with DeduplicatedReplay disposition, matching fencing token and timestamps, and zero port calls.
+/// Assert: returns Ok(SingleKey(SettledReplay)) with DeduplicatedReplay disposition, matching fencing token and timestamps, resolution_kind="settled_replay" telemetry, and zero port calls.
 #[test]
 fn settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_port_io() {
     // Arrange
-    let (_sub, store_deps) = new_substitute_and_deps(1_700_000_000_000);
+    let SubstituteStoreAndDeps {
+        substitute: _sub,
+        store_deps,
+    } = new_substitute_and_deps(1_700_000_000_000);
     let params = build_operator_escalation_reconcile_params(Default::default());
     let stage_key = build_stage_idempotency_key(Default::default());
     let run_key = build_escalation_reconcile_execution_context(Default::default()).run_key;
@@ -549,8 +556,10 @@ fn settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_
     let payload = single_key_payload(stage_key);
 
     // Act
-    let (result, telemetry) =
-        poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
+    let PolledWithTelemetry {
+        output: result,
+        telemetry,
+    } = poll_future_with_telemetry(reconcile_operator_escalation(&deps, params, payload));
 
     // Assert
     match result {
