@@ -61,7 +61,7 @@ use super::mock_ops::{
     build_verify_opening_relation_payload,
 };
 
-/// Covers: CR-09, BRANCH-VERIFY-OPENING-SHAPE-OR-HINT-INVALID, BRANCH-VERIFY-OPENING-NORM-EXCEEDED, BRANCH-VERIFY-OPENING-RELATION-MISMATCH, BRANCH-VERIFY-OPENING-SUCCESS
+/// Covers: CR-09@v2, BRANCH-VERIFY-OPENING-SHAPE-OR-HINT-INVALID, BRANCH-VERIFY-OPENING-NORM-EXCEEDED, BRANCH-VERIFY-OPENING-RELATION-MISMATCH, BRANCH-VERIFY-OPENING-SUCCESS
 /// Contract: verify_opening_relation enforces half-open (-m/2, m/2] hint bounds (refusing -m/2 when m is even), L2 norm ceilings, and UseGHint_q / linear opening equations.
 /// Arrange: CompositeCrt Subring128 Regime B with gamma_cut = (q - 1) / 6 (even m = 6, valid hints in [-2, 3]), valid opening, hint tampered to -3 (= -m/2), z_1 of L2^2 == 25 against max_z1_l2_squared == 24, and tampered hint 0/1.
 /// Act: invoke verify_opening_relation on valid opening, -m/2 hint, L2^2 == 25 z_1 against ceiling 24, and relation-mismatched response.
@@ -334,7 +334,7 @@ fn verify_opening_relation_enforces_half_open_hint_bijection_norm_ceilings_and_u
     assert_eq!(rel_err, Err(AbdlopCommitmentError::OpeningRelationMismatch));
 } // verify_opening_relation_enforces_half_open_hint_bijection_norm_ceilings_and_use_ghint_equation
 
-/// Covers: CR-09, BRANCH-COMMITMENT-FRAME-ENCODE-MISMATCH, BRANCH-COMMITMENT-FRAME-ENCODE-SUCCESS, BRANCH-COMMITMENT-FRAME-DECODE-REFUSAL, BRANCH-COMMITMENT-FRAME-DECODE-SUCCESS
+/// Covers: CR-09@v2, BRANCH-COMMITMENT-FRAME-ENCODE-MISMATCH, BRANCH-COMMITMENT-FRAME-ENCODE-SUCCESS, BRANCH-COMMITMENT-FRAME-DECODE-REFUSAL, BRANCH-COMMITMENT-FRAME-DECODE-SUCCESS
 /// Contract: encode_commitment_frame and decode_commitment_frame round-trip canonical BS33 u64le FieldFrames and surface CanonicalCodec, EndianBoundary, and header/count refusals.
 /// Arrange: Subring128 SinglePrime and CompositeCrt commitments, wrong-arity commitment, truncated wire bytes, unaligned 9-byte u64le slot frame, regime-mismatched parameter set.
 /// Act: invoke encode_commitment_frame and decode_commitment_frame across wrong-arity, valid SinglePrime/CompositeCrt, truncated bytes, unaligned slot, and mismatched regime.

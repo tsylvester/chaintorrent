@@ -4,7 +4,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
 use crate::ntt_ring::{
@@ -17,37 +17,64 @@ use crate::ntt_ring::{
 
 use super::interface::{
     AbdlopBindingRegime, AbdlopCommitmentError, AbdlopModulusRing, AbdlopModulusRingSource,
-    AbdlopPolynomialRepresentation, AbdlopRingElement, FiatShamirStage, RejectionSamplingMode,
+    AbdlopPolynomialRepresentation, AbdlopProjectionMatrix, AbdlopRingElement, FiatShamirStage,
+    MAX_PROJECTED_COLUMNS, MAX_PROJECTION_ROWS, RejectionSamplingMode,
 };
 use super::mock::{
-    AbdlopModulusRingConstructorParamsOverrides, AbdlopRingElementConstructorParamsOverrides,
-    build_abdlop_modulus_ring, build_abdlop_modulus_ring_constructor_params,
+    AbdlopModulusRingConstructorParamsOverrides, AbdlopProjectionMatrixConstructorParamsOverrides,
+    AbdlopRingElementConstructorParamsOverrides, build_abdlop_modulus_ring,
+    build_abdlop_modulus_ring_constructor_params,
+    build_abdlop_projection_matrix_constructor_params,
     build_abdlop_ring_element_constructor_params,
 };
 use super::mock_conformance::AbdlopCommitmentConformanceCheck;
 
 thread_local! {
+    static ARMED: Cell<bool> = const { Cell::new(false) };
     static SCRUBBED_U64_SLICE_SNAPSHOTS: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
     static SCRUBBED_I64_SLICE_SNAPSHOTS: RefCell<Vec<Vec<i64>>> = const { RefCell::new(Vec::new()) };
     static SCRUBBED_CLEARED_CONTAINERS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
 
 pub(super) fn observe_scrubbed_u64_slice(values: &[u64]) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_U64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().push(values.to_vec()));
 }
 
 pub(super) fn observe_scrubbed_i64_slice(values: &[i64]) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_I64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().push(values.to_vec()));
 }
 
 pub(super) fn observe_scrubbed_container_cleared(label: &'static str) {
+    if !ARMED.with(Cell::get) {
+        return;
+    }
     SCRUBBED_CLEARED_CONTAINERS.with(|cell| cell.borrow_mut().push(label));
 }
 
-pub(super) fn clear_scrubbed_observations() {
+#[must_use]
+pub(super) struct ScrubbedObservationGuard;
+
+impl Drop for ScrubbedObservationGuard {
+    fn drop(&mut self) {
+        ARMED.with(|armed| armed.set(false));
+        SCRUBBED_U64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+        SCRUBBED_I64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+        SCRUBBED_CLEARED_CONTAINERS.with(|cell| cell.borrow_mut().clear());
+    }
+}
+
+pub(super) fn clear_scrubbed_observations() -> ScrubbedObservationGuard {
+    ARMED.with(|armed| armed.set(true));
     SCRUBBED_U64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_I64_SLICE_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_CLEARED_CONTAINERS.with(|cell| cell.borrow_mut().clear());
+    ScrubbedObservationGuard
 }
 
 pub(super) fn take_scrubbed_u64_slice_snapshots() -> Vec<Vec<u64>> {
@@ -62,7 +89,7 @@ pub(super) fn take_scrubbed_cleared_containers() -> Vec<&'static str> {
     SCRUBBED_CLEARED_CONTAINERS.with(|cell| std::mem::take(&mut *cell.borrow_mut()))
 }
 
-/// Covers: CR-09, BRANCH-BINDING-REGIME-METADATA, BRANCH-BINDING-REGIME-NAME-KNOWN, BRANCH-BINDING-REGIME-NAME-UNKNOWN
+/// Covers: CR-09@v2, BRANCH-BINDING-REGIME-METADATA, BRANCH-BINDING-REGIME-NAME-KNOWN, BRANCH-BINDING-REGIME-NAME-UNKNOWN
 /// Contract: AbdlopBindingRegime::name, tag, try_from_name, and TryFrom<&str> map closed variants and refuse unknown spellings.
 /// Arrange: AbdlopBindingRegime::ALL and counterfactual unrecognized spelling "relaxed_regime_c".
 /// Act: query (name, tag) on both variants and invoke try_from_name and TryFrom<&str> on known and unknown spellings.
@@ -154,7 +181,7 @@ fn fiat_shamir_stage_metadata_and_name_admission_cover_known_and_unknown() {
     );
 } // fiat_shamir_stage_metadata_and_name_admission_cover_known_and_unknown
 
-/// Covers: CR-09, X29, BRANCH-REJECTION-MODE-METADATA, BRANCH-REJECTION-MODE-NAME-KNOWN, BRANCH-REJECTION-MODE-NAME-UNKNOWN
+/// Covers: CR-09@v2, X29, BRANCH-REJECTION-MODE-METADATA, BRANCH-REJECTION-MODE-NAME-KNOWN, BRANCH-REJECTION-MODE-NAME-UNKNOWN
 /// Contract: RejectionSamplingMode::name, tag, try_from_name, and TryFrom<&str> map all 3 rejection modes and refuse unknown names.
 /// Arrange: RejectionSamplingMode::ALL across all 3 variants and counterfactual unknown spelling "floating_point_rej".
 /// Act: evaluate (name, tag) across ALL and invoke try_from_name and TryFrom<&str> across known and unknown spellings.
@@ -203,7 +230,7 @@ fn rejection_sampling_mode_metadata_and_name_admission_cover_known_and_unknown()
     );
 } // rejection_sampling_mode_metadata_and_name_admission_cover_known_and_unknown
 
-/// Covers: CR-09, X29, BRANCH-MODULUS-RING-NOT-FIVE-MOD-EIGHT, BRANCH-MODULUS-RING-VALID
+/// Covers: CR-09@v2, X29, BRANCH-MODULUS-RING-NOT-FIVE-MOD-EIGHT, BRANCH-MODULUS-RING-VALID
 /// Contract: AbdlopModulusRing::try_new refuses IncompleteNttNative single-prime rings and admits FiveModEight single-prime and composite CRT rings.
 /// Arrange: IncompleteNttNative CT_MLWE_CAT3_NTT_P single prime, FiveModEight E77_SET1_Q single prime, and (E77_SET2_P, E77_SET2_Q2) CompositeCrt on Subring128.
 /// Act: invoke AbdlopModulusRing::try_new across all three ring sources and inspect degree, modulus, smallest_prime_factor, modulus_bits, and is_composite_crt.
@@ -264,7 +291,7 @@ fn abdlop_modulus_ring_try_new_enforces_five_mod_eight_and_computes_single_and_c
     assert!(crt_ring.is_composite_crt());
 } // abdlop_modulus_ring_try_new_enforces_five_mod_eight_and_computes_single_and_crt_metadata
 
-/// Covers: CR-09, BRANCH-RING-ELEMENT-MODULUS-MISMATCH, BRANCH-RING-ELEMENT-VALID
+/// Covers: CR-09@v2, BRANCH-RING-ELEMENT-MODULUS-MISMATCH, BRANCH-RING-ELEMENT-VALID
 /// Contract: AbdlopRingElement::try_new refuses mismatched SinglePrime/CompositeCrt descriptors or degrees and admits matching polynomial representations.
 /// Arrange: Primary256 E77_SET1_Q ring, Subring128 E77_SET2_P polynomial, Primary256 CRT polynomial, and matching SinglePrime and CompositeCrt polynomials.
 /// Act: invoke AbdlopRingElement::try_new on mismatched degree/prime, mismatched SinglePrime-vs-CRT variant, and matching SinglePrime and CompositeCrt inputs.
@@ -349,7 +376,7 @@ fn abdlop_ring_element_try_new_refuses_descriptor_mismatches_and_admits_matching
     assert_eq!(crt_ok.degree(), CyclotomicDegree::Primary256);
 } // abdlop_ring_element_try_new_refuses_descriptor_mismatches_and_admits_matching_representations
 
-/// Covers: CR-09, CR-11, X29, X31, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-09@v2, CR-11, X29, X31, BRANCH-CLOSED-SET-ORDER
 /// Contract: AbdlopBindingRegime, FiatShamirStage, RejectionSamplingMode, and AbdlopCommitmentConformanceCheck derive canonical Ord matching ALL.
 /// Arrange: ALL slices of all four closed-set enums.
 /// Act: collect reversed ALL slices into BTreeSet and collect canonical spellings into BTreeSet.
@@ -395,3 +422,98 @@ fn closed_sets_satisfy_canonical_ord_tags_and_btreeset_reproduction() {
     assert_eq!(check_set.into_iter().collect::<Vec<_>>(), checks.as_slice());
     assert_eq!(check_names.len(), 7);
 } // closed_sets_satisfy_canonical_ord_tags_and_btreeset_reproduction
+
+/// Covers: X29, BRANCH-PROJECTION-MATRIX-DIMENSIONS-INVALID, BRANCH-PROJECTION-MATRIX-ENTRY-INVALID, BRANCH-PROJECTION-MATRIX-VALID
+/// Contract: AbdlopProjectionMatrix::try_new enforces degree-aligned row/column dimensions, exact entry count, and {-1, 0, 1} entries, admitting valid Bin_1 matrices.
+/// Arrange: Subring128 constructor params with unaligned rows (130), undersized columns (64), short entries (128*128 - 1), out-of-range entry 2, and valid 128x128 {-1, 0, 1} entries.
+/// Act: invoke AbdlopProjectionMatrix::try_new across all four invalid configurations and the valid configuration.
+/// Assert: invalid cases return ProjectionRowsInvalid, ProjectedColumnsInvalid, MatrixDimensionMismatch, and InvalidBimodalSign(2), while valid returns Ok preserving dimensions and entries.
+#[test]
+fn abdlop_projection_matrix_try_new_validates_dimensions_entry_bounds_and_admits_bin1_matrix() {
+    // Arrange
+    let bad_rows = build_abdlop_projection_matrix_constructor_params(
+        AbdlopProjectionMatrixConstructorParamsOverrides {
+            degree: Some(CyclotomicDegree::Subring128),
+            projection_rows: Some(130),
+            projected_columns: Some(128),
+            entries: Some(Vec::new()),
+        },
+    );
+    let bad_cols = build_abdlop_projection_matrix_constructor_params(
+        AbdlopProjectionMatrixConstructorParamsOverrides {
+            degree: Some(CyclotomicDegree::Subring128),
+            projection_rows: Some(128),
+            projected_columns: Some(64),
+            entries: Some(Vec::new()),
+        },
+    );
+    let bad_len = build_abdlop_projection_matrix_constructor_params(
+        AbdlopProjectionMatrixConstructorParamsOverrides {
+            degree: Some(CyclotomicDegree::Subring128),
+            projection_rows: Some(128),
+            projected_columns: Some(128),
+            entries: Some(vec![0_i8; 128 * 128 - 1]),
+        },
+    );
+    let mut non_bin1_entries = vec![0_i8; 128 * 128];
+    non_bin1_entries[17] = 2;
+    let bad_entry = build_abdlop_projection_matrix_constructor_params(
+        AbdlopProjectionMatrixConstructorParamsOverrides {
+            degree: Some(CyclotomicDegree::Subring128),
+            projection_rows: Some(128),
+            projected_columns: Some(128),
+            entries: Some(non_bin1_entries),
+        },
+    );
+    let valid_params = build_abdlop_projection_matrix_constructor_params(
+        AbdlopProjectionMatrixConstructorParamsOverrides {
+            degree: Some(CyclotomicDegree::Subring128),
+            projection_rows: Some(128),
+            projected_columns: Some(128),
+            entries: None,
+        },
+    );
+    let expected_entries = valid_params.entries.clone();
+
+    // Act
+    let rows_err = AbdlopProjectionMatrix::try_new(bad_rows);
+    let cols_err = AbdlopProjectionMatrix::try_new(bad_cols);
+    let len_err = AbdlopProjectionMatrix::try_new(bad_len);
+    let entry_err = AbdlopProjectionMatrix::try_new(bad_entry);
+    let valid_ok = AbdlopProjectionMatrix::try_new(valid_params).expect("valid Bin_1 matrix");
+
+    // Assert
+    assert_eq!(
+        rows_err,
+        Err(AbdlopCommitmentError::ProjectionRowsInvalid {
+            degree: CyclotomicDegree::Subring128,
+            max_rows: MAX_PROJECTION_ROWS,
+            actual_rows: 130,
+        })
+    );
+    assert_eq!(
+        cols_err,
+        Err(AbdlopCommitmentError::ProjectedColumnsInvalid {
+            degree: CyclotomicDegree::Subring128,
+            max_columns: MAX_PROJECTED_COLUMNS,
+            actual_columns: 64,
+        })
+    );
+    assert_eq!(
+        len_err,
+        Err(AbdlopCommitmentError::MatrixDimensionMismatch {
+            expected_rows: 128,
+            expected_columns: 128,
+            actual_rows: 1,
+            actual_columns: 128 * 128 - 1,
+        })
+    );
+    assert_eq!(
+        entry_err,
+        Err(AbdlopCommitmentError::InvalidBimodalSign { actual_sign: 2 })
+    );
+    assert_eq!(valid_ok.degree(), CyclotomicDegree::Subring128);
+    assert_eq!(valid_ok.projection_rows(), 128);
+    assert_eq!(valid_ok.projected_columns(), 128);
+    assert_eq!(valid_ok.entries(), expected_entries.as_slice());
+} // abdlop_projection_matrix_try_new_validates_dimensions_entry_bounds_and_admits_bin1_matrix

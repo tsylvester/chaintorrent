@@ -7,13 +7,13 @@
 use tiny_keccak::{Hasher, Shake, Xof};
 
 use crate::discrete_gaussian::{
-    DiscreteGaussianEngine, DiscreteGaussianEngineConstructorParamsOverrides,
-    IDiscreteGaussianCapability, build_discrete_gaussian_engine,
+    DiscreteGaussianEngineConstructorParamsOverrides, IDiscreteGaussianCapability,
+    build_discrete_gaussian_engine,
 };
 use crate::ntt_ring::{
-    CyclotomicDegree, ILatticeRingCapability, LatticeRingEngine,
-    LatticeRingEngineConstructorParamsOverrides, SignedPolynomial,
-    SignedPolynomialConstructorParamsOverrides, build_lattice_ring_engine, build_signed_polynomial,
+    CyclotomicDegree, ILatticeRingCapability, LatticeRingEngineConstructorParamsOverrides,
+    SignedPolynomial, SignedPolynomialConstructorParamsOverrides, build_lattice_ring_engine,
+    build_signed_polynomial,
 };
 
 use super::interface::{
@@ -282,24 +282,8 @@ pub fn build_abdlop_symmetric_challenge(
 }
 
 /// Optional overrides for [`build_abdlop_commitment_engine_constructor_params`] and [`build_abdlop_commitment_engine`].
-pub struct AbdlopCommitmentEngineConstructorParamsOverrides<
-    R = LatticeRingEngine,
-    G = DiscreteGaussianEngine,
-> {
-    /// Optional replacement `ring_capability`.
-    pub ring_capability: Option<R>,
-    /// Optional replacement `gaussian_capability`.
-    pub gaussian_capability: Option<G>,
-}
-
-impl<R, G> Default for AbdlopCommitmentEngineConstructorParamsOverrides<R, G> {
-    fn default() -> Self {
-        Self {
-            ring_capability: None,
-            gaussian_capability: None,
-        }
-    }
-}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct AbdlopCommitmentEngineConstructorParamsOverrides {}
 
 /// Builds [`AbdlopCommitmentEngineConstructorParams`], handing `ring_capability` and `gaussian_capability` ahead of `overrides`.
 pub fn build_abdlop_commitment_engine_constructor_params<
@@ -308,11 +292,11 @@ pub fn build_abdlop_commitment_engine_constructor_params<
 >(
     ring_capability: R,
     gaussian_capability: G,
-    overrides: AbdlopCommitmentEngineConstructorParamsOverrides<R, G>,
+    _overrides: AbdlopCommitmentEngineConstructorParamsOverrides,
 ) -> AbdlopCommitmentEngineConstructorParams<R, G> {
     AbdlopCommitmentEngineConstructorParams {
-        ring_capability: overrides.ring_capability.unwrap_or(ring_capability),
-        gaussian_capability: overrides.gaussian_capability.unwrap_or(gaussian_capability),
+        ring_capability,
+        gaussian_capability,
     }
 }
 
@@ -320,7 +304,7 @@ pub fn build_abdlop_commitment_engine_constructor_params<
 pub fn build_abdlop_commitment_engine<R: ILatticeRingCapability, G: IDiscreteGaussianCapability>(
     ring_capability: R,
     gaussian_capability: G,
-    overrides: AbdlopCommitmentEngineConstructorParamsOverrides<R, G>,
+    overrides: AbdlopCommitmentEngineConstructorParamsOverrides,
 ) -> AbdlopCommitmentEngine<R, G> {
     AbdlopCommitmentEngine::new(build_abdlop_commitment_engine_constructor_params(
         ring_capability,

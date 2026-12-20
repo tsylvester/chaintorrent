@@ -43,7 +43,7 @@ use super::mock_ops::{
     build_sample_abdlop_masks_payload,
 };
 
-/// Covers: CR-09, BRANCH-OPENING-RESPONSE-SHAPE-MISMATCH, BRANCH-OPENING-RESPONSE-ABORT-OR-NORM-FAILURE, BRANCH-OPENING-RESPONSE-UNCOMPRESSED-SUCCESS, BRANCH-OPENING-RESPONSE-COMPRESSED-SUCCESS
+/// Covers: CR-09@v2, BRANCH-OPENING-RESPONSE-SHAPE-MISMATCH, BRANCH-OPENING-RESPONSE-ABORT-OR-NORM-FAILURE, BRANCH-OPENING-RESPONSE-UNCOMPRESSED-SUCCESS, BRANCH-OPENING-RESPONSE-COMPRESSED-SUCCESS
 /// Contract: compute_opening_response refuses mismatched shapes or BimodalRej0 s_2 mode, scrubs on norm/rejection failure, and emits uncompressed and MakeGHint_q compressed openings.
 /// Arrange: Subring128 Regime A (uncompressed) and CompositeCrt Regime B (compressed) setups, BimodalRej0 s_2 mode, deterministic [3, -4, 0, ...] mask (L2^2 == 25) against max_z1_l2_squared == 24, and valid mask trials.
 /// Act: invoke compute_opening_response with BimodalRej0, with max_z1_l2_squared == 24 over L2^2 == 25 z_1, on Regime A, and on CompositeCrt Regime B.

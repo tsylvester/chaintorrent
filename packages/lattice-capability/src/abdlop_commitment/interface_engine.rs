@@ -69,7 +69,7 @@ pub struct AbdlopProjectionMatrix {
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, CR-11, BRANCH-DIGEST-CODEC-PROJECTIONS
+/// // Covers: CR-09@v2, CR-11, BRANCH-DIGEST-CODEC-PROJECTIONS
 /// // Contract: QromChainingDigest projects its 64-byte cSHAKE256-512 digest to FieldValue::Bytes64 and QrvmUint512Word.
 /// // Arrange: QromChainingDigest at AggregationStage carrying 64 non-zero high-bit bytes [0xA5; 64].
 /// // Act: project via to_field_value and to_qrvm_uint512_word.
@@ -129,7 +129,7 @@ pub struct AbdlopCommitmentEngineConstructorParams<
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, CR-11, X29, X31, BRANCH-ENGINE-NEW, BRANCH-MODULUS-RING-VALID, BRANCH-EXACT-SLACK-SUCCESS, BRANCH-FS-PROJECTION-SUCCESS
+/// // Covers: CR-09@v2, CR-11, X29, X31, BRANCH-ENGINE-NEW, BRANCH-MODULUS-RING-VALID, BRANCH-EXACT-SLACK-SUCCESS, BRANCH-FS-PROJECTION-SUCCESS
 /// // Contract: AbdlopCommitmentEngine decomposes exact L2 binary slack without relaxation and derives E84 Stage-1 512-bit cSHAKE256-512 challenges.
 /// // Arrange: Subring128 FiveModEight ring over E77_SET1_Q, short witness with L2^2 == 25, exact bound_squared == 100, and AbdlopCommitmentEngine.
 /// // Act: decompose exact binary slack via decompose_exact_l2_norm_slack and derive Stage-1 QROM digest via derive_projection_stage_challenge.

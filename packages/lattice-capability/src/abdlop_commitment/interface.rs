@@ -68,7 +68,7 @@ pub const MAX_BATCHED_QUADRATIC_RELATIONS: usize = 512;
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-09, BRANCH-BINDING-REGIME-METADATA, BRANCH-BINDING-REGIME-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-09@v2, BRANCH-BINDING-REGIME-METADATA, BRANCH-BINDING-REGIME-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
 /// // Contract: AbdlopBindingRegime maps closed variants to canonical spellings and ascending framing tags and round-trips try_from_name.
 /// // Arrange: AbdlopBindingRegime::ALL across both binding regimes.
 /// // Act: inspect name and tag on both variants and admit "statistically_binding_regime_a".

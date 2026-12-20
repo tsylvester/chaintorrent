@@ -40,7 +40,7 @@ use super::mock_ops::{
     build_sample_abdlop_masks_payload,
 };
 
-/// Covers: CR-09, BRANCH-ENGINE-NEW, BRANCH-EXPAND-MATRIX-DOMAIN-TAG-INVALID, BRANCH-EXPAND-MATRIX-SUCCESS
+/// Covers: CR-09@v2, BRANCH-ENGINE-NEW, BRANCH-EXPAND-MATRIX-DOMAIN-TAG-INVALID, BRANCH-EXPAND-MATRIX-SUCCESS
 /// Contract: AbdlopCommitmentEngine::new constructs a deterministic engine and expand_public_matrix enforces domain-tag bounds and deterministic expansion.
 /// Arrange: Subring128 ABDLOP parameter set, empty and over-limit (257-byte) domain tags, and two distinct valid domain tags.
 /// Act: construct AbdlopCommitmentEngine via new and call expand_public_matrix on invalid tags and twice on valid tags.
@@ -120,7 +120,7 @@ fn expand_public_matrix_validates_domain_tag_and_expands_deterministic_separated
     assert_eq!(m1.b1_rows().len(), abdlop.bdlop_rows_ell());
 } // expand_public_matrix_validates_domain_tag_and_expands_deterministic_separated_matrices
 
-/// Covers: CR-09, BRANCH-SAMPLE-MASKS-DELEGATION-FAILURE, BRANCH-SAMPLE-MASKS-SUCCESS
+/// Covers: CR-09@v2, BRANCH-SAMPLE-MASKS-DELEGATION-FAILURE, BRANCH-SAMPLE-MASKS-SUCCESS
 /// Contract: sample_abdlop_randomness_and_masks surfaces DiscreteGaussianError intact on invalid framing and samples role-separated s_2, y_1, y_2, y_e vectors.
 /// Arrange: Subring128 parameter sets with nu == 1 (ternary) and nu == 2 (CBD_2), 16-byte undersized seed, and 32-byte valid seed including 256-byte boundary domain_tag.
 /// Act: invoke sample_abdlop_randomness_and_masks with undersized seed and with valid seed across nu == 1 and nu == 2.
@@ -243,7 +243,7 @@ fn sample_abdlop_randomness_and_masks_surfaces_delegation_errors_and_samples_ter
     );
 } // sample_abdlop_randomness_and_masks_surfaces_delegation_errors_and_samples_ternary_and_cbd2
 
-/// Covers: CR-09, BRANCH-COMMIT-DIMENSION-OR-RING-MISMATCH, BRANCH-COMMIT-RANDOMNESS-BOUND-EXCEEDED, BRANCH-COMMIT-UNCOMPRESSED-SUCCESS, BRANCH-COMMIT-COMPRESSED-SUCCESS
+/// Covers: CR-09@v2, BRANCH-COMMIT-DIMENSION-OR-RING-MISMATCH, BRANCH-COMMIT-RANDOMNESS-BOUND-EXCEEDED, BRANCH-COMMIT-UNCOMPRESSED-SUCCESS, BRANCH-COMMIT-COMPRESSED-SUCCESS
 /// Contract: commit_messages enforces matrix/vector/degree/ring shapes and constant-time lowest-index s_2 bound nu, evaluating uncompressed and Power2Round_q commitments.
 /// Arrange: Subring128 Regime A (uncompressed d_cut_bits == 0) and Regime B (compressed d_cut_bits == 2) parameters, wrong-length s_1, over-bound s_2 at (1, 3) and (2, 0), and valid witnesses.
 /// Act: invoke commit_messages on mismatched inputs, over-bound s_2, uncompressed Regime A, and compressed Regime B.

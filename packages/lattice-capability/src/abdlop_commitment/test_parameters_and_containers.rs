@@ -39,7 +39,7 @@ use super::test::{
     take_scrubbed_i64_slice_snapshots, take_scrubbed_u64_slice_snapshots,
 };
 
-/// Covers: CR-09, BRANCH-PARAM-DIMENSIONS-OUT-OF-BOUNDS, BRANCH-PARAM-CHALLENGE-BOUNDS-INVALID, BRANCH-PARAM-PROJECTION-GARBAGE-OR-CEILING-INVALID
+/// Covers: CR-09@v2, BRANCH-PARAM-DIMENSIONS-OUT-OF-BOUNDS, BRANCH-PARAM-CHALLENGE-BOUNDS-INVALID, BRANCH-PARAM-PROJECTION-GARBAGE-OR-CEILING-INVALID
 /// Contract: AbdlopParameterSet::try_new enforces module dimension, randomness nu, challenge kappa/eta, projection row, even garbage lambda, and positive ceiling bounds.
 /// Arrange: parameter overrides violating ajtai_rows_n, ajtai_cols_m1, bdlop_rows_ell, randomness_cols_m2, randomness_bound_nu, challenge_kappa (0 and >= p/2), challenge_eta, projection_rows, odd garbage_boost_lambda, and zero ceiling.
 /// Act: invoke AbdlopParameterSet::try_new on each invalid parameter configuration.
@@ -224,7 +224,7 @@ fn abdlop_parameter_set_try_new_refuses_invalid_dimensions_challenge_projection_
     assert_eq!(r_ceil, Err(AbdlopCommitmentError::NormCeilingZero));
 } // abdlop_parameter_set_try_new_refuses_invalid_dimensions_challenge_projection_garbage_and_ceilings
 
-/// Covers: CR-09, BRANCH-PARAM-REGIME-A-COMPRESSION-FORBIDDEN, BRANCH-PARAM-REGIME-A-STATISTICAL-BINDING-INVALID, BRANCH-PARAM-REGIME-B-COMPRESSION-INVALID, BRANCH-PARAM-VALID
+/// Covers: CR-09@v2, BRANCH-PARAM-REGIME-A-COMPRESSION-FORBIDDEN, BRANCH-PARAM-REGIME-A-STATISTICAL-BINDING-INVALID, BRANCH-PARAM-REGIME-B-COMPRESSION-INVALID, BRANCH-PARAM-VALID
 /// Contract: AbdlopParameterSet::try_new enforces Regime A zero-compression and multi-limb S38 X_0 == empty thresholds and Regime B d_cut_bits/gamma_cut divisor bounds.
 /// Arrange: Regime A with compression, Regime A missing B_bar (None and Some(0)), Regime A under-tall n = 1, Regime B d_cut_bits >= modulus_bits, Regime B invalid gamma_cut, and valid Regime A & Regime B sets.
 /// Act: invoke AbdlopParameterSet::try_new across all invalid and valid Regime A and Regime B configurations.
@@ -351,7 +351,7 @@ fn abdlop_parameter_set_try_new_enforces_regime_a_statistical_binding_and_regime
     assert!(ok_b.d_cut_bits() > 0 && ok_b.gamma_cut() > 0);
 } // abdlop_parameter_set_try_new_enforces_regime_a_statistical_binding_and_regime_b_compression
 
-/// Covers: CR-09, CR-11, BRANCH-DIGEST-CODEC-PROJECTIONS
+/// Covers: CR-09@v2, CR-11, BRANCH-DIGEST-CODEC-PROJECTIONS
 /// Contract: QromChainingDigest::to_field_value and to_qrvm_uint512_word project full 64-byte cSHAKE256-512 digests without high-byte truncation.
 /// Arrange: QromChainingDigest at ChallengeStage with non-zero high byte 0xFE at index 0 and low byte 0x09 at index 63.
 /// Act: invoke to_field_value and to_qrvm_uint512_word on the digest.
@@ -379,15 +379,14 @@ fn qrom_chaining_digest_projects_to_field_value_bytes64_and_qrvm_uint512_word() 
     assert_eq!(word.be_bytes(), &raw);
 } // qrom_chaining_digest_projects_to_field_value_bytes64_and_qrvm_uint512_word
 
-/// Covers: CR-09, X29, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ
-/// Contract: AbdlopRingElement, AbdlopSampledMasks, AbdlopCommitmentOpening, AbdlopMaskedRound, and ExactNormSlackGadget redact secrets, zeroize on Drop, and compare via ConstantTimeEq.
-/// Arrange: secret marker residues/coefficients (707_070, -808_080, 909_090, -606_060, slack 0b101101) across all 5 containers plus equal and differing peers.
-/// Act: format Debug/Display on all 5 containers, evaluate ct_eq/eq against equal and differing peers, drop the 5 containers, and inspect Drop snapshots.
-/// Assert: formatted diagnostics omit every secret marker digit, ct_eq/eq discriminate equal vs unequal peers, and Drop snapshots are zeroed and cleared.
+/// Covers: CR-09@v2, X29, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2
+/// Contract: AbdlopRingElement, AbdlopSampledMasks, AbdlopCommitmentOpening, AbdlopMaskedRound, and ExactNormSlackGadget redact secrets, scrub buffers on Drop (retaining snapshots only while ScrubbedObservationGuard is live and emptying/disarming stores on guard Drop), and compare via ConstantTimeEq.
+/// Arrange: secret marker residues/coefficients (707_070, -808_080, 909_090, -606_060, slack 0b101101) across all 5 containers plus equal and differing peers on a thread with default-disarmed drop observers.
+/// Act: format Debug/Display, evaluate ct_eq/eq, drop differing peers while default-disarmed, drop cloned containers inside a guard scope dropped without take_*, arm a second guard to drop primary containers and drain via take_*, and drop equal peers after guard drop.
+/// Assert: default-disarmed, post-untaken-guard-drop, and post-guard-drop drains are empty, formatted diagnostics omit every secret marker digit, ct_eq/eq discriminate equal vs unequal peers, and armed Drop snapshots are zeroed and cleared.
 #[test]
 fn secret_containers_redact_diagnostics_zeroize_buffers_on_drop_and_compare_in_constant_time() {
     // Arrange
-    clear_scrubbed_observations();
     let ring = build_abdlop_modulus_ring(AbdlopModulusRingConstructorParamsOverrides::default());
     let prime_desc = match ring.source() {
         AbdlopModulusRingSource::SinglePrime(r) => r.clone(),
@@ -494,30 +493,46 @@ fn secret_containers_redact_diagnostics_zeroize_buffers_on_drop_and_compare_in_c
         bool::from(gadget.ct_eq(&gadget_same)) && gadget == gadget_same,
         !bool::from(gadget.ct_eq(&gadget_diff)) && gadget != gadget_diff,
     ];
-    drop(el);
-    drop(masks);
-    drop(opening);
-    drop(masked_round);
-    drop(gadget);
-    let u64_snaps = take_scrubbed_u64_slice_snapshots();
-    let i64_snaps = take_scrubbed_i64_slice_snapshots();
-    let cleared = take_scrubbed_cleared_containers();
+    let drain_obs = || {
+        (
+            take_scrubbed_u64_slice_snapshots(),
+            take_scrubbed_i64_slice_snapshots(),
+            take_scrubbed_cleared_containers(),
+        )
+    };
+    let is_empty_obs = |(u, i, c): &(Vec<Vec<u64>>, Vec<Vec<i64>>, Vec<&'static str>)| {
+        u.is_empty() && i.is_empty() && c.is_empty()
+    };
+    drop((el_diff, masks_diff, opening_diff, masked_diff, gadget_diff));
+    let unarmed_before = drain_obs();
+    {
+        let _untaken_guard = clear_scrubbed_observations();
+        drop((el.clone(), gadget.clone()));
+    }
+    drop(el.clone());
+    let untaken_guard_drop = drain_obs();
+    let (u64_snaps, i64_snaps, cleared) = {
+        let _armed_guard = clear_scrubbed_observations();
+        drop((el, masks, opening, masked_round, gadget));
+        drain_obs()
+    };
+    drop((el_same, masks_same, opening_same, masked_same, gadget_same));
+    let disarmed_after = drain_obs();
 
     // Assert
-    assert!(!diag.contains("707070"));
-    assert!(!diag.contains("808080"));
-    assert!(!diag.contains("909090"));
-    assert!(!diag.contains("606060"));
+    assert!(is_empty_obs(&unarmed_before) && is_empty_obs(&untaken_guard_drop));
+    assert!(!diag.contains("707070") && !diag.contains("808080"));
+    assert!(!diag.contains("909090") && !diag.contains("606060"));
     assert!(eq_results.into_iter().all(|ok| ok));
     assert!(!u64_snaps.is_empty() && u64_snaps.iter().all(|s| s.iter().all(|&v| v == 0)));
     assert!(!i64_snaps.is_empty() && i64_snaps.iter().all(|s| s.iter().all(|&v| v == 0)));
-    assert!(cleared.contains(&"AbdlopSampledMasks"));
+    assert!(cleared.contains(&"AbdlopSampledMasks") && cleared.contains(&"AbdlopMaskedRound"));
     assert!(cleared.contains(&"AbdlopCommitmentOpening"));
-    assert!(cleared.contains(&"AbdlopMaskedRound"));
     assert!(cleared.contains(&"ExactNormSlackGadget"));
+    assert!(is_empty_obs(&disarmed_after));
 } // secret_containers_redact_diagnostics_zeroize_buffers_on_drop_and_compare_in_constant_time
 
-/// Covers: CR-09, CR-11, X29, X31, BRANCH-ERROR-DISPLAY-SECRET-FREE
+/// Covers: CR-09@v2, CR-11, X29, X31, BRANCH-ERROR-DISPLAY-SECRET-FREE
 /// Contract: AbdlopCommitmentError::fmt renders secret-free diagnostics for all local and callee variants and Error::source recovers callee errors intact.
 /// Arrange: representative local variants plus LatticeRing, DiscreteGaussian, CanonicalCodec, and EndianBoundary wrapped callee errors.
 /// Act: format every error via Display and downcast Error::source on local and wrapped callee variants.

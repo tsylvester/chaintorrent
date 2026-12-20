@@ -37,7 +37,7 @@ use super::mock_ops::{
     build_evaluate_rejection_sample_params, build_evaluate_rejection_sample_payload,
 };
 
-/// Covers: CR-09, BRANCH-MASK-ROUND-SHAPE-MISMATCH, BRANCH-MASK-ROUND-UNCOMPRESSED-SUCCESS, BRANCH-MASK-ROUND-DECOMPOSED-SUCCESS
+/// Covers: CR-09@v2, BRANCH-MASK-ROUND-SHAPE-MISMATCH, BRANCH-MASK-ROUND-UNCOMPRESSED-SUCCESS, BRANCH-MASK-ROUND-DECOMPOSED-SUCCESS
 /// Contract: compute_masked_commitment_round validates matrix/mask shapes and evaluates uncompressed (gamma_cut == 0) and Decompose_q (gamma_cut > 0) rounds.
 /// Arrange: Subring128 Regime A (gamma_cut == 0) and Regime B (gamma_cut > 0) parameters, wrong-degree y_1 mask, and valid y_1/y_2 masks.
 /// Act: invoke compute_masked_commitment_round on wrong-degree y_1, uncompressed Regime A, and decomposed Regime B.
@@ -182,7 +182,7 @@ fn compute_masked_commitment_round_validates_shapes_and_evaluates_uncompressed_a
     }));
 } // compute_masked_commitment_round_validates_shapes_and_evaluates_uncompressed_and_decomposed_w
 
-/// Covers: CR-09, X29, BRANCH-REJECTION-INPUT-INVALID, BRANCH-REJECTION-ABORTED, BRANCH-REJECTION-ACCEPTED
+/// Covers: CR-09@v2, X29, BRANCH-REJECTION-INPUT-INVALID, BRANCH-REJECTION-ABORTED, BRANCH-REJECTION-ACCEPTED
 /// Contract: evaluate_rejection_sample enforces seed/tag/vector bounds, aborts negative OneTimeSignRej2 inner products and oversized shifts, and accepts valid trials across Rej1/Rej2/Rej0.
 /// Arrange: invalid 16-byte seed, empty domain tag, mismatched z/v lengths, negative <z, v> under OneTimeSignRej2, and zero-shift / aligned vectors across Rej1, Rej2, and Rej0.
 /// Act: invoke evaluate_rejection_sample on invalid inputs, negative <z, v>, and multi-trial stream_counter sweep across all 3 modes.

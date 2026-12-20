@@ -312,7 +312,7 @@ impl IAbdlopCommitmentCapability for FaultyAbdlopCommitmentCapability {
     }
 }
 
-/// Covers: CR-09, CR-11, X29, X31, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
+/// Covers: CR-09@v2, CR-11, X29, X31, BRANCH-CONFORMANCE-SUCCESS, BRANCH-CONFORMANCE-VIOLATION
 /// Contract: run_abdlop_commitment_conformance succeeds across Primary256/Subring128 SinglePrime/CompositeCrt RegimeB/RegimeA sets and detects all 7 law violations.
 /// Arrange: AbdlopCommitmentEngine and 7 FaultyAbdlopCommitmentCapability doubles (one per AbdlopCommitmentConformanceCheck::ALL variant).
 /// Act: execute run_abdlop_commitment_conformance on AbdlopCommitmentEngine and on all 7 defective doubles.
