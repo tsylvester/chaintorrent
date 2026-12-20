@@ -1,12 +1,19 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests idempotency_store_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+   Doc-tests concrete_signature_ml_dsa_87
 
-running 4 tests
-test packages\idempotency-store-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_idempotency_store_port_contract (line 62) ... ok
-test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStorePortContractCheck (line 98) ... ok
-test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStoreSubstituteState (line 45) ... ok
-test packages\idempotency-store-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::IdempotencyStorePortSubstitute (line 103) ... ok
+running 11 tests
+test packages\concrete-signature-ml-dsa-87\src\concrete\interface.rs - concrete::interface::MlDsa87SignatureConcrete (line 53) ... ok
+test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87Declaration (line 193) ... ok
+test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87OperationEntropyRequirement (line 121) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87Error (line 371) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87IdentifierDomain (line 20) ... ok
+test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87SigningKeyEncoding (line 110) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87Settings (line 86) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsConfigurationRefusal (line 180) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsUnexpectedJsonKind (line 16) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::UnexpectedConfigurationKeys (line 126) ... ok
+test packages\concrete-signature-ml-dsa-87\src\settings\mod.rs - settings::admit_ml_dsa_87_settings (line 277) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 1.24s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
 
-all doctests ran in 5.19s; merged doctests compilation took 3.53s
+all doctests ran in 4.59s; merged doctests compilation took 4.30s

@@ -120,3 +120,167 @@
     any(test, feature = "test-support"),
     doc = "\n\nContract tests, `mock.rs` builders (`build_ml_dsa_87_signature_concrete_deps`, `build_ml_dsa_87_signature_concrete`, `build_ml_dsa_87_contract_keypair_fixtures`), and external `criterion` microbenchmarks (`src/concrete/bench.rs`) wire deterministic `32..=32`-scoped seeded and fault-injectable randomness substitutes from [`entropy_port::port_substitute`]."
 )]
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod sign;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_sign;
+#[cfg(test)]
+mod test_sign_entropy;
+#[cfg(test)]
+mod test_vector_fixtures;
+#[cfg(test)]
+mod test_vectors_and_contracts;
+#[cfg(test)]
+mod test_verify;
+#[cfg(test)]
+mod test_verify_crypto;
+mod verify;
+
+use std::fmt;
+
+use entropy_port::acceptance::{
+    EntropyAcceptanceDeps, EntropyAcceptanceParams, EntropyAcceptancePayload, accept_entropy,
+};
+use entropy_port::declaration::EntropyDeclaration;
+use signature_port::declaration::{SignatureIdentifier, SignatureMemberDeclaration};
+use signature_port::port::{
+    ISignaturePort, SignatureSignFuture, SignatureSignParams, SignatureSignPayload,
+    SignatureVerifyFuture, SignatureVerifyParams, SignatureVerifyPayload,
+};
+
+use crate::declaration::{MlDsa87Declaration, MlDsa87DeclarationFromSettingsParams};
+use crate::error::{MlDsa87Error, MlDsa87ErrorParams, MlDsa87ErrorReason};
+use crate::settings::{ML_DSA_87_MEMBER_IDENTIFIER, MlDsa87Settings};
+
+pub use self::interface::{
+    ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME,
+    MlDsa87SignatureConcrete, MlDsa87SignatureConcreteConstructorParams,
+    MlDsa87SignatureConcreteDeps, MlDsa87SignatureConcreteReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DEFAULT_ML_DSA_87_ENTROPY_SUBSTITUTE_SEED, MlDsa87SignatureConcreteConstructorParamsOverrides,
+    MlDsa87SignatureConcreteDepsOverrides, build_ml_dsa_87_contract_keypair_fixtures,
+    build_ml_dsa_87_signature_concrete, build_ml_dsa_87_signature_concrete_constructor_params,
+    build_ml_dsa_87_signature_concrete_deps,
+};
+
+impl fmt::Debug for MlDsa87SignatureConcreteDeps {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MlDsa87SignatureConcreteDeps")
+            .field("entropy_deps", &self.entropy_deps)
+            .finish()
+    }
+}
+
+impl fmt::Debug for MlDsa87SignatureConcrete {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MlDsa87SignatureConcrete")
+            .field("member_identifier", &self.member_identifier())
+            .field("deps", &self.deps)
+            .field(
+                "scoped_entropy_declaration",
+                &self.scoped_entropy_declaration,
+            )
+            .finish()
+    }
+}
+
+impl MlDsa87SignatureConcrete {
+    /// Validates `params.inner_entropy_declaration` against `32`-byte hedged draw admission and narrows it strictly to `32..=32` bytes before sealing [`MlDsa87SignatureConcrete`] (`CR-03`).
+    pub fn try_new(
+        params: MlDsa87SignatureConcreteConstructorParams,
+    ) -> MlDsa87SignatureConcreteReturn {
+        let declaration = MlDsa87Declaration::from_settings(MlDsa87DeclarationFromSettingsParams {
+            settings: params.settings,
+        });
+        let computed_output_forms = accept_entropy(
+            &EntropyAcceptanceDeps {},
+            EntropyAcceptanceParams {
+                declaration: params.inner_entropy_declaration,
+                plan_params: declaration.inner_entropy_plan_params(),
+            },
+            EntropyAcceptancePayload {
+                input_forms: declaration.inner_entropy_input_forms(),
+            },
+        )
+        .map_err(|refusal| {
+            MlDsa87Error::new(MlDsa87ErrorParams {
+                reason: MlDsa87ErrorReason::EntropyAcceptance(refusal),
+            })
+        })?;
+        if computed_output_forms != declaration.inner_entropy_output_forms() {
+            return Err(MlDsa87Error::new(MlDsa87ErrorParams {
+                reason: MlDsa87ErrorReason::UnexpectedEntropyDrawForm {
+                    actual_form: computed_output_forms.random_bytes,
+                },
+            }));
+        }
+        let scoped_entropy_declaration = declaration
+            .scope_inner_entropy_declaration(&params.inner_entropy_declaration)
+            .map_err(|err| {
+                MlDsa87Error::new(MlDsa87ErrorParams {
+                    reason: MlDsa87ErrorReason::EntropyDeclaration(err),
+                })
+            })?;
+        Ok(Self {
+            deps: params.deps,
+            declaration,
+            scoped_entropy_declaration,
+        })
+    }
+
+    /// Borrows the sealed static [`MlDsa87Declaration`].
+    #[must_use]
+    pub const fn declaration(&self) -> &MlDsa87Declaration {
+        &self.declaration
+    }
+
+    /// Borrows the underlying `signature-port` [`SignatureMemberDeclaration`].
+    #[must_use]
+    pub const fn family_declaration(&self) -> &SignatureMemberDeclaration {
+        self.declaration.family_declaration()
+    }
+
+    /// Projects the sealed zero-setting [`MlDsa87Settings`].
+    #[must_use]
+    pub const fn settings(&self) -> MlDsa87Settings {
+        self.declaration.settings()
+    }
+
+    /// Projects the `32..=32`-narrowed inner `entropy-port` [`EntropyDeclaration`].
+    #[must_use]
+    pub const fn scoped_entropy_declaration(&self) -> EntropyDeclaration {
+        self.scoped_entropy_declaration
+    }
+
+    /// Projects [`ML_DSA_87_MEMBER_IDENTIFIER`] (`SignatureIdentifier::MlDsa87`).
+    #[must_use]
+    pub const fn member_identifier(&self) -> SignatureIdentifier {
+        ML_DSA_87_MEMBER_IDENTIFIER
+    }
+}
+
+impl ISignaturePort for MlDsa87SignatureConcrete {
+    fn sign<'a>(
+        &'a self,
+        params: SignatureSignParams,
+        payload: SignatureSignPayload,
+    ) -> SignatureSignFuture<'a> {
+        self::sign::execute_sign(self, params, payload)
+    }
+
+    fn verify<'a>(
+        &'a self,
+        params: SignatureVerifyParams,
+        payload: SignatureVerifyPayload,
+    ) -> SignatureVerifyFuture<'a> {
+        self::verify::execute_verify(self, params, payload)
+    }
+}
