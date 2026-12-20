@@ -131,3 +131,278 @@
 //!   Decision: exhaustive `match` formats a non-empty, secret-free diagnostic message using canonical `name()` spellings (`PlatformPathsIdentifier::name`, `ExecutionIdempotencyScopeKind::name`, `PrincipalIdFormDescriptor::name`, `PathSyntaxKind::name`, `HostArchitectureIdentifier::name`, `PrincipalPermissionScope::name`) and `StoreRootPathByteLimit::as_u16` without `Debug` formatting, and `Error::source` returns `None` because every variant is a local leaf composition refusal.
 //!   Dependency: `PlatformPathsIdentifier::name`, `ExecutionIdempotencyScopeKind::name`, `PrincipalIdFormDescriptor::name`, `PathSyntaxKind::name`, `HostArchitectureIdentifier::name`, `PrincipalPermissionScope::name`, and `StoreRootPathByteLimit::as_u16`.
 //!   Outcome: writes non-empty secret-free `Display` output and returns `None` from `Error::source`.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_refusals;
+
+use crate::declaration::{PlatformPathsOutputForms, UniformOutputFormsParams};
+
+pub use self::interface::{
+    PlatformPathsAcceptanceDeps, PlatformPathsAcceptanceFn, PlatformPathsAcceptanceParams,
+    PlatformPathsAcceptancePayload, PlatformPathsAcceptanceReturn, PlatformPathsCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PlatformPathsAcceptanceDepsOverrides, PlatformPathsAcceptanceParamsOverrides,
+    PlatformPathsAcceptancePayloadOverrides, build_platform_paths_acceptance_deps,
+    build_platform_paths_acceptance_params, build_platform_paths_acceptance_payload,
+    mock_accept_platform_paths,
+};
+
+/// Evaluates static `platform-paths-port` stage acceptance without matching over `PlatformPathsIdentifier`, returning uniform six-root [`PlatformPathsOutputForms`] or a distinct [`PlatformPathsCompositionRefusal`].
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, SI-03, SI-05, ST-02, BRANCH-ACCEPT-VALID-COMPUTE-SIX-STORE-ROOT-OUTPUT-FORMS
+/// // Contract: accept_platform_paths admits compatible execution scope, holder principal, path syntax, architecture, permission scope, and path-byte ceiling, deriving all six uniform ST-02 store-root output descriptors and 18 inheritance entries.
+/// // Arrange: a Linux POSIX x86_64 HolderUserExclusive declaration, matching 512-byte plan parameters, and matching EvmBytes20 StageExecution payload.
+/// // Act: invoke accept_platform_paths.
+/// // Assert: returns Ok(PlatformPathsOutputForms) binding EvmBytes20 across all 6 ST-02 store roots with 512-byte PosixAbsolute HolderUserExclusive slot specs and all 18 OutputFieldInheritance entries.
+/// use std::collections::BTreeSet;
+///
+/// use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+/// use platform_paths_port::acceptance::{
+///     PlatformPathsAcceptanceDeps, PlatformPathsAcceptanceParams, PlatformPathsAcceptancePayload,
+///     PlatformPathsCompositionRefusal, accept_platform_paths,
+/// };
+/// use platform_paths_port::declaration::{
+///     HostArchitectureIdentifier, HostTargetFormDescriptor, HostTargetSpec,
+///     OutputFieldInheritance, PathSyntaxKind, PlatformPathsIdentifier, PlatformPathsInputForms,
+///     PlatformPathsMemberDeclaration, PlatformPathsPlanParameters,
+///     PlatformPathsPlanParametersConstructorParams, PrincipalPermissionScope,
+///     ST02_STORE_ROOT_COUNT, StoreRootKind, StoreRootPathByteLimit,
+///     ValidatedPlatformPathsMemberDeclarationParams,
+/// };
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+///
+/// // Arrange
+/// let declaration = PlatformPathsMemberDeclaration::from_validated(
+///     ValidatedPlatformPathsMemberDeclarationParams {
+///         member: PlatformPathsIdentifier::Linux,
+///         path_syntax: PathSyntaxKind::PosixAbsolute,
+///         primary_principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         additional_principal_forms: BTreeSet::new(),
+///         primary_architecture: HostArchitectureIdentifier::X86_64,
+///         additional_architectures: BTreeSet::new(),
+///         primary_permission_scope: PrincipalPermissionScope::HolderUserExclusive,
+///         additional_permission_scopes: BTreeSet::new(),
+///         max_supported_path_bytes: StoreRootPathByteLimit::max_limit(),
+///         primary_execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///         additional_execution_scopes: BTreeSet::new(),
+///         retryable_transient_failures: BTreeSet::new(),
+///     },
+/// );
+/// let plan_parameters = PlatformPathsPlanParameters::try_new(
+///     PlatformPathsPlanParametersConstructorParams {
+///         target_path_syntax: PathSyntaxKind::PosixAbsolute,
+///         target_architecture: HostArchitectureIdentifier::X86_64,
+///         permission_scope: PrincipalPermissionScope::HolderUserExclusive,
+///         max_path_bytes: 512,
+///     },
+/// )
+/// .unwrap();
+/// let deps = PlatformPathsAcceptanceDeps {};
+///
+/// // Act
+/// let output_forms = accept_platform_paths(
+///     &deps,
+///     PlatformPathsAcceptanceParams {
+///         declaration,
+///         plan_parameters,
+///     },
+///     PlatformPathsAcceptancePayload {
+///         execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///         input_forms: PlatformPathsInputForms {
+///             holder_principal: PrincipalIdFormDescriptor::EvmBytes20,
+///             host_target: HostTargetFormDescriptor::PosixAbsolute(HostTargetSpec {
+///                 architecture: HostArchitectureIdentifier::X86_64,
+///                 permission_scope: PrincipalPermissionScope::HolderUserExclusive,
+///             }),
+///         },
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     output_forms.holder_principal(),
+///     PrincipalIdFormDescriptor::EvmBytes20
+/// );
+/// assert_eq!(output_forms.store_roots().len(), ST02_STORE_ROOT_COUNT);
+/// assert_eq!(
+///     output_forms.store_root(StoreRootKind::Temporary).path_syntax(),
+///     PathSyntaxKind::PosixAbsolute
+/// );
+/// assert_eq!(
+///     output_forms
+///         .store_root(StoreRootKind::Temporary)
+///         .permission_scope(),
+///     PrincipalPermissionScope::HolderUserExclusive
+/// );
+/// assert_eq!(
+///     output_forms
+///         .store_root(StoreRootKind::Temporary)
+///         .max_path_bytes(),
+///     512
+/// );
+/// assert_eq!(
+///     output_forms.inheritance(),
+///     &OutputFieldInheritance::all_store_root_inheritances()
+/// );
+/// Ok::<(), PlatformPathsCompositionRefusal>(())
+/// ```
+pub fn accept_platform_paths(
+    deps: &PlatformPathsAcceptanceDeps,
+    params: PlatformPathsAcceptanceParams,
+    payload: PlatformPathsAcceptancePayload,
+) -> PlatformPathsAcceptanceReturn {
+    let PlatformPathsAcceptanceDeps {} = *deps;
+    let member = params.declaration.member();
+
+    if !params
+        .declaration
+        .admitted_execution_scopes()
+        .contains(&payload.execution_scope)
+    {
+        return Err(PlatformPathsCompositionRefusal::UnadmittedExecutionScope {
+            member,
+            execution_scope: payload.execution_scope,
+        });
+    }
+
+    if !params
+        .declaration
+        .accepted_principal_forms()
+        .contains(&payload.input_forms.holder_principal)
+    {
+        return Err(
+            PlatformPathsCompositionRefusal::UnsupportedHolderPrincipalForm {
+                member,
+                principal_form: payload.input_forms.holder_principal,
+            },
+        );
+    }
+
+    let declared_path_syntax = params.declaration.path_syntax();
+    let planned_path_syntax = params.plan_parameters.target_path_syntax();
+    if planned_path_syntax != declared_path_syntax {
+        return Err(PlatformPathsCompositionRefusal::PlanPathSyntaxMismatch {
+            member,
+            declared_path_syntax,
+            planned_path_syntax,
+        });
+    }
+
+    let received_path_syntax = payload.input_forms.host_target.path_syntax();
+    if received_path_syntax != declared_path_syntax {
+        return Err(
+            PlatformPathsCompositionRefusal::HostTargetPathSyntaxMismatch {
+                member,
+                expected_path_syntax: declared_path_syntax,
+                received_path_syntax,
+            },
+        );
+    }
+
+    let planned_architecture = params.plan_parameters.target_architecture();
+    if !params
+        .declaration
+        .supported_architectures()
+        .contains(&planned_architecture)
+    {
+        return Err(
+            PlatformPathsCompositionRefusal::UnsupportedPlanArchitecture {
+                member,
+                planned_architecture,
+            },
+        );
+    }
+
+    let received_architecture = payload.input_forms.host_target.architecture();
+    if !params
+        .declaration
+        .supported_architectures()
+        .contains(&received_architecture)
+    {
+        return Err(
+            PlatformPathsCompositionRefusal::UnsupportedHostTargetArchitecture {
+                member,
+                received_architecture,
+            },
+        );
+    }
+
+    if received_architecture != planned_architecture {
+        return Err(
+            PlatformPathsCompositionRefusal::HostTargetArchitectureMismatch {
+                member,
+                planned_architecture,
+                received_architecture,
+            },
+        );
+    }
+
+    let planned_permission_scope = params.plan_parameters.permission_scope();
+    if !params
+        .declaration
+        .supported_permission_scopes()
+        .contains(&planned_permission_scope)
+    {
+        return Err(
+            PlatformPathsCompositionRefusal::UnsupportedPlanPermissionScope {
+                member,
+                planned_permission_scope,
+            },
+        );
+    }
+
+    let received_permission_scope = payload.input_forms.host_target.permission_scope();
+    if !params
+        .declaration
+        .supported_permission_scopes()
+        .contains(&received_permission_scope)
+    {
+        return Err(
+            PlatformPathsCompositionRefusal::UnsupportedHostTargetPermissionScope {
+                member,
+                received_permission_scope,
+            },
+        );
+    }
+
+    if received_permission_scope != planned_permission_scope {
+        return Err(
+            PlatformPathsCompositionRefusal::HostTargetPermissionScopeMismatch {
+                member,
+                planned_permission_scope,
+                received_permission_scope,
+            },
+        );
+    }
+
+    let requested_limit = params.plan_parameters.path_byte_limit();
+    let member_max_limit = params.declaration.max_supported_path_bytes();
+    if requested_limit > member_max_limit {
+        return Err(
+            PlatformPathsCompositionRefusal::PathByteLimitExceedsMemberMaximum {
+                member,
+                requested_limit,
+                member_max_limit,
+            },
+        );
+    }
+
+    let slot_spec = params.plan_parameters.to_store_root_slot_spec();
+    Ok(PlatformPathsOutputForms::from_uniform_slot_spec(
+        UniformOutputFormsParams {
+            holder_principal: payload.input_forms.holder_principal,
+            slot_spec,
+        },
+    ))
+}
