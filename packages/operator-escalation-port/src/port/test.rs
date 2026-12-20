@@ -1,4 +1,4 @@
-//! Unit tests proving [`super`] boundary input, invocation-envelope, and output types, `Option`-override builders, and total ordering on method parameter structs (`XA-04`, `RO-05`).
+//! Unit tests proving [`super`] boundary input, invocation-envelope, and output types, `Option`-override builders, and total ordering on method parameter structs (`XA-04@v2`, `RO-05@v2`).
 
 use std::collections::BTreeSet;
 
@@ -31,7 +31,7 @@ use super::{
     build_reconcile_incident_payload,
 };
 
-/// Covers: XA-04, RO-05
+/// Covers: XA-04@v2, RO-05@v2
 /// Contract: build_operator_escalation_input and build_operator_escalation_output construct Clone secret-free host-unresolvable-lease boundary objects by default and preserve explicit form overrides intact.
 /// Arrange: default input and output instances alongside overridden ChainPqProtocolCompensationAlert input and ChainPqCompensationAlertDispatched output instances.
 /// Act: clone all four boundary objects and inspect their carried product form descriptors.
@@ -95,7 +95,7 @@ fn operator_escalation_input_and_output_builders_preserve_default_and_overridden
     assert_ne!(default_output, overridden_output);
 } // operator_escalation_input_and_output_builders_preserve_default_and_overridden_products
 
-/// Covers: XA-04, RO-05
+/// Covers: XA-04@v2, RO-05@v2
 /// Contract: OperatorEscalationInvocationEnvelope distinguishes Fresh incident-alert envelopes across alert forms from key-only ResumeByKey resumptions while preserving Clone and Eq.
 /// Arrange: a Fresh HostProcessUnresolvableLease envelope, a Fresh EvmProtocolUnresolvableLease envelope, and a ResumeByKey envelope.
 /// Act: clone all three envelopes and evaluate value equality across matching and distinct arms.
@@ -134,7 +134,7 @@ fn operator_escalation_invocation_envelope_distinguishes_fresh_alert_from_resume
     assert_ne!(fresh_evm, resume_by_key);
 } // operator_escalation_invocation_envelope_distinguishes_fresh_alert_from_resume_by_key
 
-/// Covers: XA-04, RO-05
+/// Covers: XA-04@v2, RO-05@v2
 /// Contract: build_escalate_incident_params and build_reconcile_incident_params default to (UnresolvableLease, HostOnly), honor explicit plan_params overrides, and order deterministically in BTreeSet by (expected_incident_kind, expected_protocol_profile).
 /// Arrange: default and overridden EscalateIncidentParams and ReconcileIncidentParams across (UnresolvableLease, HostOnly), (UnresolvableLease, BaseEvm), (CompensationFailure, HostOnly), and (CompensationFailure, ChainPq) inserted out of order with duplicates.
 /// Act: collect EscalateIncidentParams and ReconcileIncidentParams into BTreeSet instances.
@@ -242,7 +242,7 @@ fn escalate_and_reconcile_params_builders_and_total_order_follow_plan_params() {
     );
 } // escalate_and_reconcile_params_builders_and_total_order_follow_plan_params
 
-/// Covers: XA-04, RO-05
+/// Covers: XA-04@v2, RO-05@v2
 /// Contract: build_escalate_incident_payload, build_reconcile_incident_payload, and build_reconcile_incident_output produce populated StageExecution defaults and honor ResumeByKey, custom fencing context, and Some(None) absent options.
 /// Arrange: default payload and output instances alongside a ResumeByKey escalate payload, a SagaFinalizer token-7 read-only reconcile payload (retry_alert: Some(None)), and an absent-sink reconcile output (recorded_receipt: Some(None)).
 /// Act: inspect scope kinds, envelope variants, fencing-token sequence, fingerprint bytes, and Option states across default and overridden values.

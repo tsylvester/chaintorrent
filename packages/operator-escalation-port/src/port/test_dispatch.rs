@@ -1,49 +1,46 @@
-//! Unit tests proving [`super::IOperatorEscalationPort`] `dyn` `Send + Sync` dispatch across fresh escalation, key-only resumption, and lease-fenced reconciliation alongside whole-error and opaque-source fidelity (`XA-04`, `RO-05`).
+//! Unit tests proving [`super::IOperatorEscalationPort`] `dyn` `Send + Sync` dispatch across fresh escalation, key-only resumption, and lease-fenced reconciliation (`XA-04@v2`, `RO-05@v2`).
 
 #![allow(clippy::expect_used)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
 use boundary_wrappers::idempotency_primitives::{
-    FencingTokenConstructorParamsOverrides, InputFingerprintConstructorParamsOverrides,
-    StageIdempotencyKey, StageIdempotencyKeyConstructorParamsOverrides, build_fencing_token,
-    build_input_fingerprint, build_stage_idempotency_key,
-};
-use boundary_wrappers::secret_wrapper::{
-    KEYED_DIGEST_BYTE_LENGTH, KeyedDigestOverrides, build_keyed_digest,
+    FencingTokenConstructorParamsOverrides, ObservedSettlementOutcome, StageIdempotencyKey,
+    StageIdempotencyKeyConstructorParamsOverrides, build_fencing_token,
+    build_stage_idempotency_key,
 };
 
 use crate::declaration::{
     CORRELATION_ID_BYTE_LENGTH, DegradedDependencyKind, EscalatedCapabilityKind,
     EscalationRecordDisposition, OperatorEscalationAlertFormDescriptor,
-    OperatorEscalationAlertProductReceiptParams, OperatorEscalationDeclarationError,
-    OperatorEscalationIdentifier, OperatorEscalationInputSlot, OperatorEscalationReceiptProduct,
+    OperatorEscalationAlertProductReceiptParams, OperatorEscalationIdentifier,
+    OperatorEscalationInputSlot, OperatorEscalationReceiptProduct,
     OperatorEscalationReceiptProductConstructorParams,
     OperatorEscalationReceiptProductReceiptParamsOverrides, OperatorEscalationReceiptView,
     OperatorRecoveryAction, build_operator_escalation_receipt_product_receipt_params,
-    build_raw_operator_escalation_alert_product,
 };
 use crate::error::{
     OperatorEscalationDisposition, OperatorEscalationError, OperatorEscalationErrorParams,
-    OperatorEscalationTypedFailure,
+    OperatorEscalationReplayDisposition, OperatorEscalationTypedFailure,
 };
 
 use super::{
     EscalateIncidentFuture, EscalateIncidentParams, EscalateIncidentParamsOverrides,
     EscalateIncidentPayload, EscalateIncidentPayloadOverrides, IOperatorEscalationPort,
-    OperatorEscalationInputOverrides, OperatorEscalationInvocationEnvelope,
-    OperatorEscalationOutput, ReconcileIncidentFuture, ReconcileIncidentOutput,
-    ReconcileIncidentParams, ReconcileIncidentParamsOverrides, ReconcileIncidentPayload,
-    ReconcileIncidentPayloadOverrides, build_escalate_incident_params,
-    build_escalate_incident_payload, build_operator_escalation_input,
-    build_reconcile_incident_params, build_reconcile_incident_payload,
+    OperatorEscalationInvocationEnvelope, OperatorEscalationOutput, ReconcileIncidentFuture,
+    ReconcileIncidentOutput, ReconcileIncidentParams, ReconcileIncidentParamsOverrides,
+    ReconcileIncidentPayload, ReconcileIncidentPayloadOverrides, build_escalate_incident_params,
+    build_escalate_incident_payload, build_reconcile_incident_params,
+    build_reconcile_incident_payload,
 };
 
-fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + '_>>) -> T {
+pub(super) const PROBE_CLOCK_UNIX_MILLIS: u64 = 1_700_000_010_000;
+
+pub(super) fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + '_>>) -> T {
     let waker = Waker::noop();
     let mut context = Context::from_waker(waker);
     let ready = match future.as_mut().poll(&mut context) {
@@ -53,14 +50,191 @@ fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + '_>>) -> T 
     ready.expect("in-memory probe future resolves synchronously")
 }
 
+pub(super) fn probe_error(
+    failure: OperatorEscalationTypedFailure,
+    degraded_dependency: DegradedDependencyKind,
+    idempotency_key: StageIdempotencyKey,
+    escalated_capability: Option<EscalatedCapabilityKind>,
+) -> OperatorEscalationError {
+    OperatorEscalationError::new(OperatorEscalationErrorParams {
+        failure,
+        degraded_dependency,
+        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+        idempotency_key: Some(idempotency_key),
+        escalated_capability,
+    })
+}
+
+fn decode_probe_alert(
+    alert: &crate::declaration::OperatorEscalationAlertProduct,
+    expected_alert_form: OperatorEscalationAlertFormDescriptor,
+    idempotency_key: StageIdempotencyKey,
+) -> Result<crate::declaration::EscalationDiagnosticContext, Box<OperatorEscalationError>> {
+    let received_form = alert.form_descriptor();
+    if received_form != expected_alert_form {
+        return Err(Box::new(probe_error(
+            OperatorEscalationTypedFailure::ReceiptFormRefusal {
+                expected_slot: OperatorEscalationInputSlot::IncidentAlert,
+                received_form,
+                member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+            },
+            DegradedDependencyKind::LocalIpcChannel,
+            idempotency_key,
+            None,
+        )));
+    }
+    let decoded = alert
+        .decode_receipt(OperatorEscalationAlertProductReceiptParams {
+            accepted_form: expected_alert_form,
+        })
+        .map_err(|err| {
+            Box::new(probe_error(
+                OperatorEscalationTypedFailure::MemberSource {
+                    disposition: OperatorEscalationDisposition::ValueRefusal,
+                    source: Box::new(err),
+                    member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+                },
+                DegradedDependencyKind::LocalIpcChannel,
+                idempotency_key,
+                None,
+            ))
+        })?;
+    Ok(*decoded.diagnostic())
+}
+
+fn encode_probe_receipt(
+    form_descriptor: crate::declaration::OperatorEscalationReceiptFormDescriptor,
+    view: OperatorEscalationReceiptView,
+) -> OperatorEscalationReceiptProduct {
+    OperatorEscalationReceiptProduct::try_new(OperatorEscalationReceiptProductConstructorParams {
+        form_descriptor,
+        view,
+    })
+    .expect("probe receipt view satisfies expected_receipt_form invariants")
+}
+
+pub(super) fn key_with_correlation(fill_byte: u8) -> StageIdempotencyKey {
+    build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
+        correlation_id: Some([fill_byte; CORRELATION_ID_BYTE_LENGTH]),
+        ..StageIdempotencyKeyConstructorParamsOverrides::default()
+    })
+}
+
+fn key_payload_mismatch(
+    idempotency_key: StageIdempotencyKey,
+    failed_capability: EscalatedCapabilityKind,
+) -> OperatorEscalationError {
+    probe_error(
+        OperatorEscalationTypedFailure::KeyPayloadMismatch {
+            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+        },
+        DegradedDependencyKind::DurableStore,
+        idempotency_key,
+        Some(failed_capability),
+    )
+}
+
+fn fresh_receipt_view(
+    idempotency_key: StageIdempotencyKey,
+    fencing_token: boundary_wrappers::idempotency_primitives::FencingToken,
+    alert_fingerprint: boundary_wrappers::idempotency_primitives::InputFingerprint,
+    diag: crate::declaration::EscalationDiagnosticContext,
+    recorded_at_unix_millis: u64,
+) -> OperatorEscalationReceiptView {
+    OperatorEscalationReceiptView {
+        idempotency_key,
+        fencing_token,
+        alert_fingerprint,
+        failed_capability: diag.failed_capability,
+        degraded_dependency: diag.degraded_dependency,
+        compatibility_status: diag.compatibility_status,
+        durable_job_state: diag.durable_job_state,
+        recovery_action: diag.recovery_action,
+        record_disposition: EscalationRecordDisposition::NewlyRecorded,
+        recorded_at_unix_millis,
+    }
+}
+
 struct RecordedSinkEntry {
     fingerprint: boundary_wrappers::idempotency_primitives::InputFingerprint,
     view: OperatorEscalationReceiptView,
 }
 
+struct ProbeSinkState {
+    clock_unix_millis: u64,
+    records: BTreeMap<StageIdempotencyKey, RecordedSinkEntry>,
+    live_leases: BTreeSet<StageIdempotencyKey>,
+    settled_failures: BTreeMap<StageIdempotencyKey, ObservedSettlementOutcome>,
+}
+
+impl Default for ProbeSinkState {
+    fn default() -> Self {
+        Self {
+            clock_unix_millis: PROBE_CLOCK_UNIX_MILLIS,
+            records: BTreeMap::new(),
+            live_leases: BTreeSet::new(),
+            settled_failures: BTreeMap::new(),
+        }
+    }
+}
+
+impl ProbeSinkState {
+    fn blocking_state_error(
+        &self,
+        idempotency_key: StageIdempotencyKey,
+        check_live_lease: bool,
+        escalated_capability: Option<EscalatedCapabilityKind>,
+    ) -> Option<OperatorEscalationError> {
+        if check_live_lease && self.live_leases.contains(&idempotency_key) {
+            return Some(probe_error(
+                OperatorEscalationTypedFailure::LiveLeaseConflict {
+                    member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+                },
+                DegradedDependencyKind::DurableStore,
+                idempotency_key,
+                escalated_capability,
+            ));
+        }
+        self.settled_failures.get(&idempotency_key).map(|outcome| {
+            probe_error(
+                OperatorEscalationTypedFailure::ReplayedFailure {
+                    disposition: OperatorEscalationReplayDisposition::SettledPostEffectFailure,
+                    outcome: outcome.clone(),
+                    member_identifier: Some(OperatorEscalationIdentifier::Ipc),
+                },
+                DegradedDependencyKind::DurableStore,
+                idempotency_key,
+                escalated_capability,
+            )
+        })
+    }
+}
+
 #[derive(Default)]
-struct ProbeEscalationSink {
-    records: Mutex<BTreeMap<StageIdempotencyKey, RecordedSinkEntry>>,
+pub(super) struct ProbeEscalationSink {
+    state: Mutex<ProbeSinkState>,
+}
+
+impl ProbeEscalationSink {
+    pub(super) fn insert_live_lease(&self, key: StageIdempotencyKey) {
+        self.state
+            .lock()
+            .expect("probe sink mutex is unpoisoned")
+            .live_leases
+            .insert(key);
+    }
+
+    pub(super) fn insert_settled_failure(
+        &self,
+        key: StageIdempotencyKey,
+        outcome: ObservedSettlementOutcome,
+    ) {
+        self.state
+            .lock()
+            .expect("probe sink mutex is unpoisoned")
+            .settled_failures
+            .insert(key, outcome);
+    }
 }
 
 impl IOperatorEscalationPort for ProbeEscalationSink {
@@ -74,59 +248,26 @@ impl IOperatorEscalationPort for ProbeEscalationSink {
             let expected_receipt_form = params.plan_params.expected_receipt_form();
             match payload.envelope {
                 OperatorEscalationInvocationEnvelope::Fresh(input) => {
-                    let received_form = input.incident_alert.form_descriptor();
-                    if received_form != expected_alert_form {
-                        return Err(OperatorEscalationError::new(
-                            OperatorEscalationErrorParams {
-                                failure: OperatorEscalationTypedFailure::ReceiptFormRefusal {
-                                    expected_slot: OperatorEscalationInputSlot::IncidentAlert,
-                                    received_form,
-                                    member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-                                },
-                                degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
-                                recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                                idempotency_key: Some(payload.idempotency_key),
-                                escalated_capability: None,
-                            },
-                        ));
-                    }
-                    let decoded = input
-                        .incident_alert
-                        .decode_receipt(OperatorEscalationAlertProductReceiptParams {
-                            accepted_form: expected_alert_form,
-                        })
-                        .map_err(|err| {
-                            OperatorEscalationError::new(OperatorEscalationErrorParams {
-                                failure: OperatorEscalationTypedFailure::MemberSource {
-                                    disposition: OperatorEscalationDisposition::ValueRefusal,
-                                    source: Box::new(err),
-                                    member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-                                },
-                                degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
-                                recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                                idempotency_key: Some(payload.idempotency_key),
-                                escalated_capability: None,
-                            })
-                        })?;
-                    let diag = *decoded.diagnostic();
+                    let diag = decode_probe_alert(
+                        &input.incident_alert,
+                        expected_alert_form,
+                        payload.idempotency_key,
+                    )
+                    .map_err(|err| *err)?;
                     let view_to_encode = {
-                        let mut guard =
-                            self.records.lock().expect("probe sink mutex is unpoisoned");
-                        if let Some(existing) = guard.get(&payload.idempotency_key) {
+                        let mut guard = self.state.lock().expect("probe sink mutex is unpoisoned");
+                        if let Some(err) = guard.blocking_state_error(
+                            payload.idempotency_key,
+                            true,
+                            Some(diag.failed_capability),
+                        ) {
+                            return Err(err);
+                        }
+                        if let Some(existing) = guard.records.get(&payload.idempotency_key) {
                             if existing.fingerprint != diag.input_fingerprint {
-                                return Err(OperatorEscalationError::new(
-                                    OperatorEscalationErrorParams {
-                                        failure:
-                                            OperatorEscalationTypedFailure::KeyPayloadMismatch {
-                                                member_identifier: Some(
-                                                    OperatorEscalationIdentifier::Ipc,
-                                                ),
-                                            },
-                                        degraded_dependency: DegradedDependencyKind::DurableStore,
-                                        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                                        idempotency_key: Some(payload.idempotency_key),
-                                        escalated_capability: Some(diag.failed_capability),
-                                    },
+                                return Err(key_payload_mismatch(
+                                    payload.idempotency_key,
+                                    diag.failed_capability,
                                 ));
                             }
                             let mut replay_view = existing.view;
@@ -134,19 +275,14 @@ impl IOperatorEscalationPort for ProbeEscalationSink {
                                 EscalationRecordDisposition::DeduplicatedReplay;
                             replay_view
                         } else {
-                            let fresh_view = OperatorEscalationReceiptView {
-                                idempotency_key: payload.idempotency_key,
-                                fencing_token: diag.fencing_token,
-                                alert_fingerprint: diag.input_fingerprint,
-                                failed_capability: diag.failed_capability,
-                                degraded_dependency: diag.degraded_dependency,
-                                compatibility_status: diag.compatibility_status,
-                                durable_job_state: diag.durable_job_state,
-                                recovery_action: diag.recovery_action,
-                                record_disposition: EscalationRecordDisposition::NewlyRecorded,
-                                recorded_at_unix_millis: diag.escalated_at_unix_millis,
-                            };
-                            guard.insert(
+                            let fresh_view = fresh_receipt_view(
+                                payload.idempotency_key,
+                                diag.fencing_token,
+                                diag.input_fingerprint,
+                                diag,
+                                guard.clock_unix_millis,
+                            );
+                            guard.records.insert(
                                 payload.idempotency_key,
                                 RecordedSinkEntry {
                                     fingerprint: diag.input_fingerprint,
@@ -156,21 +292,22 @@ impl IOperatorEscalationPort for ProbeEscalationSink {
                             fresh_view
                         }
                     };
-                    let receipt = OperatorEscalationReceiptProduct::try_new(
-                        OperatorEscalationReceiptProductConstructorParams {
-                            form_descriptor: expected_receipt_form,
-                            view: view_to_encode,
-                        },
-                    )
-                    .expect("probe receipt view satisfies expected_receipt_form invariants");
                     Ok(OperatorEscalationOutput {
-                        acknowledgement_receipt: receipt,
+                        acknowledgement_receipt: encode_probe_receipt(
+                            expected_receipt_form,
+                            view_to_encode,
+                        ),
                     })
                 }
                 OperatorEscalationInvocationEnvelope::ResumeByKey => {
                     let replay_view = {
-                        let guard = self.records.lock().expect("probe sink mutex is unpoisoned");
-                        guard.get(&payload.idempotency_key).map(|entry| {
+                        let guard = self.state.lock().expect("probe sink mutex is unpoisoned");
+                        if let Some(err) =
+                            guard.blocking_state_error(payload.idempotency_key, true, None)
+                        {
+                            return Err(err);
+                        }
+                        guard.records.get(&payload.idempotency_key).map(|entry| {
                             let mut view = entry.view;
                             view.record_disposition =
                                 EscalationRecordDisposition::DeduplicatedReplay;
@@ -178,28 +315,19 @@ impl IOperatorEscalationPort for ProbeEscalationSink {
                         })
                     };
                     match replay_view {
-                        Some(view) => {
-                            let receipt = OperatorEscalationReceiptProduct::try_new(
-                                OperatorEscalationReceiptProductConstructorParams {
-                                    form_descriptor: expected_receipt_form,
-                                    view,
-                                },
-                            )
-                            .expect("replayed probe receipt view satisfies form invariants");
-                            Ok(OperatorEscalationOutput {
-                                acknowledgement_receipt: receipt,
-                            })
-                        }
-                        None => Err(OperatorEscalationError::new(
-                            OperatorEscalationErrorParams {
-                                failure: OperatorEscalationTypedFailure::LiveLeaseConflict {
-                                    member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-                                },
-                                degraded_dependency: DegradedDependencyKind::DurableStore,
-                                recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                                idempotency_key: Some(payload.idempotency_key),
-                                escalated_capability: None,
+                        Some(view) => Ok(OperatorEscalationOutput {
+                            acknowledgement_receipt: encode_probe_receipt(
+                                expected_receipt_form,
+                                view,
+                            ),
+                        }),
+                        None => Err(probe_error(
+                            OperatorEscalationTypedFailure::LiveLeaseConflict {
+                                member_identifier: Some(OperatorEscalationIdentifier::Ipc),
                             },
+                            DegradedDependencyKind::DurableStore,
+                            payload.idempotency_key,
+                            None,
                         )),
                     }
                 }
@@ -215,39 +343,30 @@ impl IOperatorEscalationPort for ProbeEscalationSink {
         Box::pin(async move {
             let expected_alert_form = params.plan_params.expected_alert_form();
             let expected_receipt_form = params.plan_params.expected_receipt_form();
-            let existing_view = {
-                let guard = self.records.lock().expect("probe sink mutex is unpoisoned");
-                guard.get(&payload.idempotency_key).map(|entry| {
+            let (existing_view, clock_unix_millis) = {
+                let guard = self.state.lock().expect("probe sink mutex is unpoisoned");
+                if let Some(err) = guard.blocking_state_error(payload.idempotency_key, false, None)
+                {
+                    return Err(err);
+                }
+                let existing = guard.records.get(&payload.idempotency_key).map(|entry| {
                     (entry.fingerprint, {
                         let mut view = entry.view;
                         view.record_disposition = EscalationRecordDisposition::DeduplicatedReplay;
                         view
                     })
-                })
+                });
+                (existing, guard.clock_unix_millis)
             };
             if let Some((stored_fp, view)) = existing_view {
                 if stored_fp != payload.expected_alert_fingerprint {
-                    return Err(OperatorEscalationError::new(
-                        OperatorEscalationErrorParams {
-                            failure: OperatorEscalationTypedFailure::KeyPayloadMismatch {
-                                member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-                            },
-                            degraded_dependency: DegradedDependencyKind::DurableStore,
-                            recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                            idempotency_key: Some(payload.idempotency_key),
-                            escalated_capability: Some(view.failed_capability),
-                        },
+                    return Err(key_payload_mismatch(
+                        payload.idempotency_key,
+                        view.failed_capability,
                     ));
                 }
-                let receipt = OperatorEscalationReceiptProduct::try_new(
-                    OperatorEscalationReceiptProductConstructorParams {
-                        form_descriptor: expected_receipt_form,
-                        view,
-                    },
-                )
-                .expect("existing probe receipt view satisfies expected_receipt_form invariants");
                 return Ok(ReconcileIncidentOutput {
-                    recorded_receipt: Some(receipt),
+                    recorded_receipt: Some(encode_probe_receipt(expected_receipt_form, view)),
                 });
             }
             let Some(alert) = payload.retry_alert else {
@@ -255,68 +374,24 @@ impl IOperatorEscalationPort for ProbeEscalationSink {
                     recorded_receipt: None,
                 });
             };
-            let received_form = alert.form_descriptor();
-            if received_form != expected_alert_form {
-                return Err(OperatorEscalationError::new(
-                    OperatorEscalationErrorParams {
-                        failure: OperatorEscalationTypedFailure::ReceiptFormRefusal {
-                            expected_slot: OperatorEscalationInputSlot::IncidentAlert,
-                            received_form,
-                            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-                        },
-                        degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
-                        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                        idempotency_key: Some(payload.idempotency_key),
-                        escalated_capability: None,
-                    },
-                ));
-            }
-            let decoded = alert
-                .decode_receipt(OperatorEscalationAlertProductReceiptParams {
-                    accepted_form: expected_alert_form,
-                })
-                .map_err(|err| {
-                    OperatorEscalationError::new(OperatorEscalationErrorParams {
-                        failure: OperatorEscalationTypedFailure::MemberSource {
-                            disposition: OperatorEscalationDisposition::ValueRefusal,
-                            source: Box::new(err),
-                            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-                        },
-                        degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
-                        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                        idempotency_key: Some(payload.idempotency_key),
-                        escalated_capability: None,
-                    })
-                })?;
-            let diag = *decoded.diagnostic();
+            let diag = decode_probe_alert(&alert, expected_alert_form, payload.idempotency_key)
+                .map_err(|err| *err)?;
             if diag.input_fingerprint != payload.expected_alert_fingerprint {
-                return Err(OperatorEscalationError::new(
-                    OperatorEscalationErrorParams {
-                        failure: OperatorEscalationTypedFailure::KeyPayloadMismatch {
-                            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-                        },
-                        degraded_dependency: DegradedDependencyKind::DurableStore,
-                        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-                        idempotency_key: Some(payload.idempotency_key),
-                        escalated_capability: Some(diag.failed_capability),
-                    },
+                return Err(key_payload_mismatch(
+                    payload.idempotency_key,
+                    diag.failed_capability,
                 ));
             }
-            let fresh_view = OperatorEscalationReceiptView {
-                idempotency_key: payload.idempotency_key,
-                fencing_token: payload.fencing_token,
-                alert_fingerprint: payload.expected_alert_fingerprint,
-                failed_capability: diag.failed_capability,
-                degraded_dependency: diag.degraded_dependency,
-                compatibility_status: diag.compatibility_status,
-                durable_job_state: diag.durable_job_state,
-                recovery_action: diag.recovery_action,
-                record_disposition: EscalationRecordDisposition::NewlyRecorded,
-                recorded_at_unix_millis: diag.escalated_at_unix_millis,
-            };
+            let fresh_view = fresh_receipt_view(
+                payload.idempotency_key,
+                payload.fencing_token,
+                payload.expected_alert_fingerprint,
+                diag,
+                clock_unix_millis,
+            );
             {
-                let mut guard = self.records.lock().expect("probe sink mutex is unpoisoned");
-                guard.insert(
+                let mut guard = self.state.lock().expect("probe sink mutex is unpoisoned");
+                guard.records.insert(
                     payload.idempotency_key,
                     RecordedSinkEntry {
                         fingerprint: payload.expected_alert_fingerprint,
@@ -324,21 +399,14 @@ impl IOperatorEscalationPort for ProbeEscalationSink {
                     },
                 );
             }
-            let receipt = OperatorEscalationReceiptProduct::try_new(
-                OperatorEscalationReceiptProductConstructorParams {
-                    form_descriptor: expected_receipt_form,
-                    view: fresh_view,
-                },
-            )
-            .expect("reconciled probe receipt view satisfies expected_receipt_form invariants");
             Ok(ReconcileIncidentOutput {
-                recorded_receipt: Some(receipt),
+                recorded_receipt: Some(encode_probe_receipt(expected_receipt_form, fresh_view)),
             })
         })
     }
 }
 
-/// Covers: XA-04, RO-05
+/// Covers: XA-04@v2, RO-05@v2
 /// Contract: Box<dyn IOperatorEscalationPort> transfers across threads as Send + Sync and dispatches Fresh recording, ResumeByKey deduplicated replay, absent read-only reconcile lookup (None), and fenced retry completion (Some).
 /// Arrange: Box<dyn IOperatorEscalationPort> over ProbeEscalationSink, default HostOnly UnresolvableLease params, a Fresh payload, a ResumeByKey payload on the first key, and a second key ([0x77; 32]) with read-only lookup and token-3 retry payloads.
 /// Act: move the boxed trait object onto a spawned OS thread, run escalate_incident (Fresh then ResumeByKey) and reconcile_incident (None lookup, Some token-3 retry, then None lookup), and decode each returned receipt via decode_receipt.
@@ -357,10 +425,7 @@ fn dyn_operator_escalation_port_dispatches_fresh_resume_and_reconcile_across_sen
         idempotency_key: Some(fresh_payload.idempotency_key),
         envelope: Some(OperatorEscalationInvocationEnvelope::ResumeByKey),
     });
-    let second_key = build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides {
-        correlation_id: Some([0x77_u8; CORRELATION_ID_BYTE_LENGTH]),
-        ..StageIdempotencyKeyConstructorParamsOverrides::default()
-    });
+    let second_key = key_with_correlation(0x77_u8);
     let lookup_before = build_reconcile_incident_payload(ReconcileIncidentPayloadOverrides {
         idempotency_key: Some(second_key),
         retry_alert: Some(None),
@@ -447,109 +512,3 @@ fn dyn_operator_escalation_port_dispatches_fresh_resume_and_reconcile_across_sen
     );
     assert_eq!(after_view.fencing_token.sequence(), 3);
 } // dyn_operator_escalation_port_dispatches_fresh_resume_and_reconcile_across_send_sync_futures
-
-/// Covers: XA-04, RO-05
-/// Contract: dyn IOperatorEscalationPort surfaces pre-decode ReceiptFormRefusal ahead of payload decoding, preserves decode_receipt failures intact as downcastable OperatorEscalationDeclarationError member sources, and refuses key reuse under a divergent InputFingerprint with KeyPayloadMismatch.
-/// Arrange: &dyn IOperatorEscalationPort over ProbeEscalationSink, default HostOnly UnresolvableLease params, a mismatched-form raw empty alert, a matching-form raw empty alert, and a recorded key replayed under a divergent [0xAB; 64] fingerprint.
-/// Act: invoke escalate_incident on the mismatched-form raw empty alert, invoke reconcile_incident with retry_alert carrying the matching-form raw empty alert, and invoke reconcile_incident on a recorded key with the divergent fingerprint.
-/// Assert: mismatched form returns whole-equal ReceiptFormRefusal without reading empty bytes, malformed encoding returns whole-equal ValueRefusal MemberSource whose downcast_member_source_ref recovers &EmptyProductEncoding, and divergent fingerprint returns whole-equal KeyPayloadMismatch.
-#[test]
-fn dyn_operator_escalation_port_surfaces_whole_outer_errors_and_recoverable_opaque_member_sources()
-{
-    // Arrange
-    let sink = ProbeEscalationSink::default();
-    let port: &dyn IOperatorEscalationPort = &sink;
-    let escalate_params =
-        build_escalate_incident_params(EscalateIncidentParamsOverrides::default());
-    let reconcile_params =
-        build_reconcile_incident_params(ReconcileIncidentParamsOverrides::default());
-    let mismatched_empty_payload =
-        build_escalate_incident_payload(EscalateIncidentPayloadOverrides {
-            envelope: Some(OperatorEscalationInvocationEnvelope::Fresh(
-                build_operator_escalation_input(OperatorEscalationInputOverrides {
-                    incident_alert: Some(build_raw_operator_escalation_alert_product(
-                        OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
-                        Vec::new(),
-                    )),
-                }),
-            )),
-            ..EscalateIncidentPayloadOverrides::default()
-        });
-    let malformed_reconcile_payload =
-        build_reconcile_incident_payload(ReconcileIncidentPayloadOverrides {
-            retry_alert: Some(Some(build_raw_operator_escalation_alert_product(
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-                Vec::new(),
-            ))),
-            ..ReconcileIncidentPayloadOverrides::default()
-        });
-    let valid_fresh_payload =
-        build_escalate_incident_payload(EscalateIncidentPayloadOverrides::default());
-    let recorded_key = valid_fresh_payload.idempotency_key;
-    let divergent_reconcile_payload =
-        build_reconcile_incident_payload(ReconcileIncidentPayloadOverrides {
-            idempotency_key: Some(recorded_key),
-            expected_alert_fingerprint: Some(build_input_fingerprint(
-                InputFingerprintConstructorParamsOverrides {
-                    digest: Some(build_keyed_digest(KeyedDigestOverrides {
-                        bytes: Some([0xAB_u8; KEYED_DIGEST_BYTE_LENGTH]),
-                    })),
-                },
-            )),
-            retry_alert: Some(None),
-            ..ReconcileIncidentPayloadOverrides::default()
-        });
-
-    // Act
-    let form_refusal =
-        poll_ready(port.escalate_incident(escalate_params, mismatched_empty_payload))
-            .expect_err("mismatched alert form must refuse before decode");
-    let decode_failure =
-        poll_ready(port.reconcile_incident(reconcile_params, malformed_reconcile_payload))
-            .expect_err("empty canonical alert frame must fail decode_receipt");
-    let _recorded = poll_ready(port.escalate_incident(escalate_params, valid_fresh_payload))
-        .expect("initial valid alert records cleanly");
-    let key_mismatch =
-        poll_ready(port.reconcile_incident(reconcile_params, divergent_reconcile_payload))
-            .expect_err("divergent expected_alert_fingerprint must refuse with KeyPayloadMismatch");
-
-    // Assert
-    let expected_form_refusal = OperatorEscalationError::new(OperatorEscalationErrorParams {
-        failure: OperatorEscalationTypedFailure::ReceiptFormRefusal {
-            expected_slot: OperatorEscalationInputSlot::IncidentAlert,
-            received_form: OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
-            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-        },
-        degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
-        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-        idempotency_key: Some(recorded_key),
-        escalated_capability: None,
-    });
-    let expected_decode_outer = OperatorEscalationError::new(OperatorEscalationErrorParams {
-        failure: OperatorEscalationTypedFailure::MemberSource {
-            disposition: OperatorEscalationDisposition::ValueRefusal,
-            source: Box::new(OperatorEscalationDeclarationError::EmptyAcceptedAlertForms),
-            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-        },
-        degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
-        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-        idempotency_key: Some(recorded_key),
-        escalated_capability: None,
-    });
-    let expected_key_mismatch = OperatorEscalationError::new(OperatorEscalationErrorParams {
-        failure: OperatorEscalationTypedFailure::KeyPayloadMismatch {
-            member_identifier: Some(OperatorEscalationIdentifier::Ipc),
-        },
-        degraded_dependency: DegradedDependencyKind::DurableStore,
-        recovery_action: OperatorRecoveryAction::RunGuidedRepair,
-        idempotency_key: Some(recorded_key),
-        escalated_capability: Some(EscalatedCapabilityKind::FilesystemCommit),
-    });
-    assert_eq!(form_refusal, expected_form_refusal);
-    assert_eq!(decode_failure, expected_decode_outer);
-    assert_eq!(
-        decode_failure.downcast_member_source_ref::<OperatorEscalationDeclarationError>(),
-        Some(&OperatorEscalationDeclarationError::EmptyProductEncoding)
-    );
-    assert_eq!(key_mismatch, expected_key_mismatch);
-} // dyn_operator_escalation_port_surfaces_whole_outer_errors_and_recoverable_opaque_member_sources

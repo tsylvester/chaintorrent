@@ -48,6 +48,8 @@ mod mock;
 mod test;
 #[cfg(test)]
 mod test_dispatch;
+#[cfg(test)]
+mod test_dispatch_refusals;
 
 pub use self::interface::{
     EscalateIncidentFuture, EscalateIncidentParams, EscalateIncidentPayload,

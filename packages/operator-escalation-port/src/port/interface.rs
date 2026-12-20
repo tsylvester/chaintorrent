@@ -12,12 +12,12 @@ use crate::declaration::{
 };
 use crate::error::OperatorEscalationError;
 
-/// Named boundary input object encapsulating the family's sole [`crate::declaration::OperatorEscalationInputSlot::IncidentAlert`] product (`XA-04`, `RO-05`).
+/// Named boundary input object encapsulating the family's sole [`crate::declaration::OperatorEscalationInputSlot::IncidentAlert`] product (`XA-04@v2`, `RO-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05
+/// // Covers: XA-04@v2, RO-05@v2
 /// // Contract: OperatorEscalationInput encapsulates a sealed secret-free OperatorEscalationAlertProduct that clones by value and decodes exclusively through decode_receipt.
 /// // Arrange: valid StageIdempotencyKey, FencingToken, InputFingerprint, and HostProcessUnresolvableLease alert product.
 /// // Act: wrap the alert product in OperatorEscalationInput, clone the boundary input, and decode incident_alert via decode_receipt.
@@ -114,7 +114,7 @@ pub enum OperatorEscalationInvocationEnvelope {
     ResumeByKey,
 }
 
-/// Named boundary output object wrapping the secret-free acknowledgement receipt product (`XA-04`, `RO-05`).
+/// Named boundary output object wrapping the secret-free acknowledgement receipt product (`XA-04@v2`, `RO-05@v2`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct OperatorEscalationOutput {
     /// Sealed secret-free acknowledgement receipt product matching [`OperatorEscalationPlanParams::expected_receipt_form`].
@@ -178,16 +178,16 @@ pub type ReconcileIncidentReturn = Result<ReconcileIncidentOutput, OperatorEscal
 pub type ReconcileIncidentFuture<'a> =
     Pin<Box<dyn Future<Output = ReconcileIncidentReturn> + Send + 'a>>;
 
-/// Cohesive dynamically dispatchable port trait surfacing secret-free unresolvable lapsed saga records and compensation failures across process boundaries (`XA-04`, `RO-05`).
+/// Cohesive dynamically dispatchable port trait surfacing secret-free unresolvable lapsed saga records and compensation failures across process boundaries (`XA-04@v2`, `RO-05@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05
-/// // Contract: IOperatorEscalationPort dispatches dynamically as &dyn IOperatorEscalationPort, enforcing pre-decode slot acceptance, decoding via decode_receipt, returning expected_receipt_form receipts, and modeling absent reconciliation sinks via None.
-/// // Arrange: a dyn-dispatched port implementer, HostOnly UnresolvableLease plan parameters, a valid HostProcessUnresolvableLease alert product, and a mismatched HostProcessCompensationAlert product.
+/// // Covers: XA-04@v2, RO-05@v2
+/// // Contract: IOperatorEscalationPort dispatches dynamically as &dyn IOperatorEscalationPort, enforcing pre-decode slot acceptance, decoding via decode_receipt, stamping injected-clock recorded_at_unix_millis >= issued_at_unix_millis on expected_receipt_form receipts, and modeling absent reconciliation sinks via None.
+/// // Arrange: a dyn-dispatched port implementer carrying injected clock timestamp 1_700_000_009_000, HostOnly UnresolvableLease plan parameters, a valid HostProcessUnresolvableLease alert product with issued_at 1_700_000_000_000 and escalated_at 1_700_000_005_000, and a mismatched HostProcessCompensationAlert product.
 /// // Act: invoke escalate_incident on the matching Fresh alert, invoke escalate_incident on the mismatched alert form, and invoke reconcile_incident with retry_alert: None.
-/// // Assert: matching escalation yields NewlyRecorded HostUnresolvableLeaseRecorded receipt, mismatched form yields ValueRefusal ReceiptFormRefusal, and read-only lookup yields recorded_receipt: None.
+/// // Assert: matching escalation yields NewlyRecorded HostUnresolvableLeaseRecorded receipt stamped at injected clock 1_700_000_009_000 (>= issued_at), mismatched form yields whole-equal ValueRefusal ReceiptFormRefusal, and read-only lookup yields recorded_receipt: None.
 /// use std::future::Future;
 /// use std::task::{Context, Poll, Waker};
 /// use boundary_wrappers::idempotency_primitives::{
@@ -223,7 +223,9 @@ pub type ReconcileIncidentFuture<'a> =
 ///     ReconcileIncidentPayload,
 /// };
 ///
-/// struct ExamplePort;
+/// struct ExamplePort {
+///     clock_unix_millis: u64,
+/// }
 ///
 /// impl IOperatorEscalationPort for ExamplePort {
 ///     fn escalate_incident<'a>(
@@ -231,6 +233,7 @@ pub type ReconcileIncidentFuture<'a> =
 ///         params: EscalateIncidentParams,
 ///         payload: EscalateIncidentPayload,
 ///     ) -> EscalateIncidentFuture<'a> {
+///         let recorded_at_unix_millis = self.clock_unix_millis;
 ///         Box::pin(async move {
 ///             let expected_alert_form = params.plan_params.expected_alert_form();
 ///             match payload.envelope {
@@ -283,7 +286,7 @@ pub type ReconcileIncidentFuture<'a> =
 ///                                 durable_job_state: diag.durable_job_state,
 ///                                 recovery_action: diag.recovery_action,
 ///                                 record_disposition: EscalationRecordDisposition::NewlyRecorded,
-///                                 recorded_at_unix_millis: diag.escalated_at_unix_millis,
+///                                 recorded_at_unix_millis,
 ///                             },
 ///                         },
 ///                     )
@@ -338,7 +341,10 @@ pub type ReconcileIncidentFuture<'a> =
 /// }
 ///
 /// // Arrange
-/// let port: &dyn IOperatorEscalationPort = &ExamplePort;
+/// let example_port = ExamplePort {
+///     clock_unix_millis: 1_700_000_009_000,
+/// };
+/// let port: &dyn IOperatorEscalationPort = &example_port;
 /// let plan_params = OperatorEscalationPlanParams {
 ///     expected_incident_kind: OperatorEscalationIncidentKind::UnresolvableLease,
 ///     expected_protocol_profile: EscalationProtocolProfile::HostOnly,
@@ -466,7 +472,7 @@ pub type ReconcileIncidentFuture<'a> =
 ///             durable_job_state: EscalatedDurableJobState::LapsedInFlightUnresolvable,
 ///             recovery_action: OperatorRecoveryAction::RunGuidedRepair,
 ///             record_disposition: EscalationRecordDisposition::NewlyRecorded,
-///             recorded_at_unix_millis: 1_700_000_005_000,
+///             recorded_at_unix_millis: 1_700_000_009_000,
 ///         },
 ///     },
 /// )?;
@@ -502,14 +508,16 @@ pub type ReconcileIncidentFuture<'a> =
 ///         decoded_receipt.record_disposition,
 ///         EscalationRecordDisposition::NewlyRecorded
 ///     );
+///     assert_eq!(decoded_receipt.recorded_at_unix_millis, 1_700_000_009_000);
+///     assert!(decoded_receipt.recorded_at_unix_millis >= stage_key.issued_at_unix_millis());
 /// }
+/// assert_eq!(refusal_poll, Poll::Ready(Err(expected_refusal)));
 /// if let Poll::Ready(Err(ref refusal_err)) = refusal_poll {
 ///     assert_eq!(
 ///         refusal_err.disposition(),
 ///         OperatorEscalationDisposition::ValueRefusal
 ///     );
 /// }
-/// assert_eq!(refusal_poll, Poll::Ready(Err(expected_refusal)));
 /// assert_eq!(
 ///     reconcile_poll,
 ///     Poll::Ready(Ok(ReconcileIncidentOutput {
