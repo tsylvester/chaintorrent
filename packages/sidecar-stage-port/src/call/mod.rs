@@ -12,7 +12,7 @@
 //!   - `SidecarStageRegisteredMember { pub declaration: SidecarStageMemberDeclaration, pub port: SharedSidecarStagePort }` (`Clone`, `Send + Sync + 'static` over [`crate::declaration`] and [`crate::port`], implementing manual secret-free `std::fmt::Debug` formatting `declaration` alongside a static `"SharedSidecarStagePort"` marker because `ISidecarStagePort` carries no `Debug` supertrait bound).
 //!   - `SidecarStageCallDeps { pub members: BTreeMap<SidecarStageIdentifier, SidecarStageRegisteredMember> }` (`Clone`, `Debug`, `Send + Sync + 'static`, omitting production `Default` so composition roots wire constructed members explicitly in deterministic `SidecarStageIdentifier` total order without `HashMap`).
 //!   - `SidecarStageCallParams { pub identifier: SidecarStageIdentifier, pub plan_params: SidecarStagePlanParams }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash` over [`crate::declaration`]), exposing `const fn operation_kind(&self) -> SidecarStageOperationKind` delegating to `SidecarStagePlanParams::operation_kind`.
-//!   - `SidecarStageInvocationEnvelope` (`Fresh(SidecarStageInput)`, `ResumeByKey`; move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display` over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`crate::port`], plus `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`):
+//!   - `SidecarStageInvocationEnvelope` (`Fresh(Box<SidecarStageInput>)`, `ResumeByKey`; move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display` over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`crate::port`], plus `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`):
 //!     - Rationale for `SidecarStageInvocationEnvelope::ResumeByKey` on a non-irreversible family: preserves uniform family-call envelope structure across orchestrator dispatch while failing closed before port invocation with `SidecarStageDisposition::ValueRefusal` and `SidecarStageRefusalDetail::KeyPayloadMismatch` because `sidecar-stage-port` declares `performs_irreversible_effect() == false`, zero `reconcile` surface, and zero durable idempotency-store single-use custody.
 //!     - Exposes `const fn operation_kind(&self) -> Option<SidecarStageOperationKind>`, `received_input_form(&self) -> Option<SidecarStageInputForm>`, and `into_unconsumed_single_use_items(self) -> Vec<SidecarUnconsumedSingleUseItem>`.
 //!   - `SidecarStageCallPayload { pub idempotency_key: StageIdempotencyKey, pub envelope: SidecarStageInvocationEnvelope }` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug` and `Display`, plus `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq` over [`boundary_wrappers::idempotency_primitives`]):
@@ -22,7 +22,7 @@
 //!     - `SidecarStageCallReturn = Result<SidecarStageOutput, SidecarStageError>`.
 //!     - `SidecarStageCallFuture<'a> = Pin<Box<dyn Future<Output = SidecarStageCallReturn> + Send + 'a>>`.
 //!     - `CallSidecarStageFn = for<'a> fn(&'a SidecarStageCallDeps, SidecarStageCallParams, SidecarStageCallPayload) -> SidecarStageCallFuture<'a>`.
-//!     - `call_sidecar_stage<'a>(deps: &'a SidecarStageCallDeps, params: SidecarStageCallParams, payload: SidecarStageCallPayload) -> SidecarStageCallFuture<'a>`.
+//!     - `call_sidecar_stage<'a>(deps: &'a SidecarStageCallDeps, params: SidecarStageCallParams, payload: SidecarStageCallPayload) -> SidecarStageCallFuture<'a>` (executing inside a direct workspace `tracing` `"sidecar_stage_port.call"` span carrying `run_key`, `stage_id`, and `member_id` and emitting structured secret-free outcome events with monotonic `duration_micros`, `disposition`, and `refusal_detail`).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]` (with zero `port_substitute` and zero enum builders on closed or sum enums):
 //!   - Closed contract-check and consumer-refusal-category identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, each exposing `ALL` in strictly ascending `Ord` and `wire_code` order `1_u8..=N_u8` reserving `0_u8`, total lowercase snake-case `const fn name(self) -> &'static str`, and distinct nonzero `const fn wire_code(self) -> u8`):
 //!     - `SidecarProducerContractCheck` (`RegisteredDeclarationValid`, `WrapOutputReceiptDecode`, `UnwrapOutputKeyReceipt`, `BuildBundleAndOutboard`, `ValidateGateAndPhases`, `EmittedSecretCustody`; `ALL: [Self; 6]`, `wire_code` `1_u8..=6_u8`).
@@ -152,3 +152,118 @@
 //!   Decision: populates omitted `Option` override fields from deterministic valid defaults built through [`crate::derivation_context`], [`crate::declaration`], [`crate::error`], [`crate::port`], [`boundary_wrappers::idempotency_primitives`], and `protocol-products` builders (`BTreeMap::new()` on `build_sidecar_stage_call_deps`), applies caller-supplied `Some(...)` overrides verbatim, returns operation-aligned `Ok(SidecarStageOutput)` or `Ok(*ContractReport)` futures from the three `mock_*` functions with zero extra parameters, and generates multi-sample valid relational tuples and shrinking malformed, out-of-bounds, and phase-violating negative cases replaying persisted regression fixtures ahead of seeded generation (`CR-06`, `CR-11`).
 //!   Dependency: builders and `arb_*` / `arb_malformed_*` strategies across [`crate::derivation_context`], [`crate::declaration`], [`crate::error`], [`crate::port`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::piece_geometry`], [`protocol_products::merkle_commitment`], [`protocol_products::swarm_locators`], [`protocol_products::credential_forms`], [`protocol_products::capsule_and_key_forms`], and [`protocol_products::compatibility_suite`].
 //!   Outcome: returns valid owned call and contract-runner values, ready `Send` futures matching `CallSidecarStageFn`, `RunSidecarStageProducerContractFn`, and `RunSidecarStageConsumerContractFn`, or deterministic `BoxedStrategy` instances.
+
+mod call_methods;
+mod call_refusal_map;
+mod call_telemetry;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_errors;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures_bundle;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures_validate;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_negative;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_negative_phases;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_regressions;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_valid;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_call_refusals;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_errors_and_mocks;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_build;
+#[cfg(test)]
+mod test_harness_validate;
+#[cfg(test)]
+mod test_order_and_projections;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_telemetry;
+#[cfg(test)]
+mod test_telemetry_harness;
+#[cfg(test)]
+mod test_telemetry_refusals;
+
+pub use call_methods::call_sidecar_stage;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_consumer::run_sidecar_stage_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_producer::run_sidecar_stage_producer_contract;
+pub use interface::{
+    CallSidecarStageFn, SidecarStageCallDeps, SidecarStageCallFuture, SidecarStageCallParams,
+    SidecarStageCallPayload, SidecarStageCallReturn, SidecarStageInvocationEnvelope,
+    SidecarStageRegisteredMember,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use interface_contract::{
+    MalformedSidecarCallCaseStrategyParams, RunSidecarStageConsumerContractFn,
+    RunSidecarStageProducerContractFn, SidecarConsumerContractCheck,
+    SidecarConsumerRefusalCategory, SidecarContractRegressionRecord, SidecarNegativeCallCase,
+    SidecarNegativeCallCaseStrategy, SidecarProducerContractCheck, SidecarStageCallCase,
+    SidecarStageCallCaseStrategy, SidecarStageCallParamsStrategy, SidecarStageConsumerContractDeps,
+    SidecarStageConsumerContractError, SidecarStageConsumerContractFuture,
+    SidecarStageConsumerContractParams, SidecarStageConsumerContractPayload,
+    SidecarStageConsumerContractReport, SidecarStageConsumerContractReturn,
+    SidecarStageProducerContractDeps, SidecarStageProducerContractError,
+    SidecarStageProducerContractFuture, SidecarStageProducerContractParams,
+    SidecarStageProducerContractPayload, SidecarStageProducerContractReport,
+    SidecarStageProducerContractReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    MalformedSidecarCallCaseStrategyParamsOverrides, SidecarContractRegressionRecordOverrides,
+    SidecarNegativeCallCaseOverrides, SidecarStageCallCaseOverrides, SidecarStageCallDepsOverrides,
+    SidecarStageCallParamsOverrides, SidecarStageCallPayloadOverrides,
+    SidecarStageConsumerContractDepsOverrides, SidecarStageConsumerContractParamsOverrides,
+    SidecarStageConsumerContractPayloadOverrides, SidecarStageConsumerContractReportOverrides,
+    SidecarStageProducerContractDepsOverrides, SidecarStageProducerContractParamsOverrides,
+    SidecarStageProducerContractPayloadOverrides, SidecarStageProducerContractReportOverrides,
+    SidecarStageRegisteredMemberOverrides, arb_malformed_or_refused_sidecar_call_case,
+    arb_malformed_or_refused_sidecar_call_case_for_category,
+    arb_malformed_or_refused_sidecar_call_case_for_declaration, arb_sidecar_stage_call_params,
+    arb_sidecar_stage_call_params_for_declaration, arb_valid_sidecar_stage_call_case,
+    arb_valid_sidecar_stage_call_case_for_declaration,
+    arb_valid_sidecar_stage_call_case_for_params,
+    build_malformed_sidecar_call_case_strategy_params, build_sidecar_contract_regression_record,
+    build_sidecar_negative_call_case, build_sidecar_stage_call_case, build_sidecar_stage_call_deps,
+    build_sidecar_stage_call_params, build_sidecar_stage_call_payload,
+    build_sidecar_stage_consumer_contract_deps, build_sidecar_stage_consumer_contract_params,
+    build_sidecar_stage_consumer_contract_payload, build_sidecar_stage_consumer_contract_report,
+    build_sidecar_stage_producer_contract_deps, build_sidecar_stage_producer_contract_params,
+    build_sidecar_stage_producer_contract_payload, build_sidecar_stage_producer_contract_report,
+    build_sidecar_stage_registered_member, malformed_sidecar_call_regression_fixtures,
+    mock_call_sidecar_stage, mock_run_sidecar_stage_consumer_contract,
+    mock_run_sidecar_stage_producer_contract,
+};
