@@ -109,3 +109,414 @@
 //! - `BRANCH-VALIDATION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `CredentialStoreErrorValidationError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` formats a secret-free invariant-refusal message using `CredentialStoreDisposition::name` where carried and returns `None` from `Error::source`. Dependency: `CredentialStoreDisposition::name` and `std::fmt::Formatter::write_fmt`. Outcome: writes a secret-free validation error message and returns `None` from `Error::source`.
 //! - `BRANCH-ERROR-TEST-OUTER-EQ-MATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` carry equal `disposition()`, equal `operation_kind()`, matching outer cause (`MemberSource` with equal `member_identifier` regardless of opaque `source` concrete type or message, or `RefusalDetail` with equal `CredentialStoreRefusalDetail`), and constant-time-equal unconsumed wrapper state (`CredentialStoreUnconsumedInputs::eq`, treating post-custody and replayed arms as empty). Decision: compares outer metadata, outer cause ignoring opaque sources, and constant-time wrapper equality. Dependency: `CredentialStoreRefusalDetail::eq` and `CredentialStoreUnconsumedInputs::eq`. Outcome: returns `true`.
 //! - `BRANCH-ERROR-TEST-OUTER-EQ-MISMATCH`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, `self` and `other` differ in `disposition()`, `operation_kind()`, cause arm (`MemberSource` versus `RefusalDetail`), `member_identifier` on `MemberSource`, `CredentialStoreRefusalDetail`, or unconsumed `SingleUseWrapper` / `SecretWrapper` presence, form descriptor, or secret byte content. Decision: compares outer metadata, outer cause, and constant-time wrapper equality across every private state arm. Dependency: `CredentialStoreRefusalDetail::eq` and `CredentialStoreUnconsumedInputs::eq`. Outcome: returns `false`.
+
+mod error_traits;
+mod identifiers;
+mod interface;
+
+use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+
+use crate::declaration::{CredentialStoreIdentifier, CredentialStoreOperationKind};
+
+use self::interface::CredentialStoreErrorState;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::SyntheticCredentialStoreMemberError;
+pub use self::interface::{
+    BorrowedCredentialStoreMemberError, CredentialStoreCauseInput, CredentialStoreCauseView,
+    CredentialStoreDisposition, CredentialStoreDispositionNarrowing, CredentialStoreError,
+    CredentialStoreErrorConstructorParams, CredentialStoreErrorReturn,
+    CredentialStoreErrorValidationError, CredentialStoreReceiptFormMismatch,
+    CredentialStoreReceiptSlot, CredentialStoreRecoveryAction, CredentialStoreRefusalDetail,
+    CredentialStoreRefusalDetailNarrowing, CredentialStoreUnconsumedInputs,
+    OpaqueCredentialStoreMemberError, PostCustodyCredentialStoreDisposition,
+    PostCustodyMemberErrorParams, PreEffectCredentialStoreDisposition,
+    PreEffectCredentialStoreRefusalDetail, PreEffectMemberErrorParams, PreEffectRefusalErrorParams,
+    ReplayedFailureErrorParams, SettledCredentialStoreDisposition,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CredentialStoreErrorConstructorParamsOverrides, CredentialStoreUnconsumedInputsOverrides,
+    PostCustodyMemberErrorParamsOverrides, PreEffectMemberErrorParamsOverrides,
+    PreEffectRefusalErrorParamsOverrides, ReplayedFailureErrorParamsOverrides,
+    SyntheticCredentialStoreMemberErrorOverrides, build_credential_store_error,
+    build_credential_store_error_constructor_params, build_credential_store_unconsumed_inputs,
+    build_post_custody_member_credential_store_error, build_post_custody_member_error_params,
+    build_pre_effect_member_credential_store_error, build_pre_effect_member_error_params,
+    build_pre_effect_refusal_credential_store_error, build_pre_effect_refusal_error_params,
+    build_replayed_failure_credential_store_error, build_replayed_failure_error_params,
+    build_synthetic_credential_store_member_error,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_construction;
+#[cfg(test)]
+mod test_error_diagnostics_and_eq;
+#[cfg(test)]
+mod test_error_inspection_and_traits;
+#[cfg(test)]
+mod test_refusal_detail;
+#[cfg(test)]
+mod test_unconsumed_inputs;
+
+impl CredentialStoreError {
+    /// Infallibly seals a pre-effect opaque member error alongside unconsumed wrappers for move recovery.
+    #[must_use]
+    pub fn new_pre_effect_member_source(params: PreEffectMemberErrorParams) -> Self {
+        Self {
+            state: CredentialStoreErrorState::PreEffectMemberSource {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                member_identifier: params.member_identifier,
+                source: params.source,
+                unconsumed_inputs: params.unconsumed_inputs,
+            },
+        }
+    }
+
+    /// Infallibly seals a post-custody or unsettled in-flight opaque member error carrying zero unconsumed-wrapper storage.
+    #[must_use]
+    pub fn new_post_custody_member_source(params: PostCustodyMemberErrorParams) -> Self {
+        Self {
+            state: CredentialStoreErrorState::PostCustodyMemberSource {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                member_identifier: params.member_identifier,
+                source: params.source,
+            },
+        }
+    }
+
+    /// Infallibly seals a pre-effect family-level refusal detail alongside unconsumed wrappers for move recovery.
+    #[must_use]
+    pub fn new_pre_effect_refusal(params: PreEffectRefusalErrorParams) -> Self {
+        Self {
+            state: CredentialStoreErrorState::PreEffectRefusal {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                detail: params.detail.into_refusal_detail(),
+                unconsumed_inputs: params.unconsumed_inputs,
+            },
+        }
+    }
+
+    /// Infallibly seals a replayed settled failure carrying a data-only [`boundary_wrappers::idempotency_primitives::ObservedSettlementOutcome`] and zero unconsumed-wrapper storage.
+    #[must_use]
+    pub fn new_replayed_failure(params: ReplayedFailureErrorParams) -> Self {
+        Self {
+            state: CredentialStoreErrorState::ReplayedFailure {
+                disposition: params.disposition,
+                operation_kind: params.operation_kind,
+                detail: CredentialStoreRefusalDetail::ReplayedFailure {
+                    outcome: params.outcome,
+                },
+            },
+        }
+    }
+
+    /// Validates disposition, cause, and unconsumed-wrapper invariants at an unvalidated boundary and delegates to the matching infallible constructor.
+    pub fn try_new(params: CredentialStoreErrorConstructorParams) -> CredentialStoreErrorReturn {
+        let CredentialStoreErrorConstructorParams {
+            disposition,
+            operation_kind,
+            cause,
+            unconsumed_inputs,
+        } = params;
+
+        let narrowed_disposition = disposition.into_narrowing();
+        if matches!(
+            narrowed_disposition,
+            CredentialStoreDispositionNarrowing::PostCustody(_)
+        ) && !unconsumed_inputs.is_empty()
+        {
+            drop(unconsumed_inputs);
+            return Err(
+                CredentialStoreErrorValidationError::UnconsumedInputsOnPostCustodyDisposition {
+                    disposition,
+                },
+            );
+        }
+
+        match cause {
+            CredentialStoreCauseInput::MemberSource {
+                member_identifier,
+                source,
+            } => match narrowed_disposition {
+                CredentialStoreDispositionNarrowing::PreEffect(pre_disposition) => {
+                    Ok(Self::new_pre_effect_member_source(PreEffectMemberErrorParams {
+                        disposition: pre_disposition,
+                        operation_kind,
+                        member_identifier,
+                        source,
+                        unconsumed_inputs,
+                    }))
+                }
+                CredentialStoreDispositionNarrowing::PostCustody(post_disposition) => {
+                    Ok(Self::new_post_custody_member_source(PostCustodyMemberErrorParams {
+                        disposition: post_disposition,
+                        operation_kind,
+                        member_identifier,
+                        source,
+                    }))
+                }
+            },
+            CredentialStoreCauseInput::RefusalDetail(detail) => match detail.into_narrowing() {
+                CredentialStoreRefusalDetailNarrowing::PreEffect(pre_detail) => {
+                    match narrowed_disposition {
+                        CredentialStoreDispositionNarrowing::PreEffect(pre_disposition) => {
+                            Ok(Self::new_pre_effect_refusal(PreEffectRefusalErrorParams {
+                                disposition: pre_disposition,
+                                operation_kind,
+                                detail: pre_detail,
+                                unconsumed_inputs,
+                            }))
+                        }
+                        CredentialStoreDispositionNarrowing::PostCustody(_) => Err(
+                            CredentialStoreErrorValidationError::PostCustodyDispositionOnPreEffectRefusal {
+                                disposition,
+                            },
+                        ),
+                    }
+                }
+                CredentialStoreRefusalDetailNarrowing::Replayed(outcome) => {
+                    if !unconsumed_inputs.is_empty() {
+                        drop(unconsumed_inputs);
+                        return Err(
+                            CredentialStoreErrorValidationError::UnconsumedInputsOnReplayedFailure,
+                        );
+                    }
+                    let settled_disposition = match disposition {
+                        CredentialStoreDisposition::ValueRefusal => {
+                            SettledCredentialStoreDisposition::ValueRefusal
+                        }
+                        CredentialStoreDisposition::PreEffectFailure => {
+                            SettledCredentialStoreDisposition::PreEffectFailure
+                        }
+                        CredentialStoreDisposition::SettledPostEffectFailure => {
+                            SettledCredentialStoreDisposition::SettledPostEffectFailure
+                        }
+                        CredentialStoreDisposition::AmbiguousInFlightFailure => {
+                            return Err(
+                                CredentialStoreErrorValidationError::AmbiguousDispositionOnReplayedFailure,
+                            );
+                        }
+                    };
+                    Ok(Self::new_replayed_failure(ReplayedFailureErrorParams {
+                        disposition: settled_disposition,
+                        operation_kind,
+                        outcome,
+                    }))
+                }
+            },
+        }
+    }
+
+    /// Returns this error's widened concrete-independent [`CredentialStoreDisposition`].
+    #[must_use]
+    pub const fn disposition(&self) -> CredentialStoreDisposition {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource { disposition, .. }
+            | CredentialStoreErrorState::PreEffectRefusal { disposition, .. } => {
+                disposition.into_disposition()
+            }
+            CredentialStoreErrorState::PostCustodyMemberSource { disposition, .. } => {
+                disposition.into_disposition()
+            }
+            CredentialStoreErrorState::ReplayedFailure { disposition, .. } => {
+                disposition.into_disposition()
+            }
+        }
+    }
+
+    /// Returns the [`CredentialStoreOperationKind`] during which this error occurred.
+    #[must_use]
+    pub const fn operation_kind(&self) -> CredentialStoreOperationKind {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource { operation_kind, .. }
+            | CredentialStoreErrorState::PostCustodyMemberSource { operation_kind, .. }
+            | CredentialStoreErrorState::PreEffectRefusal { operation_kind, .. }
+            | CredentialStoreErrorState::ReplayedFailure { operation_kind, .. } => *operation_kind,
+        }
+    }
+
+    /// Returns `Some(member_identifier)` on member-source errors, or `None` on family-level refusal details.
+    #[must_use]
+    pub const fn member_identifier(&self) -> Option<CredentialStoreIdentifier> {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource {
+                member_identifier, ..
+            }
+            | CredentialStoreErrorState::PostCustodyMemberSource {
+                member_identifier, ..
+            } => Some(*member_identifier),
+            CredentialStoreErrorState::PreEffectRefusal { .. }
+            | CredentialStoreErrorState::ReplayedFailure { .. } => None,
+        }
+    }
+
+    /// Borrows this error's closed cause as a [`CredentialStoreCauseView`].
+    #[must_use]
+    pub fn cause(&self) -> CredentialStoreCauseView<'_> {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource {
+                member_identifier,
+                source,
+                ..
+            }
+            | CredentialStoreErrorState::PostCustodyMemberSource {
+                member_identifier,
+                source,
+                ..
+            } => CredentialStoreCauseView::MemberSource {
+                member_identifier: *member_identifier,
+                source: &**source,
+            },
+            CredentialStoreErrorState::PreEffectRefusal { detail, .. }
+            | CredentialStoreErrorState::ReplayedFailure { detail, .. } => {
+                CredentialStoreCauseView::RefusalDetail(detail)
+            }
+        }
+    }
+
+    /// Borrows the family-level [`CredentialStoreRefusalDetail`] in place on refusal-detail and replayed arms, or returns `None` on member-source arms.
+    #[must_use]
+    pub const fn refusal_detail(&self) -> Option<&CredentialStoreRefusalDetail> {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource { .. }
+            | CredentialStoreErrorState::PostCustodyMemberSource { .. } => None,
+            CredentialStoreErrorState::PreEffectRefusal { detail, .. }
+            | CredentialStoreErrorState::ReplayedFailure { detail, .. } => Some(detail),
+        }
+    }
+
+    /// Borrows the opaque member error source on member-source arms, or returns `None` on refusal-detail and replayed arms.
+    #[must_use]
+    pub fn member_source(&self) -> Option<BorrowedCredentialStoreMemberError<'_>> {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource { source, .. }
+            | CredentialStoreErrorState::PostCustodyMemberSource { source, .. } => Some(&**source),
+            CredentialStoreErrorState::PreEffectRefusal { .. }
+            | CredentialStoreErrorState::ReplayedFailure { .. } => None,
+        }
+    }
+
+    /// Downcasts the opaque member error source by reference to concrete error type `E` without cloning or `as` casts.
+    #[must_use]
+    pub fn member_source_as<E: std::error::Error + 'static>(&self) -> Option<&E> {
+        self.member_source()
+            .and_then(<dyn std::error::Error + Send + Sync + 'static>::downcast_ref::<E>)
+    }
+
+    /// Returns the deterministic safe [`CredentialStoreRecoveryAction`] for `XA-04` diagnostics.
+    #[must_use]
+    pub const fn recovery_action(&self) -> CredentialStoreRecoveryAction {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource { disposition, .. } => {
+                match disposition {
+                    PreEffectCredentialStoreDisposition::ValueRefusal => {
+                        CredentialStoreRecoveryAction::InspectInputsWithoutSideEffect
+                    }
+                    PreEffectCredentialStoreDisposition::PreEffectFailure => {
+                        CredentialStoreRecoveryAction::VerifyKeystoreAvailability
+                    }
+                }
+            }
+            CredentialStoreErrorState::PostCustodyMemberSource { disposition, .. } => {
+                match disposition {
+                    PostCustodyCredentialStoreDisposition::SettledPostEffectFailure => {
+                        CredentialStoreRecoveryAction::InspectSettlementOrCompensateSaga
+                    }
+                    PostCustodyCredentialStoreDisposition::AmbiguousInFlightFailure => {
+                        CredentialStoreRecoveryAction::ReconcileLapsedLease
+                    }
+                }
+            }
+            CredentialStoreErrorState::PreEffectRefusal { detail, .. } => match detail {
+                CredentialStoreRefusalDetail::UnselectedIdentifier { .. }
+                | CredentialStoreRefusalDetail::LiveLeaseConflict => {
+                    CredentialStoreRecoveryAction::VerifyKeystoreAvailability
+                }
+                CredentialStoreRefusalDetail::ReceiptFormRefusal { .. }
+                | CredentialStoreRefusalDetail::KeyPayloadMismatch
+                | CredentialStoreRefusalDetail::AlreadyClaimedSingleUseOutput => {
+                    CredentialStoreRecoveryAction::InspectInputsWithoutSideEffect
+                }
+                CredentialStoreRefusalDetail::ReplayedFailure { .. } => {
+                    CredentialStoreRecoveryAction::InspectSettlementOrCompensateSaga
+                }
+            },
+            CredentialStoreErrorState::ReplayedFailure { .. } => {
+                CredentialStoreRecoveryAction::InspectSettlementOrCompensateSaga
+            }
+        }
+    }
+
+    /// Reports whether this error holds at least one unconsumed secret or single-use wrapper.
+    #[must_use]
+    pub const fn has_unconsumed_inputs(&self) -> bool {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource {
+                unconsumed_inputs, ..
+            }
+            | CredentialStoreErrorState::PreEffectRefusal {
+                unconsumed_inputs, ..
+            } => !unconsumed_inputs.is_empty(),
+            CredentialStoreErrorState::PostCustodyMemberSource { .. }
+            | CredentialStoreErrorState::ReplayedFailure { .. } => false,
+        }
+    }
+
+    /// Projects the closed [`SingleUseFormDescriptor`] of any returned single-use wrapping key without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource {
+                unconsumed_inputs, ..
+            }
+            | CredentialStoreErrorState::PreEffectRefusal {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.single_use_form_descriptor(),
+            CredentialStoreErrorState::PostCustodyMemberSource { .. }
+            | CredentialStoreErrorState::ReplayedFailure { .. } => None,
+        }
+    }
+
+    /// Projects the closed [`SecretFormDescriptor`] of any returned secret material without consuming `self`.
+    #[must_use]
+    pub fn unconsumed_secret_form(&self) -> Option<SecretFormDescriptor> {
+        match &self.state {
+            CredentialStoreErrorState::PreEffectMemberSource {
+                unconsumed_inputs, ..
+            }
+            | CredentialStoreErrorState::PreEffectRefusal {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs.secret_form_descriptor(),
+            CredentialStoreErrorState::PostCustodyMemberSource { .. }
+            | CredentialStoreErrorState::ReplayedFailure { .. } => None,
+        }
+    }
+
+    /// Consumes `self` by value and moves out any pre-effect unconsumed wrappers, or returns [`CredentialStoreUnconsumedInputs::empty`] on post-custody and replayed arms.
+    #[must_use]
+    pub fn into_unconsumed_inputs(self) -> CredentialStoreUnconsumedInputs {
+        match self.state {
+            CredentialStoreErrorState::PreEffectMemberSource {
+                unconsumed_inputs, ..
+            }
+            | CredentialStoreErrorState::PreEffectRefusal {
+                unconsumed_inputs, ..
+            } => unconsumed_inputs,
+            CredentialStoreErrorState::PostCustodyMemberSource { .. }
+            | CredentialStoreErrorState::ReplayedFailure { .. } => {
+                CredentialStoreUnconsumedInputs::empty()
+            }
+        }
+    }
+}

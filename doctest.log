@@ -1,12 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-   Doc-tests cas_port
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+   Doc-tests credential_store_port
 
-running 4 tests
-test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasRootFormDescriptor (line 444) ... ok
-test packages\cas-port\src\declaration\interface_slots.rs - declaration::interface_slots::CasStagePlanParams (line 180) ... ok
-test packages\cas-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::CasMemberDeclaration (line 274) ... ok
-test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasIdentifier (line 113) ... ok
+running 3 tests
+test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreRefusalDetail (line 187) ... ok
+test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreDisposition (line 17) ... ok
+test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreError (line 400) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.02s
 
-all doctests ran in 55.21s; merged doctests compilation took 55.08s
+all doctests ran in 150.76s; merged doctests compilation took 150.62s

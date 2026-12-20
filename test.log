@@ -1,27 +1,42 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.14s
 ────────────
- Nextest run ID 10247982-c0bb-4a79-ba6c-17296471b703 with nextest profile: measure
-    Starting 20 tests across 1 binary
-        PASS [   3.039s] ( 1/20) cas-port declaration::test::boundary_admitted_closed_sets_order_spell_and_round_trip
-        PASS [   3.040s] ( 2/20) cas-port declaration::test::operation_kind_classifies_irreversible_and_read_only_operations
-        PASS [   3.046s] ( 3/20) cas-port declaration::test_forms_and_values::project_pin_id_validates_bounds_and_converts_from_fingerprint
-        PASS [   3.046s] ( 4/20) cas-port declaration::test_forms_and_values::quota_bytes_validates_positive_ceiling_and_wraps_non_zero
-        PASS [   3.071s] ( 5/20) cas-port declaration::test_slots_and_fingerprint::output_slot_forms_from_admitted_and_try_new_round_trip_all_operations
-        PASS [   3.078s] ( 6/20) cas-port declaration::test_member_and_error::member_declaration_try_new_refuses_incomplete_or_non_compliant_declarations
-        PASS [   5.930s] ( 7/20) cas-port declaration::test_slots_and_fingerprint::output_slot_forms_try_new_refuses_invalid_slots_policies_and_inheritance
-        PASS [   5.930s] ( 8/20) cas-port declaration::test_forms_and_values::quota_and_provenance_form_descriptors_project_expected_fields
-        PASS [   5.931s] ( 9/20) cas-port declaration::test_forms_and_values::root_form_matches_and_rejects_commit_artifact_slot_combinations
-        PASS [   5.931s] (10/20) cas-port declaration::test_slots_and_fingerprint::stage_plan_input_fingerprint_validates_inputs_and_distinguishes_fields
-        PASS [   5.931s] (11/20) cas-port declaration::test_declarations_and_error::operation_declaration_from_valid_and_try_new_round_trip
-        PASS [   5.931s] (12/20) cas-port declaration::test_forms_and_values::root_form_refuses_all_non_plaintext_public_variants
-        PASS [   5.931s] (13/20) cas-port declaration::test_member_and_error::member_declaration_from_cohesive_and_try_new_round_trip_and_lookup
-        PASS [   5.931s] (14/20) cas-port declaration::test_member_and_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   5.931s] (15/20) cas-port declaration::test_forms_and_values::input_slot_forms_validates_single_use_ticket_slot
-        PASS [   5.931s] (16/20) cas-port declaration::test_forms_and_values::root_form_admits_plaintext_public_and_projects_forms
-        PASS [   5.930s] (17/20) cas-port declaration::test_forms_and_values::tarball_byte_limit_enforces_bounds_and_maps_presets
-        PASS [   5.931s] (18/20) cas-port declaration::test::finality_mode_narrows_and_admitted_finality_widens
-        PASS [   5.931s] (19/20) cas-port declaration::test::helper_and_parameterized_closed_sets_order_spell_and_widen
-        PASS [   5.931s] (20/20) cas-port declaration::test_declarations_and_error::operation_declaration_try_new_refuses_invalid_combinations
+ Nextest run ID 6db06452-7ef6-4871-be73-b3fa1d20665d with nextest profile: measure
+    Starting 35 tests across 1 binary (30 tests skipped)
+        PASS [   6.446s] ( 1/35) credential-store-port error::test_error_inspection_and_traits::into_unconsumed_inputs_returns_empty_on_post_custody_and_replay_arms
+        PASS [   6.446s] ( 2/35) credential-store-port error::test_error_construction::new_pre_effect_refusal_widens_detail_and_preserves_wrappers
+        PASS [   6.446s] ( 3/35) credential-store-port error::test_error_construction::try_new_refuses_unconsumed_inputs_on_post_custody_dispositions
+        PASS [   6.446s] ( 4/35) credential-store-port error::test_refusal_detail::refusal_detail_and_mismatch_display_are_secret_free_and_actionable
+        PASS [   6.446s] ( 5/35) credential-store-port error::test_error_diagnostics_and_eq::error_outer_equality_matches_across_opaque_sources_and_all_arms
+        PASS [   6.446s] ( 6/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_and_error_drop_delegate_zeroizing_cleanup
+        PASS [   6.446s] ( 7/35) credential-store-port error::test_refusal_detail::refusal_detail_widens_and_narrows_losslessly
+        PASS [   6.446s] ( 8/35) credential-store-port error::test_error_construction::try_new_refuses_ambiguous_disposition_on_replayed_failure
+        PASS [   6.447s] ( 9/35) credential-store-port error::test::closed_identifiers_and_refusal_details_expose_canonical_spellings_and_tags
+        PASS [   6.447s] (10/35) credential-store-port error::test::disposition_into_narrowing_partitions_post_custody_variants
+        PASS [   6.447s] (11/35) credential-store-port error::test_error_construction::new_replayed_failure_seals_settled_outcome_without_wrappers
+        PASS [   6.447s] (12/35) credential-store-port error::test_error_diagnostics_and_eq::error_and_cause_debug_and_display_are_actionable_and_secret_free
+        PASS [   6.446s] (13/35) credential-store-port error::test_error_inspection_and_traits::recovery_action_maps_every_arm_and_refusal_detail_deterministically
+        PASS [   6.447s] (14/35) credential-store-port error::test::pre_effect_dispositions_preserve_pre_effect_inputs
+        PASS [   6.446s] (15/35) credential-store-port error::test_refusal_detail::receipt_form_mismatch_projects_expected_slot_and_slot_name
+        PASS [   6.446s] (16/35) credential-store-port error::test_error_inspection_and_traits::refusal_detail_arms_report_no_member_source
+        PASS [   6.447s] (17/35) credential-store-port error::test::post_custody_dispositions_forbid_pre_effect_inputs
+        PASS [   6.446s] (18/35) credential-store-port error::test_error_inspection_and_traits::member_source_downcast_hits_matching_concrete_type
+        PASS [   6.447s] (19/35) credential-store-port error::test_error_construction::validation_error_display_is_secret_free_and_source_is_none
+        PASS [   6.446s] (20/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_emit_only_form_descriptors
+        PASS [   6.446s] (21/35) credential-store-port error::test_error_inspection_and_traits::inspect_cause_and_context_projects_all_four_arms
+        PASS [   6.447s] (22/35) credential-store-port error::test_error_construction::new_pre_effect_member_source_seals_typed_state_and_wrappers
+        PASS [   6.447s] (23/35) credential-store-port error::test_error_construction::try_new_refuses_unconsumed_inputs_on_replayed_failure
+        PASS [   6.447s] (24/35) credential-store-port error::test_error_inspection_and_traits::into_unconsumed_inputs_moves_wrappers_out_on_pre_effect_arms
+        PASS [   6.447s] (25/35) credential-store-port error::test_error_construction::try_new_admits_all_valid_arm_combinations
+        PASS [   6.447s] (26/35) credential-store-port error::test_error_diagnostics_and_eq::error_outer_equality_rejects_any_outer_or_wrapper_difference
+        PASS [   6.448s] (27/35) credential-store-port error::test::closed_sets_follow_canonical_ord_all_and_tag_order
+        PASS [   6.448s] (28/35) credential-store-port error::test::disposition_into_narrowing_partitions_pre_effect_variants
+        PASS [   6.448s] (29/35) credential-store-port error::test::narrowed_dispositions_widen_infallibly_preserving_name
+        PASS [   6.447s] (30/35) credential-store-port error::test_error_inspection_and_traits::member_source_downcast_returns_none_for_wrong_concrete_type
+        PASS [   6.448s] (31/35) credential-store-port error::test_error_construction::new_post_custody_member_source_seals_post_custody_state_without_wrappers
+        PASS [   6.448s] (32/35) credential-store-port error::test_error_construction::try_new_refuses_post_custody_disposition_on_pre_effect_refusal
+        PASS [   0.401s] (33/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_test_equality_matches_identical_bundles
+        PASS [   0.631s] (34/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_reports_emptiness_and_projects_descriptors
+        PASS [   0.639s] (35/35) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_test_equality_rejects_divergent_bundles
 ────────────
-     Summary [   5.932s] 20 tests run: 20 passed, 0 skipped
+     Summary [   7.088s] 35 tests run: 35 passed, 30 skipped

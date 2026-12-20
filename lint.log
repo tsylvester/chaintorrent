@@ -1,2 +1,5 @@
-    Checking cas-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-cas-port-decl\packages\cas-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.74s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-credential-store-error\packages\credential-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.18s
