@@ -171,3 +171,147 @@
 //!   Decision: formats only closed identifier variants, `SecretFormDescriptor` summaries (delegating to `SecretWrapper::fmt`), `CtMerkle512Root`, and non-secret byte, leaf, or offset counts, never reading or emitting raw `object_bytes`, `input_bytes`, `verification_secret` bytes, or `SecretWrapper` bytes.
 //!   Dependency: `SecretWrapper::fmt`, `std::fmt::Formatter::debug_struct`.
 //!   Outcome: writes deterministic secret-free diagnostic output (`std::fmt::Result`) safe for direct workspace instrumentation.
+
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+
+use crate::declaration::CT_MERKLE_COMMITMENT_SCHEME_ID;
+
+mod challenge_ops;
+mod crypto;
+mod diagnostics;
+pub(crate) mod interface;
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod mock_outputs;
+mod outboard_ops;
+mod slice_ops;
+mod slice_verify;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_challenge;
+#[cfg(test)]
+mod test_challenge_audit;
+#[cfg(test)]
+mod test_diagnostics;
+#[cfg(test)]
+mod test_outboard;
+#[cfg(test)]
+mod test_outboard_verify;
+#[cfg(test)]
+mod test_slice;
+#[cfg(test)]
+mod test_slice_roundtrip;
+#[cfg(test)]
+mod test_slice_verify;
+#[cfg(test)]
+mod test_sponge;
+
+use self::interface::{
+    CtMerkleExpandXofOutput, ExecuteCtMerkleTreeEngineDeps, ExecuteCtMerkleTreeEngineParams,
+    ExecuteCtMerkleTreeEnginePayload, ExecuteCtMerkleTreeEngineReturn,
+    ExecuteCtMerkleTreeEngineSuccessReturn,
+};
+
+/// Executes one pure-Rust `CT-MERKLE-512-4K-V1` tree, verified-slice, custody-challenge, or `Keccak-f[1600]`
+/// sponge operation inside a structured `tracing` span with secret-free outcome instrumentation.
+pub(crate) fn execute_ct_merkle_tree_engine(
+    deps: &ExecuteCtMerkleTreeEngineDeps,
+    params: ExecuteCtMerkleTreeEngineParams,
+    payload: ExecuteCtMerkleTreeEnginePayload<'_>,
+) -> ExecuteCtMerkleTreeEngineReturn {
+    let _ = (deps, params);
+    let operation = payload.operation();
+    #[cfg(not(target_arch = "wasm32"))]
+    let started_at = Instant::now();
+    let span = tracing::info_span!(
+        "execute_ct_merkle_tree_engine",
+        scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
+        operation = operation.name(),
+    );
+    let _entered = span.enter();
+
+    let result = match payload {
+        ExecuteCtMerkleTreeEnginePayload::BuildOutboard(inner) => {
+            outboard_ops::execute_build_outboard(inner)
+        }
+        ExecuteCtMerkleTreeEnginePayload::VerifyOutboard(inner) => {
+            outboard_ops::execute_verify_outboard(inner)
+        }
+        ExecuteCtMerkleTreeEnginePayload::ExtractSlice(inner) => {
+            slice_ops::execute_extract_slice(inner)
+        }
+        ExecuteCtMerkleTreeEnginePayload::VerifySlice(inner) => {
+            slice_verify::execute_verify_slice(inner)
+        }
+        ExecuteCtMerkleTreeEnginePayload::AnswerChallenge(inner) => {
+            challenge_ops::execute_answer_challenge(inner)
+        }
+        ExecuteCtMerkleTreeEnginePayload::AuditChallenge(inner) => {
+            challenge_ops::execute_audit_challenge(inner)
+        }
+        ExecuteCtMerkleTreeEnginePayload::DigestBytes64(inner) => {
+            crypto::execute_digest_bytes64(inner)
+        }
+        ExecuteCtMerkleTreeEnginePayload::ExpandXof(inner) => crypto::execute_expand_xof(inner),
+    };
+
+    #[cfg(not(target_arch = "wasm32"))]
+    let duration_us = u64::try_from(started_at.elapsed().as_micros()).unwrap_or(u64::MAX);
+    #[cfg(target_arch = "wasm32")]
+    let duration_us: u64 = 0;
+    match &result {
+        Ok(outcome) => {
+            let output_bytes = match outcome {
+                ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(built) => {
+                    built.outboard_bytes.len()
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(summary) => {
+                    usize::try_from(summary.verified_parent_nodes).unwrap_or(usize::MAX)
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(slice) => {
+                    slice.slice_bytes.len()
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(summary) => {
+                    usize::try_from(summary.slice_byte_length).unwrap_or(usize::MAX)
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(packet) => {
+                    packet.merkle_path_bytes.len()
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(summary) => {
+                    summary.verified_path_bytes
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::DigestedBytes64(_) => {
+                    crate::declaration::CT_MERKLE_CHAINING_VALUE_BYTES
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::ExpandedXof(
+                    CtMerkleExpandXofOutput::PublicStream(bytes),
+                ) => bytes.len(),
+                ExecuteCtMerkleTreeEngineSuccessReturn::ExpandedXof(
+                    CtMerkleExpandXofOutput::SecretWrapped(wrapper),
+                ) => wrapper.form_descriptor().declared_byte_length(),
+            };
+            tracing::info!(
+                scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
+                operation = operation.name(),
+                duration_us,
+                output_bytes,
+                "completed CT-MERKLE-512-4K-V1 tree engine operation"
+            );
+        }
+        Err(refusal) => {
+            tracing::warn!(
+                scheme = CT_MERKLE_COMMITMENT_SCHEME_ID.name(),
+                operation = operation.name(),
+                duration_us,
+                failure_category = refusal.category().name(),
+                refusal = %refusal,
+                "refused CT-MERKLE-512-4K-V1 tree engine operation"
+            );
+        }
+    }
+
+    result
+}

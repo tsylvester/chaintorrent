@@ -1,19 +1,456 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
-   Doc-tests concrete_signature_ml_dsa_87
+warning: function `execute_ct_merkle_tree_engine` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mod.rs:220:15
+    |
+220 | pub(crate) fn execute_ct_merkle_tree_engine(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: requested on the command line with `-W dead-code`
 
-running 11 tests
-test packages\concrete-signature-ml-dsa-87\src\concrete\interface.rs - concrete::interface::MlDsa87SignatureConcrete (line 53) ... ok
-test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87Declaration (line 193) ... ok
-test packages\concrete-signature-ml-dsa-87\src\declaration\interface.rs - declaration::interface::MlDsa87OperationEntropyRequirement (line 121) ... ok
-test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87Error (line 371) ... ok
-test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87IdentifierDomain (line 20) ... ok
-test packages\concrete-signature-ml-dsa-87\src\error\interface.rs - error::interface::MlDsa87SigningKeyEncoding (line 110) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87Settings (line 86) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsConfigurationRefusal (line 180) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::MlDsa87SettingsUnexpectedJsonKind (line 16) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\interface.rs - settings::interface::UnexpectedConfigurationKeys (line 126) ... ok
-test packages\concrete-signature-ml-dsa-87\src\settings\mod.rs - settings::admit_ml_dsa_87_settings (line 277) ... ok
+warning: function `execute_answer_challenge` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\challenge_ops.rs:26:15
+   |
+26 | pub(super) fn execute_answer_challenge(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+warning: function `execute_audit_challenge` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\challenge_ops.rs:275:15
+    |
+275 | pub(super) fn execute_audit_challenge(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^
 
-all doctests ran in 4.59s; merged doctests compilation took 4.30s
+warning: constant `OUTBOARD_HEADER_BYTES` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:33:18
+   |
+33 | pub(super) const OUTBOARD_HEADER_BYTES: usize = 8;
+   |                  ^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `DerivedTreeKey` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:36:19
+   |
+36 | pub(super) struct DerivedTreeKey([u8; CT_MERKLE_DERIVED_TREE_KEY_BYTES]);
+   |                   ^^^^^^^^^^^^^^
+
+warning: enum `TreeHasher` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:47:17
+   |
+47 | pub(super) enum TreeHasher {
+   |                 ^^^^^^^^^^
+
+warning: function `admit_compression_secret` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:53:15
+   |
+53 | pub(super) fn admit_compression_secret<'a>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: associated items `from_admitted_secret`, `absorb_leaf_frame`, `absorb_parent_frame`, `hash_leaf_segments`, `hash_leaf`, and `hash_parent` are never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:107:19
+    |
+105 | impl TreeHasher {
+    | --------------- associated items in this implementation
+106 |     /// Derives the local zeroize-on-drop `512`-bit `KMAC256` tree key when `admitted_secret` is `Keyed`.
+107 |     pub(super) fn from_admitted_secret(admitted_secret: AdmittedCompressionSecret<'_>) -> Self {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+...
+123 |     fn absorb_leaf_frame<H: Hasher>(
+    |        ^^^^^^^^^^^^^^^^^
+...
+147 |     fn absorb_parent_frame<H: Hasher>(
+    |        ^^^^^^^^^^^^^^^^^^^
+...
+166 |     pub(super) fn hash_leaf_segments(
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+208 |     pub(super) fn hash_leaf(
+    |                   ^^^^^^^^^
+...
+226 |     pub(super) fn hash_parent(
+    |                   ^^^^^^^^^^^
+
+warning: function `left_subtree_leaves` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:254:15
+    |
+254 | pub(super) fn left_subtree_leaves(sub_leaves: u64) -> Option<u64> {
+    |               ^^^^^^^^^^^^^^^^^^^
+
+warning: function `compute_unbounded_outboard_bytes` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:262:15
+    |
+262 | pub(super) fn compute_unbounded_outboard_bytes(total_byte_length: u64) -> usize {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_outboard_header` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:279:15
+    |
+279 | pub(super) fn read_outboard_header(bytes: &[u8]) -> Option<u64> {
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_parent_node` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:286:15
+    |
+286 | pub(super) fn read_parent_node(
+    |               ^^^^^^^^^^^^^^^^
+
+warning: function `leaf_slice_from_object` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:306:15
+    |
+306 | pub(super) fn leaf_slice_from_object(
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `validate_sponge_customization` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:326:4
+    |
+326 | fn validate_sponge_customization(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `squeeze_sponge` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:354:4
+    |
+354 | fn squeeze_sponge(
+    |    ^^^^^^^^^^^^^^
+
+warning: function `execute_digest_bytes64` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:375:15
+    |
+375 | pub(super) fn execute_digest_bytes64(
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `execute_expand_xof` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\crypto.rs:429:15
+    |
+429 | pub(super) fn execute_expand_xof(
+    |               ^^^^^^^^^^^^^^^^^^
+
+warning: associated items `ALL` and `name` are never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\diagnostics.rs:16:22
+   |
+13 | impl CtMerkleTreeEngineOperation {
+   | -------------------------------- associated items in this implementation
+...
+16 |     pub(crate) const ALL: [Self; 8] = [
+   |                      ^^^
+...
+29 |     pub(crate) const fn name(self) -> &'static str {
+   |                         ^^^^
+
+warning: method `operation` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\diagnostics.rs:46:25
+   |
+43 | impl ExecuteCtMerkleTreeEnginePayload<'_> {
+   | ----------------------------------------- method in this implementation
+...
+46 |     pub(crate) const fn operation(&self) -> CtMerkleTreeEngineOperation {
+   |                         ^^^^^^^^^
+
+warning: enum `CtMerkleTreeEngineOperation` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:19:17
+   |
+19 | pub(crate) enum CtMerkleTreeEngineOperation {
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `CtMerkleDigestOutputTarget` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:42:17
+   |
+42 | pub(crate) enum CtMerkleDigestOutputTarget {
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `CtMerkleXofOutputTarget` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:54:17
+   |
+54 | pub(crate) enum CtMerkleXofOutputTarget {
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleBuildOutboardPayload` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:70:19
+   |
+70 | pub(crate) struct CtMerkleBuildOutboardPayload<'a> {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifyOutboardPayload` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:84:19
+   |
+84 | pub(crate) struct CtMerkleVerifyOutboardPayload<'a> {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleExtractSlicePayload` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:102:19
+    |
+102 | pub(crate) struct CtMerkleExtractSlicePayload<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifySlicePayload` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:124:19
+    |
+124 | pub(crate) struct CtMerkleVerifySlicePayload<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleAnswerChallengePayload` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:144:19
+    |
+144 | pub(crate) struct CtMerkleAnswerChallengePayload<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleAuditChallengePayload` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:160:19
+    |
+160 | pub(crate) struct CtMerkleAuditChallengePayload<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleDigestBytes64Payload` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:173:19
+    |
+173 | pub(crate) struct CtMerkleDigestBytes64Payload<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleExpandXofPayload` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:186:19
+    |
+186 | pub(crate) struct CtMerkleExpandXofPayload<'a> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleBuiltOutboard` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:199:19
+    |
+199 | pub(crate) struct CtMerkleBuiltOutboard {
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifiedOutboardSummary` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:212:19
+    |
+212 | pub(crate) struct CtMerkleVerifiedOutboardSummary {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleExtractedSlice` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:225:19
+    |
+225 | pub(crate) struct CtMerkleExtractedSlice {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifiedSliceSummary` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:250:19
+    |
+250 | pub(crate) struct CtMerkleVerifiedSliceSummary {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleAuditedChallengeSummary` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:269:19
+    |
+269 | pub(crate) struct CtMerkleAuditedChallengeSummary {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `CtMerkleDigestBytes64Output` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:287:17
+    |
+287 | pub(crate) enum CtMerkleDigestBytes64Output {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `CtMerkleExpandXofOutput` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:297:17
+    |
+297 | pub(crate) enum CtMerkleExpandXofOutput {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ExecuteCtMerkleTreeEngineDeps` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:307:19
+    |
+307 | pub(crate) struct ExecuteCtMerkleTreeEngineDeps {}
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ExecuteCtMerkleTreeEngineParams` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:311:19
+    |
+311 | pub(crate) struct ExecuteCtMerkleTreeEngineParams {}
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `ExecuteCtMerkleTreeEnginePayload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:317:17
+    |
+317 | pub(crate) enum ExecuteCtMerkleTreeEnginePayload<'a> {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `ExecuteCtMerkleTreeEngineSuccessReturn` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:339:17
+    |
+339 | pub(crate) enum ExecuteCtMerkleTreeEngineSuccessReturn {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `ExecuteCtMerkleTreeEngineReturn` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:359:17
+    |
+359 | pub(crate) type ExecuteCtMerkleTreeEngineReturn =
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `ExecuteCtMerkleTreeEngineFn` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:363:17
+    |
+363 | pub(crate) type ExecuteCtMerkleTreeEngineFn = for<'a> fn(
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `AdmittedCompressionSecret` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:370:17
+    |
+370 | pub(super) enum AdmittedCompressionSecret<'a> {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `AdmitCompressionSecretReturn` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:378:17
+    |
+378 | pub(super) type AdmitCompressionSecretReturn<'a> =
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ParentNodeSlices` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:382:19
+    |
+382 | pub(super) struct ParentNodeSlices<'a> {
+    |                   ^^^^^^^^^^^^^^^^
+
+warning: type alias `SubtreeChainingReturn` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:392:17
+    |
+392 | pub(super) type SubtreeChainingReturn = Result<[u8; CT_MERKLE_CHAINING_VALUE_BYTES], CtMerkleError>;
+    |                 ^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `CtMerkleCheckReturn` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:395:17
+    |
+395 | pub(super) type CtMerkleCheckReturn = Result<(), CtMerkleError>;
+    |                 ^^^^^^^^^^^^^^^^^^^
+
+warning: struct `BuildTreeCtx` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\outboard_ops.rs:23:8
+   |
+23 | struct BuildTreeCtx<'a> {
+   |        ^^^^^^^^^^^^
+
+warning: function `build_subtree` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\outboard_ops.rs:29:4
+   |
+29 | fn build_subtree(
+   |    ^^^^^^^^^^^^^
+
+warning: struct `VerifyTreeCtx` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\outboard_ops.rs:143:8
+    |
+143 | struct VerifyTreeCtx<'a> {
+    |        ^^^^^^^^^^^^^
+
+warning: function `verify_subtree` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\outboard_ops.rs:151:4
+    |
+151 | fn verify_subtree(
+    |    ^^^^^^^^^^^^^^
+
+warning: function `execute_build_outboard` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\outboard_ops.rs:236:15
+    |
+236 | pub(super) fn execute_build_outboard(
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `execute_verify_outboard` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\outboard_ops.rs:287:15
+    |
+287 | pub(super) fn execute_verify_outboard(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `SliceLeafGeometry` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_ops.rs:21:19
+   |
+21 | pub(super) struct SliceLeafGeometry {
+   |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `compute_slice_leaf_geometry` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_ops.rs:30:15
+   |
+30 | pub(super) fn compute_slice_leaf_geometry(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ExtractSliceCtx` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_ops.rs:75:8
+   |
+75 | struct ExtractSliceCtx<'a> {
+   |        ^^^^^^^^^^^^^^^
+
+warning: struct `SubtreeSpan` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_ops.rs:85:8
+   |
+85 | struct SubtreeSpan {
+   |        ^^^^^^^^^^^
+
+warning: function `extract_subtree_proof` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_ops.rs:93:4
+   |
+93 | fn extract_subtree_proof(
+   |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `execute_extract_slice` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_ops.rs:221:15
+    |
+221 | pub(super) fn execute_extract_slice(
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `LeafSegmentStream` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:27:8
+   |
+27 | struct LeafSegmentStream<'a> {
+   |        ^^^^^^^^^^^^^^^^^
+
+warning: associated items `new`, `next_leaf_segments`, and `is_exhausted` are never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:34:14
+   |
+33 | impl<'a> LeafSegmentStream<'a> {
+   | ------------------------------ associated items in this implementation
+34 |     const fn new(
+   |              ^^^
+...
+46 |     fn next_leaf_segments(&mut self, leaf_len: usize) -> Option<[&'a [u8]; 3]> {
+   |        ^^^^^^^^^^^^^^^^^^
+...
+74 |     fn is_exhausted(&self) -> bool {
+   |        ^^^^^^^^^^^^
+
+warning: struct `VerifySliceCtx` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:91:8
+   |
+91 | struct VerifySliceCtx<'a> {
+   |        ^^^^^^^^^^^^^^
+
+warning: method `auth_error` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:102:14
+    |
+101 | impl VerifySliceCtx<'_> {
+    | ----------------------- method in this implementation
+102 |     const fn auth_error(&self) -> CtMerkleError {
+    |              ^^^^^^^^^^
+
+warning: struct `VerifySliceNode` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:111:8
+    |
+111 | struct VerifySliceNode {
+    |        ^^^^^^^^^^^^^^^
+
+warning: struct `VerifySliceCursor` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:117:8
+    |
+117 | struct VerifySliceCursor<'a> {
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: function `verify_slice_subtree` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:122:4
+    |
+122 | fn verify_slice_subtree(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `execute_verify_slice` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\slice_verify.rs:216:15
+    |
+216 | pub(super) fn execute_verify_slice(
+    |               ^^^^^^^^^^^^^^^^^^^^
+
+warning: `concrete-hashing-ct-merkle` (lib) generated 68 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+   Doc-tests concrete_hashing_ct_merkle
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+all doctests ran in 3.22s; merged doctests compilation took 3.08s
