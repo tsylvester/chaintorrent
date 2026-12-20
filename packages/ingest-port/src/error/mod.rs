@@ -61,7 +61,7 @@
 //!     - Outer `PartialEq` and `Eq` comparing `source_id`, `operation_kind`, `stage_idempotency_key`, `disposition`, `failed_capability`, `recovery_action`, `RefusalDetail` equality versus `MemberSource` arm presence, and `unconsumed_single_use_inputs` (comparing `(slot, wrapper)` constant-time equality under `#[cfg(any(test, feature = "test-support"))]` and `(slot, wrapper.form_descriptor())` in non-test builds), plus form-descriptor-only secret-free `Debug` and `Display` and `std::error::Error::source` chaining (`Some(source)` on `MemberSource`, `Some(error)` on `DeclarationOrProductValidation { error }`, `None` otherwise).
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Secret-free synthetic member error `SyntheticIngestMemberError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding `pub failed_operation: IngestOperationKind` and `pub detail_code: u16`) with `SyntheticIngestMemberErrorOverrides` and `build_synthetic_ingest_member_error`.
-//!   - Standard `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for `IngestErrorConstructorParams` (`build_ingest_error_constructor_params` and `build_ingest_error` constructing a real `IngestError` via `IngestError::try_new`), `PreEffectMemberIngestErrorParams` (`build_pre_effect_member_ingest_error_params`, `build_pre_effect_member_ingest_error`), `PostCustodyMemberIngestErrorParams` (`build_post_custody_member_ingest_error_params`, `build_post_custody_member_ingest_error`), `RecoverableRefusalIngestErrorParams` (`build_recoverable_refusal_ingest_error_params`, `build_recoverable_refusal_ingest_error`), and `NonRecoverableRefusalIngestErrorParams` (`build_non_recoverable_refusal_ingest_error_params`, `build_non_recoverable_refusal_ingest_error`).
+//!   - Standard `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for `IngestErrorConstructorParams` (`build_ingest_error_constructor_params` and `build_ingest_error` constructing a real `IngestError` via `IngestError::try_new`), `PreEffectMemberIngestErrorParams` (`build_pre_effect_member_ingest_error_params`, `build_pre_effect_member_ingest_error`), `PostCustodyMemberIngestErrorParams` (`build_post_custody_member_ingest_error_params`, `build_post_custody_member_ingest_error`), `RecoverableRefusalIngestErrorParams` (`build_recoverable_refusal_ingest_error_params`, `build_recoverable_refusal_ingest_error`), `NonRecoverableRefusalIngestErrorParams` (`build_non_recoverable_refusal_ingest_error_params`, `build_non_recoverable_refusal_ingest_error`), `IngestErrorConstructionError` (`build_ingest_error_construction_error`), and `DecomposedIngestError` (`build_decomposed_ingest_error`).
 //!
 //! Branches (canonical closed-set ordering across domain, disposition, capability, recovery-action, and boundary-slot identifiers):
 //! - `BRANCH-CLOSED-SET-ORDER`:
@@ -182,3 +182,51 @@
 //!   Decision: returns `Some(source)` on `MemberSource(source)`, `Some(error)` on `RefusalDetail(IngestRefusalDetail::DeclarationOrProductValidation { error })`, `Some(&self.reason)` on `IngestErrorConstructionError`, and `None` on standalone refusal details and `IngestErrorValidationError`.
 //!   Dependency: none.
 //!   Outcome: preserves standard `std::error::Error::source` traversal across opaque member errors and `IngestDeclarationError` causes without lossy conversion (`XA-04`).
+
+mod error_fmt;
+mod identifiers;
+mod ingest_error;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+mod refusal_narrowed;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_constructors;
+#[cfg(test)]
+mod test_inspection_and_traits;
+#[cfg(test)]
+mod test_refusal_detail;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use interface::SyntheticIngestMemberError;
+pub use interface::{
+    DecomposedIngestError, IngestBoundarySlot, IngestDisposition, IngestDispositionAdmissionReturn,
+    IngestDispositionNarrowing, IngestError, IngestErrorCauseInput, IngestErrorCauseRef,
+    IngestErrorConstructionError, IngestErrorConstructorParams, IngestErrorDomain,
+    IngestErrorDomainAdmissionReturn, IngestErrorTryNewReturn, IngestErrorValidationError,
+    IngestFailedCapability, IngestFailedCapabilityAdmissionReturn, IngestRecoveryAction,
+    IngestRecoveryActionAdmissionReturn, IngestRefusalDetail, IngestRefusalDetailNarrowing,
+    NonRecoverableIngestRefusalDetail, NonRecoverableRefusalIngestErrorParams,
+    PostCustodyIngestDisposition, PostCustodyMemberIngestErrorParams, PreEffectIngestDisposition,
+    PreEffectMemberIngestErrorParams, RecoverableIngestRefusalDetail,
+    RecoverableRefusalIngestErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    DecomposedIngestErrorOverrides, IngestErrorConstructionErrorOverrides,
+    IngestErrorConstructorParamsOverrides, NonRecoverableRefusalIngestErrorParamsOverrides,
+    PostCustodyMemberIngestErrorParamsOverrides, PreEffectMemberIngestErrorParamsOverrides,
+    RecoverableRefusalIngestErrorParamsOverrides, SyntheticIngestMemberErrorOverrides,
+    build_decomposed_ingest_error, build_ingest_error, build_ingest_error_construction_error,
+    build_ingest_error_constructor_params, build_non_recoverable_refusal_ingest_error,
+    build_non_recoverable_refusal_ingest_error_params, build_post_custody_member_ingest_error,
+    build_post_custody_member_ingest_error_params, build_pre_effect_member_ingest_error,
+    build_pre_effect_member_ingest_error_params, build_recoverable_refusal_ingest_error,
+    build_recoverable_refusal_ingest_error_params, build_synthetic_ingest_member_error,
+};
