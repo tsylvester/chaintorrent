@@ -175,3 +175,67 @@
 //!   Decision: derived `Ord` (with zero hand-written `Ord` implementations) orders each of the five parameterless identifier enums strictly in declaration and ascending `wire_code` order matching its `ALL` slice, and orders `ReconcileFilesystemStageParams` and `FilesystemTargetProbeSummary` deterministically by fields in declared order.
 //!   Dependency: `Ord::cmp` and `<Identifier>::wire_code`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` where every `ALL` slice is strictly ascending under `Ord` with `wire_code` strictly ascending over `ALL`, and `BTreeSet` iteration reproduces each `ALL` slice.
+
+mod diagnostics_and_errors;
+mod dispatch;
+mod error_impls;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod probe_and_cleanup;
+mod settlement;
+mod telemetry_and_framing;
+mod validation_and_framing;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_classification;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_post_reclamation;
+#[cfg(test)]
+mod test_pre_reclamation;
+#[cfg(test)]
+mod test_projections_and_errors;
+#[cfg(test)]
+mod test_resume_and_no_effect;
+#[cfg(test)]
+mod test_store_resume;
+
+pub use dispatch::reconcile_filesystem_stage;
+pub use interface::{
+    FILESYSTEM_MERKLE_OUTCOME_SUMMARY_BYTES, FILESYSTEM_NO_EFFECT_OBSERVED_FACT_BYTES,
+    FILESYSTEM_OUTCOME_FACT_FRAME_VERSION, FILESYSTEM_PUBLIC_OUTCOME_SUMMARY_BYTES,
+    FILESYSTEM_SETTLED_OUTPUT_SLOT_INDEX, FilesystemNoEffectSettlementPolicy,
+    FilesystemNoEffectSettlementPolicyReconcileAdmissionReturn, FilesystemReconcileContextError,
+    FilesystemReconcileDirective, FilesystemReconcileDisposition,
+    FilesystemReconcileDispositionReconcileAdmissionReturn, FilesystemReconcileDomain,
+    FilesystemReconcileDomainReconcileAdmissionReturn, FilesystemReconcileError,
+    FilesystemReconcileMemberMap, FilesystemReconcileOutcomeKind,
+    FilesystemReconcileOutcomeKindReconcileAdmissionReturn, FilesystemReconcileRegisteredMember,
+    FilesystemReconciledCommitOutcome, FilesystemSettledNoEffectOutcome,
+    FilesystemSettledReplayOutcome, FilesystemTargetProbeState,
+    FilesystemTargetProbeStateReconcileAdmissionReturn, FilesystemTargetProbeSummary,
+    ReconcileFilesystemStageDeps, ReconcileFilesystemStageFn, ReconcileFilesystemStageFuture,
+    ReconcileFilesystemStageParams, ReconcileFilesystemStagePayload,
+    ReconcileFilesystemStageReturn, ReconcileFilesystemStageSuccessReturn, SharedFilesystemPort,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    FilesystemReconcileRegisteredMemberOverrides, FilesystemReconciledCommitOutcomeOverrides,
+    FilesystemSettledNoEffectOutcomeOverrides, FilesystemSettledReplayOutcomeOverrides,
+    FilesystemTargetProbeSummaryOverrides, ReconcileFilesystemStageDepsOverrides,
+    ReconcileFilesystemStageParamsOverrides, ReconcileFilesystemStagePayloadOverrides,
+    build_filesystem_reconcile_registered_member, build_filesystem_reconciled_commit_outcome,
+    build_filesystem_settled_no_effect_outcome, build_filesystem_settled_replay_outcome,
+    build_filesystem_target_probe_summary, build_reconcile_filesystem_stage_deps,
+    build_reconcile_filesystem_stage_params, build_reconcile_filesystem_stage_payload,
+    mock_reconcile_filesystem_stage,
+};
