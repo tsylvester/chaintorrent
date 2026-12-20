@@ -3,6 +3,8 @@
 
 #![allow(clippy::expect_used)]
 
+use std::sync::OnceLock;
+
 use boundary_wrappers::secret_wrapper::{
     SecretFormDescriptor, SecretMaterialKind, SecretWrapper,
     SecretWrapperConstructorParamsOverrides, build_secret_wrapper,
@@ -22,6 +24,8 @@ use super::interface::{
     MlweSampledWrapCoinsConstructorParams, MlweT1PopProof, MlweT1PopProofConstructorParams,
     MlweUnmaskedCredential, MlweUnmaskedCredentialConstructorParams,
 };
+#[cfg(test)]
+use super::interface::{MlwePopRegistrationContext, MlweRecipientPublicKey};
 use super::interface_envelope_ops::{
     ExpandStreamMatrixParams, ExpandStreamMatrixPayload, IMlweEnvelopePopCapability,
     MaskCredentialStreamParams, MaskCredentialStreamPayload, SampleWrapCoinsParams,
@@ -29,7 +33,7 @@ use super::interface_envelope_ops::{
 };
 use super::interface_keygen_pop_ops::{
     GenerateRecipientKeypairParams, GenerateRecipientKeypairPayload, ProveShortKeyPopParams,
-    ProveShortKeyPopPayload,
+    ProveShortKeyPopPayload, ProveShortKeyPopSuccessReturn,
 };
 use super::mock::{
     DEFAULT_MLWE_PARAMETER_SET_DIGEST, DEFAULT_MLWE_TEST_SEED, DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
@@ -37,6 +41,7 @@ use super::mock::{
     MlwePopRegistrationContextConstructorParamsOverrides, build_default_mlwe_envelope_pop_engine,
     build_mlwe_envelope_parameter_set, build_mlwe_pop_registration_context,
 };
+use super::mock_seeded::derive_trial0_pop_seed;
 
 /// Optional field overrides for [`build_mlwe_recipient_secret_key_constructor_params`] and [`build_mlwe_recipient_secret_key`].
 #[derive(Clone, Default)]
@@ -197,61 +202,90 @@ pub struct MlweT1PopProofConstructorParamsOverrides {
     pub t1_pop_proof_bytes: Option<Vec<u8>>,
 }
 
-/// Builds valid [`MlweT1PopProofConstructorParams`].
-pub fn build_mlwe_t1_pop_proof_constructor_params(
+pub(super) struct CachedDefaultCat3PopArtifacts {
+    pub(super) parameters: MlweEnvelopeParameterSet,
+    #[cfg(test)]
+    pub(super) registration_context: MlwePopRegistrationContext,
+    #[cfg(test)]
+    pub(super) public_key: MlweRecipientPublicKey,
+    #[cfg(test)]
+    pub(super) secret_key: MlweRecipientSecretKey,
+    #[cfg(test)]
+    pub(super) proving_seed: SecretWrapper,
+    pub(super) proven: ProveShortKeyPopSuccessReturn,
+}
+
+static DEFAULT_CAT3_POP_CACHE: OnceLock<CachedDefaultCat3PopArtifacts> = OnceLock::new();
+
+pub(super) fn cached_default_cat3_pop_artifacts() -> &'static CachedDefaultCat3PopArtifacts {
+    DEFAULT_CAT3_POP_CACHE.get_or_init(|| {
+        let parameters = build_mlwe_envelope_parameter_set(
+            MlweEnvelopeParameterSetConstructorParamsOverrides::default(),
+        );
+        let registration_context = build_mlwe_pop_registration_context(
+            MlwePopRegistrationContextConstructorParamsOverrides::default(),
+        );
+        let keygen_seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+            form_descriptor: Some(SecretFormDescriptor::HolderSeed {
+                declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
+            }),
+            secret_bytes: Some(DEFAULT_MLWE_TEST_SEED.to_vec()),
+        });
+        let engine = build_default_mlwe_envelope_pop_engine();
+        let kp = engine
+            .generate_recipient_keypair(
+                GenerateRecipientKeypairParams {
+                    parameters: parameters.clone(),
+                },
+                GenerateRecipientKeypairPayload {
+                    keygen_seed: &keygen_seed,
+                    transcript_context: DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
+                },
+            )
+            .expect("default seed generates valid keypair");
+        let proving_seed =
+            derive_trial0_pop_seed(parameters.pop_abdlop(), DEFAULT_MLWE_TEST_SEED, 0);
+        let proven = engine
+            .prove_short_key_pop(
+                ProveShortKeyPopParams {
+                    parameters: parameters.clone(),
+                },
+                ProveShortKeyPopPayload {
+                    registration_context: &registration_context,
+                    public_key: &kp.public_key,
+                    secret_key: &kp.secret_key,
+                    proving_seed: &proving_seed,
+                    transcript_context: DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
+                },
+            )
+            .expect("default keypair proves valid T1 short-key PoP");
+        #[cfg(not(test))]
+        let _ = (
+            &registration_context,
+            &kp.public_key,
+            &kp.secret_key,
+            &proving_seed,
+        );
+        CachedDefaultCat3PopArtifacts {
+            parameters,
+            #[cfg(test)]
+            registration_context,
+            #[cfg(test)]
+            public_key: kp.public_key,
+            #[cfg(test)]
+            secret_key: kp.secret_key,
+            #[cfg(test)]
+            proving_seed,
+            proven,
+        }
+    })
+}
+
+fn build_t1_pop_proof_params_from_source(
+    parameters: MlweEnvelopeParameterSet,
+    proven: &MlweT1PopProof,
     overrides: MlweT1PopProofConstructorParamsOverrides,
 ) -> MlweT1PopProofConstructorParams {
-    let parameters = overrides.parameters.unwrap_or_else(|| {
-        build_mlwe_envelope_parameter_set(
-            MlweEnvelopeParameterSetConstructorParamsOverrides::default(),
-        )
-    });
-    let envelope_algebra = match parameters.security_category() {
-        super::interface::MlweSecurityCategory::Cat3 => {
-            protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier::ModuleLweCat3
-        }
-        super::interface::MlweSecurityCategory::Cat5 => {
-            protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier::ModuleLweCat5
-        }
-    };
-    let ctx =
-        build_mlwe_pop_registration_context(MlwePopRegistrationContextConstructorParamsOverrides {
-            envelope_algebra: Some(envelope_algebra),
-            ..Default::default()
-        });
-    let seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
-            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
-        }),
-        secret_bytes: Some(DEFAULT_MLWE_TEST_SEED.to_vec()),
-    });
-    let engine = build_default_mlwe_envelope_pop_engine();
-    let kp = engine
-        .generate_recipient_keypair(
-            GenerateRecipientKeypairParams {
-                parameters: parameters.clone(),
-            },
-            GenerateRecipientKeypairPayload {
-                keygen_seed: &seed,
-                transcript_context: DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-            },
-        )
-        .expect("default seed generates valid keypair");
-    let proven = engine
-        .prove_short_key_pop(
-            ProveShortKeyPopParams {
-                parameters: parameters.clone(),
-            },
-            ProveShortKeyPopPayload {
-                registration_context: &ctx,
-                public_key: &kp.public_key,
-                secret_key: &kp.secret_key,
-                proving_seed: &seed,
-                transcript_context: DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-            },
-        )
-        .expect("default keypair proves valid T1 short-key PoP")
-        .pop_proof;
     MlweT1PopProofConstructorParams {
         parameters,
         commitment: overrides
@@ -285,6 +319,69 @@ pub fn build_mlwe_t1_pop_proof_constructor_params(
             .t1_pop_proof_bytes
             .unwrap_or_else(|| proven.t1_pop_proof_bytes().to_vec()),
     }
+}
+
+/// Builds valid [`MlweT1PopProofConstructorParams`].
+pub fn build_mlwe_t1_pop_proof_constructor_params(
+    overrides: MlweT1PopProofConstructorParamsOverrides,
+) -> MlweT1PopProofConstructorParams {
+    let custom_parameters = overrides.parameters.clone();
+    let cached = cached_default_cat3_pop_artifacts();
+    let Some(parameters) = custom_parameters.filter(|p| p != &cached.parameters) else {
+        return build_t1_pop_proof_params_from_source(
+            cached.parameters.clone(),
+            &cached.proven.pop_proof,
+            overrides,
+        );
+    };
+    let envelope_algebra = match parameters.security_category() {
+        super::interface::MlweSecurityCategory::Cat3 => {
+            protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier::ModuleLweCat3
+        }
+        super::interface::MlweSecurityCategory::Cat5 => {
+            protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier::ModuleLweCat5
+        }
+    };
+    let ctx =
+        build_mlwe_pop_registration_context(MlwePopRegistrationContextConstructorParamsOverrides {
+            envelope_algebra: Some(envelope_algebra),
+            ..Default::default()
+        });
+    let keygen_seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
+            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
+        }),
+        secret_bytes: Some(DEFAULT_MLWE_TEST_SEED.to_vec()),
+    });
+    let engine = build_default_mlwe_envelope_pop_engine();
+    let kp = engine
+        .generate_recipient_keypair(
+            GenerateRecipientKeypairParams {
+                parameters: parameters.clone(),
+            },
+            GenerateRecipientKeypairPayload {
+                keygen_seed: &keygen_seed,
+                transcript_context: DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
+            },
+        )
+        .expect("default seed generates valid keypair");
+    let proving_seed = derive_trial0_pop_seed(parameters.pop_abdlop(), DEFAULT_MLWE_TEST_SEED, 0);
+    let proven = engine
+        .prove_short_key_pop(
+            ProveShortKeyPopParams {
+                parameters: parameters.clone(),
+            },
+            ProveShortKeyPopPayload {
+                registration_context: &ctx,
+                public_key: &kp.public_key,
+                secret_key: &kp.secret_key,
+                proving_seed: &proving_seed,
+                transcript_context: DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
+            },
+        )
+        .expect("default keypair proves valid T1 short-key PoP")
+        .pop_proof;
+    build_t1_pop_proof_params_from_source(parameters, &proven, overrides)
 }
 
 /// Builds a real validated [`MlweT1PopProof`] via [`MlweT1PopProof::try_new`].

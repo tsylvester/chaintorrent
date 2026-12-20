@@ -46,7 +46,7 @@ use super::mock::{
     build_mlwe_unmasked_credential_constructor_params,
 };
 
-/// Covers: CR-04, LC-08, BRANCH-PARAM-RING-OR-RANK-INVALID
+/// Covers: CR-04@v2, LC-08, BRANCH-PARAM-RING-OR-RANK-INVALID
 /// Contract: MlweEnvelopeParameterSet::try_new refuses Subring128 degree, IncompleteNttNative prime splitting, out-of-bounds nu_env, and out-of-bounds e_rest_len.
 /// Arrange: Subring128 ring, Primary256 IncompleteNttNative ring, nu_env 2 and 9, and e_rest_len 0 and 257.
 /// Act: invoke MlweEnvelopeParameterSet::try_new on each invalid parameter configuration.
@@ -155,7 +155,7 @@ fn mlwe_parameter_set_try_new_refuses_invalid_ring_degree_splitting_rank_and_pay
     );
 } // mlwe_parameter_set_try_new_refuses_invalid_ring_degree_splitting_rank_and_payload_dimension
 
-/// Covers: CR-04, BRANCH-PARAM-ZERO-ERROR-OR-PAYLOAD-BOUND-INVALID, BRANCH-PARAM-PRODUCT-BYTE-WIDTH-OUT-OF-BOUNDS
+/// Covers: CR-04@v2, BRANCH-PARAM-ZERO-ERROR-OR-PAYLOAD-BOUND-INVALID, BRANCH-PARAM-PRODUCT-BYTE-WIDTH-OUT-OF-BOUNDS
 /// Contract: MlweEnvelopeParameterSet::try_new refuses small KEM moduli, zero or wraparound payload bounds, and out-of-bounds packed product widths.
 /// Arrange: tiny modulus E77_SET2_P (3253), payload_abs_bound 0 and (p-5)/16 + 1, e_rest_len 1 (960 B PayloadStreamCtPay), and (e_rest_len 5, payload_abs_bound 1) (320 B CredentialERest).
 /// Act: invoke MlweEnvelopeParameterSet::try_new on each configuration.
@@ -253,7 +253,7 @@ fn mlwe_parameter_set_try_new_refuses_kem_scale_payload_wraparound_and_product_w
     );
 } // mlwe_parameter_set_try_new_refuses_kem_scale_payload_wraparound_and_product_width_violations
 
-/// Covers: CR-04, LC-08, BRANCH-PARAM-POP-ABDLOP-OR-NORM-INVALID, BRANCH-PARAM-VALID-AND-PRESET
+/// Covers: CR-04@v2, LC-08, BRANCH-PARAM-POP-ABDLOP-OR-NORM-INVALID, BRANCH-PARAM-VALID-AND-PRESET
 /// Contract: MlweEnvelopeParameterSet::try_new enforces CompositeCrt T1 PoP ABDLOP, norm, and trial-budget bounds and from_preset builds all 4 presets.
 /// Arrange: SinglePrime pop_abdlop, pop_bound_squared below 8 * nu_env * 256, max_pop_rejection_trials 0 and 257, and all 4 MlweParameterPreset variants.
 /// Act: invoke try_new on invalid PoP configurations and from_preset on all 4 closed presets.
@@ -429,7 +429,7 @@ fn mlwe_pop_registration_context_try_new_validates_fields_and_frames_statement_b
     assert_ne!(evm_stmt, pq_stmt);
 } // mlwe_pop_registration_context_try_new_validates_fields_and_frames_statement_bytes
 
-/// Covers: CR-04, LC-08, BRANCH-VALUE-OBJECT-CONSTRUCTOR-REFUSAL, BRANCH-VALUE-OBJECT-CONSTRUCTOR-VALID
+/// Covers: CR-04@v2, LC-08, BRANCH-VALUE-OBJECT-CONSTRUCTOR-REFUSAL, BRANCH-VALUE-OBJECT-CONSTRUCTOR-VALID
 /// Contract: value-object and secret-container try_new constructors refuse zero seeds, mismatched dimensions/kinds/widths, out-of-range secrets, and all-zero payloads, and admit valid inputs.
 /// Arrange: valid constructor params for PublicKey, SecretKey, SampledWrapCoins, T1PopProof, EnvelopeCiphertext, and UnmaskedCredential alongside corrupted variants.
 /// Act: invoke try_new on corrupted and valid constructor params across all 6 value/secret types.

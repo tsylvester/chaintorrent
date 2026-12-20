@@ -10,29 +10,37 @@ use boundary_wrappers::secret_wrapper::{
 use boundary_wrappers::single_use_wrapper::SingleUseWrapper;
 use protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 use tiny_keccak::{Hasher, Shake, Xof};
+use zeroize::Zeroize;
 
+#[cfg(doc)]
+use crate::abdlop_commitment::AbdlopCommitmentEngine;
 use crate::abdlop_commitment::{
-    AbdlopBindingRegime, AbdlopCommitmentEngine, AbdlopCommitmentEngineConstructorParamsOverrides,
-    IAbdlopCommitmentCapability, build_abdlop_commitment_engine,
+    AbdlopBindingRegime, AbdlopCommitmentEngineConstructorParamsOverrides, AbdlopParameterSet,
+    IAbdlopCommitmentCapability, RejectionSamplingMode, build_abdlop_commitment_engine,
 };
+#[cfg(doc)]
+use crate::discrete_gaussian::DiscreteGaussianEngine;
 use crate::discrete_gaussian::{
-    DiscreteGaussianEngine, DiscreteGaussianEngineConstructorParamsOverrides,
-    IDiscreteGaussianCapability, MIN_SAMPLER_SEED_BYTE_LENGTH, build_discrete_gaussian_engine,
+    DiscreteGaussianEngineConstructorParamsOverrides, GaussianWidth, IDiscreteGaussianCapability,
+    MIN_SAMPLER_SEED_BYTE_LENGTH, build_discrete_gaussian_engine,
 };
+#[cfg(doc)]
+use crate::ntt_ring::LatticeRingEngine;
 use crate::ntt_ring::{
-    C12_CAT3_STAT_P, C12_CAT5_STAT_P, CyclotomicDegree, ILatticeRingCapability, LatticeRingEngine,
+    C12_CAT3_STAT_P, C12_CAT5_STAT_P, CyclotomicDegree, ILatticeRingCapability,
     LatticeRingEngineConstructorParamsOverrides, PrimeRingDescriptorConstructorParamsOverrides,
-    SignedPolynomial, SignedPolynomialConstructorParamsOverrides, build_lattice_ring_engine,
-    build_prime_ring_descriptor, build_signed_polynomial,
+    RING_DEGREE_PRIMARY, SignedPolynomial, SignedPolynomialConstructorParamsOverrides,
+    build_lattice_ring_engine, build_prime_ring_descriptor, build_signed_polynomial,
 };
 
 use super::interface::{
     C12_CAT3_STAT_E_REST_LEN, C12_CAT5_STAT_E_REST_LEN, DEFAULT_C12_PAYLOAD_ABS_BOUND,
-    MAX_POP_REJECTION_TRIALS, MLWE_CAT3_NU_ENV, MLWE_CAT5_NU_ENV, MlweEnvelopeCiphertext,
-    MlweEnvelopeParameterSet, MlweEnvelopePopEngine, MlweEnvelopePopEngineConstructorParams,
-    MlweEnvelopePopError, MlweParameterPreset, MlwePopRegistrationContext, MlweRecipientPublicKey,
-    MlweRecipientPublicMatrix, MlweRecipientSecretKey, MlweSampledWrapCoins, MlweSecurityCategory,
-    MlweSingleUseMaskError, MlweSingleUseMaskErrorConstructorParams, MlweStreamMatrix,
+    MAX_POP_REJECTION_TRIALS, MLWE_CAT3_NU_ENV, MLWE_CAT5_NU_ENV, MLWE_T1_POP_CONTEXT_TAG,
+    MlweEnvelopeCiphertext, MlweEnvelopeParameterSet, MlweEnvelopePopEngine,
+    MlweEnvelopePopEngineConstructorParams, MlweEnvelopePopError, MlweParameterPreset,
+    MlwePopRegistrationContext, MlweRecipientPublicKey, MlweRecipientPublicMatrix,
+    MlweRecipientSecretKey, MlweSampledWrapCoins, MlweSecurityCategory, MlweSingleUseMaskError,
+    MlweSingleUseMaskErrorConstructorParams, MlweStreamMatrix,
 };
 use super::interface_envelope_ops::{
     ExpandStreamMatrixParams, ExpandStreamMatrixPayload, IMlweEnvelopePopCapability,
@@ -95,30 +103,9 @@ pub fn build_mlwe_single_use_mask_error(
     ))
 }
 
-/// Optional overrides for [`build_mlwe_envelope_pop_engine_constructor_params`] and [`build_mlwe_envelope_pop_engine`],
-/// implementing [`Default`] by hand without `T: Default` bounds.
-pub struct MlweEnvelopePopEngineConstructorParamsOverrides<
-    R = LatticeRingEngine,
-    G = DiscreteGaussianEngine,
-    A = AbdlopCommitmentEngine<R, G>,
-> {
-    /// Optional replacement `lattice_ring`.
-    pub lattice_ring: Option<R>,
-    /// Optional replacement `discrete_gaussian`.
-    pub discrete_gaussian: Option<G>,
-    /// Optional replacement `abdlop_commitment`.
-    pub abdlop_commitment: Option<A>,
-}
-
-impl<R, G, A> Default for MlweEnvelopePopEngineConstructorParamsOverrides<R, G, A> {
-    fn default() -> Self {
-        Self {
-            lattice_ring: None,
-            discrete_gaussian: None,
-            abdlop_commitment: None,
-        }
-    }
-}
+/// Optional overrides for [`build_mlwe_envelope_pop_engine_constructor_params`] and [`build_mlwe_envelope_pop_engine`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct MlweEnvelopePopEngineConstructorParamsOverrides {}
 
 /// Builds [`MlweEnvelopePopEngineConstructorParams`], handing `lattice_ring`, `discrete_gaussian`, and `abdlop_commitment` in field order ahead of `overrides`.
 pub fn build_mlwe_envelope_pop_engine_constructor_params<
@@ -129,12 +116,12 @@ pub fn build_mlwe_envelope_pop_engine_constructor_params<
     lattice_ring: R,
     discrete_gaussian: G,
     abdlop_commitment: A,
-    overrides: MlweEnvelopePopEngineConstructorParamsOverrides<R, G, A>,
+    _overrides: MlweEnvelopePopEngineConstructorParamsOverrides,
 ) -> MlweEnvelopePopEngineConstructorParams<R, G, A> {
     MlweEnvelopePopEngineConstructorParams {
-        lattice_ring: overrides.lattice_ring.unwrap_or(lattice_ring),
-        discrete_gaussian: overrides.discrete_gaussian.unwrap_or(discrete_gaussian),
-        abdlop_commitment: overrides.abdlop_commitment.unwrap_or(abdlop_commitment),
+        lattice_ring,
+        discrete_gaussian,
+        abdlop_commitment,
     }
 }
 
@@ -147,7 +134,7 @@ pub fn build_mlwe_envelope_pop_engine<
     lattice_ring: R,
     discrete_gaussian: G,
     abdlop_commitment: A,
-    overrides: MlweEnvelopePopEngineConstructorParamsOverrides<R, G, A>,
+    overrides: MlweEnvelopePopEngineConstructorParamsOverrides,
 ) -> MlweEnvelopePopEngine<R, G, A> {
     MlweEnvelopePopEngine::new(build_mlwe_envelope_pop_engine_constructor_params(
         lattice_ring,
@@ -170,8 +157,93 @@ pub fn build_default_mlwe_envelope_pop_engine() -> MlweEnvelopePopEngine {
         ring,
         gauss,
         abdlop,
-        MlweEnvelopePopEngineConstructorParamsOverrides::default(),
+        MlweEnvelopePopEngineConstructorParamsOverrides {},
     )
+}
+
+fn rejection_trial0_draw(
+    mode: RejectionSamplingMode,
+    width: GaussianWidth,
+    stream_counter: u64,
+    cand_seed: &[u8; MIN_SAMPLER_SEED_BYTE_LENGTH],
+) -> u128 {
+    let mut shake = Shake::v256();
+    shake.update(b"CT-ABDLOP-REJ-SAMPLE-V1");
+    shake.update(&[mode.tag()]);
+    let d_u32 = u32::try_from(RING_DEGREE_PRIMARY).unwrap_or(256);
+    shake.update(&d_u32.to_be_bytes());
+    shake.update(&width.numerator().to_be_bytes());
+    shake.update(&width.denominator().to_be_bytes());
+    shake.update(&stream_counter.to_be_bytes());
+    let tag_len = u32::try_from(MLWE_T1_POP_CONTEXT_TAG.len()).unwrap_or(0);
+    shake.update(&tag_len.to_be_bytes());
+    shake.update(MLWE_T1_POP_CONTEXT_TAG);
+    let seed_len_u32 = u32::try_from(cand_seed.len()).unwrap_or(0);
+    shake.update(&seed_len_u32.to_be_bytes());
+    shake.update(cand_seed);
+    let mut draw_bytes = [0_u8; 16];
+    shake.squeeze(&mut draw_bytes);
+    let u_draw = u128::from_le_bytes(draw_bytes);
+    draw_bytes.zeroize();
+    u_draw
+}
+
+/// Derives a deterministic `32`-byte proving seed whose `trial_idx == 0` rejection draws fall well inside the acceptance regions.
+pub(super) fn derive_trial0_pop_seed(
+    pop_abdlop: &AbdlopParameterSet,
+    base_seed: [u8; 32],
+    domain_nonce: u64,
+) -> SecretWrapper {
+    let bim_cap = 1_u128.wrapping_shl(125);
+    let std_cap = 1_u128.wrapping_shl(126);
+    let mut chosen_seed = base_seed;
+    let mut cand_seed = [0_u8; MIN_SAMPLER_SEED_BYTE_LENGTH];
+    for counter in 0..16_384_u64 {
+        let mut shake = Shake::v256();
+        shake.update(b"chaintorrent.mlwe_envelope_pop.trial0_seed.v1");
+        shake.update(&base_seed);
+        shake.update(&domain_nonce.to_le_bytes());
+        shake.update(&counter.to_le_bytes());
+        shake.squeeze(&mut cand_seed);
+
+        let u0 = rejection_trial0_draw(
+            RejectionSamplingMode::BimodalRej0,
+            pop_abdlop.stdev_projection(),
+            0,
+            &cand_seed,
+        );
+        if u0 >= bim_cap {
+            continue;
+        }
+        let u1 = rejection_trial0_draw(
+            RejectionSamplingMode::StandardRej1,
+            pop_abdlop.stdev_s1(),
+            0,
+            &cand_seed,
+        );
+        if u1 >= std_cap {
+            continue;
+        }
+        let u2 = rejection_trial0_draw(
+            RejectionSamplingMode::StandardRej1,
+            pop_abdlop.stdev_s2(),
+            1,
+            &cand_seed,
+        );
+        if u2 < std_cap {
+            chosen_seed = cand_seed;
+            break;
+        }
+    }
+    cand_seed.zeroize();
+    let wrapped = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
+            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
+        }),
+        secret_bytes: Some(chosen_seed.to_vec()),
+    });
+    chosen_seed.zeroize();
+    wrapped
 }
 
 /// Parameters for [`build_seeded_mlwe_parameter_set`] across `Cat3`/`Cat5` and `CompressingRegimeB`/`StatisticallyBindingRegimeA`.

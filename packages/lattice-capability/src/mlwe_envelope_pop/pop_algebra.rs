@@ -5,14 +5,13 @@ use crate::abdlop_commitment::{
     AbdlopRingElementConstructorParams,
 };
 use crate::ntt_ring::{
-    CompositeCrtRingDescriptor, CrtEmbedSignedParams, CrtEmbedSignedPayload, CrtMultiplyParams,
-    CrtMultiplyPayload, CrtRingPolynomial, CrtRingPolynomialConstructorParams,
-    ILatticeRingCapability, NttForwardParams, NttForwardPayload, NttInnerProductParams,
-    NttInnerProductPayload, NttInverseParams, NttInversePayload, PrimeRingDescriptor,
-    RING_DEGREE_PRIMARY, RingAddModParams, RingAddModPayload, RingConjugateAutomorphismParams,
-    RingConjugateAutomorphismPayload, RingNegModParams, RingNegModPayload, RingPolynomial,
-    RingPolynomialConstructorParams, RingScaleModParams, RingScaleModPayload, RingSubModParams,
-    RingSubModPayload, SignedPolynomial,
+    CompositeCrtRingDescriptor, CrtEmbedSignedParams, CrtEmbedSignedPayload, CrtRingPolynomial,
+    CrtRingPolynomialConstructorParams, ILatticeRingCapability, NttForwardParams,
+    NttForwardPayload, NttInnerProductParams, NttInnerProductPayload, NttInverseParams,
+    NttInversePayload, NttPolynomial, PrimeRingDescriptor, RING_DEGREE_PRIMARY, RingAddModParams,
+    RingAddModPayload, RingConjugateAutomorphismParams, RingConjugateAutomorphismPayload,
+    RingNegModParams, RingNegModPayload, RingPolynomial, RingPolynomialConstructorParams,
+    RingScaleModParams, RingScaleModPayload, RingSubModParams, RingSubModPayload, SignedPolynomial,
 };
 
 use super::interface::MlweEnvelopePopError;
@@ -167,40 +166,73 @@ pub(super) fn crt_embed_signed<R: ILatticeRingCapability>(
     .map_err(MlweEnvelopePopError::AbdlopCommitment)
 }
 
+pub(super) fn crt_embed_signed_slice<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    polys: &[SignedPolynomial],
+) -> Result<Vec<AbdlopRingElement>, MlweEnvelopePopError> {
+    let mut out = Vec::with_capacity(polys.len());
+    for poly in polys {
+        out.push(crt_embed_signed(ring_cap, modulus_ring, poly)?);
+    }
+    Ok(out)
+}
+
+fn map_unary_crt_element<F>(
+    modulus_ring: &AbdlopModulusRing,
+    el: &AbdlopRingElement,
+    op: F,
+) -> Result<AbdlopRingElement, MlweEnvelopePopError>
+where
+    F: Fn(&PrimeRingDescriptor, &RingPolynomial) -> Result<RingPolynomial, MlweEnvelopePopError>,
+{
+    let crt = extract_pop_crt_ring(modulus_ring)?;
+    let pair = extract_crt_pair(crt, el)?;
+    let primary = op(crt.primary_ring(), &pair.primary)?;
+    let auxiliary = op(crt.auxiliary_ring(), &pair.auxiliary)?;
+    make_crt_element(modulus_ring, crt, primary, auxiliary)
+}
+
+fn map_binary_crt_elements<F>(
+    modulus_ring: &AbdlopModulusRing,
+    lhs: &AbdlopRingElement,
+    rhs: &AbdlopRingElement,
+    op: F,
+) -> Result<AbdlopRingElement, MlweEnvelopePopError>
+where
+    F: Fn(
+        &PrimeRingDescriptor,
+        &RingPolynomial,
+        &RingPolynomial,
+    ) -> Result<RingPolynomial, MlweEnvelopePopError>,
+{
+    let crt = extract_pop_crt_ring(modulus_ring)?;
+    let lhs_pair = extract_crt_pair(crt, lhs)?;
+    let rhs_pair = extract_crt_pair(crt, rhs)?;
+    let primary = op(crt.primary_ring(), &lhs_pair.primary, &rhs_pair.primary)?;
+    let auxiliary = op(
+        crt.auxiliary_ring(),
+        &lhs_pair.auxiliary,
+        &rhs_pair.auxiliary,
+    )?;
+    make_crt_element(modulus_ring, crt, primary, auxiliary)
+}
+
 pub(super) fn crt_add<R: ILatticeRingCapability>(
     ring_cap: &R,
     modulus_ring: &AbdlopModulusRing,
     lhs: &AbdlopRingElement,
     rhs: &AbdlopRingElement,
 ) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
-    let crt = extract_pop_crt_ring(modulus_ring)?;
-    let lhs_pair = extract_crt_pair(crt, lhs)?;
-    let rhs_pair = extract_crt_pair(crt, rhs)?;
-    let primary = ring_cap
-        .add_mod(
-            RingAddModParams {
-                ring: crt.primary_ring().clone(),
-            },
-            RingAddModPayload {
-                lhs: &lhs_pair.primary,
-                rhs: &rhs_pair.primary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .sum;
-    let auxiliary = ring_cap
-        .add_mod(
-            RingAddModParams {
-                ring: crt.auxiliary_ring().clone(),
-            },
-            RingAddModPayload {
-                lhs: &lhs_pair.auxiliary,
-                rhs: &rhs_pair.auxiliary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .sum;
-    make_crt_element(modulus_ring, crt, primary, auxiliary)
+    map_binary_crt_elements(modulus_ring, lhs, rhs, |ring, a, b| {
+        ring_cap
+            .add_mod(
+                RingAddModParams { ring: ring.clone() },
+                RingAddModPayload { lhs: a, rhs: b },
+            )
+            .map(|ok| ok.sum)
+            .map_err(MlweEnvelopePopError::LatticeRing)
+    })
 }
 
 pub(super) fn crt_sub<R: ILatticeRingCapability>(
@@ -209,34 +241,15 @@ pub(super) fn crt_sub<R: ILatticeRingCapability>(
     lhs: &AbdlopRingElement,
     rhs: &AbdlopRingElement,
 ) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
-    let crt = extract_pop_crt_ring(modulus_ring)?;
-    let lhs_pair = extract_crt_pair(crt, lhs)?;
-    let rhs_pair = extract_crt_pair(crt, rhs)?;
-    let primary = ring_cap
-        .sub_mod(
-            RingSubModParams {
-                ring: crt.primary_ring().clone(),
-            },
-            RingSubModPayload {
-                lhs: &lhs_pair.primary,
-                rhs: &rhs_pair.primary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .difference;
-    let auxiliary = ring_cap
-        .sub_mod(
-            RingSubModParams {
-                ring: crt.auxiliary_ring().clone(),
-            },
-            RingSubModPayload {
-                lhs: &lhs_pair.auxiliary,
-                rhs: &rhs_pair.auxiliary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .difference;
-    make_crt_element(modulus_ring, crt, primary, auxiliary)
+    map_binary_crt_elements(modulus_ring, lhs, rhs, |ring, a, b| {
+        ring_cap
+            .sub_mod(
+                RingSubModParams { ring: ring.clone() },
+                RingSubModPayload { lhs: a, rhs: b },
+            )
+            .map(|ok| ok.difference)
+            .map_err(MlweEnvelopePopError::LatticeRing)
+    })
 }
 
 pub(super) fn crt_neg<R: ILatticeRingCapability>(
@@ -244,31 +257,15 @@ pub(super) fn crt_neg<R: ILatticeRingCapability>(
     modulus_ring: &AbdlopModulusRing,
     el: &AbdlopRingElement,
 ) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
-    let crt = extract_pop_crt_ring(modulus_ring)?;
-    let pair = extract_crt_pair(crt, el)?;
-    let primary = ring_cap
-        .neg_mod(
-            RingNegModParams {
-                ring: crt.primary_ring().clone(),
-            },
-            RingNegModPayload {
-                polynomial: &pair.primary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .negated;
-    let auxiliary = ring_cap
-        .neg_mod(
-            RingNegModParams {
-                ring: crt.auxiliary_ring().clone(),
-            },
-            RingNegModPayload {
-                polynomial: &pair.auxiliary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .negated;
-    make_crt_element(modulus_ring, crt, primary, auxiliary)
+    map_unary_crt_element(modulus_ring, el, |ring, poly| {
+        ring_cap
+            .neg_mod(
+                RingNegModParams { ring: ring.clone() },
+                RingNegModPayload { polynomial: poly },
+            )
+            .map(|ok| ok.negated)
+            .map_err(MlweEnvelopePopError::LatticeRing)
+    })
 }
 
 pub(super) fn crt_scale_u128<R: ILatticeRingCapability>(
@@ -277,85 +274,208 @@ pub(super) fn crt_scale_u128<R: ILatticeRingCapability>(
     el: &AbdlopRingElement,
     scalar: u128,
 ) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
+    map_unary_crt_element(modulus_ring, el, |ring, poly| {
+        let s =
+            u64::try_from(scalar.checked_rem(u128::from(ring.modulus())).unwrap_or(0)).unwrap_or(0);
+        ring_cap
+            .scale_mod(
+                RingScaleModParams {
+                    ring: ring.clone(),
+                    scalar: s,
+                },
+                RingScaleModPayload { polynomial: poly },
+            )
+            .map(|ok| ok.scaled)
+            .map_err(MlweEnvelopePopError::LatticeRing)
+    })
+}
+
+/// Precomputed composite CRT `(primary, auxiliary)` NTT pair for one [`AbdlopRingElement`].
+#[derive(Clone)]
+pub(super) struct CrtNttPair {
+    pub(super) primary: NttPolynomial,
+    pub(super) auxiliary: NttPolynomial,
+}
+
+/// Precomputed composite CRT `(primary, auxiliary)` NTT vectors for zero-copy `ntt_inner_product` calls.
+#[derive(Clone)]
+pub(super) struct CrtNttVec {
+    pub(super) primary: Vec<NttPolynomial>,
+    pub(super) auxiliary: Vec<NttPolynomial>,
+}
+
+fn forward_ntt_prime<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    ring: &PrimeRingDescriptor,
+    poly: &RingPolynomial,
+) -> Result<NttPolynomial, MlweEnvelopePopError> {
+    ring_cap
+        .ntt_forward(
+            NttForwardParams { ring: ring.clone() },
+            NttForwardPayload { polynomial: poly },
+        )
+        .map(|ok| ok.ntt_polynomial)
+        .map_err(MlweEnvelopePopError::LatticeRing)
+}
+
+pub(super) fn crt_to_ntt<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    el: &AbdlopRingElement,
+) -> Result<CrtNttPair, MlweEnvelopePopError> {
     let crt = extract_pop_crt_ring(modulus_ring)?;
     let pair = extract_crt_pair(crt, el)?;
-    let sp = u64::try_from(
-        scalar
-            .checked_rem(u128::from(crt.primary_ring().modulus()))
-            .unwrap_or(0),
-    )
-    .unwrap_or(0);
-    let sq = u64::try_from(
-        scalar
-            .checked_rem(u128::from(crt.auxiliary_ring().modulus()))
-            .unwrap_or(0),
-    )
-    .unwrap_or(0);
+    Ok(CrtNttPair {
+        primary: forward_ntt_prime(ring_cap, crt.primary_ring(), &pair.primary)?,
+        auxiliary: forward_ntt_prime(ring_cap, crt.auxiliary_ring(), &pair.auxiliary)?,
+    })
+}
+
+pub(super) fn crt_slice_to_ntt_vec<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    els: &[AbdlopRingElement],
+) -> Result<CrtNttVec, MlweEnvelopePopError> {
+    let crt = extract_pop_crt_ring(modulus_ring)?;
+    let mut primary = Vec::with_capacity(els.len());
+    let mut auxiliary = Vec::with_capacity(els.len());
+    for el in els {
+        let pair = extract_crt_pair(crt, el)?;
+        primary.push(forward_ntt_prime(
+            ring_cap,
+            crt.primary_ring(),
+            &pair.primary,
+        )?);
+        auxiliary.push(forward_ntt_prime(
+            ring_cap,
+            crt.auxiliary_ring(),
+            &pair.auxiliary,
+        )?);
+    }
+    Ok(CrtNttVec { primary, auxiliary })
+}
+
+pub(super) fn crt_from_ntt<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    ntt: &CrtNttPair,
+) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
+    let crt = extract_pop_crt_ring(modulus_ring)?;
     let primary = ring_cap
-        .scale_mod(
-            RingScaleModParams {
+        .ntt_inverse(
+            NttInverseParams {
                 ring: crt.primary_ring().clone(),
-                scalar: sp,
             },
-            RingScaleModPayload {
-                polynomial: &pair.primary,
+            NttInversePayload {
+                ntt_polynomial: &ntt.primary,
             },
         )
         .map_err(MlweEnvelopePopError::LatticeRing)?
-        .scaled;
+        .polynomial;
     let auxiliary = ring_cap
-        .scale_mod(
-            RingScaleModParams {
+        .ntt_inverse(
+            NttInverseParams {
                 ring: crt.auxiliary_ring().clone(),
-                scalar: sq,
             },
-            RingScaleModPayload {
-                polynomial: &pair.auxiliary,
+            NttInversePayload {
+                ntt_polynomial: &ntt.auxiliary,
             },
         )
         .map_err(MlweEnvelopePopError::LatticeRing)?
-        .scaled;
+        .polynomial;
     make_crt_element(modulus_ring, crt, primary, auxiliary)
 }
 
-pub(super) fn crt_mul<R: ILatticeRingCapability>(
+pub(super) fn crt_ntt_slice_inner_product_ntt<R: ILatticeRingCapability>(
     ring_cap: &R,
     modulus_ring: &AbdlopModulusRing,
-    lhs: &AbdlopRingElement,
-    rhs: &AbdlopRingElement,
-) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
+    lhs_p: &[NttPolynomial],
+    lhs_q: &[NttPolynomial],
+    rhs_p: &[NttPolynomial],
+    rhs_q: &[NttPolynomial],
+) -> Result<CrtNttPair, MlweEnvelopePopError> {
     let crt = extract_pop_crt_ring(modulus_ring)?;
-    let lhs_pair = extract_crt_pair(crt, lhs)?;
-    let rhs_pair = extract_crt_pair(crt, rhs)?;
-    let l_crt = CrtRingPolynomial::try_new(CrtRingPolynomialConstructorParams {
-        crt_ring: crt.clone(),
-        primary: lhs_pair.primary,
-        auxiliary: lhs_pair.auxiliary,
-    })
-    .map_err(MlweEnvelopePopError::LatticeRing)?;
-    let r_crt = CrtRingPolynomial::try_new(CrtRingPolynomialConstructorParams {
-        crt_ring: crt.clone(),
-        primary: rhs_pair.primary,
-        auxiliary: rhs_pair.auxiliary,
-    })
-    .map_err(MlweEnvelopePopError::LatticeRing)?;
-    let prod_crt = ring_cap
-        .crt_multiply(
-            CrtMultiplyParams {
-                crt_ring: crt.clone(),
+    let primary = ring_cap
+        .ntt_inner_product(
+            NttInnerProductParams {
+                ring: crt.primary_ring().clone(),
             },
-            CrtMultiplyPayload {
-                lhs: &l_crt,
-                rhs: &r_crt,
+            NttInnerProductPayload {
+                lhs: lhs_p,
+                rhs: rhs_p,
             },
         )
         .map_err(MlweEnvelopePopError::LatticeRing)?
-        .product;
-    AbdlopRingElement::try_new(AbdlopRingElementConstructorParams {
-        modulus_ring: modulus_ring.clone(),
-        polynomial: AbdlopPolynomialRepresentation::CompositeCrt(Box::new(prod_crt)),
-    })
-    .map_err(MlweEnvelopePopError::AbdlopCommitment)
+        .inner_product;
+    let auxiliary = ring_cap
+        .ntt_inner_product(
+            NttInnerProductParams {
+                ring: crt.auxiliary_ring().clone(),
+            },
+            NttInnerProductPayload {
+                lhs: lhs_q,
+                rhs: rhs_q,
+            },
+        )
+        .map_err(MlweEnvelopePopError::LatticeRing)?
+        .inner_product;
+    Ok(CrtNttPair { primary, auxiliary })
+}
+
+pub(super) fn crt_ntt_slice_inner_product<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    lhs_p: &[NttPolynomial],
+    lhs_q: &[NttPolynomial],
+    rhs_p: &[NttPolynomial],
+    rhs_q: &[NttPolynomial],
+) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
+    if lhs_p.is_empty()
+        || lhs_p.len() != rhs_p.len()
+        || lhs_q.len() != lhs_p.len()
+        || rhs_q.len() != rhs_p.len()
+    {
+        return crt_zero(modulus_ring);
+    }
+    let prod_ntt =
+        crt_ntt_slice_inner_product_ntt(ring_cap, modulus_ring, lhs_p, lhs_q, rhs_p, rhs_q)?;
+    crt_from_ntt(ring_cap, modulus_ring, &prod_ntt)
+}
+
+pub(super) fn crt_ntt_mul_ntt<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    lhs: &CrtNttPair,
+    rhs: &CrtNttPair,
+) -> Result<CrtNttPair, MlweEnvelopePopError> {
+    crt_ntt_slice_inner_product_ntt(
+        ring_cap,
+        modulus_ring,
+        std::slice::from_ref(&lhs.primary),
+        std::slice::from_ref(&lhs.auxiliary),
+        std::slice::from_ref(&rhs.primary),
+        std::slice::from_ref(&rhs.auxiliary),
+    )
+}
+
+pub(super) fn crt_ntt_mul<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    lhs: &CrtNttPair,
+    rhs: &CrtNttPair,
+) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
+    let prod_ntt = crt_ntt_mul_ntt(ring_cap, modulus_ring, lhs, rhs)?;
+    crt_from_ntt(ring_cap, modulus_ring, &prod_ntt)
+}
+
+pub(super) fn crt_ntt_mul_element<R: ILatticeRingCapability>(
+    ring_cap: &R,
+    modulus_ring: &AbdlopModulusRing,
+    lhs_ntt: &CrtNttPair,
+    rhs: &AbdlopRingElement,
+) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
+    let rhs_ntt = crt_to_ntt(ring_cap, modulus_ring, rhs)?;
+    crt_ntt_mul(ring_cap, modulus_ring, lhs_ntt, &rhs_ntt)
 }
 
 pub(super) fn crt_conjugate<R: ILatticeRingCapability>(
@@ -363,31 +483,15 @@ pub(super) fn crt_conjugate<R: ILatticeRingCapability>(
     modulus_ring: &AbdlopModulusRing,
     el: &AbdlopRingElement,
 ) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
-    let crt = extract_pop_crt_ring(modulus_ring)?;
-    let pair = extract_crt_pair(crt, el)?;
-    let primary = ring_cap
-        .conjugate_automorphism(
-            RingConjugateAutomorphismParams {
-                ring: crt.primary_ring().clone(),
-            },
-            RingConjugateAutomorphismPayload {
-                polynomial: &pair.primary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .conjugated;
-    let auxiliary = ring_cap
-        .conjugate_automorphism(
-            RingConjugateAutomorphismParams {
-                ring: crt.auxiliary_ring().clone(),
-            },
-            RingConjugateAutomorphismPayload {
-                polynomial: &pair.auxiliary,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .conjugated;
-    make_crt_element(modulus_ring, crt, primary, auxiliary)
+    map_unary_crt_element(modulus_ring, el, |ring, poly| {
+        ring_cap
+            .conjugate_automorphism(
+                RingConjugateAutomorphismParams { ring: ring.clone() },
+                RingConjugateAutomorphismPayload { polynomial: poly },
+            )
+            .map(|ok| ok.conjugated)
+            .map_err(MlweEnvelopePopError::LatticeRing)
+    })
 }
 
 fn trace_prime<R: ILatticeRingCapability>(
@@ -430,11 +534,9 @@ pub(super) fn crt_trace<R: ILatticeRingCapability>(
     modulus_ring: &AbdlopModulusRing,
     el: &AbdlopRingElement,
 ) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
-    let crt = extract_pop_crt_ring(modulus_ring)?;
-    let pair = extract_crt_pair(crt, el)?;
-    let primary = trace_prime(ring_cap, crt.primary_ring(), &pair.primary)?;
-    let auxiliary = trace_prime(ring_cap, crt.auxiliary_ring(), &pair.auxiliary)?;
-    make_crt_element(modulus_ring, crt, primary, auxiliary)
+    map_unary_crt_element(modulus_ring, el, |ring, poly| {
+        trace_prime(ring_cap, ring, poly)
+    })
 }
 
 fn shift_x128_prime(
@@ -468,133 +570,5 @@ pub(super) fn crt_shift_x128(
     modulus_ring: &AbdlopModulusRing,
     el: &AbdlopRingElement,
 ) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
-    let crt = extract_pop_crt_ring(modulus_ring)?;
-    let pair = extract_crt_pair(crt, el)?;
-    let primary = shift_x128_prime(crt.primary_ring(), &pair.primary)?;
-    let auxiliary = shift_x128_prime(crt.auxiliary_ring(), &pair.auxiliary)?;
-    make_crt_element(modulus_ring, crt, primary, auxiliary)
-}
-
-pub(super) fn crt_inner_product<R: ILatticeRingCapability>(
-    ring_cap: &R,
-    modulus_ring: &AbdlopModulusRing,
-    lhs: &[AbdlopRingElement],
-    rhs: &[AbdlopRingElement],
-) -> Result<AbdlopRingElement, MlweEnvelopePopError> {
-    if lhs.is_empty() || lhs.len() != rhs.len() {
-        return crt_zero(modulus_ring);
-    }
-    let crt = extract_pop_crt_ring(modulus_ring)?;
-    let p_ring = crt.primary_ring();
-    let q2_ring = crt.auxiliary_ring();
-
-    let mut l_p_ntt = Vec::with_capacity(lhs.len());
-    let mut l_q_ntt = Vec::with_capacity(lhs.len());
-    let mut r_p_ntt = Vec::with_capacity(rhs.len());
-    let mut r_q_ntt = Vec::with_capacity(rhs.len());
-
-    for (l_el, r_el) in lhs.iter().zip(rhs) {
-        let lhs_pair = extract_crt_pair(crt, l_el)?;
-        let rhs_pair = extract_crt_pair(crt, r_el)?;
-        l_p_ntt.push(
-            ring_cap
-                .ntt_forward(
-                    NttForwardParams {
-                        ring: p_ring.clone(),
-                    },
-                    NttForwardPayload {
-                        polynomial: &lhs_pair.primary,
-                    },
-                )
-                .map_err(MlweEnvelopePopError::LatticeRing)?
-                .ntt_polynomial,
-        );
-        l_q_ntt.push(
-            ring_cap
-                .ntt_forward(
-                    NttForwardParams {
-                        ring: q2_ring.clone(),
-                    },
-                    NttForwardPayload {
-                        polynomial: &lhs_pair.auxiliary,
-                    },
-                )
-                .map_err(MlweEnvelopePopError::LatticeRing)?
-                .ntt_polynomial,
-        );
-        r_p_ntt.push(
-            ring_cap
-                .ntt_forward(
-                    NttForwardParams {
-                        ring: p_ring.clone(),
-                    },
-                    NttForwardPayload {
-                        polynomial: &rhs_pair.primary,
-                    },
-                )
-                .map_err(MlweEnvelopePopError::LatticeRing)?
-                .ntt_polynomial,
-        );
-        r_q_ntt.push(
-            ring_cap
-                .ntt_forward(
-                    NttForwardParams {
-                        ring: q2_ring.clone(),
-                    },
-                    NttForwardPayload {
-                        polynomial: &rhs_pair.auxiliary,
-                    },
-                )
-                .map_err(MlweEnvelopePopError::LatticeRing)?
-                .ntt_polynomial,
-        );
-    }
-
-    let prod_p_ntt = ring_cap
-        .ntt_inner_product(
-            NttInnerProductParams {
-                ring: p_ring.clone(),
-            },
-            NttInnerProductPayload {
-                lhs: &l_p_ntt,
-                rhs: &r_p_ntt,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .inner_product;
-    let prod_q_ntt = ring_cap
-        .ntt_inner_product(
-            NttInnerProductParams {
-                ring: q2_ring.clone(),
-            },
-            NttInnerProductPayload {
-                lhs: &l_q_ntt,
-                rhs: &r_q_ntt,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .inner_product;
-    let primary = ring_cap
-        .ntt_inverse(
-            NttInverseParams {
-                ring: p_ring.clone(),
-            },
-            NttInversePayload {
-                ntt_polynomial: &prod_p_ntt,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .polynomial;
-    let auxiliary = ring_cap
-        .ntt_inverse(
-            NttInverseParams {
-                ring: q2_ring.clone(),
-            },
-            NttInversePayload {
-                ntt_polynomial: &prod_q_ntt,
-            },
-        )
-        .map_err(MlweEnvelopePopError::LatticeRing)?
-        .polynomial;
-    make_crt_element(modulus_ring, crt, primary, auxiliary)
+    map_unary_crt_element(modulus_ring, el, shift_x128_prime)
 }

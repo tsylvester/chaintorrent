@@ -1,31 +1,34 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.02s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.10s
 ────────────
- Nextest run ID 8497c02a-385b-405f-8c79-ac5ec0a2c8d8 with nextest profile: measure
-    Starting 24 tests across 1 binary (90 tests skipped)
-        PASS [   3.605s] ( 1/24) at-rest-cipher-port port_substitute::test_invoke_open_erase::erase_refuses_unauthenticated_requests_and_idempotently_isolates_keyring_siblings
-        PASS [   3.643s] ( 2/24) at-rest-cipher-port port_substitute::test_substitute_control::state_update_and_ledger_snapshot_reflect_transitions_and_builders
-        PASS [   3.670s] ( 3/24) at-rest-cipher-port port_substitute::test_invoke_open_erase::open_refuses_aad_mismatch_tag_tamper_wrong_key_and_erased_ciphertext
-        PASS [   3.730s] ( 4/24) at-rest-cipher-port port_substitute::test_substitute_control::try_new_valid_initializes_empty_ledger_and_borrows_declaration
-        PASS [   3.768s] ( 5/24) at-rest-cipher-port port_substitute::test_invoke_operations::seal_refuses_exhausted_capacity_and_nonce_overflow_with_recovery
-        PASS [   3.842s] ( 6/24) at-rest-cipher-port port_substitute::test_invoke_outer_edge_faults::invoke_under_settled_post_effect_fault_settles_mutation_then_returns_post_effect_error
-        PASS [   3.908s] ( 7/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_refuses_invalid_params_unbound_member_and_counter_overflow
-        PASS [   3.934s] ( 8/24) at-rest-cipher-port port_substitute::test_invoke_operations::seal_refuses_corrupted_context_and_zero_session_key_with_intact_recovery
-        PASS [   3.940s] ( 9/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_surfaces_producer_contract_failure_from_offline_substitute
-        PASS [   3.990s] (10/24) at-rest-cipher-port port_substitute::test_substitute_control::control_methods_return_state_lock_poisoned_without_panicking
-        PASS [   4.021s] (11/24) at-rest-cipher-port port_substitute::test_substitute_control::try_new_refuses_all_zero_deterministic_seed
-        PASS [   4.039s] (12/24) at-rest-cipher-port port_substitute::test_invoke_outer_edge_faults::invoke_under_ambiguous_in_flight_interruption_drops_payload_and_preserves_ledger
-        PASS [   4.059s] (13/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_refuses_zero_start_timestamp_ahead_of_mutex_with_recovery
-        PASS [   4.098s] (14/24) at-rest-cipher-port port_substitute::test::error_display_and_source_delegation_are_secret_free_and_exact
-        PASS [   4.101s] (15/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_refuses_resume_by_key_with_unsupported_resume_envelope
-        PASS [   4.110s] (16/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_refuses_declaration_exclusions_and_fresh_slot_mismatches_with_recovery
-        PASS [   4.116s] (17/24) at-rest-cipher-port port_substitute::test_invoke_operations::seal_and_open_enforce_single_use_claim_once_and_pairwise_multi_use_lifecycle
-        PASS [   4.121s] (18/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_returns_pre_effect_state_lock_poisoned_with_single_use_recovery
-        PASS [   4.124s] (19/24) at-rest-cipher-port port_substitute::test_substitute_control::debug_formatting_omits_seed_and_secret_bytes_and_handles_poisoned_lock
-        PASS [   4.137s] (20/24) at-rest-cipher-port port_substitute::test_substitute_control::try_new_refuses_zero_and_over_ceiling_ciphertext_capacities
-        PASS [   4.137s] (21/24) at-rest-cipher-port port_substitute::test::closed_sets_preserve_all_order_canonical_spellings_and_dispositions
-        PASS [   4.141s] (22/24) at-rest-cipher-port port_substitute::test_invoke_outer_edge_faults::invoke_enforces_outer_edge_pre_effect_fault_states_and_entropy_carveout
-        PASS [   5.933s] (23/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_detects_nonce_replay_and_resume_admission_violations
-        PASS [  22.035s] (24/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_succeeds_across_all_seven_suites_on_canonical_substitute
+ Nextest run ID ae8b02a9-f631-495a-b2f4-c5cf208e5f66 with nextest profile: measure
+    Starting 27 tests across 1 binary (115 tests skipped)
+        PASS [   3.981s] ( 1/27) lattice-capability mlwe_envelope_pop::test::mlwe_parameter_preset_metadata_and_name_admission_cover_known_and_unknown
+        PASS [   3.981s] ( 2/27) lattice-capability mlwe_envelope_pop::test::mlwe_security_category_metadata_and_name_admission_cover_known_and_unknown
+        PASS [   4.064s] ( 3/27) lattice-capability mlwe_envelope_pop::test::mlwe_packed_component_metadata_and_name_admission_cover_known_and_unknown
+        PASS [   4.161s] ( 4/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::wrap_coins_sampling_packing_and_unpacking_enforce_bounds_and_round_trip
+        PASS [   4.293s] ( 5/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::single_use_wrap_coins_encode_and_non_consuming_inspect_enforce_scope_and_round_trip
+        PASS [   4.317s] ( 6/27) lattice-capability mlwe_envelope_pop::test::mlwe_security_category_try_from_envelope_algebra_partitions_all_closed_algebras
+        PASS [   4.353s] ( 7/27) lattice-capability mlwe_envelope_pop::test_conformance::error_display_and_source_and_engine_new_behave_as_specified
+        PASS [   4.346s] ( 8/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_pop_registration_context_try_new_validates_fields_and_frames_statement_bytes
+        PASS [   4.360s] ( 9/27) lattice-capability mlwe_envelope_pop::test::closed_sets_satisfy_canonical_ord_tags_and_btreeset_reproduction
+        PASS [   4.360s] (10/27) lattice-capability mlwe_envelope_pop::test_keygen_and_pop_prove::decode_recipient_public_and_secret_keys_refuse_malformed_or_zero_keys_and_round_trip_valid_keys
+        PASS [   4.361s] (11/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_parameter_set_try_new_refuses_kem_scale_payload_wraparound_and_product_width_violations
+        PASS [   4.371s] (12/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_parameter_set_enforces_pop_abdlop_norm_and_budget_invariants_and_builds_all_presets
+        PASS [   4.383s] (13/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::credential_e_rest_pack_and_unpack_enforce_bounds_and_hygiene_and_round_trip
+        PASS [   4.379s] (14/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_parameter_set_try_new_refuses_invalid_ring_degree_splitting_rank_and_payload_dimension
+        PASS [   4.387s] (15/27) lattice-capability mlwe_envelope_pop::test_keygen_and_pop_prove::generate_recipient_keypair_enforces_seed_and_context_bounds_and_generates_valid_mlwe_relation
+        PASS [   4.399s] (16/27) lattice-capability mlwe_envelope_pop::test_conformance::secret_containers_and_recovery_error_redact_diagnostics_zeroize_on_drop_and_compare_ct_eq
+        PASS [   4.412s] (17/27) lattice-capability mlwe_envelope_pop::test_keygen_and_pop_prove::expand_recipient_public_matrix_refuses_zero_seed_and_replays_deterministically
+        PASS [   4.709s] (18/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::expand_stream_matrix_refuses_zero_digest_or_seed_and_replays_deterministically
+        PASS [   4.834s] (19/27) lattice-capability mlwe_envelope_pop::test_stream_mask_and_conformance::mask_credential_stream_refuses_mismatches_and_bound_violations_and_masks_valid_stream
+        PASS [   5.021s] (20/27) lattice-capability mlwe_envelope_pop::test_stream_mask_and_conformance::mask_credential_from_single_use_seed_recovers_unconsumed_wrapper_and_commits_on_success
+        PASS [   5.632s] (21/27) lattice-capability mlwe_envelope_pop::test_stream_mask_and_conformance::decode_ciphertext_and_unmask_stream_enforce_noise_boxes_and_recover_exact_credential
+        PASS [  10.531s] (22/27) lattice-capability mlwe_envelope_pop::test_pop_verify::verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challenge
+        PASS [  10.746s] (23/27) lattice-capability mlwe_envelope_pop::test_pop_prove::prove_short_key_pop_enforces_category_keypair_and_budget_checks_and_emits_valid_proof
+        PASS [  10.922s] (24/27) lattice-capability mlwe_envelope_pop::test_pop_verify::verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_valid_proof
+        PASS [  10.961s] (25/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::value_object_and_secret_container_try_new_enforce_bounds_and_hygiene
+        PASS [  23.210s] (26/27) lattice-capability mlwe_envelope_pop::test_pop_verify::verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_key_mismatches
+        PASS [  51.339s] (27/27) lattice-capability mlwe_envelope_pop::test_conformance::run_mlwe_envelope_pop_conformance_detects_violations_and_verifies_cat3_and_cat5_regimes
 ────────────
-     Summary [  22.036s] 24 tests run: 24 passed, 90 skipped
+     Summary [  51.341s] 27 tests run: 27 passed, 115 skipped

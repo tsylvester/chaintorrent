@@ -48,7 +48,7 @@ use super::mock_envelope_ops::{
     build_unmask_credential_stream_params, build_unmask_credential_stream_payload,
 };
 
-/// Covers: CR-04, BRANCH-MASK-STREAM-MISMATCH-OR-BOUND-EXCEEDED, BRANCH-MASK-STREAM-SUCCESS
+/// Covers: CR-04@v2, BRANCH-MASK-STREAM-MISMATCH-OR-BOUND-EXCEEDED, BRANCH-MASK-STREAM-SUCCESS
 /// Contract: mask_credential_stream refuses parameter/seed mismatches, wrong vector lengths, out-of-bounds or zero e_rest, and masks valid credential tails cleanly.
 /// Arrange: Cat3 seeded fixture, Cat5 parameter set, short e_rest vector, out-of-bounds coefficient payload_abs_bound + 1, all-zero e_rest, and valid e_rest.
 /// Act: invoke mask_credential_stream across all 4 invalid variations and on the valid Cat3 fixture.
@@ -182,7 +182,7 @@ fn mask_credential_stream_refuses_mismatches_and_bound_violations_and_masks_vali
     );
 } // mask_credential_stream_refuses_mismatches_and_bound_violations_and_masks_valid_stream
 
-/// Covers: CR-04, BRANCH-MASK-SINGLE-USE-PRE-COMMIT-RECOVERY, BRANCH-MASK-SINGLE-USE-SUCCESS, BRANCH-SINGLE-USE-MASK-ERROR-RECOVERY-AND-SOURCE
+/// Covers: CR-04@v2, BRANCH-MASK-SINGLE-USE-PRE-COMMIT-RECOVERY, BRANCH-MASK-SINGLE-USE-SUCCESS, BRANCH-SINGLE-USE-MASK-ERROR-RECOVERY-AND-SOURCE
 /// Contract: mask_credential_from_single_use_seed returns unconsumed SingleUseWrapper on pre-commit refusal (with Error::source returning Some(reason)) and commits once on success.
 /// Arrange: Cat3 seeded fixture, incompatible C12MpCat5Asset form, PublicUnscoped SingleUseWrapper, and valid AssetScoped 32-byte secret SingleUseWrapper.
 /// Act: invoke mask_credential_from_single_use_seed with incompatible credential form, recover unconsumed wrapper via into_unconsumed, retry with valid args, and inspect public-seed refusal.
@@ -307,7 +307,7 @@ fn mask_credential_from_single_use_seed_recovers_unconsumed_wrapper_and_commits_
     assert_eq!(recovered_public_su, expected_public_su);
 } // mask_credential_from_single_use_seed_recovers_unconsumed_wrapper_and_commits_on_success
 
-/// Covers: CR-04, BRANCH-DECODE-CIPHERTEXT-REFUSAL, BRANCH-DECODE-CIPHERTEXT-SUCCESS, BRANCH-UNMASK-PARAMETER-MISMATCH, BRANCH-UNMASK-KEM-NOISE-OUT-OF-BOUNDS, BRANCH-UNMASK-STREAM-OR-PAYLOAD-OUT-OF-BOUNDS, BRANCH-UNMASK-SUCCESS
+/// Covers: CR-04@v2, BRANCH-DECODE-CIPHERTEXT-REFUSAL, BRANCH-DECODE-CIPHERTEXT-SUCCESS, BRANCH-UNMASK-PARAMETER-MISMATCH, BRANCH-UNMASK-KEM-NOISE-OUT-OF-BOUNDS, BRANCH-UNMASK-STREAM-OR-PAYLOAD-OUT-OF-BOUNDS, BRANCH-UNMASK-SUCCESS
 /// Contract: decode_envelope_ciphertext and unmask_credential_stream refuse malformed/zero ciphertexts, parameter mismatches, KEM noise violations, and stream noise violations, and unmask valid streams bit-for-bit.
 /// Arrange: Cat3 seeded fixture, Cat5 parameter set, tampered v_kem at indices 5 and 19 (+3 * max_kem_noise mod p), tampered ct_pay[2] at indices 7 and 23 (shifting stream residual outside [-2, 2]), and valid ciphertext.
 /// Act: decode truncated/all-zero/valid ciphertexts and unmask under parameter mismatch, tampered v_kem (KEM noise), tampered ct_pay[2] (stream noise), and matching inputs.

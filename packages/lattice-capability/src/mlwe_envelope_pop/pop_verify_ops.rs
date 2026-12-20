@@ -28,8 +28,11 @@ use super::interface_keygen_pop_ops::{
     ExpandRecipientMatrixParams, ExpandRecipientMatrixPayload, VerifyShortKeyPopParams,
     VerifyShortKeyPopPayload, VerifyShortKeyPopReturn, VerifyShortKeyPopSuccessReturn,
 };
-use super::pop_algebra::{crt_add, crt_embed_signed, crt_mul, crt_sub, decode_t1_pop_proof_wire};
-use super::pop_quadratic::{PopEvalVector, Ro2AggregatedSystem};
+use super::pop_algebra::{
+    crt_add, crt_embed_signed, crt_ntt_mul_element, crt_ntt_mul_ntt, crt_sub, crt_to_ntt,
+    decode_t1_pop_proof_wire,
+};
+use super::pop_quadratic::{PopEvalVector, Ro2AggregatedSystem, Ro3BatchingWeights};
 
 impl<R, G, A> MlweEnvelopePopEngine<R, G, A>
 where
@@ -217,6 +220,7 @@ where
             .map_err(MlweEnvelopePopError::AbdlopCommitment)?;
 
         let c_el = validated_challenge.ring_element();
+        let c_ntt = crt_to_ntt(&self.lattice_ring, &modulus_ring, c_el)?;
         let mut z1_elements = Vec::with_capacity(decoded.opening_response.z1.len());
         for z1_poly in &decoded.opening_response.z1 {
             z1_elements.push(crt_embed_signed(
@@ -244,10 +248,10 @@ where
         let non_quad_ell = ell.saturating_sub(1);
         let mut zm_elements = Vec::with_capacity(non_quad_ell);
         for (k, b1_z21_k) in b1_z21_rows.iter().enumerate().take(non_quad_ell) {
-            let c_tb = crt_mul(
+            let c_tb = crt_ntt_mul_element(
                 &self.lattice_ring,
                 &modulus_ring,
-                c_el,
+                &c_ntt,
                 &decoded.commitment.t_b[k],
             )?;
             zm_elements.push(crt_sub(&self.lattice_ring, &modulus_ring, &c_tb, b1_z21_k)?);
@@ -259,7 +263,8 @@ where
             &decoded.commitment.t_b[non_quad_ell],
             &decoded.d1_element,
         )?;
-        let c_tb_d1 = crt_mul(&self.lattice_ring, &modulus_ring, c_el, &tb_quad_plus_d1)?;
+        let c_tb_d1 =
+            crt_ntt_mul_element(&self.lattice_ring, &modulus_ring, &c_ntt, &tb_quad_plus_d1)?;
         let f_quad = crt_sub(
             &self.lattice_ring,
             &modulus_ring,
@@ -291,9 +296,9 @@ where
         let z_eval = PopEvalVector::from_unconjugated(
             &self.lattice_ring,
             &modulus_ring,
-            z1_elements,
-            z_ye,
-            z_b,
+            &z1_elements,
+            &z_ye,
+            &z_b,
             z_g,
         )?;
         let ro2_system = Ro2AggregatedSystem::build(
@@ -303,26 +308,28 @@ where
             &decoded.projected_response,
             &stage2.aggregation_scalars,
         )?;
+        let batching_weights_ntt = Ro3BatchingWeights::from_elements(
+            &self.lattice_ring,
+            &modulus_ring,
+            &stage3.batching_weights,
+        )?;
 
         let f2_zz = ro2_system.eval_ro3_batched_deg2(
             &self.lattice_ring,
-            &stage3.batching_weights,
+            &batching_weights_ntt,
             &z_eval,
             &z_eval,
         )?;
-        let f1_z = ro2_system.eval_ro3_batched_deg1(
-            &self.lattice_ring,
-            &stage3.batching_weights,
-            &z_eval,
-        )?;
+        let f1_z =
+            ro2_system.eval_ro3_batched_deg1(&self.lattice_ring, &batching_weights_ntt, &z_eval)?;
         let r0 = ro2_system.eval_ro3_batched_deg0(
             &self.lattice_ring,
             &decoded.packed_evaluations,
-            &stage3.batching_weights,
+            &batching_weights_ntt,
         )?;
-        let c_f1 = crt_mul(&self.lattice_ring, &modulus_ring, c_el, &f1_z)?;
-        let c_sq = crt_mul(&self.lattice_ring, &modulus_ring, c_el, c_el)?;
-        let c2_r0 = crt_mul(&self.lattice_ring, &modulus_ring, &c_sq, &r0)?;
+        let c_f1 = crt_ntt_mul_element(&self.lattice_ring, &modulus_ring, &c_ntt, &f1_z)?;
+        let c_sq_ntt = crt_ntt_mul_ntt(&self.lattice_ring, &modulus_ring, &c_ntt, &c_ntt)?;
+        let c2_r0 = crt_ntt_mul_element(&self.lattice_ring, &modulus_ring, &c_sq_ntt, &r0)?;
         let sum_21 = crt_add(&self.lattice_ring, &modulus_ring, &f2_zz, &c_f1)?;
         let sum_210 = crt_add(&self.lattice_ring, &modulus_ring, &sum_21, &c2_r0)?;
         let lhs_quad = crt_sub(&self.lattice_ring, &modulus_ring, &sum_210, &f_quad)?;

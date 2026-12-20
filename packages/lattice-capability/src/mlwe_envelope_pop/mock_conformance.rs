@@ -8,13 +8,9 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
-use boundary_wrappers::secret_wrapper::{
-    SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParamsOverrides,
-    build_secret_wrapper,
-};
+use boundary_wrappers::secret_wrapper::SecretWrapper;
 
 use crate::abdlop_commitment::AbdlopBindingRegime;
-use crate::discrete_gaussian::MIN_SAMPLER_SEED_BYTE_LENGTH;
 use crate::ntt_ring::SignedPolynomial;
 
 use super::interface::{
@@ -29,6 +25,7 @@ use super::mock::{
     build_seeded_mlwe_parameter_set,
 };
 use super::mock_conformance_envelope_laws::verify_all_mlwe_conformance_laws;
+use super::mock_seeded::derive_trial0_pop_seed;
 
 /// Persisted regression fixture replayed ahead of `SHAKE256`-seeded samples in [`run_mlwe_envelope_pop_conformance`].
 #[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
@@ -274,12 +271,7 @@ pub fn build_mlwe_envelope_pop_conformance_regression_case(
         .parameter_set_digest
         .unwrap_or(DEFAULT_MLWE_PARAMETER_SET_DIGEST);
     let sampler_seed = overrides.sampler_seed.unwrap_or_else(|| {
-        build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-            form_descriptor: Some(SecretFormDescriptor::HolderSeed {
-                declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
-            }),
-            secret_bytes: Some(DEFAULT_MLWE_TEST_SEED.to_vec()),
-        })
+        derive_trial0_pop_seed(parameters.pop_abdlop(), DEFAULT_MLWE_TEST_SEED, u64::MAX)
     });
     let e_rest_polynomials = overrides
         .e_rest_polynomials
@@ -293,26 +285,16 @@ pub fn build_mlwe_envelope_pop_conformance_regression_case(
     }
 }
 
-/// Optional overrides for [`build_mlwe_envelope_pop_conformance_deps`], implementing [`Default`] without `C: Default`.
-pub struct MlweEnvelopePopConformanceDepsOverrides<'a, C> {
-    /// Optional replacement borrowed capability reference.
-    pub capability: Option<&'a C>,
-}
-
-impl<C> Default for MlweEnvelopePopConformanceDepsOverrides<'_, C> {
-    fn default() -> Self {
-        Self { capability: None }
-    }
-}
+/// Optional overrides for [`build_mlwe_envelope_pop_conformance_deps`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct MlweEnvelopePopConformanceDepsOverrides {}
 
 /// Builds [`MlweEnvelopePopConformanceDeps`], handing borrowed `capability` ahead of `overrides`.
 pub fn build_mlwe_envelope_pop_conformance_deps<'a, C: IMlweEnvelopePopCapability>(
     capability: &'a C,
-    overrides: MlweEnvelopePopConformanceDepsOverrides<'a, C>,
+    _overrides: MlweEnvelopePopConformanceDepsOverrides,
 ) -> MlweEnvelopePopConformanceDeps<'a, C> {
-    MlweEnvelopePopConformanceDeps {
-        capability: overrides.capability.unwrap_or(capability),
-    }
+    MlweEnvelopePopConformanceDeps { capability }
 }
 
 /// Optional field overrides for [`build_mlwe_envelope_pop_conformance_params`].
@@ -422,5 +404,5 @@ pub fn run_mlwe_envelope_pop_conformance<C: IMlweEnvelopePopCapability>(
     params: MlweEnvelopePopConformanceParams,
     payload: MlweEnvelopePopConformancePayload,
 ) -> MlweEnvelopePopConformanceReturn {
-    verify_all_mlwe_conformance_laws(deps.capability, params, &payload)
+    verify_all_mlwe_conformance_laws(deps.capability, params, payload)
 }

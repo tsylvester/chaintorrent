@@ -45,8 +45,8 @@ use super::mock_keygen_pop_ops::{
 #[test]
 fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_valid_proof() {
     // Arrange
-    let cat3 = MlweEnvelopeParameterSet::from_preset(MlweParameterPreset::Cat3SubgaussianFo)
-        .expect("Cat3 preset valid");
+    let cached = super::mock_containers::cached_default_cat3_pop_artifacts();
+    let cat3 = cached.parameters.clone();
     let cat5 = MlweEnvelopeParameterSet::from_preset(MlweParameterPreset::Cat5SubgaussianFo)
         .expect("Cat5 preset valid");
     let engine = build_default_mlwe_envelope_pop_engine();
@@ -56,18 +56,6 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
         }),
         secret_bytes: Some(DEFAULT_MLWE_TEST_SEED.to_vec()),
     });
-    let kp3 = engine
-        .generate_recipient_keypair(
-            build_generate_recipient_keypair_params(GenerateRecipientKeypairParamsOverrides {
-                parameters: Some(cat3.clone()),
-            }),
-            build_generate_recipient_keypair_payload(
-                &seed,
-                DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-                GenerateRecipientKeypairPayloadOverrides,
-            ),
-        )
-        .expect("Cat3 keypair valid");
     let kp5 = engine
         .generate_recipient_keypair(
             build_generate_recipient_keypair_params(GenerateRecipientKeypairParamsOverrides {
@@ -80,31 +68,14 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
             ),
         )
         .expect("Cat5 keypair valid");
-    let ctx3 =
-        build_mlwe_pop_registration_context(MlwePopRegistrationContextConstructorParamsOverrides {
-            envelope_algebra: Some(EnvelopeAlgebraIdentifier::ModuleLweCat3),
-            ..Default::default()
-        });
+    let ctx3 = &cached.registration_context;
     let ctx5 =
         build_mlwe_pop_registration_context(MlwePopRegistrationContextConstructorParamsOverrides {
             envelope_algebra: Some(EnvelopeAlgebraIdentifier::ModuleLweCat5),
             ..Default::default()
         });
-    let proven = engine
-        .prove_short_key_pop(
-            build_prove_short_key_pop_params(ProveShortKeyPopParamsOverrides {
-                parameters: Some(cat3.clone()),
-            }),
-            build_prove_short_key_pop_payload(
-                &ctx3,
-                &kp3.public_key,
-                &kp3.secret_key,
-                &seed,
-                DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-                ProveShortKeyPopPayloadOverrides,
-            ),
-        )
-        .expect("Cat3 PoP proving succeeds");
+    let pk3 = &cached.public_key;
+    let proven = &cached.proven;
     let mut trailing = proven.pop_proof.t1_pop_proof_bytes().to_vec();
     trailing.push(0xAA);
 
@@ -115,7 +86,7 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
         }),
         build_verify_short_key_pop_payload(
             &ctx5,
-            &kp3.public_key,
+            pk3,
             proven.pop_proof.t1_pop_proof_bytes(),
             VerifyShortKeyPopPayloadOverrides,
         ),
@@ -125,7 +96,7 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
             parameters: Some(cat3.clone()),
         }),
         build_verify_short_key_pop_payload(
-            &ctx3,
+            ctx3,
             &kp5.public_key,
             proven.pop_proof.t1_pop_proof_bytes(),
             VerifyShortKeyPopPayloadOverrides,
@@ -136,8 +107,8 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
             parameters: Some(cat3.clone()),
         }),
         build_verify_short_key_pop_payload(
-            &ctx3,
-            &kp3.public_key,
+            ctx3,
+            pk3,
             &[1_u8; 100],
             VerifyShortKeyPopPayloadOverrides,
         ),
@@ -146,12 +117,7 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
         build_verify_short_key_pop_params(VerifyShortKeyPopParamsOverrides {
             parameters: Some(cat3.clone()),
         }),
-        build_verify_short_key_pop_payload(
-            &ctx3,
-            &kp3.public_key,
-            &trailing,
-            VerifyShortKeyPopPayloadOverrides,
-        ),
+        build_verify_short_key_pop_payload(ctx3, pk3, &trailing, VerifyShortKeyPopPayloadOverrides),
     );
     let ok_res = engine
         .verify_short_key_pop(
@@ -159,8 +125,8 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
                 parameters: Some(cat3),
             }),
             build_verify_short_key_pop_payload(
-                &ctx3,
-                &kp3.public_key,
+                ctx3,
+                pk3,
                 proven.pop_proof.t1_pop_proof_bytes(),
                 VerifyShortKeyPopPayloadOverrides,
             ),
@@ -199,45 +165,12 @@ fn verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_v
 #[test]
 fn verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challenge() {
     // Arrange
-    let cat3 = MlweEnvelopeParameterSet::from_preset(MlweParameterPreset::Cat3SubgaussianFo)
-        .expect("Cat3 preset valid");
+    let cached = super::mock_containers::cached_default_cat3_pop_artifacts();
+    let cat3 = cached.parameters.clone();
     let engine = build_default_mlwe_envelope_pop_engine();
-    let seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
-            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
-        }),
-        secret_bytes: Some(DEFAULT_MLWE_TEST_SEED.to_vec()),
-    });
-    let kp = engine
-        .generate_recipient_keypair(
-            build_generate_recipient_keypair_params(GenerateRecipientKeypairParamsOverrides {
-                parameters: Some(cat3.clone()),
-            }),
-            build_generate_recipient_keypair_payload(
-                &seed,
-                DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-                GenerateRecipientKeypairPayloadOverrides,
-            ),
-        )
-        .expect("Cat3 keypair valid");
-    let ctx = build_mlwe_pop_registration_context(
-        MlwePopRegistrationContextConstructorParamsOverrides::default(),
-    );
-    let proven = engine
-        .prove_short_key_pop(
-            build_prove_short_key_pop_params(ProveShortKeyPopParamsOverrides {
-                parameters: Some(cat3.clone()),
-            }),
-            build_prove_short_key_pop_payload(
-                &ctx,
-                &kp.public_key,
-                &kp.secret_key,
-                &seed,
-                DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-                ProveShortKeyPopPayloadOverrides,
-            ),
-        )
-        .expect("Cat3 PoP proving succeeds");
+    let pk = &cached.public_key;
+    let ctx = &cached.registration_context;
+    let proven = &cached.proven;
     let swapped_ctx =
         build_mlwe_pop_registration_context(MlwePopRegistrationContextConstructorParamsOverrides {
             public_key_digest: Some([0xEE_u8; 64]),
@@ -288,7 +221,7 @@ fn verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challen
         }),
         build_verify_short_key_pop_payload(
             &swapped_ctx,
-            &kp.public_key,
+            pk,
             proven.pop_proof.t1_pop_proof_bytes(),
             VerifyShortKeyPopPayloadOverrides,
         ),
@@ -298,8 +231,8 @@ fn verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challen
             parameters: Some(cat3),
         }),
         build_verify_short_key_pop_payload(
-            &ctx,
-            &kp.public_key,
+            ctx,
+            pk,
             &bad_c_bytes,
             VerifyShortKeyPopPayloadOverrides,
         ),
@@ -315,7 +248,7 @@ fn verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challen
     );
 } // verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challenge
 
-/// Covers: LC-08, CR-04, BRANCH-POP-VERIFY-RANGE-TRACE-OR-OPENING-REFUSAL, BRANCH-POP-VERIFY-NORM-OR-KEY-RELATION-MISMATCH
+/// Covers: LC-08, CR-04@v2, BRANCH-POP-VERIFY-RANGE-TRACE-OR-OPENING-REFUSAL, BRANCH-POP-VERIFY-NORM-OR-KEY-RELATION-MISMATCH
 /// Contract: verify_short_key_pop surfaces ABDLOP opening refusals and refuses tampered quadratic norm or R_p linear key-relation proofs when QROM challenges replay cleanly.
 /// Arrange: valid Cat3 proof, proof with corrupted compression_hints[0] breaking ABDLOP opening, forged v_quad proof, and forged u_mask proof.
 /// Act: invoke verify_short_key_pop on the corrupted-hint proof, forged v_quad proof, and forged u_mask proof.
@@ -323,8 +256,8 @@ fn verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challen
 #[test]
 fn verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_key_mismatches() {
     // Arrange
-    let cat3 = MlweEnvelopeParameterSet::from_preset(MlweParameterPreset::Cat3SubgaussianFo)
-        .expect("Cat3 preset valid");
+    let cached = super::mock_containers::cached_default_cat3_pop_artifacts();
+    let cat3 = cached.parameters.clone();
     let engine = build_default_mlwe_envelope_pop_engine();
     let ring_engine = build_lattice_ring_engine(LatticeRingEngineConstructorParamsOverrides);
     let gauss_engine = crate::discrete_gaussian::build_discrete_gaussian_engine(
@@ -335,42 +268,10 @@ fn verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_k
         gauss_engine,
         crate::abdlop_commitment::AbdlopCommitmentEngineConstructorParamsOverrides::default(),
     );
-    let seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
-            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
-        }),
-        secret_bytes: Some(DEFAULT_MLWE_TEST_SEED.to_vec()),
-    });
-    let kp = engine
-        .generate_recipient_keypair(
-            build_generate_recipient_keypair_params(GenerateRecipientKeypairParamsOverrides {
-                parameters: Some(cat3.clone()),
-            }),
-            build_generate_recipient_keypair_payload(
-                &seed,
-                DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-                GenerateRecipientKeypairPayloadOverrides,
-            ),
-        )
-        .expect("Cat3 keypair valid");
-    let ctx = build_mlwe_pop_registration_context(
-        MlwePopRegistrationContextConstructorParamsOverrides::default(),
-    );
-    let proven = engine
-        .prove_short_key_pop(
-            build_prove_short_key_pop_params(ProveShortKeyPopParamsOverrides {
-                parameters: Some(cat3.clone()),
-            }),
-            build_prove_short_key_pop_payload(
-                &ctx,
-                &kp.public_key,
-                &kp.secret_key,
-                &seed,
-                DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
-                ProveShortKeyPopPayloadOverrides,
-            ),
-        )
-        .expect("Cat3 PoP proving succeeds");
+    let pk = &cached.public_key;
+    let sk = &cached.secret_key;
+    let ctx = &cached.registration_context;
+    let proven = &cached.proven;
 
     let mut tampered_hints = proven
         .pop_proof
@@ -414,10 +315,10 @@ fn verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_k
                 parameters: Some(cat3.clone()),
             }),
             build_prove_short_key_pop_payload(
-                &ctx,
-                &kp.public_key,
-                &kp.secret_key,
-                &seed,
+                ctx,
+                pk,
+                sk,
+                &cached.proving_seed,
                 b"forged-vquad-test",
                 ProveShortKeyPopPayloadOverrides,
             ),
@@ -433,10 +334,10 @@ fn verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_k
                 parameters: Some(cat3.clone()),
             }),
             build_prove_short_key_pop_payload(
-                &ctx,
-                &kp.public_key,
-                &kp.secret_key,
-                &seed,
+                ctx,
+                pk,
+                sk,
+                &cached.proving_seed,
                 b"forged-umask-test",
                 ProveShortKeyPopPayloadOverrides,
             ),
@@ -453,8 +354,8 @@ fn verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_k
             parameters: Some(cat3.clone()),
         }),
         build_verify_short_key_pop_payload(
-            &ctx,
-            &kp.public_key,
+            ctx,
+            pk,
             &bad_opening_bytes,
             VerifyShortKeyPopPayloadOverrides,
         ),
@@ -464,8 +365,8 @@ fn verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_k
             parameters: Some(cat3.clone()),
         }),
         build_verify_short_key_pop_payload(
-            &ctx,
-            &kp.public_key,
+            ctx,
+            pk,
             &bad_quad_bytes,
             VerifyShortKeyPopPayloadOverrides,
         ),
@@ -475,8 +376,8 @@ fn verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_k
             parameters: Some(cat3),
         }),
         build_verify_short_key_pop_payload(
-            &ctx,
-            &kp.public_key,
+            ctx,
+            pk,
             &bad_key_rel_bytes,
             VerifyShortKeyPopPayloadOverrides,
         ),

@@ -34,10 +34,11 @@ use super::interface_keygen_pop_ops::{
 };
 use super::keygen_ops::validate_seed_and_context_bounds;
 use super::pop_algebra::{
-    T1PopWireComponents, crt_add, crt_embed_signed, crt_neg, crt_sub, encode_signed_poly_vec_i64le,
-    encode_t1_pop_proof_wire, pack_crt_elements_slice, pack_rp_polynomials_slice,
+    T1PopWireComponents, crt_add, crt_conjugate, crt_embed_signed, crt_embed_signed_slice, crt_neg,
+    crt_slice_to_ntt_vec, crt_sub, encode_signed_poly_vec_i64le, encode_t1_pop_proof_wire,
+    pack_crt_elements_slice, pack_rp_polynomials_slice,
 };
-use super::pop_quadratic::{PopEvalVector, Ro2AggregatedSystem};
+use super::pop_quadratic::{PopEvalVector, Ro2AggregatedSystem, Ro3BatchingWeights};
 pub(super) use super::pop_witness_ops::PopTestCorruptionMode;
 use super::pop_witness_ops::sample_trial_bdlop_auxiliaries;
 
@@ -117,11 +118,7 @@ where
             .gadget;
 
         s1_guard.0.push(gadget.slack_bits_poly().clone());
-
-        let mut s1_elements = Vec::with_capacity(s1_guard.0.len());
-        for poly in &s1_guard.0 {
-            s1_elements.push(crt_embed_signed(&self.lattice_ring, &modulus_ring, poly)?);
-        }
+        let s1_elements = crt_embed_signed_slice(&self.lattice_ring, &modulus_ring, &s1_guard.0)?;
 
         let nu_env = params.parameters.nu_env();
         let slack_idx = nu_env.saturating_mul(2);
@@ -157,6 +154,14 @@ where
             )
             .map_err(MlweEnvelopePopError::AbdlopCommitment)?
             .matrix;
+
+        let mut s1_conj_elements = Vec::with_capacity(s1_elements.len());
+        for el in &s1_elements {
+            s1_conj_elements.push(crt_conjugate(&self.lattice_ring, &modulus_ring, el)?);
+        }
+        let s1_ntt = crt_slice_to_ntt_vec(&self.lattice_ring, &modulus_ring, &s1_elements)?;
+        let s1_conj_ntt =
+            crt_slice_to_ntt_vec(&self.lattice_ring, &modulus_ring, &s1_conj_elements)?;
 
         let statement_bytes = payload
             .registration_context
@@ -214,15 +219,8 @@ where
             .map_err(MlweEnvelopePopError::LatticeRing)?;
             let b_element = crt_embed_signed(&self.lattice_ring, &modulus_ring, &b_poly)?;
             drop(b_poly);
-
-            let mut ye_elements = Vec::with_capacity(proj_len);
-            for ye_poly in masks.ye() {
-                ye_elements.push(crt_embed_signed(
-                    &self.lattice_ring,
-                    &modulus_ring,
-                    ye_poly,
-                )?);
-            }
+            let ye_elements =
+                crt_embed_signed_slice(&self.lattice_ring, &modulus_ring, masks.ye())?;
 
             let mut message_m = Vec::with_capacity(pop_abdlop.bdlop_rows_ell());
             message_m.extend_from_slice(&ye_elements);
@@ -325,12 +323,13 @@ where
                 &projected_response,
                 &stage2.aggregation_scalars,
             )?;
-            let s_eval = PopEvalVector::from_unconjugated(
+            let s_eval = PopEvalVector::from_precomputed_v1(
                 &self.lattice_ring,
                 &modulus_ring,
-                s1_elements.clone(),
-                ye_elements,
-                b_element,
+                s1_ntt.clone(),
+                s1_conj_ntt.clone(),
+                &ye_elements,
+                &b_element,
                 aux.garbage_masks.clone(),
             )?;
             let aggregated_pairs =
@@ -388,22 +387,10 @@ where
                 .map_err(MlweEnvelopePopError::AbdlopCommitment)?
                 .masked_round;
 
-            let mut y1_elements = Vec::with_capacity(masks.y1().len());
-            for y1_poly in masks.y1() {
-                y1_elements.push(crt_embed_signed(
-                    &self.lattice_ring,
-                    &modulus_ring,
-                    y1_poly,
-                )?);
-            }
-            let mut y21_elements = Vec::with_capacity(head_len);
-            for y2_poly in masks.y2().iter().take(head_len) {
-                y21_elements.push(crt_embed_signed(
-                    &self.lattice_ring,
-                    &modulus_ring,
-                    y2_poly,
-                )?);
-            }
+            let y1_elements =
+                crt_embed_signed_slice(&self.lattice_ring, &modulus_ring, masks.y1())?;
+            let y21_elements =
+                crt_embed_signed_slice(&self.lattice_ring, &modulus_ring, &masks.y2()[..head_len])?;
 
             let b1_y21_rows =
                 self.compute_b1_times_vec(&abdlop_matrix, &modulus_ring, &y21_elements)?;
@@ -418,35 +405,40 @@ where
             let y_g = neg_b1_y21[g_start..g_start.saturating_add(half_lambda)].to_vec();
             let b1_quad_y21 = b1_y21_rows[pop_abdlop.bdlop_rows_ell().saturating_sub(1)].clone();
 
+            let batching_weights_ntt = Ro3BatchingWeights::from_elements(
+                &self.lattice_ring,
+                &modulus_ring,
+                &stage3.batching_weights,
+            )?;
             let y_eval = PopEvalVector::from_unconjugated(
                 &self.lattice_ring,
                 &modulus_ring,
-                y1_elements,
-                y_ye,
-                y_b,
+                &y1_elements,
+                &y_ye,
+                &y_b,
                 y_g,
             )?;
             let g0 = ro2_system.eval_ro3_batched_deg2(
                 &self.lattice_ring,
-                &stage3.batching_weights,
+                &batching_weights_ntt,
                 &y_eval,
                 &y_eval,
             )?;
             let f2_sy = ro2_system.eval_ro3_batched_deg2(
                 &self.lattice_ring,
-                &stage3.batching_weights,
+                &batching_weights_ntt,
                 &s_eval,
                 &y_eval,
             )?;
             let f2_ys = ro2_system.eval_ro3_batched_deg2(
                 &self.lattice_ring,
-                &stage3.batching_weights,
+                &batching_weights_ntt,
                 &y_eval,
                 &s_eval,
             )?;
             let f1_y = ro2_system.eval_ro3_batched_deg1(
                 &self.lattice_ring,
-                &stage3.batching_weights,
+                &batching_weights_ntt,
                 &y_eval,
             )?;
             let g1_part = crt_add(&self.lattice_ring, &modulus_ring, &f2_sy, &f2_ys)?;

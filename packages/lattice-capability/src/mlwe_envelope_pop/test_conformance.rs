@@ -72,15 +72,14 @@ use super::mock_conformance::{
 };
 use super::test::{clear_scrubbed_observations, take_scrubbed_cleared_containers};
 
-/// Covers: CR-04, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ
-/// Contract: MlweRecipientSecretKey, MlweSampledWrapCoins, MlweUnmaskedCredential, and MlweSingleUseMaskError redact secrets in Debug/Display, scrub on Drop, and compare in constant time.
-/// Arrange: secret key, wrap coins, unmasked credential carrying marker -765432, and MlweSingleUseMaskError carrying ASCII secret "TOP_SECRET_SEED!", each paired with an equal clone and a distinct counterfactual instance.
-/// Act: format all 4 values with Debug and Display, evaluate ct_eq/PartialEq against equal clones and distinct counterfactuals, and drop the secret containers while recording Drop observations.
-/// Assert: formatted strings omit secret coefficients and "TOP_SECRET_SEED!", ct_eq equals true on clones and false on distinct counterfactuals, and Drop clears all three secret containers.
+/// Covers: CR-04@v2, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2
+/// Contract: MlweRecipientSecretKey, MlweSampledWrapCoins, MlweUnmaskedCredential, and MlweSingleUseMaskError redact secrets in Debug/Display, scrub on Drop (recording cleared containers only while ARMED inside clear_*..take_* and disarming/emptying on take_*, guard Drop, or unwind), and compare in constant time.
+/// Arrange: secret key, wrap coins, unmasked credential carrying marker -765432, and MlweSingleUseMaskError carrying ASCII secret "TOP_SECRET_SEED!", each paired with an equal clone and a distinct counterfactual instance on a thread with default-disarmed drop observers.
+/// Act: format all 4 values with Debug and Display, evaluate ct_eq/PartialEq against equal clones and distinct counterfactuals, drop distinct counterfactuals while default-disarmed, drop containers inside an untaken guard scope and an unwinding guard scope, arm a guard to drop primary containers and drain via take_* (then drop sk_clone before guard exit), and drop remaining equal clones after guard drop.
+/// Assert: formatted strings omit secret coefficients and "TOP_SECRET_SEED!", ct_eq equals true on clones and false on distinct counterfactuals, default-disarmed, post-untaken-guard-drop, post-unwind-guard-drop, post-take-in-guard, and post-guard-drop drains are empty, unwind panicked as expected, and armed Drop observations contain all three secret containers.
 #[test]
 fn secret_containers_and_recovery_error_redact_diagnostics_zeroize_on_drop_and_compare_ct_eq() {
     // Arrange
-    clear_scrubbed_observations();
     let sk = build_mlwe_recipient_secret_key(
         MlweRecipientSecretKeyConstructorParamsOverrides::default(),
     );
@@ -172,22 +171,52 @@ fn secret_containers_and_recovery_error_redact_diagnostics_zeroize_on_drop_and_c
         !bool::from(cred.ct_eq(&cred_other)) && cred != cred_other,
         !bool::from(mask_err_a.ct_eq(&mask_err_other)) && mask_err_a != mask_err_other,
     );
-    drop(sk);
-    drop(coins);
-    drop(cred);
-    let cleared = take_scrubbed_cleared_containers();
+    drop((sk_other, coins_other, cred_other));
+    let unarmed_before = take_scrubbed_cleared_containers();
+    {
+        let _untaken_guard = clear_scrubbed_observations();
+        drop((sk.clone(), coins.clone()));
+    }
+    drop(cred.clone());
+    let untaken_guard_drop = take_scrubbed_cleared_containers();
+    let unwind_sk = sk.clone();
+    let unwind_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _unwind_guard = clear_scrubbed_observations();
+        drop(unwind_sk);
+        panic!("simulated test unwind inside armed drop observation window");
+    }));
+    drop(coins.clone());
+    let after_unwind = take_scrubbed_cleared_containers();
+    let (cleared, post_take_in_guard) = {
+        let _armed_guard = clear_scrubbed_observations();
+        drop(sk);
+        drop(coins);
+        drop(cred);
+        let taken = take_scrubbed_cleared_containers();
+        drop(sk_clone);
+        let after_take = take_scrubbed_cleared_containers();
+        (taken, after_take)
+    };
+    drop((coins_clone, cred_clone));
+    let disarmed_after = take_scrubbed_cleared_containers();
 
     // Assert
     assert!(!diagnostics.contains("765432"));
     assert!(!diagnostics.contains("TOP_SECRET_SEED"));
     assert_eq!(eq_checks, (true, true, true, true));
     assert_eq!(neq_checks, (true, true, true, true));
+    assert!(unarmed_before.is_empty());
+    assert!(untaken_guard_drop.is_empty());
+    assert!(unwind_result.is_err());
+    assert!(after_unwind.is_empty());
     assert!(cleared.contains(&"MlweRecipientSecretKey"));
     assert!(cleared.contains(&"MlweSampledWrapCoins"));
     assert!(cleared.contains(&"MlweUnmaskedCredential"));
+    assert!(post_take_in_guard.is_empty());
+    assert!(disarmed_after.is_empty());
 } // secret_containers_and_recovery_error_redact_diagnostics_zeroize_on_drop_and_compare_ct_eq
 
-/// Covers: CR-04, LC-08, BRANCH-ERROR-DISPLAY-AND-SOURCE, BRANCH-ENGINE-NEW
+/// Covers: CR-04@v2, LC-08, BRANCH-ERROR-DISPLAY-AND-SOURCE, BRANCH-ENGINE-NEW
 /// Contract: MlweEnvelopePopError formats secret-free diagnostics and returns Some(inner) from Error::source on wrapped variants and None on direct variants, and MlweEnvelopePopEngine::new constructs the stateless engine.
 /// Arrange: direct SecretCoefficientOutOfBounds error, wrapped SecretWrapper(ZeroDeclaredByteLength) error, and ring/gaussian/abdlop engines.
 /// Act: format both errors, inspect Error::source on both, and construct MlweEnvelopePopEngine::new.
@@ -222,7 +251,7 @@ fn error_display_and_source_and_engine_new_behave_as_specified() {
         ring,
         gauss,
         abdlop,
-        MlweEnvelopePopEngineConstructorParamsOverrides::default(),
+        MlweEnvelopePopEngineConstructorParamsOverrides {},
     ));
 
     // Assert
@@ -236,7 +265,7 @@ fn error_display_and_source_and_engine_new_behave_as_specified() {
             ring,
             gauss,
             abdlop,
-            MlweEnvelopePopEngineConstructorParamsOverrides::default(),
+            MlweEnvelopePopEngineConstructorParamsOverrides {},
         ))
     );
 } // error_display_and_source_and_engine_new_behave_as_specified
@@ -404,7 +433,7 @@ impl IMlweEnvelopePopCapability for NonDeterministicKeygenCapability {
     }
 }
 
-/// Covers: CR-04, LC-08, BRANCH-CONFORMANCE-VIOLATION, BRANCH-CONFORMANCE-SUCCESS
+/// Covers: CR-04@v2, LC-08, BRANCH-CONFORMANCE-VIOLATION, BRANCH-CONFORMANCE-SUCCESS
 /// Contract: run_mlwe_envelope_pop_conformance rejects law-violating capabilities and passes all 7 laws across Cat3 and Cat5 (Regime B and Regime A) on MlweEnvelopePopEngine.
 /// Arrange: NonDeterministicKeygenCapability faulty implementation and production MlweEnvelopePopEngine with default Cat3/Cat5 Regime B/A conformance payload.
 /// Act: invoke run_mlwe_envelope_pop_conformance on the faulty implementation and on MlweEnvelopePopEngine.
@@ -430,12 +459,12 @@ fn run_mlwe_envelope_pop_conformance_detects_violations_and_verifies_cat3_and_ca
     // Act
     let faulty_deps = build_mlwe_envelope_pop_conformance_deps(
         &faulty_engine,
-        MlweEnvelopePopConformanceDepsOverrides::default(),
+        MlweEnvelopePopConformanceDepsOverrides {},
     );
     let violation = run_mlwe_envelope_pop_conformance(&faulty_deps, params, payload_for_faulty);
     let real_deps = build_mlwe_envelope_pop_conformance_deps(
         &real_engine,
-        MlweEnvelopePopConformanceDepsOverrides::default(),
+        MlweEnvelopePopConformanceDepsOverrides {},
     );
     let ok = run_mlwe_envelope_pop_conformance(&real_deps, params, payload_for_real);
 

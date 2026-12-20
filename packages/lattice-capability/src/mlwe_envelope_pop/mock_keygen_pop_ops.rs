@@ -27,10 +27,11 @@ use super::interface_keygen_pop_ops::{
 use super::mock::{
     DEFAULT_MLWE_TEST_SEED, MlweEnvelopeParameterSetConstructorParamsOverrides,
     MlweRecipientPublicKeyConstructorParamsOverrides, MlweRecipientPublicMatrixOverrides,
-    MlweRecipientSecretKeyConstructorParamsOverrides, MlweT1PopProofConstructorParamsOverrides,
-    build_mlwe_envelope_parameter_set, build_mlwe_recipient_public_key,
-    build_mlwe_recipient_public_matrix, build_mlwe_recipient_secret_key, build_mlwe_t1_pop_proof,
+    MlweRecipientSecretKeyConstructorParamsOverrides, build_mlwe_envelope_parameter_set,
+    build_mlwe_recipient_public_key, build_mlwe_recipient_public_matrix,
+    build_mlwe_recipient_secret_key,
 };
+use super::mock_containers::cached_default_cat3_pop_artifacts;
 
 /// Optional field overrides for [`build_expand_recipient_matrix_params`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -319,16 +320,17 @@ pub struct ProveShortKeyPopSuccessReturnOverrides {
 pub fn build_prove_short_key_pop_success_return(
     overrides: ProveShortKeyPopSuccessReturnOverrides,
 ) -> ProveShortKeyPopSuccessReturn {
+    let pop_proof = overrides
+        .pop_proof
+        .unwrap_or_else(|| cached_default_cat3_pop_artifacts().proven.pop_proof.clone());
+    let final_chaining_digest = overrides.final_chaining_digest.unwrap_or_else(|| {
+        cached_default_cat3_pop_artifacts()
+            .proven
+            .final_chaining_digest
+    });
     ProveShortKeyPopSuccessReturn {
-        pop_proof: overrides.pop_proof.unwrap_or_else(|| {
-            build_mlwe_t1_pop_proof(MlweT1PopProofConstructorParamsOverrides::default())
-        }),
-        final_chaining_digest: overrides.final_chaining_digest.unwrap_or_else(|| {
-            build_qrom_chaining_digest(QromChainingDigestOverrides {
-                stage: Some(FiatShamirStage::ChallengeStage),
-                bytes: None,
-            })
-        }),
+        pop_proof,
+        final_chaining_digest,
     }
 }
 

@@ -10,39 +10,45 @@ use protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 
 use crate::abdlop_commitment::{
     AbdlopCommitmentEngine, AbdlopCommitmentEngineConstructorParamsOverrides,
-    AbdlopCommitmentError, CommitMessagesParams, CommitMessagesPayload, CommitMessagesReturn,
-    ComputeMaskedRoundParams, ComputeMaskedRoundPayload, ComputeMaskedRoundReturn,
-    ComputeOpeningResponseParams, ComputeOpeningResponsePayload, ComputeOpeningResponseReturn,
-    ConjugateInnerProductParams, ConjugateInnerProductPayload, ConjugateInnerProductReturn,
-    DecodeCommitmentFrameParams, DecodeCommitmentFramePayload, DecodeCommitmentFrameReturn,
-    DecomposeExactL2NormSlackParams, DecomposeExactL2NormSlackPayload,
-    DecomposeExactL2NormSlackReturn, DeriveAggregationStageChallengeParams,
-    DeriveAggregationStageChallengePayload, DeriveAggregationStageChallengeReturn,
-    DeriveBatchingStageChallengeParams, DeriveBatchingStageChallengePayload,
-    DeriveBatchingStageChallengeReturn, DeriveChallengeStageSymmetricParams,
-    DeriveChallengeStageSymmetricPayload, DeriveChallengeStageSymmetricReturn,
-    DeriveProjectionStageChallengeParams, DeriveProjectionStageChallengePayload,
-    DeriveProjectionStageChallengeReturn, EncodeCommitmentFrameParams,
-    EncodeCommitmentFramePayload, EncodeCommitmentFrameReturn, EvaluateExactNormResidualsParams,
-    EvaluateExactNormResidualsPayload, EvaluateExactNormResidualsReturn,
-    EvaluateRejectionSampleParams, EvaluateRejectionSamplePayload, EvaluateRejectionSampleReturn,
-    ExpandPublicMatrixParams, ExpandPublicMatrixPayload, ExpandPublicMatrixReturn, FiatShamirStage,
+    AbdlopCommitmentError, AbdlopSampledMasksOverrides, CommitMessagesParams,
+    CommitMessagesPayload, CommitMessagesReturn, ComputeMaskedRoundParams,
+    ComputeMaskedRoundPayload, ComputeMaskedRoundReturn, ComputeOpeningResponseParams,
+    ComputeOpeningResponsePayload, ComputeOpeningResponseReturn, ConjugateInnerProductParams,
+    ConjugateInnerProductPayload, ConjugateInnerProductReturn, DecodeCommitmentFrameParams,
+    DecodeCommitmentFramePayload, DecodeCommitmentFrameReturn, DecomposeExactL2NormSlackParams,
+    DecomposeExactL2NormSlackPayload, DecomposeExactL2NormSlackReturn,
+    DeriveAggregationStageChallengeParams, DeriveAggregationStageChallengePayload,
+    DeriveAggregationStageChallengeReturn, DeriveBatchingStageChallengeParams,
+    DeriveBatchingStageChallengePayload, DeriveBatchingStageChallengeReturn,
+    DeriveChallengeStageSymmetricParams, DeriveChallengeStageSymmetricPayload,
+    DeriveChallengeStageSymmetricReturn, DeriveProjectionStageChallengeParams,
+    DeriveProjectionStageChallengePayload, DeriveProjectionStageChallengeReturn,
+    EncodeCommitmentFrameParams, EncodeCommitmentFramePayload, EncodeCommitmentFrameReturn,
+    EvaluateExactNormResidualsParams, EvaluateExactNormResidualsPayload,
+    EvaluateExactNormResidualsReturn, EvaluateRejectionSampleParams,
+    EvaluateRejectionSamplePayload, EvaluateRejectionSampleReturn, ExpandPublicMatrixParams,
+    ExpandPublicMatrixPayload, ExpandPublicMatrixReturn, FiatShamirStage,
     IAbdlopCommitmentCapability, PackTraceGarbageEvaluationsParams,
     PackTraceGarbageEvaluationsPayload, PackTraceGarbageEvaluationsReturn,
     ProjectApproximateRangeParams, ProjectApproximateRangePayload, ProjectApproximateRangeReturn,
     RejectionSamplingMode, SampleAbdlopMasksParams, SampleAbdlopMasksPayload,
-    SampleAbdlopMasksReturn, ValidateSymmetricChallengeParams, ValidateSymmetricChallengePayload,
+    SampleAbdlopMasksReturn, SampleAbdlopMasksSuccessReturnOverrides,
+    ValidateSymmetricChallengeParams, ValidateSymmetricChallengePayload,
     ValidateSymmetricChallengeReturn, VerifyApproximateRangeBoundParams,
     VerifyApproximateRangeBoundPayload, VerifyApproximateRangeBoundReturn,
     VerifyOpeningRelationParams, VerifyOpeningRelationPayload, VerifyOpeningRelationReturn,
     VerifyTraceGarbageVanishingParams, VerifyTraceGarbageVanishingPayload,
-    VerifyTraceGarbageVanishingReturn, build_abdlop_commitment_engine,
+    VerifyTraceGarbageVanishingReturn, build_abdlop_commitment_engine, build_abdlop_sampled_masks,
+    build_sample_abdlop_masks_success_return,
 };
 use crate::discrete_gaussian::{
     DiscreteGaussianEngineConstructorParamsOverrides, MIN_SAMPLER_SEED_BYTE_LENGTH,
     build_discrete_gaussian_engine,
 };
-use crate::ntt_ring::{LatticeRingEngineConstructorParamsOverrides, build_lattice_ring_engine};
+use crate::ntt_ring::{
+    LatticeRingEngineConstructorParamsOverrides, SignedPolynomialConstructorParamsOverrides,
+    build_lattice_ring_engine, build_signed_polynomial,
+};
 
 use super::interface::{
     MlweEnvelopeParameterSet, MlweEnvelopePopError, MlweParameterPreset, MlweSecurityCategory,
@@ -79,10 +85,28 @@ impl IAbdlopCommitmentCapability for AlwaysAbortingAbdlopCapability {
     fn sample_abdlop_randomness_and_masks(
         &self,
         params: SampleAbdlopMasksParams,
-        payload: SampleAbdlopMasksPayload<'_>,
+        _payload: SampleAbdlopMasksPayload<'_>,
     ) -> SampleAbdlopMasksReturn {
-        self.inner
-            .sample_abdlop_randomness_and_masks(params, payload)
+        let abdlop = &params.abdlop;
+        let degree = abdlop.modulus_ring().degree();
+        let d = degree.degree();
+        let proj_len = abdlop.projection_rows().checked_div(d).unwrap_or(1);
+        let mut unit_coeffs = vec![0_i64; d];
+        unit_coeffs[0] = 1;
+        let unit_poly = build_signed_polynomial(SignedPolynomialConstructorParamsOverrides {
+            degree: Some(degree),
+            coefficients: Some(unit_coeffs),
+        });
+        let masks = build_abdlop_sampled_masks(AbdlopSampledMasksOverrides {
+            degree: Some(degree),
+            s2: Some(vec![unit_poly.clone(); abdlop.randomness_cols_m2()]),
+            y1: Some(vec![unit_poly.clone(); abdlop.ajtai_cols_m1()]),
+            y2: Some(vec![unit_poly.clone(); abdlop.randomness_cols_m2()]),
+            ye: Some(vec![unit_poly; proj_len]),
+        });
+        Ok(build_sample_abdlop_masks_success_return(
+            SampleAbdlopMasksSuccessReturnOverrides { masks: Some(masks) },
+        ))
     }
 
     fn commit_messages(
@@ -242,7 +266,7 @@ impl IAbdlopCommitmentCapability for AlwaysAbortingAbdlopCapability {
     }
 }
 
-/// Covers: LC-08, CR-04, BRANCH-POP-PROVE-INPUT-OR-CATEGORY-MISMATCH, BRANCH-POP-PROVE-KEYPAIR-MISMATCH, BRANCH-POP-PROVE-REJECTION-EXHAUSTED, BRANCH-POP-PROVE-SUCCESS
+/// Covers: LC-08, CR-04@v2, BRANCH-POP-PROVE-INPUT-OR-CATEGORY-MISMATCH, BRANCH-POP-PROVE-KEYPAIR-MISMATCH, BRANCH-POP-PROVE-REJECTION-EXHAUSTED, BRANCH-POP-PROVE-SUCCESS
 /// Contract: prove_short_key_pop refuses category/parameter/seed mismatches, mismatched (s_B, t_B) pairs, and exhausted rejection budgets, and emits valid 0x09 T1 PoP proofs.
 /// Arrange: Cat3 keypair, mismatched second Cat3 secret key, Cat5 registration context, AlwaysAbortingAbdlopCapability engine with max_pop_rejection_trials 3, and real engine.
 /// Act: invoke prove_short_key_pop on category mismatch, mismatched secret key, always-aborting capability, and matching Cat3 inputs.
@@ -270,7 +294,7 @@ fn prove_short_key_pop_enforces_category_keypair_and_budget_checks_and_emits_val
                 AbdlopCommitmentEngineConstructorParamsOverrides::default(),
             ),
         },
-        MlweEnvelopePopEngineConstructorParamsOverrides::default(),
+        MlweEnvelopePopEngineConstructorParamsOverrides {},
     );
     let seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
         form_descriptor: Some(SecretFormDescriptor::HolderSeed {
@@ -365,6 +389,11 @@ fn prove_short_key_pop_enforces_category_keypair_and_budget_checks_and_emits_val
             ProveShortKeyPopPayloadOverrides,
         ),
     );
+    let proving_seed = super::mock_seeded::derive_trial0_pop_seed(
+        full_cat3.pop_abdlop(),
+        DEFAULT_MLWE_TEST_SEED,
+        7,
+    );
     let proven = engine
         .prove_short_key_pop(
             build_prove_short_key_pop_params(ProveShortKeyPopParamsOverrides {
@@ -374,7 +403,7 @@ fn prove_short_key_pop_enforces_category_keypair_and_budget_checks_and_emits_val
                 &ctx3,
                 &kp_full.public_key,
                 &kp_full.secret_key,
-                &seed,
+                &proving_seed,
                 DEFAULT_MLWE_TRANSCRIPT_CONTEXT,
                 ProveShortKeyPopPayloadOverrides,
             ),

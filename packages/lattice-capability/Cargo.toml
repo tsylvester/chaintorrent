@@ -47,3 +47,9 @@ name = "mp12_trapdoor"
 path = "src/mp12_trapdoor/bench.rs"
 harness = false
 required-features = ["test-support"]
+
+[[bench]]
+name = "mlwe_envelope_pop"
+path = "src/mlwe_envelope_pop/bench.rs"
+harness = false
+required-features = ["test-support"]

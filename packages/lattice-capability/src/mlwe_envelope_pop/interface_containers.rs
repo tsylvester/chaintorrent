@@ -275,7 +275,7 @@ pub struct MlweEnvelopePopEngineConstructorParams<
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, BRANCH-ENGINE-NEW, BRANCH-KEYGEN-SUCCESS, BRANCH-MASK-SINGLE-USE-SUCCESS, BRANCH-UNMASK-SUCCESS
+/// // Covers: CR-04@v2, BRANCH-ENGINE-NEW, BRANCH-KEYGEN-SUCCESS, BRANCH-MASK-SINGLE-USE-SUCCESS, BRANCH-UNMASK-SUCCESS
 /// // Contract: MlweEnvelopePopEngine generates compact (seed_B, t_B) recipient keys, masks e_rest from a SingleUseWrapper seed, and unmasks with zero error.
 /// // Arrange: Cat3SubgaussianFo preset, 32-byte keygen seed, non-zero e_rest polynomials, and AssetScoped SingleUseWrapper wrap seed.
 /// // Act: generate recipient keypair, pack e_rest, mask via mask_credential_from_single_use_seed, and unmask via unmask_credential_stream.

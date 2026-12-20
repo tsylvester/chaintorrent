@@ -51,7 +51,7 @@ use super::mock_envelope_ops::{
     build_unpack_wrap_coins_params, build_unpack_wrap_coins_payload,
 };
 
-/// Covers: CR-04, BRANCH-EXPAND-STREAM-MATRIX-ZERO-INPUT, BRANCH-EXPAND-STREAM-MATRIX-SUCCESS
+/// Covers: CR-04@v2, BRANCH-EXPAND-STREAM-MATRIX-ZERO-INPUT, BRANCH-EXPAND-STREAM-MATRIX-SUCCESS
 /// Contract: expand_stream_matrix refuses all-zero parameter_set_digest or matrix_seed_b and deterministically expands A_{str} on non-zero inputs.
 /// Arrange: Cat3SubgaussianFo parameter set, zero digest, zero seed, and non-zero (DEFAULT_MLWE_PARAMETER_SET_DIGEST, DEFAULT_MLWE_TEST_SEED).
 /// Act: invoke expand_stream_matrix on zero digest, zero seed, and twice on valid non-zero inputs.
@@ -115,7 +115,7 @@ fn expand_stream_matrix_refuses_zero_digest_or_seed_and_replays_deterministicall
     );
 } // expand_stream_matrix_refuses_zero_digest_or_seed_and_replays_deterministically
 
-/// Covers: CR-04, BRANCH-SAMPLE-COINS-BOUNDS-INVALID, BRANCH-SAMPLE-COINS-SUCCESS, BRANCH-PACK-COINS-MISMATCH, BRANCH-PACK-COINS-SUCCESS, BRANCH-UNPACK-COINS-REFUSAL, BRANCH-UNPACK-COINS-SUCCESS
+/// Covers: CR-04@v2, BRANCH-SAMPLE-COINS-BOUNDS-INVALID, BRANCH-SAMPLE-COINS-SUCCESS, BRANCH-PACK-COINS-MISMATCH, BRANCH-PACK-COINS-SUCCESS, BRANCH-UNPACK-COINS-REFUSAL, BRANCH-UNPACK-COINS-SUCCESS
 /// Contract: wrap-coin sampling, packing, and unpacking enforce seed/context bounds, parameter alignment, ProtocolWitness kind, byte width, and amplitude bounds, and round-trip cleanly.
 /// Arrange: Cat3 and Cat5 presets, 16-byte short seed, oversized context, valid 32-byte seed, wrong-kind HolderSeed wrapper, wrong-width ProtocolWitness wrapper, and out-of-range ternary bit-pattern.
 /// Act: sample, pack, and unpack wrap coins across all invalid and valid inputs.
@@ -286,7 +286,7 @@ fn wrap_coins_sampling_packing_and_unpacking_enforce_bounds_and_round_trip() {
     assert_eq!(unpacked, coins);
 } // wrap_coins_sampling_packing_and_unpacking_enforce_bounds_and_round_trip
 
-/// Covers: CR-04, BRANCH-SINGLE-USE-COINS-ENCODE-REFUSAL, BRANCH-SINGLE-USE-COINS-ENCODE-SUCCESS, BRANCH-SINGLE-USE-COINS-INSPECT-REFUSAL, BRANCH-SINGLE-USE-COINS-INSPECT-SUCCESS
+/// Covers: CR-04@v2, BRANCH-SINGLE-USE-COINS-ENCODE-REFUSAL, BRANCH-SINGLE-USE-COINS-ENCODE-SUCCESS, BRANCH-SINGLE-USE-COINS-INSPECT-REFUSAL, BRANCH-SINGLE-USE-COINS-INSPECT-SUCCESS
 /// Contract: encode_single_use_wrap_coins and inspect_single_use_wrap_coins enforce parameter alignment and scope/form descriptors while borrowing unconsumed single-use custody.
 /// Arrange: Cat3 wrap coins, Cat5 parameter set, IdentityScope::Asset, and IdentityScope::Entitlement.
 /// Act: encode single-use coins with mismatched Cat5 params, encode under Asset, inspect under mismatched Entitlement, and inspect twice under matching Asset.
@@ -401,7 +401,7 @@ fn single_use_wrap_coins_encode_and_non_consuming_inspect_enforce_scope_and_roun
     assert_eq!(inspected_second, coins);
 } // single_use_wrap_coins_encode_and_non_consuming_inspect_enforce_scope_and_round_trip
 
-/// Covers: CR-04, BRANCH-CREDENTIAL-E-REST-PACK-REFUSAL, BRANCH-CREDENTIAL-E-REST-PACK-SUCCESS, BRANCH-CREDENTIAL-E-REST-UNPACK-REFUSAL, BRANCH-CREDENTIAL-E-REST-UNPACK-SUCCESS
+/// Covers: CR-04@v2, BRANCH-CREDENTIAL-E-REST-PACK-REFUSAL, BRANCH-CREDENTIAL-E-REST-PACK-SUCCESS, BRANCH-CREDENTIAL-E-REST-UNPACK-REFUSAL, BRANCH-CREDENTIAL-E-REST-UNPACK-SUCCESS
 /// Contract: pack_credential_e_rest and unpack_credential_e_rest enforce e_rest_len, payload_abs_bound, DecryptedCredential classification, and non-zero hygiene, and round-trip e_rest.
 /// Arrange: Cat3 preset, short 2-element e_rest, out-of-range coefficient payload_abs_bound + 1, all-zero e_rest, wrong-kind HolderSeed wrapper, and valid seeded e_rest.
 /// Act: invoke pack_credential_e_rest and unpack_credential_e_rest across invalid and valid inputs.

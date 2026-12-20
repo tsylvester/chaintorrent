@@ -22,7 +22,9 @@ use super::interface::{
     MlweRecipientPublicKey, MlweRecipientPublicMatrix,
 };
 use super::interface_containers::{Stage4QuadAndKeyMask, TrialBdlopAuxiliaries};
-use super::pop_algebra::{crt_from_u64_slices, crt_inner_product, extract_pop_crt_ring};
+use super::pop_algebra::{
+    crt_from_u64_slices, crt_ntt_slice_inner_product, crt_slice_to_ntt_vec, extract_pop_crt_ring,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum PopTestCorruptionMode {
@@ -340,9 +342,18 @@ where
         head_vec: &[AbdlopRingElement],
     ) -> Result<Vec<AbdlopRingElement>, MlweEnvelopePopError> {
         let rows = abdlop_matrix.b1_rows();
+        let head_ntt = crt_slice_to_ntt_vec(&self.lattice_ring, modulus_ring, head_vec)?;
         let mut out = Vec::with_capacity(rows.len());
         for b1_row in rows {
-            let prod = crt_inner_product(&self.lattice_ring, modulus_ring, b1_row, head_vec)?;
+            let row_ntt = crt_slice_to_ntt_vec(&self.lattice_ring, modulus_ring, b1_row)?;
+            let prod = crt_ntt_slice_inner_product(
+                &self.lattice_ring,
+                modulus_ring,
+                &row_ntt.primary,
+                &row_ntt.auxiliary,
+                &head_ntt.primary,
+                &head_ntt.auxiliary,
+            )?;
             out.push(prod);
         }
         Ok(out)

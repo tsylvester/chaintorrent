@@ -42,7 +42,7 @@ use super::mock_keygen_pop_ops::{
     build_generate_recipient_keypair_params, build_generate_recipient_keypair_payload,
 };
 
-/// Covers: CR-04, LC-08, BRANCH-EXPAND-B0-ZERO-SEED, BRANCH-EXPAND-B0-SUCCESS
+/// Covers: CR-04@v2, LC-08, BRANCH-EXPAND-B0-ZERO-SEED, BRANCH-EXPAND-B0-SUCCESS
 /// Contract: expand_recipient_public_matrix refuses all-zero matrix_seed_b and deterministically expands B_0 on non-zero seeds.
 /// Arrange: Cat3SubgaussianFo parameter set, zero [0; 32] seed, and non-zero DEFAULT_MLWE_TEST_SEED.
 /// Act: invoke expand_recipient_public_matrix on zero seed and twice on DEFAULT_MLWE_TEST_SEED.
@@ -91,7 +91,7 @@ fn expand_recipient_public_matrix_refuses_zero_seed_and_replays_deterministicall
     assert_eq!(first.rows().len(), parameters.nu_env());
 } // expand_recipient_public_matrix_refuses_zero_seed_and_replays_deterministically
 
-/// Covers: CR-04, LC-08, BRANCH-KEYGEN-BOUNDS-INVALID, BRANCH-KEYGEN-SUCCESS
+/// Covers: CR-04@v2, LC-08, BRANCH-KEYGEN-BOUNDS-INVALID, BRANCH-KEYGEN-SUCCESS
 /// Contract: generate_recipient_keypair refuses out-of-bounds seeds or transcript contexts and deterministically produces (seed_B, t_B, s_B) with ||t_B - B_0^T s_B||_inf <= 2.
 /// Arrange: 16-byte short seed, 65_537-byte oversized transcript context, and valid 32-byte HolderSeed.
 /// Act: invoke generate_recipient_keypair on both invalid payloads and twice on the valid 32-byte seed, and reconstruct short witness w_pop = (s_B, e_B).
@@ -206,7 +206,7 @@ fn generate_recipient_keypair_enforces_seed_and_context_bounds_and_generates_val
     );
 } // generate_recipient_keypair_enforces_seed_and_context_bounds_and_generates_valid_mlwe_relation
 
-/// Covers: CR-04, LC-08, BRANCH-DECODE-PUBLIC-KEY-REFUSAL, BRANCH-DECODE-PUBLIC-KEY-SUCCESS, BRANCH-DECODE-SECRET-KEY-REFUSAL, BRANCH-DECODE-SECRET-KEY-SUCCESS
+/// Covers: CR-04@v2, LC-08, BRANCH-DECODE-PUBLIC-KEY-REFUSAL, BRANCH-DECODE-PUBLIC-KEY-SUCCESS, BRANCH-DECODE-SECRET-KEY-REFUSAL, BRANCH-DECODE-SECRET-KEY-SUCCESS
 /// Contract: decode_recipient_public_key and decode_recipient_secret_key refuse zero seeds, wrong byte lengths, wrong material kinds, and all-zero payloads, and round-trip generated keys.
 /// Arrange: generated Cat3 keypair, zero matrix_seed_b, truncated public_vector_t_b, all-zero packed t_B, wrong-kind HolderSeed wrapper, all-zero packed s_B, and valid generated keys.
 /// Act: invoke decode_recipient_public_key and decode_recipient_secret_key on each invalid and valid input.

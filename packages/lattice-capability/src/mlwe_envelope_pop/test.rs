@@ -3,7 +3,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
 use protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
@@ -13,23 +13,47 @@ use super::interface::{
 };
 use super::mock_conformance::MlweEnvelopePopConformanceCheck;
 
+const MAX_SCRUBBED_CONTAINER_OBSERVATIONS: usize = 64;
+
 thread_local! {
+    static ARMED: Cell<bool> = const { Cell::new(false) };
     static SCRUBBED_CLEARED_CONTAINERS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
 
 pub(super) fn observe_scrubbed_container_cleared(label: &'static str) {
-    SCRUBBED_CLEARED_CONTAINERS.with(|cell| cell.borrow_mut().push(label));
+    if !ARMED.with(Cell::get) {
+        return;
+    }
+    SCRUBBED_CLEARED_CONTAINERS.with(|cell| {
+        let mut entries = cell.borrow_mut();
+        if entries.len() < MAX_SCRUBBED_CONTAINER_OBSERVATIONS {
+            entries.push(label);
+        }
+    });
 }
 
-pub(super) fn clear_scrubbed_observations() {
+#[must_use]
+pub(super) struct ScrubbedObservationGuard;
+
+impl Drop for ScrubbedObservationGuard {
+    fn drop(&mut self) {
+        ARMED.with(|armed| armed.set(false));
+        SCRUBBED_CLEARED_CONTAINERS.with(|cell| cell.borrow_mut().clear());
+    }
+}
+
+pub(super) fn clear_scrubbed_observations() -> ScrubbedObservationGuard {
+    ARMED.with(|armed| armed.set(true));
     SCRUBBED_CLEARED_CONTAINERS.with(|cell| cell.borrow_mut().clear());
+    ScrubbedObservationGuard
 }
 
 pub(super) fn take_scrubbed_cleared_containers() -> Vec<&'static str> {
+    ARMED.with(|armed| armed.set(false));
     SCRUBBED_CLEARED_CONTAINERS.with(|cell| std::mem::take(&mut *cell.borrow_mut()))
 }
 
-/// Covers: CR-04, LC-08, BRANCH-SECURITY-CATEGORY-METADATA, BRANCH-SECURITY-CATEGORY-NAME-KNOWN, BRANCH-SECURITY-CATEGORY-NAME-UNKNOWN
+/// Covers: CR-04@v2, LC-08, BRANCH-SECURITY-CATEGORY-METADATA, BRANCH-SECURITY-CATEGORY-NAME-KNOWN, BRANCH-SECURITY-CATEGORY-NAME-UNKNOWN
 /// Contract: MlweSecurityCategory::name, tag, default_nu_env, try_from_name, and TryFrom<&str> map Cat3 and Cat5 and refuse unknown names.
 /// Arrange: MlweSecurityCategory::ALL and counterfactual unrecognized spelling "mlwe_cat1".
 /// Act: evaluate (name, tag, default_nu_env) on Cat3 and Cat5 and call try_from_name and TryFrom<&str> on known and unknown spellings.
@@ -79,7 +103,7 @@ fn mlwe_security_category_metadata_and_name_admission_cover_known_and_unknown() 
     );
 } // mlwe_security_category_metadata_and_name_admission_cover_known_and_unknown
 
-/// Covers: CR-04, LC-08, BRANCH-SECURITY-CATEGORY-FROM-ALGEBRA-ADMITTED, BRANCH-SECURITY-CATEGORY-FROM-ALGEBRA-REFUSED
+/// Covers: CR-04@v2, LC-08, BRANCH-SECURITY-CATEGORY-FROM-ALGEBRA-ADMITTED, BRANCH-SECURITY-CATEGORY-FROM-ALGEBRA-REFUSED
 /// Contract: MlweSecurityCategory::try_from_envelope_algebra admits Module-LWE recipient algebras and refuses pairing and pairwise ML-KEM algebras.
 /// Arrange: all 7 closed EnvelopeAlgebraIdentifier variants.
 /// Act: evaluate MlweSecurityCategory::try_from_envelope_algebra across all 7 variants.
@@ -130,7 +154,7 @@ fn mlwe_security_category_try_from_envelope_algebra_partitions_all_closed_algebr
     }
 } // mlwe_security_category_try_from_envelope_algebra_partitions_all_closed_algebras
 
-/// Covers: CR-04, LC-08, BRANCH-PRESET-METADATA, BRANCH-PRESET-NAME-KNOWN, BRANCH-PRESET-NAME-UNKNOWN
+/// Covers: CR-04@v2, LC-08, BRANCH-PRESET-METADATA, BRANCH-PRESET-NAME-KNOWN, BRANCH-PRESET-NAME-UNKNOWN
 /// Contract: MlweParameterPreset::name, tag, security_category, try_from_name, and TryFrom<&str> map all 4 presets and refuse unknown spellings.
 /// Arrange: MlweParameterPreset::ALL across all 4 presets and counterfactual unknown name "cat1_toy".
 /// Act: evaluate (name, tag, security_category) on all 4 presets and invoke try_from_name and TryFrom<&str> on known and unknown spellings.
@@ -187,7 +211,7 @@ fn mlwe_parameter_preset_metadata_and_name_admission_cover_known_and_unknown() {
     );
 } // mlwe_parameter_preset_metadata_and_name_admission_cover_known_and_unknown
 
-/// Covers: CR-04, BRANCH-PACKED-COMPONENT-METADATA, BRANCH-PACKED-COMPONENT-NAME-KNOWN, BRANCH-PACKED-COMPONENT-NAME-UNKNOWN
+/// Covers: CR-04@v2, BRANCH-PACKED-COMPONENT-METADATA, BRANCH-PACKED-COMPONENT-NAME-KNOWN, BRANCH-PACKED-COMPONENT-NAME-UNKNOWN
 /// Contract: MlwePackedComponent::name, tag, try_from_name, and TryFrom<&str> map all 6 packed components and refuse unknown names.
 /// Arrange: MlwePackedComponent::ALL across all 6 components and counterfactual unknown spelling "raw_secret_e_b".
 /// Act: evaluate (name, tag) across ALL and invoke try_from_name and TryFrom<&str> across known and unknown spellings.
@@ -235,7 +259,7 @@ fn mlwe_packed_component_metadata_and_name_admission_cover_known_and_unknown() {
     );
 } // mlwe_packed_component_metadata_and_name_admission_cover_known_and_unknown
 
-/// Covers: CR-04, LC-08, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-04@v2, LC-08, BRANCH-CLOSED-SET-ORDER
 /// Contract: MlweSecurityCategory, MlweParameterPreset, MlwePackedComponent, and MlweEnvelopePopConformanceCheck derive canonical Ord matching ALL.
 /// Arrange: ALL arrays of all four closed-set identifier types.
 /// Act: collect reversed ALL slices into BTreeSet and collect canonical spellings into BTreeSet.

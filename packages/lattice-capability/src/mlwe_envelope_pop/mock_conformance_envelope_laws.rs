@@ -3,10 +3,7 @@
 
 #![allow(clippy::expect_used)]
 
-use boundary_wrappers::secret_wrapper::{
-    SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParamsOverrides,
-    build_secret_wrapper,
-};
+use boundary_wrappers::secret_wrapper::SecretWrapper;
 use boundary_wrappers::single_use_wrapper::{
     SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapperConstructorParamsOverrides,
     build_public_single_use_wrapper, build_single_use_wrapper,
@@ -14,7 +11,6 @@ use boundary_wrappers::single_use_wrapper::{
 use protocol_products::credential_forms::{CredentialForm, IdentityScope};
 use protocol_products::envelope_and_pop_forms::EnvelopeAlgebraIdentifier;
 
-use crate::discrete_gaussian::MIN_SAMPLER_SEED_BYTE_LENGTH;
 use crate::ntt_ring::SignedPolynomial;
 
 use super::interface::{
@@ -49,6 +45,7 @@ use super::mock_conformance::{
 use super::mock_conformance_laws::{
     VerifiedKeypairArtifact, conformance_op_failed, verify_recipient_keygen_law, verify_t1_pop_law,
 };
+use super::mock_seeded::derive_trial0_pop_seed;
 
 fn algebra_and_form_for_category(category: MlweSecurityCategory) -> CategoryAlgebraAndForm {
     match category {
@@ -486,11 +483,11 @@ fn verify_one_mlwe_conformance_case<C: IMlweEnvelopePopCapability>(
 pub(super) fn verify_all_mlwe_conformance_laws<C: IMlweEnvelopePopCapability>(
     capability: &C,
     params: MlweEnvelopePopConformanceParams,
-    payload: &MlweEnvelopePopConformancePayload,
+    payload: MlweEnvelopePopConformancePayload,
 ) -> MlweEnvelopePopConformanceReturn {
     let mut cases_verified: usize = 0;
 
-    for (idx, reg) in payload.regression_cases.iter().enumerate() {
+    for (idx, reg) in payload.regression_cases.into_iter().enumerate() {
         let sample_index = u64::try_from(idx).unwrap_or(0);
         verify_one_mlwe_conformance_case(
             capability,
@@ -504,14 +501,7 @@ pub(super) fn verify_all_mlwe_conformance_laws<C: IMlweEnvelopePopCapability>(
         cases_verified = cases_verified.saturating_add(1);
     }
 
-    let sampler_seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
-        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
-            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
-        }),
-        secret_bytes: Some(params.seed.to_vec()),
-    });
-
-    for parameters in &payload.parameter_sets {
+    for parameters in payload.parameter_sets {
         let suite = algebra_and_form_for_category(parameters.security_category());
         let registration_context = build_mlwe_pop_registration_context(
             MlwePopRegistrationContextConstructorParamsOverrides {
@@ -521,11 +511,13 @@ pub(super) fn verify_all_mlwe_conformance_laws<C: IMlweEnvelopePopCapability>(
         );
         for sample_offset in 0..params.sample_count {
             let sample_index = u64::from(sample_offset);
+            let sampler_seed =
+                derive_trial0_pop_seed(parameters.pop_abdlop(), params.seed, sample_index);
             let e_rest_polynomials =
-                build_seeded_e_rest_vector(parameters, params.seed, sample_index);
+                build_seeded_e_rest_vector(&parameters, params.seed, sample_index);
             verify_one_mlwe_conformance_case(
                 capability,
-                parameters,
+                &parameters,
                 &registration_context,
                 DEFAULT_MLWE_PARAMETER_SET_DIGEST,
                 &sampler_seed,

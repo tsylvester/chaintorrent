@@ -20,7 +20,7 @@ use super::interface::{MlwePackedComponent, MlweSecurityCategory};
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, LC-08, BRANCH-ERROR-DISPLAY-AND-SOURCE
+/// // Covers: CR-04@v2, LC-08, BRANCH-ERROR-DISPLAY-AND-SOURCE
 /// // Contract: MlweEnvelopePopError::fmt renders secret-free diagnostics and Error::source returns None on direct variants.
 /// // Arrange: MlweEnvelopePopError::KemDecryptionNoiseOutOfBounds at coefficient_index 7 with max_kem_noise 8194.
 /// // Act: format via std::fmt::Display and inspect std::error::Error::source.

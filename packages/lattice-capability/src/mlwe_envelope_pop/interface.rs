@@ -94,7 +94,7 @@ pub const MLWE_T1_POP_CONTEXT_TAG: &[u8] = b"CT-MLWE-T1-POP-0X09-V1";
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, LC-08, BRANCH-SECURITY-CATEGORY-METADATA, BRANCH-SECURITY-CATEGORY-NAME-KNOWN, BRANCH-SECURITY-CATEGORY-FROM-ALGEBRA-ADMITTED, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-04@v2, LC-08, BRANCH-SECURITY-CATEGORY-METADATA, BRANCH-SECURITY-CATEGORY-NAME-KNOWN, BRANCH-SECURITY-CATEGORY-FROM-ALGEBRA-ADMITTED, BRANCH-CLOSED-SET-ORDER
 /// // Contract: MlweSecurityCategory exposes canonical spellings, ascending tags, default ranks, boundary text admission, and envelope-algebra mapping.
 /// // Arrange: MlweSecurityCategory::ALL and EnvelopeAlgebraIdentifier::DualModuleLweBls12_381.
 /// // Act: inspect (name, tag, default_nu_env), call try_from_name("mlwe_cat3"), and call try_from_envelope_algebra.
@@ -144,7 +144,7 @@ pub type MlweSecurityCategoryFromAlgebraReturn = Result<MlweSecurityCategory, Ml
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, LC-08, BRANCH-PRESET-METADATA, BRANCH-PRESET-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-04@v2, LC-08, BRANCH-PRESET-METADATA, BRANCH-PRESET-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
 /// // Contract: MlweParameterPreset maps all 4 verified presets to canonical spellings, ascending tags, and security categories.
 /// // Arrange: MlweParameterPreset::ALL across all 4 presets.
 /// // Act: inspect (name, tag, security_category) on first and last presets and admit "cat5_subgaussian_fo".
@@ -195,7 +195,7 @@ pub type MlweParameterPresetTryFromNameReturn = Result<MlweParameterPreset, Mlwe
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, BRANCH-PACKED-COMPONENT-METADATA, BRANCH-PACKED-COMPONENT-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
+/// // Covers: CR-04@v2, BRANCH-PACKED-COMPONENT-METADATA, BRANCH-PACKED-COMPONENT-NAME-KNOWN, BRANCH-CLOSED-SET-ORDER
 /// // Contract: MlwePackedComponent maps all 6 packed components to canonical spellings and ascending 1..=6 tags.
 /// // Arrange: MlwePackedComponent::ALL across all 6 components.
 /// // Act: inspect (name, tag) on PublicVectorTb and WrapCoins and admit "payload_stream_ct_pay".
@@ -277,7 +277,7 @@ pub type MlweEnvelopeParameterSetTryNewReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-04, LC-08, BRANCH-PARAM-VALID-AND-PRESET
+/// // Covers: CR-04@v2, LC-08, BRANCH-PARAM-VALID-AND-PRESET
 /// // Contract: MlweEnvelopeParameterSet::from_preset builds verified Category 3 and Category 5 parameter sets with exact byte widths.
 /// // Arrange: MlweParameterPreset::Cat3SubgaussianFo and MlweParameterPreset::Cat5SubgaussianFo.
 /// // Act: instantiate both parameter sets via MlweEnvelopeParameterSet::from_preset.

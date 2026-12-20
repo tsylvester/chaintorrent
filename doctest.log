@@ -1,8 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests at_rest_cipher_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+   Doc-tests lattice_capability
 
-running 0 tests
+running 7 tests
+test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlwePackedComponent (line 197) ... ok
+test packages\lattice-capability\src\mlwe_envelope_pop\interface_error.rs - mlwe_envelope_pop::interface_error::MlweEnvelopePopError (line 22) ... ok
+test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweSecurityCategory (line 96) ... ok
+test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweEnvelopeParameterSet (line 279) ... ok
+test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlwePopRegistrationContext (line 428) ... ok
+test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweParameterPreset (line 146) ... ok
+test packages\lattice-capability\src\mlwe_envelope_pop\interface_containers.rs - mlwe_envelope_pop::interface_containers::MlweEnvelopePopEngine (line 277) ... ok
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.73s
 
-all doctests ran in 205.74s; merged doctests compilation took 205.60s
+all doctests ran in 206.04s; merged doctests compilation took 205.07s
