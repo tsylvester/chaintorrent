@@ -1,24 +1,11 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-   Doc-tests concrete_hashing_ct_merkle
+   Doc-tests lifecycle_port
 
-running 16 tests
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleTreeCompressionMode (line 124) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclaration (line 252) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 18) ... ok
-test packages\concrete-hashing-ct-merkle\src\concrete\interface.rs - concrete::interface::CtMerkleHashingConcrete (line 175) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclarationError (line 399) ... ok
-test packages\concrete-hashing-ct-merkle\src\concrete\interface.rs - concrete::interface::CtMerkleHashingConcrete (line 33) ... ok
-test packages\concrete-hashing-ct-merkle\src\concrete\mod.rs - concrete::CtMerkleHashingConcrete::new (line 200) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleSpongeMode (line 183) ... ok
-test packages\concrete-hashing-ct-merkle\src\declaration\mod.rs - declaration::declare_ct_merkle_member (line 425) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleFailureCategory (line 26) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettings (line 101) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleNonObjectJsonKind (line 20) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleSingleUseRecovery (line 168) ... ok
-test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleChallengeField (line 100) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettingsConfigurationRefusal (line 144) ... ok
-test packages\concrete-hashing-ct-merkle\src\settings\mod.rs - settings::admit_ct_merkle_settings (line 312) ... ok
+running 3 tests
+test packages\lifecycle-port\src\error\interface.rs - error::interface::LifecycleDisposition (line 42) ... ok
+test packages\lifecycle-port\src\error\interface.rs - error::interface::LifecycleReceiptSlot (line 135) ... ok
+test packages\lifecycle-port\src\error\interface_error.rs - error::interface_error::LifecycleError (line 176) ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
 
-all doctests ran in 18.61s; merged doctests compilation took 18.24s
+all doctests ran in 2.57s; merged doctests compilation took 2.44s

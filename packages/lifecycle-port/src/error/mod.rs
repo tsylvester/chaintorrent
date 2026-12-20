@@ -187,3 +187,41 @@
 //!   Decision: supplies deterministic valid defaults from `build_single_use_lifecycle_authorization_product` ([`crate::declaration`]) and `build_observed_settlement_outcome` ([`boundary_wrappers::idempotency_primitives`]), aligning default `unconsumed_authorization` presence with whether the effective `(disposition, cause)` admits single-use recovery unless explicitly overridden, and constructs real validated `LifecycleError` and `LifecycleErrorConstructionError` instances through `LifecycleError::try_new`.
 //!   Dependency: `build_single_use_lifecycle_authorization_product`, `build_observed_settlement_outcome`, and `LifecycleError::try_new`.
 //!   Outcome: returns valid owned fixtures and real `LifecycleError` / `LifecycleErrorConstructionError` instances ready for whole-error equality, opaque-source downcasting, and single-use extraction assertions.
+
+mod identifiers;
+mod interface;
+mod interface_error;
+mod lifecycle_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_lifecycle_error;
+#[cfg(test)]
+mod test_lifecycle_error_behavior;
+#[cfg(test)]
+mod test_narrowing_and_refusal;
+
+pub use self::interface::{
+    LIFECYCLE_CAPABILITY_NAME, LifecycleCauseKind, LifecycleCauseKindAdmissionReturn,
+    LifecycleDisposition, LifecycleDispositionAdmissionReturn, LifecycleDispositionNarrowing,
+    LifecycleError, LifecycleErrorCause, LifecycleErrorCauseRef, LifecycleErrorConstructionError,
+    LifecycleErrorConstructorParams, LifecycleErrorDomain, LifecycleErrorDomainAdmissionReturn,
+    LifecycleErrorIdentifierError, LifecycleErrorInvariantViolation, LifecycleErrorParts,
+    LifecycleErrorSpec, LifecycleErrorTryNewReturn, LifecycleErrorVerifiedParams,
+    LifecyclePostCustodyDisposition, LifecyclePostCustodyDispositionAdmissionReturn,
+    LifecyclePreCustodyDisposition, LifecyclePreCustodyDispositionAdmissionReturn,
+    LifecycleReceiptSlot, LifecycleReceiptSlotAdmissionReturn, LifecycleRecoveryAction,
+    LifecycleRecoveryActionAdmissionReturn, LifecycleRefusalDetail, LifecycleRefusalKind,
+    LifecycleRefusalKindAdmissionReturn, LifecycleVerifiedPreCustodyRefusalDetail,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LifecycleErrorConstructionErrorOverrides, LifecycleErrorConstructorParamsOverrides,
+    LifecycleErrorPartsOverrides, LifecycleErrorVerifiedParamsOverrides,
+    SampleLifecycleMemberError, SampleLifecycleMemberErrorOverrides, build_lifecycle_error,
+    build_lifecycle_error_construction_error, build_lifecycle_error_constructor_params,
+    build_lifecycle_error_parts, build_lifecycle_error_verified_params,
+    build_sample_lifecycle_member_error,
+};

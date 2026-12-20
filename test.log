@@ -1,88 +1,31 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.77s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID c764a911-b439-4b37-89a4-5cefde852430 with nextest profile: measure
-    Starting 81 tests across 1 binary
-        PASS [   0.346s] ( 1/81) concrete-hashing-ct-merkle concrete::test::construct_accessors_clone_and_secret_free_debug_match_contract
-        PASS [   0.261s] ( 2/81) concrete-hashing-ct-merkle concrete::test::invoke_refuses_resume_by_key_across_every_operation_kind
-        PASS [   0.224s] ( 3/81) concrete-hashing-ct-merkle concrete::test_acceptance_gate::invoke_refuses_unaccepted_forms_with_slot_projection_and_single_use_recovery
-        PASS [   1.081s] ( 4/81) concrete-hashing-ct-merkle concrete::test_challenge_ops::answer_and_audit_custody_challenge_cover_5256b_9_level_zero_and_keyed_partial_leaf
-        PASS [   0.301s] ( 5/81) concrete-hashing-ct-merkle concrete::test_challenge_ops::answer_and_audit_custody_challenge_refuse_malformed_relational_and_tampered_inputs
-        PASS [   0.393s] ( 6/81) concrete-hashing-ct-merkle concrete::test_contracts::concrete_passes_hashing_port_consumer_contract_runner
-        PASS [   0.593s] ( 7/81) concrete-hashing-ct-merkle concrete::test_contracts::concrete_passes_hashing_port_producer_contract_runner
-        PASS [   0.296s] ( 8/81) concrete-hashing-ct-merkle concrete::test_merkle_ops::commit_merkle_absent_succeeds_across_codecs_without_outboard
-        PASS [   0.217s] ( 9/81) concrete-hashing-ct-merkle concrete::test_merkle_ops::commit_merkle_refuses_malformed_payload_and_verification_secret_receipts
-        PASS [   0.225s] (10/81) concrete-hashing-ct-merkle concrete::test_merkle_ops::commit_merkle_tree_covers_zero_single_multi_leaf_roles_modes_and_kmac_vector
-        PASS [   1.137s] (11/81) concrete-hashing-ct-merkle concrete::test_slice_ops::extract_and_verify_slice_cover_zero_4mib_1416b_proof_and_keyed_non_aligned_witnesses
-        PASS [   0.228s] (12/81) concrete-hashing-ct-merkle concrete::test_slice_ops::extract_and_verify_slice_refuse_malformed_bounds_tampering_and_wrong_key
-        PASS [   0.242s] (13/81) concrete-hashing-ct-merkle concrete::test_sponge_and_single_use::digest_and_xof_commit_public_and_secret_single_use_sources_accurately
-        PASS [   0.282s] (14/81) concrete-hashing-ct-merkle concrete::test_sponge_and_single_use::digest_and_xof_match_nist_cavp_vectors_for_public_and_secret_with_prefix
-        PASS [   0.282s] (15/81) concrete-hashing-ct-merkle concrete::test_sponge_refusals::digest_and_xof_refuse_malformed_receipts_and_recover_single_use_by_move
-        PASS [   0.273s] (16/81) concrete-hashing-ct-merkle declaration::test::closed_identifiers_admit_every_known_canonical_name_via_method_and_try_from
-        PASS [   0.245s] (17/81) concrete-hashing-ct-merkle declaration::test::closed_identifiers_refuse_unknown_spellings_with_typed_category_error
-        PASS [   0.190s] (18/81) concrete-hashing-ct-merkle declaration::test::closed_set_identifiers_and_ordered_values_expose_canonical_spellings_projections_and_strict_order
-        PASS [   0.883s] (19/81) concrete-hashing-ct-merkle declaration::test_admissions_and_declare::admit_secret_output_form_enforces_exact_64_byte_digest_and_1_to_262144_byte_xof_bounds
-        PASS [   0.524s] (20/81) concrete-hashing-ct-merkle declaration::test_admissions_and_declare::admit_secret_output_form_refuses_non_category5_tiers_and_all_five_merkle_tree_operations
-        PASS [   0.450s] (21/81) concrete-hashing-ct-merkle declaration::test_admissions_and_declare::ct_merkle_declaration_error_formats_secret_free_diagnostics_and_exposes_source_strictly_on_family_error
-        PASS [   0.326s] (22/81) concrete-hashing-ct-merkle declaration::test_admissions_and_declare::declare_ct_merkle_member_and_function_mock_seal_canonical_declaration_with_or_without_settings
-        PASS [   0.487s] (23/81) concrete-hashing-ct-merkle declaration::test_admissions_and_declare::declare_ct_merkle_member_refuses_mismatched_member_identifier
-        PASS [   0.307s] (24/81) concrete-hashing-ct-merkle declaration::test_declaration::ct_merkle_declaration_canonical_params_try_new_and_accessors_seal_protocol_fixed_metadata
-        PASS [   0.205s] (25/81) concrete-hashing-ct-merkle declaration::test_declaration::ct_merkle_declaration_try_new_propagates_family_level_hashing_declaration_refusals
-        PASS [   0.239s] (26/81) concrete-hashing-ct-merkle declaration::test_declaration::ct_merkle_declaration_try_new_refuses_member_identifier_scheme_and_security_tier_mismatches
-        PASS [   0.268s] (27/81) concrete-hashing-ct-merkle declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_incomplete_capability_sets_across_all_six_fields
-        PASS [   0.316s] (28/81) concrete-hashing-ct-merkle declaration::test_declaration_sets_and_ceilings::ct_merkle_declaration_try_new_refuses_mismatched_capacity_ceilings_across_all_seven_fields
-        PASS [   0.222s] (29/81) concrete-hashing-ct-merkle declaration::test_tree_and_slot_admissions::admit_secret_input_form_enforces_1_to_65536_byte_bounds_and_refuses_outside_bounds
-        PASS [   0.305s] (30/81) concrete-hashing-ct-merkle declaration::test_tree_and_slot_admissions::admit_single_use_input_form_projects_scope_and_payload_kind_within_bounds_and_refuses_outside_bounds
-        PASS [   0.293s] (31/81) concrete-hashing-ct-merkle declaration::test_tree_and_slot_admissions::admit_verification_secret_form_admits_32_byte_memory_only_verification_secret_and_refuses_other_forms
-        PASS [   0.248s] (32/81) concrete-hashing-ct-merkle declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_maps_plaintext_disclosure_modes_and_non_plaintext_roles
-        PASS [   0.296s] (33/81) concrete-hashing-ct-merkle declaration::test_tree_and_slot_admissions::resolve_tree_compression_mode_refuses_missing_plaintext_and_unexpected_non_plaintext_disclosures
-        PASS [   0.279s] (34/81) concrete-hashing-ct-merkle error::test::closed_error_descriptors_expose_distinct_canonical_spellings_and_strict_ascending_order
-        PASS [   0.318s] (35/81) concrete-hashing-ct-merkle error::test::closed_error_identifiers_admit_every_known_canonical_name_via_method_and_try_from
-        PASS [   0.318s] (36/81) concrete-hashing-ct-merkle error::test::closed_error_identifiers_refuse_unknown_names_with_target_identifier_set
-        PASS [   0.311s] (37/81) concrete-hashing-ct-merkle error::test_category_and_disposition::category_classifies_all_outboard_verified_slice_custody_challenge_and_sponge_variants
-        PASS [   0.388s] (38/81) concrete-hashing-ct-merkle error::test_category_and_disposition::from_upstream_declarations_and_category_classify_declaration_and_input_disclosure_variants
-        PASS [   0.315s] (39/81) concrete-hashing-ct-merkle error::test_category_and_disposition::member_identifier_and_dispositions_report_ct_merkle_value_refusal_across_all_categories
-        PASS [   0.293s] (40/81) concrete-hashing-ct-merkle error::test_diagnostics_and_equality::display_and_debug_render_canonical_identifiers_and_coordinates_with_zero_secret_leakage
-        PASS [   0.344s] (41/81) concrete-hashing-ct-merkle error::test_lifting_and_recovery::into_hashing_error_preserves_unconsumed_single_use_wrappers_across_all_recovery_carriers
-        PASS [   0.265s] (42/81) concrete-hashing-ct-merkle error::test_lifting_and_recovery::into_hashing_error_produces_empty_recovery_for_empty_public_and_multi_use_secret_inputs
-        PASS [   0.369s] (43/81) concrete-hashing-ct-merkle error::test_lifting_and_recovery::into_opaque_member_error_and_from_preserve_concrete_downcast_and_nested_source_chain
-        PASS [   0.693s] (44/81) concrete-hashing-ct-merkle error::test_source_and_equality::error_source_delegates_strictly_on_wrapped_declarations_and_returns_none_on_all_local_variants
-        PASS [   0.208s] (45/81) concrete-hashing-ct-merkle error::test_source_and_equality::partial_eq_and_eq_compare_discriminants_coordinates_and_test_recovery_carriers
-        PASS [   0.270s] (46/81) concrete-hashing-ct-merkle settings::test::non_object_json_kind_admits_every_canonical_name_via_method_and_try_from
-        PASS [   0.301s] (47/81) concrete-hashing-ct-merkle settings::test::non_object_json_kind_all_has_distinct_canonical_spellings_and_strictly_ascending_order
-        PASS [   0.472s] (48/81) concrete-hashing-ct-merkle settings::test::non_object_json_kind_refuses_object_and_unknown_spellings_with_typed_name_error
-        PASS [   0.329s] (49/81) concrete-hashing-ct-merkle settings::test::settings_try_new_admits_empty_object_and_seals_ct_merkle_member_identifier
-        PASS [   0.354s] (50/81) concrete-hashing-ct-merkle settings::test::settings_try_new_refuses_every_non_object_json_kind_without_healing_or_retaining_payload
-        PASS [   0.497s] (51/81) concrete-hashing-ct-merkle settings::test::settings_try_new_refuses_extra_keys_with_order_invariant_bounded_keys_and_drops_secret_values
-        PASS [   0.332s] (52/81) concrete-hashing-ct-merkle settings::test_admit_and_refusal::admit_settings_admits_empty_object_and_matches_function_pointer_signature
-        PASS [   0.281s] (53/81) concrete-hashing-ct-merkle settings::test_admit_and_refusal::admit_settings_refuses_every_non_object_payload_with_secret_free_refusal
-        PASS [   0.293s] (54/81) concrete-hashing-ct-merkle settings::test_admit_and_refusal::admit_settings_refuses_extra_configuration_keys_with_bounded_sorted_key_set
-        PASS [   0.316s] (55/81) concrete-hashing-ct-merkle settings::test_admit_and_refusal::admit_settings_refuses_mismatched_member_identifier_ahead_of_payload_inspection
-        PASS [   0.853s] (56/81) concrete-hashing-ct-merkle settings::test_admit_and_refusal::configuration_refusal_reports_ct_merkle_member_identifier_and_renders_secret_free_display
-        PASS [   0.716s] (57/81) concrete-hashing-ct-merkle settings::test_admit_and_refusal::persisted_regressions_and_malformed_proptest_generator_always_refuse_without_healing
-        PASS [   0.348s] (58/81) concrete-hashing-ct-merkle tree_engine::test::all_merkle_operations_refuse_absent_sentinel_compression_mode
-        PASS [   0.254s] (59/81) concrete-hashing-ct-merkle tree_engine::test::closed_operation_and_target_identifiers_expose_canonical_spellings_and_strict_order
-        PASS [   0.231s] (60/81) concrete-hashing-ct-merkle tree_engine::test::merkle_operations_refuse_every_verification_secret_pairing_form_and_length_mismatch
-        PASS [   0.668s] (61/81) concrete-hashing-ct-merkle tree_engine::test_challenge::answer_and_audit_challenge_round_trip_empty_partial_keyed_and_5256_byte_9_level_packet
-        PASS [   0.289s] (62/81) concrete-hashing-ct-merkle tree_engine::test_challenge::answer_challenge_refuses_invalid_request_outboard_and_unauthenticated_path
-        PASS [   0.200s] (63/81) concrete-hashing-ct-merkle tree_engine::test_challenge_audit::audit_challenge_refuses_every_relational_field_and_geometry_mismatch
-        PASS [   0.203s] (64/81) concrete-hashing-ct-merkle tree_engine::test_challenge_audit::audit_challenge_refuses_forged_leaf_path_swapped_index_and_wrong_key
-        PASS [   0.227s] (65/81) concrete-hashing-ct-merkle tree_engine::test_diagnostics::engine_payload_and_return_debug_formatting_never_leaks_secret_or_raw_payload_bytes
-        PASS [   0.284s] (66/81) concrete-hashing-ct-merkle tree_engine::test_outboard::build_outboard_commits_zero_byte_and_single_leaf_objects_matching_independent_reference
-        PASS [   0.313s] (67/81) concrete-hashing-ct-merkle tree_engine::test_outboard::build_outboard_produces_exact_left_balanced_preorder_tree_for_multi_leaf_objects
-        PASS [   0.334s] (68/81) concrete-hashing-ct-merkle tree_engine::test_outboard::build_outboard_refuses_object_length_mismatch_and_capacity_overflow
-        PASS [   0.325s] (69/81) concrete-hashing-ct-merkle tree_engine::test_outboard_verify::verify_outboard_authenticates_zero_byte_and_multi_leaf_unkeyed_and_keyed_trees
-        PASS [   0.227s] (70/81) concrete-hashing-ct-merkle tree_engine::test_outboard_verify::verify_outboard_refuses_capacity_length_and_header_prefix_violations
-        PASS [   0.294s] (71/81) concrete-hashing-ct-merkle tree_engine::test_outboard_verify::verify_outboard_refuses_parent_chaining_leaf_and_root_tampering
-        PASS [   0.378s] (72/81) concrete-hashing-ct-merkle tree_engine::test_slice::extract_slice_refuses_outboard_capacity_length_and_header_metadata_mismatches
-        PASS [   0.274s] (73/81) concrete-hashing-ct-merkle tree_engine::test_slice::extract_slice_refuses_slice_bound_overflow_empty_and_out_of_bounds_ranges
-        PASS [   0.308s] (74/81) concrete-hashing-ct-merkle tree_engine::test_slice::extract_slice_refuses_unauthenticated_root_parent_or_covered_leaf
-        PASS [   1.161s] (75/81) concrete-hashing-ct-merkle tree_engine::test_slice_roundtrip::extract_and_verify_slice_round_trip_aligned_unaligned_keyed_and_4mib_16kib_piece
-        PASS [   0.207s] (76/81) concrete-hashing-ct-merkle tree_engine::test_slice_verify::verify_slice_refuses_range_length_leaf_geometry_witness_and_proof_width_violations
-        PASS [   0.262s] (77/81) concrete-hashing-ct-merkle tree_engine::test_slice_verify::verify_slice_refuses_scheme_root_narrowing_and_metadata_mismatches
-        PASS [   0.256s] (78/81) concrete-hashing-ct-merkle tree_engine::test_slice_verify::verify_slice_refuses_tampered_slice_witness_proof_coordinate_and_wrong_key
-        PASS [   0.335s] (79/81) concrete-hashing-ct-merkle tree_engine::test_sponge::digest_bytes64_matches_fips_202_and_sp_800_185_known_answer_vectors
-        PASS [   0.280s] (80/81) concrete-hashing-ct-merkle tree_engine::test_sponge::expand_xof_preserves_prefix_consistency_and_matches_nist_kats
-        PASS [   0.266s] (81/81) concrete-hashing-ct-merkle tree_engine::test_sponge::sponge_operations_refuse_invalid_customization_and_output_length_bounds
+ Nextest run ID f5a17c95-8037-48ad-aba5-ed4517461a06 with nextest profile: measure
+    Starting 24 tests across 1 binary (21 tests skipped)
+        PASS [   4.195s] ( 1/24) lifecycle-port error::test_lifecycle_error::lifecycle_error_new_maps_all_verified_spec_variants
+        PASS [   4.300s] ( 2/24) lifecycle-port error::test_narrowing_and_refusal::refusal_details_and_causes_project_kinds_widenings_and_canonical_display
+        PASS [   4.308s] ( 3/24) lifecycle-port error::test::unit_identifiers_refuse_unknown_name_with_typed_domain_and_display
+        PASS [   4.311s] ( 4/24) lifecycle-port error::test_narrowing_and_refusal::receipt_slot_converts_input_slots_bijectively
+        PASS [   4.328s] ( 5/24) lifecycle-port error::test_narrowing_and_refusal::test_support_builders_align_defaults_and_honor_overrides
+        PASS [   4.328s] ( 6/24) lifecycle-port error::test_lifecycle_error_behavior::outer_equality_ignores_opaque_member_payload_and_compares_structured_fields
+        PASS [   4.364s] ( 7/24) lifecycle-port error::test_lifecycle_error_behavior::downcast_member_source_returns_none_on_type_mismatch_or_refusal_detail
+        PASS [   4.373s] ( 8/24) lifecycle-port error::test_lifecycle_error_behavior::lifecycle_error_projects_cause_and_authorization_metadata_non_consumingly
+        PASS [   4.376s] ( 9/24) lifecycle-port error::test_narrowing_and_refusal::receipt_slot_outcome_projects_to_no_input_slot
+        PASS [   4.392s] (10/24) lifecycle-port error::test_lifecycle_error::construction_error_exposes_diagnostics_equality_and_consuming_recovery
+        PASS [   4.407s] (11/24) lifecycle-port error::test_lifecycle_error::try_new_admits_valid_pre_and_post_custody_combinations
+        PASS [   4.433s] (12/24) lifecycle-port error::test_lifecycle_error_behavior::std_error_source_delegates_unchanged_member_source
+        PASS [   4.437s] (13/24) lifecycle-port error::test_lifecycle_error::try_new_refuses_unconsumed_authorization_on_replayed_failure
+        PASS [   4.461s] (14/24) lifecycle-port error::test::unit_identifiers_spellings_display_and_known_name_admission_round_trip
+        PASS [   4.494s] (15/24) lifecycle-port error::test_lifecycle_error_behavior::recovery_action_maps_every_refusal_detail_and_member_disposition
+        PASS [   4.495s] (16/24) lifecycle-port error::test_lifecycle_error_behavior::consuming_extractors_move_out_unconsumed_authorization_and_parts
+        PASS [   4.498s] (17/24) lifecycle-port error::test_narrowing_and_refusal::post_custody_dispositions_forbid_recovery_narrow_and_widen_preserving_spelling
+        PASS [   4.501s] (18/24) lifecycle-port error::test::parameterized_closed_sets_order_by_variant_then_fields
+        PASS [   4.510s] (19/24) lifecycle-port error::test_lifecycle_error_behavior::std_error_source_returns_none_for_refusal_detail
+        PASS [   4.518s] (20/24) lifecycle-port error::test_lifecycle_error::try_new_refuses_unconsumed_authorization_on_post_custody_dispositions
+        PASS [   4.520s] (21/24) lifecycle-port error::test_lifecycle_error_behavior::downcast_member_source_recovers_matching_member_error_by_reference
+        PASS [   4.521s] (22/24) lifecycle-port error::test::unit_identifiers_all_slices_are_strictly_ascending_under_ord
+        PASS [   4.534s] (23/24) lifecycle-port error::test_lifecycle_error_behavior::debug_and_display_render_canonical_identifiers_without_leaking_nonce_bytes
+        PASS [   4.537s] (24/24) lifecycle-port error::test_narrowing_and_refusal::pre_custody_dispositions_admit_recovery_narrow_and_widen_preserving_spelling
 ────────────
-     Summary [  29.233s] 81 tests run: 81 passed, 0 skipped
+     Summary [   4.538s] 24 tests run: 24 passed, 21 skipped
