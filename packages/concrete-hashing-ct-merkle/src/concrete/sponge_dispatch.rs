@@ -115,8 +115,14 @@ fn run_sponge_and_encode_output(
             )?;
             let digest_out = match engine_out {
                 ExecuteCtMerkleTreeEngineSuccessReturn::DigestedBytes64(out) => out,
+                #[cfg(test)]
+                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+                    return Err(CtMerkleError::OperationKindMismatch {
+                        expected: HashingOperationKind::DigestBytes64,
+                        actual: HashingOperationKind::DigestBytes64,
+                    });
+                }
                 ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(_)
-                | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(_)
@@ -195,8 +201,14 @@ fn run_sponge_and_encode_output(
             )?;
             let xof_out = match engine_out {
                 ExecuteCtMerkleTreeEngineSuccessReturn::ExpandedXof(out) => out,
+                #[cfg(test)]
+                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+                    return Err(CtMerkleError::OperationKindMismatch {
+                        expected: HashingOperationKind::ExpandXof,
+                        actual: HashingOperationKind::ExpandXof,
+                    });
+                }
                 ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(_)
-                | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(_)

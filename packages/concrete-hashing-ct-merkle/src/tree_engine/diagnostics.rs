@@ -2,17 +2,20 @@
 
 use std::fmt;
 
+#[cfg(test)]
+use super::interface::CtMerkleVerifyOutboardPayload;
 use super::interface::{
     CtMerkleAnswerChallengePayload, CtMerkleAuditChallengePayload, CtMerkleBuildOutboardPayload,
     CtMerkleDigestBytes64Output, CtMerkleDigestBytes64Payload, CtMerkleExpandXofOutput,
     CtMerkleExpandXofPayload, CtMerkleExtractSlicePayload, CtMerkleTreeEngineOperation,
-    CtMerkleVerifyOutboardPayload, CtMerkleVerifySlicePayload, ExecuteCtMerkleTreeEnginePayload,
+    CtMerkleVerifySlicePayload, ExecuteCtMerkleTreeEnginePayload,
     ExecuteCtMerkleTreeEngineSuccessReturn,
 };
 
 impl CtMerkleTreeEngineOperation {
     /// Complete ordered list of all closed [`CtMerkleTreeEngineOperation`] variants in strictly ascending `Ord`
     /// declaration order.
+    #[cfg(test)]
     pub(crate) const ALL: [Self; 8] = [
         Self::BuildOutboard,
         Self::VerifyOutboard,
@@ -29,6 +32,7 @@ impl CtMerkleTreeEngineOperation {
     pub(crate) const fn name(self) -> &'static str {
         match self {
             Self::BuildOutboard => "build_outboard",
+            #[cfg(test)]
             Self::VerifyOutboard => "verify_outboard",
             Self::ExtractSlice => "extract_slice",
             Self::VerifySlice => "verify_slice",
@@ -46,6 +50,7 @@ impl ExecuteCtMerkleTreeEnginePayload<'_> {
     pub(crate) const fn operation(&self) -> CtMerkleTreeEngineOperation {
         match self {
             Self::BuildOutboard(_) => CtMerkleTreeEngineOperation::BuildOutboard,
+            #[cfg(test)]
             Self::VerifyOutboard(_) => CtMerkleTreeEngineOperation::VerifyOutboard,
             Self::ExtractSlice(_) => CtMerkleTreeEngineOperation::ExtractSlice,
             Self::VerifySlice(_) => CtMerkleTreeEngineOperation::VerifySlice,
@@ -68,6 +73,7 @@ impl fmt::Debug for CtMerkleBuildOutboardPayload<'_> {
     }
 }
 
+#[cfg(test)]
 impl fmt::Debug for CtMerkleVerifyOutboardPayload<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("CtMerkleVerifyOutboardPayload")
@@ -213,6 +219,7 @@ impl fmt::Debug for ExecuteCtMerkleTreeEnginePayload<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::BuildOutboard(payload) => f.debug_tuple("BuildOutboard").field(payload).finish(),
+            #[cfg(test)]
             Self::VerifyOutboard(payload) => {
                 f.debug_tuple("VerifyOutboard").field(payload).finish()
             }
@@ -264,6 +271,7 @@ impl fmt::Debug for ExecuteCtMerkleTreeEngineSuccessReturn {
                 .field("total_leaf_count", &built.total_leaf_count)
                 .field("outboard_byte_length", &built.outboard_bytes.len())
                 .finish(),
+            #[cfg(test)]
             Self::VerifiedOutboard(summary) => {
                 f.debug_tuple("VerifiedOutboard").field(summary).finish()
             }

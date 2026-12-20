@@ -181,9 +181,9 @@ mod challenge_ops;
 mod crypto;
 mod diagnostics;
 pub(crate) mod interface;
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 pub(crate) mod mock;
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 pub(crate) mod mock_outputs;
 mod outboard_ops;
 mod slice_ops;
@@ -237,6 +237,7 @@ pub(crate) fn execute_ct_merkle_tree_engine(
         ExecuteCtMerkleTreeEnginePayload::BuildOutboard(inner) => {
             outboard_ops::execute_build_outboard(inner)
         }
+        #[cfg(test)]
         ExecuteCtMerkleTreeEnginePayload::VerifyOutboard(inner) => {
             outboard_ops::execute_verify_outboard(inner)
         }
@@ -268,6 +269,7 @@ pub(crate) fn execute_ct_merkle_tree_engine(
                 ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(built) => {
                     built.outboard_bytes.len()
                 }
+                #[cfg(test)]
                 ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(summary) => {
                     usize::try_from(summary.verified_parent_nodes).unwrap_or(usize::MAX)
                 }

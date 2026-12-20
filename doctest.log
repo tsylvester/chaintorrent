@@ -1,25 +1,24 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
-   Doc-tests operator_escalation_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+   Doc-tests concrete_hashing_ct_merkle
 
-running 14 tests
-test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::OperatorEscalationReconcileMode (line 37) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::EscalationReconcileResolutionKind (line 67) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::EscalationDescriptorConflictField (line 109) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::OperatorEscalationAbsentSinkPolicy (line 7) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileErrorReturn (line 336) ... ok
-test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileRequest (line 343) ... ok
-test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileMember (line 63) ... ok
-test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::EscalationDigestKeyMaterial (line 268) ... ok
-test packages\operator-escalation-port\src\reconcile\mod.rs - reconcile::reconcile_operator_escalation (line 264) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileSuccessReturn (line 173) ... ok
-test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileParams (line 143) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::EscalationRecordReconcileOutcome (line 100) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::ReconciledReceiptViolationKind (line 161) ... ok
-test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileProtocolError (line 211) ... ok
+running 16 tests
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleTreeCompressionMode (line 124) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclaration (line 252) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 18) ... ok
+test packages\concrete-hashing-ct-merkle\src\concrete\interface.rs - concrete::interface::CtMerkleHashingConcrete (line 175) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclarationError (line 399) ... ok
+test packages\concrete-hashing-ct-merkle\src\concrete\interface.rs - concrete::interface::CtMerkleHashingConcrete (line 33) ... ok
+test packages\concrete-hashing-ct-merkle\src\concrete\mod.rs - concrete::CtMerkleHashingConcrete::new (line 200) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleSpongeMode (line 183) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\mod.rs - declaration::declare_ct_merkle_member (line 425) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleFailureCategory (line 26) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettings (line 101) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleNonObjectJsonKind (line 20) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleSingleUseRecovery (line 168) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleChallengeField (line 100) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettingsConfigurationRefusal (line 144) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\mod.rs - settings::admit_ct_merkle_settings (line 312) ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.05s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
 
-all doctests ran in 26.70s; merged doctests compilation took 26.45s
+all doctests ran in 18.61s; merged doctests compilation took 18.24s

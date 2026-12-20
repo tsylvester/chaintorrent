@@ -2,6 +2,7 @@
 //! [`super`].
 
 use protocol_products::merkle_commitment::{CtMerkle512Root, CtMerkle512RootConstructorParams};
+#[cfg(test)]
 use subtle::ConstantTimeEq;
 
 use crate::declaration::{
@@ -12,13 +13,16 @@ use crate::error::CtMerkleError;
 
 use super::crypto::{
     OUTBOARD_HEADER_BYTES, TreeHasher, admit_compression_secret, compute_unbounded_outboard_bytes,
-    leaf_slice_from_object, left_subtree_leaves, read_outboard_header, read_parent_node,
+    leaf_slice_from_object, left_subtree_leaves,
 };
+#[cfg(test)]
+use super::crypto::{read_outboard_header, read_parent_node};
 use super::interface::{
-    CtMerkleBuildOutboardPayload, CtMerkleBuiltOutboard, CtMerkleVerifiedOutboardSummary,
-    CtMerkleVerifyOutboardPayload, ExecuteCtMerkleTreeEngineReturn,
+    CtMerkleBuildOutboardPayload, CtMerkleBuiltOutboard, ExecuteCtMerkleTreeEngineReturn,
     ExecuteCtMerkleTreeEngineSuccessReturn, SubtreeChainingReturn,
 };
+#[cfg(test)]
+use super::interface::{CtMerkleVerifiedOutboardSummary, CtMerkleVerifyOutboardPayload};
 
 struct BuildTreeCtx<'a> {
     hasher: &'a TreeHasher,
@@ -140,6 +144,7 @@ fn build_subtree(
         .hash_parent(is_root, ctx.total_byte_length, &left_cv, &right_cv))
 }
 
+#[cfg(test)]
 struct VerifyTreeCtx<'a> {
     hasher: &'a TreeHasher,
     object_bytes: &'a [u8],
@@ -148,6 +153,7 @@ struct VerifyTreeCtx<'a> {
     total_parent_nodes: u64,
 }
 
+#[cfg(test)]
 fn verify_subtree(
     ctx: &VerifyTreeCtx<'_>,
     first_leaf: u64,
@@ -284,6 +290,7 @@ pub(super) fn execute_build_outboard(
 }
 
 /// Executes [`super::interface::CtMerkleTreeEngineOperation::VerifyOutboard`].
+#[cfg(test)]
 pub(super) fn execute_verify_outboard(
     payload: CtMerkleVerifyOutboardPayload<'_>,
 ) -> ExecuteCtMerkleTreeEngineReturn {

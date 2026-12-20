@@ -110,8 +110,14 @@ pub(super) fn execute_answer_custody_challenge(
             )?;
             let built = match built_out {
                 ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(built) => built,
-                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
-                | ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
+                #[cfg(test)]
+                ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+                    return Err(CtMerkleError::OperationKindMismatch {
+                        expected: HashingOperationKind::AnswerCustodyChallenge,
+                        actual: HashingOperationKind::AnswerCustodyChallenge,
+                    });
+                }
+                ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(_)
                 | ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(_)
@@ -141,8 +147,14 @@ pub(super) fn execute_answer_custody_challenge(
 
     let audit_packet_view = match answer_out {
         ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(packet_view) => packet_view,
+        #[cfg(test)]
+        ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+            return Err(CtMerkleError::OperationKindMismatch {
+                expected: HashingOperationKind::AnswerCustodyChallenge,
+                actual: HashingOperationKind::AnswerCustodyChallenge,
+            });
+        }
         ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(_)
-        | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(_)
@@ -237,8 +249,14 @@ pub(super) fn execute_audit_custody_response(
 
     let summary = match audit_out {
         ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(summary) => summary,
+        #[cfg(test)]
+        ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+            return Err(CtMerkleError::OperationKindMismatch {
+                expected: HashingOperationKind::AuditCustodyResponse,
+                actual: HashingOperationKind::AuditCustodyResponse,
+            });
+        }
         ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(_)
-        | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(_)

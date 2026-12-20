@@ -21,6 +21,7 @@ pub(crate) enum CtMerkleTreeEngineOperation {
     BuildOutboard,
     /// Authenticate an entire object and its `3.125%` pre-order Bao outboard against an expected root
     /// (`"verify_outboard"`).
+    #[cfg(test)]
     VerifyOutboard,
     /// Authenticate and extract a verified slice, pre-order Bao proof, and boundary-leaf witnesses
     /// (`"extract_slice"`).
@@ -79,8 +80,8 @@ pub(crate) struct CtMerkleBuildOutboardPayload<'a> {
 }
 
 /// Typed request payload for [`CtMerkleTreeEngineOperation::VerifyOutboard`].
-#[derive(Clone, Copy)]
-#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]
+#[cfg(test)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CtMerkleVerifyOutboardPayload<'a> {
     /// Tree compression mode (`UnkeyedCshake256_512` or `KeyedKmac256_512`; `AbsentSentinel` is refused).
     pub(crate) compression_mode: CtMerkleTreeCompressionMode,
@@ -208,6 +209,7 @@ pub(crate) struct CtMerkleBuiltOutboard {
 }
 
 /// Typed success summary of [`CtMerkleTreeEngineOperation::VerifyOutboard`].
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CtMerkleVerifiedOutboardSummary {
     /// Verified non-zero `64`-byte `CT-MERKLE-512-4K-V1` Merkle root commitment.
@@ -318,6 +320,7 @@ pub(crate) enum ExecuteCtMerkleTreeEnginePayload<'a> {
     /// Dispatch [`CtMerkleTreeEngineOperation::BuildOutboard`].
     BuildOutboard(CtMerkleBuildOutboardPayload<'a>),
     /// Dispatch [`CtMerkleTreeEngineOperation::VerifyOutboard`].
+    #[cfg(test)]
     VerifyOutboard(CtMerkleVerifyOutboardPayload<'a>),
     /// Dispatch [`CtMerkleTreeEngineOperation::ExtractSlice`].
     ExtractSlice(CtMerkleExtractSlicePayload<'a>),
@@ -340,6 +343,7 @@ pub(crate) enum ExecuteCtMerkleTreeEngineSuccessReturn {
     /// Result of [`CtMerkleTreeEngineOperation::BuildOutboard`].
     BuiltOutboard(CtMerkleBuiltOutboard),
     /// Result of [`CtMerkleTreeEngineOperation::VerifyOutboard`].
+    #[cfg(test)]
     VerifiedOutboard(CtMerkleVerifiedOutboardSummary),
     /// Result of [`CtMerkleTreeEngineOperation::ExtractSlice`].
     ExtractedSlice(CtMerkleExtractedSlice),
@@ -360,6 +364,7 @@ pub(crate) type ExecuteCtMerkleTreeEngineReturn =
     Result<ExecuteCtMerkleTreeEngineSuccessReturn, CtMerkleError>;
 
 /// Function-pointer signature alias for [`super::execute_ct_merkle_tree_engine`].
+#[cfg(test)]
 pub(crate) type ExecuteCtMerkleTreeEngineFn = for<'a> fn(
     &ExecuteCtMerkleTreeEngineDeps,
     ExecuteCtMerkleTreeEngineParams,

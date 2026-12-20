@@ -137,8 +137,14 @@ pub(super) fn execute_commit_merkle(
 
     let built = match engine_out {
         ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(built) => built,
-        ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
-        | ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
+        #[cfg(test)]
+        ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+            return Err(CtMerkleError::OperationKindMismatch {
+                expected: HashingOperationKind::CommitMerkle,
+                actual: HashingOperationKind::CommitMerkle,
+            });
+        }
+        ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(_)
@@ -268,8 +274,14 @@ pub(super) fn execute_extract_verified_slice(
 
     let extracted = match engine_out {
         ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(slice) => slice,
+        #[cfg(test)]
+        ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+            return Err(CtMerkleError::OperationKindMismatch {
+                expected: HashingOperationKind::ExtractVerifiedSlice,
+                actual: HashingOperationKind::ExtractVerifiedSlice,
+            });
+        }
         ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(_)
-        | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(_)
@@ -382,8 +394,14 @@ pub(super) fn execute_verify_slice_proof(
 
     let summary = match engine_out {
         ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedSlice(summary) => summary,
+        #[cfg(test)]
+        ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_) => {
+            return Err(CtMerkleError::OperationKindMismatch {
+                expected: HashingOperationKind::VerifySliceProof,
+                actual: HashingOperationKind::VerifySliceProof,
+            });
+        }
         ExecuteCtMerkleTreeEngineSuccessReturn::BuiltOutboard(_)
-        | ExecuteCtMerkleTreeEngineSuccessReturn::VerifiedOutboard(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::ExtractedSlice(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AnsweredChallenge(_)
         | ExecuteCtMerkleTreeEngineSuccessReturn::AuditedChallenge(_)
