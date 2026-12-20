@@ -1,34 +1,22 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.10s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
 ────────────
- Nextest run ID ae8b02a9-f631-495a-b2f4-c5cf208e5f66 with nextest profile: measure
-    Starting 27 tests across 1 binary (115 tests skipped)
-        PASS [   3.981s] ( 1/27) lattice-capability mlwe_envelope_pop::test::mlwe_parameter_preset_metadata_and_name_admission_cover_known_and_unknown
-        PASS [   3.981s] ( 2/27) lattice-capability mlwe_envelope_pop::test::mlwe_security_category_metadata_and_name_admission_cover_known_and_unknown
-        PASS [   4.064s] ( 3/27) lattice-capability mlwe_envelope_pop::test::mlwe_packed_component_metadata_and_name_admission_cover_known_and_unknown
-        PASS [   4.161s] ( 4/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::wrap_coins_sampling_packing_and_unpacking_enforce_bounds_and_round_trip
-        PASS [   4.293s] ( 5/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::single_use_wrap_coins_encode_and_non_consuming_inspect_enforce_scope_and_round_trip
-        PASS [   4.317s] ( 6/27) lattice-capability mlwe_envelope_pop::test::mlwe_security_category_try_from_envelope_algebra_partitions_all_closed_algebras
-        PASS [   4.353s] ( 7/27) lattice-capability mlwe_envelope_pop::test_conformance::error_display_and_source_and_engine_new_behave_as_specified
-        PASS [   4.346s] ( 8/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_pop_registration_context_try_new_validates_fields_and_frames_statement_bytes
-        PASS [   4.360s] ( 9/27) lattice-capability mlwe_envelope_pop::test::closed_sets_satisfy_canonical_ord_tags_and_btreeset_reproduction
-        PASS [   4.360s] (10/27) lattice-capability mlwe_envelope_pop::test_keygen_and_pop_prove::decode_recipient_public_and_secret_keys_refuse_malformed_or_zero_keys_and_round_trip_valid_keys
-        PASS [   4.361s] (11/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_parameter_set_try_new_refuses_kem_scale_payload_wraparound_and_product_width_violations
-        PASS [   4.371s] (12/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_parameter_set_enforces_pop_abdlop_norm_and_budget_invariants_and_builds_all_presets
-        PASS [   4.383s] (13/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::credential_e_rest_pack_and_unpack_enforce_bounds_and_hygiene_and_round_trip
-        PASS [   4.379s] (14/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::mlwe_parameter_set_try_new_refuses_invalid_ring_degree_splitting_rank_and_payload_dimension
-        PASS [   4.387s] (15/27) lattice-capability mlwe_envelope_pop::test_keygen_and_pop_prove::generate_recipient_keypair_enforces_seed_and_context_bounds_and_generates_valid_mlwe_relation
-        PASS [   4.399s] (16/27) lattice-capability mlwe_envelope_pop::test_conformance::secret_containers_and_recovery_error_redact_diagnostics_zeroize_on_drop_and_compare_ct_eq
-        PASS [   4.412s] (17/27) lattice-capability mlwe_envelope_pop::test_keygen_and_pop_prove::expand_recipient_public_matrix_refuses_zero_seed_and_replays_deterministically
-        PASS [   4.709s] (18/27) lattice-capability mlwe_envelope_pop::test_coins_and_payload::expand_stream_matrix_refuses_zero_digest_or_seed_and_replays_deterministically
-        PASS [   4.834s] (19/27) lattice-capability mlwe_envelope_pop::test_stream_mask_and_conformance::mask_credential_stream_refuses_mismatches_and_bound_violations_and_masks_valid_stream
-        PASS [   5.021s] (20/27) lattice-capability mlwe_envelope_pop::test_stream_mask_and_conformance::mask_credential_from_single_use_seed_recovers_unconsumed_wrapper_and_commits_on_success
-        PASS [   5.632s] (21/27) lattice-capability mlwe_envelope_pop::test_stream_mask_and_conformance::decode_ciphertext_and_unmask_stream_enforce_noise_boxes_and_recover_exact_credential
-        PASS [  10.531s] (22/27) lattice-capability mlwe_envelope_pop::test_pop_verify::verify_short_key_pop_refuses_challenge_mismatch_and_invalid_symmetric_challenge
-        PASS [  10.746s] (23/27) lattice-capability mlwe_envelope_pop::test_pop_prove::prove_short_key_pop_enforces_category_keypair_and_budget_checks_and_emits_valid_proof
-        PASS [  10.922s] (24/27) lattice-capability mlwe_envelope_pop::test_pop_verify::verify_short_key_pop_refuses_category_parameter_and_wire_errors_and_accepts_valid_proof
-        PASS [  10.961s] (25/27) lattice-capability mlwe_envelope_pop::test_parameters_and_containers::value_object_and_secret_container_try_new_enforce_bounds_and_hygiene
-        PASS [  23.210s] (26/27) lattice-capability mlwe_envelope_pop::test_pop_verify::verify_short_key_pop_refuses_opening_violation_and_quadratic_norm_or_linear_key_mismatches
-        PASS [  51.339s] (27/27) lattice-capability mlwe_envelope_pop::test_conformance::run_mlwe_envelope_pop_conformance_detects_violations_and_verifies_cat3_and_cat5_regimes
+ Nextest run ID fea161da-6fd5-4ce1-b3f1-a660e914bfad with nextest profile: measure
+    Starting 15 tests across 1 binary
+        PASS [   3.185s] ( 1/15) custody-port declaration::test_role_and_issuance::admit_secret_form_enforces_custody_class_and_role_confinement
+        PASS [   3.331s] ( 2/15) custody-port declaration::test_decl_error_conformance::custody_declaration_error_display_is_secret_free_and_source_is_none
+        PASS [   3.476s] ( 3/15) custody-port declaration::test_role_and_issuance::role_confinement_and_record_branch_projections_hold_exhaustively
+        PASS [   3.502s] ( 4/15) custody-port declaration::test_header_and_forms::custody_blob_header_decode_wire_enforces_bounds_version_tags_and_invariants
+        PASS [   3.530s] ( 5/15) custody-port declaration::test_plan_decl_and_conformance::custody_stage_plan_params_enforce_role_and_finality_wiring
+        PASS [   3.569s] ( 6/15) custody-port declaration::test_plan_decl_and_conformance::input_and_output_form_descriptors_enforce_slot_relations_and_inheritance
+        PASS [   3.581s] ( 7/15) custody-port declaration::test::wire_coded_identifiers_enforce_ascending_order_and_boundary_admissions
+        PASS [   3.584s] ( 8/15) custody-port declaration::test_decl_error_conformance::custody_member_declaration_enforces_capabilities_topology_and_role_confinement
+        PASS [   3.596s] ( 9/15) custody-port declaration::test_header_and_forms::custody_blob_header_construction_validation_and_encoding_enforce_invariants
+        PASS [   3.691s] (10/15) custody-port declaration::test_header_and_forms::recovery_finality_repetition_and_operation_profiles_are_canonical
+        PASS [   3.734s] (11/15) custody-port declaration::test_header_and_forms::recipient_algebra_handshake_pair_and_version_progression_contracts_hold
+        PASS [   3.738s] (12/15) custody-port declaration::test_header_and_forms::upgrade_verification_form_descriptor_validates_and_projects_held_suites
+        PASS [   3.749s] (13/15) custody-port declaration::test_role_and_issuance::non_wire_coded_sets_and_parameterized_records_order_deterministically
+        PASS [   3.754s] (14/15) custody-port declaration::test_role_and_issuance::admit_erased_rz_single_use_issuance_enforces_role_scope_and_material_kind
+        PASS [   3.758s] (15/15) custody-port declaration::test_decl_error_conformance::conformance_runner_replays_regressions_and_reports_pass_and_failure
 ────────────
-     Summary [  51.341s] 27 tests run: 27 passed, 115 skipped
+     Summary [   3.758s] 15 tests run: 15 passed, 0 skipped

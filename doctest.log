@@ -1,15 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
-   Doc-tests lattice_capability
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+   Doc-tests custody_port
 
-running 7 tests
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlwePackedComponent (line 197) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface_error.rs - mlwe_envelope_pop::interface_error::MlweEnvelopePopError (line 22) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweSecurityCategory (line 96) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweEnvelopeParameterSet (line 279) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlwePopRegistrationContext (line 428) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface.rs - mlwe_envelope_pop::interface::MlweParameterPreset (line 146) ... ok
-test packages\lattice-capability\src\mlwe_envelope_pop\interface_containers.rs - mlwe_envelope_pop::interface_containers::MlweEnvelopePopEngine (line 277) ... ok
+running 3 tests
+test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::RecipientEnvelopeAlgebra (line 247) ... ok
+test packages\custody-port\src\declaration\interface_forms.rs - declaration::interface_forms::CustodyBlobHeader (line 88) ... ok
+test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::DeviceRole (line 78) ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.73s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 206.04s; merged doctests compilation took 205.07s
+all doctests ran in 2.60s; merged doctests compilation took 2.48s

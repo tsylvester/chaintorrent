@@ -58,9 +58,9 @@
 //! - Uniquely owned secret-free thread-safe error `CustodyDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes, with `std::error::Error::source` returning `None`):
 //!   - Boundary-identifier and wire-header variants: `UnknownIdentifierName { domain: CustodyDeclarationDomain, unrecognized_name: String }`, `UnknownWireCode { domain: CustodyDeclarationDomain, wire_code: u8 }`, `EmptyBlobHeaderBytes`, `BlobHeaderExceedsMaxBytes { actual_bytes: usize, max_bytes: usize }`, `UnsupportedBlobVersion { wire_code: u8 }`, `InvalidBlobHeaderByteLength { expected_bytes: usize, actual_bytes: usize }`, `ZeroWrappingKeyGeneration`, `ZeroDerivationGeneration`, `ZeroWrappingKeyReferenceDigest`, and `ZeroDerivationSaltDigest`.
 //!   - Secret-custody and role-confinement variants: `MemoryOnlySecretPersistenceForbidden { material_kind: SecretMaterialKind }`, `WrappingKeyManagedByCredentialStore`, `RootOnlyRecordRefusedOnReader { record_kind: CustodyRecordKind }`, `RootOnlyMaterialRefusedOnReader { material_kind: SecretMaterialKind }`, `RootOnlyDerivationBranchRefusedOnReader { branch: CustodyDerivationBranch }`, `RootOnlyOperationRefusedOnReader { operation: CustodyOperationKind }`, `PairwisePairingAlgebraPersistenceForbidden { algebra: EnvelopeAlgebraIdentifier }`, `PairwiseSyncEnvelopeForbiddenInEntitlementRecord { envelope_form: EnvelopeProductFormDescriptor }`, `NonSecretSingleUseIssuanceRefused`, `IssuanceSingleUseScopeMismatch { expected_scope: SingleUseScope, actual_scope: SingleUseScope }`, and `NonIssuanceSecretMaterialInIssuanceSlot { actual_kind: SecretMaterialKind }`.
-//!   - Upgrade, recovery, and slot-relation variants: `BlobVersionDowngradeRefused { source_version: CustodyBlobVersion, target_version: CustodyBlobVersion }`, `SignatureSchemeDisallowedForHandshakeForm { handshake_form: HandshakeKeyCommitmentFormDescriptor, scheme_id: SignatureSchemeId }`, `MissingRootPqAnchorCommitmentForm`, `UnexpectedReaderPqAnchorCommitmentForm`, `NonMlDsa87ReaderDeviceScheme { actual_scheme: SignatureSchemeId }`, `EmptyEnvelopeAlgebraSet`, `HeldEnvelopeSuiteNotCoveredByEnvelopeAlgebras { credential_form: CredentialForm, required_algebra: RecipientEnvelopeAlgebra }`, `ExplicitRotationRecoveryRequiresRotationGuardedAnchor { actual_anchor_form: PqKeyCommitmentFormDescriptor }`, and `NonMlDsa87ExplicitRotationScheme { actual_scheme: SignatureSchemeId }`.
+//!   - Upgrade, recovery, and slot-relation variants: `SignatureSchemeDisallowedForHandshakeForm { handshake_form: HandshakeKeyCommitmentFormDescriptor, scheme_id: SignatureSchemeId }`, `MissingRootPqAnchorCommitmentForm`, `UnexpectedReaderPqAnchorCommitmentForm`, `NonMlDsa87ReaderDeviceScheme { actual_scheme: SignatureSchemeId }`, `EmptyEnvelopeAlgebraSet`, `HeldEnvelopeSuiteNotCoveredByEnvelopeAlgebras { credential_form: CredentialForm, required_algebra: RecipientEnvelopeAlgebra }`, `ExplicitRotationRecoveryRequiresRotationGuardedAnchor { actual_anchor_form: PqKeyCommitmentFormDescriptor }`, and `NonMlDsa87ExplicitRotationScheme { actual_scheme: SignatureSchemeId }`.
 //!   - Plan-parameter finality variants: `ReadOnlyOperationForbidsExecutionIdempotencyScope`, `IrreversibleOperationRequiresExecutionIdempotencyScope { operation: CustodyOperationKind }`, `CompensableOperationRequiresFinalizerAndCompensation { operation: CustodyOperationKind, has_wired_finalizer: bool, has_wired_compensation: bool }`, and `NonCompensableOperationForbidsFinalizerOrCompensation { operation: CustodyOperationKind, has_wired_finalizer: bool, has_wired_compensation: bool }`.
-//!   - Member-declaration capability variants: `EmptyDeclarationCapabilitySet { domain: CustodyDeclarationDomain }`, `EmittedBlobVersionAbsentFromReadableSet { emitted_version: CustodyBlobVersion }`, `EmptySupportedOutcomeRecordVersions`, `MultiDeviceModeInconsistentWithRoles { multi_device_mode: MultiDeviceCustodyMode }`, `PairedReadersRequireAccountDeviceAdmission`, `PairedReadersRequireMlDsa87SigningSupport`, `RootDeclarationMissingIssuanceForms`, `ReaderOnlyDeclarationForbidsIssuanceForms`, `RootDeclarationMissingPqAnchorForms`, `ReaderOnlyDeclarationForbidsPqAnchorForms`, `RootDeclarationMissingRecoveryModes`, `ReaderOnlyDeclarationForbidsRecoveryModes`, `ExplicitRotationCapabilityRequiresRotationGuardedAnchorSupport`, `ReaderOnlyDeclarationForbidsPublisherSeed`, and `EmptySupportedOperations`.
+//!   - Member-declaration capability variants: `EmptyDeclarationCapabilitySet { domain: CustodyDeclarationDomain }`, `EmptySupportedOutcomeRecordVersions`, `MultiDeviceModeInconsistentWithRoles { multi_device_mode: MultiDeviceCustodyMode }`, `PairedReadersRequireAccountDeviceAdmission`, `PairedReadersRequireMlDsa87SigningSupport`, `RootDeclarationMissingIssuanceForms`, `ReaderOnlyDeclarationForbidsIssuanceForms`, `RootDeclarationMissingPqAnchorForms`, `ReaderOnlyDeclarationForbidsPqAnchorForms`, `RootDeclarationMissingRecoveryModes`, `ReaderOnlyDeclarationForbidsRecoveryModes`, `ExplicitRotationCapabilityRequiresRotationGuardedAnchorSupport`, `ReaderOnlyDeclarationForbidsPublisherSeed`, and `EmptySupportedOperations`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` (`#[derive(Default)]`) and `build_*` builders for every owned struct and constructor/infallible parameter struct (`CustodyBlobHeader*`, `UpgradeVerificationForm*`, `HeldEnvelopeSuiteForms`, `CustodyOutputInheritanceRule`, `CustodyStagePlanParams*`, `CustodyMemberDeclaration*`).
 //!   - Named `proptest` strategy aliases (`CustodyBlobHeaderStrategy`, `CustodyBlobHeaderBytesStrategy`, `UpgradeVerificationFormStrategy`, `CustodyInputFormStrategy`, `CustodyStagePlanParamsStrategy`, `CustodyMemberDeclarationStrategy`), multi-sample seeded builders (`arb_custody_blob_header_for_role`, `arb_custody_blob_header`, `arb_upgrade_verification_form_descriptor`, `arb_custody_input_form_descriptor`, `arb_custody_stage_plan_params`, `arb_custody_member_declaration`), and shrinking malformed-header generator `arb_malformed_custody_blob_header_bytes` (composing empty slices, oversized `> MAX_CUSTODY_BLOB_HEADER_INTAKE_BYTES` slices, unsupported `CustodyBlobVersion` tags `0_u8` and `2_u8..=u8::MAX`, truncated `1..152`-byte `V1` frames, invalid wire codes, zero generations, all-zero `64`-byte digests, and `Reader` headers carrying `Root`-only record or branch codes).
@@ -75,7 +75,7 @@
 //!   Decision: derived `Ord` ranks every wire-coded unit closed set in strictly ascending `ALL` and `wire_code` (`1_u8..=N_u8`) order, ranks every non-wire-coded unit closed set in strictly ascending `ALL` order, and orders parameterized sums and records deterministically by variant then fields in declared order. Dependency: `Ord::cmp` and `<Identifier>::wire_code`. Outcome: `ALL` and `BTreeSet` iteration orders match identically with strictly ascending wire codes (where present) and deterministic form ordering.
 //!
 //! Branches (closed-set identifier `name`, `try_from_name`, `wire_code`, and `try_from_wire_code`):
-//! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of the folder's named unit closed-set identifiers (or `CustodyDeclarationConformanceCheck`) is queried via `name(self)`. Decision: exhaustive `match` maps each variant to its distinct canonical lowercase snake-case `&'static str` spelling (`"keyring"` on `CustodyIdentifier`, `"root"` and `"reader"` on `DeviceRole`, `"v1"` on `CustodyBlobVersion`, `"compensable"` and `"resumable"` on `CustodyFinalityMode`). Dependency: none. Outcome: returns the variant's distinct static spelling.
+//! - `BRANCH-IDENTIFIER-SPELLING`: Condition: any closed variant of the folder's named unit closed-set identifiers (or non-wire-coded unit closed sets `PqOrHybridHandshakeScheme`, `LaunchStageHandshakeScheme`, `RootOnlyCompensableOperation`, `SharedCompensableOperation`, `SharedResumableOperation`, `CustodyBlobVersionProgression`, and `CustodyDeclarationConformanceCheck`) is queried via `name(self)`. Decision: exhaustive `match` maps each variant to its distinct canonical lowercase snake-case `&'static str` spelling (`"keyring"` on `CustodyIdentifier`, `"root"` and `"reader"` on `DeviceRole`, `"v1"` on `CustodyBlobVersion`, `"compensable"` and `"resumable"` on `CustodyFinalityMode`). Dependency: none. Outcome: returns the variant's distinct static spelling.
 //! - `BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME`: Condition: boundary `name` matches one spelling in the target wire-coded identifier's `ALL` slice. Decision: total spelling comparison locates the unique identifier variant owning `name`. Dependency: `<Identifier>::name`. Outcome: returns `Ok(variant)`.
 //! - `BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME`: Condition: boundary `name` matches no spelling in the target wire-coded identifier's `ALL` slice (including unprovisioned device roles such as `"read-delegate"` or `"signer"` and unknown adapter or version names). Decision: spelling scan exhausts `ALL` without a match. Dependency: `<Identifier>::name`. Outcome: returns `Err(CustodyDeclarationError::UnknownIdentifierName { domain, unrecognized_name: name.to_owned() })`.
 //! - `BRANCH-IDENTIFIER-WIRE-CODE`: Condition: any closed variant of the folder's wire-coded unit closed-set identifiers is queried via `wire_code(self)`. Decision: exhaustive `match` maps each variant to its distinct nonzero `u8` wire code in `1_u8..=N_u8`. Dependency: none. Outcome: returns the variant's nonzero `u8` wire code.
@@ -102,7 +102,7 @@
 //! - `BRANCH-RECIPIENT-ALGEBRA-REFUSE-PAIRWISE-PAIRING`: Condition: `RecipientEnvelopeAlgebra::try_from_envelope_algebra` or `try_from_secret_key_form` receives `EnvelopeAlgebraIdentifier::MlKem1024Pairwise` or `EnvelopeAlgebraIdentifier::MlKem1024P384Pairwise`. Decision: refuses `Q17g` pairwise ephemeral `dk_pair` persistence (`IW-04`, `IW-05`, `CR-07`). Dependency: `EnvelopeSecretKeyFormDescriptor::envelope_algebra` from [`protocol_products::envelope_and_pop_forms`]. Outcome: returns `Err(CustodyDeclarationError::PairwisePairingAlgebraPersistenceForbidden { algebra })`.
 //! - `BRANCH-ENTITLEMENT-ENVELOPE-ADMIT-RECIPIENT-DELIVERY`: Condition: `RecipientEnvelopeAlgebra::admit_entitlement_envelope_form(envelope_form)` receives one of the seven recipient credential-delivery `EnvelopeProductFormDescriptor` variants. Decision: extracts `Some(credential_form)` from `envelope_form.credential_form()`. Dependency: `EnvelopeProductFormDescriptor::credential_form` from [`protocol_products::envelope_and_pop_forms`]. Outcome: returns `Ok(credential_form)`.
 //! - `BRANCH-ENTITLEMENT-ENVELOPE-REFUSE-PAIRWISE-SYNC`: Condition: `RecipientEnvelopeAlgebra::admit_entitlement_envelope_form(envelope_form)` receives `MlKem1024PairwiseSecretSync` or `MlKem1024P384PairwiseSecretSync`. Decision: refuses persisting transient `Q17g` pairwise secret-sync envelopes as entitlement records (`IW-04`, `IW-05`). Dependency: `EnvelopeProductFormDescriptor::credential_form` from [`protocol_products::envelope_and_pop_forms`]. Outcome: returns `Err(CustodyDeclarationError::PairwiseSyncEnvelopeForbiddenInEntitlementRecord { envelope_form })`.
-//! - `BRANCH-BLOB-VERSION-UPGRADE-PROGRESSION`: Condition: `CustodyBlobVersion::supports_upgrade_to(self, target_version)` compares two `CustodyBlobVersion` values, or `CustodyBlobVersionProgression` is queried via `source_blob_version(self)` or `target_blob_version(self)`. Decision: evaluates `self.wire_code() <= target_version.wire_code()` so in-place rewraps and additive upgrades pass while version downgrades fail, and projects each closed progression's source and target `CustodyBlobVersion`. Dependency: `CustodyBlobVersion::wire_code`. Outcome: returns `true` when `self.wire_code() <= target_version.wire_code()`, `false` otherwise, or the projected `CustodyBlobVersion`.
+//! - `BRANCH-BLOB-VERSION-UPGRADE-PROGRESSION`: Condition: `CustodyBlobVersion::supports_upgrade_to(self, target_version)` compares two `CustodyBlobVersion` values, or `CustodyBlobVersionProgression` is queried via `source_blob_version(self)` or `target_blob_version(self)`. Decision: evaluates `self.wire_code() <= target_version.wire_code()` so retained `V1 -> V1` in-place rewraps pass without version downgrades, and projects each closed progression's source and target `CustodyBlobVersion`. Dependency: `CustodyBlobVersion::wire_code`. Outcome: returns `self.wire_code() <= target_version.wire_code()` (`true` for `V1 -> V1`), or the projected `CustodyBlobVersion`.
 //!
 //! Branches (`CustodyRecoveryMode`, `CustodyFinalityMode`, `CustodyCrashRepetitionBehavior`, and `CustodyOperationKind` canonical finality, slot, relation, and inheritance projections):
 //! - `BRANCH-RECOVERY-FINALITY-AND-REPETITION-PREDICATES`: Condition: `CustodyRecoveryMode::requires_rotation_guarded_pq_anchor`, `CustodyFinalityMode::requires_finalizer_and_compensation`, or `CustodyCrashRepetitionBehavior::requires_explicit_plan_repetition_admission` is evaluated on any variant. Decision: exhaustive `match` returns `true` for `CustodyRecoveryMode::ExplicitRotation`, `CustodyFinalityMode::Compensable`, and `MayRepeatRequiresPlanAdmission`, and `false` for `CustodyRecoveryMode::PreserveBindings`, `CustodyFinalityMode::Resumable`, and `DeduplicatedByKeyAndBlobIdentity`. Dependency: none. Outcome: returns the exact `bool`.
@@ -127,12 +127,11 @@
 //!
 //! Branches (`UpgradeVerificationFormDescriptor::new`, `UpgradeVerificationFormDescriptor::try_new`, and `UpgradeVerificationFormDescriptor::held_suite_verification_forms`):
 //! - `BRANCH-UPGRADE-FORM-NEW-INFALLIBLE`: Condition: `UpgradeVerificationFormDescriptor::new(params)` receives `UpgradeVerificationFormInfallibleParams` holding `CustodyBlobVersionProgression` and `VerifiedUpgradeRoleBindings` (`Root` or `Reader`). Decision: maps version progression and role bindings exhaustively while inserting `RecipientEnvelopeAlgebra::for_credential_form(suite)` for every `held_envelope_suites` entry into `registered_or_synced_envelope_algebras` without runtime checks. Dependency: `AdmittedHandshakeSchemePair` and `RecipientEnvelopeAlgebra::for_credential_form`. Outcome: returns `UpgradeVerificationFormDescriptor` by value.
-//! - `BRANCH-UPGRADE-FORM-TRY-NEW-VERSION-DOWNGRADE`: Condition: `!params.source_blob_version.supports_upgrade_to(params.target_blob_version)`. Decision: refuses in-place custody version downgrade (`IW-02`). Dependency: `CustodyBlobVersion::supports_upgrade_to`. Outcome: returns `Err(CustodyDeclarationError::BlobVersionDowngradeRefused { source_version: params.source_blob_version, target_version: params.target_blob_version })`.
-//! - `BRANCH-UPGRADE-FORM-TRY-NEW-HANDSHAKE-SCHEME-REFUSED`: Condition: version progression is valid and `!params.handshake_commitment_form.admits_scheme(params.signing_scheme)`, or `params.device_role == DeviceRole::Reader` and `params.signing_scheme != SignatureSchemeId::MlDsa87`. Decision: enforces `HandshakeKeyCommitmentFormDescriptor::admits_scheme` and `Reader` per-device `ML-DSA-87` signer discipline (`IW-02`, `IW-05`). Dependency: `HandshakeKeyCommitmentFormDescriptor::admits_scheme` from [`protocol_products::key_commitment`]. Outcome: returns `Err(CustodyDeclarationError::SignatureSchemeDisallowedForHandshakeForm { .. })` or `Err(CustodyDeclarationError::NonMlDsa87ReaderDeviceScheme { actual_scheme: params.signing_scheme })`.
-//! - `BRANCH-UPGRADE-FORM-TRY-NEW-PQ-ANCHOR-ROLE-MISMATCH`: Condition: version progression and handshake scheme are valid, and either `(DeviceRole::Root, None)` lacks a `PqKeyCommitmentFormDescriptor` or `(DeviceRole::Reader, Some(_))` supplies a `Root`-only PQ anchor commitment form. Decision: requires Day-1 `ML-DSA-87` PQ anchor re-derivation verification on `Root` and forbids `Root` anchor re-derivation on `Reader` (`IW-02`, `IW-05`). Dependency: none. Outcome: returns `Err(CustodyDeclarationError::MissingRootPqAnchorCommitmentForm)` or `Err(CustodyDeclarationError::UnexpectedReaderPqAnchorCommitmentForm)`.
+//! - `BRANCH-UPGRADE-FORM-TRY-NEW-HANDSHAKE-SCHEME-REFUSED`: Condition: `!params.handshake_commitment_form.admits_scheme(params.signing_scheme)`, or `params.device_role == DeviceRole::Reader` and `params.signing_scheme != SignatureSchemeId::MlDsa87`. Decision: enforces `HandshakeKeyCommitmentFormDescriptor::admits_scheme` and `Reader` per-device `ML-DSA-87` signer discipline (`IW-02`, `IW-05`). Dependency: `HandshakeKeyCommitmentFormDescriptor::admits_scheme` from [`protocol_products::key_commitment`]. Outcome: returns `Err(CustodyDeclarationError::SignatureSchemeDisallowedForHandshakeForm { .. })` or `Err(CustodyDeclarationError::NonMlDsa87ReaderDeviceScheme { actual_scheme: params.signing_scheme })`.
+//! - `BRANCH-UPGRADE-FORM-TRY-NEW-PQ-ANCHOR-ROLE-MISMATCH`: Condition: handshake scheme is valid for the target role, and either `(DeviceRole::Root, None)` lacks a `PqKeyCommitmentFormDescriptor` or `(DeviceRole::Reader, Some(_))` supplies a `Root`-only PQ anchor commitment form. Decision: requires Day-1 `ML-DSA-87` PQ anchor re-derivation verification on `Root` and forbids `Root` anchor re-derivation on `Reader` (`IW-02`, `IW-05`). Dependency: none. Outcome: returns `Err(CustodyDeclarationError::MissingRootPqAnchorCommitmentForm)` or `Err(CustodyDeclarationError::UnexpectedReaderPqAnchorCommitmentForm)`.
 //! - `BRANCH-UPGRADE-FORM-TRY-NEW-EMPTY-OR-PAIRWISE-ALGEBRAS`: Condition: role and anchor fields are valid, and `params.envelope_algebras.is_empty()` or any member fails `RecipientEnvelopeAlgebra::try_from_envelope_algebra` (`MlKem1024Pairwise` or `MlKem1024P384Pairwise`). Decision: requires at least one `CustodyProtected` recipient envelope algebra and refuses `Q17g` pairwise algebras (`IW-04`, `IW-05`). Dependency: `RecipientEnvelopeAlgebra::try_from_envelope_algebra`. Outcome: returns `Err(CustodyDeclarationError::EmptyEnvelopeAlgebraSet)` or `Err(CustodyDeclarationError::PairwisePairingAlgebraPersistenceForbidden { algebra })`.
 //! - `BRANCH-UPGRADE-FORM-TRY-NEW-UNCOVERED-HELD-SUITE`: Condition: recipient envelope algebras are non-empty and valid, and some `credential_form` in `params.held_envelope_suites` maps via `RecipientEnvelopeAlgebra::for_credential_form(credential_form)` to an algebra absent from the narrowed recipient algebra set. Decision: refuses upgrade form that cannot decrypt a held entitlement envelope (`IW-04`). Dependency: `RecipientEnvelopeAlgebra::for_credential_form`. Outcome: returns `Err(CustodyDeclarationError::HeldEnvelopeSuiteNotCoveredByEnvelopeAlgebras { credential_form, required_algebra })`.
-//! - `BRANCH-UPGRADE-FORM-TRY-NEW-VALID`: Condition: version progression, handshake scheme, role-scoped PQ anchor form, non-empty recipient envelope algebras, and held-envelope suite coverage all hold. Decision: constructs `UpgradeVerificationFormDescriptor`. Dependency: `CustodyBlobVersion::supports_upgrade_to`, `HandshakeKeyCommitmentFormDescriptor::admits_scheme`, and `RecipientEnvelopeAlgebra::try_from_envelope_algebra`. Outcome: returns `Ok(UpgradeVerificationFormDescriptor)`.
+//! - `BRANCH-UPGRADE-FORM-TRY-NEW-VALID`: Condition: handshake scheme, role-scoped PQ anchor form, non-empty recipient envelope algebras, and held-envelope suite coverage all hold. Decision: constructs `UpgradeVerificationFormDescriptor`. Dependency: `HandshakeKeyCommitmentFormDescriptor::admits_scheme`, `RecipientEnvelopeAlgebra::try_from_envelope_algebra`, and `RecipientEnvelopeAlgebra::for_credential_form`. Outcome: returns `Ok(UpgradeVerificationFormDescriptor)`.
 //! - `BRANCH-UPGRADE-FORM-HELD-SUITE-PROJECTIONS`: Condition: `held_suite_verification_forms(&self)` is called on a validated `UpgradeVerificationFormDescriptor`. Decision: maps each `credential_form` in `self.held_envelope_suites` to `HeldEnvelopeSuiteForms` pairing `RecipientEnvelopeAlgebra::for_credential_form`, `EnvelopePublicKeyFormDescriptor`, `EnvelopeSecretKeyFormDescriptor`, `EnvelopeProductFormDescriptor::from_credential_form`, and memory-only `CredentialProductFormDescriptor::from_credential_form` (`IW-04`, `CR-07`). Dependency: `RecipientEnvelopeAlgebra::for_credential_form`, `EnvelopeProductFormDescriptor::from_credential_form` from [`protocol_products::envelope_and_pop_forms`], and `CredentialProductFormDescriptor::from_credential_form` from [`protocol_products::credential_forms`]. Outcome: returns the ordered `BTreeSet<HeldEnvelopeSuiteForms>`.
 //!
 //! Branches (`CustodyInputFormDescriptor` and `CustodyOutputFormDescriptor` projections and slot-relation validation):
@@ -156,7 +155,6 @@
 //! Branches (`CustodyMemberDeclaration::new`, `CustodyMemberDeclaration::try_new`, and `CustodyMemberDeclaration::has_fixed_inner_family_selections`):
 //! - `BRANCH-MEMBER-DECLARATION-NEW-INFALLIBLE`: Condition: `CustodyMemberDeclaration::new(params)` receives `CustodyMemberDeclarationInfallibleParams` over `CustodyRoleTopologySpec` (`RootSingleDevice`, `RootAndPairedReaders`, or `ReaderOnly`). Decision: constructs non-empty capability sets containing `emitted_blob_version`, inserts `RecipientEnvelopeAlgebra::for_credential_form` for every upgrade suite, includes `SignatureSchemeId::MlDsa87` and `RotationGuardedMlDsa87` where required by paired readers or explicit-rotation recovery, and populates role-valid `supported_operations` without runtime checks. Dependency: `RecipientEnvelopeAlgebra::for_credential_form`. Outcome: returns `CustodyMemberDeclaration` by value.
 //! - `BRANCH-MEMBER-DECLARATION-TRY-NEW-EMPTY-CAPABILITY-OR-VERSION-SET`: Condition: any required capability set (`readable_blob_versions`, `outcome_record_versions`, `supported_device_roles`, `supported_wrapping_protections`, `supported_kdf_profiles`, `supported_user_presence_modes`, `supported_signing_schemes`, `supported_principal_id_forms`, `supported_handshake_commitment_forms`, `supported_recipient_envelope_algebras`, `supported_upgrade_verification_suites`, or `supported_operations`) is empty. Decision: refuses incomplete custody member declarations fail-closed (`IW-02`). Dependency: none. Outcome: returns `Err(CustodyDeclarationError::EmptyDeclarationCapabilitySet { domain })`, `Err(CustodyDeclarationError::EmptySupportedOutcomeRecordVersions)`, or `Err(CustodyDeclarationError::EmptySupportedOperations)`.
-//! - `BRANCH-MEMBER-DECLARATION-TRY-NEW-EMITTED-VERSION-NOT-READABLE`: Condition: required sets are non-empty and `!params.readable_blob_versions.contains(&params.emitted_blob_version)`. Decision: requires the member's decoder to read the blob version it emits (`IW-02`). Dependency: `BTreeSet::contains`. Outcome: returns `Err(CustodyDeclarationError::EmittedBlobVersionAbsentFromReadableSet { emitted_version: params.emitted_blob_version })`.
 //! - `BRANCH-MEMBER-DECLARATION-TRY-NEW-MULTI-DEVICE-OR-ADMISSION-MISMATCH`: Condition: `(SingleRootOnly)` includes `DeviceRole::Reader`, or `(AccountRegistryPairedReaders)` lacks `DeviceRole::Reader`, lacks `DeviceAdmissionCapability::AccountSignerAndRoleDelegation`, or lacks `SignatureSchemeId::MlDsa87` in `supported_signing_schemes`. Decision: enforces consistency across multi-device mode, supported device roles, account signer admission, and `ML-DSA-87` device-key signing (`IW-02`, `IW-05`). Dependency: none. Outcome: returns `Err(CustodyDeclarationError::MultiDeviceModeInconsistentWithRoles { .. })`, `Err(CustodyDeclarationError::PairedReadersRequireAccountDeviceAdmission)`, or `Err(CustodyDeclarationError::PairedReadersRequireMlDsa87SigningSupport)`.
 //! - `BRANCH-MEMBER-DECLARATION-TRY-NEW-ROLE-CONFINED-CAPABILITY-MISMATCH`: Condition: `DeviceRole::Root` is supported while `supported_erased_rz_issuance_forms`, `supported_pq_anchor_forms`, or `supported_recovery_modes` is empty; or `DeviceRole::Root` is absent (`Reader`-only declaration) while any of those sets is non-empty, `supports_root_publisher_seed` is `true`, or `supported_operations` contains a `Root`-only `CustodyOperationKind`. Decision: enforces `Root` confinement of `holder_seed` recovery, `Root` PQ anchor commitments, `R_Z`-erased issuance secrets, publisher derivation seeds, and `Root`-only operations (`IW-02`, `IW-04`, `IW-05`). Dependency: `CustodyOperationKind::requires_root_role`. Outcome: returns the corresponding `RootDeclarationMissing*`, `ReaderOnlyDeclarationForbids*`, or `RootOnlyOperationRefusedOnReader` error arm.
 //! - `BRANCH-MEMBER-DECLARATION-TRY-NEW-UNCOVERED-SUITE-OR-ROTATION-ANCHOR`: Condition: role-confined capabilities are valid, and either a `credential_form` in `supported_upgrade_verification_suites` lacks its `RecipientEnvelopeAlgebra` in `supported_recipient_envelope_algebras` or `supported_recovery_modes` contains `CustodyRecoveryMode::ExplicitRotation` without both `PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87` and `SignatureSchemeId::MlDsa87`. Decision: refuses declarations whose upgrade-check suites cannot unwrap held envelopes (`IW-04`) or whose explicit-rotation recovery lacks `ML-DSA-87` rotation guard support (`IW-05`). Dependency: `RecipientEnvelopeAlgebra::for_credential_form`. Outcome: returns `Err(CustodyDeclarationError::HeldEnvelopeSuiteNotCoveredByEnvelopeAlgebras { .. })` or `Err(CustodyDeclarationError::ExplicitRotationCapabilityRequiresRotationGuardedAnchorSupport)`.
@@ -169,3 +167,128 @@
 //! Branches (`#[cfg(any(test, feature = "test-support"))]` `run_custody_declaration_conformance`):
 //! - `BRANCH-CONFORMANCE-REGRESSION-OR-SAMPLE-FAILURE`: Condition: a persisted `CustodyBlobHeaderRegressionCase` in `payload.regression_cases` or a seeded sample fails `BlobHeaderValidRoundTrip`, `BlobHeaderDeterministicReencode`, `BlobHeaderMalformedRejected`, `IdentifierBoundaryRoundTrip`, or `RoleAndMemoryOnlyConfinement` (replaying persisted regressions before generating seeded samples). Decision: halts at the failing check and packages the minimized failing case into `CustodyDeclarationConformanceError`. Dependency: `CustodyBlobHeader::encode_wire`, `CustodyBlobHeader::decode_wire`, `DeviceRole::admit_secret_form`, and `RecipientEnvelopeAlgebra::try_from_envelope_algebra`. Outcome: returns `Err(CustodyDeclarationConformanceError)`.
 //! - `BRANCH-CONFORMANCE-ALL-CHECKS-PASS`: Condition: every persisted regression fixture and every seeded valid and malformed sample passes all five `CustodyDeclarationConformanceCheck` checks. Decision: records executed check counts into `CustodyDeclarationConformanceSuccessReturn`. Dependency: `CustodyBlobHeader::encode_wire`, `CustodyBlobHeader::decode_wire`, `<Identifier>::try_from_name`, `<Identifier>::try_from_wire_code`, `DeviceRole::admit_secret_form`, and `RecipientEnvelopeAlgebra::try_from_envelope_algebra`. Outcome: returns `Ok(CustodyDeclarationConformanceSuccessReturn)`.
+
+mod error_display;
+mod forms_plan_and_decl;
+mod header_and_upgrade;
+mod identifiers;
+mod identifiers_subsets;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod interface_identifiers;
+mod interface_plan_and_decl;
+mod member_declaration;
+mod operation_profiles;
+mod role_and_operations;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_and_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_malformed;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_decl_error_conformance;
+#[cfg(test)]
+mod test_header_and_forms;
+#[cfg(test)]
+mod test_plan_decl_and_conformance;
+#[cfg(test)]
+mod test_role_and_issuance;
+
+pub use self::interface::{
+    AdmittedHandshakeSchemePair, CUSTODY_BLOB_HEADER_WIRE_BYTES, CompensableRefusalTiming,
+    CompensableRefusalTimingAdmissionReturn, CustodyBlobHeader, CustodyBlobHeaderConstructorParams,
+    CustodyBlobHeaderDecodeReturn, CustodyBlobHeaderInfallibleParams,
+    CustodyBlobHeaderTryNewReturn, CustodyBlobVersion, CustodyBlobVersionAdmissionReturn,
+    CustodyBlobVersionProgression, CustodyCrashRepetitionBehavior,
+    CustodyCrashRepetitionBehaviorAdmissionReturn, CustodyCrossSlotRelation,
+    CustodyCrossSlotRelationAdmissionReturn, CustodyDeclarationDomain,
+    CustodyDeclarationDomainAdmissionReturn, CustodyDeclarationError, CustodyDerivationBranch,
+    CustodyDerivationBranchAdmissionReturn, CustodyDerivationBranchRoleNarrowing,
+    CustodyFinalityMode, CustodyFinalityModeAdmissionReturn, CustodyIdentifier,
+    CustodyIdentifierAdmissionReturn, CustodyInheritedProperty,
+    CustodyInheritedPropertyAdmissionReturn, CustodyInputFormDescriptor,
+    CustodyInputFormValidationReturn, CustodyInputSlot, CustodyInputSlotAdmissionReturn,
+    CustodyKdfProfile, CustodyKdfProfileAdmissionReturn, CustodyMemberDeclaration,
+    CustodyMemberDeclarationConstructorParams, CustodyMemberDeclarationInfallibleParams,
+    CustodyMemberDeclarationTryNewReturn, CustodyOperationEffectProfile, CustodyOperationKind,
+    CustodyOperationKindAdmissionReturn, CustodyOutputFormDescriptor, CustodyOutputInheritanceRule,
+    CustodyOutputSlot, CustodyOutputSlotAdmissionReturn, CustodyRecordKind,
+    CustodyRecordKindAdmissionReturn, CustodyRecordKindRoleNarrowing, CustodyRecoveryMode,
+    CustodyRecoveryModeAdmissionReturn, CustodyRoleTopologySpec, CustodyStagePlanParams,
+    CustodyStagePlanParamsConstructorParams, CustodyStagePlanParamsInfallibleParams,
+    CustodyStagePlanParamsTryNewReturn, CustodyUserPresenceMode,
+    CustodyUserPresenceModeAdmissionReturn, DeviceAdmissionCapability,
+    DeviceAdmissionCapabilityAdmissionReturn, DeviceRole, DeviceRoleAdmissionReturn,
+    EntitlementEnvelopeSuiteAdmissionReturn, HeldEnvelopeSuiteForms, IssuanceCustodyOrigin,
+    IssuanceCustodyOriginAdmissionReturn, LaunchStageHandshakeScheme,
+    MAX_CUSTODY_BLOB_HEADER_INTAKE_BYTES, MAX_CUSTODY_HELD_ENVELOPE_UPGRADE_SUITES,
+    MIN_CUSTODY_KEY_GENERATION, MultiDeviceCustodyMode, MultiDeviceCustodyModeAdmissionReturn,
+    PqOrHybridHandshakeScheme, ReaderCustodyRecordKind, ReaderCustodyRecordKindAdmissionReturn,
+    ReaderDerivationBranch, ReaderDerivationBranchAdmissionReturn, RecipientEnvelopeAlgebra,
+    RecipientEnvelopeAlgebraAdmissionReturn, RoleAndFinalityScopedOperationPlan,
+    RoleScopedRecordAndBranch, RootOnlyCompensableOperation, SecretFormRoleAdmissionReturn,
+    SharedCompensableOperation, SharedResumableOperation, SingleUseIssuanceAdmissionReturn,
+    UpgradeVerificationFormConstructorParams, UpgradeVerificationFormDescriptor,
+    UpgradeVerificationFormInfallibleParams, UpgradeVerificationFormTryNewReturn,
+    VerifiedUpgradeRoleBindings, WrappingKeyProtectionKind,
+    WrappingKeyProtectionKindAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    CustodyBlobHeaderBytesStrategy, CustodyBlobHeaderRegressionCase, CustodyBlobHeaderStrategy,
+    CustodyDeclarationConformanceCheck, CustodyDeclarationConformanceDeps,
+    CustodyDeclarationConformanceError, CustodyDeclarationConformanceFn,
+    CustodyDeclarationConformanceParams, CustodyDeclarationConformancePayload,
+    CustodyDeclarationConformanceReturn, CustodyDeclarationConformanceSuccessReturn,
+    CustodyInputFormStrategy, CustodyMemberDeclarationStrategy, CustodyStagePlanParamsStrategy,
+    UpgradeVerificationFormStrategy,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CustodyBlobHeaderConstructorParamsOverrides, CustodyBlobHeaderInfallibleParamsOverrides,
+    CustodyBlobHeaderOverrides, CustodyOutputInheritanceRuleOverrides,
+    HeldEnvelopeSuiteFormsOverrides, UpgradeVerificationFormConstructorParamsOverrides,
+    UpgradeVerificationFormInfallibleParamsOverrides, UpgradeVerificationFormOverrides,
+    build_custody_blob_header, build_custody_blob_header_constructor_params,
+    build_custody_blob_header_infallible_params, build_custody_output_inheritance_rule,
+    build_held_envelope_suite_forms, build_upgrade_verification_form_constructor_params,
+    build_upgrade_verification_form_descriptor, build_upgrade_verification_form_infallible_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::run_custody_declaration_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan_and_conformance::{
+    CustodyBlobHeaderRegressionCaseOverrides, CustodyDeclarationConformanceDepsOverrides,
+    CustodyDeclarationConformanceParamsOverrides, CustodyDeclarationConformancePayloadOverrides,
+    CustodyDeclarationConformanceSuccessReturnOverrides,
+    CustodyMemberDeclarationConstructorParamsOverrides,
+    CustodyMemberDeclarationInfallibleParamsOverrides, CustodyMemberDeclarationOverrides,
+    CustodyStagePlanParamsConstructorParamsOverrides,
+    CustodyStagePlanParamsInfallibleParamsOverrides, CustodyStagePlanParamsOverrides,
+    build_custody_blob_header_regression_case, build_custody_declaration_conformance_deps,
+    build_custody_declaration_conformance_params, build_custody_declaration_conformance_payload,
+    build_custody_declaration_conformance_success_return, build_custody_member_declaration,
+    build_custody_member_declaration_constructor_params,
+    build_custody_member_declaration_infallible_params, build_custody_stage_plan_params,
+    build_custody_stage_plan_params_constructor_params,
+    build_custody_stage_plan_params_infallible_params, mock_run_custody_declaration_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_custody_blob_header, arb_custody_blob_header_for_role, arb_custody_input_form_descriptor,
+    arb_custody_stage_plan_params, arb_upgrade_verification_form_descriptor,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest_malformed::{
+    arb_custody_member_declaration, arb_malformed_custody_blob_header_bytes,
+};
