@@ -40,7 +40,7 @@ use super::{
     build_inspect_substitute_snapshot_payload,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-PURGE-EXPIRED-RECORDS
+/// Covers: XA-03@v2, BRANCH-INVOKE-PURGE-EXPIRED-RECORDS
 /// Contract: PurgeExpiredRecords evicts only retention-expired settled stage records (scrubbing remaining encrypted ciphertexts) and terminal saga runs while preserving unsettled stage leases and EscalatedUnresolvable saga runs.
 /// Arrange: one unsettled stage, two settled stages (one holding an unclaimed encrypted output slot), one Completed saga, and one EscalatedUnresolvable saga; advance clock past retention window.
 /// Act: invoke PurgeExpiredRecords on StageLeasesAndOutcomes with batch_limit=1 twice and on SagaRuns with batch_limit=10.

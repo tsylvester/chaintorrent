@@ -113,7 +113,7 @@ impl IIdempotencyStorePortContractSubjectFactory for BrokenConfinementFactory {
     }
 }
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-ZERO-CASES-OR-TIMESTAMP
+/// Covers: XA-03@v2, BRANCH-PORT-CONTRACT-ZERO-CASES-OR-TIMESTAMP
 /// Contract: run_idempotency_store_port_contract rejects generated_cases_per_operation == 0 and initial_unix_millis == 0 before preparing subjects.
 /// Arrange: valid substitute subject factory deps paired with zero-cases and zero-timestamp runner params.
 /// Act: invoke run_idempotency_store_port_contract on both invalid parameter sets.
@@ -166,7 +166,7 @@ fn port_contract_rejects_zero_cases_and_zero_initial_timestamp()
     Ok(())
 } // port_contract_rejects_zero_cases_and_zero_initial_timestamp
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION
+/// Covers: XA-03@v2, BRANCH-PORT-CONTRACT-BASELINE-CALL-VIOLATION
 /// Contract: when the delegated crate::call producer/consumer baseline contract fails, run_idempotency_store_port_contract surfaces BaselineCallContract preserving the violation intact.
 /// Arrange: a subject factory returning a broken port that always refuses invoke calls, plus the whole expected BaselineCallContract violation.
 /// Act: invoke run_idempotency_store_port_contract with generated_cases_per_operation = 1 and downcast Error::source().
@@ -232,7 +232,7 @@ fn port_contract_propagates_baseline_call_contract_violation()
     Ok(())
 } // port_contract_propagates_baseline_call_contract_violation
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-SUBJECT-OR-CLOCK-FAILURE
+/// Covers: XA-03@v2, BRANCH-PORT-CONTRACT-SUBJECT-OR-CLOCK-FAILURE
 /// Contract: subject preparation errors and virtual clock errors during stateful protocol checks wrap the underlying IdempotencyStoreError inside SubjectPreparation and ClockAdvancement naming the active check.
 /// Arrange: a factory failing on subject preparation for HolderNamespaceIsolationAndConfinement and another factory whose clock driver fails when advancing time in MonotonicFencingAndLiveLeaseConflict.
 /// Act: invoke run_idempotency_store_port_contract on both factories and downcast Error::source().
@@ -341,7 +341,7 @@ fn port_contract_wraps_subject_preparation_and_clock_advancement_failures()
     Ok(())
 } // port_contract_wraps_subject_preparation_and_clock_advancement_failures
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-PROTOCOL-CHECK-VIOLATION
+/// Covers: XA-03@v2, BRANCH-PORT-CONTRACT-PROTOCOL-CHECK-VIOLATION
 /// Contract: when a subject ignores holder namespace confinement, HolderNamespaceIsolationAndConfinement halts with ExpectedRefusalMissing naming HolderNamespaceIsolationAndConfinement, AcquireStageLease, and ReceiptFormRefusal.
 /// Arrange: BrokenConfinementFactory that strips confined_namespace when preparing subjects.
 /// Act: invoke run_idempotency_store_port_contract with generated_cases_per_operation = 1.
@@ -382,7 +382,7 @@ fn port_contract_detects_protocol_check_violation_on_broken_confinement()
     Ok(())
 } // port_contract_detects_protocol_check_violation_on_broken_confinement
 
-/// Covers: XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// Covers: XA-03@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS@v2
 /// Contract: run_idempotency_store_port_contract passes all 10 IdempotencyStorePortContractCheck checks against IdempotencyStoreSubstituteSubjectFactory and mock_run_idempotency_store_port_contract conforms to RunIdempotencyStorePortContractFn.
 /// Arrange: validated IdempotencyStoreSubstituteSubjectFactory and deterministic runner params.
 /// Act: invoke both run_idempotency_store_port_contract and mock_run_idempotency_store_port_contract via RunIdempotencyStorePortContractFn.

@@ -43,7 +43,7 @@ pub const UNSUPPORTED_SIMULATED_RECORD_VERSION_TAG: u8 = 255_u8;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: IdempotencyStoreSubstituteState::ALL orders every closed state in strictly ascending Ord order with distinct canonical snake-case name() spellings.
 /// // Arrange: all variants of IdempotencyStoreSubstituteState::ALL inserted in reverse order into a BTreeSet.
 /// // Act: collect the ordered variants and project each variant's canonical name().
@@ -96,7 +96,7 @@ pub enum IdempotencyStoreSubstituteState {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-03@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: IdempotencyStorePortContractCheck::ALL orders all ten checks in strictly ascending Ord order with distinct snake-case name() spellings.
 /// // Arrange: all ten IdempotencyStorePortContractCheck::ALL variants reversed.
 /// // Act: collect into a BTreeSet and project name() across each entry.

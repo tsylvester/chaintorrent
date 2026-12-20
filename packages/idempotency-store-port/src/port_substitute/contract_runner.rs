@@ -60,7 +60,7 @@ impl IIdempotencyStoreContractSubjectFactory for PortToCallSubjectBridge {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS
+/// // Covers: XA-03@v2, BRANCH-PORT-CONTRACT-ALL-CHECKS-PASS@v2
 /// // Contract: run_idempotency_store_port_contract verifies all ten IdempotencyStorePortContractCheck suites against IdempotencyStoreSubstituteSubjectFactory and returns verified_check_count == 10.
 /// // Arrange: validated IdempotencyStoreSubstituteSubjectFactory wrapped in IdempotencyStorePortContractRunnerDeps and deterministic runner params.
 /// // Act: invoke run_idempotency_store_port_contract.

@@ -101,7 +101,7 @@ pub struct SubstituteFromFactoryParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-03, BRANCH-SETUP-VALID, BRANCH-SCOPE-NAMESPACE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
+/// // Covers: XA-03@v2, BRANCH-SETUP-VALID, BRANCH-SCOPE-NAMESPACE-DERIVED, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
 /// // Contract: IdempotencyStorePortSubstitute initializes via try_new, scopes onto a holder namespace, transitions states, advances its virtual clock, and reports a secret-free snapshot.
 /// // Arrange: valid IdempotencyStorePortSubstituteConstructorParams and a holder namespace "holder.doc".
 /// // Act: construct the substitute, derive a confined handle, transition to PreCustodyUnavailable, advance the clock by 250ms, and inspect its snapshot.

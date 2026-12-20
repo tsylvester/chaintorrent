@@ -1,9 +1,10 @@
 //! `IIdempotencyStorePort::invoke` dispatch and `AcquireStageLease` handler for [`super::IdempotencyStorePortSubstitute`].
 
-use boundary_wrappers::idempotency_primitives::FencingToken;
+use boundary_wrappers::idempotency_primitives::{FencingToken, SettlementOutcomePayload};
 
 use crate::declaration::{
     ClassifiedOutcomeRecord, ClassifiedStageLease, ClassifiedStagePayload,
+    IdempotencyOutcomeArmForm, IdempotencyOutcomeRecord, IdempotencyOutcomeRecordForm,
     IdempotencyStoreIdentifier, IdempotencyStoreInputForm, IdempotencyStoreOperationKind,
     IdempotencyStoreOutputForm, IdempotencyStorePlanParams, InFlightRecordLease, LapsedRecordLease,
     LapsedStageLease, NamespacedStageKey, NamespacedStageKeyConstructorParams,
@@ -257,6 +258,36 @@ impl IdempotencyStorePortSubstitute {
     }
 }
 
+pub(super) fn outcome_record_compatible_with_expected_form(
+    outcome_record: &IdempotencyOutcomeRecord,
+    expected_form: &IdempotencyOutcomeRecordForm,
+) -> bool {
+    if outcome_record.matches_form(expected_form) {
+        return true;
+    }
+    if outcome_record.record_version() < expected_form.minimum_record_version() {
+        return false;
+    }
+    match (
+        outcome_record.envelope().payload(),
+        expected_form.arm_form(),
+    ) {
+        (
+            SettlementOutcomePayload::ObservedSettlement(_),
+            IdempotencyOutcomeArmForm::OutputProducts { .. },
+        ) => true,
+        (
+            SettlementOutcomePayload::OutputProducts { .. },
+            IdempotencyOutcomeArmForm::OutputProducts { .. }
+            | IdempotencyOutcomeArmForm::ObservedSettlement { .. },
+        )
+        | (
+            SettlementOutcomePayload::ObservedSettlement(_),
+            IdempotencyOutcomeArmForm::ObservedSettlement { .. },
+        ) => false,
+    }
+}
+
 pub(super) fn replay_settled_stage(
     settled: &StoredSettledStage,
     operation_kind: IdempotencyStoreOperationKind,
@@ -366,10 +397,10 @@ fn handle_acquire_stage_lease(
                         req.single_use_custody_inputs,
                     ));
                 }
-                if !settled
-                    .outcome_record
-                    .matches_form(&req.expected_outcome_form)
-                {
+                if !outcome_record_compatible_with_expected_form(
+                    &settled.outcome_record,
+                    &req.expected_outcome_form,
+                ) {
                     return Err(pre_custody_receipt_err(
                         member_id,
                         OperationScopedReceiptSlot::StageTable {

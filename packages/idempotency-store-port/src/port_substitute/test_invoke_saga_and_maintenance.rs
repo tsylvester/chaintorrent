@@ -69,7 +69,7 @@ fn assert_saga_refusal_eq(
     Ok(())
 }
 
-/// Covers: XA-03, BRANCH-INVOKE-CHECKPOINT-SAGA-RUN, BRANCH-INVOKE-LIVE-OR-LAPSED-LEASE-CONFLICT
+/// Covers: XA-03@v2, BRANCH-INVOKE-CHECKPOINT-SAGA-RUN, BRANCH-INVOKE-LIVE-OR-LAPSED-LEASE-CONFLICT
 /// Contract: CheckpointSagaRun enforces InitialGrant token==1, live/lapsed conflicts, FencedUpdate monotonic fencing, ReclaimLapsed token advance, and terminal immutability.
 /// Arrange: substitute with lease_duration_millis=5_000 and retention_duration_millis=20_000 and a SagaRun key.
 /// Act: attempt InitialGrant with token 2, grant with token 1, attempt live ReclaimLapsed, advance clock past expiry, attempt InitialGrant on lapsed run, reclaim lapsed to token 2, attempt FencedUpdate with stale token 1, transition to Completed with token 2, and attempt FencedUpdate after terminal.
@@ -337,7 +337,7 @@ fn checkpoint_saga_run_enforces_initial_reclaim_fencing_and_terminal_immutabilit
     Ok(())
 } // checkpoint_saga_run_enforces_initial_reclaim_fencing_and_terminal_immutability
 
-/// Covers: XA-03, BRANCH-INVOKE-LIST-LAPSED-RECORDS
+/// Covers: XA-03@v2, BRANCH-INVOKE-LIST-LAPSED-RECORDS
 /// Contract: ListLapsedRecords paginates strictly ascending lapsed keys with exact next_cursor semantics, matches all closed LapsedRecordFilter predicates, and fails closed on stage-only predicates when scanning SagaRuns.
 /// Arrange: three lapsed stages with distinct deduplication/custody descriptors and one lapsed saga run.
 /// Act: paginate stages with batch_limit=2, query with closed LapsedRecordFilter predicates (chain, merkle root, custody scope/class/issuance form), and scan SagaRuns with and without a stage-only filter.

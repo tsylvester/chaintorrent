@@ -1,13 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
-   Doc-tests lattice_capability
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests idempotency_store_port
 
-running 5 tests
-test packages\lattice-capability\src\discrete_gaussian\interface_error.rs - discrete_gaussian::interface_error::DiscreteGaussianError (line 21) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::GaussianWidth (line 155) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::RationalCosetCenter (line 206) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface.rs - discrete_gaussian::interface::DiscreteDistributionKind (line 88) ... ok
-test packages\lattice-capability\src\discrete_gaussian\interface_ops.rs - discrete_gaussian::interface_ops::DiscreteGaussianEngine (line 21) ... ok
+running 4 tests
+test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStoreSubstituteState (line 45) ... ok
+test packages\idempotency-store-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::IdempotencyStorePortSubstitute (line 103) ... ok
+test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStorePortContractCheck (line 98) ... ok
+test packages\idempotency-store-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_idempotency_store_port_contract (line 62) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.88s
 
-all doctests ran in 6.49s; merged doctests compilation took 6.32s
+all doctests ran in 16.11s; merged doctests compilation took 15.01s

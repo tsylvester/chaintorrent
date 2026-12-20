@@ -1,28 +1,37 @@
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.18s
 ────────────
- Nextest run ID cedc630d-2b18-4778-bc79-0f6983a0bc36 with nextest profile: measure
-    Starting 20 tests across 1 binary (122 tests skipped)
-        PASS [   0.617s] ( 1/20) lattice-capability discrete_gaussian::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
-        PASS [   0.490s] ( 2/20) lattice-capability discrete_gaussian::test::discrete_distribution_kind_metadata_returns_distinct_canonical_spellings_and_tags
-        PASS [   0.521s] ( 3/20) lattice-capability discrete_gaussian::test::discrete_distribution_kind_try_from_name_admits_known_and_refuses_unknown
-        PASS [   0.362s] ( 4/20) lattice-capability discrete_gaussian::test::fixed_point_precomputed_barrett_and_ct_primitives_match_reference_bit_for_bit
-        PASS [   0.320s] ( 5/20) lattice-capability discrete_gaussian::test::gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tailcuts
-        PASS [   0.391s] ( 6/20) lattice-capability discrete_gaussian::test::gaussian_width_try_new_refuses_out_of_bounds_denominators_and_ratios
-        PASS [   0.409s] ( 7/20) lattice-capability discrete_gaussian::test_cbd_ternary_and_conformance::sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomial_eta2
-        PASS [   0.640s] ( 8/20) lattice-capability discrete_gaussian::test_cbd_ternary_and_conformance::sample_fixed_weight_ternary_polynomial_and_vector_enforce_weight_precedence_and_exact_hamming_weight
-        PASS [   0.298s] ( 9/20) lattice-capability discrete_gaussian::test_cbd_ternary_and_conformance::sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balanced_trits
-        PASS [  18.901s] (10/20) lattice-capability discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations
-        PASS [   0.774s] (11/20) lattice-capability discrete_gaussian::test_coset::sample_coset_scalar_and_polynomial_delegate_and_enforce_degree_center_count
-        PASS [   0.312s] (12/20) lattice-capability discrete_gaussian::test_coset::sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regimes
-        PASS [   0.930s] (13/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes
-        PASS [   0.228s] (14/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds
-        PASS [  14.309s] (15/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_cat5_wide_rejection_batch_is_deterministic_and_bounded
-        PASS [   0.697s] (16/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_samples_distinct_elements
-        PASS [   0.363s] (17/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min_index
-        PASS [   0.407s] (18/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::discrete_gaussian_error_display_is_secret_free_and_preserves_lattice_ring_source
-        PASS [   0.342s] (19/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::rational_coset_center_try_new_validates_denominator_and_excludes_i128_min
-        PASS [   0.363s] (20/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time
+ Nextest run ID 10942c19-7ca6-4bfb-bb7c-6273958142fa with nextest profile: measure
+    Starting 30 tests across 1 binary (82 tests skipped)
+        PASS [   0.673s] ( 1/30) idempotency-store-port port_substitute::test::closed_enums_and_ordered_structs_follow_deterministic_ord
+        PASS [   0.314s] ( 2/30) idempotency-store-port port_substitute::test::closed_state_and_contract_check_names_are_canonical_and_unique
+        PASS [   0.261s] ( 3/30) idempotency-store-port port_substitute::test::debug_and_display_emit_metadata_only_and_never_leak_secret_bytes
+        PASS [   0.279s] ( 4/30) idempotency-store-port port_substitute::test::error_source_delegates_on_wrapped_variants_and_returns_none_on_local_variants
+        PASS [   0.319s] ( 5/30) idempotency-store-port port_substitute::test_invoke_observed_compatibility::incompatible_settlement_and_replay_forms_continue_to_refuse_with_receipt_form_refusal
+        PASS [   0.296s] ( 6/30) idempotency-store-port port_substitute::test_invoke_observed_compatibility::output_products_leased_stage_admits_all_four_observed_settlements_and_replays_failure
+        PASS [   0.341s] ( 7/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::corrupted_retained_record_version_fails_closed_on_settled_read
+        PASS [   0.211s] ( 8/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::outer_and_intake_pre_custody_refusals_recover_single_use_slots
+        PASS [   2.949s] ( 9/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::post_commit_ambiguous_and_settled_failures_preserve_committed_store_state
+        PASS [   0.563s] (10/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::stage_key_payload_mismatch_refuses_and_recovers_single_use_slots
+        PASS [   0.596s] (11/30) idempotency-store-port port_substitute::test_invoke_purge::purge_expired_records_evicts_settled_only_and_preserves_escalated_and_unsettled
+        PASS [   0.298s] (12/30) idempotency-store-port port_substitute::test_invoke_saga_and_maintenance::checkpoint_saga_run_enforces_initial_reclaim_fencing_and_terminal_immutability
+        PASS [   0.307s] (13/30) idempotency-store-port port_substitute::test_invoke_saga_and_maintenance::list_lapsed_records_paginates_and_matches_closed_filters
+        PASS [   0.279s] (14/30) idempotency-store-port port_substitute::test_invoke_settle_and_claim::observed_settlement_releases_only_on_no_effect_and_replays_as_replayed_failure
+        PASS [   0.706s] (15/30) idempotency-store-port port_substitute::test_invoke_settle_and_claim::settle_output_products_claim_once_and_replay_enforce_fencing_and_erasure
+        PASS [   0.467s] (16/30) idempotency-store-port port_substitute::test_invoke_stage_lifecycle::acquire_handles_fresh_live_conflict_and_lapsed_zero_vs_custody_grants
+        PASS [   0.290s] (17/30) idempotency-store-port port_substitute::test_invoke_stage_lifecycle::resume_reclaims_all_five_custody_variants_and_renew_enforces_fencing_and_liveness
+        PASS [   0.264s] (18/30) idempotency-store-port port_substitute::test_invoke_stage_lifecycle::resume_with_none_request_outcome_form_enforces_input_form_outcome_form
+        PASS [   0.407s] (19/30) idempotency-store-port port_substitute::test_port_contract::port_contract_detects_protocol_check_violation_on_broken_confinement
+        PASS [   1.549s] (20/30) idempotency-store-port port_substitute::test_port_contract::port_contract_passes_all_ten_checks_on_substitute_and_matches_function_mock
+        PASS [   0.524s] (21/30) idempotency-store-port port_substitute::test_port_contract::port_contract_propagates_baseline_call_contract_violation
+        PASS [   0.316s] (22/30) idempotency-store-port port_substitute::test_port_contract::port_contract_rejects_zero_cases_and_zero_initial_timestamp
+        PASS [   0.577s] (23/30) idempotency-store-port port_substitute::test_port_contract::port_contract_wraps_subject_preparation_and_clock_advancement_failures
+        PASS [   0.297s] (24/30) idempotency-store-port port_substitute::test_setup_and_control::scope_to_namespace_derives_shared_handle_and_refuses_widening
+        PASS [   0.272s] (25/30) idempotency-store-port port_substitute::test_setup_and_control::setup_rejects_all_zero_wrapping_key_material
+        PASS [   0.318s] (26/30) idempotency-store-port port_substitute::test_setup_and_control::setup_rejects_non_32_byte_wrapping_key_form
+        PASS [   0.278s] (27/30) idempotency-store-port port_substitute::test_setup_and_control::setup_rejects_zero_initial_timestamp
+        PASS [   0.223s] (28/30) idempotency-store-port port_substitute::test_setup_and_control::subject_factory_and_contract_clock_handle_valid_and_refusal_paths
+        PASS [   0.225s] (29/30) idempotency-store-port port_substitute::test_setup_and_control::transition_state_virtual_clock_and_snapshot_obey_control_contract
+        PASS [   0.261s] (30/30) idempotency-store-port port_substitute::test_setup_and_control::valid_try_new_and_from_subject_factory_initialize_clean_state
 ────────────
-     Summary [  41.678s] 20 tests run: 20 passed, 122 skipped
+     Summary [  14.663s] 30 tests run: 30 passed, 82 skipped

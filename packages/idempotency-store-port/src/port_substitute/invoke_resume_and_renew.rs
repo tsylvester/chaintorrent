@@ -34,7 +34,9 @@ use super::interface::{
     UNSUPPORTED_SIMULATED_RECORD_VERSION_TAG,
 };
 use super::interface_substitute::StoredStageRecord;
-use super::invoke_stage::{InvokeContext, replay_settled_stage};
+use super::invoke_stage::{
+    InvokeContext, outcome_record_compatible_with_expected_form, replay_settled_stage,
+};
 
 pub(super) fn handle_resume_stage_by_key(
     ctx: InvokeContext<'_>,
@@ -117,7 +119,10 @@ pub(super) fn handle_resume_stage_by_key(
 
     match existing {
         StoredStageRecord::Settled(settled) => {
-            if !settled.outcome_record.matches_form(expected_outcome_form) {
+            if !outcome_record_compatible_with_expected_form(
+                &settled.outcome_record,
+                expected_outcome_form,
+            ) {
                 return Err(pre_custody_receipt_err(
                     member_id,
                     OperationScopedReceiptSlot::StageTable {

@@ -92,7 +92,7 @@ pub(super) fn invoke_substitute(
     block_on_test(substitute.invoke(params, payload))
 }
 
-/// Covers: XA-03, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
+/// Covers: XA-03@v2, BRANCH-SUBSTITUTE-IDENTIFIER-SPELLING
 /// Contract: IdempotencyStoreSubstituteState::name and IdempotencyStorePortContractCheck::name map every closed variant to its distinct canonical snake-case &'static str spelling.
 /// Arrange: complete IdempotencyStoreSubstituteState::ALL and IdempotencyStorePortContractCheck::ALL arrays.
 /// Act: map name() over both arrays and collect into Vec and BTreeSet.
@@ -148,7 +148,7 @@ fn closed_state_and_contract_check_names_are_canonical_and_unique() {
     assert_eq!(unique_check_names.len(), checks.len());
 } // closed_state_and_contract_check_names_are_canonical_and_unique
 
-/// Covers: XA-03, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-03@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: IdempotencyStoreSubstituteState::ALL, IdempotencyStorePortContractCheck::ALL, and all ordered control/harness/report structs maintain deterministic strict Ord ordering in BTreeSet.
 /// Arrange: reversed closed-enum arrays and pairs of distinct ordered params, payloads, responses, and reports from builders.
 /// Act: collect reversed arrays into BTreeSet and compare ordered struct pairs via Ord::cmp.
@@ -319,7 +319,7 @@ fn closed_enums_and_ordered_structs_follow_deterministic_ord() {
     assert!(payloads_eq);
 } // closed_enums_and_ordered_structs_follow_deterministic_ord
 
-/// Covers: XA-03, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: XA-03@v2, BRANCH-DEBUG-AND-DISPLAY-SECRET-FREE
 /// Contract: Debug and Display across substitute, factory, constructor params, harness types, and error enums format metadata and form descriptors alone without leaking raw secret bytes.
 /// Arrange: wrapping key containing a recognizable ASCII sentinel inside substitute, factory, params, harness structs, and every error enum variant.
 /// Act: format each value via Debug and each error via Display.
@@ -428,7 +428,7 @@ fn debug_and_display_emit_metadata_only_and_never_leak_secret_bytes() {
     assert!(rendered[14].contains("monotonic_fencing_and_live_lease_conflict"));
 } // debug_and_display_emit_metadata_only_and_never_leak_secret_bytes
 
-/// Covers: XA-03, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
+/// Covers: XA-03@v2, BRANCH-VIOLATION-AND-ERROR-SOURCE-DELEGATION
 /// Contract: Error::source delegates to inner violation/source on BaselineCallContract, SubjectPreparation, ClockAdvancement, and UnexpectedPortError, and returns None on all local setup, control, member, and protocol-assertion variants.
 /// Arrange: representative local setup/control/member/assertion errors and all four source-delegating IdempotencyStorePortContractViolation variants.
 /// Act: inspect Error::source() and downcast references on each error value.

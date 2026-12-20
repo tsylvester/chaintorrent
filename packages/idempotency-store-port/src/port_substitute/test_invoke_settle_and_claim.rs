@@ -61,7 +61,7 @@ fn assert_invoke_refusal_eq(
     Ok(())
 }
 
-/// Covers: XA-03, BRANCH-INVOKE-SETTLE-FENCING-OR-LIFECYCLE-REFUSAL, BRANCH-INVOKE-SETTLE-OUTPUT-PRODUCTS-COMMIT, BRANCH-INVOKE-CLAIM-SINGLE-USE-OUTPUTS, BRANCH-INVOKE-SETTLED-STAGE-REPLAY-OR-FAILURE
+/// Covers: XA-03@v2, BRANCH-INVOKE-SETTLE-FENCING-OR-LIFECYCLE-REFUSAL, BRANCH-INVOKE-SETTLE-OUTPUT-PRODUCTS-COMMIT, BRANCH-INVOKE-CLAIM-SINGLE-USE-OUTPUTS, BRANCH-INVOKE-SETTLED-STAGE-REPLAY-OR-FAILURE@v2
 /// Contract: SettleStageOutcome refuses superseded tokens recovering output custody slots, commits OutputProducts erasing input custody and storing claim-once outputs, ClaimSingleUseOutputs delivers once and erases ciphertext while refusing duplicate claims with AlreadyClaimedSingleUseOutput, and settled AcquireStageLease replays current claim statuses.
 /// Arrange: stage holding 1 encrypted input slot, reclaimed to token 2, settling 1 multi-use + 1 encrypted claim-once output slot.
 /// Act: attempt ClaimSingleUseOutputs while unsettled, reclaim to token 2, attempt SettleStageOutcome with superseded token 1, settle with token 2, attempt duplicate settle, claim slot 1 once, attempt second claim, and replay via AcquireStageLease.
@@ -414,7 +414,7 @@ fn settle_output_products_claim_once_and_replay_enforce_fencing_and_erasure()
     Ok(())
 } // settle_output_products_claim_once_and_replay_enforce_fencing_and_erasure
 
-/// Covers: XA-03, BRANCH-INVOKE-SETTLE-OBSERVED-SERVICE-SETTLEMENT, BRANCH-INVOKE-SETTLED-STAGE-REPLAY-OR-FAILURE, BRANCH-INVOKE-CLAIM-SINGLE-USE-OUTPUTS
+/// Covers: XA-03@v2, BRANCH-INVOKE-SETTLE-OBSERVED-SERVICE-SETTLEMENT@v2, BRANCH-INVOKE-SETTLED-STAGE-REPLAY-OR-FAILURE@v2, BRANCH-INVOKE-CLAIM-SINGLE-USE-OUTPUTS
 /// Contract: SettleStageOutcome under ObservedSettlement releases persisted single-use inputs only for NoEffectObserved, erases custody across all four fact kinds, and subsequent AcquireStageLease/ResumeStageByKey/ClaimSingleUseOutputs return ValueRefusal ReplayedFailure.
 /// Arrange: two acquired stages holding 1 secret slot each, settling under NoEffectObserved and CounterpartyStateOccupied respectively.
 /// Act: settle both stages, then invoke AcquireStageLease, ResumeStageByKey, and ClaimSingleUseOutputs against the settled ObservedSettlement records.

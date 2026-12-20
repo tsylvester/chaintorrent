@@ -47,7 +47,7 @@ use super::{
     build_inspect_substitute_snapshot_payload,
 };
 
-/// Covers: XA-03, BRANCH-INVOKE-ACQUIRE-FRESH-OR-ZERO-CUSTODY-LAPSED-GRANT, BRANCH-INVOKE-LIVE-OR-LAPSED-LEASE-CONFLICT
+/// Covers: XA-03@v2, BRANCH-INVOKE-ACQUIRE-FRESH-OR-ZERO-CUSTODY-LAPSED-GRANT, BRANCH-INVOKE-LIVE-OR-LAPSED-LEASE-CONFLICT
 /// Contract: AcquireStageLease grants FencingToken::initial() on unseen keys, refuses live retries with LiveLeaseConflict recovering unconsumed slots, refuses lapsed custody-bearing AcquireStageLease with LeaseLapsed, and re-grants lapsed zero-custody stages monotonically with previous_lapsed_token.
 /// Arrange: substitute at T=1_700_000_000_000 with lease_duration_millis=5_000, one zero-custody stage key and one custody-bearing stage key.
 /// Act: acquire both keys, retry live key, advance clock by 5_000ms, retry lapsed zero-custody key and lapsed custody-bearing key.
@@ -246,7 +246,7 @@ fn acquire_handles_fresh_live_conflict_and_lapsed_zero_vs_custody_grants()
     Ok(())
 } // acquire_handles_fresh_live_conflict_and_lapsed_zero_vs_custody_grants
 
-/// Covers: XA-03, BRANCH-INVOKE-RESUME-LAPSED-IN-FLIGHT-RECLAMATION, BRANCH-INVOKE-RENEW-STAGE-LEASE
+/// Covers: XA-03@v2, BRANCH-INVOKE-RESUME-LAPSED-IN-FLIGHT-RECLAMATION, BRANCH-INVOKE-RENEW-STAGE-LEASE
 /// Contract: ResumeStageByKey refuses absent keys with RecordNotFound, reclaims lapsed in-flight leases by advancing FencingToken and decrypting all five custody slot variants intact while retaining durable custody, and RenewStageLease validates existence, active token, and live window.
 /// Arrange: substitute holding a stage with all five SingleUseCustodySlot variants (RawWrapper, DeploymentAllocation, IssuanceSecret, SignedIntent, ClaimVoucher).
 /// Act: resume unknown key, renew with ahead token and current token, advance clock past expiry, renew lapsed lease, then resume lapsed lease.
@@ -488,7 +488,7 @@ fn resume_reclaims_all_five_custody_variants_and_renew_enforces_fencing_and_live
     Ok(())
 } // resume_reclaims_all_five_custody_variants_and_renew_enforces_fencing_and_liveness
 
-/// Covers: XA-03, BRANCH-INVOKE-RESUME-LAPSED-IN-FLIGHT-RECLAMATION
+/// Covers: XA-03@v2, BRANCH-INVOKE-RESUME-LAPSED-IN-FLIGHT-RECLAMATION, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-OR-CONFINEMENT-REFUSAL@v2
 /// Contract: ResumeStageByKey enforces input_form.expected_outcome_form against the stored stage record even when request.expected_outcome_form is None.
 /// Arrange: a lapsed zero-custody stage expecting OutputProducts and a ResumeStageByKey payload with request.expected_outcome_form = None and input_form.expected_outcome_form = ObservedSettlement.
 /// Act: invoke ResumeStageByKey after advancing the virtual clock past lease expiry.

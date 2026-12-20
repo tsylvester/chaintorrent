@@ -44,7 +44,7 @@ use super::interface::{
 };
 use super::interface_contract::PersistedCustodyBatch;
 use super::interface_substitute::{PersistedCustodySlot, StoredSettledStage, StoredStageRecord};
-use super::invoke_stage::InvokeContext;
+use super::invoke_stage::{InvokeContext, outcome_record_compatible_with_expected_form};
 
 pub(super) fn handle_settle_stage_outcome(
     ctx: InvokeContext<'_>,
@@ -139,10 +139,10 @@ pub(super) fn handle_settle_stage_outcome(
         ));
     }
 
-    if !req
-        .outcome_record
-        .matches_form(&in_flight_ref.expected_outcome_form)
-    {
+    if !outcome_record_compatible_with_expected_form(
+        &req.outcome_record,
+        &in_flight_ref.expected_outcome_form,
+    ) {
         return Err(pre_custody_receipt_err(
             member_id,
             OperationScopedReceiptSlot::StageTable {

@@ -55,7 +55,7 @@ struct PreCustodyRefusalCase {
     expected_recovered: RecoveredSingleUseInputs,
 }
 
-/// Covers: XA-03, BRANCH-INVOKE-OUTER-PRE-CUSTODY-UNAVAILABLE, BRANCH-INVOKE-OUTER-PRE-CUSTODY-VALUE-REJECTED, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-OR-CONFINEMENT-REFUSAL, BRANCH-INVOKE-DEADLINE-OR-FENCING-OVERFLOW
+/// Covers: XA-03@v2, BRANCH-INVOKE-OUTER-PRE-CUSTODY-UNAVAILABLE, BRANCH-INVOKE-OUTER-PRE-CUSTODY-VALUE-REJECTED, BRANCH-INVOKE-RECEIPT-ACCEPTANCE-OR-CONFINEMENT-REFUSAL@v2, BRANCH-INVOKE-DEADLINE-OR-FENCING-OVERFLOW
 /// Contract: pre-custody outer-edge faults, namespace confinement mismatches, and timestamp deadline overflows refuse without mutating store tables, match their whole expected outer and member errors, and recover all unconsumed single-use slots by move in constant time.
 /// Arrange: four pre-custody refusal cases covering PreCustodyUnavailable, PreCustodyValueRejected, confined cross-namespace HolderNamespace refusal, and u64 deadline overflow TimingWindow refusal, each carrying one secret SingleUseCustodySlot.
 /// Act: invoke IIdempotencyStorePort::invoke for each case, split unconsumed single-use inputs, and inspect the store snapshot.
@@ -145,7 +145,7 @@ fn outer_and_intake_pre_custody_refusals_recover_single_use_slots()
         },
         PreCustodyRefusalCase {
             case_name: "confined_cross_namespace_refusal",
-            branch_tag: "BRANCH-INVOKE-RECEIPT-ACCEPTANCE-OR-CONFINEMENT-REFUSAL",
+            branch_tag: "BRANCH-INVOKE-RECEIPT-ACCEPTANCE-OR-CONFINEMENT-REFUSAL@v2",
             substitute: build_idempotency_store_port_substitute(
                 IdempotencyStorePortSubstituteConstructorParamsOverrides {
                     confined_namespace: Some(Some(allowed_ns)),
@@ -289,7 +289,7 @@ fn outer_and_intake_pre_custody_refusals_recover_single_use_slots()
     Ok(())
 } // outer_and_intake_pre_custody_refusals_recover_single_use_slots
 
-/// Covers: XA-03, BRANCH-INVOKE-STAGE-KEY-PAYLOAD-MISMATCH
+/// Covers: XA-03@v2, BRANCH-INVOKE-STAGE-KEY-PAYLOAD-MISMATCH
 /// Contract: retrying AcquireStageLease under an existing stage key with a divergent InputFingerprint refuses with KeyPayloadMismatch and recovers all single-use inputs by move.
 /// Arrange: an active stage lease for key K with fingerprint F1, and a retry AcquireStageLease for key K with divergent fingerprint F2 and one secret SingleUseCustodySlot.
 /// Act: acquire initial lease, then invoke retry with F2 and split recovered inputs.
@@ -379,7 +379,7 @@ fn stage_key_payload_mismatch_refuses_and_recovers_single_use_slots()
     Ok(())
 } // stage_key_payload_mismatch_refuses_and_recovers_single_use_slots
 
-/// Covers: XA-03, BRANCH-INVOKE-CORRUPTED-RETAINED-RECORD-VERSION, BRANCH-INVOKE-OUTER-PRE-CUSTODY-VALUE-REJECTED
+/// Covers: XA-03@v2, BRANCH-INVOKE-CORRUPTED-RETAINED-RECORD-VERSION, BRANCH-INVOKE-OUTER-PRE-CUSTODY-VALUE-REJECTED
 /// Contract: CorruptedRetainedRecordVersion fails closed on settled stage reads and custody-bearing AcquireStageLease retries with ValueRefusal carrying UnreadableRetainedRecordVersion { unsupported_version_tag: 255 } while recovering single-use slots by move.
 /// Arrange: a settled OutputProducts stage record, then transition substitute to CorruptedRetainedRecordVersion.
 /// Act: invoke ResumeStageByKey and custody-bearing AcquireStageLease on the settled stage key, splitting recovered single-use slots.
@@ -491,7 +491,7 @@ fn corrupted_retained_record_version_fails_closed_on_settled_read()
     Ok(())
 } // corrupted_retained_record_version_fails_closed_on_settled_read
 
-/// Covers: XA-03, BRANCH-INVOKE-OUTER-POST-COMMIT-AMBIGUOUS-OR-SETTLED-FAILURE
+/// Covers: XA-03@v2, BRANCH-INVOKE-OUTER-POST-COMMIT-AMBIGUOUS-OR-SETTLED-FAILURE
 /// Contract: AmbiguousAfterCustodyCommit commits in-flight custody before returning AmbiguousInFlightFailure(InFlightCommitInterrupted) with zero recovered slots, and PostSettlementNotificationLost commits settlement before returning SettledPostEffectFailure(PostCommitResponseDropped).
 /// Arrange: substitute transitioned to AmbiguousAfterCustodyCommit for AcquireStageLease with one secret slot, then transitioned to PostSettlementNotificationLost for SettleStageOutcome.
 /// Act: invoke AcquireStageLease in AmbiguousAfterCustodyCommit, inspect snapshot, then invoke SettleStageOutcome in PostSettlementNotificationLost and inspect snapshot.

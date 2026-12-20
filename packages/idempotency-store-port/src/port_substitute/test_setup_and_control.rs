@@ -49,7 +49,7 @@ use crate::error::{
     PreCustodyReceiptRefusalErrorParams, ReceiptFormRefusalContext, ScopedReceiptFormRefusalParams,
 };
 
-/// Covers: XA-03, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP
+/// Covers: XA-03@v2, BRANCH-SETUP-ZERO-INITIAL-TIMESTAMP
 /// Contract: try_new on both IdempotencyStorePortSubstitute and IdempotencyStoreSubstituteSubjectFactory rejects initial timestamp 0 with ZeroInitialTimestamp.
 /// Arrange: valid constructor params overridden with initial_unix_millis = 0 and default_initial_unix_millis = 0.
 /// Act: invoke IdempotencyStorePortSubstitute::try_new and IdempotencyStoreSubstituteSubjectFactory::try_new.
@@ -90,7 +90,7 @@ fn setup_rejects_zero_initial_timestamp() -> Result<(), Box<dyn std::error::Erro
     Ok(())
 } // setup_rejects_zero_initial_timestamp
 
-/// Covers: XA-03, BRANCH-SETUP-INVALID-WRAPPING-KEY-FORM
+/// Covers: XA-03@v2, BRANCH-SETUP-INVALID-WRAPPING-KEY-FORM
 /// Contract: try_new refuses any SecretWrapper whose form_descriptor is not SecretFormDescriptor::WrappingKey { declared_byte_length: 32 }.
 /// Arrange: non-WrappingKey and 16-byte WrappingKey SecretWrappers inside substitute and factory constructor params.
 /// Act: invoke IdempotencyStorePortSubstitute::try_new and IdempotencyStoreSubstituteSubjectFactory::try_new.
@@ -149,7 +149,7 @@ fn setup_rejects_non_32_byte_wrapping_key_form() -> Result<(), Box<dyn std::erro
     Ok(())
 } // setup_rejects_non_32_byte_wrapping_key_form
 
-/// Covers: XA-03, BRANCH-SETUP-ALL-ZERO-WRAPPING-KEY
+/// Covers: XA-03@v2, BRANCH-SETUP-ALL-ZERO-WRAPPING-KEY
 /// Contract: try_new rejects a 32-byte WrappingKey filled with all 0_u8 bytes with AllZeroWrappingKeyMaterial.
 /// Arrange: 32-byte WrappingKey carrying [0_u8; 32] in both substitute and factory constructor params.
 /// Act: invoke IdempotencyStorePortSubstitute::try_new and IdempotencyStoreSubstituteSubjectFactory::try_new.
@@ -196,7 +196,7 @@ fn setup_rejects_all_zero_wrapping_key_material() -> Result<(), Box<dyn std::err
     Ok(())
 } // setup_rejects_all_zero_wrapping_key_material
 
-/// Covers: XA-03, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
+/// Covers: XA-03@v2, BRANCH-SETUP-VALID, BRANCH-SUBSTITUTE-FROM-SUBJECT-FACTORY
 /// Contract: valid try_new initializes substitute and factory, and from_subject_factory constructs a substitute infallibly with the factory's declaration, requested state, NonZeroU64 timestamp, and namespace.
 /// Arrange: valid constructor params for substitute and factory with overridden max_scan_batch_records = 128, plus SubstituteFromFactoryParams with confined namespace and PreCustodyUnavailable state.
 /// Act: construct via try_new and from_subject_factory, then inspect snapshots and factory accessors.
@@ -283,7 +283,7 @@ fn valid_try_new_and_from_subject_factory_initialize_clean_state()
     Ok(())
 } // valid_try_new_and_from_subject_factory_initialize_clean_state
 
-/// Covers: XA-03, BRANCH-SCOPE-NAMESPACE-DERIVED, BRANCH-SCOPE-NAMESPACE-WIDENING-REFUSED
+/// Covers: XA-03@v2, BRANCH-SCOPE-NAMESPACE-DERIVED, BRANCH-SCOPE-NAMESPACE-WIDENING-REFUSED
 /// Contract: scope_to_namespace derives a shared-backing confined handle from an unconfined or identically-confined handle and refuses lateral re-scoping to a distinct namespace.
 /// Arrange: an unconfined IdempotencyStorePortSubstitute initialized at 1_700_000_000_000 and two distinct namespaces "holder.a" and "holder.b".
 /// Act: scope unconfined handle to "holder.a", re-scope to "holder.a" again, attempt to re-scope to "holder.b", advance clock by 250ms on the derived handle, and inspect both handles.
@@ -355,7 +355,7 @@ fn scope_to_namespace_derives_shared_handle_and_refuses_widening()
     Ok(())
 } // scope_to_namespace_derives_shared_handle_and_refuses_widening
 
-/// Covers: XA-03, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
+/// Covers: XA-03@v2, BRANCH-TRANSITION-SERVICE-STATE, BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS, BRANCH-VIRTUAL-CLOCK-OVERFLOW, BRANCH-INSPECT-SNAPSHOT-FILTERED-OR-ALL
 /// Contract: transition_service_state records previous and active state, advance_virtual_clock advances within u64 and refuses overflow without mutation, and inspect_snapshot reports scoped metrics.
 /// Arrange: a substitute initialized at 18_446_744_073_709_551_605 in Healthy state.
 /// Act: transition state to CorruptedRetainedRecordVersion, advance clock by 5, attempt overflow advance by 10, and inspect a namespace-filtered snapshot.
@@ -435,7 +435,7 @@ fn transition_state_virtual_clock_and_snapshot_obey_control_contract()
     Ok(())
 } // transition_state_virtual_clock_and_snapshot_obey_control_contract
 
-/// Covers: XA-03, BRANCH-FACTORY-PREPARE-REGISTERED-MEMBER, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW
+/// Covers: XA-03@v2, BRANCH-FACTORY-PREPARE-REGISTERED-MEMBER, BRANCH-FACTORY-PREPARE-ZERO-INITIAL-TIMESTAMP, BRANCH-FACTORY-PREPARE-PORT-CONTRACT-SUBJECT, BRANCH-CONTRACT-CLOCK-ADVANCE-SUCCESS, BRANCH-CONTRACT-CLOCK-ADVANCE-OVERFLOW
 /// Contract: subject factory prepares registered members and port-contract subjects, rejects zero initial timestamps with TimingWindow ReceiptFormRefusal, and contract clock advances deterministically while mapping overflow to PreEffectFailure DeadlineArithmeticOverflow.
 /// Arrange: validated IdempotencyStoreSubstituteSubjectFactory and expected outer TimingWindow and DeadlineArithmeticOverflow IdempotencyStoreError values.
 /// Act: call prepare_registered_member, prepare_port_contract_subject with 0 and with 18_446_744_073_709_551_610, then call advance_subject_clock with delta 3 and delta 10.
