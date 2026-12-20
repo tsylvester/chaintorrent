@@ -133,3 +133,220 @@
 //!   Decision: computes deterministic `ArtifactVerifierOutputForms` pairing `params.plan_params.expected_output_attestation_form()` with `params.declaration.output_inheritance()` (`VerifiedAttestationSlotInheritance::canonical()`) without reading or decoding runtime payload bytes (`IC-05`, `SI-04`, `IC-02`, `XA-08`, `S30`).
 //!   Dependency: `ArtifactVerifierPlanParams::expected_output_attestation_form`, `ArtifactVerifierPlanParams::expected_artifact_role`, `VerifiedArtifactAttestationFormDescriptor::admits_artifact_role`, `ArtifactVerifierDeclaration::accepted_compatibility_suite_forms`, `ArtifactVerifierDeclaration::emitted_attestation_forms`, and `ArtifactVerifierDeclaration::output_inheritance`.
 //!   Outcome: returns `Ok(ArtifactVerifierOutputForms { attestation_form: params.plan_params.expected_output_attestation_form(), inheritance: params.declaration.output_inheritance() })`.
+
+mod checks;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_optional_and_admit;
+#[cfg(test)]
+mod test_provenance_and_admit;
+#[cfg(test)]
+mod test_refusal_display;
+#[cfg(test)]
+mod test_refusal_projections;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_slot_refusals;
+
+use crate::declaration::ArtifactVerifierOutputForms;
+
+use self::checks::{
+    admit_declared_provenance, admit_execution_scope, admit_optional_slot_forms,
+    admit_platform_matrix_and_relations, admit_required_slot_forms, make_refusal,
+};
+
+pub use self::interface::{
+    AdmitArtifactVerifierCompositionFn, ArtifactCrossSlotLineage, ArtifactVerifierAcceptanceDeps,
+    ArtifactVerifierAcceptanceParams, ArtifactVerifierAcceptancePayload,
+    ArtifactVerifierAcceptanceReturn, ArtifactVerifierCompositionRefusal,
+    ArtifactVerifierCompositionRefusalConstructorParams, ArtifactVerifierCompositionRefusalReason,
+    ArtifactVerifierDagProvenance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArtifactCrossSlotLineageOverrides, ArtifactVerifierAcceptanceDepsOverrides,
+    ArtifactVerifierAcceptanceParamsOverrides, ArtifactVerifierAcceptancePayloadOverrides,
+    ArtifactVerifierCompositionRefusalConstructorParamsOverrides,
+    ArtifactVerifierDagProvenanceOverrides, build_artifact_cross_slot_lineage,
+    build_artifact_verifier_acceptance_deps, build_artifact_verifier_acceptance_params,
+    build_artifact_verifier_acceptance_payload, build_artifact_verifier_composition_refusal,
+    build_artifact_verifier_composition_refusal_constructor_params,
+    build_artifact_verifier_dag_provenance, mock_admit_artifact_verifier_composition,
+};
+
+/// Validates stage execution scope, host platform/role/channel compatibility, mandatory cross-slot relations, slot form descriptors, trusted-signer scheme satisfiability, optional rotation-anchor and single-use ticket policies, and optional pre-fold DAG producer-lineage digests before computing deterministic output attestation forms (`IC-05`, `SI-04`, `IC-02`, `XA-08`, `S30`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, SI-04, IC-02, XA-08, S30, BRANCH-COMPOSITION-ADMITTED, BRANCH-TARGET-OS-REFUSED
+/// // Contract: admit_artifact_verifier_composition admits coherent Sigstore/Linux compositions into FreshInstallActivation and refuses Authenticode on Linux fail-closed.
+/// // Arrange: canonical Sigstore and Authenticode member declarations, a Linux/X86_64 StandaloneExecutable plan with an active ML-DSA-87 trusted signer, and matching Sigstore input forms.
+/// // Act: invoke admit_artifact_verifier_composition once for Sigstore and once for Authenticode.
+/// // Assert: Sigstore returns Ok(FreshInstallActivation) with canonical slot inheritance while Authenticode returns Err(UnsupportedTargetOs { target_os: Linux }).
+/// use std::collections::BTreeMap;
+/// use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+/// use protocol_products::deployment_identity::CompatibilitySuiteIdFormDescriptor;
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitmentFormDescriptor, SignatureSchemeId,
+/// };
+/// use artifact_verifier_port::acceptance::{
+///     ArtifactVerifierAcceptanceDeps, ArtifactVerifierAcceptanceParams,
+///     ArtifactVerifierAcceptancePayload, ArtifactVerifierCompositionRefusal,
+///     ArtifactVerifierCompositionRefusalConstructorParams,
+///     ArtifactVerifierCompositionRefusalReason, admit_artifact_verifier_composition,
+/// };
+/// use artifact_verifier_port::declaration::{
+///     ArtifactProvenanceFormDescriptor, ArtifactTargetArchitecture, ArtifactTargetOs,
+///     ArtifactUpdateChannel, ArtifactVerifierDeclaration, ArtifactVerifierIdentifier,
+///     ArtifactVerifierInputForms, ArtifactVerifierOutputForms, ArtifactVerifierPlanParams,
+///     ArtifactVerifierPlanParamsConstructorParams, CanonicalMemberDeclarationParams,
+///     DowngradeComparisonPolicy, MAX_PROVENANCE_PAYLOAD_BYTES, MAX_SIGNATURE_BUNDLE_BYTES,
+///     MAX_VERIFIED_ARTIFACT_BYTES, NativeArtifactRole, RotationAnchorRequirement,
+///     SignedArtifactBundleFormDescriptor, SignerKeyTrustRule,
+///     SignerKeyTrustRuleConstructorParams, SignerKeyTrustRuleSpec, SingleUseTicketRequirement,
+///     TrustedSignerKeyId, TrustedSignerKeyIdConstructorParams,
+///     VerifiedArtifactAttestationFormDescriptor, VerifiedAttestationSlotInheritance,
+/// };
+///
+/// // Arrange
+/// let signer_key = TrustedSignerKeyId::try_new(TrustedSignerKeyIdConstructorParams {
+///     scheme_id: SignatureSchemeId::MlDsa87,
+///     key_commitment: [0x22_u8; 64],
+/// })?;
+/// let signer_rule = SignerKeyTrustRule::try_new(SignerKeyTrustRuleConstructorParams {
+///     spec: SignerKeyTrustRuleSpec::Active {
+///         valid_from_unix_millis: 1_700_000_000_000,
+///     },
+/// })?;
+/// let plan_params = ArtifactVerifierPlanParams::try_new(
+///     ArtifactVerifierPlanParamsConstructorParams {
+///         target_os: ArtifactTargetOs::Linux,
+///         target_arch: ArtifactTargetArchitecture::X86_64,
+///         expected_artifact_role: NativeArtifactRole::StandaloneExecutable,
+///         required_update_channel: ArtifactUpdateChannel::Stable,
+///         installed_version_floor: None,
+///         downgrade_policy: DowngradeComparisonPolicy::AllowSameVersionReinstall,
+///         rotation_anchor_policy: RotationAnchorRequirement::NotRequired,
+///         single_use_ticket_policy: SingleUseTicketRequirement::NotRequired,
+///         trusted_signers: BTreeMap::from([(signer_key, signer_rule)]),
+///         max_artifact_bytes: MAX_VERIFIED_ARTIFACT_BYTES,
+///         max_signature_bundle_bytes: MAX_SIGNATURE_BUNDLE_BYTES,
+///         max_provenance_payload_bytes: MAX_PROVENANCE_PAYLOAD_BYTES,
+///     },
+/// )?;
+/// let payload = ArtifactVerifierAcceptancePayload {
+///     input_forms: ArtifactVerifierInputForms {
+///         bundle_form: SignedArtifactBundleFormDescriptor::SigstoreCosignBundle,
+///         provenance_form: ArtifactProvenanceFormDescriptor::TransparencyLogAttestation,
+///         compatibility_suite_form: CompatibilitySuiteIdFormDescriptor::CanonicalBytes64,
+///         signer_commitment_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         rotation_anchor_form: None,
+///         single_use_ticket_form: None,
+///     },
+///     execution_scope: IdempotencyScopeKind::StageExecution,
+///     declared_provenance: None,
+/// };
+/// let deps = ArtifactVerifierAcceptanceDeps {};
+/// let sigstore_decl = ArtifactVerifierDeclaration::from_profile(
+///     CanonicalMemberDeclarationParams {
+///         identifier: ArtifactVerifierIdentifier::Sigstore,
+///     },
+/// );
+/// let authenticode_decl = ArtifactVerifierDeclaration::from_profile(
+///     CanonicalMemberDeclarationParams {
+///         identifier: ArtifactVerifierIdentifier::Authenticode,
+///     },
+/// );
+///
+/// // Act
+/// let admitted = admit_artifact_verifier_composition(
+///     &deps,
+///     ArtifactVerifierAcceptanceParams {
+///         declaration: sigstore_decl,
+///         plan_params: plan_params.clone(),
+///     },
+///     payload,
+/// )?;
+/// let refused = admit_artifact_verifier_composition(
+///     &deps,
+///     ArtifactVerifierAcceptanceParams {
+///         declaration: authenticode_decl,
+///         plan_params,
+///     },
+///     payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     admitted,
+///     ArtifactVerifierOutputForms {
+///         attestation_form: VerifiedArtifactAttestationFormDescriptor::FreshInstallActivation,
+///         inheritance: VerifiedAttestationSlotInheritance::canonical(),
+///     }
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(ArtifactVerifierCompositionRefusal::new(
+///         ArtifactVerifierCompositionRefusalConstructorParams {
+///             verifier: ArtifactVerifierIdentifier::Authenticode,
+///             reason: ArtifactVerifierCompositionRefusalReason::UnsupportedTargetOs {
+///                 target_os: ArtifactTargetOs::Linux,
+///             },
+///         },
+///     ))
+/// );
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_artifact_verifier_composition(
+    deps: &ArtifactVerifierAcceptanceDeps,
+    params: ArtifactVerifierAcceptanceParams,
+    payload: ArtifactVerifierAcceptancePayload,
+) -> ArtifactVerifierAcceptanceReturn {
+    let ArtifactVerifierAcceptanceDeps {} = *deps;
+    let verifier = params.declaration.identifier();
+
+    admit_execution_scope(verifier, &params.declaration, payload.execution_scope)?;
+    admit_platform_matrix_and_relations(verifier, &params.declaration, &params.plan_params)?;
+    admit_required_slot_forms(
+        verifier,
+        &params.declaration,
+        &params.plan_params,
+        &payload.input_forms,
+    )?;
+    admit_optional_slot_forms(
+        verifier,
+        &params.declaration,
+        &params.plan_params,
+        &payload.input_forms,
+    )?;
+    admit_declared_provenance(verifier, payload.declared_provenance)?;
+
+    let expected_attestation_form = params.plan_params.expected_output_attestation_form();
+    let artifact_role = params.plan_params.expected_artifact_role();
+    if !params
+        .declaration
+        .emitted_attestation_forms()
+        .contains(&expected_attestation_form)
+        || !expected_attestation_form.admits_artifact_role(artifact_role)
+    {
+        return Err(make_refusal(
+            verifier,
+            ArtifactVerifierCompositionRefusalReason::UnemittedOutputAttestationForm {
+                expected_attestation_form,
+                artifact_role,
+            },
+        ));
+    }
+
+    Ok(ArtifactVerifierOutputForms {
+        attestation_form: expected_attestation_form,
+        inheritance: params.declaration.output_inheritance(),
+    })
+}

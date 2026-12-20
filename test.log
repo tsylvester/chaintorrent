@@ -1,24 +1,33 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
 ────────────
- Nextest run ID 092c18e0-1005-46a6-a6b4-a481d7842c6d with nextest profile: measure
-    Starting 17 tests across 1 binary (56 tests skipped)
-        PASS [   0.247s] ( 1/17) platform-paths-port port::test::closed_set_identifiers_and_boundary_products_follow_canonical_order_and_spellings
-        PASS [   0.261s] ( 2/17) platform-paths-port port::test::host_target_decode_receipt_refuses_every_malformed_class
-        PASS [   0.606s] ( 3/17) platform-paths-port port::test::host_target_view_projection_encode_and_valid_receipt_round_trip
-        PASS [   0.395s] ( 4/17) platform-paths-port port::test::persisted_regressions_and_seeded_host_target_proptest_conform
-        PASS [   0.324s] ( 5/17) platform-paths-port port::test::port_identifier_boundary_admissions_round_trip_valid_and_refuse_invalid
-        PASS [   0.408s] ( 6/17) platform-paths-port port::test_discovered_paths::discovered_paths_enforces_posix_and_windows_non_coincidence
-        PASS [   0.476s] ( 7/17) platform-paths-port port::test_discovered_paths::discovered_paths_inspect_decode_receipt_and_proptest_conform
-        PASS [   0.360s] ( 8/17) platform-paths-port port::test_discovered_paths::discovered_paths_try_new_refuses_missing_roots_and_slot_mismatches
-        PASS [   0.315s] ( 9/17) platform-paths-port port::test_error_and_trait::platform_paths_port_trait_is_dyn_compatible_and_regression_builder_verifies
-        PASS [   0.328s] (10/17) platform-paths-port port::test_error_and_trait::product_error_non_mismatch_variants_box_as_opaque_member_sources_with_display_and_source
-        PASS [   0.316s] (11/17) platform-paths-port port::test_error_and_trait::product_error_slot_form_mismatches_convert_to_receipt_form_refusal
-        PASS [   0.242s] (12/17) platform-paths-port port::test_input_digest_and_error::discovery_input_envelope_payload_receipt_fingerprint_and_scope_checks
-        PASS [   0.196s] (13/17) platform-paths-port port::test_input_digest_and_error::keyed_digest_refuses_bounds_violations_and_separates_products
-        PASS [   0.200s] (14/17) platform-paths-port port::test_store_root::store_root_encode_validates_posix_and_windows_syntax_and_round_trips_valid
-        PASS [   0.202s] (15/17) platform-paths-port port::test_store_root::store_root_view_projection_and_encode_form_empty_and_limit_refusals
-        PASS [   0.320s] (16/17) platform-paths-port port::test_store_root_decode::seeded_store_root_proptest_valid_and_malformed_generators_conform
-        PASS [   0.279s] (17/17) platform-paths-port port::test_store_root_decode::store_root_decode_receipt_refuses_every_malformed_and_inheritance_violation
+ Nextest run ID 025b36ff-697a-44b3-9c3f-479062c8eeab with nextest profile: measure
+    Starting 26 tests across 1 binary (24 tests skipped)
+        PASS [   0.292s] ( 1/26) artifact-verifier-port acceptance::test::closed_set_and_value_order_matches_declared_variant_and_field_order
+        PASS [   0.221s] ( 2/26) artifact-verifier-port acceptance::test::mock_admit_artifact_verifier_composition_conforms_to_fn_pointer_signature
+        PASS [   0.312s] ( 3/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_out_of_bounds_single_use_ticket_form
+        PASS [   0.391s] ( 4/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_rotation_anchor_policy_mismatch
+        PASS [   0.371s] ( 5/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_single_use_ticket_policy_mismatch
+        PASS [   0.519s] ( 6/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_unaccepted_rotation_anchor_form
+        PASS [   0.353s] ( 7/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_unaccepted_single_use_payload_kind
+        PASS [   0.219s] ( 8/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_refuses_dag_provenance_lineage_mismatch_in_canonical_order
+        PASS [   0.288s] ( 9/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_refuses_unemitted_output_attestation_form
+        PASS [   0.391s] (10/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_refuses_zero_dag_provenance_digest_in_canonical_order
+        PASS [   0.256s] (11/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_succeeds_across_verifiers_scopes_roles_optional_slots_and_provenance
+        PASS [   0.271s] (12/26) artifact-verifier-port acceptance::test_refusal_display::refusal_display_is_secret_free_and_source_is_none_across_all_eighteen_variants
+        PASS [   0.328s] (13/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_failed_slot_projects_exact_input_slot_across_all_slot_attributable_reasons
+        PASS [   0.333s] (14/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_failed_slot_returns_none_across_all_stage_level_reasons
+        PASS [   0.294s] (15/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_violated_relation_projects_exact_relation_across_all_relation_reasons
+        PASS [   0.367s] (16/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_violated_relation_returns_none_across_all_non_relation_reasons
+        PASS [   0.341s] (17/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_disallowed_execution_scopes
+        PASS [   0.395s] (18/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_missing_required_cross_slot_relation_in_canonical_order
+        PASS [   0.278s] (19/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_artifact_role
+        PASS [   0.329s] (20/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_target_architecture
+        PASS [   0.220s] (21/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_target_os
+        PASS [   0.260s] (22/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_update_channel
+        PASS [   0.338s] (23/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_unaccepted_bundle_form
+        PASS [   0.302s] (24/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_unaccepted_or_incompatible_provenance_form
+        PASS [   0.302s] (25/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_unaccepted_signer_commitment_form
+        PASS [   0.310s] (26/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_when_no_non_revoked_trusted_signer_matches_commitment_form
 ────────────
-     Summary [   5.477s] 17 tests run: 17 passed, 56 skipped
+     Summary [   8.286s] 26 tests run: 26 passed, 24 skipped
