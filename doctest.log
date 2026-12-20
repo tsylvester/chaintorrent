@@ -1,10 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests lifecycle_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests ipc_port
 
-running 2 tests
-test packages\lifecycle-port\src\acceptance\evaluate.rs - acceptance::evaluate::accept_lifecycle (line 64) ... ok
-test packages\lifecycle-port\src\acceptance\interface.rs - acceptance::interface::LifecycleCompositionRefusal (line 111) ... ok
+running 4 tests
+test packages\ipc-port\src\call\mod.rs - call::call_ipc (line 254) ... ok
+test packages\ipc-port\src\call\interface.rs - call::interface::IpcCallParams (line 103) ... ok
+test packages\ipc-port\src\call\interface.rs - call::interface::IpcCallPayload (line 186) ... ok
+test packages\ipc-port\src\call\interface.rs - call::interface::IpcCallDeps (line 41) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.10s
 
-all doctests ran in 2.90s; merged doctests compilation took 2.75s
+all doctests ran in 2.95s; merged doctests compilation took 2.67s

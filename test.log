@@ -1,41 +1,23 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID 087afa66-62a9-46d1-a757-e0f333100f5d with nextest profile: measure
-    Starting 32 tests across 1 binary (52 tests skipped)
-        PASS [   5.558s] ( 1/32) lifecycle-port acceptance::test_plan_refusals::refuses_host_platform_mismatch
-        PASS [   5.705s] ( 2/32) lifecycle-port acceptance::test_finality_refusals::refuses_lock_lease_release_authorization_on_non_release_operation
-        PASS [   5.705s] ( 3/32) lifecycle-port acceptance::test_finality_refusals::refuses_unaccepted_finality_mode_on_primary_mutation
-        PASS [   5.763s] ( 4/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_single_instance_lock_resumable_mutations_with_and_without_auth
-        PASS [   5.871s] ( 5/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_authorization_slot_form_mismatch
-        PASS [   5.941s] ( 6/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_operation
-        PASS [   5.941s] ( 7/32) lifecycle-port acceptance::test::payload_builder_auto_aligns_and_honors_explicit_overrides
-        PASS [   6.011s] ( 8/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_lock_scope
-        PASS [   6.039s] ( 9/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_privilege_scope
-        PASS [   6.225s] (10/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_command_slot_form_mismatch
-        PASS [   6.281s] (11/32) lifecycle-port acceptance::test_refusal_diagnostics::refused_input_slot_classifies_command_variants
-        PASS [   6.281s] (12/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_saga_completion_operations_on_compensable_only_member
-        PASS [   6.344s] (13/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_unaccepted_authorization_slot_form
-        PASS [   6.359s] (14/32) lifecycle-port acceptance::test::default_builders_compose_passing_accept_lifecycle
-        PASS [   6.371s] (15/32) lifecycle-port acceptance::test_refusal_diagnostics::error_source_is_none_for_every_refusal_variant
-        PASS [   6.371s] (16/32) lifecycle-port acceptance::test_refusal_diagnostics::refused_input_slot_classifies_authorization_variants
-        PASS [   6.374s] (17/32) lifecycle-port acceptance::test_refusal_diagnostics::display_formats_all_refusal_variants_secret_free_with_canonical_names
-        PASS [   6.403s] (18/32) lifecycle-port acceptance::test_finality_refusals::refuses_required_authorization_without_slot_relation
-        PASS [   6.420s] (19/32) lifecycle-port acceptance::test_refusal_diagnostics::refused_input_slot_classifies_declaration_and_plan_variants_as_none
-        PASS [   6.451s] (20/32) lifecycle-port acceptance::test_finality_refusals::refuses_resumable_primary_mutation_when_post_effect_refusal_possible
-        PASS [   6.457s] (21/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_memory_only_single_use_custody
-        PASS [   6.462s] (22/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_daemon_service_compensable_mutations_across_refusal_specs
-        PASS [   6.463s] (23/32) lifecycle-port acceptance::test::accepted_forms_builder_applies_nullable_and_value_overrides
-        PASS [   6.481s] (24/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_single_use_authorization_wrapper_form_mismatch
-        PASS [   6.492s] (25/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_binary_root_codec
-        PASS [   6.525s] (26/32) lifecycle-port acceptance::test::mock_accept_lifecycle_conforms_to_acceptance_fn_signature
-        PASS [   6.526s] (27/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_unexpected_single_use_wrapper_form_when_slot_absent
-        PASS [   6.527s] (28/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_principal_id_form
-        PASS [   6.547s] (29/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_read_only_inspections_without_finality_or_output_custody
-        PASS [   6.565s] (30/32) lifecycle-port acceptance::test_finality_refusals::refuses_unadmitted_crash_repetition
-        PASS [   6.614s] (31/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_unaccepted_command_form
-        PASS [   6.616s] (32/32) lifecycle-port acceptance::test::refusal_precedence_prefers_declaration_before_plan_and_slots
+ Nextest run ID 435884fe-9a48-44f6-a0a3-635936c86955 with nextest profile: measure
+    Starting 16 tests across 1 binary (66 tests skipped)
+        PASS [   1.996s] ( 1/16) ipc-port call::test_consumer_contract::consumer_contract_refuses_every_invalid_fixture_and_wiring_precondition
+        PASS [   2.034s] ( 2/16) ipc-port call::test_producer_contract::producer_contract_refuses_every_invalid_fixture_and_wiring_precondition
+        PASS [   2.034s] ( 3/16) ipc-port call::test_contract_types::contract_violation_display_and_error_source_cover_all_closed_variants
+        PASS [   2.052s] ( 4/16) ipc-port call::test_consumer_contract_violations::consumer_contract_detects_unaccepted_descriptor_and_bound_violations
+        PASS [   2.185s] ( 5/16) ipc-port call::test::call_deps_debug_renders_registered_member_keys_in_ascending_order
+        PASS [   2.192s] ( 6/16) ipc-port call::test_call_ipc::call_ipc_refuses_zero_observed_timestamp_before_invoking_member
+        PASS [   2.201s] ( 7/16) ipc-port call::test_consumer_contract_violations::consumer_contract_detects_value_refusal_disposition_and_recovery_violations
+        PASS [   2.201s] ( 8/16) ipc-port call::test::call_params_and_contract_records_preserve_canonical_total_order_and_fn_aliases
+        PASS [   2.232s] ( 9/16) ipc-port call::test_consumer_contract::consumer_contract_verifies_all_accepted_descriptor_bound_and_recovery_obligations
+        PASS [   2.259s] (10/16) ipc-port call::test_producer_contract_violations::producer_contract_detects_every_output_conformance_violation
+        PASS [   2.262s] (11/16) ipc-port call::test_call_ipc::call_ipc_refuses_unselected_identifier_and_recovers_unconsumed_inputs
+        PASS [   2.290s] (12/16) ipc-port call::test_call_ipc::call_ipc_returns_non_presence_and_confirmed_presence_outputs_directly
+        PASS [   2.295s] (13/16) ipc-port call::test::call_payload_into_port_payload_and_debug_preserve_custody_without_leaking_secrets
+        PASS [   2.323s] (14/16) ipc-port call::test_contract_types::contract_fixture_payload_debug_omits_raw_secrets_and_compares_deterministically
+        PASS [   2.339s] (15/16) ipc-port call::test_producer_contract::producer_contract_verifies_all_accepted_multi_tier_forms_deterministically
+        PASS [   2.363s] (16/16) ipc-port call::test_call_ipc::call_ipc_propagates_member_refusal_and_opaque_member_source_unchanged
 ────────────
-     Summary [   6.617s] 32 tests run: 32 passed, 52 skipped
+     Summary [   2.363s] 16 tests run: 16 passed, 66 skipped

@@ -127,3 +127,383 @@
 //!   Decision: exhaustive `match` formats a secret-free diagnostic summary from canonical `.name()` spellings and form descriptors alone (never raw `VerificationSecret` or `PresenceConfirmationNonce` bytes), while `source` returns `Some(inner)` for `SampleEncoding`, `AcceptanceRefusedValidCombination`, `CallRejectedAcceptedInput`, `OutboundReceiptDecode`, and `PresenceReceiptDecode` and `None` for direct variants.
 //!   Dependency: closed-set `.name()` methods from [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and [`protocol_products::deployment_identity`], plus `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_malformed_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_presence_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_runtime_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_violation_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_ipc;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_consumer_contract_violations;
+#[cfg(test)]
+mod test_contract_types;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_synthesis;
+#[cfg(test)]
+mod test_harness_validation;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_producer_contract_violations;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_ipc_consumer_contract;
+pub use self::interface::{
+    CallIpcFn, IpcCallDeps, IpcCallParams, IpcCallPayload, IpcCallReturn, IpcPortMemberMap,
+    SharedIpcPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    DEFAULT_CONTRACT_SAMPLES_PER_FORM, IpcConsumerContractFuture, IpcConsumerContractReport,
+    IpcConsumerContractReturn, IpcContractFixturePayload, IpcContractRunnerParams,
+    IpcContractViolation, IpcControlAuthTokenMap, IpcProducerContractFuture,
+    IpcProducerContractReport, IpcProducerContractReturn, RunIpcConsumerContractFn,
+    RunIpcProducerContractFn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IpcCallDepsOverrides, IpcCallParamsOverrides, IpcCallPayloadOverrides,
+    IpcConsumerContractReportOverrides, IpcContractFixturePayloadOverrides,
+    IpcContractRunnerParamsOverrides, IpcProducerContractReportOverrides, build_ipc_call_deps,
+    build_ipc_call_params, build_ipc_call_payload, build_ipc_consumer_contract_report,
+    build_ipc_contract_fixture_payload, build_ipc_contract_runner_params,
+    build_ipc_producer_contract_report, mock_call_ipc, mock_run_ipc_consumer_contract,
+    mock_run_ipc_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_ipc_producer_contract;
+
+use std::fmt::{Debug, Formatter};
+use std::sync::Arc;
+
+use boundary_wrappers::idempotency_primitives::MIN_ISSUED_AT_UNIX_MILLIS;
+use tracing::Instrument;
+
+use crate::declaration::IpcDeclarationError;
+use crate::error::{
+    IpcError, IpcLiveRefusalDetail, IpcPreEffectDisposition, IpcUnconsumedInputs,
+    PreEffectRefusalErrorParams,
+};
+use crate::port::{IpcCallFuture, IpcPortPayload};
+
+use self::telemetry::{
+    CallSpanMetadata, build_call_ipc_span, compute_duration_millis, emit_call_refusal_event,
+    emit_call_success_event,
+};
+
+struct MemberIdsDebug<'a>(&'a IpcPortMemberMap);
+
+impl Debug for MemberIdsDebug<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.0.keys()).finish()
+    }
+}
+
+impl Debug for IpcCallDeps {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("IpcCallDeps")
+            .field("member_ids", &MemberIdsDebug(&self.members))
+            .finish()
+    }
+}
+
+impl IpcCallPayload {
+    /// Consumes `self` by move into [`IpcPortPayload`] without cloning or consuming single-use custody.
+    #[must_use]
+    pub fn into_port_payload(self) -> IpcPortPayload {
+        IpcPortPayload {
+            idempotency_key: self.idempotency_key,
+            input_fingerprint: self.input_fingerprint,
+            observed_at_unix_millis: self.observed_at_unix_millis,
+            input: self.input,
+        }
+    }
+}
+
+/// Sole `ipc-port` family call entrypoint resolving the selected [`crate::declaration::IpcIdentifier`] member in `deps.members`, validating caller-supplied `observed_at_unix_millis`, attaching a secret-free workspace `tracing` span via [`tracing::Instrument::instrument`], and delegating to [`crate::port::IIpcPort::invoke`] (`XA-01`, `XA-02`, `XA-09`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-01, XA-02, XA-09, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-ZERO-OBSERVED-TIMESTAMP, BRANCH-CALL-MEMBER-SUCCESS-NON-PRESENCE
+/// // Contract: call_ipc refuses unregistered identifiers and zero observed timestamps with unconsumed-input recovery, and returns member Ok(IpcOutput) outcomes directly.
+/// // Arrange: an in-memory IIpcPort registered for UnixSocket returning NotRequired for PackageResolve, an empty IpcCallDeps, and conforming PackageResolve payloads.
+/// // Act: poll call_ipc for an unregistered NamedPipe call, a zero-timestamp UnixSocket call, and a valid UnixSocket call.
+/// // Assert: unregistered returns UnselectedIdentifier with recovered caller_principal, zero timestamp returns ZeroTimestamp with member_id Some(UnixSocket) and recovered caller_principal, and valid call returns Ok(IpcOutput) with NotRequired.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::future::Future;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, InputFingerprint,
+///     InputFingerprintConstructorParams, STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey,
+///     StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::{KEYED_DIGEST_BYTE_LENGTH, KeyedDigest};
+/// use ipc_port::call::{
+///     IpcCallDeps, IpcCallParams, IpcCallPayload, IpcPortMemberMap, SharedIpcPort, call_ipc,
+/// };
+/// use ipc_port::declaration::{
+///     IpcCallerAuthorityTier, IpcControlPrincipalConstructorParams,
+///     IpcControlPrincipalFormDescriptor, IpcControlPrincipalProduct, IpcControlPrincipalView,
+///     IpcDeclarationError, IpcEndpointLabel, IpcEndpointLabelConstructorParams,
+///     IpcFrameBoundFormDescriptor, IpcFrameDirection, IpcFrameEnvelopeConstructorParams,
+///     IpcFrameEnvelopeFormDescriptor, IpcFrameEnvelopeProduct, IpcFrameEnvelopeView,
+///     IpcIdentifier, IpcOperationIdentifier, IpcPlanParameters,
+///     IpcPlanParametersConstructorParams, IpcPrincipalAuthMechanism, MIN_PRE_PARSE_FRAME_BYTES,
+/// };
+/// use ipc_port::error::{IpcDisposition, IpcRefusalDetail};
+/// use ipc_port::port::{
+///     IIpcPort, IpcCallFuture, IpcInput, IpcOutput, IpcPortAuthorityBinding, IpcPortParams,
+///     IpcPortPayload, IpcPresenceConfirmationOutcome,
+/// };
+///
+/// struct EchoPackagePort {
+///     outbound_form: IpcFrameEnvelopeFormDescriptor,
+/// }
+///
+/// impl IIpcPort for EchoPackagePort {
+///     fn invoke<'a>(&'a self, _params: IpcPortParams, payload: IpcPortPayload) -> IpcCallFuture<'a> {
+///         let outbound_form = self.outbound_form;
+///         Box::pin(async move {
+///             let outbound_frame = IpcFrameEnvelopeProduct::try_new(IpcFrameEnvelopeConstructorParams {
+///                 form_descriptor: outbound_form,
+///                 view: IpcFrameEnvelopeView {
+///                     direction: IpcFrameDirection::Outbound,
+///                     operation: IpcOperationIdentifier::PackageResolve,
+///                     correlation_id: *payload.idempotency_key.correlation_id(),
+///                     idempotency_key: None,
+///                     payload_body: b"resolved".to_vec(),
+///                 },
+///             })
+///             .map_err(|err| {
+///                 ipc_port::error::IpcError::from_pre_effect_refusal(
+///                     ipc_port::error::PreEffectRefusalErrorParams {
+///                         disposition: ipc_port::error::IpcPreEffectDisposition::ValueRefusal,
+///                         member_id: Some(IpcIdentifier::UnixSocket),
+///                         refusal_detail: ipc_port::error::IpcLiveRefusalDetail::BoundaryDeclaration(err),
+///                         unconsumed_inputs: ipc_port::error::IpcUnconsumedInputs {
+///                             control_principal: Some(payload.input.caller_principal),
+///                             presence_nonce: payload.input.presence_nonce,
+///                         },
+///                     },
+///                 )
+///             })?;
+///             Ok(IpcOutput {
+///                 outbound_frame,
+///                 presence_outcome: IpcPresenceConfirmationOutcome::NotRequired,
+///             })
+///         })
+///     }
+/// }
+///
+/// // Arrange
+/// let frame_bound = IpcFrameBoundFormDescriptor::LengthPrefixedBoundedFrame {
+///     max_inbound_frame_bytes: MIN_PRE_PARSE_FRAME_BYTES,
+///     max_outbound_frame_bytes: MIN_PRE_PARSE_FRAME_BYTES,
+///     max_inbound_queue_depth: 16,
+/// };
+/// let inbound_form = IpcFrameEnvelopeFormDescriptor::FramedOperationEnvelope {
+///     direction: IpcFrameDirection::Inbound,
+///     frame_bound,
+///     authority_tier: IpcCallerAuthorityTier::AnyLocalCaller,
+///     requires_idempotency_key: false,
+/// };
+/// let outbound_form = IpcFrameEnvelopeFormDescriptor::FramedOperationEnvelope {
+///     direction: IpcFrameDirection::Outbound,
+///     frame_bound,
+///     authority_tier: IpcCallerAuthorityTier::AnyLocalCaller,
+///     requires_idempotency_key: false,
+/// };
+/// let port_params = IpcPortParams {
+///     plan_params: IpcPlanParameters::try_new(IpcPlanParametersConstructorParams {
+///         endpoint_label: IpcEndpointLabel::try_new(IpcEndpointLabelConstructorParams {
+///             label: "chaintorrent.pkg.v1".to_owned(),
+///         })?,
+///         frame_bound,
+///         allowed_operations: BTreeSet::from([IpcOperationIdentifier::PackageResolve]),
+///         max_caller_authority_tier: IpcCallerAuthorityTier::AnyLocalCaller,
+///         required_presence_surfaces: BTreeSet::new(),
+///         presence_ttl_millis: None,
+///         request_deadline_millis: 1_000,
+///     })?,
+///     authority_binding: IpcPortAuthorityBinding::PackageCallerOnly,
+///     accepted_inbound_frame_forms: BTreeSet::from([inbound_form]),
+///     emitted_outbound_frame_forms: BTreeSet::from([outbound_form]),
+/// };
+/// let port: SharedIpcPort = Arc::new(EchoPackagePort { outbound_form });
+/// let wired_deps = IpcCallDeps {
+///     members: BTreeMap::from([(IpcIdentifier::UnixSocket, port)]),
+/// };
+/// let empty_deps = IpcCallDeps { members: IpcPortMemberMap::new() };
+/// let key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x31_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let fp = InputFingerprint::try_new(InputFingerprintConstructorParams {
+///     digest: KeyedDigest { bytes: [0x55_u8; KEYED_DIGEST_BYTE_LENGTH] },
+/// })?;
+/// let make_payload = |observed_at_unix_millis: u64| -> Result<IpcCallPayload, Box<dyn std::error::Error>> {
+///     let inbound_frame = IpcFrameEnvelopeProduct::try_new(IpcFrameEnvelopeConstructorParams {
+///         form_descriptor: inbound_form,
+///         view: IpcFrameEnvelopeView {
+///             direction: IpcFrameDirection::Inbound,
+///             operation: IpcOperationIdentifier::PackageResolve,
+///             correlation_id: [0x31_u8; CORRELATION_ID_BYTE_LENGTH],
+///             idempotency_key: None,
+///             payload_body: b"req".to_vec(),
+///         },
+///     })?;
+///     let caller_principal = IpcControlPrincipalProduct::try_new(IpcControlPrincipalConstructorParams {
+///         form_descriptor: IpcControlPrincipalFormDescriptor::PackageCallerOnly,
+///         view: IpcControlPrincipalView {
+///             authority_tier: IpcCallerAuthorityTier::AnyLocalCaller,
+///             auth_mechanism: IpcPrincipalAuthMechanism::UnauthenticatedLocal,
+///             principal: None,
+///             auth_token: None,
+///         },
+///     })?;
+///     Ok(IpcCallPayload {
+///         idempotency_key: key,
+///         input_fingerprint: fp,
+///         observed_at_unix_millis,
+///         input: IpcInput { inbound_frame, caller_principal, presence_nonce: None },
+///     })
+/// };
+///
+/// // Act
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let Poll::Ready(unselected) = call_ipc(
+///     &empty_deps,
+///     IpcCallParams { identifier: IpcIdentifier::NamedPipe, port_params: port_params.clone() },
+///     make_payload(1_700_000_005_000)?,
+/// ).as_mut().poll(&mut cx) else { return Err("future must resolve immediately".into()); };
+/// let Poll::Ready(zero_ts) = call_ipc(
+///     &wired_deps,
+///     IpcCallParams { identifier: IpcIdentifier::UnixSocket, port_params: port_params.clone() },
+///     make_payload(0)?,
+/// ).as_mut().poll(&mut cx) else { return Err("future must resolve immediately".into()); };
+/// let Poll::Ready(ok_out) = call_ipc(
+///     &wired_deps,
+///     IpcCallParams { identifier: IpcIdentifier::UnixSocket, port_params },
+///     make_payload(1_700_000_005_000)?,
+/// ).as_mut().poll(&mut cx) else { return Err("future must resolve immediately".into()); };
+///
+/// // Assert
+/// let Err(unselected_err) = unselected else { return Err("expected UnselectedIdentifier".into()); };
+/// assert_eq!(unselected_err.disposition(), IpcDisposition::ValueRefusal);
+/// assert_eq!(unselected_err.member_id(), None);
+/// assert_eq!(unselected_err.refusal_detail(), Some(&IpcRefusalDetail::UnselectedIdentifier { identifier: IpcIdentifier::NamedPipe }));
+/// assert!(unselected_err.into_unconsumed_inputs().control_principal.is_some());
+///
+/// let Err(zero_ts_err) = zero_ts else { return Err("expected ZeroTimestamp".into()); };
+/// assert_eq!(zero_ts_err.disposition(), IpcDisposition::ValueRefusal);
+/// assert_eq!(zero_ts_err.member_id(), Some(IpcIdentifier::UnixSocket));
+/// assert_eq!(zero_ts_err.refusal_detail(), Some(&IpcRefusalDetail::BoundaryDeclaration(IpcDeclarationError::ZeroTimestamp)));
+/// assert!(zero_ts_err.into_unconsumed_inputs().control_principal.is_some());
+///
+/// let output = ok_out?;
+/// assert_eq!(output.presence_outcome, IpcPresenceConfirmationOutcome::NotRequired);
+/// assert_eq!(output.outbound_frame.form_descriptor(), outbound_form);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[must_use]
+pub fn call_ipc<'a>(
+    deps: &'a IpcCallDeps,
+    params: IpcCallParams,
+    payload: IpcCallPayload,
+) -> IpcCallFuture<'a> {
+    let selected_member = deps.members.get(&params.identifier).map(Arc::clone);
+    let duration_millis = compute_duration_millis(
+        payload.idempotency_key.issued_at_unix_millis(),
+        payload.observed_at_unix_millis,
+    );
+    let span = build_call_ipc_span(CallSpanMetadata {
+        idempotency_key: payload.idempotency_key,
+        member_id: params.identifier,
+        endpoint_label: params.port_params.plan_params.endpoint_label().as_str(),
+        request_deadline_millis: params.port_params.plan_params.request_deadline_millis(),
+        inbound_frame_form: payload.input.inbound_frame.form_descriptor(),
+        caller_principal_form: payload.input.caller_principal.form_descriptor(),
+        presence_nonce_form: payload
+            .input
+            .presence_nonce
+            .as_ref()
+            .map(crate::declaration::SingleUsePresenceNonce::form_descriptor),
+    });
+
+    Box::pin(
+        async move {
+            let Some(member) = selected_member else {
+                let error = IpcError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+                    disposition: IpcPreEffectDisposition::ValueRefusal,
+                    member_id: None,
+                    refusal_detail: IpcLiveRefusalDetail::UnselectedIdentifier {
+                        identifier: params.identifier,
+                    },
+                    unconsumed_inputs: IpcUnconsumedInputs {
+                        control_principal: Some(payload.input.caller_principal),
+                        presence_nonce: payload.input.presence_nonce,
+                    },
+                });
+                emit_call_refusal_event(&error, duration_millis);
+                return Err(error);
+            };
+
+            if payload.observed_at_unix_millis < MIN_ISSUED_AT_UNIX_MILLIS {
+                let error = IpcError::from_pre_effect_refusal(PreEffectRefusalErrorParams {
+                    disposition: IpcPreEffectDisposition::ValueRefusal,
+                    member_id: Some(params.identifier),
+                    refusal_detail: IpcLiveRefusalDetail::BoundaryDeclaration(
+                        IpcDeclarationError::ZeroTimestamp,
+                    ),
+                    unconsumed_inputs: IpcUnconsumedInputs {
+                        control_principal: Some(payload.input.caller_principal),
+                        presence_nonce: payload.input.presence_nonce,
+                    },
+                });
+                emit_call_refusal_event(&error, 0_u64);
+                return Err(error);
+            }
+
+            let result = member
+                .invoke(params.port_params, payload.into_port_payload())
+                .await;
+            match &result {
+                Ok(output) => emit_call_success_event(output, duration_millis),
+                Err(error) => emit_call_refusal_event(error, duration_millis),
+            }
+            result
+        }
+        .instrument(span),
+    )
+}
