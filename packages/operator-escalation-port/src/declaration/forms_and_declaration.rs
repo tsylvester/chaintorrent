@@ -5,7 +5,8 @@ use std::collections::BTreeSet;
 use super::interface::{
     EscalationCrashRepetition, EscalationInheritedProperty, EscalationProtocolProfile,
     OperatorEscalationDomain, OperatorEscalationFinalityMode, OperatorEscalationIdentifier,
-    OperatorEscalationIncidentKind, OperatorEscalationInputSlot,
+    OperatorEscalationIncidentKind, OperatorEscalationInnerDependencyKind,
+    OperatorEscalationInputSlot,
 };
 use super::interface_error::OperatorEscalationDeclarationError;
 use super::interface_forms_and_products::{
@@ -365,7 +366,9 @@ impl OperatorEscalationIdentifier {
                     OperatorEscalationAlertFormDescriptor::ALL,
                 ),
                 requires_cross_slot_relation: false,
-                has_inner_family_selections: false,
+                declared_inner_dependencies: BTreeSet::from(
+                    OperatorEscalationInnerDependencyKind::ALL,
+                ),
                 performs_irreversible_side_effect: true,
                 finality_mode: OperatorEscalationFinalityMode::Resumable,
                 crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
@@ -389,6 +392,9 @@ impl OperatorEscalationIdentifier {
                     primary_accepted_alert_form:
                         OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
                     additional_accepted_alert_forms,
+                    declared_inner_dependencies: BTreeSet::from(
+                        OperatorEscalationInnerDependencyKind::ALL,
+                    ),
                     crash_repetition: EscalationCrashRepetition::KeyDeduplicated,
                     can_fail_after_plan_admission: true,
                 })
@@ -398,7 +404,7 @@ impl OperatorEscalationIdentifier {
 }
 
 impl OperatorEscalationMemberDeclaration {
-    /// Seals a non-empty accepted alert-form set from [`OperatorEscalationTypedDeclarationParams`] together with single-inhabitant `Resumable` leaf-port invariants infallibly.
+    /// Seals a non-empty accepted alert-form set and declared inner dependencies from [`OperatorEscalationTypedDeclarationParams`] together with single-inhabitant `Resumable` family invariants infallibly.
     #[must_use]
     pub fn new(params: OperatorEscalationTypedDeclarationParams) -> Self {
         let mut accepted_incident_alert_forms = params.additional_accepted_alert_forms;
@@ -407,7 +413,7 @@ impl OperatorEscalationMemberDeclaration {
             identifier: params.identifier,
             accepted_incident_alert_forms,
             requires_cross_slot_relation: false,
-            has_inner_family_selections: false,
+            declared_inner_dependencies: params.declared_inner_dependencies,
             performs_irreversible_side_effect: true,
             finality_mode: OperatorEscalationFinalityMode::Resumable,
             crash_repetition: params.crash_repetition,
@@ -416,7 +422,7 @@ impl OperatorEscalationMemberDeclaration {
         }
     }
 
-    /// Validates non-empty accepted forms, leaf single-slot invariants, irreversible side-effect requirement, `Resumable` finality, and `refusal_can_follow_own_effect == false`.
+    /// Validates non-empty accepted forms, single-slot relation invariant, irreversible side-effect requirement, `Resumable` finality, and `refusal_can_follow_own_effect == false`.
     pub fn try_new(
         params: OperatorEscalationMemberDeclarationParams,
     ) -> OperatorEscalationMemberDeclarationReturn {
@@ -426,11 +432,6 @@ impl OperatorEscalationMemberDeclaration {
         if params.requires_cross_slot_relation {
             return Err(
                 OperatorEscalationDeclarationError::CrossSlotRelationUnsupportedForSingleSlotFamily,
-            );
-        }
-        if params.has_inner_family_selections {
-            return Err(
-                OperatorEscalationDeclarationError::InnerFamilySelectionsForbiddenOnLeafPort,
             );
         }
         if !params.performs_irreversible_side_effect {
@@ -456,7 +457,7 @@ impl OperatorEscalationMemberDeclaration {
             identifier: params.identifier,
             accepted_incident_alert_forms: params.accepted_incident_alert_forms,
             requires_cross_slot_relation: params.requires_cross_slot_relation,
-            has_inner_family_selections: params.has_inner_family_selections,
+            declared_inner_dependencies: params.declared_inner_dependencies,
             performs_irreversible_side_effect: params.performs_irreversible_side_effect,
             finality_mode: params.finality_mode,
             crash_repetition: params.crash_repetition,
@@ -497,10 +498,18 @@ impl OperatorEscalationMemberDeclaration {
         self.requires_cross_slot_relation
     }
 
-    /// Returns whether this leaf port declares inner family selections (`false`).
+    /// Borrows the ordered `BTreeSet` of declared inner family/port dependencies ([`OperatorEscalationInnerDependencyKind`]).
     #[must_use]
-    pub const fn has_inner_family_selections(&self) -> bool {
-        self.has_inner_family_selections
+    pub const fn declared_inner_dependencies(
+        &self,
+    ) -> &BTreeSet<OperatorEscalationInnerDependencyKind> {
+        &self.declared_inner_dependencies
+    }
+
+    /// Returns whether this member declares any inner family/port dependencies (`!self.declared_inner_dependencies.is_empty()`).
+    #[must_use]
+    pub fn has_inner_family_selections(&self) -> bool {
+        !self.declared_inner_dependencies.is_empty()
     }
 
     /// Returns whether invoking this port performs a durable irreversible external effect (`true`).

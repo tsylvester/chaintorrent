@@ -26,7 +26,7 @@ use crate::declaration::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-POLICY-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-04@v2, RO-05, BRANCH-POLICY-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: EscalationStageRepetitionPolicy::ALL orders KeyDeduplicatedOnly before CrashRepetitionAdmitted and maps each variant to its canonical snake-case spelling.
 /// // Arrange: EscalationStageRepetitionPolicy::ALL.
 /// // Act: project canonical spellings via name() and compare adjacent variants under Ord.
@@ -59,7 +59,7 @@ pub enum EscalationStageRepetitionPolicy {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-POLICY-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-04@v2, RO-05, BRANCH-POLICY-ENUM-SPELLING, BRANCH-CLOSED-SET-ORDER
 /// // Contract: EscalationFinalityOrderContext::ALL orders StrictlyDownstream before ConcurrentOrLaterRefusalPresent and maps each variant to its canonical snake-case spelling.
 /// // Arrange: EscalationFinalityOrderContext::ALL.
 /// // Act: project canonical spellings via name() and compare adjacent variants under Ord.
@@ -164,7 +164,7 @@ pub struct OperatorEscalationAcceptedForms {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-COMPOSITION-REFUSAL-DISPLAY-AND-SOURCE
+/// // Covers: XA-04@v2, RO-05, BRANCH-COMPOSITION-REFUSAL-DISPLAY-AND-SOURCE
 /// // Contract: OperatorEscalationCompositionRefusal formats deterministic secret-free messages via closed identifier spellings without Debug formatting and returns None from Error::source.
 /// // Arrange: OperatorEscalationCompositionRefusal::MemoryOnlyCustodySecretForbidden for SecretMaterialKind::PieceGroupKey.
 /// // Act: render via Display and inspect std::error::Error::source.

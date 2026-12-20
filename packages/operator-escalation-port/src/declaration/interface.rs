@@ -1,4 +1,4 @@
-//! Public framing, bound, ceiling, and domain-customization constants and closed domain, encoding-version, member, slot, finality, crash-repetition, incident, protocol-profile, inherited-property, capability, dependency, compatibility, durable-job-state, recovery-action, and record-disposition identifiers for [`super`].
+//! Public framing, bound, ceiling, and domain-customization constants and closed domain, encoding-version, member, slot, finality, crash-repetition, incident, protocol-profile, inherited-property, capability, dependency, compatibility, durable-job-state, recovery-action, record-disposition, and inner-dependency identifiers for [`super`].
 
 use super::interface_error::OperatorEscalationDeclarationError;
 
@@ -87,7 +87,7 @@ pub const OPERATOR_ESCALATION_RECEIPT_V1_ENCODED_BYTES: usize = 193;
 /// Pre-parse byte ceiling for canonical [`super::OperatorEscalationReceiptProduct`] encodings (`256`).
 pub const MAX_OPERATOR_ESCALATION_RECEIPT_ENCODED_BYTES: usize = 256;
 
-/// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals (`1_u8..=17_u8`).
+/// Closed identifier naming every identifier and form-descriptor domain in [`super`] for typed boundary refusals (`1_u8..=18_u8`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum OperatorEscalationDomain {
     /// Domain of [`OperatorEscalationDomain`] itself (`"domain"`, wire code `1_u8`).
@@ -124,6 +124,8 @@ pub enum OperatorEscalationDomain {
     AlertForm,
     /// Domain of [`super::OperatorEscalationReceiptFormDescriptor`] (`"receipt_form"`, wire code `17_u8`).
     ReceiptForm,
+    /// Domain of [`OperatorEscalationInnerDependencyKind`] (`"inner_dependency"`, wire code `18_u8`).
+    InnerDependency,
 }
 
 /// Two-arm boundary admission return type for [`OperatorEscalationDomain`].
@@ -146,7 +148,7 @@ pub type OperatorEscalationEncodingVersionAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, RO-05, BRANCH-CLOSED-ENUM-NAME-SPELLING, BRANCH-CLOSED-ENUM-WIRE-CODE, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-ADMITTED, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-ADMITTED
+/// // Covers: XA-04@v3, RO-05@v2, BRANCH-CLOSED-ENUM-NAME-SPELLING@v2, BRANCH-CLOSED-ENUM-WIRE-CODE@v2, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-ADMITTED@v2, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-ADMITTED@v2
 /// // Contract: OperatorEscalationIdentifier::Ipc maps to canonical spelling "operator_escalation_ipc" and wire code 1_u8 and round-trips through boundary admissions.
 /// // Arrange: OperatorEscalationIdentifier::Ipc.
 /// // Act: inspect name() and wire_code() and admit both back via try_from_name and try_from_wire_code.
@@ -223,7 +225,7 @@ pub type EscalationCrashRepetitionAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-ADMITTED, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-REFUSED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-ADMITTED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-REFUSED
+/// // Covers: XA-04@v3, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-ADMITTED, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-REFUSED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-ADMITTED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-REFUSED
 /// // Contract: admits_idempotency_scope isolates forward/finalizer scopes under UnresolvableLease and compensation/run scopes under CompensationFailure.
 /// // Arrange: UnresolvableLease and CompensationFailure paired with StageExecution and SagaCompensation.
 /// // Act: evaluate admits_idempotency_scope across all four pairs.
@@ -264,7 +266,7 @@ pub type OperatorEscalationIncidentKindAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, RO-05, BRANCH-PROFILE-HOST-ONLY-NO-CHAIN-ANCHORS, BRANCH-PROFILE-BASE-EVM-CHAIN-ANCHORS, BRANCH-PROFILE-CHAIN-PQ-CHAIN-ANCHORS
+/// // Covers: XA-04@v3, RO-05@v2, BRANCH-PROFILE-HOST-ONLY-NO-CHAIN-ANCHORS, BRANCH-PROFILE-BASE-EVM-CHAIN-ANCHORS, BRANCH-PROFILE-CHAIN-PQ-CHAIN-ANCHORS
 /// // Contract: EscalationProtocolProfile projects HostOnly to None and BaseEvm/ChainPq to their exact CAIP-2 namespace, principal form, and entitlement form.
 /// // Arrange: HostOnly, BaseEvm, and ChainPq.
 /// // Act: query expected_caip2_namespace, expected_principal_form, and expected_entitlement_form.
@@ -414,7 +416,7 @@ pub type EscalationCompatibilityStatusAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: RO-05, BRANCH-JOB-STATE-ADMITTED-FOR-UNRESOLVABLE-LEASE, BRANCH-JOB-STATE-ADMITTED-FOR-COMPENSATION-FAILURE, BRANCH-JOB-STATE-REFUSED-CROSS-INCIDENT
+/// // Covers: RO-05@v2, BRANCH-JOB-STATE-ADMITTED-FOR-UNRESOLVABLE-LEASE, BRANCH-JOB-STATE-ADMITTED-FOR-COMPENSATION-FAILURE, BRANCH-JOB-STATE-REFUSED-CROSS-INCIDENT
 /// // Contract: EscalatedDurableJobState::is_admitted_for_incident partitions forward/finalizer states under UnresolvableLease and CompensationHalted under CompensationFailure.
 /// // Arrange: LapsedInFlightUnresolvable and CompensationHalted paired with both incident kinds.
 /// // Act: evaluate is_admitted_for_incident across all four pairs.
@@ -486,3 +488,47 @@ pub enum EscalationRecordDisposition {
 /// Two-arm boundary admission return type for [`EscalationRecordDisposition`].
 pub type EscalationRecordDispositionAdmissionReturn =
     Result<EscalationRecordDisposition, OperatorEscalationDeclarationError>;
+
+/// Closed inner family or port dependency identifier declared on an `operator-escalation-port` member (`1_u8..=2_u8`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-04@v3, RO-05@v2, BRANCH-CLOSED-ENUM-NAME-SPELLING@v2, BRANCH-CLOSED-ENUM-WIRE-CODE@v2, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-ADMITTED@v2, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-ADMITTED@v2
+/// // Contract: OperatorEscalationInnerDependencyKind maps IdempotencyStore and ProcessClock to distinct snake-case spellings and nonzero wire codes and round-trips via boundary admissions.
+/// // Arrange: OperatorEscalationInnerDependencyKind::ALL.
+/// // Act: inspect name() and wire_code() and admit each variant back via try_from_name and try_from_wire_code.
+/// // Assert: spellings equal ["idempotency_store", "process_clock"], wire codes equal [1, 2], and both admissions return each variant unchanged.
+/// use operator_escalation_port::declaration::{
+///     OperatorEscalationDeclarationError, OperatorEscalationInnerDependencyKind,
+/// };
+///
+/// // Arrange
+/// let all = OperatorEscalationInnerDependencyKind::ALL;
+///
+/// // Act & Assert
+/// assert_eq!(
+///     all.map(OperatorEscalationInnerDependencyKind::name),
+///     ["idempotency_store", "process_clock"]
+/// );
+/// assert_eq!(
+///     all.map(OperatorEscalationInnerDependencyKind::wire_code),
+///     [1_u8, 2_u8]
+/// );
+/// for dep in all {
+///     assert_eq!(OperatorEscalationInnerDependencyKind::try_from_name(dep.name())?, dep);
+///     assert_eq!(OperatorEscalationInnerDependencyKind::try_from_wire_code(dep.wire_code())?, dep);
+/// }
+/// # Ok::<(), OperatorEscalationDeclarationError>(())
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum OperatorEscalationInnerDependencyKind {
+    /// Injected `idempotency-store-port/call` dependency for lease acquisition, fencing, and settled replay (`"idempotency_store"`, wire code `1_u8`).
+    IdempotencyStore,
+    /// Injected `clock-port/call` dependency for monotonic Unix millisecond recording timestamps (`"process_clock"`, wire code `2_u8`).
+    ProcessClock,
+}
+
+/// Two-arm boundary admission return type for [`OperatorEscalationInnerDependencyKind`].
+pub type OperatorEscalationInnerDependencyKindAdmissionReturn =
+    Result<OperatorEscalationInnerDependencyKind, OperatorEscalationDeclarationError>;

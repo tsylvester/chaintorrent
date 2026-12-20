@@ -30,7 +30,7 @@ use super::{
     checked_transcript_dimensions,
 };
 
-/// Covers: XA-04@v2, RO-05, BRANCH-RECEIPT-TRY-NEW-INCOMPATIBLE-SCOPE, BRANCH-RECEIPT-TRY-NEW-TIMESTAMP-PRECEDES-ISSUE, BRANCH-RECEIPT-TRY-NEW-INCOMPATIBLE-JOB-STATE
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-RECEIPT-TRY-NEW-INCOMPATIBLE-SCOPE, BRANCH-RECEIPT-TRY-NEW-TIMESTAMP-PRECEDES-ISSUE, BRANCH-RECEIPT-TRY-NEW-INCOMPATIBLE-JOB-STATE
 /// Contract: OperatorEscalationReceiptProduct::try_new refuses incompatible idempotency key scopes, recorded_at_unix_millis preceding issued_at_unix_millis, and cross-incident durable job states.
 /// Arrange: receipt constructor parameters violating scope admission, causal timestamp ordering, and durable-job-state incident compatibility.
 /// Act: invoke OperatorEscalationReceiptProduct::try_new on each invalid parameter bundle.
@@ -126,7 +126,7 @@ fn receipt_try_new_refuses_incompatible_scope_preceding_timestamp_and_incompatib
     );
 } // receipt_try_new_refuses_incompatible_scope_preceding_timestamp_and_incompatible_job_state
 
-/// Covers: XA-04@v2, RO-05, BRANCH-RECEIPT-TRY-NEW-VALID, BRANCH-RECEIPT-INSPECT-FORM-DESCRIPTOR, BRANCH-RECEIPT-DECODE-RECEIPT-VALID
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-RECEIPT-TRY-NEW-VALID, BRANCH-RECEIPT-INSPECT-FORM-DESCRIPTOR, BRANCH-RECEIPT-DECODE-RECEIPT-VALID
 /// Contract: OperatorEscalationReceiptProduct::try_new frames an exact 193-byte V1 encoding for all 6 receipt forms, exposes form_descriptor without decoding, and round-trips OperatorEscalationReceiptView through decode_receipt.
 /// Arrange: valid constructor parameter bundles across all 6 OperatorEscalationReceiptFormDescriptor::ALL variants.
 /// Act: construct each receipt product via try_new, inspect form_descriptor(), and decode via decode_receipt.
@@ -164,7 +164,7 @@ fn receipt_try_new_and_decode_receipt_round_trip_all_six_forms_at_193_bytes() {
     }
 } // receipt_try_new_and_decode_receipt_round_trip_all_six_forms_at_193_bytes
 
-/// Covers: XA-04@v2, RO-05, BRANCH-RECEIPT-DECODE-RECEIPT-FORM-MISMATCH, BRANCH-RECEIPT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-RECEIPT-DECODE-RECEIPT-FORM-MISMATCH, BRANCH-RECEIPT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED
 /// Contract: OperatorEscalationReceiptProduct::decode_receipt refuses accepted_form mismatches before reading bytes and refuses empty, oversized, unsupported-version, truncated, trailing-byte, embedded-form-mismatch, invalid-primitive, and domain-violating 193-byte frames.
 /// Arrange: valid HostUnresolvableLeaseRecorded receipt encoding plus corrupted byte variants for every receipt decode refusal arm.
 /// Act: invoke decode_receipt on the form-mismatch wrapper and every corrupted receipt wrapper.
@@ -328,7 +328,7 @@ fn receipt_decode_receipt_refuses_form_mismatch_and_malformed_or_non_conformant_
     );
 } // receipt_decode_receipt_refuses_form_mismatch_and_malformed_or_non_conformant_frames
 
-/// Covers: XA-04@v2, RO-05, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAXIMUM, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-ERROR, BRANCH-PRODUCT-KEYED-DIGEST-VALID
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-PRODUCT-KEYED-DIGEST-CONTEXT-EXCEEDS-MAXIMUM, BRANCH-PRODUCT-KEYED-DIGEST-TRANSCRIPT-OVERFLOW, BRANCH-PRODUCT-KEYED-DIGEST-SECRET-WRAPPER-ERROR, BRANCH-PRODUCT-KEYED-DIGEST-VALID
 /// Contract: keyed_digest on OperatorEscalationAlertProduct and OperatorEscalationReceiptProduct rejects oversized context (> 32768B), refuses overflowing transcript dimensions, propagates SecretWrapperError key refusals unchanged, and emits distinct 64-byte KMAC256 digests across product tags and form descriptors.
 /// Arrange: built SecretWrapper, valid alert and receipt products across distinct forms, 32768B and 32769B contexts, overflowing transcript dimensions, and empty/oversized digest keys.
 /// Act: evaluate checked_transcript_dimensions and keyed_digest across valid, oversized-context, and invalid-key parameters.

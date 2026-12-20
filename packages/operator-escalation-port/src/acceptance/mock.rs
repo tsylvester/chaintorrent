@@ -16,10 +16,9 @@ use protocol_products::merkle_commitment::{MerkleCodecKind, MerkleRootForm};
 use crate::declaration::{
     EscalatedDurableJobState, EscalationCrashRepetition, EscalationOutputFieldInheritance,
     OperatorEscalationAlertFormDescriptor, OperatorEscalationFinalityMode,
-    OperatorEscalationMemberDeclaration, OperatorEscalationMemberDeclarationParamsOverrides,
+    OperatorEscalationIdentifier, OperatorEscalationMemberDeclaration,
     OperatorEscalationPlanParams, OperatorEscalationPlanParamsOverrides,
-    OperatorEscalationReceiptFormDescriptor, build_operator_escalation_member_declaration,
-    build_operator_escalation_plan_params,
+    OperatorEscalationReceiptFormDescriptor, build_operator_escalation_plan_params,
 };
 
 use super::interface::{
@@ -62,11 +61,9 @@ pub fn build_operator_escalation_acceptance_params(
     overrides: OperatorEscalationAcceptanceParamsOverrides,
 ) -> OperatorEscalationAcceptanceParams {
     OperatorEscalationAcceptanceParams {
-        declaration: overrides.declaration.unwrap_or_else(|| {
-            build_operator_escalation_member_declaration(
-                OperatorEscalationMemberDeclarationParamsOverrides::default(),
-            )
-        }),
+        declaration: overrides
+            .declaration
+            .unwrap_or_else(|| OperatorEscalationIdentifier::Ipc.canonical_declaration()),
         plan_params: overrides.plan_params.unwrap_or_else(|| {
             build_operator_escalation_plan_params(OperatorEscalationPlanParamsOverrides::default())
         }),

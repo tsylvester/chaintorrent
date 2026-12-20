@@ -36,7 +36,7 @@ use super::{
     build_operator_escalation_accepted_forms,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-POLICY-ENUM-SPELLING
+/// Covers: XA-04@v2, RO-05, BRANCH-POLICY-ENUM-SPELLING
 /// Contract: EscalationStageRepetitionPolicy::name and EscalationFinalityOrderContext::name map every closed variant to its distinct canonical lowercase snake-case spelling.
 /// Arrange: EscalationStageRepetitionPolicy::ALL and EscalationFinalityOrderContext::ALL.
 /// Act: project spellings across both ALL arrays via name().
@@ -62,7 +62,7 @@ fn policy_and_order_context_enums_expose_distinct_canonical_spellings() {
     );
 } // policy_and_order_context_enums_expose_distinct_canonical_spellings
 
-/// Covers: XA-04, RO-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-04@v2, RO-05, BRANCH-CLOSED-SET-ORDER
 /// Contract: derived Ord across EscalationStageRepetitionPolicy, EscalationFinalityOrderContext, OperatorEscalationAcceptanceDeps, OperatorEscalationAcceptanceParams, EscalationUpstreamDescriptorBindings, OperatorEscalationAcceptancePayload, and OperatorEscalationAcceptedForms orders strictly in variant and field declaration order and reproduces canonical order in BTreeSet.
 /// Arrange: ALL arrays for both closed enums plus field-varying built instances of Deps, Params, UpstreamDescriptorBindings, Payload, and AcceptedForms.
 /// Act: compare adjacent pairs under Ord and collect reversed slices into BTreeSet.
@@ -180,7 +180,7 @@ fn closed_sets_and_acceptance_records_order_strictly_ascending_under_ord_and_btr
 
 fn assert_send_sync_static<T: Send + Sync + 'static>() {}
 
-/// Covers: XA-04, RO-05, BRANCH-COMPOSITION-REFUSAL-DISPLAY-AND-SOURCE
+/// Covers: XA-04@v2, RO-05, BRANCH-COMPOSITION-REFUSAL-DISPLAY-AND-SOURCE
 /// Contract: every OperatorEscalationCompositionRefusal variant satisfies Send + Sync + 'static, formats deterministic secret-free messages via closed identifier spellings, SingleUseFormDescriptor Display, MerkleRootForm role/codec accessors, and decimal bounds without Debug formatting, and returns None from Error::source.
 /// Arrange: table of all twenty OperatorEscalationCompositionRefusal variants paired with required canonical substrings and forbidden PascalCase Debug tokens.
 /// Act: format each refusal via Display and query std::error::Error::source.

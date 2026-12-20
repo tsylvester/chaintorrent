@@ -7,8 +7,6 @@
 //! - `XA-04@v3`
 //! - `RO-05@v2`
 //!
-//! Coupled: `operator_escalation_port::acceptance`, `operator_escalation_port::call`
-//!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Framing, bound, ceiling, and domain-customization constants:
 //!   - Shared width and digest-transcript constants reused from [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::merkle_commitment`]: `ENCODING_VERSION_TAG_BYTES` (`1`), `BYTES64_IDENTIFIER_BYTES` (`64`), `EVM_PRINCIPAL_ID_BYTES` (`20`), `MERKLE_ROOT_BYTE_LENGTH` (`64`), `CORRELATION_ID_BYTE_LENGTH` (`32`), `STAGE_IDENTITY_DIGEST_BYTE_LENGTH` (`64`), `MIN_ISSUED_AT_UNIX_MILLIS` (`1`), `MIN_SECRET_BYTE_LENGTH` (`1`), `MAX_SECRET_BYTE_LENGTH` (`8_388_608`), `MIN_SINGLE_USE_BYTE_LENGTH` (`1`), `MAX_SINGLE_USE_BYTE_LENGTH` (`8_388_608`), `PRODUCT_DIGEST_HEADER_BYTES` (`2`), `PRODUCT_DIGEST_LENGTH_PREFIX_BYTES` (`4`), and `MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`).
@@ -246,6 +244,7 @@ pub use self::interface::{
     OperatorEscalationFinalityMode, OperatorEscalationFinalityModeAdmissionReturn,
     OperatorEscalationIdentifier, OperatorEscalationIdentifierAdmissionReturn,
     OperatorEscalationIncidentKind, OperatorEscalationIncidentKindAdmissionReturn,
+    OperatorEscalationInnerDependencyKind, OperatorEscalationInnerDependencyKindAdmissionReturn,
     OperatorEscalationInputSlot, OperatorEscalationInputSlotAdmissionReturn,
     OperatorRecoveryAction, OperatorRecoveryActionAdmissionReturn, PRODUCT_DIGEST_HEADER_BYTES,
     PRODUCT_DIGEST_LENGTH_PREFIX_BYTES, RECEIPT_PRODUCT_DIGEST_TAG,

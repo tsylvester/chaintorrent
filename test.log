@@ -1,13 +1,19 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests artifact_verifier_port
-
-running 5 tests
-test packages\artifact-verifier-port\src\declaration\interface.rs - declaration::interface::ArtifactVerifierIdentifier (line 160) ... ok
-test packages\artifact-verifier-port\src\declaration\interface_envelopes.rs - declaration::interface_envelopes::ArtifactVerifierDeclaration (line 247) ... ok
-test packages\artifact-verifier-port\src\declaration\interface_products.rs - declaration::interface_products::ArtifactReleaseVersion (line 40) ... ok
-test packages\artifact-verifier-port\src\declaration\interface_products.rs - declaration::interface_products::SignedArtifactBundle (line 226) ... ok
-test packages\artifact-verifier-port\src\declaration\interface_products.rs - declaration::interface_products::SignerKeyTrustRule (line 139) ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
-
-all doctests ran in 159.46s; merged doctests compilation took 159.13s
+info: experimental features enabled: wrapper-scripts
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.34s
+────────────
+ Nextest run ID a229ac22-334b-4f33-bd37-e430fca012ad with nextest profile: measure
+    Starting 12 tests across 1 binary (68 tests skipped)
+        PASS [   2.398s] ( 1/12) operator-escalation-port call::test::call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation
+        PASS [   2.398s] ( 2/12) operator-escalation-port call::test::call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile
+        PASS [   2.398s] ( 3/12) operator-escalation-port call::test::call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact
+        PASS [   2.398s] ( 4/12) operator-escalation-port call::test_contract_runners::contract_error_display_and_source_render_secret_free_diagnostics_across_all_variants
+        PASS [   2.398s] ( 5/12) operator-escalation-port call::test_resume::call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event
+        PASS [   2.398s] ( 6/12) operator-escalation-port call::test_consumer_contract::consumer_contract_runner_verifies_accepted_forms_bounds_refusals_and_malformed_encodings
+        PASS [   2.398s] ( 7/12) operator-escalation-port call::test::call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope
+        PASS [   2.398s] ( 8/12) operator-escalation-port call::test::call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event
+        PASS [   2.398s] ( 9/12) operator-escalation-port call::test_contract_runners::producer_contract_runner_verifies_fresh_and_resume_replay_and_rejects_non_conforming_ports
+        PASS [   2.398s] (10/12) operator-escalation-port call::test_contract_runners::contract_classifiers_order_deterministically_and_map_canonical_spellings
+        PASS [   2.398s] (11/12) operator-escalation-port call::test_resume::call_builders_and_function_mocks_produce_valid_defaults_and_honor_overrides
+        PASS [   2.398s] (12/12) operator-escalation-port call::test_resume::call_operator_escalation_surfaces_resume_by_key_port_errors_intact
+────────────
+     Summary [   2.405s] 12 tests run: 12 passed, 68 skipped

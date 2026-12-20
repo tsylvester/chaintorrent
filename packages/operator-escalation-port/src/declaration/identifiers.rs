@@ -14,7 +14,8 @@ use super::interface::{
     OperatorEscalationEncodingVersionAdmissionReturn, OperatorEscalationFinalityMode,
     OperatorEscalationFinalityModeAdmissionReturn, OperatorEscalationIdentifier,
     OperatorEscalationIdentifierAdmissionReturn, OperatorEscalationIncidentKind,
-    OperatorEscalationIncidentKindAdmissionReturn, OperatorEscalationInputSlot,
+    OperatorEscalationIncidentKindAdmissionReturn, OperatorEscalationInnerDependencyKind,
+    OperatorEscalationInnerDependencyKindAdmissionReturn, OperatorEscalationInputSlot,
     OperatorEscalationInputSlotAdmissionReturn,
 };
 use super::interface_error::OperatorEscalationDeclarationError;
@@ -68,8 +69,8 @@ macro_rules! impl_closed_identifier_admissions {
 }
 
 impl OperatorEscalationDomain {
-    /// All closed [`OperatorEscalationDomain`] variants in canonical ascending `Ord` and `wire_code` (`1_u8..=17_u8`) order.
-    pub const ALL: [Self; 17] = [
+    /// All closed [`OperatorEscalationDomain`] variants in canonical ascending `Ord` and `wire_code` (`1_u8..=18_u8`) order.
+    pub const ALL: [Self; 18] = [
         Self::Domain,
         Self::EncodingVersion,
         Self::MemberIdentifier,
@@ -87,6 +88,7 @@ impl OperatorEscalationDomain {
         Self::RecordDisposition,
         Self::AlertForm,
         Self::ReceiptForm,
+        Self::InnerDependency,
     ];
 
     /// Returns the total canonical lowercase snake-case spelling for this domain.
@@ -110,10 +112,11 @@ impl OperatorEscalationDomain {
             Self::RecordDisposition => "record_disposition",
             Self::AlertForm => "alert_form",
             Self::ReceiptForm => "receipt_form",
+            Self::InnerDependency => "inner_dependency",
         }
     }
 
-    /// Returns the distinct nonzero `u8` wire code (`1_u8..=17_u8`) for this domain.
+    /// Returns the distinct nonzero `u8` wire code (`1_u8..=18_u8`) for this domain.
     #[must_use]
     pub const fn wire_code(self) -> u8 {
         match self {
@@ -134,6 +137,7 @@ impl OperatorEscalationDomain {
             Self::RecordDisposition => 15_u8,
             Self::AlertForm => 16_u8,
             Self::ReceiptForm => 17_u8,
+            Self::InnerDependency => 18_u8,
         }
     }
 }
@@ -427,4 +431,33 @@ impl_closed_identifier_admissions!(
     EscalationInheritedProperty,
     EscalationInheritedPropertyAdmissionReturn,
     OperatorEscalationDomain::InheritedProperty
+);
+
+impl OperatorEscalationInnerDependencyKind {
+    /// All closed [`OperatorEscalationInnerDependencyKind`] variants in canonical ascending `Ord` and `wire_code` (`1_u8..=2_u8`) order.
+    pub const ALL: [Self; 2] = [Self::IdempotencyStore, Self::ProcessClock];
+
+    /// Returns the total canonical lowercase snake-case spelling for this inner dependency kind.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::IdempotencyStore => "idempotency_store",
+            Self::ProcessClock => "process_clock",
+        }
+    }
+
+    /// Returns the distinct nonzero `u8` wire code (`1_u8..=2_u8`) for this inner dependency kind.
+    #[must_use]
+    pub const fn wire_code(self) -> u8 {
+        match self {
+            Self::IdempotencyStore => 1_u8,
+            Self::ProcessClock => 2_u8,
+        }
+    }
+}
+
+impl_closed_identifier_admissions!(
+    OperatorEscalationInnerDependencyKind,
+    OperatorEscalationInnerDependencyKindAdmissionReturn,
+    OperatorEscalationDomain::InnerDependency
 );

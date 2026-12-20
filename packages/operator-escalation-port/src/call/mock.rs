@@ -9,11 +9,10 @@ use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 
 use crate::declaration::{
     OperatorEscalationAlertFormDescriptor, OperatorEscalationIdentifier,
-    OperatorEscalationMemberDeclaration, OperatorEscalationMemberDeclarationParamsOverrides,
-    OperatorEscalationPlanParams, OperatorEscalationPlanParamsOverrides,
+    OperatorEscalationMemberDeclaration, OperatorEscalationPlanParams,
+    OperatorEscalationPlanParamsOverrides,
     OperatorEscalationReceiptProductConstructorParamsOverrides,
-    build_operator_escalation_member_declaration, build_operator_escalation_plan_params,
-    build_operator_escalation_receipt_product,
+    build_operator_escalation_plan_params, build_operator_escalation_receipt_product,
 };
 use crate::error::OPERATOR_ESCALATION_CAPABILITY_NAME;
 use crate::port::{
@@ -303,11 +302,9 @@ pub fn build_operator_escalation_contract_runner_params(
     overrides: OperatorEscalationContractRunnerParamsOverrides,
 ) -> OperatorEscalationContractRunnerParams {
     OperatorEscalationContractRunnerParams {
-        declaration: overrides.declaration.unwrap_or_else(|| {
-            build_operator_escalation_member_declaration(
-                OperatorEscalationMemberDeclarationParamsOverrides::default(),
-            )
-        }),
+        declaration: overrides
+            .declaration
+            .unwrap_or_else(|| OperatorEscalationIdentifier::Ipc.canonical_declaration()),
         sample_count_per_form: overrides
             .sample_count_per_form
             .unwrap_or(DEFAULT_CONTRACT_SAMPLES_PER_FORM),

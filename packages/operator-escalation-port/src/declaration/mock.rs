@@ -40,7 +40,8 @@ use super::interface::{
     EscalatedDurableJobState, EscalationCompatibilityStatus, EscalationCrashRepetition,
     EscalationInheritedProperty, EscalationProtocolProfile, MIN_ESCALATION_ATTEMPT_COUNT,
     OperatorEscalationFinalityMode, OperatorEscalationIdentifier, OperatorEscalationIncidentKind,
-    OperatorEscalationInputSlot, OperatorRecoveryAction, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+    OperatorEscalationInnerDependencyKind, OperatorEscalationInputSlot, OperatorRecoveryAction,
+    STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
 };
 use super::interface_forms_and_products::{
     CompensationStepSummary, ContentCommitmentAnchor, CustodiedMaterialSummary,
@@ -116,8 +117,8 @@ pub struct OperatorEscalationMemberDeclarationParamsOverrides {
     pub accepted_incident_alert_forms: Option<BTreeSet<OperatorEscalationAlertFormDescriptor>>,
     /// Optional replacement `requires_cross_slot_relation` flag (`false` by default).
     pub requires_cross_slot_relation: Option<bool>,
-    /// Optional replacement `has_inner_family_selections` flag (`false` by default).
-    pub has_inner_family_selections: Option<bool>,
+    /// Optional replacement `declared_inner_dependencies` set (`BTreeSet::from(OperatorEscalationInnerDependencyKind::ALL)` by default).
+    pub declared_inner_dependencies: Option<BTreeSet<OperatorEscalationInnerDependencyKind>>,
     /// Optional replacement `performs_irreversible_side_effect` flag (`true` by default).
     pub performs_irreversible_side_effect: Option<bool>,
     /// Optional replacement [`OperatorEscalationFinalityMode`] (`Resumable` by default).
@@ -147,9 +148,9 @@ pub fn build_operator_escalation_member_declaration_params(
         requires_cross_slot_relation: overrides
             .requires_cross_slot_relation
             .unwrap_or(canonical.requires_cross_slot_relation),
-        has_inner_family_selections: overrides
-            .has_inner_family_selections
-            .unwrap_or(canonical.has_inner_family_selections),
+        declared_inner_dependencies: overrides
+            .declared_inner_dependencies
+            .unwrap_or(canonical.declared_inner_dependencies),
         performs_irreversible_side_effect: overrides
             .performs_irreversible_side_effect
             .unwrap_or(canonical.performs_irreversible_side_effect),
@@ -186,13 +187,15 @@ pub struct OperatorEscalationTypedDeclarationParamsOverrides {
     pub primary_accepted_alert_form: Option<OperatorEscalationAlertFormDescriptor>,
     /// Optional replacement additional accepted [`OperatorEscalationAlertFormDescriptor`] set (all remaining `ALL` forms by default).
     pub additional_accepted_alert_forms: Option<BTreeSet<OperatorEscalationAlertFormDescriptor>>,
+    /// Optional replacement `declared_inner_dependencies` set (`BTreeSet::from(OperatorEscalationInnerDependencyKind::ALL)` by default).
+    pub declared_inner_dependencies: Option<BTreeSet<OperatorEscalationInnerDependencyKind>>,
     /// Optional replacement [`EscalationCrashRepetition`] (`KeyDeduplicated` by default).
     pub crash_repetition: Option<EscalationCrashRepetition>,
     /// Optional replacement `can_fail_after_plan_admission` flag (`true` by default).
     pub can_fail_after_plan_admission: Option<bool>,
 }
 
-/// Builds valid [`OperatorEscalationTypedDeclarationParams`] defaulting to canonical `Ipc` `Resumable` parameters accepting all six alert forms.
+/// Builds valid [`OperatorEscalationTypedDeclarationParams`] defaulting to canonical `Ipc` `Resumable` parameters accepting all six alert forms and declaring `{IdempotencyStore, ProcessClock}`.
 #[must_use]
 pub fn build_operator_escalation_typed_declaration_params(
     overrides: OperatorEscalationTypedDeclarationParamsOverrides,
@@ -214,6 +217,9 @@ pub fn build_operator_escalation_typed_declaration_params(
             .unwrap_or(OperatorEscalationIdentifier::Ipc),
         primary_accepted_alert_form,
         additional_accepted_alert_forms,
+        declared_inner_dependencies: overrides
+            .declared_inner_dependencies
+            .unwrap_or_else(|| BTreeSet::from(OperatorEscalationInnerDependencyKind::ALL)),
         crash_repetition: overrides
             .crash_repetition
             .unwrap_or(EscalationCrashRepetition::KeyDeduplicated),

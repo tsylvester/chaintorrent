@@ -31,7 +31,7 @@ use super::{
     run_operator_escalation_declaration_conformance_suite,
 };
 
-/// Covers: XA-04@v2, RO-05, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-UPSTREAM, BRANCH-ERROR-SOURCE-NONE
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-UPSTREAM, BRANCH-ERROR-SOURCE-NONE@v2
 /// Contract: OperatorEscalationDeclarationError::fmt formats secret-free messages across all upstream and local variants without echoing untrusted identifier strings, and Error::source surfaces all 7 upstream callee errors for type-preserving downcasting while returning None on every local variant.
 /// Arrange: all 7 upstream error wrapper variants and all local declaration, custody, protocol-anchor, compensation-trail, framing, and digest variants (including an UnknownIdentifierName holding marker "RAW_SECRET_TEXT").
 /// Act: format every error variant via Display and inspect std::error::Error::source() with reference downcasting.
@@ -66,12 +66,11 @@ fn declaration_error_formats_secret_free_messages_and_exposes_all_seven_upstream
             unrecognized_name: "RAW_SECRET_TEXT".to_owned(),
         },
         OperatorEscalationDeclarationError::UnknownWireCode {
-            domain: OperatorEscalationDomain::AlertForm,
+            domain: OperatorEscalationDomain::InnerDependency,
             wire_code: 0,
         },
         OperatorEscalationDeclarationError::EmptyAcceptedAlertForms,
         OperatorEscalationDeclarationError::CrossSlotRelationUnsupportedForSingleSlotFamily,
-        OperatorEscalationDeclarationError::InnerFamilySelectionsForbiddenOnLeafPort,
         OperatorEscalationDeclarationError::IrreversibleSideEffectRequired,
         OperatorEscalationDeclarationError::NonResumableFinalityMode {
             attempted_mode: OperatorEscalationFinalityMode::Compensable,
@@ -223,7 +222,7 @@ fn declaration_error_formats_secret_free_messages_and_exposes_all_seven_upstream
     }
 } // declaration_error_formats_secret_free_messages_and_exposes_all_seven_upstream_sources
 
-/// Covers: XA-04@v2, RO-05, BRANCH-ALERT-DECODE-RECEIPT-VALID, BRANCH-ALERT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED, BRANCH-RECEIPT-DECODE-RECEIPT-VALID, BRANCH-RECEIPT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-ALERT-DECODE-RECEIPT-VALID, BRANCH-ALERT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED, BRANCH-RECEIPT-DECODE-RECEIPT-VALID, BRANCH-RECEIPT-DECODE-RECEIPT-FRAMING-OR-CONFORMANCE-REFUSED
 /// Contract: run_operator_escalation_declaration_conformance_suite replays persisted regressions ahead of seeded proptest generation across all 6 alert forms and all 6 receipt forms, and surfaces typed conformance errors when a valid check receives malformed bytes or a malformed check receives valid bytes.
 /// Arrange: built conformance deps, deterministic 8-case-per-strategy params, empty payload, plus intentional failing regression payloads.
 /// Act: execute run_operator_escalation_declaration_conformance_suite on the valid suite and on both intentional failing payloads.

@@ -26,7 +26,7 @@ use super::{
     build_operator_escalation_acceptance_params, build_operator_escalation_acceptance_payload,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-ACCEPT-INCOMPATIBLE-IDEMPOTENCY-SCOPE
+/// Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-INCOMPATIBLE-IDEMPOTENCY-SCOPE
 /// Contract: accept_operator_escalation refuses SagaCompensation scope on UnresolvableLease and non-compensation stage scopes on CompensationFailure.
 /// Arrange: UnresolvableLease paired with SagaCompensation and CompensationFailure paired with StageExecution, InnerFamilyCall, and SagaFinalizer.
 /// Act: invoke accept_operator_escalation for each incompatible (incident_kind, scope_kind) pair.
@@ -115,7 +115,7 @@ fn accept_operator_escalation_refuses_incompatible_upstream_idempotency_scopes()
     }
 } // accept_operator_escalation_refuses_incompatible_upstream_idempotency_scopes
 
-/// Covers: XA-04, RO-05, BRANCH-ACCEPT-INCOMPATIBLE-DURABLE-JOB-STATE
+/// Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-INCOMPATIBLE-DURABLE-JOB-STATE
 /// Contract: accept_operator_escalation refuses durable_job_state identifiers incompatible with the alert form's incident_kind.
 /// Arrange: UnresolvableLease with CompensationHalted and CompensationFailure with LapsedInFlightUnresolvable.
 /// Act: invoke accept_operator_escalation on both cross-incident job states.
@@ -198,7 +198,7 @@ fn accept_operator_escalation_refuses_incompatible_upstream_durable_job_states()
     );
 } // accept_operator_escalation_refuses_incompatible_upstream_durable_job_states
 
-/// Covers: XA-04, RO-05, BRANCH-ACCEPT-MEMORY-ONLY-CUSTODY-SECRET-REFUSED
+/// Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-MEMORY-ONLY-CUSTODY-SECRET-REFUSED
 /// Contract: accept_operator_escalation refuses every SecretCustodyClass::MemoryOnly secret form descriptor in upstream custody bindings.
 /// Arrange: DecryptedCredential, PieceGroupKey, and VerificationSecret descriptors paired with valid acceptance params.
 /// Act: invoke accept_operator_escalation for each memory-only descriptor.
@@ -255,7 +255,7 @@ fn accept_operator_escalation_refuses_memory_only_custodied_secret_descriptors()
     }
 } // accept_operator_escalation_refuses_memory_only_custodied_secret_descriptors
 
-/// Covers: XA-04, RO-05, BRANCH-ACCEPT-CUSTODIED-SECRET-LENGTH-OUT-OF-BOUNDS
+/// Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-CUSTODIED-SECRET-LENGTH-OUT-OF-BOUNDS
 /// Contract: accept_operator_escalation refuses CustodyProtected secret descriptors outside MIN_SECRET_BYTE_LENGTH..=MAX_SECRET_BYTE_LENGTH while admitting exact boundary widths.
 /// Arrange: WrappingKey descriptors at 0, MAX_SECRET_BYTE_LENGTH + 1, MIN_SECRET_BYTE_LENGTH, and MAX_SECRET_BYTE_LENGTH.
 /// Act: invoke accept_operator_escalation across out-of-bounds and exact-boundary widths.
@@ -312,7 +312,7 @@ fn accept_operator_escalation_refuses_out_of_bounds_custodied_secret_byte_length
     }
 } // accept_operator_escalation_refuses_out_of_bounds_custodied_secret_byte_lengths
 
-/// Covers: XA-04, RO-05, BRANCH-ACCEPT-MEMORY-ONLY-SINGLE-USE-CUSTODY-REFUSED
+/// Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-MEMORY-ONLY-SINGLE-USE-CUSTODY-REFUSED
 /// Contract: accept_operator_escalation refuses single-use descriptors backed by MemoryOnly secrets while admitting CustodyProtected and PublicUnscoped forms.
 /// Arrange: AssetScoped DecryptedCredential and Unscoped PieceGroupKey versus EntitlementScoped WrappingKey and PublicUnscoped ClaimVoucher.
 /// Act: invoke accept_operator_escalation across all four single-use descriptors.
@@ -387,7 +387,7 @@ fn accept_operator_escalation_refuses_memory_only_single_use_descriptors_while_a
     }
 } // accept_operator_escalation_refuses_memory_only_single_use_descriptors_while_admitting_protected_and_public
 
-/// Covers: XA-04, RO-05, BRANCH-ACCEPT-CUSTODIED-SINGLE-USE-LENGTH-OUT-OF-BOUNDS
+/// Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-CUSTODIED-SINGLE-USE-LENGTH-OUT-OF-BOUNDS
 /// Contract: accept_operator_escalation refuses CustodyProtected and PublicUnscoped single-use descriptors outside MIN_SINGLE_USE_BYTE_LENGTH..=MAX_SINGLE_USE_BYTE_LENGTH.
 /// Arrange: zero-width PublicUnscoped and oversized Unscoped WrappingKey single-use descriptors versus exact MIN and MAX boundary descriptors.
 /// Act: invoke accept_operator_escalation on out-of-bounds and boundary descriptors.
@@ -462,7 +462,7 @@ fn accept_operator_escalation_refuses_out_of_bounds_custodied_single_use_byte_le
     }
 } // accept_operator_escalation_refuses_out_of_bounds_custodied_single_use_byte_lengths
 
-/// Covers: XA-04, RO-05, BRANCH-ACCEPT-ABSENT-PLAINTEXT-MERKLE-ROOT-REFUSED
+/// Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-ABSENT-PLAINTEXT-MERKLE-ROOT-REFUSED
 /// Contract: accept_operator_escalation refuses MerkleRootForm::PlaintextAbsent while admitting concrete root-bearing MerkleRootForm variants.
 /// Arrange: PlaintextAbsent under FieldFrame and EvmAbi versus PlaintextKeyed and ClaimSet counterfactuals.
 /// Act: invoke accept_operator_escalation across absent and concrete Merkle root forms.

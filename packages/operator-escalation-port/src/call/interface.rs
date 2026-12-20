@@ -47,7 +47,7 @@ pub struct OperatorEscalationCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-CLOSED-SET-ORDER
+/// // Covers: XA-04@v2, RO-05, BRANCH-CLOSED-SET-ORDER
 /// // Contract: OperatorEscalationCallParams orders deterministically by identifier, expected_incident_kind, and expected_protocol_profile matching BTreeSet iteration order.
 /// // Arrange: three OperatorEscalationCallParams instances spanning CompensationFailure/ChainPq, UnresolvableLease/BaseEvm, and UnresolvableLease/HostOnly inserted out of order into a BTreeSet.
 /// // Act: collect BTreeSet elements into a Vec and compare adjacent elements via Ord.
@@ -141,7 +141,7 @@ pub const DEFAULT_CONTRACT_SAMPLES_PER_FORM: u32 = 16_u32;
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05
+/// // Covers: XA-04@v2, RO-05
 /// // Contract: ProducerContractEnvelopeCoverage::ALL orders SingleFreshPass before WithResumeReplay and maps each variant to its canonical snake-case spelling.
 /// // Arrange: ProducerContractEnvelopeCoverage::ALL.
 /// // Act: project canonical spellings via name() and compare adjacent elements under Ord.
@@ -172,7 +172,7 @@ pub enum ProducerContractEnvelopeCoverage {
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05
+/// // Covers: XA-04@v2, RO-05
 /// // Contract: ContractCaseKind::ALL exposes all ten refusal-case variants in strictly ascending Ord order with canonical snake-case spellings.
 /// // Arrange: ContractCaseKind::ALL.
 /// // Act: project spellings via name() and compare adjacent variants under Ord.

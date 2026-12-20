@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests operator_escalation_port
+
+running 2 tests
+test packages\operator-escalation-port\src\call\mod.rs - call::call_operator_escalation (line 168) ... ok
+test packages\operator-escalation-port\src\call\interface.rs - call::interface::OperatorEscalationCallParams (line 49) ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.01s
+
+all doctests ran in 410.44s; merged doctests compilation took 409.58s

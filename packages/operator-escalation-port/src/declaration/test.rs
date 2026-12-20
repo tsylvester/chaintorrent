@@ -1,4 +1,4 @@
-//! Unit tests for closed-set `Ord` ordering, all 17 closed identifier/form-descriptor boundary admissions, incident scope admission, protocol-profile projections, and durable-job-state incident partitioning.
+//! Unit tests for closed-set `Ord` ordering, all 18 closed identifier/form-descriptor boundary admissions, incident scope admission, protocol-profile projections, and durable-job-state incident partitioning.
 
 #![allow(clippy::expect_used, clippy::panic, clippy::arithmetic_side_effects)]
 
@@ -17,7 +17,8 @@ use super::{
     OperatorEscalationAlertFormDescriptor, OperatorEscalationConformanceCheck,
     OperatorEscalationDeclarationError, OperatorEscalationDomain,
     OperatorEscalationEncodingVersion, OperatorEscalationFinalityMode,
-    OperatorEscalationIdentifier, OperatorEscalationIncidentKind, OperatorEscalationInputSlot,
+    OperatorEscalationIdentifier, OperatorEscalationIncidentKind,
+    OperatorEscalationInnerDependencyKind, OperatorEscalationInputSlot,
     OperatorEscalationMemberDeclarationParamsOverrides, OperatorEscalationPlanParamsOverrides,
     OperatorEscalationReceiptFormDescriptor, OperatorEscalationTypedDeclarationParamsOverrides,
     OperatorRecoveryAction, build_operator_escalation_member_declaration,
@@ -64,9 +65,9 @@ macro_rules! assert_all_closed_sets_strictly_ascending {
     }};
 }
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CLOSED-SET-ORDER@v2
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-CLOSED-SET-ORDER@v3
 /// Contract: every closed-set enum, conformance check enum, inheritance binding, plan-parameter struct, typed declaration-parameter struct, and member declaration in declaration orders strictly in canonical ALL and field declaration order under Ord and BTreeSet.
-/// Arrange: ALL arrays across all 17 closed identifier and form-descriptor enums plus OperatorEscalationConformanceCheck, paired EscalationOutputFieldInheritance bindings, OperatorEscalationPlanParams variants, single-field-varying OperatorEscalationTypedDeclarationParams instances, and single-field-varying OperatorEscalationMemberDeclaration instances.
+/// Arrange: ALL arrays across all 18 closed identifier and form-descriptor enums plus OperatorEscalationConformanceCheck, paired EscalationOutputFieldInheritance bindings, OperatorEscalationPlanParams variants, single-field-varying OperatorEscalationTypedDeclarationParams instances (including varying declared_inner_dependencies), and single-field-varying OperatorEscalationMemberDeclaration instances (including varying declared_inner_dependencies).
 /// Act: compare adjacent ALL pairs and field-varying struct pairs under Ord and collect reversed and scrambled slices into BTreeSet.
 /// Assert: every ALL slice and wire_code sequence is strictly ascending, BTreeSet reproduces ALL, and EscalationOutputFieldInheritance, OperatorEscalationPlanParams, OperatorEscalationTypedDeclarationParams, and OperatorEscalationMemberDeclaration order deterministically across their declared fields.
 #[test]
@@ -85,90 +86,104 @@ fn closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
         expected_incident_kind: Some(OperatorEscalationIncidentKind::CompensationFailure),
         expected_protocol_profile: Some(EscalationProtocolProfile::HostOnly),
     });
-    let typed_params_base = build_operator_escalation_typed_declaration_params(
-        OperatorEscalationTypedDeclarationParamsOverrides {
-            primary_accepted_alert_form: Some(
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            ),
-            additional_accepted_alert_forms: Some(BTreeSet::new()),
-            crash_repetition: Some(EscalationCrashRepetition::KeyDeduplicated),
-            can_fail_after_plan_admission: Some(false),
-            ..OperatorEscalationTypedDeclarationParamsOverrides::default()
-        },
+    let typed_case = |primary,
+                      additional: &[OperatorEscalationAlertFormDescriptor],
+                      deps: &[OperatorEscalationInnerDependencyKind],
+                      crash_repetition,
+                      can_fail| {
+        build_operator_escalation_typed_declaration_params(
+            OperatorEscalationTypedDeclarationParamsOverrides {
+                primary_accepted_alert_form: Some(primary),
+                additional_accepted_alert_forms: Some(additional.iter().copied().collect()),
+                declared_inner_dependencies: Some(deps.iter().copied().collect()),
+                crash_repetition: Some(crash_repetition),
+                can_fail_after_plan_admission: Some(can_fail),
+                ..OperatorEscalationTypedDeclarationParamsOverrides::default()
+            },
+        )
+    };
+    let all_deps = &OperatorEscalationInnerDependencyKind::ALL;
+    let host_form = OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease;
+    let evm_form = OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease;
+    let typed_params_empty_deps = typed_case(
+        host_form,
+        &[],
+        &[],
+        EscalationCrashRepetition::KeyDeduplicated,
+        false,
     );
-    let typed_params_can_fail = build_operator_escalation_typed_declaration_params(
-        OperatorEscalationTypedDeclarationParamsOverrides {
-            primary_accepted_alert_form: Some(
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            ),
-            additional_accepted_alert_forms: Some(BTreeSet::new()),
-            crash_repetition: Some(EscalationCrashRepetition::KeyDeduplicated),
-            can_fail_after_plan_admission: Some(true),
-            ..OperatorEscalationTypedDeclarationParamsOverrides::default()
-        },
+    let typed_params_base = typed_case(
+        host_form,
+        &[],
+        all_deps,
+        EscalationCrashRepetition::KeyDeduplicated,
+        false,
     );
-    let typed_params_may_repeat = build_operator_escalation_typed_declaration_params(
-        OperatorEscalationTypedDeclarationParamsOverrides {
-            primary_accepted_alert_form: Some(
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            ),
-            additional_accepted_alert_forms: Some(BTreeSet::new()),
-            crash_repetition: Some(EscalationCrashRepetition::MayRepeatAfterCrash),
-            can_fail_after_plan_admission: Some(false),
-            ..OperatorEscalationTypedDeclarationParamsOverrides::default()
-        },
+    let typed_params_can_fail = typed_case(
+        host_form,
+        &[],
+        all_deps,
+        EscalationCrashRepetition::KeyDeduplicated,
+        true,
     );
-    let typed_params_additional = build_operator_escalation_typed_declaration_params(
-        OperatorEscalationTypedDeclarationParamsOverrides {
-            primary_accepted_alert_form: Some(
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            ),
-            additional_accepted_alert_forms: Some(BTreeSet::from([
-                OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
-            ])),
-            crash_repetition: Some(EscalationCrashRepetition::KeyDeduplicated),
-            can_fail_after_plan_admission: Some(false),
-            ..OperatorEscalationTypedDeclarationParamsOverrides::default()
-        },
+    let typed_params_may_repeat = typed_case(
+        host_form,
+        &[],
+        all_deps,
+        EscalationCrashRepetition::MayRepeatAfterCrash,
+        false,
     );
-    let typed_params_primary_evm = build_operator_escalation_typed_declaration_params(
-        OperatorEscalationTypedDeclarationParamsOverrides {
-            primary_accepted_alert_form: Some(
-                OperatorEscalationAlertFormDescriptor::EvmProtocolUnresolvableLease,
-            ),
-            additional_accepted_alert_forms: Some(BTreeSet::new()),
-            crash_repetition: Some(EscalationCrashRepetition::KeyDeduplicated),
-            can_fail_after_plan_admission: Some(false),
-            ..OperatorEscalationTypedDeclarationParamsOverrides::default()
-        },
+    let typed_params_additional = typed_case(
+        host_form,
+        &[evm_form],
+        all_deps,
+        EscalationCrashRepetition::KeyDeduplicated,
+        false,
     );
-    let single_form_no_fail_decl = build_operator_escalation_member_declaration(
-        OperatorEscalationMemberDeclarationParamsOverrides {
-            accepted_incident_alert_forms: Some(BTreeSet::from([
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            ])),
-            crash_repetition: Some(EscalationCrashRepetition::KeyDeduplicated),
-            can_fail_after_plan_admission: Some(false),
-            ..OperatorEscalationMemberDeclarationParamsOverrides::default()
-        },
+    let typed_params_primary_evm = typed_case(
+        evm_form,
+        &[],
+        all_deps,
+        EscalationCrashRepetition::KeyDeduplicated,
+        false,
     );
-    let single_form_decl = build_operator_escalation_member_declaration(
-        OperatorEscalationMemberDeclarationParamsOverrides {
-            accepted_incident_alert_forms: Some(BTreeSet::from([
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            ])),
-            ..OperatorEscalationMemberDeclarationParamsOverrides::default()
-        },
+    let decl_case = |forms: &[OperatorEscalationAlertFormDescriptor],
+                     deps: &[OperatorEscalationInnerDependencyKind],
+                     crash_repetition,
+                     can_fail| {
+        build_operator_escalation_member_declaration(
+            OperatorEscalationMemberDeclarationParamsOverrides {
+                accepted_incident_alert_forms: Some(forms.iter().copied().collect()),
+                declared_inner_dependencies: Some(deps.iter().copied().collect()),
+                crash_repetition: Some(crash_repetition),
+                can_fail_after_plan_admission: Some(can_fail),
+                ..OperatorEscalationMemberDeclarationParamsOverrides::default()
+            },
+        )
+    };
+    let single_form_empty_deps_decl = decl_case(
+        &[host_form],
+        &[],
+        EscalationCrashRepetition::KeyDeduplicated,
+        false,
     );
-    let single_form_repeat_decl = build_operator_escalation_member_declaration(
-        OperatorEscalationMemberDeclarationParamsOverrides {
-            accepted_incident_alert_forms: Some(BTreeSet::from([
-                OperatorEscalationAlertFormDescriptor::HostProcessUnresolvableLease,
-            ])),
-            crash_repetition: Some(EscalationCrashRepetition::MayRepeatAfterCrash),
-            can_fail_after_plan_admission: Some(false),
-            ..OperatorEscalationMemberDeclarationParamsOverrides::default()
-        },
+    let single_form_no_fail_decl = decl_case(
+        &[host_form],
+        all_deps,
+        EscalationCrashRepetition::KeyDeduplicated,
+        false,
+    );
+    let single_form_decl = decl_case(
+        &[host_form],
+        all_deps,
+        EscalationCrashRepetition::KeyDeduplicated,
+        true,
+    );
+    let single_form_repeat_decl = decl_case(
+        &[host_form],
+        all_deps,
+        EscalationCrashRepetition::MayRepeatAfterCrash,
+        false,
     );
     let full_decl = build_operator_escalation_member_declaration(
         OperatorEscalationMemberDeclarationParamsOverrides::default(),
@@ -182,6 +197,7 @@ fn closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
         typed_params_primary_evm.clone(),
         typed_params_may_repeat.clone(),
         typed_params_base.clone(),
+        typed_params_empty_deps.clone(),
         typed_params_additional.clone(),
         typed_params_can_fail.clone(),
     ]
@@ -191,6 +207,7 @@ fn closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
         full_decl.clone(),
         single_form_repeat_decl.clone(),
         single_form_no_fail_decl.clone(),
+        single_form_empty_deps_decl.clone(),
         single_form_decl.clone(),
     ]
     .into_iter()
@@ -213,6 +230,7 @@ fn closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
         EscalatedDurableJobState,
         OperatorRecoveryAction,
         EscalationRecordDisposition,
+        OperatorEscalationInnerDependencyKind,
         OperatorEscalationAlertFormDescriptor,
         OperatorEscalationReceiptFormDescriptor,
         OperatorEscalationConformanceCheck,
@@ -229,6 +247,7 @@ fn closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
         plan_set.into_iter().collect::<Vec<_>>(),
         vec![first_plan, second_plan, third_plan]
     );
+    assert!(typed_params_empty_deps < typed_params_base);
     assert!(typed_params_base < typed_params_can_fail);
     assert!(typed_params_can_fail < typed_params_may_repeat);
     assert!(typed_params_may_repeat < typed_params_additional);
@@ -236,6 +255,7 @@ fn closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
     assert_eq!(
         typed_params_set.into_iter().collect::<Vec<_>>(),
         vec![
+            typed_params_empty_deps,
             typed_params_base,
             typed_params_can_fail,
             typed_params_may_repeat,
@@ -243,12 +263,14 @@ fn closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
             typed_params_primary_evm,
         ]
     );
+    assert!(single_form_empty_deps_decl < single_form_no_fail_decl);
     assert!(single_form_no_fail_decl < single_form_decl);
     assert!(single_form_decl < single_form_repeat_decl);
     assert!(single_form_repeat_decl < full_decl);
     assert_eq!(
         decl_set.into_iter().collect::<Vec<_>>(),
         vec![
+            single_form_empty_deps_decl,
             single_form_no_fail_decl,
             single_form_decl,
             single_form_repeat_decl,
@@ -302,9 +324,9 @@ macro_rules! assert_closed_enum_round_trip_and_refusals {
     }};
 }
 
-/// Covers: XA-04@v2, RO-05, BRANCH-CLOSED-ENUM-NAME-SPELLING, BRANCH-CLOSED-ENUM-WIRE-CODE, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-ADMITTED, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-REFUSED, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-ADMITTED, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-REFUSED
-/// Contract: all 17 closed identifier and form-descriptor enums map every variant to a distinct lowercase snake-case spelling and nonzero wire code, round-trip via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and refuse unknown spellings and zero/out-of-range wire codes under their exact OperatorEscalationDomain.
-/// Arrange: ALL slices and domain tags across all 17 closed enums plus forbidden bypass recovery action spellings.
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-CLOSED-ENUM-NAME-SPELLING@v2, BRANCH-CLOSED-ENUM-WIRE-CODE@v2, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-ADMITTED@v2, BRANCH-CLOSED-ENUM-TRY-FROM-NAME-REFUSED@v2, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-ADMITTED@v2, BRANCH-CLOSED-ENUM-TRY-FROM-WIRE-CODE-REFUSED@v2
+/// Contract: all 18 closed identifier and form-descriptor enums map every variant to a distinct lowercase snake-case spelling and nonzero wire code, round-trip via try_from_name/TryFrom<&str> and try_from_wire_code/TryFrom<u8>, and refuse unknown spellings and zero/out-of-range wire codes under their exact OperatorEscalationDomain.
+/// Arrange: ALL slices and domain tags across all 18 closed enums plus forbidden bypass recovery action spellings.
 /// Act: round-trip every variant's name() and wire_code() and submit unrecognized spellings, 0_u8, and max_code + 1_u8 to each enum.
 /// Assert: every variant round-trips cleanly, unrecognized names and invalid wire codes fail with UnknownIdentifierName and UnknownWireCode for the owning domain, and OperatorRecoveryAction refuses bypass action names.
 #[test]
@@ -329,7 +351,7 @@ fn closed_enums_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs() 
         (
             OperatorEscalationDomain,
             OperatorEscalationDomain::Domain,
-            17_u8
+            18_u8
         ),
         (
             OperatorEscalationEncodingVersion,
@@ -402,6 +424,11 @@ fn closed_enums_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs() 
             2_u8
         ),
         (
+            OperatorEscalationInnerDependencyKind,
+            OperatorEscalationDomain::InnerDependency,
+            2_u8
+        ),
+        (
             OperatorEscalationAlertFormDescriptor,
             OperatorEscalationDomain::AlertForm,
             6_u8
@@ -424,7 +451,7 @@ fn closed_enums_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs() 
     }
 } // closed_enums_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs
 
-/// Covers: XA-04@v2, RO-05, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-ADMITTED, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-REFUSED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-ADMITTED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-REFUSED, BRANCH-PROFILE-HOST-ONLY-NO-CHAIN-ANCHORS, BRANCH-PROFILE-BASE-EVM-CHAIN-ANCHORS, BRANCH-PROFILE-CHAIN-PQ-CHAIN-ANCHORS, BRANCH-JOB-STATE-ADMITTED-FOR-UNRESOLVABLE-LEASE, BRANCH-JOB-STATE-ADMITTED-FOR-COMPENSATION-FAILURE, BRANCH-JOB-STATE-REFUSED-CROSS-INCIDENT
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-ADMITTED, BRANCH-INCIDENT-SCOPE-UNRESOLVABLE-LEASE-REFUSED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-ADMITTED, BRANCH-INCIDENT-SCOPE-COMPENSATION-FAILURE-REFUSED, BRANCH-PROFILE-HOST-ONLY-NO-CHAIN-ANCHORS, BRANCH-PROFILE-BASE-EVM-CHAIN-ANCHORS, BRANCH-PROFILE-CHAIN-PQ-CHAIN-ANCHORS, BRANCH-JOB-STATE-ADMITTED-FOR-UNRESOLVABLE-LEASE, BRANCH-JOB-STATE-ADMITTED-FOR-COMPENSATION-FAILURE, BRANCH-JOB-STATE-REFUSED-CROSS-INCIDENT
 /// Contract: OperatorEscalationIncidentKind::admits_idempotency_scope, EscalationProtocolProfile anchor projectors, and EscalatedDurableJobState::is_admitted_for_incident enforce exact closed compatibility matrices across every variant pair.
 /// Arrange: complete scope matrix for both incident kinds, all three protocol profiles, and all five durable job states across both incident kinds.
 /// Act: evaluate admits_idempotency_scope, expected_caip2_namespace, expected_principal_form, expected_entitlement_form, and is_admitted_for_incident on every combination.

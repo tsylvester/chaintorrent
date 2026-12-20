@@ -21,7 +21,7 @@ use super::{
     build_protocol_compensation_alert_view, build_protocol_unresolvable_lease_alert_view,
 };
 
-/// Covers: XA-04@v2, RO-05, BRANCH-ALERT-VIEW-FORM-AND-DIAGNOSTIC
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-ALERT-VIEW-FORM-AND-DIAGNOSTIC
 /// Contract: OperatorEscalationAlertView::form_descriptor and diagnostic project each of the 6 view variants to its exact form descriptor and inner EscalationDiagnosticContext reference.
 /// Arrange: all 6 OperatorEscalationAlertView variants constructed via their per-form builders with distinct attempt_count markers 1..=6.
 /// Act: inspect form_descriptor() and diagnostic() on each variant.
@@ -145,7 +145,7 @@ fn alert_view_projects_matching_form_descriptor_and_diagnostic_across_all_six_va
     }
 } // alert_view_projects_matching_form_descriptor_and_diagnostic_across_all_six_variants
 
-/// Covers: XA-04@v2, RO-05, BRANCH-ALERT-TRY-NEW-FORM-VIEW-MISMATCH, BRANCH-ALERT-TRY-NEW-INCOMPATIBLE-SCOPE, BRANCH-ALERT-TRY-NEW-TIMESTAMP-PRECEDES-ISSUE, BRANCH-ALERT-TRY-NEW-ATTEMPT-COUNT-OUT-OF-BOUNDS, BRANCH-ALERT-TRY-NEW-INCOMPATIBLE-JOB-STATE
+/// Covers: XA-04@v3, RO-05@v2, BRANCH-ALERT-TRY-NEW-FORM-VIEW-MISMATCH, BRANCH-ALERT-TRY-NEW-INCOMPATIBLE-SCOPE, BRANCH-ALERT-TRY-NEW-TIMESTAMP-PRECEDES-ISSUE, BRANCH-ALERT-TRY-NEW-ATTEMPT-COUNT-OUT-OF-BOUNDS, BRANCH-ALERT-TRY-NEW-INCOMPATIBLE-JOB-STATE
 /// Contract: OperatorEscalationAlertProduct::try_new refuses mismatched (form_descriptor, view) pairs, incompatible key scopes, timestamps preceding key issue time, out-of-bounds attempt counters (0 and 65536), and cross-incident durable job states.
 /// Arrange: table of single-violation OperatorEscalationAlertProductConstructorParams instances covering form-view mismatch, incompatible scope, preceding timestamp, 0 attempts, 65536 attempts, and cross-incident job state.
 /// Act: invoke OperatorEscalationAlertProduct::try_new on each case.

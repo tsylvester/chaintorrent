@@ -38,7 +38,7 @@ use super::{
     call_operator_escalation,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-CLOSED-SET-ORDER
+/// Covers: XA-04@v2, RO-05, BRANCH-CLOSED-SET-ORDER
 /// Contract: OperatorEscalationCallParams orders deterministically by identifier, expected_incident_kind, and expected_protocol_profile matching BTreeSet iteration order.
 /// Arrange: six OperatorEscalationCallParams instances across all (OperatorEscalationIncidentKind, EscalationProtocolProfile) pairs inserted in reverse order into a BTreeSet.
 /// Act: collect the BTreeSet into a Vec and compare adjacent pairs under Ord.
@@ -96,11 +96,11 @@ fn call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile
     assert!(collected.windows(2).all(|pair| pair[0] < pair[1]));
 } // call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-UNSELECTED-IDENTIFIER
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-UNSELECTED-IDENTIFIER
 /// Contract: when deps.members has no entry for params.identifier, call_operator_escalation refuses dispatch with PreEffectFailure and UnselectedIdentifier before inspecting payload.envelope and emits canonical telemetry spellings.
 /// Arrange: empty OperatorEscalationCallDeps, default (Ipc, UnresolvableLease/HostOnly) call params, a Fresh payload carrying a plan-disagreeing HostProcessCompensationAlert product, and a telemetry-capture subscriber.
 /// Act: invoke call_operator_escalation inside the telemetry-capture subscriber.
-/// Assert: returns Err equal to the whole expected UnselectedIdentifier OperatorEscalationError (with member_identifier == None), and captured span and event fields carry canonical snake-case spellings and hex identity digests with zero Debug variant text.
+/// Assert: returns Err equal to the whole expected UnselectedIdentifier OperatorEscalationError (with member_identifier == None), and captured span and event fields carry elapsed duration_us, canonical snake-case spellings, and hex identity digests with zero Debug variant text.
 #[test]
 fn call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope() {
     // Arrange
@@ -191,6 +191,13 @@ fn call_operator_escalation_refuses_unselected_identifier_before_inspecting_enve
             .map(String::as_str),
         Some("local_ipc_channel")
     );
+    assert!(
+        captured
+            .event_fields
+            .get("duration_us")
+            .and_then(|value| value.parse::<u64>().ok())
+            .is_some()
+    );
     assert_eq!(
         captured
             .event_fields
@@ -200,11 +207,11 @@ fn call_operator_escalation_refuses_unselected_identifier_before_inspecting_enve
     );
 } // call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM
 /// Contract: on Fresh(input) whose alert form disagrees with params.plan_params, call_operator_escalation fails closed with ValueRefusal and ReceiptFormRefusal ahead of port invocation.
 /// Arrange: SingleResponsePort registered under Ipc, plan_params expecting BaseEvm UnresolvableLease, and a Fresh payload carrying ChainPqProtocolUnresolvableLease.
 /// Act: invoke call_operator_escalation inside the telemetry-capture subscriber.
-/// Assert: port call_count equals 0, outcome equals the whole expected ReceiptFormRefusal OperatorEscalationError, and captured event fields carry "value_refusal", "receipt_form_refusal", and "alert_chain_pq_protocol_unresolvable_lease".
+/// Assert: port call_count equals 0, outcome equals the whole expected ReceiptFormRefusal OperatorEscalationError, and captured event fields carry parseable duration_us, "value_refusal", "receipt_form_refusal", and "alert_chain_pq_protocol_unresolvable_lease".
 #[test]
 fn call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation() {
     // Arrange
@@ -276,17 +283,24 @@ fn call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_por
             .map(String::as_str),
         Some("receipt_form_refusal")
     );
+    assert!(
+        captured
+            .event_fields
+            .get("duration_us")
+            .and_then(|value| value.parse::<u64>().ok())
+            .is_some()
+    );
     assert_eq!(
         captured.event_fields.get("alert_form").map(String::as_str),
         Some("alert_chain_pq_protocol_unresolvable_lease")
     );
 } // call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-FRESH-PORT-ERROR
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-PORT-ERROR
 /// Contract: when Fresh(input) passes pre-dispatch acceptance and member.escalate_incident returns Err(error), call_operator_escalation surfaces the member's OperatorEscalationError and opaque MemberSource intact across all four dispositions.
 /// Arrange: table of all four OperatorEscalationDisposition::ALL variants wrapping AttemptCountOutOfBounds inside MemberSource on a SingleResponsePort under matching HostOnly UnresolvableLease plan_params.
 /// Act: invoke call_operator_escalation for each disposition row.
-/// Assert: port call_count equals 1, returned error equals the whole expected OperatorEscalationError, downcast_member_source_ref recovers the exact OperatorEscalationDeclarationError, and telemetry records each canonical disposition spelling.
+/// Assert: port call_count equals 1, returned error equals the whole expected OperatorEscalationError, downcast_member_source_ref recovers the exact OperatorEscalationDeclarationError, and telemetry records parseable duration_us and each canonical disposition spelling.
 #[test]
 fn call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact() {
     // Arrange
@@ -354,6 +368,15 @@ fn call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources
             "case {}",
             disposition.name()
         );
+        assert!(
+            captured
+                .event_fields
+                .get("duration_us")
+                .and_then(|value| value.parse::<u64>().ok())
+                .is_some(),
+            "case {}",
+            disposition.name()
+        );
         assert_eq!(
             captured.event_fields.get("disposition").map(String::as_str),
             Some(disposition.name()),
@@ -363,11 +386,11 @@ fn call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources
     }
 } // call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-FRESH-SUCCESS
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-SUCCESS
 /// Contract: when Fresh(input) passes pre-dispatch acceptance and member.escalate_incident returns Ok(output), call_operator_escalation forwards OperatorEscalationOutput unchanged and emits canonical alert and receipt form spellings.
 /// Arrange: SingleResponsePort returning an EvmUnresolvableLeaseRecorded receipt under BaseEvm UnresolvableLease plan_params and a matching EvmProtocolUnresolvableLease Fresh input.
 /// Act: invoke call_operator_escalation inside the telemetry-capture subscriber.
-/// Assert: port receives exact EscalateIncidentParams and EscalateIncidentPayload, outcome equals Ok(expected_output), and captured event carries canonical alert_form and receipt_form spellings.
+/// Assert: port receives exact EscalateIncidentParams and EscalateIncidentPayload, outcome equals Ok(expected_output), and captured event carries parseable duration_us and canonical alert_form and receipt_form spellings.
 #[test]
 fn call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event() {
     // Arrange
@@ -441,6 +464,13 @@ fn call_operator_escalation_forwards_fresh_port_output_and_emits_completion_even
     assert_eq!(
         captured.event_fields.get("alert_form").map(String::as_str),
         Some("alert_evm_protocol_unresolvable_lease")
+    );
+    assert!(
+        captured
+            .event_fields
+            .get("duration_us")
+            .and_then(|value| value.parse::<u64>().ok())
+            .is_some()
     );
     assert_eq!(
         captured

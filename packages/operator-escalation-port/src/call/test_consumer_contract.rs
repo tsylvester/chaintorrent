@@ -152,11 +152,11 @@ impl IOperatorEscalationPort for NarrowedHostOnlyPort {
     }
 }
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-FRESH-SUCCESS, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM, BRANCH-CALL-FRESH-PORT-ERROR
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-SUCCESS, BRANCH-CALL-FRESH-UNACCEPTED-ALERT-FORM, BRANCH-CALL-FRESH-PORT-ERROR
 /// Contract: run_operator_escalation_consumer_contract verifies accepted forms, unaccepted member forms, plan-disagreeing slot forms, at-bound acceptance, out-of-bounds/MemoryOnly/oversized refusals, and malformed-encoding refusals while flagging permissive or misclassified ports.
 /// Arrange: full 6-form default deps, narrowed 2-form HostOnly declaration + NarrowedHostOnlyPort, and two faulty consumer ports (AcceptEverythingWithoutDecode and WrongDispositionOnDecodeFailure).
 /// Act: execute run_operator_escalation_consumer_contract across all four configurations.
-/// Assert: full declaration verifies all 6 accepted forms and 0 refused forms, narrowed declaration verifies 2 accepted forms and 4 refused forms, permissive port fails with UnexpectedCallAcceptance, and misclassified port fails with UnexpectedErrorDisposition.
+/// Assert: full declaration verifies all 6 accepted forms, 0 refused forms, 12 accepted samples, >0 boundary cases, and 12 malformed cases; narrowed declaration verifies 2 accepted forms and 4 refused forms; permissive port fails with UnexpectedCallAcceptance; and misclassified port fails with UnexpectedErrorDisposition.
 #[test]
 fn consumer_contract_runner_verifies_accepted_forms_bounds_refusals_and_malformed_encodings() {
     // Arrange

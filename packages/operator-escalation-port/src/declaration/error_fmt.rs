@@ -41,12 +41,6 @@ impl Display for OperatorEscalationDeclarationError {
                     "cross-slot relation unsupported on single-slot operator-escalation-port"
                 )
             }
-            Self::InnerFamilySelectionsForbiddenOnLeafPort => {
-                write!(
-                    f,
-                    "inner family selections forbidden on leaf operator-escalation-port"
-                )
-            }
             Self::IrreversibleSideEffectRequired => {
                 write!(
                     f,
@@ -289,7 +283,6 @@ impl Error for OperatorEscalationDeclarationError {
             | Self::UnknownWireCode { .. }
             | Self::EmptyAcceptedAlertForms
             | Self::CrossSlotRelationUnsupportedForSingleSlotFamily
-            | Self::InnerFamilySelectionsForbiddenOnLeafPort
             | Self::IrreversibleSideEffectRequired
             | Self::NonResumableFinalityMode { .. }
             | Self::RefusalAfterOwnEffectForbiddenForResumableFinality

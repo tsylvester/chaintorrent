@@ -8,8 +8,6 @@
 //! - `XA-04@v2`
 //! - `RO-05`
 //!
-//! Coupled: `operator_escalation_port::declaration`, `operator_escalation_port::call`
-//!
 //! Architectural surface and owned types (with zero production `Default` derives and zero shared prefix or suffix across every closed enum's variants):
 //! - Closed fold-policy and topological-ordering identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL: [Self; 2]` in strictly ascending `Ord` order and total lowercase snake-case `const fn name(self) -> &'static str` without wildcard arms:
 //!   - `EscalationStageRepetitionPolicy` (`KeyDeduplicatedOnly`, `CrashRepetitionAdmitted`, spellings `"key_deduplicated_only"` and `"crash_repetition_admitted"`) stating whether the stage's plan admission permits a member whose effect may repeat after a crash (`EscalationCrashRepetition::MayRepeatAfterCrash` from [`crate::declaration`]) instead of requiring key-deduplicated service execution.
@@ -152,7 +150,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04, RO-05, BRANCH-ACCEPT-COMPUTE-OUTPUT-FORMS-SUCCESS, BRANCH-ACCEPT-FINALITY-MODE-MISMATCH
+/// // Covers: XA-04@v2, RO-05, BRANCH-ACCEPT-COMPUTE-OUTPUT-FORMS-SUCCESS, BRANCH-ACCEPT-FINALITY-MODE-MISMATCH
 /// // Contract: accept_operator_escalation admits a StrictlyDownstream Resumable stage matching plan parameters to compute output receipt forms, and refuses Compensable stage wirings with FinalityModeMismatch.
 /// // Arrange: canonical Ipc Resumable declaration, BaseEvm UnresolvableLease plan parameters, and matching EvmProtocolUnresolvableLease receipt payload, alongside a Compensable expected-finality override.
 /// // Act: invoke accept_operator_escalation on the valid Resumable configuration and the mismatched Compensable configuration.
@@ -165,17 +163,14 @@ pub use self::mock::{
 /// };
 /// use operator_escalation_port::declaration::{
 ///     EscalationCrashRepetition, EscalationProtocolProfile,
-///     OperatorEscalationAlertFormDescriptor, OperatorEscalationDeclarationError,
-///     OperatorEscalationFinalityMode, OperatorEscalationIdentifier,
-///     OperatorEscalationIncidentKind, OperatorEscalationMemberDeclaration,
+///     OperatorEscalationAlertFormDescriptor, OperatorEscalationFinalityMode,
+///     OperatorEscalationIdentifier, OperatorEscalationIncidentKind,
 ///     OperatorEscalationPlanParams, OperatorEscalationReceiptFormDescriptor,
 /// };
 ///
 /// // Arrange
 /// let deps = OperatorEscalationAcceptanceDeps;
-/// let declaration = OperatorEscalationMemberDeclaration::try_new(
-///     OperatorEscalationIdentifier::Ipc.canonical_declaration_params(),
-/// )?;
+/// let declaration = OperatorEscalationIdentifier::Ipc.canonical_declaration();
 /// let plan_params = OperatorEscalationPlanParams {
 ///     expected_incident_kind: OperatorEscalationIncidentKind::UnresolvableLease,
 ///     expected_protocol_profile: EscalationProtocolProfile::BaseEvm,
@@ -225,7 +220,6 @@ pub use self::mock::{
 ///         declared_mode: OperatorEscalationFinalityMode::Resumable,
 ///     })
 /// );
-/// # Ok::<(), OperatorEscalationDeclarationError>(())
 /// ```
 pub fn accept_operator_escalation(
     deps: &OperatorEscalationAcceptanceDeps,

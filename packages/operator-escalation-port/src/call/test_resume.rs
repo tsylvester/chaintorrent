@@ -1,6 +1,6 @@
 //! Unit tests proving `ResumeByKey` branches of [`super::call_operator_escalation`] and owned `test-support` builders and function mocks.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use boundary_wrappers::idempotency_primitives::{
@@ -13,8 +13,9 @@ use boundary_wrappers::idempotency_primitives::{
 use crate::declaration::{
     DegradedDependencyKind, EscalatedCapabilityKind, EscalationProtocolProfile,
     OperatorEscalationDeclarationError, OperatorEscalationIdentifier,
-    OperatorEscalationIncidentKind, OperatorEscalationPlanParams,
-    OperatorEscalationPlanParamsOverrides, OperatorEscalationReceiptFormDescriptor,
+    OperatorEscalationIncidentKind, OperatorEscalationInnerDependencyKind,
+    OperatorEscalationPlanParams, OperatorEscalationPlanParamsOverrides,
+    OperatorEscalationReceiptFormDescriptor,
     OperatorEscalationReceiptProductConstructorParamsOverrides, OperatorRecoveryAction,
     build_operator_escalation_plan_params, build_operator_escalation_receipt_product,
 };
@@ -43,7 +44,7 @@ use super::{
     mock_run_operator_escalation_producer_contract,
 };
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-RESUME-BY-KEY-PORT-ERROR
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-RESUME-BY-KEY-PORT-ERROR
 /// Contract: on ResumeByKey, call_operator_escalation delegates directly to the selected member and propagates LiveLeaseConflict, ReplayedFailure, and live MemberSource errors intact.
 /// Arrange: three ResumeByKey cases returning LiveLeaseConflict, ReplayedFailure (with ObservedSettlementOutcome), and AmbiguousInFlightFailure MemberSource wrapping EmptyCompensationTrail.
 /// Act: invoke call_operator_escalation under ResumeByKey for each case.
@@ -202,11 +203,11 @@ fn call_operator_escalation_surfaces_resume_by_key_port_errors_intact() {
     }
 } // call_operator_escalation_surfaces_resume_by_key_port_errors_intact
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-RESUME-BY-KEY-SUCCESS
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-RESUME-BY-KEY-SUCCESS
 /// Contract: on ResumeByKey, call_operator_escalation dispatches key-only resumption directly to the selected member, emits the receipt_form completion event, and forwards Ok(output).
 /// Arrange: SingleResponsePort returning a ChainPqCompensationAlertDispatched DeduplicatedReplay receipt under ChainPq CompensationFailure plan_params and a SagaCompensation idempotency key.
 /// Act: invoke call_operator_escalation under ResumeByKey inside the telemetry-capture subscriber.
-/// Assert: port receives ResumeByKey envelope, outcome equals Ok(expected_output), and captured event carries receipt_form == "receipt_chain_pq_compensation_alert_dispatched" with no alert_form field.
+/// Assert: port receives ResumeByKey envelope, outcome equals Ok(expected_output), and captured event carries parseable duration_us and receipt_form == "receipt_chain_pq_compensation_alert_dispatched" with no alert_form field.
 #[test]
 fn call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event() {
     // Arrange
@@ -263,6 +264,13 @@ fn call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_e
             }
         ))
     );
+    assert!(
+        captured
+            .event_fields
+            .get("duration_us")
+            .and_then(|value| value.parse::<u64>().ok())
+            .is_some()
+    );
     assert_eq!(
         captured
             .event_fields
@@ -273,11 +281,11 @@ fn call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_e
     assert!(!captured.event_fields.contains_key("alert_form"));
 } // call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event
 
-/// Covers: XA-04, RO-05, BRANCH-CALL-FRESH-SUCCESS
+/// Covers: XA-04@v2, RO-05, BRANCH-CALL-FRESH-SUCCESS
 /// Contract: call builders construct valid composable defaults, honor explicit field overrides, and mock functions conform to OperatorEscalationCallFn, OperatorEscalationProducerContractFn, and OperatorEscalationConsumerContractFn.
 /// Arrange: default built deps, params, and payload, overridden ChainPq CompensationFailure call params, overridden contract-runner params (sample_count_per_form == 4) and producer payload (SingleFreshPass), and function-pointer bindings for real and mock functions.
 /// Act: invoke call_operator_escalation on built defaults and invoke mock_call_operator_escalation (on overridden params), mock_run_operator_escalation_producer_contract, and mock_run_operator_escalation_consumer_contract.
-/// Assert: built overrides equal 4 and SingleFreshPass, real default call emits HostUnresolvableLeaseRecorded, mock call emits ChainPqCompensationAlertDispatched, and mock contract runners return Ipc summaries.
+/// Assert: default runner declaration carries all OperatorEscalationInnerDependencyKind::ALL dependencies, built overrides equal 4 and SingleFreshPass, real default call emits HostUnresolvableLeaseRecorded, mock call emits ChainPqCompensationAlertDispatched, and mock contract runners return Ipc summaries.
 #[test]
 fn call_builders_and_function_mocks_produce_valid_defaults_and_honor_overrides() {
     // Arrange
@@ -338,6 +346,10 @@ fn call_builders_and_function_mocks_produce_valid_defaults_and_honor_overrides()
     .expect("mock consumer contract succeeds");
 
     // Assert
+    assert_eq!(
+        runner_params.declaration.declared_inner_dependencies(),
+        &BTreeSet::from(OperatorEscalationInnerDependencyKind::ALL)
+    );
     assert_eq!(runner_params.sample_count_per_form, 4);
     assert_eq!(
         producer_payload.envelope_coverage,

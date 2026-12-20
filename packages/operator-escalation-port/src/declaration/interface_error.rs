@@ -86,7 +86,7 @@ pub(super) type InternalCompensationStepsReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: XA-04@v2, RO-05, BRANCH-ERROR-DISPLAY-SECRET-FREE, BRANCH-ERROR-SOURCE-UPSTREAM, BRANCH-ERROR-SOURCE-NONE
+/// // Covers: XA-04@v3, RO-05@v2, BRANCH-ERROR-DISPLAY-SECRET-FREE@v2, BRANCH-ERROR-SOURCE-UPSTREAM, BRANCH-ERROR-SOURCE-NONE@v2
 /// // Contract: OperatorEscalationDeclarationError formats secret-free diagnostics and surfaces upstream callee errors via std::error::Error::source while returning None on local refusals.
 /// // Arrange: upstream SecretWrapper(EmptyDigestKey) and local UnknownIdentifierName carrying an untrusted boundary string.
 /// // Act: format both via Display and inspect Error::source.
@@ -152,8 +152,6 @@ pub enum OperatorEscalationDeclarationError {
     EmptyAcceptedAlertForms,
     /// Member declaration requested cross-slot relations on a single-slot family.
     CrossSlotRelationUnsupportedForSingleSlotFamily,
-    /// Member declaration declared inner-family selections on a leaf driven port.
-    InnerFamilySelectionsForbiddenOnLeafPort,
     /// Member declaration omitted irreversible side-effect custody (`performs_irreversible_side_effect == false`).
     IrreversibleSideEffectRequired,
     /// Member declaration requested a finality mode other than [`OperatorEscalationFinalityMode::Resumable`].
