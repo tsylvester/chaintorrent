@@ -106,5 +106,257 @@
 //! Branches (test-support `*Overrides`, `build_*` builders, and `mock_accept_sidecar_stage_forms`, `#[cfg(any(test, feature = "test-support"))]`):
 //! - `BRANCH-TEST-SUPPORT-BUILDERS-AND-FUNCTION-MOCK`: Condition: test or downstream `test-support` caller invokes `build_sidecar_stage_acceptance_deps`, `build_sidecar_asset_parameter_set_slot`, `build_sidecar_planned_geometry_bounds`, `build_sidecar_memory_only_secret_slot_binding`, `build_sidecar_single_use_input_binding`, `build_sidecar_stage_acceptance_params`, `build_sidecar_stage_acceptance_payload` (passing handed `&SidecarStageMemberDeclaration` ahead of `overrides`), `build_sidecar_stage_accepted_forms`, or `mock_accept_sidecar_stage_forms`.
 //!   Decision: populates omitted `Option` override fields from deterministic valid defaults built through [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], and `protocol-products` builders so default `(deps, params, payload)` passes `accept_sidecar_stage_forms`, applies caller-supplied `Some(...)` overrides verbatim, and returns `Ok(build_sidecar_stage_accepted_forms(Default::default()))` from `mock_accept_sidecar_stage_forms`.
-//!   Dependency: `build_sidecar_wrap_plan_params`, `build_sidecar_wrap_input_form`, `build_sidecar_wrap_output_form`, `build_sidecar_stage_member_declaration`, and sibling builders from [`crate::declaration`].
+//!   Dependency: `build_sidecar_wrap_plan_params`, `build_sidecar_wrap_input_form`, and `build_sidecar_wrap_output_form` from [`crate::declaration`].
 //!   Outcome: returns valid owned acceptance types or `Ok(SidecarStageAcceptedForms)` matching `AcceptSidecarStageFormsFn`.
+
+mod error_fmt;
+mod geometry_and_custody;
+mod interface;
+mod member_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admitted_forms;
+#[cfg(test)]
+mod test_constraints_and_capabilities;
+#[cfg(test)]
+mod test_geometry_and_diagnostics;
+#[cfg(test)]
+mod test_inner_capabilities;
+#[cfg(test)]
+mod test_liveness_and_declaration;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+mod validation;
+
+use protocol_products::merkle_commitment::{CommitmentSchemeId, PlaintextRootDisclosureMode};
+
+pub use self::interface::{
+    AcceptSidecarStageFormsFn, MIN_ALTERNATIVE_D_KEYED_VERIFICATION_ENTRY_ENCODED_BYTES,
+    MIN_ALTERNATIVE_D_SIDECAR_ENTRY_ENCODED_BYTES,
+    MIN_C12_MP_KEYED_VERIFICATION_ENTRY_ENCODED_BYTES, MIN_C12_MP_SIDECAR_ENTRY_ENCODED_BYTES,
+    SidecarAssetParameterSetSlot, SidecarGeometryPlanPolicy, SidecarMemoryOnlySecretSlotBinding,
+    SidecarParameterSetLifecycleState, SidecarParameterSetLivenessPolicy,
+    SidecarPlannedGeometryBounds, SidecarSingleUseInputBinding, SidecarStageAcceptanceDeps,
+    SidecarStageAcceptanceParams, SidecarStageAcceptancePayload, SidecarStageAcceptanceReturn,
+    SidecarStageAcceptedForms, SidecarStageCompositionRefusal, SidecarUnmetDeclarationConstraint,
+    SidecarUnmetInnerCapability,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    SidecarAssetParameterSetSlotOverrides, SidecarMemoryOnlySecretSlotBindingOverrides,
+    SidecarPlannedGeometryBoundsOverrides, SidecarSingleUseInputBindingOverrides,
+    SidecarStageAcceptanceDepsOverrides, SidecarStageAcceptanceParamsOverrides,
+    SidecarStageAcceptancePayloadOverrides, SidecarStageAcceptedFormsOverrides,
+    build_sidecar_asset_parameter_set_slot, build_sidecar_memory_only_secret_slot_binding,
+    build_sidecar_planned_geometry_bounds, build_sidecar_single_use_input_binding,
+    build_sidecar_stage_acceptance_deps, build_sidecar_stage_acceptance_params,
+    build_sidecar_stage_acceptance_payload, build_sidecar_stage_accepted_forms,
+    mock_accept_sidecar_stage_forms,
+};
+
+use self::geometry_and_custody::{project_custody_bindings, validate_geometry_policy};
+use self::member_checks::{validate_inner_capabilities, validate_member_declaration};
+use self::validation::{extract_plan_context, validate_liveness_policy};
+
+/// Evaluates `sidecar-stage-port` member declarations, stage plan parameters, parameter-set liveness coverage, input slot form descriptors, and optional planned geometry bounds ahead of DAG fold admission and pre-decode receipt validation without reading runtime payload values (`IC-05`, `CR-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, CR-06, BRANCH-ACCEPT-SIDECAR-FORMS-ADMITTED, BRANCH-LIVENESS-COVERAGE-OR-TARGET-REFUSAL
+/// // Contract: accept_sidecar_stage_forms admits a covered two-live-set AssetRosterCoverage plan and refuses an uncovered live parameter set before member capability checks.
+/// // Arrange: two live parameter-set slots (ordinals 0 and 1), one covered roster and one roster omitting ordinal 1.
+/// // Act: invoke accept_sidecar_stage_forms on both rosters.
+/// // Assert: covered roster returns Ok(SidecarStageAcceptedForms) with admitted_live_set_count = Some(2); uncovered roster returns MissingLiveParameterSetSidecarCoverage { uncovered_live_slot_ordinal: 1 }.
+/// use std::collections::BTreeSet;
+/// use protocol_products::capsule_and_key_forms::{
+///     CapsuleFormDescriptor, SidecarWrapSuiteIdentifier,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     DeploymentAuthorityPosture, DeploymentHashCardFormDescriptor,
+///     ReleaseCompatibilitySetFormDescriptor, SuiteKdfIdentifier,
+///     SuiteKemConstructionIdentifier, SuitePayloadCipherIdentifier,
+/// };
+/// use protocol_products::credential_forms::CredentialForm;
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, ParameterSetDigestFormDescriptor,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     CommitmentSchemeId, MerkleCodecKind, PlaintextRootDisclosureMode,
+/// };
+/// use protocol_products::piece_geometry::{
+///     CounterLayout, ExtentWireWidth, GroupIndexForm, PieceGeometryWireEncoding,
+/// };
+/// use protocol_products::swarm_locators::SwarmLocatorKind;
+/// use sidecar_stage_port::acceptance::{
+///     SidecarAssetParameterSetSlot, SidecarGeometryPlanPolicy,
+///     SidecarParameterSetLifecycleState, SidecarParameterSetLivenessPolicy,
+///     SidecarStageAcceptanceDeps, SidecarStageAcceptanceParams, SidecarStageAcceptancePayload,
+///     SidecarStageCompositionRefusal, accept_sidecar_stage_forms,
+/// };
+/// use sidecar_stage_port::declaration::{
+///     KeyCustodyLifecycleMode, SidecarCrossSlotRelation, SidecarInnerCapabilityExpectations,
+///     SidecarKeySlotForm, SidecarPieceGroupKeySlotForm, SidecarRequiredInnerFamily,
+///     SidecarStageIdentifier, SidecarStageInputForm, SidecarStageMemberDeclaration,
+///     SidecarStageMemberDeclarationConstructorParams, SidecarStageOperationKind,
+///     SidecarStagePlanParams, SidecarWrapInputForm, SidecarWrapPlanParams,
+/// };
+/// use sidecar_stage_port::derivation_context::{DerivationContextForm, DerivationRole};
+///
+/// // Arrange
+/// let declaration = SidecarStageMemberDeclaration::try_new(
+///     SidecarStageMemberDeclarationConstructorParams {
+///         identifier: SidecarStageIdentifier::SidecarStage,
+///         accepted_operations: BTreeSet::from(SidecarStageOperationKind::ALL),
+///         accepted_credential_forms: BTreeSet::from(CredentialForm::ALL),
+///         accepted_wrap_suites: BTreeSet::from(SidecarWrapSuiteIdentifier::ALL),
+///         accepted_counter_layouts: BTreeSet::from(CounterLayout::ALL),
+///         accepted_commitment_schemes: BTreeSet::from(CommitmentSchemeId::ALL),
+///         accepted_plaintext_disclosure_modes: BTreeSet::from(PlaintextRootDisclosureMode::ALL),
+///         accepted_authority_postures: BTreeSet::from(DeploymentAuthorityPosture::ALL),
+///         accepted_hash_card_forms: BTreeSet::from(DeploymentHashCardFormDescriptor::ALL),
+///         accepted_release_set_forms: BTreeSet::from(ReleaseCompatibilitySetFormDescriptor::ALL),
+///         accepted_merkle_codecs: BTreeSet::from(MerkleCodecKind::ALL),
+///         accepted_geometry_wire_encodings: BTreeSet::from(PieceGeometryWireEncoding::ALL),
+///         accepted_extent_wire_widths: BTreeSet::from(ExtentWireWidth::ALL),
+///         accepted_swarm_locator_kinds: BTreeSet::from(SwarmLocatorKind::ALL),
+///         required_cross_slot_relations: BTreeSet::from(SidecarCrossSlotRelation::ALL),
+///         inner_capabilities: SidecarInnerCapabilityExpectations {
+///             required_inner_families: BTreeSet::from(SidecarRequiredInnerFamily::ALL),
+///             supported_kem_constructions: BTreeSet::from(SuiteKemConstructionIdentifier::ALL),
+///             supported_kdfs: BTreeSet::from(SuiteKdfIdentifier::ALL),
+///             supported_payload_ciphers: BTreeSet::from(SuitePayloadCipherIdentifier::ALL),
+///         },
+///         max_groups_per_build: 16,
+///     },
+/// )?;
+/// let slot_0 = SidecarAssetParameterSetSlot {
+///     slot_ordinal: 0,
+///     credential_form: CredentialForm::C12MpCat5Asset,
+///     wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
+///     lifecycle_state: SidecarParameterSetLifecycleState::Live,
+///     has_live_entitlements: true,
+/// };
+/// let slot_1 = SidecarAssetParameterSetSlot {
+///     slot_ordinal: 1,
+///     credential_form: CredentialForm::C12MpCat3Asset,
+///     wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
+///     lifecycle_state: SidecarParameterSetLifecycleState::Live,
+///     has_live_entitlements: true,
+/// };
+/// let stage_plan_params = SidecarStagePlanParams::WrapPieceGroupKey(SidecarWrapPlanParams {
+///     authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///     credential_form: CredentialForm::C12MpCat5Asset,
+///     wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
+///     counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///     deployment_commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///     plaintext_disclosure_mode: PlaintextRootDisclosureMode::Public,
+///     encapsulated_key_custody: KeyCustodyLifecycleMode::MultiUseInMemory,
+///     piece_group_key_custody: KeyCustodyLifecycleMode::MultiUseInMemory,
+/// });
+/// let payload = SidecarStageAcceptancePayload {
+///     declaration: &declaration,
+///     input_form: SidecarStageInputForm::WrapPieceGroupKey(SidecarWrapInputForm {
+///         wrap_context_form: DerivationContextForm::ParameterSetGroup {
+///             role: DerivationRole::SidecarKeyWrap,
+///             authority_posture: DeploymentAuthorityPosture::FirstFinderEscrow,
+///             credential_form: CredentialForm::C12MpCat5Asset,
+///             wrap_suite: SidecarWrapSuiteIdentifier::Kmac256OptionH1,
+///             counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///             deployment_commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///             plaintext_disclosure_mode: PlaintextRootDisclosureMode::Public,
+///         },
+///         encapsulated_key_slot: SidecarKeySlotForm {
+///             credential_form: CredentialForm::C12MpCat5Asset,
+///             custody_mode: KeyCustodyLifecycleMode::MultiUseInMemory,
+///         },
+///         piece_group_key_slot: SidecarPieceGroupKeySlotForm {
+///             counter_layout: CounterLayout::SixtyFourIvSixtyFour,
+///             custody_mode: KeyCustodyLifecycleMode::MultiUseInMemory,
+///         },
+///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         parameter_set_digest_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///         group_index_form: GroupIndexForm::EvmAbi,
+///         capsule_form: CapsuleFormDescriptor::C12MpCat5Asset,
+///     }),
+/// };
+/// let covered_params = SidecarStageAcceptanceParams {
+///     stage_plan_params,
+///     liveness_policy: SidecarParameterSetLivenessPolicy::AssetRosterCoverage {
+///         registered_sets: BTreeSet::from([slot_0, slot_1]),
+///         covered_live_set_ordinals: BTreeSet::from([0, 1]),
+///         target_slot_ordinal: 0,
+///     },
+///     geometry_policy: SidecarGeometryPlanPolicy::DescriptorFormAlignmentOnly,
+/// };
+/// let uncovered_params = SidecarStageAcceptanceParams {
+///     stage_plan_params,
+///     liveness_policy: SidecarParameterSetLivenessPolicy::AssetRosterCoverage {
+///         registered_sets: BTreeSet::from([slot_0, slot_1]),
+///         covered_live_set_ordinals: BTreeSet::from([0]),
+///         target_slot_ordinal: 0,
+///     },
+///     geometry_policy: SidecarGeometryPlanPolicy::DescriptorFormAlignmentOnly,
+/// };
+///
+/// // Act
+/// let admitted = accept_sidecar_stage_forms(&SidecarStageAcceptanceDeps, covered_params, payload)?;
+/// let refused = accept_sidecar_stage_forms(&SidecarStageAcceptanceDeps, uncovered_params, payload);
+///
+/// // Assert
+/// assert_eq!(admitted.admitted_live_set_count, Some(2));
+/// assert_eq!(
+///     refused,
+///     Err(SidecarStageCompositionRefusal::MissingLiveParameterSetSidecarCoverage {
+///         uncovered_live_slot_ordinal: 1,
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_sidecar_stage_forms(
+    _deps: &SidecarStageAcceptanceDeps,
+    params: SidecarStageAcceptanceParams,
+    payload: SidecarStageAcceptancePayload<'_>,
+) -> SidecarStageAcceptanceReturn {
+    let resolved_output = params
+        .stage_plan_params
+        .resolve_output_form(payload.input_form)
+        .map_err(SidecarStageCompositionRefusal::Declaration)?;
+    let output_form = resolved_output
+        .validate()
+        .map_err(SidecarStageCompositionRefusal::Declaration)?;
+
+    let ctx = extract_plan_context(params.stage_plan_params, payload.input_form);
+    let roster = validate_liveness_policy(&params.liveness_policy, &ctx)?;
+    validate_member_declaration(payload.declaration, &ctx, &roster)?;
+    let resolved_primitives = validate_inner_capabilities(payload.declaration, &ctx, &roster)?;
+    let computed_group_count =
+        validate_geometry_policy(params.geometry_policy, payload.declaration, &ctx)?;
+
+    let plaintext_commitment_scheme = match ctx.plaintext_disclosure_mode {
+        PlaintextRootDisclosureMode::Public => Some(CommitmentSchemeId::CtMerkle512_4kV1),
+        PlaintextRootDisclosureMode::Keyed => Some(ctx.deployment_commitment_scheme),
+        PlaintextRootDisclosureMode::Absent => None,
+    };
+    let custody = project_custody_bindings(params.stage_plan_params, payload.input_form);
+
+    Ok(SidecarStageAcceptedForms {
+        admitted_member: payload.declaration.identifier(),
+        operation_kind: ctx.operation_kind,
+        output_form,
+        deployment_commitment_scheme: ctx.deployment_commitment_scheme,
+        plaintext_commitment_scheme,
+        resolved_suite_kem: resolved_primitives.kem,
+        resolved_suite_kdf: resolved_primitives.kdf,
+        resolved_payload_cipher: resolved_primitives.payload_cipher,
+        memory_only_secret_inputs: custody.memory_only_secret_inputs,
+        emitted_memory_only_secret_form: custody.emitted_memory_only_secret_form,
+        single_use_input_bindings: custody.single_use_input_bindings,
+        emitted_single_use_output_form: custody.emitted_single_use_output_form,
+        computed_group_count,
+        admitted_live_set_count: roster.admitted_live_set_count,
+    })
+}

@@ -1,10 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
-   Doc-tests chain_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests sidecar_stage_port
 
-running 2 tests
-test packages\chain-port\src\acceptance\interface.rs - acceptance::interface::ChainAcceptanceDomain (line 40) ... ok
-test packages\chain-port\src\acceptance\mod.rs - acceptance::accept_chain (line 334) ... ok
+running 4 tests
+test packages\sidecar-stage-port\src\acceptance\interface.rs - acceptance::interface::SidecarParameterSetLifecycleState (line 45) ... ok
+test packages\sidecar-stage-port\src\acceptance\mod.rs - acceptance::accept_sidecar_stage_forms (line 168) ... ok
+test packages\sidecar-stage-port\src\acceptance\interface.rs - acceptance::interface::SidecarStageCompositionRefusal (line 372) ... ok
+test packages\sidecar-stage-port\src\acceptance\interface.rs - acceptance::interface::SidecarStageAcceptedForms (line 220) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.09s
 
-all doctests ran in 18.23s; merged doctests compilation took 18.03s
+all doctests ran in 40.09s; merged doctests compilation took 39.22s

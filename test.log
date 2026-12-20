@@ -1,38 +1,20 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.20s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.16s
 ────────────
- Nextest run ID 537c187b-e65a-4d9d-bcc7-7971645eac34 with nextest profile: measure
-    Starting 31 tests across 1 binary (54 tests skipped)
-        PASS [   0.654s] ( 1/31) chain-port acceptance::test::acceptance_identifiers_admit_known_and_refuse_unknown_names_and_wire_codes
-        PASS [   0.653s] ( 2/31) chain-port acceptance::test::acceptance_identifiers_project_distinct_spellings_and_nonzero_wire_codes
-        PASS [   0.757s] ( 3/31) chain-port acceptance::test::composition_refusal_formats_secret_free_display_and_preserves_error_sources
-        PASS [   0.929s] ( 4/31) chain-port acceptance::test_account_proofs_archive::accept_chain_account_and_envelope_keys_computes_valid_output_forms
-        PASS [   0.843s] ( 5/31) chain-port acceptance::test_account_proofs_archive::accept_chain_account_and_envelope_keys_refuses_identity_width_anchor_did_and_pop_violations
-        PASS [   0.394s] ( 6/31) chain-port acceptance::test_assets_and_grants::accept_chain_asset_supply_computes_valid_output_forms
-        PASS [   0.355s] ( 7/31) chain-port acceptance::test_assets_and_grants::accept_chain_asset_supply_refuses_alias_width_root_anchor_terms_parameter_and_voucher_violations
-        PASS [   0.446s] ( 8/31) chain-port acceptance::test_auth_and_deployments::accept_chain_authorization_single_and_batch_compute_output_forms_with_ct_jmt_flag
-        PASS [   0.563s] ( 9/31) chain-port acceptance::test_auth_and_deployments::accept_chain_authorization_single_and_batch_refuse_width_scheme_and_handshake_violations
-        PASS [   0.521s] (10/31) chain-port acceptance::test_common_and_service::accept_chain_refuses_holder_access_scope_widening_archive_and_alias_denials
-        PASS [   0.555s] (11/31) chain-port acceptance::test_common_and_service::accept_chain_refuses_saga_run_execution_scope_and_non_public_multi_use_custody
-        PASS [   0.482s] (12/31) chain-port acceptance::test_common_and_service::accept_chain_refuses_selected_chain_input_chain_and_operation_disagreements
-        PASS [   0.315s] (13/31) chain-port acceptance::test_common_and_service::accept_chain_refuses_unexpected_borrowed_single_use_wrapper_on_non_borrowing_slots
-        PASS [   0.626s] (14/31) chain-port acceptance::test_deployments::accept_chain_read_deployment_and_locators_computes_valid_output_forms
-        PASS [   0.511s] (15/31) chain-port acceptance::test_deployments::accept_chain_read_deployment_refuses_geometry_codec_scope_and_scheme_locator_violations
-        PASS [   0.746s] (16/31) chain-port acceptance::test_deployments::accept_chain_read_deployment_refuses_suite_policy_terms_and_plan_expectation_violations
-        PASS [   0.499s] (17/31) chain-port acceptance::test_estimate::accept_chain_estimate_computes_valid_output_forms_for_all_targets_and_inspection_modes
-        PASS [   0.828s] (18/31) chain-port acceptance::test_estimate::accept_chain_estimate_refuses_width_pricing_transcript_verifier_and_voucher_form_violations
-        PASS [   0.419s] (19/31) chain-port acceptance::test_estimate_single_use::accept_chain_estimate_borrowed_claim_voucher_refuses_secret_wrappers_wrong_material_and_out_of_range_bytes
-        PASS [   0.407s] (20/31) chain-port acceptance::test_estimate_single_use::accept_chain_estimate_borrowed_signed_intent_refuses_secret_wrappers_and_delegated_chain_forms_errors
-        PASS [   0.534s] (21/31) chain-port acceptance::test_mock_and_order::closed_set_ordering_reproduces_all_and_orders_inspection_modes_deterministically
-        PASS [   0.439s] (22/31) chain-port acceptance::test_mock_and_order::mock_accept_chain_projects_valid_output_forms_for_all_operations_on_both_chains
-        PASS [   0.328s] (23/31) chain-port acceptance::test_proofs_and_archive::accept_chain_recover_archive_envelope_enforces_role_source_and_form_rules
-        PASS [   0.327s] (24/31) chain-port acceptance::test_proofs_and_archive::accept_chain_verify_proofs_enforces_widths_tiers_and_ct_jmt_eligibility
-        PASS [   0.420s] (25/31) chain-port acceptance::test_service_and_settlement::accept_chain_read_service_declaration_computes_output_forms_for_base_and_chain_pq
-        PASS [   0.395s] (26/31) chain-port acceptance::test_service_and_settlement::accept_chain_read_service_declaration_refuses_forms_tls_and_capability_mismatches
-        PASS [   0.356s] (27/31) chain-port acceptance::test_service_and_settlement::accept_chain_settlement_reference_and_inspect_tier_compute_valid_output_forms
-        PASS [   0.392s] (28/31) chain-port acceptance::test_service_and_settlement::accept_chain_settlement_reference_and_inspect_tier_refuse_layout_pricing_proof_and_floor_violations
-        PASS [   0.355s] (29/31) chain-port acceptance::test_transitions_and_grants::accept_chain_entitlement_transitions_computes_valid_output_forms
-        PASS [   0.345s] (30/31) chain-port acceptance::test_transitions_and_grants::accept_chain_entitlement_transitions_refuses_width_envelope_transcript_collaborator_verifier_and_payment_violations
-        PASS [   0.353s] (31/31) chain-port acceptance::test_transitions_and_grants::accept_chain_grant_requests_enforces_widths_and_roots_and_computes_valid_output_forms
+ Nextest run ID 16e39228-9baf-4f16-b125-79549cf2217d with nextest profile: measure
+    Starting 13 tests across 1 binary (39 tests skipped)
+        PASS [   0.444s] ( 1/13) sidecar-stage-port acceptance::test::accepted_forms_inherited_slot_bindings_delegates_across_all_four_operations
+        PASS [   0.396s] ( 2/13) sidecar-stage-port acceptance::test::closed_set_types_maintain_canonical_total_ordering
+        PASS [   0.361s] ( 3/13) sidecar-stage-port acceptance::test::lifecycle_state_exposes_canonical_names_and_nonzero_wire_codes
+        PASS [   0.322s] ( 4/13) sidecar-stage-port acceptance::test::test_support_builders_and_function_mock_satisfy_contract
+        PASS [   0.928s] ( 5/13) sidecar-stage-port acceptance::test_admitted_forms::accept_sidecar_stage_forms_computes_exact_accepted_forms_across_all_operations
+        PASS [   0.964s] ( 6/13) sidecar-stage-port acceptance::test_constraints_and_capabilities::member_declaration_constraint_omissions_fail_closed
+        PASS [   0.347s] ( 7/13) sidecar-stage-port acceptance::test_geometry_and_diagnostics::planned_geometry_and_group_index_violations_fail_closed
+        PASS [   0.421s] ( 8/13) sidecar-stage-port acceptance::test_geometry_and_diagnostics::planned_sidecar_group_object_and_outboard_ceilings_fail_closed
+        PASS [   0.237s] ( 9/13) sidecar-stage-port acceptance::test_inner_capabilities::inner_capability_omissions_fail_closed
+        PASS [   0.474s] (10/13) sidecar-stage-port acceptance::test_liveness_and_declaration::declaration_and_slot_form_refusals_surface_declaration_error_intact
+        PASS [   0.448s] (11/13) sidecar-stage-port acceptance::test_liveness_and_declaration::liveness_coverage_and_target_mismatches_fail_closed
+        PASS [   0.368s] (12/13) sidecar-stage-port acceptance::test_liveness_and_declaration::liveness_roster_bounds_and_state_invariants_fail_closed
+        PASS [   0.312s] (13/13) sidecar-stage-port acceptance::test_refusal_diagnostics::refusal_display_and_error_source_cover_all_twenty_variants
 ────────────
-     Summary [  15.752s] 31 tests run: 31 passed, 54 skipped
+     Summary [   6.026s] 13 tests run: 13 passed, 39 skipped
