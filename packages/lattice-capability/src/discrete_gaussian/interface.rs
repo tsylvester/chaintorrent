@@ -271,14 +271,6 @@ pub struct CosetScalarSamples {
     pub(super) samples: Vec<i64>,
 }
 
-/// Named difference-and-comparison outcome for [`super::fixed_point_ct::U384::wrapping_sub_with_borrow`].
-pub(super) struct U384SubBorrow {
-    /// Wrapping `384`-bit difference `self - rhs`.
-    pub(super) difference: super::fixed_point_ct::U384,
-    /// Constant-time `Choice` equal to `1` when `self >= rhs` (zero borrow).
-    pub(super) is_ge: subtle::Choice,
-}
-
 /// Named quotient-and-remainder outcome for [`super::fixed_point_ct::ct_euclidean_div_i128`].
 #[derive(zeroize::Zeroize)]
 pub(super) struct CosetDivision {
@@ -288,19 +280,11 @@ pub(super) struct CosetDivision {
     pub(super) frac_num: u64,
 }
 
-/// Named integer-and-fraction outcome for [`super::fixed_point_ct::ct_rational_delta_q127`].
+/// Named integer-and-fraction outcome for [`super::fixed_point_ct::PrecomputedSigmaDenom`].
 #[derive(zeroize::Zeroize)]
 pub(super) struct RationalDeltaQ127 {
     /// Clamped integer part `⌊min(num / den, 96)⌋` in `0..=96`.
     pub(super) int_part: u64,
     /// Fixed-point fractional part in `Q0.127` (`0..2^{127}`).
     pub(super) frac_q127: u128,
-}
-
-/// Named difference-and-comparison outcome for `192`-bit range reduction in [`super::fixed_point_ct`].
-pub(super) struct U192SubBorrow {
-    /// Wrapping `192`-bit difference `lhs - rhs`.
-    pub(super) difference: [u64; 3],
-    /// Constant-time `Choice` equal to `1` when `lhs >= rhs` (zero borrow).
-    pub(super) is_ge: subtle::Choice,
 }

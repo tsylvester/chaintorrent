@@ -1,39 +1,25 @@
 //! Pure-integer constant-time multi-limb `U384` arithmetic, `128`-step bitwise Euclidean coset reduction,
-//! `128`-bit fixed-point Horner `exp(-Δ)` evaluation, and `256`-bit Lemire CDF target multiplication.
+//! `128`-bit fixed-point Horner `exp(-Δ)` evaluation, exact precomputed-reciprocal rational division,
+//! and `256`-bit Lemire CDF target multiplication.
 
 use subtle::{Choice, ConditionallySelectable, ConstantTimeEq};
 use zeroize::Zeroize;
 
-use super::interface::{CosetDivision, RationalDeltaQ127, U192SubBorrow, U384SubBorrow};
+use super::interface::{CosetDivision, RationalDeltaQ127};
 
 /// Fixed-point representation of `1.0` in `Q1.127` (`2^{127}`).
 pub(super) const ONE_Q127: u128 = 1_u128 << 127;
 
-#[inline]
-pub(super) const fn low_u64(val: u128) -> u64 {
-    let b = val.to_le_bytes();
-    u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]])
-}
-
-#[inline]
-pub(super) const fn high_u64(val: u128) -> u64 {
-    let b = val.to_le_bytes();
-    u64::from_le_bytes([b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]])
-}
-
-#[inline]
-pub(super) const fn pack_u128(lo: u64, hi: u64) -> u128 {
-    let a = lo.to_le_bytes();
-    let b = hi.to_le_bytes();
-    u128::from_le_bytes([
-        a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], b[0], b[1], b[2], b[3], b[4], b[5], b[6],
-        b[7],
-    ])
-}
+const MASK_LO64: u128 = 0xFFFF_FFFF_FFFF_FFFF_u128;
+const MASK_LO63: u128 = 0x7FFF_FFFF_FFFF_FFFF_u128;
+const ROUND_BIT_Q127: u128 = 1_u128 << 62;
 
 #[inline]
 pub(super) const fn u64_to_u128(val: u64) -> u128 {
-    pack_u128(val, 0)
+    let a = val.to_le_bytes();
+    u128::from_le_bytes([
+        a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], 0, 0, 0, 0, 0, 0, 0, 0,
+    ])
 }
 
 /// Fixed `6`-limb (`384`-bit) little-endian unsigned integer for overflow-free constant-time rational exponents.
@@ -53,203 +39,355 @@ impl U384 {
             let prod = u128::from(self.limbs[i])
                 .wrapping_mul(rhs_128)
                 .wrapping_add(carry);
-            out[i] = low_u64(prod);
+            out[i] = u64::try_from(prod & MASK_LO64).unwrap_or(0);
             carry = prod.wrapping_shr(64);
             i = i.wrapping_add(1);
         }
         Self { limbs: out }
     }
-
-    #[inline]
-    pub(super) fn shl_small(&self, shift: u32) -> Self {
-        if shift == 0 {
-            return *self;
-        }
-        let inv_shift = 64_u32.saturating_sub(shift);
-        Self {
-            limbs: [
-                self.limbs[0].wrapping_shl(shift),
-                self.limbs[1].wrapping_shl(shift) | self.limbs[0].wrapping_shr(inv_shift),
-                self.limbs[2].wrapping_shl(shift) | self.limbs[1].wrapping_shr(inv_shift),
-                self.limbs[3].wrapping_shl(shift) | self.limbs[2].wrapping_shr(inv_shift),
-                self.limbs[4].wrapping_shl(shift) | self.limbs[3].wrapping_shr(inv_shift),
-                self.limbs[5].wrapping_shl(shift) | self.limbs[4].wrapping_shr(inv_shift),
-            ],
-        }
-    }
-
-    #[inline]
-    pub(super) fn shl_1(&self) -> Self {
-        Self {
-            limbs: [
-                self.limbs[0].wrapping_shl(1),
-                self.limbs[1].wrapping_shl(1) | self.limbs[0].wrapping_shr(63),
-                self.limbs[2].wrapping_shl(1) | self.limbs[1].wrapping_shr(63),
-                self.limbs[3].wrapping_shl(1) | self.limbs[2].wrapping_shr(63),
-                self.limbs[4].wrapping_shl(1) | self.limbs[3].wrapping_shr(63),
-                self.limbs[5].wrapping_shl(1) | self.limbs[4].wrapping_shr(63),
-            ],
-        }
-    }
-
-    #[inline]
-    pub(super) fn wrapping_sub_with_borrow(&self, rhs: &Self) -> U384SubBorrow {
-        let a = &self.limbs;
-        let b = &rhs.limbs;
-
-        let d0 = u128::from(a[0]).wrapping_sub(u128::from(b[0]));
-        let b0 = d0.wrapping_shr(127) & 1;
-        let d1 = u128::from(a[1])
-            .wrapping_sub(u128::from(b[1]))
-            .wrapping_sub(b0);
-        let b1 = d1.wrapping_shr(127) & 1;
-        let d2 = u128::from(a[2])
-            .wrapping_sub(u128::from(b[2]))
-            .wrapping_sub(b1);
-        let b2 = d2.wrapping_shr(127) & 1;
-        let d3 = u128::from(a[3])
-            .wrapping_sub(u128::from(b[3]))
-            .wrapping_sub(b2);
-        let b3 = d3.wrapping_shr(127) & 1;
-        let d4 = u128::from(a[4])
-            .wrapping_sub(u128::from(b[4]))
-            .wrapping_sub(b3);
-        let b4 = d4.wrapping_shr(127) & 1;
-        let d5 = u128::from(a[5])
-            .wrapping_sub(u128::from(b[5]))
-            .wrapping_sub(b4);
-        let b5 = d5.wrapping_shr(127) & 1;
-
-        let out = [
-            low_u64(d0),
-            low_u64(d1),
-            low_u64(d2),
-            low_u64(d3),
-            low_u64(d4),
-            low_u64(d5),
-        ];
-        let ge_bit = 1_u8.wrapping_sub(u8::try_from(b5).unwrap_or(1));
-        U384SubBorrow {
-            difference: Self { limbs: out },
-            is_ge: Choice::from(ge_bit),
-        }
-    }
-
-    #[inline]
-    pub(super) fn ct_select(lhs: &Self, rhs: &Self, choice: Choice) -> Self {
-        let mask = 0_u64.wrapping_sub(u64::from(choice.unwrap_u8()));
-        let a = &lhs.limbs;
-        let b = &rhs.limbs;
-        Self {
-            limbs: [
-                a[0] ^ ((a[0] ^ b[0]) & mask),
-                a[1] ^ ((a[1] ^ b[1]) & mask),
-                a[2] ^ ((a[2] ^ b[2]) & mask),
-                a[3] ^ ((a[3] ^ b[3]) & mask),
-                a[4] ^ ((a[4] ^ b[4]) & mask),
-                a[5] ^ ((a[5] ^ b[5]) & mask),
-            ],
-        }
-    }
 }
 
 /// Exact `256`-bit little-endian product of two `u128` values.
 #[inline]
-pub(super) const fn mul_u128_u128(lhs: u128, rhs: u128) -> [u64; 4] {
-    let a = [low_u64(lhs), high_u64(lhs)];
-    let b = [low_u64(rhs), high_u64(rhs)];
-    let mut out = [0_u64; 4];
+pub(super) fn mul_u128_u128(lhs: u128, rhs: u128) -> [u64; 4] {
+    let (a0, a1) = (lhs & MASK_LO64, lhs.wrapping_shr(64));
+    let (b0, b1) = (rhs & MASK_LO64, rhs.wrapping_shr(64));
+    let (p00, p01, p10, p11) = (
+        a0.wrapping_mul(b0),
+        a0.wrapping_mul(b1),
+        a1.wrapping_mul(b0),
+        a1.wrapping_mul(b1),
+    );
+    let mid = p00
+        .wrapping_shr(64)
+        .wrapping_add(p01 & MASK_LO64)
+        .wrapping_add(p10 & MASK_LO64);
+    let hi = p11
+        .wrapping_add(p01.wrapping_shr(64))
+        .wrapping_add(p10.wrapping_shr(64))
+        .wrapping_add(mid.wrapping_shr(64));
+    [
+        u64::try_from(p00 & MASK_LO64).unwrap_or(0),
+        u64::try_from(mid & MASK_LO64).unwrap_or(0),
+        u64::try_from(hi & MASK_LO64).unwrap_or(0),
+        u64::try_from(hi.wrapping_shr(64)).unwrap_or(0),
+    ]
+}
 
+/// Exact `256`-bit subtraction `lhs - rhs` returning `(difference, borrowed)`.
+#[inline]
+fn sub_u256_borrow(lhs: &[u64; 4], rhs: &[u64; 4]) -> ([u64; 4], bool) {
+    let mut out = [0_u64; 4];
+    let mut borrow = false;
     let mut i: usize = 0;
-    while i < 2 {
-        let mut carry: u128 = 0;
-        let mut j: usize = 0;
-        while j < 2 {
-            let idx = i.wrapping_add(j);
-            let acc = u64_to_u128(out[idx])
-                .wrapping_add(u64_to_u128(a[i]).wrapping_mul(u64_to_u128(b[j])))
-                .wrapping_add(carry);
-            out[idx] = low_u64(acc);
-            carry = acc.wrapping_shr(64);
-            j = j.wrapping_add(1);
-        }
-        out[i.wrapping_add(2)] = low_u64(carry);
+    while i < 4 {
+        let (da, ba) = lhs[i].overflowing_sub(rhs[i]);
+        let (db, bb) = da.overflowing_sub(u64::from(borrow));
+        out[i] = db;
+        borrow = ba | bb;
         i = i.wrapping_add(1);
     }
-    out
+    (out, borrow)
 }
 
 /// Exact `256`-bit subtraction `lhs - rhs` assuming `lhs >= rhs`.
 #[inline]
 pub(super) fn sub_u256(lhs: &[u64; 4], rhs: &[u64; 4]) -> [u64; 4] {
-    let mut out = [0_u64; 4];
-    let mut borrow: u128 = 0;
-    for ((slot, &a), &b) in out.iter_mut().zip(lhs.iter()).zip(rhs.iter()) {
-        let diff = u128::from(a)
-            .wrapping_sub(u128::from(b))
-            .wrapping_sub(borrow);
-        *slot = low_u64(diff);
-        borrow = diff.wrapping_shr(127) & 1;
-    }
-    out
+    sub_u256_borrow(lhs, rhs).0
 }
 
-/// Exact `384`-bit product of a `256`-bit integer and a `128`-bit integer.
+/// Exact `384`-bit product of a `256`-bit integer and a `64`-bit integer (`w_den^2 < 2^{60}`).
 #[inline]
-pub(super) fn mul_u256_u128(lhs: &[u64; 4], rhs: u128) -> U384 {
-    let b = [low_u64(rhs), high_u64(rhs)];
-    let mut out = [0_u64; 6];
-    for (i, &a_limb) in lhs.iter().enumerate() {
-        let mut carry: u128 = 0;
-        for (j, &b_limb) in b.iter().enumerate() {
-            let idx = i.wrapping_add(j);
-            let acc = u128::from(out[idx])
-                .wrapping_add(u128::from(a_limb).wrapping_mul(u128::from(b_limb)))
-                .wrapping_add(carry);
-            out[idx] = low_u64(acc);
-            carry = acc.wrapping_shr(64);
-        }
-        let top_idx = i.wrapping_add(2);
-        let top_acc = u128::from(out[top_idx]).wrapping_add(carry);
-        out[top_idx] = low_u64(top_acc);
+pub(super) fn mul_u256_u64(lhs: &[u64; 4], rhs: u64) -> U384 {
+    U384 {
+        limbs: [lhs[0], lhs[1], lhs[2], lhs[3], 0, 0],
     }
-    U384 { limbs: out }
+    .mul_u384_u64(rhs)
+}
+
+/// Exact `384`-bit product of a `128`-bit integer and a `64`-bit integer (`w_den^2 < 2^{60}`).
+#[inline]
+pub(super) fn mul_u128_u64_to_u384(lhs: u128, rhs: u64) -> U384 {
+    U384 {
+        limbs: [
+            u64::try_from(lhs & MASK_LO64).unwrap_or(0),
+            u64::try_from(lhs.wrapping_shr(64)).unwrap_or(0),
+            0,
+            0,
+            0,
+            0,
+        ],
+    }
+    .mul_u384_u64(rhs)
+}
+
+#[inline]
+fn mul_limbs_u128(lhs: &[u128], rhs: &[u128], out: &mut [u128]) {
+    let mut i: usize = 0;
+    while i < lhs.len() {
+        let a = lhs[i];
+        let mut carry: u128 = 0;
+        let mut j: usize = 0;
+        while j < rhs.len() {
+            let slot = i.wrapping_add(j);
+            let acc = out[slot]
+                .wrapping_add(a.wrapping_mul(rhs[j]))
+                .wrapping_add(carry);
+            out[slot] = acc & MASK_LO64;
+            carry = acc.wrapping_shr(64);
+            j = j.wrapping_add(1);
+        }
+        out[i.wrapping_add(rhs.len())] = carry;
+        i = i.wrapping_add(1);
+    }
+}
+
+#[inline]
+fn extract_q_and_plus_one(p: &[u128], w: usize, bs: u32) -> ([u128; 3], [u128; 3]) {
+    let q = if bs == 0 {
+        [p[w], p[w.wrapping_add(1)], p[w.wrapping_add(2)]]
+    } else {
+        let inv = 64_u32.saturating_sub(bs);
+        [
+            (p[w].wrapping_shr(bs) | p[w.wrapping_add(1)].wrapping_shl(inv)) & MASK_LO64,
+            (p[w.wrapping_add(1)].wrapping_shr(bs) | p[w.wrapping_add(2)].wrapping_shl(inv))
+                & MASK_LO64,
+            (p[w.wrapping_add(2)].wrapping_shr(bs) | p[w.wrapping_add(3)].wrapping_shl(inv))
+                & MASK_LO64,
+        ]
+    };
+    let s0 = q[0].wrapping_add(1);
+    let s1 = q[1].wrapping_add(s0.wrapping_shr(64));
+    let qp = [
+        s0 & MASK_LO64,
+        s1 & MASK_LO64,
+        q[2].wrapping_add(s1.wrapping_shr(64)),
+    ];
+    (q, qp)
+}
+
+#[inline]
+fn finalize_delta_q127(q: [u128; 3], qp: [u128; 3], ge_mask: u128) -> RationalDeltaQ127 {
+    let qe0 = q[0] ^ ((q[0] ^ qp[0]) & ge_mask);
+    let qe1 = q[1] ^ ((q[1] ^ qp[1]) & ge_mask);
+    let qe2 = q[2] ^ ((q[2] ^ qp[2]) & ge_mask);
+    RationalDeltaQ127 {
+        int_part: u64::try_from(qe1.wrapping_shr(63) | qe2.wrapping_shl(1)).unwrap_or(96),
+        frac_q127: qe0 | (qe1 & MASK_LO63).wrapping_shl(64),
+    }
+}
+
+/// Precomputed exact Barrett reciprocal for a public denominator `den ∈ [1, 2^{253})`,
+/// evaluating `⌊min(num, 96·den)·2^{127} / den⌋` bit-for-bit identically to `134`-step division in constant time.
+#[derive(Clone, Copy, Zeroize)]
+pub(super) struct PrecomputedSigmaDenom {
+    den: [u128; 4],
+    max_num: [u64; 5],
+    recip: [u128; 3],
+    word_shift: usize,
+    bit_shift: u32,
+    fits_u128: bool,
+    max_num_u128: u128,
+}
+
+impl PrecomputedSigmaDenom {
+    pub(super) fn from_sigma_denom(w_num: u64, c_den: u64) -> Self {
+        let wc = u128::from(w_num).wrapping_mul(u128::from(c_den));
+        let wc_sq = mul_u128_u128(wc, wc);
+        let den_u384 = mul_u256_u64(&wc_sq, 2);
+        Self::from_u384(&den_u384)
+    }
+
+    pub(super) fn from_u384(den_u384: &U384) -> Self {
+        let dl = den_u384.limbs;
+        let den_u64 = [dl[0], dl[1], dl[2], dl[3]];
+        let ml = den_u384.mul_u384_u64(96).limbs;
+        let max_num = [ml[0], ml[1], ml[2], ml[3], ml[4]];
+
+        let mut bit_len: u32 = 1;
+        let mut limb_idx: usize = 4;
+        while limb_idx > 0 {
+            limb_idx = limb_idx.wrapping_sub(1);
+            if den_u64[limb_idx] != 0 {
+                let limb_bits = 64_u32.saturating_sub(den_u64[limb_idx].leading_zeros());
+                bit_len = u32::try_from(limb_idx)
+                    .unwrap_or(0)
+                    .wrapping_mul(64)
+                    .wrapping_add(limb_bits);
+                break;
+            }
+        }
+
+        // Precompute M = floor(2^{L + 136} / den) in 138 public shift-subtract steps over [u64; 4].
+        let mut r = [0_u64; 4];
+        let top_pos = bit_len.saturating_sub(1);
+        r[usize::try_from(top_pos.wrapping_shr(6)).unwrap_or(0)] = 1_u64.wrapping_shl(top_pos & 63);
+        let mut recip = [0_u128; 3];
+        let mut step: u32 = 0;
+        while step < 138 {
+            if step > 0 {
+                r = [
+                    r[0].wrapping_shl(1),
+                    r[1].wrapping_shl(1) | r[0].wrapping_shr(63),
+                    r[2].wrapping_shl(1) | r[1].wrapping_shr(63),
+                    r[3].wrapping_shl(1) | r[2].wrapping_shr(63),
+                ];
+            }
+            let (diff, borrow) = sub_u256_borrow(&r, &den_u64);
+            if !borrow {
+                r = diff;
+                let q_bit = 137_u32.saturating_sub(step);
+                recip[usize::try_from(q_bit.wrapping_shr(6)).unwrap_or(0)] |=
+                    1_u128.wrapping_shl(q_bit & 63);
+            }
+            step = step.wrapping_add(1);
+        }
+
+        let shift = bit_len.wrapping_add(9);
+        let fits_u128 = den_u64[2] == 0 && den_u64[3] == 0 && den_u64[1] < (1_u64 << 56);
+        let max_num_u128 = if fits_u128 {
+            u128::from(max_num[0]) | u128::from(max_num[1]).wrapping_shl(64)
+        } else {
+            0
+        };
+
+        Self {
+            den: den_u64.map(u128::from),
+            max_num,
+            recip,
+            word_shift: usize::try_from(shift.wrapping_shr(6)).unwrap_or(0),
+            bit_shift: shift & 63,
+            fits_u128,
+            max_num_u128,
+        }
+    }
+
+    #[inline]
+    pub(super) const fn fits_u128(&self) -> bool {
+        self.fits_u128
+    }
+
+    /// Constant-time exact `RationalDeltaQ127` when public `den < 2^{120}` and `num` fits in `u128`.
+    #[inline]
+    pub(super) fn delta_q127_from_u128(&self, num: u128) -> RationalDeltaQ127 {
+        let max_num = self.max_num_u128;
+        let lt_bit =
+            ((!num & max_num) | ((!num | max_num) & num.wrapping_sub(max_num))).wrapping_shr(127);
+        let rem = max_num ^ ((max_num ^ num) & 0_u128.wrapping_sub(lt_bit));
+        let (mut p, mut c) = ([0_u128; 6], [0_u128; 5]);
+        mul_limbs_u128(
+            &[rem & MASK_LO64, rem.wrapping_shr(64)],
+            &self.recip,
+            &mut p,
+        );
+        let (q, qp) = extract_q_and_plus_one(&p, self.word_shift, self.bit_shift);
+        mul_limbs_u128(&qp, &self.den[..2], &mut c);
+        let (_, b_lo) = rem
+            .wrapping_shl(127)
+            .overflowing_sub(c[0] | c[1].wrapping_shl(64));
+        let (d_hi_a, b_hi_a) = rem
+            .wrapping_shr(1)
+            .overflowing_sub(c[2] | c[3].wrapping_shl(64));
+        let (_, b_hi_b) = d_hi_a.overflowing_sub(u128::from(b_lo));
+        finalize_delta_q127(q, qp, u128::from(b_hi_a | b_hi_b).wrapping_sub(1))
+    }
+
+    /// Constant-time exact `RationalDeltaQ127` for any `num: &U384` and precomputed public `den < 2^{253}`.
+    pub(super) fn delta_q127_from_u384(&self, num: &U384) -> RationalDeltaQ127 {
+        if self.fits_u128 {
+            let high_or = num.limbs[2] | num.limbs[3] | num.limbs[4] | num.limbs[5];
+            let high_nz = (high_or | high_or.wrapping_neg()).wrapping_shr(63);
+            let low_u128 = u128::from(num.limbs[0]) | u128::from(num.limbs[1]).wrapping_shl(64);
+            let clamped = low_u128
+                ^ ((low_u128 ^ self.max_num_u128) & 0_u128.wrapping_sub(u128::from(high_nz)));
+            return self.delta_q127_from_u128(clamped);
+        }
+
+        let mut borrow: u128 = 0;
+        let mut idx: usize = 0;
+        while idx < 5 {
+            borrow = u128::from(num.limbs[idx])
+                .wrapping_sub(u128::from(self.max_num[idx]))
+                .wrapping_sub(borrow)
+                .wrapping_shr(127);
+            idx = idx.wrapping_add(1);
+        }
+        borrow = u128::from(num.limbs[5])
+            .wrapping_sub(borrow)
+            .wrapping_shr(127);
+        let take_max = borrow.wrapping_sub(1);
+
+        let mut r = [0_u128; 5];
+        idx = 0;
+        while idx < 5 {
+            let (n_i, m_i) = (u128::from(num.limbs[idx]), u128::from(self.max_num[idx]));
+            r[idx] = n_i ^ ((n_i ^ m_i) & take_max);
+            idx = idx.wrapping_add(1);
+        }
+
+        let (mut p, mut c) = ([0_u128; 8], [0_u128; 7]);
+        mul_limbs_u128(&r, &self.recip, &mut p);
+        let (q, qp) = extract_q_and_plus_one(&p, self.word_shift, self.bit_shift);
+        mul_limbs_u128(&qp, &self.den, &mut c);
+        let l = [
+            0_u128,
+            r[0].wrapping_shl(63) & MASK_LO64,
+            (r[0].wrapping_shr(1) | r[1].wrapping_shl(63)) & MASK_LO64,
+            (r[1].wrapping_shr(1) | r[2].wrapping_shl(63)) & MASK_LO64,
+            (r[2].wrapping_shr(1) | r[3].wrapping_shl(63)) & MASK_LO64,
+            (r[3].wrapping_shr(1) | r[4].wrapping_shl(63)) & MASK_LO64,
+            r[4].wrapping_shr(1),
+        ];
+
+        let mut cmp_borrow: u128 = 0;
+        idx = 0;
+        while idx < 7 {
+            cmp_borrow = l[idx]
+                .wrapping_sub(c[idx])
+                .wrapping_sub(cmp_borrow)
+                .wrapping_shr(127);
+            idx = idx.wrapping_add(1);
+        }
+        finalize_delta_q127(q, qp, cmp_borrow.wrapping_sub(1))
+    }
 }
 
 /// `128`-step constant-time bitwise shift-subtract Euclidean reduction `numerator = floor_center * denominator + frac_num`
 /// for `numerator ∈ (-i128::MAX)..=i128::MAX` and `denominator ∈ 1..=MAX_COSET_CENTER_DENOMINATOR`.
 pub(super) fn ct_euclidean_div_i128(numerator: i128, denominator: u64) -> CosetDivision {
-    let num_bytes = numerator.to_le_bytes();
-    let is_neg = Choice::from(num_bytes[15].wrapping_shr(7) & 1);
-    let neg_num = numerator.wrapping_neg();
-    let abs_i128 = i128::conditional_select(&numerator, &neg_num, is_neg);
-    let mut abs_num = u128::from_le_bytes(abs_i128.to_le_bytes());
+    let neg_mask = numerator.wrapping_shr(127);
+    let is_neg = Choice::from(u8::try_from(neg_mask & 1).unwrap_or(0));
+    let abs_i128 = (numerator ^ neg_mask).wrapping_sub(neg_mask);
+    let mut abs_num = u128::try_from(abs_i128).unwrap_or(0);
 
     let den = u128::from(denominator);
     let mut quot: u128 = 0;
     let mut rem: u128 = 0;
-    for step in 0..128_u32 {
+    let mut step: u32 = 0;
+    while step < 128 {
         let bit = 127_u32.saturating_sub(step);
         rem = rem.wrapping_shl(1) | (abs_num.wrapping_shr(bit) & 1);
         let diff = rem.wrapping_sub(den);
-        let borrow_bit = u8::try_from(diff.wrapping_shr(127) & 1).unwrap_or(1);
-        let ge = Choice::from(1_u8.wrapping_sub(borrow_bit));
-        rem = u128::conditional_select(&rem, &diff, ge);
-        let q_set = quot | 1_u128.wrapping_shl(bit);
-        quot = u128::conditional_select(&quot, &q_set, ge);
+        let ge_mask = diff.wrapping_shr(127).wrapping_sub(1);
+        rem ^= (rem ^ diff) & ge_mask;
+        quot |= 1_u128.wrapping_shl(bit) & ge_mask;
+        step = step.wrapping_add(1);
     }
 
     let rem_nonzero = !rem.ct_eq(&0_u128);
-    let neg_and_rem = is_neg & rem_nonzero;
-    let q_i128 = i128::from_le_bytes(quot.to_le_bytes());
+    let (q_i128, d_minus_rem) = (
+        i128::from_le_bytes(quot.to_le_bytes()),
+        den.wrapping_sub(rem),
+    );
     let neg_q = q_i128.wrapping_neg();
-    let neg_q_minus_one = neg_q.wrapping_sub(1);
-    let neg_floor = i128::conditional_select(&neg_q, &neg_q_minus_one, rem_nonzero);
+    let neg_floor = i128::conditional_select(&neg_q, &neg_q.wrapping_sub(1), rem_nonzero);
     let floor_center = i128::conditional_select(&q_i128, &neg_floor, is_neg);
-
-    let d_minus_rem = den.wrapping_sub(rem);
-    let frac_u128 = u128::conditional_select(&rem, &d_minus_rem, neg_and_rem);
-    let frac_num = u64::try_from(frac_u128).unwrap_or(0);
+    let frac_num = u64::try_from(u128::conditional_select(
+        &rem,
+        &d_minus_rem,
+        is_neg & rem_nonzero,
+    ))
+    .unwrap_or(0);
 
     abs_num.zeroize();
     quot.zeroize();
@@ -260,216 +398,133 @@ pub(super) fn ct_euclidean_div_i128(numerator: i128, denominator: u64) -> CosetD
     }
 }
 
-/// Constant-time `134`-step shift-subtract division computing `(int_part, frac_q127)` of `min(num / den, 96)`.
-pub(super) fn ct_rational_delta_q127(num: &U384, den: &U384) -> RationalDeltaQ127 {
-    let max_num = den.mul_u384_u64(96);
-    let max_sub = num.wrapping_sub_with_borrow(&max_num);
-    let mut rem = U384::ct_select(num, &max_num, max_sub.is_ge);
+/// Exact `round(2^{127} * ln(2))` (`2 * sum_{k=0}^{89} 1 / ((2k + 1) * 3^{2k + 1})` rounded to `Q1.127`).
+const LN2_Q127: u128 = 0x58B9_0BFB_E8E7_BCD5_E4F1_D9CC_01F9_7B58_u128;
 
-    let mut int_part: u64 = 0;
-    for step in 0..7_u32 {
-        let k = 6_u32.saturating_sub(step);
-        let shifted_den = den.shl_small(k);
-        let sub = rem.wrapping_sub_with_borrow(&shifted_den);
-        rem = U384::ct_select(&rem, &sub.difference, sub.is_ge);
-        let with_bit = int_part | 1_u64.wrapping_shl(k);
-        int_part = u64::conditional_select(&int_part, &with_bit, sub.is_ge);
-    }
-
-    let mut frac_q127: u128 = 0;
-    for step in 0..127_u32 {
-        let bit = 126_u32.saturating_sub(step);
-        rem = rem.shl_1();
-        let sub = rem.wrapping_sub_with_borrow(den);
-        rem = U384::ct_select(&rem, &sub.difference, sub.is_ge);
-        let with_bit = frac_q127 | 1_u128.wrapping_shl(bit);
-        frac_q127 = u128::conditional_select(&frac_q127, &with_bit, sub.is_ge);
-    }
-
-    rem.zeroize();
-    RationalDeltaQ127 {
-        int_part,
-        frac_q127,
-    }
+const fn ln2_shl(b: u32) -> (u128, u64, u32) {
+    let hi = if b == 0 {
+        0
+    } else {
+        let s = LN2_Q127
+            .wrapping_shr(128_u32.saturating_sub(b))
+            .to_le_bytes();
+        u64::from_le_bytes([s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]])
+    };
+    (LN2_Q127.wrapping_shl(b), hi, b)
 }
 
-const fn add_u192(lhs: [u64; 3], rhs: [u64; 3]) -> [u64; 3] {
-    let mut out = [0_u64; 3];
-    let mut carry: u128 = 0;
-    let mut i: usize = 0;
-    while i < 3 {
-        let sum = u64_to_u128(lhs[i])
-            .wrapping_add(u64_to_u128(rhs[i]))
-            .wrapping_add(carry);
-        out[i] = low_u64(sum);
-        carry = sum.wrapping_shr(64);
-        i = i.wrapping_add(1);
-    }
-    out
-}
+const LN2_SHL_REV_LO_HI: [(u128, u64, u32); 8] = [
+    ln2_shl(7),
+    ln2_shl(6),
+    ln2_shl(5),
+    ln2_shl(4),
+    ln2_shl(3),
+    ln2_shl(2),
+    ln2_shl(1),
+    ln2_shl(0),
+];
 
-const fn div_u192_by_u64(num: [u64; 3], den: u64) -> [u64; 3] {
-    let d = u64_to_u128(den);
-    let mut out = [0_u64; 3];
-    let mut rem: u128 = 0;
+const fn compute_inv_j_rev_lo_hi() -> [(u128, u128); 36] {
+    let mut table = [(0_u128, 0_u128); 36];
     let mut step: usize = 0;
-    while step < 3 {
-        let idx = 2_usize.saturating_sub(step);
-        let cur = rem.wrapping_shl(64) | u64_to_u128(num[idx]);
-        let q = match cur.checked_div(d) {
-            Some(v) => v,
-            None => 0,
+    let mut j: u128 = 36;
+    while step < 36 {
+        let val = if j == 1 {
+            ONE_Q127
+        } else {
+            match ONE_Q127.wrapping_add(j.wrapping_shr(1)).checked_div(j) {
+                Some(v) => v,
+                None => 0,
+            }
         };
-        rem = match cur.checked_rem(d) {
-            Some(v) => v,
-            None => 0,
-        };
-        out[idx] = low_u64(q);
+        table[step] = (val & MASK_LO64, val.wrapping_shr(64));
         step = step.wrapping_add(1);
-    }
-    out
-}
-
-const fn compute_ln2_q127() -> u128 {
-    // ln(2) = 2 * sum_{k=0}^{89} 1 / ((2k + 1) * 3^{2k + 1}), accumulated at 2^{135} (8 guard bits).
-    let two_pow_136: [u64; 3] = [0, 0, 1_u64 << 8];
-    let mut pow_term = div_u192_by_u64(two_pow_136, 3);
-    let mut sum = [0_u64; 3];
-    let mut k: u64 = 0;
-    while k < 90 {
-        let odd_denom = k.wrapping_mul(2).wrapping_add(1);
-        let term = div_u192_by_u64(pow_term, odd_denom);
-        sum = add_u192(sum, term);
-        pow_term = div_u192_by_u64(pow_term, 9);
-        k = k.wrapping_add(1);
-    }
-    let rounded = add_u192(sum, [128, 0, 0]);
-    let lo = rounded[0].wrapping_shr(8) | rounded[1].wrapping_shl(56);
-    let hi = rounded[1].wrapping_shr(8) | rounded[2].wrapping_shl(56);
-    pack_u128(lo, hi)
-}
-
-const fn compute_inv_j_q127() -> [u128; 37] {
-    let mut table = [0_u128; 37];
-    table[1] = ONE_Q127;
-    let mut j: usize = 2;
-    let mut j_u128: u128 = 2;
-    while j <= 36 {
-        let half = match j_u128.checked_div(2) {
-            Some(h) => h,
-            None => 0,
-        };
-        table[j] = match ONE_Q127.wrapping_add(half).checked_div(j_u128) {
-            Some(v) => v,
-            None => 0,
-        };
-        j = j.wrapping_add(1);
-        j_u128 = j_u128.wrapping_add(1);
+        j = j.wrapping_sub(1);
     }
     table
 }
 
-const LN2_Q127: u128 = compute_ln2_q127();
-const INV_J_Q127: [u128; 37] = compute_inv_j_q127();
+const INV_J_REV_LO_HI: [(u128, u128); 36] = compute_inv_j_rev_lo_hi();
 
-fn shl_u192(val: [u64; 3], shift: u32) -> [u64; 3] {
-    if shift == 0 {
-        return val;
-    }
-    let inv = 64_u32.saturating_sub(shift);
-    [
-        val[0].wrapping_shl(shift),
-        val[1].wrapping_shl(shift) | val[0].wrapping_shr(inv),
-        val[2].wrapping_shl(shift) | val[1].wrapping_shr(inv),
-    ]
-}
-
-fn sub_u192_with_borrow(lhs: [u64; 3], rhs: [u64; 3]) -> U192SubBorrow {
-    let mut out = [0_u64; 3];
-    let mut borrow: u128 = 0;
-    for ((slot, &a), &b) in out.iter_mut().zip(lhs.iter()).zip(rhs.iter()) {
-        let diff = u128::from(a)
-            .wrapping_sub(u128::from(b))
-            .wrapping_sub(borrow);
-        *slot = low_u64(diff);
-        borrow = diff.wrapping_shr(127) & 1;
-    }
-    let ge_bit = 1_u8.wrapping_sub(u8::try_from(borrow).unwrap_or(1));
-    U192SubBorrow {
-        difference: out,
-        is_ge: Choice::from(ge_bit),
-    }
-}
-
-fn select_u192(lhs: [u64; 3], rhs: [u64; 3], choice: Choice) -> [u64; 3] {
-    [
-        u64::conditional_select(&lhs[0], &rhs[0], choice),
-        u64::conditional_select(&lhs[1], &rhs[1], choice),
-        u64::conditional_select(&lhs[2], &rhs[2], choice),
-    ]
-}
-
-/// Constant-time `Q1.127` fixed-point rounded product `round((lhs * rhs) / 2^{127})` for `lhs, rhs ∈ [0, 2^{127}]`.
-#[inline]
-pub(super) fn mul_q127(lhs: u128, rhs: u128) -> u128 {
-    let p = mul_u128_u128(lhs, rhs);
-    let round_bit = (p[1].wrapping_shr(62)) & 1;
-    let shifted = u128::from(p[1].wrapping_shr(63))
-        | u128::from(p[2]).wrapping_shl(1)
-        | u128::from(p[3]).wrapping_shl(65);
-    shifted.wrapping_add(u128::from(round_bit))
-}
-
-/// Constant-time barrel right shift `val >> shift` for `shift ∈ 0..=255`.
-#[inline]
-fn ct_shr_u128(mut val: u128, shift: u32) -> u128 {
-    let ge_128 = Choice::from(u8::try_from(shift.wrapping_shr(7) & 1).unwrap_or(0));
-    for bit in 0..7_u32 {
-        let step_shift = 1_u32.wrapping_shl(bit);
-        let do_shift = Choice::from(u8::try_from(shift.wrapping_shr(bit) & 1).unwrap_or(0));
-        let next_val = val.wrapping_shr(step_shift);
-        val = u128::conditional_select(&val, &next_val, do_shift);
-    }
-    u128::conditional_select(&val, &0_u128, ge_128)
+macro_rules! mul_q127_expr {
+    ($a:expr, $b_lo:expr, $b_hi:expr) => {{
+        let a_val: u128 = $a;
+        let a_lo = a_val & MASK_LO64;
+        let a_hi = a_val.wrapping_shr(64);
+        let p00 = a_lo.wrapping_mul($b_lo);
+        let p01 = a_lo.wrapping_mul($b_hi);
+        let p10 = a_hi.wrapping_mul($b_lo);
+        let p11 = a_hi.wrapping_mul($b_hi);
+        let mid = p00
+            .wrapping_shr(64)
+            .wrapping_add(p01 & MASK_LO64)
+            .wrapping_add(p10 & MASK_LO64);
+        let hi_part = p11
+            .wrapping_add(p01.wrapping_shr(64))
+            .wrapping_add(p10.wrapping_shr(64));
+        hi_part
+            .wrapping_shl(1)
+            .wrapping_add(mid.wrapping_add(ROUND_BIT_Q127).wrapping_shr(63))
+    }};
 }
 
 /// Evaluates `round(2^{127} * exp(-(int_part + frac_q127 * 2^{-127})))` in constant time via base-`2` range reduction,
 /// a `36`-degree `u128` Horner polynomial, and constant-time barrel bit shifts (`0 <= int_part <= 96`).
 pub(super) fn ct_exp_neg_q127(int_part: u64, frac_q127: u128) -> u128 {
-    let int_u192 = [
-        0_u64,
-        (int_part & 1).wrapping_shl(63),
-        int_part.wrapping_shr(1),
-    ];
-    let frac_u192 = [low_u64(frac_q127), high_u64(frac_q127), 0_u64];
-    let mut rem = add_u192(int_u192, frac_u192);
-    let ln2_u192 = [low_u64(LN2_Q127), high_u64(LN2_Q127), 0_u64];
-
-    let mut m: u32 = 0;
-    for step in 0..8_u32 {
-        let b = 7_u32.saturating_sub(step);
-        let scaled = shl_u192(ln2_u192, b);
-        let sub = sub_u192_with_borrow(rem, scaled);
-        rem = select_u192(rem, sub.difference, sub.is_ge);
-        let m_set = m | 1_u32.wrapping_shl(b);
-        m = u32::conditional_select(&m, &m_set, sub.is_ge);
+    let mut rem_lo = frac_q127 | u128::from(int_part & 1).wrapping_shl(127);
+    let mut rem_hi = int_part.wrapping_shr(1);
+    let (mut m, mut step) = (0_u32, 0_usize);
+    while step < 8 {
+        let (s_lo, s_hi, b) = LN2_SHL_REV_LO_HI[step];
+        let (d_lo, b_lo) = rem_lo.overflowing_sub(s_lo);
+        let (d_hi_a, b_hi_a) = rem_hi.overflowing_sub(s_hi);
+        let (d_hi, b_hi_b) = d_hi_a.overflowing_sub(u64::from(b_lo));
+        let borrow = b_hi_a | b_hi_b;
+        rem_lo ^= (rem_lo ^ d_lo) & u128::from(borrow).wrapping_sub(1);
+        rem_hi ^= (rem_hi ^ d_hi) & u64::from(borrow).wrapping_sub(1);
+        m |= 1_u32.wrapping_sub(u32::from(borrow)).wrapping_shl(b);
+        step = step.wrapping_add(1);
     }
+    let (z_lo, z_hi) = (rem_lo & MASK_LO64, rem_lo.wrapping_shr(64));
 
-    let mut z_q127 = pack_u128(rem[0], rem[1]);
-    let mut acc = ONE_Q127;
-    for step in 0..36_usize {
-        let j = 36_usize.saturating_sub(step);
-        let az = mul_q127(acc, z_q127);
-        let inv_j = INV_J_Q127.get(j).copied().unwrap_or(0);
-        let term = mul_q127(az, inv_j);
+    let mut acc = ONE_Q127.wrapping_sub(mul_q127_expr!(
+        rem_lo,
+        INV_J_REV_LO_HI[0].0,
+        INV_J_REV_LO_HI[0].1
+    ));
+
+    step = 1;
+    while step < 36 {
+        let az = mul_q127_expr!(acc, z_lo, z_hi);
+        let term = match step {
+            // j = 32, 16, 8, 4, 2, 1 have exact power-of-two INV_J_Q127[j] = 2^{127 - k}.
+            4 => az.wrapping_add(16).wrapping_shr(5),
+            20 => az.wrapping_add(8).wrapping_shr(4),
+            28 => az.wrapping_add(4).wrapping_shr(3),
+            32 => az.wrapping_add(2).wrapping_shr(2),
+            34 => az.wrapping_add(1).wrapping_shr(1),
+            35 => az,
+            _ => mul_q127_expr!(az, INV_J_REV_LO_HI[step].0, INV_J_REV_LO_HI[step].1),
+        };
         acc = ONE_Q127.wrapping_sub(term);
+        step = step.wrapping_add(1);
     }
 
-    let result = ct_shr_u128(acc, m);
-    rem.zeroize();
-    z_q127.zeroize();
+    let mut val = acc;
+    let mut bit: u32 = 0;
+    while bit < 7 {
+        let shift = 1_u32.wrapping_shl(bit);
+        let mask = 0_u128.wrapping_sub(u128::from(m.wrapping_shr(bit) & 1));
+        val ^= (val ^ val.wrapping_shr(shift)) & mask;
+        bit = bit.wrapping_add(1);
+    }
+    let result = val & u128::from(m.wrapping_shr(7) & 1).wrapping_sub(1);
+
+    rem_lo.zeroize();
+    rem_hi.zeroize();
     m.zeroize();
     acc.zeroize();
+    val.zeroize();
     result
 }
 
@@ -483,49 +538,56 @@ pub(super) fn ct_exp_neg_q118(int_part: u64, frac_q127: u128) -> u128 {
 /// Constant-time full-range `128`-bit `<` comparison.
 #[inline]
 pub(super) fn ct_lt_u128(lhs: u128, rhs: u128) -> Choice {
-    let diff_lo = u128::from(low_u64(lhs)).wrapping_sub(u128::from(low_u64(rhs)));
-    let borrow_lo = diff_lo.wrapping_shr(127) & 1;
-    let diff_hi = u128::from(high_u64(lhs))
-        .wrapping_sub(u128::from(high_u64(rhs)))
-        .wrapping_sub(borrow_lo);
-    let borrow_hi = diff_hi.wrapping_shr(127) & 1;
-    Choice::from(u8::try_from(borrow_hi).unwrap_or(0))
+    let lt_bit = ((!lhs & rhs) | ((!lhs | rhs) & lhs.wrapping_sub(rhs))).wrapping_shr(127);
+    Choice::from(u8::try_from(lt_bit).unwrap_or(0))
 }
 
-/// Constant-time full-range `128`-bit `>=` comparison.
 #[inline]
-pub(super) fn ct_ge_u128(lhs: u128, rhs: u128) -> Choice {
-    !ct_lt_u128(lhs, rhs)
+fn read_u64_le_at(bytes: &[u8], off: usize) -> u64 {
+    let s = &bytes[off..off.wrapping_add(8)];
+    u64::from_le_bytes([s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]])
 }
 
-/// Parses `32` little-endian bytes into `4` `u64` limbs.
 #[inline]
 pub(super) fn parse_u256_le(bytes: &[u8; 32]) -> [u64; 4] {
-    let mut limbs = [0_u64; 4];
-    for (idx, slot) in limbs.iter_mut().enumerate() {
-        let base = idx.wrapping_mul(8);
-        let word = [
-            bytes[base],
-            bytes[base.wrapping_add(1)],
-            bytes[base.wrapping_add(2)],
-            bytes[base.wrapping_add(3)],
-            bytes[base.wrapping_add(4)],
-            bytes[base.wrapping_add(5)],
-            bytes[base.wrapping_add(6)],
-            bytes[base.wrapping_add(7)],
-        ];
-        *slot = u64::from_le_bytes(word);
+    [
+        read_u64_le_at(bytes, 0),
+        read_u64_le_at(bytes, 8),
+        read_u64_le_at(bytes, 16),
+        read_u64_le_at(bytes, 24),
+    ]
+}
+
+/// Computes `⌊(U * total_weight) / 2^{256}⌋ ∈ 0..total_weight` in constant time from `32` XOF bytes.
+#[inline]
+pub(super) fn ct_lemire_cdf_target_split(bytes: &[u8], tw_lo: u128, tw_hi: u128) -> u128 {
+    let u = [0, 8, 16, 24].map(|off| u128::from(read_u64_le_at(bytes, off)));
+    let mut carry = u[0].wrapping_mul(tw_lo).wrapping_shr(64);
+    let mut i: usize = 0;
+    while i < 3 {
+        let (p_hi, p_lo) = (
+            u[i].wrapping_mul(tw_hi),
+            u[i.wrapping_add(1)].wrapping_mul(tw_lo),
+        );
+        let s = (carry & MASK_LO64)
+            .wrapping_add(p_hi & MASK_LO64)
+            .wrapping_add(p_lo & MASK_LO64);
+        carry = carry
+            .wrapping_shr(64)
+            .wrapping_add(p_hi.wrapping_shr(64))
+            .wrapping_add(p_lo.wrapping_shr(64))
+            .wrapping_add(s.wrapping_shr(64));
+        i = i.wrapping_add(1);
     }
-    limbs
+    u[3].wrapping_mul(tw_hi).wrapping_add(carry)
 }
 
 /// Computes `⌊(U * total_weight) / 2^{256}⌋ ∈ 0..total_weight` in constant time from a `32`-byte XOF draw.
 #[inline]
 pub(super) fn ct_lemire_cdf_target(u256_bytes: &[u8; 32], total_weight: u128) -> u128 {
-    let mut u_limbs = parse_u256_le(u256_bytes);
-    let mut prod = mul_u256_u128(&u_limbs, total_weight);
-    let target = pack_u128(prod.limbs[4], prod.limbs[5]);
-    u_limbs.zeroize();
-    prod.zeroize();
-    target
+    ct_lemire_cdf_target_split(
+        u256_bytes,
+        total_weight & MASK_LO64,
+        total_weight.wrapping_shr(64),
+    )
 }

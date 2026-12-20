@@ -1,17 +1,28 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
 ────────────
- Nextest run ID 471209fe-c283-426a-85df-567aab423b39 with nextest profile: measure
-    Starting 10 tests across 1 binary (72 tests skipped)
-        PASS [   0.219s] ( 1/10) sidecar-stage-port port::test::closed_set_params_preserve_canonical_ord_and_port_is_dyn_compatible
-        PASS [   0.317s] ( 2/10) sidecar-stage-port port::test::operation_and_unified_input_and_output_form_projections_match_across_all_operations
-        PASS [   0.276s] ( 3/10) sidecar-stage-port port::test_diagnostics::diagnostics_omit_secret_bytes_across_all_secret_bearing_carriers
-        PASS [   0.306s] ( 4/10) sidecar-stage-port port::test_equality::test_equality_distinguishes_secret_contents_across_all_secret_bearing_carriers
-        PASS [   0.228s] ( 5/10) sidecar-stage-port port::test_projections::slot_and_carrier_descriptor_projections_cover_all_custody_modes_and_variants
-        PASS [   0.222s] ( 6/10) sidecar-stage-port port::test_receipt_refusal::into_receipt_form_refusal_error_builds_expected_whole_error_and_recovers_single_use_keys
-        PASS [   0.221s] ( 7/10) sidecar-stage-port port::test_recovery_and_diagnostics::pre_effect_single_use_recovery_preserves_submission_order_across_all_inputs
-        PASS [   0.366s] ( 8/10) sidecar-stage-port port::test_slot_validation::build_validate_slot_forms_rejects_each_element_mismatch_preserving_single_use_inputs
-        PASS [   0.287s] ( 9/10) sidecar-stage-port port::test_slot_validation::validate_slot_forms_admits_all_aligned_operation_and_boundary_collections
-        PASS [   0.328s] (10/10) sidecar-stage-port port::test_slot_validation_gate::gate_validate_slot_forms_rejects_locator_and_keyed_entry_mismatches
+ Nextest run ID cedc630d-2b18-4778-bc79-0f6983a0bc36 with nextest profile: measure
+    Starting 20 tests across 1 binary (122 tests skipped)
+        PASS [   0.617s] ( 1/20) lattice-capability discrete_gaussian::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
+        PASS [   0.490s] ( 2/20) lattice-capability discrete_gaussian::test::discrete_distribution_kind_metadata_returns_distinct_canonical_spellings_and_tags
+        PASS [   0.521s] ( 3/20) lattice-capability discrete_gaussian::test::discrete_distribution_kind_try_from_name_admits_known_and_refuses_unknown
+        PASS [   0.362s] ( 4/20) lattice-capability discrete_gaussian::test::fixed_point_precomputed_barrett_and_ct_primitives_match_reference_bit_for_bit
+        PASS [   0.320s] ( 5/20) lattice-capability discrete_gaussian::test::gaussian_width_try_new_canonicalizes_rationals_and_classifies_regimes_and_tailcuts
+        PASS [   0.391s] ( 6/20) lattice-capability discrete_gaussian::test::gaussian_width_try_new_refuses_out_of_bounds_denominators_and_ratios
+        PASS [   0.409s] ( 7/20) lattice-capability discrete_gaussian::test_cbd_ternary_and_conformance::sample_cbd2_polynomial_and_vector_validate_bounds_and_sample_centered_binomial_eta2
+        PASS [   0.640s] ( 8/20) lattice-capability discrete_gaussian::test_cbd_ternary_and_conformance::sample_fixed_weight_ternary_polynomial_and_vector_enforce_weight_precedence_and_exact_hamming_weight
+        PASS [   0.298s] ( 9/20) lattice-capability discrete_gaussian::test_cbd_ternary_and_conformance::sample_uniform_ternary_polynomial_and_vector_validate_bounds_and_sample_balanced_trits
+        PASS [  18.901s] (10/20) lattice-capability discrete_gaussian::test_conformance::run_discrete_gaussian_conformance_verifies_engine_and_detects_all_seven_law_violations
+        PASS [   0.774s] (11/20) lattice-capability discrete_gaussian::test_coset::sample_coset_scalar_and_polynomial_delegate_and_enforce_degree_center_count
+        PASS [   0.312s] (12/20) lattice-capability discrete_gaussian::test_coset::sample_coset_scalars_validates_bounds_lowest_overflow_and_samples_both_regimes
+        PASS [   0.930s] (13/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_executes_direct_cdf_and_wide_rejection_regimes
+        PASS [   0.228s] (14/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_polynomial_validates_seed_domain_tag_and_context_bounds
+        PASS [  14.309s] (15/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_cat5_wide_rejection_batch_is_deterministic_and_bounded
+        PASS [   0.697s] (16/20) lattice-capability discrete_gaussian::test_gaussian_and_coset::sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_samples_distinct_elements
+        PASS [   0.363s] (17/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::coset_scalar_sample_and_batch_constructors_validate_counts_and_lowest_i64_min_index
+        PASS [   0.407s] (18/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::discrete_gaussian_error_display_is_secret_free_and_preserves_lattice_ring_source
+        PASS [   0.342s] (19/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::rational_coset_center_try_new_validates_denominator_and_excludes_i128_min
+        PASS [   0.363s] (20/20) lattice-capability discrete_gaussian::test_secret_containers_and_errors::secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_time
 ────────────
-     Summary [   2.772s] 10 tests run: 10 passed, 72 skipped
+     Summary [  41.678s] 20 tests run: 20 passed, 122 skipped

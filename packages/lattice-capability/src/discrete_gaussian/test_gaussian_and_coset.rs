@@ -369,3 +369,58 @@ fn sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_sam
     assert_ne!(ok_vec[1], ok_vec[2]);
     assert_ne!(ok_vec[0], ok_vec[2]);
 } // sample_gaussian_vector_validates_dimension_surfaces_delegation_errors_and_samples_distinct_elements
+
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-GAUSSIAN-VECTOR-SUCCESS, BRANCH-GAUSSIAN-POLY-WIDE-REJECTION-SUCCESS
+/// Contract: sample_gaussian_vector samples Cat5-scale 4608-coefficient (18 x 256) wide-Gaussian batches deterministically within tailcut bounds and debug cost budgets.
+/// Arrange: wide Gaussian width σ_a = 296_147 over CyclotomicDegree::Primary256 with polynomial_count = 18 (4608 coefficients).
+/// Act: invoke sample_gaussian_vector twice with identical framing to verify deterministic replay across all 18 polynomials.
+/// Assert: both 18-polynomial batches match bit-for-bit, adjacent polynomials differ, and all 4608 coefficients lie within 20*σ_a tailcut bounds.
+#[test]
+fn sample_gaussian_vector_cat5_wide_rejection_batch_is_deterministic_and_bounded() {
+    // Arrange
+    let engine = build_discrete_gaussian_engine(DiscreteGaussianEngineConstructorParamsOverrides);
+    let seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
+            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
+        }),
+        secret_bytes: Some(DEFAULT_DISCRETE_GAUSSIAN_TEST_SEED.to_vec()),
+    });
+    let wide_sigma_a = build_gaussian_width(GaussianWidthConstructorParamsOverrides {
+        numerator: Some(296_147),
+        denominator: Some(1),
+    });
+    let params = build_sample_gaussian_vector_params(SampleGaussianVectorParamsOverrides {
+        degree: Some(CyclotomicDegree::Primary256),
+        width: Some(wide_sigma_a),
+        polynomial_count: Some(18),
+        stream_counter: Some(42),
+    });
+    let payload = build_sample_gaussian_vector_payload(
+        &seed,
+        DEFAULT_SAMPLER_DOMAIN_TAG,
+        DEFAULT_SAMPLER_TRANSCRIPT_CONTEXT,
+        SampleGaussianVectorPayloadOverrides,
+    );
+
+    // Act
+    let batch_a = engine
+        .sample_gaussian_vector(params, payload)
+        .expect("Cat5 18x256 wide Gaussian batch succeeds")
+        .polynomials;
+    let batch_b = engine
+        .sample_gaussian_vector(params, payload)
+        .expect("Cat5 18x256 replay succeeds")
+        .polynomials;
+
+    // Assert
+    assert_eq!(batch_a.len(), 18);
+    assert_eq!(batch_a, batch_b);
+    let tailcut = wide_sigma_a.tailcut_abs_bound();
+    assert!(batch_a.windows(2).all(|w| w[0] != w[1]));
+    assert!(
+        batch_a
+            .iter()
+            .flat_map(|p| p.coefficients().iter())
+            .all(|c| c.unsigned_abs() <= tailcut)
+    );
+} // sample_gaussian_vector_cat5_wide_rejection_batch_is_deterministic_and_bounded

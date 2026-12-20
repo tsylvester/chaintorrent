@@ -253,13 +253,17 @@ fn secret_containers_redact_diagnostics_zeroize_on_drop_and_compare_in_constant_
         !bool::from(batch.ct_eq(&batch_diff_val)) && batch != batch_diff_val,
         !bool::from(batch.ct_eq(&batch_diff_len)) && batch != batch_diff_len,
     );
-    clear_scrubbed_observations();
-    drop(center);
-    drop(scalar);
-    drop(batch);
-    let scrubbed_i128 = take_scrubbed_i128_snapshots();
-    let scrubbed_i64_scalar = take_scrubbed_i64_scalar_snapshots();
-    let scrubbed_i64_slices = take_scrubbed_i64_slice_snapshots();
+    let (scrubbed_i128, scrubbed_i64_scalar, scrubbed_i64_slices) = {
+        let _guard = clear_scrubbed_observations();
+        drop(center);
+        drop(scalar);
+        drop(batch);
+        (
+            take_scrubbed_i128_snapshots(),
+            take_scrubbed_i64_scalar_snapshots(),
+            take_scrubbed_i64_slice_snapshots(),
+        )
+    };
 
     drop(center_same);
     drop(scalar_same);
