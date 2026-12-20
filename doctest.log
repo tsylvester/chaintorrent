@@ -1,12 +1,263 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests firewall_port
+warning: associated constant `ALL` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\diagnostics.rs:16:22
+   |
+13 | impl CtMerkleTreeEngineOperation {
+   | -------------------------------- associated constant in this implementation
+...
+16 |     pub(crate) const ALL: [Self; 8] = [
+   |                      ^^^
+   |
+   = note: requested on the command line with `-W dead-code`
 
-running 4 tests
-test packages\firewall-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirewallPortRange (line 189) ... ok
-test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallIdentifier (line 90) ... ok
-test packages\firewall-port\src\declaration\interface_types.rs - declaration::interface_types::FirewallPresenceNonce (line 44) ... ok
-test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallConsentPolicy (line 196) ... ok
+warning: variant `VerifyOutboard` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:321:5
+    |
+317 | pub(crate) enum ExecuteCtMerkleTreeEnginePayload<'a> {
+    |                 -------------------------------- variant in this enum
+...
+321 |     VerifyOutboard(CtMerkleVerifyOutboardPayload<'a>),
+    |     ^^^^^^^^^^^^^^
+    |
+    = note: `ExecuteCtMerkleTreeEnginePayload` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+warning: type alias `ExecuteCtMerkleTreeEngineFn` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\interface.rs:363:17
+    |
+363 | pub(crate) type ExecuteCtMerkleTreeEngineFn = for<'a> fn(
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-all doctests ran in 11.35s; merged doctests compilation took 11.19s
+warning: function `default_compression_mode` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:24:4
+   |
+24 | fn default_compression_mode(
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `default_sponge_mode` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:34:4
+   |
+34 | fn default_sponge_mode(domain_tag: &[u8]) -> CtMerkleSpongeMode {
+   |    ^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ExecuteCtMerkleTreeEngineDepsOverrides` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:44:19
+   |
+44 | pub(crate) struct ExecuteCtMerkleTreeEngineDepsOverrides {}
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_execute_ct_merkle_tree_engine_deps` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:48:15
+   |
+48 | pub(crate) fn build_execute_ct_merkle_tree_engine_deps(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ExecuteCtMerkleTreeEngineParamsOverrides` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:56:19
+   |
+56 | pub(crate) struct ExecuteCtMerkleTreeEngineParamsOverrides {}
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_execute_ct_merkle_tree_engine_params` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:60:15
+   |
+60 | pub(crate) fn build_execute_ct_merkle_tree_engine_params(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleBuildOutboardPayloadOverrides` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:68:19
+   |
+68 | pub(crate) struct CtMerkleBuildOutboardPayloadOverrides {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_build_outboard_payload` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:78:15
+   |
+78 | pub(crate) fn build_ct_merkle_build_outboard_payload<'a>(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifyOutboardPayloadOverrides` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:97:19
+   |
+97 | pub(crate) struct CtMerkleVerifyOutboardPayloadOverrides {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_verify_outboard_payload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:109:15
+    |
+109 | pub(crate) fn build_ct_merkle_verify_outboard_payload<'a>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleExtractSlicePayloadOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:133:19
+    |
+133 | pub(crate) struct CtMerkleExtractSlicePayloadOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_extract_slice_payload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:149:15
+    |
+149 | pub(crate) fn build_ct_merkle_extract_slice_payload<'a>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifySlicePayloadOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:177:19
+    |
+177 | pub(crate) struct CtMerkleVerifySlicePayloadOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_verify_slice_payload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:193:15
+    |
+193 | pub(crate) fn build_ct_merkle_verify_slice_payload<'a>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleAnswerChallengePayloadOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:226:19
+    |
+226 | pub(crate) struct CtMerkleAnswerChallengePayloadOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_answer_challenge_payload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:234:15
+    |
+234 | pub(crate) fn build_ct_merkle_answer_challenge_payload<'a>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleAuditChallengePayloadOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:254:19
+    |
+254 | pub(crate) struct CtMerkleAuditChallengePayloadOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_audit_challenge_payload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:262:15
+    |
+262 | pub(crate) fn build_ct_merkle_audit_challenge_payload<'a>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleDigestBytes64PayloadOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:280:19
+    |
+280 | pub(crate) struct CtMerkleDigestBytes64PayloadOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_digest_bytes64_payload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:289:15
+    |
+289 | pub(crate) fn build_ct_merkle_digest_bytes64_payload<'a>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleExpandXofPayloadOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:308:19
+    |
+308 | pub(crate) struct CtMerkleExpandXofPayloadOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_expand_xof_payload` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock.rs:317:15
+    |
+317 | pub(crate) fn build_ct_merkle_expand_xof_payload<'a>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `DEFAULT_NONCE_FILL` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:26:7
+   |
+26 | const DEFAULT_NONCE_FILL: u8 = 0x9E;
+   |       ^^^^^^^^^^^^^^^^^^
+
+warning: constant `DEFAULT_DIGEST_FILL` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:27:7
+   |
+27 | const DEFAULT_DIGEST_FILL: u8 = 0x5A;
+   |       ^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleBuiltOutboardOverrides` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:31:19
+   |
+31 | pub(crate) struct CtMerkleBuiltOutboardOverrides {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_built_outboard` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:44:15
+   |
+44 | pub(crate) fn build_ct_merkle_built_outboard(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifiedOutboardSummaryOverrides` is never constructed
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:69:19
+   |
+69 | pub(crate) struct CtMerkleVerifiedOutboardSummaryOverrides {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_verified_outboard_summary` is never used
+  --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:82:15
+   |
+82 | pub(crate) fn build_ct_merkle_verified_outboard_summary(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleExtractedSliceOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:103:19
+    |
+103 | pub(crate) struct CtMerkleExtractedSliceOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_extracted_slice` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:128:15
+    |
+128 | pub(crate) fn build_ct_merkle_extracted_slice(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleVerifiedSliceSummaryOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:162:19
+    |
+162 | pub(crate) struct CtMerkleVerifiedSliceSummaryOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_verified_slice_summary` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:181:15
+    |
+181 | pub(crate) fn build_ct_merkle_verified_slice_summary(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `CtMerkleAuditedChallengeSummaryOverrides` is never constructed
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:202:19
+    |
+202 | pub(crate) struct CtMerkleAuditedChallengeSummaryOverrides {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_ct_merkle_audited_challenge_summary` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:219:15
+    |
+219 | pub(crate) fn build_ct_merkle_audited_challenge_summary(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `mock_execute_ct_merkle_tree_engine` is never used
+   --> packages\concrete-hashing-ct-merkle\src\tree_engine\mock_outputs.rs:239:15
+    |
+239 | pub(crate) fn mock_execute_ct_merkle_tree_engine(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `concrete-hashing-ct-merkle` (lib) generated 38 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+   Doc-tests concrete_hashing_ct_merkle
+
+running 16 tests
+test packages\concrete-hashing-ct-merkle\src\declaration\mod.rs - declaration::declare_ct_merkle_member (line 425) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleSpongeMode (line 183) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclarationError (line 399) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleTreeCompressionMode (line 124) ... ok
+test packages\concrete-hashing-ct-merkle\src\concrete\mod.rs - concrete::CtMerkleHashingConcrete::new (line 200) ... ok
+test packages\concrete-hashing-ct-merkle\src\concrete\interface.rs - concrete::interface::CtMerkleHashingConcrete (line 33) ... ok
+test packages\concrete-hashing-ct-merkle\src\declaration\interface.rs - declaration::interface::CtMerkleDeclaration (line 252) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleSingleUseRecovery (line 168) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleFailureCategory (line 26) ... ok
+test packages\concrete-hashing-ct-merkle\src\concrete\interface.rs - concrete::interface::CtMerkleHashingConcrete (line 175) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface.rs - error::interface::CtMerkleError (line 18) ... ok
+test packages\concrete-hashing-ct-merkle\src\error\interface_descriptors.rs - error::interface_descriptors::CtMerkleChallengeField (line 100) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleNonObjectJsonKind (line 20) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettings (line 101) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\interface.rs - settings::interface::CtMerkleSettingsConfigurationRefusal (line 144) ... ok
+test packages\concrete-hashing-ct-merkle\src\settings\mod.rs - settings::admit_ct_merkle_settings (line 312) ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+all doctests ran in 25.80s; merged doctests compilation took 25.43s

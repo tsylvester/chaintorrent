@@ -132,3 +132,440 @@
 //!   Decision: admits and borrows single-use bytes non-consumingly via `HashingSingleUseInputProduct::decode_receipt`, executes `ExpandXof` via `execute_ct_merkle_tree_engine` (scrubbing any temporary concatenated confidential buffer via `zeroize::Zeroize::zeroize`), encodes the complete `HashingXofOutputEnvelope` product prior to consumption, commits `SingleUseWrapper` once via `HashingSingleUseInputProduct::commit_for_output_emission`, and emits a secret-free `tracing::info!` completion event.
 //!   Dependency: `CtMerkleSpongeMode::from_customization_mode`, `CtMerkleDeclaration::admit_single_use_input_form`, `CtMerkleDeclaration::admit_secret_output_form`, `HashingByteInputProduct::decode_receipt`, `HashingSingleUseInputProduct::decode_receipt`, `SingleUseWrapper::expose_secret_bytes`, `execute_ct_merkle_tree_engine`, `HashingXofOutputProduct::try_new`, `HashingSecretXofOutputProduct::try_new`, `HashingSingleUseInputProduct::commit_for_output_emission`, `zeroize::Zeroize::zeroize`, `tracing::info!`.
 //!   Outcome: consumes single-use custody once (`SingleUseCommitMode::OutputEmission`) and returns `Ok(HashingOutput::ExpandXof { xof_output })` matching the accepted `HashingOutputForm`.
+
+mod challenge_dispatch;
+mod interface;
+mod merkle_dispatch;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod operation_dispatch;
+mod receipt_projection;
+mod sponge_dispatch;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_gate;
+#[cfg(test)]
+mod test_challenge_ops;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_merkle_ops;
+#[cfg(test)]
+mod test_slice_ops;
+#[cfg(test)]
+mod test_sponge_and_single_use;
+#[cfg(test)]
+mod test_sponge_refusals;
+
+use std::fmt::{Debug, Formatter};
+
+use hashing_port::acceptance::{
+    HashingAcceptanceDeps, HashingAcceptanceParams, HashingAcceptancePayload, accept_hashing_forms,
+};
+use hashing_port::declaration::HashingMemberDeclaration;
+use hashing_port::error::{
+    HashingError, HashingErrorConstructorParams, HashingErrorOrigin, HashingRecoverableDisposition,
+    HashingRecoverableRefusalDetail,
+};
+use hashing_port::port::{
+    HashingInvocationEnvelope, HashingPortParams, HashingPortPayload, HashingPortReturn,
+    IHashingPort,
+};
+
+use crate::declaration::CtMerkleDeclaration;
+use crate::error::{CtMerkleError, CtMerkleHashingErrorParams, CtMerkleSingleUseRecovery};
+use crate::settings::CtMerkleSettings;
+
+use self::operation_dispatch::dispatch_accepted_operation;
+use self::receipt_projection::project_composition_refusal_target;
+use self::telemetry::{
+    build_concrete_invoke_span, emit_concrete_err_event, emit_concrete_ok_event,
+};
+
+pub use self::interface::{CtMerkleHashingConcrete, CtMerkleHashingConcreteConstructorParams};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CtMerkleHashingConcreteConstructorParamsOverrides, build_ct_merkle_hashing_concrete,
+    build_ct_merkle_hashing_concrete_constructor_params,
+};
+
+impl CtMerkleHashingConcrete {
+    /// Total infallible post-fold constructor moving pre-validated [`CtMerkleSettings`] and [`CtMerkleDeclaration`]
+    /// into private concrete state without hidden defaults or fallible runtime checks.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// // Covers: CR-02, EC-02, SW-04, E93, BRANCH-COMMIT-MERKLE-ABSENT-SUCCESS, BRANCH-COMMIT-MERKLE-TREE-SUCCESS, BRANCH-EXTRACT-SLICE-SUCCESS, BRANCH-VERIFY-SLICE-SUCCESS, BRANCH-ANSWER-CHALLENGE-WITH-OUTBOARD-SUCCESS, BRANCH-ANSWER-CHALLENGE-DERIVED-OUTBOARD-SUCCESS, BRANCH-AUDIT-CHALLENGE-SUCCESS
+    /// // Contract: CtMerkleHashingConcrete commits PlaintextAbsent and PlaintextPublic Merkle trees, extracts and verifies non-leaf-aligned slices, answers custody challenges with supplied or derived outboards, and audits responses.
+    /// // Arrange: CtMerkleHashingConcrete, an 8_200-byte payload, StageIdempotencyKey, non-leaf-aligned slice range [500..4_600), and custody challenge Request on leaf 2.
+    /// // Act: invoke CommitMerkle (Absent and Public with outboard), ExtractVerifiedSlice, VerifySliceProof, AnswerCustodyChallenge (with and without outboard), and AuditCustodyResponse.
+    /// // Assert: Absent omits outboard, verified slice recovers exact payload[500..4_600], and both custody audit packets authenticate leaf 2 cleanly.
+    /// use boundary_wrappers::idempotency_primitives::{
+    ///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+    ///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+    /// };
+    /// use concrete_hashing_ct_merkle::concrete::{
+    ///     CtMerkleHashingConcrete, CtMerkleHashingConcreteConstructorParams,
+    /// };
+    /// use concrete_hashing_ct_merkle::declaration::{
+    ///     CtMerkleDeclaration, CtMerkleDeclarationConstructorParams,
+    /// };
+    /// use concrete_hashing_ct_merkle::settings::{
+    ///     CtMerkleSettings, CtMerkleSettingsConstructorParams,
+    /// };
+    /// use hashing_port::declaration::{
+    ///     DecodeHashingCustodyAuditOutcomeParams, DecodeHashingVerifiedBytesParams,
+    ///     HashingByteInputForm, HashingByteInputProduct, HashingByteInputProductConstructorParams,
+    ///     HashingByteInputRole, HashingByteInputView, HashingInput, HashingOutput,
+    ///     HashingSliceRangeForm, HashingSliceRangeProduct, HashingSliceRangeProductConstructorParams,
+    ///     HashingSliceRangeView, HashingStagePlanParams, HashingVerifiedBytesView,
+    /// };
+    /// use hashing_port::port::{
+    ///     HashingInvocationEnvelope, HashingPortParams, HashingPortPayload, IHashingPort,
+    /// };
+    /// use protocol_products::merkle_commitment::{
+    ///     CUSTODY_CHALLENGE_NONCE_BYTES, CommitmentSchemeId, DecodeMerkleRootParams, MerkleCodecKind,
+    ///     MerkleCustodyChallengeForm, MerkleCustodyChallengeProduct,
+    ///     MerkleCustodyChallengeProductConstructorParams, MerkleCustodyChallengeRequestView,
+    ///     MerkleCustodyChallengeView, MerkleRootForm, MerkleRootView,
+    /// };
+    ///
+    /// // Arrange
+    /// let settings = CtMerkleSettings::try_new(CtMerkleSettingsConstructorParams {
+    ///     raw_settings: serde_json::json!({}),
+    /// })?;
+    /// let declaration = CtMerkleDeclaration::try_new(CtMerkleDeclarationConstructorParams {
+    ///     member_declaration_params: CtMerkleDeclaration::canonical_member_declaration_params(),
+    ///     admitted_settings: Some(settings),
+    /// })?;
+    /// let concrete = CtMerkleHashingConcrete::new(CtMerkleHashingConcreteConstructorParams {
+    ///     settings,
+    ///     declaration,
+    /// });
+    /// let key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+    ///     scope_kind: IdempotencyScopeKind::StageExecution,
+    ///     correlation_id: [0x21_u8; CORRELATION_ID_BYTE_LENGTH],
+    ///     stage_identity_digest: [0x32_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+    ///     issued_at_unix_millis: 1_700_000_000_000,
+    /// })?;
+    /// let payload: Vec<u8> = (0_usize..8_200)
+    ///     .map(|i| u8::try_from(i % 251))
+    ///     .collect::<Result<Vec<u8>, _>>()?;
+    /// let byte_product = HashingByteInputProduct::try_new(HashingByteInputProductConstructorParams {
+    ///     form: HashingByteInputForm {
+    ///         input_role: HashingByteInputRole::AsServedPlaintext,
+    ///         max_payload_bytes: 16_384,
+    ///     },
+    ///     view: HashingByteInputView {
+    ///         input_role: HashingByteInputRole::AsServedPlaintext,
+    ///         payload_bytes: payload.clone(),
+    ///     },
+    /// })?;
+    /// let absent_form = MerkleRootForm::PlaintextAbsent {
+    ///     codec_kind: MerkleCodecKind::FieldFrame,
+    /// };
+    /// let public_form = MerkleRootForm::PlaintextPublic {
+    ///     codec_kind: MerkleCodecKind::FieldFrame,
+    /// };
+    ///
+    /// // Act
+    /// let absent_out = concrete.invoke(
+    ///     HashingPortParams {
+    ///         plan_params: HashingStagePlanParams::CommitMerkle {
+    ///             target_root_form: absent_form,
+    ///             emit_outboard: false,
+    ///         },
+    ///     },
+    ///     HashingPortPayload {
+    ///         idempotency_key: key,
+    ///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::CommitMerkle {
+    ///             payload_bytes: byte_product.clone(),
+    ///             verification_secret: None,
+    ///         }),
+    ///     },
+    /// )?;
+    /// let HashingOutput::CommitMerkle {
+    ///     root,
+    ///     outboard: Some(outboard),
+    /// } = concrete.invoke(
+    ///     HashingPortParams {
+    ///         plan_params: HashingStagePlanParams::CommitMerkle {
+    ///             target_root_form: public_form,
+    ///             emit_outboard: true,
+    ///         },
+    ///     },
+    ///     HashingPortPayload {
+    ///         idempotency_key: key,
+    ///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::CommitMerkle {
+    ///             payload_bytes: byte_product.clone(),
+    ///             verification_secret: None,
+    ///         }),
+    ///     },
+    /// )?
+    /// else {
+    ///     return Err("expected CommitMerkle with outboard".into());
+    /// };
+    /// let slice_range = HashingSliceRangeProduct::try_new(HashingSliceRangeProductConstructorParams {
+    ///     form: HashingSliceRangeForm {
+    ///         max_slice_bytes: 8_192,
+    ///     },
+    ///     view: HashingSliceRangeView {
+    ///         slice_start: 500,
+    ///         slice_byte_length: 4_100,
+    ///     },
+    /// })?;
+    /// let HashingOutput::ExtractVerifiedSlice { verified_slice } = concrete.invoke(
+    ///     HashingPortParams {
+    ///         plan_params: HashingStagePlanParams::ExtractVerifiedSlice {
+    ///             max_slice_bytes: 8_192,
+    ///         },
+    ///     },
+    ///     HashingPortPayload {
+    ///         idempotency_key: key,
+    ///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::ExtractVerifiedSlice {
+    ///             object_bytes: byte_product.clone(),
+    ///             outboard: outboard.clone(),
+    ///             slice_range,
+    ///             verification_secret: None,
+    ///         }),
+    ///     },
+    /// )?
+    /// else {
+    ///     return Err("expected ExtractVerifiedSlice".into());
+    /// };
+    /// let HashingOutput::VerifySliceProof { verified_bytes } = concrete.invoke(
+    ///     HashingPortParams {
+    ///         plan_params: HashingStagePlanParams::VerifySliceProof {
+    ///             max_slice_bytes: 8_192,
+    ///         },
+    ///     },
+    ///     HashingPortPayload {
+    ///         idempotency_key: key,
+    ///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::VerifySliceProof {
+    ///             expected_root: root.clone(),
+    ///             candidate_slice: verified_slice,
+    ///             verification_secret: None,
+    ///         }),
+    ///     },
+    /// )?
+    /// else {
+    ///     return Err("expected VerifySliceProof".into());
+    /// };
+    /// let decoded_verified = verified_bytes.decode_receipt(DecodeHashingVerifiedBytesParams {
+    ///     accepted_form: verified_bytes.form(),
+    /// })?;
+    /// let MerkleRootView::PlaintextPublic { root: raw_root } = root
+    ///     .decode_receipt(DecodeMerkleRootParams {
+    ///         accepted_form: public_form,
+    ///     })?
+    ///     .view
+    /// else {
+    ///     return Err("expected PlaintextPublic root".into());
+    /// };
+    /// let challenge_request = MerkleCustodyChallengeProduct::try_new(
+    ///     MerkleCustodyChallengeProductConstructorParams {
+    ///         form: MerkleCustodyChallengeForm::Request {
+    ///             scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+    ///             codec_kind: MerkleCodecKind::FieldFrame,
+    ///         },
+    ///         view: MerkleCustodyChallengeView::Request(MerkleCustodyChallengeRequestView {
+    ///             scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
+    ///             challenge_nonce: [0x5A_u8; CUSTODY_CHALLENGE_NONCE_BYTES],
+    ///             target_root: raw_root,
+    ///             total_byte_length: 8_200,
+    ///             challenged_leaf_index: 2,
+    ///             expected_leaf_byte_length: 8,
+    ///         }),
+    ///     },
+    /// )?;
+    /// let HashingOutput::AnswerCustodyChallenge {
+    ///     audit_packet: supplied_packet,
+    /// } = concrete.invoke(
+    ///     HashingPortParams {
+    ///         plan_params: HashingStagePlanParams::AnswerCustodyChallenge {
+    ///             output_codec_kind: MerkleCodecKind::FieldFrame,
+    ///         },
+    ///     },
+    ///     HashingPortPayload {
+    ///         idempotency_key: key,
+    ///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::AnswerCustodyChallenge {
+    ///             object_bytes: byte_product.clone(),
+    ///             outboard: Some(outboard),
+    ///             challenge_request: challenge_request.clone(),
+    ///             verification_secret: None,
+    ///         }),
+    ///     },
+    /// )?
+    /// else {
+    ///     return Err("expected AnswerCustodyChallenge".into());
+    /// };
+    /// let HashingOutput::AnswerCustodyChallenge {
+    ///     audit_packet: derived_packet,
+    /// } = concrete.invoke(
+    ///     HashingPortParams {
+    ///         plan_params: HashingStagePlanParams::AnswerCustodyChallenge {
+    ///             output_codec_kind: MerkleCodecKind::FieldFrame,
+    ///         },
+    ///     },
+    ///     HashingPortPayload {
+    ///         idempotency_key: key,
+    ///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::AnswerCustodyChallenge {
+    ///             object_bytes: byte_product,
+    ///             outboard: None,
+    ///             challenge_request: challenge_request.clone(),
+    ///             verification_secret: None,
+    ///         }),
+    ///     },
+    /// )?
+    /// else {
+    ///     return Err("expected AnswerCustodyChallenge".into());
+    /// };
+    /// let HashingOutput::AuditCustodyResponse { outcome } = concrete.invoke(
+    ///     HashingPortParams {
+    ///         plan_params: HashingStagePlanParams::AuditCustodyResponse,
+    ///     },
+    ///     HashingPortPayload {
+    ///         idempotency_key: key,
+    ///         envelope: HashingInvocationEnvelope::Fresh(HashingInput::AuditCustodyResponse {
+    ///             challenge_request,
+    ///             audit_packet: derived_packet.clone(),
+    ///             verification_secret: None,
+    ///         }),
+    ///     },
+    /// )?
+    /// else {
+    ///     return Err("expected AuditCustodyResponse".into());
+    /// };
+    /// let decoded_outcome = outcome.decode_receipt(DecodeHashingCustodyAuditOutcomeParams {
+    ///     accepted_form: outcome.form(),
+    /// })?;
+    ///
+    /// // Assert
+    /// assert!(matches!(
+    ///     absent_out,
+    ///     HashingOutput::CommitMerkle { outboard: None, .. }
+    /// ));
+    /// assert!(matches!(
+    ///     decoded_verified.view,
+    ///     HashingVerifiedBytesView::PlaintextPublic { ref verified_bytes, .. }
+    ///         if verified_bytes.as_slice() == &payload[500..4_600]
+    /// ));
+    /// assert_eq!(supplied_packet, derived_packet);
+    /// assert_eq!(decoded_outcome.view.verified_leaf_byte_length, 8);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn new(params: CtMerkleHashingConcreteConstructorParams) -> Self {
+        Self {
+            settings: params.settings,
+            declaration: params.declaration,
+        }
+    }
+
+    /// Returns the admitted zero-setting [`CtMerkleSettings`] token held by this concrete.
+    #[must_use]
+    pub const fn settings(&self) -> CtMerkleSettings {
+        self.settings
+    }
+
+    /// Borrows the validated static [`CtMerkleDeclaration`] held by this concrete.
+    #[must_use]
+    pub const fn declaration(&self) -> &CtMerkleDeclaration {
+        &self.declaration
+    }
+
+    /// Borrows the underlying family-level [`HashingMemberDeclaration`] from [`Self::declaration`].
+    #[must_use]
+    pub const fn member_declaration(&self) -> &HashingMemberDeclaration {
+        self.declaration.member_declaration()
+    }
+}
+
+impl Debug for CtMerkleHashingConcrete {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CtMerkleHashingConcrete")
+            .field("settings", &self.settings)
+            .field("declaration", &self.declaration)
+            .finish()
+    }
+}
+
+impl IHashingPort for CtMerkleHashingConcrete {
+    fn invoke(&self, params: HashingPortParams, payload: HashingPortPayload) -> HashingPortReturn {
+        let span = build_concrete_invoke_span(&params, &payload);
+        let _entered = span.enter();
+
+        let operation = params.operation_kind();
+        let invocation_kind = payload.kind();
+        let input =
+            match payload.envelope {
+                HashingInvocationEnvelope::Fresh(input)
+                    if invocation_kind.admits_in_process_hashing() =>
+                {
+                    input
+                }
+                HashingInvocationEnvelope::Fresh(input) => {
+                    let err = CtMerkleError::ResumeByKeyUnsupported { operation }
+                        .into_hashing_error(CtMerkleHashingErrorParams {
+                            recovery: CtMerkleSingleUseRecovery::StageInput(input),
+                        });
+                    emit_concrete_err_event(&err);
+                    return Err(err);
+                }
+                HashingInvocationEnvelope::ResumeByKey => {
+                    let err = CtMerkleError::ResumeByKeyUnsupported { operation }
+                        .into_hashing_error(CtMerkleHashingErrorParams {
+                            recovery: CtMerkleSingleUseRecovery::Empty,
+                        });
+                    emit_concrete_err_event(&err);
+                    return Err(err);
+                }
+            };
+
+        let input_form = input.form();
+        let expected_output_form = match accept_hashing_forms(
+            &HashingAcceptanceDeps,
+            HashingAcceptanceParams {
+                member_declaration: self.declaration.member_declaration().clone(),
+                stage_params: params.plan_params.clone(),
+            },
+            HashingAcceptancePayload { input_form },
+        ) {
+            Ok(output_form) => output_form,
+            Err(composition_refusal) => {
+                let target =
+                    project_composition_refusal_target(operation, input_form, composition_refusal);
+                let unconsumed_single_use_inputs = input.into_unconsumed_single_use_wrappers();
+                let err = HashingError::new(HashingErrorConstructorParams {
+                    origin: HashingErrorOrigin::PreEffectRefusal {
+                        disposition: HashingRecoverableDisposition::ValueRefusal,
+                        detail: HashingRecoverableRefusalDetail::ReceiptForm {
+                            slot: target.slot,
+                            expected_form: None,
+                            received_form: target.received_form,
+                        },
+                        unconsumed_single_use_inputs,
+                    },
+                });
+                emit_concrete_err_event(&err);
+                return Err(err);
+            }
+        };
+
+        let outcome = dispatch_accepted_operation(
+            &self.declaration,
+            params.plan_params,
+            input,
+            expected_output_form,
+        );
+
+        match &outcome {
+            Ok(output) => emit_concrete_ok_event(output),
+            Err(err) => emit_concrete_err_event(err),
+        }
+        outcome
+    }
+}
