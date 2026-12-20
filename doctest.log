@@ -1,35 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
-   Doc-tests chain_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.72s
+   Doc-tests custody_port
 
-running 27 tests
-test packages\chain-port\src\acceptance\mod.rs - acceptance::accept_chain (line 334) ... ok
-test packages\chain-port\src\declaration\pq_capabilities.rs - declaration::pq_capabilities::ChainPqServiceCapabilities::from_validated (line 182) ... ok
-test packages\chain-port\src\declaration\interface_forms_and_tables.rs - declaration::interface_forms_and_tables::ResourceEstimationInputForm (line 41) ... ok
-test packages\chain-port\src\acceptance\interface.rs - acceptance::interface::ChainAcceptanceDomain (line 40) ... ok
-test packages\chain-port\src\declaration\interface_capabilities.rs - declaration::interface_capabilities::ChainServiceCapabilities (line 498) ... ok
-test packages\chain-port\src\declaration\interface.rs - declaration::interface::ChainOperation (line 67) ... ok
-test packages\chain-port\src\declaration\interface_member_and_plan.rs - declaration::interface_member_and_plan::ChainMemberDeclaration (line 228) ... ok
-test packages\chain-port\src\declaration\interface_scope.rs - declaration::interface_scope::ChainAccessScope (line 169) ... ok
-test packages\chain-port\src\declaration\interface_stage_plan.rs - declaration::interface_stage_plan::ChainStagePlanParams (line 260) ... ok
-test packages\chain-port\src\error\interface.rs - error::interface::ChainDisposition (line 57) ... ok
-test packages\chain-port\src\error\interface_quorum.rs - error::interface_quorum::ChainQuorumRefusal (line 288) ... ok
-test packages\chain-port\src\error\interface_chain_error.rs - error::interface_chain_error::ChainError (line 392) ... ok
-test packages\chain-port\src\error\interface_service.rs - error::interface_service::ServiceDeclarationRefusal (line 233) ... ok
-test packages\chain-port\src\ledger_views\interface.rs - ledger_views::interface::ChainIdentifier (line 91) ... ok
-test packages\chain-port\src\ledger_views\interface_assets.rs - ledger_views::interface_assets::EntitlementSupplyStateView (line 171) ... ok
-test packages\chain-port\src\ledger_views\interface.rs - ledger_views::interface::EntitlementTransitionKind (line 283) ... ok
-test packages\chain-port\src\ledger_views\interface_assets.rs - ledger_views::interface_assets::AssetLedgerStateView (line 308) ... ok
-test packages\chain-port\src\ledger_views\interface_authorization.rs - ledger_views::interface_authorization::AuthorizationItemEvaluation (line 184) ... ok
-test packages\chain-port\src\ledger_views\interface_deployments_and_assets.rs - ledger_views::interface_deployments_and_assets::DeploymentLocatorsView (line 73) ... ok
-test packages\chain-port\src\ledger_views\interface_entitlements_and_accounts.rs - ledger_views::interface_entitlements_and_accounts::AccountDeviceSignerEntry (line 343) ... ok
-test packages\chain-port\src\ledger_views\interface_proofs_and_resources.rs - ledger_views::interface_proofs_and_resources::CtJmtStateProofPacket (line 43) ... ok
-test packages\chain-port\src\ledger_views\interface_entitlements_and_accounts.rs - ledger_views::interface_entitlements_and_accounts::GrantRequestRecordView (line 219) ... ok
-test packages\chain-port\src\ledger_views\interface_error.rs - ledger_views::interface_error::ChainLedgerViewError (line 74) ... ok
-test packages\chain-port\src\ledger_views\interface_resources_and_observation.rs - ledger_views::interface_resources_and_observation::ChainReadObservationContext (line 290) ... ok
-test packages\chain-port\src\ledger_views\interface_references_and_auth.rs - ledger_views::interface_references_and_auth::SettlementReference (line 110) ... ok
-test packages\chain-port\src\port\interface.rs - port::interface::IChainPort (line 130) ... ok
-test packages\chain-port\src\port\interface_catalog_and_proofs.rs - port::interface_catalog_and_proofs::ChainProofVerificationOutcome (line 207) ... ok
+running 3 tests
+test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyError (line 263) ... ok
+test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyUnconsumedInputs (line 98) ... ok
+test packages\custody-port\src\error\interface_identifiers.rs - error::interface_identifiers::CustodyDisposition (line 40) ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
 
-all doctests ran in 277.24s; merged doctests compilation took 276.96s
+all doctests ran in 13.03s; merged doctests compilation took 12.92s

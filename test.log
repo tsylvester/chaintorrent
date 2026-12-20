@@ -1,17 +1,21 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.03s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
 ────────────
- Nextest run ID 0e00172c-17a8-42f5-adaa-e825f370bd69 with nextest profile: measure
-    Starting 10 tests across 1 binary (99 tests skipped)
-        PASS [   1.689s] ( 1/10) chain-port port::test_outcomes_and_errors::ichain_port_separates_pre_fold_refusal_transport_member_source_and_scope_violation
-        PASS [   1.689s] ( 2/10) chain-port port::test_outcomes_and_errors::proof_outcome_chain_pq_bundle_projects_pq_reference_and_borrowed_bundle
-        PASS [   1.689s] ( 3/10) chain-port port::test_outcomes_and_errors::estimate_fee_and_resources_preserves_unconsumed_single_use_borrows
-        PASS [   1.689s] ( 4/10) chain-port port::test_builders::read_service_declaration_builders_apply_base_defaults_and_chain_pq_overrides
-        PASS [   1.769s] ( 5/10) chain-port port::test_outcomes_and_errors::proof_outcome_base_receipt_events_projects_base_reference_and_none_bundle
-        PASS [   1.795s] ( 6/10) chain-port port::test_builders_catalog_and_proofs::proof_archive_and_estimate_builders_apply_defaults_and_chain_pq_overrides
-        PASS [   1.801s] ( 7/10) chain-port port::test::ichain_port_satisfies_dyn_compatibility_send_sync_and_thirteen_operation_dispatch
-        PASS [   1.844s] ( 8/10) chain-port port::test_builders::settlement_reference_and_tier_inspection_builders_apply_defaults_and_overrides
-        PASS [   1.856s] ( 9/10) chain-port port::test_builders::authorization_and_batch_builders_apply_defaults_and_chain_pq_overrides
-        PASS [   1.865s] (10/10) chain-port port::test_builders_catalog_and_proofs::catalog_entitlement_grant_and_account_builders_apply_defaults_and_overrides
+ Nextest run ID ec7f3af0-edd0-4f4d-a37e-c6f0d7c6fb6c with nextest profile: measure
+    Starting 14 tests across 1 binary (15 tests skipped)
+        PASS [   1.691s] ( 1/14) custody-port error::test_refusal_and_unconsumed::refusal_detail_projections_and_narrowing_cover_all_seventeen_variants
+        PASS [   1.748s] ( 2/14) custody-port error::test::parameterized_closed_sums_sort_deterministically
+        PASS [   1.771s] ( 3/14) custody-port error::test::wire_coded_identifiers_enforce_ascending_order_and_boundary_admissions
+        PASS [   1.836s] ( 4/14) custody-port error::test_unconsumed_bounds::unconsumed_inputs_try_new_enforces_exact_slot_ceilings
+        PASS [   1.847s] ( 5/14) custody-port error::test_refusal_and_unconsumed::role_confinement_violation_splits_failed_capability_by_record_kind
+        PASS [   1.914s] ( 6/14) custody-port error::test::disposition_recovery_gating_and_narrowing_are_bijective
+        PASS [   1.915s] ( 7/14) custody-port error::test_custody_error_recovery::custody_error_outer_equality_and_secret_free_diagnostics
+        PASS [   1.915s] ( 8/14) custody-port error::test_refusal_and_unconsumed::unconsumed_inputs_diagnostics_emit_only_descriptors_and_equality_checks_content
+        PASS [   1.956s] ( 9/14) custody-port error::test_custody_error_recovery::custody_error_recovers_unconsumed_inputs_and_parts_by_value
+        PASS [   1.981s] (10/14) custody-port error::test_custody_error::custody_error_try_new_enforces_disposition_and_replay_invariants
+        PASS [   1.995s] (11/14) custody-port error::test::construction_error_display_and_source_cover_all_variants
+        PASS [   2.015s] (12/14) custody-port error::test_custody_error::custody_error_infallible_new_covers_all_five_specs_and_metadata_inspection
+        PASS [   2.036s] (13/14) custody-port error::test_custody_error_recovery::custody_error_downcasting_and_std_error_source_cover_all_arms
+        PASS [   2.040s] (14/14) custody-port error::test_unconsumed_bounds::unconsumed_inputs_infallible_new_and_into_parts_cover_all_slot_sets
 ────────────
-     Summary [   1.866s] 10 tests run: 10 passed, 99 skipped
+     Summary [   2.040s] 14 tests run: 14 passed, 15 skipped

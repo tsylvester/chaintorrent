@@ -114,3 +114,55 @@
 //! - `BRANCH-ERROR-STD-SOURCE-DECLARATION-CAUSE`: Condition: `std::error::Error::source(&self)` is called on a `CustodyError` carrying `CustodyCause::RefusalDetail(CustodyRefusalDetail::Declaration(declaration_error))`. Decision: surfaces `CustodyDeclarationError` intact as the underlying error source. Dependency: none. Outcome: returns `Some(declaration_error)`.
 //! - `BRANCH-ERROR-STD-SOURCE-NONE-ON-DATA-REFUSAL`: Condition: `std::error::Error::source(&self)` is called on a `CustodyError` carrying any of the `16` non-`Declaration` `CustodyRefusalDetail` variants. Decision: reports no nested `std::error::Error` object for data-only family refusal details. Dependency: none. Outcome: returns `None`.
 //! - `BRANCH-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE`: Condition: `CustodyErrorConstructionError` is formatted via `std::fmt::Display` or queried via `std::error::Error::source`. Decision: exhaustive `match` formats domain, wire-code, count-bound, or disposition/replay invariant details from secret-free fields alone and returns `None` from `source()`. Dependency: `CustodyErrorDomain::name`, `CustodyDisposition::name`, and `CustodyRefusalDetailKind::name`. Outcome: writes secret-free validation text and returns `None` for `source()`.
+
+mod custody_error;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+mod refusal_display;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_custody_error;
+#[cfg(test)]
+mod test_custody_error_recovery;
+#[cfg(test)]
+mod test_refusal_and_unconsumed;
+#[cfg(test)]
+mod test_unconsumed_bounds;
+mod unconsumed;
+
+pub use self::interface::{
+    CustodyCause, CustodyDisposition, CustodyDispositionAdmissionReturn,
+    CustodyDispositionNarrowing, CustodyError, CustodyErrorConstructionError,
+    CustodyErrorConstructorParams, CustodyErrorDomain, CustodyErrorDomainAdmissionReturn,
+    CustodyErrorInfallibleParams, CustodyErrorParts, CustodyErrorSpec, CustodyErrorTryNewReturn,
+    CustodyFailedCapability, CustodyFailedCapabilityAdmissionReturn, CustodyRecoveryAction,
+    CustodyRecoveryActionAdmissionReturn, CustodyRefusalDetail, CustodyRefusalDetailKind,
+    CustodyRefusalDetailKindAdmissionReturn, CustodyRefusalDetailNarrowing, CustodyRefusedSlot,
+    CustodyUnconsumedInputParts, CustodyUnconsumedInputs, CustodyUnconsumedInputsConstructorParams,
+    CustodyUnconsumedInputsInfallibleParams, CustodyUnconsumedInputsTryNewReturn,
+    CustodyUnconsumedSlotSet, MAX_UNCONSUMED_RECIPIENT_ENVELOPE_SECRETS,
+    MAX_UNCONSUMED_SECRET_WRAPPERS, MAX_UNCONSUMED_SINGLE_USE_WRAPPERS, OpaqueMemberError,
+    PostCustodyDisposition, PostCustodyDispositionAdmissionReturn, PreCustodyDisposition,
+    PreCustodyDispositionAdmissionReturn, PreCustodyRefusalDetail, ReplayOrClaimRefusalDetail,
+    UpgradeIdentityComparison,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CustodyErrorConstructorParamsOverrides, CustodyErrorInfallibleParamsOverrides,
+    CustodyErrorOverrides, CustodyErrorPartsOverrides, CustodyUnconsumedInputPartsOverrides,
+    CustodyUnconsumedInputsConstructorParamsOverrides,
+    CustodyUnconsumedInputsInfallibleParamsOverrides, CustodyUnconsumedInputsOverrides,
+    SampleCustodyMemberError, SampleCustodyMemberErrorOverrides, build_custody_error,
+    build_custody_error_constructor_params, build_custody_error_infallible_params,
+    build_custody_error_parts, build_custody_unconsumed_input_parts,
+    build_custody_unconsumed_inputs, build_custody_unconsumed_inputs_constructor_params,
+    build_custody_unconsumed_inputs_infallible_params, build_opaque_custody_member_error,
+    build_sample_custody_member_error,
+};
