@@ -1,42 +1,41 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
 ────────────
- Nextest run ID 12994bb4-1f32-42c8-932f-1a0de5935079 with nextest profile: measure
-    Starting 33 tests across 1 binary (15 tests skipped)
-        PASS [   4.220s] ( 1/33) cas-port error::test_diagnostics_and_equality::test_outer_error_equality_matches_across_identical_outer_fields_and_ignores_opaque_member_payload
-        PASS [   4.221s] ( 2/33) cas-port error::test::boundary_unit_closed_sets_admit_known_and_refuse_unknown_names_and_wire_codes
-        PASS [   4.388s] ( 3/33) cas-port declaration::test_member_and_error::member_declaration_from_cohesive_and_try_new_round_trip_and_lookup
-        PASS [   4.387s] ( 4/33) cas-port error::test_refusal::integrity_and_symlink_refusals_map_to_discard_and_refetch
-        PASS [   4.470s] ( 5/33) cas-port error::test_try_new_refusals::try_new_refuses_post_custody_disposition_on_read_only_operations
-        PASS [   4.533s] ( 6/33) cas-port error::test::closed_set_all_and_parameterized_descriptors_order_strictly_ascending
-        PASS [   4.537s] ( 7/33) cas-port error::test_refusal::artifact_not_found_maps_to_advance_to_next_resolution_source
-        PASS [   4.623s] ( 8/33) cas-port declaration::test_declarations_and_error::operation_declaration_from_valid_and_try_new_round_trip
-        PASS [   4.623s] ( 9/33) cas-port error::test::irreversible_operation_target_widens_all_six_mutating_operations
-        PASS [   4.715s] (10/33) cas-port error::test_inspection_and_recovery::constructor_error_exposes_reason_source_and_ticket_recovery
-        PASS [   4.730s] (11/33) cas-port declaration::test_member_and_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   4.784s] (12/33) cas-port declaration::test_declarations_and_error::operation_declaration_try_new_refuses_invalid_combinations
-        PASS [   4.823s] (13/33) cas-port error::test_refusal::replayed_failure_maps_to_inspect_settled_outcome_and_compensate_or_escalate
-        PASS [   4.846s] (14/33) cas-port error::test::pre_effect_dispositions_admit_single_use_and_round_trip_narrowing
-        PASS [   4.872s] (15/33) cas-port error::test::post_custody_dispositions_refuse_single_use_and_round_trip_narrowing
-        PASS [   4.875s] (16/33) cas-port error::test_inspection_and_recovery::into_unconsumed_single_use_ticket_extracts_ticket_by_move
-        PASS [   4.899s] (17/33) cas-port error::test_inspection_and_recovery::into_recovery_split_preserves_opaque_member_source_and_moves_ticket
-        PASS [   4.954s] (18/33) cas-port error::test_refusal::lease_and_unknown_resume_key_refusals_map_to_await_or_reconcile
-        PASS [   4.999s] (19/33) cas-port error::test_refusal::refusal_subsets_widen_and_all_twenty_one_details_narrow_bijectively
-        PASS [   5.004s] (20/33) cas-port error::test_diagnostics_and_equality::test_outer_error_equality_detects_mismatches_across_all_outer_fields_and_ticket_bytes
-        PASS [   5.013s] (21/33) cas-port declaration::test_member_and_error::member_declaration_try_new_refuses_incomplete_or_non_compliant_declarations
-        PASS [   5.021s] (22/33) cas-port error::test_construction::try_new_admits_all_eight_valid_arms_matching_from_valid
-        PASS [   5.024s] (23/33) cas-port error::test_refusal::quota_and_pinning_refusals_map_to_adjust_quota_or_unpin
-        PASS [   5.057s] (24/33) cas-port error::test_refusal::key_payload_mismatch_and_claimed_output_map_to_fresh_idempotency_key
-        PASS [   5.078s] (25/33) cas-port error::test_try_new_refusals::try_new_refuses_single_use_ticket_on_ticketless_refusals
-        PASS [   5.095s] (26/33) cas-port error::test_diagnostics_and_equality::diagnostics_across_all_error_types_are_secret_free_and_actionable
-        PASS [   5.159s] (27/33) cas-port error::test_construction::infallible_constructors_and_from_valid_cover_all_eight_arms
-        PASS [   5.194s] (28/33) cas-port error::test_try_new_refusals::try_new_refuses_operation_and_refusal_detail_mismatches
-        PASS [   5.196s] (29/33) cas-port error::test_inspection_and_recovery::inspect_refusal_cause_projects_detail_none_sources_and_delegates_recovery_action
-        PASS [   5.197s] (30/33) cas-port error::test_try_new_refusals::try_new_refuses_post_custody_disposition_carrying_single_use_ticket
-        PASS [   5.203s] (31/33) cas-port error::test_inspection_and_recovery::inspect_member_cause_projects_opaque_source_downcast_and_recovery_actions
-        PASS [   5.203s] (32/33) cas-port error::test_refusal::wiring_and_policy_refusals_map_to_verify_plan_and_member_wiring
-        PASS [   1.154s] (33/33) cas-port error::test_try_new_refusals::try_new_refuses_unselected_identifier_with_member_or_post_custody
+ Nextest run ID 087afa66-62a9-46d1-a757-e0f333100f5d with nextest profile: measure
+    Starting 32 tests across 1 binary (52 tests skipped)
+        PASS [   5.558s] ( 1/32) lifecycle-port acceptance::test_plan_refusals::refuses_host_platform_mismatch
+        PASS [   5.705s] ( 2/32) lifecycle-port acceptance::test_finality_refusals::refuses_lock_lease_release_authorization_on_non_release_operation
+        PASS [   5.705s] ( 3/32) lifecycle-port acceptance::test_finality_refusals::refuses_unaccepted_finality_mode_on_primary_mutation
+        PASS [   5.763s] ( 4/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_single_instance_lock_resumable_mutations_with_and_without_auth
+        PASS [   5.871s] ( 5/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_authorization_slot_form_mismatch
+        PASS [   5.941s] ( 6/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_operation
+        PASS [   5.941s] ( 7/32) lifecycle-port acceptance::test::payload_builder_auto_aligns_and_honors_explicit_overrides
+        PASS [   6.011s] ( 8/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_lock_scope
+        PASS [   6.039s] ( 9/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_privilege_scope
+        PASS [   6.225s] (10/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_command_slot_form_mismatch
+        PASS [   6.281s] (11/32) lifecycle-port acceptance::test_refusal_diagnostics::refused_input_slot_classifies_command_variants
+        PASS [   6.281s] (12/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_saga_completion_operations_on_compensable_only_member
+        PASS [   6.344s] (13/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_unaccepted_authorization_slot_form
+        PASS [   6.359s] (14/32) lifecycle-port acceptance::test::default_builders_compose_passing_accept_lifecycle
+        PASS [   6.371s] (15/32) lifecycle-port acceptance::test_refusal_diagnostics::error_source_is_none_for_every_refusal_variant
+        PASS [   6.371s] (16/32) lifecycle-port acceptance::test_refusal_diagnostics::refused_input_slot_classifies_authorization_variants
+        PASS [   6.374s] (17/32) lifecycle-port acceptance::test_refusal_diagnostics::display_formats_all_refusal_variants_secret_free_with_canonical_names
+        PASS [   6.403s] (18/32) lifecycle-port acceptance::test_finality_refusals::refuses_required_authorization_without_slot_relation
+        PASS [   6.420s] (19/32) lifecycle-port acceptance::test_refusal_diagnostics::refused_input_slot_classifies_declaration_and_plan_variants_as_none
+        PASS [   6.451s] (20/32) lifecycle-port acceptance::test_finality_refusals::refuses_resumable_primary_mutation_when_post_effect_refusal_possible
+        PASS [   6.457s] (21/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_memory_only_single_use_custody
+        PASS [   6.462s] (22/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_daemon_service_compensable_mutations_across_refusal_specs
+        PASS [   6.463s] (23/32) lifecycle-port acceptance::test::accepted_forms_builder_applies_nullable_and_value_overrides
+        PASS [   6.481s] (24/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_single_use_authorization_wrapper_form_mismatch
+        PASS [   6.492s] (25/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_binary_root_codec
+        PASS [   6.525s] (26/32) lifecycle-port acceptance::test::mock_accept_lifecycle_conforms_to_acceptance_fn_signature
+        PASS [   6.526s] (27/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_unexpected_single_use_wrapper_form_when_slot_absent
+        PASS [   6.527s] (28/32) lifecycle-port acceptance::test_plan_refusals::refuses_unaccepted_principal_id_form
+        PASS [   6.547s] (29/32) lifecycle-port acceptance::test_admitted_and_refusal::admits_read_only_inspections_without_finality_or_output_custody
+        PASS [   6.565s] (30/32) lifecycle-port acceptance::test_finality_refusals::refuses_unadmitted_crash_repetition
+        PASS [   6.614s] (31/32) lifecycle-port acceptance::test_slot_and_single_use::refuses_unaccepted_command_form
+        PASS [   6.616s] (32/32) lifecycle-port acceptance::test::refusal_precedence_prefers_declaration_before_plan_and_slots
 ────────────
-     Summary [   5.375s] 33 tests run: 33 passed, 15 skipped
+     Summary [   6.617s] 32 tests run: 32 passed, 52 skipped

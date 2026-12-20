@@ -33,6 +33,7 @@
 //!     `UnacceptedAuthorizationSlotForm { member: LifecycleIdentifier, actual_slot: LifecycleAuthorizationSlotForm }`, `AuthorizationSlotFormMismatch { expected_slot: LifecycleAuthorizationSlotForm, actual_slot: LifecycleAuthorizationSlotForm }`, `UnexpectedSingleUseWrapperForm { actual_single_use_form: SingleUseFormDescriptor }`, `MemoryOnlySingleUseCustodyRefused { custody_class: SecretCustodyClass, actual_single_use_form: SingleUseFormDescriptor }`, and `SingleUseAuthorizationWrapperFormMismatch { expected_single_use_form: SingleUseFormDescriptor, actual_single_use_form: Option<SingleUseFormDescriptor> }`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `Overrides` (`#[derive(Default)]`) and valid-default `build_*` builders (`LifecycleAcceptanceDepsOverrides`, `build_lifecycle_acceptance_deps`, `LifecycleAcceptanceParamsOverrides`, `build_lifecycle_acceptance_params`, `LifecycleAcceptancePayloadOverrides` typing `pub received_single_use_form: Option<Option<SingleUseFormDescriptor>>` so tests can override to `Some(None)` or `Some(Some(descriptor))` while `None` aligns automatically with `input_forms.authorization_slot`, `build_lifecycle_acceptance_payload`, `LifecycleAcceptedFormsOverrides`, and `build_lifecycle_accepted_forms`) whose zero-override defaults compose a passing `accept_lifecycle` call over [`crate::declaration`] builders.
+//!   - Standalone function mock `mock_accept_lifecycle` implementing `LifecycleAcceptanceFn` with zero extra parameters and returning `Ok(build_lifecycle_accepted_forms(LifecycleAcceptedFormsOverrides::default()))`.
 //!
 //! Branches (`accept_lifecycle`):
 //! - `BRANCH-ACCEPT-HOST-PLATFORM-MISMATCH`:
@@ -159,3 +160,36 @@
 //!   Decision: reports zero underlying callee error cause because every composition refusal originates directly in `lifecycle_port::acceptance` over closed descriptors and declarations.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod evaluate;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admitted_and_refusal;
+#[cfg(test)]
+mod test_finality_refusals;
+#[cfg(test)]
+mod test_plan_refusals;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+#[cfg(test)]
+mod test_slot_and_single_use;
+
+pub use self::evaluate::accept_lifecycle;
+pub use self::interface::{
+    LifecycleAcceptanceDeps, LifecycleAcceptanceFn, LifecycleAcceptanceParams,
+    LifecycleAcceptancePayload, LifecycleAcceptanceReturn, LifecycleAcceptedForms,
+    LifecycleCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LifecycleAcceptanceDepsOverrides, LifecycleAcceptanceParamsOverrides,
+    LifecycleAcceptancePayloadOverrides, LifecycleAcceptedFormsOverrides,
+    build_lifecycle_acceptance_deps, build_lifecycle_acceptance_params,
+    build_lifecycle_acceptance_payload, build_lifecycle_accepted_forms, mock_accept_lifecycle,
+};

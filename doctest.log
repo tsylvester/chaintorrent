@@ -1,11 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests cas_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests lifecycle_port
 
-running 3 tests
-test packages\cas-port\src\error\interface.rs - error::interface::CasDisposition (line 44) ... ok
-test packages\cas-port\src\error\interface_error.rs - error::interface_error::CasError (line 73) ... ok
-test packages\cas-port\src\error\interface_refusal.rs - error::interface_refusal::CasRefusalDetail (line 142) ... ok
+running 2 tests
+test packages\lifecycle-port\src\acceptance\evaluate.rs - acceptance::evaluate::accept_lifecycle (line 64) ... ok
+test packages\lifecycle-port\src\acceptance\interface.rs - acceptance::interface::LifecycleCompositionRefusal (line 111) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
 
-all doctests ran in 2.55s; merged doctests compilation took 2.42s
+all doctests ran in 2.90s; merged doctests compilation took 2.75s
