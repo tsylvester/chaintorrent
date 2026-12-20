@@ -1,14 +1,8 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests redirect_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Doc-tests at_rest_cipher_port
 
-running 6 tests
-test packages\redirect-port\src\declaration\interface_forms.rs - declaration::interface_forms::RedirectLoopbackPort (line 27) ... ok
-test packages\redirect-port\src\declaration\interface.rs - declaration::interface::RedirectOperationKind (line 247) ... ok
-test packages\redirect-port\src\declaration\interface_runtime.rs - declaration::interface_runtime::RedirectDeclarationError (line 265) ... ok
-test packages\redirect-port\src\declaration\interface.rs - declaration::interface::RedirectScope (line 151) ... ok
-test packages\redirect-port\src\declaration\interface_forms.rs - declaration::interface_forms::RedirectScopedBindingForm (line 128) ... ok
-test packages\redirect-port\src\declaration\interface.rs - declaration::interface::RedirectIdentifier (line 96) ... ok
+running 0 tests
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
 
-all doctests ran in 2.50s; merged doctests compilation took 2.35s
+all doctests ran in 205.74s; merged doctests compilation took 205.60s

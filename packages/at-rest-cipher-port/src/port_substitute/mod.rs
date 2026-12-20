@@ -157,3 +157,67 @@
 //!   Decision: formats canonical closed-identifier spellings (`name()`) and non-secret byte or capacity bounds alone with zero raw secret bytes (`CR-07`), and delegates `Error::source` to `Some(inner)` on `SecretWrapper`, `Declaration`, `Composition`, `ProducerContract`, `ConsumerVerification`, and `UnexpectedCallFailure` while returning `None` on local leaf variants.
 //!   Dependency: closed identifier `name` projections across [`crate::declaration`] and `port_substitute`, plus `Error::source` on [`boundary_wrappers::secret_wrapper`], [`crate::declaration`], [`crate::acceptance`], [`crate::error`], and [`crate::call`] error types.
 //!   Outcome: writes secret-free diagnostic text returning `std::fmt::Result`, or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod identifiers_and_errors;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod port_contract;
+mod port_contract_checks_auth;
+mod port_contract_checks_erase_guard;
+mod port_contract_checks_lifecycle;
+mod port_contract_helpers;
+mod substitute;
+mod substitute_crypto;
+mod substitute_ops;
+mod substitute_seal;
+mod substitute_slots;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_invoke_guards_and_faults;
+#[cfg(test)]
+mod test_invoke_open_erase;
+#[cfg(test)]
+mod test_invoke_operations;
+#[cfg(test)]
+mod test_invoke_outer_edge_faults;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_substitute_control;
+
+pub use self::interface::{
+    AT_REST_SUBSTITUTE_AAD_CUSTOMIZATION, AT_REST_SUBSTITUTE_CUSTODY_ID_CUSTOMIZATION,
+    AT_REST_SUBSTITUTE_KEY_SLOT_CUSTOMIZATION, AT_REST_SUBSTITUTE_NONCE_CUSTOMIZATION,
+    AT_REST_SUBSTITUTE_STREAM_CUSTOMIZATION, AT_REST_SUBSTITUTE_TAG_CUSTOMIZATION,
+    AtRestCiphertextLifecycleMap, AtRestKeySlotLifecycleMap, AtRestPortContractCheck,
+    AtRestPortContractDeps, AtRestPortContractError, AtRestPortContractFn,
+    AtRestPortContractFuture, AtRestPortContractParams, AtRestPortContractPayload,
+    AtRestPortContractReturn, AtRestPortContractSuccessReturn, AtRestSubstituteCiphertextLifecycle,
+    AtRestSubstituteConstructionError, AtRestSubstituteKeySlotState,
+    AtRestSubstituteLedgerQueryParams, AtRestSubstituteLedgerQueryPayload,
+    AtRestSubstituteLedgerSnapshot, AtRestSubstituteLedgerSnapshotReturn,
+    AtRestSubstituteMemberError, AtRestSubstituteServiceState, AtRestSubstituteStateTransition,
+    AtRestSubstituteStateUpdateParams, AtRestSubstituteStateUpdatePayload,
+    AtRestSubstituteStateUpdateReturn, DEFAULT_SUBSTITUTE_TRACKED_CIPHERTEXTS,
+    InMemoryAtRestCipherPortConstructorParams, InMemoryAtRestCipherPortTryNewReturn,
+    MAX_SUBSTITUTE_TRACKED_CIPHERTEXTS,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AtRestPortContractDepsOverrides, AtRestPortContractParamsOverrides,
+    AtRestPortContractPayloadOverrides, AtRestPortContractSuccessReturnOverrides,
+    AtRestSubstituteLedgerQueryParamsOverrides, AtRestSubstituteLedgerQueryPayloadOverrides,
+    AtRestSubstituteLedgerSnapshotOverrides, AtRestSubstituteStateTransitionOverrides,
+    AtRestSubstituteStateUpdateParamsOverrides, AtRestSubstituteStateUpdatePayloadOverrides,
+    InMemoryAtRestCipherPortConstructorParamsOverrides, build_at_rest_port_contract_deps,
+    build_at_rest_port_contract_params, build_at_rest_port_contract_payload,
+    build_at_rest_port_contract_success_return, build_at_rest_substitute_ledger_query_params,
+    build_at_rest_substitute_ledger_query_payload, build_at_rest_substitute_ledger_snapshot,
+    build_at_rest_substitute_state_transition, build_at_rest_substitute_state_update_params,
+    build_at_rest_substitute_state_update_payload, build_in_memory_at_rest_cipher_port,
+    build_in_memory_at_rest_cipher_port_constructor_params, mock_run_at_rest_cipher_port_contract,
+};
+pub use self::port_contract::run_at_rest_cipher_port_contract;
+pub use self::substitute::InMemoryAtRestCipherPort;

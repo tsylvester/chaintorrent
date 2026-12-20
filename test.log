@@ -1,32 +1,31 @@
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.02s
 ────────────
- Nextest run ID b95428d2-97a3-45fc-bcfd-447dcbb1fee2 with nextest profile: measure
-    Starting 23 tests across 1 binary
-        PASS [   6.025s] ( 1/23) redirect-port declaration::test_input_output_error::execution_payload_validates_operation_scope_and_recovers_single_use
-        PASS [   6.025s] ( 2/23) redirect-port declaration::test_input_output_error::redirect_input_slot_forms_and_receipt_decode_succeed_without_consuming_consent
-        PASS [   6.025s] ( 3/23) redirect-port declaration::test::redirect_operation_execution_scopes_lifecycle_states_and_finality_match_contract
-        PASS [   6.025s] ( 4/23) redirect-port declaration::test_member_declaration::member_declaration_enforces_all_invariants_and_exposes_getters
-        PASS [   6.025s] ( 5/23) redirect-port declaration::test_forms::consent_slot_form_and_output_slot_inheritance_match_operation_rules
-        PASS [   6.025s] ( 6/23) redirect-port declaration::test_output_and_error::seeded_proptest_strategies_generate_receipt_conforming_samples
-        PASS [   6.025s] ( 7/23) redirect-port declaration::test_input_output_error::redirect_input_pre_commit_refusals_return_exact_errors_and_preserve_single_use
-        PASS [   6.025s] ( 8/23) redirect-port declaration::test_forms::loopback_port_enforces_unprivileged_bounds
-        PASS [   6.025s] ( 9/23) redirect-port declaration::test_runtime::consent_input_inspects_without_consuming_redacts_debug_and_recovers_single_use
-        PASS [   6.025s] (10/23) redirect-port declaration::test_runtime::prior_config_baseline_verifies_absent_present_and_refuses_mismatch
-        PASS [   6.025s] (11/23) redirect-port declaration::test_runtime::scoped_binding_validates_root_form_binding_match_and_merkle_receipt
-        PASS [   6.025s] (12/23) redirect-port declaration::test_input_output_error::input_fingerprint_is_deterministic_injective_non_consuming_and_checked
-        PASS [   6.025s] (13/23) redirect-port declaration::test_forms::passthrough_count_enforces_maximum_bound
-        PASS [   6.025s] (14/23) redirect-port declaration::test_runtime::backup_snapshot_try_new_and_verify_receipt_enforce_all_product_forms
-        PASS [   6.025s] (15/23) redirect-port declaration::test_output_and_error::declaration_error_display_and_source_cover_all_variants
-        PASS [   6.026s] (16/23) redirect-port declaration::test::unit_closed_set_identifiers_satisfy_order_spelling_tag_and_admission_contracts
-        PASS [   6.025s] (17/23) redirect-port declaration::test_forms::presence_nonce_length_enforces_bounds_and_single_use_form_narrowing
-        PASS [   6.025s] (18/23) redirect-port declaration::test_forms::present_root_form_narrows_and_projects_merkle_root_forms
-        PASS [   6.025s] (19/23) redirect-port declaration::test_output_and_error::redirect_output_verify_receipt_enforces_operation_scope_and_snapshot
-        PASS [   6.026s] (20/23) redirect-port declaration::test::parameterized_form_descriptors_order_deterministically_in_btree_sets
-        PASS [   6.026s] (21/23) redirect-port declaration::test::redirect_scope_target_binding_classification_matches_truth_table
-        PASS [   6.026s] (22/23) redirect-port declaration::test_forms::scoped_binding_form_enforces_scope_and_directory_root_pairing
-        PASS [   6.025s] (23/23) redirect-port declaration::test_runtime::move_only_carriers_and_declaration_error_are_send_sync_static
+ Nextest run ID 8497c02a-385b-405f-8c79-ac5ec0a2c8d8 with nextest profile: measure
+    Starting 24 tests across 1 binary (90 tests skipped)
+        PASS [   3.605s] ( 1/24) at-rest-cipher-port port_substitute::test_invoke_open_erase::erase_refuses_unauthenticated_requests_and_idempotently_isolates_keyring_siblings
+        PASS [   3.643s] ( 2/24) at-rest-cipher-port port_substitute::test_substitute_control::state_update_and_ledger_snapshot_reflect_transitions_and_builders
+        PASS [   3.670s] ( 3/24) at-rest-cipher-port port_substitute::test_invoke_open_erase::open_refuses_aad_mismatch_tag_tamper_wrong_key_and_erased_ciphertext
+        PASS [   3.730s] ( 4/24) at-rest-cipher-port port_substitute::test_substitute_control::try_new_valid_initializes_empty_ledger_and_borrows_declaration
+        PASS [   3.768s] ( 5/24) at-rest-cipher-port port_substitute::test_invoke_operations::seal_refuses_exhausted_capacity_and_nonce_overflow_with_recovery
+        PASS [   3.842s] ( 6/24) at-rest-cipher-port port_substitute::test_invoke_outer_edge_faults::invoke_under_settled_post_effect_fault_settles_mutation_then_returns_post_effect_error
+        PASS [   3.908s] ( 7/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_refuses_invalid_params_unbound_member_and_counter_overflow
+        PASS [   3.934s] ( 8/24) at-rest-cipher-port port_substitute::test_invoke_operations::seal_refuses_corrupted_context_and_zero_session_key_with_intact_recovery
+        PASS [   3.940s] ( 9/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_surfaces_producer_contract_failure_from_offline_substitute
+        PASS [   3.990s] (10/24) at-rest-cipher-port port_substitute::test_substitute_control::control_methods_return_state_lock_poisoned_without_panicking
+        PASS [   4.021s] (11/24) at-rest-cipher-port port_substitute::test_substitute_control::try_new_refuses_all_zero_deterministic_seed
+        PASS [   4.039s] (12/24) at-rest-cipher-port port_substitute::test_invoke_outer_edge_faults::invoke_under_ambiguous_in_flight_interruption_drops_payload_and_preserves_ledger
+        PASS [   4.059s] (13/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_refuses_zero_start_timestamp_ahead_of_mutex_with_recovery
+        PASS [   4.098s] (14/24) at-rest-cipher-port port_substitute::test::error_display_and_source_delegation_are_secret_free_and_exact
+        PASS [   4.101s] (15/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_refuses_resume_by_key_with_unsupported_resume_envelope
+        PASS [   4.110s] (16/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_refuses_declaration_exclusions_and_fresh_slot_mismatches_with_recovery
+        PASS [   4.116s] (17/24) at-rest-cipher-port port_substitute::test_invoke_operations::seal_and_open_enforce_single_use_claim_once_and_pairwise_multi_use_lifecycle
+        PASS [   4.121s] (18/24) at-rest-cipher-port port_substitute::test_invoke_guards_and_faults::invoke_returns_pre_effect_state_lock_poisoned_with_single_use_recovery
+        PASS [   4.124s] (19/24) at-rest-cipher-port port_substitute::test_substitute_control::debug_formatting_omits_seed_and_secret_bytes_and_handles_poisoned_lock
+        PASS [   4.137s] (20/24) at-rest-cipher-port port_substitute::test_substitute_control::try_new_refuses_zero_and_over_ceiling_ciphertext_capacities
+        PASS [   4.137s] (21/24) at-rest-cipher-port port_substitute::test::closed_sets_preserve_all_order_canonical_spellings_and_dispositions
+        PASS [   4.141s] (22/24) at-rest-cipher-port port_substitute::test_invoke_outer_edge_faults::invoke_enforces_outer_edge_pre_effect_fault_states_and_entropy_carveout
+        PASS [   5.933s] (23/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_detects_nonce_replay_and_resume_admission_violations
+        PASS [  22.035s] (24/24) at-rest-cipher-port port_substitute::test_port_contract::port_contract_succeeds_across_all_seven_suites_on_canonical_substitute
 ────────────
-     Summary [   6.026s] 23 tests run: 23 passed, 0 skipped
+     Summary [  22.036s] 24 tests run: 24 passed, 90 skipped
