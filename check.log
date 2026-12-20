@@ -1,6 +1,1 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\corr-chain-port-acceptance\packages\chain-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.50s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s
