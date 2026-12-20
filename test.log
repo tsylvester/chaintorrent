@@ -1,12 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests platform_paths_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests idempotency_store_port
 
 running 4 tests
-test packages\platform-paths-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::PlatformPathsMemberDeclaration (line 340) ... ok
-test packages\platform-paths-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::PlatformPathsOutputForms (line 166) ... ok
-test packages\platform-paths-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::PlatformPathsIdentifier (line 71) ... ok
-test packages\platform-paths-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::StoreRootKind (line 153) ... ok
+test packages\idempotency-store-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_idempotency_store_port_contract (line 62) ... ok
+test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStorePortContractCheck (line 98) ... ok
+test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStoreSubstituteState (line 45) ... ok
+test packages\idempotency-store-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::IdempotencyStorePortSubstitute (line 103) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 1.24s
 
-all doctests ran in 50.86s; merged doctests compilation took 50.68s
+all doctests ran in 5.19s; merged doctests compilation took 3.53s

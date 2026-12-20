@@ -234,3 +234,106 @@
 //!   Decision: derived `Ord` orders `IdempotencyStoreSubstituteState::ALL` and `IdempotencyStorePortContractCheck::ALL` (each with distinct `name` spellings) in strictly ascending declaration order and orders each ordered struct deterministically by fields in declared order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns `std::cmp::Ordering` with `IdempotencyStoreSubstituteState::ALL` and `IdempotencyStorePortContractCheck::ALL` strictly ascending and `BTreeSet` iteration reproducing each `ALL` slice.
+
+mod contract_checks_fencing;
+mod contract_checks_maintenance;
+mod contract_checks_settlement;
+mod contract_helpers;
+mod contract_runner;
+mod custody_codec;
+mod custody_views;
+mod identifiers_and_errors;
+mod intake_and_tracing;
+mod intake_validation;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod invoke_maintenance;
+mod invoke_resume_and_renew;
+mod invoke_saga_and_maintenance;
+mod invoke_settle_and_claim;
+mod invoke_stage;
+mod mock;
+mod mock_contract;
+mod setup_and_control;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_invoke_outer_and_intake;
+#[cfg(test)]
+mod test_invoke_purge;
+#[cfg(test)]
+mod test_invoke_saga_and_maintenance;
+#[cfg(test)]
+mod test_invoke_settle_and_claim;
+#[cfg(test)]
+mod test_invoke_stage_lifecycle;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use contract_runner::run_idempotency_store_port_contract;
+
+pub use interface::{
+    AdvancePortContractClockParams, AdvancePortContractClockPayload,
+    AdvancePortContractClockReturn, AdvanceSubstituteClockParams, AdvanceSubstituteClockPayload,
+    AdvanceSubstituteClockReturn, IIdempotencyStorePortContractClock,
+    IIdempotencyStorePortContractSubjectFactory, IdempotencyStorePortContractCheck,
+    IdempotencyStorePortContractReport, IdempotencyStorePortContractRunnerDeps,
+    IdempotencyStorePortContractRunnerParams, IdempotencyStorePortContractRunnerPayload,
+    IdempotencyStorePortContractRunnerReturn, IdempotencyStorePortContractViolation,
+    IdempotencyStorePortSubstitute, IdempotencyStorePortSubstituteConstructorParams,
+    IdempotencyStorePortSubstituteTryNewReturn, IdempotencyStoreSubstituteControlError,
+    IdempotencyStoreSubstituteMemberError, IdempotencyStoreSubstituteSetupError,
+    IdempotencyStoreSubstituteSnapshot, IdempotencyStoreSubstituteState,
+    IdempotencyStoreSubstituteSubjectFactory,
+    IdempotencyStoreSubstituteSubjectFactoryConstructorParams,
+    IdempotencyStoreSubstituteSubjectFactoryTryNewReturn, InspectSubstituteSnapshotParams,
+    InspectSubstituteSnapshotPayload, PreparePortContractSubjectParams,
+    PreparePortContractSubjectPayload, PreparePortContractSubjectReturn,
+    PreparedPortContractSubject, RunIdempotencyStorePortContractFn,
+    SUBSTITUTE_AT_REST_AUTH_TAG_BYTES, SUBSTITUTE_AT_REST_STREAM_CUSTOMIZATION,
+    SUBSTITUTE_AT_REST_TAG_CUSTOMIZATION, SUBSTITUTE_AT_REST_WRAPPING_KEY_BYTES,
+    SUBSTITUTE_CUSTODY_DIGEST_CUSTOMIZATION, ScopeSubstituteNamespaceParams,
+    ScopeSubstituteNamespacePayload, ScopeSubstituteNamespaceReturn,
+    SharedIdempotencyStorePortContractClock, SharedIdempotencyStorePortContractSubjectFactory,
+    SubstituteClockAdvanced, SubstituteFromFactoryParams, SubstituteStateTransitioned,
+    TransitionSubstituteStateParams, TransitionSubstituteStatePayload,
+    UNSUPPORTED_SIMULATED_RECORD_VERSION_TAG,
+};
+pub use mock::{
+    AdvancePortContractClockParamsOverrides, AdvancePortContractClockPayloadOverrides,
+    AdvanceSubstituteClockParamsOverrides, AdvanceSubstituteClockPayloadOverrides,
+    IdempotencyStorePortContractReportOverrides, IdempotencyStorePortContractRunnerDepsOverrides,
+    IdempotencyStorePortContractRunnerParamsOverrides,
+    IdempotencyStorePortContractRunnerPayloadOverrides,
+    IdempotencyStorePortSubstituteConstructorParamsOverrides,
+    IdempotencyStoreSubstituteSnapshotOverrides,
+    IdempotencyStoreSubstituteSubjectFactoryConstructorParamsOverrides,
+    InspectSubstituteSnapshotParamsOverrides, InspectSubstituteSnapshotPayloadOverrides,
+    PreparePortContractSubjectParamsOverrides, PreparePortContractSubjectPayloadOverrides,
+    PreparedPortContractSubjectOverrides, ScopeSubstituteNamespaceParamsOverrides,
+    ScopeSubstituteNamespacePayloadOverrides, SubstituteClockAdvancedOverrides,
+    SubstituteFromFactoryParamsOverrides, SubstituteStateTransitionedOverrides,
+    TransitionSubstituteStateParamsOverrides, TransitionSubstituteStatePayloadOverrides,
+    build_advance_port_contract_clock_params, build_advance_port_contract_clock_payload,
+    build_advance_substitute_clock_params, build_advance_substitute_clock_payload,
+    build_idempotency_store_port_contract_report,
+    build_idempotency_store_port_contract_runner_deps,
+    build_idempotency_store_port_contract_runner_params,
+    build_idempotency_store_port_contract_runner_payload, build_idempotency_store_port_substitute,
+    build_idempotency_store_port_substitute_constructor_params,
+    build_idempotency_store_substitute_snapshot,
+    build_idempotency_store_substitute_subject_factory,
+    build_idempotency_store_substitute_subject_factory_constructor_params,
+    build_inspect_substitute_snapshot_params, build_inspect_substitute_snapshot_payload,
+    build_prepare_port_contract_subject_params, build_prepare_port_contract_subject_payload,
+    build_prepared_port_contract_subject, build_scope_substitute_namespace_params,
+    build_scope_substitute_namespace_payload, build_substitute_clock_advanced,
+    build_substitute_from_factory_params, build_substitute_state_transitioned,
+    build_transition_substitute_state_params, build_transition_substitute_state_payload,
+    mock_run_idempotency_store_port_contract,
+};
