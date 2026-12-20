@@ -35,6 +35,7 @@ members = [
     "packages/package-host-port",
     "packages/pairing-capability",
     "packages/pairing-protocol-capability",
+    "packages/pairing-stage-port",
     "packages/platform-paths-port",
     "packages/proof-port",
     "packages/protocol-products",
