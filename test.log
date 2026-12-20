@@ -1,37 +1,21 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.18s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID 10942c19-7ca6-4bfb-bb7c-6273958142fa with nextest profile: measure
-    Starting 30 tests across 1 binary (82 tests skipped)
-        PASS [   0.673s] ( 1/30) idempotency-store-port port_substitute::test::closed_enums_and_ordered_structs_follow_deterministic_ord
-        PASS [   0.314s] ( 2/30) idempotency-store-port port_substitute::test::closed_state_and_contract_check_names_are_canonical_and_unique
-        PASS [   0.261s] ( 3/30) idempotency-store-port port_substitute::test::debug_and_display_emit_metadata_only_and_never_leak_secret_bytes
-        PASS [   0.279s] ( 4/30) idempotency-store-port port_substitute::test::error_source_delegates_on_wrapped_variants_and_returns_none_on_local_variants
-        PASS [   0.319s] ( 5/30) idempotency-store-port port_substitute::test_invoke_observed_compatibility::incompatible_settlement_and_replay_forms_continue_to_refuse_with_receipt_form_refusal
-        PASS [   0.296s] ( 6/30) idempotency-store-port port_substitute::test_invoke_observed_compatibility::output_products_leased_stage_admits_all_four_observed_settlements_and_replays_failure
-        PASS [   0.341s] ( 7/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::corrupted_retained_record_version_fails_closed_on_settled_read
-        PASS [   0.211s] ( 8/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::outer_and_intake_pre_custody_refusals_recover_single_use_slots
-        PASS [   2.949s] ( 9/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::post_commit_ambiguous_and_settled_failures_preserve_committed_store_state
-        PASS [   0.563s] (10/30) idempotency-store-port port_substitute::test_invoke_outer_and_intake::stage_key_payload_mismatch_refuses_and_recovers_single_use_slots
-        PASS [   0.596s] (11/30) idempotency-store-port port_substitute::test_invoke_purge::purge_expired_records_evicts_settled_only_and_preserves_escalated_and_unsettled
-        PASS [   0.298s] (12/30) idempotency-store-port port_substitute::test_invoke_saga_and_maintenance::checkpoint_saga_run_enforces_initial_reclaim_fencing_and_terminal_immutability
-        PASS [   0.307s] (13/30) idempotency-store-port port_substitute::test_invoke_saga_and_maintenance::list_lapsed_records_paginates_and_matches_closed_filters
-        PASS [   0.279s] (14/30) idempotency-store-port port_substitute::test_invoke_settle_and_claim::observed_settlement_releases_only_on_no_effect_and_replays_as_replayed_failure
-        PASS [   0.706s] (15/30) idempotency-store-port port_substitute::test_invoke_settle_and_claim::settle_output_products_claim_once_and_replay_enforce_fencing_and_erasure
-        PASS [   0.467s] (16/30) idempotency-store-port port_substitute::test_invoke_stage_lifecycle::acquire_handles_fresh_live_conflict_and_lapsed_zero_vs_custody_grants
-        PASS [   0.290s] (17/30) idempotency-store-port port_substitute::test_invoke_stage_lifecycle::resume_reclaims_all_five_custody_variants_and_renew_enforces_fencing_and_liveness
-        PASS [   0.264s] (18/30) idempotency-store-port port_substitute::test_invoke_stage_lifecycle::resume_with_none_request_outcome_form_enforces_input_form_outcome_form
-        PASS [   0.407s] (19/30) idempotency-store-port port_substitute::test_port_contract::port_contract_detects_protocol_check_violation_on_broken_confinement
-        PASS [   1.549s] (20/30) idempotency-store-port port_substitute::test_port_contract::port_contract_passes_all_ten_checks_on_substitute_and_matches_function_mock
-        PASS [   0.524s] (21/30) idempotency-store-port port_substitute::test_port_contract::port_contract_propagates_baseline_call_contract_violation
-        PASS [   0.316s] (22/30) idempotency-store-port port_substitute::test_port_contract::port_contract_rejects_zero_cases_and_zero_initial_timestamp
-        PASS [   0.577s] (23/30) idempotency-store-port port_substitute::test_port_contract::port_contract_wraps_subject_preparation_and_clock_advancement_failures
-        PASS [   0.297s] (24/30) idempotency-store-port port_substitute::test_setup_and_control::scope_to_namespace_derives_shared_handle_and_refuses_widening
-        PASS [   0.272s] (25/30) idempotency-store-port port_substitute::test_setup_and_control::setup_rejects_all_zero_wrapping_key_material
-        PASS [   0.318s] (26/30) idempotency-store-port port_substitute::test_setup_and_control::setup_rejects_non_32_byte_wrapping_key_form
-        PASS [   0.278s] (27/30) idempotency-store-port port_substitute::test_setup_and_control::setup_rejects_zero_initial_timestamp
-        PASS [   0.223s] (28/30) idempotency-store-port port_substitute::test_setup_and_control::subject_factory_and_contract_clock_handle_valid_and_refusal_paths
-        PASS [   0.225s] (29/30) idempotency-store-port port_substitute::test_setup_and_control::transition_state_virtual_clock_and_snapshot_obey_control_contract
-        PASS [   0.261s] (30/30) idempotency-store-port port_substitute::test_setup_and_control::valid_try_new_and_from_subject_factory_initialize_clean_state
+ Nextest run ID 91f7b296-5cdb-4976-9e43-2158fa8e39f2 with nextest profile: measure
+    Starting 14 tests across 1 binary (30 tests skipped)
+        PASS [   0.215s] ( 1/14) firewall-port error::test::all_unit_and_parameterized_closed_sets_obey_order_spelling_and_admission_contracts
+        PASS [   0.302s] ( 2/14) firewall-port error::test::disposition_narrowing_and_widening_partition_pre_effect_and_post_custody_states
+        PASS [   0.231s] ( 3/14) firewall-port error::test::error_cause_inspection_downcasting_and_outer_equality_match_contract
+        PASS [   0.307s] ( 4/14) firewall-port error::test::receipt_slot_from_input_slot_preserves_variant_and_spelling_parity
+        PASS [   0.233s] ( 5/14) firewall-port error::test::refusal_detail_kind_widening_and_narrowing_preserve_non_replay_and_replayed_arms
+        PASS [   0.196s] ( 6/14) firewall-port error::test_error_constructors::error_inspection_downcasts_member_sources_and_projects_refusal_details
+        PASS [   1.077s] ( 7/14) firewall-port error::test_error_constructors::recovery_action_classifies_every_refusal_kind_and_member_disposition
+        PASS [   0.733s] ( 8/14) firewall-port error::test_error_constructors::try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds
+        PASS [   0.644s] ( 9/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_post_custody_dispositions
+        PASS [   0.337s] (10/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_replayed_failure
+        PASS [   0.305s] (11/14) firewall-port error::test_recovery_and_formatting::diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_none
+        PASS [   0.258s] (12/14) firewall-port error::test_recovery_and_formatting::outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_mismatches
+        PASS [   0.317s] (13/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absent_states
+        PASS [   0.314s] (14/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_keyed_digest_handles_absent_invalid_bounds_and_valid_digest
 ────────────
-     Summary [  14.663s] 30 tests run: 30 passed, 82 skipped
+     Summary [   5.471s] 14 tests run: 14 passed, 30 skipped

@@ -1,12 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests idempotency_store_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests firewall_port
 
-running 4 tests
-test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStoreSubstituteState (line 45) ... ok
-test packages\idempotency-store-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::IdempotencyStorePortSubstitute (line 103) ... ok
-test packages\idempotency-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::IdempotencyStorePortContractCheck (line 98) ... ok
-test packages\idempotency-store-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_idempotency_store_port_contract (line 62) ... ok
+running 2 tests
+test packages\firewall-port\src\error\interface.rs - error::interface::FirewallError (line 249) ... ok
+test packages\firewall-port\src\error\interface.rs - error::interface::FirewallDisposition (line 29) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.88s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
 
-all doctests ran in 16.11s; merged doctests compilation took 15.01s
+all doctests ran in 2.14s; merged doctests compilation took 2.05s

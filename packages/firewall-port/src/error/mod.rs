@@ -160,3 +160,46 @@
 //! - `BRANCH-CONSTRUCTION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `FirewallErrorConstructionError` variant (`UnknownIdentifierName`, `UnconsumedPresenceOnPostCustodyDisposition`, or `UnconsumedPresenceOnReplayedFailure`) is formatted via `std::fmt::Display` or queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` renders canonical `FirewallErrorDomain::name()` or `FirewallPostCustodyDisposition::name()` diagnostics with zero raw secret or nonce bytes and returns `None` from `std::error::Error::source`. Dependency: `FirewallErrorDomain::name`, `FirewallPostCustodyDisposition::name`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes a secret-free diagnostic message (`std::fmt::Result`) and returns `None` for the lower error source.
+
+mod error_fmt;
+mod firewall_error;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_constructors;
+#[cfg(test)]
+mod test_recovery_and_formatting;
+
+pub use self::interface::{
+    BoxedFirewallMemberError, FirewallCauseKind, FirewallCauseKindAdmissionReturn,
+    FirewallDisposition, FirewallDispositionAdmissionReturn, FirewallDispositionNarrowing,
+    FirewallError, FirewallErrorCause, FirewallErrorConstructionError,
+    FirewallErrorConstructorParams, FirewallErrorDomain, FirewallErrorDomainAdmissionReturn,
+    FirewallErrorParts, FirewallErrorTryNewReturn, FirewallMemberSourceBorrow,
+    FirewallPostCustodyDisposition, FirewallPostCustodyDispositionAdmissionReturn,
+    FirewallPostCustodyMemberParams, FirewallPostCustodyRefusalParams,
+    FirewallPreEffectDisposition, FirewallPreEffectDispositionAdmissionReturn,
+    FirewallPreEffectMemberParams, FirewallPreEffectRefusalDetail, FirewallPreEffectRefusalParams,
+    FirewallReceiptSlot, FirewallReceiptSlotAdmissionReturn, FirewallRecoveryAction,
+    FirewallRecoveryActionAdmissionReturn, FirewallRefusalDetail, FirewallRefusalDetailNarrowing,
+    FirewallRefusalKind, FirewallRefusalKindAdmissionReturn, FirewallReplayedFailureParams,
+    FirewallStdErrorSourceBorrow, FirewallUnconsumedDigestParams, FirewallUnconsumedDigestReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FirewallErrorConstructorParamsOverrides, FirewallErrorPartsOverrides,
+    FirewallPostCustodyMemberParamsOverrides, FirewallPostCustodyRefusalParamsOverrides,
+    FirewallPreEffectMemberParamsOverrides, FirewallPreEffectRefusalParamsOverrides,
+    FirewallReplayedFailureParamsOverrides, FirewallUnconsumedDigestParamsOverrides,
+    SampleFirewallMemberError, SampleFirewallMemberErrorOverrides,
+    build_boxed_firewall_member_error, build_firewall_error,
+    build_firewall_error_constructor_params, build_firewall_error_parts,
+    build_firewall_post_custody_member_params, build_firewall_post_custody_refusal_params,
+    build_firewall_pre_effect_member_params, build_firewall_pre_effect_refusal_params,
+    build_firewall_replayed_failure_params, build_firewall_unconsumed_digest_params,
+    build_sample_firewall_member_error,
+};
