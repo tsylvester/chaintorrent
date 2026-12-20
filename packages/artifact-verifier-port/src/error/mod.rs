@@ -48,7 +48,7 @@
 //!   - `ArtifactVerifierErrorAdmissionError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`; `UnrecognizedIdentifierName { domain: ArtifactVerifierErrorDomain, unrecognized_name: String }`, `InvalidWireCode { domain: ArtifactVerifierErrorDomain, wire_code: u8 }`).
 //!   - `ArtifactVerifierErrorConstructionError` (move-only `!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, `Send + Sync + 'static`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`), holding private `reason: ArtifactVerifierSingleUseGuardReason` and private `unconsumed_single_use_ticket: SingleUseWrapper`, exposing `const fn reason(&self) -> ArtifactVerifierSingleUseGuardReason`, `fn unconsumed_ticket_form(&self) -> SingleUseFormDescriptor`, and consuming `fn into_unconsumed_single_use_ticket(self) -> SingleUseWrapper` with form-descriptor-only `Debug` and `Display`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Concrete-independent sample member error `SampleArtifactVerifierMemberError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`; `SampleArtifactVerifierMemberErrorOverrides`, `build_sample_artifact_verifier_member_error`) supporting opaque member-source round-trip tests without adding a mock variant to `ArtifactVerifierIdentifier`.
+//!   - Concrete-independent sample member error `SampleArtifactVerifierMemberError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`, `Display`, `std::error::Error`, `Send + Sync + 'static`; carrying `pub verifier: ArtifactVerifierIdentifier` and `pub detail_code: u16`; `SampleArtifactVerifierMemberErrorOverrides`, `build_sample_artifact_verifier_member_error`) supporting opaque member-source round-trip tests without adding a mock variant to `ArtifactVerifierIdentifier`.
 //!   - Owned-object `Overrides` and `build_*` builders for `ArtifactVerifierErrorConstructorParams`, `ArtifactVerifierError` (`build_artifact_verifier_error`), `ArtifactVerifierErrorTicketSplit`, `ArtifactVerifierErrorConstructionError`, `PreEffectMemberSourceErrorParams`, `PostOrInFlightMemberSourceErrorParams`, `PreEffectRefusalDetailErrorParams`, `PostOrInFlightRefusalDetailErrorParams`, `ReplayedFailureErrorParams`, `AlreadyClaimedOutputErrorParams`, and `ValidatedArtifactVerifierErrorParams` (reusing `build_observed_settlement_outcome` from [`boundary_wrappers::idempotency_primitives`], `build_single_use_wrapper` and `build_public_single_use_wrapper` from [`boundary_wrappers::single_use_wrapper`], and `build_secret_wrapper` from [`boundary_wrappers::secret_wrapper`]).
 //!
 //! Branches (canonical `Ord`, `ALL`, and `BTreeSet` ordering across `ArtifactVerifierErrorDomain`, `ArtifactVerifierDisposition`, `PreEffectArtifactVerifierDisposition`, `PostOrInFlightArtifactVerifierDisposition`, `ArtifactVerifierDispositionNarrowing`, `ArtifactVerifierRecoveryAction`, `ArtifactVerifierRefusalDetailKind`, `ArtifactVerifierSlotForm`, `RecoverableArtifactVerifierRefusalDetail`, and `ArtifactVerifierSingleUseGuardReason`):
@@ -146,3 +146,63 @@
 //! - `BRANCH-ERROR-DIAGNOSTICS-AND-SOURCE-REFUSAL-AND-ADMISSION`: Condition: `ArtifactVerifierError` holding `RefusalDetail`, `ArtifactVerifierSlotForm`, `ArtifactVerifierRefusalDetail`, `RecoverableArtifactVerifierRefusalDetail`, `ArtifactVerifierSingleUseGuardReason`, `ArtifactVerifierErrorAdmissionError`, or `ArtifactVerifierErrorConstructionError` is formatted via `Debug` or `Display` or queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` formats closed identifiers, form descriptors (including `SecretFormDescriptor` metadata via `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`] / [`boundary_wrappers::secret_wrapper`]), `FencingToken` and `ObservedSettlementFactKind::name` on `ReplayedFailure`, and safe `ArtifactVerifierRecoveryAction::name` without raw secret bytes, returning `None` from `std::error::Error::source`.
 //!   Dependency: `<ClosedSet>::name`, `FencingToken::fmt` and `ObservedSettlementFactKind::name` from [`boundary_wrappers::idempotency_primitives`], and `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`]. Outcome: writes secret-free `Debug`/`Display` output and returns `None` from `std::error::Error::source`.
+
+mod error_fmt;
+mod error_ops;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_construction_and_recovery;
+#[cfg(test)]
+mod test_equality_and_diagnostics;
+#[cfg(test)]
+mod test_from_validated_and_inspection;
+#[cfg(test)]
+mod test_narrowing_and_slots;
+#[cfg(test)]
+mod test_recovery_actions;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+#[cfg(test)]
+mod test_ticket_recovery;
+
+pub use self::interface::{
+    AlreadyClaimedOutputErrorParams, ArtifactVerifierDisposition,
+    ArtifactVerifierDispositionAdmissionReturn, ArtifactVerifierDispositionNarrowing,
+    ArtifactVerifierError, ArtifactVerifierErrorAdmissionError, ArtifactVerifierErrorCause,
+    ArtifactVerifierErrorCauseRef, ArtifactVerifierErrorConstructionError,
+    ArtifactVerifierErrorConstructorParams, ArtifactVerifierErrorDomain,
+    ArtifactVerifierErrorDomainAdmissionReturn, ArtifactVerifierErrorReturn,
+    ArtifactVerifierErrorTicketSplit, ArtifactVerifierRecoveryAction,
+    ArtifactVerifierRecoveryActionAdmissionReturn, ArtifactVerifierRefusalDetail,
+    ArtifactVerifierRefusalDetailKind, ArtifactVerifierRefusalDetailKindAdmissionReturn,
+    ArtifactVerifierRefusalDetailNarrowing, ArtifactVerifierSingleUseGuardReason,
+    ArtifactVerifierSlotForm, PostOrInFlightArtifactVerifierDisposition,
+    PostOrInFlightArtifactVerifierDispositionAdmissionReturn,
+    PostOrInFlightMemberSourceErrorParams, PostOrInFlightRefusalDetailErrorParams,
+    PreEffectArtifactVerifierDisposition, PreEffectArtifactVerifierDispositionAdmissionReturn,
+    PreEffectMemberSourceErrorParams, PreEffectRefusalDetailErrorParams,
+    RecoverableArtifactVerifierRefusalDetail, ReplayedFailureErrorParams,
+    ValidatedArtifactVerifierErrorParams, ValidatedArtifactVerifierErrorSpec,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AlreadyClaimedOutputErrorParamsOverrides, ArtifactVerifierErrorConstructionErrorOverrides,
+    ArtifactVerifierErrorConstructorParamsOverrides, ArtifactVerifierErrorTicketSplitOverrides,
+    PostOrInFlightMemberSourceErrorParamsOverrides,
+    PostOrInFlightRefusalDetailErrorParamsOverrides, PreEffectMemberSourceErrorParamsOverrides,
+    PreEffectRefusalDetailErrorParamsOverrides, ReplayedFailureErrorParamsOverrides,
+    SampleArtifactVerifierMemberError, SampleArtifactVerifierMemberErrorOverrides,
+    ValidatedArtifactVerifierErrorParamsOverrides, build_already_claimed_output_error_params,
+    build_artifact_verifier_error, build_artifact_verifier_error_construction_error,
+    build_artifact_verifier_error_constructor_params, build_artifact_verifier_error_ticket_split,
+    build_post_or_in_flight_member_source_error_params,
+    build_post_or_in_flight_refusal_detail_error_params,
+    build_pre_effect_member_source_error_params, build_pre_effect_refusal_detail_error_params,
+    build_replayed_failure_error_params, build_sample_artifact_verifier_member_error,
+    build_validated_artifact_verifier_error_params,
+};

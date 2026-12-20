@@ -1,2 +1,5 @@
-    Checking chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-port-port\packages\chain-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.69s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking artifact-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-artifact-verifier-error\packages\artifact-verifier-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.11s

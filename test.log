@@ -1,33 +1,29 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
 ────────────
- Nextest run ID 025b36ff-697a-44b3-9c3f-479062c8eeab with nextest profile: measure
-    Starting 26 tests across 1 binary (24 tests skipped)
-        PASS [   0.292s] ( 1/26) artifact-verifier-port acceptance::test::closed_set_and_value_order_matches_declared_variant_and_field_order
-        PASS [   0.221s] ( 2/26) artifact-verifier-port acceptance::test::mock_admit_artifact_verifier_composition_conforms_to_fn_pointer_signature
-        PASS [   0.312s] ( 3/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_out_of_bounds_single_use_ticket_form
-        PASS [   0.391s] ( 4/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_rotation_anchor_policy_mismatch
-        PASS [   0.371s] ( 5/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_single_use_ticket_policy_mismatch
-        PASS [   0.519s] ( 6/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_unaccepted_rotation_anchor_form
-        PASS [   0.353s] ( 7/26) artifact-verifier-port acceptance::test_optional_and_admit::admit_refuses_unaccepted_single_use_payload_kind
-        PASS [   0.219s] ( 8/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_refuses_dag_provenance_lineage_mismatch_in_canonical_order
-        PASS [   0.288s] ( 9/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_refuses_unemitted_output_attestation_form
-        PASS [   0.391s] (10/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_refuses_zero_dag_provenance_digest_in_canonical_order
-        PASS [   0.256s] (11/26) artifact-verifier-port acceptance::test_provenance_and_admit::admit_succeeds_across_verifiers_scopes_roles_optional_slots_and_provenance
-        PASS [   0.271s] (12/26) artifact-verifier-port acceptance::test_refusal_display::refusal_display_is_secret_free_and_source_is_none_across_all_eighteen_variants
-        PASS [   0.328s] (13/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_failed_slot_projects_exact_input_slot_across_all_slot_attributable_reasons
-        PASS [   0.333s] (14/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_failed_slot_returns_none_across_all_stage_level_reasons
-        PASS [   0.294s] (15/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_violated_relation_projects_exact_relation_across_all_relation_reasons
-        PASS [   0.367s] (16/26) artifact-verifier-port acceptance::test_refusal_projections::refusal_violated_relation_returns_none_across_all_non_relation_reasons
-        PASS [   0.341s] (17/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_disallowed_execution_scopes
-        PASS [   0.395s] (18/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_missing_required_cross_slot_relation_in_canonical_order
-        PASS [   0.278s] (19/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_artifact_role
-        PASS [   0.329s] (20/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_target_architecture
-        PASS [   0.220s] (21/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_target_os
-        PASS [   0.260s] (22/26) artifact-verifier-port acceptance::test_refusals::admit_refuses_unsupported_update_channel
-        PASS [   0.338s] (23/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_unaccepted_bundle_form
-        PASS [   0.302s] (24/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_unaccepted_or_incompatible_provenance_form
-        PASS [   0.302s] (25/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_unaccepted_signer_commitment_form
-        PASS [   0.310s] (26/26) artifact-verifier-port acceptance::test_slot_refusals::admit_refuses_when_no_non_revoked_trusted_signer_matches_commitment_form
+ Nextest run ID c25cf6d7-4024-4853-8120-8cfbfb6b1394 with nextest profile: measure
+    Starting 22 tests across 1 binary (23 tests skipped)
+        PASS [   0.417s] ( 1/22) artifact-verifier-port declaration::test_error::declaration_error_display_and_source_delegate_exclusively_on_upstream_variants
+        PASS [   0.350s] ( 2/22) artifact-verifier-port error::test::closed_identifiers_enforce_ascending_order_spellings_wire_codes_and_fail_closed_admissions
+        PASS [   0.259s] ( 3/22) artifact-verifier-port error::test::parameterized_closed_sums_order_deterministically_by_variant_and_fields
+        PASS [   0.218s] ( 4/22) artifact-verifier-port error::test_construction_and_recovery::try_new_admits_valid_ticket_absent_and_pre_effect_recoverable_combinations
+        PASS [   0.300s] ( 5/22) artifact-verifier-port error::test_construction_and_recovery::try_new_refuses_ticket_on_non_recoverable_refusal_details_and_preserves_ticket
+        PASS [   0.312s] ( 6/22) artifact-verifier-port error::test_construction_and_recovery::try_new_refuses_ticket_on_post_or_in_flight_dispositions_and_preserves_ticket
+        PASS [   0.320s] ( 7/22) artifact-verifier-port error::test_equality_and_diagnostics::member_source_diagnostics_are_secret_free_and_chain_error_source
+        PASS [   0.373s] ( 8/22) artifact-verifier-port error::test_equality_and_diagnostics::outer_equality_compares_refusal_details_outcomes_and_tickets
+        PASS [   0.347s] ( 9/22) artifact-verifier-port error::test_equality_and_diagnostics::outer_equality_stops_at_opaque_member_source_and_compares_outer_fields
+        PASS [   0.298s] (10/22) artifact-verifier-port error::test_from_validated_and_inspection::from_validated_constructs_all_refusal_detail_specs_infallibly
+        PASS [   0.317s] (11/22) artifact-verifier-port error::test_from_validated_and_inspection::from_validated_constructs_member_source_errors_infallibly
+        PASS [   0.222s] (12/22) artifact-verifier-port error::test_from_validated_and_inspection::inspection_and_downcast_handle_member_source_hit_miss_and_refusal_detail
+        PASS [   0.286s] (13/22) artifact-verifier-port error::test_from_validated_and_inspection::inspection_projects_refusal_detail_verifier_and_optional_ticket
+        PASS [   0.344s] (14/22) artifact-verifier-port error::test_narrowing_and_slots::disposition_narrows_post_or_in_flight_variants_and_widens_losslessly
+        PASS [   0.367s] (15/22) artifact-verifier-port error::test_narrowing_and_slots::disposition_narrows_pre_effect_variants_and_widens_losslessly
+        PASS [   0.345s] (16/22) artifact-verifier-port error::test_narrowing_and_slots::refusal_detail_narrows_non_recoverable_variants_without_ticket_admission
+        PASS [   0.391s] (17/22) artifact-verifier-port error::test_narrowing_and_slots::refusal_detail_narrows_recoverable_variants_and_widens_losslessly
+        PASS [   0.210s] (18/22) artifact-verifier-port error::test_narrowing_and_slots::slot_form_projects_all_required_input_slots
+        PASS [   0.323s] (19/22) artifact-verifier-port error::test_narrowing_and_slots::slot_form_projects_optional_rotation_anchor_and_single_use_ticket_slots
+        PASS [   0.337s] (20/22) artifact-verifier-port error::test_recovery_actions::recovery_action_classifies_all_disposition_and_refusal_combinations_fail_closed
+        PASS [   0.215s] (21/22) artifact-verifier-port error::test_refusal_diagnostics::refusal_admission_and_construction_diagnostics_format_metadata_and_return_none_source
+        PASS [   0.310s] (22/22) artifact-verifier-port error::test_ticket_recovery::ticket_extraction_and_splitting_preserve_opaque_source_and_handle_absent_tickets
 ────────────
-     Summary [   8.286s] 26 tests run: 26 passed, 24 skipped
+     Summary [   6.864s] 22 tests run: 22 passed, 23 skipped

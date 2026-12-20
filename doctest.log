@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
    Doc-tests artifact_verifier_port
 
 running 2 tests
-test packages\artifact-verifier-port\src\acceptance\interface.rs - acceptance::interface::ArtifactVerifierCompositionRefusal (line 197) ... ok
-test packages\artifact-verifier-port\src\acceptance\mod.rs - acceptance::admit_artifact_verifier_composition (line 187) ... ok
+test packages\artifact-verifier-port\src\error\interface.rs - error::interface::ArtifactVerifierError (line 427) ... ok
+test packages\artifact-verifier-port\src\error\interface.rs - error::interface::ArtifactVerifierDisposition (line 43) ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
 
-all doctests ran in 3.48s; merged doctests compilation took 3.34s
+all doctests ran in 4.45s; merged doctests compilation took 4.34s
