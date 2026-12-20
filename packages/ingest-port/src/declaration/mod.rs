@@ -347,3 +347,145 @@
 //!   Decision: records total verified conformance cases across all three product wrappers.
 //!   Dependency: `UpstreamTarballProduct::decode_receipt`, `ReleaseAttestationProduct::decode_receipt`, `EscrowProvenanceProduct::decode_receipt`.
 //!   Outcome: returns `Ok(IngestFormConformanceSuccessReturn { cases_verified })`.
+
+mod codec;
+mod declarations;
+mod error;
+mod fingerprint;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_products;
+mod interface_values;
+mod product_attestation;
+mod product_escrow;
+mod product_tarball;
+mod values;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_declarations;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_primitives;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_values;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_views;
+
+#[cfg(test)]
+mod test_attestation_and_escrow;
+#[cfg(test)]
+mod test_errors_and_conformance;
+#[cfg(test)]
+mod test_fingerprint_declaration_errors_conformance;
+#[cfg(test)]
+mod test_identifiers_and_values;
+#[cfg(test)]
+mod test_source_keys_and_preimages;
+#[cfg(test)]
+mod test_tarball_product;
+
+pub use interface::{
+    AdmitFetchedTarballParams, AdmitFetchedTarballReturn, AdmitTarballBytesParams,
+    AttestationPresenceKind, AttestationPresenceKindAdmissionReturn,
+    AttestationStatementConstructorParams, AttestationStatementFromPartsParams,
+    AttestationStatementPreimage, AttestationStatementReturn, AttestationVerificationQueryView,
+    BindEscrowProvenanceParams, BindEscrowProvenanceReturn, CandidateUpstreamAttestation,
+    DecodeEscrowProvenanceParams, DecodeEscrowProvenanceReturn, DecodeReleaseAttestationParams,
+    DecodeReleaseAttestationReturn, DecodeUpstreamTarballParams, DecodeUpstreamTarballReturn,
+    EscrowAuthorityPosture, EscrowAuthorityPostureAdmissionReturn, EscrowProvenanceFormDescriptor,
+    EscrowProvenanceInputView, EscrowProvenanceProduct, EscrowProvenanceProductConstructorParams,
+    EscrowProvenanceRecordView, EscrowProvenanceTryNewReturn, EscrowProvenanceView,
+    EvaluateAttestationParams, EvaluateAttestationReturn, INGEST_FINGERPRINT_CUSTOMIZATION,
+    INGEST_SECRET_DIGEST_CUSTOMIZATION, IngestAttestationSchemePolicy,
+    IngestAttestationSchemePolicyAdmissionReturn, IngestCallBudget,
+    IngestCallBudgetConstructorParams, IngestCallBudgetReturn, IngestCrashRepetition,
+    IngestCrashRepetitionAdmissionReturn, IngestCrossSlotRelation,
+    IngestCrossSlotRelationAdmissionReturn, IngestDeclarationError, IngestDomain,
+    IngestDomainAdmissionReturn, IngestEffectPosture, IngestEffectPostureAdmissionReturn,
+    IngestEncodingVersion, IngestEncodingVersionAdmissionReturn, IngestIdentifier,
+    IngestIdentifierAdmissionReturn, IngestInheritedProperty,
+    IngestInheritedPropertyAdmissionReturn, IngestInnerSelection,
+    IngestInnerSelectionAdmissionReturn, IngestInputFormBundle, IngestInputSlot,
+    IngestInputSlotAdmissionReturn, IngestMemberDeclaration,
+    IngestMemberDeclarationConstructorParams, IngestMemberDeclarationReturn, IngestOperationKind,
+    IngestOperationKindAdmissionReturn, IngestOutputFormBundle, IngestOutputInheritance,
+    IngestOutputSlot, IngestOutputSlotAdmissionReturn, IngestProductFingerprintParams,
+    IngestProductFingerprintReturn, IngestStagePlanParams, IngestTransientFailureKind,
+    IngestTransientFailureKindAdmissionReturn, MAX_ATTESTATION_STATEMENT_PREIMAGE_BYTES,
+    MAX_ESCROW_PROVENANCE_ENCODED_BYTES, MAX_INGEST_ATTESTATION_SIGNATURE_BYTES,
+    MAX_INGEST_DEADLINE_MILLIS, MAX_INGEST_RETRY_ATTEMPTS, MAX_INGEST_RETRY_BACKOFF_MILLIS,
+    MAX_PRODUCT_FINGERPRINT_CONTEXT_BYTES, MAX_PRODUCT_FINGERPRINT_DESCRIPTOR_PARAM_BYTES,
+    MAX_RELEASE_ATTESTATION_ENCODED_BYTES, MAX_UPSTREAM_TARBALL_CEILING_BYTES,
+    MAX_UPSTREAM_TARBALL_ENCODED_BYTES, MIN_ECDSA_SIGNATURE_BYTES, MIN_INGEST_DEADLINE_MILLIS,
+    MIN_INGEST_RETRY_BACKOFF_MILLIS, MIN_UPSTREAM_TARBALL_CEILING_BYTES,
+    PRODUCT_FINGERPRINT_HEADER_BYTES, PRODUCT_FINGERPRINT_LENGTH_PREFIX_BYTES, PublishedSourceKey,
+    PublishedSourceKeyConstructorParams, PublishedSourceKeyReturn,
+    ReleaseAttestationFormDescriptor, ReleaseAttestationProduct,
+    ReleaseAttestationProductConstructorParams, ReleaseAttestationTryNewReturn,
+    ReleaseAttestationView, TarballBytesAdmissionReturn, TarballFetchRequestView,
+    TarballMutabilityPosture, TarballMutabilityPostureAdmissionReturn, UpstreamReleaseAttestation,
+    UpstreamTarballFormDescriptor, UpstreamTarballProduct, UpstreamTarballProductConstructorParams,
+    UpstreamTarballSizeCeiling, UpstreamTarballSizeCeilingConstructorParams,
+    UpstreamTarballSizeCeilingReturn, UpstreamTarballTryNewReturn, UpstreamTarballView,
+    ValidatedReleaseAttestationView, VerifiedUpstreamTarballView,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmitFetchedTarballParamsOverrides, AdmitTarballBytesParamsOverrides,
+    AttestationStatementConstructorParamsOverrides, AttestationStatementFromPartsParamsOverrides,
+    AttestationVerificationQueryViewOverrides, BindEscrowProvenanceParamsOverrides,
+    DecodeEscrowProvenanceParamsOverrides, DecodeReleaseAttestationParamsOverrides,
+    DecodeUpstreamTarballParamsOverrides, EscrowProvenanceInputViewOverrides,
+    EscrowProvenanceProductConstructorParamsOverrides, EscrowProvenanceRecordViewOverrides,
+    EvaluateAttestationParamsOverrides, IngestCallBudgetConstructorParamsOverrides,
+    IngestFormConformanceCheck, IngestFormConformanceDeps, IngestFormConformanceError,
+    IngestFormConformanceParams, IngestFormConformanceParamsOverrides,
+    IngestFormConformancePayload, IngestFormConformancePayloadOverrides,
+    IngestFormConformanceReturn, IngestFormConformanceSuccessReturn, IngestFormProductSample,
+    IngestFormRegressionCase, IngestInputFormBundleOverrides,
+    IngestMemberDeclarationConstructorParamsOverrides, IngestOutputFormBundleOverrides,
+    IngestOutputInheritanceOverrides, IngestProductFingerprintParamsOverrides,
+    IngestStagePlanParamsOverrides, PublishedSourceKeyConstructorParamsOverrides,
+    ReleaseAttestationProductConstructorParamsOverrides, TarballFetchRequestViewOverrides,
+    UpstreamTarballProductConstructorParamsOverrides,
+    UpstreamTarballSizeCeilingConstructorParamsOverrides, ValidatedReleaseAttestationViewOverrides,
+    VerifiedUpstreamTarballViewOverrides, arb_escrow_provenance_product,
+    arb_malformed_escrow_provenance_product, arb_malformed_release_attestation_product,
+    arb_malformed_upstream_tarball_product, arb_release_attestation_product,
+    arb_upstream_tarball_product, build_admit_fetched_tarball_params,
+    build_admit_tarball_bytes_params, build_attestation_statement_constructor_params,
+    build_attestation_statement_from_parts_params, build_attestation_statement_preimage,
+    build_attestation_verification_query_view, build_bind_escrow_provenance_params,
+    build_decode_escrow_provenance_params, build_decode_release_attestation_params,
+    build_decode_upstream_tarball_params, build_escrow_provenance_form_samples,
+    build_escrow_provenance_input_view, build_escrow_provenance_product,
+    build_escrow_provenance_product_constructor_params, build_escrow_provenance_record_view,
+    build_evaluate_attestation_params, build_ingest_call_budget,
+    build_ingest_call_budget_constructor_params, build_ingest_form_conformance_params,
+    build_ingest_form_conformance_payload, build_ingest_input_form_bundle,
+    build_ingest_member_declaration, build_ingest_member_declaration_constructor_params,
+    build_ingest_output_form_bundle, build_ingest_output_inheritance,
+    build_ingest_product_fingerprint_params, build_ingest_stage_plan_params,
+    build_published_source_key, build_published_source_key_constructor_params,
+    build_release_attestation_form_samples, build_release_attestation_product,
+    build_release_attestation_product_constructor_params, build_tarball_fetch_request_view,
+    build_upstream_tarball_form_samples, build_upstream_tarball_product,
+    build_upstream_tarball_product_constructor_params, build_upstream_tarball_size_ceiling,
+    build_upstream_tarball_size_ceiling_constructor_params,
+    build_validated_release_attestation_view, build_verified_upstream_tarball_view,
+    persisted_ingest_form_regression_cases, run_ingest_declaration_form_conformance,
+};

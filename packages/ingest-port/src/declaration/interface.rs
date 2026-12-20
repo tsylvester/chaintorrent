@@ -1,0 +1,52 @@
+//! Public interface re-export module for [`super`].
+
+pub use super::interface_error::IngestDeclarationError;
+pub use super::interface_identifiers::{
+    AttestationPresenceKind, AttestationPresenceKindAdmissionReturn, EscrowAuthorityPosture,
+    EscrowAuthorityPostureAdmissionReturn, INGEST_FINGERPRINT_CUSTOMIZATION,
+    INGEST_SECRET_DIGEST_CUSTOMIZATION, IngestAttestationSchemePolicy,
+    IngestAttestationSchemePolicyAdmissionReturn, IngestCrashRepetition,
+    IngestCrashRepetitionAdmissionReturn, IngestCrossSlotRelation,
+    IngestCrossSlotRelationAdmissionReturn, IngestDomain, IngestDomainAdmissionReturn,
+    IngestEffectPosture, IngestEffectPostureAdmissionReturn, IngestEncodingVersion,
+    IngestEncodingVersionAdmissionReturn, IngestIdentifier, IngestIdentifierAdmissionReturn,
+    IngestInheritedProperty, IngestInheritedPropertyAdmissionReturn, IngestInnerSelection,
+    IngestInnerSelectionAdmissionReturn, IngestInputSlot, IngestInputSlotAdmissionReturn,
+    IngestOperationKind, IngestOperationKindAdmissionReturn, IngestOutputSlot,
+    IngestOutputSlotAdmissionReturn, IngestTransientFailureKind,
+    IngestTransientFailureKindAdmissionReturn, MAX_ATTESTATION_STATEMENT_PREIMAGE_BYTES,
+    MAX_ESCROW_PROVENANCE_ENCODED_BYTES, MAX_INGEST_ATTESTATION_SIGNATURE_BYTES,
+    MAX_INGEST_DEADLINE_MILLIS, MAX_INGEST_RETRY_ATTEMPTS, MAX_INGEST_RETRY_BACKOFF_MILLIS,
+    MAX_PRODUCT_FINGERPRINT_CONTEXT_BYTES, MAX_PRODUCT_FINGERPRINT_DESCRIPTOR_PARAM_BYTES,
+    MAX_RELEASE_ATTESTATION_ENCODED_BYTES, MAX_UPSTREAM_TARBALL_CEILING_BYTES,
+    MAX_UPSTREAM_TARBALL_ENCODED_BYTES, MIN_ECDSA_SIGNATURE_BYTES, MIN_INGEST_DEADLINE_MILLIS,
+    MIN_INGEST_RETRY_BACKOFF_MILLIS, MIN_UPSTREAM_TARBALL_CEILING_BYTES,
+    PRODUCT_FINGERPRINT_HEADER_BYTES, PRODUCT_FINGERPRINT_LENGTH_PREFIX_BYTES,
+    TarballMutabilityPosture, TarballMutabilityPostureAdmissionReturn,
+};
+pub use super::interface_products::{
+    AdmitFetchedTarballParams, AdmitFetchedTarballReturn, AttestationVerificationQueryView,
+    BindEscrowProvenanceParams, BindEscrowProvenanceReturn, DecodeEscrowProvenanceParams,
+    DecodeEscrowProvenanceReturn, DecodeReleaseAttestationParams, DecodeReleaseAttestationReturn,
+    DecodeUpstreamTarballParams, DecodeUpstreamTarballReturn, EscrowProvenanceInputView,
+    EscrowProvenanceProduct, EscrowProvenanceProductConstructorParams, EscrowProvenanceRecordView,
+    EscrowProvenanceTryNewReturn, EscrowProvenanceView, EvaluateAttestationParams,
+    EvaluateAttestationReturn, IngestInputFormBundle, IngestMemberDeclaration,
+    IngestMemberDeclarationConstructorParams, IngestMemberDeclarationReturn,
+    IngestOutputFormBundle, IngestOutputInheritance, IngestProductFingerprintParams,
+    IngestProductFingerprintReturn, IngestStagePlanParams, ReleaseAttestationProduct,
+    ReleaseAttestationProductConstructorParams, ReleaseAttestationTryNewReturn,
+    ReleaseAttestationView, TarballFetchRequestView, UpstreamTarballProduct,
+    UpstreamTarballProductConstructorParams, UpstreamTarballTryNewReturn, UpstreamTarballView,
+    ValidatedReleaseAttestationView, VerifiedUpstreamTarballView,
+};
+pub use super::interface_values::{
+    AdmitTarballBytesParams, AttestationStatementConstructorParams,
+    AttestationStatementFromPartsParams, AttestationStatementPreimage, AttestationStatementReturn,
+    CandidateUpstreamAttestation, EscrowProvenanceFormDescriptor, IngestCallBudget,
+    IngestCallBudgetConstructorParams, IngestCallBudgetReturn, PublishedSourceKey,
+    PublishedSourceKeyConstructorParams, PublishedSourceKeyReturn,
+    ReleaseAttestationFormDescriptor, TarballBytesAdmissionReturn, UpstreamReleaseAttestation,
+    UpstreamTarballFormDescriptor, UpstreamTarballSizeCeiling,
+    UpstreamTarballSizeCeilingConstructorParams, UpstreamTarballSizeCeilingReturn,
+};

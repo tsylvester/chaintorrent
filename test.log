@@ -1,117 +1,26 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.18s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.39s
 ────────────
- Nextest run ID c4b3fefe-0193-4e38-8991-3add9f0d7c91 with nextest profile: measure
-    Starting 109 tests across 1 binary
-        PASS [   4.790s] (  1/109) operator-escalation-port acceptance::test_stage_and_output::accept_operator_escalation_refuses_slot_alert_form_unsupported_by_member_declaration
-        PASS [   4.922s] (  2/109) operator-escalation-port acceptance::test_protocol_profiles::accept_operator_escalation_refuses_simultaneous_signed_intent_and_claim_voucher_witnesses
-        PASS [   4.932s] (  3/109) operator-escalation-port acceptance::test_upstream_bindings::accept_operator_escalation_refuses_incompatible_upstream_idempotency_scopes
-        PASS [   6.066s] (  4/109) operator-escalation-port acceptance::test::composition_refusals_render_secret_free_non_debug_display_messages_with_no_source_and_send_sync_bounds
-        PASS [   6.093s] (  5/109) operator-escalation-port call::test::call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact
-        PASS [   6.096s] (  6/109) operator-escalation-port call::test::call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile
-        PASS [   6.290s] (  7/109) operator-escalation-port acceptance::test_upstream_bindings::accept_operator_escalation_refuses_out_of_bounds_custodied_single_use_byte_lengths
-        PASS [   6.357s] (  8/109) operator-escalation-port acceptance::test_protocol_profiles::accept_operator_escalation_refuses_claim_voucher_form_disagreeing_with_protocol_profile
-        PASS [   6.868s] (  9/109) operator-escalation-port acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_caip2_chain_namespaces
-        PASS [   6.957s] ( 10/109) operator-escalation-port acceptance::test_upstream_bindings::accept_operator_escalation_refuses_absent_plaintext_merkle_root_forms
-        PASS [   6.998s] ( 11/109) operator-escalation-port call::test_contract_runners::contract_classifiers_order_deterministically_and_map_canonical_spellings
-        PASS [   7.515s] ( 12/109) operator-escalation-port acceptance::test_stage_and_output::accept_operator_escalation_refuses_non_resumable_stage_expected_finality_modes
-        PASS [   7.611s] ( 13/109) operator-escalation-port acceptance::test::closed_sets_and_acceptance_records_order_strictly_ascending_under_ord_and_btree_set
-        PASS [   7.702s] ( 14/109) operator-escalation-port call::test_contract_runners::contract_error_display_and_source_render_secret_free_diagnostics_across_all_variants
-        PASS [   7.821s] ( 15/109) operator-escalation-port acceptance::test_upstream_bindings::accept_operator_escalation_refuses_memory_only_single_use_descriptors_while_admitting_protected_and_public
-        PASS [   7.812s] ( 16/109) operator-escalation-port acceptance::test_stage_and_output::accept_operator_escalation_refuses_crash_repeating_member_under_key_deduplicated_only_policy
-        PASS [   7.854s] ( 17/109) operator-escalation-port acceptance::test_stage_and_output::accept_operator_escalation_computes_output_receipt_forms_across_receipt_and_fold_profiles
-        PASS [   8.196s] ( 18/109) operator-escalation-port call::test::call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event
-        PASS [   9.137s] ( 19/109) operator-escalation-port acceptance::test::policy_and_order_context_enums_expose_distinct_canonical_spellings
-        PASS [   4.348s] ( 20/109) operator-escalation-port call::test_contract_runners::producer_contract_runner_verifies_fresh_and_resume_replay_and_rejects_non_conforming_ports
-        PASS [   9.469s] ( 21/109) operator-escalation-port acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_entitlement_forms
-        PASS [   3.567s] ( 22/109) operator-escalation-port call::test_resume::call_operator_escalation_surfaces_resume_by_key_port_errors_intact
-        PASS [   4.742s] ( 23/109) operator-escalation-port call::test_resume::call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event
-        PASS [   3.035s] ( 24/109) operator-escalation-port declaration::test_alert_decode::alert_try_new_and_decode_receipt_round_trip_all_six_forms_and_witness_variants
-        PASS [   2.850s] ( 25/109) operator-escalation-port declaration::test_forms_and_declaration::alert_form_descriptor_projects_and_resolves_all_six_closed_pairs
-        PASS [  11.007s] ( 26/109) operator-escalation-port call::test_consumer_contract::consumer_contract_runner_verifies_accepted_forms_bounds_refusals_and_malformed_encodings
-        PASS [  10.999s] ( 27/109) operator-escalation-port acceptance::test_protocol_profiles::accept_operator_escalation_refuses_signed_intent_form_disagreeing_with_protocol_profile
-        PASS [  10.998s] ( 28/109) operator-escalation-port acceptance::test_upstream_bindings::accept_operator_escalation_refuses_incompatible_upstream_durable_job_states
-        PASS [  11.164s] ( 29/109) operator-escalation-port acceptance::test_protocol_profiles::accept_operator_escalation_refuses_any_protocol_anchor_field_on_host_only_profile
-        PASS [   4.560s] ( 30/109) operator-escalation-port declaration::test_alert_product::alert_try_new_refuses_form_view_mismatch_scope_timestamp_attempt_and_job_state_violations
-        PASS [  11.594s] ( 31/109) operator-escalation-port acceptance::test_upstream_bindings::accept_operator_escalation_refuses_out_of_bounds_custodied_secret_byte_lengths
-        PASS [  11.763s] ( 32/109) operator-escalation-port acceptance::test_stage_and_output::accept_operator_escalation_refuses_concurrent_or_later_refusal_capable_stages
-        PASS [   2.753s] ( 33/109) operator-escalation-port declaration::test_forms_and_declaration::receipt_form_descriptor_maps_from_alert_forms_and_exposes_sorted_inheritance_bindings
-        PASS [  12.068s] ( 34/109) operator-escalation-port acceptance::test_upstream_bindings::accept_operator_escalation_refuses_memory_only_custodied_secret_descriptors
-        PASS [   4.551s] ( 35/109) operator-escalation-port declaration::test_error_and_conformance::declaration_conformance_suite_replays_regressions_and_verifies_all_forms_and_malformed_generators
-        PASS [   2.684s] ( 36/109) operator-escalation-port declaration::test_receipt_digest_error_and_conformance::receipt_try_new_and_decode_receipt_round_trip_all_six_forms_at_193_bytes
-        PASS [  12.681s] ( 37/109) operator-escalation-port acceptance::test_protocol_profiles::accept_operator_escalation_refuses_cross_profile_principal_forms
-        PASS [   8.210s] ( 38/109) operator-escalation-port call::test_resume::call_builders_and_function_mocks_produce_valid_defaults_and_honor_overrides
-        PASS [  13.139s] ( 39/109) operator-escalation-port acceptance::test_stage_and_output::accept_operator_escalation_refuses_plan_params_unsupported_by_member_declaration
-        PASS [  13.175s] ( 40/109) operator-escalation-port call::test::call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope
-        PASS [  13.258s] ( 41/109) operator-escalation-port acceptance::test_stage_and_output::accept_operator_escalation_refuses_member_supported_slot_alert_form_disagreeing_with_plan_params
-        PASS [   2.691s] ( 42/109) operator-escalation-port error::test::cause_kind_refusal_kind_and_refusal_detail_project_canonical_spellings
-        PASS [   7.747s] ( 43/109) operator-escalation-port declaration::test::closed_enums_round_trip_spellings_and_wire_codes_and_refuse_unknown_inputs
-        PASS [   2.994s] ( 44/109) operator-escalation-port error::test::error_cause_inspects_and_formats_member_source_and_refusal_detail_secret_free
-        PASS [   3.242s] ( 45/109) operator-escalation-port error::test::validation_error_formats_secret_free_display_and_reports_no_error_source
-        PASS [   7.286s] ( 46/109) operator-escalation-port declaration::test_error_and_conformance::declaration_error_formats_secret_free_messages_and_exposes_all_seven_upstream_sources
-        PASS [   8.035s] ( 47/109) operator-escalation-port declaration::test_alert_product::alert_view_projects_matching_form_descriptor_and_diagnostic_across_all_six_variants
-        PASS [   7.250s] ( 48/109) operator-escalation-port declaration::test_forms_and_declaration::canonical_declaration_params_and_valid_member_declaration_expose_all_resumable_properties
-        PASS [   4.175s] ( 49/109) operator-escalation-port error::test::closed_sets_order_strictly_ascending_and_have_distinct_spellings
-        PASS [   3.367s] ( 50/109) operator-escalation-port error::test_error::try_new_admits_member_sources_and_compatible_refusal_details_and_exposes_properties
-        PASS [   8.986s] ( 51/109) operator-escalation-port declaration::test::incident_kind_protocol_profile_and_durable_job_state_enforce_closed_policy_matrices
-        PASS [   9.021s] ( 52/109) operator-escalation-port declaration::test_alert_decode::alert_decode_receipt_refuses_form_mismatch_and_every_framing_tag_utf8_and_conformance_violation
-        PASS [   3.375s] ( 53/109) operator-escalation-port error::test_error::try_new_refuses_unexpected_member_on_unselected_identifier
-        PASS [   3.595s] ( 54/109) operator-escalation-port error::test_error::try_new_refuses_incompatible_refusal_disposition_pairs
-        PASS [  15.902s] ( 55/109) operator-escalation-port call::test::call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation
-        PASS [   8.258s] ( 56/109) operator-escalation-port declaration::test_forms_and_declaration::member_declaration_try_new_refuses_every_non_resumable_or_single_slot_invariant_violation
-        PASS [   8.944s] ( 57/109) operator-escalation-port declaration::test_alert_try_new_refusals::alert_try_new_refuses_custody_protocol_anchor_compensation_trail_and_ceiling_violations
-        PASS [   6.602s] ( 58/109) operator-escalation-port declaration::test_receipt_digest_error_and_conformance::receipt_try_new_refuses_incompatible_scope_preceding_timestamp_and_incompatible_job_state
-        PASS [  10.515s] ( 59/109) operator-escalation-port declaration::test::closed_sets_and_declarations_order_strictly_ascending_under_ord_and_btree_set
-        PASS [   7.619s] ( 60/109) operator-escalation-port declaration::test_receipt_digest_error_and_conformance::product_keyed_digest_enforces_context_transcript_and_key_bounds_and_separates_domains
-        PASS [   8.093s] ( 61/109) operator-escalation-port declaration::test_forms_and_declaration::plan_params_compute_expected_alert_and_receipt_forms
-        PASS [   9.378s] ( 62/109) operator-escalation-port declaration::test_forms_and_declaration::canonical_declaration_and_infallible_member_declaration_new_seal_all_sixty_three_subsets
-        PASS [   4.203s] ( 63/109) operator-escalation-port port::test::operator_escalation_input_and_output_builders_preserve_default_and_overridden_products
-        PASS [   9.869s] ( 64/109) operator-escalation-port declaration::test_receipt_digest_error_and_conformance::receipt_decode_receipt_refuses_form_mismatch_and_malformed_or_non_conformant_frames
-        PASS [   6.381s] ( 65/109) operator-escalation-port error::test_infallible::typed_failure_outer_equality_compares_member_metadata_refusal_fields_and_variant_tags
-        PASS [   5.098s] ( 66/109) operator-escalation-port reconcile::test::closed_enums_expose_ascending_order_and_canonical_spellings
-        PASS [   5.064s] ( 67/109) operator-escalation-port reconcile::test::debug_formatting_exposes_metadata_and_form_descriptors_only
-        PASS [   4.480s] ( 68/109) operator-escalation-port reconcile::test_intake_and_projection::unselected_escalation_member_refuses_ahead_of_store_and_port_io
-        PASS [   9.991s] ( 69/109) operator-escalation-port error::test_error::downcast_member_source_ref_recovers_matching_upstream_errors_and_returns_none_on_mismatch_or_refusal
-        PASS [   9.107s] ( 70/109) operator-escalation-port error::test_error_traits::display_formats_secret_free_diagnostics_for_member_sources_and_every_refusal_detail
-        PASS [  10.495s] ( 71/109) operator-escalation-port error::test::error_cause_outer_equality_matches_member_sources_compares_refusals_and_separates_arms
-        PASS [   7.018s] ( 72/109) operator-escalation-port port::test_dispatch::dyn_operator_escalation_port_dispatches_fresh_resume_and_reconcile_across_send_sync_futures
-        PASS [   8.903s] ( 73/109) operator-escalation-port error::test_error_traits::outer_equality_agrees_across_distinct_opaque_sources_and_distinguishes_every_owned_field
-        PASS [   5.516s] ( 74/109) operator-escalation-port reconcile::test_alert_validation::retry_alert_key_and_digest_witness_mismatches_fail_before_store_io
-        PASS [   6.849s] ( 75/109) operator-escalation-port reconcile::test::builders_and_function_mock_conform_to_production_signature
-        PASS [   7.003s] ( 76/109) operator-escalation-port port::test_dispatch_refusals::dyn_operator_escalation_port_enforces_live_lease_conflict_data_only_replayed_failure_and_injected_clock_timestamps
-        PASS [   8.201s] ( 77/109) operator-escalation-port port::test::escalate_and_reconcile_payload_and_output_builders_support_populated_and_absent_options
-        PASS [   7.402s] ( 78/109) operator-escalation-port port::test::operator_escalation_invocation_envelope_distinguishes_fresh_alert_from_resume_by_key
-        PASS [   6.566s] ( 79/109) operator-escalation-port reconcile::test::reconcile_error_return_preserves_display_and_typed_source_across_all_four_arms
-        PASS [  11.562s] ( 80/109) operator-escalation-port error::test::disposition_admits_refusal_kind_partitions_all_twenty_four_pairs
-        PASS [   8.790s] ( 81/109) operator-escalation-port port::test::escalate_and_reconcile_params_builders_and_total_order_follow_plan_params
-        PASS [   5.437s] ( 82/109) operator-escalation-port reconcile::test_intake_and_projection::stage_composition_refusal_rejects_key_scope_conflict_and_acceptance_violations
-        PASS [   7.333s] ( 83/109) operator-escalation-port reconcile::test::ordered_params_and_execution_context_sort_deterministically
-        PASS [   6.546s] ( 84/109) operator-escalation-port reconcile::test::union_projections_map_all_request_outcome_and_success_arms
-        PASS [  12.156s] ( 85/109) operator-escalation-port error::test::disposition_name_and_is_pre_effect_classify_every_variant
-        PASS [  10.029s] ( 86/109) operator-escalation-port error::test_infallible::typed_failure_formats_member_source_and_every_refusal_variant_secret_free
-        PASS [  10.948s] ( 87/109) operator-escalation-port error::test_error_new::error_new_constructs_every_typed_failure_arm_infallibly
-        PASS [   6.818s] ( 88/109) operator-escalation-port reconcile::test_alert_validation::retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_source
-        PASS [   6.950s] ( 89/109) operator-escalation-port reconcile::test_alert_validation::alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violations
-        PASS [  10.290s] ( 90/109) operator-escalation-port error::test_infallible::replay_disposition_projects_canonical_spellings_and_widens_into_disposition
-        PASS [   7.907s] ( 91/109) operator-escalation-port reconcile::test::protocol_error_display_is_secret_free_and_source_matches_upstream_variants
-        PASS [   8.548s] ( 92/109) operator-escalation-port port::test_dispatch_refusals::dyn_operator_escalation_port_surfaces_whole_outer_errors_and_recoverable_opaque_member_sources
-        PASS [   4.663s] ( 93/109) operator-escalation-port reconcile::test_intake_and_projection::zero_start_timestamp_refuses_ahead_of_acceptance_and_store_io
-        PASS [  10.595s] ( 94/109) operator-escalation-port error::test_error_traits::std_error_source_upcasts_member_source_and_returns_none_on_refusal_detail
-        PASS [   6.714s] ( 95/109) operator-escalation-port reconcile::test_intake_and_projection::retry_alert_slot_form_refusal_rejects_plan_mismatched_alert_before_decode
-        PASS [   4.059s] ( 96/109) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
-        PASS [   4.346s] ( 97/109) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry
-        PASS [   3.672s] ( 98/109) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_scan_propagates_store_error_and_refuses_mismatched_output
-        PASS [   2.720s] ( 99/109) operator-escalation-port reconcile::test_reclaimed_and_settlement::port_receipt_conformance_refuses_all_six_invalid_receipt_cases_before_settlement
-        PASS [   4.147s] (100/109) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_projects_deduplication_summary_and_refuses_conflict
-        PASS [   2.553s] (101/109) operator-escalation-port reconcile::test_settlement_and_absent_sink::absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_effect_settlement
-        PASS [   2.690s] (102/109) operator-escalation-port reconcile::test_replay_and_resume::resume_store_error_and_unexpected_output_propagate_without_port_io
-        PASS [   2.945s] (103/109) operator-escalation-port reconcile::test_reclaimed_and_settlement::port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry
-        PASS [   2.398s] (104/109) operator-escalation-port reconcile::test_settlement_and_absent_sink::receipt_settlement_store_error_and_unexpected_output_propagate_fail_closed
-        PASS [   2.971s] (105/109) operator-escalation-port reconcile::test_reclaimed_and_settlement::reclaimed_stage_with_single_use_custody_refuses_before_port_io
-        PASS [   2.625s] (106/109) operator-escalation-port reconcile::test_replay_and_resume::settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_port_io
-        PASS [   2.646s] (107/109) operator-escalation-port reconcile::test_settlement_and_absent_sink::receipt_committed_success_settles_durably_and_replays_as_settled_replay
-        PASS [   2.736s] (108/109) operator-escalation-port reconcile::test_replay_and_resume::settled_replay_observed_failure_surfaces_data_only_replayed_failure
-        PASS [   2.776s] (109/109) operator-escalation-port reconcile::test_replay_and_resume::settled_replay_invalid_slot_or_receipt_refuses_fail_closed
+ Nextest run ID db9e5d76-05d7-4e9f-b99a-d4c3c80cfe06 with nextest profile: measure
+    Starting 17 tests across 1 binary
+        PASS [   6.168s] ( 1/17) ingest-port declaration::test_attestation_and_escrow::release_attestation_product_enforces_invariants_and_roundtrips
+        PASS [   6.245s] ( 2/17) ingest-port declaration::test_identifiers_and_values::ingest_call_budget_enforces_deadline_attempts_and_backoff_invariants
+        PASS [   7.550s] ( 3/17) ingest-port declaration::test_fingerprint_declaration_errors_conformance::product_fingerprint_enforces_bounds_and_separates_descriptors_and_secrets
+        PASS [   8.292s] ( 4/17) ingest-port declaration::test_errors_and_conformance::proptest_generators_and_form_conformance_runner_verify_valid_and_refuse_malformed
+        PASS [   9.564s] ( 5/17) ingest-port declaration::test_attestation_and_escrow::escrow_provenance_product_and_binding_enforce_pc02_invariants
+        PASS [   9.708s] ( 6/17) ingest-port declaration::test_fingerprint_declaration_errors_conformance::member_declaration_enforces_least_authority_bounds_and_execution_keys
+        PASS [  10.001s] ( 7/17) ingest-port declaration::test_identifiers_and_values::upstream_tarball_size_ceiling_enforces_bounds_and_content_length_checks
+        PASS [  10.380s] ( 8/17) ingest-port declaration::test_errors_and_conformance::ingest_declaration_error_display_and_source_behave_faithfully
+        PASS [  10.380s] ( 9/17) ingest-port declaration::test_identifiers_and_values::attestation_scheme_policy_filters_external_ecdsa_curves_exhaustively
+        PASS [  12.440s] (10/17) ingest-port declaration::test_identifiers_and_values::closed_identifiers_and_descriptors_enforce_canonical_order_and_admissions
+        PASS [  12.471s] (11/17) ingest-port declaration::test_source_keys_and_preimages::attestation_statement_preimage_validates_canonical_format_and_roundtrips
+        PASS [  12.590s] (12/17) ingest-port declaration::test_attestation_and_escrow::evaluate_attestation_enforces_every_verification_and_refusal_branch
+        PASS [  12.592s] (13/17) ingest-port declaration::test_tarball_product::admit_fetched_tarball_validates_request_bounds_and_integrity_without_mutating_bytes
+        PASS [  12.884s] (14/17) ingest-port declaration::test_tarball_product::upstream_tarball_product_decode_refuses_version_frame_and_domain_corruptions
+        PASS [  13.080s] (15/17) ingest-port declaration::test_identifiers_and_values::source_namespace_posture_and_attestation_projections_return_exact_values
+        PASS [  13.675s] (16/17) ingest-port declaration::test_source_keys_and_preimages::published_source_key_enforces_sec1_scheme_timestamps_and_activity_window
+        PASS [  15.501s] (17/17) ingest-port declaration::test_tarball_product::upstream_tarball_product_enforces_form_invariants_and_roundtrips
 ────────────
-     Summary [  24.831s] 109 tests run: 109 passed, 0 skipped
+     Summary [  15.503s] 17 tests run: 17 passed, 0 skipped
