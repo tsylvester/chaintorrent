@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking artifact-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-artifact-verifier-port\packages\artifact-verifier-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.37s
+    Checking custody-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-custody-port-accept\packages\custody-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.66s
