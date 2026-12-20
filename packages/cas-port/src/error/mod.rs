@@ -215,3 +215,57 @@
 //!   Decision: evaluates outer-field equality and constant-time `Option<SingleUseWrapper>` equality without reading opaque member sources.
 //!   Dependency: `CasRefusalDetail::eq` and `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `false`.
+
+mod cas_error;
+mod cas_error_diagnostics;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_construction;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_inspection_and_recovery;
+#[cfg(test)]
+mod test_refusal;
+#[cfg(test)]
+mod test_try_new_refusals;
+
+pub use self::interface::{
+    CasDisposition, CasDispositionAdmissionReturn, CasDispositionNarrowing, CasError,
+    CasErrorAdmissionError, CasErrorCauseInput, CasErrorCauseRef, CasErrorConstructorError,
+    CasErrorConstructorParams, CasErrorDomain, CasErrorDomainAdmissionReturn,
+    CasErrorInvariantViolation, CasErrorRecoverySplit, CasErrorTryNewReturn,
+    CasIrreversibleOperationTarget, CasLiveLeaseRefusalErrorParams, CasMemberErrorSource,
+    CasPostCustodyDisposition, CasPostCustodyDispositionAdmissionReturn,
+    CasPostCustodyEligibleRefusalDetail, CasPostCustodyMemberErrorParams,
+    CasPostCustodyRefusalErrorParams, CasPreEffectDisposition,
+    CasPreEffectDispositionAdmissionReturn, CasPreEffectMemberErrorParams,
+    CasPreEffectRefusalErrorParams, CasReadOnlyResumeRefusalErrorParams, CasRecoveryAction,
+    CasRecoveryActionAdmissionReturn, CasRefusalDetail, CasRefusalDetailNarrowing,
+    CasTicketEligibleRefusalDetail, CasTicketlessIrreversibleErrorParams,
+    CasTicketlessIrreversibleRefusalDetail, CasUnselectedMemberErrorParams, CasValidErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CasErrorConstructorErrorOverrides, CasErrorConstructorParamsOverrides,
+    CasErrorRecoverySplitOverrides, CasLiveLeaseRefusalErrorParamsOverrides,
+    CasPostCustodyMemberErrorParamsOverrides, CasPostCustodyRefusalErrorParamsOverrides,
+    CasPreEffectMemberErrorParamsOverrides, CasPreEffectRefusalErrorParamsOverrides,
+    CasReadOnlyResumeRefusalErrorParamsOverrides, CasSampleMemberError,
+    CasSampleMemberErrorOverrides, CasTicketlessIrreversibleErrorParamsOverrides,
+    CasUnselectedMemberErrorParamsOverrides, build_cas_error, build_cas_error_constructor_error,
+    build_cas_error_constructor_params, build_cas_error_recovery_split,
+    build_cas_live_lease_refusal_error_params, build_cas_member_error_source,
+    build_cas_post_custody_member_error_params, build_cas_post_custody_refusal_error_params,
+    build_cas_pre_effect_member_error_params, build_cas_pre_effect_refusal_error_params,
+    build_cas_read_only_resume_refusal_error_params, build_cas_sample_member_error,
+    build_cas_ticketless_irreversible_error_params, build_cas_unselected_member_error_params,
+};

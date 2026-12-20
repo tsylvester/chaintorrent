@@ -1,11 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.72s
-   Doc-tests custody_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests cas_port
 
 running 3 tests
-test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyError (line 263) ... ok
-test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyUnconsumedInputs (line 98) ... ok
-test packages\custody-port\src\error\interface_identifiers.rs - error::interface_identifiers::CustodyDisposition (line 40) ... ok
+test packages\cas-port\src\error\interface.rs - error::interface::CasDisposition (line 44) ... ok
+test packages\cas-port\src\error\interface_error.rs - error::interface_error::CasError (line 73) ... ok
+test packages\cas-port\src\error\interface_refusal.rs - error::interface_refusal::CasRefusalDetail (line 142) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
 
-all doctests ran in 13.03s; merged doctests compilation took 12.92s
+all doctests ran in 2.55s; merged doctests compilation took 2.42s
