@@ -45,3 +45,27 @@
 //!   - Dynamic dispatch behind `&dyn IArtifactVerifierPort`, `Box<dyn IArtifactVerifierPort>`, and `Arc<dyn IArtifactVerifierPort>`, `Send + Sync` port bounds, and `Send` `ArtifactVerifierCallFuture` execution (`S30`).
 //!   - `ArtifactVerifierPortParams` and `ArtifactVerifierPortPayload` construction, `test-support` builder override fidelity, and secret-free `ArtifactVerifierPortPayload` `Debug` rendering over [`boundary_wrappers::secret_wrapper`] and [`boundary_wrappers::single_use_wrapper`].
 //!   - Fail-closed tampered-digest and size-ceiling refusals (`SI-04`), OS/CPU matrix and downgrade-floor refusals (`IC-02`), historical rotated-key window admission paired with unconditional revoked-key refusal (`XA-08`), opaque member-source reference downcasting (`S30`) with unconsumed `SingleUseWrapper` move recovery, and verified `ArtifactVerifierOutput` emission over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::key_commitment`].
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_policy_matrix;
+#[cfg(test)]
+mod test_refusals;
+
+pub use self::interface::{
+    ArtifactVerifierCallFuture, ArtifactVerifierPortParams, ArtifactVerifierPortPayload,
+    ArtifactVerifierPortReturn, IArtifactVerifierPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ArtifactVerifierPortParamsOverrides, ArtifactVerifierPortPayloadOverrides,
+    build_artifact_verifier_port_params, build_artifact_verifier_port_payload,
+};
