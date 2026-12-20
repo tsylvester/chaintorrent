@@ -475,3 +475,48 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary carrying canonical spellings, wire codes, or numeric bounds alone (never raw secret bytes or untrusted payload text), while `source` returns `Some(inner)` for `SecretWrapper`, `SingleUseWrapper`, `IdempotencyPrimitive`, and `DeploymentIdentity` and `None` for direct variants.
 //!   Dependency: each closed-set identifier's `name` and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns the underlying `Option<&(dyn std::error::Error + 'static)>`.
+
+mod control_principal;
+mod descriptors;
+mod endpoint_and_plan;
+mod error_fmt;
+mod frame_envelope;
+mod identifiers;
+mod interface;
+mod interface_descriptors;
+mod interface_error;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_principal_and_frame;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_principal_and_frame;
+mod operations;
+mod presence_nonce;
+mod presence_receipt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_descriptors;
+#[cfg(test)]
+mod test_frame_and_plan;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_plan_and_declaration;
+#[cfg(test)]
+mod test_presence_nonce;
+#[cfg(test)]
+mod test_receipt_and_principal;
+mod wire_helpers;
+
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
