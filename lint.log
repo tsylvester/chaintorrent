@@ -1,2 +1,3 @@
-    Checking ingest-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\frame-ingest-port\packages\ingest-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+    Blocking waiting for file lock on package cache
+    Checking package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-package-host-port\packages\package-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.79s
