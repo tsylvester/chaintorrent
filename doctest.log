@@ -1,13 +1,34 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
-   Doc-tests ingest_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.51s
+   Doc-tests filesystem_port
 
-running 5 tests
-test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::AttestationStatementPreimage (line 161) ... ok
-test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::UpstreamTarballSizeCeiling (line 29) ... ok
-test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestIdentifier (line 106) ... ok
-test packages\ingest-port\src\declaration\interface_products.rs - declaration::interface_products::EscrowProvenanceProduct (line 300) ... ok
-test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestAttestationSchemePolicy (line 157) ... ok
+running 26 tests
+test packages\filesystem-port\src\call\dispatch.rs - call::dispatch::call_filesystem (line 185) ... ok
+test packages\filesystem-port\src\declaration\interface.rs - declaration::interface::FilesystemDeclaration (line 467) ... ok
+test packages\filesystem-port\src\acceptance\interface.rs - acceptance::interface::FilesystemCompositionRefusal (line 70) ... ok
+test packages\filesystem-port\src\declaration\interface.rs - declaration::interface::MerkleShardRelativePath (line 58) ... ok
+test packages\filesystem-port\src\call\interface.rs - call::interface::CallFilesystemDeps (line 56) ... ok
+test packages\filesystem-port\src\error\interface_infallible.rs - error::interface_infallible::FilesystemErrorNewParams (line 346) ... ok
+test packages\filesystem-port\src\error\interface.rs - error::interface::FilesystemError (line 315) ... ok
+test packages\filesystem-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::FilesystemHolderScope (line 107) ... ok
+test packages\filesystem-port\src\error\interface_identifiers.rs - error::interface_identifiers::FilesystemDisposition (line 31) ... ok
+test packages\filesystem-port\src\error\interface_identifiers.rs - error::interface_identifiers::FilesystemIdentityHolderScope (line 149) ... ok
+test packages\filesystem-port\src\error\interface.rs - error::interface::FilesystemRecoveredInputs (line 224) ... ok
+test packages\filesystem-port\src\acceptance\stage_acceptance.rs - acceptance::stage_acceptance::accept_filesystem_stage (line 22) ... ok
+test packages\filesystem-port\src\error\interface.rs - error::interface::FilesystemStageErrorContext (line 100) ... ok
+test packages\filesystem-port\src\error\interface_infallible.rs - error::interface_infallible::FilesystemSettledRefusalDetail (line 38) ... ok
+test packages\filesystem-port\src\error\interface_identifiers.rs - error::interface_identifiers::FilesystemRefusalKind (line 93) ... ok
+test packages\filesystem-port\src\port\interface_inputs.rs - port::interface_inputs::FilesystemFreshInput (line 328) ... ok
+test packages\filesystem-port\src\error\interface_infallible.rs - error::interface_infallible::FilesystemStageRecoveredInputsParams (line 249) ... ok
+test packages\filesystem-port\src\port\interface.rs - port::interface::IFilesystemPort (line 247) ... ok
+test packages\filesystem-port\src\error\interface_infallible.rs - error::interface_infallible::FilesystemStageErrorContextNewParams (line 144) ... ok
+test packages\filesystem-port\src\reconcile\interface.rs - reconcile::interface::FilesystemReconcileDirective (line 188) ... ok
+test packages\filesystem-port\src\reconcile\dispatch.rs - reconcile::dispatch::reconcile_filesystem_stage (line 324) ... ok
+test packages\filesystem-port\src\port\interface_inputs.rs - port::interface_inputs::FilesystemTargetPath (line 146) ... ok
+test packages\filesystem-port\src\port\interface_inputs.rs - port::interface_inputs::ScopedRelativePath (line 34) ... ok
+test packages\filesystem-port\src\reconcile\interface.rs - reconcile::interface::FilesystemReconcileRegisteredMember (line 69) ... ok
+test packages\filesystem-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FilesystemReconcileDisposition (line 107) ... ok
+test packages\filesystem-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::FilesystemReconcileDomain (line 31) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
 
-all doctests ran in 173.07s; merged doctests compilation took 172.93s
+all doctests ran in 26.12s; merged doctests compilation took 25.79s

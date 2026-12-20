@@ -269,3 +269,145 @@
 //!   Decision: derived `Ord` (with zero hand-written `Ord` implementations) orders every parameterless identifier enum strictly in declaration and ascending `wire_code` order matching its `ALL` slice, orders `ContractStagingArtifactObservation` by variant (`Absent` ahead of `Present`) then `byte_length`, and orders each ordered struct deterministically by fields in declared order.
 //!   Dependency: `Ord::cmp` and `<Identifier>::wire_code`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` where every `ALL` slice is strictly ascending under `Ord` with `wire_code` strictly ascending over `ALL`, and `BTreeSet` iteration reproduces each `ALL` slice.
+
+mod contract_check_baseline;
+mod contract_check_cas_ciphertext;
+mod contract_check_custody;
+mod contract_check_provisional;
+mod contract_check_reconcile_promote;
+mod contract_checks_cas_and_custody;
+mod contract_checks_isolation;
+mod contract_checks_reconcile;
+mod contract_helpers;
+mod contract_runner;
+mod error_display;
+mod fixture_controller;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod invoke_dir_and_read;
+mod invoke_intake;
+mod invoke_ops;
+mod invoke_validation;
+mod invoke_write_and_resume;
+mod invoke_write_fresh;
+mod mock;
+mod mock_contract;
+mod setup_and_control;
+mod virtual_tree;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders_and_mock;
+#[cfg(test)]
+mod test_fixture_controller;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_invoke_crash_and_resume;
+#[cfg(test)]
+mod test_invoke_dir_and_read;
+#[cfg(test)]
+mod test_invoke_intake_and_reads;
+#[cfg(test)]
+mod test_invoke_outer_states;
+#[cfg(test)]
+mod test_invoke_provisional_and_post_commit;
+#[cfg(test)]
+mod test_invoke_writes_and_lifecycle;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_control_and_fixture;
+
+pub use contract_runner::run_filesystem_port_contract;
+pub use interface::{
+    ClearSubstituteEntryAnomalyParams, ClearSubstituteEntryAnomalyPayload,
+    ClearSubstituteEntryAnomalyReturn, ContractStagingArtifactObservation,
+    ContractStagingArtifactSeeded, ContractStagingPresenceKind,
+    ContractStagingPresenceKindSubstituteAdmissionReturn, ContractTargetCorrupted,
+    CorruptContractTargetFuture, CorruptContractTargetParams, CorruptContractTargetPayload,
+    CorruptContractTargetReturn, DeriveSameScopeHandleParams, DeriveSameScopeHandlePayload,
+    DeriveSameScopeHandleReturn, FilesystemContractCorruptionKind,
+    FilesystemContractCorruptionKindSubstituteAdmissionReturn, FilesystemPortContractCheck,
+    FilesystemPortContractCheckSubstituteAdmissionReturn, FilesystemPortContractFuture,
+    FilesystemPortContractReport, FilesystemPortContractRunnerDeps,
+    FilesystemPortContractRunnerParams, FilesystemPortContractRunnerPayload,
+    FilesystemPortContractRunnerReturn, FilesystemPortContractViolation, FilesystemPortSubstitute,
+    FilesystemPortSubstituteConstructorParams, FilesystemPortSubstituteTryNewReturn,
+    FilesystemSubstituteControlError, FilesystemSubstituteDomain,
+    FilesystemSubstituteDomainSubstituteAdmissionReturn, FilesystemSubstituteEntryAnomaly,
+    FilesystemSubstituteEntryAnomalySubstituteAdmissionReturn, FilesystemSubstituteHostSnapshot,
+    FilesystemSubstituteSetupError, FilesystemSubstituteSnapshot, FilesystemSubstituteState,
+    FilesystemSubstituteStateSubstituteAdmissionReturn, FilesystemSubstituteStateTransitioned,
+    FilesystemSubstituteSubjectFactory, FilesystemSubstituteSubjectFactoryConstructorParams,
+    FilesystemSubstituteSubjectFactoryTryNewReturn, IFilesystemPortContractFixtureController,
+    IFilesystemPortContractSubjectFactory, InspectContractStagingArtifactFuture,
+    InspectContractStagingArtifactParams, InspectContractStagingArtifactPayload,
+    InspectContractStagingArtifactReturn, InspectFilesystemSubstituteSnapshotParams,
+    InspectFilesystemSubstituteSnapshotPayload, InspectSubstituteHostEnvironmentParams,
+    InspectSubstituteHostEnvironmentPayload, PrepareFilesystemContractSubjectFuture,
+    PrepareFilesystemContractSubjectParams, PrepareFilesystemContractSubjectPayload,
+    PrepareFilesystemContractSubjectReturn, PreparedFilesystemContractSubject,
+    RunFilesystemPortContractFn, SUBSTITUTE_CONTENT_INTEGRITY_CUSTOMIZATION,
+    SUBSTITUTE_INTEGRITY_KEY_BYTES, SUBSTITUTE_PARTIAL_STAGING_TRUNCATED_BYTES,
+    SeedContractStagingArtifactFuture, SeedContractStagingArtifactParams,
+    SeedContractStagingArtifactPayload, SeedContractStagingArtifactReturn,
+    SeedSubstituteEntryAnomalyParams, SeedSubstituteEntryAnomalyPayload,
+    SeedSubstituteEntryAnomalyReturn, SharedFilesystemContractFixtureController,
+    SharedFilesystemPortContractSubjectFactory, SubstituteEntryAnomalyCleared,
+    SubstituteEntryAnomalySeeded, SubstituteFilesystemMemberError,
+    SubstituteFromSubjectFactoryParams, TransitionFilesystemSubstituteStateParams,
+    TransitionFilesystemSubstituteStatePayload,
+};
+pub use mock::{
+    ClearSubstituteEntryAnomalyParamsOverrides, ClearSubstituteEntryAnomalyPayloadOverrides,
+    ContractStagingArtifactSeededOverrides, ContractTargetCorruptedOverrides,
+    CorruptContractTargetParamsOverrides, CorruptContractTargetPayloadOverrides,
+    DeriveSameScopeHandleParamsOverrides, DeriveSameScopeHandlePayloadOverrides,
+    FilesystemPortContractReportOverrides, FilesystemPortContractRunnerDepsOverrides,
+    FilesystemPortContractRunnerParamsOverrides, FilesystemPortContractRunnerPayloadOverrides,
+    FilesystemPortSubstituteConstructorParamsOverrides, FilesystemSubstituteHostSnapshotOverrides,
+    FilesystemSubstituteSnapshotOverrides, FilesystemSubstituteStateTransitionedOverrides,
+    FilesystemSubstituteSubjectFactoryConstructorParamsOverrides,
+    InspectContractStagingArtifactParamsOverrides, InspectContractStagingArtifactPayloadOverrides,
+    InspectFilesystemSubstituteSnapshotParamsOverrides,
+    InspectFilesystemSubstituteSnapshotPayloadOverrides,
+    InspectSubstituteHostEnvironmentParamsOverrides,
+    InspectSubstituteHostEnvironmentPayloadOverrides,
+    PrepareFilesystemContractSubjectParamsOverrides,
+    PrepareFilesystemContractSubjectPayloadOverrides, PreparedFilesystemContractSubjectOverrides,
+    SeedContractStagingArtifactParamsOverrides, SeedContractStagingArtifactPayloadOverrides,
+    SeedSubstituteEntryAnomalyParamsOverrides, SeedSubstituteEntryAnomalyPayloadOverrides,
+    SubstituteEntryAnomalyClearedOverrides, SubstituteEntryAnomalySeededOverrides,
+    SubstituteFromSubjectFactoryParamsOverrides,
+    TransitionFilesystemSubstituteStateParamsOverrides,
+    TransitionFilesystemSubstituteStatePayloadOverrides,
+    build_clear_substitute_entry_anomaly_params, build_clear_substitute_entry_anomaly_payload,
+    build_contract_staging_artifact_seeded, build_contract_target_corrupted,
+    build_corrupt_contract_target_params, build_corrupt_contract_target_payload,
+    build_derive_same_scope_handle_params, build_derive_same_scope_handle_payload,
+    build_filesystem_port_contract_report, build_filesystem_port_contract_runner_deps,
+    build_filesystem_port_contract_runner_params, build_filesystem_port_contract_runner_payload,
+    build_filesystem_port_substitute, build_filesystem_port_substitute_constructor_params,
+    build_filesystem_substitute_host_snapshot, build_filesystem_substitute_snapshot,
+    build_filesystem_substitute_state_transitioned, build_filesystem_substitute_subject_factory,
+    build_filesystem_substitute_subject_factory_constructor_params,
+    build_inspect_contract_staging_artifact_params,
+    build_inspect_contract_staging_artifact_payload,
+    build_inspect_filesystem_substitute_snapshot_params,
+    build_inspect_filesystem_substitute_snapshot_payload,
+    build_inspect_substitute_host_environment_params,
+    build_inspect_substitute_host_environment_payload,
+    build_prepare_filesystem_contract_subject_params,
+    build_prepare_filesystem_contract_subject_payload, build_prepared_filesystem_contract_subject,
+    build_seed_contract_staging_artifact_params, build_seed_contract_staging_artifact_payload,
+    build_seed_substitute_entry_anomaly_params, build_seed_substitute_entry_anomaly_payload,
+    build_substitute_entry_anomaly_cleared, build_substitute_entry_anomaly_seeded,
+    build_substitute_from_subject_factory_params,
+    build_transition_filesystem_substitute_state_params,
+    build_transition_filesystem_substitute_state_payload, mock_run_filesystem_port_contract,
+};

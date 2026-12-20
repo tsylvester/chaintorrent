@@ -1,0 +1,45 @@
+//! Public constants, closed wire-coded identifiers, error surfaces, stateful [`FilesystemPortSubstitute`], fixture-controller and subject-factory traits, [`FilesystemSubstituteSubjectFactory`], and port-contract runner types for [`super`].
+
+pub use super::interface_contract::{
+    ContractStagingArtifactSeeded, ContractTargetCorrupted, CorruptContractTargetFuture,
+    CorruptContractTargetParams, CorruptContractTargetPayload, CorruptContractTargetReturn,
+    FilesystemPortContractFuture, FilesystemPortContractReport, FilesystemPortContractRunnerDeps,
+    FilesystemPortContractRunnerParams, FilesystemPortContractRunnerPayload,
+    FilesystemSubstituteHostSnapshot, FilesystemSubstituteSubjectFactory,
+    FilesystemSubstituteSubjectFactoryConstructorParams, IFilesystemPortContractFixtureController,
+    IFilesystemPortContractSubjectFactory, InspectContractStagingArtifactFuture,
+    InspectContractStagingArtifactParams, InspectContractStagingArtifactPayload,
+    InspectContractStagingArtifactReturn, InspectSubstituteHostEnvironmentParams,
+    InspectSubstituteHostEnvironmentPayload, PrepareFilesystemContractSubjectFuture,
+    PrepareFilesystemContractSubjectParams, PrepareFilesystemContractSubjectPayload,
+    PrepareFilesystemContractSubjectReturn, PreparedFilesystemContractSubject,
+    RunFilesystemPortContractFn, SeedContractStagingArtifactFuture,
+    SeedContractStagingArtifactParams, SeedContractStagingArtifactPayload,
+    SeedContractStagingArtifactReturn, SharedFilesystemContractFixtureController,
+    SharedFilesystemPortContractSubjectFactory,
+};
+pub use super::interface_identifiers_and_errors::{
+    ClearSubstituteEntryAnomalyReturn, ContractStagingArtifactObservation,
+    ContractStagingPresenceKind, ContractStagingPresenceKindSubstituteAdmissionReturn,
+    DeriveSameScopeHandleReturn, FilesystemContractCorruptionKind,
+    FilesystemContractCorruptionKindSubstituteAdmissionReturn, FilesystemPortContractCheck,
+    FilesystemPortContractCheckSubstituteAdmissionReturn, FilesystemPortContractRunnerReturn,
+    FilesystemPortContractViolation, FilesystemPortSubstituteTryNewReturn,
+    FilesystemSubstituteControlError, FilesystemSubstituteDomain,
+    FilesystemSubstituteDomainSubstituteAdmissionReturn, FilesystemSubstituteEntryAnomaly,
+    FilesystemSubstituteEntryAnomalySubstituteAdmissionReturn, FilesystemSubstituteSetupError,
+    FilesystemSubstituteState, FilesystemSubstituteStateSubstituteAdmissionReturn,
+    FilesystemSubstituteSubjectFactoryTryNewReturn, SUBSTITUTE_CONTENT_INTEGRITY_CUSTOMIZATION,
+    SUBSTITUTE_INTEGRITY_KEY_BYTES, SUBSTITUTE_PARTIAL_STAGING_TRUNCATED_BYTES,
+    SeedSubstituteEntryAnomalyReturn, SubstituteFilesystemMemberError,
+};
+pub use super::interface_substitute::{
+    ClearSubstituteEntryAnomalyParams, ClearSubstituteEntryAnomalyPayload,
+    DeriveSameScopeHandleParams, DeriveSameScopeHandlePayload, FilesystemPortSubstitute,
+    FilesystemPortSubstituteConstructorParams, FilesystemSubstituteSnapshot,
+    FilesystemSubstituteStateTransitioned, InspectFilesystemSubstituteSnapshotParams,
+    InspectFilesystemSubstituteSnapshotPayload, SeedSubstituteEntryAnomalyParams,
+    SeedSubstituteEntryAnomalyPayload, SubstituteEntryAnomalyCleared, SubstituteEntryAnomalySeeded,
+    SubstituteFromSubjectFactoryParams, TransitionFilesystemSubstituteStateParams,
+    TransitionFilesystemSubstituteStatePayload,
+};
