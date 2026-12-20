@@ -329,3 +329,90 @@
 //! - `BRANCH-ERROR-SOURCE-NONE`: Condition: `self` is any local `FirewallDeclarationError` variant originating in `firewall-port/declaration` queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` identifies zero lower error source. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod forms_and_values;
+mod identifiers;
+mod identifiers_policies;
+mod interface;
+mod interface_forms;
+mod interface_types;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod presence_and_rule_spec;
+mod stage_and_declaration;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_forms;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_presence_nonce;
+#[cfg(test)]
+mod test_rule_spec;
+#[cfg(test)]
+mod test_stage_and_declaration;
+#[cfg(test)]
+mod test_value_objects;
+
+pub use self::interface::{
+    FIREWALL_INPUT_FINGERPRINT_CUSTOMIZATION, FIREWALL_OUTPUT_INHERITANCE_RULES,
+    FIREWALL_PRESENCE_DIGEST_CUSTOMIZATION, FIREWALL_PRESENCE_NONCE_BYTES,
+    FIREWALL_PRESENCE_NONCE_WIDE_BYTES, FIREWALL_RULE_DIGEST_CUSTOMIZATION,
+    FirewallActiveConsentPolicy, FirewallActiveConsentPolicyAdmissionReturn,
+    FirewallActivePresenceForm, FirewallActivePresenceFormAdmissionReturn, FirewallConsentPolicy,
+    FirewallConsentPolicyAdmissionReturn, FirewallConsentPolicyNarrowing,
+    FirewallCrashRepetitionBehavior, FirewallCrashRepetitionBehaviorAdmissionReturn,
+    FirewallCrossSlotRelation, FirewallCrossSlotRelationAdmissionReturn, FirewallDeclarationError,
+    FirewallDerivedOutputFormReturn, FirewallDomain, FirewallDomainAdmissionReturn,
+    FirewallFinalityMode, FirewallFinalityModeAdmissionReturn, FirewallIdentifier,
+    FirewallIdentifierAdmissionReturn, FirewallInheritedFormField,
+    FirewallInheritedFormFieldAdmissionReturn, FirewallInputFingerprintParams,
+    FirewallInputFingerprintReturn, FirewallInputForms, FirewallInputSlot,
+    FirewallInputSlotAdmissionReturn, FirewallInterfaceScope,
+    FirewallInterfaceScopeAdmissionReturn, FirewallInterfaceTarget,
+    FirewallInterfaceTargetConstructorParams, FirewallInterfaceTargetKind,
+    FirewallInterfaceTargetReturn, FirewallKeyedDigestReturn, FirewallMemberDeclaration,
+    FirewallMemberDeclarationConstructorParams, FirewallMemberDeclarationReturn,
+    FirewallOperationKind, FirewallOperationKindAdmissionReturn, FirewallOutputFormDescriptor,
+    FirewallOutputInheritanceRule, FirewallOutputSlot, FirewallOutputSlotAdmissionReturn,
+    FirewallPortMappingPolicy, FirewallPortMappingPolicyAdmissionReturn, FirewallPortRange,
+    FirewallPortRangeConstructorParams, FirewallPortRangeReturn, FirewallPortSelectionMode,
+    FirewallPortSelectionModeAdmissionReturn, FirewallPresenceCommitReturn,
+    FirewallPresenceInspectReturn, FirewallPresenceNonce, FirewallPresenceNonceCommitError,
+    FirewallPresenceNonceConstructorParams, FirewallPresenceNonceReturn,
+    FirewallPresenceSlotFormDescriptor, FirewallPresenceSlotFormDescriptorAdmissionReturn,
+    FirewallPresenceSlotFormNarrowing, FirewallPrivilegeScope,
+    FirewallPrivilegeScopeAdmissionReturn, FirewallRefusalPosture,
+    FirewallRefusalPostureAdmissionReturn, FirewallRuleAppliedStatus,
+    FirewallRuleAppliedStatusAdmissionReturn, FirewallRuleBaseForm, FirewallRuleDigestParams,
+    FirewallRuleFormDescriptor, FirewallRuleLabel, FirewallRuleLabelConstructorParams,
+    FirewallRuleLabelReturn, FirewallRuleSpec, FirewallRuleSpecConstructorParams,
+    FirewallRuleSpecReturn, FirewallStageEffectMode, FirewallStagePlanParams,
+    FirewallStagePlanParamsConstructorParams, FirewallStagePlanParamsReturn,
+    FirewallTransportProtocol, FirewallTransportProtocolAdmissionReturn,
+    MAX_EXPLICIT_FIREWALL_PORT_SPAN, MAX_FIREWALL_DIGEST_CONTEXT_BYTES, MAX_FIREWALL_PORT,
+    MAX_FIREWALL_RULE_LABEL_BYTES, MIN_FIREWALL_PORT, MIN_FIREWALL_RULE_LABEL_BYTES,
+    MIN_UNPRIVILEGED_FIREWALL_PORT,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FirewallInputFingerprintParamsOverrides, FirewallInputFormsOverrides,
+    FirewallInterfaceTargetConstructorParamsOverrides,
+    FirewallMemberDeclarationConstructorParamsOverrides, FirewallOutputInheritanceRuleOverrides,
+    FirewallPortRangeConstructorParamsOverrides, FirewallPresenceNonceCommitErrorOverrides,
+    FirewallPresenceNonceConstructorParamsOverrides, FirewallRuleBaseFormOverrides,
+    FirewallRuleDigestParamsOverrides, FirewallRuleLabelConstructorParamsOverrides,
+    FirewallRuleSpecConstructorParamsOverrides, FirewallStagePlanParamsConstructorParamsOverrides,
+    build_firewall_input_fingerprint_params, build_firewall_input_forms,
+    build_firewall_interface_target, build_firewall_interface_target_constructor_params,
+    build_firewall_member_declaration, build_firewall_member_declaration_constructor_params,
+    build_firewall_output_inheritance_rule, build_firewall_port_range,
+    build_firewall_port_range_constructor_params, build_firewall_presence_nonce,
+    build_firewall_presence_nonce_commit_error, build_firewall_presence_nonce_constructor_params,
+    build_firewall_rule_base_form, build_firewall_rule_digest_params, build_firewall_rule_label,
+    build_firewall_rule_label_constructor_params, build_firewall_rule_spec,
+    build_firewall_rule_spec_constructor_params, build_firewall_stage_plan_params,
+    build_firewall_stage_plan_params_constructor_params,
+};

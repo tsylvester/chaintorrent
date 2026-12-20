@@ -1,28 +1,37 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.16s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
 ────────────
- Nextest run ID da3b95d3-7230-425f-9b28-87961bf7877c with nextest profile: measure
-    Starting 21 tests across 1 binary (24 tests skipped)
-        PASS [   0.390s] ( 1/21) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_frame_bound_mismatch
-        PASS [   0.343s] ( 2/21) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_tier_exceeding_caller_principal
-        PASS [   0.415s] ( 3/21) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_tier_exceeding_plan_authority
-        PASS [   0.425s] ( 4/21) ipc-port acceptance::test::accept_ipc_forms_refuses_lowest_ordered_unsupported_plan_operation
-        PASS [   0.439s] ( 5/21) ipc-port acceptance::test::accept_ipc_forms_refuses_member_identifier_mismatch
-        PASS [   0.291s] ( 6/21) ipc-port acceptance::test::accept_ipc_forms_refuses_outbound_direction_in_inbound_slot
-        PASS [   0.589s] ( 7/21) ipc-port acceptance::test::accept_ipc_forms_refuses_unaccepted_caller_principal_form
-        PASS [   0.317s] ( 8/21) ipc-port acceptance::test::accept_ipc_forms_refuses_unaccepted_plan_frame_bound
-        PASS [   0.284s] ( 9/21) ipc-port acceptance::test::accept_ipc_forms_refuses_when_no_plan_operation_matches_inbound_form
-        PASS [   0.258s] (10/21) ipc-port acceptance::test::accept_ipc_forms_surfaces_invalid_input_form_descriptors_in_slot_order
-        PASS [   0.318s] (11/21) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_accepts_local_presence_escalation_for_pq_token_file_principal
-        PASS [   0.458s] (12/21) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_accepts_non_presence_requests_across_package_and_token_file_callers
-        PASS [   0.565s] (13/21) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_refuses_outbound_matching_ceiling_inheritance_and_ambiguity_failures
-        PASS [   0.533s] (14/21) ipc-port acceptance::test_outbound_and_success::mock_and_real_accept_ipc_forms_conform_to_function_pointer_signature
-        PASS [   0.750s] (15/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_incompatible_inheritance_rules_in_ascending_order
-        PASS [   0.407s] (16/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_missing_presence_slots_for_escalation
-        PASS [   0.475s] (17/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_presence_principal_form_mismatch_checking_nonce_before_receipt
-        PASS [   7.084s] (18/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_presence_surface_and_ttl_violations
-        PASS [   0.851s] (19/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_unaccepted_presence_nonce_and_receipt_forms
-        PASS [   0.340s] (20/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_unexpected_presence_slots_without_escalation
-        PASS [   0.558s] (21/21) ipc-port acceptance::test_refusal_fmt::ipc_composition_refusal_display_is_secret_free_and_source_matches_declaration_only
+ Nextest run ID 35e84fc8-8004-475f-98c8-619bf8783700 with nextest profile: measure
+    Starting 30 tests across 1 binary
+        PASS [   0.292s] ( 1/30) firewall-port declaration::test::declaration_error_display_renders_secret_free_diagnostics_for_all_variants
+        PASS [   0.418s] ( 2/30) firewall-port declaration::test::declaration_error_source_delegates_to_upstream_errors
+        PASS [   0.317s] ( 3/30) firewall-port declaration::test::declaration_error_source_is_none_for_local_variants_and_types_are_send_sync_static
+        PASS [   0.396s] ( 4/30) firewall-port declaration::test_forms::cross_slot_relation_enforces_presence_on_mutations_and_absence_on_queries
+        PASS [   0.376s] ( 5/30) firewall-port declaration::test_forms::derive_output_form_handles_every_valid_and_incompatible_rule_effect_pair
+        PASS [   0.407s] ( 6/30) firewall-port declaration::test_forms::output_form_descriptor_projects_base_consent_and_expected_status
+        PASS [   0.460s] ( 7/30) firewall-port declaration::test_forms::rule_form_descriptor_projects_operation_base_consent_and_effect
+        PASS [   0.492s] ( 8/30) firewall-port declaration::test_forms::stage_effect_mode_projects_irreversibility_finality_and_crash_repetition
+        PASS [   0.390s] ( 9/30) firewall-port declaration::test_identifiers::all_unit_closed_set_identifiers_obey_order_spelling_and_admission_contracts
+        PASS [   0.500s] (10/30) firewall-port declaration::test_identifiers::consent_policy_narrowing_and_widening_partition_disabled_from_active
+        PASS [   0.346s] (11/30) firewall-port declaration::test_identifiers::operation_kind_classifies_irreversible_effects_and_execution_scopes
+        PASS [   0.279s] (12/30) firewall-port declaration::test_identifiers::parameterized_closed_sets_have_deterministic_total_order
+        PASS [   0.380s] (13/30) firewall-port declaration::test_identifiers::presence_slot_forms_narrow_and_project_single_use_descriptors
+        PASS [   0.393s] (14/30) firewall-port declaration::test_identifiers::refusal_posture_projects_post_admission_and_post_effect_flags
+        PASS [   0.375s] (15/30) firewall-port declaration::test_presence_nonce::presence_nonce_and_commit_error_format_descriptor_only_without_nonce_bytes
+        PASS [   0.354s] (16/30) firewall-port declaration::test_presence_nonce::presence_nonce_and_commit_error_support_constant_time_test_equality
+        PASS [   0.290s] (17/30) firewall-port declaration::test_presence_nonce::presence_nonce_commit_recovers_on_pre_effect_refusal_and_consumes_on_admitted_modes
+        PASS [   0.345s] (18/30) firewall-port declaration::test_presence_nonce::presence_nonce_inspect_for_receipt_checks_form_without_consuming
+        PASS [   0.251s] (19/30) firewall-port declaration::test_presence_nonce::presence_nonce_keyed_digest_enforces_bounds_and_is_deterministic
+        PASS [   0.364s] (20/30) firewall-port declaration::test_presence_nonce::presence_nonce_try_new_validates_form_length_and_nonzero_material
+        PASS [   0.790s] (21/30) firewall-port declaration::test_rule_spec::rule_spec_input_fingerprint_enforces_scope_presence_and_upstream_bounds
+        PASS [   0.360s] (22/30) firewall-port declaration::test_rule_spec::rule_spec_keyed_digest_surfaces_upstream_refusals_and_binds_rule_principal_and_context
+        PASS [   0.340s] (23/30) firewall-port declaration::test_rule_spec::rule_spec_try_new_validates_scope_port_range_endpoint_and_principal_parity
+        PASS [   1.144s] (24/30) firewall-port declaration::test_stage_and_declaration::member_declaration_enforces_port_ceiling_finality_posture_crash_repetition_and_admits_valid
+        PASS [   0.424s] (25/30) firewall-port declaration::test_stage_and_declaration::member_declaration_refuses_slot_cross_slot_platform_and_satisfiability_defects
+        PASS [   0.294s] (26/30) firewall-port declaration::test_stage_and_declaration::stage_plan_params_validates_invariants_and_projects_expected_rule_forms
+        PASS [   0.346s] (27/30) firewall-port declaration::test_value_objects::interface_target_admits_valid_categories_and_sockets_and_refuses_zero_port_and_bogon
+        PASS [   0.329s] (28/30) firewall-port declaration::test_value_objects::port_range_selection_mode_validation_enforces_span_ceilings
+        PASS [   0.321s] (29/30) firewall-port declaration::test_value_objects::port_range_validates_bounds_counts_and_containment
+        PASS [   0.482s] (30/30) firewall-port declaration::test_value_objects::rule_label_validates_bounds_and_os_safe_syntax
 ────────────
-     Summary [  16.092s] 21 tests run: 21 passed, 24 skipped
+     Summary [  12.259s] 30 tests run: 30 passed, 0 skipped

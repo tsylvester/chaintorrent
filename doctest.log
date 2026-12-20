@@ -1,10 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests ipc_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests firewall_port
 
-running 2 tests
-test packages\ipc-port\src\acceptance\interface.rs - acceptance::interface::IpcCompositionRefusal (line 90) ... ok
-test packages\ipc-port\src\acceptance\mod.rs - acceptance::accept_ipc_forms (line 184) ... ok
+running 4 tests
+test packages\firewall-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirewallPortRange (line 189) ... ok
+test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallIdentifier (line 90) ... ok
+test packages\firewall-port\src\declaration\interface_types.rs - declaration::interface_types::FirewallPresenceNonce (line 44) ... ok
+test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallConsentPolicy (line 196) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-all doctests ran in 33.29s; merged doctests compilation took 33.15s
+all doctests ran in 11.35s; merged doctests compilation took 11.19s
