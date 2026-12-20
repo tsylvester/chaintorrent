@@ -8,8 +8,6 @@
 //! - `SW-01@v2`
 //! - `EC-02@v2`
 //!
-//! Coupled: `protocol_products::merkle_commitment`, `hashing_port::call`, `transport_port::declaration`, `transport_port::port`, `transport_port::call`, `seed_host_port::declaration`, `seed_host_port::call`
-//!
 //! Architectural surface and owned types:
 //! - Closed identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in strictly ascending `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (delegated by `TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (reserving `0_u8` outside `ALL` so zero-initialized memory never aliases an admitted variant), and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (delegated by `TryFrom<u8>`):
 //!   - `TransportSubstituteDomain` (`Domain`, `WireFraming`, `FaultPersistence`, `PortContractPhase`; spellings `"domain"`, `"wire_framing"`, `"fault_persistence"`, `"port_contract_phase"`, wire codes `1_u8..=4_u8`) typing unknown-spelling and unknown-wire-code boundary refusals in `TransportPortContractViolation` without holding closed-set domain names as raw text.
