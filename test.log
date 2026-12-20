@@ -1,38 +1,28 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-credential-store-decl\packages\credential-store-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.79s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.96s
 ────────────
- Nextest run ID 1da3e05f-9fa9-42b6-a769-fd924ccb1a7e with nextest profile: measure
-    Starting 30 tests across 1 binary
-        PASS [   0.503s] ( 1/30) credential-store-port declaration::test::closed_sets_and_provenance_order_deterministically
-        PASS [   0.506s] ( 2/30) credential-store-port declaration::test::unit_closed_sets_expose_canonical_distinct_spellings
-        PASS [   0.457s] ( 3/30) credential-store-port declaration::test::unit_closed_sets_expose_contiguous_nonzero_tags
-        PASS [   0.423s] ( 4/30) credential-store-port declaration::test_plan_and_declaration::declaration_error_display_is_secret_free_and_implements_std_error
-        PASS [   1.069s] ( 5/30) credential-store-port declaration::test_plan_and_declaration::declaration_new_cohesive_adapter_populates_all_cohesive_fields
-        PASS [   0.449s] ( 6/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_admits_cohesive_read_only_and_resumable_configurations
-        PASS [   0.498s] ( 7/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_compensable_operations_without_both_saga_counterparts
-        PASS [   0.317s] ( 8/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_empty_required_sets
-        PASS [   0.404s] ( 9/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_flag_finality_and_refusal_contradictions
-        PASS [   0.514s] (10/30) credential-store-port declaration::test_slots_and_scope::distinct_wrapping_key_slot_pair_refuses_coincident_and_admits_distinct
-        PASS [   0.575s] (11/30) credential-store-port declaration::test_slots_and_scope::holder_scope_admits_boundary_limits_and_queries_membership_and_forms
-        PASS [   0.652s] (12/30) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_empty_and_oversized_namespaces
-        PASS [   0.638s] (13/30) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_empty_and_oversized_principal_allowlists
-        PASS [   0.619s] (14/30) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_invalid_namespace_bytes_at_earliest_offset
-        PASS [   0.729s] (15/30) credential-store-port declaration::test_slots_and_scope::output_slot_forms_derive_exact_provenance_state_and_custody_for_all_operations
-        PASS [   0.934s] (16/30) credential-store-port declaration::test_slots_and_scope::wrapping_key_slot_id_refuses_zero_and_admits_nonzero
-        PASS [   0.466s] (17/30) credential-store-port declaration::test_stage_plan::stage_plan_single_slot_constructors_and_projections_match_contract
-        PASS [   0.951s] (18/30) credential-store-port declaration::test_stage_plan::stage_plan_slot_transition_constructors_project_expected_primary_slots
-        PASS [   0.490s] (19/30) credential-store-port declaration::test_stage_plan::stage_plan_try_new_refuses_coincident_rotate_and_retire_slots
-        PASS [   0.781s] (20/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_admits_256_and_512_bit_wrapping_keys
-        PASS [   0.933s] (21/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_all_memory_only_material_kinds
-        PASS [   1.679s] (22/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_non_wrapping_custody_protected_kinds
-        PASS [   0.656s] (23/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_unsupported_wrapping_key_byte_lengths
-        PASS [   0.377s] (24/30) credential-store-port declaration::test_width_and_operations::admit_single_use_form_delegates_unscoped_secret_form_unchanged
-        PASS [   1.229s] (25/30) credential-store-port declaration::test_width_and_operations::admit_single_use_form_refuses_asset_and_entitlement_scoped_secrets
-        PASS [   0.599s] (26/30) credential-store-port declaration::test_width_and_operations::admit_single_use_form_refuses_public_single_use_material
-        PASS [   0.438s] (27/30) credential-store-port declaration::test_width_and_operations::finality_mode_and_crash_repetition_predicates_match_contract
-        PASS [   0.514s] (28/30) credential-store-port declaration::test_width_and_operations::operation_execution_scope_matrix_admits_and_refuses_exact_pairs
-        PASS [   1.191s] (29/30) credential-store-port declaration::test_width_and_operations::operation_kind_classifications_match_effect_finality_and_custody_contract
-        PASS [   0.658s] (30/30) credential-store-port declaration::test_width_and_operations::wrapping_key_width_projects_exact_lengths_and_descriptors
+ Nextest run ID b8a32953-b948-4cd7-a314-2feedb949598 with nextest profile: measure
+    Starting 21 tests across 1 binary
+        PASS [   1.388s] ( 1/21) lifecycle-port declaration::test::all_closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns
+        PASS [   0.311s] ( 2/21) lifecycle-port declaration::test::closed_set_order_matches_all_and_deterministic_descriptor_ordering
+        PASS [   0.415s] ( 3/21) lifecycle-port declaration::test::finality_mode_requires_saga_wiring_for_compensable_only
+        PASS [   1.176s] ( 4/21) lifecycle-port declaration::test::operation_projections_and_narrowing_partition_all_twelve_operations
+        PASS [   0.274s] ( 5/21) lifecycle-port declaration::test_auth_outcome::authorization_commit_recovers_on_refusal_succeeds_on_custody_and_renders_descriptor_only
+        PASS [   0.622s] ( 6/21) lifecycle-port declaration::test_auth_outcome::authorization_decode_receipt_validates_standalone_and_relational_rules
+        PASS [   0.427s] ( 7/21) lifecycle-port declaration::test_auth_outcome::authorization_try_new_validates_descriptor_nonce_and_timestamp
+        PASS [   0.358s] ( 8/21) lifecycle-port declaration::test_auth_outcome::outcome_product_enforces_binary_commitment_rules_and_settled_slot_round_trip
+        PASS [   0.415s] ( 9/21) lifecycle-port declaration::test_declarations::finality_declaration_enforces_invariants_across_new_and_try_new
+        PASS [   0.427s] (10/21) lifecycle-port declaration::test_declarations::form_descriptors_report_exact_metadata_lengths_and_inherited_fields
+        PASS [   0.300s] (11/21) lifecycle-port declaration::test_declarations::stage_plan_params_computes_forms_and_enforces_boundary_invariants
+        PASS [   0.438s] (12/21) lifecycle-port declaration::test_declarations::unit_name_validates_bounds_characters_and_traversal_sequences
+        PASS [   0.330s] (13/21) lifecycle-port declaration::test_digest_error_conformance::declaration_error_display_is_secret_free_and_source_delegates_only_upstream_errors
+        PASS [   0.393s] (14/21) lifecycle-port declaration::test_digest_error_conformance::family_input_projects_forms_renders_secret_free_debug_and_compares_in_tests
+        PASS [   1.412s] (15/21) lifecycle-port declaration::test_digest_error_conformance::keyed_digest_and_input_fingerprint_frame_products_and_enforce_bounds
+        PASS [   0.469s] (16/21) lifecycle-port declaration::test_digest_error_conformance::proptest_generators_and_form_conformance_runner_verify_valid_and_malformed_products
+        PASS [   0.678s] (17/21) lifecycle-port declaration::test_member_declaration::member_declaration_expands_sets_enforces_boundary_rules_and_resolves_crash_repetition
+        PASS [   0.479s] (18/21) lifecycle-port declaration::test_products::command_product_decode_receipt_refuses_framing_and_domain_corruptions
+        PASS [   2.997s] (19/21) lifecycle-port declaration::test_products::command_product_round_trips_lock_and_service_commands
+        PASS [   0.838s] (20/21) lifecycle-port declaration::test_products::command_product_try_new_refuses_form_mismatch_and_non_plaintext_binary_root
+        PASS [   0.921s] (21/21) lifecycle-port declaration::test_products::command_product_try_new_refuses_out_of_bounds_ttl_and_deadline
 ────────────
-     Summary [  20.256s] 30 tests run: 30 passed, 0 skipped
+     Summary [  15.074s] 21 tests run: 21 passed, 0 skipped

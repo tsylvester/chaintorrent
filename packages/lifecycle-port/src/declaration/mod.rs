@@ -409,3 +409,188 @@
 //!   Decision: records total verified conformance cases across all lifecycle product forms.
 //!   Dependency: `LifecycleCommandProduct::decode_receipt`, `SingleUseLifecycleAuthorizationProduct::decode_receipt`, `SingleUseLifecycleAuthorizationProduct::commit`, `LifecycleOutcomeProduct::decode_receipt`, `LifecycleOutcomeProduct::to_settled_output_slot`, and `LifecycleOutcomeProduct::decode_from_outcome_slot`.
 //!   Outcome: returns `Ok(LifecycleFormConformanceSuccessReturn { cases_verified })`.
+
+mod declarations;
+mod declarations_member;
+mod declarations_plan;
+mod error_fmt;
+mod identifiers;
+mod identifiers_subsets;
+mod interface;
+mod interface_error;
+mod interface_forms;
+mod interface_products;
+mod interface_specs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_replay;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_types;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest_outcomes;
+mod products;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_auth_outcome;
+#[cfg(test)]
+mod test_declarations;
+#[cfg(test)]
+mod test_digest_error_conformance;
+#[cfg(test)]
+mod test_member_declaration;
+#[cfg(test)]
+mod test_products;
+mod wire_codec;
+mod wire_codec_auth_outcome;
+mod wire_digest;
+
+pub use self::interface::{
+    LIFECYCLE_CONFIRMATION_NONCE_BYTES, LIFECYCLE_DIGEST_HEADER_BYTES,
+    LIFECYCLE_DIGEST_LENGTH_PREFIX_BYTES, LIFECYCLE_ENCODING_VERSION_TAG_BYTES,
+    LIFECYCLE_KEYED_DIGEST_CUSTOMIZATION, LifecycleAuthorizationKind,
+    LifecycleAuthorizationKindAdmissionReturn, LifecycleCompensableRefusalSpec,
+    LifecycleCrashRepetitionBehavior, LifecycleCrashRepetitionBehaviorAdmissionReturn,
+    LifecycleDeclarationDomain, LifecycleDeclarationDomainAdmissionReturn,
+    LifecycleDeclaredSetField, LifecycleEncodingVersion, LifecycleEncodingVersionAdmissionReturn,
+    LifecycleFinalityMode, LifecycleFinalityModeAdmissionReturn, LifecycleFinalitySpec,
+    LifecycleHostPlatform, LifecycleHostPlatformAdmissionReturn, LifecycleIdentifier,
+    LifecycleIdentifierAdmissionReturn, LifecycleInheritedFieldBinding, LifecycleInheritedProperty,
+    LifecycleInheritedPropertyAdmissionReturn, LifecycleInputSlot,
+    LifecycleInputSlotAdmissionReturn, LifecycleInspectionOperation, LifecycleLockScope,
+    LifecycleLockScopeAdmission, LifecycleLockScopeAdmissionReturn, LifecycleLockStatus,
+    LifecycleLockStatusAdmissionReturn, LifecycleMemberFinalityProfile, LifecycleOperationKind,
+    LifecycleOperationKindAdmissionReturn, LifecycleOperationNarrowing,
+    LifecyclePrimaryMutationOperation, LifecyclePrincipalWidthAdmission, LifecyclePrivilegeScope,
+    LifecyclePrivilegeScopeAdmission, LifecyclePrivilegeScopeAdmissionReturn,
+    LifecycleRefusalPosture, LifecycleRefusalPostureAdmissionReturn, LifecycleRestartPolicy,
+    LifecycleRestartPolicyAdmissionReturn, LifecycleSagaCompletionOperation,
+    LifecycleServiceRegistrationState, LifecycleServiceRegistrationStateAdmissionReturn,
+    LifecycleServiceRuntimeState, LifecycleServiceRuntimeStateAdmissionReturn,
+    LifecycleSlotRelation, LifecycleSlotRelationAdmissionReturn, LifecycleTargetKind,
+    LifecycleTargetKindAdmissionReturn, MAX_LIFECYCLE_COMMAND_ENCODED_BYTES,
+    MAX_LIFECYCLE_DEADLINE_MILLIS, MAX_LIFECYCLE_DIGEST_CONTEXT_BYTES,
+    MAX_LIFECYCLE_LEASE_TTL_MILLIS, MAX_LIFECYCLE_OUTCOME_ENCODED_BYTES,
+    MAX_LIFECYCLE_UNIT_NAME_BYTES, MIN_LIFECYCLE_DEADLINE_MILLIS, MIN_LIFECYCLE_LEASE_TTL_MILLIS,
+    MIN_LIFECYCLE_UNIT_NAME_BYTES, VERSIONED_EVM_AUTHORIZATION_ENCODED_BYTES,
+    VERSIONED_EVM_LOCK_COMMAND_ENCODED_BYTES, VERSIONED_EVM_LOCK_OUTCOME_ENCODED_BYTES,
+    VERSIONED_EVM_SERVICE_COMMAND_ENCODED_BYTES, VERSIONED_EVM_SERVICE_OUTCOME_ENCODED_BYTES,
+    VERSIONED_PROTOCOL_BYTES64_AUTHORIZATION_ENCODED_BYTES,
+    VERSIONED_PROTOCOL_BYTES64_LOCK_COMMAND_ENCODED_BYTES,
+    VERSIONED_PROTOCOL_BYTES64_LOCK_OUTCOME_ENCODED_BYTES,
+    VERSIONED_PROTOCOL_BYTES64_SERVICE_COMMAND_ENCODED_BYTES,
+    VERSIONED_PROTOCOL_BYTES64_SERVICE_OUTCOME_ENCODED_BYTES,
+};
+pub use self::interface_error::LifecycleDeclarationError;
+pub use self::interface_forms::{
+    LifecycleAuthorizationFormDescriptor, LifecycleAuthorizationSlotForm,
+    LifecycleCommandFormDescriptor, LifecycleFinalityBoundaryParams, LifecycleFinalityDeclaration,
+    LifecycleFinalityDeclarationTryNewReturn, LifecycleFinalityVerifiedParams,
+    LifecycleInputFormBundle, LifecycleMemberDeclaration, LifecycleMemberDeclarationBoundaryParams,
+    LifecycleMemberDeclarationParams, LifecycleMemberDeclarationTryNewReturn,
+    LifecycleOutcomeFormDescriptor, LifecycleStageAuthorizationSpec, LifecycleStageEffectSpec,
+    LifecycleStagePlanBoundaryParams, LifecycleStagePlanParams,
+    LifecycleStagePlanParamsTryNewReturn, LifecycleStagePlanVerifiedParams, LifecycleUnitName,
+    LifecycleUnitNameConstructorParams, LifecycleUnitNameTryNewReturn,
+};
+pub use self::interface_products::{
+    LifecycleAuthorizationReceiptParams, LifecycleAuthorizationView, LifecycleCommandProduct,
+    LifecycleCommandProductConstructorParams, LifecycleCommandProductDecodeReceiptReturn,
+    LifecycleCommandProductReceiptParams, LifecycleCommandProductTryNewReturn,
+    LifecycleCommandView, LifecycleExpectedCommandRelation, LifecycleFamilyInput,
+    LifecycleFamilyOutput, LifecycleInvocationEnvelope, LifecycleLockCommandView,
+    LifecycleLockOutcomeView, LifecycleOutcomeDecodeFromSlotParams,
+    LifecycleOutcomeDecodeFromSlotReturn, LifecycleOutcomeProduct,
+    LifecycleOutcomeProductConstructorParams, LifecycleOutcomeProductDecodeReceiptReturn,
+    LifecycleOutcomeProductReceiptParams, LifecycleOutcomeProductTryNewReturn,
+    LifecycleOutcomeToSettledSlotParams, LifecycleOutcomeToSettledSlotReturn, LifecycleOutcomeView,
+    LifecycleProductInputFingerprintReturn, LifecycleProductKeyedDigestParams,
+    LifecycleProductKeyedDigestReturn, LifecycleServiceCommandView, LifecycleServiceOutcomeView,
+    SingleUseLifecycleAuthorizationCommitError, SingleUseLifecycleAuthorizationCommitOutcome,
+    SingleUseLifecycleAuthorizationCommitReturn, SingleUseLifecycleAuthorizationConstructorParams,
+    SingleUseLifecycleAuthorizationDecodeReceiptReturn, SingleUseLifecycleAuthorizationProduct,
+    SingleUseLifecycleAuthorizationTryNewReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LifecycleAuthorizationFormDescriptorOverrides, LifecycleFinalityBoundaryParamsOverrides,
+    LifecycleFinalityVerifiedParamsOverrides, LifecycleInheritedFieldBindingOverrides,
+    LifecycleInputFormBundleOverrides, LifecycleMemberDeclarationBoundaryParamsOverrides,
+    LifecycleMemberDeclarationParamsOverrides, LifecycleStagePlanBoundaryParamsOverrides,
+    LifecycleStagePlanVerifiedParamsOverrides, LifecycleUnitNameConstructorParamsOverrides,
+    build_lifecycle_authorization_form_descriptor, build_lifecycle_finality_boundary_params,
+    build_lifecycle_finality_declaration, build_lifecycle_finality_verified_params,
+    build_lifecycle_inherited_field_binding, build_lifecycle_input_form_bundle,
+    build_lifecycle_member_declaration, build_lifecycle_member_declaration_boundary_params,
+    build_lifecycle_member_declaration_params, build_lifecycle_stage_plan_boundary_params,
+    build_lifecycle_stage_plan_params, build_lifecycle_stage_plan_verified_params,
+    build_lifecycle_unit_name, build_lifecycle_unit_name_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    LifecycleDeclarationRegressionCase, LifecycleDeclarationRegressionCaseOverrides,
+    LifecycleFormConformanceCheck, LifecycleFormConformanceDeps,
+    LifecycleFormConformanceDepsOverrides, LifecycleFormConformanceError,
+    LifecycleFormConformanceParams, LifecycleFormConformanceParamsOverrides,
+    LifecycleFormConformancePayload, LifecycleFormConformancePayloadOverrides,
+    LifecycleFormConformanceReturn, LifecycleFormConformanceSuccessReturn,
+    LifecycleFormConformanceSuccessReturnOverrides, LifecycleProductSample,
+    build_lifecycle_declaration_regression_case, build_lifecycle_form_conformance_deps,
+    build_lifecycle_form_conformance_params, build_lifecycle_form_conformance_payload,
+    build_lifecycle_form_conformance_success_return, run_lifecycle_declaration_form_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_lifecycle_command_product, arb_malformed_lifecycle_outcome_product,
+    arb_malformed_single_use_lifecycle_authorization, arb_mismatched_lifecycle_input_pair,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_outcomes::{
+    LifecycleFamilyInputOverrides, LifecycleFamilyOutputOverrides,
+    LifecycleLockOutcomeViewOverrides, LifecycleOutcomeDecodeFromSlotParamsOverrides,
+    LifecycleOutcomeProductConstructorParamsOverrides,
+    LifecycleOutcomeProductReceiptParamsOverrides, LifecycleOutcomeToSettledSlotParamsOverrides,
+    LifecycleServiceOutcomeViewOverrides, RelatedLifecycleInputPair,
+    RelatedLifecycleInputPairOverrides, build_lifecycle_family_input,
+    build_lifecycle_family_output, build_lifecycle_lock_outcome_view,
+    build_lifecycle_outcome_decode_from_slot_params, build_lifecycle_outcome_product,
+    build_lifecycle_outcome_product_constructor_params,
+    build_lifecycle_outcome_product_receipt_params, build_lifecycle_outcome_to_settled_slot_params,
+    build_lifecycle_service_outcome_view, build_related_lifecycle_input_pair,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_products::{
+    LifecycleAuthorizationReceiptParamsOverrides, LifecycleAuthorizationViewOverrides,
+    LifecycleCommandProductConstructorParamsOverrides,
+    LifecycleCommandProductReceiptParamsOverrides, LifecycleExpectedCommandRelationOverrides,
+    LifecycleLockCommandViewOverrides, LifecycleProductKeyedDigestParamsOverrides,
+    LifecycleServiceCommandViewOverrides, SingleUseLifecycleAuthorizationCommitOutcomeOverrides,
+    SingleUseLifecycleAuthorizationConstructorParamsOverrides,
+    build_lifecycle_authorization_receipt_params, build_lifecycle_authorization_view,
+    build_lifecycle_command_product, build_lifecycle_command_product_constructor_params,
+    build_lifecycle_command_product_receipt_params, build_lifecycle_expected_command_relation,
+    build_lifecycle_lock_command_view, build_lifecycle_product_keyed_digest_params,
+    build_lifecycle_service_command_view, build_single_use_lifecycle_authorization_commit_outcome,
+    build_single_use_lifecycle_authorization_constructor_params,
+    build_single_use_lifecycle_authorization_product, wrap_untrusted_lifecycle_command_bytes,
+    wrap_untrusted_lifecycle_outcome_bytes,
+    wrap_untrusted_single_use_lifecycle_authorization_bytes,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_lifecycle_command_product, arb_lifecycle_command_product_for_form,
+    arb_lifecycle_outcome_product, arb_lifecycle_outcome_product_for_form,
+    arb_related_lifecycle_input_pair, arb_single_use_lifecycle_authorization,
+    arb_single_use_lifecycle_authorization_for_form,
+};

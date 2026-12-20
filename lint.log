@@ -1,2 +1,6 @@
-    Checking pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\plan-pairing-stage-port\packages\pairing-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.78s
+warning: patch `halo2curves v0.10.0 (https://github.com/tsylvester/halo2curves?branch=gt-accessor#c0bcb37f)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.33s
