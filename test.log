@@ -1,72 +1,22 @@
-   Compiling concrete-signature-ml-dsa-87 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\strict-sig-ml-dsa-87\packages\concrete-signature-ml-dsa-87)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.85s
-     Running unittests src\lib.rs (.agent\worktrees\strict-sig-ml-dsa-87\target\debug\deps\concrete_signature_ml_dsa_87-3e12b3f825ec8431.exe)
-
-running 64 tests
-test declaration::test_policies::intent_and_voucher_form_projections_map_explicit_context_messages_and_chain_principals ... ok
-test declaration::test_policies::frame_verifying_key_commitment_preimage_frames_2592_byte_key_and_refuses_out_of_bounds_lengths ... ok
-test declaration::test_policies::context_byte_bounds_projects_non_empty_1_to_255_and_empty_0_to_0_ranges ... ok
-test declaration::test_policies::signing_key_wrapper_descriptors_project_raw_secret_and_unscoped_single_use_forms ... ok
-test declaration::test_policies::admits_layer_role_and_message_form_partition_all_closed_variants_for_ml_dsa_87 ... ok
-test declaration::test_policies::admits_single_use_commit_mode_admits_output_emission_alone_and_refuses_custody_and_grant_modes ... ok
-test declaration::test::operation_entropy_requirement_selects_32_byte_os_hedged_draw_for_sign_and_deterministic_for_verify ... ok
-test declaration::test::holder_entropy_draw_bounds_and_scope_inner_entropy_declaration_narrow_admitted_bounds_to_32_bytes ... ok
-test declaration::test::scope_inner_entropy_declaration_refuses_inner_declarations_not_enclosing_32_bytes ... ok
-test declaration::test::declaration_static_metadata_emitted_forms_and_width_constants_match_fips_204_category_5 ... ok
-test declaration::test::declaration_constructors_and_family_projections_expose_complete_ml_dsa_87_forms ... ok
-test concrete::test::try_new_refuses_inner_entropy_declaration_excluding_32_bytes ... ok
-test concrete::test::try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes ... ok
-test concrete::test::accessors_and_debug_render_sealed_metadata_without_leaking_secrets_or_vendor_types ... ok
-test declaration::test_ordering::closed_set_and_declaration_value_types_order_deterministically_under_ord_and_btreeset ... ok
-test concrete::test_sign::sign_refuses_domain_context_outside_declared_bounds ... ok
-test error::test::closed_error_identifiers_admit_every_known_canonical_name_round_trip ... ok
-test error::test::closed_error_identifiers_refuse_unknown_and_non_canonical_names ... ok
-test concrete::test_sign::sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery ... ok
-test error::test::identifier_admission_error_constructs_projects_and_displays_canonical_domain ... ok
-test error::test::closed_error_identifiers_spell_and_display_distinct_snake_case_names ... ok
-test error::test::closed_sets_and_narrowing_types_order_strictly_ascending_under_ord_and_btreeset ... ok
-test concrete::test_sign::sign_wraps_receipt_decode_failure_and_recovers_single_use_material ... ok
-test concrete::test_verify::verify_wraps_corrupt_receipt_decode_failure ... ok
-test error::test::signing_key_descriptor_narrowing_refuses_all_ten_foreign_scheme_forms ... ok
-test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_expanded_forms ... ok
-test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_seed_forms ... ok
-test error::test_dispositions::disposition_classifies_signature_and_fips204_refusals_as_value_refusal ... ok
-test error::test_conversions_and_fmt::display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_free ... ok
-test error::test_dispositions::disposition_classifies_collaborator_failures_as_pre_effect_failure ... ok
-test error::test_dispositions::disposition_preserves_value_refusal_for_inner_entropy_value_refusal ... ok
-test error::test_error_custody::confined_local_refusals_expose_no_callee_error_or_std_error_source ... ok
-test error::test_equality::structural_equality_matches_identical_variants_and_distinguishes_differences ... ok
-test error::test_error_custody::error_preserves_idempotency_primitive_error_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_inner_entropy_composition_refusal_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_inner_entropy_declaration_error_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_inner_entropy_error_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_signature_composition_refusals_and_chains_error_source ... ok
-test error::test_error_custody::error_preserves_signature_declaration_error_and_chains_error_source ... ok
-test error::test_projections::error_new_and_projections_cover_all_twenty_one_reason_variants ... ok
-test error::test_signature_error_conversions::into_verify_signature_error_preserves_member_source_and_idempotency_key ... ok
-test error::test_signature_error_conversions::into_sign_signature_error_preserves_member_source_idempotency_key_and_single_use_material ... ok
-test settings::test::admit_ml_dsa_87_settings_admits_empty_json_object ... ok
-test settings::test::admit_ml_dsa_87_settings_refuses_every_non_object_json_kind ... ok
-test settings::test::admit_ml_dsa_87_settings_refuses_extra_configuration_keys_without_leaking_raw_values ... ok
-test settings::test::ml_dsa_87_settings_and_refusals_project_member_identifier ... ok
-test settings::test::closed_set_and_struct_values_obey_canonical_total_ordering ... ok
-test settings::test::unexpected_json_kind_refuses_object_and_unrecognized_names ... ok
-test settings::test::unexpected_configuration_keys_deduplicates_and_orders_keys_lexicographically ... ok
-test concrete::test_sign::sign_refuses_malformed_expanded_key_without_calling_entropy ... ok
-test settings::test::unexpected_json_kind_spellings_and_known_name_admissions_round_trip ... ok
-test concrete::test_sign_entropy::sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt ... ok
-test concrete::test_sign_entropy::sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery ... ok
-test settings::test::admit_ml_dsa_87_settings_replays_persisted_fuzz_regression_before_seeded_malformed_proptest ... ok
-test concrete::test_sign::sign_refuses_s40_disallowed_component_commitment_post_decode ... ok
-test concrete::test_vectors_and_contracts::wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors ... ok
-test concrete::test_verify_crypto::verify_refuses_cross_layer_substitution_cross_policy_and_out_of_bounds_context ... ok
-test concrete::test_verify::verify_refuses_s40_exclusion_and_signer_commitment_mismatch_post_decode ... ok
-test concrete::test_verify::verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping ... ok
-test concrete::test_verify_crypto::verify_refuses_tampered_signature_message_and_context_cryptographically ... ok
-test concrete::test_verify_crypto::verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy ... ok
-test concrete::test_sign_entropy::sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody ... ok
-test concrete::test_vectors_and_contracts::nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts ... ok
-test concrete::test_vectors_and_contracts::concrete_passes_signature_port_producer_and_consumer_contract_runners ... ok
-
-test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.89s
-
+info: experimental features enabled: wrapper-scripts
+   Compiling chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-chain-port-error\packages\chain-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9m 19s
+────────────
+ Nextest run ID a0a410ff-9650-4e9b-947f-5414037deef4 with nextest profile: measure
+    Starting 14 tests across 1 binary (54 tests skipped)
+        PASS [   0.501s] ( 1/14) chain-port error::test::closed_set_order_and_wire_coded_admissions_hold
+        PASS [   0.307s] ( 2/14) chain-port error::test::disposition_single_use_policy_and_refusal_kind_matrix_hold
+        PASS [   0.349s] ( 3/14) chain-port error::test::receipt_slot_subset_and_recovery_projections_hold
+        PASS [   0.442s] ( 4/14) chain-port error::test::recovered_single_use_refuses_non_single_use_slot_and_preserves_wrapper
+        PASS [   0.397s] ( 5/14) chain-port error::test::recovered_single_use_try_new_from_valid_and_extract_succeed
+        PASS [   0.795s] ( 6/14) chain-port error::test_chain_error::chain_error_member_source_downcast_and_refusal_detail_recovery_hold
+        PASS [   0.299s] ( 7/14) chain-port error::test_chain_error::chain_error_try_new_refuses_forbidden_or_duplicate_single_use_custody
+        PASS [   0.262s] ( 8/14) chain-port error::test_chain_error::chain_error_try_new_refuses_invalid_cause_or_disposition_preserving_single_use
+        PASS [   0.230s] ( 9/14) chain-port error::test_chain_error_valid_and_digest::chain_error_outer_equality_diagnostics_and_keyed_digest_hold
+        PASS [   0.354s] (10/14) chain-port error::test_chain_error_valid_and_digest::chain_error_proof_constructors_and_all_ten_from_valid_arms_hold
+        PASS [   0.316s] (11/14) chain-port error::test_quorum_and_service::quorum_refusal_and_proof_constructors_reject_invariant_violations
+        PASS [   0.388s] (12/14) chain-port error::test_quorum_and_service::service_declaration_refusal_rejects_contradictory_invariants
+        PASS [   0.242s] (13/14) chain-port error::test_quorum_and_service_valid::quorum_refusal_try_new_and_from_valid_cover_all_six_arms
+        PASS [   0.296s] (14/14) chain-port error::test_quorum_and_service_valid::service_declaration_refusal_valid_arms_opaque_source_and_equality_hold
+────────────
+     Summary [   5.186s] 14 tests run: 14 passed, 54 skipped

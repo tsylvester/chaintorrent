@@ -11,7 +11,7 @@
 //!
 //! Architectural surface and owned types (with zero shared prefix or suffix across every closed enum's variants):
 //! - Quorum, proof-transport, freshness, and `KMAC256` customization constants:
-//!   - Upstream bounds reused without redeclaration: `MIN_QUORUM_ENDPOINT_COUNT` (`3_u8`), `REQUIRED_QUORUM_AGREEMENT_COUNT` (`2_u8`), `MAX_CT_JMT_STATE_PROOF_BYTES` (`4_096`), and `MAX_RECEIPT_EVENT_PROOF_BYTES` (`16_384`) from [`crate::declaration`]; `MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`) and `ProductKeyedDigestParams` from [`protocol_products::deployment_identity`]; and `MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS` (`86_400_u32`) from [`protocol_products::compatibility_suite`].
+//!   - Upstream bounds reused without redeclaration: `MIN_QUORUM_ENDPOINT_COUNT` (`3_u8`) and `REQUIRED_QUORUM_AGREEMENT_COUNT` (`2_u8`) from [`crate::declaration`]; `MAX_PRODUCT_DIGEST_CONTEXT_BYTES` (`32_768`) and `ProductKeyedDigestParams` from [`protocol_products::deployment_identity`]; and `MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS` (`86_400_u32`) from [`protocol_products::compatibility_suite`].
 //!   - Owned `KMAC256` domain-customization constants: `CHAIN_ERROR_KEYED_DIGEST_CUSTOMIZATION` (`b"chaintorrent.chain-port.error.digest.v1"`, `39`-byte `NIST SP 800-185` customization string within `SecretWrapper`'s `256`-byte `MAX_DIGEST_CUSTOMIZATION_BYTE_LENGTH` ceiling from [`boundary_wrappers::secret_wrapper`]) and `CHAIN_ERROR_DIGEST_HEADER_BYTES` (`5`, fixed `[disposition, member_or_zero, operation, refusal_kind_or_zero, recovery_action]` wire-code header).
 //! - Closed domain, disposition, safe-recovery, slot, quorum-failure, refusal-kind, and pre-fold failure identifiers (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`), each exposing `ALL` in strictly ascending derived `Ord` and `wire_code` order, total lowercase snake-case `const fn name(self) -> &'static str`, boundary text admission `try_from_name(name: &str)` (`TryFrom<&str>`), distinct nonzero `const fn wire_code(self) -> u8` (`0_u8` reserved and refused), and boundary wire-code admission `try_from_wire_code(wire_code: u8)` (`TryFrom<u8>`) returning its named `*AdmissionReturn` alias (`Result<Self, ChainErrorDomainAdmissionError>`):
 //!   - `ChainErrorDomain` (`ChainErrorDomainAdmissionReturn`; `Domain`, `Disposition`, `SafeRecoveryAction`, `ReceiptSlotKind`, `QuorumFailure`, `RefusalKind`, `ServiceDeclarationFailure`, wire codes `1_u8..=7_u8`) typing unknown-spelling and unknown-wire-code refusals without carrying closed-set domain names as text, paired with `ChainErrorDomainAdmissionError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`; `UnknownIdentifierName { domain: ChainErrorDomain }`, `UnrecognizedWireCode { domain: ChainErrorDomain, wire_code: u8 }`).
@@ -23,18 +23,18 @@
 //!   - `ServiceDeclarationFailureKind` (`ServiceDeclarationFailureKindAdmissionReturn`; `EndpointUnreachable`, `TlsProfileRejected`, `ChainIdMismatch`, `ContractBindingInvalid`, `CapabilityPolicyViolation`, `QuorumReadinessInsufficient`, `DeclarationInvariantRejected`, wire codes `1_u8..=7_u8`, `IC-05`), exposing `const fn recovery_action(self) -> ChainSafeRecoveryAction` mapping `EndpointUnreachable` and `QuorumReadinessInsufficient` to `RefreshHealthyQuorumEndpoints` and the remaining variants to `InspectPlanAndAdapterSelection`.
 //! - Quorum decision-table refusal payloads (`XA-06`), closed family-level `ChainRefusalDetail`, and move-only `SingleUseWrapper` pre-effect recovery:
 //!   - `ChainQuorumProofTarget` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`; `CtJmtStateRoot { state_root: MerkleRoot, proof_byte_length: usize }`, `ReceiptsEventLog { receipts_root: MerkleRoot, proof_byte_length: usize }` over `MerkleRoot` and `CommitmentSchemeId` from [`protocol_products::merkle_commitment`], exposing `const fn root(&self) -> MerkleRoot` and `const fn proof_byte_length(&self) -> usize`).
-//!   - `ChainQuorumRefusalDetail` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`, exposing `const fn failure_kind(&self) -> ChainQuorumFailureKind`):
+//!   - `ChainQuorumRefusalDetail` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, exposing `const fn failure_kind(&self) -> ChainQuorumFailureKind`):
 //!     - `InsufficientReachableAgreement { configured_endpoint_count: u8, reachable_endpoint_count: u8, highest_agreement_count: u8 }`
 //!     - `DivergentStateAtReference { reference: SettlementReference, agreeing_endpoint_count: u8, dissenting_endpoint_count: u8 }`
 //!     - `InvalidProofAgainstHeader { reference: SettlementReference, proof_target: ChainQuorumProofTarget }`
 //!     - `StaleBeyondTauSoft { reference: SettlementReference, observed_age_seconds: u64, tau_soft_seconds: u32 }`
-//!     - `ReferenceSupersededByReorg { superseded_reference: SettlementReference, replacement_reference: Option<SettlementReference> }`
+//!     - `ReferenceSupersededByReorg { superseded_reference: SettlementReference, replacement_reference: Option<Box<SettlementReference>> }`
 //!     - `InsufficientSettlementTier { reference: SettlementReference, required_minimum_tier: SettlementTierIdentifier }`
-//!   - `ChainQuorumRefusal` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`; private validated fields `chain_identifier: ChainIdentifier`, `operation: ChainOperation`, and `detail: ChainQuorumRefusalDetail`), constructed only via boundary `ChainQuorumRefusal::try_new(params: ChainQuorumRefusalConstructorParams) -> ChainQuorumRefusalTryNewReturn` (`Result<ChainQuorumRefusal, ChainErrorInvariantViolation>`) and total infallible `ChainQuorumRefusal::from_valid(params: ValidChainQuorumRefusalParams) -> ChainQuorumRefusal` (exhaustive mapping with zero runtime checks, `unwrap`, `expect`, `panic!`, or field defaults):
+//!   - `ChainQuorumRefusal` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`; private validated fields `chain_identifier: ChainIdentifier`, `operation: ChainOperation`, and boxed `detail: Box<ChainQuorumRefusalDetail>`), constructed only via boundary `ChainQuorumRefusal::try_new(params: ChainQuorumRefusalConstructorParams) -> ChainQuorumRefusalTryNewReturn` (`Result<ChainQuorumRefusal, ChainErrorInvariantViolation>`) and total infallible `ChainQuorumRefusal::from_valid(params: ValidChainQuorumRefusalParams) -> ChainQuorumRefusal` (exhaustive mapping with zero runtime checks, `unwrap`, `expect`, `panic!`, or field defaults):
 //!     - Supporting quorum proof values (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`, private fields, `try_new` returning its named `*TryNewReturn` alias `Result<Self, ChainErrorInvariantViolation>`):
 //!       - `VerifiedInsufficientQuorumAgreement` (`VerifiedInsufficientQuorumAgreementConstructorParams { pub configured_endpoint_count: u8, pub reachable_endpoint_count: u8, pub highest_agreement_count: u8 }`, `VerifiedInsufficientQuorumAgreementTryNewReturn`, plus infallible `from_valid(params: ZeroReachableQuorumParams) -> Self` over `ZeroReachableQuorumParams { pub configured_endpoint_count: std::num::NonZeroU8 }` mapping zero reachable and agreeing counts) and `VerifiedChainPqProofTarget` (`VerifiedChainPqProofTargetConstructorParams { pub reference: SettlementReference, pub proof_target: ChainQuorumProofTarget }`, `VerifiedChainPqProofTargetTryNewReturn`).
-//!       - `VerifiedStaleQuorumReference` (`VerifiedStaleQuorumReferenceConstructorParams { pub reference: SettlementReference, pub observed_age_seconds: u64, pub tau_soft_seconds: u32 }`, `VerifiedStaleQuorumReferenceTryNewReturn`), `VerifiedReorgReplacement` (`VerifiedReorgReplacementConstructorParams { pub superseded_reference: SettlementReference, pub replacement_reference: SettlementReference }`, `VerifiedReorgReplacementTryNewReturn`, paired with closed `ValidQuorumReorg` variants `Unreplaced { superseded_reference: SettlementReference }` and `Replaced(VerifiedReorgReplacement)`), and `VerifiedInsufficientSettlementTier` (`VerifiedInsufficientSettlementTierConstructorParams { pub reference: SettlementReference, pub required_minimum_tier: SettlementTierIdentifier }`, `VerifiedInsufficientSettlementTierTryNewReturn`).
-//!     - Closed compile-time-valid quorum refusal sum `ValidChainQuorumRefusal` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`, consumed inside `ValidChainQuorumRefusalParams { pub refusal: ValidChainQuorumRefusal }` so every valid `ChainQuorumRefusal` state is reachable by construction): `InsufficientAgreement { chain_identifier: ChainIdentifier, operation: ChainOperation, counts: VerifiedInsufficientQuorumAgreement }`, `DivergentState { operation: ChainOperation, reference: SettlementReference, agreeing_endpoint_count: std::num::NonZeroU8, dissenting_endpoint_count: std::num::NonZeroU8 }`, `InvalidProof { operation: ChainOperation, target: VerifiedChainPqProofTarget }`, `StaleReference { operation: ChainOperation, staleness: VerifiedStaleQuorumReference }`, `SupersededByReorg { operation: ChainOperation, reorg: ValidQuorumReorg }`, and `InsufficientTier { operation: ChainOperation, deficit: VerifiedInsufficientSettlementTier }`.
+//!       - `VerifiedStaleQuorumReference` (`VerifiedStaleQuorumReferenceConstructorParams { pub reference: SettlementReference, pub observed_age_seconds: u64, pub tau_soft_seconds: u32 }`, `VerifiedStaleQuorumReferenceTryNewReturn`), non-`Copy` `VerifiedReorgReplacement` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, private boxed `replacement_reference`, `VerifiedReorgReplacementConstructorParams { pub superseded_reference: SettlementReference, pub replacement_reference: SettlementReference }`, `VerifiedReorgReplacementTryNewReturn`, paired with closed non-`Copy` `ValidQuorumReorg` variants `Unreplaced { superseded_reference: SettlementReference }` and `Replaced(VerifiedReorgReplacement)`), and `VerifiedInsufficientSettlementTier` (`VerifiedInsufficientSettlementTierConstructorParams { pub reference: SettlementReference, pub required_minimum_tier: SettlementTierIdentifier }`, `VerifiedInsufficientSettlementTierTryNewReturn`).
+//!     - Closed compile-time-valid quorum refusal sum `ValidChainQuorumRefusal` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, consumed inside `ValidChainQuorumRefusalParams { pub refusal: ValidChainQuorumRefusal }` so every valid `ChainQuorumRefusal` state is reachable by construction): `InsufficientAgreement { chain_identifier: ChainIdentifier, operation: ChainOperation, counts: VerifiedInsufficientQuorumAgreement }`, `DivergentState { operation: ChainOperation, reference: SettlementReference, agreeing_endpoint_count: std::num::NonZeroU8, dissenting_endpoint_count: std::num::NonZeroU8 }`, `InvalidProof { operation: ChainOperation, target: VerifiedChainPqProofTarget }`, `StaleReference { operation: ChainOperation, staleness: VerifiedStaleQuorumReference }`, `SupersededByReorg { operation: ChainOperation, reorg: ValidQuorumReorg }`, and `InsufficientTier { operation: ChainOperation, deficit: VerifiedInsufficientSettlementTier }`.
 //!     - Enforces uniform `chain_identifier` across every `SettlementReference`, `configured_endpoint_count >= 1` with `highest_agreement_count <= reachable_endpoint_count <= configured_endpoint_count` and `(configured_endpoint_count < MIN_QUORUM_ENDPOINT_COUNT || highest_agreement_count < REQUIRED_QUORUM_AGREEMENT_COUNT)` on `InsufficientReachableAgreement` (so one unreachable or behind/stale node never denies a satisfied `2-of-3` agreement, `XA-06`), and nonzero `agreeing_endpoint_count` and `dissenting_endpoint_count` on `DivergentStateAtReference`.
 //!     - Enforces `ChainIdentifier::ChainPq` (`requires_ct_jmt_and_receipt_proofs() == true`) and `CommitmentSchemeId::CtMerkle512_4kV1` on `InvalidProofAgainstHeader`, `tau_soft_seconds` in `1..=MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS` with `observed_age_seconds > u64::from(tau_soft_seconds)` on `StaleBeyondTauSoft`, distinct same-chain `replacement_reference` when `Some` on `ReferenceSupersededByReorg`, and `!reference.satisfies_minimum_tier(required_minimum_tier)` on `InsufficientSettlementTier`, exposing `chain_identifier`, `operation`, `detail`, `failure_kind`, and `recovery_action`.
 //!   - `ChainAccessScopeTarget` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`; `DisallowedOperation(ChainOperation)`, `DisallowedContract { contract: PrincipalId, registry_contract: PrincipalId, adapter_registry_contract: PrincipalId }`, `DisallowedNamespace(String)`, `ArchiveHistoryDisabled`).
@@ -47,6 +47,7 @@
 //!       Exposes `input_slot(&self) -> ChainInputSlot`, `form_descriptor(&self) -> SingleUseFormDescriptor`, `wrapper(&self) -> &SingleUseWrapper`, consuming `into_wrapper(self) -> SingleUseWrapper`, form-descriptor-only `Debug` and `Display`, and `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`.
 //!     - `ChainSingleUseRecoverySlotError` (move-only `!Clone`, `!Copy`, `Send + Sync + 'static`, private fields `rejected_slot: ChainInputSlot` and `unconsumed: SingleUseWrapper`), exposing `rejected_slot(&self) -> ChainInputSlot`, `unconsumed_form_descriptor(&self) -> SingleUseFormDescriptor`, consuming `into_unconsumed(self) -> SingleUseWrapper`, form-descriptor-only `Debug` and `Display`, `std::error::Error`, and `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`.
 //! - Distinct pre-fold `ServiceDeclarationRefusal` (`IC-05`, `XA-04`), post-admission `ChainError`, constructor/digest validation errors, and `test-support` builders:
+//!   - Public opaque member-source type alias `OpaqueChainMemberSource = Box<dyn std::error::Error + Send + Sync + 'static>` (re-exported from `mod.rs`), naming the boxed trait-object member source without repeating inline trait-object bounds.
 //!   - `ServiceDeclarationFailureDetail` (`Clone`, `Debug`, `PartialEq`, `Eq`, exposing `const fn failure_kind(&self) -> ServiceDeclarationFailureKind` and `const fn recovery_action(&self) -> ChainSafeRecoveryAction`):
 //!     - `EndpointUnreachable { configured_endpoint_count: u8, reachable_endpoint_count: u8 }` and `TlsProfileRejected { expected_profile_form: TlsProfileDescriptorFormDescriptor }` (over `TlsProfileDescriptorFormDescriptor` from [`protocol_products::key_commitment`]).
 //!     - `ChainIdMismatch { expected_chain: ChainIdentifier, observed_chain_id: Option<u64> }` and `ContractBindingInvalid { principal_form: PrincipalIdFormDescriptor, contract_principal: Option<PrincipalId> }` (over `PrincipalId` and `PrincipalIdFormDescriptor` from [`protocol_products::deployment_identity`]).
@@ -68,12 +69,12 @@
 //!       - `DeclarationInvariantRejected { chain_identifier: ChainIdentifier, declaration_error: ChainDeclarationError }`
 //!     - Validates `configured_endpoint_count >= 1` and `reachable_endpoint_count <= configured_endpoint_count` on `EndpointUnreachable`, `expected_chain == params.chain_identifier` on `ChainIdMismatch`, `principal_form == params.chain_identifier.principal_form()` (and matching `contract_principal` width when `Some`) on `ContractBindingInvalid`, refusal of `PostQuantumOnly` release compatibility sets on `ChainIdentifier::Base` on `CapabilityPolicyViolation`, and unsatisfied `>= REQUIRED_QUORUM_AGREEMENT_COUNT` / `MIN_QUORUM_ENDPOINT_COUNT` bounds on `QuorumReadinessInsufficient`.
 //!     - Exposes `chain_identifier`, `failure_detail`, `failure_kind`, `recovery_action`, `member_source(&self) -> Option<&(dyn std::error::Error + Send + Sync + 'static)>`, generic `downcast_member_source_ref<E: std::error::Error + 'static>(&self) -> Option<&E>`, outer `PartialEq`/`Eq` over `(chain_identifier, &failure_detail)` ignoring opaque `member_source`, and `std::error::Error::source`.
-//!   - `ChainCauseInput` (`MemberSource(Box<dyn std::error::Error + Send + Sync + 'static>)`, `RefusalDetail(ChainRefusalDetail)`), borrowed view `ChainCauseRef<'a>` (`MemberSource(&'a (dyn std::error::Error + Send + Sync + 'static))`, `RefusalDetail(&'a ChainRefusalDetail)`), and post-admission `ChainError` (move-only `!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, `PartialEq`, `Eq`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
+//!   - `ChainCauseInput` (`MemberSource(OpaqueChainMemberSource)`, `RefusalDetail(Box<ChainRefusalDetail>)`), borrowed view `ChainCauseRef<'a>` (`MemberSource(&'a (dyn std::error::Error + Send + Sync + 'static))`, `RefusalDetail(&'a ChainRefusalDetail)`, implementing outer `PartialEq` and `Eq` comparing `MemberSource` arms equal at the opaque boundary and comparing `RefusalDetail` by value), and post-admission `ChainError` (move-only `!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, `PartialEq`, `Eq`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
 //!     - Holds private validated fields `disposition: ChainDisposition`, `member: Option<ChainIdentifier>`, `operation: ChainOperation`, `cause`, `observation_context: Option<ChainReadObservationContext>`, and `unconsumed_single_use_inputs: Vec<ChainRecoveredSingleUseInput>`, constructed only via boundary `ChainError::try_new(params: ChainErrorConstructorParams) -> ChainErrorTryNewReturn` (`Result<ChainError, ChainErrorBuildError>`) and total infallible `ChainError::from_valid(params: ChainValidErrorParams) -> ChainError` (exhaustive mapping with zero runtime checks, `unwrap`, `expect`, `panic!`, or field defaults).
 //!     - Supporting narrowed disposition subsets (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `ALL`, `const fn name(self) -> &'static str`, `const fn into_disposition(self) -> ChainDisposition`): `ChainPreEffectDisposition` (`ValueRefusal`, `PreEffectFailure`), `ChainPostEffectDisposition` (`SettledPostEffect`, `AmbiguousInFlight`), and `ChainReplayDisposition` (`ValueRefusal`, `PreEffectFailure`, `SettledPostEffectFailure`).
 //!     - Supporting validated proof values (`Clone`, `Debug`, `PartialEq`, `Eq`, private fields, `try_new` returning its named `*TryNewReturn` alias `Result<Self, ChainErrorInvariantViolation>`):
 //!       - `ChainFailureOutcomeRecord` (`ChainFailureOutcomeRecordConstructorParams { pub outcome: SettlementOutcomeEnvelope }`, `ChainFailureOutcomeRecordTryNewReturn`, enforcing `ObservedServiceSettlement`) and `ChainMismatchedFingerprints` (`Copy`, `ChainMismatchedFingerprintsConstructorParams { pub idempotency_key: StageIdempotencyKey, pub recorded_fingerprint: InputFingerprint, pub presented_fingerprint: InputFingerprint }`, `ChainMismatchedFingerprintsTryNewReturn`, enforcing `recorded_fingerprint != presented_fingerprint`).
-//!       - `ChainVerifiedScopeRejection` (`ChainVerifiedScopeRejectionConstructorParams { pub active_scope: ChainAccessScope, pub target: ChainAccessScopeTarget }`, `ChainVerifiedScopeRejectionTryNewReturn`, enforcing width agreement and actual scope rejection and exposing `chain_identifier`, `active_scope`, `target`, and `into_parts`).
+//!       - `ChainVerifiedScopeRejection` (`ChainVerifiedScopeRejectionConstructorParams { pub active_scope: ChainAccessScope, pub target: ChainAccessScopeTarget }`, `ChainVerifiedScopeRejectionTryNewReturn`, enforcing width agreement and actual scope rejection and exposing `chain_identifier`, `active_scope`, `target`, and `into_parts(self) -> ChainVerifiedScopeRejectionParts` over `ChainVerifiedScopeRejectionParts { pub active_scope: ChainAccessScope, pub target: ChainAccessScopeTarget }`).
 //!     - Closed compile-time-valid failure sum `ChainValidFailureEnvelope` (move-only `!Clone`, `!Copy`, `Debug`, `Send + Sync + 'static`, consumed inside `ChainValidErrorParams { pub envelope: ChainValidFailureEnvelope, pub observation_context: Option<ChainReadObservationContext> }` so every valid `ChainError` state is reachable by construction):
 //!       - `PreEffectMember { disposition: ChainPreEffectDisposition, member: ChainIdentifier, operation: ChainOperation, source: Box<dyn std::error::Error + Send + Sync + 'static>, recovered_input: Option<ChainRecoveredSingleUseInput> }`
 //!       - `PostEffectMember { disposition: ChainPostEffectDisposition, member: ChainIdentifier, operation: ChainOperation, source: Box<dyn std::error::Error + Send + Sync + 'static> }`
@@ -91,7 +92,8 @@
 //!   - Validation and digest error types (`Send + Sync + 'static`, zero `Arc`/`Rc`, zero raw secret bytes):
 //!     - `ChainErrorInvariantViolation` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Display`, `std::error::Error`; `QuorumReferenceChainMismatch`, `QuorumEndpointCountsInconsistent`, `QuorumDivergenceCountsInvalid`, `QuorumProofRequiresChainPqCtMerkle`, `QuorumStalenessBoundsNotViolated`, `QuorumReorgReplacementInvalid`, `QuorumSettlementTierAlreadySatisfied`, `ServiceDeclarationInvariantInvalid`, `MemberSourceRequiresChainIdentifier`, `DispositionIncompatibleWithRefusal`, `ReplayedFailureCarriesOutputProducts`, `KeyPayloadFingerprintsIdentical`, `AccessScopeTargetAlreadyAdmitted`, `QuorumRefusalContextMismatch`, `SingleUseInputsForbiddenForDisposition`, `SingleUseInputsForbiddenOnReplayedFailure`, `DuplicateRecoveredSingleUseSlot`).
 //!     - `ChainErrorBuildError` (move-only `!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`; private `violation: ChainErrorInvariantViolation` and `unconsumed_single_use_inputs: Vec<ChainRecoveredSingleUseInput>`, exposing `violation`, `unconsumed_single_use_count`, and consuming `into_unconsumed_single_use_inputs`) and `ChainErrorDigestError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`; `ContextExceedsMaximum { actual_bytes: usize, max_bytes: usize }`, `TranscriptLengthOverflow`, `SecretWrapper(SecretWrapperError)`).
-//!   - Behind `#[cfg(any(test, feature = "test-support"))]`, `Option`-override builders (`*Overrides` with `#[derive(Default)]` and `build_*`) in `mock.rs` for every owned `*ConstructorParams`, `*Valid*Params` (`ChainValidRecoveredSingleUseParams`, `ValidChainQuorumRefusalParams`, `ValidServiceDeclarationRefusalParams`, `ChainValidErrorParams`, and zero-reachable/agreeing params), validated quorum/pre-fold/post-admission proof value, `ChainRecoveredSingleUseInput`, `ChainQuorumRefusal`, `ServiceDeclarationRefusal`, and `ChainError` across `ChainIdentifier::Base` and `ChainIdentifier::ChainPq`, plus deterministic `SampleChainMemberError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`) for opaque member-source downcasting tests.
+//!   - Behind `#[cfg(any(test, feature = "test-support"))]`, `Option`-override builders (`*Overrides` with `#[derive(Default)]` and `build_*`) in `mock.rs` and `mock_service_and_error.rs` for every owned `*ConstructorParams`, `*Valid*Params` (`ChainValidRecoveredSingleUseParams`, `ValidChainQuorumRefusalParams`, `ValidServiceDeclarationRefusalParams`, `ChainValidErrorParams`, and zero-reachable/agreeing params), validated quorum/pre-fold/post-admission proof value and `ChainVerifiedScopeRejectionParts`, `ChainRecoveredSingleUseInput`, `ChainSingleUseRecoverySlotError`, `ChainQuorumRefusal`, `ServiceDeclarationRefusal`, `ChainError`, and `ChainErrorBuildError` across `ChainIdentifier::Base` and `ChainIdentifier::ChainPq`.
+//!     Also exports deterministic `SampleChainMemberError { pub member: ChainIdentifier, pub operation: ChainOperation, pub code: u16 }` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Hash`, `Display`, `std::error::Error`, `Send + Sync + 'static`) alongside `SampleChainMemberErrorOverrides` and `build_sample_chain_member_error` for opaque member-source downcasting tests.
 //!
 //! Branches (`name`, `wire_code`, `try_from_name`, `TryFrom<&str>`, `try_from_wire_code`, `TryFrom<u8>`, canonical `Ord` / `ALL` ordering, and closed-set projections across `ChainErrorDomain`, `ChainDisposition`, `ChainPreEffectDisposition`, `ChainPostEffectDisposition`, `ChainReplayDisposition`, `ChainSingleUseInputSlot`, `BaseAdmittedReleaseForm`, `ChainSafeRecoveryAction`, `ChainReceiptSlotKind`, `ChainReceiptSlot`, `ChainQuorumFailureKind`, `ChainRefusalKind`, and `ServiceDeclarationFailureKind`):
 //! - `BRANCH-CLOSED-SET-ORDER`: Condition: closed-set members across every owned parameterless closed-set enum (`ALL`) and `ChainReceiptSlot` variants are compared under `PartialOrd` / `Ord` and inserted into `BTreeSet`. Decision: derived `Ord` orders every closed set in strictly ascending declaration (and `wire_code` where applicable) order with zero hand-written `Ord` implementations. Dependency: `Ord::cmp` and each wire-coded identifier's `wire_code`. Outcome: every `ALL` slice is strictly ascending under `Ord` (and `wire_code` where present) with `BTreeSet` iteration reproducing `ALL`, and parameterized `ChainReceiptSlot` values order strictly by variant then carried slot field.
@@ -116,34 +118,34 @@
 //!   Condition: on `ChainQuorumRefusal::try_new` or any quorum proof `try_new`, any `SettlementReference` disagrees in `chain_identifier()`, `InsufficientReachableAgreement` / `VerifiedInsufficientQuorumAgreement::try_new` has `configured_endpoint_count == 0`, `reachable_endpoint_count > configured_endpoint_count`, `highest_agreement_count > reachable_endpoint_count`, or `configured_endpoint_count >= MIN_QUORUM_ENDPOINT_COUNT && highest_agreement_count >= REQUIRED_QUORUM_AGREEMENT_COUNT`, `DivergentStateAtReference` has `agreeing_endpoint_count == 0 || dissenting_endpoint_count == 0`, or `InvalidProofAgainstHeader` / `VerifiedChainPqProofTarget::try_new` targets `!reference.chain_identifier().requires_ct_jmt_and_receipt_proofs()` or a non-`CtMerkle512_4kV1` `MerkleRoot`.
 //!   This branch likewise selects when `StaleBeyondTauSoft` / `VerifiedStaleQuorumReference::try_new` has `tau_soft_seconds` outside `1..=MAX_ATTEMPT_FRESHNESS_WINDOW_SECONDS` or `observed_age_seconds <= u64::from(tau_soft_seconds)`, `ReferenceSupersededByReorg` / `VerifiedReorgReplacement::try_new` carries an identical or cross-chain `replacement_reference`, or `InsufficientSettlementTier` / `VerifiedInsufficientSettlementTier::try_new` has `reference.satisfies_minimum_tier(required_minimum_tier)`.
 //!   Decision: refuses inconsistent or already-satisfied `2-of-3` quorum refusal or proof records so one unreachable or behind/stale node never triggers a false refusal (`XA-06`).
-//!   Dependency: `SettlementReference::chain_identifier`, `SettlementReference::satisfies_minimum_tier`, and `ChainIdentifier::requires_ct_jmt_and_receipt_proofs` from [`crate::declaration`], plus `MerkleRoot::scheme_id` from [`protocol_products::merkle_commitment`].
+//!   Dependency: `SettlementReference::chain_identifier`, `SettlementReference::satisfies_minimum_tier`, and `ChainIdentifier::requires_ct_jmt_and_receipt_proofs` from [`crate::ledger_views`], plus `MerkleRoot::scheme_id` from [`protocol_products::merkle_commitment`].
 //!   Outcome: returns `Err(ChainErrorInvariantViolation)` (`QuorumReferenceChainMismatch`, `QuorumEndpointCountsInconsistent`, `QuorumDivergenceCountsInvalid`, `QuorumProofRequiresChainPqCtMerkle`, `QuorumStalenessBoundsNotViolated`, `QuorumReorgReplacementInvalid`, or `QuorumSettlementTierAlreadySatisfied`).
 //! - `BRANCH-QUORUM-REFUSAL-TRY-NEW-AND-FROM-VALID`:
 //!   Condition: any quorum proof `try_new` or `ChainQuorumRefusal::try_new` receives inputs satisfying all chain-identity, `< 2` agreement, same-reference divergence, `Chain_PQ` `CtMerkle512_4kV1` proof target, `> τ_soft` prolonged-stall age, reorganization replacement, and minimum-tier refusal invariants, `VerifiedInsufficientQuorumAgreement::from_valid` receives `ZeroReachableQuorumParams`, or `ChainQuorumRefusal::from_valid` is called over any of the six `ValidChainQuorumRefusal` arms (`XA-06`).
 //!   Decision: constructs the validated quorum proof value or `ChainQuorumRefusal` (mapping `ValidChainQuorumRefusal` and `ValidQuorumReorg` exhaustively with zero wildcard arms, runtime checks, `unwrap`, `expect`, `panic!`, or field defaults on `from_valid`, deriving `chain_identifier` directly from each carried `SettlementReference` or proof value) and projects `failure_kind` and `recovery_action`.
-//!   Dependency: `SettlementReference::chain_identifier` from [`crate::declaration`], `ChainQuorumRefusalDetail::failure_kind`, and `ChainQuorumFailureKind::recovery_action`.
+//!   Dependency: `SettlementReference::chain_identifier` from [`crate::ledger_views`], `ChainQuorumRefusalDetail::failure_kind`, and `ChainQuorumFailureKind::recovery_action`.
 //!   Outcome: returns `Ok(...)` on `try_new` or `VerifiedInsufficientQuorumAgreement` / `ChainQuorumRefusal` directly on `from_valid`.
 //! - `BRANCH-SERVICE-DECLARATION-REFUSAL-INVARIANT-VIOLATION`:
 //!   Condition: `VerifiedUnreachableEndpoints::try_new` or `EndpointUnreachable` has `configured_endpoint_count == 0 || reachable_endpoint_count > configured_endpoint_count`, `ChainIdMismatch` has `expected_chain != params.chain_identifier`, `ContractBindingInvalid` has `principal_form != params.chain_identifier.principal_form()` or `Some(principal)` disagreeing with `principal_form`, `CapabilityPolicyViolation` pairs `ChainIdentifier::Base` with `Some(ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly)`, or `VerifiedQuorumReadinessDeficit::try_new` or `QuorumReadinessInsufficient` violates `required_endpoint_count >= REQUIRED_QUORUM_AGREEMENT_COUNT`, `agreeing_endpoint_count <= configured_endpoint_count`, or already meets `MIN_QUORUM_ENDPOINT_COUNT` and `required_endpoint_count`.
 //!   Decision: rejects contradictory pre-fold service-declaration refusal or endpoint/quorum proof parameters (`IC-05`).
-//!   Dependency: `ChainIdentifier::principal_form` from [`crate::declaration`] and `PrincipalId::form_descriptor` from [`protocol_products::deployment_identity`].
+//!   Dependency: `ChainIdentifier::principal_form` from [`crate::ledger_views`] and `PrincipalId::form_descriptor` from [`protocol_products::deployment_identity`].
 //!   Outcome: returns `Err(ChainErrorInvariantViolation::ServiceDeclarationInvariantInvalid)`.
 //! - `BRANCH-SERVICE-DECLARATION-REFUSAL-TRY-NEW-AND-ACCESSORS`:
 //!   Condition: `VerifiedUnreachableEndpoints::{try_new, from_valid}` or `VerifiedQuorumReadinessDeficit::{try_new, from_valid}` receives valid pre-fold endpoint/quorum counts, `ServiceDeclarationRefusal::try_new` receives valid `(chain_identifier, failure_detail, member_source)`, or `ServiceDeclarationRefusal::from_valid` is called over any `ValidServiceDeclarationFailure` arm (`IC-05`).
 //!   Decision: constructs `VerifiedUnreachableEndpoints`, `VerifiedQuorumReadinessDeficit`, or standalone `ServiceDeclarationRefusal` (mapping `ValidServiceDeclarationFailure` exhaustively with zero wildcard arms, runtime checks, `unwrap`, `expect`, `panic!`, or field defaults on `from_valid`, distinct from `ChainError`) and exposes `chain_identifier`, `failure_detail`, `failure_kind`, and `recovery_action` (`XA-04`).
-//!   Dependency: `BaseAdmittedReleaseForm::into_release_form`, `ChainIdentifier::principal_form` from [`crate::declaration`], `PrincipalId::form_descriptor` from [`protocol_products::deployment_identity`], `ServiceDeclarationFailureDetail::failure_kind`, and `ServiceDeclarationFailureKind::recovery_action`.
+//!   Dependency: `BaseAdmittedReleaseForm::into_release_form`, `ChainIdentifier::principal_form` from [`crate::ledger_views`], `PrincipalId::form_descriptor` from [`protocol_products::deployment_identity`], `ServiceDeclarationFailureDetail::failure_kind`, and `ServiceDeclarationFailureKind::recovery_action`.
 //!   Outcome: returns `Ok(...)` on `try_new` or `ServiceDeclarationRefusal` directly on `from_valid`.
 //! - `BRANCH-SERVICE-DECLARATION-REFUSAL-OPAQUE-SOURCE-AND-EQUALITY`:
 //!   Condition: `ServiceDeclarationRefusal` is inspected through `member_source`, `downcast_member_source_ref::<E>`, `std::error::Error::source`, `Display::fmt`, or `PartialEq::eq`.
 //!   Decision: surfaces `Some(source)` (and `Some(&E)` when `E` matches the concrete adapter reader error) when `member_source` is `Some`, surfaces any carried `&ChainDeclarationError` from `Error::source` when `member_source` is `None`, compares `(chain_identifier, &failure_detail)` in `PartialEq::eq` ignoring opaque `member_source`, and formats secret-free capability and safe-recovery spellings in `Display::fmt` (`IC-05`, `XA-04`).
-//!   Dependency: `ChainIdentifier::name` from [`crate::declaration`], `ServiceDeclarationFailureKind::name`, and `ChainSafeRecoveryAction::name`.
+//!   Dependency: `ChainIdentifier::name` from [`crate::ledger_views`], `ServiceDeclarationFailureKind::name`, and `ChainSafeRecoveryAction::name`.
 //!   Outcome: returns the exact borrowed error source or downcast reference, `bool` outer-equality outcome, or secret-free `std::fmt::Result`.
 //!
 //! Branches (`ChainFailureOutcomeRecord::try_new`, `ChainMismatchedFingerprints::try_new`, `ChainVerifiedScopeRejection::try_new`, `ChainError::try_new`, `ChainError::from_valid`, accessors, opaque member-source downcasting, `into_unconsumed_single_use_inputs`, `keyed_digest`, outer `PartialEq`/`Eq`, and secret-free `Debug`/`Display`/`std::error::Error::source`):
 //! - `BRANCH-CHAIN-ERROR-CAUSE-OR-DISPOSITION-REFUSAL`:
 //!   Condition: `ChainError::try_new` receives `ChainCauseInput::MemberSource(_)` with `params.member.is_none()`, `ChainCauseInput::RefusalDetail(detail)` where `!detail.refusal_kind().admits_disposition(params.disposition)`, `ReplayedFailure { outcome }` carrying `SettlementOutcomeKind::OutputProducts`, `KeyPayloadMismatch` with `recorded_fingerprint == presented_fingerprint`, `AccessScopeViolation { active_scope, target }` where `params.member != Some(active_scope.chain_identifier())`, `DisallowedContract` principals disagree with `active_scope.chain_identifier().principal_form()`, or `active_scope` admits `target`, or `QuorumVerification(quorum)` where `(params.member, params.operation) != (Some(quorum.chain_identifier()), quorum.operation())`.
 //!   Decision: refuses inconsistent disposition, replay-outcome, fingerprint, holder-scope, or quorum-context error constructions while preserving `params.unconsumed_single_use_inputs` by move inside `ChainErrorBuildError`.
-//!   Dependency: `ChainRefusalDetail::refusal_kind`, `ChainRefusalKind::admits_disposition`, `SettlementOutcomeEnvelope::payload` from [`boundary_wrappers::idempotency_primitives`], and `ChainAccessScope` predicates from [`crate::declaration`].
+//!   Dependency: `ChainRefusalDetail::refusal_kind`, `ChainRefusalKind::admits_disposition`, `SettlementOutcomeEnvelope::outcome_kind` from [`boundary_wrappers::idempotency_primitives`], and `ChainAccessScope` predicates from [`crate::declaration`].
 //!   Outcome: returns `Err(ChainErrorBuildError)` carrying the exact `ChainErrorInvariantViolation` and recoverable `into_unconsumed_single_use_inputs(self)`.
 //! - `BRANCH-CHAIN-ERROR-SINGLE-USE-CUSTODY-REFUSAL`:
 //!   Condition: `ChainError::try_new` receives non-empty `params.unconsumed_single_use_inputs` when `!params.disposition.permits_single_use_recovery()` (`SettledPostEffectFailure` or `AmbiguousInFlightFailure`), when `params.cause` is `ChainCauseInput::RefusalDetail(ChainRefusalDetail::ReplayedFailure { .. })`, or when two entries in `params.unconsumed_single_use_inputs` carry the same `ChainInputSlot`.
@@ -168,7 +170,7 @@
 //! - `BRANCH-CHAIN-ERROR-OUTER-EQUALITY-AND-SECRET-FREE-DIAGNOSTICS`:
 //!   Condition: two `ChainError` values are compared via `PartialEq::eq`, or `ChainError`, `ChainErrorDomainAdmissionError`, `ChainErrorInvariantViolation`, `ChainErrorBuildError`, or `ChainErrorDigestError` is formatted via `Debug::fmt` / `Display::fmt` or queried via `std::error::Error::source`.
 //!   Decision: `PartialEq::eq` compares `disposition`, `member`, `operation`, `observation_context`, `cause` (`MemberSource` arms comparing equal at the opaque source boundary; `RefusalDetail` arms comparing `&ChainRefusalDetail`), and `unconsumed_single_use_inputs` (comparing `(input_slot, wrapper)` via constant-time `SingleUseWrapper::eq` under `#[cfg(any(test, feature = "test-support"))]` and `(input_slot, form_descriptor)` otherwise), `Debug` and `Display` emit only canonical `name()` spellings and closed form descriptors with zero raw secret bytes and zero bypass suggestions (`XA-04`), and `Error::source` surfaces `Some(source)` on `ChainError` `MemberSource`, `Some(err)` on `ReceiptFormRefusal { declaration_error: Some(err), .. }`, `Some(&self.violation)` on `ChainErrorBuildError`, `Some(error)` on `ChainErrorDigestError::SecretWrapper(error)`, and `None` on all local variants.
-//!   Dependency: `ChainDisposition::name`, `ChainIdentifier::name`, and `ChainOperation::name` from [`crate::declaration`], `ChainRefusalKind::name`, `ChainSafeRecoveryAction::name`, and `SingleUseWrapper::form_descriptor` from [`boundary_wrappers::single_use_wrapper`].
+//!   Dependency: `ChainDisposition::name`, `ChainIdentifier::name` from [`crate::ledger_views`], `ChainOperation::name` from [`crate::declaration`], `ChainRefusalKind::name`, `ChainSafeRecoveryAction::name`, and `SingleUseWrapper::form_descriptor` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns the exact `bool` outer-equality result, secret-free `std::fmt::Result`, or borrowed underlying `Option<&(dyn std::error::Error + 'static)>`.
 //! - `BRANCH-CHAIN-ERROR-KEYED-DIGEST-VALID`:
 //!   Condition: `ChainError::keyed_digest(&self, params)` receives `params.context.len() <= MAX_PRODUCT_DIGEST_CONTEXT_BYTES` with valid `params.digest_key`, and checked `u32::try_from` and `usize::checked_add` transcript sizing succeed.
@@ -180,3 +182,128 @@
 //!   Decision: refuses oversized transcript context or propagates `SecretWrapperError` intact without reading or exposing raw secret bytes.
 //!   Dependency: `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], `u32::try_from`, and `usize::checked_add`.
 //!   Outcome: returns `Err(ChainErrorDigestError::ContextExceedsMaximum { .. })`, `Err(ChainErrorDigestError::TranscriptLengthOverflow)`, or `Err(ChainErrorDigestError::SecretWrapper(error))`.
+
+mod chain_error;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_chain_error;
+mod interface_quorum;
+mod interface_service;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_service_and_error;
+mod quorum;
+mod service_refusal;
+mod single_use_and_proofs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_chain_error;
+#[cfg(test)]
+mod test_chain_error_valid_and_digest;
+#[cfg(test)]
+mod test_quorum_and_service;
+#[cfg(test)]
+mod test_quorum_and_service_valid;
+
+pub use self::interface::{
+    BaseAdmittedReleaseForm, CHAIN_ERROR_DIGEST_HEADER_BYTES,
+    CHAIN_ERROR_KEYED_DIGEST_CUSTOMIZATION, ChainDisposition, ChainDispositionAdmissionReturn,
+    ChainErrorDigestError, ChainErrorDomain, ChainErrorDomainAdmissionError,
+    ChainErrorDomainAdmissionReturn, ChainErrorInvariantViolation, ChainPostEffectDisposition,
+    ChainPreEffectDisposition, ChainQuorumFailureKind, ChainQuorumFailureKindAdmissionReturn,
+    ChainReceiptSlot, ChainReceiptSlotKind, ChainReceiptSlotKindAdmissionReturn, ChainRefusalKind,
+    ChainRefusalKindAdmissionReturn, ChainReplayDisposition, ChainSafeRecoveryAction,
+    ChainSafeRecoveryActionAdmissionReturn, ChainSingleUseInputSlot, ServiceDeclarationFailureKind,
+    ServiceDeclarationFailureKindAdmissionReturn,
+};
+pub use self::interface_chain_error::{
+    ChainAccessScopeTarget, ChainCauseInput, ChainCauseRef, ChainError, ChainErrorBuildError,
+    ChainErrorConstructorParams, ChainErrorKeyedDigestReturn, ChainErrorTryNewReturn,
+    ChainFailureOutcomeRecord, ChainFailureOutcomeRecordConstructorParams,
+    ChainFailureOutcomeRecordTryNewReturn, ChainMismatchedFingerprints,
+    ChainMismatchedFingerprintsConstructorParams, ChainMismatchedFingerprintsTryNewReturn,
+    ChainRecoveredSingleUseInput, ChainRecoveredSingleUseInputConstructorParams,
+    ChainRecoveredSingleUseInputTryNewReturn, ChainRefusalDetail, ChainSingleUseRecoverySlotError,
+    ChainValidErrorParams, ChainValidFailureEnvelope, ChainValidRecoveredSingleUseParams,
+    ChainVerifiedScopeRejection, ChainVerifiedScopeRejectionConstructorParams,
+    ChainVerifiedScopeRejectionParts, ChainVerifiedScopeRejectionTryNewReturn,
+};
+pub use self::interface_quorum::{
+    ChainQuorumProofTarget, ChainQuorumRefusal, ChainQuorumRefusalConstructorParams,
+    ChainQuorumRefusalDetail, ChainQuorumRefusalTryNewReturn, ValidChainQuorumRefusal,
+    ValidChainQuorumRefusalParams, ValidQuorumReorg, VerifiedChainPqProofTarget,
+    VerifiedChainPqProofTargetConstructorParams, VerifiedChainPqProofTargetTryNewReturn,
+    VerifiedInsufficientQuorumAgreement, VerifiedInsufficientQuorumAgreementConstructorParams,
+    VerifiedInsufficientQuorumAgreementTryNewReturn, VerifiedInsufficientSettlementTier,
+    VerifiedInsufficientSettlementTierConstructorParams,
+    VerifiedInsufficientSettlementTierTryNewReturn, VerifiedReorgReplacement,
+    VerifiedReorgReplacementConstructorParams, VerifiedReorgReplacementTryNewReturn,
+    VerifiedStaleQuorumReference, VerifiedStaleQuorumReferenceConstructorParams,
+    VerifiedStaleQuorumReferenceTryNewReturn, ZeroReachableQuorumParams,
+};
+pub use self::interface_service::{
+    OpaqueChainMemberSource, ServiceDeclarationFailureDetail, ServiceDeclarationRefusal,
+    ServiceDeclarationRefusalConstructorParams, ServiceDeclarationRefusalTryNewReturn,
+    ValidInvalidContractBinding, ValidServiceDeclarationFailure,
+    ValidServiceDeclarationRefusalParams, ValidUnreachableEndpointsParams,
+    VerifiedQuorumReadinessDeficit, VerifiedQuorumReadinessDeficitConstructorParams,
+    VerifiedQuorumReadinessDeficitTryNewReturn, VerifiedUnreachableEndpoints,
+    VerifiedUnreachableEndpointsConstructorParams, VerifiedUnreachableEndpointsTryNewReturn,
+    ZeroAgreeingQuorumReadinessParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChainQuorumRefusalConstructorParamsOverrides, ChainQuorumRefusalOverrides,
+    ChainRecoveredSingleUseInputConstructorParamsOverrides, ChainRecoveredSingleUseInputOverrides,
+    ChainSingleUseRecoverySlotErrorOverrides, ChainValidRecoveredSingleUseParamsOverrides,
+    SampleChainMemberError, SampleChainMemberErrorOverrides,
+    ValidChainQuorumRefusalParamsOverrides, VerifiedChainPqProofTargetConstructorParamsOverrides,
+    VerifiedChainPqProofTargetOverrides,
+    VerifiedInsufficientQuorumAgreementConstructorParamsOverrides,
+    VerifiedInsufficientQuorumAgreementOverrides,
+    VerifiedInsufficientSettlementTierConstructorParamsOverrides,
+    VerifiedInsufficientSettlementTierOverrides,
+    VerifiedReorgReplacementConstructorParamsOverrides, VerifiedReorgReplacementOverrides,
+    VerifiedStaleQuorumReferenceConstructorParamsOverrides, VerifiedStaleQuorumReferenceOverrides,
+    ZeroReachableQuorumParamsOverrides, build_chain_quorum_refusal,
+    build_chain_quorum_refusal_constructor_params, build_chain_recovered_single_use_input,
+    build_chain_recovered_single_use_input_constructor_params,
+    build_chain_single_use_recovery_slot_error, build_chain_valid_recovered_single_use_params,
+    build_sample_chain_member_error, build_valid_chain_quorum_refusal_params,
+    build_verified_chain_pq_proof_target, build_verified_chain_pq_proof_target_constructor_params,
+    build_verified_insufficient_quorum_agreement,
+    build_verified_insufficient_quorum_agreement_constructor_params,
+    build_verified_insufficient_settlement_tier,
+    build_verified_insufficient_settlement_tier_constructor_params,
+    build_verified_reorg_replacement, build_verified_reorg_replacement_constructor_params,
+    build_verified_stale_quorum_reference,
+    build_verified_stale_quorum_reference_constructor_params, build_zero_reachable_quorum_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_service_and_error::{
+    ChainErrorBuildErrorOverrides, ChainErrorConstructorParamsOverrides, ChainErrorOverrides,
+    ChainFailureOutcomeRecordConstructorParamsOverrides, ChainFailureOutcomeRecordOverrides,
+    ChainMismatchedFingerprintsConstructorParamsOverrides, ChainMismatchedFingerprintsOverrides,
+    ChainValidErrorParamsOverrides, ChainVerifiedScopeRejectionConstructorParamsOverrides,
+    ChainVerifiedScopeRejectionOverrides, ChainVerifiedScopeRejectionPartsOverrides,
+    ServiceDeclarationRefusalConstructorParamsOverrides, ServiceDeclarationRefusalOverrides,
+    ValidServiceDeclarationRefusalParamsOverrides, ValidUnreachableEndpointsParamsOverrides,
+    VerifiedQuorumReadinessDeficitConstructorParamsOverrides,
+    VerifiedQuorumReadinessDeficitOverrides,
+    VerifiedUnreachableEndpointsConstructorParamsOverrides, VerifiedUnreachableEndpointsOverrides,
+    ZeroAgreeingQuorumReadinessParamsOverrides, build_chain_error, build_chain_error_build_error,
+    build_chain_error_constructor_params, build_chain_failure_outcome_record,
+    build_chain_failure_outcome_record_constructor_params, build_chain_mismatched_fingerprints,
+    build_chain_mismatched_fingerprints_constructor_params, build_chain_valid_error_params,
+    build_chain_verified_scope_rejection, build_chain_verified_scope_rejection_constructor_params,
+    build_chain_verified_scope_rejection_parts, build_service_declaration_refusal,
+    build_service_declaration_refusal_constructor_params,
+    build_valid_service_declaration_refusal_params, build_valid_unreachable_endpoints_params,
+    build_verified_quorum_readiness_deficit,
+    build_verified_quorum_readiness_deficit_constructor_params,
+    build_verified_unreachable_endpoints, build_verified_unreachable_endpoints_constructor_params,
+    build_zero_agreeing_quorum_readiness_params,
+};
