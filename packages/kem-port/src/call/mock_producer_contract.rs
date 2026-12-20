@@ -17,7 +17,7 @@ use protocol_products::credential_forms::{
     ReissueWitnessProductReceiptParams, WitnessOrigin,
 };
 use protocol_products::delivery_statements::DeliveryPurpose;
-use protocol_products::deployment_identity::{DeploymentId, ParameterSetDigest};
+use protocol_products::deployment_identity::ParameterSetDigest;
 use subtle::ConstantTimeEq;
 
 use crate::declaration::{
@@ -38,17 +38,11 @@ use super::interface::{
 use super::mock_malformed_generators::sample_strategy_at_step;
 use super::mock_member_port::project_binding_form;
 use super::mock_producer_contract_lifecycle::{
-    ProducerRoundCtx, arb_producer_lifecycle_sample, run_setup_and_issue_checks,
+    ProducerRoundCtx, arb_producer_lifecycle_sample, extract_deployment_id,
+    run_setup_and_issue_checks,
 };
 
 const MAX_PRODUCER_SHRINK_STEPS: u32 = 16;
-
-fn extract_deployment_id(binding: &KemIdentityBinding) -> DeploymentId {
-    match binding {
-        KemIdentityBinding::AssetDeployment(asset) => asset.deployment_id.clone(),
-        KemIdentityBinding::EntitlementToken(entitlement) => entitlement.deployment_id.clone(),
-    }
-}
 
 async fn run_reissue_and_key_agreement_checks(
     ctx: &ProducerRoundCtx<'_>,

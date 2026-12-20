@@ -1,4 +1,4 @@
-//! Per-case consumer contract check executors and byte-bound extreme builders for [`super::mock_consumer_contract`].
+//! Per-case consumer contract check executors and byte-bound extreme checks for [`super::mock_consumer_contract`].
 
 #![allow(clippy::expect_used)]
 
@@ -9,22 +9,14 @@ use boundary_wrappers::secret_wrapper::{
     MIN_SECRET_BYTE_LENGTH, SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
 };
 use protocol_products::credential_forms::{
-    AlternativeDCredentialMaterialView, AlternativeDIssuanceSecretMaterialView,
-    BLS12_381_CREDENTIAL_ENCODED_BYTES, BLS12_381_EIP2537_G1_BYTES, BLS12_381_EIP2537_G2_BYTES,
-    BN254_CREDENTIAL_ENCODED_BYTES, BONEH_BOYEN_ISSUANCE_SECRET_ENCODED_BYTES,
-    C12MpCredentialMaterialView, C12MpIssuanceSecretMaterialView, CredentialForm,
-    CredentialProductFormDescriptor, CredentialView, EIP2537_FP_WORD_BYTES,
-    EIP2537_FP_ZERO_PAD_BYTES, IdentityScope, IssuanceSecretFormDescriptor, IssuanceSecretProduct,
-    IssuanceSecretProductConstructorParams, IssuanceSecretView,
-    MAX_ALTERNATIVE_D_CREDENTIAL_ENCODED_BYTES, MAX_ALTERNATIVE_D_ISSUANCE_SECRET_ENCODED_BYTES,
-    MAX_C12_MP_CREDENTIAL_E_REST_BYTES, MAX_C12_MP_CREDENTIAL_ENCODED_BYTES,
-    MAX_C12_MP_ISSUANCE_SECRET_ENCODED_BYTES, MAX_C12_MP_TRAPDOOR_T0_BYTES, PAIRING_SCALAR_BYTES,
-    ParameterSetFormDescriptor, SingleUseCredentialProduct,
-    SingleUseCredentialProductConstructorParams, arb_malformed_issuance_secret_product,
-    arb_malformed_single_use_credential_product,
+    BLS12_381_CREDENTIAL_ENCODED_BYTES, BN254_CREDENTIAL_ENCODED_BYTES,
+    BONEH_BOYEN_ISSUANCE_SECRET_ENCODED_BYTES, CredentialForm, CredentialProductFormDescriptor,
+    IdentityScope, IssuanceSecretFormDescriptor, MAX_ALTERNATIVE_D_CREDENTIAL_ENCODED_BYTES,
+    MAX_ALTERNATIVE_D_ISSUANCE_SECRET_ENCODED_BYTES, MAX_C12_MP_CREDENTIAL_ENCODED_BYTES,
+    MAX_C12_MP_ISSUANCE_SECRET_ENCODED_BYTES, ParameterSetFormDescriptor,
+    arb_malformed_issuance_secret_product, arb_malformed_single_use_credential_product,
 };
 use protocol_products::delivery_statements::DeliveryPurpose;
-use protocol_products::deployment_identity::ParameterSetDigest;
 
 use crate::acceptance::{
     KemAcceptanceDeps, KemAcceptanceParams, KemAcceptancePayload, KemCompositionRefusal,
@@ -47,10 +39,6 @@ use super::interface::{
 };
 use super::mock_generators::arb_kem_identity_binding_for_member_scope;
 use super::mock_malformed_generators::{sample_pair_at_step, sample_strategy_at_step};
-use super::mock_member::{
-    make_digest_from_tag, make_issuance_secret_for_form, make_parameter_set_for_form,
-    make_single_use_credential_for_form,
-};
 
 pub(super) async fn invoke_member_direct(
     member: &KemPortMember,
@@ -188,140 +176,6 @@ const fn max_credential_encoded_bytes(form: CredentialForm) -> usize {
     }
 }
 
-fn build_extreme_issuance_secret(
-    form: CredentialForm,
-    digest: ParameterSetDigest,
-    use_max_bound: bool,
-) -> IssuanceSecretProduct {
-    if !use_max_bound {
-        return make_issuance_secret_for_form(form, digest, 0x6B);
-    }
-    let make_max_trapdoor = || {
-        SecretWrapper::try_new(SecretWrapperConstructorParams {
-            form_descriptor: SecretFormDescriptor::IssuanceSecret {
-                declared_byte_length: MAX_C12_MP_TRAPDOOR_T0_BYTES,
-            },
-            secret_bytes: vec![0x6B_u8; MAX_C12_MP_TRAPDOOR_T0_BYTES],
-        })
-        .expect("max-bound trapdoor SecretWrapper constructs validly")
-    };
-    let view = match form {
-        CredentialForm::C12MpCat5Asset => {
-            IssuanceSecretView::C12MpCat5Asset(C12MpIssuanceSecretMaterialView {
-                parameter_set_digest: digest,
-                trapdoor_t0: make_max_trapdoor(),
-            })
-        }
-        CredentialForm::C12MpCat3Asset => {
-            IssuanceSecretView::C12MpCat3Asset(C12MpIssuanceSecretMaterialView {
-                parameter_set_digest: digest,
-                trapdoor_t0: make_max_trapdoor(),
-            })
-        }
-        CredentialForm::AlternativeDDualEntitlement => {
-            let master_scalar_alpha = SecretWrapper::try_new(SecretWrapperConstructorParams {
-                form_descriptor: SecretFormDescriptor::IssuanceSecret {
-                    declared_byte_length: PAIRING_SCALAR_BYTES,
-                },
-                secret_bytes: vec![0x7C_u8; PAIRING_SCALAR_BYTES],
-            })
-            .expect("32-byte scalar SecretWrapper constructs validly");
-            IssuanceSecretView::AlternativeDDualEntitlement(
-                AlternativeDIssuanceSecretMaterialView {
-                    parameter_set_digest: digest,
-                    trapdoor_t0: make_max_trapdoor(),
-                    master_scalar_alpha,
-                },
-            )
-        }
-        CredentialForm::BonehBoyenBls12_381Asset
-        | CredentialForm::BonehBoyenBls12_381Entitlement
-        | CredentialForm::BonehBoyenBn254Asset
-        | CredentialForm::BonehBoyenBn254Entitlement => {
-            return make_issuance_secret_for_form(form, digest, 0x7C);
-        }
-    };
-    IssuanceSecretProduct::try_new(IssuanceSecretProductConstructorParams {
-        form_descriptor: IssuanceSecretFormDescriptor::from_credential_form(form),
-        view,
-    })
-    .expect("extreme-bound IssuanceSecretProduct encodes validly")
-}
-
-fn build_extreme_single_use_credential(
-    form: CredentialForm,
-    digest: ParameterSetDigest,
-    use_max_bound: bool,
-) -> SingleUseCredentialProduct {
-    if !use_max_bound {
-        return make_single_use_credential_for_form(form, digest, 0x8D);
-    }
-    let make_max_e_rest = || {
-        SecretWrapper::try_new(SecretWrapperConstructorParams {
-            form_descriptor: SecretFormDescriptor::DecryptedCredential {
-                declared_byte_length: MAX_C12_MP_CREDENTIAL_E_REST_BYTES,
-            },
-            secret_bytes: vec![0x8D_u8; MAX_C12_MP_CREDENTIAL_E_REST_BYTES],
-        })
-        .expect("max-bound e_rest SecretWrapper constructs validly")
-    };
-    let view = match form {
-        CredentialForm::C12MpCat5Asset => {
-            CredentialView::C12MpCat5Asset(C12MpCredentialMaterialView {
-                parameter_set_digest: digest,
-                e_rest: make_max_e_rest(),
-            })
-        }
-        CredentialForm::C12MpCat3Asset => {
-            CredentialView::C12MpCat3Asset(C12MpCredentialMaterialView {
-                parameter_set_digest: digest,
-                e_rest: make_max_e_rest(),
-            })
-        }
-        CredentialForm::AlternativeDDualEntitlement => {
-            let mut g1 = [0_u8; BLS12_381_EIP2537_G1_BYTES];
-            for word in g1.as_chunks_mut::<EIP2537_FP_WORD_BYTES>().0 {
-                word[EIP2537_FP_ZERO_PAD_BYTES..].fill(0x52);
-            }
-            let mut g2 = [0_u8; BLS12_381_EIP2537_G2_BYTES];
-            for word in g2.as_chunks_mut::<EIP2537_FP_WORD_BYTES>().0 {
-                word[EIP2537_FP_ZERO_PAD_BYTES..].fill(0x63);
-            }
-            let point_a_g1 = SecretWrapper::try_new(SecretWrapperConstructorParams {
-                form_descriptor: SecretFormDescriptor::DecryptedCredential {
-                    declared_byte_length: BLS12_381_EIP2537_G1_BYTES,
-                },
-                secret_bytes: g1.to_vec(),
-            })
-            .expect("canonical EIP-2537 G1 SecretWrapper constructs validly");
-            let point_b_g2 = SecretWrapper::try_new(SecretWrapperConstructorParams {
-                form_descriptor: SecretFormDescriptor::DecryptedCredential {
-                    declared_byte_length: BLS12_381_EIP2537_G2_BYTES,
-                },
-                secret_bytes: g2.to_vec(),
-            })
-            .expect("canonical EIP-2537 G2 SecretWrapper constructs validly");
-            CredentialView::AlternativeDDualEntitlement(AlternativeDCredentialMaterialView {
-                parameter_set_digest: digest,
-                e_rest: make_max_e_rest(),
-                point_a_g1,
-                point_b_g2,
-            })
-        }
-        CredentialForm::BonehBoyenBls12_381Asset
-        | CredentialForm::BonehBoyenBls12_381Entitlement
-        | CredentialForm::BonehBoyenBn254Asset
-        | CredentialForm::BonehBoyenBn254Entitlement => {
-            return make_single_use_credential_for_form(form, digest, 0x8E);
-        }
-    };
-    SingleUseCredentialProduct::try_new(SingleUseCredentialProductConstructorParams {
-        form_descriptor: CredentialProductFormDescriptor::from_credential_form(form),
-        view,
-    })
-    .expect("extreme-bound SingleUseCredentialProduct encodes validly")
-}
-
 fn verify_single_use_acceptance_bounds(
     declaration: &KemMemberDeclaration,
     plan_params: KemStagePlanParams,
@@ -452,11 +306,6 @@ pub(super) async fn check_byte_bound_extremes(
 
     let idempotency_key =
         build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
-    let digest = make_digest_from_tag(
-        identifier.wire_code(),
-        &regression.sample_seed.to_le_bytes(),
-    );
-    let parameter_set = make_parameter_set_for_form(form, digest.clone(), 0x4E);
 
     let min_seed = SecretWrapper::try_new(SecretWrapperConstructorParams {
         form_descriptor: SecretFormDescriptor::PublisherDerivationSeed {
@@ -470,56 +319,25 @@ pub(super) async fn check_byte_bound_extremes(
         identity_scope: scope,
         delivery_purpose: None,
     };
-    if invoke_member_direct(
-        member,
-        setup_plan,
-        idempotency_key,
-        KemPortInput::Setup(KemSetupInput {
-            seed_source: KemSetupSeedSource::PublisherDerived(KemPublisherSetupSeed {
-                asset_derivation_seed: min_seed,
-            }),
-        }),
-    )
-    .await
-    .is_err()
-    {
+    let Ok(setup_out) = member
+        .setup(
+            KemSetupParams {
+                plan_params: setup_plan,
+            },
+            KemSetupPayload {
+                idempotency_key,
+                input: KemSetupInput {
+                    seed_source: KemSetupSeedSource::PublisherDerived(KemPublisherSetupSeed {
+                        asset_derivation_seed: min_seed,
+                    }),
+                },
+            },
+        )
+        .await
+    else {
         return Err(fail_bound());
-    }
-
-    let use_max = regression.sample_seed.checked_rem(2) == Some(1);
-    let extreme_secret = build_extreme_issuance_secret(form, digest.clone(), use_max);
-    if invoke_member_direct(
-        member,
-        issue_plan,
-        idempotency_key,
-        KemPortInput::Issue(KemIssueInput {
-            parameter_set: parameter_set.clone(),
-            issuance_secret: extreme_secret,
-            identity_binding: binding.clone(),
-        }),
-    )
-    .await
-    .is_err()
-    {
-        return Err(fail_bound());
-    }
-
-    let extreme_cred = build_extreme_single_use_credential(form, digest, use_max);
-    if invoke_member_direct(
-        member,
-        reissue_plan,
-        idempotency_key,
-        KemPortInput::Reissue(KemReissueInput {
-            parameter_set: parameter_set.clone(),
-            source_credential: extreme_cred,
-            identity_binding: binding.clone(),
-        }),
-    )
-    .await
-    .is_err()
-    {
-        return Err(fail_bound());
-    }
+    };
+    let parameter_set = setup_out.parameter_set;
 
     if regression.operation == KemOperation::Reissue {
         let sampled_cred = sample_pair_at_step(

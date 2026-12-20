@@ -1,15 +1,105 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling lifecycle-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lifecycle-port-port\packages\lifecycle-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 19s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
 ────────────
- Nextest run ID 1840c0e8-73e6-4567-8213-120d83d0952e with nextest profile: measure
-    Starting 7 tests across 1 binary (45 tests skipped)
-        PASS [   0.901s] (1/7) lifecycle-port port::test_invoke::dyn_port_pre_effect_form_refusal_recovers_unconsumed_single_use_authorization
-        PASS [   0.967s] (2/7) lifecycle-port port::test::payload_builder_defaults_overrides_and_test_equality
-        PASS [   1.033s] (3/7) lifecycle-port port::test::payload_debug_redacts_single_use_confirmation_nonce_bytes
-        PASS [   1.038s] (4/7) lifecycle-port port::test::port_params_builder_defaults_overrides_and_total_ordering
-        PASS [   1.054s] (5/7) lifecycle-port port::test_invoke::dyn_port_pre_effect_member_source_failure_preserves_opaque_source_and_authorization
-        PASS [   1.064s] (6/7) lifecycle-port port::test_invoke::dyn_port_ref_dispatches_single_instance_lock_and_saga_completion_over_unified_invoke
-        PASS [   1.085s] (7/7) lifecycle-port port::test_invoke::dyn_port_box_and_send_future_transfer_across_threads_for_compensable_install
+ Nextest run ID c3128f0a-bff7-48e3-8e8c-dd46cdb2c57f with nextest profile: measure
+    Starting 98 tests across 1 binary
+        PASS [   3.913s] ( 1/98) kem-port acceptance::test_refusal_diagnostics::kem_composition_refusal_display_renders_canonical_spellings_without_debug_or_secrets
+        PASS [   4.076s] ( 2/98) kem-port acceptance::test_identity_bindings::accept_kem_forms_refuses_entitlement_id_chain_forms_mismatch
+        PASS [   4.154s] ( 3/98) kem-port acceptance::test_slots_and_bindings::accept_kem_forms_refuses_parameter_set_slot_form_mismatch_across_consuming_operations
+        PASS [   4.343s] ( 4/98) kem-port acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_suite_kdf
+        PASS [   4.356s] ( 5/98) kem-port acceptance::test_wrapper_secret_bounds::accept_kem_forms_refuses_single_use_secret_material_or_custody_mismatch
+        PASS [   4.415s] ( 6/98) kem-port acceptance::test_suite_expectations::accept_kem_forms_refuses_collaborator_profile_mismatch
+        PASS [   4.455s] ( 7/98) kem-port acceptance::test_output_slot_forms::accept_kem_forms_computes_entitlement_scope_output_slot_forms_across_classical_and_hybrid_suites
+        PASS [   4.460s] ( 8/98) kem-port acceptance::test_wrapper_secret_bounds::accept_kem_forms_refuses_single_use_byte_length_out_of_bounds_across_suite_ceilings
+        PASS [   4.481s] ( 9/98) kem-port acceptance::test_identity_bindings::accept_kem_forms_refuses_identity_binding_capability_mismatch
+        PASS [   4.527s] (10/98) kem-port acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_sidecar_wrap_suite
+        PASS [   4.863s] (11/98) kem-port call::test::kem_call_deps_debug_renders_sorted_member_identifiers_only
+        PASS [   4.877s] (12/98) kem-port acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_chain_forms
+        PASS [   4.967s] (13/98) kem-port acceptance::test_output_slot_forms::accept_kem_forms_computes_asset_scope_output_slot_forms_across_all_five_operations
+        PASS [   5.141s] (14/98) kem-port acceptance::test_wrappers_and_outputs::accept_kem_forms_refuses_single_use_wrapper_scope_mismatch_on_issue_and_reissue
+        PASS [   5.198s] (15/98) kem-port acceptance::test_suite_expectations::acceptance_data_objects_satisfy_derived_ord_and_btreeset_ordering
+        PASS [   5.825s] (16/98) kem-port acceptance::test_suite_expectations::accept_kem_forms_refuses_compatibility_statement_form_mismatch
+        PASS [   5.831s] (17/98) kem-port acceptance::test_slots_and_bindings::accept_kem_forms_refuses_capsule_slot_form_mismatch_on_decapsulate
+        PASS [   6.018s] (18/98) kem-port acceptance::test::accept_kem_forms_refuses_operation_and_input_slots_disagreement
+        PASS [   6.088s] (19/98) kem-port acceptance::test_refusal_source::kem_composition_refusal_error_source_exposes_declaration_error_and_none_for_self_originated_variants
+        PASS [   6.087s] (20/98) kem-port call::test::closed_sets_and_composite_records_order_strictly_ascending
+        PASS [   6.087s] (21/98) kem-port acceptance::test_wrappers_and_outputs::accept_kem_forms_refuses_unexpected_single_use_input_on_non_consuming_operations
+        PASS [   6.104s] (22/98) kem-port acceptance::test_slots_and_bindings::accept_kem_forms_refuses_issuance_secret_slot_form_mismatch
+        PASS [   6.217s] (23/98) kem-port acceptance::test::accept_kem_forms_refuses_invalid_operation_delivery_purpose_pairings
+        PASS [   6.907s] (24/98) kem-port acceptance::test_wrappers_and_outputs::accept_kem_forms_refuses_public_single_use_payload_kind_on_issue_and_reissue
+        PASS [   6.907s] (25/98) kem-port acceptance::test_slots_and_bindings::accept_kem_forms_refuses_reissue_source_single_use_scope_mismatch
+        PASS [   6.942s] (26/98) kem-port acceptance::test_suite_expectations::accept_kem_forms_refuses_suite_kem_construction_mismatch
+        PASS [   7.054s] (27/98) kem-port acceptance::test_suite_primitives::accept_kem_forms_refuses_unsupported_verifier_form_and_admits_none_on_read_only_folds
+        PASS [   7.080s] (28/98) kem-port acceptance::test_slots_and_bindings::accept_kem_forms_refuses_credential_slot_form_mismatch_on_reissue_and_decapsulate
+        PASS [   7.273s] (29/98) kem-port acceptance::test_identity_bindings::accept_kem_forms_refuses_identity_binding_scope_mismatch
+        PASS [   7.387s] (30/98) kem-port acceptance::test::accept_kem_forms_refuses_holder_assisted_grant_under_entitlement_scope_across_classical_and_hybrid_members
+        PASS [   5.151s] (31/98) kem-port call::test_dispatch::call_kem_dispatches_reissue_for_resale_and_asset_scope_grant
+        PASS [   4.792s] (32/98) kem-port call::test_slot_and_member_errors::call_kem_propagates_member_errors_unchanged_preserving_opaque_source_and_recovery
+        PASS [   5.096s] (33/98) kem-port call::test_dispatch::call_kem_dispatches_setup_to_selected_member
+        PASS [   5.964s] (34/98) kem-port call::test_contracts_and_generators::test_support_form_generators_emit_accepted_related_tuples_and_refused_negative_inputs
+        PASS [  10.938s] (35/98) kem-port acceptance::test_suite_expectations::accept_kem_forms_refuses_collaborator_set_mismatch
+        PASS [   4.865s] (36/98) kem-port call::test_refusals::call_kem_refuses_unselected_identifier_with_pre_effect_failure_and_single_use_recovery
+        PASS [  11.188s] (37/98) kem-port acceptance::test::accept_kem_forms_refuses_unsupported_member_identity_scope_before_grant_check
+        PASS [   7.268s] (38/98) kem-port call::test_contracts_and_generators::producer_contract_runner_detects_faults_shrinks_and_replays_persisted_regressions
+        PASS [   7.605s] (39/98) kem-port call::test_consumer_and_diagnostics::consumer_contract_runner_detects_faults_shrinks_and_replays_persisted_regressions
+        PASS [   8.274s] (40/98) kem-port call::test::kem_invocation_envelope_and_payload_test_equality_compare_idempotency_key_and_inputs
+        PASS [   7.118s] (41/98) kem-port call::test_dispatch::call_kem_dispatches_issue_and_commits_issuance_secret_with_retained_successor
+        PASS [   7.926s] (42/98) kem-port call::test::kem_invocation_envelope_projects_operations_and_input_slot_forms_across_all_variants
+        PASS [   6.381s] (43/98) kem-port call::test_refusals::call_kem_refuses_stage_and_cd08_entitlement_grant_with_none_expected_slot_and_recovery
+        PASS [   8.707s] (44/98) kem-port call::test::kem_invocation_envelope_extracts_single_use_inputs_by_move_on_issue_and_reissue
+        PASS [   8.805s] (45/98) kem-port call::test::kem_invocation_envelope_extracts_none_on_setup_encapsulate_and_decapsulate
+        PASS [   6.669s] (46/98) kem-port call::test_telemetry::call_kem_releases_boundary_span_across_pending_await_suspension
+        PASS [   7.323s] (47/98) kem-port call::test_dispatch_capsule_and_suspension::call_kem_dispatches_decapsulate_and_agrees_with_encapsulated_key
+        PASS [   8.373s] (48/98) kem-port call::test_contracts_and_generators::producer_contract_runner_refuses_zero_cases_and_overflow
+        PASS [   7.174s] (49/98) kem-port call::test_slot_and_member_errors::call_kem_refuses_mismatched_input_slot_forms_with_offending_slot_and_recovery
+        PASS [   7.292s] (50/98) kem-port call::test_dispatch_capsule_and_suspension::call_kem_dispatches_encapsulate_to_selected_member
+        PASS [   7.089s] (51/98) kem-port declaration::test::closed_identifiers_have_distinct_spellings_and_nonzero_wire_codes
+        PASS [   6.967s] (52/98) kem-port declaration::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
+        PASS [   7.159s] (53/98) kem-port declaration::test::closed_identifiers_refuse_unknown_names_and_wire_codes_with_typed_domain
+        PASS [   6.860s] (54/98) kem-port declaration::test_forms_and_declaration::kem_input_slot_forms_projects_operation_and_cross_slot_relations
+        PASS [   9.726s] (55/98) kem-port call::test_consumer_and_diagnostics::test_support_identifiers_deps_debug_and_contract_errors_format_secret_free_diagnostics
+        PASS [  10.954s] (56/98) kem-port call::test_consumer_strict_provenance::consumer_contract_runner_sources_valid_artifacts_for_strict_cryptographic_members
+        PASS [  11.073s] (57/98) kem-port call::test_consumer_and_diagnostics::consumer_contract_runner_succeeds_across_all_seven_kem_identifiers
+        PASS [   4.295s] (58/98) kem-port declaration::test_member_identifier::kem_identifier_resolve_credential_form_admits_supported_scopes_and_refuses_unsupported_scopes
+        PASS [   4.224s] (59/98) kem-port declaration::test_operations_and_scopes::kem_output_slot_projects_secret_material_kind_custody_class_and_single_use_wrapping
+        PASS [   4.376s] (60/98) kem-port declaration::test_operations_and_scopes::kem_supported_scopes_projects_slices_scope_admission_and_holder_grant_gating
+        PASS [   4.220s] (61/98) kem-port declaration::test_output_slot_forms::kem_output_slot_forms_projects_provenance_inheritance_rules_by_operation_and_scope
+        PASS [   4.216s] (62/98) kem-port declaration::test_output_slot_forms::kem_output_slot_forms_resolves_descriptors_and_projects_operation_form_and_scopes
+        PASS [   6.194s] (63/98) kem-port declaration::test_member_declaration::kem_member_declaration_try_new_refuses_capability_construction_statement_collaborator_and_scope_mismatches
+        PASS [   6.397s] (64/98) kem-port declaration::test_member_declaration::kem_member_declaration_try_new_constructs_valid_declarations_and_computes_outputs
+        PASS [   4.134s] (65/98) kem-port error::test::kem_refusal_detail_projects_kind_recovery_and_secret_free_display
+        PASS [   4.119s] (66/98) kem-port error::test::kem_refusal_kind_admits_recovery_only_on_pre_custody_refusals
+        PASS [   5.769s] (67/98) kem-port declaration::test_operations_and_scopes::kem_collaborator_set_and_profile_project_lattice_and_pairing_collaborators
+        PASS [  13.140s] (68/98) kem-port call::test_contracts_and_generators::producer_contract_runner_succeeds_across_all_seven_kem_identifiers
+        PASS [  11.129s] (69/98) kem-port declaration::test::closed_identifiers_admit_every_known_name_and_wire_code
+        PASS [  10.956s] (70/98) kem-port declaration::test_forms_and_declaration::kem_identity_binding_form_projects_scope_and_slot_descriptors_and_gates_capability_choices
+        PASS [   7.152s] (71/98) kem-port declaration::test_member_identifier::kem_identifier_canonical_declaration_constructs_valid_declaration_for_every_member
+        PASS [   7.234s] (72/98) kem-port declaration::test_member_declaration::kem_member_declaration_try_new_refuses_mismatched_admitted_credential_forms
+        PASS [  13.928s] (73/98) kem-port call::test_consumer_and_diagnostics::consumer_contract_runner_refuses_zero_cases_and_overflow
+        PASS [   7.391s] (74/98) kem-port declaration::test_member_identifier::kem_identifier_compatibility_predicates_admit_matching_and_refuse_mismatched_forms_and_suites
+        PASS [   7.196s] (75/98) kem-port declaration::test_member_identifier::kem_identifier_projects_static_capability_suite_collaborator_scope_geometry_and_hop_bounds
+        PASS [  11.034s] (76/98) kem-port declaration::test_forms_and_declaration::kem_stage_plan_params_evaluates_operation_purpose_commit_mode_and_entitlement_grant_detection
+        PASS [   6.652s] (77/98) kem-port declaration::test_operations_and_scopes::kem_operation_projects_purpose_requirements_witness_origins_and_single_use_commit_modes
+        PASS [   6.950s] (78/98) kem-port declaration::test_member_identifier::resolve_upstream_credential_form_surfaces_credential_forms_error_intact
+        PASS [   3.800s] (79/98) kem-port error::test_kem_error::kem_error_and_parts_compare_outer_equality_across_disposition_cause_and_single_use_payload
+        PASS [   5.459s] (80/98) kem-port error::test_cause_and_unconsumed::kem_unconsumed_input_formats_form_descriptors_without_leaking_secrets_and_compares_constant_time
+        PASS [   6.712s] (81/98) kem-port error::test::closed_classification_identifiers_preserve_canonical_order_spellings_and_display
+        PASS [   5.666s] (82/98) kem-port error::test_cause_and_unconsumed::kem_unconsumed_input_extractors_preserve_custody_on_mismatch_and_extract_on_match
+        PASS [   6.671s] (83/98) kem-port error::test::kem_disposition_classifies_pre_effect_recovery_vs_post_or_in_flight_failures
+        PASS [   5.871s] (84/98) kem-port error::test_cause_and_unconsumed::kem_error_cause_projects_refusal_detail_outer_equality_and_display
+        PASS [   5.932s] (85/98) kem-port error::test_cause_and_unconsumed::kem_unconsumed_input_projects_asset_metadata_and_admits_holder_assisted_grant
+        PASS [   9.791s] (86/98) kem-port declaration::test_member_declaration::kem_declaration_error_formats_secret_free_display_and_delegates_error_source
+        PASS [   3.062s] (87/98) kem-port port::test::dyn_ikem_port_dispatches_all_five_operations_across_threads_and_unified_sum_types
+        PASS [   6.850s] (88/98) kem-port error::test::kem_single_use_product_kind_projects_secret_material_and_custody_class
+        PASS [   6.262s] (89/98) kem-port error::test_cause_and_unconsumed::kem_error_cause_boxes_member_source_and_downcasts_matching_error_type
+        PASS [   3.109s] (90/98) kem-port port::test_recovery::reissue_refuses_entitlement_scope_holder_grant_and_recovers_unconsumed_credential
+        PASS [   4.980s] (91/98) kem-port error::test_cause_and_unconsumed::kem_unconsumed_input_refuses_holder_assisted_grant_under_entitlement_scope
+        PASS [   3.946s] (92/98) kem-port error::test_kem_error::kem_error_constructs_and_inspects_pre_effect_member_and_refusal_errors_with_recovery_consistency
+        PASS [   4.351s] (93/98) kem-port error::test_kem_error::kem_error_constructs_and_inspects_post_custody_and_depleted_refusals_without_single_use_recovery
+        PASS [   3.678s] (94/98) kem-port error::test_kem_error::kem_error_extracts_unconsumed_single_use_and_parts_by_move_or_none_when_absent
+        PASS [   3.410s] (95/98) kem-port port::test_recovery::issue_member_value_refusal_preserves_opaque_member_source_and_unconsumed_issuance_secret
+        PASS [   3.463s] (96/98) kem-port error::test_kem_error::kem_error_formats_secret_free_diagnostics_and_surfaces_std_error_source
+        PASS [   3.164s] (97/98) kem-port port::test_redaction_and_builders::test_support_builders_emit_coherent_c12_mp_cat5_asset_defaults_and_honor_overrides
+        PASS [   3.203s] (98/98) kem-port port::test_redaction_and_builders::debug_formatting_redacts_secret_bytes_across_seeds_payloads_outputs_and_sum_types
 ────────────
-     Summary [   1.085s] 7 tests run: 7 passed, 45 skipped
+     Summary [  20.574s] 98 tests run: 98 passed, 0 skipped

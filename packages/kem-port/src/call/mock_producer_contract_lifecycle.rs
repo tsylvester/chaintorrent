@@ -11,7 +11,7 @@ use protocol_products::credential_forms::{
     ParameterSetProductReceiptParams, ReissueWitnessProductReceiptParams, WitnessOrigin,
 };
 use protocol_products::delivery_statements::DeliveryPurpose;
-use protocol_products::deployment_identity::ParameterSetDigestReceiptParams;
+use protocol_products::deployment_identity::{DeploymentId, ParameterSetDigestReceiptParams};
 use protocol_products::piece_geometry::{GroupIndex, GroupIndexConstructorParams, MAX_GROUP_INDEX};
 
 use crate::acceptance::{
@@ -43,6 +43,13 @@ pub(super) struct ProducerLifecycleSample {
     pub(super) setup_input: KemSetupInput,
     pub(super) identity_binding: KemIdentityBinding,
     pub(super) coin_source: KemEncapsulateCoinSource,
+}
+
+pub(super) fn extract_deployment_id(binding: &KemIdentityBinding) -> DeploymentId {
+    match binding {
+        KemIdentityBinding::AssetDeployment(asset) => asset.deployment_id.clone(),
+        KemIdentityBinding::EntitlementToken(entitlement) => entitlement.deployment_id.clone(),
+    }
 }
 
 pub(super) fn arb_producer_lifecycle_sample(

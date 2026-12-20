@@ -190,6 +190,8 @@ mod mock_consumer_contract;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_consumer_contract_checks;
 #[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract_lifecycle;
+#[cfg(any(test, feature = "test-support"))]
 mod mock_diagnostics;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_generators;
@@ -211,6 +213,8 @@ mod mock_producer_contract_lifecycle;
 mod test;
 #[cfg(test)]
 mod test_consumer_and_diagnostics;
+#[cfg(test)]
+mod test_consumer_strict_provenance;
 #[cfg(test)]
 mod test_contracts_and_generators;
 #[cfg(test)]

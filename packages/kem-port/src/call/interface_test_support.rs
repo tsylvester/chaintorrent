@@ -15,7 +15,9 @@ use crate::declaration::{
     KemOutputSlotForms,
 };
 use crate::error::{KemDisposition, KemError, SampleKemMemberError};
-use crate::port::KemPortOutput;
+use crate::port::{
+    KemEncapsulateOutput, KemIssueOutput, KemPortOutput, KemReissueOutput, KemSetupOutput,
+};
 
 use super::interface::KemPortMember;
 
@@ -394,3 +396,16 @@ pub(super) type DirectMemberInvokeReturn = Result<(), Box<KemError>>;
 pub(super) type ConsumerStepOutcomeReturn = Result<bool, ConsumerShrinkFailure>;
 
 pub(super) type ConsumerCaseReturn = Result<(), KemConsumerContractError>;
+
+pub(super) type ValidSetupStepReturn = Result<KemSetupOutput, ConsumerShrinkFailure>;
+
+pub(super) type ValidIssueStepReturn = Result<KemIssueOutput, ConsumerShrinkFailure>;
+
+pub(super) type ValidReissueStepReturn = Result<KemReissueOutput, ConsumerShrinkFailure>;
+
+pub(super) type ValidEncapsulateStepReturn = Result<KemEncapsulateOutput, ConsumerShrinkFailure>;
+
+pub(super) type ValidUnitStepReturn = Result<(), ConsumerShrinkFailure>;
+
+#[cfg(test)]
+pub(super) type TestSendFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;

@@ -1,8 +1,6 @@
 //! Unit tests for [`super`] covering `KemCallDeps::Debug`, `KemInvocationEnvelope` projections and single-use recovery, test equality, and closed-set ordering.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 
@@ -33,6 +31,7 @@ use crate::port::{
     build_kem_reissue_input, build_kem_setup_input,
 };
 
+use super::interface::TestSendFuture;
 pub(super) use super::test_telemetry::{
     CallTelemetrySubscriber, CapturedCallTelemetry, RecordedEvent, RecordedSpan,
 };
@@ -44,7 +43,7 @@ use super::{
     build_kem_call_payload, build_kem_contract_regression_case,
 };
 
-pub(super) fn poll_ready<T>(mut future: Pin<Box<dyn Future<Output = T> + Send + '_>>) -> T {
+pub(super) fn poll_ready<T>(mut future: TestSendFuture<'_, T>) -> T {
     let waker = Waker::noop();
     let mut cx = Context::from_waker(waker);
     match future.as_mut().poll(&mut cx) {

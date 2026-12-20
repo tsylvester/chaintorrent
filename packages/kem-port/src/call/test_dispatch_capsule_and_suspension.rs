@@ -1,8 +1,9 @@
 //! Unit tests for [`super::call_kem`] `Encapsulate` and `Decapsulate` dispatch and secret-free structured `tracing` success telemetry.
 
 use protocol_products::capsule_and_key_forms::{
-    CapsuleFormDescriptor, CapsuleProductReceiptParams, EncapsulatedKeyFormDescriptor,
-    SingleUseEncapsulatedKeyProductReceiptParams,
+    CapsuleFormDescriptor, CapsuleProductReceiptParamsOverrides, EncapsulatedKeyFormDescriptor,
+    SingleUseEncapsulatedKeyProductReceiptParamsOverrides, build_capsule_product_receipt_params,
+    build_single_use_encapsulated_key_product_receipt_params,
 };
 use protocol_products::credential_forms::IdentityScope;
 use protocol_products::delivery_statements::DeliveryPurpose;
@@ -82,15 +83,19 @@ fn call_kem_dispatches_encapsulate_to_selected_member() {
     // Assert
     let cap_view = encap_out
         .capsule
-        .decode_receipt(CapsuleProductReceiptParams {
-            accepted_form: CapsuleFormDescriptor::C12MpCat3Asset,
-        })
+        .decode_receipt(build_capsule_product_receipt_params(
+            CapsuleProductReceiptParamsOverrides {
+                accepted_form: Some(CapsuleFormDescriptor::C12MpCat3Asset),
+            },
+        ))
         .expect("C12MpCat3Asset capsule decodes");
     let key_view = encap_out
         .encapsulated_key
-        .decode_receipt(SingleUseEncapsulatedKeyProductReceiptParams {
-            accepted_form: EncapsulatedKeyFormDescriptor::C12MpCat3Asset,
-        })
+        .decode_receipt(build_single_use_encapsulated_key_product_receipt_params(
+            SingleUseEncapsulatedKeyProductReceiptParamsOverrides {
+                accepted_form: Some(EncapsulatedKeyFormDescriptor::C12MpCat3Asset),
+            },
+        ))
         .expect("C12MpCat3Asset encapsulated key decodes");
     assert_eq!(
         cap_view.parameter_set_digest(),
@@ -229,15 +234,19 @@ fn call_kem_dispatches_decapsulate_and_agrees_with_encapsulated_key() {
     // Assert
     let encap_view = encap_out
         .encapsulated_key
-        .decode_receipt(SingleUseEncapsulatedKeyProductReceiptParams {
-            accepted_form: EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Asset,
-        })
+        .decode_receipt(build_single_use_encapsulated_key_product_receipt_params(
+            SingleUseEncapsulatedKeyProductReceiptParamsOverrides {
+                accepted_form: Some(EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Asset),
+            },
+        ))
         .expect("encapsulated key decodes");
     let decap_view = decap_out
         .encapsulated_key
-        .decode_receipt(SingleUseEncapsulatedKeyProductReceiptParams {
-            accepted_form: EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Asset,
-        })
+        .decode_receipt(build_single_use_encapsulated_key_product_receipt_params(
+            SingleUseEncapsulatedKeyProductReceiptParamsOverrides {
+                accepted_form: Some(EncapsulatedKeyFormDescriptor::BonehBoyenBls12_381Asset),
+            },
+        ))
         .expect("decapsulated key decodes");
     assert_eq!(encap_view, decap_view);
     assert_ok_span_and_event(

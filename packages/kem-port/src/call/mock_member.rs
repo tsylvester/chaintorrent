@@ -24,8 +24,7 @@ use protocol_products::credential_forms::{
     MIN_C12_MP_TRAPDOOR_T0_BYTES, PAIRING_SCALAR_BYTES, ParameterSetFormDescriptor,
     ParameterSetProduct, ParameterSetProductConstructorParams, ParameterSetView,
     ReissueWitnessFormDescriptor, ReissueWitnessProduct, ReissueWitnessProductConstructorParams,
-    ReissueWitnessView, SingleUseCredentialProduct, SingleUseCredentialProductConstructorParams,
-    WitnessOrigin,
+    ReissueWitnessView, WitnessOrigin,
 };
 use protocol_products::deployment_identity::{
     BYTES64_IDENTIFIER_BYTES, ParameterSetDigest, ParameterSetDigestConstructorParams,
@@ -418,18 +417,6 @@ pub(super) fn make_credential_for_form(
         view: make_credential_view_for_form(credential_form, digest, tag),
     })
     .expect("deterministic CredentialProduct encodes validly")
-}
-
-pub(super) fn make_single_use_credential_for_form(
-    credential_form: CredentialForm,
-    digest: ParameterSetDigest,
-    tag: u8,
-) -> SingleUseCredentialProduct {
-    SingleUseCredentialProduct::try_new(SingleUseCredentialProductConstructorParams {
-        form_descriptor: CredentialProductFormDescriptor::from_credential_form(credential_form),
-        view: make_credential_view_for_form(credential_form, digest, tag),
-    })
-    .expect("deterministic SingleUseCredentialProduct encodes validly")
 }
 
 pub(super) fn make_witness_for_form(

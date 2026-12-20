@@ -8,6 +8,8 @@ use boundary_wrappers::idempotency_primitives::StageIdempotencyKey;
 use crate::declaration::{KemIdentifier, KemStagePlanParams};
 use crate::port::{IKemPort, KemPortCallFuture, KemPortInput};
 
+#[cfg(test)]
+pub(super) use super::interface_test_support::TestSendFuture;
 #[cfg(any(test, feature = "test-support"))]
 pub(super) use super::interface_test_support::{
     ConsumerCaseReturn, ConsumerShrinkFailure, ConsumerStepOutcomeReturn,
@@ -15,7 +17,8 @@ pub(super) use super::interface_test_support::{
     PreDecodeAcceptReturn, ProducerCaseReturn, ProducerExpectedOutputsReturn, ProducerInvokeReturn,
     ProducerSetupAndIssueReturn, ProducerShrinkFailure, ProducerStepOutcomeReturn,
     ProducerUnitStepReturn, SampledStepPair, SampledStepValue, SetupAndIssueArtifacts,
-    SingleUseFormAndScope,
+    SingleUseFormAndScope, ValidEncapsulateStepReturn, ValidIssueStepReturn,
+    ValidReissueStepReturn, ValidSetupStepReturn, ValidUnitStepReturn,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use super::interface_test_support::{

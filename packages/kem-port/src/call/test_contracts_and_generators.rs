@@ -10,7 +10,9 @@ use protocol_products::credential_forms::{
 use protocol_products::delivery_statements::DeliveryPurpose;
 
 use crate::acceptance::{
-    KemAcceptanceDeps, KemAcceptanceParams, KemAcceptancePayload, accept_kem_forms,
+    KemAcceptanceDepsOverrides, KemAcceptanceParamsOverrides, KemAcceptancePayloadOverrides,
+    accept_kem_forms, build_kem_acceptance_deps, build_kem_acceptance_params,
+    build_kem_acceptance_payload,
 };
 use crate::declaration::{
     KemIdentifier, KemInputSlot, KemInputSlotForms, KemOperation, KemOutputSlot,
@@ -21,7 +23,8 @@ use crate::port::KemPortInput;
 
 use super::test::poll_ready;
 use super::{
-    DeterministicTestKemMember, KemContractCaseKind, KemContractRegressionCase,
+    DeterministicTestKemMember, KemCallDepsOverrides, KemCallParamsOverrides,
+    KemCallPayloadOverrides, KemContractCaseKind, KemContractRegressionCase,
     KemContractRegressionCaseOverrides, KemInvocationEnvelope, KemProducerContractCheck,
     KemProducerContractDepsOverrides, KemProducerContractError, KemProducerContractFn,
     KemProducerContractParamsOverrides, KemProducerContractPayloadOverrides,
@@ -58,7 +61,7 @@ fn draw_one<T: std::fmt::Debug>(strategy: &proptest::strategy::BoxedStrategy<T>,
 #[test]
 fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negative_inputs() {
     // Arrange
-    let deps = build_kem_call_deps(super::KemCallDepsOverrides::default());
+    let deps = build_kem_call_deps(KemCallDepsOverrides::default());
     let sampled_id = draw_one(&arb_kem_identifier(), 0x11);
     let sampled_setup = draw_one(&arb_kem_setup_input(), 0x12);
     let sampled_binding = draw_one(
@@ -144,10 +147,17 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
     let expected_mal_unconsumed_extract =
         KemInvocationEnvelope::Fresh(draw_one(&mal_strat, 0x1D)).into_unconsumed_single_use();
 
+    let dual_decl = KemIdentifier::DualC12Bls12_381
+        .canonical_declaration()
+        .expect("canonical declaration");
+    let bn254_decl = KemIdentifier::Bb1Bn254Arkworks
+        .canonical_declaration()
+        .expect("canonical declaration");
+
     // Act
     let sampled_setup_res = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
                 operation: Some(KemOperation::Setup),
@@ -155,53 +165,31 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
                 delivery_purpose: Some(None),
             })),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Setup(
                 sampled_setup,
             ))),
         }),
     ));
-    let sampled_binding_accept = accept_kem_forms(
-        &KemAcceptanceDeps {},
-        KemAcceptanceParams {
-            declaration: KemIdentifier::DualC12Bls12_381
-                .canonical_declaration()
-                .expect("canonical declaration"),
-            plan_params: build_kem_stage_plan_params(KemStagePlanParamsOverrides {
-                operation: Some(KemOperation::Issue),
-                identity_scope: Some(IdentityScope::Entitlement),
-                delivery_purpose: Some(Some(DeliveryPurpose::Mint)),
-            }),
-            suite_expectations: None,
-        },
-        KemAcceptancePayload {
-            input_forms: KemInputSlotForms::Issue {
-                parameter_set_form: ParameterSetFormDescriptor::AlternativeDDualEntitlement,
-                issuance_secret_form: IssuanceSecretFormDescriptor::AlternativeDDualEntitlement,
-                identity_binding: super::mock_member_port::project_binding_form(&sampled_binding),
-            },
-            single_use_input_form: None,
-        },
-    );
     let valid_res = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(valid_plan),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(valid_port_input)),
         }),
     ));
     let related_issue_res = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(issue_plan),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Issue(
                 issue_related,
@@ -210,7 +198,7 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
     ));
     let related_reissue_res = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
                 operation: Some(KemOperation::Reissue),
@@ -218,7 +206,7 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
                 delivery_purpose: Some(Some(DeliveryPurpose::Resale)),
             })),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Reissue(
                 reissue_related,
@@ -227,7 +215,7 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
     ));
     let related_encap_res = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
                 operation: Some(KemOperation::Encapsulate),
@@ -235,7 +223,7 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
                 delivery_purpose: Some(None),
             })),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Encapsulate(
                 encap_related,
@@ -244,7 +232,7 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
     ));
     let related_decap_res = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
                 operation: Some(KemOperation::Decapsulate),
@@ -252,20 +240,40 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
                 delivery_purpose: Some(None),
             })),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(KemPortInput::Decapsulate(
                 decap_related,
             ))),
         }),
     ));
+    let sampled_binding_accept = accept_kem_forms(
+        &build_kem_acceptance_deps(KemAcceptanceDepsOverrides::default()),
+        build_kem_acceptance_params(KemAcceptanceParamsOverrides {
+            declaration: Some(dual_decl),
+            plan_params: Some(build_kem_stage_plan_params(KemStagePlanParamsOverrides {
+                operation: Some(KemOperation::Issue),
+                identity_scope: Some(IdentityScope::Entitlement),
+                delivery_purpose: Some(Some(DeliveryPurpose::Mint)),
+            })),
+            suite_expectations: Some(None),
+        }),
+        build_kem_acceptance_payload(KemAcceptancePayloadOverrides {
+            input_forms: Some(KemInputSlotForms::Issue {
+                parameter_set_form: ParameterSetFormDescriptor::AlternativeDDualEntitlement,
+                issuance_secret_form: IssuanceSecretFormDescriptor::AlternativeDDualEntitlement,
+                identity_binding: super::mock_member_port::project_binding_form(&sampled_binding),
+            }),
+            single_use_input_form: Some(None),
+        }),
+    );
     let bad_plan_err = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::C12MpCat5),
             plan_params: Some(bad_plan),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(bad_plan_input)),
         }),
@@ -273,11 +281,11 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
     .expect_err("unaccepted stage plan must fail pre-dispatch");
     let bad_desc_err = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(issue_plan),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(KemInvocationEnvelope::Fresh(bad_desc_input)),
         }),
@@ -285,26 +293,24 @@ fn test_support_form_generators_emit_accepted_related_tuples_and_refused_negativ
     .expect_err("unaccepted slot descriptor must fail pre-dispatch");
     let mal_env = KemInvocationEnvelope::Fresh(malformed_input);
     let mal_outer_accept = accept_kem_forms(
-        &KemAcceptanceDeps {},
-        KemAcceptanceParams {
-            declaration: KemIdentifier::Bb1Bn254Arkworks
-                .canonical_declaration()
-                .expect("canonical declaration"),
-            plan_params: issue_plan,
-            suite_expectations: None,
-        },
-        KemAcceptancePayload {
-            input_forms: mal_env.input_slot_forms(),
-            single_use_input_form: None,
-        },
+        &build_kem_acceptance_deps(KemAcceptanceDepsOverrides::default()),
+        build_kem_acceptance_params(KemAcceptanceParamsOverrides {
+            declaration: Some(bn254_decl),
+            plan_params: Some(issue_plan),
+            suite_expectations: Some(None),
+        }),
+        build_kem_acceptance_payload(KemAcceptancePayloadOverrides {
+            input_forms: Some(mal_env.input_slot_forms()),
+            single_use_input_form: Some(None),
+        }),
     );
     let mal_call_err = poll_ready(call_kem(
         &deps,
-        build_kem_call_params(super::KemCallParamsOverrides {
+        build_kem_call_params(KemCallParamsOverrides {
             identifier: Some(KemIdentifier::Bb1Bn254Arkworks),
             plan_params: Some(issue_plan),
         }),
-        build_kem_call_payload(super::KemCallPayloadOverrides {
+        build_kem_call_payload(KemCallPayloadOverrides {
             idempotency_key: None,
             envelope: Some(mal_env),
         }),
@@ -433,7 +439,6 @@ fn producer_contract_runner_detects_faults_shrinks_and_replays_persisted_regress
     });
     let empty_payload =
         build_kem_producer_contract_payload(KemProducerContractPayloadOverrides::default());
-
     let fail_deps = build_kem_producer_contract_deps(KemProducerContractDepsOverrides {
         member: Some(Arc::new(DeterministicTestKemMember::with_fault_mode(
             KemIdentifier::Bb1Bn254Arkworks,

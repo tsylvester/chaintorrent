@@ -36,6 +36,7 @@ use super::mock_consumer_contract_checks::{
     assert_refused_with_recovery, check_byte_bound_extremes, extract_expected_unconsumed,
     invoke_member_direct,
 };
+use super::mock_consumer_contract_lifecycle::execute_valid_lifecycle_case;
 use super::mock_generators::{
     arb_kem_identity_binding_for_member_scope, arb_kem_port_input_for_plan,
     arb_kem_stage_plan_params_for_member, arb_unaccepted_kem_stage_plan_params_for_member,
@@ -192,23 +193,7 @@ async fn execute_single_consumer_case(
 
     match regression.case_kind {
         KemContractCaseKind::ValidLifecycleAndRelatedTuples => {
-            let sampled = sample_strategy_at_step(
-                arb_kem_port_input_for_plan(identifier, plan_params),
-                regression.sample_seed,
-                shrink_step,
-            );
-            let advanced_all = sampled.advanced_all;
-            invoke_member_direct(member, plan_params, idempotency_key, sampled.value)
-                .await
-                .map(|()| advanced_all)
-                .map_err(|err| ConsumerShrinkFailure {
-                    error: KemConsumerContractError::AcceptedTupleRejected {
-                        check: KemConsumerContractCheck::AcceptedFormsAndRelatedTuplesSucceed,
-                        disposition: err.disposition(),
-                        minimized_regression: Box::new(regression),
-                    },
-                    advanced_all,
-                })
+            execute_valid_lifecycle_case(member, declaration, &regression, idempotency_key).await
         }
         KemContractCaseKind::UnsupportedScopeOrEntitlementGrant => {
             let sampled = sample_pair_at_step(
