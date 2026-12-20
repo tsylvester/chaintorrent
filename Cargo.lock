@@ -1008,6 +1008,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "credential-store-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "subtle",
+ "tracing",
+]
+
+[[package]]
 name = "criterion"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

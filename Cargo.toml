@@ -14,6 +14,7 @@ members = [
     "packages/concrete-kdf-kmac256",
     "packages/concrete-kem-c12-mp-cat5",
     "packages/concrete-signature-ml-dsa-87",
+    "packages/credential-store-port",
     "packages/discovery-port",
     "packages/entropy-port",
     "packages/envelope-port",
