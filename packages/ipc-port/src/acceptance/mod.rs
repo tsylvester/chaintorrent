@@ -143,3 +143,319 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic summary using canonical `.name()` spellings and numeric bounds alone (never raw secret bytes or untrusted payload text), while `source` returns `Some(inner)` for `IpcCompositionRefusal::Declaration(inner)` and `None` for all direct composition-refusal variants.
 //!   Dependency: closed-set `.name()` methods from [`crate::declaration`], `IpcDeclarationError::fmt`, and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod checks;
+mod error_fmt;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_outbound_and_success;
+#[cfg(test)]
+mod test_presence_and_outbound;
+#[cfg(test)]
+mod test_refusal_fmt;
+
+pub use self::interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::*;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::idempotency_primitives::{CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind};
+use boundary_wrappers::secret_wrapper::{SecretCustodyClass, SecretMaterialKind};
+use boundary_wrappers::single_use_wrapper::{
+    PublicSingleUseMaterialKind, SingleUsePayloadKind, SingleUseScope,
+};
+
+use crate::declaration::{IpcDeclarationError, IpcSlotIdentifier};
+
+use self::checks::{
+    check_inbound_and_caller, check_inheritance_rules, check_member_and_plan, check_presence_slots,
+    resolve_outbound_frame_form, validate_input_descriptors,
+};
+
+/// Pure, synchronous, deterministic `ipc-port` form-acceptance function evaluated during pre-run DAG fold admission (`IC-05`) and on runtime receipt strictly prior to decoding untrusted boundary bytes or consuming single-use wrappers (`XA-01`, `XA-02`, `XA-09`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, XA-01, XA-02, XA-09, BRANCH-ACCEPT-NON-PRESENCE-SUCCESS, BRANCH-ACCEPT-WITH-LOCAL-PRESENCE-SUCCESS
+/// // Contract: accept_ipc_forms admits conforming non-presence and local-presence slot descriptors and resolves the unique outbound frame form.
+/// // Arrange: a validated UnixSocket member declaration and plan parameters paired with one AnyLocalCaller read-only payload and one ControlPrincipalWithLocalPresence payload.
+/// // Act: call accept_ipc_forms for both payloads.
+/// // Assert: non-presence returns None presence fields and empty idempotency scopes; local-presence returns PublicUnscoped PresenceConfirmationNonce SingleUseFormDescriptor and all IdempotencyScopeKind variants.
+/// use std::collections::BTreeSet;
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind,
+/// };
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use boundary_wrappers::single_use_wrapper::{
+///     PublicSingleUseMaterialKind, SingleUseFormDescriptor,
+/// };
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use ipc_port::acceptance::{
+///     IpcAcceptanceDeps, IpcAcceptanceParams, IpcAcceptancePayload, IpcCompositionRefusal,
+///     accept_ipc_forms,
+/// };
+/// use ipc_port::declaration::{
+///     IpcCallerAuthorityTier, IpcControlPrincipalFormDescriptor, IpcCrossSlotRelation,
+///     IpcEndpointLabel, IpcEndpointLabelConstructorParams, IpcFrameBoundFormDescriptor,
+///     IpcFrameDirection, IpcFrameEnvelopeFormDescriptor, IpcIdentifier, IpcInheritedPropertyKind,
+///     IpcMemberDeclaration, IpcMemberDeclarationConstructorParams, IpcOperationIdentifier,
+///     IpcPlanParameters, IpcPlanParametersConstructorParams, IpcPresenceConfirmationSurface,
+///     IpcPresenceNonceFormDescriptor, IpcPresenceReceiptFormDescriptor, IpcSlotIdentifier,
+///     IpcSlotInheritanceRule, IpcSupplyChainThreatKind,
+/// };
+///
+/// // Arrange
+/// let bound = IpcFrameBoundFormDescriptor::LengthPrefixedBoundedFrame {
+///     max_inbound_frame_bytes: 65_536,
+///     max_outbound_frame_bytes: 65_536,
+///     max_inbound_queue_depth: 64,
+/// };
+/// let peer_principal = IpcControlPrincipalFormDescriptor::ControlPrincipalPeerCreds {
+///     principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///     allows_local_presence_escalation: true,
+/// };
+/// let nonce_form = IpcPresenceNonceFormDescriptor::DaemonIssuedPendingNonce {
+///     nonce_byte_length: 32,
+///     max_ttl_millis: 30_000,
+///     principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///     allowed_surface: IpcPresenceConfirmationSurface::DaemonDesktopDialog,
+/// };
+/// let receipt_form = IpcPresenceReceiptFormDescriptor::DaemonConfirmedPresenceReceipt {
+///     principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///     confirmation_surface: IpcPresenceConfirmationSurface::DaemonDesktopDialog,
+/// };
+/// let pkg_outbound = IpcFrameEnvelopeFormDescriptor::FramedOperationEnvelope {
+///     direction: IpcFrameDirection::Outbound,
+///     frame_bound: bound,
+///     authority_tier: IpcCallerAuthorityTier::AnyLocalCaller,
+///     requires_idempotency_key: false,
+/// };
+/// let presence_outbound = IpcFrameEnvelopeFormDescriptor::FramedOperationEnvelope {
+///     direction: IpcFrameDirection::Outbound,
+///     frame_bound: bound,
+///     authority_tier: IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence,
+///     requires_idempotency_key: true,
+/// };
+/// let declaration = IpcMemberDeclaration::try_new(IpcMemberDeclarationConstructorParams {
+///     member_id: IpcIdentifier::UnixSocket,
+///     accepted_frame_bounds: BTreeSet::from([bound]),
+///     accepted_principal_forms: BTreeSet::from([
+///         IpcControlPrincipalFormDescriptor::PackageCallerOnly,
+///         peer_principal,
+///         IpcControlPrincipalFormDescriptor::ControlPrincipalTokenFile {
+///             principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///             token_secret_form: SecretFormDescriptor::VerificationSecret {
+///                 declared_byte_length: 32,
+///             },
+///             allows_local_presence_escalation: true,
+///         },
+///     ]),
+///     accepted_presence_nonce_forms: BTreeSet::from([nonce_form]),
+///     accepted_presence_receipt_forms: BTreeSet::from([receipt_form]),
+///     emitted_outbound_frame_forms: BTreeSet::from([pkg_outbound, presence_outbound]),
+///     supported_operations: BTreeSet::from(IpcOperationIdentifier::ALL),
+///     required_cross_slot_relations: BTreeSet::from(IpcCrossSlotRelation::ALL),
+///     output_inheritance_rules: BTreeSet::from([
+///         IpcSlotInheritanceRule {
+///             output_slot: IpcSlotIdentifier::OutboundFrame,
+///             source_slot: IpcSlotIdentifier::InboundFrame,
+///             inherited_property: IpcInheritedPropertyKind::CorrelationIdentity,
+///         },
+///         IpcSlotInheritanceRule {
+///             output_slot: IpcSlotIdentifier::PresenceReceipt,
+///             source_slot: IpcSlotIdentifier::CallerPrincipal,
+///             inherited_property: IpcInheritedPropertyKind::PrincipalIdentityForm,
+///         },
+///     ]),
+///     countered_threats: BTreeSet::from(IpcSupplyChainThreatKind::ALL),
+///     performs_irreversible_effect: false,
+///     can_raise_runtime_refusal: true,
+///     refusal_can_follow_own_effect: false,
+/// })
+/// .map_err(IpcCompositionRefusal::Declaration)?;
+/// let endpoint_label = IpcEndpointLabel::try_new(IpcEndpointLabelConstructorParams {
+///     label: "chaintorrent.daemon-v1".to_owned(),
+/// })
+/// .map_err(IpcCompositionRefusal::Declaration)?;
+/// let plan_params = IpcPlanParameters::try_new(IpcPlanParametersConstructorParams {
+///     endpoint_label,
+///     frame_bound: bound,
+///     allowed_operations: BTreeSet::from([
+///         IpcOperationIdentifier::PackageResolve,
+///         IpcOperationIdentifier::IdentityCreate,
+///     ]),
+///     max_caller_authority_tier: IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence,
+///     required_presence_surfaces: BTreeSet::from([
+///         IpcPresenceConfirmationSurface::DaemonDesktopDialog,
+///     ]),
+///     presence_ttl_millis: Some(30_000),
+///     request_deadline_millis: 5_000,
+/// })
+/// .map_err(IpcCompositionRefusal::Declaration)?;
+/// let params = IpcAcceptanceParams {
+///     selected_member: IpcIdentifier::UnixSocket,
+///     declaration,
+///     plan_params,
+/// };
+///
+/// // Act
+/// let pkg_accepted = accept_ipc_forms(
+///     &IpcAcceptanceDeps,
+///     params.clone(),
+///     IpcAcceptancePayload {
+///         inbound_frame_form: IpcFrameEnvelopeFormDescriptor::FramedOperationEnvelope {
+///             direction: IpcFrameDirection::Inbound,
+///             frame_bound: bound,
+///             authority_tier: IpcCallerAuthorityTier::AnyLocalCaller,
+///             requires_idempotency_key: false,
+///         },
+///         caller_principal_form: IpcControlPrincipalFormDescriptor::PackageCallerOnly,
+///         presence_nonce_form: None,
+///         presence_receipt_form: None,
+///     },
+/// )?;
+/// let presence_accepted = accept_ipc_forms(
+///     &IpcAcceptanceDeps,
+///     params,
+///     IpcAcceptancePayload {
+///         inbound_frame_form: IpcFrameEnvelopeFormDescriptor::FramedOperationEnvelope {
+///             direction: IpcFrameDirection::Inbound,
+///             frame_bound: bound,
+///             authority_tier: IpcCallerAuthorityTier::ControlPrincipalWithLocalPresence,
+///             requires_idempotency_key: true,
+///         },
+///         caller_principal_form: peer_principal,
+///         presence_nonce_form: Some(nonce_form),
+///         presence_receipt_form: Some(receipt_form),
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(pkg_accepted.emitted_outbound_frame_form, pkg_outbound);
+/// assert!(pkg_accepted.accepted_presence_nonce_form.is_none());
+/// assert!(pkg_accepted.admitted_idempotency_scopes.is_empty());
+/// assert_eq!(pkg_accepted.required_correlation_id_byte_length, CORRELATION_ID_BYTE_LENGTH);
+/// assert_eq!(presence_accepted.emitted_outbound_frame_form, presence_outbound);
+/// assert_eq!(
+///     presence_accepted.accepted_presence_nonce_single_use_form,
+///     Some(SingleUseFormDescriptor::PublicUnscoped {
+///         material_kind: PublicSingleUseMaterialKind::PresenceConfirmationNonce,
+///         declared_byte_length: 105,
+///     })
+/// );
+/// assert_eq!(
+///     presence_accepted.admitted_idempotency_scopes,
+///     BTreeSet::from(IdempotencyScopeKind::ALL)
+/// );
+/// Ok::<(), IpcCompositionRefusal>(())
+/// ```
+pub fn accept_ipc_forms(
+    _deps: &IpcAcceptanceDeps,
+    params: IpcAcceptanceParams,
+    payload: IpcAcceptancePayload,
+) -> IpcAcceptanceReturn {
+    check_member_and_plan(&params)?;
+    validate_input_descriptors(&payload)?;
+    let admitted_operations = check_inbound_and_caller(&params, &payload)?;
+    let accepted_presence = check_presence_slots(&params, &payload)?;
+    check_inheritance_rules(&params, &payload)?;
+    let emitted_outbound_frame_form = resolve_outbound_frame_form(&params, &payload)?;
+
+    let accepted_principal_id_form = payload.caller_principal_form.principal_form();
+    let accepted_token_secret_form = payload.caller_principal_form.token_secret_form();
+    if let Some(token_form) = accepted_token_secret_form
+        && (token_form.custody_class() != SecretCustodyClass::MemoryOnly
+            || token_form.material_kind() != SecretMaterialKind::VerificationSecret)
+    {
+        return Err(IpcCompositionRefusal::Declaration(
+            IpcDeclarationError::ControlTokenMaterialKindInvalid {
+                actual_kind: token_form.material_kind(),
+            },
+        ));
+    }
+
+    let admitted_idempotency_scopes = if payload.inbound_frame_form.requires_idempotency_key() {
+        BTreeSet::from(IdempotencyScopeKind::ALL)
+    } else {
+        BTreeSet::new()
+    };
+
+    let (
+        accepted_presence_nonce_form,
+        accepted_presence_nonce_single_use_form,
+        accepted_presence_receipt_form,
+        accepted_presence_surface,
+        verified_inheritance_rules,
+    ) = match accepted_presence {
+        None => {
+            let active_rules = params
+                .declaration
+                .output_inheritance_rules()
+                .iter()
+                .copied()
+                .filter(|rule| rule.output_slot == IpcSlotIdentifier::OutboundFrame)
+                .collect();
+            (None, None, None, None, active_rules)
+        }
+        Some(presence) => {
+            let single_use_form = presence
+                .nonce_form
+                .single_use_form_descriptor()
+                .map_err(IpcCompositionRefusal::Declaration)?;
+            if single_use_form.scope() != SingleUseScope::Unscoped
+                || single_use_form.payload_kind() != SingleUsePayloadKind::Public
+                || single_use_form.public_material_kind()
+                    != Some(PublicSingleUseMaterialKind::PresenceConfirmationNonce)
+            {
+                return Err(IpcCompositionRefusal::UnacceptedPresenceNonceForm {
+                    nonce_form: presence.nonce_form,
+                });
+            }
+            let active_rules = params
+                .declaration
+                .output_inheritance_rules()
+                .iter()
+                .copied()
+                .filter(|rule| match rule.output_slot {
+                    IpcSlotIdentifier::OutboundFrame | IpcSlotIdentifier::PresenceReceipt => true,
+                    IpcSlotIdentifier::InboundFrame
+                    | IpcSlotIdentifier::CallerPrincipal
+                    | IpcSlotIdentifier::PresenceNonce => false,
+                })
+                .collect();
+            (
+                Some(presence.nonce_form),
+                Some(single_use_form),
+                Some(presence.receipt_form),
+                Some(presence.surface),
+                active_rules,
+            )
+        }
+    };
+
+    Ok(IpcAcceptedForms {
+        selected_member: params.selected_member,
+        accepted_frame_bound: params.plan_params.frame_bound(),
+        accepted_inbound_frame_form: payload.inbound_frame_form,
+        accepted_caller_principal_form: payload.caller_principal_form,
+        accepted_principal_id_form,
+        accepted_token_secret_form,
+        accepted_presence_nonce_form,
+        accepted_presence_nonce_single_use_form,
+        accepted_presence_receipt_form,
+        accepted_presence_surface,
+        emitted_outbound_frame_form,
+        admitted_operations,
+        required_correlation_id_byte_length: CORRELATION_ID_BYTE_LENGTH,
+        admitted_idempotency_scopes,
+        verified_cross_slot_relations: params.declaration.required_cross_slot_relations().clone(),
+        verified_inheritance_rules,
+        countered_threats: params.declaration.countered_threats().clone(),
+    })
+}

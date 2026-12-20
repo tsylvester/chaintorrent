@@ -1,28 +1,28 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.96s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.16s
 ────────────
- Nextest run ID b8a32953-b948-4cd7-a314-2feedb949598 with nextest profile: measure
-    Starting 21 tests across 1 binary
-        PASS [   1.388s] ( 1/21) lifecycle-port declaration::test::all_closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns
-        PASS [   0.311s] ( 2/21) lifecycle-port declaration::test::closed_set_order_matches_all_and_deterministic_descriptor_ordering
-        PASS [   0.415s] ( 3/21) lifecycle-port declaration::test::finality_mode_requires_saga_wiring_for_compensable_only
-        PASS [   1.176s] ( 4/21) lifecycle-port declaration::test::operation_projections_and_narrowing_partition_all_twelve_operations
-        PASS [   0.274s] ( 5/21) lifecycle-port declaration::test_auth_outcome::authorization_commit_recovers_on_refusal_succeeds_on_custody_and_renders_descriptor_only
-        PASS [   0.622s] ( 6/21) lifecycle-port declaration::test_auth_outcome::authorization_decode_receipt_validates_standalone_and_relational_rules
-        PASS [   0.427s] ( 7/21) lifecycle-port declaration::test_auth_outcome::authorization_try_new_validates_descriptor_nonce_and_timestamp
-        PASS [   0.358s] ( 8/21) lifecycle-port declaration::test_auth_outcome::outcome_product_enforces_binary_commitment_rules_and_settled_slot_round_trip
-        PASS [   0.415s] ( 9/21) lifecycle-port declaration::test_declarations::finality_declaration_enforces_invariants_across_new_and_try_new
-        PASS [   0.427s] (10/21) lifecycle-port declaration::test_declarations::form_descriptors_report_exact_metadata_lengths_and_inherited_fields
-        PASS [   0.300s] (11/21) lifecycle-port declaration::test_declarations::stage_plan_params_computes_forms_and_enforces_boundary_invariants
-        PASS [   0.438s] (12/21) lifecycle-port declaration::test_declarations::unit_name_validates_bounds_characters_and_traversal_sequences
-        PASS [   0.330s] (13/21) lifecycle-port declaration::test_digest_error_conformance::declaration_error_display_is_secret_free_and_source_delegates_only_upstream_errors
-        PASS [   0.393s] (14/21) lifecycle-port declaration::test_digest_error_conformance::family_input_projects_forms_renders_secret_free_debug_and_compares_in_tests
-        PASS [   1.412s] (15/21) lifecycle-port declaration::test_digest_error_conformance::keyed_digest_and_input_fingerprint_frame_products_and_enforce_bounds
-        PASS [   0.469s] (16/21) lifecycle-port declaration::test_digest_error_conformance::proptest_generators_and_form_conformance_runner_verify_valid_and_malformed_products
-        PASS [   0.678s] (17/21) lifecycle-port declaration::test_member_declaration::member_declaration_expands_sets_enforces_boundary_rules_and_resolves_crash_repetition
-        PASS [   0.479s] (18/21) lifecycle-port declaration::test_products::command_product_decode_receipt_refuses_framing_and_domain_corruptions
-        PASS [   2.997s] (19/21) lifecycle-port declaration::test_products::command_product_round_trips_lock_and_service_commands
-        PASS [   0.838s] (20/21) lifecycle-port declaration::test_products::command_product_try_new_refuses_form_mismatch_and_non_plaintext_binary_root
-        PASS [   0.921s] (21/21) lifecycle-port declaration::test_products::command_product_try_new_refuses_out_of_bounds_ttl_and_deadline
+ Nextest run ID da3b95d3-7230-425f-9b28-87961bf7877c with nextest profile: measure
+    Starting 21 tests across 1 binary (24 tests skipped)
+        PASS [   0.390s] ( 1/21) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_frame_bound_mismatch
+        PASS [   0.343s] ( 2/21) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_tier_exceeding_caller_principal
+        PASS [   0.415s] ( 3/21) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_tier_exceeding_plan_authority
+        PASS [   0.425s] ( 4/21) ipc-port acceptance::test::accept_ipc_forms_refuses_lowest_ordered_unsupported_plan_operation
+        PASS [   0.439s] ( 5/21) ipc-port acceptance::test::accept_ipc_forms_refuses_member_identifier_mismatch
+        PASS [   0.291s] ( 6/21) ipc-port acceptance::test::accept_ipc_forms_refuses_outbound_direction_in_inbound_slot
+        PASS [   0.589s] ( 7/21) ipc-port acceptance::test::accept_ipc_forms_refuses_unaccepted_caller_principal_form
+        PASS [   0.317s] ( 8/21) ipc-port acceptance::test::accept_ipc_forms_refuses_unaccepted_plan_frame_bound
+        PASS [   0.284s] ( 9/21) ipc-port acceptance::test::accept_ipc_forms_refuses_when_no_plan_operation_matches_inbound_form
+        PASS [   0.258s] (10/21) ipc-port acceptance::test::accept_ipc_forms_surfaces_invalid_input_form_descriptors_in_slot_order
+        PASS [   0.318s] (11/21) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_accepts_local_presence_escalation_for_pq_token_file_principal
+        PASS [   0.458s] (12/21) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_accepts_non_presence_requests_across_package_and_token_file_callers
+        PASS [   0.565s] (13/21) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_refuses_outbound_matching_ceiling_inheritance_and_ambiguity_failures
+        PASS [   0.533s] (14/21) ipc-port acceptance::test_outbound_and_success::mock_and_real_accept_ipc_forms_conform_to_function_pointer_signature
+        PASS [   0.750s] (15/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_incompatible_inheritance_rules_in_ascending_order
+        PASS [   0.407s] (16/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_missing_presence_slots_for_escalation
+        PASS [   0.475s] (17/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_presence_principal_form_mismatch_checking_nonce_before_receipt
+        PASS [   7.084s] (18/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_presence_surface_and_ttl_violations
+        PASS [   0.851s] (19/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_unaccepted_presence_nonce_and_receipt_forms
+        PASS [   0.340s] (20/21) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_unexpected_presence_slots_without_escalation
+        PASS [   0.558s] (21/21) ipc-port acceptance::test_refusal_fmt::ipc_composition_refusal_display_is_secret_free_and_source_matches_declaration_only
 ────────────
-     Summary [  15.074s] 21 tests run: 21 passed, 0 skipped
+     Summary [  16.092s] 21 tests run: 21 passed, 24 skipped
