@@ -99,6 +99,28 @@ fn assert_wire_code_domain<T>(
     );
 }
 
+fn assert_name_domain<T>(
+    all: &[T],
+    name_fn: fn(T) -> &'static str,
+    admit_fn: fn(&str) -> InternalAdmissionReturn<T>,
+) where
+    T: Copy + Eq + std::fmt::Debug + for<'a> TryFrom<&'a str, Error = AtRestCipherDeclarationError>,
+{
+    let names: BTreeSet<&'static str> = all.iter().map(|&variant| name_fn(variant)).collect();
+    assert_eq!(names.len(), all.len());
+    for &variant in all {
+        let spelling = name_fn(variant);
+        assert_eq!(admit_fn(spelling), Ok(variant));
+        assert_eq!(T::try_from(spelling), Ok(variant));
+    }
+}
+
+macro_rules! assert_name_domain {
+    ($ty:ty) => {
+        assert_name_domain(&<$ty>::ALL, <$ty>::name, <$ty>::try_from_name);
+    };
+}
+
 macro_rules! assert_ascending_wire_set {
     ($ty:ty) => {
         assert_strictly_ascending_closed_set(&<$ty>::ALL, Some(<$ty>::wire_code));
@@ -116,11 +138,11 @@ macro_rules! assert_wire_domain {
     };
 }
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-CLOSED-SET-ORDER@v2
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-CLOSED-SET-ORDER@v3
 /// Contract: every closed set and ordered declaration parameter struct in declaration orders strictly in ascending declaration and wire_code order under derived Ord and BTreeSet.
-/// Arrange: ALL slices of every closed identifier, AtRestContextFormDescriptor, AtRestDeclarationConformanceCheck, AtRestCanonicalDeclarationParams, and every declared variant plus single-field variations of parameterized descriptors and slot bundles.
+/// Arrange: ALL slices of every closed identifier (including two-variant AtRestInnerDependencyKind [ProcessEntropy, ProcessClock]), AtRestContextFormDescriptor, AtRestDeclarationConformanceCheck, AtRestCanonicalDeclarationParams, and every declared variant plus single-field variations of parameterized descriptors and slot bundles.
 /// Act: compare adjacent ALL pairs, reversed BTreeSet collection, canonical declaration params set deduplication, and parameterized variant and single-field ordering.
-/// Assert: every ALL slice is strictly ascending under Ord and wire_code, reversed BTreeSet reproduces ALL, AtRestCanonicalDeclarationParams orders deterministically in BTreeSet, and every parameterized closed set orders strictly across all declared variants and single-field differences.
+/// Assert: every ALL slice is strictly ascending under Ord and wire_code, AtRestInnerDependencyKind::ALL equals [ProcessEntropy, ProcessClock], reversed BTreeSet reproduces ALL, AtRestCanonicalDeclarationParams orders deterministically in BTreeSet, and every parameterized closed set orders strictly across all declared variants and single-field differences.
 #[test]
 fn closed_sets_order_strictly_by_all_wire_code_and_variant_fields() {
     // Arrange
@@ -315,15 +337,22 @@ fn closed_sets_order_strictly_by_all_wire_code_and_variant_fields() {
     assert!(slots_seal < slots_seal_pq);
     assert!(out_pt < out_pt_large);
     assert!(decl_low < decl_high);
+    assert_eq!(
+        AtRestInnerDependencyKind::ALL,
+        [
+            AtRestInnerDependencyKind::ProcessEntropy,
+            AtRestInnerDependencyKind::ProcessClock,
+        ]
+    );
     assert_eq!(canonical_params_set.len(), 1);
     assert!(canonical_params_a <= canonical_params_b);
 } // closed_sets_order_strictly_by_all_wire_code_and_variant_fields
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-IDENTIFIER-SPELLING@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME@v2
 /// Contract: every closed identifier and AtRestContextFormDescriptor maps to a distinct lowercase snake-case spelling and admits known spellings via try_from_name and TryFrom<&str>.
-/// Arrange: ALL slices of all 16 closed identifiers and AtRestContextFormDescriptor.
+/// Arrange: ALL slices of all 16 closed identifiers (including AtRestInnerDependencyKind ProcessEntropy and ProcessClock) and AtRestContextFormDescriptor.
 /// Act: evaluate name(), try_from_name(name), and TryFrom::<&str>::try_from(name) across every variant.
-/// Assert: spellings within each domain are distinct and every spelling admits back to its exact variant.
+/// Assert: spellings within each domain are distinct, ProcessEntropy and ProcessClock map to "process_entropy" and "process_clock", and every spelling admits back to its exact variant.
 #[test]
 fn closed_identifiers_map_distinct_spellings_and_admit_known_names() {
     // Arrange
@@ -342,74 +371,38 @@ fn closed_identifiers_map_distinct_spellings_and_admit_known_names() {
         "erasure_receipt_form_kind"
     );
     assert_eq!(context_names.len(), 14);
-    for variant in domains {
-        assert_eq!(
-            AtRestCipherDomain::try_from_name(variant.name()),
-            Ok(variant)
-        );
-        assert_eq!(AtRestCipherDomain::try_from(variant.name()), Ok(variant));
-    }
-    for variant in contexts {
-        assert_eq!(
-            AtRestContextFormDescriptor::try_from_name(variant.name()),
-            Ok(variant)
-        );
-        assert_eq!(
-            AtRestContextFormDescriptor::try_from(variant.name()),
-            Ok(variant)
-        );
-    }
+    assert_name_domain!(AtRestCipherDomain);
+    assert_name_domain!(AtRestCipherEncodingVersion);
+    assert_name_domain!(AtRestCipherIdentifier);
+    assert_name_domain!(AtRestCipherSuiteIdentifier);
+    assert_name_domain!(AtRestCipherOperation);
+    assert_name_domain!(DeviceCustodyRole);
+    assert_name_domain!(AtRestCustodyPurpose);
+    assert_name_domain!(AtRestKeyBindingMode);
+    assert_name_domain!(AtRestPlaintextTargetKind);
+    assert_name_domain!(AtRestErasureReason);
+    assert_name_domain!(AtRestCipherFinalityMode);
+    assert_name_domain!(AtRestCrashRepetitionPolicy);
+    assert_name_domain!(AtRestSlotRelationRule);
+    assert_name_domain!(AtRestInnerDependencyKind);
+    assert_name_domain!(AtRestCiphertextFormKind);
+    assert_name_domain!(AtRestErasureReceiptFormKind);
+    assert_name_domain!(AtRestContextFormDescriptor);
     assert_eq!(
-        AtRestCipherEncodingVersion::try_from("v1"),
-        Ok(AtRestCipherEncodingVersion::V1)
+        AtRestInnerDependencyKind::ProcessEntropy.name(),
+        "process_entropy"
     );
     assert_eq!(
-        AtRestCipherIdentifier::try_from("aes_256_gcm"),
-        Ok(AtRestCipherIdentifier::Aes256Gcm)
+        AtRestInnerDependencyKind::ProcessClock.name(),
+        "process_clock"
     );
     assert_eq!(
-        AtRestCipherSuiteIdentifier::try_from("aes_256_gcm_96_nonce_128_tag"),
-        Ok(AtRestCipherSuiteIdentifier::Aes256Gcm96Nonce128Tag)
+        AtRestInnerDependencyKind::try_from_name("process_clock"),
+        Ok(AtRestInnerDependencyKind::ProcessClock)
     );
-    for v in AtRestCipherOperation::ALL {
-        assert_eq!(AtRestCipherOperation::try_from(v.name()), Ok(v));
-    }
-    for v in DeviceCustodyRole::ALL {
-        assert_eq!(DeviceCustodyRole::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestCustodyPurpose::ALL {
-        assert_eq!(AtRestCustodyPurpose::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestKeyBindingMode::ALL {
-        assert_eq!(AtRestKeyBindingMode::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestPlaintextTargetKind::ALL {
-        assert_eq!(AtRestPlaintextTargetKind::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestErasureReason::ALL {
-        assert_eq!(AtRestErasureReason::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestCipherFinalityMode::ALL {
-        assert_eq!(AtRestCipherFinalityMode::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestCrashRepetitionPolicy::ALL {
-        assert_eq!(AtRestCrashRepetitionPolicy::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestSlotRelationRule::ALL {
-        assert_eq!(AtRestSlotRelationRule::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestInnerDependencyKind::ALL {
-        assert_eq!(AtRestInnerDependencyKind::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestCiphertextFormKind::ALL {
-        assert_eq!(AtRestCiphertextFormKind::try_from(v.name()), Ok(v));
-    }
-    for v in AtRestErasureReceiptFormKind::ALL {
-        assert_eq!(AtRestErasureReceiptFormKind::try_from(v.name()), Ok(v));
-    }
 } // closed_identifiers_map_distinct_spellings_and_admit_known_names
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-NAME
 /// Contract: unrecognized boundary text fails closed with AtRestCipherDeclarationError::UnknownIdentifierName naming the target domain.
 /// Arrange: unrecognized strings "admin_delegate_role" and "pairwise_x25519_reader_evm" tested against DeviceCustodyRole and AtRestContextFormDescriptor.
 /// Act: invoke try_from_name on DeviceCustodyRole and AtRestContextFormDescriptor.
@@ -441,11 +434,11 @@ fn closed_identifiers_refuse_unknown_boundary_names() {
     );
 } // closed_identifiers_refuse_unknown_boundary_names
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-IDENTIFIER-WIRE-CODE@v2, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE@v2, BRANCH-IDENTIFIER-REFUSE-UNKNOWN-WIRE-CODE@v2
 /// Contract: every closed identifier and AtRestContextFormDescriptor maps to nonzero u8 wire codes, admits known codes, and refuses 0_u8 and out-of-range codes.
-/// Arrange: ALL slices of all 16 closed identifiers and AtRestContextFormDescriptor alongside reserved 0_u8 and out-of-range 0xFE_u8.
+/// Arrange: ALL slices of all 16 closed identifiers (including AtRestInnerDependencyKind wire codes 1_u8 and 2_u8) and AtRestContextFormDescriptor alongside reserved 0_u8, 3_u8 on InnerDependency, and out-of-range 0xFE_u8.
 /// Act: evaluate wire_code(), try_from_wire_code, and TryFrom<u8> across valid and invalid codes on every closed domain.
-/// Assert: every variant round-trips its nonzero wire code and 0_u8 / 0xFE_u8 return Err(UnknownWireCode) on every closed domain.
+/// Assert: every variant round-trips its nonzero wire code, ProcessEntropy/ProcessClock map to 1_u8/2_u8 while 3_u8 fails under InnerDependency, and 0_u8 / 0xFE_u8 return Err(UnknownWireCode) on every closed domain.
 #[test]
 fn closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown() {
     // Arrange
@@ -455,6 +448,7 @@ fn closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown()
     // Act
     let zero_domain = AtRestCipherDomain::try_from_wire_code(zero_code);
     let high_ctx = AtRestContextFormDescriptor::try_from_wire_code(out_of_range);
+    let unknown_inner_dep = AtRestInnerDependencyKind::try_from_wire_code(3_u8);
 
     // Assert
     assert_wire_domain!(AtRestCipherDomain, Domain);
@@ -474,6 +468,15 @@ fn closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown()
     assert_wire_domain!(AtRestCiphertextFormKind, CiphertextFormKind);
     assert_wire_domain!(AtRestErasureReceiptFormKind, ErasureReceiptFormKind);
     assert_wire_domain!(AtRestContextFormDescriptor, ContextForm);
+    assert_eq!(AtRestInnerDependencyKind::ProcessEntropy.wire_code(), 1_u8);
+    assert_eq!(AtRestInnerDependencyKind::ProcessClock.wire_code(), 2_u8);
+    assert_eq!(
+        unknown_inner_dep,
+        Err(AtRestCipherDeclarationError::UnknownWireCode {
+            domain: AtRestCipherDomain::InnerDependency,
+            wire_code: 3_u8,
+        })
+    );
     assert_eq!(
         zero_domain,
         Err(AtRestCipherDeclarationError::UnknownWireCode {
@@ -490,7 +493,7 @@ fn closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown()
     );
 } // closed_identifiers_round_trip_nonzero_wire_codes_and_refuse_zero_or_unknown
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-SUITE-PURPOSE-AND-CONTEXT-PROJECTIONS
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-SUITE-PURPOSE-AND-CONTEXT-PROJECTIONS
 /// Contract: suite, purpose, target-kind, and context-form projections return fixed widths, key-binding modes, memory-only classifications, and exact context frame bounds.
 /// Arrange: AtRestCipherIdentifier::Aes256Gcm, all AtRestCustodyPurpose, AtRestPlaintextTargetKind, and AtRestContextFormDescriptor variants.
 /// Act: query suite widths, key_binding_mode, is_always_memory_only, and context projections including encoded_byte_bounds.

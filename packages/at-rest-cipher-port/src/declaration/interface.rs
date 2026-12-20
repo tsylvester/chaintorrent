@@ -239,7 +239,7 @@ pub type AtRestCipherOperationAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v3, IW-05@v3, BRANCH-ROLE-KEYRING-REFUSES-MEMORY-ONLY, BRANCH-ROLE-KEYRING-ADMITS-ROOT-CUSTODY-PROTECTED, BRANCH-ROLE-KEYRING-ADMITS-READER-DEVICE-AND-ENVELOPE, BRANCH-ROLE-KEYRING-REFUSES-READER-ROOT-CONFINED-SECRETS
+/// // Covers: CR-07@v4, IW-05@v4, BRANCH-ROLE-KEYRING-REFUSES-MEMORY-ONLY, BRANCH-ROLE-KEYRING-ADMITS-ROOT-CUSTODY-PROTECTED, BRANCH-ROLE-KEYRING-ADMITS-READER-DEVICE-AND-ENVELOPE, BRANCH-ROLE-KEYRING-REFUSES-READER-ROOT-CONFINED-SECRETS
 /// // Contract: DeviceCustodyRole admits all seven CustodyProtected secret kinds on Root, confines Reader to device-signer/envelope/wrapping keys, and refuses MemoryOnly kinds on both roles.
 /// // Arrange: Root and Reader roles alongside HolderSeed, RecipientEnvelopeSecret, and DecryptedCredential material kinds.
 /// // Act: query admits_secret_material_in_keyring across both roles.
@@ -257,12 +257,15 @@ pub type AtRestCipherOperationAdmissionReturn =
 /// let reader_env =
 ///     reader.admits_secret_material_in_keyring(SecretMaterialKind::RecipientEnvelopeSecret);
 /// let root_mem = root.admits_secret_material_in_keyring(SecretMaterialKind::DecryptedCredential);
+/// let reader_mem =
+///     reader.admits_secret_material_in_keyring(SecretMaterialKind::DecryptedCredential);
 ///
 /// // Assert
 /// assert!(root_seed);
 /// assert!(!reader_seed);
 /// assert!(reader_env);
 /// assert!(!root_mem);
+/// assert!(!reader_mem);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DeviceCustodyRole {
@@ -410,11 +413,13 @@ pub enum AtRestSlotRelationRule {
 pub type AtRestSlotRelationRuleAdmissionReturn =
     Result<AtRestSlotRelationRule, AtRestCipherDeclarationError>;
 
-/// Closed inner dependency identifier declared by `at-rest-cipher-port` members (`"process_entropy"`, wire code `1`).
+/// Closed inner dependency identifier declared by `at-rest-cipher-port` members (`1_u8..=2_u8`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AtRestInnerDependencyKind {
     /// Process entropy source supplying fresh `96`-bit AEAD nonces and key-slot identifiers (`"process_entropy"`, wire code `1`).
     ProcessEntropy,
+    /// Process clock source supplying bounded deadline and timestamp observations (`"process_clock"`, wire code `2`).
+    ProcessClock,
 }
 
 /// Two-arm boundary admission return type for [`AtRestInnerDependencyKind`].

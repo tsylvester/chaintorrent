@@ -97,12 +97,12 @@ pub struct ReconstructCustodySubjectParams {
 pub type ReconstructCustodySubjectReturn =
     Result<AtRestCustodySubject, AtRestCipherDeclarationError>;
 
-/// Closed 3-arm non-empty move-only pre-effect recovery sum returning unconsumed custody subjects and `Q17g` pairwise session keys on `at-rest-cipher-port/error` refusals (`CR-07@v3`, `IW-05@v3`).
+/// Closed 3-arm non-empty move-only pre-effect recovery sum returning unconsumed custody subjects and `Q17g` pairwise session keys on `at-rest-cipher-port/error` refusals (`CR-07@v4`, `IW-05@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v3, IW-05@v3, BRANCH-RECOVERABLE-INPUT-PROJECTIONS-AND-PARTS
+/// // Covers: CR-07@v4, IW-05@v4, BRANCH-RECOVERABLE-INPUT-PROJECTIONS-AND-PARTS
 /// // Contract: AtRestRecoverableInput projects closed form descriptors and single-use multiplicity without exposing raw secret bytes and destructures into AtRestRecoverableInputParts by move.
 /// // Arrange: a move-only SingleUseDeploymentId subject and a 32-byte DerivedKeyMaterial pairwise session key staged in AtRestRecoverableInput::SubjectWithPairwise.
 /// // Act: inspect subject_form, pairwise_session_key_form, and has_single_use_subject, then consume via into_parts.
@@ -299,19 +299,20 @@ pub struct AtRestCipherDeclarationConstructorParams {
 pub type AtRestCipherDeclarationTryNewReturn =
     Result<AtRestCipherDeclaration, AtRestCipherDeclarationError>;
 
-/// Validated member declaration for `at-rest-cipher-port` consumed by pre-run DAG acceptance and the fold (`CR-07@v3`, `IW-05@v3`).
+/// Validated member declaration for `at-rest-cipher-port` consumed by pre-run DAG acceptance and the fold (`CR-07@v4`, `IW-05@v4`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07@v3, IW-05@v3, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID@v2
-/// // Contract: AtRestCipherDeclaration::canonical_for_member infallibly constructs the cohesive Aes256Gcm declaration excluding always-memory-only targets.
+/// // Covers: CR-07@v4, IW-05@v4, BRANCH-DECLARATION-TRY-NEW-AND-CANONICAL-VALID@v3
+/// // Contract: AtRestCipherDeclaration::canonical_for_member infallibly constructs the cohesive Aes256Gcm declaration excluding always-memory-only targets and declaring ProcessEntropy and ProcessClock inner dependencies.
 /// // Arrange: AtRestCanonicalDeclarationParams carrying AtRestCipherIdentifier::Aes256Gcm.
-/// // Act: construct the canonical member declaration and query plaintext target admission.
-/// // Assert: SecretBuffer is admitted while always-memory-only DecryptedCredential is refused.
+/// // Act: construct the canonical member declaration and query plaintext target admission and declared_inner_dependencies.
+/// // Assert: SecretBuffer is admitted, always-memory-only DecryptedCredential is refused, and declared_inner_dependencies equals {ProcessEntropy, ProcessClock}.
+/// use std::collections::BTreeSet;
 /// use at_rest_cipher_port::declaration::{
 ///     AtRestCanonicalDeclarationParams, AtRestCipherDeclaration, AtRestCipherIdentifier,
-///     AtRestPlaintextTargetKind,
+///     AtRestInnerDependencyKind, AtRestPlaintextTargetKind,
 /// };
 ///
 /// // Arrange
@@ -326,6 +327,10 @@ pub type AtRestCipherDeclarationTryNewReturn =
 /// assert!(declaration.admits_plaintext_target_kind(AtRestPlaintextTargetKind::SecretBuffer));
 /// assert!(
 ///     !declaration.admits_plaintext_target_kind(AtRestPlaintextTargetKind::DecryptedCredential)
+/// );
+/// assert_eq!(
+///     declaration.declared_inner_dependencies(),
+///     &BTreeSet::from(AtRestInnerDependencyKind::ALL)
 /// );
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

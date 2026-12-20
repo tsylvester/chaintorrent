@@ -285,8 +285,11 @@ impl_closed_identifier!(
     AtRestInnerDependencyKind,
     AtRestCipherDomain::InnerDependency,
     AtRestInnerDependencyKindAdmissionReturn,
-    1,
-    [ProcessEntropy => ("process_entropy", 1_u8)]
+    2,
+    [
+        ProcessEntropy => ("process_entropy", 1_u8),
+        ProcessClock => ("process_clock", 2_u8),
+    ]
 );
 
 impl_closed_identifier!(

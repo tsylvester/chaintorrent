@@ -252,7 +252,7 @@ pub fn build_at_rest_cipher_declaration_constructor_params(
             .unwrap_or_else(|| BTreeSet::from(AtRestSlotRelationRule::ALL)),
         declared_inner_dependencies: overrides
             .declared_inner_dependencies
-            .unwrap_or_else(|| BTreeSet::from([AtRestInnerDependencyKind::ProcessEntropy])),
+            .unwrap_or_else(|| BTreeSet::from(AtRestInnerDependencyKind::ALL)),
         performs_irreversible_side_effect: overrides
             .performs_irreversible_side_effect
             .unwrap_or(false),

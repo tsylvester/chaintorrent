@@ -191,9 +191,7 @@ impl AtRestCipherDeclaration {
                     accepted_plaintext_target_kinds,
                     max_plaintext_bytes: MAX_AT_REST_PLAINTEXT_BYTES,
                     required_slot_relations: BTreeSet::from(AtRestSlotRelationRule::ALL),
-                    declared_inner_dependencies: BTreeSet::from([
-                        AtRestInnerDependencyKind::ProcessEntropy,
-                    ]),
+                    declared_inner_dependencies: BTreeSet::from(AtRestInnerDependencyKind::ALL),
                     performs_irreversible_side_effect: false,
                     finality_mode: None,
                     crash_repetition_policy:

@@ -28,7 +28,7 @@ use super::{
     build_settled_outcome_slot_context_view,
 };
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONTEXT-TRY-NEW-FORM-OR-UPSTREAM-REFUSAL
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-CONTEXT-TRY-NEW-FORM-OR-UPSTREAM-REFUSAL
 /// Contract: AtRestAssociatedDataContext::try_new refuses cross-purpose descriptor/view mismatches and surfaces PrincipalId::decode_receipt form mismatches intact.
 /// Arrange: InFlightLease view supplied under HolderKeyringRootEvm, and HolderKeyring view carrying a ProtocolBytes64 PrincipalId supplied under HolderKeyringRootEvm.
 /// Act: invoke AtRestAssociatedDataContext::try_new on both mismatched parameter sets.
@@ -77,7 +77,7 @@ fn context_try_new_refuses_purpose_mismatch_and_upstream_principal_mismatch() {
     );
 } // context_try_new_refuses_purpose_mismatch_and_upstream_principal_mismatch
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONTEXT-TRY-NEW-DOMAIN-INVARIANT-REFUSAL
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-CONTEXT-TRY-NEW-DOMAIN-INVARIANT-REFUSAL
 /// Contract: AtRestAssociatedDataContext::try_new enforces holder-keyring role/MlDsa87/non-zero slot/blob-version, settled-outcome encrypted mode/slot bounds, and Q17g pairwise algebra/role/MlDsa87/anti-self-pairing/non-zero digest invariants.
 /// Arrange: corrupted HolderKeyring, SettledOutcomeSlot, and PairwiseReaderSync context views violating each domain invariant.
 /// Act: evaluate AtRestAssociatedDataContext::try_new across all ten domain invariant violations.
@@ -258,7 +258,7 @@ fn context_try_new_enforces_keyring_settled_and_pairwise_domain_invariants() {
     );
 } // context_try_new_enforces_keyring_settled_and_pairwise_domain_invariants
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONTEXT-TRY-NEW-VALID, BRANCH-CONTEXT-DECODE-AND-AAD-VALID
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-CONTEXT-TRY-NEW-VALID, BRANCH-CONTEXT-DECODE-AND-AAD-VALID
 /// Contract: valid context views across all 14 forms encode canonically (139B min on SettledOutcome*Evm, 7_620B max on Pairwise*ReaderPq with RotationGuardedMlDsa87), round-trip via decode_receipt, and prepend AT_REST_AAD_DOMAIN_TAG in encode_aad_transcript.
 /// Arrange: all 14 AtRestContextFormDescriptor variants plus a PairwiseMlKem1024P384ReaderPq view carrying a RotationGuardedMlDsa87 PqKeyCommitment.
 /// Act: encode via try_new, inspect form_descriptor, decode via decode_receipt, and evaluate encode_aad_transcript.
@@ -332,7 +332,7 @@ fn context_try_new_round_trips_all_forms_and_frames_exact_min_max_aad_transcript
     );
 } // context_try_new_round_trips_all_forms_and_frames_exact_min_max_aad_transcripts
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONTEXT-DECODE-REFUSAL
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-CONTEXT-DECODE-REFUSAL
 /// Contract: AtRestAssociatedDataContext::decode_receipt refuses mismatched accepted_form ahead of parsing and fails closed on empty, unsupported-version, truncated, trailing, or domain-corrupt frames.
 /// Arrange: valid SettledOutcomeMultiUseEvm context plus empty, version-9, truncated, trailing-byte, and out-of-bounds slot-index corrupt clones.
 /// Act: invoke decode_receipt across mismatched accepted_form and each corrupt encoding.
@@ -435,7 +435,7 @@ fn context_decode_receipt_refuses_form_mismatch_and_malformed_wire_frames() {
     );
 } // context_decode_receipt_refuses_form_mismatch_and_malformed_wire_frames
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-CONTEXT-TEST-SUPPORT-RAW-FRAME
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-CONTEXT-TEST-SUPPORT-RAW-FRAME
 /// Contract: under test-support, AtRestAssociatedDataContext::raw_encoding_bytes borrows the stored context frame slice directly and build_corrupted_at_rest_associated_data_context wraps default or caller-supplied form descriptors and corrupted byte frames without invoking try_new.
 /// Arrange: valid SettledOutcomeMultiUseEvm context and its AAD transcript, default AtRestCorruptedContextOverrides, and custom AtRestCorruptedContextOverrides mutating the trailing u16 slot_index to out-of-bounds 16.
 /// Act: inspect raw_encoding_bytes on the valid context, build default and custom corrupted contexts via build_corrupted_at_rest_associated_data_context, and evaluate decode_receipt on both corrupted wrappers.

@@ -12,7 +12,7 @@ use super::{
     AtRestErasureReason, AtRestKeyBindingMode, DeviceCustodyRole,
 };
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-ROLE-KEYRING-REFUSES-MEMORY-ONLY, BRANCH-ROLE-KEYRING-ADMITS-ROOT-CUSTODY-PROTECTED, BRANCH-ROLE-KEYRING-ADMITS-READER-DEVICE-AND-ENVELOPE, BRANCH-ROLE-KEYRING-REFUSES-READER-ROOT-CONFINED-SECRETS
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-ROLE-KEYRING-REFUSES-MEMORY-ONLY, BRANCH-ROLE-KEYRING-ADMITS-ROOT-CUSTODY-PROTECTED, BRANCH-ROLE-KEYRING-ADMITS-READER-DEVICE-AND-ENVELOPE, BRANCH-ROLE-KEYRING-REFUSES-READER-ROOT-CONFINED-SECRETS
 /// Contract: DeviceCustodyRole::admits_secret_material_in_keyring refuses all MemoryOnly kinds on both roles, admits all seven CustodyProtected kinds on Root, and confines Reader strictly to IdentitySigningKey, RecipientEnvelopeSecret, and WrappingKey.
 /// Arrange: SecretMaterialKind::ALL evaluated across DeviceCustodyRole::Root and DeviceCustodyRole::Reader.
 /// Act: collect admitted SecretMaterialKind sets for Root and Reader.
@@ -79,7 +79,7 @@ fn device_custody_role_enforces_memory_only_and_reader_keyring_isolation() {
     );
 } // device_custody_role_enforces_memory_only_and_reader_keyring_isolation
 
-/// Covers: CR-07@v3, BRANCH-ERASURE-REASON-ADMITTED, BRANCH-ERASURE-REASON-REFUSED
+/// Covers: CR-07@v4, BRANCH-ERASURE-REASON-ADMITTED, BRANCH-ERASURE-REASON-REFUSED
 /// Contract: AtRestErasureReason::is_admitted_for_purpose admits valid lifecycle transitions per custody purpose and rejects cross-purpose mismatches.
 /// Arrange: all five AtRestErasureReason variants paired with all four AtRestCustodyPurpose variants.
 /// Act: collect the admitted AtRestCustodyPurpose set for each AtRestErasureReason variant across AtRestCustodyPurpose::ALL.
@@ -132,7 +132,7 @@ fn erasure_reason_admits_only_purpose_compatible_transitions() {
     );
 } // erasure_reason_admits_only_purpose_compatible_transitions
 
-/// Covers: CR-07@v3, IW-05@v3, BRANCH-KEY-BINDING-HOLDER-MANAGED-NONE, BRANCH-KEY-BINDING-HOLDER-MANAGED-UNEXPECTED-KEY, BRANCH-KEY-BINDING-PAIRWISE-MISSING-KEY, BRANCH-KEY-BINDING-PAIRWISE-INVALID-KEY-FORM, BRANCH-KEY-BINDING-PAIRWISE-ZERO-KEY-BYTES, BRANCH-KEY-BINDING-PAIRWISE-VALID
+/// Covers: CR-07@v4, IW-05@v4, BRANCH-KEY-BINDING-HOLDER-MANAGED-NONE, BRANCH-KEY-BINDING-HOLDER-MANAGED-UNEXPECTED-KEY, BRANCH-KEY-BINDING-PAIRWISE-MISSING-KEY, BRANCH-KEY-BINDING-PAIRWISE-INVALID-KEY-FORM, BRANCH-KEY-BINDING-PAIRWISE-ZERO-KEY-BYTES, BRANCH-KEY-BINDING-PAIRWISE-VALID
 /// Contract: AtRestKeyBindingMode requires None under HolderManagedSlot and a non-zero 32-byte DerivedKeyMaterial or WrappingKey SecretWrapper under PairwiseSessionDerived.
 /// Arrange: valid 32-byte DerivedKeyMaterial and WrappingKey SecretWrappers, a 16-byte DerivedKeyMaterial, a 32-byte HolderSeed, and an all-zero 32-byte DerivedKeyMaterial.
 /// Act: evaluate validate_session_key_form and validate_session_key across HolderManagedSlot and PairwiseSessionDerived.

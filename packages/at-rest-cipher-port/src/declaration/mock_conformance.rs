@@ -1,5 +1,6 @@
 //! Reusable four-slot declaration conformance runner [`run_at_rest_cipher_declaration_conformance`] with persisted regression replay and `proptest` shrinking.
 
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
@@ -23,7 +24,7 @@ use super::interface::{
     AtRestDeclarationConformanceError, AtRestDeclarationConformanceParams,
     AtRestDeclarationConformancePayload, AtRestDeclarationConformanceReturn,
     AtRestDeclarationConformanceSuccessReturn, AtRestDeclarationProductSample,
-    AtRestDeclarationRegressionCase, AtRestErasureReceiptFormDescriptor,
+    AtRestDeclarationRegressionCase, AtRestErasureReceiptFormDescriptor, AtRestInnerDependencyKind,
     AtRestPlaintextFormDescriptor, InternalConformanceUnitReturn,
 };
 use super::mock_conformance_verifiers::{
@@ -307,13 +308,19 @@ pub fn run_at_rest_cipher_declaration_conformance(
         AtRestCipherDeclaration::canonical_for_member(AtRestCanonicalDeclarationParams {
             identifier: AtRestCipherIdentifier::Aes256Gcm,
         });
-    if !canonical.admits_context_form(AtRestContextFormDescriptor::HolderKeyringRootEvm) {
+    let default_decl_params =
+        build_at_rest_cipher_declaration_constructor_params(Default::default());
+    let expected_inner_deps = BTreeSet::from(AtRestInnerDependencyKind::ALL);
+    if !canonical.admits_context_form(AtRestContextFormDescriptor::HolderKeyringRootEvm)
+        || canonical.declared_inner_dependencies() != &expected_inner_deps
+        || AtRestCipherDeclaration::try_new(default_decl_params.clone()) != Ok(canonical)
+    {
         return Err(AtRestDeclarationConformanceError::InvalidSampleAccepted {
             check: AtRestDeclarationConformanceCheck::MemberDeclarationValidation,
             minimized_regression: Box::new(AtRestDeclarationRegressionCase {
                 check: AtRestDeclarationConformanceCheck::MemberDeclarationValidation,
                 sample: AtRestDeclarationProductSample::MemberDeclaration {
-                    params: build_at_rest_cipher_declaration_constructor_params(Default::default()),
+                    params: default_decl_params,
                     expect_valid: true,
                 },
             }),

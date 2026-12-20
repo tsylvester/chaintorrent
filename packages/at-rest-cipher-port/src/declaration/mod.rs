@@ -275,6 +275,8 @@ mod test_declaration_and_conformance;
 #[cfg(test)]
 mod test_descriptors;
 #[cfg(test)]
+mod test_diagnostics;
+#[cfg(test)]
 mod test_policies;
 
 pub use self::interface::{
