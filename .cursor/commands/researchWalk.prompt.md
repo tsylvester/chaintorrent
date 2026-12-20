@@ -1,4 +1,4 @@
-Walk one research area's chain. You run the [research-walk role](../../docs/agents/process/roles/document/research/research-walk.md). The area you are handed, with any finding routed against its conclusion, is the scope.
+Walk one research area's chain. You run the [research-walk role](../../docs/agents/process/roles/document/research/research-walk.md). Your selection is your scope (`docs/agents/process/turn/scope.md`).
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`). Treat the critical path as untrusted: re-derive each status from the notebook and the sources.
 
@@ -8,6 +8,6 @@ Check each deferred requirement's seam once, and only once: confirm that no sett
 
 Where the re-derivation's requirements as read match the requirements file entry for entry, reconcile it. Record it in the notebook's evidence register if it is not there; that entry alone does not make the walk unstable (`docs/agents/standards/planning/research/walk.md`). For each of its claims, name the step of the walk it agrees with; carry each claim the walk lacks or contradicts into the notebook as a settled, excluded, or candidate entry citing that evidence entry where its cited sources support it, and otherwise add a queue question keyed to the step it bears on. Where they do not match, the re-derivation is out of date: reconcile none of it, and report it.
 
-Rewrite the area's critical path to state the walk: each step with its status and citations, what the walk shows, the construction stated once, the open obligations, the accepted residuals, and the excluded methods not to re-propose. Write nothing but the critical path and those notebook entries.
+Rewrite the area's critical path to state the walk: each step with its status and citations, what the walk shows, the construction stated once, the open obligations, the accepted residuals, and the excluded methods not to re-propose.
 
 End with the report of the role in `docs/agents/process/roles/document/research/research-walk.md`, and sign.

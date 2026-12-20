@@ -1,4 +1,4 @@
-Author or version the executable module documentation of one declared node folder. You run the [generate role](../../docs/agents/process/roles/planning/generate.md). Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.
+Author, version, or realign the executable module documentation of the node folder your selection names. You run the [generate role](../../docs/agents/process/roles/planning/generate.md). Follow `docs/agents/process/turn/loop.md`, `docs/agents/process/turn/scope.md`, and `docs/agents/process/turn/precedence.md`.
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`).
 
@@ -9,8 +9,9 @@ Write the selected folder's module documentation (`//!` in `src/<folder>/mod.rs`
 1. **Cross-references** — preserve exact module-path links to every folder this folder depends on (never an item inside a folder).
 2. **Structured `Requirements:` list (non-empty)** — assign every requirement identifier (`REQ-ID`) cited by the folder's source-unit row (never assigning application requirements to a measurement or compatibility harness).
 3. **Structured branch contract** — where the folder holds a function, state per named branch tag (`BRANCH-ID`): the **Condition**, **Decision**, **Dependency called**, and **Outcome** returned (including failure dispositions, opaque member sources, and single-use input recovery where applicable). Where the folder holds only types or an interface, omit the branch contract.
-4. **Amending a built folder** — when updating a built folder for changed obligations, increment affected requirement tags (`REQ-ID@vN`) and add, remove, or increment affected branch tags (`BRANCH-ID@vN`) in module documentation alone; never edit test or implementation files (leaving superseded test cleanup to `revise`).
+4. **Amending a built folder** — when updating a built folder for changed obligations, increment affected requirement tags (`REQ-ID@vN`) and add, remove, or increment affected branch tags (`BRANCH-ID@vN`) in module documentation alone.
+5. **Realigning a documented plan-only folder** — rewrite each requirement tag and branch the report that selected it finds contradicting the committed module documentation of a folder this folder cross-references, so it conforms to that module documentation, versioning no tag.
 
-Write tautologically and statelessly (`docs/agents/standards/structure/workplan-structure.md`), with no ordinals, no historical `AMENDED`/`REVISED` prose, and no lines over 1000 characters (`docs/agents/process/turn/line-length.md`). Edit nothing outside the selected folder's module documentation.
+Write tautologically and statelessly (`docs/agents/standards/structure/workplan-structure.md`), with no ordinals, no historical `AMENDED`/`REVISED` prose, and no lines over 1000 characters (`docs/agents/process/turn/line-length.md`).
 
 End with the report of the role in `docs/agents/process/roles/planning/generate.md`, and sign.

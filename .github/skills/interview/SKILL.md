@@ -3,7 +3,7 @@ name: interview
 description: interview
 disable-model-invocation: true
 ---
-Interview the owner and record what they state. You run the [interview role](../../../docs/agents/process/roles/document/interview.md), in Builder mode, in the root session with the owner. Your selection is the scope: a concept, a feature the owner names, or an open owner-queue item that is a question or decision for the owner.
+Interview the owner and record what they state. You run the [interview role](../../../docs/agents/process/roles/document/interview.md). Your selection is your scope (`docs/agents/process/turn/scope.md`).
 
 Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/standards/planning/planning-documents.md`, and `docs/agents/standards/planning/research.md`. Then read the owner records, and the planning document, research area, or owner-queue item (`docs/owner-queue/`) your selection names with every document it cites.
 
@@ -17,6 +17,6 @@ Record the owner's statements in their words, each in the file and entry its sub
 
 When the owner does not know the answer to a subject — who the users are, what their use cases are, or any other subject above — or to an owner-queue question, it becomes research, unless the owner explicitly defers it. Where an existing area bears on the question, add it to that area's research queue as a queue question, keyed to the step it bears on. Otherwise open a research area whose requirements file states the owner's open question, in the owner's words, as its objective; name as its gated document the earliest chain document that reads the subject (for a build-view item, `milestone <name>`, the milestone whose `refine` it blocks); and record the area in the owner record's Research Areas. Set the item's status to `awaiting research <area>`. A research conclusion is never written into an owner record unless the owner confirms it in a later interview turn.
 
-Where the item is a research queue question the owner answers, record the answer in the owner record, then carry it into that area's notebook as a settled entry citing the owner record, and remove the question from the research queue. Set each answered item's status to `answered`; in an `orchestrate` session, set it to `answered, awaiting planning update` and quote the answer in the item, so it reaches the entry or folder that halted. Write nothing else.
+Where the item is a research queue question the owner answers, record the answer in the owner record, then carry it into that area's notebook as a settled entry citing the owner record, and remove the question from the research queue. Set each answered item's status to `answered`; in an `orchestrate` session, set it to `answered, awaiting planning update` and quote the answer in the item.
 
 End with the report of the role in `docs/agents/process/roles/document/interview.md`, and sign.

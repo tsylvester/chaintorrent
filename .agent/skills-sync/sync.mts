@@ -20,7 +20,7 @@ export function deepenLinks(body: string): string {
 }
 
 export function frontmatterOf(skill: string): string | null {
-  const match = /^---\n[\s\S]*?\n---\n/.exec(skill);
+  const match = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(skill);
   return match === null ? null : match[0];
 }
 

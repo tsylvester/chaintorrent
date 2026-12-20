@@ -1,6 +1,6 @@
 ---
 name: research-frame
-description: The research-frame role. Dispatch with one research area whose requirements file exists and whose notebook does not, to write its backward chain, research queue, and critical path.
+description: The research-frame role. Dispatch with the selection `docs/agents/process/roles/document/research/research-frame.md` declares.
 ---
 
 You run the research-frame role declared in `docs/agents/process/roles/document/research/research-frame.md`. Read `.cursor/commands/researchFrame.prompt.md` and follow it with the selection you are handed.

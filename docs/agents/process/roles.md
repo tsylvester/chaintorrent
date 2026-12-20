@@ -18,7 +18,9 @@ Every run, the orchestrators included, touches only the paths it is handed.
 
 A **resumed** run's selection names a worktree holding a prior run's unlanded work for the same unit ([units and worktrees](orchestration/units-and-worktrees.md)). It reads that work as its own earlier edits: it resolves any conflict marker, keeps what conforms to its product, finishes the rest, and runs its checks and tests as its role states. A RED proof the prior work has already passed it reports as not recaptured.
 
-Every role routes a halt with a discovery report, and every item its routes do not otherwise name, to the owner queue, whether or not its own Routes list says so.
+Every role routes a halt with a discovery report that its own Routes list names no other route for, and every item its routes do not otherwise name, to the owner queue, whether or not its own Routes list says so.
+
+Every run's edit to a folder's module documentation that is not [detached](orchestration/detached.md) and changes more than the folder's cross-references routes, once the commit holding it lands, to [validate](roles/planning/validate.md): a cross-reference validation, handed that edit, for every folder whose module documentation holds `Requirements:` tags and cross-references the edited folder.
 
 The planning documents are the documents of `docs/planning`. The files of `docs/research` are research-area files, written only by the roles [research](../../standards/planning/research/area.md) names; a change one needs goes to [research-walk](roles/document/research/research-walk.md) for its area, in the document view, or to the owner queue from the build view.
 

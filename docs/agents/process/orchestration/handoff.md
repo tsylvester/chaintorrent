@@ -17,7 +17,7 @@ The handoff holds only what disk cannot rebuild. Commits, worktrees, receipts, a
 - its **entry state** and its **exit state**, each a commit identifier and the four lists below;
 - each run in flight: its role, its selection, its worktree, and the commit it was dispatched from;
 - each redispatch count against `loopBound`, by selection;
-- each route waiting on a commit: a [detached](detached.md) route, or a pending test held for another folder's correction;
+- each route waiting on a commit: a [detached](detached.md) route, a cross-reference validation waiting on the commit that holds its edit ([roles](../roles.md)), or a pending test held for another folder's correction;
 - each report payload in transit to its next run, such as a [validate](../roles/planning/validate.md) item for [fix](../roles/planning/fix.md);
 - for [orchestrate-planning](../roles/orchestrators/orchestrate-planning.md), the content hash of the regenerated `dependency_map` each loop pass began with, where the owner has not committed it ([document walk](../../standards/planning/planning-documents/document-walk.md));
 - at wrap-up, a summary for the next session of what completed and what is ready next.

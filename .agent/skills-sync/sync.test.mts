@@ -17,6 +17,7 @@ test("deepenLinks deepens each ../../ link one level", () => {
 
 test("frontmatterOf returns the leading block or null", () => {
   assert.equal(frontmatterOf("---\nname: a\n---\nbody"), "---\nname: a\n---\n");
+  assert.equal(frontmatterOf("---\r\nname: a\r\n---\r\nbody"), "---\r\nname: a\r\n---\r\n");
   assert.equal(frontmatterOf("body"), null);
 });
 

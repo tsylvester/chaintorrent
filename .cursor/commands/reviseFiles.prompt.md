@@ -1,12 +1,6 @@
 # Revise a built node folder (or coupled correction set)
 
-You run the [revise role](../../docs/agents/process/roles/implementation/revise.md). You are handed one of:
-
-- a built node folder (or coupled correction set of built folders whose types or signatures change together, named by the `Coupled:` line in each folder's module documentation) reported by the walk with unmet or `@vN`-versioned requirement or branch tags;
-- a folder whose `implement`, `revise`, `test-failure`, or `validate` run failed a check other than lint or tests, together with that check output; or
-- a folder with a source or test defect routed by a `validate` report, together with its handoff items.
-
-The selected folder (or coupled folder set) is your entire scope (`docs/agents/process/turn/scope.md`).
+You run the [revise role](../../docs/agents/process/roles/implementation/revise.md). Your selection is your scope (`docs/agents/process/turn/scope.md`).
 
 ## First
 
@@ -21,7 +15,7 @@ Work through each selected folder in dependency order (`docs/agents/standards/st
 - Bring `interface`, builders/test-support, unit tests, executable documentation examples (`///` in Rust; `@example` in TypeScript), TypeScript interface/guard tests and guards where applicable, contract tests, implementation, and optional microbenchmark (`bench.rs` / `[folder].bench.ts`, never declared via `mod bench;` in `mod.rs` or exposed in package `exports`) into full alignment with the folder's current module documentation and routed items.
 - Update `Covers:` headers in unit tests and executable documentation examples to match every current `REQ-ID` (including `@vN` revisions) and `BRANCH-ID` (including `@vN` revisions), and **remove tests for retired branches** (`docs/agents/standards/testing/scopes/unit.md`).
 - Remove the `Coupled:` line from each folder of a coupled set once the set is revised (`docs/agents/standards/structure/workplan-structure/executable-spec.md`).
-- Preserve all valid, unaffected behavior (`docs/agents/process/turn/fidelity.md`). Never edit any unselected folder, and never edit a folder's module-documentation `Requirements:` or branch contract tags yourself: report each in-folder module-documentation defect whose edit you can state exactly as `"replace X with Y"` for `fix`, marked detached where `docs/agents/process/orchestration/detached.md` makes it so.
+- Preserve all valid, unaffected behavior (`docs/agents/process/turn/fidelity.md`). Never edit a folder's module-documentation `Requirements:` or branch contract tags yourself: report each in-folder module-documentation defect whose edit you can state exactly as `"replace X with Y"`, marked detached where `docs/agents/process/orchestration/detached.md` makes it so.
 
 ## Self-review
 

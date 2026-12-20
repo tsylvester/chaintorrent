@@ -8,6 +8,6 @@ One role's declaration; the common rules of every declaration are in [roles](../
 - **Product:** that folder's module documentation, and its package root declaration and build manifest where an item names them.
 - **Report:** done, or the discovery report naming each item not applied.
 - **Routes:**
-  - from a validate handoff or a failed check after a validate run → [validate](validate.md): a follow-up validation for the folder, handed that validate report, and, for each item not [detached](../../orchestration/detached.md), a cross-reference validation, handed that item, for every planned or amended folder whose module documentation cross-references it;
+  - from a validate handoff or a failed check after a validate run → [validate](validate.md): a follow-up validation for the folder, handed that validate report;
   - from an implement, revise, or lint-complaint addition or edit not [detached](../../orchestration/detached.md) → none; from a detached one → [validate](validate.md), for the folder, toward its documentation commit;
   - an item that cannot be applied as written, or a violation no item covers → the owner queue.

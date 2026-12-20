@@ -3,7 +3,7 @@ name: refine
 description: refine
 disable-model-invocation: true
 ---
-Refine one milestone of the planning documents to source-unit folder resolution. You run the [refine role](../../../docs/agents/process/roles/planning/refine.md). The milestone you are handed is the scope. It has no entry under `docs/planning/milestones/`, every folder of its Entry milestones has committed module documentation, every research area gating its refine is concluded, and every folder producing measured runtime evidence its Entry names is done. Its section of `docs/planning/milestones.md` states its Purpose, Scope, Entry, Exit, Deliverables, Owner, and Unblocks.
+Refine one milestone of the planning documents to source-unit folder resolution. You run the [refine role](../../../docs/agents/process/roles/planning/refine.md). Your selection is your scope (`docs/agents/process/turn/scope.md`).
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`).
 
@@ -16,8 +16,8 @@ Refine each document after every document it cites, moving each refined section 
 - `docs/planning/dependency-map.md`: update the Components rows, condensation graph, and Sequencing text of each subgroup file changed or created.
 - `docs/planning/milestones/<milestone>.md`: the milestone's section carried whole (Purpose, Scope, Entry, Exit, Deliverables, Owner, Unblocks), its Scope naming each source unit by its folder module path. Add the entry's line to `docs/planning/milestones/README.md` (writing the README where it does not exist), and replace the milestone's section of `docs/planning/milestones.md` with a link to it.
 
-Every package and folder graph must be strictly acyclic (`docs/agents/standards/structure/boundaries.md`), ordered from leaf types up to family calls in family packages and with each selectable concrete or adapter in its own thin package (`docs/agents/standards/families.md`). Every value, name, and set comes from a cited source; name each source before writing it. Write only under `docs/planning/`.
+Every package and folder graph must be strictly acyclic (`docs/agents/standards/structure/boundaries.md`), ordered from leaf types up to family calls in family packages and with each selectable concrete or adapter in its own thin package (`docs/agents/standards/families.md`). Every value, name, and set comes from a cited source; name each source before writing it.
 
-Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) — routing to `correction` via `docs/agents/process/roles/planning/refine.md` — when a source unit requires a property, form, or declaration that a built folder's module documentation lacks. Halt likewise when a requirement is absent from every source or two sources conflict.
+Halt with a discovery report (`docs/agents/process/turn/discovery-halt.md`) when a source unit requires a property, form, or declaration that a built folder's module documentation lacks. Halt likewise when a requirement is absent from every source or two sources conflict.
 
-Each refined cluster row becomes a refined row the build view owns (`docs/agents/standards/planning/planning-documents/dependency-map.md`). End with the report of the role in `docs/agents/process/roles/planning/refine.md`, and sign. Your report names each entry and subgroup file you wrote, for `validate-document`, and the change to `dependency-map.md`, `milestones.md`, and `technical-requirements.md`, so the orchestrator records the pending revision-loop pass.
+End with the report of the role in `docs/agents/process/roles/planning/refine.md`, and sign.

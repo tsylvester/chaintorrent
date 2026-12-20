@@ -4,7 +4,7 @@ One role's declaration; the common rules of every declaration are in [roles](../
 
 - **Mode:** [Builder](../../modes/builder.md).
 - **Selection:** one of:
-  - a built folder (or coupled correction set of built folders whose signatures change together, named by the `Coupled:` line in each folder's module documentation) the walk reports with unmet requirement or branch tags, with no validation a [test-failure](test-failure.md) route names for it pending or in flight;
+  - a built folder (or coupled correction set of built folders whose signatures change together, named by the `Coupled:` line in each folder's module documentation) the walk reports with unmet requirement or branch tags, with no validation of it pending or in flight;
   - a folder whose implement, revise, test-failure, or validate run failed a check other than lint or tests, with the check output;
   - a folder with a defect a validate report routed to its files, with those items.
 - **Sources:** each selected folder's module documentation, the selection's check output or items, [tdd-ordering](../../../standards/structure/tdd-ordering.md), [workplan-structure](../../../standards/structure/workplan-structure/element-files.md), the topics governing each file and its package's role from [index](../../../index.md#implementation-routing), [review-checklist](../../proof/review-checklist.md), and each selected folder's files.
