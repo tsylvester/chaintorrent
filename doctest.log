@@ -1,22 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests ipc_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests platform_paths_port
 
-running 14 tests
-test packages\ipc-port\src\acceptance\interface.rs - acceptance::interface::IpcCompositionRefusal (line 90) ... ok
-test packages\ipc-port\src\acceptance\mod.rs - acceptance::accept_ipc_forms (line 184) ... ok
-test packages\ipc-port\src\error\interface.rs - error::interface::IpcLiveRefusalDetail (line 233) ... ok
-test packages\ipc-port\src\declaration\interface.rs - declaration::interface::IpcIdentifier (line 155) ... ok
-test packages\ipc-port\src\declaration\interface_products.rs - declaration::interface_products::IpcFrameEnvelopeProduct (line 349) ... ok
-test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcError (line 219) ... ok
-test packages\ipc-port\src\port\interface.rs - port::interface::IpcOutput (line 306) ... ok
-test packages\ipc-port\src\port\interface.rs - port::interface::IpcPortAuthorityBinding (line 45) ... ok
-test packages\ipc-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::IpcFrameBoundFormDescriptor (line 19) ... ok
-test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcUnconsumedInputs (line 18) ... ok
-test packages\ipc-port\src\error\interface.rs - error::interface::IpcDisposition (line 52) ... ok
-test packages\ipc-port\src\port\interface.rs - port::interface::IIpcPort (line 430) ... ok
-test packages\ipc-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::IpcEndpointLabel (line 187) ... ok
-test packages\ipc-port\src\port\interface.rs - port::interface::IpcInput (line 144) ... ok
+running 2 tests
+test packages\platform-paths-port\src\call\mod.rs - call::call_platform_paths (line 251) ... ok
+test packages\platform-paths-port\src\call\interface.rs - call::interface::PlatformPathsCallDeps (line 65) ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
 
-all doctests ran in 3.28s; merged doctests compilation took 2.97s
+all doctests ran in 4.11s; merged doctests compilation took 3.93s

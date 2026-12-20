@@ -1,15 +1,26 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
 ────────────
- Nextest run ID 6d31e1f8-8b31-4cb7-99e5-e031ec4c3433 with nextest profile: measure
-    Starting 8 tests across 1 binary (58 tests skipped)
-        PASS [   1.084s] (1/8) ipc-port port::test::authority_bindings_and_port_params_order_monotonically_and_honor_overrides
-        PASS [   1.148s] (2/8) ipc-port port::test::ipc_output_and_confirmed_presence_builders_distinguish_not_required_from_confirmed
-        PASS [   1.248s] (3/8) ipc-port port::test::port_types_satisfy_send_sync_static_and_dyn_object_safety_bounds
-        PASS [   1.287s] (4/8) ipc-port port::test_dispatch::dyn_iipc_port_isolates_package_callers_and_admits_read_only_queries
-        PASS [   1.309s] (5/8) ipc-port port::test_dispatch_refusals::dyn_iipc_port_refuses_form_operation_identity_and_fingerprint_mismatches_with_recovery
-        PASS [   1.326s] (6/8) ipc-port port::test_dispatch_presence::dyn_iipc_port_enforces_interactive_presence_expiry_rejection_and_single_use_commit
-        PASS [   1.345s] (7/8) ipc-port port::test_dispatch_refusals::dyn_iipc_port_surfaces_opaque_pre_effect_and_post_custody_member_sources_intact
-        PASS [   1.453s] (8/8) ipc-port port::test::ipc_input_and_payload_builders_align_defaults_and_redact_secret_and_nonce_debug
+ Nextest run ID 08ed8c44-f06a-48be-ae05-e58f7b9c713d with nextest profile: measure
+    Starting 19 tests across 1 binary (73 tests skipped)
+        PASS [   4.717s] ( 1/19) platform-paths-port call::test_producer_contract::producer_contract_refuses_invalid_runner_inputs
+        PASS [   4.719s] ( 2/19) platform-paths-port call::test_dispatch_refusals::call_refuses_unselected_identifier_before_port_dispatch
+        PASS [   4.731s] ( 3/19) platform-paths-port call::test_dispatch::call_discovers_six_conformant_store_roots_across_members
+        PASS [   4.742s] ( 4/19) platform-paths-port call::test::call_params_and_payload_project_port_inputs
+        PASS [   4.746s] ( 5/19) platform-paths-port call::test::function_aliases_and_test_support_mocks_bind_cleanly
+        PASS [   4.756s] ( 6/19) platform-paths-port call::test::registered_member_constructs_and_renders_metadata_only_debug
+        PASS [   4.765s] ( 7/19) platform-paths-port call::test_consumer_contract::consumer_contract_refuses_invalid_runner_inputs
+        PASS [   4.796s] ( 8/19) platform-paths-port call::test::call_deps_try_new_refuses_lowest_ordered_key_mismatch
+        PASS [   4.807s] ( 9/19) platform-paths-port call::test::call_deps_infallible_wiring_and_try_new_valid_preserve_alignment
+        PASS [   4.812s] (10/19) platform-paths-port call::test_producer_contract::producer_contract_detects_non_compliant_producers
+        PASS [   5.380s] (11/19) platform-paths-port call::test_consumer_contract::consumer_contract_detects_non_compliant_consumers
+        PASS [   5.380s] (12/19) platform-paths-port call::test_consumer_contract::consumer_contract_verifies_narrowed_and_full_compliant_members
+        PASS [   5.380s] (13/19) platform-paths-port call::test_dispatch::call_refuses_non_conformant_port_output_receipt
+        PASS [   5.380s] (14/19) platform-paths-port call::test_dispatch::call_propagates_port_error_unchanged
+        PASS [   5.380s] (15/19) platform-paths-port call::test_dispatch_refusals::call_refuses_all_input_slot_form_mismatches_without_invoking_port
+        PASS [   5.380s] (16/19) platform-paths-port call::test_producer_contract::producer_contract_verifies_all_accepted_combinations
+        PASS [   5.380s] (17/19) platform-paths-port call::test_producer_contract::contract_stage_ordering_spelling_and_violation_display_source
+        PASS [   5.380s] (18/19) platform-paths-port call::test::call_types_follow_canonical_declaration_order
+        PASS [   5.380s] (19/19) platform-paths-port call::test_dispatch_refusals::call_refuses_all_stage_acceptance_failures_with_opaque_source
 ────────────
-     Summary [   1.454s] 8 tests run: 8 passed, 58 skipped
+     Summary [   5.381s] 19 tests run: 19 passed, 73 skipped

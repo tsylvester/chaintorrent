@@ -152,3 +152,416 @@
 //!   Decision: tallies `accepted_samples`, `refused_unaccepted_descriptors`, `refused_out_of_bounds_cases`, and `refused_malformed_encodings` and confirms complete consumer-contract conformance (`SI-03`, `SI-05`, `ST-02`).
 //!   Dependency: `persisted_platform_paths_product_regressions`, `PlatformPathsProductRegressionCase::verify`, `IPlatformPathsPort::discover`, `arb_platform_paths_discovery_input_for_forms`, `arb_malformed_host_target_product`, and `DiscoveredPlatformPaths::decode_receipt` from [`crate::port`], `StoreRootPathByteLimit::try_new` and `PlatformPathsPlanParameters::try_new` from [`crate::declaration`], `arb_malformed_principal_id` from [`protocol_products::deployment_identity`], `PlatformPathsError` accessors and `into_unconsumed_single_use_inputs` from [`crate::error`] over [`boundary_wrappers::single_use_wrapper`] and [`boundary_wrappers::secret_wrapper`], `accept_platform_paths` from [`crate::acceptance`], and `call_platform_paths`.
 //!   Outcome: returns `Ok(PlatformPathsConsumerContractReport)` inside `PlatformPathsConsumerContractFuture` with non-zero accepted, unaccepted-descriptor, out-of-bounds, and malformed-encoding counts.
+
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod consumer_contract_phases;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod deps_ops;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod producer_contract;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_dispatch_refusals;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_producer_contract;
+
+use std::time::Instant;
+
+use tracing::Instrument;
+
+use crate::acceptance::{
+    PlatformPathsAcceptanceDeps, PlatformPathsAcceptanceParams, PlatformPathsAcceptancePayload,
+    accept_platform_paths,
+};
+use crate::error::{
+    NonReplayPlatformPathsRefusalDetail, PlatformPathsError, PlatformPathsFailedCapability,
+    PlatformPathsFailureContext, PlatformPathsRecoveryAction, PreEffectMemberSourceRecoveryParams,
+    PreEffectPlatformPathsDisposition, PreEffectRefusalRecoveryParams,
+};
+use crate::port::{
+    DiscoveredPlatformPathsReceiptParams, PlatformPathsCallFuture, PlatformPathsDiscoveryInput,
+    ProductErrorToFamilyErrorParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::consumer_contract::run_platform_paths_consumer_contract;
+pub use self::interface::{
+    EmptyPlatformPathsCallDepsParams, PlatformPathsCallDeps,
+    PlatformPathsCallDepsConstructorParams, PlatformPathsCallDepsError,
+    PlatformPathsCallDepsReturn, PlatformPathsCallFn, PlatformPathsCallParams,
+    PlatformPathsCallPayload, PlatformPathsRegisteredMember, PlatformPathsRegisteredMemberMap,
+    SinglePlatformPathsMemberDepsParams, ValidatedPlatformPathsRegisteredMemberParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    DEFAULT_CONTRACT_CASES_PER_COMBINATION, MAX_CONTRACT_CASES_PER_COMBINATION,
+    MIN_CONTRACT_CASES_PER_COMBINATION, PlatformPathsConsumerContractFn,
+    PlatformPathsConsumerContractFuture, PlatformPathsConsumerContractReport,
+    PlatformPathsConsumerContractReturn, PlatformPathsContractCheckStage,
+    PlatformPathsContractRunnerDeps, PlatformPathsContractRunnerParams,
+    PlatformPathsContractRunnerPayload, PlatformPathsContractStageAdmissionReturn,
+    PlatformPathsContractViolation, PlatformPathsProducerContractFn,
+    PlatformPathsProducerContractFuture, PlatformPathsProducerContractReport,
+    PlatformPathsProducerContractReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    EmptyPlatformPathsCallDepsParamsOverrides, PlatformPathsCallDepsConstructorParamsOverrides,
+    PlatformPathsCallParamsOverrides, PlatformPathsCallPayloadOverrides,
+    PlatformPathsConsumerContractReportOverrides, PlatformPathsContractRunnerDepsOverrides,
+    PlatformPathsContractRunnerParamsOverrides, PlatformPathsContractRunnerPayloadOverrides,
+    PlatformPathsProducerContractReportOverrides, SinglePlatformPathsMemberDepsParamsOverrides,
+    ValidatedPlatformPathsRegisteredMemberParamsOverrides,
+    build_empty_platform_paths_call_deps_params, build_platform_paths_call_deps,
+    build_platform_paths_call_deps_constructor_params, build_platform_paths_call_params,
+    build_platform_paths_call_payload, build_platform_paths_consumer_contract_report,
+    build_platform_paths_contract_runner_deps, build_platform_paths_contract_runner_params,
+    build_platform_paths_contract_runner_payload, build_platform_paths_producer_contract_report,
+    build_platform_paths_registered_member, build_single_platform_paths_member_deps_params,
+    build_validated_platform_paths_registered_member_params, mock_call_platform_paths,
+    mock_run_platform_paths_consumer_contract, mock_run_platform_paths_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::producer_contract::run_platform_paths_producer_contract;
+
+use self::telemetry::{
+    build_call_span, classify_composition_refusal, emit_call_error_event, emit_call_ok_event,
+};
+
+/// Sole production entrypoint into `platform-paths-port` performing pre-decode descriptor acceptance, dynamic [`crate::port::IPlatformPathsPort::discover`] dispatch, and post-call six-root receipt verification inside a direct `tracing` span (`SI-03`, `SI-05`, `ST-02`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: SI-03, SI-05, ST-02, BRANCH-CALL-UNSELECTED-IDENTIFIER, BRANCH-CALL-DISCOVER-SIX-STORE-ROOTS-SUCCESS
+/// // Contract: call_platform_paths refuses unselected identifiers fail-closed and returns conformant six-root DiscoveredPlatformPaths for registered members.
+/// // Arrange: an empty PlatformPathsCallDeps and a Linux-wired PlatformPathsCallDeps with a unit-struct IPlatformPathsPort.
+/// // Act: poll call_platform_paths on both deps with matching POSIX X86_64 EvmBytes20 inputs.
+/// // Assert: empty deps fails with ValueRefusal UnselectedIdentifier(Linux), while Linux-wired deps resolves to Ok covering all 6 ST-02 store roots.
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     ExecutionIdempotencyScopeKind, ExecutionStageIdempotencyKey,
+///     ExecutionStageIdempotencyKeyConstructorParams,
+/// };
+/// use platform_paths_port::call::{
+///     EmptyPlatformPathsCallDepsParams, PlatformPathsCallDeps, PlatformPathsCallParams,
+///     PlatformPathsCallPayload, PlatformPathsRegisteredMember, SinglePlatformPathsMemberDepsParams,
+///     ValidatedPlatformPathsRegisteredMemberParams, call_platform_paths,
+/// };
+/// use platform_paths_port::declaration::{
+///     HostArchitectureIdentifier, PathSyntaxKind, PlatformPathsIdentifier,
+///     PlatformPathsMemberDeclaration, PlatformPathsOutputForms, PlatformPathsPlanParameters,
+///     PlatformPathsPlanParametersConstructorParams, PrincipalPermissionScope,
+///     ST02_STORE_ROOT_COUNT, StoreRootKind, StoreRootPathByteLimit, UniformOutputFormsParams,
+///     ValidatedPlatformPathsMemberDeclarationParams,
+/// };
+/// use platform_paths_port::error::{
+///     NonReplayPlatformPathsRefusalDetail, PlatformPathsError, PlatformPathsFailedCapability,
+///     PlatformPathsFailureContext, PlatformPathsRecoveryAction,
+///     PreEffectPlatformPathsDisposition, PreEffectRefusalRecoveryParams,
+/// };
+/// use platform_paths_port::port::{
+///     DiscoveredPlatformPaths, DiscoveredPlatformPathsConstructorParams, HostTargetProduct,
+///     HostTargetProductConstructorParams, HostTargetView, IPlatformPathsPort,
+///     PlatformPathsCallFuture, PlatformPathsDiscoveryInput, PlatformPathsInvocationEnvelope,
+///     PlatformPathsPortParams, PlatformPathsPortPayload, ProductErrorToFamilyErrorParams,
+///     StoreRootDirectoryProduct, StoreRootDirectoryProductConstructorParams,
+///     StoreRootDirectoryView,
+/// };
+/// use protocol_products::deployment_identity::{
+///     EVM_PRINCIPAL_ID_BYTES, EvmBytes20PrincipalView, PrincipalId, PrincipalIdConstructorParams,
+///     PrincipalIdFormDescriptor, PrincipalIdView,
+/// };
+///
+/// struct DocLinuxPort;
+/// impl IPlatformPathsPort for DocLinuxPort {
+///     fn discover<'a>(
+///         &'a self,
+///         params: PlatformPathsPortParams,
+///         payload: PlatformPathsPortPayload,
+///     ) -> PlatformPathsCallFuture<'a> {
+///         Box::pin(async move {
+///             let slot_spec = params.plan_parameters.to_store_root_slot_spec();
+///             let principal_form = payload.input_forms().holder_principal;
+///             let output_forms = PlatformPathsOutputForms::from_uniform_slot_spec(
+///                 UniformOutputFormsParams {
+///                     holder_principal: principal_form,
+///                     slot_spec,
+///                 },
+///             );
+///             let err_ctx = ProductErrorToFamilyErrorParams {
+///                 execution_key: Some(payload.execution_key),
+///                 member: Some(PlatformPathsIdentifier::Linux),
+///                 principal_form: Some(principal_form),
+///             };
+///             let mut store_roots = BTreeMap::new();
+///             for kind in StoreRootKind::ALL {
+///                 let view = StoreRootDirectoryView {
+///                     store_root_kind: kind,
+///                     holder_principal_form: principal_form,
+///                     path_syntax: slot_spec.path_syntax(),
+///                     permission_scope: slot_spec.permission_scope(),
+///                     path_byte_limit: slot_spec.path_byte_limit(),
+///                     directory_path: format!("/var/lib/ct/{}", kind.name()),
+///                 };
+///                 let product = StoreRootDirectoryProduct::try_new(
+///                     StoreRootDirectoryProductConstructorParams {
+///                         form_descriptor: output_forms.store_root(kind),
+///                         view,
+///                     },
+///                 )
+///                 .map_err(|e| e.into_platform_paths_error(err_ctx))?;
+///                 store_roots.insert(kind, product);
+///             }
+///             DiscoveredPlatformPaths::try_new(DiscoveredPlatformPathsConstructorParams {
+///                 output_forms,
+///                 store_roots,
+///             })
+///             .map_err(|e| e.into_platform_paths_error(err_ctx))
+///         })
+///     }
+/// }
+///
+/// // Arrange
+/// let declaration = PlatformPathsMemberDeclaration::from_validated(
+///     ValidatedPlatformPathsMemberDeclarationParams {
+///         member: PlatformPathsIdentifier::Linux,
+///         path_syntax: PathSyntaxKind::PosixAbsolute,
+///         primary_principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         additional_principal_forms: BTreeSet::new(),
+///         primary_architecture: HostArchitectureIdentifier::X86_64,
+///         additional_architectures: BTreeSet::new(),
+///         primary_permission_scope: PrincipalPermissionScope::HolderUserExclusive,
+///         additional_permission_scopes: BTreeSet::new(),
+///         max_supported_path_bytes: StoreRootPathByteLimit::max_limit(),
+///         primary_execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///         additional_execution_scopes: BTreeSet::new(),
+///         retryable_transient_failures: BTreeSet::new(),
+///     },
+/// );
+/// let empty_deps = PlatformPathsCallDeps::from_empty(EmptyPlatformPathsCallDepsParams {});
+/// let linux_deps = PlatformPathsCallDeps::from_single_member(SinglePlatformPathsMemberDepsParams {
+///     registered: PlatformPathsRegisteredMember::from_validated(
+///         ValidatedPlatformPathsRegisteredMemberParams {
+///             declaration,
+///             port: Arc::new(DocLinuxPort),
+///         },
+///     ),
+/// });
+/// let plan_parameters = PlatformPathsPlanParameters::try_new(
+///     PlatformPathsPlanParametersConstructorParams {
+///         target_path_syntax: PathSyntaxKind::PosixAbsolute,
+///         target_architecture: HostArchitectureIdentifier::X86_64,
+///         permission_scope: PrincipalPermissionScope::HolderUserExclusive,
+///         max_path_bytes: 512,
+///     },
+/// )?;
+/// let execution_key = ExecutionStageIdempotencyKey::try_new(
+///     ExecutionStageIdempotencyKeyConstructorParams {
+///         scope_kind: ExecutionIdempotencyScopeKind::StageExecution,
+///         correlation_id: [0x11_u8; 32],
+///         stage_identity_digest: [0x22_u8; 64],
+///         issued_at_unix_millis: 1_700_000_000_000,
+///     },
+/// )?;
+/// let holder_principal = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x33_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let host_view = HostTargetView {
+///     path_syntax: PathSyntaxKind::PosixAbsolute,
+///     architecture: HostArchitectureIdentifier::X86_64,
+///     permission_scope: PrincipalPermissionScope::HolderUserExclusive,
+/// };
+/// let host_target = HostTargetProduct::try_new(HostTargetProductConstructorParams {
+///     form_descriptor: host_view.form_descriptor(),
+///     view: host_view,
+/// })?;
+/// let call_params = PlatformPathsCallParams {
+///     identifier: PlatformPathsIdentifier::Linux,
+///     plan_parameters,
+/// };
+/// let call_payload = PlatformPathsCallPayload {
+///     execution_key,
+///     envelope: PlatformPathsInvocationEnvelope::Fresh(PlatformPathsDiscoveryInput {
+///         holder_principal,
+///         host_target,
+///     }),
+/// };
+/// let mut cx = Context::from_waker(Waker::noop());
+///
+/// // Act
+/// let mut unselected_fut = call_platform_paths(&empty_deps, call_params, call_payload.clone());
+/// let mut ok_fut = call_platform_paths(&linux_deps, call_params, call_payload);
+/// let unselected_poll = unselected_fut.as_mut().poll(&mut cx);
+/// let ok_poll = ok_fut.as_mut().poll(&mut cx);
+///
+/// // Assert
+/// let expected_unselected_err = PlatformPathsError::from_pre_effect_refusal_with_recovery(
+///     PreEffectRefusalRecoveryParams {
+///         disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+///         context: PlatformPathsFailureContext {
+///             execution_key: Some(execution_key),
+///             member: Some(PlatformPathsIdentifier::Linux),
+///             principal_form: Some(PrincipalIdFormDescriptor::EvmBytes20),
+///             store_root: None,
+///             failed_capability: PlatformPathsFailedCapability::AdapterSelectionAndHostDetection,
+///             recovery_action: PlatformPathsRecoveryAction::SelectSupportedPlatformMember,
+///         },
+///         detail: NonReplayPlatformPathsRefusalDetail::UnselectedIdentifier {
+///             identifier: PlatformPathsIdentifier::Linux,
+///         },
+///         unconsumed_single_use_inputs: PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+///     },
+/// );
+/// assert_eq!(unselected_poll, Poll::Ready(Err(expected_unselected_err)));
+/// assert!(matches!(
+///     &ok_poll,
+///     Poll::Ready(Ok(discovered)) if discovered.store_roots().len() == ST02_STORE_ROOT_COUNT
+/// ));
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_platform_paths<'a>(
+    deps: &'a PlatformPathsCallDeps,
+    params: PlatformPathsCallParams,
+    payload: PlatformPathsCallPayload,
+) -> PlatformPathsCallFuture<'a> {
+    let span = build_call_span(&payload.execution_key, params.identifier);
+    Box::pin(
+        async move {
+            let started_at = Instant::now();
+            let execution_key = payload.execution_key;
+            let input_forms = payload.input_forms();
+            let holder_principal_form = input_forms.holder_principal;
+
+            let Some(registered) = deps.get_member(params.identifier) else {
+                let err = PlatformPathsError::from_pre_effect_refusal_with_recovery(
+                    PreEffectRefusalRecoveryParams {
+                        disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+                        context: PlatformPathsFailureContext {
+                            execution_key: Some(execution_key),
+                            member: Some(params.identifier),
+                            principal_form: Some(holder_principal_form),
+                            store_root: None,
+                            failed_capability:
+                                PlatformPathsFailedCapability::AdapterSelectionAndHostDetection,
+                            recovery_action:
+                                PlatformPathsRecoveryAction::SelectSupportedPlatformMember,
+                        },
+                        detail: NonReplayPlatformPathsRefusalDetail::UnselectedIdentifier {
+                            identifier: params.identifier,
+                        },
+                        unconsumed_single_use_inputs:
+                            PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+                    },
+                );
+                emit_call_error_event(started_at, &err);
+                return Err(err);
+            };
+
+            let expected_output_forms = match accept_platform_paths(
+                &PlatformPathsAcceptanceDeps {},
+                PlatformPathsAcceptanceParams {
+                    declaration: registered.declaration().clone(),
+                    plan_parameters: params.plan_parameters,
+                },
+                PlatformPathsAcceptancePayload {
+                    execution_scope: payload.execution_scope_kind(),
+                    input_forms,
+                },
+            ) {
+                Ok(forms) => forms,
+                Err(composition_refusal) => {
+                    let (failed_capability, recovery_action) =
+                        classify_composition_refusal(composition_refusal);
+                    let context = PlatformPathsFailureContext {
+                        execution_key: Some(execution_key),
+                        member: Some(params.identifier),
+                        principal_form: Some(holder_principal_form),
+                        store_root: None,
+                        failed_capability,
+                        recovery_action,
+                    };
+                    let err = match composition_refusal.failed_slot() {
+                        Some(expected_slot) => {
+                            PlatformPathsError::from_pre_effect_refusal_with_recovery(
+                                PreEffectRefusalRecoveryParams {
+                                    disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+                                    context,
+                                    detail:
+                                        NonReplayPlatformPathsRefusalDetail::ReceiptFormRefusal {
+                                            expected_slot,
+                                        },
+                                    unconsumed_single_use_inputs:
+                                        PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+                                },
+                            )
+                        }
+                        None => PlatformPathsError::from_pre_effect_member_source_with_recovery(
+                            PreEffectMemberSourceRecoveryParams {
+                                disposition: PreEffectPlatformPathsDisposition::ValueRefusal,
+                                context,
+                                source: Box::new(composition_refusal),
+                                unconsumed_single_use_inputs:
+                                    PlatformPathsDiscoveryInput::empty_single_use_recovery(),
+                            },
+                        ),
+                    };
+                    emit_call_error_event(started_at, &err);
+                    return Err(err);
+                }
+            };
+
+            let discovered_paths = match registered
+                .port()
+                .discover(params.to_port_params(), payload.into_port_payload())
+                .await
+            {
+                Ok(paths) => paths,
+                Err(port_error) => {
+                    emit_call_error_event(started_at, &port_error);
+                    return Err(port_error);
+                }
+            };
+
+            if let Err(product_error) =
+                discovered_paths.decode_receipt(DiscoveredPlatformPathsReceiptParams {
+                    expected_output_forms: expected_output_forms.clone(),
+                })
+            {
+                let err =
+                    product_error.into_platform_paths_error(ProductErrorToFamilyErrorParams {
+                        execution_key: Some(execution_key),
+                        member: Some(params.identifier),
+                        principal_form: Some(holder_principal_form),
+                    });
+                emit_call_error_event(started_at, &err);
+                return Err(err);
+            }
+
+            emit_call_ok_event(started_at, &expected_output_forms);
+            Ok(discovered_paths)
+        }
+        .instrument(span),
+    )
+}
