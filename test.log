@@ -1,20 +1,38 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.16s
+   Compiling credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-credential-store-decl\packages\credential-store-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.79s
 ────────────
- Nextest run ID 16e39228-9baf-4f16-b125-79549cf2217d with nextest profile: measure
-    Starting 13 tests across 1 binary (39 tests skipped)
-        PASS [   0.444s] ( 1/13) sidecar-stage-port acceptance::test::accepted_forms_inherited_slot_bindings_delegates_across_all_four_operations
-        PASS [   0.396s] ( 2/13) sidecar-stage-port acceptance::test::closed_set_types_maintain_canonical_total_ordering
-        PASS [   0.361s] ( 3/13) sidecar-stage-port acceptance::test::lifecycle_state_exposes_canonical_names_and_nonzero_wire_codes
-        PASS [   0.322s] ( 4/13) sidecar-stage-port acceptance::test::test_support_builders_and_function_mock_satisfy_contract
-        PASS [   0.928s] ( 5/13) sidecar-stage-port acceptance::test_admitted_forms::accept_sidecar_stage_forms_computes_exact_accepted_forms_across_all_operations
-        PASS [   0.964s] ( 6/13) sidecar-stage-port acceptance::test_constraints_and_capabilities::member_declaration_constraint_omissions_fail_closed
-        PASS [   0.347s] ( 7/13) sidecar-stage-port acceptance::test_geometry_and_diagnostics::planned_geometry_and_group_index_violations_fail_closed
-        PASS [   0.421s] ( 8/13) sidecar-stage-port acceptance::test_geometry_and_diagnostics::planned_sidecar_group_object_and_outboard_ceilings_fail_closed
-        PASS [   0.237s] ( 9/13) sidecar-stage-port acceptance::test_inner_capabilities::inner_capability_omissions_fail_closed
-        PASS [   0.474s] (10/13) sidecar-stage-port acceptance::test_liveness_and_declaration::declaration_and_slot_form_refusals_surface_declaration_error_intact
-        PASS [   0.448s] (11/13) sidecar-stage-port acceptance::test_liveness_and_declaration::liveness_coverage_and_target_mismatches_fail_closed
-        PASS [   0.368s] (12/13) sidecar-stage-port acceptance::test_liveness_and_declaration::liveness_roster_bounds_and_state_invariants_fail_closed
-        PASS [   0.312s] (13/13) sidecar-stage-port acceptance::test_refusal_diagnostics::refusal_display_and_error_source_cover_all_twenty_variants
+ Nextest run ID 1da3e05f-9fa9-42b6-a769-fd924ccb1a7e with nextest profile: measure
+    Starting 30 tests across 1 binary
+        PASS [   0.503s] ( 1/30) credential-store-port declaration::test::closed_sets_and_provenance_order_deterministically
+        PASS [   0.506s] ( 2/30) credential-store-port declaration::test::unit_closed_sets_expose_canonical_distinct_spellings
+        PASS [   0.457s] ( 3/30) credential-store-port declaration::test::unit_closed_sets_expose_contiguous_nonzero_tags
+        PASS [   0.423s] ( 4/30) credential-store-port declaration::test_plan_and_declaration::declaration_error_display_is_secret_free_and_implements_std_error
+        PASS [   1.069s] ( 5/30) credential-store-port declaration::test_plan_and_declaration::declaration_new_cohesive_adapter_populates_all_cohesive_fields
+        PASS [   0.449s] ( 6/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_admits_cohesive_read_only_and_resumable_configurations
+        PASS [   0.498s] ( 7/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_compensable_operations_without_both_saga_counterparts
+        PASS [   0.317s] ( 8/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_empty_required_sets
+        PASS [   0.404s] ( 9/30) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_flag_finality_and_refusal_contradictions
+        PASS [   0.514s] (10/30) credential-store-port declaration::test_slots_and_scope::distinct_wrapping_key_slot_pair_refuses_coincident_and_admits_distinct
+        PASS [   0.575s] (11/30) credential-store-port declaration::test_slots_and_scope::holder_scope_admits_boundary_limits_and_queries_membership_and_forms
+        PASS [   0.652s] (12/30) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_empty_and_oversized_namespaces
+        PASS [   0.638s] (13/30) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_empty_and_oversized_principal_allowlists
+        PASS [   0.619s] (14/30) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_invalid_namespace_bytes_at_earliest_offset
+        PASS [   0.729s] (15/30) credential-store-port declaration::test_slots_and_scope::output_slot_forms_derive_exact_provenance_state_and_custody_for_all_operations
+        PASS [   0.934s] (16/30) credential-store-port declaration::test_slots_and_scope::wrapping_key_slot_id_refuses_zero_and_admits_nonzero
+        PASS [   0.466s] (17/30) credential-store-port declaration::test_stage_plan::stage_plan_single_slot_constructors_and_projections_match_contract
+        PASS [   0.951s] (18/30) credential-store-port declaration::test_stage_plan::stage_plan_slot_transition_constructors_project_expected_primary_slots
+        PASS [   0.490s] (19/30) credential-store-port declaration::test_stage_plan::stage_plan_try_new_refuses_coincident_rotate_and_retire_slots
+        PASS [   0.781s] (20/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_admits_256_and_512_bit_wrapping_keys
+        PASS [   0.933s] (21/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_all_memory_only_material_kinds
+        PASS [   1.679s] (22/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_non_wrapping_custody_protected_kinds
+        PASS [   0.656s] (23/30) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_unsupported_wrapping_key_byte_lengths
+        PASS [   0.377s] (24/30) credential-store-port declaration::test_width_and_operations::admit_single_use_form_delegates_unscoped_secret_form_unchanged
+        PASS [   1.229s] (25/30) credential-store-port declaration::test_width_and_operations::admit_single_use_form_refuses_asset_and_entitlement_scoped_secrets
+        PASS [   0.599s] (26/30) credential-store-port declaration::test_width_and_operations::admit_single_use_form_refuses_public_single_use_material
+        PASS [   0.438s] (27/30) credential-store-port declaration::test_width_and_operations::finality_mode_and_crash_repetition_predicates_match_contract
+        PASS [   0.514s] (28/30) credential-store-port declaration::test_width_and_operations::operation_execution_scope_matrix_admits_and_refuses_exact_pairs
+        PASS [   1.191s] (29/30) credential-store-port declaration::test_width_and_operations::operation_kind_classifications_match_effect_finality_and_custody_contract
+        PASS [   0.658s] (30/30) credential-store-port declaration::test_width_and_operations::wrapping_key_width_projects_exact_lengths_and_descriptors
 ────────────
-     Summary [   6.026s] 13 tests run: 13 passed, 39 skipped
+     Summary [  20.256s] 30 tests run: 30 passed, 0 skipped

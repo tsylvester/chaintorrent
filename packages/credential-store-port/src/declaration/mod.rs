@@ -134,3 +134,65 @@
 //!
 //! Branches (`CredentialStoreDeclarationError::fmt` for `std::fmt::Display`):
 //! - `BRANCH-DECLARATION-ERROR-DISPLAY-SECRET-FREE`: Condition: any `CredentialStoreDeclarationError` variant formatted via `std::fmt::Display`. Decision: exhaustive `match` formats a secret-free diagnostic message from non-secret byte bounds, slot identifiers, or closed-set `name()` spellings alone. Dependency: `SecretMaterialKind::name`, `SingleUseScope::name`, `CredentialStoreOperationKind::name`, and `std::fmt::Formatter::write_fmt`. Outcome: writes a secret-free diagnostic message and returns `std::fmt::Result`.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_identifiers;
+mod plan_and_declaration;
+mod slots_and_scope;
+
+pub use interface::{
+    AdmittedOutputFormsParams, CohesiveCredentialStoreDeclarationParams,
+    CredentialStoreCrashRepetitionPolicy, CredentialStoreDeclaration,
+    CredentialStoreDeclarationConstructorParams, CredentialStoreDeclarationError,
+    CredentialStoreDeclarationReturn, CredentialStoreFinalityMode, CredentialStoreHolderScope,
+    CredentialStoreHolderScopeConstructorParams, CredentialStoreHolderScopeReturn,
+    CredentialStoreIdentifier, CredentialStoreInnerSelectionPolicy, CredentialStoreInputSlot,
+    CredentialStoreInputSlotForms, CredentialStoreOperationKind, CredentialStoreOperationPlan,
+    CredentialStoreOperationPlanInput, CredentialStoreOutputSlot, CredentialStoreOutputSlotForms,
+    CredentialStorePostEffectRefusalCapability, CredentialStoreSlotRelation,
+    CredentialStoreStagePlanParams, CredentialStoreStagePlanParamsConstructorParams,
+    CredentialStoreStagePlanParamsReturn, DistinctWrappingKeySlotPair,
+    DistinctWrappingKeySlotPairParams, DistinctWrappingKeySlotPairReturn,
+    MAX_HOLDER_SCOPE_PRINCIPALS, MAX_KEYSTORE_NAMESPACE_LABEL_BYTES, MIN_HOLDER_SCOPE_PRINCIPALS,
+    MIN_KEYSTORE_NAMESPACE_LABEL_BYTES, SingleSlotOperationPlan, SingleSlotStagePlanParams,
+    SlotTransitionOperationPlan, SlotTransitionStagePlanParams, WRAPPING_KEY_256_BYTE_LENGTH,
+    WRAPPING_KEY_512_BYTE_LENGTH, WRAPPING_KEY_SLOT_ID_BYTE_LENGTH, WrappingKeySlotId,
+    WrappingKeySlotIdConstructorParams, WrappingKeySlotIdReturn, WrappingKeySlotLifecycleState,
+    WrappingKeyWidthAdmissionReturn, WrappingKeyWidthClass, WrappingKeyWidthProvenance,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    AdmittedOutputFormsParamsOverrides, CohesiveCredentialStoreDeclarationParamsOverrides,
+    CredentialStoreDeclarationConstructorParamsOverrides,
+    CredentialStoreHolderScopeConstructorParamsOverrides, CredentialStoreInputSlotFormsOverrides,
+    CredentialStoreOutputSlotFormsOverrides,
+    CredentialStoreStagePlanParamsConstructorParamsOverrides,
+    DistinctWrappingKeySlotPairParamsOverrides, SingleSlotStagePlanParamsOverrides,
+    SlotTransitionStagePlanParamsOverrides, WrappingKeySlotIdConstructorParamsOverrides,
+    build_admitted_output_forms_params, build_cohesive_credential_store_declaration_params,
+    build_credential_store_declaration, build_credential_store_declaration_constructor_params,
+    build_credential_store_holder_scope, build_credential_store_holder_scope_constructor_params,
+    build_credential_store_input_slot_forms, build_credential_store_output_slot_forms,
+    build_credential_store_stage_plan_params,
+    build_credential_store_stage_plan_params_constructor_params,
+    build_distinct_wrapping_key_slot_pair, build_distinct_wrapping_key_slot_pair_params,
+    build_single_slot_stage_plan_params, build_slot_transition_stage_plan_params,
+    build_wrapping_key_slot_id, build_wrapping_key_slot_id_constructor_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_plan_and_declaration;
+#[cfg(test)]
+mod test_slots_and_scope;
+#[cfg(test)]
+mod test_stage_plan;
+#[cfg(test)]
+mod test_width_and_operations;

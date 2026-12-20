@@ -1,12 +1,15 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests sidecar_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests credential_store_port
 
-running 4 tests
-test packages\sidecar-stage-port\src\acceptance\interface.rs - acceptance::interface::SidecarParameterSetLifecycleState (line 45) ... ok
-test packages\sidecar-stage-port\src\acceptance\mod.rs - acceptance::accept_sidecar_stage_forms (line 168) ... ok
-test packages\sidecar-stage-port\src\acceptance\interface.rs - acceptance::interface::SidecarStageCompositionRefusal (line 372) ... ok
-test packages\sidecar-stage-port\src\acceptance\interface.rs - acceptance::interface::SidecarStageAcceptedForms (line 220) ... ok
+running 7 tests
+test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::WrappingKeySlotId (line 37) ... ok
+test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreStagePlanParams (line 350) ... ok
+test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreDeclaration (line 470) ... ok
+test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CredentialStoreOperationKind (line 147) ... ok
+test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreOutputSlotForms (line 134) ... ok
+test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CredentialStoreIdentifier (line 34) ... ok
+test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::WrappingKeyWidthClass (line 73) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.09s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 40.09s; merged doctests compilation took 39.22s
+all doctests ran in 2.27s; merged doctests compilation took 2.12s
