@@ -1,26 +1,16 @@
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.39s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
 ────────────
- Nextest run ID db9e5d76-05d7-4e9f-b99a-d4c3c80cfe06 with nextest profile: measure
-    Starting 17 tests across 1 binary
-        PASS [   6.168s] ( 1/17) ingest-port declaration::test_attestation_and_escrow::release_attestation_product_enforces_invariants_and_roundtrips
-        PASS [   6.245s] ( 2/17) ingest-port declaration::test_identifiers_and_values::ingest_call_budget_enforces_deadline_attempts_and_backoff_invariants
-        PASS [   7.550s] ( 3/17) ingest-port declaration::test_fingerprint_declaration_errors_conformance::product_fingerprint_enforces_bounds_and_separates_descriptors_and_secrets
-        PASS [   8.292s] ( 4/17) ingest-port declaration::test_errors_and_conformance::proptest_generators_and_form_conformance_runner_verify_valid_and_refuse_malformed
-        PASS [   9.564s] ( 5/17) ingest-port declaration::test_attestation_and_escrow::escrow_provenance_product_and_binding_enforce_pc02_invariants
-        PASS [   9.708s] ( 6/17) ingest-port declaration::test_fingerprint_declaration_errors_conformance::member_declaration_enforces_least_authority_bounds_and_execution_keys
-        PASS [  10.001s] ( 7/17) ingest-port declaration::test_identifiers_and_values::upstream_tarball_size_ceiling_enforces_bounds_and_content_length_checks
-        PASS [  10.380s] ( 8/17) ingest-port declaration::test_errors_and_conformance::ingest_declaration_error_display_and_source_behave_faithfully
-        PASS [  10.380s] ( 9/17) ingest-port declaration::test_identifiers_and_values::attestation_scheme_policy_filters_external_ecdsa_curves_exhaustively
-        PASS [  12.440s] (10/17) ingest-port declaration::test_identifiers_and_values::closed_identifiers_and_descriptors_enforce_canonical_order_and_admissions
-        PASS [  12.471s] (11/17) ingest-port declaration::test_source_keys_and_preimages::attestation_statement_preimage_validates_canonical_format_and_roundtrips
-        PASS [  12.590s] (12/17) ingest-port declaration::test_attestation_and_escrow::evaluate_attestation_enforces_every_verification_and_refusal_branch
-        PASS [  12.592s] (13/17) ingest-port declaration::test_tarball_product::admit_fetched_tarball_validates_request_bounds_and_integrity_without_mutating_bytes
-        PASS [  12.884s] (14/17) ingest-port declaration::test_tarball_product::upstream_tarball_product_decode_refuses_version_frame_and_domain_corruptions
-        PASS [  13.080s] (15/17) ingest-port declaration::test_identifiers_and_values::source_namespace_posture_and_attestation_projections_return_exact_values
-        PASS [  13.675s] (16/17) ingest-port declaration::test_source_keys_and_preimages::published_source_key_enforces_sec1_scheme_timestamps_and_activity_window
-        PASS [  15.501s] (17/17) ingest-port declaration::test_tarball_product::upstream_tarball_product_enforces_form_invariants_and_roundtrips
+ Nextest run ID 9a973e5b-5c8e-4512-b8dd-b0a4307a20ac with nextest profile: measure
+    Starting 9 tests across 1 binary (71 tests skipped)
+        PASS [   1.407s] (1/9) artifact-verifier-port port::test_policy_matrix::historical_rotated_key_admitted_while_revoked_and_out_of_window_keys_refused
+        PASS [   1.407s] (2/9) artifact-verifier-port port::test_dispatch::pre_decode_receipt_form_and_reused_key_fingerprint_mismatch_refuse_without_consuming_ticket
+        PASS [   2.086s] (3/9) artifact-verifier-port port::test::artifact_verifier_port_payload_debug_renders_metadata_without_raw_ticket_bytes
+        PASS [   2.093s] (4/9) artifact-verifier-port port::test::port_trait_and_payload_satisfy_dyn_compatibility_and_send_sync_bounds
+        PASS [   2.094s] (5/9) artifact-verifier-port port::test::build_artifact_verifier_port_payload_defaults_overrides_and_test_equality
+        PASS [   2.200s] (6/9) artifact-verifier-port port::test::build_artifact_verifier_port_params_defaults_and_overrides
+        PASS [   2.222s] (7/9) artifact-verifier-port port::test_refusals::tampered_digest_and_size_ceiling_refusals_fail_closed_and_recover_ticket
+        PASS [   2.224s] (8/9) artifact-verifier-port port::test_dispatch::dynamic_dispatch_across_ref_box_and_arc_emits_verified_output_and_commits_ticket
+        PASS [   2.233s] (9/9) artifact-verifier-port port::test_policy_matrix::target_matrix_and_downgrade_floor_refusals_fail_closed_and_recover_ticket
 ────────────
-     Summary [  15.503s] 17 tests run: 17 passed, 0 skipped
+     Summary [   2.234s] 9 tests run: 9 passed, 71 skipped
