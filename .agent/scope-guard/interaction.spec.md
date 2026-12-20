@@ -16,8 +16,9 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both adapters im
 
 - **Text is not JSON.** Outcome: `null`.
 - **The value is not an object, or has no own `roles`, or `roles` is not a plain object.** Outcome: `null`.
+- **The value has an own `protected` that is not an array of strings.** Outcome: `null`.
 - **A role is not a plain object, or its `read` or `write` is neither `"any"` nor an array of strings.** Outcome: `null`.
-- **Every role is well formed.** Outcome: the policy, holding each role's `read` and `write` as given.
+- **Every role is well formed.** Outcome: the policy, holding each role's `read` and `write` as given, and `protected` as given, or `[]` when the value has no own `protected`.
 
 ## `parseWorktreeRoot(text)`
 
@@ -50,6 +51,7 @@ Branches are taken in this order; the first whose condition holds decides.
 - **`call.kind` is `other`.** Outcome: allow.
 - **`call.kind` is `write` and `call.target` is `null`.** Outcome: deny, "`label` named no path".
 - **`normalize` of `call.target`, or of `.` when it is `null`, is `null`.** Dependency call: `normalize`. Outcome: deny, "`target` is outside the project".
+- **`call.kind` is `write` and `admits` holds for `policy.protected`.** Dependency call: `admits`. Outcome: deny, "`path` is protected: no role may write it". A protected path beneath a worktree is judged relative to that worktree, so every worktree's copy is protected too.
 - **`admits` holds for the role's list of `call.kind`.** Dependency call: `admits`. Outcome: allow.
 - **Otherwise.** Outcome: deny, "the `role` role may not `kind` `path`", with the project root named "the project root".
 

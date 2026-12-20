@@ -31,7 +31,7 @@ Both drive the same roles with the same prompts, so the owner can switch between
 - **Cursor:** each file in `.cursor/commands` is a command.
 - **GitHub Copilot:** `.github/skills/<prompt, lowercased>/SKILL.md` holds the same prompt as a skill. After editing a prompt, run `node .agent/skills-sync/sync.mts` to rewrite the skills; `node --test .agent/skills-sync/sync.test.mts` fails while any skill differs from its prompt.
 - **Claude Code:** `.claude/agents/<role>.md` defines each dispatched role as a subagent that reads its prompt from `.cursor/commands`; the orchestrator dispatches these. The root-session prompts (`interview`, `orchestratePlanning`, `orchestrate`) and the per-file prompts have no subagent; hand the session the prompt file itself.
-- **Orchestration settings:** `.agent/orchestrate/settings.json` holds `loopBound`, the redispatch limit before a failing selection goes to the owner queue, and `authors`, the optional author list (`authors` omitted, empty, or holding one entry runs in single-author mode with one flat copy per document at `docs/planning/<output>`; two or more entries enable multi-author proposal sets and reviews), each optionally on its own model.
+- **Orchestration settings:** `.agent/orchestrate/settings.json` holds `loopBound`, the redispatch limit before a failing selection goes to the owner queue, and `authors`, the optional author list (`authors` omitted, empty, or holding one entry runs in single-author mode with one flat copy per document at `docs/planning/<output>`; two or more entries enable multi-author proposal sets and reviews), each optionally on its own model, and `testBudgets`, the per-test time and memory budgets, the memory cap, and the exceptions you grant ([Rust test performance](#rust-test-performance)). No dispatched role may write this file.
 
 To hand a prompt to an agent, invoke it and state its selection in the same message: the milestone, package, folder, document, research area, question, scratchpad, report, or output the role works on. The selection is the run's scope.
 
@@ -59,8 +59,9 @@ To hand a prompt to an agent, invoke it and state its selection in the same mess
 | [fix](agents/process/roles/planning/fix.md) | `fixNode` | `fix` | a folder with the items a `validate` report routed to its module documentation and could not apply itself, the additions and module-documentation edits an `implement`, `revise`, or `lint-complaint` report stated, or the output of a check it failed after a `validate` run |
 | [implement](agents/process/roles/implementation/implement.md) | `implementNode` | `implement` | a validated, committed plan-only folder |
 | [revise](agents/process/roles/implementation/revise.md) | `reviseFiles` | `revise` | a built folder with unmet or `@vN` tags, a folder that failed a check other than lint or tests with its output, or a folder with routed defects |
-| [lint-complaint](agents/process/roles/implementation/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, `test-failure`, or `validate` run failed lint, with the verbatim lint output |
+| [lint-complaint](agents/process/roles/implementation/lint-complaint.md) | `linterComplaint` | `lint-complaint` | a folder whose `implement`, `revise`, `test-failure`, `optimize`, or `validate` run failed lint, with the verbatim lint output |
 | [test-failure](agents/process/roles/implementation/test-failure.md) | `testFailure` | `test-failure` | a folder whose tests failed, with the verbatim test output |
+| [optimize](agents/process/roles/implementation/optimize.md) | `optimize` | `optimize` | a folder whose tests are over their time or memory budget, did not finish, were ended at the memory cap, or leak, with the test output and the measuring receipt's lines for the folder |
 | [correction](agents/process/roles/planning/correction.md), proposing | `createCorrection` | `correction` | a discovery report naming built folders and the change they need |
 | [correction](agents/process/roles/planning/correction.md), applying | `applyCorrection` | `correction` | an owner-queue item whose proposed correction the owner has released |
 | [run-checks](agents/process/roles/orchestrators/run-checks.md) | `runChecks` | `run-checks` | a worktree and the exact check and test commands to run in it, in order |
@@ -116,6 +117,7 @@ Read the repo's state, find the row that matches it, and start from that row's p
 | A plan-only folder, committed and validated, whose dependencies are all done | `implementNode` |
 | A built folder with unmet or `@vN`-updated requirement or branch tags | `reviseFiles` |
 | A built folder whose lint or tests failed | `linterComplaint` or `testFailure`, with the verbatim output |
+| A built folder whose tests are slow, memory-heavy, hung, ended at the memory cap, or leaking | `optimize`, with the test output and the measuring receipt's lines |
 | A discovery report against built folders | `createCorrection` |
 | An owner-queue item whose proposed correction the owner has released | `applyCorrection` |
 | Every folder of a milestone's Entry milestones documented | `refine` on that milestone |
@@ -130,7 +132,7 @@ To add a feature to a project already planned, invoke `orchestratePlanning`, ask
 
 ### Building
 
-Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, hands the checks and tests to `run-checks` runs, routes failures through `lint-complaint`, `test-failure`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean.
+Building starts only when you start it: a complete chain is never an instruction to begin ([orchestration](agents/process/orchestration/planning-building-line.md)). Start a root session and invoke `orchestrate`. It walks the milestones and the folder graph, dispatches every ready planning and build run, hands the checks and tests to `run-checks` runs, routes failures through `lint-complaint`, `test-failure`, `optimize`, `revise`, `fix`, and `correction`, and makes each planning commit and node commit as its set comes clean.
 
 Its report lists every run, every commit, and the open owner-queue items. It keeps its handoff at `.agent/handoffs/<role>@<entry sha>.md` current path by path, updating each path's line as its runs are dispatched and return and as its commits land; the next session, or the same one after a crash or compaction, checks each path's line against disk before acting on it, instead of rebuilding the whole state ([handoff](agents/process/orchestration/handoff.md)). Both orchestrators dispatch each run the moment its path opens, up to `maxConcurrentRuns` (default 8, at most 32) in `.agent/orchestrate/settings.json`.
 
@@ -188,6 +190,7 @@ The build flow works one milestone at a time, in the dependency order of [milest
 - Run the package's format-check, typecheck, lint, doc, and test categories from `.agent/terminal-guard/allowlist.json` (and advisory when a manifest or lockfile changed), as the `orchestrate` prompt lists them under "Check each returned run". A format-check failure confined to the run's own files needs no prompt: run the package's format category and check again. A lint failure goes to `linterComplaint` with the verbatim output; a test failure goes to `testFailure` with the verbatim output; any other failed check goes to `reviseFiles` with its output.
 - `linterComplaint` and `testFailure` each state every in-folder correction as `"replace X with Y"` and halt; tell the same session to apply them, then run the checks and tests again. A defect spanning folders goes to the owner queue, and a pending test waits on its blocking correction.
 - `implementNode` and `reviseFiles` run their package's tests in their worktree and fix their own in-folder failures before they return; `testFailure` takes only the failures that remain.
+- Where the workspace defines the `measure` profile, run the folder's tests as the measuring test run and read the measuring receipt ([Rust test performance](#rust-test-performance)). A test over its budget, ended at the time limit or the memory cap, or leaking goes to `optimize` with the test output and the receipt's lines for the folder. Like `testFailure`, it states each in-folder remedy as `"replace X with Y"` and halts; tell the same session to apply them, then measure again. A cost it reports as inherent to a requirement is yours to grant or refuse as an exception.
 - `validateNode` applies each in-folder finding whose edit it can state exactly; after it edits, run the checks and validate again.
 - Additions and module-documentation edits an `implementNode`, `reviseFiles`, or `linterComplaint` run states go to `fixNode`, or to `planningCorrection` where an addition's edit lies in a planning document.
 - When the checks and tests pass, invoke `validateNode` on the built folder with their output. A finding against its files goes to `reviseFiles`; a finding against its module documentation goes to `fixNode`.
@@ -204,6 +207,48 @@ To work a folder file by file instead of by `implementNode`, invoke `start` on t
 ### Closing a milestone
 
 A milestone is ready to refine once every folder of its Entry milestones is documented; it does not wait for them to be built. Invoke `refine` on each milestone that becomes ready.
+
+## Rust test performance
+
+Every test runs inside a time and memory budget, waits on nothing but its own work, and leaves nothing running ([test cost](agents/standards/testing/tests/test-cost.md)). For Rust packages the orchestrator measures each test and sends any that break those rules to the [optimize](agents/process/roles/implementation/optimize.md) role, which makes the test or the code it drives cheaper without dropping a test, an assertion, or a `Covers:` tag.
+
+### One-time setup
+
+Agents cannot install anything, so these steps are yours. Measuring starts once the application's Rust workspace exists; until then the orchestrator runs `cargo test` as before.
+
+1. Install the test runner: `cargo install cargo-nextest --locked` (0.9.98 or later; the measuring wrapper uses its experimental wrapper scripts).
+2. Install the measuring wrapper from this repo: `cargo install --path .agent/nextest-measure --locked`. Reinstall it whenever `.agent/nextest-measure/` changes; the orchestrator asks you to when a receipt shows an older version.
+3. When you create the workspace, add `.config/nextest.toml` at its root with the `measure` profile. The time limit at which nextest ends a hung test lies above the budget in `testBudgets.perTestSeconds`:
+
+```toml
+nextest-version = "0.9.98"
+experimental = ["wrapper-scripts"]
+
+[scripts.wrapper.measure]
+command = "nextest-measure"
+
+[profile.measure]
+slow-timeout = { period = "60s", terminate-after = 2 }
+leak-timeout = { period = "500ms", result = "fail" }
+
+[[profile.measure.scripts]]
+filter = "all()"
+run-wrapper = "measure"
+```
+
+If nextest cannot find `nextest-measure` on your `PATH`, set `command` to the installed binary's full path. No dispatched role may write `.config/nextest.toml`, `.agent/nextest-measure/`, or `.agent/orchestrate/settings.json`; the scope guard's `protected` list holds them ([scope guard](../.agent/scope-guard/README.md)).
+
+### What the orchestrator does
+
+It runs each folder's tests as `cargo nextest run --profile measure`, plus `cargo test --doc` for the documentation examples nextest does not run. The wrapper appends one line per test to `target/nextest/measure/measure.tsv` in the unit's worktree: the run, the test, its time in milliseconds, its peak memory, the cap, whether the cap ended it, its exit, and the wrapper's version ([its contract](../.agent/nextest-measure/interaction.spec.md)). The orchestrator judges each line against `testBudgets` in `.agent/orchestrate/settings.json`, and routes to `optimize` each test that is over budget, that nextest ended at its time limit, that the memory cap ended, or that leaks. A folder whose tests stay over budget after `loopBound` attempts, or that `optimize` reports as inherently costly, waits for you in the owner queue.
+
+### Budgets and exceptions
+
+`testBudgets` holds `perTestSeconds`, `peakMemoryMiB`, the `memoryCapMiB` at which a test is ended so it cannot exhaust the machine, and `exceptions`. The defaults are a starting point; tune them to your machine. To grant a test a raised budget, add an entry under `exceptions` keyed by the test's name as the receipt shows it, holding the raised `perTestSeconds` or `peakMemoryMiB` and, under `requirement`, the requirement tag that makes the cost inherent. A test that needs a longer time limit, or more of the test threads (`threads-required`), gets an override for that test in `.config/nextest.toml`.
+
+### Asking for help by hand
+
+Hand an agent the `optimize` prompt with a folder, a package, or a test file, and the test output or receipt lines you have. Run by hand, it edits nothing: it states each remedy as `"replace X with Y"`, with its cause and its evidence, and halts; tell the same session to apply them. Carry the role so the guards still apply: `claude --agent optimize` in Claude Code, or `AGENT_ROLE=optimize` in Cursor.
 
 ## When a run goes wrong
 

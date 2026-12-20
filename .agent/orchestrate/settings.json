@@ -4,6 +4,12 @@
     "worktreeRoot": ".agent/worktrees", 
     "maxConcurrentRuns": 16, 
     "maxConcurrentRunChecks": 4,
+    "testBudgets": {
+        "perTestSeconds": 30,
+        "peakMemoryMiB": 512,
+        "memoryCapMiB": 2048,
+        "exceptions": {}
+    },
     "authors": [{ "name": "default" }],
     "orchestrationHelpers": {
         "model": "haiku | luna | hydrogen",

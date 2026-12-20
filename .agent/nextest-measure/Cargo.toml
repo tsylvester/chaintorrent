@@ -1,0 +1,12 @@
+[package]
+name = "nextest-measure"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Nextest run-phase wrapper: runs one test, records its peak memory and time to a receipt, and enforces the memory cap. Contract: interaction.spec.md"
+
+# A standalone workspace, so a workspace at the repo root never absorbs this tool.
+[workspace]
+
+# No dependencies: the few OS calls are declared in src/os_windows.rs and src/os_unix.rs.
+[dependencies]

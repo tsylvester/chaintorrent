@@ -8,3 +8,4 @@ The roles that build and repair a node folder's files.
 - [revise](implementation/revise.md)
 - [lint-complaint](implementation/lint-complaint.md)
 - [test-failure](implementation/test-failure.md)
+- [optimize](implementation/optimize.md)

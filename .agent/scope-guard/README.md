@@ -33,7 +33,9 @@ A tool call is admitted if and only if:
 
 - the call carries no role: the root session's, **or**
 - the policy is readable and the role is not one of its roles: the agent is not one the policy governs, **or**
-- the policy is readable, the role names a role in it, the call's path resolves inside the project, and the path is admitted by the role's list for the call's kind: `read` for a read call, `write` for a write call.
+- the policy is readable, the role names a role in it, the call's path resolves inside the project, the call is not a write to a path the policy's `protected` list admits, and the path is admitted by the role's list for the call's kind: `read` for a read call, `write` for a write call.
+
+The `protected` list names the paths no role may write, whatever its own `write` list admits: the files that decide what runs when a check runs, and what passes it: the test runner's configuration, the measuring wrapper it starts, and the orchestration settings that hold the test budgets. A policy with no `protected` list protects nothing. Only the root session, which carries no role, writes a protected path. A protected path beneath a worktree is judged relative to that worktree, as every path is, so each worktree's copy is protected too.
 
 A path is admitted by a list when the list is `any`, or when, after normalization, the path equals an entry or lies beneath it. Normalization makes the path relative to the project directory — or, for a path beneath a worktree in the `worktreeRoot` that `.agent/orchestrate/settings.json` names, relative to that worktree — uses `/` separators, and on Windows compares without case. A read call with no path reads from the project root, so it is admitted only by `any`. Every other case is a deny: an unreadable policy, an unparsable call, a path outside the project, and a write call with no path all fail closed.
 

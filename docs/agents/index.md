@@ -47,7 +47,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 - [families](standards/families.md) — bounded product transforms vs algebraic capabilities, product encoders & receipt decoders, ports, acceptance, DAG fold, separate concrete/adapter packages, further members, cohesive traits, bounded and concurrent calls, versioned encodings, dependency admission, irreversible side effects & sagas
 - [mocks](standards/testing/mocks.md) — owned-object builders, invalidators, function mocks, multi-sample seeded product form builders & malformed-encoding generators, stateful service port substitutes
 - [guards](standards/code/guards.md) — TypeScript runtime type guards (`unknown` narrowing, predicate search, `instanceof` vs params shape) and family product receipt decoders
-- [tests](standards/testing/tests.md) ([scopes](standards/testing/scopes.md)) — contract headers with `Covers:` tags, opaque-source & single-use error assertions, derangement audit; anchors `#interface` `#guard` `#doctest` `#unit` `#contract` `#plan` `#integration` `#e2e` `#fuzz` `#audit`
+- [tests](standards/testing/tests.md) ([scopes](standards/testing/scopes.md)) — contract headers with `Covers:` tags, opaque-source & single-use error assertions, derangement audit, test cost budgets; anchors `#interface` `#guard` `#doctest` `#unit` `#contract` `#plan` `#integration` `#e2e` `#fuzz` `#audit`
 - [errors-and-returns](standards/code/errors-and-returns.md) — two-arm outcomes, direct family/port/acceptance/orchestrator returns, failure dispositions + opaque member sources, single-use recovery, data-only outcome records
 - [boundaries](standards/structure/boundaries.md) — flat node folders without `provides`/`index` barrels or root re-exports, package dependency boundary, strict acyclicity
 
@@ -55,7 +55,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 
 - **Document view** (`orchestrate-planning`, `interview`, `author-document`, `validate-document`, `research-frame`, `research-question`, `research-integrate`, `research-walk`, `research-rederive`, `research-conclude`): turns the owner's concept into the owner records, research areas, and chain of planning documents per [planning-documents](standards/planning/planning-documents.md) and [research](standards/planning/research.md).
 - **Planning view** (`refine`, `frame`, `plan`, `generate`, `validate`, `fix`, `correction`, `planning-correction`): structures the work inside the application as plan-only packages, plan-only node folders, module-documentation edges, `Requirements:` tags, and branch contracts per [workplan-structure](standards/structure/workplan-structure.md).
-- **Implementation view** (`implement`, `revise`, `lint-complaint`, `test-failure`, and interactive file steps): builds or updates a node folder's files against the same Standards topics and all Process topics.
+- **Implementation view** (`implement`, `revise`, `lint-complaint`, `test-failure`, `optimize`, and interactive file steps): builds or updates a node folder's files against the same Standards topics and all Process topics.
 
 <a id="implementation-routing"></a>
 ## Implementation routing

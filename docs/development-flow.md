@@ -122,7 +122,7 @@ flowchart TD
     GEN["generate"]:::oldRole
     VAL["validate"]:::oldRole
     IMP["implement"]:::oldRole
-    REP["fix · revise · lint-complaint · test-failure · correction"]:::oldRole
+    REP["fix · revise · lint-complaint · test-failure · optimize · correction"]:::oldRole
     PC["planning-correction"]:::oldRole
   end
 

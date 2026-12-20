@@ -1,0 +1,18 @@
+# optimize
+
+One role's declaration; the common rules of every declaration are in [roles](../../roles.md).
+
+- **Mode:** [Builder](../../modes/builder.md) when the orchestrator dispatches it; [Reviewer](../../modes/reviewer.md) when the user hands it the work.
+- **Selection:** one built folder with a cost defect ([test cost](../../../standards/testing/tests/test-cost.md)) and its evidence: the measuring test run's output and the measuring receipt's lines for the folder's tests, naming each test over its time or peak-memory budget, ended at the test runner's time limit, ended at the memory cap, or reported as leaking. When the user hands it the work: a folder, a package, or a test file, with the output or receipt lines the user has.
+- **Sources:**
+  - the evidence; the folder's module documentation and files; the module documentation of the folders it cross-references;
+  - [test cost](../../../standards/testing/tests/test-cost.md); [tests](../../../standards/testing/tests.md); [mocks](../../../standards/testing/mocks.md); [tdd-ordering](../../../standards/structure/tdd-ordering.md); the topics governing each file and its package's role from [index](../../../index.md#implementation-routing); [determinism, resources, and lifecycle](../../../standards/best-practices/resources-and-lifecycle.md); [fidelity](../../turn/fidelity.md); [debugging](../../proof/debugging.md); [review-checklist](../../proof/review-checklist.md);
+  - `testBudgets` in `.agent/orchestrate/settings.json`.
+- **Product:** when the orchestrator dispatches it, the folder's tests and implementation, its module documentation excepted, with each cost remedy proven by the measuring test run in its worktree as [test cost](../../../standards/testing/tests/test-cost.md) ("Evidence") states, reviewed by the builder's self-review [review-checklist](../../proof/review-checklist.md#the-builders-self-review) states, with its package checks and the folder's tests run in its worktree and each in-folder error and failure resolved, as [linting-proof](../../proof/linting-proof/once-after-edits.md) states; **no other folder**. When the user hands it the work: none.
+- **Report:** done, with each remedy: the test, the kind of cost (time, memory, a test that did not finish, the memory cap, or a leak), its root cause, and its measurement before and after; each test whose cost it could not bring inside its budget without changing what the test proves, with its measurements and the requirement tag that makes its cost inherent; each defect in the folder's module documentation, package root, or build manifest whose edit it can state exactly, stated as `"replace X with Y"` and marked detached where it is ([orchestration](../../orchestration/detached.md)); and each cause in another folder, with that folder; or the discovery report. When the user hands it the work: each disposition, grouped by file, with its kind of cost, its root cause, its evidence, and its edit stated as `"replace X with Y"`, with `X` quoted verbatim from the folder.
+- **Routes:**
+  - done → [orchestrate](../orchestrators/orchestrate.md), for checks, tests, and the measuring test run;
+  - module-documentation, package-root, or build-manifest edits stated → [fix](../planning/fix.md), with each one;
+  - a cause in another folder that is built, such as a builder, port substitute, or generator the folder's tests call → [correction](../planning/correction.md), naming that folder and the cause;
+  - a test whose cost is inherent to its requirement → the owner queue, as a decision on an exception ([test cost](../../../standards/testing/tests/test-cost.md), "Exceptions are the owner's");
+  - a halt → the owner queue.

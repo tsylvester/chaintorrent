@@ -28,6 +28,7 @@ const POLICY: Policy = {
     implement: { read: "any", write: "any" },
     validate: { read: ["docs/"], write: [] },
   },
+  protected: [".config/nextest.toml", ".agent/nextest-measure/"],
 };
 const POLICY_TEXT = JSON.stringify(POLICY);
 const WORKTREE_ROOT = ".agent/worktrees";
@@ -137,6 +138,40 @@ test("parsePolicy returns a well-formed policy", () => {
   // Assert
   assert.deepEqual(result, POLICY);
 }); // parsePolicy returns a well-formed policy
+
+/**
+ * Contract: a policy with no own protected list holds an empty one.
+ * Arrange: a policy text holding only roles.
+ * Act:     parsePolicy on it.
+ * Assert:  the roles as given and an empty protected list.
+ */
+test("parsePolicy defaults a missing protected list to empty", () => {
+  // Arrange
+  const text = "{\"roles\":{\"fix\":{\"read\":\"any\",\"write\":[\"docs/\"]}}}";
+  // Act
+  const result = parsePolicy(text);
+  // Assert
+  assert.deepEqual(result, { roles: { fix: { read: "any", write: ["docs/"] } }, protected: [] });
+}); // parsePolicy defaults a missing protected list to empty
+
+/**
+ * Contract: a protected value that is not an array of strings yields no policy.
+ * Arrange: a protected of "any", one holding a number, and one that is an object.
+ * Act:     parsePolicy on each.
+ * Assert:  each result is null.
+ */
+test("parsePolicy returns null when protected is not a string array", () => {
+  // Arrange
+  const texts = [
+    "{\"roles\":{},\"protected\":\"any\"}",
+    "{\"roles\":{},\"protected\":[7]}",
+    "{\"roles\":{},\"protected\":{}}",
+  ];
+  // Act
+  const results = texts.map((text) => parsePolicy(text));
+  // Assert
+  assert.deepEqual(results, [null, null, null]);
+}); // parsePolicy returns null when protected is not a string array
 
 // --- normalize -----------------------------------------------------------------
 
@@ -536,6 +571,56 @@ test("decide denies a restricted read of the project root", () => {
   // Assert
   assert.deepEqual(result, { allowed: false, reason: "the refine role may not read the project root" });
 }); // decide denies a restricted read of the project root
+
+/**
+ * Contract: a write to a protected path, or beneath one, is denied even for a role that may write anything.
+ * Arrange: the implement role writing the protected file and a file beneath the protected folder.
+ * Act:     decide for each.
+ * Assert:  both denied naming the path as protected.
+ */
+test("decide denies a write to a protected path for every role", () => {
+  // Arrange
+  const config: Call = { kind: "write", label: "Edit", target: inProject(".config", "nextest.toml") };
+  const wrapper: Call = { kind: "write", label: "Write", target: inProject(".agent", "nextest-measure", "src", "main.rs") };
+  // Act
+  const results = [config, wrapper].map((call) => decide(POLICY, "implement", PROJECT, call, "linux", WORKTREE_ROOT));
+  // Assert
+  assert.deepEqual(results, [
+    { allowed: false, reason: ".config/nextest.toml is protected: no role may write it" },
+    { allowed: false, reason: ".agent/nextest-measure/src/main.rs is protected: no role may write it" },
+  ]);
+}); // decide denies a write to a protected path for every role
+
+/**
+ * Contract: a protected path beneath a worktree is judged relative to that worktree, compared without case on win32.
+ * Arrange: the implement role writing a mixed-case copy of the protected file beneath a worktree.
+ * Act:     decide on win32.
+ * Assert:  denied naming the lower-cased path within the worktree.
+ */
+test("decide denies a write to a protected path within a worktree", () => {
+  // Arrange
+  const call: Call = { kind: "write", label: "Edit", target: inProject(".agent", "worktrees", "unit", ".Config", "Nextest.toml") };
+  // Act
+  const result = decide(POLICY, "implement", PROJECT, call, "win32", WORKTREE_ROOT);
+  // Assert
+  assert.deepEqual(result, { allowed: false, reason: ".config/nextest.toml is protected: no role may write it" });
+}); // decide denies a write to a protected path within a worktree
+
+/**
+ * Contract: a protected path may still be read, and a sibling sharing its prefix text may still be written.
+ * Arrange: the implement role reading the protected file and writing ".config/nextest.toml.bak".
+ * Act:     decide for each.
+ * Assert:  both allowed.
+ */
+test("decide protects only writes to the protected path and beneath it", () => {
+  // Arrange
+  const read: Call = { kind: "read", label: "Read", target: inProject(".config", "nextest.toml") };
+  const sibling: Call = { kind: "write", label: "Write", target: inProject(".config", "nextest.toml.bak") };
+  // Act
+  const results = [read, sibling].map((call) => decide(POLICY, "implement", PROJECT, call, "linux", WORKTREE_ROOT));
+  // Assert
+  assert.deepEqual(results, [{ allowed: true, reason: "" }, { allowed: true, reason: "" }]);
+}); // decide protects only writes to the protected path and beneath it
 
 // --- roleOf --------------------------------------------------------------------
 

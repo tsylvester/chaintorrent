@@ -17,7 +17,7 @@ One current section, with no separate entry and exit states:
 - a header: the entry commit, and the latest commit the session has seen land;
 - one line per open or held path, a path being one [unit](units-and-worktrees.md):
   - its worktree (in `orchestrate`), the folder, package, milestone, or document it covers, and the commit its worktree was created at or last moved to;
-  - its counts against `loopBound` (redispatches, validate cycles, test attempts, lint attempts), as each applies;
+  - its counts against `loopBound` (redispatches, validate cycles, test attempts, cost attempts, lint attempts), as each applies;
   - its run in flight, if any: the role, the run's identifier, and the commit it was dispatched from;
   - its next steps, in route order (for example `run-checks -> validate -> node: <folder>`);
   - for a held path, what holds it and what releases it: a named commit landing, an owner-queue item resolving, or a run returning;

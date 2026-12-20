@@ -21,7 +21,7 @@
       "format-check": ["cargo fmt --check"],
       "format": ["cargo fmt -p"],
       "doc": ["cargo doc"],
-      "test": ["cargo test"],
+      "test": ["cargo test", "cargo nextest run"],
       "bench": ["cargo bench"],
       "advisory": ["cargo audit"],
       "fuzz": ["cargo +nightly fuzz run"]
@@ -61,6 +61,7 @@
     "revise": ["@test", "@bench", "@format", "mkdir"],
     "lint-complaint": ["@format"],
     "test-failure": ["@format"],
+    "optimize": ["@test", "@bench", "@format"],
     "validate": ["@test", "@format"],
     "run-checks": ["@test", "@bench", "@advisory", "@fuzz", "@format"],
     "run-git": [
@@ -84,6 +85,7 @@
     "@typecheck": "check.log",
     "@lint": "lint.log",
     "@test": "test.log",
+    "cargo test --doc": "doctest.log",
     "@advisory": "audit.log",
     "@fuzz": "fuzz.log"
   },

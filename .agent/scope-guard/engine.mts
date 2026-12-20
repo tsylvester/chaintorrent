@@ -16,6 +16,7 @@ export interface RolePolicy {
 
 export interface Policy {
   roles: Record<string, RolePolicy>;
+  protected: string[];
 }
 
 export interface Decision {
@@ -72,12 +73,14 @@ export function parsePolicy(text: string): Policy | null {
   if (data === null || !Object.hasOwn(data, "roles")) return null;
   const roles = data.roles;
   if (!isPlainObject(roles)) return null;
+  const guarded = Object.hasOwn(data, "protected") ? data.protected : [];
+  if (!isStringArray(guarded)) return null;
   const result: Record<string, RolePolicy> = {};
   for (const [name, entry] of Object.entries(roles)) {
     if (!isPlainObject(entry) || !isPathList(entry.read) || !isPathList(entry.write)) return null;
     result[name] = { read: entry.read, write: entry.write };
   }
-  return { roles: result };
+  return { roles: result, protected: guarded };
 }
 
 // The worktree root .agent/orchestrate/settings.json names, beneath which each unit's worktree lies.
@@ -144,6 +147,9 @@ export function decide(
   if (call.kind === "write" && call.target === null) return { allowed: false, reason: `${call.label} named no path` };
   const relative = normalize(projectDir, call.target ?? ".", platform, worktreeRoot);
   if (relative === null) return { allowed: false, reason: `${call.target} is outside the project` };
+  if (call.kind === "write" && admits(policy.protected, relative, platform)) {
+    return { allowed: false, reason: `${relative} is protected: no role may write it` };
+  }
   const rolePolicy = policy.roles[role];
   const list = call.kind === "write" ? rolePolicy.write : rolePolicy.read;
   if (admits(list, relative, platform)) return ALLOW;

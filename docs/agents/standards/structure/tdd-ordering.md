@@ -2,7 +2,7 @@
 
 Work proceeds test-first, in bottom-up dependency order across packages, node folders, and files inside each node folder. This topic owns the TDD cycle, intra-folder and inter-folder dependency order, and the locate-before-create search procedure across Rust and TypeScript; [workplan-structure](workplan-structure.md) owns package, node-folder, and module-documentation anatomy.
 
-Cited by: planning view (`refine`, `frame`, `plan`, `generate`) and implementation view (`implement`, `revise`, `test-failure`, and every element prompt). Governed by all Process topics.
+Cited by: planning view (`refine`, `frame`, `plan`, `generate`) and implementation view (`implement`, `revise`, `test-failure`, `optimize`, and every element prompt). Governed by all Process topics.
 
 ## Members
 
