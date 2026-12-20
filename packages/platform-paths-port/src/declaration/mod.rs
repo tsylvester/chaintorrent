@@ -152,3 +152,80 @@
 //!
 //! Branches (`PlatformPathsDeclarationError::fmt` and `std::error::Error::source`):
 //! - `BRANCH-DECLARATION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `PlatformPathsDeclarationError` variant is formatted via `std::fmt::Display` or queried via `std::error::Error::source`. Decision: exhaustive `match` formats a secret-free diagnostic message using canonical identifier spellings (`name()`) and bounded numeric values, and `source` returns `None` because every variant is a local leaf validation error. Dependency: `PlatformPathsDeclarationDomain::name`, `StoreRootKind::name`, and `PlatformPathsSlotRelation::name`. Outcome: writes non-empty secret-free `Display` output and returns `None` from `Error::source`.
+
+mod descriptors;
+mod error_fmt;
+mod identifiers;
+mod identifiers_slots_and_policy;
+mod interface;
+mod interface_descriptors;
+mod interface_identifiers;
+mod plan_and_declaration;
+
+pub use interface::{
+    HostArchitectureIdentifier, HostArchitectureIdentifierAdmissionReturn,
+    HostTargetFormDescriptor, HostTargetSpec, MAX_DISCOVERY_DEADLINE_MILLIS,
+    MAX_DISCOVERY_RETRY_ATTEMPTS, MAX_RETRY_BACKOFF_MILLIS, MAX_STORE_ROOT_PATH_BYTES,
+    MIN_DISCOVERY_DEADLINE_MILLIS, MIN_RETRY_BACKOFF_MILLIS, MIN_STORE_ROOT_PATH_BYTES,
+    OutputFieldInheritance, OutputFieldInheritanceParams, PathSyntaxKind,
+    PathSyntaxKindAdmissionReturn, PlatformPathsCallBounds,
+    PlatformPathsCallBoundsConstructorParams, PlatformPathsCallBoundsReturn,
+    PlatformPathsDeclarationDomain, PlatformPathsDeclarationDomainAdmissionReturn,
+    PlatformPathsDeclarationError, PlatformPathsIdentifier, PlatformPathsIdentifierAdmissionReturn,
+    PlatformPathsInheritedProperty, PlatformPathsInheritedPropertyAdmissionReturn,
+    PlatformPathsInputForms, PlatformPathsInputSlot, PlatformPathsInputSlotAdmissionReturn,
+    PlatformPathsIrreversibilityMode, PlatformPathsIrreversibilityModeAdmissionReturn,
+    PlatformPathsMemberDeclaration, PlatformPathsMemberDeclarationConstructorParams,
+    PlatformPathsMemberDeclarationReturn, PlatformPathsOutputForms,
+    PlatformPathsOutputFormsConstructorParams, PlatformPathsOutputFormsReturn,
+    PlatformPathsPlanParameters, PlatformPathsPlanParametersConstructorParams,
+    PlatformPathsPlanParametersReturn, PlatformPathsSlot, PlatformPathsSlotRelation,
+    PlatformPathsSlotRelationAdmissionReturn, PlatformPathsTransientFailureClass,
+    PlatformPathsTransientFailureClassAdmissionReturn, PrincipalPermissionScope,
+    PrincipalPermissionScopeAdmissionReturn, ST02_STORE_ROOT_COUNT, StoreRootFormDescriptor,
+    StoreRootFormDescriptorParams, StoreRootKind, StoreRootKindAdmissionReturn,
+    StoreRootPathByteLimit, StoreRootPathByteLimitConstructorParams, StoreRootPathByteLimitReturn,
+    StoreRootPersistenceClass, StoreRootPersistenceClassAdmissionReturn, StoreRootRelocationMode,
+    StoreRootRelocationModeAdmissionReturn, StoreRootSlotSpec, StoreRootSlotSpecConstructorParams,
+    StoreRootSlotSpecReturn, UniformOutputFormsParams,
+    ValidatedPlatformPathsMemberDeclarationParams, ValidatedStoreRootSlotSpecParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    HostTargetSpecOverrides, OutputFieldInheritanceParamsOverrides,
+    PlatformPathsCallBoundsConstructorParamsOverrides, PlatformPathsInputFormsOverrides,
+    PlatformPathsMemberDeclarationConstructorParamsOverrides,
+    PlatformPathsOutputFormsConstructorParamsOverrides,
+    PlatformPathsPlanParametersConstructorParamsOverrides, StoreRootFormDescriptorParamsOverrides,
+    StoreRootPathByteLimitConstructorParamsOverrides, StoreRootSlotSpecConstructorParamsOverrides,
+    UniformOutputFormsParamsOverrides, ValidatedPlatformPathsMemberDeclarationParamsOverrides,
+    ValidatedStoreRootSlotSpecParamsOverrides, build_host_target_spec,
+    build_output_field_inheritance, build_output_field_inheritance_params,
+    build_platform_paths_call_bounds, build_platform_paths_call_bounds_constructor_params,
+    build_platform_paths_input_forms, build_platform_paths_member_declaration,
+    build_platform_paths_member_declaration_constructor_params, build_platform_paths_output_forms,
+    build_platform_paths_output_forms_constructor_params, build_platform_paths_plan_parameters,
+    build_platform_paths_plan_parameters_constructor_params,
+    build_store_root_form_descriptor_params, build_store_root_path_byte_limit,
+    build_store_root_path_byte_limit_constructor_params, build_store_root_slot_spec,
+    build_store_root_slot_spec_constructor_params, build_uniform_output_forms_params,
+    build_validated_platform_paths_member_declaration_params,
+    build_validated_store_root_slot_spec_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_descriptors;
+#[cfg(test)]
+mod test_identifier_admissions;
+#[cfg(test)]
+mod test_member_declaration;
+#[cfg(test)]
+mod test_output_forms;
+#[cfg(test)]
+mod test_plan_and_declaration;
