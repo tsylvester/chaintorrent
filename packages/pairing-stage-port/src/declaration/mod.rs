@@ -138,3 +138,104 @@
 //! - `BRANCH-ERROR-DISPLAY-SECRET-FREE`: Condition: any `PairingStageDeclarationError` variant is formatted via `std::fmt::Display`. Decision: exhaustive `match` formats a secret-free refusal message from closed-set `name()` spellings, domain identifiers, and inner secret-free wrapper errors alone. Dependency: closed-set `name()` methods and `std::fmt::Formatter::write_fmt`. Outcome: writes secret-free diagnostic text and returns `std::fmt::Result`.
 //! - `BRANCH-ERROR-SOURCE-DELEGATE`: Condition: `self` is `PairingStageDeclarationError::SingleUseWrapper(inner)` or `IdempotencyPrimitives(inner)`. Decision: exhaustive `match` delegates `std::error::Error::source` to the wrapped upstream error reference intact. Dependency: none. Outcome: returns `Some(inner)`.
 //! - `BRANCH-ERROR-SOURCE-LOCAL`: Condition: `self` is any local validation or narrowing variant of `PairingStageDeclarationError`. Decision: exhaustive `match` reports zero underlying error cause. Dependency: none. Outcome: returns `None`.
+
+mod context_and_plan;
+mod custody_and_recovery;
+mod declaration_and_error;
+mod identifiers;
+mod identifiers_narrowed;
+mod identifiers_slots_and_coverage;
+mod interface;
+mod interface_custody_and_error;
+mod interface_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_custody_and_decl;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_output_forms;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_context_and_plan;
+#[cfg(test)]
+mod test_custody_and_recovery;
+#[cfg(test)]
+mod test_declaration_and_error;
+#[cfg(test)]
+mod test_descriptors_and_coverage;
+#[cfg(test)]
+mod test_transcript_context;
+
+pub use self::interface::{
+    CommitRevealRootWrapRecovery, CommitRevealWrapBootstrapForms, ConsumedPairingDecapsulationKey,
+    HedgedCoinsRecovery, IssuedChallengeOutputForms, MAX_SYNCED_RECIPIENT_SECRET_FORMS,
+    MIN_PAIRING_SESSION_NONCE, MIN_SYNCED_RECIPIENT_SECRET_FORMS, PAIRING_COMMIT_REVEAL_DOMAIN_TAG,
+    PAIRING_COMMITMENT_BYTES, PAIRING_KEM_HEDGE_DOMAIN_TAG, PAIRING_PRESENCE_NONCE_BYTES,
+    PAIRING_RANDOMNESS_TOKEN_BYTES, PAIRING_SESSION_KDF_DOMAIN_TAG,
+    PAIRING_TRANSCRIPT_FINGERPRINT_CUSTOMIZATION, PairingCommitRevealFormDescriptor,
+    PairingCommitRevealFormDescriptorAdmissionReturn, PairingCrashRepetition,
+    PairingCrashRepetitionAdmissionReturn, PairingDeclarationDomain,
+    PairingDeclarationDomainAdmissionReturn, PairingEffectPosture,
+    PairingEffectPostureAdmissionReturn, PairingInnerCollaborator,
+    PairingInnerCollaboratorAdmissionReturn, PairingInputSlot, PairingInputSlotAdmissionReturn,
+    PairingKemSuite, PairingKemSuiteAdmissionReturn, PairingKemSuiteReturn,
+    PairingOutputFormInheritance, PairingOutputSlot, PairingOutputSlotAdmissionReturn,
+    PairingPostAdmissionFailurePosture, PairingPostAdmissionFailurePostureAdmissionReturn,
+    PairingRecoverableSingleUseInputs, PairingSasConfirmationFormDescriptor,
+    PairingSasConfirmationFormDescriptorAdmissionReturn, PairingSessionFormDescriptor,
+    PairingSessionFormDescriptorAdmissionReturn, PairingSlotRelation,
+    PairingSlotRelationAdmissionReturn, PairingStageDeclaration,
+    PairingStageDeclarationConstructorParams, PairingStageDeclarationError,
+    PairingStageDeclarationReturn, PairingStageIdentifier, PairingStageIdentifierAdmissionReturn,
+    PairingStageInputForms, PairingStageOutputForms, PairingStagePlanParams,
+    PairingStagePlanParamsConstructorParams, PairingStagePlanParamsReturn,
+    PairingTranscriptContext, PairingTranscriptContextConstructorParams,
+    PairingTranscriptContextReturn, PairingTranscriptFingerprintParams,
+    PairingTranscriptFingerprintReturn, PreparedBootstrapOutputForms, Q17gCommitRevealCoverage,
+    Q17gCommitRevealCoverageAdmissionReturn, Q17gDeclarationParams, Q17gKemSuiteCoverage,
+    Q17gKemSuiteCoverageAdmissionReturn, Qr512WrapBootstrapForms, QrRootWrapRecovery,
+    ReaderBootstrapInputForms, ReaderUnwrapRecovery, ReaderUnwrapSecretsInputForms,
+    RecipientDeliverySecretForm, RecipientDeliverySecretFormAdmissionReturn,
+    RecipientDeliverySecretFormReturn, RootChallengeInputForms, RootWrapBootstrapInputForms,
+    RootWrapSecretsInputForms, SingleUsePairingDecapsulationKey,
+    SingleUsePairingDecapsulationKeyCommitError, SingleUsePairingDecapsulationKeyConstructorParams,
+    SingleUsePairingDecapsulationKeyConsumeReturn, SingleUsePairingDecapsulationKeyReturn,
+    SyncedEnvelopeSecretSlotKey, SyncedEnvelopeSecretSlotKeyConstructorParams,
+    SyncedEnvelopeSecretSlotKeyReturn, SyncedReaderSecretsOutputForms,
+    VerifiedAdmissionSettlementTier, VerifiedAdmissionSettlementTierAdmissionReturn,
+    VerifiedAdmissionSettlementTierReturn, WrappedSecretsOutputForms,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CommitRevealRootWrapRecoveryOverrides, CommitRevealWrapBootstrapFormsOverrides,
+    ConsumedPairingDecapsulationKeyOverrides, HedgedCoinsRecoveryOverrides,
+    IssuedChallengeOutputFormsOverrides, PairingOutputFormInheritanceOverrides,
+    PairingStageDeclarationConstructorParamsOverrides,
+    PairingStagePlanParamsConstructorParamsOverrides,
+    PairingTranscriptContextConstructorParamsOverrides,
+    PairingTranscriptFingerprintParamsOverrides, PreparedBootstrapOutputFormsOverrides,
+    Q17gDeclarationParamsOverrides, Qr512WrapBootstrapFormsOverrides, QrRootWrapRecoveryOverrides,
+    ReaderBootstrapInputFormsOverrides, ReaderUnwrapRecoveryOverrides,
+    ReaderUnwrapSecretsInputFormsOverrides, RootChallengeInputFormsOverrides,
+    RootWrapSecretsInputFormsOverrides, SingleUsePairingDecapsulationKeyCommitErrorOverrides,
+    SingleUsePairingDecapsulationKeyConstructorParamsOverrides,
+    SyncedEnvelopeSecretSlotKeyConstructorParamsOverrides, SyncedReaderSecretsOutputFormsOverrides,
+    WrappedSecretsOutputFormsOverrides, build_commit_reveal_root_wrap_recovery,
+    build_commit_reveal_wrap_bootstrap_forms, build_consumed_pairing_decapsulation_key,
+    build_hedged_coins_recovery, build_issued_challenge_output_forms,
+    build_pairing_output_form_inheritance, build_pairing_stage_declaration,
+    build_pairing_stage_declaration_constructor_params, build_pairing_stage_plan_params,
+    build_pairing_stage_plan_params_constructor_params, build_pairing_transcript_context,
+    build_pairing_transcript_context_constructor_params,
+    build_pairing_transcript_fingerprint_params, build_prepared_bootstrap_output_forms,
+    build_q17g_declaration_params, build_qr_root_wrap_recovery, build_qr512_wrap_bootstrap_forms,
+    build_reader_bootstrap_input_forms, build_reader_unwrap_recovery,
+    build_reader_unwrap_secrets_input_forms, build_root_challenge_input_forms,
+    build_root_wrap_secrets_input_forms, build_single_use_pairing_decapsulation_key,
+    build_single_use_pairing_decapsulation_key_commit_error,
+    build_single_use_pairing_decapsulation_key_constructor_params,
+    build_synced_envelope_secret_slot_key,
+    build_synced_envelope_secret_slot_key_constructor_params,
+    build_synced_reader_secrets_output_forms, build_wrapped_secrets_output_forms,
+};

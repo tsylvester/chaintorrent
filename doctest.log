@@ -1,24 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
-   Doc-tests kem_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests pairing_stage_port
 
-running 16 tests
-test packages\kem-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::KemIdentifier (line 49) ... ok
-test packages\kem-port\src\acceptance\interface.rs - acceptance::interface::KemCompositionRefusal (line 74) ... ok
-test packages\kem-port\src\call\interface.rs - call::interface::KemCallDeps (line 49) ... ok
-test packages\kem-port\src\call\interface.rs - call::interface::KemInvocationEnvelope (line 146) ... ok
-test packages\kem-port\src\error\interface.rs - error::interface::KemSingleUseProductKind (line 90) ... ok
-test packages\kem-port\src\call\mod.rs - call::call_kem (line 287) ... ok
-test packages\kem-port\src\error\interface.rs - error::interface::KemUnconsumedInput (line 206) ... ok
-test packages\kem-port\src\port\interface_types.rs - port::interface_types::KemIdentityBinding (line 36) ... ok
-test packages\kem-port\src\declaration\interface.rs - declaration::interface::KemMemberDeclaration (line 238) ... ok
-test packages\kem-port\src\acceptance\mod.rs - acceptance::accept_kem_forms (line 324) ... ok
-test packages\kem-port\src\error\interface.rs - error::interface::KemError (line 305) ... ok
-test packages\kem-port\src\port\interface.rs - port::interface::IKemPort (line 60) ... ok
-test packages\kem-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::KemSupportedScopes (line 148) ... ok
-test packages\kem-port\src\acceptance\mod.rs - acceptance::accept_kem_forms (line 233) ... ok
-test packages\kem-port\src\error\interface.rs - error::interface::KemDisposition (line 15) ... ok
-test packages\kem-port\src\declaration\interface.rs - declaration::interface::KemStagePlanParams (line 56) ... ok
+running 4 tests
+test packages\pairing-stage-port\src\declaration\interface.rs - declaration::interface::PairingKemSuite (line 108) ... ok
+test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStageDeclaration (line 448) ... ok
+test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStagePlanParams (line 123) ... ok
+test packages\pairing-stage-port\src\declaration\interface_custody_and_error.rs - declaration::interface_custody_and_error::SingleUsePairingDecapsulationKey (line 41) ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-all doctests ran in 2.79s; merged doctests compilation took 2.57s
+all doctests ran in 2.16s; merged doctests compilation took 2.02s
