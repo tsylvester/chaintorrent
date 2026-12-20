@@ -12,6 +12,22 @@
           "mlwe_envelope_pop::test_conformance::run_mlwe_envelope_pop_conformance_detects_violations_and_verifies_cat3_and_cat5_regimes": {
             "perTestSeconds": 90,
             "requirement": "LC-08"
+          },
+          "lnp22_ve_prover::test_conformance::conformance_runner_passes_cat3_regime_b_laws": {
+            "perTestSeconds": 90,
+            "requirement": "CD-01"
+          },
+          "lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_a_and_alt_d_laws": {
+            "perTestSeconds": 90,
+            "requirement": "CD-01"
+          },
+          "lnp22_ve_prover::test_conformance::conformance_runner_passes_cat5_regime_b_and_alt_d_laws": {
+            "perTestSeconds": 90,
+            "requirement": "CD-01"
+          },
+          "lnp22_ve_prover::test_conformance::conformance_runner_replays_cauchy_schwarz_cat5_regime_a_alt_d_regression_case": {
+            "perTestSeconds": 90,
+            "requirement": "CD-01"
           }
         }
     },
