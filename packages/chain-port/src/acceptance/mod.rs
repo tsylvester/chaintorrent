@@ -264,3 +264,322 @@
 //!   Decision: derived `Ord` orders `ChainAcceptanceDomain::ALL` and `ChainAcceptanceSlot::ALL` in strictly ascending declaration and `wire_code` order, and orders `ChainSingleUseInspection` strictly by variant (`FoldDeclarationOnly` before `BorrowedReceiptWrapper` in ascending `mode_wire_code` order) then by carried `SingleUseFormDescriptor`.
 //!   Dependency: `Ord::cmp`, `ChainAcceptanceDomain::wire_code`, `ChainAcceptanceSlot::wire_code`, `ChainSingleUseInspection::mode_wire_code`, and `SingleUseFormDescriptor` ordering from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: `ChainAcceptanceDomain::ALL` and `ChainAcceptanceSlot::ALL` are strictly ascending under `Ord` with `BTreeSet` iteration reproducing `ALL`, and `ChainSingleUseInspection` orders deterministically by variant then carried descriptor field.
+
+mod checks_account_and_estimate;
+mod checks_catalog;
+mod checks_core;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_account_proofs_archive;
+#[cfg(test)]
+mod test_assets_and_grants;
+#[cfg(test)]
+mod test_auth_and_deployments;
+#[cfg(test)]
+mod test_common_and_service;
+#[cfg(test)]
+mod test_deployments;
+#[cfg(test)]
+mod test_estimate;
+#[cfg(test)]
+mod test_estimate_single_use;
+#[cfg(test)]
+mod test_mock_and_order;
+#[cfg(test)]
+mod test_proofs_and_archive;
+#[cfg(test)]
+mod test_service_and_settlement;
+#[cfg(test)]
+mod test_transitions_and_grants;
+
+pub use self::interface::{
+    AcceptChainFn, ChainAcceptanceDeps, ChainAcceptanceDomain,
+    ChainAcceptanceDomainAdmissionReturn, ChainAcceptanceParams, ChainAcceptancePayload,
+    ChainAcceptanceReturn, ChainAcceptanceSlot, ChainAcceptanceSlotAdmissionReturn,
+    ChainCompositionRefusal, ChainSingleUseInspection,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    ChainAcceptanceDepsOverrides, ChainAcceptanceParamsOverrides, ChainAcceptancePayloadOverrides,
+    build_chain_acceptance_deps, build_chain_acceptance_params, build_chain_acceptance_payload,
+    mock_accept_chain,
+};
+
+use crate::declaration::ChainInputForms;
+
+use self::checks_account_and_estimate::{
+    accept_estimate_fee_and_resources, accept_read_account_and_envelope_keys,
+    accept_recover_archive_envelope, accept_verify_state_and_event_proofs,
+};
+use self::checks_catalog::{
+    accept_read_asset_supply_and_parameter_sets, accept_read_deployment_and_locators,
+    accept_read_entitlement_transitions_and_locks, accept_read_grant_requests_batch,
+};
+use self::checks_core::{
+    accept_current_settlement_reference, accept_evaluate_authorization,
+    accept_evaluate_authorization_batch, accept_inspect_reference_tier,
+    accept_read_service_declaration, validate_common_preconditions,
+};
+
+/// Evaluates `chain-port` pre-run DAG-fold and on-receipt pre-decode slot-form, identity-width, settlement-tier, holder-scope, and pre-fold service-capability acceptance (`IC-05`) without reading runtime payload bytes.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, BRANCH-ACCEPT-AUTHORIZATION-VALID, BRANCH-ACCEPT-SELECTED-CHAIN-DISAGREEMENT
+/// // Contract: accept_chain computes EvaluateAuthorizationOutputForms with carries_ct_jmt_state_proof = false on Base and refuses cross-chain Base declaration versus Chain_PQ stage plan parameters.
+/// // Arrange: Base ChainMemberDeclaration, Base and Chain_PQ EvaluateAuthorization ChainStagePlanParams, and a valid Base EvaluateAuthorizationInputForms payload.
+/// // Act: invoke accept_chain with matching Base params and with mismatched Base declaration + Chain_PQ plan params.
+/// // Assert: matching Base call returns Ok(ChainOutputForms::EvaluateAuthorization(_)) with carries_ct_jmt_state_proof == false while mismatched chains return Err(SelectedChainDisagreement).
+/// use std::collections::BTreeSet;
+/// use boundary_wrappers::idempotency_primitives::{IdempotencyScopeKind, OutputSlotCustodyMode};
+/// use chain_port::acceptance::{
+///     ChainAcceptanceDeps, ChainAcceptanceParams, ChainAcceptancePayload,
+///     ChainCompositionRefusal, ChainSingleUseInspection, accept_chain,
+/// };
+/// use chain_port::declaration::{
+///     BaseRecipientArchiveEnvelopeForm, BaseUnpricedHashCardForm, BoundedQuorumEndpointCount,
+///     BoundedQuorumEndpointCountConstructorParams, ChainInputForms, ChainMemberDeclaration,
+///     ChainOutputForms, ChainStagePlanParams, DistinctBaseContractPair,
+///     DistinctBaseContractPairConstructorParams, EvaluateAuthorizationInputForms,
+///     EvaluateAuthorizationOutputForms, NonArchiveChainOperation, ValidatedBaseOperationScopeParams,
+///     ValidatedBasePricingPolicySet, ValidatedBaseScopeAndCapabilitiesParams,
+///     ValidatedBaseStagePricingAndHashCard, ValidatedChainMemberBinding,
+///     ValidatedChainMemberDeclarationParams, ValidatedChainPqOperationScopeParams,
+///     ValidatedChainPqStagePricingAndHashCard, ValidatedChainStagePlanBinding,
+///     ValidatedChainStagePlanParams, ValidatedOperationIncludedScope,
+///     ValidatedOperationsAndNamespaces, VerifiedBaseOperationScope,
+///     VerifiedBaseScopeAndCapabilities, VerifiedChainPqOperationScope,
+/// };
+/// use chain_port::ledger_views::ChainIdentifier;
+/// use protocol_products::compatibility_suite::ReleaseCompatibilitySetFormDescriptor;
+/// use protocol_products::delivery_statements::VerifierForm;
+/// use protocol_products::deployment_identity::{
+///     ContentTermsFormDescriptor, DeploymentIdFormDescriptor, EVM_PRINCIPAL_ID_BYTES,
+///     EntitlementIdFormDescriptor, EvmBytes20PrincipalView, IntervalIndexFormDescriptor,
+///     PaymentAssetIdFormDescriptor, PrincipalId, PrincipalIdConstructorParams,
+///     PrincipalIdFormDescriptor, PrincipalIdView, SettlementTierIdentifier,
+/// };
+/// use protocol_products::intent_and_voucher_forms::{
+///     ChainPqCaip2ChainId, ChainPqCaip2ChainIdConstructorParams, Eip155Caip2ChainId,
+///     Eip155Caip2ChainIdConstructorParams,
+/// };
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitmentFormDescriptor, TlsProfileDescriptorFormDescriptor,
+/// };
+/// use protocol_products::merkle_commitment::CommitmentSchemeId;
+///
+/// // Arrange
+/// let deps = ChainAcceptanceDeps;
+/// let base_caip2 = Eip155Caip2ChainId::try_new(Eip155Caip2ChainIdConstructorParams {
+///     chain_id: 8_453,
+/// })?;
+/// let pq_caip2 = ChainPqCaip2ChainId::try_new(ChainPqCaip2ChainIdConstructorParams {
+///     chain_id: 512_001,
+/// })?;
+/// let reg = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x11_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let adapter = PrincipalId::try_new(PrincipalIdConstructorParams {
+///     form_descriptor: PrincipalIdFormDescriptor::EvmBytes20,
+///     view: PrincipalIdView::EvmBytes20(EvmBytes20PrincipalView {
+///         bytes: [0x22_u8; EVM_PRINCIPAL_ID_BYTES],
+///     }),
+/// })?;
+/// let base_decl = ChainMemberDeclaration::from_validated(ValidatedChainMemberDeclarationParams {
+///     member_binding: ValidatedChainMemberBinding::Base {
+///         scope_and_capabilities: VerifiedBaseScopeAndCapabilities::from_validated(
+///             ValidatedBaseScopeAndCapabilitiesParams {
+///                 caip2_chain_id: base_caip2.clone(),
+///                 allowlisted_contracts: None,
+///                 operations_and_namespaces:
+///                     ValidatedOperationsAndNamespaces::NoNamespacesArchiveDisallowed {
+///                         primary_operation: NonArchiveChainOperation::EvaluateAuthorization,
+///                         additional_operations: BTreeSet::new(),
+///                     },
+///                 contracts: DistinctBaseContractPair::try_new(
+///                     DistinctBaseContractPairConstructorParams {
+///                         registry_contract: reg,
+///                         adapter_registry_contract: adapter,
+///                     },
+///                 )?,
+///                 pricing_policy_set: ValidatedBasePricingPolicySet::ZeroPricePublicOnly,
+///                 primary_content_terms_form: ContentTermsFormDescriptor::RightsHolder,
+///                 additional_content_terms_forms: BTreeSet::new(),
+///                 primary_verifier_form: VerifierForm::Lnp22VeCat5RegimeB,
+///                 additional_verifier_forms: BTreeSet::new(),
+///                 primary_payment_asset_form: PaymentAssetIdFormDescriptor::Caip19Native,
+///                 additional_payment_asset_forms: BTreeSet::new(),
+///                 tls_profile_form: TlsProfileDescriptorFormDescriptor::PinnedMlDsa87Channel,
+///                 quorum_endpoint_count: BoundedQuorumEndpointCount::try_new(
+///                     BoundedQuorumEndpointCountConstructorParams { endpoint_count: 3 },
+///                 )?,
+///             },
+///         ),
+///         primary_archive_envelope_form: BaseRecipientArchiveEnvelopeForm::C12MpCat5AssetMlwe,
+///         additional_archive_envelope_forms: BTreeSet::new(),
+///     },
+///     deployment_id_allocation_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+/// });
+/// let base_plan = ChainStagePlanParams::from_validated(ValidatedChainStagePlanParams {
+///     chain_binding: ValidatedChainStagePlanBinding::Base {
+///         operation_scope: VerifiedBaseOperationScope::from_validated(
+///             ValidatedBaseOperationScopeParams {
+///                 caip2_chain_id: base_caip2,
+///                 allowlisted_contracts: None,
+///                 operation_and_scope:
+///                     ValidatedOperationIncludedScope::NoNamespacesArchiveDisallowed {
+///                         target_operation: NonArchiveChainOperation::EvaluateAuthorization,
+///                         additional_operations: BTreeSet::new(),
+///                     },
+///             },
+///         ),
+///         pricing_and_hash_card: ValidatedBaseStagePricingAndHashCard::Unpriced {
+///             minimum_tier: SettlementTierIdentifier::Soft,
+///             expected_hash_card_form: Some(BaseUnpricedHashCardForm::PublicRightsHolder),
+///         },
+///         expected_verifier_form: None,
+///         expected_archive_envelope_form: None,
+///     },
+///     expected_content_terms_form: None,
+///     expected_payment_asset_form: None,
+///     observation_correlation_scope: None,
+/// });
+/// let pq_plan = ChainStagePlanParams::from_validated(ValidatedChainStagePlanParams {
+///     chain_binding: ValidatedChainStagePlanBinding::ChainPq {
+///         operation_scope: VerifiedChainPqOperationScope::from_validated(
+///             ValidatedChainPqOperationScopeParams {
+///                 caip2_chain_id: pq_caip2,
+///                 allowlisted_contracts: None,
+///                 operation_and_scope:
+///                     ValidatedOperationIncludedScope::NoNamespacesArchiveDisallowed {
+///                         target_operation: NonArchiveChainOperation::EvaluateAuthorization,
+///                         additional_operations: BTreeSet::new(),
+///                     },
+///             },
+///         ),
+///         release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///         pricing_and_hash_card: ValidatedChainPqStagePricingAndHashCard::UnpricedCatalog {
+///             minimum_tier: SettlementTierIdentifier::Soft,
+///             expected_hash_card_form: None,
+///         },
+///         expected_verifier_form: None,
+///         expected_archive_envelope_form: None,
+///     },
+///     expected_content_terms_form: None,
+///     expected_payment_asset_form: None,
+///     observation_correlation_scope: None,
+/// });
+/// let payload = ChainAcceptancePayload {
+///     input_forms: ChainInputForms::EvaluateAuthorization(EvaluateAuthorizationInputForms {
+///         chain_identifier: ChainIdentifier::Base,
+///         asset_root_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         entitlement_form: EntitlementIdFormDescriptor::EvmUint256,
+///         handshake_key_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         interval_form: IntervalIndexFormDescriptor::UnconstrainedU64,
+///     }),
+///     execution_scope: IdempotencyScopeKind::StageExecution,
+///     output_custody_mode: OutputSlotCustodyMode::PublicMultiUse,
+///     single_use_inspection: ChainSingleUseInspection::FoldDeclarationOnly,
+/// };
+///
+/// // Act
+/// let accepted = accept_chain(
+///     &deps,
+///     ChainAcceptanceParams {
+///         declaration: base_decl.clone(),
+///         plan_params: base_plan,
+///     },
+///     payload,
+/// )?;
+/// let cross_chain = accept_chain(
+///     &deps,
+///     ChainAcceptanceParams {
+///         declaration: base_decl,
+///         plan_params: pq_plan,
+///     },
+///     payload,
+/// );
+///
+/// // Assert
+/// assert_eq!(
+///     accepted,
+///     ChainOutputForms::EvaluateAuthorization(EvaluateAuthorizationOutputForms {
+///         chain_identifier: ChainIdentifier::Base,
+///         asset_root_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         entitlement_form: EntitlementIdFormDescriptor::EvmUint256,
+///         handshake_key_form: HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         interval_form: IntervalIndexFormDescriptor::UnconstrainedU64,
+///         carries_ct_jmt_state_proof: false,
+///     })
+/// );
+/// assert_eq!(
+///     cross_chain,
+///     Err(ChainCompositionRefusal::SelectedChainDisagreement {
+///         declared_chain: ChainIdentifier::Base,
+///         expected_chain: ChainIdentifier::ChainPq,
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_chain(
+    _deps: &ChainAcceptanceDeps,
+    params: ChainAcceptanceParams,
+    payload: ChainAcceptancePayload,
+) -> ChainAcceptanceReturn {
+    validate_common_preconditions(&params, payload)?;
+    match payload.input_forms {
+        ChainInputForms::ReadServiceDeclaration(input) => {
+            accept_read_service_declaration(&params, input)
+        }
+        ChainInputForms::CurrentSettlementReference(input) => {
+            accept_current_settlement_reference(&params, input)
+        }
+        ChainInputForms::InspectReferenceTier(input) => {
+            accept_inspect_reference_tier(&params, input)
+        }
+        ChainInputForms::EvaluateAuthorization(input) => {
+            accept_evaluate_authorization(&params, input)
+        }
+        ChainInputForms::EvaluateAuthorizationBatch(input) => {
+            accept_evaluate_authorization_batch(&params, input)
+        }
+        ChainInputForms::ReadDeploymentAndLocators(input) => {
+            accept_read_deployment_and_locators(&params, input)
+        }
+        ChainInputForms::ReadAssetSupplyAndParameterSets(input) => {
+            accept_read_asset_supply_and_parameter_sets(&params, input)
+        }
+        ChainInputForms::ReadEntitlementTransitionsAndLocks(input) => {
+            accept_read_entitlement_transitions_and_locks(&params, input)
+        }
+        ChainInputForms::ReadGrantRequestsBatch(input) => {
+            accept_read_grant_requests_batch(&params, input)
+        }
+        ChainInputForms::ReadAccountAndEnvelopeKeys(input) => {
+            accept_read_account_and_envelope_keys(&params, input)
+        }
+        ChainInputForms::VerifyStateAndEventProofs(input) => {
+            accept_verify_state_and_event_proofs(&params, input)
+        }
+        ChainInputForms::RecoverArchiveEnvelope(input) => {
+            accept_recover_archive_envelope(&params, input)
+        }
+        ChainInputForms::EstimateFeeAndResources(input) => {
+            accept_estimate_fee_and_resources(&params, input, payload.single_use_inspection)
+        }
+    }
+}

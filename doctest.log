@@ -1,13 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
    Doc-tests chain_port
 
-running 5 tests
-test packages\chain-port\src\error\interface.rs - error::interface::ChainDisposition (line 57) ... ok
-test packages\chain-port\src\error\interface_chain_error.rs - error::interface_chain_error::ChainError (line 392) ... ok
-test packages\chain-port\src\error\interface_quorum.rs - error::interface_quorum::ChainQuorumRefusal (line 288) ... ok
-test packages\chain-port\src\error\interface_service.rs - error::interface_service::ServiceDeclarationRefusal (line 233) ... ok
-test packages\chain-port\src\ledger_views\interface_error.rs - ledger_views::interface_error::ChainLedgerViewError (line 74) ... ok
+running 2 tests
+test packages\chain-port\src\acceptance\interface.rs - acceptance::interface::ChainAcceptanceDomain (line 40) ... ok
+test packages\chain-port\src\acceptance\mod.rs - acceptance::accept_chain (line 334) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.01s
 
-all doctests ran in 39.49s; merged doctests compilation took 39.21s
+all doctests ran in 18.23s; merged doctests compilation took 18.03s
