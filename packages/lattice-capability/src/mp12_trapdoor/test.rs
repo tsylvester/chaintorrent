@@ -3,7 +3,7 @@
 
 #![allow(clippy::expect_used)]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
 use crate::discrete_gaussian::{
@@ -26,16 +26,41 @@ use super::mock::{
 };
 use super::mock_conformance::Mp12TrapdoorConformanceCheck;
 
+const MAX_OBSERVED_SNAPSHOTS: usize = 64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PerturbationScrubSnapshot {
+    pub(super) p1_len: usize,
+    pub(super) p2_len: usize,
+    pub(super) w_bar_len: usize,
+    pub(super) w_gad_len: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct HintErasureSnapshot {
+    pub(super) label: &'static str,
+    pub(super) remaining_len: usize,
+}
+
 thread_local! {
+    static ARMED_CONTAINERS: Cell<bool> = const { Cell::new(false) };
+    static ARMED_HINT_ERASURE: Cell<bool> = const { Cell::new(false) };
     static SCRUBBED_TRAPDOOR_S1_SNAPSHOTS: RefCell<Vec<u128>> = const { RefCell::new(Vec::new()) };
-    static SCRUBBED_PERTURBATION_LEN_SNAPSHOTS: RefCell<Vec<(usize, usize, usize, usize)>> = const { RefCell::new(Vec::new()) };
+    static SCRUBBED_PERTURBATION_LEN_SNAPSHOTS: RefCell<Vec<PerturbationScrubSnapshot>> = const { RefCell::new(Vec::new()) };
+    static SCRUBBED_HINT_ERASURE_SNAPSHOTS: RefCell<Vec<HintErasureSnapshot>> = const { RefCell::new(Vec::new()) };
 }
 
 pub(super) fn observe_scrubbed_trapdoor(max_slot_s1_squared_q30: u128, remaining_rows: usize) {
+    if !ARMED_CONTAINERS.with(Cell::get) {
+        return;
+    }
     SCRUBBED_TRAPDOOR_S1_SNAPSHOTS.with(|cell| {
-        cell.borrow_mut().push(
-            max_slot_s1_squared_q30.saturating_add(u128::try_from(remaining_rows).unwrap_or(0)),
-        );
+        let mut store = cell.borrow_mut();
+        if store.len() < MAX_OBSERVED_SNAPSHOTS {
+            store.push(
+                max_slot_s1_squared_q30.saturating_add(u128::try_from(remaining_rows).unwrap_or(0)),
+            );
+        }
     });
 }
 
@@ -45,26 +70,108 @@ pub(super) fn observe_scrubbed_perturbation_counts(
     w_bar_len: usize,
     w_gad_len: usize,
 ) {
+    if !ARMED_CONTAINERS.with(Cell::get) {
+        return;
+    }
     SCRUBBED_PERTURBATION_LEN_SNAPSHOTS.with(|cell| {
-        cell.borrow_mut()
-            .push((p1_len, p2_len, w_bar_len, w_gad_len));
+        let mut store = cell.borrow_mut();
+        if store.len() < MAX_OBSERVED_SNAPSHOTS {
+            store.push(PerturbationScrubSnapshot {
+                p1_len,
+                p2_len,
+                w_bar_len,
+                w_gad_len,
+            });
+        }
     });
 }
 
-pub(super) fn clear_scrubbed_observations() {
+pub(super) fn observe_scrubbed_hint_buffer(label: &'static str, remaining_len: usize) {
+    if !ARMED_HINT_ERASURE.with(Cell::get) {
+        return;
+    }
+    SCRUBBED_HINT_ERASURE_SNAPSHOTS.with(|cell| {
+        let mut store = cell.borrow_mut();
+        if store.len() < MAX_OBSERVED_SNAPSHOTS {
+            store.push(HintErasureSnapshot {
+                label,
+                remaining_len,
+            });
+        }
+    });
+}
+
+#[must_use]
+pub(super) struct ContainerScrubObservationGuard;
+
+impl ContainerScrubObservationGuard {
+    pub(super) fn take_trapdoor_snapshots(&self) -> Vec<u128> {
+        SCRUBBED_TRAPDOOR_S1_SNAPSHOTS.with(|cell| std::mem::take(&mut *cell.borrow_mut()))
+    }
+
+    pub(super) fn take_perturbation_snapshots(&self) -> Vec<PerturbationScrubSnapshot> {
+        SCRUBBED_PERTURBATION_LEN_SNAPSHOTS.with(|cell| std::mem::take(&mut *cell.borrow_mut()))
+    }
+}
+
+impl Drop for ContainerScrubObservationGuard {
+    fn drop(&mut self) {
+        ARMED_CONTAINERS.with(|armed| armed.set(false));
+        SCRUBBED_TRAPDOOR_S1_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+        SCRUBBED_PERTURBATION_LEN_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+    }
+}
+
+pub(super) fn arm_container_scrub_observations() -> ContainerScrubObservationGuard {
     SCRUBBED_TRAPDOOR_S1_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
     SCRUBBED_PERTURBATION_LEN_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+    ARMED_CONTAINERS.with(|armed| armed.set(true));
+    ContainerScrubObservationGuard
 }
 
-pub(super) fn take_scrubbed_trapdoor_snapshots() -> Vec<u128> {
-    SCRUBBED_TRAPDOOR_S1_SNAPSHOTS.with(|cell| std::mem::take(&mut *cell.borrow_mut()))
+#[must_use]
+pub(super) struct HintErasureObservationGuard;
+
+impl HintErasureObservationGuard {
+    pub(super) fn take_hint_erasure_snapshots(&self) -> Vec<HintErasureSnapshot> {
+        SCRUBBED_HINT_ERASURE_SNAPSHOTS.with(|cell| std::mem::take(&mut *cell.borrow_mut()))
+    }
 }
 
-pub(super) fn take_scrubbed_perturbation_snapshots() -> Vec<(usize, usize, usize, usize)> {
-    SCRUBBED_PERTURBATION_LEN_SNAPSHOTS.with(|cell| std::mem::take(&mut *cell.borrow_mut()))
+impl Drop for HintErasureObservationGuard {
+    fn drop(&mut self) {
+        ARMED_HINT_ERASURE.with(|armed| armed.set(false));
+        SCRUBBED_HINT_ERASURE_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+    }
 }
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-TRAPDOOR-DIST-KIND-METADATA, BRANCH-TRAPDOOR-DIST-KIND-NAME-KNOWN, BRANCH-TRAPDOOR-DIST-KIND-NAME-UNKNOWN
+pub(super) fn arm_hint_erasure_observations() -> HintErasureObservationGuard {
+    SCRUBBED_HINT_ERASURE_SNAPSHOTS.with(|cell| cell.borrow_mut().clear());
+    ARMED_HINT_ERASURE.with(|armed| armed.set(true));
+    HintErasureObservationGuard
+}
+
+pub(super) fn is_container_scrub_armed() -> bool {
+    ARMED_CONTAINERS.with(Cell::get)
+}
+
+pub(super) fn recorded_trapdoor_snapshot_count() -> usize {
+    SCRUBBED_TRAPDOOR_S1_SNAPSHOTS.with(|cell| cell.borrow().len())
+}
+
+pub(super) fn recorded_perturbation_snapshot_count() -> usize {
+    SCRUBBED_PERTURBATION_LEN_SNAPSHOTS.with(|cell| cell.borrow().len())
+}
+
+pub(super) fn is_hint_erasure_armed() -> bool {
+    ARMED_HINT_ERASURE.with(Cell::get)
+}
+
+pub(super) fn recorded_hint_erasure_snapshot_count() -> usize {
+    SCRUBBED_HINT_ERASURE_SNAPSHOTS.with(|cell| cell.borrow().len())
+}
+
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-TRAPDOOR-DIST-KIND-METADATA, BRANCH-TRAPDOOR-DIST-KIND-NAME-KNOWN, BRANCH-TRAPDOOR-DIST-KIND-NAME-UNKNOWN
 /// Contract: Mp12TrapdoorDistributionKind and Mp12TrapdoorDistribution return canonical spellings, tags, tail bounds, and admit/refuse boundary names.
 /// Arrange: Mp12TrapdoorDistributionKind::ALL, all 3 Mp12TrapdoorDistribution variants (width 3/2 -> tailcut 30), and unknown name "laplace".
 /// Act: evaluate name, tag, kind, coefficient_tail_bound, try_from_name, and TryFrom<&str>.
@@ -134,7 +241,7 @@ fn trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_
     );
 } // trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_names
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-HINT-KIND-METADATA, BRANCH-HINT-KIND-NAME-KNOWN, BRANCH-HINT-KIND-NAME-UNKNOWN
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-HINT-KIND-METADATA, BRANCH-HINT-KIND-NAME-KNOWN, BRANCH-HINT-KIND-NAME-UNKNOWN
 /// Contract: Mp12HintColumnKind exposes canonical snake-case spellings and tags 1..=2 and admits/refuses boundary names.
 /// Arrange: Mp12HintColumnKind::ALL and unrecognized spelling "raw_rz_hint".
 /// Act: evaluate name, tag, try_from_name, and TryFrom<&str> on known and unknown spellings.
@@ -395,7 +502,7 @@ fn spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd() {
     );
 } // spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-CLOSED-SET-ORDER
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CLOSED-SET-ORDER
 /// Contract: Mp12TrapdoorDistributionKind, Mp12TrapdoorDistribution, Mp12HintColumnKind, and Mp12TrapdoorConformanceCheck derive canonical total Ord.
 /// Arrange: ALL slices of the 3 parameterless closed sets plus parameterized Mp12TrapdoorDistribution variants in declared order.
 /// Act: collect reversed sets into BTreeSet, query Mp12TrapdoorConformanceCheck::name spellings, and compare adjacent elements under Ord and tag.

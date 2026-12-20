@@ -21,7 +21,7 @@ use super::interface::{
 /// # Examples
 ///
 /// ```
-/// // Covers: CR-07, E93, E94, BRANCH-ERRORS-AND-SINGLE-USE-RECOVERY
+/// // Covers: CR-07@v2, E93, E94, BRANCH-ERRORS-AND-SINGLE-USE-RECOVERY
 /// // Contract: Mp12TrapdoorError renders secret-free structural bounds and indices in Display without exposing secret trapdoor coefficients.
 /// // Arrange: Mp12TrapdoorError::TrapdoorCoefficientOutOfBounds at (row 1, col 2, coeff 7) with max_abs_bound 30.
 /// // Act: format the error via std::fmt::Display.

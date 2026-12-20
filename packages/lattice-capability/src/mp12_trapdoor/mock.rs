@@ -93,31 +93,18 @@ pub(super) fn schur_target_width_numerator(
 }
 
 /// Optional field overrides for [`build_mp12_trapdoor_engine_constructor_params`] and [`build_mp12_trapdoor_engine`].
-pub struct Mp12TrapdoorEngineConstructorParamsOverrides<R, G> {
-    /// Optional replacement `ring_capability`.
-    pub ring_capability: Option<R>,
-    /// Optional replacement `gaussian_capability`.
-    pub gaussian_capability: Option<G>,
-}
-
-impl<R, G> Default for Mp12TrapdoorEngineConstructorParamsOverrides<R, G> {
-    fn default() -> Self {
-        Self {
-            ring_capability: None,
-            gaussian_capability: None,
-        }
-    }
-}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Mp12TrapdoorEngineConstructorParamsOverrides {}
 
 /// Builds [`Mp12TrapdoorEngineConstructorParams`], taking `ring_capability` and `gaussian_capability` handles ahead of `overrides`.
 pub fn build_mp12_trapdoor_engine_constructor_params<R, G>(
     ring_capability: R,
     gaussian_capability: G,
-    overrides: Mp12TrapdoorEngineConstructorParamsOverrides<R, G>,
+    _overrides: Mp12TrapdoorEngineConstructorParamsOverrides,
 ) -> Mp12TrapdoorEngineConstructorParams<R, G> {
     Mp12TrapdoorEngineConstructorParams {
-        ring_capability: overrides.ring_capability.unwrap_or(ring_capability),
-        gaussian_capability: overrides.gaussian_capability.unwrap_or(gaussian_capability),
+        ring_capability,
+        gaussian_capability,
     }
 }
 
@@ -125,7 +112,7 @@ pub fn build_mp12_trapdoor_engine_constructor_params<R, G>(
 pub fn build_mp12_trapdoor_engine<R, G>(
     ring_capability: R,
     gaussian_capability: G,
-    overrides: Mp12TrapdoorEngineConstructorParamsOverrides<R, G>,
+    overrides: Mp12TrapdoorEngineConstructorParamsOverrides,
 ) -> Mp12TrapdoorEngine<R, G>
 where
     R: crate::ntt_ring::ILatticeRingCapability,

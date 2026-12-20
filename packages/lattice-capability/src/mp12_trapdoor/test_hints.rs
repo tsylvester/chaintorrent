@@ -41,9 +41,13 @@ use super::mock_ops::{
     build_plant_bezout_hint_columns_params, build_plant_bezout_hint_columns_payload,
     build_verify_hint_kernel_relation_params, build_verify_hint_kernel_relation_payload,
 };
+use super::test::{
+    HintErasureSnapshot, arm_hint_erasure_observations, is_container_scrub_armed,
+    is_hint_erasure_armed, recorded_hint_erasure_snapshot_count,
+};
 use super::test_gentrap_and_hints::FaultyGaussianCapability;
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-ERASED-RZ-DEGREE-OR-BOUNDS-REFUSAL, BRANCH-ERASED-RZ-COLLABORATOR-FAILURE, BRANCH-ERASED-RZ-SUCCESS, BRANCH-PLANT-BEZOUT-PARAM-OR-BOUNDS-REFUSAL, BRANCH-PLANT-BEZOUT-SPECTRAL-BUDGET-EXHAUSTED, BRANCH-PLANT-BEZOUT-COLLABORATOR-FAILURE, BRANCH-PLANT-BEZOUT-SUCCESS, BRANCH-VERIFY-HINT-MISMATCH, BRANCH-VERIFY-HINT-VALID
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-ERASED-RZ-DEGREE-OR-BOUNDS-REFUSAL, BRANCH-ERASED-RZ-COLLABORATOR-FAILURE, BRANCH-ERASED-RZ-SUCCESS, BRANCH-PLANT-BEZOUT-PARAM-OR-BOUNDS-REFUSAL, BRANCH-PLANT-BEZOUT-SPECTRAL-BUDGET-EXHAUSTED, BRANCH-PLANT-BEZOUT-COLLABORATOR-FAILURE, BRANCH-PLANT-BEZOUT-SUCCESS, BRANCH-VERIFY-HINT-MISMATCH, BRANCH-VERIFY-HINT-VALID
 /// Contract: generate_erased_rz_hint_columns and plant_bezout_hint_columns enforce bounds, trial exhaustion, and collaborator errors, produce exact kernel hints, and verify_hint_kernel_relation detects mismatches.
 /// Arrange: default parity_matrix, mismatched m2 degree, over-wide R_Z dist, out-of-range Bezout weights/trials, impossible unity spectral ratio 1/1 (max_trials=3), faulty engine, and tampered hint bundle.
 /// Act: invoke generate_erased_rz_hint_columns, plant_bezout_hint_columns, and verify_hint_kernel_relation across all cases.
@@ -342,3 +346,138 @@ fn hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts
         })
     );
 } // hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts
+
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2, BRANCH-ERASED-RZ-SUCCESS, BRANCH-PLANT-BEZOUT-SUCCESS
+/// Contract: transient R_Z and z_{rand} hint-generation buffers scrub and drop on completion, recording post-scrub observations only while HintErasureObservationGuard is alive, keeping unrelated container observers disarmed, and disarming plus emptying the store on guard drop.
+/// Arrange: valid parity matrix, m_2 polynomial, HolderSeed, default R_Z parameters, and Planted-Bezout parameters on a thread with default-disarmed erasure observers.
+/// Act: invoke generate_erased_rz_hint_columns and plant_bezout_hint_columns while default-disarmed, inside an armed guard dropped without draining, inside an armed guard whose snapshots are drained, and after guard drop.
+/// Assert: default-disarmed, unread-guard-drop, and post-drop states are disarmed with zero snapshots while the armed guard keeps container observers disarmed and records zero remaining entries for both R_Z columns and z_{rand}.
+#[test]
+fn hint_generation_erases_transient_rz_and_z_rand_buffers_only_observing_when_armed() {
+    // Arrange
+    let engine = build_mp12_trapdoor_engine(
+        LatticeRingEngine::new(LatticeRingEngineConstructorParams),
+        build_discrete_gaussian_engine(DiscreteGaussianEngineConstructorParamsOverrides),
+        Mp12TrapdoorEngineConstructorParamsOverrides::default(),
+    );
+    let desc =
+        build_mp12_gadget_descriptor(Mp12GadgetDescriptorConstructorParamsOverrides::default());
+    let seed = build_secret_wrapper(SecretWrapperConstructorParamsOverrides {
+        form_descriptor: Some(SecretFormDescriptor::HolderSeed {
+            declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
+        }),
+        secret_bytes: Some(DEFAULT_MP12_TRAPDOOR_TEST_SEED.to_vec()),
+    });
+    let parity_matrix = engine
+        .gen_trap(
+            build_gen_trap_params(GenTrapParamsOverrides {
+                descriptor: Some(desc.clone()),
+                distribution: Some(Mp12TrapdoorDistribution::CenteredBinomialEta2),
+            }),
+            build_gen_trap_payload(
+                &seed,
+                DEFAULT_MP12_DOMAIN_TAG,
+                DEFAULT_MP12_TRANSCRIPT_CONTEXT,
+                GenTrapPayloadOverrides,
+            ),
+        )
+        .expect("gen_trap succeeds")
+        .parity_matrix;
+    let mut m2_coeffs = vec![0_i64; desc.degree().degree()];
+    m2_coeffs[0] = DEFAULT_M2_CONST_COEFF;
+    m2_coeffs[1] = DEFAULT_M2_X_COEFF;
+    let m2 = build_signed_polynomial(SignedPolynomialConstructorParamsOverrides {
+        degree: Some(desc.degree()),
+        coefficients: Some(m2_coeffs),
+    });
+    let wide_ratio = build_spectral_ratio_bound(SpectralRatioBoundConstructorParamsOverrides {
+        numerator: Some(100_000),
+        denominator: Some(1),
+    });
+    let rz_params = build_generate_erased_rz_hint_columns_params(
+        GenerateErasedRzHintColumnsParamsOverrides::default(),
+    );
+    let rz_payload = build_generate_erased_rz_hint_columns_payload(
+        &parity_matrix,
+        &m2,
+        &seed,
+        DEFAULT_MP12_DOMAIN_TAG,
+        DEFAULT_MP12_TRANSCRIPT_CONTEXT,
+        GenerateErasedRzHintColumnsPayloadOverrides,
+    );
+    let bz_params = build_plant_bezout_hint_columns_params(PlantBezoutHintColumnsParamsOverrides {
+        spectral_ratio_bound: Some(Some(wide_ratio)),
+        max_trials: Some(8),
+        ..Default::default()
+    });
+    let bz_payload = build_plant_bezout_hint_columns_payload(
+        &parity_matrix,
+        &seed,
+        DEFAULT_MP12_DOMAIN_TAG,
+        DEFAULT_MP12_TRANSCRIPT_CONTEXT,
+        PlantBezoutHintColumnsPayloadOverrides,
+    );
+
+    // Act
+    let _unarmed_rz = engine
+        .generate_erased_rz_hint_columns(rz_params, rz_payload)
+        .expect("unarmed erased R_Z succeeds");
+    let _unarmed_bz = engine
+        .plant_bezout_hint_columns(bz_params, bz_payload)
+        .expect("unarmed planted bezout succeeds");
+    let default_disarmed_clean =
+        !is_hint_erasure_armed() && recorded_hint_erasure_snapshot_count() == 0;
+
+    {
+        let _unread_guard = arm_hint_erasure_observations();
+        let _unread_rz = engine
+            .generate_erased_rz_hint_columns(rz_params, rz_payload)
+            .expect("unread-guard erased R_Z succeeds");
+    }
+    let unread_guard_drop_clean =
+        !is_hint_erasure_armed() && recorded_hint_erasure_snapshot_count() == 0;
+
+    let (containers_unarmed_during_hint_scope, armed_snaps) = {
+        let guard = arm_hint_erasure_observations();
+        let containers_unarmed = !is_container_scrub_armed();
+        let _armed_rz = engine
+            .generate_erased_rz_hint_columns(rz_params, rz_payload)
+            .expect("armed erased R_Z succeeds");
+        let _armed_bz = engine
+            .plant_bezout_hint_columns(bz_params, bz_payload)
+            .expect("armed planted bezout succeeds");
+        (containers_unarmed, guard.take_hint_erasure_snapshots())
+    };
+
+    let _post_rz = engine
+        .generate_erased_rz_hint_columns(rz_params, rz_payload)
+        .expect("post-drop erased R_Z succeeds");
+    let _post_bz = engine
+        .plant_bezout_hint_columns(bz_params, bz_payload)
+        .expect("post-drop planted bezout succeeds");
+    let post_drop_disarmed_clean =
+        !is_hint_erasure_armed() && recorded_hint_erasure_snapshot_count() == 0;
+
+    // Assert
+    assert!(
+        default_disarmed_clean && unread_guard_drop_clean && containers_unarmed_during_hint_scope
+    );
+    assert_eq!(
+        armed_snaps,
+        vec![
+            HintErasureSnapshot {
+                label: "rz",
+                remaining_len: 0,
+            },
+            HintErasureSnapshot {
+                label: "rz",
+                remaining_len: 0,
+            },
+            HintErasureSnapshot {
+                label: "z_rand",
+                remaining_len: 0,
+            },
+        ]
+    );
+    assert!(post_drop_disarmed_clean);
+} // hint_generation_erases_transient_rz_and_z_rand_buffers_only_observing_when_armed

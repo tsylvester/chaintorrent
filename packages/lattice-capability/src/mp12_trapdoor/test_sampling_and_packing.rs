@@ -44,7 +44,7 @@ use super::mock_sampling_packing_ops::{
     build_sample_d_payload, build_sample_perturbation_params, build_sample_perturbation_payload,
 };
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-PERTURBATION-COIN-OR-INPUT-REFUSAL-RECOVERED, BRANCH-PERTURBATION-SUCCESS-COMMITTED, BRANCH-ONLINE-SAMPLE-D-REFUSAL-RECOVERED, BRANCH-ONLINE-SAMPLE-D-SUCCESS-COMMITTED, BRANCH-SAMPLE-D-REFUSAL-RECOVERED, BRANCH-SAMPLE-D-SUCCESS-COMMITTED, BRANCH-SAMPLE-D-EXTENDED-SUCCESS-COMMITTED
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-PERTURBATION-COIN-OR-INPUT-REFUSAL-RECOVERED, BRANCH-PERTURBATION-SUCCESS-COMMITTED, BRANCH-ONLINE-SAMPLE-D-REFUSAL-RECOVERED, BRANCH-ONLINE-SAMPLE-D-SUCCESS-COMMITTED, BRANCH-SAMPLE-D-REFUSAL-RECOVERED, BRANCH-SAMPLE-D-SUCCESS-COMMITTED, BRANCH-SAMPLE-D-EXTENDED-SUCCESS-COMMITTED
 /// Contract: sample_perturbation, complete_sample_d, sample_d, and sample_d_extended preserve move-only coins/perturbations on any pre-effect refusal (including Cholesky positivity failure) and commit under OutputEmission while solving A_0 * a == u and A * a_ext == u (mod p) on success.
 /// Arrange: aligned (A_0, T_0, A_1, syndrome), public non-secret coin, Cholesky-failing target width (s = 67 > sqrt(65^2 + 16) on nonzero R_0), short syndromes, 1-column A_1, and valid target width.
 /// Act: exercise refusal + move recovery on sample_perturbation, complete_sample_d, sample_d, and sample_d_extended, then reuse the recovered coins and perturbation on valid inputs.

@@ -2,7 +2,7 @@
 //! Schur-complement Cholesky factors for [`super::Mp12TrapdoorEngine`].
 
 use boundary_wrappers::single_use_wrapper::{SingleUseCommitMode, SingleUseCommitParams};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::discrete_gaussian::{
     GaussianWidth, GaussianWidthConstructorParams, IDiscreteGaussianCapability,
@@ -35,6 +35,16 @@ use super::interface_ops::{
     Mp12TrapdoorEngine, SamplePerturbationParams, SamplePerturbationPayload,
     SamplePerturbationReturn, SamplePerturbationSuccessReturn,
 };
+
+struct ScrubbedQ30Matrix(Vec<Vec<i128>>);
+
+impl Drop for ScrubbedQ30Matrix {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for ScrubbedQ30Matrix {}
 
 impl<R, G> Mp12TrapdoorEngine<R, G>
 where
@@ -140,7 +150,7 @@ where
         };
 
         // Compute y_2 in Q30: y_{2, j, n} = (scale_y2_q30 * eta_{2, j, n}) >> 30.
-        let mut y2_q30: Vec<Vec<i128>> = Vec::with_capacity(w);
+        let mut y2_q30 = ScrubbedQ30Matrix(Vec::with_capacity(w));
         let mut y2_evals: Vec<Vec<ComplexQ30>> = Vec::with_capacity(w);
         for poly in &eta2 {
             let mut coeffs_q30 = Vec::with_capacity(d);
@@ -149,7 +159,7 @@ where
                 coeffs_q30.push(round_shift_right_30(prod_q60));
             }
             y2_evals.push(eval_negacyclic_q30_to_q30(degree, &coeffs_q30));
-            y2_q30.push(coeffs_q30);
+            y2_q30.0.push(coeffs_q30);
         }
         eta2.clear();
 
@@ -213,16 +223,18 @@ where
         eta1_evals.zeroize();
         plan.zeroize();
 
-        let mut y1_q30: Vec<Vec<i128>> = Vec::with_capacity(two_nu);
+        let mut y1_q30 = ScrubbedQ30Matrix(Vec::with_capacity(two_nu));
         for row_slots in &y1_slots_by_row {
-            y1_q30.push(invert_negacyclic_q30_to_real_q30(degree, row_slots));
+            y1_q30
+                .0
+                .push(invert_negacyclic_q30_to_real_q30(degree, row_slots));
         }
         y1_slots_by_row.zeroize();
 
         // Round y_1 and y_2 independently at width r = 4 over denominator 2^30.
         let coset_den = 1_u64.wrapping_shl(PERTURBATION_FINE_GRID_SHIFT);
         let mut p1: Vec<SignedPolynomial> = Vec::with_capacity(two_nu);
-        for (idx, coeffs_q30) in y1_q30.iter().enumerate() {
+        for (idx, coeffs_q30) in y1_q30.0.iter().enumerate() {
             let mut centers = Vec::with_capacity(d);
             for &num in coeffs_q30 {
                 let c = RationalCosetCenter::try_new(RationalCosetCenterConstructorParams {
@@ -251,10 +263,10 @@ where
                 .polynomial;
             p1.push(poly);
         }
-        y1_q30.zeroize();
+        y1_q30.0.zeroize();
 
         let mut p2: Vec<SignedPolynomial> = Vec::with_capacity(w);
-        for (idx, coeffs_q30) in y2_q30.iter().enumerate() {
+        for (idx, coeffs_q30) in y2_q30.0.iter().enumerate() {
             let mut centers = Vec::with_capacity(d);
             for &num in coeffs_q30 {
                 let c = RationalCosetCenter::try_new(RationalCosetCenterConstructorParams {
@@ -284,7 +296,7 @@ where
                 .polynomial;
             p2.push(poly);
         }
-        y2_q30.zeroize();
+        y2_q30.0.zeroize();
 
         // Compute w_bar = A_bar * (p_1 - R_0 * p_2) mod p and w_gadget = G * p_2 mod p.
         let ring = descriptor.ring().clone();

@@ -188,7 +188,7 @@ impl<C: IMp12TrapdoorCapability> IMp12TrapdoorCapability for FaultyConformanceCa
     }
 }
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-CONFORMANCE-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CONFORMANCE-SUCCESS
 /// Contract: run_mp12_trapdoor_conformance succeeds across E93 FiveModEight and E94 IncompleteNttNative rings over Primary256 and Subring128.
 /// Arrange: default Mp12TrapdoorEngine, sample_count 1, and default conformance payload (1 regression case + 4 ring/base descriptors).
 /// Act: invoke run_mp12_trapdoor_conformance.
@@ -201,10 +201,7 @@ fn run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings() {
         build_discrete_gaussian_engine(DiscreteGaussianEngineConstructorParamsOverrides),
         Mp12TrapdoorEngineConstructorParamsOverrides::default(),
     );
-    let deps = build_mp12_trapdoor_conformance_deps(
-        &engine,
-        Mp12TrapdoorConformanceDepsOverrides::default(),
-    );
+    let deps = build_mp12_trapdoor_conformance_deps(&engine, Mp12TrapdoorConformanceDepsOverrides);
     let params =
         build_mp12_trapdoor_conformance_params(Mp12TrapdoorConformanceParamsOverrides::default());
     let payload =
@@ -220,7 +217,7 @@ fn run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings() {
     );
 } // run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-CONFORMANCE-VIOLATION
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-CONFORMANCE-VIOLATION
 /// Contract: run_mp12_trapdoor_conformance halts and identifies the exact violated check on LawViolated, OperationFailed, and RefusalContractBroken faults.
 /// Arrange: three FaultyConformanceCapability instances corrupting A'_bar expansion, failing Planted-Bezout, and accepting sub-smoothing SampleG.
 /// Act: run_mp12_trapdoor_conformance against each faulty capability and format each returned error.
@@ -252,7 +249,7 @@ fn run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations() 
 
     // Act
     let err_law = run_mp12_trapdoor_conformance(
-        &build_mp12_trapdoor_conformance_deps(&faulty_law, Default::default()),
+        &build_mp12_trapdoor_conformance_deps(&faulty_law, Mp12TrapdoorConformanceDepsOverrides),
         params,
         build_mp12_trapdoor_conformance_payload(Mp12TrapdoorConformancePayloadOverrides {
             descriptors: Some(Vec::new()),
@@ -261,7 +258,7 @@ fn run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations() 
     )
     .expect_err("corrupted A'_bar violates Law 1");
     let err_op = run_mp12_trapdoor_conformance(
-        &build_mp12_trapdoor_conformance_deps(&faulty_op, Default::default()),
+        &build_mp12_trapdoor_conformance_deps(&faulty_op, Mp12TrapdoorConformanceDepsOverrides),
         params,
         build_mp12_trapdoor_conformance_payload(Mp12TrapdoorConformancePayloadOverrides {
             descriptors: Some(Vec::new()),
@@ -270,7 +267,10 @@ fn run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations() 
     )
     .expect_err("failing bezout triggers OperationFailed on Law 3");
     let err_refusal = run_mp12_trapdoor_conformance(
-        &build_mp12_trapdoor_conformance_deps(&faulty_refusal, Default::default()),
+        &build_mp12_trapdoor_conformance_deps(
+            &faulty_refusal,
+            Mp12TrapdoorConformanceDepsOverrides,
+        ),
         params,
         build_mp12_trapdoor_conformance_payload(Mp12TrapdoorConformancePayloadOverrides {
             descriptors: Some(Vec::new()),

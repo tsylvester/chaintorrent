@@ -40,11 +40,11 @@ use super::mock::{
     build_mp12_trapdoor_secret_constructor_params,
 };
 use super::test::{
-    clear_scrubbed_observations, take_scrubbed_perturbation_snapshots,
-    take_scrubbed_trapdoor_snapshots,
+    PerturbationScrubSnapshot, arm_container_scrub_observations, is_container_scrub_armed,
+    recorded_perturbation_snapshot_count, recorded_trapdoor_snapshot_count,
 };
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-TRAPDOOR-SECRET-SHAPE-OR-DEGREE-MISMATCH, BRANCH-TRAPDOOR-SECRET-DIST-BOUND-EXCEEDS-MAXIMUM, BRANCH-TRAPDOOR-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-TRAPDOOR-SECRET-VALID
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-TRAPDOOR-SECRET-SHAPE-OR-DEGREE-MISMATCH, BRANCH-TRAPDOOR-SECRET-DIST-BOUND-EXCEEDS-MAXIMUM, BRANCH-TRAPDOOR-SECRET-COEFF-OUT-OF-BOUNDS, BRANCH-TRAPDOOR-SECRET-VALID
 /// Contract: Mp12TrapdoorSecret::try_new validates 2nu x w shape, degree, distribution tail ceiling <= 16_384, and constant-time lowest out-of-bounds coefficient index.
 /// Arrange: valid T_0 params alongside missing row, missing column, wrong degree, over-wide Gaussian (width 1000 -> tailcut 20_000 > 16_384), and ternary violations at (1, 2, 5) and (3, 0, 1).
 /// Act: invoke Mp12TrapdoorSecret::try_new across all invalid and valid parameter sets.
@@ -196,7 +196,7 @@ fn trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_ind
     assert!(valid.max_slot_s1_squared_q30() > 0);
 } // trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_index
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-PERTURBATION-SHAPE-RING-OR-WIDTH-INVALID, BRANCH-PERTURBATION-VALID
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-PERTURBATION-SHAPE-RING-OR-WIDTH-INVALID, BRANCH-PERTURBATION-VALID
 /// Contract: Mp12Perturbation::try_new validates gadget smoothing width, target rounding inequality, vector counts, degrees, and rings.
 /// Arrange: sub-smoothing gadget width 64 (for b=64), sub-rounding target width 65 (<= sqrt(65^2 + 16)), wrong p1/p2/w_bar/w_gadget lengths, wrong degree/ring, and valid perturbation params.
 /// Act: invoke Mp12Perturbation::try_new across all invalid and valid parameter sets.
@@ -344,11 +344,11 @@ fn perturbation_try_new_validates_widths_shapes_degrees_and_rings() {
     assert_eq!(valid.p2().len(), 4);
 } // perturbation_try_new_validates_widths_shapes_degrees_and_rings
 
-/// Covers: CR-07, E93, E94, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ, BRANCH-ERRORS-AND-SINGLE-USE-RECOVERY
-/// Contract: Mp12TrapdoorSecret, Mp12Perturbation, and recovery errors redact secrets in Debug/Display, scrub on Drop, compare in constant time, and recover single-use inputs.
-/// Arrange: sentinel secret coefficient 12_345 in T_0 and Mp12Perturbation, local/collaborator Mp12TrapdoorError variants, Mp12SingleUseCoinError, and Mp12OnlineSampleError.
-/// Act: format diagnostics, evaluate ct_eq/eq, drop containers, inspect Error::source, and consume into_unconsumed_coin / into_unconsumed.
-/// Assert: diagnostics omit "12345", Drop snapshots record zeroized state, ct_eq distinguishes altered secrets, Error::source delegates properly, and recovered coins commit cleanly.
+/// Covers: CR-07@v2, E93, E94, BRANCH-SECRET-CONTAINERS-REDACTED-ZEROIZED-AND-CT-EQ@v2, BRANCH-ERRORS-AND-SINGLE-USE-RECOVERY
+/// Contract: Mp12TrapdoorSecret, Mp12Perturbation, and recovery errors redact secrets in Debug/Display, scrub on Drop (recording post-scrub summaries only while ContainerScrubObservationGuard is alive and disarming plus emptying stores on guard drop), compare in constant time, and recover single-use inputs.
+/// Arrange: sentinel secret coefficient 12_345 in T_0 and Mp12Perturbation, unarmed and unread-guard containers, local/collaborator Mp12TrapdoorError variants, Mp12SingleUseCoinError, and Mp12OnlineSampleError.
+/// Act: drop unarmed containers, drop an armed guard without draining snapshots, format diagnostics, evaluate ct_eq/eq, arm and drain primary containers, drop peers after guard drop, inspect Error::source, and consume into_unconsumed_coin / into_unconsumed.
+/// Assert: unarmed drops and unread-guard drop leave disarmed empty stores, diagnostics omit "12345", armed guard records zeroized summaries, ct_eq distinguishes altered secrets, Error::source delegates properly, and recovered coins commit cleanly.
 #[test]
 fn secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_inputs() {
     // Arrange
@@ -356,6 +356,14 @@ fn secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_i
     assert_send_sync_static::<Mp12TrapdoorError>();
     assert_send_sync_static::<Mp12SingleUseCoinError>();
     assert_send_sync_static::<Mp12OnlineSampleError>();
+
+    let unarmed_trapdoor =
+        build_mp12_trapdoor_secret(Mp12TrapdoorSecretConstructorParamsOverrides::default());
+    let unarmed_pert =
+        build_mp12_perturbation(Mp12PerturbationConstructorParamsOverrides::default());
+    let unread_trapdoor = unarmed_trapdoor.clone();
+    let unread_pert =
+        build_mp12_perturbation(Mp12PerturbationConstructorParamsOverrides::default());
 
     let wide_r0_w = build_gaussian_width(GaussianWidthConstructorParamsOverrides {
         numerator: Some(700),
@@ -442,6 +450,21 @@ fn secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_i
     });
 
     // Act
+    drop(unarmed_trapdoor);
+    drop(unarmed_pert);
+    let unarmed_before_clean = !is_container_scrub_armed()
+        && recorded_trapdoor_snapshot_count() == 0
+        && recorded_perturbation_snapshot_count() == 0;
+
+    {
+        let _unread_guard = arm_container_scrub_observations();
+        drop(unread_trapdoor);
+        drop(unread_pert);
+    }
+    let unread_guard_drop_clean = !is_container_scrub_armed()
+        && recorded_trapdoor_snapshot_count() == 0
+        && recorded_perturbation_snapshot_count() == 0;
+
     let t_dbg = format!("{trapdoor_a:?}");
     let t_disp = format!("{trapdoor_a}");
     let p_dbg = format!("{pert_a:?}");
@@ -451,11 +474,21 @@ fn secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_i
     let t_eq_diff = bool::from(trapdoor_a.ct_eq(&trapdoor_b)) || (trapdoor_a == trapdoor_b);
     let p_eq_diff = bool::from(pert_a.ct_eq(&pert_b)) || (pert_a == pert_b);
 
-    clear_scrubbed_observations();
-    drop(trapdoor_a);
-    drop(pert_a);
-    let t_snaps = take_scrubbed_trapdoor_snapshots();
-    let p_snaps = take_scrubbed_perturbation_snapshots();
+    let (t_snaps, p_snaps) = {
+        let guard = arm_container_scrub_observations();
+        drop(trapdoor_a);
+        drop(pert_a);
+        (
+            guard.take_trapdoor_snapshots(),
+            guard.take_perturbation_snapshots(),
+        )
+    };
+
+    drop(trapdoor_a_clone);
+    drop(pert_b);
+    let disarmed_after_clean = !is_container_scrub_armed()
+        && recorded_trapdoor_snapshot_count() == 0
+        && recorded_perturbation_snapshot_count() == 0;
 
     let expected_coin_secret_form = SecretFormDescriptor::EntropyDraw {
         declared_byte_length: MIN_SAMPLER_SEED_BYTE_LENGTH,
@@ -512,11 +545,21 @@ fn secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_i
             Some(expected)
         );
     }
+    assert!(unarmed_before_clean && unread_guard_drop_clean);
     assert!(!t_dbg.contains("12345") && !t_disp.contains("12345"));
     assert!(!p_dbg.contains("12345") && !p_disp.contains("12345"));
     assert!(t_eq_same && !t_eq_diff && !p_eq_diff);
     assert_eq!(t_snaps, vec![0_u128]);
-    assert_eq!(p_snaps, vec![(0, 0, 0, 0)]);
+    assert_eq!(
+        p_snaps,
+        vec![PerturbationScrubSnapshot {
+            p1_len: 0,
+            p2_len: 0,
+            w_bar_len: 0,
+            w_gad_len: 0,
+        }]
+    );
+    assert!(disarmed_after_clean);
     assert_source(
         &ring_err,
         &LatticeRingError::SignedCoefficientMinOverflow { index: 0 },

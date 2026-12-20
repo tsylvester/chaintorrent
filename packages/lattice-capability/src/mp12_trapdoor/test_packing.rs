@@ -302,7 +302,7 @@ impl ILatticeRingCapability for FaultyPackRingCapability {
     }
 }
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-PACK-TRAPDOOR-SECRET-COLLABORATOR-FAILURE, BRANCH-PACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-UNPACK-TRAPDOOR-SECRET-HEADER-OR-FORM-REFUSAL, BRANCH-UNPACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-PACK-SINGLE-USE-TRAPDOOR-SUCCESS, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-REFUSAL, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-PACK-TRAPDOOR-SECRET-COLLABORATOR-FAILURE, BRANCH-PACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-UNPACK-TRAPDOOR-SECRET-HEADER-OR-FORM-REFUSAL, BRANCH-UNPACK-TRAPDOOR-SECRET-SUCCESS, BRANCH-PACK-SINGLE-USE-TRAPDOOR-SUCCESS, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-REFUSAL, BRANCH-INSPECT-SINGLE-USE-TRAPDOOR-SUCCESS
 /// Contract: pack/unpack_trapdoor_secret and pack/inspect_single_use_trapdoor_secret round-trip T_0 under IssuanceSecret, surface collaborator failures, and refuse bad headers/forms without consuming SingleUseWrapper.
 /// Arrange: valid T_0 across EntitlementScope, faulty packing ring engine, wrong SecretMaterialKind wrapper, bad magic bytes, mismatched expected_descriptor, and mismatched accepted_form.
 /// Act: pack, unpack, and non-consumingly inspect T_0 across valid and invalid inputs, then commit the inspected SingleUseWrapper.

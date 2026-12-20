@@ -322,25 +322,15 @@ pub fn build_mp12_trapdoor_conformance_regression_case(
 }
 
 /// Optional overrides for [`build_mp12_trapdoor_conformance_deps`].
-pub struct Mp12TrapdoorConformanceDepsOverrides<'a, C> {
-    /// Optional replacement `capability` reference.
-    pub capability: Option<&'a C>,
-}
-
-impl<C> Default for Mp12TrapdoorConformanceDepsOverrides<'_, C> {
-    fn default() -> Self {
-        Self { capability: None }
-    }
-}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Mp12TrapdoorConformanceDepsOverrides;
 
 /// Builds [`Mp12TrapdoorConformanceDeps`], taking `capability` ahead of `overrides`.
 pub fn build_mp12_trapdoor_conformance_deps<'a, C: IMp12TrapdoorCapability>(
     capability: &'a C,
-    overrides: Mp12TrapdoorConformanceDepsOverrides<'a, C>,
+    _overrides: Mp12TrapdoorConformanceDepsOverrides,
 ) -> Mp12TrapdoorConformanceDeps<'a, C> {
-    Mp12TrapdoorConformanceDeps {
-        capability: overrides.capability.unwrap_or(capability),
-    }
+    Mp12TrapdoorConformanceDeps { capability }
 }
 
 /// Optional overrides for [`build_mp12_trapdoor_conformance_params`].

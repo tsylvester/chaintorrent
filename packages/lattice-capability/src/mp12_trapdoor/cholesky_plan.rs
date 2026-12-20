@@ -8,7 +8,7 @@ use boundary_wrappers::single_use_wrapper::{
     SingleUsePayloadKind, SingleUseWrapper, SingleUseWrapperError,
 };
 use tiny_keccak::{Hasher, Shake, Xof};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::discrete_gaussian::{
     GaussianWidth, MAX_SAMPLER_SEED_BYTE_LENGTH, MIN_SAMPLER_SEED_BYTE_LENGTH,
@@ -340,3 +340,11 @@ pub(super) fn build_schur_cholesky_plan_q30(
         r0_evals,
     })
 }
+
+impl Drop for SchurCholeskyPlanQ30 {
+    fn drop(&mut self) {
+        self.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for SchurCholeskyPlanQ30 {}

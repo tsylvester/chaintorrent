@@ -34,7 +34,7 @@ use super::mock_ops::{
 };
 use super::test_gentrap_and_hints::FaultyGaussianCapability;
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-SAMPLE-G-WIDTH-BELOW-SMOOTHING-BOUND, BRANCH-SAMPLE-G-SYNDROME-OR-BOUNDS-REFUSAL, BRANCH-SAMPLE-G-COLLABORATOR-FAILURE, BRANCH-SAMPLE-G-SUCCESS
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-SAMPLE-G-WIDTH-BELOW-SMOOTHING-BOUND, BRANCH-SAMPLE-G-SYNDROME-OR-BOUNDS-REFUSAL, BRANCH-SAMPLE-G-COLLABORATOR-FAILURE, BRANCH-SAMPLE-G-SUCCESS
 /// Contract: sample_g enforces sigma_G^2 >= b^2 + 1, syndrome/framing bounds, and collaborator fault propagation, and solves G * z == u (mod p) across small, 36-bit (D_{j+1} > 2^62), and non-power-of-two bases.
 /// Arrange: sub-smoothing width, short syndrome, wrong-ring syndrome, empty domain tag, faulty coset-scalar engine, plus valid descriptors (b=64 on 3253, b=4 on 36-bit CT_MLWE_CAT3_NTT_P where D_{j+1} > 2^62, and b=609).
 /// Act: invoke sample_g across all invalid and valid parameter sets.

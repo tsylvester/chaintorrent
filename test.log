@@ -1,13 +1,14 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.59s
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.81s
    Doc-tests lattice_capability
 
 running 5 tests
-test packages\lattice-capability\src\abdlop_commitment\interface.rs - abdlop_commitment::interface::AbdlopBindingRegime (line 70) ... ok
-test packages\lattice-capability\src\abdlop_commitment\interface.rs - abdlop_commitment::interface::FiatShamirStage (line 112) ... ok
-test packages\lattice-capability\src\abdlop_commitment\interface_engine.rs - abdlop_commitment::interface_engine::AbdlopCommitmentEngine (line 131) ... ok
-test packages\lattice-capability\src\abdlop_commitment\interface_engine.rs - abdlop_commitment::interface_engine::QromChainingDigest (line 71) ... ok
-test packages\lattice-capability\src\abdlop_commitment\interface_error.rs - abdlop_commitment::interface_error::AbdlopCommitmentError (line 19) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12GadgetDescriptor (line 203) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12HintColumnKind (line 144) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12TrapdoorDistributionKind (line 76) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface_error.rs - mp12_trapdoor::interface_error::Mp12TrapdoorError (line 23) ... ok
+test packages\lattice-capability\src\mp12_trapdoor\interface_ops.rs - mp12_trapdoor::interface_ops::Mp12TrapdoorEngine (line 46) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.04s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 1.13s
 
-all doctests ran in 18.13s; merged doctests compilation took 17.95s
+all doctests ran in 19.83s; merged doctests compilation took 18.57s

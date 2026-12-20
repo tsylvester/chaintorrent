@@ -240,7 +240,7 @@ fn engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism() {
     assert_ne!(first, alt);
 } // engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism
 
-/// Covers: CR-07, CR-08, E93, E94, BRANCH-GENTRAP-INPUT-BOUNDS-REFUSAL, BRANCH-GENTRAP-COLLABORATOR-FAILURE, BRANCH-GENTRAP-SUCCESS, BRANCH-VERIFY-TRAPDOOR-MISMATCH, BRANCH-VERIFY-TRAPDOOR-VALID
+/// Covers: CR-07@v2, CR-08, E93, E94, BRANCH-GENTRAP-INPUT-BOUNDS-REFUSAL, BRANCH-GENTRAP-COLLABORATOR-FAILURE, BRANCH-GENTRAP-SUCCESS, BRANCH-VERIFY-TRAPDOOR-MISMATCH, BRANCH-VERIFY-TRAPDOOR-VALID
 /// Contract: gen_trap enforces distribution/framing bounds and collaborator errors, emits HNF A_0 * [R_0; I_w] == G (mod p), and verify_trapdoor_relation detects any mismatch.
 /// Arrange: over-wide distribution, short/long seed, empty/long domain tag, oversized context, faulty sampler, plus valid FiveModEight and IncompleteNttNative descriptors and corrupted A_0 matrices.
 /// Act: invoke gen_trap and verify_trapdoor_relation across all invalid, faulty, and valid inputs.

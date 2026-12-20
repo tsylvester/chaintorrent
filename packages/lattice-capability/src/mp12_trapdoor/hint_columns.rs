@@ -33,6 +33,26 @@ use super::interface_ops::{
     PlantBezoutHintColumnsReturn, PlantBezoutHintColumnsSuccessReturn,
 };
 
+struct ScrubbedRzBuffer(Vec<SignedPolynomial>);
+
+impl Drop for ScrubbedRzBuffer {
+    fn drop(&mut self) {
+        self.0.clear();
+        #[cfg(test)]
+        super::test::observe_scrubbed_hint_buffer("rz", self.0.len());
+    }
+}
+
+struct ScrubbedZRandBuffer(Vec<RingPolynomial>);
+
+impl Drop for ScrubbedZRandBuffer {
+    fn drop(&mut self) {
+        self.0.clear();
+        #[cfg(test)]
+        super::test::observe_scrubbed_hint_buffer("z_rand", self.0.len());
+    }
+}
+
 fn constant_signed_polynomial(
     degree: crate::ntt_ring::CyclotomicDegree,
     constant_term: i64,
@@ -82,7 +102,7 @@ where
             domain_tag: payload.domain_tag,
             transcript_context: payload.transcript_context,
         };
-        let mut rz_col0 = self.sample_trapdoor_vector_by_distribution(
+        let rz_col0 = ScrubbedRzBuffer(self.sample_trapdoor_vector_by_distribution(
             InternalTrapdoorVectorSampleParams {
                 degree,
                 distribution: params.rz_distribution,
@@ -90,8 +110,8 @@ where
                 stream_counter: 0,
             },
             framing_payload,
-        )?;
-        let mut rz_col1 = match self.sample_trapdoor_vector_by_distribution(
+        )?);
+        let rz_col1 = ScrubbedRzBuffer(self.sample_trapdoor_vector_by_distribution(
             InternalTrapdoorVectorSampleParams {
                 degree,
                 distribution: params.rz_distribution,
@@ -99,125 +119,87 @@ where
                 stream_counter: 1,
             },
             framing_payload,
-        ) {
-            Ok(col) => col,
-            Err(err) => {
-                rz_col0.clear();
-                return Err(err);
-            }
-        };
+        )?);
 
-        let a0_rz0 = match self.eval_a0_times_signed_vector_ntt(payload.parity_matrix, &rz_col0) {
-            Ok(v) => v,
-            Err(err) => {
-                rz_col0.clear();
-                rz_col1.clear();
-                return Err(err);
-            }
-        };
-        let a0_rz1 = match self.eval_a0_times_signed_vector_ntt(payload.parity_matrix, &rz_col1) {
-            Ok(v) => v,
-            Err(err) => {
-                rz_col0.clear();
-                rz_col1.clear();
-                return Err(err);
-            }
-        };
+        let a0_rz0 = self.eval_a0_times_signed_vector_ntt(payload.parity_matrix, &rz_col0.0)?;
+        let a0_rz1 = self.eval_a0_times_signed_vector_ntt(payload.parity_matrix, &rz_col1.0)?;
 
         let mut a1_col0 = Vec::with_capacity(descriptor.module_rank());
         for entry in &a0_rz0 {
-            match self.ring_capability.neg_mod(
-                RingNegModParams { ring: ring.clone() },
-                RingNegModPayload { polynomial: entry },
-            ) {
-                Ok(neg) => a1_col0.push(neg.negated),
-                Err(err) => {
-                    rz_col0.clear();
-                    rz_col1.clear();
-                    return Err(Mp12TrapdoorError::LatticeRing(err));
-                }
-            }
+            let neg = self
+                .ring_capability
+                .neg_mod(
+                    RingNegModParams { ring: ring.clone() },
+                    RingNegModPayload { polynomial: entry },
+                )
+                .map_err(Mp12TrapdoorError::LatticeRing)?;
+            a1_col0.push(neg.negated);
         }
         let mut a1_col1 = Vec::with_capacity(descriptor.module_rank());
         for entry in &a0_rz1 {
-            match self.ring_capability.neg_mod(
-                RingNegModParams { ring: ring.clone() },
-                RingNegModPayload { polynomial: entry },
-            ) {
-                Ok(neg) => a1_col1.push(neg.negated),
-                Err(err) => {
-                    rz_col0.clear();
-                    rz_col1.clear();
-                    return Err(Mp12TrapdoorError::LatticeRing(err));
-                }
-            }
+            let neg = self
+                .ring_capability
+                .neg_mod(
+                    RingNegModParams { ring: ring.clone() },
+                    RingNegModPayload { polynomial: entry },
+                )
+                .map_err(Mp12TrapdoorError::LatticeRing)?;
+            a1_col1.push(neg.negated);
         }
 
         let mut z_top = Vec::with_capacity(mu0);
         for k in 0..mu0 {
-            let Some(r0_k) = rz_col0.get(k) else {
-                rz_col0.clear();
-                rz_col1.clear();
+            let Some(r0_k) = rz_col0.0.get(k) else {
                 return Err(Mp12TrapdoorError::MatrixRowCountMismatch {
                     expected_rows: mu0,
                     actual_rows: k,
                 });
             };
-            let Some(r1_k) = rz_col1.get(k) else {
-                rz_col0.clear();
-                rz_col1.clear();
+            let Some(r1_k) = rz_col1.0.get(k) else {
                 return Err(Mp12TrapdoorError::MatrixRowCountMismatch {
                     expected_rows: mu0,
                     actual_rows: k,
                 });
             };
-            let two_r0 = match self.ring_capability.signed_add(
-                SignedAddParams { degree },
-                SignedAddPayload {
-                    lhs: r0_k,
-                    rhs: r0_k,
-                },
-            ) {
-                Ok(res) => res.sum,
-                Err(err) => {
-                    rz_col0.clear();
-                    rz_col1.clear();
-                    return Err(Mp12TrapdoorError::LatticeRing(err));
-                }
-            };
-            let r1_m2 = match self.ring_capability.signed_negacyclic_mul(
-                SignedNegacyclicMulParams { degree },
-                SignedNegacyclicMulPayload {
-                    lhs: r1_k,
-                    rhs: payload.m2,
-                },
-            ) {
-                Ok(res) => res.product,
-                Err(err) => {
-                    rz_col0.clear();
-                    rz_col1.clear();
-                    return Err(Mp12TrapdoorError::LatticeRing(err));
-                }
-            };
-            match self.ring_capability.signed_add(
-                SignedAddParams { degree },
-                SignedAddPayload {
-                    lhs: &two_r0,
-                    rhs: &r1_m2,
-                },
-            ) {
-                Ok(res) => z_top.push(res.sum),
-                Err(err) => {
-                    rz_col0.clear();
-                    rz_col1.clear();
-                    return Err(Mp12TrapdoorError::LatticeRing(err));
-                }
-            }
+            let two_r0 = self
+                .ring_capability
+                .signed_add(
+                    SignedAddParams { degree },
+                    SignedAddPayload {
+                        lhs: r0_k,
+                        rhs: r0_k,
+                    },
+                )
+                .map_err(Mp12TrapdoorError::LatticeRing)?
+                .sum;
+            let r1_m2 = self
+                .ring_capability
+                .signed_negacyclic_mul(
+                    SignedNegacyclicMulParams { degree },
+                    SignedNegacyclicMulPayload {
+                        lhs: r1_k,
+                        rhs: payload.m2,
+                    },
+                )
+                .map_err(Mp12TrapdoorError::LatticeRing)?
+                .product;
+            let sum = self
+                .ring_capability
+                .signed_add(
+                    SignedAddParams { degree },
+                    SignedAddPayload {
+                        lhs: &two_r0,
+                        rhs: &r1_m2,
+                    },
+                )
+                .map_err(Mp12TrapdoorError::LatticeRing)?
+                .sum;
+            z_top.push(sum);
         }
 
         // Immediately scrub and drop R_Z columns so zero R_Z material survives.
-        rz_col0.clear();
-        rz_col1.clear();
+        drop(rz_col0);
+        drop(rz_col1);
 
         let hint_bundle =
             Mp12ErasedRzHintBundle::try_new(Mp12ErasedRzHintBundleConstructorParams {
@@ -442,9 +424,9 @@ where
             shake.update(&seed_len_u64.to_le_bytes());
             shake.update(seed_bytes);
 
-            let mut z_rand: Vec<RingPolynomial> = Vec::with_capacity(nu);
+            let mut z_rand = ScrubbedZRandBuffer(Vec::with_capacity(nu));
             for _ in 0..nu {
-                z_rand.push(sample_uniform_ring_polynomial_from_shake(
+                z_rand.0.push(sample_uniform_ring_polynomial_from_shake(
                     &mut shake, &ring,
                 )?);
             }
@@ -453,14 +435,12 @@ where
             let mut col1 = Vec::with_capacity(nu);
             for row_idx in 0..nu {
                 let Some(u_row) = u_tilde.get(row_idx) else {
-                    z_rand.clear();
                     return Err(Mp12TrapdoorError::MatrixRowCountMismatch {
                         expected_rows: nu,
                         actual_rows: row_idx,
                     });
                 };
-                let Some(z_row) = z_rand.get(row_idx) else {
-                    z_rand.clear();
+                let Some(z_row) = z_rand.0.get(row_idx) else {
                     return Err(Mp12TrapdoorError::MatrixRowCountMismatch {
                         expected_rows: nu,
                         actual_rows: row_idx,
@@ -528,7 +508,7 @@ where
             }
 
             // Scrub and drop transient z_rand and g_mod immediately.
-            z_rand.clear();
+            drop(z_rand);
             drop(g_mod);
 
             let hint_bundle = Mp12PlantedBezoutHintBundle::try_new(
