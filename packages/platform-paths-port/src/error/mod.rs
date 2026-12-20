@@ -117,3 +117,48 @@
 //!   Decision: renders canonical identifier spellings (`name()`) for `PlatformPathsDisposition`, `PlatformPathsFailedCapability`, `PlatformPathsRecoveryAction`, optional `PlatformPathsIdentifier`, `PrincipalIdFormDescriptor`, `StoreRootKind`, `PlatformPathsSlot`, `ObservedSettlementFactKind`, `NonRecoveryPlatformPathsDisposition`, and `PlatformPathsErrorDomain`, renders only `SingleUseFormDescriptor` and `SecretFormDescriptor` metadata on custodied wrappers without reading raw secret bytes or suggesting insecure bypasses (`XA-04`), and returns `None` from `Error::source` on leaf admission and construction errors.
 //!   Dependency: `PlatformPathsDisposition::name`, `PlatformPathsFailedCapability::name`, `PlatformPathsRecoveryAction::name`, `PlatformPathsIdentifier::name`, `PrincipalIdFormDescriptor::name`, `StoreRootKind::name`, `PlatformPathsSlot::name`, `ObservedSettlementOutcome::observation`, `ObservedServiceSettlement::fact_kind`, `ObservedSettlementFactKind::name`, `NonRecoveryPlatformPathsDisposition::name`, `PlatformPathsErrorDomain::name`, `SingleUseWrapper::form_descriptor`, and `SingleUseFormDescriptor::fmt`.
 //!   Outcome: writes non-empty secret-free `Display` and `Debug` output naming the failed capability and safe recovery action, and returns `None` from `Error::source` on leaf admission and construction errors.
+
+mod error_fmt;
+mod error_ops;
+mod identifiers;
+mod interface;
+
+pub use interface::{
+    BorrowedMemberError, BorrowedStdError, MemberSourceErrorParams,
+    NonRecoveryPlatformPathsDisposition, NonReplayPlatformPathsRefusalDetail, OpaqueMemberError,
+    PlatformPathsDisposition, PlatformPathsDispositionAdmissionReturn,
+    PlatformPathsDispositionNarrowing, PlatformPathsError, PlatformPathsErrorAdmissionError,
+    PlatformPathsErrorCause, PlatformPathsErrorConstructionError,
+    PlatformPathsErrorConstructorParams, PlatformPathsErrorDomain,
+    PlatformPathsErrorDomainAdmissionReturn, PlatformPathsErrorInvalidRecoveryReason,
+    PlatformPathsErrorTryNewReturn, PlatformPathsFailedCapability,
+    PlatformPathsFailedCapabilityAdmissionReturn, PlatformPathsFailureContext,
+    PlatformPathsRecoveryAction, PlatformPathsRecoveryActionAdmissionReturn,
+    PlatformPathsRefusalDetail, PlatformPathsRefusalDetailNarrowing,
+    PreEffectMemberSourceRecoveryParams, PreEffectPlatformPathsDisposition,
+    PreEffectRefusalRecoveryParams, RefusalDetailErrorParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    MemberSourceErrorParamsOverrides, PlatformPathsErrorConstructionErrorOverrides,
+    PlatformPathsErrorConstructorParamsOverrides, PlatformPathsFailureContextOverrides,
+    PreEffectMemberSourceRecoveryParamsOverrides, PreEffectRefusalRecoveryParamsOverrides,
+    RefusalDetailErrorParamsOverrides, build_member_source_error_params,
+    build_platform_paths_error, build_platform_paths_error_construction_error,
+    build_platform_paths_error_constructor_params, build_platform_paths_failure_context,
+    build_pre_effect_member_source_recovery_params, build_pre_effect_refusal_recovery_params,
+    build_refusal_detail_error_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admissions;
+#[cfg(test)]
+mod test_error_inspection_and_fmt;
+#[cfg(test)]
+mod test_error_lifecycle;

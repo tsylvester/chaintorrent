@@ -1,10 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
    Doc-tests platform_paths_port
 
-running 2 tests
-test packages\platform-paths-port\src\acceptance\interface.rs - acceptance::interface::PlatformPathsCompositionRefusal (line 38) ... ok
-test packages\platform-paths-port\src\acceptance\mod.rs - acceptance::accept_platform_paths (line 162) ... ok
+running 3 tests
+test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsDisposition (line 61) ... ok
+test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsError (line 361) ... ok
+test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsRefusalDetail (line 185) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.55s
 
-all doctests ran in 37.78s; merged doctests compilation took 37.66s
+all doctests ran in 352.45s; merged doctests compilation took 351.80s
