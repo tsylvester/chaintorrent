@@ -45,6 +45,7 @@ members = [
     "packages/signature-port",
     "packages/storage-port",
     "packages/transport-port",
+    "packages/wallet-port",
 ]
 
 [workspace.package]
