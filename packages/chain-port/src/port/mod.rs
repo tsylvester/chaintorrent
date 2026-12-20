@@ -92,3 +92,152 @@
 //!   Decision: exhaustive `match` with zero wildcard arms projects `ChainIdentifier::ChainPq`, reads `bundle`'s `SettlementReference` via `VerifiedChainProofBundle::settlement_reference`, and borrows `Some(bundle)` from `chain_pq_bundle` (`LC-06`, `LC-12`, `BS36`).
 //!   Dependency: `VerifiedChainProofBundle::settlement_reference` from [`crate::ledger_views`].
 //!   Outcome: `chain_identifier` returns `ChainIdentifier::ChainPq`, `settlement_reference` returns `bundle`'s `SettlementReference`, and `chain_pq_bundle` returns `Some(bundle)`.
+
+mod interface;
+mod interface_catalog_and_proofs;
+mod interface_core_ops;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_catalog;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proofs_and_estimate;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_builders;
+#[cfg(test)]
+mod test_builders_catalog_and_proofs;
+#[cfg(test)]
+mod test_outcomes_and_errors;
+
+use crate::ledger_views::{ChainIdentifier, SettlementReference, VerifiedChainProofBundle};
+
+pub use self::interface::{
+    CurrentSettlementReferenceFuture, CurrentSettlementReferenceReturn,
+    EstimateFeeAndResourcesFuture, EstimateFeeAndResourcesReturn, EvaluateAuthorizationBatchFuture,
+    EvaluateAuthorizationBatchReturn, EvaluateAuthorizationFuture, EvaluateAuthorizationReturn,
+    IChainPort, InspectReferenceTierFuture, InspectReferenceTierReturn,
+    ReadAccountAndEnvelopeKeysFuture, ReadAccountAndEnvelopeKeysReturn,
+    ReadAssetSupplyAndParameterSetsFuture, ReadAssetSupplyAndParameterSetsReturn,
+    ReadDeploymentAndLocatorsFuture, ReadDeploymentAndLocatorsReturn,
+    ReadEntitlementTransitionsAndLocksFuture, ReadEntitlementTransitionsAndLocksReturn,
+    ReadGrantRequestsBatchFuture, ReadGrantRequestsBatchReturn, ReadServiceDeclarationFuture,
+    ReadServiceDeclarationReturn, RecoverArchiveEnvelopeFuture, RecoverArchiveEnvelopeReturn,
+    VerifyStateAndEventProofsFuture, VerifyStateAndEventProofsReturn,
+};
+pub use self::interface_catalog_and_proofs::{
+    AssetLedgerQueryTarget, ChainProofVerificationOutcome, EstimateFeeAndResourcesOutput,
+    EstimateFeeAndResourcesParams, EstimateFeeAndResourcesPayload,
+    ReadAccountAndEnvelopeKeysOutput, ReadAccountAndEnvelopeKeysParams,
+    ReadAccountAndEnvelopeKeysPayload, ReadAssetSupplyAndParameterSetsOutput,
+    ReadAssetSupplyAndParameterSetsParams, ReadAssetSupplyAndParameterSetsPayload,
+    ReadDeploymentAndLocatorsOutput, ReadDeploymentAndLocatorsParams,
+    ReadDeploymentAndLocatorsPayload, ReadEntitlementTransitionsAndLocksOutput,
+    ReadEntitlementTransitionsAndLocksParams, ReadEntitlementTransitionsAndLocksPayload,
+    ReadGrantRequestsBatchOutput, ReadGrantRequestsBatchParams, ReadGrantRequestsBatchPayload,
+    ReceiptEventFilterQuery, RecoverArchiveEnvelopeOutput, RecoverArchiveEnvelopeParams,
+    RecoverArchiveEnvelopePayload, ResourceEstimationTarget, StateProofSlotQuery,
+    VerifyStateAndEventProofsOutput, VerifyStateAndEventProofsParams,
+    VerifyStateAndEventProofsPayload,
+};
+pub use self::interface_core_ops::{
+    CurrentSettlementReferenceOutput, CurrentSettlementReferenceParams,
+    CurrentSettlementReferencePayload, EvaluateAuthorizationBatchOutput,
+    EvaluateAuthorizationBatchParams, EvaluateAuthorizationBatchPayload,
+    EvaluateAuthorizationOutput, EvaluateAuthorizationParams, EvaluateAuthorizationPayload,
+    InspectReferenceTierOutput, InspectReferenceTierParams, InspectReferenceTierPayload,
+    ReadServiceDeclarationOutput, ReadServiceDeclarationParams, ReadServiceDeclarationPayload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CurrentSettlementReferenceOutputOverrides, CurrentSettlementReferenceParamsOverrides,
+    CurrentSettlementReferencePayloadOverrides, EvaluateAuthorizationBatchOutputOverrides,
+    EvaluateAuthorizationBatchParamsOverrides, EvaluateAuthorizationBatchPayloadOverrides,
+    EvaluateAuthorizationOutputOverrides, EvaluateAuthorizationParamsOverrides,
+    EvaluateAuthorizationPayloadOverrides, InspectReferenceTierOutputOverrides,
+    InspectReferenceTierParamsOverrides, InspectReferenceTierPayloadOverrides,
+    ReadServiceDeclarationOutputOverrides, ReadServiceDeclarationParamsOverrides,
+    ReadServiceDeclarationPayloadOverrides, build_current_settlement_reference_output,
+    build_current_settlement_reference_params, build_current_settlement_reference_payload,
+    build_evaluate_authorization_batch_output, build_evaluate_authorization_batch_params,
+    build_evaluate_authorization_batch_payload, build_evaluate_authorization_output,
+    build_evaluate_authorization_params, build_evaluate_authorization_payload,
+    build_inspect_reference_tier_output, build_inspect_reference_tier_params,
+    build_inspect_reference_tier_payload, build_read_service_declaration_output,
+    build_read_service_declaration_params, build_read_service_declaration_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_catalog::{
+    ReadAccountAndEnvelopeKeysOutputOverrides, ReadAccountAndEnvelopeKeysParamsOverrides,
+    ReadAccountAndEnvelopeKeysPayloadOverrides, ReadAssetSupplyAndParameterSetsOutputOverrides,
+    ReadAssetSupplyAndParameterSetsParamsOverrides,
+    ReadAssetSupplyAndParameterSetsPayloadOverrides, ReadDeploymentAndLocatorsOutputOverrides,
+    ReadDeploymentAndLocatorsParamsOverrides, ReadDeploymentAndLocatorsPayloadOverrides,
+    ReadEntitlementTransitionsAndLocksOutputOverrides,
+    ReadEntitlementTransitionsAndLocksParamsOverrides,
+    ReadEntitlementTransitionsAndLocksPayloadOverrides, ReadGrantRequestsBatchOutputOverrides,
+    ReadGrantRequestsBatchParamsOverrides, ReadGrantRequestsBatchPayloadOverrides,
+    build_read_account_and_envelope_keys_output, build_read_account_and_envelope_keys_params,
+    build_read_account_and_envelope_keys_payload,
+    build_read_asset_supply_and_parameter_sets_output,
+    build_read_asset_supply_and_parameter_sets_params,
+    build_read_asset_supply_and_parameter_sets_payload, build_read_deployment_and_locators_output,
+    build_read_deployment_and_locators_params, build_read_deployment_and_locators_payload,
+    build_read_entitlement_transitions_and_locks_output,
+    build_read_entitlement_transitions_and_locks_params,
+    build_read_entitlement_transitions_and_locks_payload, build_read_grant_requests_batch_output,
+    build_read_grant_requests_batch_params, build_read_grant_requests_batch_payload,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proofs_and_estimate::{
+    EstimateFeeAndResourcesOutputOverrides, EstimateFeeAndResourcesParamsOverrides,
+    EstimateFeeAndResourcesPayloadOverrides, ReceiptEventFilterQueryOverrides,
+    RecoverArchiveEnvelopeOutputOverrides, RecoverArchiveEnvelopeParamsOverrides,
+    RecoverArchiveEnvelopePayloadOverrides, StateProofSlotQueryOverrides,
+    VerifyStateAndEventProofsOutputOverrides, VerifyStateAndEventProofsParamsOverrides,
+    VerifyStateAndEventProofsPayloadOverrides, build_estimate_fee_and_resources_output,
+    build_estimate_fee_and_resources_params, build_estimate_fee_and_resources_payload,
+    build_receipt_event_filter_query, build_recover_archive_envelope_output,
+    build_recover_archive_envelope_params, build_recover_archive_envelope_payload,
+    build_state_proof_slot_query, build_verify_state_and_event_proofs_output,
+    build_verify_state_and_event_proofs_params, build_verify_state_and_event_proofs_payload,
+};
+
+impl ChainProofVerificationOutcome {
+    /// Projects the owning [`ChainIdentifier`] (`Base` vs `ChainPq`) via exhaustive matching.
+    #[must_use]
+    pub const fn chain_identifier(&self) -> ChainIdentifier {
+        match self {
+            Self::BaseReceiptEvents {
+                settlement_reference: _,
+                matched_event_count: _,
+            } => ChainIdentifier::Base,
+            Self::ChainPqBundle(_) => ChainIdentifier::ChainPq,
+        }
+    }
+
+    /// Projects the verified [`SettlementReference`] across both `Base` and `Chain_PQ` outcomes.
+    #[must_use]
+    pub const fn settlement_reference(&self) -> SettlementReference {
+        match self {
+            Self::BaseReceiptEvents {
+                settlement_reference,
+                matched_event_count: _,
+            } => (*settlement_reference).into_settlement_reference(),
+            Self::ChainPqBundle(bundle) => *bundle.settlement_reference(),
+        }
+    }
+
+    /// Borrows the verified `Chain_PQ` proof bundle, or returns `None` on `BaseReceiptEvents`.
+    #[must_use]
+    pub const fn chain_pq_bundle(&self) -> Option<&VerifiedChainProofBundle> {
+        match self {
+            Self::BaseReceiptEvents {
+                settlement_reference: _,
+                matched_event_count: _,
+            } => None,
+            Self::ChainPqBundle(bundle) => Some(bundle),
+        }
+    }
+}
