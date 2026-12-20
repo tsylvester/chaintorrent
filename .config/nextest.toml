@@ -1,0 +1,24 @@
+# Nextest configuration for the workspace at the repo root.
+# The `measure` profile runs each test through the nextest-measure wrapper (.agent/nextest-measure/interaction.spec.md),
+# which records its time and peak memory and enforces the memory cap in .agent/orchestrate/settings.json.
+# Rules: docs/agents/standards/testing/tests/test-cost.md. Only the owner edits this file (scope guard, `protected`).
+
+nextest-version = "0.9.98"
+experimental = ["wrapper-scripts"]
+
+[scripts.wrapper.measure]
+command = "nextest-measure"
+
+[profile.measure]
+# The time limit at which nextest ends a hung test: above the budget in testBudgets.perTestSeconds.
+slow-timeout = { period = "60s", terminate-after = 2 }
+leak-timeout = { period = "500ms", result = "fail" }
+
+[[profile.measure.scripts]]
+filter = "all()"
+run-wrapper = "measure"
+
+# Owner exceptions for one test go here, for example:
+# [[profile.measure.overrides]]
+# filter = 'test(=folder::test::heavy_case)'
+# threads-required = 2
