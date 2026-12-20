@@ -1,0 +1,1 @@
+//! Dynamically dispatchable host firewall port applying, querying, and compensating consented host firewall rules over [`crate::declaration`], [`crate::error`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::swarm_locators`].

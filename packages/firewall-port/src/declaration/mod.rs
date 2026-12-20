@@ -1,0 +1,1 @@
+//! Consented host firewall member identifier, listening-port rule form descriptors, and compensable and resumable finality declarations over [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::swarm_locators`].
