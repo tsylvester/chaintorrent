@@ -39,12 +39,13 @@
 //!   - Constructed via `RedirectMemberDeclaration::try_new(params: RedirectMemberDeclarationParams) -> RedirectMemberDeclarationReturn` enforcing irreversible `RedirectFinalityMode::Compensable` finality, complete three-operation cohesive coverage, complete cross-slot relation declarations, compatible scope-to-binding sets, ordered nonce bounds, and post-admission refusal capability.
 //! - Runtime boundary objects, backup-snapshot value object, execution envelope, and typed error:
 //!   - `RedirectScopedBinding` (`Clone`, `Debug`, `PartialEq`, `Eq`; `User`, `Project { directory_root: MerkleRootProduct }`, `Workspace { directory_root: MerkleRootProduct }`, `ProxyUser`, `ProxyDirectory { directory_root: MerkleRootProduct }`, `CustomRegistryUser`, `CustomRegistryDirectory { directory_root: MerkleRootProduct }`) exposing `scoped_binding_form(&self) -> RedirectScopedBindingFormReturn` and `verify_receipt(&self, expected_form: RedirectScopedBindingForm) -> RedirectScopedBindingReceiptReturn` (`Result<Option<MerkleRoot>, RedirectDeclarationError>`).
-//!   - Move-only `RedirectConsentInput` (omitting `Clone` and `Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`; `SagaGoverned`, `PresenceConfirmed { presence_nonce: SingleUseWrapper }`) exposing borrow-only `slot_form(&self) -> RedirectConsentSlotFormReturn`, borrow-only `inspect_for_receipt(&self, expected_form: RedirectConsentSlotForm) -> RedirectConsentReceiptReturn<'_>`, and consuming `into_unconsumed_single_use(self) -> Option<SingleUseWrapper>`.
+//!   - Move-only `RedirectConsentInput` (omitting `Clone` and `Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq`, `PartialEq`, and `Eq`; `SagaGoverned`, `PresenceConfirmed { presence_nonce: SingleUseWrapper }`) exposing borrow-only `slot_form(&self) -> RedirectConsentSlotFormReturn`, borrow-only `inspect_for_receipt(&self, expected_form: RedirectConsentSlotForm) -> RedirectConsentReceiptReturn<'_>`, and consuming `into_unconsumed_single_use(self) -> Option<SingleUseWrapper>`.
 //!   - `RedirectPriorConfigBaseline` (`Clone`, `Debug`, `PartialEq`, `Eq`; `PriorAbsent { absent_root: MerkleRootProduct }`, `PriorPresent { prior_root: MerkleRootProduct, preserved_passthrough_count: RedirectPassthroughCount }`) exposing `baseline_state(&self) -> RedirectBackupBaselineState`, `merkle_root_product(&self) -> &MerkleRootProduct`, and `verify_receipt(&self, config_root_form: RedirectPresentRootForm) -> RedirectPriorBaselineReceiptReturn` (`Result<Option<MerkleRoot>, RedirectDeclarationError>`).
 //!   - Owned `RedirectBackupSnapshot` (`Clone`, `Debug`, `PartialEq`, `Eq`) holding private `form: RedirectBackupSnapshotForm`, `originating_key: ExecutionStageIdempotencyKey` ([`boundary_wrappers::idempotency_primitives`]), `authorizing_principal: PrincipalId` ([`protocol_products::deployment_identity`]), `scoped_binding: RedirectScopedBinding`, `loopback_port: RedirectLoopbackPort`, `prior_baseline: RedirectPriorConfigBaseline`, and `applied_config_root: MerkleRootProduct` ([`protocol_products::merkle_commitment`]), constructed via `RedirectBackupSnapshot::try_new(params: RedirectBackupSnapshotConstructorParams) -> RedirectBackupSnapshotReturn` and read via getters and `verify_receipt(&self, expected_form: RedirectBackupSnapshotForm) -> RedirectBackupSnapshotReceiptViewReturn` (`Result<RedirectBackupSnapshotReceiptView, RedirectDeclarationError>`).
-//!   - Move-only `RedirectInput` (`pub scope_form: RedirectScopeForm`, `pub authorizing_principal: PrincipalId`, `pub scoped_binding: RedirectScopedBinding`, `pub loopback_port: RedirectLoopbackPort`, `pub consent: RedirectConsentInput`, `pub prior_snapshot: Option<RedirectBackupSnapshot>`, omitting `Clone` and `Copy`, `Send + Sync + 'static`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`):
-//!     Exposes borrow-only `input_slot_forms(&self) -> RedirectInputSlotFormsReturn`, borrow-only `decode_receipt(&self, params: RedirectInputReceiptParams) -> RedirectInputReceiptReturn<'_>` (`Result<RedirectValidatedInputView<'_>, RedirectDeclarationError>`, validating all slots before any single-use commit), borrow-only `compute_input_fingerprint(&self, params: RedirectInputFingerprintParams<'_>) -> RedirectInputFingerprintReturn` (`Result<InputFingerprint, RedirectDeclarationError>` over `KeyedDigestParams` and `KeyedDigest` from [`boundary_wrappers::secret_wrapper`] and `InputFingerprint::from_components` from [`boundary_wrappers::idempotency_primitives`]), and consuming `into_unconsumed_single_use(self) -> Option<SingleUseWrapper>`.
-//!   - Move-only `RedirectInvocationEnvelope` (`Fresh(RedirectInput)`, `ResumeByKey`) and `RedirectExecutionPayload` (`pub idempotency_key: ExecutionStageIdempotencyKey`, `pub envelope: RedirectInvocationEnvelope`) exposing `validate_scope_for_operation(&self, operation: RedirectOperationKind) -> RedirectExecutionScopeCheckReturn` (`Result<ExecutionIdempotencyScopeKind, RedirectDeclarationError>`) and `into_unconsumed_single_use(self) -> Option<SingleUseWrapper>`, alongside `RedirectOutput` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub operation: RedirectOperationKind`, `pub active_scope_form: RedirectScopeForm`, `pub backup_snapshot: RedirectBackupSnapshot`) exposing `verify_receipt(&self, expected_forms: &RedirectOutputSlotForms) -> RedirectOutputReceiptReturn` (`Result<RedirectValidatedOutputView, RedirectDeclarationError>`).
+//!   - Move-only `RedirectInput` (`pub scope_form: RedirectScopeForm`, `pub authorizing_principal: PrincipalId`, `pub scoped_binding: RedirectScopedBinding`, `pub loopback_port: RedirectLoopbackPort`, `pub consent: RedirectConsentInput`, `pub prior_snapshot: Option<RedirectBackupSnapshot>`, omitting `Clone` and `Copy`, `Debug`, `Send + Sync + 'static`, `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`):
+//!     Exposes borrow-only `input_slot_forms(&self) -> RedirectInputSlotFormsReturn`, borrow-only `decode_receipt(&self, params: RedirectInputReceiptParams) -> RedirectInputReceiptReturn<'_>` (`Result<RedirectValidatedInputView<'_>, RedirectDeclarationError>`, validating all slots before any single-use commit, with metadata-only `Debug` on `RedirectValidatedInputView`), borrow-only `compute_input_fingerprint(&self, params: RedirectInputFingerprintParams<'_>) -> RedirectInputFingerprintReturn` (`Result<InputFingerprint, RedirectDeclarationError>` over `KeyedDigestParams` and `KeyedDigest` from [`boundary_wrappers::secret_wrapper`] and `InputFingerprint::from_components` from [`boundary_wrappers::idempotency_primitives`]), and consuming `into_unconsumed_single_use(self) -> Option<SingleUseWrapper>`.
+//!   - Move-only `RedirectInvocationEnvelope` (`Fresh(Box<RedirectInput>)`, `ResumeByKey`), boxing `RedirectInput` against unit `ResumeByKey` to bound variant size skew and exposing `into_unconsumed_single_use(self) -> Option<SingleUseWrapper>`, and move-only `RedirectExecutionPayload` (`pub idempotency_key: ExecutionStageIdempotencyKey`, `pub envelope: RedirectInvocationEnvelope`) exposing `validate_scope_for_operation(&self, operation: RedirectOperationKind) -> RedirectExecutionScopeCheckReturn` (`Result<ExecutionIdempotencyScopeKind, RedirectDeclarationError>`) and `into_unconsumed_single_use(self) -> Option<SingleUseWrapper>`, both deriving `Debug` and implementing `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`.
+//!   - `RedirectOutput` (`Clone`, `Debug`, `PartialEq`, `Eq`; `pub operation: RedirectOperationKind`, `pub active_scope_form: RedirectScopeForm`, `pub backup_snapshot: RedirectBackupSnapshot`) exposing `verify_receipt(&self, expected_forms: &RedirectOutputSlotForms) -> RedirectOutputReceiptReturn` (`Result<RedirectValidatedOutputView, RedirectDeclarationError>`).
 //!   - Secret-free uniquely owned `RedirectDeclarationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, zero `Arc` or `Rc`) carrying `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `IdempotencyPrimitive(IdempotencyPrimitiveError)`, `DeploymentIdentity(DeploymentIdentityError)`, and `MerkleCommitment(MerkleCommitmentError)` unchanged alongside closed-set, bound, declaration, cross-slot, and receipt refusal variants with zero shared prefix or suffix across variants.
 //!   - Behind `#[cfg(any(test, feature = "test-support"))]`: `<Type>Overrides` and `build_<type>` builders for every owned struct, constructor/method parameter struct (handing borrowed `digest_key` and `context` slices ahead of `RedirectInputFingerprintParamsOverrides`), and validated view struct (handing borrowed `presence_nonce_bytes: Option<&'a [u8]>` ahead of `RedirectValidatedInputViewOverrides`; with zero enum builders on closed sum types), plus deterministic seeded `proptest` form strategies (`arb_redirect_scope_form`, `arb_redirect_backup_snapshot_form`, `arb_redirect_stage_plan_params`, `arb_redirect_backup_snapshot_for_form`, `arb_redirect_output_for_forms`) covering all closed-set variants and boundary extremes.
 //!
@@ -265,3 +266,103 @@
 //!   Decision: exhaustive `match` renders a secret-free diagnostic message from typed identifiers and non-secret bounds, and returns `Some(inner)` for `SecretWrapper`, `SingleUseWrapper`, `IdempotencyPrimitive`, `DeploymentIdentity`, and `MerkleCommitment` variants and `None` for local declaration variants.
 //!   Dependency: `<Identifier>::name` and upstream error `Display` and `Error` implementations.
 //!   Outcome: writes a secret-free `Display` message and preserves typed `Error::source` chains unchanged.
+
+mod error_fmt;
+mod forms_and_declaration;
+mod identifiers;
+mod input_output_and_fingerprint;
+mod interface;
+mod interface_forms;
+mod interface_runtime;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_io;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_runtime;
+mod runtime_objects;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_forms;
+#[cfg(test)]
+mod test_input_output_error;
+#[cfg(test)]
+mod test_member_declaration;
+#[cfg(test)]
+mod test_output_and_error;
+#[cfg(test)]
+mod test_runtime;
+
+pub use self::interface::{
+    MAX_PASSTHROUGH_SCOPE_COUNT, MAX_PRESENCE_CONFIRMATION_NONCE_BYTES, MAX_REDIRECT_LOOPBACK_PORT,
+    MIN_PRESENCE_CONFIRMATION_NONCE_BYTES, MIN_REDIRECT_LOOPBACK_PORT,
+    REDIRECT_INPUT_FINGERPRINT_CUSTOMIZATION, REDIRECT_PRESENCE_NONCE_DIGEST_CUSTOMIZATION,
+    RedirectBackupBaselineState, RedirectBackupBaselineStateReturn, RedirectBackupPolicy,
+    RedirectBackupPolicyReturn, RedirectBackupSnapshot, RedirectBackupSnapshotConstructorParams,
+    RedirectBackupSnapshotForm, RedirectBackupSnapshotReceiptView,
+    RedirectBackupSnapshotReceiptViewReturn, RedirectBackupSnapshotReturn, RedirectConsentInput,
+    RedirectConsentReceiptReturn, RedirectConsentSlotForm, RedirectConsentSlotFormCheckReturn,
+    RedirectConsentSlotFormReturn, RedirectCrashRepetitionMode, RedirectCrashRepetitionModeReturn,
+    RedirectCrossSlotRelation, RedirectCrossSlotRelationReturn, RedirectDeclarationDomain,
+    RedirectDeclarationDomainReturn, RedirectDeclarationError, RedirectExecutionPayload,
+    RedirectExecutionScopeCheckReturn, RedirectFinalityMode, RedirectFinalityModeReturn,
+    RedirectIdentifier, RedirectIdentifierReturn, RedirectInnerSelectionPosture,
+    RedirectInnerSelectionPostureReturn, RedirectInput, RedirectInputFingerprintParams,
+    RedirectInputFingerprintReturn, RedirectInputReceiptParams, RedirectInputReceiptReturn,
+    RedirectInputSlot, RedirectInputSlotForms, RedirectInputSlotFormsReturn,
+    RedirectInputSlotReturn, RedirectInvocationEnvelope, RedirectLoopbackPort,
+    RedirectLoopbackPortConstructorParams, RedirectLoopbackPortReturn, RedirectMemberDeclaration,
+    RedirectMemberDeclarationParams, RedirectMemberDeclarationReturn, RedirectOperationKind,
+    RedirectOperationKindReturn, RedirectOutput, RedirectOutputReceiptReturn,
+    RedirectOutputSlotForms, RedirectOutputSlotFormsParams, RedirectPassthroughCount,
+    RedirectPassthroughCountConstructorParams, RedirectPassthroughCountReturn,
+    RedirectPresenceNonceLength, RedirectPresenceNonceLengthParams,
+    RedirectPresenceNonceLengthReturn, RedirectPresentRootForm, RedirectPresentRootFormReturn,
+    RedirectPriorBaselineReceiptReturn, RedirectPriorConfigBaseline, RedirectScope,
+    RedirectScopeForm, RedirectScopeReturn, RedirectScopedBinding, RedirectScopedBindingForm,
+    RedirectScopedBindingFormParams, RedirectScopedBindingFormReturn,
+    RedirectScopedBindingReceiptReturn, RedirectSnapshotInheritedField,
+    RedirectSnapshotInheritedFieldReturn, RedirectSnapshotLifecycleState,
+    RedirectSnapshotLifecycleStateReturn, RedirectStagePlanParams, RedirectTargetBindingKind,
+    RedirectTargetBindingKindReturn, RedirectValidatedInputView, RedirectValidatedOutputView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    RedirectBackupSnapshotFormOverrides, RedirectInputSlotFormsOverrides,
+    RedirectLoopbackPortConstructorParamsOverrides, RedirectMemberDeclarationParamsOverrides,
+    RedirectOutputSlotFormsOverrides, RedirectOutputSlotFormsParamsOverrides,
+    RedirectPassthroughCountConstructorParamsOverrides, RedirectPresenceNonceLengthParamsOverrides,
+    RedirectScopeFormOverrides, RedirectScopedBindingFormParamsOverrides,
+    RedirectStagePlanParamsOverrides, build_redirect_backup_snapshot_form,
+    build_redirect_input_slot_forms, build_redirect_loopback_port,
+    build_redirect_loopback_port_constructor_params, build_redirect_member_declaration,
+    build_redirect_member_declaration_params, build_redirect_output_slot_forms,
+    build_redirect_output_slot_forms_params, build_redirect_passthrough_count,
+    build_redirect_passthrough_count_constructor_params, build_redirect_presence_nonce_length,
+    build_redirect_presence_nonce_length_params, build_redirect_scope_form,
+    build_redirect_scoped_binding_form_params, build_redirect_stage_plan_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_io::{
+    RedirectExecutionPayloadOverrides, RedirectInputFingerprintParamsOverrides,
+    RedirectInputOverrides, RedirectInputReceiptParamsOverrides, RedirectOutputOverrides,
+    RedirectValidatedInputViewOverrides, RedirectValidatedOutputViewOverrides,
+    build_redirect_execution_payload, build_redirect_input,
+    build_redirect_input_fingerprint_params, build_redirect_input_receipt_params,
+    build_redirect_output, build_redirect_validated_input_view,
+    build_redirect_validated_output_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_redirect_backup_snapshot_for_form, arb_redirect_backup_snapshot_form,
+    arb_redirect_output_for_forms, arb_redirect_scope_form, arb_redirect_stage_plan_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_runtime::{
+    RedirectBackupSnapshotConstructorParamsOverrides, RedirectBackupSnapshotReceiptViewOverrides,
+    build_redirect_backup_snapshot, build_redirect_backup_snapshot_constructor_params,
+    build_redirect_backup_snapshot_receipt_view,
+};
