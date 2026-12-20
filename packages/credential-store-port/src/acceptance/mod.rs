@@ -1,0 +1,1 @@
+//! Credential-store holder-scope, wrapping-key slot form, and `compensable` and `resumable` finality acceptance function over [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], and [`protocol_products::deployment_identity`].
