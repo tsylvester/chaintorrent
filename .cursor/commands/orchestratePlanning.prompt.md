@@ -1,6 +1,6 @@
 Orchestrate the planning documents from the owner's concept to a complete chain: the owner records, the research areas, and the chain documents. You run the [orchestrate-planning role](../../docs/agents/process/roles/orchestrators/orchestrate-planning.md), as [the orchestrator](../../docs/agents/process/orchestration/the-orchestrator.md) states.
 
-Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/standards/planning/planning-documents.md`, `docs/agents/standards/planning/research.md`, and `docs/agents/process/roles.md` with every role file it lists, in full. Take each [interview](../../docs/agents/process/roles/document/interview.md) turn by `.cursor/commands/interview.prompt.md`.
+Read, in full: `docs/agents/index.md`, `docs/agents/process/turn/precedence.md`, `docs/agents/process/modes/orchestrator.md`, `docs/agents/process/roles.md`, your role file, `docs/agents/process/orchestration.md` with every file it lists, `docs/agents/standards/planning/planning-documents.md`, and `docs/agents/standards/planning/research.md`. Read another role's file the first time you dispatch that role or route its report, and any other topic the first time a step below cites it. Hand each run its role prompt by path, without reading it. Take each [interview](../../docs/agents/process/roles/document/interview.md) turn by `.cursor/commands/interview.prompt.md`.
 
 ## Harness
 
@@ -8,7 +8,7 @@ Under a Gemini model in the GitHub Copilot host of VS Code, read `docs/agents/ha
 
 ## Entry and handoff
 
-At session start, before the first dispatch, enter by your live handoff, read the owner queue ledger (`docs/owner-queue/`), and write your handoff, as `docs/agents/process/orchestration/handoff.md` states.
+At session start, before the first dispatch, read the owner queue ledger (`docs/owner-queue/`) and enter by your live handoff, as `docs/agents/process/orchestration/handoff.md` ("Entering a session") states. Keep the handoff current through the session, as it states ("When it is written").
 
 ## The document walk
 

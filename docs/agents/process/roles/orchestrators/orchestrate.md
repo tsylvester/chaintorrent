@@ -45,5 +45,5 @@ One role's declaration; the common rules of every declaration are in [roles](../
   - any other failed check on any other run fails the run: its selection is redispatched to the same role up to `loopBound` times, then goes to the owner queue;
   - every cycle in which [validate](../planning/validate.md) routes a unit's folder to [fix](../planning/fix.md), [revise](../implementation/revise.md), or [planning-correction](../planning/planning-correction.md) and that run routes it back to validate counts against `loopBound` for the unit; after `loopBound` such cycles without a clean report, validate runs once more with [insanity-loop](../../turn/insanity-loop.md) prepended, and remaining findings go to the owner queue;
   - a [run-git](run-git.md) report → each commit identifier it holds into the next step; a failed step → that step rebuilt from the repository's current state and run again, up to `loopBound` times, then the owner queue;
-  - a [handoff](../../orchestration/handoff.md) signal → a handoff draft;
+  - each dispatch, return, commit, and owner-queue change → the [handoff](../../orchestration/handoff.md) lines it affects;
   - the session ends with its report and its final handoff when no run is ready and none is in flight, or when its harness tells it to wrap up.

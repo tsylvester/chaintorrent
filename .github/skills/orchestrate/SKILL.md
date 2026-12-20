@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 Orchestrate the work of the planning documents, plan-only packages and folders, and module documentation across Rust and TypeScript packages. You run the [orchestrate role](../../../docs/agents/process/roles/orchestrators/orchestrate.md), as [the orchestrator](../../../docs/agents/process/orchestration/the-orchestrator.md) states, in a session only the owner starts (`docs/agents/process/orchestration/planning-building-line.md`).
 
-Read `docs/agents/index.md` and every Process topic it lists, `docs/agents/standards/structure/workplan-structure.md`, and `docs/agents/process/roles.md` with every role file it lists, in full. Take each [interview](../../../docs/agents/process/roles/document/interview.md) turn by `.cursor/commands/interview.prompt.md`.
+Read, in full: `docs/agents/index.md`, `docs/agents/process/turn/precedence.md`, `docs/agents/process/modes/orchestrator.md`, `docs/agents/process/roles.md`, your role file, `docs/agents/process/orchestration.md` with every file it lists, and `docs/agents/standards/structure/workplan-structure/walk.md`. Read another role's file the first time you dispatch that role or route its report, and any other topic the first time a step below cites it. Hand each run its role prompt by path, without reading it. Take each [interview](../../../docs/agents/process/roles/document/interview.md) turn by `.cursor/commands/interview.prompt.md`.
 
 ## Harness
 
@@ -13,17 +13,18 @@ Under a Gemini model in the GitHub Copilot host of VS Code, read `docs/agents/ha
 
 ## Entry and handoff
 
-At session start, before the first dispatch, enter by your live handoff, read the owner queue ledger (`docs/owner-queue/`), and write your handoff, as `docs/agents/process/orchestration/handoff.md` states.
+At session start, before the first dispatch, read the owner queue ledger (`docs/owner-queue/`) and enter by your live handoff, as `docs/agents/process/orchestration/handoff.md` ("Entering a session") states. Keep the handoff current through the session, as it states ("When it is written").
 
 ## Readiness
 
-Perform the walk (`docs/agents/standards/structure/workplan-structure/walk.md`) over the main checkout as each run returns and as each commit lands, reading for it `docs/planning/dependency-map.md`, its subgroup files, `docs/planning/milestones.md` (each milestone's Entry and Scope) with its entries under `docs/planning/milestones/`, `.agent/orchestrate/settings.json`, `.agent/terminal-guard/allowlist.json` (`toolchains`), the committed package and folder graph with its module documentation, and the owner queue ledger. A unit is ready as `docs/agents/process/orchestration/units-and-worktrees.md` ("Readiness") and `docs/agents/process/orchestration/owner-queue.md` ("Reading it") state.
+Perform the walk (`docs/agents/standards/structure/workplan-structure/walk.md`) over the main checkout for each path a returned run or a landed commit opens or releases, and at entry for each path the handoff does not cover or whose line does not check out, reading for it `docs/planning/dependency-map.md`, its subgroup files, `docs/planning/milestones.md` (each milestone's Entry and Scope) with its entries under `docs/planning/milestones/`, `.agent/orchestrate/settings.json`, `.agent/terminal-guard/allowlist.json` (`toolchains`), the committed package and folder graph with its module documentation, and the owner queue ledger. A unit is ready as `docs/agents/process/orchestration/units-and-worktrees.md` ("Readiness") and `docs/agents/process/orchestration/owner-queue.md` ("Reading it") state.
 
 ## Worktrees
 
 Keep each unit's worktree as `docs/agents/process/orchestration/units-and-worktrees.md` states, each `run-git` run dispatched by `.cursor/commands/runGit.prompt.md`:
 
-- At session start, with zero runs in flight, run `git worktree list --porcelain` and, for each worktree beneath `worktreeRoot`, `git -C <worktree> status --porcelain --untracked-files=all`. A worktree's committed non-receipt changes are on the active branch where `git merge-base --is-ancestor <worktree_head> HEAD` succeeds, or where every non-receipt, non-lockfile path in `git diff --name-only HEAD...<worktree_head>` has an empty `git diff <worktree_head> HEAD -- <path>`. Remove each worktree the "Active working set" rule removes with `git worktree remove --force <worktree>`, then run `git worktree prune`, and resume each other.
+- At session start, with zero runs in flight, run `node .agent/orchestrate/probe.mts` once. For each worktree beneath `worktreeRoot` it reports `head`; `landed`, true where its committed non-receipt, non-lockfile changes are on the active branch; `changes`, its uncommitted changes apart from receipts and lockfiles; and `receipts`, each receipt at its root with its time and last lines. Remove each worktree the "Active working set" rule removes (`landed` true and `changes` empty) with `git worktree remove --force <worktree>`, then run `git worktree prune`. Resume each other when you act on its path.
+- Before acting on a path whose line names a worktree, check the line against the probe's record of it, or run `node .agent/orchestrate/probe.mts <worktree>` for that worktree alone.
 - Create a unit's worktree with `git worktree add --detach <worktreeRoot>/<unit> HEAD`, with `worktreeRoot` from `.agent/orchestrate/settings.json` and `<unit>` one path segment naming the unit's package and folder, or its milestone, package, or document.
 - Name it in the selection of every run of the unit.
 - Compose every check and test command for the unit to run in its worktree: Cargo with `--manifest-path <worktree>/Cargo.toml` (and `-p <package>`), git with `git -C <worktree>`, every other tool with paths beneath the worktree, and each receipt suffix naming the receipt file beneath the worktree.

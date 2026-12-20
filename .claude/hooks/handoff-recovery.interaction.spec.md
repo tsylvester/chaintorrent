@@ -1,6 +1,6 @@
 # Claude Code compaction hooks — interaction spec
 
-The branch contract of [`handoff-recovery.mts`](./handoff-recovery.mts), registered in `.claude/settings.json` for `PreCompact` and for `SessionStart` with matcher `compact`. It carries an orchestrator session's in-memory state across a compaction, as [handoff](../../docs/agents/process/orchestration/handoff.md) states. `outputFor` is exported and pure: the raw hook input is handed in.
+The branch contract of [`handoff-recovery.mts`](./handoff-recovery.mts), registered in `.claude/settings.json` for `PreCompact` and for `SessionStart` with matcher `compact`. It points an orchestrator session back to its live handoff across a compaction, as [handoff](../../docs/agents/process/orchestration/handoff.md) states. `outputFor` is exported and pure: the raw hook input is handed in.
 
 ## `outputFor(raw)`
 

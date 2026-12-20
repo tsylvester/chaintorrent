@@ -13,7 +13,7 @@ The `format` category is admitted as an exception to gate 2, to the build roles,
 
 `mkdir` is admitted as an exception to gate 2, to the roles the `roles` map names alone: it creates only empty directories, which the file tools cannot.
 
-The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](../roles/orchestrators/orchestrate.md) and interactive user-driven sessions run: the orchestrator's read-only git inspection, and the repository-changing git commands of [run-git](../roles/orchestrators/run-git.md), which a harness whose guard sees no role judges as the root session's.
+The root session's commands, listed under `root` in `.agent/terminal-guard/allowlist.json`, are admitted as the exception to gate 2 for the root session alone, where the [orchestrator](../roles/orchestrators/orchestrate.md) and interactive user-driven sessions run: the orchestrator's read-only git inspection, its read-only worktree probe (`node .agent/orchestrate/probe.mts`, which runs only `rev-parse`, `worktree list`, `status`, `merge-base --is-ancestor`, and `diff --name-only` and reads receipt files; [handoff](../orchestration/handoff.md)), and the repository-changing git commands of [run-git](../roles/orchestrators/run-git.md), which a harness whose guard sees no role judges as the root session's.
 
 The `roles` map admits those repository-changing git commands to [run-git](../roles/orchestrators/run-git.md), which runs them for the orchestrators so git never runs in the background.
 

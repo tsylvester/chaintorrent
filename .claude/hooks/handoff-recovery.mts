@@ -1,5 +1,5 @@
 // Claude Code compaction hooks for orchestrator sessions: `PreCompact` and `SessionStart` with matcher `compact`.
-// Carries an orchestrator's in-memory state across a compaction: docs/agents/process/orchestration/handoff.md.
+// Points an orchestrator back to its live handoff across a compaction: docs/agents/process/orchestration/handoff.md.
 // Branch contract: ./handoff-recovery.interaction.spec.md. Runs under Node 22.18+ (native type stripping).
 
 import process from "node:process";
@@ -14,16 +14,15 @@ export interface SessionStartResponse {
 
 export const SUMMARY_INSTRUCTIONS =
   "If this session is an orchestrator session (orchestrate or orchestrate-planning), the summary must carry, " +
-  "verbatim and complete: the path of the live handoff under .agent/handoffs/; each run in flight with its role, " +
-  "selection, worktree, and dispatch commit; each redispatch count against loopBound by selection; each route " +
-  "waiting on a commit; and each report payload in transit to its next run " +
-  "(docs/agents/process/orchestration/handoff.md, \"What it holds\").";
+  "verbatim, the path of the live handoff under .agent/handoffs/, which holds the session's state " +
+  "(docs/agents/process/orchestration/handoff.md).";
 
 export const RECOVERY_CONTEXT =
   "This session was just compacted. If it is an orchestrator session (orchestrate or orchestrate-planning), " +
-  "your first act is to write the handoff draft from the compaction summary to the live handoff under " +
-  ".agent/handoffs/, then validate it against disk as docs/agents/process/orchestration/handoff.md " +
-  "(\"Entering a session\") states, before any dispatch. Otherwise ignore this note.";
+  "re-read its live handoff under .agent/handoffs/ before any dispatch: it is current to the last dispatch, " +
+  "return, or commit, and the runs it names in flight are still running in this session. Continue from it, " +
+  "checking each path's line against disk before acting on that path, as " +
+  "docs/agents/process/orchestration/handoff.md states; do not rebuild the state. Otherwise ignore this note.";
 
 // The hook's stdout for one hook input: the summary instructions for PreCompact, the recovery context for a
 // SessionStart after compaction, and nothing for any other input.

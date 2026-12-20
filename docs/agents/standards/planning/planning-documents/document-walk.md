@@ -2,7 +2,7 @@
 
 Part of [Planning documents](../planning-documents.md).
 
-The document walk is performed directly over the planning documents, the owner records, the research areas, and the [owner queue ledger](../../../process/orchestration/owner-queue.md), with no script, stored state, marker, or checkbox:
+The document walk is performed directly over the planning documents, the owner records, the research areas, and the [owner queue ledger](../../../process/orchestration/owner-queue.md), with no script, marker, or checkbox, and no stored state but its [handoff's](../../../process/orchestration/handoff.md) path lines:
 
 - A chain document is **ready** when it is not written, every chain document its [chain row](chain.md#documents) lists under **Reads** is done, and every research area whose requirements file names it as the gated document is concluded.
 - A chain document is **written, not validated clean** when it is on disk and no [validate-document](../../../process/roles/document/validate-document.md) run has reported it clean since its last edit, including an edit validate-document itself applied. A link-out edit and a refined row ([authoring](authoring.md), "Move and link") are not such an edit.

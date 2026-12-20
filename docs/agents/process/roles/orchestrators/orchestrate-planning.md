@@ -30,5 +30,5 @@ One role's declaration; the common rules of every declaration are in [roles](../
   - a done chain document's amendment that would change a linked-out section or refined row the build view owns → an owner-queue item of kind finding against a build-view entry, for [planning-correction](../planning/planning-correction.md) in an [orchestrate](orchestrate.md) session;
   - the chain complete, with no research run ready or in flight → the report, and the session ends; only the owner starts [orchestrate](orchestrate.md) ([the line between planning and building](../../orchestration/planning-building-line.md));
   - any failed check fails the run: its selection is redispatched to the same role up to `loopBound` times, then goes to the owner queue;
-  - a [handoff](../../orchestration/handoff.md) signal → a handoff draft;
+  - each dispatch, return, and owner-queue change → the [handoff](../../orchestration/handoff.md) lines it affects;
   - the session ends with its report and its final handoff when no run is ready, none is in flight, and the owner chooses not to answer any open owner-queue item that holds a path, or when its harness tells it to wrap up.

@@ -4,18 +4,17 @@
     "worktreeRoot": ".agent/worktrees", 
     "maxConcurrentRuns": 16, 
     "maxConcurrentRunChecks": 4,
-    "handoffUpdateEveryCommits": 5, 
     "authors": [{ "name": "default" }],
     "orchestrationHelpers": {
-        "capability": "lowest",
-        "reasoning": "lowest"
+        "model": "haiku | luna | hydrogen",
+        "reasoning": "low"
     },
     "standardSubAgent": {
-        "capability": "mid",
+        "model": "sonnet | terra | neon",
         "reasoning": "mid"
     },
     "planningSubAgent": {
-        "capability": "high",
+        "model": "opus | sol | carbon",
         "reasoning": "high"
     }
 }

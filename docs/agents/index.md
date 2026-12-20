@@ -4,7 +4,7 @@ Single source of truth for how agents work in this repo across **Rust and TypeSc
 
 ## How to use this index
 
-- **Process topics** govern every turn regardless of which file or folder you touch. Read them first, every turn. A dispatched run reads only what [orchestration](process/orchestration/what-a-run-reads.md) names.
+- **Process topics** govern every turn regardless of which file or folder you touch. Read them first, every turn. A dispatched run reads only what [orchestration](process/orchestration/what-a-run-reads.md) names, and an orchestrator what its prompt names.
 - **Standards topics** govern the content of packages, node folders, module documentation, and source/test files. Planning roles and implementation roles cite the **same** standards topic(s) — the two views never diverge.
 
 ## Process topics — govern every turn
