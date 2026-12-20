@@ -1,20 +1,24 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.39s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
 ────────────
- Nextest run ID 742479c9-6c0d-43bf-bfd0-55359ce105bd with nextest profile: measure
-    Starting 13 tests across 1 binary (24 tests skipped)
-        PASS [   0.607s] ( 1/13) ipc-port error::test::closed_set_identifiers_and_narrowing_sums_honor_order_and_admissions
-        PASS [   0.533s] ( 2/13) ipc-port error::test::disposition_recovery_and_narrowing_round_trip
-        PASS [   0.347s] ( 3/13) ipc-port error::test::refusal_detail_widening_and_narrowing_cover_all_variants
-        PASS [   0.319s] ( 4/13) ipc-port error::test_classification::classify_caller_authority_isolation_variants
-        PASS [   0.309s] ( 5/13) ipc-port error::test_classification::classify_frame_boundary_refusals_and_declaration_errors
-        PASS [   0.291s] ( 6/13) ipc-port error::test_classification::classify_idempotency_claim_once_and_adapter_execution
-        PASS [   0.342s] ( 7/13) ipc-port error::test_classification::classify_interactive_presence_confirmation_variants
-        PASS [   0.468s] ( 8/13) ipc-port error::test_classification::classify_member_selection_and_principal_authentication
-        PASS [   0.273s] ( 9/13) ipc-port error::test_construction_and_recovery::infallible_constructors_inspection_downcasting_and_extraction
-        PASS [   0.299s] (10/13) ipc-port error::test_construction_and_recovery::try_new_enforces_invariants_and_recovers_unconsumed_inputs
-        PASS [   0.287s] (11/13) ipc-port error::test_construction_and_recovery::unconsumed_inputs_emptiness_and_form_projections
-        PASS [   0.291s] (12/13) ipc-port error::test_diagnostics_and_equality::diagnostics_are_secret_free_and_render_xa04_guidance
-        PASS [   0.931s] (13/13) ipc-port error::test_diagnostics_and_equality::outer_equality_handles_member_source_and_refusal_detail_arms
+ Nextest run ID 092c18e0-1005-46a6-a6b4-a481d7842c6d with nextest profile: measure
+    Starting 17 tests across 1 binary (56 tests skipped)
+        PASS [   0.247s] ( 1/17) platform-paths-port port::test::closed_set_identifiers_and_boundary_products_follow_canonical_order_and_spellings
+        PASS [   0.261s] ( 2/17) platform-paths-port port::test::host_target_decode_receipt_refuses_every_malformed_class
+        PASS [   0.606s] ( 3/17) platform-paths-port port::test::host_target_view_projection_encode_and_valid_receipt_round_trip
+        PASS [   0.395s] ( 4/17) platform-paths-port port::test::persisted_regressions_and_seeded_host_target_proptest_conform
+        PASS [   0.324s] ( 5/17) platform-paths-port port::test::port_identifier_boundary_admissions_round_trip_valid_and_refuse_invalid
+        PASS [   0.408s] ( 6/17) platform-paths-port port::test_discovered_paths::discovered_paths_enforces_posix_and_windows_non_coincidence
+        PASS [   0.476s] ( 7/17) platform-paths-port port::test_discovered_paths::discovered_paths_inspect_decode_receipt_and_proptest_conform
+        PASS [   0.360s] ( 8/17) platform-paths-port port::test_discovered_paths::discovered_paths_try_new_refuses_missing_roots_and_slot_mismatches
+        PASS [   0.315s] ( 9/17) platform-paths-port port::test_error_and_trait::platform_paths_port_trait_is_dyn_compatible_and_regression_builder_verifies
+        PASS [   0.328s] (10/17) platform-paths-port port::test_error_and_trait::product_error_non_mismatch_variants_box_as_opaque_member_sources_with_display_and_source
+        PASS [   0.316s] (11/17) platform-paths-port port::test_error_and_trait::product_error_slot_form_mismatches_convert_to_receipt_form_refusal
+        PASS [   0.242s] (12/17) platform-paths-port port::test_input_digest_and_error::discovery_input_envelope_payload_receipt_fingerprint_and_scope_checks
+        PASS [   0.196s] (13/17) platform-paths-port port::test_input_digest_and_error::keyed_digest_refuses_bounds_violations_and_separates_products
+        PASS [   0.200s] (14/17) platform-paths-port port::test_store_root::store_root_encode_validates_posix_and_windows_syntax_and_round_trips_valid
+        PASS [   0.202s] (15/17) platform-paths-port port::test_store_root::store_root_view_projection_and_encode_form_empty_and_limit_refusals
+        PASS [   0.320s] (16/17) platform-paths-port port::test_store_root_decode::seeded_store_root_proptest_valid_and_malformed_generators_conform
+        PASS [   0.279s] (17/17) platform-paths-port port::test_store_root_decode::store_root_decode_receipt_refuses_every_malformed_and_inheritance_violation
 ────────────
-     Summary [   5.299s] 13 tests run: 13 passed, 24 skipped
+     Summary [   5.477s] 17 tests run: 17 passed, 56 skipped

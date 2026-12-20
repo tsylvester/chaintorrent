@@ -1,12 +1,21 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests ipc_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+   Doc-tests platform_paths_port
 
-running 4 tests
-test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcUnconsumedInputs (line 18) ... ok
-test packages\ipc-port\src\error\interface_error.rs - error::interface_error::IpcError (line 219) ... ok
-test packages\ipc-port\src\error\interface.rs - error::interface::IpcLiveRefusalDetail (line 233) ... ok
-test packages\ipc-port\src\error\interface.rs - error::interface::IpcDisposition (line 52) ... ok
+running 13 tests
+test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsDisposition (line 61) ... ok
+test packages\platform-paths-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::PlatformPathsIdentifier (line 71) ... ok
+test packages\platform-paths-port\src\port\interface_products.rs - port::interface_products::HostTargetProduct (line 138) ... ok
+test packages\platform-paths-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::StoreRootKind (line 153) ... ok
+test packages\platform-paths-port\src\port\interface_products.rs - port::interface_products::DiscoveredPlatformPaths (line 308) ... ok
+test packages\platform-paths-port\src\acceptance\mod.rs - acceptance::accept_platform_paths (line 162) ... ok
+test packages\platform-paths-port\src\port\interface_port.rs - port::interface_port::PlatformPathsDiscoveryInput (line 76) ... ok
+test packages\platform-paths-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::PlatformPathsMemberDeclaration (line 340) ... ok
+test packages\platform-paths-port\src\port\interface_products.rs - port::interface_products::StoreRootDirectoryProduct (line 219) ... ok
+test packages\platform-paths-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::PlatformPathsOutputForms (line 166) ... ok
+test packages\platform-paths-port\src\acceptance\interface.rs - acceptance::interface::PlatformPathsCompositionRefusal (line 38) ... ok
+test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsError (line 361) ... ok
+test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsRefusalDetail (line 185) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.02s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-all doctests ran in 6.71s; merged doctests compilation took 6.53s
+all doctests ran in 7.95s; merged doctests compilation took 7.77s

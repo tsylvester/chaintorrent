@@ -156,3 +156,109 @@
 //!   Decision: formats a secret-free diagnostic message using canonical identifier spellings (`name()`) and bounded numeric counts without raw path or secret bytes, and returns `Some(inner)` from `Error::source` on `Declaration`, `DeploymentIdentity`, `SecretWrapper`, and `IdempotencyPrimitive` and `None` on local leaf variants.
 //!   Dependency: `PlatformPathsPortDomain::name`, `StoreRootKind::name`, `PathSyntaxKind::name`, `PrincipalIdFormDescriptor::name`, and `ExecutionIdempotencyScopeKind::name`.
 //!   Outcome: writes non-empty secret-free `Display` output and exposes exact inner `Error::source` chaining.
+
+mod bundle_and_input;
+mod error_ops;
+mod identifiers;
+mod interface;
+mod interface_port;
+mod interface_products;
+mod path_validation;
+mod products;
+
+pub use interface::{
+    DiscoveredPlatformPaths, DiscoveredPlatformPathsConstructorParams,
+    DiscoveredPlatformPathsDecodeReceiptReturn, DiscoveredPlatformPathsReceiptParams,
+    DiscoveredPlatformPathsTryNewReturn, DiscoveredPlatformPathsView,
+    DiscoveredPlatformPathsViewConstructorParams, HOST_TARGET_V1_ENCODED_BYTES,
+    HostTargetDecodeReceiptReturn, HostTargetProduct, HostTargetProductConstructorParams,
+    HostTargetProductTryNewReturn, HostTargetReceiptParams, HostTargetView, IPlatformPathsPort,
+    MAX_PORT_DIGEST_CONTEXT_BYTES, MAX_STORE_ROOT_V1_ENCODED_BYTES,
+    PLATFORM_PATHS_INPUT_FINGERPRINT_CUSTOMIZATION, PLATFORM_PATHS_PORT_DIGEST_CUSTOMIZATION,
+    PLATFORM_PATHS_PRODUCT_VERSION_TAG_BYTES, PORT_DIGEST_HEADER_BYTES,
+    PORT_DIGEST_LENGTH_PREFIX_BYTES, PlatformPathsCallFuture, PlatformPathsCallReturn,
+    PlatformPathsDiscoveryInput, PlatformPathsDiscoveryInputDecodeReceiptReturn,
+    PlatformPathsDiscoveryInputReceiptParams, PlatformPathsDiscoveryInputView,
+    PlatformPathsExecutionScopeCheckReturn, PlatformPathsInputFingerprintParams,
+    PlatformPathsInputFingerprintReturn, PlatformPathsInvocationEnvelope,
+    PlatformPathsKeyedDigestParams, PlatformPathsKeyedDigestReturn, PlatformPathsPortDomain,
+    PlatformPathsPortDomainAdmissionReturn, PlatformPathsPortParams, PlatformPathsPortPayload,
+    PlatformPathsPortProductError, PlatformPathsProductEncodingVersion,
+    PlatformPathsProductEncodingVersionAdmissionReturn, ProductErrorToFamilyErrorParams,
+    STORE_ROOT_V1_HEADER_BYTES, StoreRootDecodeReceiptReturn, StoreRootDirectoryProduct,
+    StoreRootDirectoryProductConstructorParams, StoreRootDirectoryProductTryNewReturn,
+    StoreRootDirectoryView, StoreRootReceiptParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_bundles;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_regressions;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    HostTargetProductConstructorParamsOverrides, HostTargetReceiptParamsOverrides,
+    HostTargetViewOverrides, StoreRootDirectoryProductConstructorParamsOverrides,
+    StoreRootDirectoryViewOverrides, StoreRootReceiptParamsOverrides, build_host_target_product,
+    build_host_target_product_constructor_params, build_host_target_receipt_params,
+    build_host_target_view, build_store_root_directory_product,
+    build_store_root_directory_product_constructor_params, build_store_root_directory_view,
+    build_store_root_receipt_params,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_bundles::{
+    DiscoveredPlatformPathsConstructorParamsOverrides,
+    DiscoveredPlatformPathsReceiptParamsOverrides,
+    DiscoveredPlatformPathsViewConstructorParamsOverrides, PlatformPathsDiscoveryInputOverrides,
+    PlatformPathsDiscoveryInputReceiptParamsOverrides, PlatformPathsDiscoveryInputViewOverrides,
+    PlatformPathsInputFingerprintParamsOverrides, PlatformPathsKeyedDigestParamsOverrides,
+    PlatformPathsPortParamsOverrides, PlatformPathsPortPayloadOverrides,
+    ProductErrorToFamilyErrorParamsOverrides, build_discovered_platform_paths,
+    build_discovered_platform_paths_constructor_params,
+    build_discovered_platform_paths_receipt_params, build_discovered_platform_paths_view,
+    build_discovered_platform_paths_view_constructor_params, build_platform_paths_discovery_input,
+    build_platform_paths_discovery_input_receipt_params, build_platform_paths_discovery_input_view,
+    build_platform_paths_input_fingerprint_params, build_platform_paths_keyed_digest_params,
+    build_platform_paths_port_params, build_platform_paths_port_payload,
+    build_product_error_to_family_error_params,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_malformed::{
+    arb_malformed_host_target_product, arb_malformed_store_root_directory_product,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_proptest::{
+    arb_discovered_platform_paths, arb_discovered_platform_paths_for_forms,
+    arb_host_target_product, arb_host_target_product_for_form, arb_platform_paths_discovery_input,
+    arb_platform_paths_discovery_input_for_forms, arb_store_root_directory_product,
+    arb_store_root_directory_product_for_form,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock_regressions::{
+    PlatformPathsProductRegressionCase, PlatformPathsProductRegressionCaseOverrides,
+    PlatformPathsProductRegressionSample, build_platform_paths_product_regression_case,
+    persisted_platform_paths_product_regressions,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_discovered_paths;
+#[cfg(test)]
+mod test_error_and_trait;
+#[cfg(test)]
+mod test_input_digest_and_error;
+#[cfg(test)]
+mod test_store_root;
+#[cfg(test)]
+mod test_store_root_decode;
