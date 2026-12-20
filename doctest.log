@@ -1,11 +1,16 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
-   Doc-tests custody_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+   Doc-tests lifecycle_port
 
-running 3 tests
-test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::RecipientEnvelopeAlgebra (line 247) ... ok
-test packages\custody-port\src\declaration\interface_forms.rs - declaration::interface_forms::CustodyBlobHeader (line 88) ... ok
-test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::DeviceRole (line 78) ... ok
+running 8 tests
+test packages\lifecycle-port\src\error\interface.rs - error::interface::LifecycleReceiptSlot (line 135) ... ok
+test packages\lifecycle-port\src\port\interface.rs - port::interface::LifecyclePayload (line 30) ... ok
+test packages\lifecycle-port\src\port\interface.rs - port::interface::ILifecyclePort (line 172) ... ok
+test packages\lifecycle-port\src\declaration\interface_products.rs - declaration::interface_products::LifecycleCommandProduct (line 128) ... ok
+test packages\lifecycle-port\src\declaration\interface.rs - declaration::interface::LifecycleIdentifier (line 139) ... ok
+test packages\lifecycle-port\src\error\interface_error.rs - error::interface_error::LifecycleError (line 176) ... ok
+test packages\lifecycle-port\src\declaration\interface_forms.rs - declaration::interface_forms::LifecycleUnitName (line 131) ... ok
+test packages\lifecycle-port\src\error\interface.rs - error::interface::LifecycleDisposition (line 42) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.60s; merged doctests compilation took 2.48s
+all doctests ran in 33.24s; merged doctests compilation took 33.08s

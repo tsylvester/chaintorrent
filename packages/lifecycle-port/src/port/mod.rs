@@ -42,3 +42,20 @@
 //!   - `LifecyclePortParamsOverrides { pub plan_params: Option<LifecycleStagePlanParams> }` (`#[derive(Default)]`) and `build_lifecycle_port_params(overrides: LifecyclePortParamsOverrides) -> LifecyclePortParams`, defaulting `plan_params` via `build_lifecycle_stage_plan_params(Default::default())` from [`crate::declaration`].
 //!   - `LifecyclePayloadOverrides { pub idempotency_key: Option<ExecutionStageIdempotencyKey>, pub envelope: Option<LifecycleInvocationEnvelope> }` (`#[derive(Default)]`) and `build_lifecycle_payload(overrides: LifecyclePayloadOverrides) -> LifecyclePayload`, defaulting `idempotency_key` via `build_execution_stage_idempotency_key(Default::default())` from [`boundary_wrappers::idempotency_primitives`] and `envelope` to `LifecycleInvocationEnvelope::Fresh(build_lifecycle_family_input(Default::default()))` from [`crate::declaration`].
 //! - Interface-only obligation proof: because this folder holds only boundary call types and the `dyn`-compatible `ILifecyclePort` trait interface with zero production function bodies and zero untrusted byte decoders, it omits a function branch contract and folder fuzz target and proves `SI-06` and `IC-03` directly through `Covers:`-tagged executable `///` documentation examples on its public surface and `Covers:`-tagged unit tests in `test.rs` exercising `dyn ILifecyclePort` object safety, `Send + Sync` thread transferability of `Box<dyn ILifecyclePort>` and `LifecycleCallFuture`, single-use authorization move custody and pre-effect `LifecycleError` recovery across `invoke`, descriptor-only `Debug` redaction on `LifecyclePayload`, and `test-support` builder defaults and field overrides.
+
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_invoke;
+
+pub use self::interface::{
+    ILifecyclePort, LifecycleCallFuture, LifecyclePayload, LifecyclePortParams, LifecyclePortReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    LifecyclePayloadOverrides, LifecyclePortParamsOverrides, build_lifecycle_payload,
+    build_lifecycle_port_params,
+};
