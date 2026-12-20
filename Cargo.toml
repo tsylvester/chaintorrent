@@ -19,6 +19,7 @@ members = [
     "packages/entropy-port",
     "packages/envelope-port",
     "packages/filesystem-port",
+    "packages/firewall-port",
     "packages/hash-to-scalar-capability",
     "packages/hashing-port",
     "packages/idempotency-store-port",

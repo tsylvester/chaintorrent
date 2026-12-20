@@ -1436,6 +1436,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "firewall-port"
+version = "0.1.0"
+dependencies = [
+ "boundary-wrappers",
+ "idempotency-store-port",
+ "proptest",
+ "protocol-products",
+ "subtle",
+ "tracing",
+]
+
+[[package]]
 name = "fixed-cache"
 version = "0.1.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
