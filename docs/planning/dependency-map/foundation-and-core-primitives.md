@@ -189,7 +189,7 @@ flowchart TB
         d_crypto["cryptographic-delivery-families.md"]
         d_ledg["ledger-and-swarm-ports.md"]
         d_hostp["host-and-stage-ports.md + 6 split host/CAS/custody/settlement/stage port peers"]
-        d_cconc["cryptographic-and-process-concretes.md"]
+        d_cconc["cryptographic-and-process-concretes.md + 5 split OS-adapter & crypto/delivery concrete peers"]
         d_swad["swarm-and-storage-adapters.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
@@ -245,6 +245,11 @@ flowchart TB
   - [consumption-and-delivery-stage-ports.md — Import: boundary-wrappers](./consumption-and-delivery-stage-ports.md#import-boundary-wrappers)
   - [resolution-install-and-publish-stage-ports.md — Import: boundary-wrappers](./resolution-install-and-publish-stage-ports.md#import-boundary-wrappers)
   - [cryptographic-and-process-concretes.md — Import: boundary-wrappers](./cryptographic-and-process-concretes.md#import-boundary-wrappers)
+  - [process-and-custody-adapters.md — Import: boundary-wrappers](./process-and-custody-adapters.md#import-boundary-wrappers)
+  - [signature-and-chain-forms-concretes.md — Import: boundary-wrappers](./signature-and-chain-forms-concretes.md#import-boundary-wrappers)
+  - [kem-concretes.md — Import: boundary-wrappers](./kem-concretes.md#import-boundary-wrappers)
+  - [envelope-concretes.md — Import: boundary-wrappers](./envelope-concretes.md#import-boundary-wrappers)
+  - [delivery-proof-concretes.md — Import: boundary-wrappers](./delivery-proof-concretes.md#import-boundary-wrappers)
   - [swarm-and-storage-adapters.md — Import: boundary-wrappers](./swarm-and-storage-adapters.md#import-boundary-wrappers)
   - [host-custody-and-submission-adapters.md — Import: boundary-wrappers](./host-custody-and-submission-adapters.md#import-boundary-wrappers)
   - [workflows-and-composition.md — Import: boundary-wrappers](./workflows-and-composition.md#import-boundary-wrappers)
@@ -254,6 +259,7 @@ flowchart TB
 - **Producers:** `canonical-codec/field_frame`, `canonical-codec/evm_abi`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: canonical-codec](./cryptographic-and-process-concretes.md#import-canonical-codec)
+  - [signature-and-chain-forms-concretes.md — Import: canonical-codec](./signature-and-chain-forms-concretes.md#import-canonical-codec)
   - [swarm-and-storage-adapters.md — Import: canonical-codec](./swarm-and-storage-adapters.md#import-canonical-codec)
   - [host-custody-and-submission-adapters.md — Import: canonical-codec](./host-custody-and-submission-adapters.md#import-canonical-codec)
 
@@ -271,6 +277,11 @@ flowchart TB
   - [consumption-and-delivery-stage-ports.md — Import: protocol-products](./consumption-and-delivery-stage-ports.md#import-protocol-products)
   - [resolution-install-and-publish-stage-ports.md — Import: protocol-products](./resolution-install-and-publish-stage-ports.md#import-protocol-products)
   - [cryptographic-and-process-concretes.md — Import: protocol-products](./cryptographic-and-process-concretes.md#import-protocol-products)
+  - [process-and-custody-adapters.md — Import: protocol-products](./process-and-custody-adapters.md#import-protocol-products)
+  - [signature-and-chain-forms-concretes.md — Import: protocol-products](./signature-and-chain-forms-concretes.md#import-protocol-products)
+  - [kem-concretes.md — Import: protocol-products](./kem-concretes.md#import-protocol-products)
+  - [envelope-concretes.md — Import: protocol-products](./envelope-concretes.md#import-protocol-products)
+  - [delivery-proof-concretes.md — Import: protocol-products](./delivery-proof-concretes.md#import-protocol-products)
   - [swarm-and-storage-adapters.md — Import: protocol-products](./swarm-and-storage-adapters.md#import-protocol-products)
   - [host-custody-and-submission-adapters.md — Import: protocol-products](./host-custody-and-submission-adapters.md#import-protocol-products)
   - [workflows-and-composition.md — Import: protocol-products](./workflows-and-composition.md#import-protocol-products)
@@ -280,24 +291,33 @@ flowchart TB
 - **Producers:** `lattice-capability/ntt_ring`, `lattice-capability/discrete_gaussian`, `lattice-capability/mp12_trapdoor`, `lattice-capability/c12_mp_kem`, `lattice-capability/abdlop_commitment`, `lattice-capability/mlwe_envelope_pop`, `lattice-capability/lnp22_ve_prover`, `lattice-capability/lnp22_ve_verifier`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: lattice-capability](./cryptographic-and-process-concretes.md#import-lattice-capability)
+  - [kem-concretes.md — Import: lattice-capability](./kem-concretes.md#import-lattice-capability)
+  - [envelope-concretes.md — Import: lattice-capability](./envelope-concretes.md#import-lattice-capability)
+  - [delivery-proof-concretes.md — Import: lattice-capability](./delivery-proof-concretes.md#import-lattice-capability)
   - [host-custody-and-submission-adapters.md — Import: lattice-capability](./host-custody-and-submission-adapters.md#import-lattice-capability)
 
 ### Export: pairing-capability
 - **Producers:** `pairing-capability/pairing_trait`, `pairing-capability/bn254_arkworks`, `pairing-capability/bn254_halo2curves`, `pairing-capability/bls12_381_arkworks`, `pairing-capability/bls12_381_halo2curves`
 - **Downstream consumers:**
-  - [cryptographic-and-process-concretes.md — Import: pairing-capability](./cryptographic-and-process-concretes.md#import-pairing-capability)
+  - [kem-concretes.md — Import: pairing-capability](./kem-concretes.md#import-pairing-capability)
+  - [envelope-concretes.md — Import: pairing-capability](./envelope-concretes.md#import-pairing-capability)
+  - [delivery-proof-concretes.md — Import: pairing-capability](./delivery-proof-concretes.md#import-pairing-capability)
   - [host-custody-and-submission-adapters.md — Import: pairing-capability](./host-custody-and-submission-adapters.md#import-pairing-capability)
 
 ### Export: hash-to-scalar-capability
 - **Producers:** `hash-to-scalar-capability/scalar_hash_trait`, `hash-to-scalar-capability/cshake256_scalar`, `hash-to-scalar-capability/keccak256_scalar`
 - **Downstream consumers:**
-  - [cryptographic-and-process-concretes.md — Import: hash-to-scalar-capability](./cryptographic-and-process-concretes.md#import-hash-to-scalar-capability)
+  - [kem-concretes.md — Import: hash-to-scalar-capability](./kem-concretes.md#import-hash-to-scalar-capability)
+  - [envelope-concretes.md — Import: hash-to-scalar-capability](./envelope-concretes.md#import-hash-to-scalar-capability)
+  - [delivery-proof-concretes.md — Import: hash-to-scalar-capability](./delivery-proof-concretes.md#import-hash-to-scalar-capability)
   - [host-custody-and-submission-adapters.md — Import: hash-to-scalar-capability](./host-custody-and-submission-adapters.md#import-hash-to-scalar-capability)
 
 ### Export: pairing-protocol-capability
 - **Producers:** `pairing-protocol-capability/bb1_kem`, `pairing-protocol-capability/elgamal_envelope`, `pairing-protocol-capability/schnorr_prover`, `pairing-protocol-capability/schnorr_verifier`
 - **Downstream consumers:**
-  - [cryptographic-and-process-concretes.md — Import: pairing-protocol-capability](./cryptographic-and-process-concretes.md#import-pairing-protocol-capability)
+  - [kem-concretes.md — Import: pairing-protocol-capability](./kem-concretes.md#import-pairing-protocol-capability)
+  - [envelope-concretes.md — Import: pairing-protocol-capability](./envelope-concretes.md#import-pairing-protocol-capability)
+  - [delivery-proof-concretes.md — Import: pairing-protocol-capability](./delivery-proof-concretes.md#import-pairing-protocol-capability)
 
 ---
 

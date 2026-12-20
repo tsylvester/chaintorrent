@@ -112,7 +112,7 @@ flowchart TB
     subgraph downstream["Downstream Peer Consumers"]
         d_ledg["ledger-and-swarm-ports.md"]
         d_hostp["host-and-stage-ports.md"]
-        d_cconc["cryptographic-and-process-concretes.md"]
+        d_cconc["cryptographic-and-process-concretes.md + 4 split crypto/delivery concrete peers"]
         d_swad["swarm-and-storage-adapters.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
@@ -162,6 +162,9 @@ flowchart TB
 - **Downstream consumers:**
   - [host-and-stage-ports.md — Import: hashing-port](./host-and-stage-ports.md#import-hashing-port)
   - [cryptographic-and-process-concretes.md — Import: hashing-port](./cryptographic-and-process-concretes.md#import-hashing-port)
+  - [kem-concretes.md — Import: hashing-port](./kem-concretes.md#import-hashing-port)
+  - [envelope-concretes.md — Import: hashing-port](./envelope-concretes.md#import-hashing-port)
+  - [delivery-proof-concretes.md — Import: hashing-port](./delivery-proof-concretes.md#import-hashing-port)
   - [swarm-and-storage-adapters.md — Import: hashing-port](./swarm-and-storage-adapters.md#import-hashing-port)
   - [host-custody-and-submission-adapters.md — Import: hashing-port](./host-custody-and-submission-adapters.md#import-hashing-port)
   - [workflows-and-composition.md — Import: hashing-port](./workflows-and-composition.md#import-hashing-port)
@@ -171,6 +174,8 @@ flowchart TB
 - **Producers:** `kdf-port/declaration`, `kdf-port/error`, `kdf-port/port`, `kdf-port/acceptance`, `kdf-port/call`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: kdf-port](./cryptographic-and-process-concretes.md#import-kdf-port)
+  - [kem-concretes.md — Import: kdf-port](./kem-concretes.md#import-kdf-port)
+  - [envelope-concretes.md — Import: kdf-port](./envelope-concretes.md#import-kdf-port)
   - [host-custody-and-submission-adapters.md — Import: kdf-port](./host-custody-and-submission-adapters.md#import-kdf-port)
   - [workflows-and-composition.md — Import: kdf-port](./workflows-and-composition.md#import-kdf-port)
   - [shells-services-and-release.md — Import: kdf-port](./shells-services-and-release.md#import-kdf-port)
@@ -179,6 +184,7 @@ flowchart TB
 - **Producers:** `signature-port/declaration`, `signature-port/error`, `signature-port/port`, `signature-port/acceptance`, `signature-port/call`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: signature-port](./cryptographic-and-process-concretes.md#import-signature-port)
+  - [signature-and-chain-forms-concretes.md — Import: signature-port](./signature-and-chain-forms-concretes.md#import-signature-port)
   - [host-custody-and-submission-adapters.md — Import: signature-port](./host-custody-and-submission-adapters.md#import-signature-port)
   - [workflows-and-composition.md — Import: signature-port](./workflows-and-composition.md#import-signature-port)
   - [shells-services-and-release.md — Import: signature-port](./shells-services-and-release.md#import-signature-port)
@@ -187,7 +193,8 @@ flowchart TB
 - **Producers:** `chain-forms-port/declaration`, `chain-forms-port/error`, `chain-forms-port/port`, `chain-forms-port/acceptance`, `chain-forms-port/call`
 - **Downstream consumers:**
   - [ledger-and-swarm-ports.md — Import: chain-forms-port](./ledger-and-swarm-ports.md#import-chain-forms-port)
-  - [cryptographic-and-process-concretes.md — Import: chain-forms-port](./cryptographic-and-process-concretes.md#import-chain-forms-port)
+  - [signature-and-chain-forms-concretes.md — Import: chain-forms-port](./signature-and-chain-forms-concretes.md#import-chain-forms-port)
+  - [delivery-proof-concretes.md — Import: chain-forms-port](./delivery-proof-concretes.md#import-chain-forms-port)
   - [host-custody-and-submission-adapters.md — Import: chain-forms-port](./host-custody-and-submission-adapters.md#import-chain-forms-port)
   - [workflows-and-composition.md — Import: chain-forms-port](./workflows-and-composition.md#import-chain-forms-port)
   - [shells-services-and-release.md — Import: chain-forms-port](./shells-services-and-release.md#import-chain-forms-port)
@@ -196,6 +203,8 @@ flowchart TB
 - **Producers:** `kem-port/declaration`, `kem-port/error`, `kem-port/port`, `kem-port/acceptance`, `kem-port/call`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: kem-port](./cryptographic-and-process-concretes.md#import-kem-port)
+  - [kem-concretes.md — Import: kem-port](./kem-concretes.md#import-kem-port)
+  - [delivery-proof-concretes.md — Import: kem-port](./delivery-proof-concretes.md#import-kem-port)
   - [host-custody-and-submission-adapters.md — Import: kem-port](./host-custody-and-submission-adapters.md#import-kem-port)
   - [workflows-and-composition.md — Import: kem-port](./workflows-and-composition.md#import-kem-port)
   - [shells-services-and-release.md — Import: kem-port](./shells-services-and-release.md#import-kem-port)
@@ -204,7 +213,8 @@ flowchart TB
 - **Producers:** `envelope-port/declaration`, `envelope-port/error`, `envelope-port/port`, `envelope-port/acceptance`, `envelope-port/call`
 - **Downstream consumers:**
   - [ledger-and-swarm-ports.md — Import: envelope-port](./ledger-and-swarm-ports.md#import-envelope-port)
-  - [cryptographic-and-process-concretes.md — Import: envelope-port](./cryptographic-and-process-concretes.md#import-envelope-port)
+  - [envelope-concretes.md — Import: envelope-port](./envelope-concretes.md#import-envelope-port)
+  - [delivery-proof-concretes.md — Import: envelope-port](./delivery-proof-concretes.md#import-envelope-port)
   - [host-custody-and-submission-adapters.md — Import: envelope-port](./host-custody-and-submission-adapters.md#import-envelope-port)
   - [workflows-and-composition.md — Import: envelope-port](./workflows-and-composition.md#import-envelope-port)
   - [shells-services-and-release.md — Import: envelope-port](./shells-services-and-release.md#import-envelope-port)
@@ -212,7 +222,7 @@ flowchart TB
 ### Export: proof-port
 - **Producers:** `proof-port/declaration`, `proof-port/error`, `proof-port/port`, `proof-port/acceptance`, `proof-port/call`
 - **Downstream consumers:**
-  - [cryptographic-and-process-concretes.md — Import: proof-port](./cryptographic-and-process-concretes.md#import-proof-port)
+  - [delivery-proof-concretes.md — Import: proof-port](./delivery-proof-concretes.md#import-proof-port)
   - [host-custody-and-submission-adapters.md — Import: proof-port](./host-custody-and-submission-adapters.md#import-proof-port)
   - [workflows-and-composition.md — Import: proof-port](./workflows-and-composition.md#import-proof-port)
   - [shells-services-and-release.md — Import: proof-port](./shells-services-and-release.md#import-proof-port)

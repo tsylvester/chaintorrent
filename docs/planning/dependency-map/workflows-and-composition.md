@@ -124,13 +124,33 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 - **Upstream source:** [resolution-install-and-publish-stage-ports.md — Export: resolution-install-and-publish-stage-ports](./resolution-install-and-publish-stage-ports.md#export-resolution-install-and-publish-stage-ports)
 - **Consumed by:** `plan-orchestrator/{plan_intake,declaration_graph,fold,saga_runner,completer}`, `apps/installer`, `apps/daemon`
 
-### Import: process-and-custody-adapters
-- **Upstream source:** [cryptographic-and-process-concretes.md — Export: process-and-custody-adapters](./cryptographic-and-process-concretes.md#export-process-and-custody-adapters)
+### Import: primary-entropy-adapter
+- **Upstream source:** [cryptographic-and-process-concretes.md — Export: primary-entropy-adapter](./cryptographic-and-process-concretes.md#export-primary-entropy-adapter)
 - **Consumed by:** `apps/installer`, `apps/daemon` (composition roots only)
 
-### Import: cryptographic-and-delivery-concretes
-- **Upstream source:** [cryptographic-and-process-concretes.md — Export: cryptographic-and-delivery-concretes](./cryptographic-and-process-concretes.md#export-cryptographic-and-delivery-concretes)
+### Import: primary-and-symmetric-cryptographic-concretes
+- **Upstream source:** [cryptographic-and-process-concretes.md — Export: primary-and-symmetric-cryptographic-concretes](./cryptographic-and-process-concretes.md#export-primary-and-symmetric-cryptographic-concretes)
 - **Consumed by:** `apps/installer`, `apps/daemon` (composition roots only)
+
+### Import: process-and-custody-adapters
+- **Upstream source:** [process-and-custody-adapters.md — Export: process-and-custody-adapters](./process-and-custody-adapters.md#export-process-and-custody-adapters)
+- **Consumed by:** `apps/installer`, `apps/daemon` (composition roots only)
+
+### Import: signature-and-chain-forms-concretes
+- **Upstream source:** [signature-and-chain-forms-concretes.md — Export: signature-and-chain-forms-concretes](./signature-and-chain-forms-concretes.md#export-signature-and-chain-forms-concretes)
+- **Consumed by:** `apps/installer`, `apps/daemon` (composition roots only)
+
+### Import: kem-concretes
+- **Upstream source:** [kem-concretes.md — Export: kem-concretes](./kem-concretes.md#export-kem-concretes)
+- **Consumed by:** `apps/daemon` (composition roots only)
+
+### Import: envelope-concretes
+- **Upstream source:** [envelope-concretes.md — Export: envelope-concretes](./envelope-concretes.md#export-envelope-concretes)
+- **Consumed by:** `apps/installer`, `apps/daemon` (composition roots only)
+
+### Import: delivery-proof-concretes
+- **Upstream source:** [delivery-proof-concretes.md — Export: delivery-proof-concretes](./delivery-proof-concretes.md#export-delivery-proof-concretes)
+- **Consumed by:** `apps/daemon` (composition roots only)
 
 ### Import: swarm-and-storage-adapters
 - **Upstream source:** [swarm-and-storage-adapters.md — Export: swarm-and-storage-adapters](./swarm-and-storage-adapters.md#export-swarm-and-storage-adapters)
@@ -166,7 +186,7 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 | `settings-catalogue/document_codec` | Shared intake: secret-free additive-versioned JSON settings backup, export, validated import rendering typed identifiers solely at document boundaries, and `fuzz/fuzz_targets/document_codec.rs` | `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products) | ST-04, IC-04, XA-01 secret-free additive-versioned settings export and import |
 | `settings-catalogue/catalogue` | Shared intake: transactional registry operations, reinstall override preservation (`ST-07`), backup-before-apply, repointable 6-store-root migration coordination, and durable `SI-19`/`SI-20`/`ST-05` `consent_trace` (including `PCN-CACHE-ONLY-MODE`, ~2x disclosure, and reserved unavailable `account-link`) over `storage-port/call` | `settings-catalogue/declaration`, `settings-catalogue/error`, `settings-catalogue/admission`, `settings-catalogue/document_codec`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [storage-port](#import-storage-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports) | ST-01 to ST-08, SI-17, SI-19, SI-20, IC-04 unified settings catalogue across all four user surfaces |
 | `apps/installer` (composition-root cluster) | See [apps/installer ownership](#appsinstaller-ownership) below | `plan-orchestrator/completer`, `settings-catalogue/catalogue`, and upstream products/ports/adapters listed in [apps/installer ownership](#appsinstaller-ownership) | SI-01 to SI-20, ST-07, IC-01 to IC-08, NF-R13 installer composition root and named plan tests |
-| `apps/daemon` (composition-root cluster) | See [apps/daemon ownership](#appsdaemon-ownership) below | `plan-orchestrator/completer`, `settings-catalogue/catalogue`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), all upstream family ports, [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), [application-stage-concretes](#import-application-stage-concretes) | IC-03, IC-05, IC-08, IC-09, PR-01 to PR-12, FF-01 to FF-09, CD-01 to CD-06, CD-08, EC-01 to EC-08, PC-01 to PC-07, LI-01, RO-03 to RO-08, XA-04, NF-R13 daemon composition root and named plan tests |
+| `apps/daemon` (composition-root cluster) | See [apps/daemon ownership](#appsdaemon-ownership) below | `plan-orchestrator/completer`, `settings-catalogue/catalogue`, [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), all upstream family ports, and all upstream concrete/adapter imports in [apps/daemon ownership](#appsdaemon-ownership) | IC-03, IC-05, IC-08, IC-09, PR-01 to PR-12, FF-01 to FF-09, CD-01 to CD-06, CD-08, EC-01 to EC-08, PC-01 to PC-07, LI-01, RO-03 to RO-08, XA-04, NF-R13 daemon composition root and named plan tests |
 
 #### settings-catalogue/declaration ownership
 
@@ -188,11 +208,12 @@ Parent hub: [../dependency-map.md](../dependency-map.md) · Protocol rules: [./R
 
 - Upstream product, process & cryptographic port imports: [boundary-wrappers](#import-boundary-wrappers), [protocol-products](#import-protocol-products), [entropy-port](#import-entropy-port), [clock-port](#import-clock-port), [filesystem-port](#import-filesystem-port), [idempotency-store-port](#import-idempotency-store-port), [at-rest-cipher-port](#import-at-rest-cipher-port), [operator-escalation-port](#import-operator-escalation-port), [hashing-port](#import-hashing-port), [kdf-port](#import-kdf-port), [signature-port](#import-signature-port), [chain-forms-port](#import-chain-forms-port), and [envelope-port](#import-envelope-port).
 - Upstream ledger, swarm, host & stage port imports: [chain-port](#import-chain-port), [storage-port](#import-storage-port), [transport-port](#import-transport-port), [discovery-port](#import-discovery-port), [seed-host-port](#import-seed-host-port), [platform-boundary-ports](#import-platform-boundary-ports), [host-service-and-redirect-ports](#import-host-service-and-redirect-ports), [cas-package-and-ingest-ports](#import-cas-package-and-ingest-ports), [custody-and-identity-ports](#import-custody-and-identity-ports), [settlement-and-claim-ports](#import-settlement-and-claim-ports), [consumption-and-delivery-stage-ports](#import-consumption-and-delivery-stage-ports), and [resolution-install-and-publish-stage-ports](#import-resolution-install-and-publish-stage-ports).
-- Upstream concrete & adapter imports: [process-and-custody-adapters](#import-process-and-custody-adapters), [cryptographic-and-delivery-concretes](#import-cryptographic-and-delivery-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), and [application-stage-concretes](#import-application-stage-concretes).
+- Upstream concrete & adapter imports: [primary-entropy-adapter](#import-primary-entropy-adapter), [primary-and-symmetric-cryptographic-concretes](#import-primary-and-symmetric-cryptographic-concretes), [process-and-custody-adapters](#import-process-and-custody-adapters), [signature-and-chain-forms-concretes](#import-signature-and-chain-forms-concretes), [envelope-concretes](#import-envelope-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), and [application-stage-concretes](#import-application-stage-concretes).
 - Shared installation coordinator composition root (`IC-01`, signed `cargo-dist` packaging verified via `artifact-verifier-port`): runs 5-phase startup across all 13 OS/process/platform-boundary adapters (`adapter-credential-store-*` and `adapter-firewall-*` included), all 6 `ST-02` store roots, `ST-07` reinstall override preservation, `SI-19`/`SI-20` consent/`PCN-CACHE-ONLY-MODE`/~2x disclosures + reserved unavailable `account-link`, active 5-state health probes (`IC-08`), repair, signed atomic update, and state-preserving uninstall plans, flushing the direct instrumentation collector last on reverse-order drain-to-deadline teardown (`NF-R13`).
 
 #### apps/daemon ownership
 
+- Upstream concrete & adapter imports: [primary-entropy-adapter](#import-primary-entropy-adapter), [primary-and-symmetric-cryptographic-concretes](#import-primary-and-symmetric-cryptographic-concretes), [process-and-custody-adapters](#import-process-and-custody-adapters), [signature-and-chain-forms-concretes](#import-signature-and-chain-forms-concretes), [kem-concretes](#import-kem-concretes), [envelope-concretes](#import-envelope-concretes), [delivery-proof-concretes](#import-delivery-proof-concretes), [swarm-and-storage-adapters](#import-swarm-and-storage-adapters), [chain-and-settlement-adapters](#import-chain-and-settlement-adapters), [host-cas-and-custody-adapters](#import-host-cas-and-custody-adapters), and [application-stage-concretes](#import-application-stage-concretes).
 - Machine-level daemon composition root: Phase (1) `plan_intake` + composition-root `declaration_graph` cycle check & member `settings` admissions; Phase (2) static declarations + pre-fold `adapter-chain-{base,pq}` `service_declaration` reads; Phase (3) `fold` across all named daemon plans (`SI-20` zero-traffic `PCN-CACHE-ONLY-MODE` `AS-30`, strict 5-stage hedged `PR-03` resolution, `FF-04` First Finder bootstrap, identity binding/`concrete-q17g-pairing-stage`/`IW-04` custody upgrade/revocation, `concrete-delivery-stage`, `concrete-consumption-stage`, `$0.00`- & `LI-01`-guarded `Base` / `Chain_PQ` publishing `R10`, and `CT-CLAIM-VOUCHER-V1` claims).
 - Phases (4)–(5): deepest-inner-first least-authority construction ([least-authority.md](../../agents/standards/code/dependency-injection/least-authority.md)) wiring `concrete-envelope-ml-kem-{1024,1024-p384}` behind `envelope-port` into `concrete-q17g-pairing-stage` and `concrete-sidecar-stage` behind `sidecar-stage-port` into `concrete-consumption-stage`, driving `adapter-package-host-npm` and `XA-02` `adapter-ipc-*` listeners, active `RO-07` upload/CPU limiters, `RO-05`/`XA-04` intact two-arm errors, named plan tests ([integration.md](../../agents/standards/testing/scopes/integration.md)), and reverse-order drain-to-deadline shutdown teardown flushing the direct instrumentation collector last (`NF-R13`).
 

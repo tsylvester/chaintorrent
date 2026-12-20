@@ -1,0 +1,268 @@
+# Technical Requirements Entry: Remaining OS/Saga-Custody Adapters and Cryptographic/Cipher/Delivery Thin Concrete Packages
+
+Parent document: [../technical-requirements.md](../technical-requirements.md) · Entry registry: [./README.md](./README.md) · Milestone entry: [../milestones/remaining-os-saga-custody-adapters-and-cryptographic-cipher-delivery-thin-concrete-packages.md](../milestones/remaining-os-saga-custody-adapters-and-cryptographic-cipher-delivery-thin-concrete-packages.md)
+
+Refines the remaining Ring 3a OS/saga-custody process-boundary adapters and all thin per-identifier classical, hybrid, and post-quantum hashing, KDF, payload-cipher, signature (remaining `7` of `8` schemes), chain-forms (`evm` and `pq`), credential-KEM (remaining `6` of `7` instantiations), recipient/`Q17g`-pairwise envelope (all `9` instantiations), and delivery-proof (all `7` instantiations) concrete packages of `# Proposed File Tree` from [../technical-requirements.md](../technical-requirements.md) to flat `<package>/<folder>` source-unit resolution (`39` packages, `156` flat child node folders).
+
+**Sources:**
+- Owner concept & concluded research: [../concept.md](../concept.md), [../../research/cryptography.md](../../research/cryptography.md), [../../research/post-quantum-transition.md](../../research/post-quantum-transition.md), [../../research/PQ Rederivation Summary Conclusion.md](<../../research/PQ Rederivation Summary Conclusion.md>), [../../research/blockchain.md](../../research/blockchain.md), [../../research/license_model.md](../../research/license_model.md), [../../research/MVP Scope.md](<../../research/MVP Scope.md>), [../../research/MVP Application Requirements.md](<../../research/MVP Application Requirements.md>), and [../../research/MVP Execution Trace.md](<../../research/MVP Execution Trace.md>).
+- Upstream planning documents & Entry-milestone module documentation: [../system-architecture.md](../system-architecture.md), [../tech-stack.md](../tech-stack.md), [../technical-requirements.md](../technical-requirements.md), [../dependency-map.md](../dependency-map.md), and committed module documentation across `boundary-wrappers`, `canonical-codec`, `protocol-products`, `lattice-capability`, `pairing-capability`, `hash-to-scalar-capability`, `pairing-protocol-capability`, `{entropy,clock,filesystem,idempotency-store,at-rest-cipher,operator-escalation}-port`, `{hashing,kdf,signature,chain-forms,kem,envelope,proof}-port`, `{cipher,sidecar-stage}-port`, `adapter-entropy-os`, and `concrete-{hashing-ct-merkle,kdf-kmac256,signature-ml-dsa-87,kem-c12-mp-cat5}`.
+
+**Common package and folder invariants ([families.md](../../agents/standards/families.md), [boundaries.md](../../agents/standards/structure/boundaries.md), [workplan-structure.md](../../agents/standards/structure/workplan-structure.md), [configuration-intake.md](../../agents/standards/families/configuration-intake.md), [contract-tests.md](../../agents/standards/testing/scopes/integration/contract-tests.md)):**
+- Every package holds `4` flat child node folders directly beneath `src/lib.rs` (`settings` → `declaration` → `error` → `adapter` or `concrete`; `pub mod`, zero nested node folders, zero `provides.rs` barrel, zero package-root `pub use`), each owning `interface.rs`, `mock.rs` (behind `#[cfg(any(test, feature = "test-support"))]`), `test.rs`, and `mod.rs` (`//!` executable spec with `Requirements:` tags, cross-references, declarative rationale, and function branch contracts on function-holding folders).
+- Every package carries zero production edges to sibling concrete or adapter packages ([canary-and-halts.md](../../agents/standards/families/canary-and-halts.md)) and is imported in production code solely by composition roots ([placement.md](../../agents/standards/structure/boundaries/placement.md)); concrete/adapter `[dev-dependencies]` test and benchmark targets wire real declared inner in-process concretes (`concrete-hashing-*`, `concrete-kdf-*`, `concrete-chain-forms-*`, `concrete-kem-*`, `concrete-envelope-*`) or `test-support` `port_substitute`s on inner process-boundary ports (`{entropy,clock,filesystem,idempotency-store,at-rest-cipher}-port`).
+- Every `settings` folder narrows untrusted `serde_json::Value` configuration documents on entry, applies declared operational bounds/defaults on process-boundary adapters (or enforces strict zero-setting admission refusing extra keys on pure in-process cryptographic and `chain-forms` concretes) as a distinct pre-fold configuration refusal, and declares a coverage-guided fuzz target `fuzz/fuzz_targets/settings.rs` (`fuzz/Cargo.toml`) seeded from its `test-support` malformed-settings generator with shrinking and persisted unit-test regression replay ([fuzz.md](../../agents/standards/testing/scopes/fuzz.md)).
+- Every `declaration` folder binds admitted settings and least-authority holder scopes ([least-authority.md](../../agents/standards/code/dependency-injection/least-authority.md)) to its family port's static member declaration and fixed inner family selections without leaking concrete I/O, vendor, or algebraic-capability types onto the public surface.
+- Every `error` folder exports a uniquely owned, secret-free `Send + Sync + 'static` member error (`0` `Arc`/`Rc`) preserving inner family errors unchanged, supporting typed reference downcasting from the family error, and preserving unconsumed `single_use_wrapper` inputs by move on pre-effect `ValueRefusal` and `PreEffectFailure` (`XA-04`).
+- Every `adapter` and `concrete` folder checks pre-decode receipt acceptance via `<family>_port::acceptance`, decodes inputs exclusively via `decode_receipt`, emits secret-free direct `tracing` spans and outcome events ([instrumentation.md](../../agents/standards/code/instrumentation.md)), and passes its family port's `test-support` producer and consumer contract runners (plus deterministic and `#[ignore]` out-of-band live port-contract verification on the `5` process-boundary adapters, and external `harness = false` `criterion` `src/concrete/bench.rs` targets without `mod bench;` on the `28` benchmarked cryptographic/cipher/delivery concretes `E93`).
+
+## Remaining OS & Saga-Custody Process-Boundary Adapters (`process-and-custody-adapters`)
+
+Refines `adapter-clock-os`, `adapter-filesystem-os`, `adapter-idempotency-store-redb`, `adapter-at-rest-cipher-aes-gcm`, and `adapter-operator-escalation-ipc` (`5` adapter packages, `20` flat node folders; zero `bench.rs`).
+
+```
+packages/
+  adapter-clock-os/                   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (OS wall-clock, monotonic tick, XA-06 freshness, & cancel-safe XA-10 retry-backoff IClockPort adapter)
+    src/settings/                     holder-scoped ClockAuthorityScope & operational call-deadline admission (+ fuzz/fuzz_targets/settings.rs) [XA-06, XA-10]
+    src/declaration/                  static ClockDeclaration (ClockIdentifier::OsClock) & monotonic authority-scope narrowing [XA-06, XA-10]
+    src/error/                        thread-safe OsClockError confining OS clock/timer and deadline failures [XA-06, XA-10]
+    src/adapter/                      IClockPort over stdlib/async non-blocking timers; producer/consumer & port-contract runners [XA-06, XA-10]
+  adapter-filesystem-os/              Cargo.toml, src/lib.rs, fuzz/Cargo.toml (holder-scoped principal-permissioned directories & same-volume atomic temp-then-rename IFilesystemPort adapter; 0 idempotency-store-port inner selection)
+    src/settings/                     holder-scoped FilesystemHolderScope root, deadline, & max-I/O admission (+ fuzz/fuzz_targets/settings.rs) [SI-05, PR-04]
+    src/declaration/                  static FilesystemDeclaration (FilesystemIdentifier::Os) across 10 holder scopes, 5 path forms, & compensable/resumable finality [SI-05, PR-04]
+    src/error/                        thread-safe OsFilesystemError preserving unconsumed single-use/secret wrappers & confining OS I/O/permission errors [SI-05, PR-04]
+    src/adapter/                      IFilesystemPort (zero-symlink principal-permissioned directories, {holder_root}/tmp/ .tmp/.bak atomic rename, Fresh/ResumeByKey) + contract runners [SI-05, PR-04]
+  adapter-idempotency-store-redb/     Cargo.toml, src/lib.rs, fuzz/Cargo.toml (redb 4.3.0 monotonic FencingToken lease, encrypted single-use custody, & data-only outcome IIdempotencyStorePort adapter)
+    src/settings/                     holder-scoped IdempotencyNamespace, lease/retention bounds, & call-deadline admission (+ fuzz/fuzz_targets/settings.rs) [XA-03]
+    src/declaration/                  static IdempotencyStoreDeclaration (IdempotencyStoreIdentifier::Redb) with fixed inner clock-port, filesystem-port, & at-rest-cipher-port selections [XA-03, CR-07]
+    src/error/                        thread-safe RedbIdempotencyStoreError preserving inner ClockError, FilesystemError, & AtRestCipherError and unconsumed single-use custody slots [XA-03, CR-07]
+    src/adapter/                      IIdempotencyStorePort over private redb stage_leases_and_outcomes & saga_runs tables (0 stored errors) + contract runners [XA-03, CR-07]
+  adapter-at-rest-cipher-aes-gcm/     Cargo.toml, src/lib.rs, fuzz/Cargo.toml (RustCrypto aes-gcm authenticated secret/single-use custody & deterministic erasure IAtRestCipherPort adapter)
+    src/settings/                     holder-scoped DeviceCustodyRole, AtRestCustodyPurpose, & call-deadline admission (+ fuzz/fuzz_targets/settings.rs) [CR-07, IW-05]
+    src/declaration/                  static AtRestCipherDeclaration (AtRestCipherIdentifier::Aes256Gcm) refusing MemoryOnly secrets & declaring inner entropy-port and clock-port selections [CR-07, IW-05]
+    src/error/                        thread-safe Aes256GcmAtRestError preserving inner EntropyError/ClockError & unconsumed AtRestRecoverableInput wrappers [CR-07, IW-05]
+    src/adapter/                      IAtRestCipherPort Seal/Open/Erase over private aes-gcm + zeroize key-slot erasure & Reader role confinement + contract runners [CR-07, IW-05]
+  adapter-operator-escalation-ipc/    Cargo.toml, src/lib.rs, fuzz/Cargo.toml (key-deduplicated resumable unresolvable-lease & compensation-failure IOperatorEscalationPort adapter)
+    src/settings/                     escalation sink endpoint, pre-parse frame bounds, & call-deadline admission (+ fuzz/fuzz_targets/settings.rs) [XA-04, RO-05]
+    src/declaration/                  static OperatorEscalationMemberDeclaration (OperatorEscalationIdentifier::Ipc, Resumable) declaring inner idempotency-store-port & clock-port selections [XA-03, XA-04, RO-05]
+    src/error/                        secret-free IpcOperatorEscalationError preserving inner IdempotencyStoreError & ClockError with closed DegradedDependencyKind/OperatorRecoveryAction [XA-04, RO-05]
+    src/adapter/                      IOperatorEscalationPort escalate_incident & reconcile_incident over injected idempotency-store-port/call & clock-port/call + contract runners [XA-03, XA-04, RO-05]
+```
+
+## Classical Hashing, Classical KDF, and Payload-Cipher Thin Concretes (`cryptographic-and-process-concretes`)
+
+Refines `concrete-hashing-blake3-bao`, `concrete-kdf-blake3-keyed`, and `concrete-cipher-aes-256-ctr` (`3` thin concrete packages, `12` flat node folders; each `concrete` folder declares external `src/concrete/bench.rs`).
+
+```
+packages/
+  concrete-hashing-blake3-bao/        Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BLAKE3 1.8.7 / Bao 0.13.1 1 KiB-leaf IHashingPort concrete for classical Base ciphertext/sidecar suites)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-02]
+    src/declaration/                  static HashingMemberDeclaration (HashingIdentifier::Blake3Bao, Classical128; Option C1 refuses PlaintextPublic & ClaimSet) [CR-02, CR-11]
+    src/error/                        thread-safe Blake3BaoError confining blake3/bao failures & preserving unconsumed SingleUseWrapper inputs [CR-02]
+    src/concrete/                     synchronous IHashingPort over private blake3 + bao + contract runners (+ src/concrete/bench.rs) [CR-02, CR-11, E93]
+  concrete-kdf-blake3-keyed/          Cargo.toml, src/lib.rs, fuzz/Cargo.toml (classical Base BLAKE3 keyed-derivation IKdfPort concrete; refuses DualPrfCombine & PQ profiles)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-05]
+    src/declaration/                  static KdfMemberDeclaration (KdfIdentifier::Blake3Keyed, DomainSeparatedDerivation only, classical Base profiles) [CR-05, CR-11]
+    src/error/                        thread-safe Blake3KeyedKdfError confining framing/derivation failures & recovering KdfUnconsumedInputs [CR-05]
+    src/concrete/                     synchronous IKdfPort over private blake3::derive_key/keyed_hash & canonical-codec + contract runners (+ src/concrete/bench.rs) [CR-05, CR-11, E93]
+  concrete-cipher-aes-256-ctr/        Cargo.toml, src/lib.rs, fuzz/Cargo.toml (RustCrypto aes/ctr AES-256-CTR 64-bit IV || 64-bit checked-overflow block-counter ICipherPort concrete)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-01]
+    src/declaration/                  static CipherMemberDeclaration (CipherIdentifier::Aes256Ctr, 64/64 & 96/32 disjoint counter blocks, 2^68 byte extent) [CR-01]
+    src/error/                        thread-safe Aes256CtrError over counter-window overflow/alignment refusals & single-use key/IV move recovery [CR-01, CR-07]
+    src/concrete/                     synchronous ICipherPort over private aes + ctr + zeroize keystream buffers + contract runners (+ src/concrete/bench.rs) [CR-01, CR-07, E93]
+```
+
+## Remaining Signature and Chain-Forms Thin Concretes (`signature-and-chain-forms-concretes`)
+
+Refines the remaining `7` of `8` `ISignaturePort` concretes (`3` hedged concretes taking `entropy-port` in narrow `deps` with `src/concrete/bench.rs`, and `4` deterministic classical concretes holding **zero** `entropy-port` in `deps` and zero `bench.rs`) and both zero-setting `IChainFormsPort` concretes (`9` thin concrete packages, `36` flat node folders).
+
+```
+packages/
+  concrete-signature-ml-dsa-65/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (pure-Rust fips204 0.5.0 Category 3 ML-DSA-65 hedged ISignaturePort concrete; ctx <= 255 B)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03]
+    src/declaration/                  static MlDsa65Declaration (SignatureIdentifier::MlDsa65, RandomSource, fixed 32 B inner entropy-port selection) [CR-03, LC-13]
+    src/error/                        MlDsa65Error preserving inner EntropyError & unconsumed SingleUseSigningMaterial [CR-03]
+    src/concrete/                     Send-future ISignaturePort over private fips204 + ACVP/Wycheproof vectors + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, E93]
+  concrete-signature-composite-mldsa87-p384/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (RFC 10073 OID .49 Category 5 MLDSA87-ECDSA-P384-SHA512 hedged ISignaturePort concrete)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, S40]
+    src/declaration/                  static CompositeMlDsa87P384Declaration (CompositeExclusiveNoComponentReuse S40, fixed inner entropy-port selection) [CR-03, LC-13, S40]
+    src/error/                        CompositeMlDsa87P384Error preserving inner EntropyError & component-isolation refusals [CR-03, S40]
+    src/concrete/                     Send-future ISignaturePort over private fips204 + p384 + sha2 (SHA-512) + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, S40, E93]
+  concrete-signature-composite-mldsa65-p384/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (RFC 10073 OID .46 Category 3 MLDSA65-ECDSA-P384-SHA512 hedged ISignaturePort concrete)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, S40]
+    src/declaration/                  static CompositeMlDsa65P384Declaration (CompositeExclusiveNoComponentReuse S40, fixed inner entropy-port selection) [CR-03, LC-13, S40]
+    src/error/                        CompositeMlDsa65P384Error preserving inner EntropyError & component-isolation refusals [CR-03, S40]
+    src/concrete/                     Send-future ISignaturePort over private fips204 + p384 + sha2 (SHA-512) + contract runners (+ src/concrete/bench.rs) [CR-03, LC-13, S40, E93]
+  concrete-signature-ed25519/         Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 8032 Ed25519 ISignaturePort concrete; 0 entropy-port in deps)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03]
+    src/declaration/                  static Ed25519Declaration (SignatureIdentifier::Ed25519, SignatureCollaboratorSet::None, 0 rotation authority) [CR-03, IW-07, LC-13]
+    src/error/                        Ed25519Error confining ed25519-dalek failures & preserving SingleUseSigningMaterial [CR-03]
+    src/concrete/                     Send-future ISignaturePort over private ed25519-dalek + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13]
+  concrete-signature-secp256k1/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 6979 secp256k1 ISignaturePort concrete; Stage-1 Base layer only, 0 rotation/migration authority X33, 0 entropy-port)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, X33]
+    src/declaration/                  static Secp256k1Declaration (SignatureCollaboratorSet::None, Base layer only, 0 recovery, 0 rotation/migration authority X33) [CR-03, IW-07, LC-13, X33]
+    src/error/                        Secp256k1Error confining k256/alloy-signer failures & preserving SingleUseSigningMaterial [CR-03, X33]
+    src/concrete/                     Send-future ISignaturePort over private k256/alloy-signer + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, X33]
+  concrete-signature-p256/            Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 6979 ECDSA P-256 ISignaturePort concrete; LC08 attestations & Base/voucher layers, 0 entropy-port)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, LC08]
+    src/declaration/                  static P256Declaration (SignatureIdentifier::P256, SignatureCollaboratorSet::None, LC08 upstream attestation scoping) [CR-03, IW-07, LC-13, LC08]
+    src/error/                        P256Error confining RustCrypto p256 failures & preserving SingleUseSigningMaterial [CR-03, LC08]
+    src/concrete/                     Send-future ISignaturePort over private p256 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, LC08]
+  concrete-signature-p384/            Cargo.toml, src/lib.rs, fuzz/Cargo.toml (deterministic RFC 6979 ECDSA P-384 ISignaturePort concrete; LC08 attestations & Base/voucher layers, 0 entropy-port)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-03, LC08]
+    src/declaration/                  static P384Declaration (SignatureIdentifier::P384, SignatureCollaboratorSet::None, LC08 upstream attestation scoping) [CR-03, IW-07, LC-13, LC08]
+    src/error/                        P384Error confining RustCrypto p384 failures & preserving SingleUseSigningMaterial [CR-03, LC08]
+    src/concrete/                     Send-future ISignaturePort over private p384 + Wycheproof vectors + contract runners [CR-03, IW-07, LC-13, LC08]
+  concrete-chain-forms-evm/           Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Stage-1 Base bytes20 principal, 256-bit EVM ABI transcript, & EIP-712 explicit-IntentNonce IChainFormsPort concrete)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09, LC-13]
+    src/declaration/                  static EvmChainFormsDeclaration (ChainFormsIdentifier::Evm, EvmWords256, eip155:<chain_id>, 0 signature-concrete dep) [CR-09, LC-13, BS33, S32, X33]
+    src/error/                        EvmChainFormsError preserving unconsumed single-use allocation/voucher/intent wrappers [CR-09, LC-13, BS33, X33]
+    src/concrete/                     synchronous IChainFormsPort (5 cohesive ops) over canonical-codec/evm_abi & private alloy-primitives/alloy-sol-types + contract runners [CR-09, LC-13, BS33, S32, X33]
+  concrete-chain-forms-pq/            Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Stage-2 Chain_PQ bytes64 native principal LC04, 512-bit QRVM transcript BS33, & chainpq:<chain_id> ML-DSA-87 intent BS32 IChainFormsPort concrete)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09, LC-13, LC04]
+    src/declaration/                  static PqChainFormsDeclaration (ChainFormsIdentifier::Pq, PqWords512, chainpq:<chain_id> ML-DSA-87-only authority BS32/X33) [CR-09, LC-13, LC04, BS32, BS33, S32, X33]
+    src/error/                        PqChainFormsError preserving unconsumed single-use allocation/voucher/intent wrappers [CR-09, LC-13, LC04, BS32, BS33, X33]
+    src/concrete/                     synchronous IChainFormsPort (5 cohesive ops) over canonical-codec/field_frame 512-bit big-endian QRVM words + contract runners [CR-09, LC-13, LC04, BS32, BS33, S32, X33]
+```
+
+## Credential-KEM Thin Concretes (`kem-concretes`)
+
+Refines `concrete-kem-c12-mp-cat3`, `concrete-kem-dual-c12-bls12-381`, and `concrete-kem-bb1-{bls12-381-arkworks,bls12-381-halo2curves,bn254-arkworks,bn254-halo2curves}` (`6` thin concrete packages, `24` flat node folders; each `concrete` declares external `src/concrete/bench.rs`; pure-PQ `c12-mp-cat3` carries **zero** `pairing-capability` dep and classical `bb1-*` carries **zero** `lattice-capability` dep).
+
+```
+packages/
+  concrete-kem-c12-mp-cat3/           Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Category 3 [MP12] Module-LWE IdentityScope::Asset IKemPort concrete over lattice-capability/c12_mp_kem; 0 pairing dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-08]
+    src/declaration/                  static C12MpCat3Declaration (KemIdentifier::C12MpCat3, AssetOnly, O(1) capsule R01, unbounded reissue R09, inner entropy/hashing/kdf) [CR-08, CD-08, R01, R09]
+    src/error/                        C12MpCat3Error preserving inner EntropyError, HashingError, & KdfError and single-use move recovery [CR-08, CD-08]
+    src/concrete/                     Send-future IKemPort (T_0 R_Z-erased setup, e_{rest} a_head, 1D coset reissue, 0 B FO check) + contract runners (+ src/concrete/bench.rs) [CR-08, CD-08, EC-06, R01, R09, E93]
+  concrete-kem-dual-c12-bls12-381/    Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Alternative D C11a + C12-MP KMAC256 dual-PRF IdentityScope::Entitlement IKemPort concrete; S32)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-08, S32]
+    src/declaration/                  static DualC12Bls12_381Declaration (EntitlementOnly CD-08 grant refusal, DualCombiner CShake256Wide, inner entropy/hashing/kdf) [CR-08, CD-08, R01, R09, S32]
+    src/error/                        DualC12Bls12_381Error preserving inner EntropyError, HashingError, & KdfError and single-use move recovery [CR-08, CD-08, S32]
+    src/concrete/                     Send-future IKemPort over c12_mp_kem + bb1_kem + bls12_381_arkworks + cshake256_scalar + kdf-port + contract runners (+ src/concrete/bench.rs) [CR-08, CD-08, EC-06, R01, R09, S32, E93]
+  concrete-kem-bb1-bls12-381-arkworks/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BLS12-381 arkworks Boneh-Boyen AssetAndEntitlement IKemPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-08]
+    src/declaration/                  static Bb1Bls12_381ArkworksDeclaration (AssetAndEntitlement, ClassicalPairing Keccak256/Bls12_381CfrgEip2537, inner entropy/hashing/kdf) [CR-08, CD-08, EC-06, R01, R09]
+    src/error/                        Bb1Bls12_381ArkworksError preserving inner EntropyError, HashingError, & KdfError and single-use move recovery [CR-08, CD-08]
+    src/concrete/                     Send-future IKemPort over pairing-protocol-capability/bb1_kem + bls12_381_arkworks + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-08, CD-08, EC-06, R01, R09, E93]
+  concrete-kem-bb1-bls12-381-halo2curves/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BLS12-381 halo2curves Boneh-Boyen AssetAndEntitlement IKemPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-08]
+    src/declaration/                  static Bb1Bls12_381Halo2curvesDeclaration (AssetAndEntitlement, ClassicalPairing Keccak256/Bls12_381CfrgEip2537, inner entropy/hashing/kdf) [CR-08, CD-08, EC-06, R01, R09]
+    src/error/                        Bb1Bls12_381Halo2curvesError preserving inner EntropyError, HashingError, & KdfError and single-use move recovery [CR-08, CD-08]
+    src/concrete/                     Send-future IKemPort over pairing-protocol-capability/bb1_kem + bls12_381_halo2curves + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-08, CD-08, EC-06, R01, R09, E93]
+  concrete-kem-bb1-bn254-arkworks/    Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BN254 arkworks Boneh-Boyen AssetAndEntitlement IKemPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-08]
+    src/declaration/                  static Bb1Bn254ArkworksDeclaration (AssetAndEntitlement, ClassicalPairing Keccak256/Bn254Eip197, inner entropy/hashing/kdf) [CR-08, CD-08, EC-06, R01, R09]
+    src/error/                        Bb1Bn254ArkworksError preserving inner EntropyError, HashingError, & KdfError and single-use move recovery [CR-08, CD-08]
+    src/concrete/                     Send-future IKemPort over pairing-protocol-capability/bb1_kem + bn254_arkworks + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-08, CD-08, EC-06, R01, R09, E93]
+  concrete-kem-bb1-bn254-halo2curves/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BN254 halo2curves Boneh-Boyen AssetAndEntitlement IKemPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-08]
+    src/declaration/                  static Bb1Bn254Halo2curvesDeclaration (AssetAndEntitlement, ClassicalPairing Keccak256/Bn254Eip197, inner entropy/hashing/kdf) [CR-08, CD-08, EC-06, R01, R09]
+    src/error/                        Bb1Bn254Halo2curvesError preserving inner EntropyError, HashingError, & KdfError and single-use move recovery [CR-08, CD-08]
+    src/concrete/                     Send-future IKemPort over pairing-protocol-capability/bb1_kem + bn254_halo2curves + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-08, CD-08, EC-06, R01, R09, E93]
+```
+
+## Recipient, `Alternative D`, and `Q17g` Pairwise Envelope Thin Concretes (`envelope-concretes`)
+
+Refines all `9` `IEnvelopePort` thin concrete packages (`36` flat node folders; each `concrete` declares external `src/concrete/bench.rs`; pure-PQ `mlwe-{cat5,cat3}` and `Q17g` `ml-kem-{1024,1024-p384}` carry **zero** `pairing-capability` dep; `ml-kem-{1024,1024-p384}` carries **zero** `lattice-capability` and **zero** `hashing-port` dep; `dual-mlwe-elgamal-bls12-381` consumes `kdf-port`; classical `elgamal-*` carries **zero** `lattice-capability` and **zero** `kdf-port` dep).
+
+```
+packages/
+  concrete-envelope-mlwe-cat5/        Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Category 5 Module-LWE recipient (seed_B, t_B), 0x09 T1 PoP, & stream-mask IEnvelopePort concrete; 0 pairing dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04]
+    src/declaration/                  static MlweCat5EnvelopeDeclaration (EnvelopeIdentifier::MlweCat5, RecipientDelivery, inner entropy/hashing/kdf) [CR-04, LC-08]
+    src/error/                        MlweCat5EnvelopeError preserving inner EntropyError/HashingError/KdfError & unconsumed WrapCoinsProduct [CR-04, CR-07]
+    src/concrete/                     Send-future IEnvelopePort over lattice-capability/mlwe_envelope_pop + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, LC-08, E93]
+  concrete-envelope-mlwe-cat3/        Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Category 3 Module-LWE recipient (seed_B, t_B), 0x09 T1 PoP, & stream-mask IEnvelopePort concrete; 0 pairing dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04]
+    src/declaration/                  static MlweCat3EnvelopeDeclaration (EnvelopeIdentifier::MlweCat3, RecipientDelivery, inner entropy/hashing/kdf) [CR-04, LC-08]
+    src/error/                        MlweCat3EnvelopeError preserving inner EntropyError/HashingError/KdfError & unconsumed WrapCoinsProduct [CR-04, CR-07]
+    src/concrete/                     Send-future IEnvelopePort over lattice-capability/mlwe_envelope_pop + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, LC-08, E93]
+  concrete-envelope-ml-kem-1024/      Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Q17g 0x0042 FIPS 203 ML-KEM-1024 pairwise reader-pairing IEnvelopePort concrete; 0 lattice/pairing/hashing dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04, IW-05]
+    src/declaration/                  static MlKem1024EnvelopeDeclaration (PairwiseDevicePairing 0x0042, holder_seed forbidden, MemoryOnly dk_pair, inner entropy/kdf) [CR-04, IW-05, X33]
+    src/error/                        MlKem1024EnvelopeError preserving inner EntropyError/KdfError & unconsumed WrapCoinsProduct [CR-04, CR-07, IW-05]
+    src/concrete/                     Send-future IEnvelopePort over private ml-kem (FIPS 203 §7.2 ek check, hedged coin m X33, dk_pair/m zeroize) + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, IW-05, X33, E93]
+  concrete-envelope-ml-kem-1024-p384/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Q17g 0x0051 MLKEM1024-P384 hybrid pairwise reader-pairing IEnvelopePort concrete; 0 lattice/pairing/hashing dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04, IW-05]
+    src/declaration/                  static MlKem1024P384EnvelopeDeclaration (PairwiseDevicePairing 0x0051, holder_seed forbidden, MemoryOnly dk_pair, inner entropy/kdf) [CR-04, IW-05, X33]
+    src/error/                        MlKem1024P384EnvelopeError preserving inner EntropyError/KdfError & unconsumed WrapCoinsProduct [CR-04, CR-07, IW-05]
+    src/concrete/                     Send-future IEnvelopePort over private ml-kem + p384 (FIPS 203 §7.2 ek, KMAC256 Q17gHybridKem, dk_pair/m zeroize) + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, IW-05, X33, E93]
+  concrete-envelope-dual-mlwe-elgamal-bls12-381/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Alternative D DualModuleLweBls12_381 recipient & dual-PoP IEnvelopePort concrete consuming kdf-port; S32)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04, S32]
+    src/declaration/                  static DualMlweElgamalDeclaration (RecipientDelivery, AlternativeDDualEntitlement, inner entropy/hashing/kdf) [CR-04, LC-08, S32]
+    src/error/                        DualMlweElgamalError preserving inner EntropyError/HashingError/KdfError & unconsumed WrapCoinsProduct [CR-04, CR-07, S32]
+    src/concrete/                     Send-future IEnvelopePort over mlwe_envelope_pop + elgamal_envelope + bls12_381_arkworks + cshake256_scalar + kdf-port + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, LC-08, S32, E93]
+  concrete-envelope-elgamal-bls12-381-arkworks/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BLS12-381 arkworks ElGamal & Schnorr-PoP IEnvelopePort concrete; 0 lattice-capability & 0 kdf-port dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04]
+    src/declaration/                  static ElgamalBls12_381ArkworksDeclaration (RecipientDelivery, Keccak256/Bls12_381CfrgEip2537, inner entropy/hashing only) [CR-04, LC-08]
+    src/error/                        ElgamalBls12_381ArkworksError preserving inner EntropyError/HashingError & unconsumed WrapCoinsProduct [CR-04, CR-07]
+    src/concrete/                     Send-future IEnvelopePort over pairing-protocol-capability/elgamal_envelope + bls12_381_arkworks + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, LC-08, E93]
+  concrete-envelope-elgamal-bls12-381-halo2curves/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BLS12-381 halo2curves ElGamal & Schnorr-PoP IEnvelopePort concrete; 0 lattice-capability & 0 kdf-port dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04]
+    src/declaration/                  static ElgamalBls12_381Halo2curvesDeclaration (RecipientDelivery, Keccak256/Bls12_381CfrgEip2537, inner entropy/hashing only) [CR-04, LC-08]
+    src/error/                        ElgamalBls12_381Halo2curvesError preserving inner EntropyError/HashingError & unconsumed WrapCoinsProduct [CR-04, CR-07]
+    src/concrete/                     Send-future IEnvelopePort over pairing-protocol-capability/elgamal_envelope + bls12_381_halo2curves + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, LC-08, E93]
+  concrete-envelope-elgamal-bn254-arkworks/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BN254 arkworks ElGamal & Schnorr-PoP IEnvelopePort concrete; 0 lattice-capability & 0 kdf-port dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04]
+    src/declaration/                  static ElgamalBn254ArkworksDeclaration (RecipientDelivery, Keccak256/Bn254Eip197, inner entropy/hashing only) [CR-04, LC-08]
+    src/error/                        ElgamalBn254ArkworksError preserving inner EntropyError/HashingError & unconsumed WrapCoinsProduct [CR-04, CR-07]
+    src/concrete/                     Send-future IEnvelopePort over pairing-protocol-capability/elgamal_envelope + bn254_arkworks + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, LC-08, E93]
+  concrete-envelope-elgamal-bn254-halo2curves/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BN254 halo2curves ElGamal & Schnorr-PoP IEnvelopePort concrete; 0 lattice-capability & 0 kdf-port dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-04]
+    src/declaration/                  static ElgamalBn254Halo2curvesDeclaration (RecipientDelivery, Keccak256/Bn254Eip197, inner entropy/hashing only) [CR-04, LC-08]
+    src/error/                        ElgamalBn254Halo2curvesError preserving inner EntropyError/HashingError & unconsumed WrapCoinsProduct [CR-04, CR-07]
+    src/concrete/                     Send-future IEnvelopePort over pairing-protocol-capability/elgamal_envelope + bn254_halo2curves + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-04, CR-07, LC-08, E93]
+```
+
+## Verifiable-Delivery Proof Thin Concretes (`delivery-proof-concretes`)
+
+Refines all `7` `IDeliveryProofPort` thin concrete packages (`28` flat node folders; each `concrete` declares external `src/concrete/bench.rs`; pure-PQ `lnp22-ve-{cat5,cat3}` carries **zero** `pairing-capability`, `hash-to-scalar-capability`, or `pairing-protocol-capability` dep, and classical `schnorr-*` carries **zero** `lattice-capability` dep).
+
+```
+packages/
+  concrete-proof-lnp22-ve-cat5/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Category 5 E77 exact c_bar = 1 + E84 4-round 512-bit QROM FS 1-step unchained E_n IDeliveryProofPort concrete; 0 outer FS[Pi^t] X31, 0 pairing dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09]
+    src/declaration/                  static Lnp22VeCat5Declaration (OneStepUnchainedEn, c_bar = 1 X29, 0 outer repetitions X31, inner entropy/hashing/chain-forms/kem/envelope) [CR-09, CD-01 to CD-03, CD-08, X29, X31]
+    src/error/                        Lnp22VeCat5Error preserving inner collaborator errors & unconsumed ReissueWitnessProduct/WrapCoinsProduct [CR-09, CD-01, CD-02, X29, X31]
+    src/concrete/                     Send-future IDeliveryProofPort over lattice-capability/{lnp22_ve_prover,lnp22_ve_verifier} + contract runners (+ src/concrete/bench.rs) [CR-09, CD-01 to CD-03, CD-08, X29, X31, E93]
+  concrete-proof-lnp22-ve-cat3/       Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Category 3 E77 exact c_bar = 1 + E84 4-round 512-bit QROM FS 1-step unchained E_n IDeliveryProofPort concrete; 0 outer FS[Pi^t] X31, 0 pairing dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09]
+    src/declaration/                  static Lnp22VeCat3Declaration (OneStepUnchainedEn, c_bar = 1 X29, 0 outer repetitions X31, inner entropy/hashing/chain-forms/kem/envelope) [CR-09, CD-01 to CD-03, CD-08, X29, X31]
+    src/error/                        Lnp22VeCat3Error preserving inner collaborator errors & unconsumed ReissueWitnessProduct/WrapCoinsProduct [CR-09, CD-01, CD-02, X29, X31]
+    src/concrete/                     Send-future IDeliveryProofPort over lattice-capability/{lnp22_ve_prover,lnp22_ve_verifier} + contract runners (+ src/concrete/bench.rs) [CR-09, CD-01 to CD-03, CD-08, X29, X31, E93]
+  concrete-proof-dual-lnp22-schnorr-bls12-381/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (Alternative D conjunctive shared-T3-digest IDeliveryProofPort concrete; S32)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09, S32]
+    src/declaration/                  static DualLnp22SchnorrDeclaration (ConjunctiveHybridSharedT3Context, EntitlementOnly CD-08 grant refusal, inner entropy/hashing/chain-forms/kem/envelope) [CR-09, CD-01 to CD-03, CD-08, S32, X29, X31]
+    src/error/                        DualLnp22SchnorrError preserving inner collaborator errors & unconsumed ReissueWitnessProduct/WrapCoinsProduct [CR-09, CD-01, CD-02, S32, X29, X31]
+    src/concrete/                     Send-future IDeliveryProofPort over lnp22_ve_{prover,verifier} + schnorr_{prover,verifier} + bls12_381_arkworks + cshake256_scalar + contract runners (+ src/concrete/bench.rs) [CR-09, CD-01 to CD-03, CD-08, S32, X29, X31, E93]
+  concrete-proof-schnorr-bls12-381-arkworks/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BLS12-381 arkworks E_o-chained Schnorr G2DirectMsm IDeliveryProofPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09]
+    src/declaration/                  static SchnorrBls12_381ArkworksDeclaration (PreviousEnvelopeEoChainedTransfer, Keccak256/Bls12_381CfrgEip2537, inner entropy/hashing/chain-forms/kem/envelope) [CR-09, CD-01 to CD-03, CD-08]
+    src/error/                        SchnorrBls12_381ArkworksError preserving inner collaborator errors & unconsumed ReissueWitnessProduct/WrapCoinsProduct [CR-09, CD-01, CD-02]
+    src/concrete/                     Send-future IDeliveryProofPort over schnorr_{prover,verifier} + bls12_381_arkworks + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-09, CD-01 to CD-03, CD-08, E93]
+  concrete-proof-schnorr-bls12-381-halo2curves/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BLS12-381 halo2curves E_o-chained Schnorr G2DirectMsm IDeliveryProofPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09]
+    src/declaration/                  static SchnorrBls12_381Halo2curvesDeclaration (PreviousEnvelopeEoChainedTransfer, Keccak256/Bls12_381CfrgEip2537, inner entropy/hashing/chain-forms/kem/envelope) [CR-09, CD-01 to CD-03, CD-08]
+    src/error/                        SchnorrBls12_381Halo2curvesError preserving inner collaborator errors & unconsumed ReissueWitnessProduct/WrapCoinsProduct [CR-09, CD-01, CD-02]
+    src/concrete/                     Send-future IDeliveryProofPort over schnorr_{prover,verifier} + bls12_381_halo2curves + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-09, CD-01 to CD-03, CD-08, E93]
+  concrete-proof-schnorr-bn254-arkworks/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BN254 arkworks E_o-chained Schnorr G1 + hash-weighted pairing IDeliveryProofPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09]
+    src/declaration/                  static SchnorrBn254ArkworksDeclaration (PreviousEnvelopeEoChainedTransfer, Keccak256/Bn254Eip197, inner entropy/hashing/chain-forms/kem/envelope) [CR-09, CD-01 to CD-03, CD-08]
+    src/error/                        SchnorrBn254ArkworksError preserving inner collaborator errors & unconsumed ReissueWitnessProduct/WrapCoinsProduct [CR-09, CD-01, CD-02]
+    src/concrete/                     Send-future IDeliveryProofPort over schnorr_{prover,verifier} + bn254_arkworks + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-09, CD-01 to CD-03, CD-08, E93]
+  concrete-proof-schnorr-bn254-halo2curves/   Cargo.toml, src/lib.rs, fuzz/Cargo.toml (BN254 halo2curves E_o-chained Schnorr G1 + hash-weighted pairing IDeliveryProofPort concrete; 0 lattice-capability dep)
+    src/settings/                     zero-setting admission refusing extra configuration keys (+ fuzz/fuzz_targets/settings.rs) [CR-09]
+    src/declaration/                  static SchnorrBn254Halo2curvesDeclaration (PreviousEnvelopeEoChainedTransfer, Keccak256/Bn254Eip197, inner entropy/hashing/chain-forms/kem/envelope) [CR-09, CD-01 to CD-03, CD-08]
+    src/error/                        SchnorrBn254Halo2curvesError preserving inner collaborator errors & unconsumed ReissueWitnessProduct/WrapCoinsProduct [CR-09, CD-01, CD-02]
+    src/concrete/                     Send-future IDeliveryProofPort over schnorr_{prover,verifier} + bn254_halo2curves + keccak256_scalar + contract runners (+ src/concrete/bench.rs) [CR-09, CD-01 to CD-03, CD-08, E93]
+```
+
+## Milestone Exit Requirement Traceability
+
+Every requirement identifier named in the milestone Exit criteria of [../milestones/remaining-os-saga-custody-adapters-and-cryptographic-cipher-delivery-thin-concrete-packages.md](../milestones/remaining-os-saga-custody-adapters-and-cryptographic-cipher-delivery-thin-concrete-packages.md) is assigned exclusively to its owning Ring 3a adapter or concrete node folders above (zero harness assignments):
+- **OS host, saga custody, & escalation adapters:** `XA-06` & `XA-10` (`adapter-clock-os`), `SI-05` & `PR-04` (`adapter-filesystem-os`), `XA-03` (`adapter-idempotency-store-redb`, `adapter-operator-escalation-ipc`), `CR-07` (`adapter-at-rest-cipher-aes-gcm`, `adapter-idempotency-store-redb`, `concrete-cipher-aes-256-ctr`, `concrete-envelope-*`), `IW-05` (`adapter-at-rest-cipher-aes-gcm`, `concrete-envelope-ml-kem-{1024,1024-p384}`), `XA-04` & `RO-05` (`adapter-operator-escalation-ipc`).
+- **Hashing, KDF, payload cipher, signatures, & chain-forms:** `CR-01` (`concrete-cipher-aes-256-ctr`), `CR-02` (`concrete-hashing-blake3-bao`), `CR-03` (`concrete-signature-{ml-dsa-65,composite-mldsa87-p384,composite-mldsa65-p384,ed25519,secp256k1,p256,p384}`), `CR-05` (`concrete-kdf-blake3-keyed`), `CR-11` (`concrete-hashing-blake3-bao`, `concrete-kdf-blake3-keyed`), `S40` (`concrete-signature-composite-mldsa{87,65}-p384`), `IW-07` (`concrete-signature-{ed25519,secp256k1,p256,p384}`), `LC08` (`concrete-signature-{p256,p384}`), `LC-13` (`concrete-signature-*`, `concrete-chain-forms-{evm,pq}`), `LC04` & `BS32` (`concrete-chain-forms-pq`), `BS33` (`concrete-chain-forms-{evm,pq}`), `X33` (`concrete-signature-secp256k1`, `concrete-chain-forms-{evm,pq}`, `concrete-envelope-ml-kem-{1024,1024-p384}`).
+- **Credential KEM, recipient/`Q17g` envelopes, delivery proofs, & microbenchmarks:** `CR-08`, `CD-08`, `EC-06`, `R01`, & `R09` (`concrete-kem-{c12-mp-cat3,dual-c12-bls12-381,bb1-*}`, plus `CD-08` on `concrete-proof-*`), `CR-04` & `LC-08` (`concrete-envelope-*`, `LC-08` on recipient `mlwe-*`/`dual-*`/`elgamal-*`), `CR-09` (`concrete-chain-forms-{evm,pq}`, `concrete-proof-*`), `CD-01`–`CD-03` (`concrete-proof-*`), `S32` (`concrete-chain-forms-{evm,pq}`, `concrete-kem-dual-c12-bls12-381`, `concrete-envelope-dual-mlwe-elgamal-bls12-381`, `concrete-proof-dual-lnp22-schnorr-bls12-381`), `X29` & `X31` (`concrete-proof-{lnp22-ve-cat5,lnp22-ve-cat3,dual-lnp22-schnorr-bls12-381}`), `E93` (`src/concrete/bench.rs` across the `28` benchmarked concrete packages).
+

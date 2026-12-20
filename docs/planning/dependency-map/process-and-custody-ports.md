@@ -121,7 +121,7 @@ flowchart TB
     subgraph downstream["Downstream Peer Consumers"]
         d_ledg["ledger-and-swarm-ports.md"]
         d_hostp["6 irreversible host/CAS/custody/settlement/stage port peers"]
-        d_cconc["cryptographic-and-process-concretes.md"]
+        d_cconc["cryptographic-and-process-concretes.md + 5 split OS-adapter & crypto/delivery concrete peers"]
         d_swad["swarm-and-storage-adapters.md"]
         d_hcad["host-custody-and-submission-adapters.md"]
         d_wf["workflows-and-composition.md"]
@@ -168,6 +168,11 @@ flowchart TB
 - **Producers:** `entropy-port/declaration`, `entropy-port/error`, `entropy-port/port`, `entropy-port/acceptance`, `entropy-port/call`, `entropy-port/port_substitute`
 - **Downstream consumers:**
   - [cryptographic-and-process-concretes.md — Import: entropy-port](./cryptographic-and-process-concretes.md#import-entropy-port)
+  - [process-and-custody-adapters.md — Import: entropy-port](./process-and-custody-adapters.md#import-entropy-port)
+  - [signature-and-chain-forms-concretes.md — Import: entropy-port](./signature-and-chain-forms-concretes.md#import-entropy-port)
+  - [kem-concretes.md — Import: entropy-port](./kem-concretes.md#import-entropy-port)
+  - [envelope-concretes.md — Import: entropy-port](./envelope-concretes.md#import-entropy-port)
+  - [delivery-proof-concretes.md — Import: entropy-port](./delivery-proof-concretes.md#import-entropy-port)
   - [swarm-and-storage-adapters.md — Import: entropy-port](./swarm-and-storage-adapters.md#import-entropy-port)
   - [host-custody-and-submission-adapters.md — Import: entropy-port](./host-custody-and-submission-adapters.md#import-entropy-port)
   - [workflows-and-composition.md — Import: entropy-port](./workflows-and-composition.md#import-entropy-port)
@@ -177,7 +182,7 @@ flowchart TB
 - **Producers:** `clock-port/declaration`, `clock-port/error`, `clock-port/port`, `clock-port/acceptance`, `clock-port/call`, `clock-port/port_substitute`
 - **Downstream consumers:**
   - [ledger-and-swarm-ports.md — Import: clock-port](./ledger-and-swarm-ports.md#import-clock-port)
-  - [cryptographic-and-process-concretes.md — Import: clock-port](./cryptographic-and-process-concretes.md#import-clock-port)
+  - [process-and-custody-adapters.md — Import: clock-port](./process-and-custody-adapters.md#import-clock-port)
   - [swarm-and-storage-adapters.md — Import: clock-port](./swarm-and-storage-adapters.md#import-clock-port)
   - [host-custody-and-submission-adapters.md — Import: clock-port](./host-custody-and-submission-adapters.md#import-clock-port)
   - [workflows-and-composition.md — Import: clock-port](./workflows-and-composition.md#import-clock-port)
@@ -186,7 +191,7 @@ flowchart TB
 ### Export: filesystem-port
 - **Producers:** `filesystem-port/declaration`, `filesystem-port/error`, `filesystem-port/port`, `filesystem-port/acceptance`, `filesystem-port/call`, `filesystem-port/reconcile`, `filesystem-port/port_substitute`
 - **Downstream consumers:**
-  - [cryptographic-and-process-concretes.md — Import: filesystem-port](./cryptographic-and-process-concretes.md#import-filesystem-port)
+  - [process-and-custody-adapters.md — Import: filesystem-port](./process-and-custody-adapters.md#import-filesystem-port)
   - [swarm-and-storage-adapters.md — Import: filesystem-port](./swarm-and-storage-adapters.md#import-filesystem-port)
   - [host-custody-and-submission-adapters.md — Import: filesystem-port](./host-custody-and-submission-adapters.md#import-filesystem-port)
   - [workflows-and-composition.md — Import: filesystem-port](./workflows-and-composition.md#import-filesystem-port)
@@ -202,7 +207,7 @@ flowchart TB
   - [settlement-and-claim-ports.md — Import: idempotency-store-port](./settlement-and-claim-ports.md#import-idempotency-store-port)
   - [consumption-and-delivery-stage-ports.md — Import: idempotency-store-port](./consumption-and-delivery-stage-ports.md#import-idempotency-store-port)
   - [resolution-install-and-publish-stage-ports.md — Import: idempotency-store-port](./resolution-install-and-publish-stage-ports.md#import-idempotency-store-port)
-  - [cryptographic-and-process-concretes.md — Import: idempotency-store-port](./cryptographic-and-process-concretes.md#import-idempotency-store-port)
+  - [process-and-custody-adapters.md — Import: idempotency-store-port](./process-and-custody-adapters.md#import-idempotency-store-port)
   - [swarm-and-storage-adapters.md — Import: idempotency-store-port](./swarm-and-storage-adapters.md#import-idempotency-store-port)
   - [host-custody-and-submission-adapters.md — Import: idempotency-store-port](./host-custody-and-submission-adapters.md#import-idempotency-store-port)
   - [workflows-and-composition.md — Import: idempotency-store-port](./workflows-and-composition.md#import-idempotency-store-port)
@@ -211,7 +216,7 @@ flowchart TB
 ### Export: at-rest-cipher-port
 - **Producers:** `at-rest-cipher-port/declaration`, `at-rest-cipher-port/error`, `at-rest-cipher-port/port`, `at-rest-cipher-port/acceptance`, `at-rest-cipher-port/call`, `at-rest-cipher-port/port_substitute`
 - **Downstream consumers:**
-  - [cryptographic-and-process-concretes.md — Import: at-rest-cipher-port](./cryptographic-and-process-concretes.md#import-at-rest-cipher-port)
+  - [process-and-custody-adapters.md — Import: at-rest-cipher-port](./process-and-custody-adapters.md#import-at-rest-cipher-port)
   - [host-custody-and-submission-adapters.md — Import: at-rest-cipher-port](./host-custody-and-submission-adapters.md#import-at-rest-cipher-port)
   - [workflows-and-composition.md — Import: at-rest-cipher-port](./workflows-and-composition.md#import-at-rest-cipher-port)
   - [shells-services-and-release.md — Import: at-rest-cipher-port](./shells-services-and-release.md#import-at-rest-cipher-port)
@@ -219,7 +224,7 @@ flowchart TB
 ### Export: operator-escalation-port
 - **Producers:** `operator-escalation-port/declaration`, `operator-escalation-port/error`, `operator-escalation-port/port`, `operator-escalation-port/acceptance`, `operator-escalation-port/call`, `operator-escalation-port/reconcile`, `operator-escalation-port/port_substitute`
 - **Downstream consumers:**
-  - [cryptographic-and-process-concretes.md — Import: operator-escalation-port](./cryptographic-and-process-concretes.md#import-operator-escalation-port)
+  - [process-and-custody-adapters.md — Import: operator-escalation-port](./process-and-custody-adapters.md#import-operator-escalation-port)
   - [workflows-and-composition.md — Import: operator-escalation-port](./workflows-and-composition.md#import-operator-escalation-port)
   - [shells-services-and-release.md — Import: operator-escalation-port](./shells-services-and-release.md#import-operator-escalation-port)
 
