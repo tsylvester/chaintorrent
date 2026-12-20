@@ -451,7 +451,7 @@ fn sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_cus
     ];
 
     // Act
-    let results: Vec<_> = tracing::subscriber::with_default(subscriber.clone(), || {
+    let results: Vec<_> = subscriber.capture(|| {
         cases
             .iter()
             .map(|(fixture, single_use, tag)| {

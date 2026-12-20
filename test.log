@@ -1,19 +1,72 @@
-info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.34s
-────────────
- Nextest run ID a229ac22-334b-4f33-bd37-e430fca012ad with nextest profile: measure
-    Starting 12 tests across 1 binary (68 tests skipped)
-        PASS [   2.398s] ( 1/12) operator-escalation-port call::test::call_operator_escalation_refuses_plan_disagreeing_fresh_alert_form_before_port_invocation
-        PASS [   2.398s] ( 2/12) operator-escalation-port call::test::call_params_ord_orders_by_identifier_then_incident_kind_then_protocol_profile
-        PASS [   2.398s] ( 3/12) operator-escalation-port call::test::call_operator_escalation_surfaces_fresh_port_errors_and_opaque_member_sources_intact
-        PASS [   2.398s] ( 4/12) operator-escalation-port call::test_contract_runners::contract_error_display_and_source_render_secret_free_diagnostics_across_all_variants
-        PASS [   2.398s] ( 5/12) operator-escalation-port call::test_resume::call_operator_escalation_forwards_resume_by_key_output_and_emits_completion_event
-        PASS [   2.398s] ( 6/12) operator-escalation-port call::test_consumer_contract::consumer_contract_runner_verifies_accepted_forms_bounds_refusals_and_malformed_encodings
-        PASS [   2.398s] ( 7/12) operator-escalation-port call::test::call_operator_escalation_refuses_unselected_identifier_before_inspecting_envelope
-        PASS [   2.398s] ( 8/12) operator-escalation-port call::test::call_operator_escalation_forwards_fresh_port_output_and_emits_completion_event
-        PASS [   2.398s] ( 9/12) operator-escalation-port call::test_contract_runners::producer_contract_runner_verifies_fresh_and_resume_replay_and_rejects_non_conforming_ports
-        PASS [   2.398s] (10/12) operator-escalation-port call::test_contract_runners::contract_classifiers_order_deterministically_and_map_canonical_spellings
-        PASS [   2.398s] (11/12) operator-escalation-port call::test_resume::call_builders_and_function_mocks_produce_valid_defaults_and_honor_overrides
-        PASS [   2.398s] (12/12) operator-escalation-port call::test_resume::call_operator_escalation_surfaces_resume_by_key_port_errors_intact
-────────────
-     Summary [   2.405s] 12 tests run: 12 passed, 68 skipped
+   Compiling concrete-signature-ml-dsa-87 v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\strict-sig-ml-dsa-87\packages\concrete-signature-ml-dsa-87)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.85s
+     Running unittests src\lib.rs (.agent\worktrees\strict-sig-ml-dsa-87\target\debug\deps\concrete_signature_ml_dsa_87-3e12b3f825ec8431.exe)
+
+running 64 tests
+test declaration::test_policies::intent_and_voucher_form_projections_map_explicit_context_messages_and_chain_principals ... ok
+test declaration::test_policies::frame_verifying_key_commitment_preimage_frames_2592_byte_key_and_refuses_out_of_bounds_lengths ... ok
+test declaration::test_policies::context_byte_bounds_projects_non_empty_1_to_255_and_empty_0_to_0_ranges ... ok
+test declaration::test_policies::signing_key_wrapper_descriptors_project_raw_secret_and_unscoped_single_use_forms ... ok
+test declaration::test_policies::admits_layer_role_and_message_form_partition_all_closed_variants_for_ml_dsa_87 ... ok
+test declaration::test_policies::admits_single_use_commit_mode_admits_output_emission_alone_and_refuses_custody_and_grant_modes ... ok
+test declaration::test::operation_entropy_requirement_selects_32_byte_os_hedged_draw_for_sign_and_deterministic_for_verify ... ok
+test declaration::test::holder_entropy_draw_bounds_and_scope_inner_entropy_declaration_narrow_admitted_bounds_to_32_bytes ... ok
+test declaration::test::scope_inner_entropy_declaration_refuses_inner_declarations_not_enclosing_32_bytes ... ok
+test declaration::test::declaration_static_metadata_emitted_forms_and_width_constants_match_fips_204_category_5 ... ok
+test declaration::test::declaration_constructors_and_family_projections_expose_complete_ml_dsa_87_forms ... ok
+test concrete::test::try_new_refuses_inner_entropy_declaration_excluding_32_bytes ... ok
+test concrete::test::try_new_admits_enclosing_entropy_declaration_and_narrows_to_32_bytes ... ok
+test concrete::test::accessors_and_debug_render_sealed_metadata_without_leaking_secrets_or_vendor_types ... ok
+test declaration::test_ordering::closed_set_and_declaration_value_types_order_deterministically_under_ord_and_btreeset ... ok
+test concrete::test_sign::sign_refuses_domain_context_outside_declared_bounds ... ok
+test error::test::closed_error_identifiers_admit_every_known_canonical_name_round_trip ... ok
+test error::test::closed_error_identifiers_refuse_unknown_and_non_canonical_names ... ok
+test concrete::test_sign::sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recovery ... ok
+test error::test::identifier_admission_error_constructs_projects_and_displays_canonical_domain ... ok
+test error::test::closed_error_identifiers_spell_and_display_distinct_snake_case_names ... ok
+test error::test::closed_sets_and_narrowing_types_order_strictly_ascending_under_ord_and_btreeset ... ok
+test concrete::test_sign::sign_wraps_receipt_decode_failure_and_recovers_single_use_material ... ok
+test concrete::test_verify::verify_wraps_corrupt_receipt_decode_failure ... ok
+test error::test::signing_key_descriptor_narrowing_refuses_all_ten_foreign_scheme_forms ... ok
+test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_expanded_forms ... ok
+test error::test::signing_key_encoding_narrows_and_projects_both_ml_dsa_87_seed_forms ... ok
+test error::test_dispositions::disposition_classifies_signature_and_fips204_refusals_as_value_refusal ... ok
+test error::test_conversions_and_fmt::display_and_debug_across_all_twenty_one_variants_are_canonical_and_vendor_free ... ok
+test error::test_dispositions::disposition_classifies_collaborator_failures_as_pre_effect_failure ... ok
+test error::test_dispositions::disposition_preserves_value_refusal_for_inner_entropy_value_refusal ... ok
+test error::test_error_custody::confined_local_refusals_expose_no_callee_error_or_std_error_source ... ok
+test error::test_equality::structural_equality_matches_identical_variants_and_distinguishes_differences ... ok
+test error::test_error_custody::error_preserves_idempotency_primitive_error_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_inner_entropy_composition_refusal_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_inner_entropy_declaration_error_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_inner_entropy_error_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_signature_composition_refusals_and_chains_error_source ... ok
+test error::test_error_custody::error_preserves_signature_declaration_error_and_chains_error_source ... ok
+test error::test_projections::error_new_and_projections_cover_all_twenty_one_reason_variants ... ok
+test error::test_signature_error_conversions::into_verify_signature_error_preserves_member_source_and_idempotency_key ... ok
+test error::test_signature_error_conversions::into_sign_signature_error_preserves_member_source_idempotency_key_and_single_use_material ... ok
+test settings::test::admit_ml_dsa_87_settings_admits_empty_json_object ... ok
+test settings::test::admit_ml_dsa_87_settings_refuses_every_non_object_json_kind ... ok
+test settings::test::admit_ml_dsa_87_settings_refuses_extra_configuration_keys_without_leaking_raw_values ... ok
+test settings::test::ml_dsa_87_settings_and_refusals_project_member_identifier ... ok
+test settings::test::closed_set_and_struct_values_obey_canonical_total_ordering ... ok
+test settings::test::unexpected_json_kind_refuses_object_and_unrecognized_names ... ok
+test settings::test::unexpected_configuration_keys_deduplicates_and_orders_keys_lexicographically ... ok
+test concrete::test_sign::sign_refuses_malformed_expanded_key_without_calling_entropy ... ok
+test settings::test::unexpected_json_kind_spellings_and_known_name_admissions_round_trip ... ok
+test concrete::test_sign_entropy::sign_refuses_unexpected_entropy_draw_form_and_corrupt_draw_receipt ... ok
+test concrete::test_sign_entropy::sign_preserves_inner_entropy_errors_and_unselected_identifier_with_single_use_recovery ... ok
+test settings::test::admit_ml_dsa_87_settings_replays_persisted_fuzz_regression_before_seeded_malformed_proptest ... ok
+test concrete::test_sign::sign_refuses_s40_disallowed_component_commitment_post_decode ... ok
+test concrete::test_vectors_and_contracts::wycheproof_ml_dsa_87_positive_and_negative_edge_case_vectors ... ok
+test concrete::test_verify_crypto::verify_refuses_cross_layer_substitution_cross_policy_and_out_of_bounds_context ... ok
+test concrete::test_verify::verify_refuses_s40_exclusion_and_signer_commitment_mismatch_post_decode ... ok
+test concrete::test_verify::verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping ... ok
+test concrete::test_verify_crypto::verify_refuses_tampered_signature_message_and_context_cryptographically ... ok
+test concrete::test_verify_crypto::verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and_zero_entropy ... ok
+test concrete::test_sign_entropy::sign_succeeds_for_seed_and_expanded_keys_across_persistent_and_single_use_custody ... ok
+test concrete::test_vectors_and_contracts::nist_acvp_tc52_seed_and_expanded_keys_sign_identically_and_verify_across_contexts ... ok
+test concrete::test_vectors_and_contracts::concrete_passes_signature_port_producer_and_consumer_contract_runners ... ok
+
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.89s
+

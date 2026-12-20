@@ -151,7 +151,7 @@ fn sign_refuses_pre_decode_receipt_forms_with_slot_mapping_and_single_use_recove
     let subscriber = CapturingSubscriber::default();
 
     // Act
-    let actual_outcomes: Vec<_> = tracing::subscriber::with_default(subscriber.clone(), || {
+    let actual_outcomes: Vec<_> = subscriber.capture(|| {
         cases
             .into_iter()
             .map(

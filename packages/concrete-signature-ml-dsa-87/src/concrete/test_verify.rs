@@ -182,7 +182,7 @@ fn verify_refuses_pre_decode_receipt_forms_with_exact_slot_mapping() {
     let subscriber = CapturingSubscriber::default();
 
     // Act
-    let actual_errors: Vec<_> = tracing::subscriber::with_default(subscriber.clone(), || {
+    let actual_errors: Vec<_> = subscriber.capture(|| {
         pre_decode_cases
             .into_iter()
             .map(

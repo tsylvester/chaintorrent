@@ -344,7 +344,7 @@ fn verify_emits_signature_byte_free_verification_receipt_with_explicit_nonce_and
     let subscriber = CapturingSubscriber::default();
 
     // Act
-    let receipt = tracing::subscriber::with_default(subscriber.clone(), || {
+    let receipt = subscriber.capture(|| {
         poll_immediate(pin!(concrete.verify(
             build_signature_verify_params(SignatureVerifyParamsOverrides {
                 plan_params: Some(verify_plan),

@@ -2,12 +2,18 @@
 
 #![allow(clippy::expect_used)]
 
+use std::cell::RefCell;
 use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::task::{Context, Poll, Waker};
+use std::time::Duration;
 
+use boundary_wrappers::idempotency_primitives::{
+    StageIdempotencyKeyConstructorParamsOverrides, build_stage_idempotency_key,
+};
 use entropy_port::acceptance::EntropyCompositionRefusal;
 use entropy_port::call::{
     EntropyCallDeps, EntropyCallDepsOverrides, EntropyCallParams, EntropyMemberMap,
@@ -19,11 +25,16 @@ use entropy_port::declaration::{
 };
 use entropy_port::port::{EntropyCallFuture, EntropyPortParams, EntropyPortPayload, IEntropyPort};
 use signature_port::declaration::{
-    DigitalSignatureFormDescriptor, SignatureVerificationFormDescriptor, VerifyingKeyFormDescriptor,
+    DigitalSignatureFormDescriptor, SignatureLayerRole, SignatureMessageFormDescriptor,
+    SignatureOperationKind, SignatureVerificationFormDescriptor, SigningKeyFormDescriptor,
+    VerifyingKeyFormDescriptor,
 };
+use signature_port::error::{SignatureErrorConstructorParamsOverrides, build_signature_error};
 use tracing::field::{Field, Visit};
+use tracing::level_filters::LevelFilter;
 use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Level, Metadata, Subscriber};
+use tracing::subscriber::Interest;
+use tracing::{Dispatch, Event, Level, Metadata, Subscriber};
 
 use crate::declaration::{
     ML_DSA_87_HEDGED_SIGNING_ENTROPY_BYTES, ML_DSA_87_INNER_ENTROPY_IDENTIFIER,
@@ -33,6 +44,10 @@ use crate::settings::{
     ML_DSA_87_MEMBER_IDENTIFIER, MlDsa87SettingsParamsOverrides, build_ml_dsa_87_settings,
 };
 
+use super::telemetry::{
+    SignTelemetryContext, VerifyTelemetryContext, build_sign_span, build_verify_span,
+    emit_sign_err_event, emit_sign_ok_event, emit_verify_err_event, emit_verify_ok_event,
+};
 use super::{
     ML_DSA_87_INNER_ENTROPY_CHILD_KEY_LABEL, ML_DSA_87_SIGN_SPAN_NAME, ML_DSA_87_VERIFY_SPAN_NAME,
     MlDsa87SignatureConcrete, MlDsa87SignatureConcreteConstructorParamsOverrides,
@@ -78,24 +93,33 @@ impl Visit for FieldCollector {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(super) struct CapturingSubscriber {
     records: Arc<Mutex<Vec<CapturedTraceRecord>>>,
-    next_id: Arc<Mutex<u64>>,
+    next_id: Arc<AtomicU64>,
+}
+
+impl Default for CapturingSubscriber {
+    fn default() -> Self {
+        Self {
+            records: Arc::new(Mutex::new(Vec::new())),
+            next_id: Arc::new(AtomicU64::new(1)),
+        }
+    }
 }
 
 impl CapturingSubscriber {
+    pub(super) fn capture<T>(&self, operation: impl FnOnce() -> T) -> T {
+        ensure_global_capture_dispatch();
+        let _guard = ThreadCaptureGuard::enter(self.clone());
+        operation()
+    }
+
     pub(super) fn snapshot(&self) -> Vec<CapturedTraceRecord> {
         self.records.lock().expect("trace records lock").clone()
     }
-}
 
-impl Subscriber for CapturingSubscriber {
-    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &Attributes<'_>) -> Id {
+    fn record_new_span(&self, span: &Attributes<'_>) -> Id {
         let mut collector = FieldCollector::default();
         span.record(&mut collector);
         self.records
@@ -107,16 +131,11 @@ impl Subscriber for CapturingSubscriber {
                 level: *span.metadata().level(),
                 fields: collector.fields,
             });
-        let mut guard = self.next_id.lock().expect("span id lock");
-        *guard = guard.saturating_add(1);
-        Id::from_u64(*guard)
+        let raw_id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        Id::from_u64(raw_id)
     }
 
-    fn record(&self, _span: &Id, _values: &Record<'_>) {}
-
-    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
+    fn record_event(&self, event: &Event<'_>) {
         let mut collector = FieldCollector::default();
         event.record(&mut collector);
         self.records
@@ -129,10 +148,161 @@ impl Subscriber for CapturingSubscriber {
                 fields: collector.fields,
             });
     }
+}
+
+thread_local! {
+    static ACTIVE_CAPTURING_SUBSCRIBER: RefCell<Option<CapturingSubscriber>> =
+        const { RefCell::new(None) };
+}
+
+static GLOBAL_CAPTURE_DISPATCH: OnceLock<Dispatch> = OnceLock::new();
+
+struct ThreadCaptureGuard {
+    previous: Option<CapturingSubscriber>,
+}
+
+impl ThreadCaptureGuard {
+    fn enter(subscriber: CapturingSubscriber) -> Self {
+        let previous =
+            ACTIVE_CAPTURING_SUBSCRIBER.with(|slot| slot.borrow_mut().replace(subscriber));
+        Self { previous }
+    }
+}
+
+impl Drop for ThreadCaptureGuard {
+    fn drop(&mut self) {
+        let restored = self.previous.take();
+        ACTIVE_CAPTURING_SUBSCRIBER.with(|slot| {
+            *slot.borrow_mut() = restored;
+        });
+    }
+}
+
+struct ThreadScopedCapturingDispatch;
+
+impl ThreadScopedCapturingDispatch {
+    fn current_thread_subscriber() -> Option<CapturingSubscriber> {
+        ACTIVE_CAPTURING_SUBSCRIBER.with(|slot| slot.borrow().clone())
+    }
+}
+
+impl Subscriber for ThreadScopedCapturingDispatch {
+    fn register_callsite(&self, _metadata: &'static Metadata<'static>) -> Interest {
+        Interest::sometimes()
+    }
+
+    fn enabled(&self, _metadata: &Metadata<'_>) -> bool {
+        ACTIVE_CAPTURING_SUBSCRIBER.with(|slot| slot.borrow().is_some())
+    }
+
+    fn max_level_hint(&self) -> Option<LevelFilter> {
+        Some(LevelFilter::TRACE)
+    }
+
+    fn new_span(&self, span: &Attributes<'_>) -> Id {
+        Self::current_thread_subscriber()
+            .map_or_else(|| Id::from_u64(u64::MAX), |sub| sub.record_new_span(span))
+    }
+
+    fn record(&self, _span: &Id, _values: &Record<'_>) {}
+
+    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
+
+    fn event(&self, event: &Event<'_>) {
+        if let Some(sub) = Self::current_thread_subscriber() {
+            sub.record_event(event);
+        }
+    }
 
     fn enter(&self, _span: &Id) {}
 
     fn exit(&self, _span: &Id) {}
+}
+
+fn ensure_global_capture_dispatch() {
+    let _ = GLOBAL_CAPTURE_DISPATCH.get_or_init(|| {
+        let dispatch = Dispatch::new(ThreadScopedCapturingDispatch);
+        tracing::dispatcher::set_global_default(dispatch.clone())
+            .expect("concrete test binary installs a single global thread-scoped tracing dispatch");
+
+        let warmup_key =
+            build_stage_idempotency_key(StageIdempotencyKeyConstructorParamsOverrides::default());
+        let sign_ctx = SignTelemetryContext {
+            member_identifier: ML_DSA_87_MEMBER_IDENTIFIER,
+            layer_role: SignatureLayerRole::HandshakeAndContent,
+            signing_key_form: SigningKeyFormDescriptor::MlDsa87IdentitySeed,
+            message_form: SignatureMessageFormDescriptor::HandshakeAndContentNonEmptyContext,
+        };
+        let verify_ctx = VerifyTelemetryContext {
+            member_identifier: ML_DSA_87_MEMBER_IDENTIFIER,
+            layer_role: SignatureLayerRole::HandshakeAndContent,
+            verifying_key_form: VerifyingKeyFormDescriptor::MlDsa87,
+            message_form: SignatureMessageFormDescriptor::HandshakeAndContentNonEmptyContext,
+            signature_form: DigitalSignatureFormDescriptor::MlDsa87,
+        };
+        let sign_err = build_signature_error(SignatureErrorConstructorParamsOverrides::default());
+        let verify_err = build_signature_error(SignatureErrorConstructorParamsOverrides {
+            operation: Some(SignatureOperationKind::Verify),
+            ..SignatureErrorConstructorParamsOverrides::default()
+        });
+
+        let mut warmed_up = false;
+        for attempt in 0_u16..512_u16 {
+            let probe = CapturingSubscriber::default();
+            {
+                let _guard = ThreadCaptureGuard::enter(probe.clone());
+                tracing::callsite::rebuild_interest_cache();
+                let _sign_span = build_sign_span(
+                    &warmup_key,
+                    ML_DSA_87_MEMBER_IDENTIFIER,
+                    SignatureLayerRole::HandshakeAndContent,
+                );
+                let _verify_span = build_verify_span(
+                    &warmup_key,
+                    ML_DSA_87_MEMBER_IDENTIFIER,
+                    SignatureLayerRole::HandshakeAndContent,
+                );
+                emit_sign_ok_event(&sign_ctx, DigitalSignatureFormDescriptor::MlDsa87, 0_u64);
+                emit_sign_err_event(&sign_ctx, &sign_err, 0_u64);
+                emit_verify_ok_event(
+                    &verify_ctx,
+                    SignatureVerificationFormDescriptor::MlDsa87,
+                    0_u64,
+                );
+                emit_verify_err_event(&verify_ctx, &verify_err, 0_u64);
+            }
+            let records = probe.snapshot();
+            let has_sign_span = records
+                .iter()
+                .any(|r| r.kind == "span" && r.name == ML_DSA_87_SIGN_SPAN_NAME);
+            let has_verify_span = records
+                .iter()
+                .any(|r| r.kind == "span" && r.name == ML_DSA_87_VERIFY_SPAN_NAME);
+            let info_count = records
+                .iter()
+                .filter(|r| r.kind == "event" && r.level == Level::INFO)
+                .count();
+            let warn_count = records
+                .iter()
+                .filter(|r| r.kind == "event" && r.level == Level::WARN)
+                .count();
+            if has_sign_span && has_verify_span && info_count == 2 && warn_count == 2 {
+                warmed_up = true;
+                break;
+            }
+            if attempt < 64_u16 {
+                std::thread::yield_now();
+            } else {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+        tracing::callsite::rebuild_interest_cache();
+        assert!(
+            warmed_up,
+            "concrete_signature_ml_dsa_87 telemetry callsites must complete registration warmup"
+        );
+        dispatch
+    });
 }
 
 struct OpaqueNonDebugEntropyPort {
