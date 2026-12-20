@@ -1,10 +1,25 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests firewall_port
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s
+   Doc-tests operator_escalation_port
 
-running 2 tests
-test packages\firewall-port\src\error\interface.rs - error::interface::FirewallError (line 249) ... ok
-test packages\firewall-port\src\error\interface.rs - error::interface::FirewallDisposition (line 29) ... ok
+running 14 tests
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::OperatorEscalationReconcileMode (line 37) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::EscalationReconcileResolutionKind (line 67) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::EscalationDescriptorConflictField (line 109) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::OperatorEscalationAbsentSinkPolicy (line 7) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileErrorReturn (line 336) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileRequest (line 343) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileMember (line 63) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::EscalationDigestKeyMaterial (line 268) ... ok
+test packages\operator-escalation-port\src\reconcile\mod.rs - reconcile::reconcile_operator_escalation (line 264) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileSuccessReturn (line 173) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileParams (line 143) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::EscalationRecordReconcileOutcome (line 100) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::ReconciledReceiptViolationKind (line 161) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileProtocolError (line 211) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.05s
 
-all doctests ran in 2.14s; merged doctests compilation took 2.05s
+all doctests ran in 26.70s; merged doctests compilation took 26.45s

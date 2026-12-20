@@ -1,21 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
 ────────────
- Nextest run ID 91f7b296-5cdb-4976-9e43-2158fa8e39f2 with nextest profile: measure
-    Starting 14 tests across 1 binary (30 tests skipped)
-        PASS [   0.215s] ( 1/14) firewall-port error::test::all_unit_and_parameterized_closed_sets_obey_order_spelling_and_admission_contracts
-        PASS [   0.302s] ( 2/14) firewall-port error::test::disposition_narrowing_and_widening_partition_pre_effect_and_post_custody_states
-        PASS [   0.231s] ( 3/14) firewall-port error::test::error_cause_inspection_downcasting_and_outer_equality_match_contract
-        PASS [   0.307s] ( 4/14) firewall-port error::test::receipt_slot_from_input_slot_preserves_variant_and_spelling_parity
-        PASS [   0.233s] ( 5/14) firewall-port error::test::refusal_detail_kind_widening_and_narrowing_preserve_non_replay_and_replayed_arms
-        PASS [   0.196s] ( 6/14) firewall-port error::test_error_constructors::error_inspection_downcasts_member_sources_and_projects_refusal_details
-        PASS [   1.077s] ( 7/14) firewall-port error::test_error_constructors::recovery_action_classifies_every_refusal_kind_and_member_disposition
-        PASS [   0.733s] ( 8/14) firewall-port error::test_error_constructors::try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds
-        PASS [   0.644s] ( 9/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_post_custody_dispositions
-        PASS [   0.337s] (10/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_replayed_failure
-        PASS [   0.305s] (11/14) firewall-port error::test_recovery_and_formatting::diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_none
-        PASS [   0.258s] (12/14) firewall-port error::test_recovery_and_formatting::outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_mismatches
-        PASS [   0.317s] (13/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absent_states
-        PASS [   0.314s] (14/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_keyed_digest_handles_absent_invalid_bounds_and_valid_digest
+ Nextest run ID 90ee57fe-5d4a-48dd-a77f-2e2a9a7167f7 with nextest profile: measure
+    Starting 28 tests across 1 binary (81 tests skipped)
+        PASS [   0.302s] ( 1/28) operator-escalation-port reconcile::test::builders_and_function_mock_conform_to_production_signature
+        PASS [   0.322s] ( 2/28) operator-escalation-port reconcile::test::closed_enums_expose_ascending_order_and_canonical_spellings
+        PASS [   0.392s] ( 3/28) operator-escalation-port reconcile::test::debug_formatting_exposes_metadata_and_form_descriptors_only
+        PASS [   0.368s] ( 4/28) operator-escalation-port reconcile::test::ordered_params_and_execution_context_sort_deterministically
+        PASS [   0.414s] ( 5/28) operator-escalation-port reconcile::test::protocol_error_display_is_secret_free_and_source_matches_upstream_variants
+        PASS [   0.367s] ( 6/28) operator-escalation-port reconcile::test::reconcile_error_return_preserves_display_and_typed_source_across_all_four_arms
+        PASS [   0.760s] ( 7/28) operator-escalation-port reconcile::test::union_projections_map_all_request_outcome_and_success_arms
+        PASS [   0.280s] ( 8/28) operator-escalation-port reconcile::test_alert_validation::alert_upstream_descriptor_projection_refuses_conflicts_and_composition_violations
+        PASS [   0.295s] ( 9/28) operator-escalation-port reconcile::test_alert_validation::retry_alert_decode_refusal_preserves_declaration_error_as_opaque_member_source
+        PASS [   0.297s] (10/28) operator-escalation-port reconcile::test_alert_validation::retry_alert_key_and_digest_witness_mismatches_fail_before_store_io
+        PASS [   0.282s] (11/28) operator-escalation-port reconcile::test_intake_and_projection::retry_alert_slot_form_refusal_rejects_plan_mismatched_alert_before_decode
+        PASS [   0.213s] (12/28) operator-escalation-port reconcile::test_intake_and_projection::stage_composition_refusal_rejects_key_scope_conflict_and_acceptance_violations
+        PASS [   0.227s] (13/28) operator-escalation-port reconcile::test_intake_and_projection::unselected_escalation_member_refuses_ahead_of_store_and_port_io
+        PASS [   0.297s] (14/28) operator-escalation-port reconcile::test_intake_and_projection::zero_start_timestamp_refuses_ahead_of_acceptance_and_store_io
+        PASS [   0.329s] (15/28) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_completes_empty_and_full_limit_batches_with_setting_telemetry
+        PASS [   0.348s] (16/28) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_entry_invariants_refuse_saga_entries_custody_and_digest_mismatch
+        PASS [   0.345s] (17/28) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_projects_deduplication_summary_and_refuses_conflict
+        PASS [   0.331s] (18/28) operator-escalation-port reconcile::test_lapsed_batch::lapsed_batch_scan_propagates_store_error_and_refuses_mismatched_output
+        PASS [   0.396s] (19/28) operator-escalation-port reconcile::test_reclaimed_and_settlement::port_receipt_conformance_refuses_all_six_invalid_receipt_cases_before_settlement
+        PASS [   0.482s] (20/28) operator-escalation-port reconcile::test_reclaimed_and_settlement::port_reconcile_incident_error_propagates_verbatim_with_setting_telemetry
+        PASS [   0.447s] (21/28) operator-escalation-port reconcile::test_reclaimed_and_settlement::reclaimed_stage_with_single_use_custody_refuses_before_port_io
+        PASS [   0.332s] (22/28) operator-escalation-port reconcile::test_replay_and_resume::resume_store_error_and_unexpected_output_propagate_without_port_io
+        PASS [   0.310s] (23/28) operator-escalation-port reconcile::test_replay_and_resume::settled_replay_invalid_slot_or_receipt_refuses_fail_closed
+        PASS [   0.328s] (24/28) operator-escalation-port reconcile::test_replay_and_resume::settled_replay_observed_failure_surfaces_data_only_replayed_failure
+        PASS [   0.331s] (25/28) operator-escalation-port reconcile::test_replay_and_resume::settled_replay_success_normalizes_disposition_to_deduplicated_replay_without_port_io
+        PASS [   0.312s] (26/28) operator-escalation-port reconcile::test_settlement_and_absent_sink::absent_sink_receipt_handles_retry_refusal_await_retry_crash_repeating_and_no_effect_settlement
+        PASS [   0.229s] (27/28) operator-escalation-port reconcile::test_settlement_and_absent_sink::receipt_committed_success_settles_durably_and_replays_as_settled_replay
+        PASS [   0.305s] (28/28) operator-escalation-port reconcile::test_settlement_and_absent_sink::receipt_settlement_store_error_and_unexpected_output_propagate_fail_closed
 ────────────
-     Summary [   5.471s] 14 tests run: 14 passed, 30 skipped
+     Summary [   9.645s] 28 tests run: 28 passed, 81 skipped

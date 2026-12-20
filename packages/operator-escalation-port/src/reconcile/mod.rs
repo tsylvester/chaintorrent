@@ -182,3 +182,313 @@
 //!   Decision: derived `Ord` orders every closed-set `ALL` slice in strictly ascending declaration order and orders `OperatorEscalationReconcileParams` and `EscalationReconcileExecutionContext` deterministically across fields in declared order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns `std::cmp::Ordering` with every `ALL` slice strictly ascending and `BTreeSet` iteration reproducing each `ALL` slice.
+
+mod descriptor_projection;
+mod engine;
+mod intake_validation;
+mod interface;
+mod interface_enums;
+mod interface_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outcomes;
+mod receipt_frame;
+mod settlement;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_alert_validation;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_intake_and_projection;
+#[cfg(test)]
+mod test_lapsed_batch;
+#[cfg(test)]
+mod test_reclaimed_and_settlement;
+#[cfg(test)]
+mod test_replay_and_resume;
+#[cfg(test)]
+mod test_seed;
+#[cfg(test)]
+mod test_settlement_and_absent_sink;
+mod types_impl;
+
+use tracing::Instrument;
+
+use self::engine::execute_reconcile;
+
+pub use self::interface::{
+    CommittedEscalationReceiptRecord, EscalationDescriptorConflictField,
+    EscalationDigestKeyMaterial, EscalationReconcileExecutionContext,
+    EscalationReconcileResolutionKind, EscalationRecordReconcileOutcome,
+    LapsedEscalationBatchReconcileReport, LapsedEscalationBatchReconcileRequest,
+    NoEffectEscalationSettledRecord, OperatorEscalationAbsentSinkPolicy,
+    OperatorEscalationReconcileDeps, OperatorEscalationReconcileErrorReturn,
+    OperatorEscalationReconcileFuture, OperatorEscalationReconcileMember,
+    OperatorEscalationReconcileMemberMap, OperatorEscalationReconcileMode,
+    OperatorEscalationReconcileParams, OperatorEscalationReconcilePayload,
+    OperatorEscalationReconcileProtocolError, OperatorEscalationReconcileRequest,
+    OperatorEscalationReconcileReturn, OperatorEscalationReconcileSuccessReturn,
+    PendingEscalationRetryRecord, ReconcileOperatorEscalationFn, ReconciledReceiptViolationKind,
+    SettledEscalationReplayRecord, SharedOperatorEscalationPort, SingleEscalationReconcileRequest,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CommittedEscalationReceiptRecordOverrides, EscalationDigestKeyMaterialOverrides,
+    EscalationReconcileExecutionContextOverrides, LapsedEscalationBatchReconcileReportOverrides,
+    LapsedEscalationBatchReconcileRequestOverrides, NoEffectEscalationSettledRecordOverrides,
+    OperatorEscalationReconcileDepsOverrides, OperatorEscalationReconcileMemberOverrides,
+    OperatorEscalationReconcileParamsOverrides, OperatorEscalationReconcilePayloadOverrides,
+    PendingEscalationRetryRecordOverrides, SettledEscalationReplayRecordOverrides,
+    SingleEscalationReconcileRequestOverrides, build_committed_escalation_receipt_record,
+    build_escalation_digest_key_material, build_escalation_reconcile_execution_context,
+    build_escalation_record_reconcile_outcome, build_lapsed_escalation_batch_reconcile_report,
+    build_lapsed_escalation_batch_reconcile_request, build_no_effect_escalation_settled_record,
+    build_operator_escalation_reconcile_deps, build_operator_escalation_reconcile_error_return,
+    build_operator_escalation_reconcile_member, build_operator_escalation_reconcile_params,
+    build_operator_escalation_reconcile_payload,
+    build_operator_escalation_reconcile_protocol_error,
+    build_operator_escalation_reconcile_request,
+    build_operator_escalation_reconcile_success_return, build_pending_escalation_retry_record,
+    build_settled_escalation_replay_record, build_single_escalation_reconcile_request,
+    mock_reconcile_operator_escalation,
+};
+
+/// Reconciles one targeted stage key or a bounded batch of lapsed `resumable` operator-escalation leases over [`idempotency_store_port::call::call_idempotency_store`] and [`crate::port::IOperatorEscalationPort::reconcile_incident`] (`XA-03`, `XA-04@v2`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, XA-04@v2, BRANCH-RECONCILE-UNSELECTED-ESCALATION-MEMBER, BRANCH-RECONCILE-ZERO-START-TIMESTAMP
+/// // Contract: reconcile_operator_escalation refuses unselected escalation members with PreEffectFailure UnselectedIdentifier and rejects zero caller start timestamps with Protocol(ZeroStartTimestamp) ahead of store or port I/O.
+/// // Arrange: empty escalation_members deps for unselected check, wired member deps with zero reconcile_started_at_unix_millis for timestamp check, and valid HostOnly UnresolvableLease params.
+/// // Act: invoke reconcile_operator_escalation on both fixtures and poll the returned Send futures.
+/// // Assert: unselected member returns OperatorEscalation(UnselectedIdentifier { Ipc }) and zero start timestamp returns Protocol(ZeroStartTimestamp).
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use std::future::Future;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, IdempotencyScopeKind, STAGE_IDENTITY_DIGEST_BYTE_LENGTH,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use idempotency_store_port::call::IdempotencyStoreCallDeps;
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyRecordTableKind, IdempotencyStoreIdentifier, IdempotencyStoreOperationKind,
+///     IdempotencyStorePlanParams, RetentionAndLeasePolicy,
+///     RetentionAndLeasePolicyConstructorParams,
+/// };
+/// use operator_escalation_port::acceptance::{
+///     EscalationFinalityOrderContext, EscalationStageRepetitionPolicy,
+/// };
+/// use operator_escalation_port::declaration::{
+///     DegradedDependencyKind, EscalationProtocolProfile, OperatorEscalationIdentifier,
+///     OperatorEscalationIncidentKind, OperatorEscalationPlanParams, OperatorRecoveryAction,
+/// };
+/// use operator_escalation_port::error::{
+///     OperatorEscalationError, OperatorEscalationErrorParams, OperatorEscalationTypedFailure,
+/// };
+/// use operator_escalation_port::port::{
+///     EscalateIncidentFuture, EscalateIncidentParams, EscalateIncidentPayload,
+///     IOperatorEscalationPort, ReconcileIncidentFuture, ReconcileIncidentOutput,
+///     ReconcileIncidentParams, ReconcileIncidentPayload,
+/// };
+/// use operator_escalation_port::reconcile::{
+///     EscalationReconcileExecutionContext, OperatorEscalationAbsentSinkPolicy,
+///     OperatorEscalationReconcileDeps, OperatorEscalationReconcileErrorReturn,
+///     OperatorEscalationReconcileFuture, OperatorEscalationReconcileMember,
+///     OperatorEscalationReconcileMemberMap, OperatorEscalationReconcileParams,
+///     OperatorEscalationReconcilePayload, OperatorEscalationReconcileProtocolError,
+///     OperatorEscalationReconcileRequest, SingleEscalationReconcileRequest,
+///     reconcile_operator_escalation,
+/// };
+///
+/// struct ProbePort;
+///
+/// impl IOperatorEscalationPort for ProbePort {
+///     fn escalate_incident<'a>(
+///         &'a self,
+///         _params: EscalateIncidentParams,
+///         _payload: EscalateIncidentPayload,
+///     ) -> EscalateIncidentFuture<'a> {
+///         Box::pin(async { unreachable!("not called in pre-store check") })
+///     }
+///
+///     fn reconcile_incident<'a>(
+///         &'a self,
+///         _params: ReconcileIncidentParams,
+///         _payload: ReconcileIncidentPayload,
+///     ) -> ReconcileIncidentFuture<'a> {
+///         Box::pin(async {
+///             Ok(ReconcileIncidentOutput {
+///                 recorded_receipt: None,
+///             })
+///         })
+///     }
+/// }
+///
+/// // Arrange
+/// let run_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::SagaRun,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let stage_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x33_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let store_plan_params = IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///     namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///         namespace: "stage.escalation.doc".to_owned(),
+///     })?,
+///     timing_policy: RetentionAndLeasePolicy::try_new(
+///         RetentionAndLeasePolicyConstructorParams {
+///             lease_duration_millis: 5_000,
+///             retention_duration_millis: 60_000,
+///         },
+///     )?,
+///     primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///     additional_tables: BTreeSet::new(),
+///     primary_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
+///     additional_operations: BTreeSet::from([
+///         IdempotencyStoreOperationKind::SettleStageOutcome,
+///         IdempotencyStoreOperationKind::ListLapsedRecords,
+///     ]),
+/// });
+/// let params = OperatorEscalationReconcileParams {
+///     escalation_identifier: OperatorEscalationIdentifier::Ipc,
+///     escalation_plan_params: OperatorEscalationPlanParams {
+///         expected_incident_kind: OperatorEscalationIncidentKind::UnresolvableLease,
+///         expected_protocol_profile: EscalationProtocolProfile::HostOnly,
+///     },
+///     finality_order_context: EscalationFinalityOrderContext::StrictlyDownstream,
+///     repetition_policy: EscalationStageRepetitionPolicy::KeyDeduplicatedOnly,
+///     absent_sink_policy: OperatorEscalationAbsentSinkPolicy::AwaitRetry,
+///     degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+///     recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///     store_identifier: IdempotencyStoreIdentifier::Redb,
+///     store_plan_params,
+/// };
+/// let empty_deps = OperatorEscalationReconcileDeps {
+///     idempotency_store: IdempotencyStoreCallDeps {
+///         members: BTreeMap::new(),
+///     },
+///     escalation_members: OperatorEscalationReconcileMemberMap::new(),
+/// };
+/// let wired_deps = OperatorEscalationReconcileDeps {
+///     idempotency_store: IdempotencyStoreCallDeps {
+///         members: BTreeMap::new(),
+///     },
+///     escalation_members: BTreeMap::from([(
+///         OperatorEscalationIdentifier::Ipc,
+///         OperatorEscalationReconcileMember {
+///             declaration: OperatorEscalationIdentifier::Ipc.canonical_declaration(),
+///             port: Arc::new(ProbePort),
+///         },
+///     )]),
+/// };
+/// let poll_now = |mut fut: OperatorEscalationReconcileFuture<'_>| {
+///     let mut cx = Context::from_waker(Waker::noop());
+///     match fut.as_mut().poll(&mut cx) {
+///         Poll::Ready(val) => val,
+///         Poll::Pending => panic!("ready future"),
+///     }
+/// };
+///
+/// // Act
+/// let unselected_res = poll_now(reconcile_operator_escalation(
+///     &empty_deps,
+///     params.clone(),
+///     OperatorEscalationReconcilePayload {
+///         execution_context: EscalationReconcileExecutionContext {
+///             run_key,
+///             reconcile_started_at_unix_millis: 1_700_000_005_000,
+///         },
+///         request: OperatorEscalationReconcileRequest::SingleKey(
+///             SingleEscalationReconcileRequest {
+///                 stage_key,
+///                 expected_fingerprint: None,
+///                 retry_alert: None,
+///             },
+///         ),
+///         upstream_descriptors: None,
+///         digest_witness: None,
+///     },
+/// ));
+/// let zero_ts_res = poll_now(reconcile_operator_escalation(
+///     &wired_deps,
+///     params,
+///     OperatorEscalationReconcilePayload {
+///         execution_context: EscalationReconcileExecutionContext {
+///             run_key,
+///             reconcile_started_at_unix_millis: 0,
+///         },
+///         request: OperatorEscalationReconcileRequest::SingleKey(
+///             SingleEscalationReconcileRequest {
+///                 stage_key,
+///                 expected_fingerprint: None,
+///                 retry_alert: None,
+///             },
+///         ),
+///         upstream_descriptors: None,
+///         digest_witness: None,
+///     },
+/// ));
+///
+/// // Assert
+/// let expected_unselected = OperatorEscalationError::new(OperatorEscalationErrorParams {
+///     failure: OperatorEscalationTypedFailure::UnselectedIdentifier {
+///         identifier: OperatorEscalationIdentifier::Ipc,
+///     },
+///     degraded_dependency: DegradedDependencyKind::LocalIpcChannel,
+///     recovery_action: OperatorRecoveryAction::RunGuidedRepair,
+///     idempotency_key: Some(run_key),
+///     escalated_capability: None,
+/// });
+/// assert_eq!(
+///     unselected_res,
+///     Err(OperatorEscalationReconcileErrorReturn::OperatorEscalation(
+///         Box::new(expected_unselected)
+///     ))
+/// );
+/// assert_eq!(
+///     zero_ts_res,
+///     Err(OperatorEscalationReconcileErrorReturn::Protocol(
+///         OperatorEscalationReconcileProtocolError::ZeroStartTimestamp
+///     ))
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn reconcile_operator_escalation<'a>(
+    deps: &'a OperatorEscalationReconcileDeps,
+    params: OperatorEscalationReconcileParams,
+    payload: OperatorEscalationReconcilePayload,
+) -> OperatorEscalationReconcileFuture<'a> {
+    Box::pin(async move {
+        let reconcile_mode = payload.request.mode();
+        let expected_alert_form = params.escalation_plan_params.expected_alert_form();
+        let span = tracing::info_span!(
+            "operator_escalation_reconcile",
+            run_key_scope = payload.execution_context.run_key.scope_kind().name(),
+            run_key_issued_at_unix_millis =
+                payload.execution_context.run_key.issued_at_unix_millis(),
+            stage_namespace = params.store_plan_params.namespace().as_str(),
+            expected_alert_form = expected_alert_form.name(),
+            reconcile_mode = reconcile_mode.name(),
+            escalation_member = params.escalation_identifier.name(),
+            store_member = params.store_identifier.name(),
+        );
+
+        execute_reconcile(deps, params, payload)
+            .instrument(span)
+            .await
+            .map_err(|boxed| *boxed)
+    })
+}
