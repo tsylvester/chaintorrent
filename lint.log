@@ -1,5 +1,6 @@
-    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-06\packages\boundary-wrappers)
-    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-06\packages\canonical-codec)
-    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-06\packages\protocol-products)
-    Checking publisher-proof-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-06\packages\publisher-proof-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.33s
+    Checking boundary-wrappers v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-02\packages\boundary-wrappers)
+    Checking canonical-codec v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-02\packages\canonical-codec)
+    Checking protocol-products v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-02\packages\protocol-products)
+    Checking idempotency-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-02\packages\idempotency-store-port)
+    Checking submission-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\wt-spare-02\packages\submission-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.14s
