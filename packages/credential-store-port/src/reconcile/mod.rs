@@ -1,4 +1,9 @@
 //! Lapsed-lease wrapping-key rotation and retirement reconciliation entrypoint over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`idempotency_store_port::declaration`], [`idempotency_store_port::error`], [`idempotency_store_port::port`], [`idempotency_store_port::acceptance`], and [`idempotency_store_port::call`].
+#![cfg_attr(
+    any(test, feature = "test-support"),
+    doc = "",
+    doc = " Also cross-references the stateful idempotency-store substitute in [`idempotency_store_port::port_substitute`]."
+)]
 //!
 //! This family-reconciliation folder sits above [`crate::declaration`], [`crate::error`], [`crate::port`], and [`crate::acceptance`] in `credential-store-port` and composes [`idempotency_store_port::call`] with `ICredentialStorePort` while carrying zero concrete, adapter, or vendor dependencies and performing zero direct operating-system clock reads.
 //! It exposes `reconcile_credential_store` for retries and `plan-orchestrator` background completers to reclaim lapsed `FencingToken` leases across all irreversible wrapping-key operations (`StoreWrappingKey`, `RotateWrappingKey`, `FinalizeWrappingKey`, `CompensateWrappingKey`, and `RetireWrappingKey`): reclaiming persisted stage leases and at-rest-encrypted single-use wrapping-key custody through `call_idempotency_store` (`ResumeStageByKey`), querying non-secret slot state through `ICredentialStorePort::inspect_slot` so wrapping-key bytes are never unwrapped into process memory during state observation (`CR-07`), re-executing unapplied mutations under `CredentialStoreLeaseAuthority::CallerFencedLease` without triggering competing `LiveLeaseConflict` refusals, and settling data-only `OutputProducts` or `ObservedServiceSettlement` records under the reclaimed `FencingToken` (`XA-03`, `IW-04`).
@@ -245,3 +250,76 @@
 //!   Decision: compares variant discriminants, scalar fields, boxed context records, `CredentialStoreCompositionRefusal::eq`, `IdempotencyStoreError::eq`, `IdempotencyStoreDeclarationError::eq`, and `FencedCredentialStoreError::eq` (`unconsumed_inputs_releasable` plus `CredentialStoreError::eq`).
 //!   Dependency: `CredentialStoreCompositionRefusal::eq` from [`crate::acceptance`], `IdempotencyStoreError::eq` from [`idempotency_store_port::error`], `IdempotencyStoreDeclarationError::eq` from [`idempotency_store_port::declaration`], `FencedCredentialStoreError::eq`, and `CredentialStoreError::eq` from [`crate::error`].
 //!   Outcome: returns `true` when outer variants and fields match and `false` when any variant, field, `unconsumed_inputs_releasable` flag, or unconsumed wrapper content differs.
+
+mod engine;
+mod error_fmt;
+mod error_impls;
+mod framing_and_telemetry;
+mod identifiers;
+mod interface;
+mod interface_errors;
+mod interface_identifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod outcome;
+mod settlement;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_errors_and_traits;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_inspect_and_conflicts;
+#[cfg(test)]
+mod test_inspect_and_reexecute;
+#[cfg(test)]
+mod test_outcome_and_mocks;
+#[cfg(test)]
+mod test_preflight_and_resume;
+#[cfg(test)]
+mod test_reexecute_and_settle;
+#[cfg(test)]
+mod test_scripted_ports;
+mod validation_and_settlement;
+
+pub use self::engine::reconcile_credential_store;
+pub use self::interface::{
+    CREDENTIAL_STORE_RECONCILE_OUTCOME_SLOT_INDEX, CredentialStoreCustodiedSlotViolation,
+    CredentialStoreEmittedOutputViolation, CredentialStoreObservedConflictKind,
+    CredentialStoreObservedConflictReason, CredentialStoreReconcileDeps,
+    CredentialStoreReconcileError, CredentialStoreReconcileFn, CredentialStoreReconcileFuture,
+    CredentialStoreReconcileMember, CredentialStoreReconcileMemberMap,
+    CredentialStoreReconcileOutcome, CredentialStoreReconcileOutcomeValidationError,
+    CredentialStoreReconcileOutcomeValidationReturn, CredentialStoreReconcileParams,
+    CredentialStoreReconcilePayload, CredentialStoreReconcileRecoveryClassification,
+    CredentialStoreReconcileResolution, CredentialStoreReconcileReturn,
+    CustodiedWrapperConformanceContext, EmittedOutputVerificationContext,
+    FencedCredentialStoreError, FencedCredentialStoreErrorParams,
+    IncompatibleSettledOutcomeContext, MAX_CREDENTIAL_STORE_RECONCILE_ERROR_BYTES,
+    OBSERVED_ABSENT_SLOT_FACT_BYTE_LENGTH, OBSERVED_OCCUPIED_SLOT_FACT_BYTE_LENGTH,
+    ObservedSlotFencingConflictContext, SETTLED_SLOT_RECEIPT_WITNESS_BYTE_LENGTH,
+    SettledObservedConflictContext, SharedCredentialStorePort, SingleSlotReconcileOutcomeParams,
+    SlotInspectionMismatchContext, SlotTransitionReconcileOutcomeParams,
+    VerifiedOutputReconcileOutcomeParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CredentialStoreReconcileDepsOverrides, CredentialStoreReconcileMemberOverrides,
+    CredentialStoreReconcileOutcomeOverrides, CredentialStoreReconcileParamsOverrides,
+    CredentialStoreReconcilePayloadOverrides, CustodiedWrapperConformanceContextOverrides,
+    EmittedOutputVerificationContextOverrides, FencedCredentialStoreErrorOverrides,
+    FencedCredentialStoreErrorParamsOverrides, IncompatibleSettledOutcomeContextOverrides,
+    ObservedSlotFencingConflictContextOverrides, SettledObservedConflictContextOverrides,
+    SingleSlotReconcileOutcomeParamsOverrides, SlotInspectionMismatchContextOverrides,
+    SlotTransitionReconcileOutcomeParamsOverrides, VerifiedOutputReconcileOutcomeParamsOverrides,
+    build_credential_store_reconcile_deps, build_credential_store_reconcile_member,
+    build_credential_store_reconcile_outcome, build_credential_store_reconcile_params,
+    build_credential_store_reconcile_payload, build_custodied_wrapper_conformance_context,
+    build_emitted_output_verification_context, build_fenced_credential_store_error,
+    build_fenced_credential_store_error_params, build_incompatible_settled_outcome_context,
+    build_observed_slot_fencing_conflict_context, build_settled_observed_conflict_context,
+    build_single_slot_reconcile_outcome_params, build_slot_inspection_mismatch_context,
+    build_slot_transition_reconcile_outcome_params, build_verified_output_reconcile_outcome_params,
+    mock_reconcile_credential_store,
+};
