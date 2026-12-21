@@ -33,12 +33,12 @@
 //!   - Closed eight-arm operation input union `CasOperationInput` (`Clone`, `Debug`, `PartialEq`, `Eq`; `CommitArtifact(CasCommitArtifactInput)`, `FinalizeCommit(CasFinalizeCommitInput)`, `CompensateCommit(CasCompensateCommitInput)`, `ServeHit(CasServeHitInput)`, `PinProject(CasPinProjectInput)`, `UnpinProject(CasUnpinProjectInput)`, `EnforceQuotaEviction(CasEnforceQuotaEvictionInput)`, `InspectCachePolicy(CasInspectCachePolicyInput)`), exposing `const fn operation_kind(&self) -> CasOperationKind` via exhaustive eight-arm `match`.
 //!   - Move-only family boundary input `CasInput` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`; `{ pub operation_input: CasOperationInput, pub single_use_ticket: Option<SingleUseWrapper> }` over `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`], plus `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`):
 //!     - Projections and move extractor: `const fn operation_kind(&self) -> CasOperationKind`, `single_use_ticket_form(&self) -> Option<SingleUseFormDescriptor>`, `input_slot_forms(&self) -> CasInputSlotForms` (populating the exact six-slot `CasInputSlotForms` bundle from [`crate::declaration`]), and consuming `into_unconsumed_single_use_ticket(self) -> Option<SingleUseWrapper>`.
-//!     - Pre-decode receipt check `verify_pre_decode_receipt(&self, params: CasVerifyPreDecodeReceiptParams) -> CasPreDecodeReceiptCheckReturn` (`Result<CasInputSlotForms, CasTicketEligibleRefusalDetail>` over `CasVerifyPreDecodeReceiptParams { pub expected_operation: CasOperationKind }` and `CasTicketEligibleRefusalDetail` from [`crate::error`]) validating operation-arm alignment, non-secret `SingleUseWrapper` confidentiality (`PR-04`), non-empty `1..=MAX_CAS_COMMIT_SLICE_COUNT` slice count on `CommitArtifact`, and per-operation `CasProjectPinSlot` invariants (`PR-05`) without consuming `self`.
+//!     - Pre-decode receipt check `verify_pre_decode_receipt(&self, params: CasVerifyPreDecodeReceiptParams) -> CasPreDecodeReceiptCheckReturn` (`Result<CasInputSlotForms, Box<CasTicketEligibleRefusalDetail>>` over `CasVerifyPreDecodeReceiptParams { pub expected_operation: CasOperationKind }` and `CasTicketEligibleRefusalDetail` from [`crate::error`]) validating operation-arm alignment, non-secret `SingleUseWrapper` confidentiality (`PR-04`), non-empty `1..=MAX_CAS_COMMIT_SLICE_COUNT` slice count on `CommitArtifact`, and per-operation `CasProjectPinSlot` invariants (`PR-05`) without consuming `self`.
 //!     - Domain-separated `NIST SP 800-185` `KMAC256` runtime payload fingerprinting `input_fingerprint(&self, params: CasInputFingerprintParams<'_>) -> CasInputFingerprintReturn` (`Result<InputFingerprint, CasPortValidationError>` over `CasInputFingerprintParams<'a> { pub plan_params: &'a CasStagePlanParams, pub secret_key: &'a SecretWrapper, pub digest_key: &'a [u8], pub caller_context: &'a [u8] }`):
 //!       Combines `CasStagePlanParams::input_fingerprint` from [`crate::declaration`], decoded `PlaintextPublic` commitment views from [`protocol_products::merkle_commitment`], `<= MAX_CAS_PORT_DIGEST_CHUNK_BYTES` chained sponge digests via `SecretWrapper::keyed_digest` from [`boundary_wrappers::secret_wrapper`], optional `DeploymentId::keyed_digest` from [`protocol_products::deployment_identity`], and optional `SingleUseWrapper::keyed_digest` from [`boundary_wrappers::single_use_wrapper`] into a `64`-byte `InputFingerprint` from [`boundary_wrappers::idempotency_primitives`] without copying or exposing raw secret bytes.
-//!   - Move-only invocation envelope `CasInvocationEnvelope` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`; `Fresh(CasInput)` and `ResumeByKey`), exposing `const fn kind(&self) -> CasInvocationEnvelopeKind`, `as_fresh(&self) -> Option<&CasInput>`, and consuming `into_unconsumed_single_use_ticket(self) -> Option<SingleUseWrapper>`.
+//!   - Move-only invocation envelope `CasInvocationEnvelope` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`; `Fresh(Box<CasInput>)` and `ResumeByKey`), exposing `const fn kind(&self) -> CasInvocationEnvelopeKind`, `as_fresh(&self) -> Option<&CasInput>`, and consuming `into_unconsumed_single_use_ticket(self) -> Option<SingleUseWrapper>`.
 //!   - Port call parameters `CasPortParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `{ pub plan_params: CasStagePlanParams }` over [`crate::declaration`]) and move-only execution payload `CasCallPayload` (`!Clone`, `!Copy`, `Send + Sync + 'static`, form-descriptor-only `Debug`, `#[cfg(any(test, feature = "test-support"))]` constant-time `PartialEq` and `Eq`; `{ pub idempotency_key: StageIdempotencyKey, pub recovery_fencing_token: Option<FencingToken>, pub envelope: CasInvocationEnvelope }` over [`boundary_wrappers::idempotency_primitives`]):
-//!     - Exposes consuming `into_unconsumed_single_use_ticket(self) -> Option<SingleUseWrapper>` and pre-effect execution-context validator `validate_execution_context(&self, params: CasValidateExecutionContextParams<'_>) -> CasExecutionContextCheckReturn` (`Result<ExecutionStageIdempotencyKey, CasPreEffectContextRefusal>` over `CasValidateExecutionContextParams<'a> { pub operation_declaration: &'a CasOperationDeclaration }`), where closed `CasPreEffectContextRefusal` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `TicketEligible(CasTicketEligibleRefusalDetail)` and `ReadOnlyResume { operation: CasReadOnlyOperationKind }`) narrows `StageIdempotencyKey` to an admitted `ExecutionStageIdempotencyKey` and refuses `ResumeByKey` or `Some(FencingToken)` on read-only CAS operations.
+//!     - Exposes consuming `into_unconsumed_single_use_ticket(self) -> Option<SingleUseWrapper>` and pre-effect execution-context validator `validate_execution_context(&self, params: CasValidateExecutionContextParams<'_>) -> CasExecutionContextCheckReturn` (`Result<ExecutionStageIdempotencyKey, Box<CasPreEffectContextRefusal>>` over `CasValidateExecutionContextParams<'a> { pub operation_declaration: &'a CasOperationDeclaration }`), where closed `CasPreEffectContextRefusal` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`; `TicketEligible(CasTicketEligibleRefusalDetail)` and `ReadOnlyResume { operation: CasReadOnlyOperationKind }`) narrows `StageIdempotencyKey` to an admitted `ExecutionStageIdempotencyKey` and refuses `ResumeByKey` or `Some(FencingToken)` on read-only CAS operations.
 //! - Boundary output surface, receipt-conformance validation, `CasPortValidationError`, and `ICasPort` trait:
 //!   - `CasCommittedArtifact` (`Clone`, `Debug`, `PartialEq`, `Eq`; `{ pub committed_root: MerkleRootProduct, pub verified_root: CtMerkle512Root, pub root_form: CasRootFormDescriptor, pub tarball_byte_length: u64, pub commit_visibility: CasCommitVisibility, pub deduplicated_existing: bool, pub active_pin_count: u64 }`), exposing `validate_receipt(&self) -> CasPortUnitValidationReturn` (`Result<(), CasPortValidationError>`) checking `tarball_byte_length <= MAX_CAS_TARBALL_BYTE_LENGTH`, `committed_root.form() == root_form.into_merkle_root_form()`, and `committed_root.decode_receipt(...)` equality with `verified_root` (`PR-04`).
 //!   - `CasServedTarball` (`Clone`, `Debug`, `PartialEq`, `Eq`; `{ pub committed_root: MerkleRootProduct, pub verified_root: CtMerkle512Root, pub root_form: CasRootFormDescriptor, pub tarball_outboard: MerkleOutboardProduct, pub tarball_slices: Vec<MerkleVerifiedSliceProduct>, pub tarball_byte_length: u64, pub hit_access_boundary: CasLocalHitBoundaryGuarantee, pub symlink_policy: CasZeroSymlinkGuarantee }` over single-variant guarantee closed sets from [`crate::declaration`] so remote/authorization coupling and symlink allowance on a served hit are unrepresentable by construction):
@@ -55,7 +55,7 @@
 //!   - Secret-free uniquely owned validation error `CasPortValidationError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles, zero raw secret bytes, and zero closed-set names as text):
 //!     - Upstream error arms carried unchanged: `Declaration(CasDeclarationError)`, `SecretWrapper(SecretWrapperError)`, `SingleUseWrapper(SingleUseWrapperError)`, `IdempotencyPrimitive(IdempotencyPrimitiveError)`, `DeploymentIdentity(DeploymentIdentityError)`, and `MerkleCommitment(MerkleCommitmentError)`.
 //!     - Boundary and transcript arms: `UnknownBoundarySpelling { domain: CasPortDomain }`, `UnknownWireCode { domain: CasPortDomain, wire_code: u8 }`, `OperationKindMismatch { expected_operation: CasOperationKind, actual_operation: CasOperationKind }`, `FingerprintContextExceedsMaximum { actual_byte_length: usize, max_byte_length: usize }`, `TranscriptLengthOverflow`, `SliceCountExceedsMaximum { actual_count: usize, max_count: usize }`, and `TarballByteLengthExceedsMaximum { actual_bytes: u64, max_bytes: u64 }`.
-//!     - Commitment and slice-stream receipt-conformance arms: `CommittedRootFormMismatch { expected_form: MerkleRootForm, actual_form: MerkleRootForm }`, `OutboardFormMismatch { expected_form: MerkleOutboardForm, actual_form: MerkleOutboardForm }`, `VerifiedSliceFormMismatch { slice_index: usize, expected_form: MerkleVerifiedSliceForm, actual_form: MerkleVerifiedSliceForm }`, `DecodedRootDoesNotMatchVerifiedRoot { expected_root: CtMerkle512Root, actual_root: MerkleRoot }`, `EmptyServedSliceStream`, `OutboardTotalLengthMismatch { expected_total_bytes: u64, actual_total_bytes: u64 }`, `SliceTotalLengthMismatch { slice_index: usize, expected_total_bytes: u64, actual_total_bytes: u64 }`, `NonContiguousSliceOffset { slice_index: usize, expected_offset: u64, actual_offset: u64 }`, and `IncompleteServedSliceStream { declared_total_bytes: u64, covered_bytes: u64 }`.
+//!     - Commitment and slice-stream receipt-conformance arms: `CommittedRootFormMismatch { expected_form: MerkleRootForm, actual_form: MerkleRootForm }`, `OutboardFormMismatch { expected_form: MerkleOutboardForm, actual_form: MerkleOutboardForm }`, `VerifiedSliceFormMismatch { slice_index: usize, expected_form: MerkleVerifiedSliceForm, actual_form: MerkleVerifiedSliceForm }`, `DecodedRootDoesNotMatchVerifiedRoot { expected_root: Box<CtMerkle512Root>, actual_root: Box<MerkleRoot> }`, `EmptyServedSliceStream`, `OutboardTotalLengthMismatch { expected_total_bytes: u64, actual_total_bytes: u64 }`, `SliceTotalLengthMismatch { slice_index: usize, expected_total_bytes: u64, actual_total_bytes: u64 }`, `NonContiguousSliceOffset { slice_index: usize, expected_offset: u64, actual_offset: u64 }`, and `IncompleteServedSliceStream { declared_total_bytes: u64, covered_bytes: u64 }`.
 //!     - Finality, pin-set, and cache-policy receipt-conformance arms: `FinalizedCommitRemainsProvisional`, `PinnedProjectMissingFromResolvingSet { project_pin_id: CasProjectPinId }`, `UnpinnedProjectStillPresentInResolvingSet { project_pin_id: CasProjectPinId }`, `EvictionWarningCountExceedsMaximum { actual_count: usize, max_count: usize }`, `EvictionWarningsDisabledWithActiveWarnings`, `EvictionWarningCountExceedsEvictedCount { warning_count: u64, evicted_artifact_count: u64 }`, `InvalidCachePolicyPinAccounting`, `CachePolicyBytePartitionMismatch { retained_bytes: u64, pinned_bytes: u64, unpinned_bytes: u64 }`, and `QuotaHeadroomMismatch`.
 //!   - Cohesive dynamically dispatchable port trait `ICasPort: Send + Sync` (requiring zero `Sized` bound, zero associated constants, zero associated types, zero generic methods, zero `async fn`, and zero `impl Trait` return type, naming zero concrete, vendor, or OS path types):
 //!     Declares `pub type CasCallReturn = Result<CasOutput, CasError>` (over `CasError` from [`crate::error`], with zero per-function return wrapper), `pub type CasCallFuture<'a> = Pin<Box<dyn Future<Output = CasCallReturn> + Send + 'a>>`, and fixed three-arity `fn invoke<'a>(&'a self, params: CasPortParams, payload: CasCallPayload) -> CasCallFuture<'a>`.
@@ -135,19 +135,19 @@
 //! - `BRANCH-PRE-DECODE-OPERATION-MISMATCH`: Condition: `self.operation_kind() != params.expected_operation`.
 //!   Decision: maps `params.expected_operation` via exhaustive `match` to its discriminating `CasInputSlotName` (`TargetRoot` on `CommitArtifact`, `FinalizeCommit`, `CompensateCommit`, `ServeHit`; `ProjectPin` on `PinProject`, `UnpinProject`; `SingleUseTicket` on `EnforceQuotaEviction`, `InspectCachePolicy`) and refuses mismatched payload before decode without consuming `self`.
 //!   Dependency: `CasInput::operation_kind`.
-//!   Outcome: returns `Err(CasTicketEligibleRefusalDetail::ReceiptFormRefusal { expected_slot })`.
+//!   Outcome: returns `Err(Box::new(CasTicketEligibleRefusalDetail::ReceiptFormRefusal { expected_slot }))`.
 //! - `BRANCH-PRE-DECODE-SECRET-SINGLE-USE-FORBIDDEN`: Condition: `self.operation_kind() == params.expected_operation` and `self.single_use_ticket_form()` returns `Some(ticket_form)` whose `ticket_form.secret_form()` is `Some(secret_form)`.
 //!   Decision: refuses secret-backed `SingleUseWrapper` material (`Unscoped`, `AssetScoped`, or `EntitlementScoped`) in the plaintext CAS before decode (`PR-04`).
 //!   Dependency: `CasInput::single_use_ticket_form` and `SingleUseFormDescriptor::secret_form` from [`boundary_wrappers::single_use_wrapper`].
-//!   Outcome: returns `Err(CasTicketEligibleRefusalDetail::SecretMaterialForbiddenInPlaintextCas { secret_form })`.
+//!   Outcome: returns `Err(Box::new(CasTicketEligibleRefusalDetail::SecretMaterialForbiddenInPlaintextCas { secret_form }))`.
 //! - `BRANCH-PRE-DECODE-COMMIT-SLICE-COUNT-OUT-OF-BOUNDS`: Condition: `self.operation_input` is `CasOperationInput::CommitArtifact(commit)` matching `params.expected_operation` with non-secret `single_use_ticket`, and `commit.tarball_slices.is_empty()` or `commit.tarball_slices.len() > MAX_CAS_COMMIT_SLICE_COUNT`.
 //!   Decision: refuses empty or over-limit `Vec<MerkleVerifiedSliceProduct>` ahead of slice decoding (`PR-04`).
 //!   Dependency: none.
-//!   Outcome: returns `Err(CasTicketEligibleRefusalDetail::ReceiptFormRefusal { expected_slot: CasInputSlotName::TarballVerifiedSlice })`.
+//!   Outcome: returns `Err(Box::new(CasTicketEligibleRefusalDetail::ReceiptFormRefusal { expected_slot: CasInputSlotName::TarballVerifiedSlice }))`.
 //! - `BRANCH-PRE-DECODE-PIN-SLOT-INVALID`: Condition: `self.operation_input` matches `params.expected_operation` with non-secret `single_use_ticket` and in-bounds commit slices, and either `CommitArtifact` carries `!pin_slot.satisfies_project_id_relation()` or `LiveProjectUnpin`, `PinProject` carries `!pin_slot.satisfies_project_id_relation()` or `pin_form != LiveProjectPinned`, or `UnpinProject` carries `!pin_slot.satisfies_project_id_relation()` or `pin_form != LiveProjectUnpin`.
 //!   Decision: refuses malformed or wrong-operation `CasProjectPinSlot` ahead of product decoding (`PR-05`).
 //!   Dependency: `CasProjectPinSlot::satisfies_project_id_relation`.
-//!   Outcome: returns `Err(CasTicketEligibleRefusalDetail::ReceiptFormRefusal { expected_slot: CasInputSlotName::ProjectPin })`.
+//!   Outcome: returns `Err(Box::new(CasTicketEligibleRefusalDetail::ReceiptFormRefusal { expected_slot: CasInputSlotName::ProjectPin }))`.
 //! - `BRANCH-PRE-DECODE-VALID`: Condition: `self.operation_kind() == params.expected_operation`, any `single_use_ticket` is `PublicUnscoped`, any `CommitArtifact` slice count lies in `1..=MAX_CAS_COMMIT_SLICE_COUNT`, and any `CasProjectPinSlot` satisfies its operation's pin-form and project-id invariant.
 //!   Decision: projects `self.input_slot_forms()` for downstream `cas-port/acceptance` checking without consuming `self`.
 //!   Dependency: `CasInput::input_slot_forms`.
@@ -193,19 +193,19 @@
 //! - `BRANCH-EXECUTION-CONTEXT-REFUSE-SAGA-RUN-SCOPE`: Condition: `self.idempotency_key.into_narrowing()` yields `StageIdempotencyKeyNarrowing::SagaRun(saga_key)`.
 //!   Decision: refuses run-level `IdempotencyScopeKind::SagaRun` keys on individual CAS port calls without consuming `self`.
 //!   Dependency: `StageIdempotencyKey::into_narrowing` and `StageIdempotencyKey::scope_kind` from [`boundary_wrappers::idempotency_primitives`].
-//!   Outcome: returns `Err(CasPreEffectContextRefusal::TicketEligible(CasTicketEligibleRefusalDetail::InvalidIdempotencyScope { actual_scope: IdempotencyScopeKind::SagaRun }))`.
+//!   Outcome: returns `Err(Box::new(CasPreEffectContextRefusal::TicketEligible(CasTicketEligibleRefusalDetail::InvalidIdempotencyScope { actual_scope: IdempotencyScopeKind::SagaRun })))`.
 //! - `BRANCH-EXECUTION-CONTEXT-REFUSE-UNADMITTED-EXECUTION-SCOPE`: Condition: `self.idempotency_key.into_narrowing()` yields `StageIdempotencyKeyNarrowing::Execution(exec_key)`, and exhaustive `match` on `params.operation_declaration.operation()` finds either a read-only operation (`ServeHit`, `InspectCachePolicy`) paired with `SagaCompensation` or `SagaFinalizer`, or a mutating operation whose `admitted_execution_scopes()` omits `exec_key.execution_scope_kind()`.
 //!   Decision: refuses execution scopes outside the operation's admitted `ExecutionIdempotencyScopeKind` set without consuming `self`.
 //!   Dependency: `StageIdempotencyKey::into_narrowing` from [`boundary_wrappers::idempotency_primitives`] and `CasOperationDeclaration::operation` / `CasOperationDeclaration::admitted_execution_scopes` from [`crate::declaration`].
-//!   Outcome: returns `Err(CasPreEffectContextRefusal::TicketEligible(CasTicketEligibleRefusalDetail::InvalidIdempotencyScope { actual_scope: exec_key.scope_kind() }))`.
+//!   Outcome: returns `Err(Box::new(CasPreEffectContextRefusal::TicketEligible(CasTicketEligibleRefusalDetail::InvalidIdempotencyScope { actual_scope: exec_key.scope_kind() })))`.
 //! - `BRANCH-EXECUTION-CONTEXT-REFUSE-READ-ONLY-RESUME`: Condition: `self.idempotency_key` narrows to an admitted read-only execution scope (`StageExecution` or `InnerFamilyCall`), exhaustive `match` on `params.operation_declaration.operation()` selects `ServeHit` or `InspectCachePolicy` (`CasReadOnlyOperationKind`), and `self.envelope.kind()` equals `CasInvocationEnvelopeKind::ResumeByKey`.
 //!   Decision: refuses key-only saga resume on side-effect-free read-only CAS operations (`PR-05`, `PR-06`).
 //!   Dependency: `StageIdempotencyKey::into_narrowing` from [`boundary_wrappers::idempotency_primitives`], `CasOperationDeclaration::operation` from [`crate::declaration`], and `CasInvocationEnvelope::kind`.
-//!   Outcome: returns `Err(CasPreEffectContextRefusal::ReadOnlyResume { operation })` carrying the exact `CasReadOnlyOperationKind`.
+//!   Outcome: returns `Err(Box::new(CasPreEffectContextRefusal::ReadOnlyResume { operation }))` carrying the exact `CasReadOnlyOperationKind`.
 //! - `BRANCH-EXECUTION-CONTEXT-REFUSE-READ-ONLY-FENCING-TOKEN`: Condition: `self.idempotency_key` narrows to an admitted read-only execution scope on `ServeHit` or `InspectCachePolicy` with `CasInvocationEnvelopeKind::Fresh`, and `self.recovery_fencing_token.is_some()`.
 //!   Decision: refuses durable lease fencing tokens on lease-free read-only CAS operations without consuming `self`.
 //!   Dependency: `StageIdempotencyKey::into_narrowing` and `ExecutionStageIdempotencyKey::scope_kind` from [`boundary_wrappers::idempotency_primitives`], and `CasOperationDeclaration::operation` from [`crate::declaration`].
-//!   Outcome: returns `Err(CasPreEffectContextRefusal::TicketEligible(CasTicketEligibleRefusalDetail::InvalidIdempotencyScope { actual_scope: exec_key.scope_kind() }))`.
+//!   Outcome: returns `Err(Box::new(CasPreEffectContextRefusal::TicketEligible(CasTicketEligibleRefusalDetail::InvalidIdempotencyScope { actual_scope: exec_key.scope_kind() })))`.
 //! - `BRANCH-EXECUTION-CONTEXT-VALID`: Condition: `self.idempotency_key` narrows to `StageIdempotencyKeyNarrowing::Execution(exec_key)` within the operation's admitted scopes, and on read-only operations `self.envelope.kind()` is `Fresh` with `self.recovery_fencing_token.is_none()`.
 //!   Decision: admits the narrowed `ExecutionStageIdempotencyKey` for execution or durable store lease lookup.
 //!   Dependency: `StageIdempotencyKey::into_narrowing` from [`boundary_wrappers::idempotency_primitives`] and `CasOperationDeclaration::operation` / `CasOperationDeclaration::admitted_execution_scopes` from [`crate::declaration`].
@@ -288,3 +288,77 @@
 //!   Decision: compares outer fields structurally and delegates `Option<SingleUseWrapper>` comparison to constant-time `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Dependency: `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `true` exclusively when all fields and constant-time single-use wrapper descriptors and payload bytes match, and `false` otherwise.
+
+mod diagnostics_and_equality;
+mod fingerprint;
+mod identifiers;
+mod inputs;
+mod interface;
+mod interface_error;
+mod interface_inputs;
+mod interface_outputs;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outputs;
+mod outputs;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch_and_diagnostics;
+#[cfg(test)]
+mod test_execution_context;
+#[cfg(test)]
+mod test_fingerprint_and_context;
+#[cfg(test)]
+mod test_outputs;
+#[cfg(test)]
+mod test_pre_decode;
+#[cfg(test)]
+mod test_served_and_cas_output;
+
+pub use self::interface::{
+    CAS_HIT_RATE_BASIS_POINTS_SCALE, CAS_PORT_FINGERPRINT_FRAME_VERSION_V1,
+    CAS_PORT_PAYLOAD_DIGEST_CUSTOMIZATION, CAS_PORT_SLICE_CHAIN_DIGEST_CUSTOMIZATION,
+    CasCachePolicyReport, CasCallFuture, CasCallPayload, CasCallReturn, CasCommitArtifactInput,
+    CasCommitArtifactOutput, CasCommitProvenanceInput, CasCommitVisibility,
+    CasCommitVisibilityAdmissionReturn, CasCommittedArtifact, CasCompensateCommitInput,
+    CasCompensateCommitOutput, CasCompensationOutcomeKind,
+    CasCompensationOutcomeKindAdmissionReturn, CasEnforceQuotaEvictionInput,
+    CasEnforceQuotaEvictionOutput, CasEvictionWarningRecord, CasExecutionContextCheckReturn,
+    CasFinalizeCommitInput, CasFinalizeCommitOutput, CasInput, CasInputFingerprintParams,
+    CasInputFingerprintReturn, CasInspectCachePolicyInput, CasInspectCachePolicyOutput,
+    CasInvocationEnvelope, CasInvocationEnvelopeKind, CasInvocationEnvelopeKindAdmissionReturn,
+    CasOperationInput, CasOutput, CasPinProjectInput, CasPinProjectOutput, CasPortDomain,
+    CasPortDomainAdmissionReturn, CasPortParams, CasPortUnitValidationReturn,
+    CasPortValidationError, CasPreDecodeReceiptCheckReturn, CasPreEffectContextRefusal,
+    CasProjectPinSlot, CasServeHitInput, CasServeHitOutput, CasServedTarball, CasUnpinProjectInput,
+    CasUnpinProjectOutput, CasValidateExecutionContextParams, CasVerifyPreDecodeReceiptParams,
+    ICasPort, MAX_CAS_COMMIT_SLICE_COUNT, MAX_CAS_EVICTION_WARNING_RECORDS,
+    MAX_CAS_PORT_DIGEST_CHUNK_BYTES, MAX_CAS_PORT_FINGERPRINT_CONTEXT_BYTES,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CasCachePolicyReportOverrides, CasCallPayloadOverrides, CasCommitArtifactInputOverrides,
+    CasCommitArtifactOutputOverrides, CasCommittedArtifactOverrides,
+    CasCompensateCommitInputOverrides, CasCompensateCommitOutputOverrides,
+    CasEnforceQuotaEvictionInputOverrides, CasEnforceQuotaEvictionOutputOverrides,
+    CasEvictionWarningRecordOverrides, CasFinalizeCommitInputOverrides,
+    CasFinalizeCommitOutputOverrides, CasInputFingerprintParamsOverrides, CasInputOverrides,
+    CasInspectCachePolicyInputOverrides, CasInspectCachePolicyOutputOverrides,
+    CasPinProjectInputOverrides, CasPinProjectOutputOverrides, CasPortParamsOverrides,
+    CasProjectPinSlotOverrides, CasServeHitInputOverrides, CasServeHitOutputOverrides,
+    CasServedTarballOverrides, CasUnpinProjectInputOverrides, CasUnpinProjectOutputOverrides,
+    CasValidateExecutionContextParamsOverrides, CasVerifyPreDecodeReceiptParamsOverrides,
+    build_cas_cache_policy_report, build_cas_call_payload, build_cas_commit_artifact_input,
+    build_cas_commit_artifact_output, build_cas_committed_artifact,
+    build_cas_compensate_commit_input, build_cas_compensate_commit_output,
+    build_cas_enforce_quota_eviction_input, build_cas_enforce_quota_eviction_output,
+    build_cas_eviction_warning_record, build_cas_finalize_commit_input,
+    build_cas_finalize_commit_output, build_cas_input, build_cas_input_fingerprint_params,
+    build_cas_inspect_cache_policy_input, build_cas_inspect_cache_policy_output,
+    build_cas_pin_project_input, build_cas_pin_project_output, build_cas_port_params,
+    build_cas_project_pin_slot, build_cas_serve_hit_input, build_cas_serve_hit_output,
+    build_cas_served_tarball, build_cas_unpin_project_input, build_cas_unpin_project_output,
+    build_cas_validate_execution_context_params, build_cas_verify_pre_decode_receipt_params,
+};

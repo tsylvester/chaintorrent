@@ -1,13 +1,22 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
-   Doc-tests pairing_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests cas_port
 
-running 5 tests
-test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageDisposition (line 42) ... ok
-test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingUnknownIdentifierError (line 267) ... ok
-test packages\pairing-stage-port\src\declaration\interface_custody_and_error.rs - declaration::interface_custody_and_error::SingleUsePairingDecapsulationKey (line 41) ... ok
-test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageError (line 388) ... ok
-test packages\pairing-stage-port\src\error\interface_refusal.rs - error::interface_refusal::PairingStageRefusalDetail (line 36) ... ok
+running 14 tests
+test packages\cas-port\src\port\interface.rs - port::interface::CasCallPayload (line 179) ... ok
+test packages\cas-port\src\error\interface_error.rs - error::interface_error::CasError (line 73) ... ok
+test packages\cas-port\src\declaration\interface_declarations.rs - declaration::interface_declarations::CasMemberDeclaration (line 274) ... ok
+test packages\cas-port\src\port\interface_error.rs - port::interface_error::CasPortValidationError (line 23) ... ok
+test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasRootFormDescriptor (line 444) ... ok
+test packages\cas-port\src\port\interface_inputs.rs - port::interface_inputs::CasProjectPinSlot (line 22) ... ok
+test packages\cas-port\src\port\interface.rs - port::interface::CasCommitVisibility (line 76) ... ok
+test packages\cas-port\src\declaration\interface_slots.rs - declaration::interface_slots::CasStagePlanParams (line 180) ... ok
+test packages\cas-port\src\error\interface.rs - error::interface::CasDisposition (line 44) ... ok
+test packages\cas-port\src\port\interface.rs - port::interface::ICasPort (line 268) ... ok
+test packages\cas-port\src\error\interface_refusal.rs - error::interface_refusal::CasRefusalDetail (line 142) ... ok
+test packages\cas-port\src\port\interface_inputs.rs - port::interface_inputs::CasInput (line 189) ... ok
+test packages\cas-port\src\declaration\interface.rs - declaration::interface::CasIdentifier (line 113) ... ok
+test packages\cas-port\src\port\interface_outputs.rs - port::interface_outputs::CasCachePolicyReport (line 73) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 6.52s; merged doctests compilation took 6.37s
+all doctests ran in 1.92s; merged doctests compilation took 1.74s
