@@ -282,3 +282,143 @@
 //!   Decision: exhaustive `match` with zero wildcard arms formats secret-free diagnostics from closed identifier `name()` spellings and surfaces `Some(source)` referencing `ChainCallDepsBuildError` on `CallDepsWiringRejected` and `Some(source.as_ref())` referencing boxed `ChainCompositionRefusal` on `AcceptanceCheckFailed` (`None` on domain-local variants).
 //!   Dependency: `ChainOperation::name` from [`crate::declaration`], `ChainDisposition::name` from [`crate::error`], `ChainCompositionRefusal` from [`crate::acceptance`], `ChainCallDepsBuildError` from [`crate::call`], and `ChainPortScenarioSlot::name`.
 //!   Outcome: writes a secret-free diagnostic (`std::fmt::Result`) or returns the exact `Option<&(dyn std::error::Error + 'static)>`.
+
+mod controls;
+mod controls_lifecycle;
+mod error_fmt;
+mod identifiers;
+mod identifiers_narrowed;
+mod interface;
+mod interface_contract;
+mod interface_controls;
+mod interface_state;
+mod mock;
+mod mock_contract;
+mod mock_contract_builders;
+mod mock_contract_ops;
+mod mock_contract_scenarios;
+mod mock_contract_verify;
+mod mock_controls;
+mod mock_seed;
+mod mock_state;
+mod mock_timeline;
+mod port_impl;
+mod port_impl_auth_and_catalog;
+mod port_impl_extended;
+mod port_impl_pre_fold;
+mod port_impl_proofs_archive_estimate;
+mod state;
+mod state_initial;
+mod state_timeline;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract;
+#[cfg(test)]
+mod test_controls;
+#[cfg(test)]
+mod test_port_reads;
+#[cfg(test)]
+mod test_port_reads_data;
+#[cfg(test)]
+mod test_state;
+
+pub use self::interface::{
+    CHAIN_PORT_SUBSTITUTE_SPAN_TARGET, ChainPortScenarioSlot, ChainPortScenarioSlotAdmissionReturn,
+    ChainPortVerificationProfile, ChainPortVerificationProfileAdmissionReturn,
+    ChainSubstituteChainAgnosticPosture, ChainSubstituteDomain,
+    ChainSubstituteDomainAdmissionReturn, ChainSubstituteEndpointHealth,
+    ChainSubstituteEndpointHealthAdmissionReturn, ChainSubstituteError, ChainSubstituteMemberError,
+    ChainSubstituteTable, ChainSubstituteTableAdmissionReturn, ChainSubstituteTransferStage,
+    ChainSubstituteTransferStageAdmissionReturn, HardOrSettledTier,
+    MAX_SUBSTITUTE_LEDGER_ENTRIES_PER_TABLE, PreHardSettlementTier, SettlementTierFinalitySplit,
+};
+pub use self::interface_contract::{
+    ChainPortContractDeps, ChainPortContractFailure, ChainPortContractFuture,
+    ChainPortContractParams, ChainPortContractPayload, ChainPortContractReturn,
+    ChainPortContractSummary, RunChainPortContractFn,
+};
+pub use self::interface_controls::{
+    AdvanceTierOrReorgParams, AdvanceTierOrReorgPayload, AdvanceTierOrReorgReturn,
+    AdvanceTierOrReorgSuccessReturn, ApplyLifecycleTransitionParams,
+    ApplyLifecycleTransitionPayload, ApplyLifecycleTransitionReturn,
+    ApplyLifecycleTransitionSuccessReturn, ConfigureEndpointPostureParams,
+    ConfigureEndpointPosturePayload, ConfigureEndpointPostureReturn,
+    ConfigureEndpointPostureSuccessReturn, UpsertLedgerRecordsParams, UpsertLedgerRecordsPayload,
+    UpsertLedgerRecordsReturn, UpsertLedgerRecordsSuccessReturn,
+};
+pub use self::interface_state::{
+    ChainPortSubstitute, ChainPortSubstituteConstructorParams, ChainSubstituteActivePosture,
+    ChainSubstituteAliasKey, ChainSubstituteAssetEntry, ChainSubstituteBatchPageEntry,
+    ChainSubstituteDivergentOverlay, ChainSubstituteEntitlementLifecycleRecord,
+    ChainSubstituteEntitlementLifecycleRecordConstructorParams,
+    ChainSubstituteEntitlementLifecycleRecordTryNewReturn, ChainSubstituteEntitlementViewsEntry,
+    ChainSubstituteGrantPageEntry, ChainSubstituteInitialState,
+    ChainSubstituteInitialStateConstructorParams, ChainSubstituteInitialStateTryNewReturn,
+    ChainSubstituteSupersededReorgEntry, ChainSubstituteSupersededReorgEntryConstructorParams,
+    ChainSubstituteSupersededReorgEntryTryNewReturn, ChainSubstituteTierTimeline,
+    ChainSubstituteTierTimelineConstructorParams, ChainSubstituteTierTimelineTryNewReturn,
+    ValidAuthorizedLifecycleRecordParams, ValidChainAgnosticPostureBindingParams,
+    ValidChainSubstituteInitialStateParams, ValidChainSubstituteTierTimelineParams,
+    VerifiedAuthorizedEvaluation, VerifiedAuthorizedEvaluationConstructorParams,
+    VerifiedAuthorizedEvaluationTryNewReturn, VerifiedChainDeclarationAndHead,
+    VerifiedChainDeclarationAndHeadConstructorParams, VerifiedChainDeclarationAndHeadTryNewReturn,
+    VerifiedSubstitutePostureBinding, VerifiedSubstitutePostureBindingConstructorParams,
+    VerifiedSubstitutePostureBindingTryNewReturn,
+};
+pub use self::mock::{
+    AdvanceTierOrReorgParamsOverrides, AdvanceTierOrReorgPayloadOverrides,
+    AdvanceTierOrReorgSuccessReturnOverrides, ApplyLifecycleTransitionParamsOverrides,
+    ApplyLifecycleTransitionPayloadOverrides, ApplyLifecycleTransitionSuccessReturnOverrides,
+    ChainPortContractDepsOverrides, ChainPortContractParamsOverrides,
+    ChainPortContractPayloadOverrides, ChainPortContractSummaryOverrides,
+    ChainPortSubstituteConstructorParamsOverrides, ChainPortSubstituteOverrides,
+    ChainSubstituteAliasKeyOverrides, ChainSubstituteAssetEntryOverrides,
+    ChainSubstituteBatchPageEntryOverrides, ChainSubstituteDivergentOverlayOverrides,
+    ChainSubstituteEntitlementLifecycleRecordConstructorParamsOverrides,
+    ChainSubstituteEntitlementLifecycleRecordOverrides,
+    ChainSubstituteEntitlementViewsEntryOverrides, ChainSubstituteGrantPageEntryOverrides,
+    ChainSubstituteInitialStateConstructorParamsOverrides, ChainSubstituteInitialStateOverrides,
+    ChainSubstituteSupersededReorgEntryConstructorParamsOverrides,
+    ChainSubstituteSupersededReorgEntryOverrides,
+    ChainSubstituteTierTimelineConstructorParamsOverrides, ChainSubstituteTierTimelineOverrides,
+    ConfigureEndpointPostureParamsOverrides, ConfigureEndpointPosturePayloadOverrides,
+    ConfigureEndpointPostureSuccessReturnOverrides, UpsertLedgerRecordsParamsOverrides,
+    UpsertLedgerRecordsPayloadOverrides, UpsertLedgerRecordsSuccessReturnOverrides,
+    ValidAuthorizedLifecycleRecordParamsOverrides, ValidChainAgnosticPostureBindingParamsOverrides,
+    ValidChainSubstituteInitialStateParamsOverrides,
+    ValidChainSubstituteTierTimelineParamsOverrides,
+    VerifiedAuthorizedEvaluationConstructorParamsOverrides, VerifiedAuthorizedEvaluationOverrides,
+    VerifiedChainDeclarationAndHeadConstructorParamsOverrides,
+    VerifiedChainDeclarationAndHeadOverrides,
+    VerifiedSubstitutePostureBindingConstructorParamsOverrides,
+    VerifiedSubstitutePostureBindingOverrides, build_advance_tier_or_reorg_params,
+    build_advance_tier_or_reorg_payload, build_advance_tier_or_reorg_success_return,
+    build_apply_lifecycle_transition_params, build_apply_lifecycle_transition_payload,
+    build_apply_lifecycle_transition_success_return, build_chain_port_contract_deps,
+    build_chain_port_contract_params, build_chain_port_contract_payload,
+    build_chain_port_contract_summary, build_chain_port_substitute,
+    build_chain_port_substitute_constructor_params, build_chain_substitute_alias_key,
+    build_chain_substitute_asset_entry, build_chain_substitute_batch_page_entry,
+    build_chain_substitute_divergent_overlay, build_chain_substitute_entitlement_lifecycle_record,
+    build_chain_substitute_entitlement_lifecycle_record_constructor_params,
+    build_chain_substitute_entitlement_views_entry, build_chain_substitute_grant_page_entry,
+    build_chain_substitute_initial_state, build_chain_substitute_initial_state_constructor_params,
+    build_chain_substitute_superseded_reorg_entry,
+    build_chain_substitute_superseded_reorg_entry_constructor_params,
+    build_chain_substitute_tier_timeline, build_chain_substitute_tier_timeline_constructor_params,
+    build_configure_endpoint_posture_params, build_configure_endpoint_posture_payload,
+    build_configure_endpoint_posture_success_return, build_upsert_ledger_records_params,
+    build_upsert_ledger_records_payload, build_upsert_ledger_records_success_return,
+    build_valid_authorized_lifecycle_record_params,
+    build_valid_chain_agnostic_posture_binding_params,
+    build_valid_chain_substitute_initial_state_params,
+    build_valid_chain_substitute_tier_timeline_params, build_verified_authorized_evaluation,
+    build_verified_authorized_evaluation_constructor_params,
+    build_verified_chain_declaration_and_head,
+    build_verified_chain_declaration_and_head_constructor_params,
+    build_verified_substitute_posture_binding,
+    build_verified_substitute_posture_binding_constructor_params, mock_run_chain_port_contract,
+    run_chain_port_contract,
+};
