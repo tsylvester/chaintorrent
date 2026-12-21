@@ -1,19 +1,19 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests custody_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+   Doc-tests ingest_port
 
 running 11 tests
-test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::DeviceRole (line 78) ... ok
-test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::RecipientEnvelopeAlgebra (line 247) ... ok
-test packages\custody-port\src\port\interface.rs - port::interface::ICustodyPort (line 77) ... ok
-test packages\custody-port\src\port\interface_records.rs - port::interface_records::CustodyReadQuery (line 74) ... ok
-test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyUnconsumedInputs (line 98) ... ok
-test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyError (line 263) ... ok
-test packages\custody-port\src\declaration\interface_forms.rs - declaration::interface_forms::CustodyBlobHeader (line 88) ... ok
-test packages\custody-port\src\port\interface.rs - port::interface::CustodyPortParams (line 196) ... ok
-test packages\custody-port\src\port\interface_requests.rs - port::interface_requests::CustodyFamilyInput (line 200) ... ok
-test packages\custody-port\src\port\interface_responses.rs - port::interface_responses::CustodyFamilyOutput (line 194) ... ok
-test packages\custody-port\src\error\interface_identifiers.rs - error::interface_identifiers::CustodyDisposition (line 40) ... ok
+test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::UpstreamTarballSizeCeiling (line 29) ... ok
+test packages\ingest-port\src\declaration\interface_products.rs - declaration::interface_products::EscrowProvenanceProduct (line 300) ... ok
+test packages\ingest-port\src\error\interface_refusal.rs - error::interface_refusal::IngestRefusalDetail (line 26) ... ok
+test packages\ingest-port\src\port\interface.rs - port::interface::IIngestPort (line 339) ... ok
+test packages\ingest-port\src\port\interface.rs - port::interface::IngestPortValidationError (line 209) ... ok
+test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestAttestationSchemePolicy (line 157) ... ok
+test packages\ingest-port\src\port\interface.rs - port::interface::IngestPortParams (line 77) ... ok
+test packages\ingest-port\src\error\interface_identifiers.rs - error::interface_identifiers::IngestDisposition (line 27) ... ok
+test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestIdentifier (line 106) ... ok
+test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::AttestationStatementPreimage (line 161) ... ok
+test packages\ingest-port\src\error\interface_error.rs - error::interface_error::IngestError (line 215) ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-all doctests ran in 2.08s; merged doctests compilation took 1.94s
+all doctests ran in 2.18s; merged doctests compilation took 2.02s

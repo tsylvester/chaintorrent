@@ -166,3 +166,38 @@
 //!   Decision: exhaustive `match` formats canonical identifier spellings (`IdempotencyScopeKind::name`, `TlsProfileDescriptorFormDescriptor::name`, `CommitmentSchemeId::name`, `IngestAttestationSchemePolicy::name`, `SignatureSchemeId::name`, and `IngestBoundarySlot::name`) with zero raw secret bytes and zero TLS, digest, or attestation bypass guidance, and reports `None` for `Error::source`.
 //!   Dependency: `IdempotencyScopeKind::name` from [`boundary_wrappers::idempotency_primitives`], `TlsProfileDescriptorFormDescriptor::name` and `SignatureSchemeId::name` from [`protocol_products::key_commitment`], `CommitmentSchemeId::name` from [`protocol_products::merkle_commitment`], `IngestAttestationSchemePolicy::name` from [`crate::declaration`], and `IngestBoundarySlot::name` from [`crate::error`].
 //!   Outcome: writes a secret-free diagnostic message returning `std::fmt::Result`, and returns `None` from `std::error::Error::source`.
+
+mod forms_and_products;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_and_trait;
+#[cfg(test)]
+mod test_invocation;
+#[cfg(test)]
+mod test_params;
+#[cfg(test)]
+mod test_products_and_fingerprint;
+#[cfg(test)]
+mod test_validation;
+mod validation;
+
+pub use interface::{
+    IIngestPort, IngestCallFuture, IngestExecutionScopeAdmissionReturn, IngestInput,
+    IngestInputFormDescriptor, IngestInputFormVerificationReturn, IngestInvocationEnvelope,
+    IngestInvocationValidationReturn, IngestOutput, IngestOutputFormDescriptor,
+    IngestOutputFormVerificationReturn, IngestPortParams, IngestPortPayload, IngestPortReturn,
+    IngestPortValidationError, IngestProtocolFormsCheckReturn, IngestSchemeVerificationReturn,
+    PortValidationIntoIngestErrorParams, ValidateIngestInvocationParams, ValidatedIngestInvocation,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    IngestPortParamsOverrides, IngestPortPayloadOverrides,
+    PortValidationIntoIngestErrorParamsOverrides, ValidateIngestInvocationParamsOverrides,
+    ValidatedIngestInvocationOverrides, build_ingest_port_params, build_ingest_port_payload,
+    build_port_validation_into_ingest_error_params, build_validate_ingest_invocation_params,
+    build_validated_ingest_invocation,
+};

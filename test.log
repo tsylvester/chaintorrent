@@ -1,28 +1,31 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling custody-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-custody-port-port\packages\custody-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.94s
+   Compiling ingest-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ingest-port-port\packages\ingest-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.25s
 ────────────
- Nextest run ID 849cbbe2-4d29-4fb5-8fba-fab785cd4385 with nextest profile: measure
-    Starting 20 tests across 1 binary (29 tests skipped)
-        PASS [   0.111s] ( 1/20) custody-port port::test::port_and_projection_params_order_matches_stage_plan_params_and_bounds_hold
-        PASS [   0.128s] ( 2/20) custody-port port::test_input_projection_guards::project_input_form_refuses_memory_only_secrets_and_single_use_wrappers
-        PASS [   0.200s] ( 3/20) custody-port port::test_input_projection::project_input_form_refuses_operation_kind_mismatch
-        PASS [   0.219s] ( 4/20) custody-port port::test_debug_and_port::custody_port_trait_is_object_safe_send_sync_and_dispatches_send_future
-        PASS [   0.218s] ( 5/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_presence_confirmation_nonce_across_all_four_operations
-        PASS [   0.219s] ( 6/20) custody-port port::test_input_projection::project_input_form_refuses_role_confinement_violations
-        PASS [   0.219s] ( 7/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_returns_empty_for_wrapper_free_operations_and_resume_by_key
-        PASS [   0.219s] ( 8/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_device_and_envelope_secrets_by_move
-        PASS [   0.220s] ( 9/20) custody-port port::test::read_query_and_material_view_project_all_eight_record_kinds_and_headers
-        PASS [   0.220s] (10/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_holder_and_authority_secrets_by_move
-        PASS [   0.222s] (11/20) custody-port port::test_output_projection_valid::project_output_form_succeeds_across_all_nine_valid_operations
-        PASS [   0.222s] (12/20) custody-port port::test_output_projection::project_output_form_refuses_memory_only_pairwise_header_and_bound_violations
-        PASS [   0.223s] (13/20) custody-port port::test_input_projection::project_input_form_succeeds_across_all_nine_valid_operations
-        PASS [   0.223s] (14/20) custody-port port::test::input_output_and_invocation_envelope_project_operation_kinds
-        PASS [   0.229s] (15/20) custody-port port::test_output_projection::project_output_form_refuses_operation_mismatch_and_role_violations
-        PASS [   0.236s] (16/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_erased_rz_issuance_and_accompanying_single_use
-        PASS [   0.237s] (17/20) custody-port port::test_input_projection_guards::project_input_form_refuses_q17g_pairwise_algebras
-        PASS [   0.238s] (18/20) custody-port port::test_input_projection::project_input_form_surfaces_declaration_relation_errors_intact
-        PASS [   0.252s] (19/20) custody-port port::test_debug_and_port::secret_bearing_boundary_types_format_descriptor_only_debug_and_compare_under_test_eq
-        PASS [   0.255s] (20/20) custody-port port::test_input_projection_guards::project_input_form_refuses_slot_material_consistency_and_collection_bound_violations
+ Nextest run ID 20e2d862-4dd6-4621-acb7-7b24f5da7495 with nextest profile: measure
+    Starting 23 tests across 1 binary (41 tests skipped)
+        PASS [   0.158s] ( 1/23) ingest-port port::test_error_and_trait::validation_error_display_is_canonical_secret_free_and_source_is_none
+        PASS [   0.169s] ( 2/23) ingest-port port::test_invocation::port_payload_admit_execution_scope_admits_stage_execution_and_inner_family_call
+        PASS [   0.172s] ( 3/23) ingest-port port::test::input_form_descriptor_projects_slots_operations_sources_and_request_direction
+        PASS [   0.185s] ( 4/23) ingest-port port::test_validation::ingest_input_verify_for_port_params_refuses_protocol_errors_and_mismatched_forms
+        PASS [   0.192s] ( 5/23) ingest-port port::test::output_form_descriptor_projects_slots_operations_sources_and_output_direction
+        PASS [   0.193s] ( 6/23) ingest-port port::test_params::port_params_validate_protocol_forms_refuses_non_ct_merkle_512_commitment_scheme
+        PASS [   0.204s] ( 7/23) ingest-port port::test_validation::ingest_output_verify_for_port_params_refuses_protocol_errors_and_mismatched_forms
+        PASS [   0.208s] ( 8/23) ingest-port port::test_products_and_fingerprint::boundary_fingerprint_delegates_deterministically_and_distinguishes_arms_contexts_and_secrets
+        PASS [   0.211s] ( 9/23) ingest-port port::test_invocation::port_payload_validate_invocation_admits_valid_invocations_across_operations
+        PASS [   0.218s] (10/23) ingest-port port::test_params::port_params_validate_protocol_forms_admits_valid_protocol_forms
+        PASS [   0.230s] (11/23) ingest-port port::test_validation::ingest_output_verify_for_port_params_admits_matching_outputs_across_operations
+        PASS [   0.236s] (12/23) ingest-port port::test_invocation::port_payload_validate_invocation_fails_closed_on_each_pre_decode_refusal
+        PASS [   0.239s] (13/23) ingest-port port::test_params::port_params_verify_attestation_scheme_admits_configured_schemes
+        PASS [   0.252s] (14/23) ingest-port port::test_products_and_fingerprint::boundary_fingerprint_surfaces_declaration_errors_for_overlong_context_and_empty_key
+        PASS [   0.260s] (15/23) ingest-port port::test_params::port_params_validate_protocol_forms_refuses_disallowed_tls_profile
+        PASS [   0.265s] (16/23) ingest-port port::test::closed_set_ordering_matches_variant_field_and_btreeset_iteration_order
+        PASS [   0.266s] (17/23) ingest-port port::test_validation::ingest_input_verify_for_port_params_admits_matching_inputs_across_operations
+        PASS [   0.273s] (18/23) ingest-port port::test_error_and_trait::ingest_port_trait_is_dyn_compatible_and_send_sync
+        PASS [   0.274s] (19/23) ingest-port port::test_invocation::port_payload_admit_execution_scope_refuses_saga_scopes
+        PASS [   0.275s] (20/23) ingest-port port::test_products_and_fingerprint::boundary_products_and_envelope_project_slots_operations_forms_and_inner_input
+        PASS [   0.277s] (21/23) ingest-port port::test_params::port_params_projects_expected_slots_forms_and_identity_descriptors
+        PASS [   0.282s] (22/23) ingest-port port::test_error_and_trait::validation_error_converts_infallibly_to_recoverable_detail_and_ingest_error
+        PASS [   0.283s] (23/23) ingest-port port::test_params::port_params_verify_attestation_scheme_refuses_disallowed_schemes
 ────────────
-     Summary [   0.256s] 20 tests run: 20 passed, 29 skipped
+     Summary [   0.284s] 23 tests run: 23 passed, 41 skipped
