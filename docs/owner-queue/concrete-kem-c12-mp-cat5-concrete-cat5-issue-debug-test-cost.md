@@ -1,6 +1,6 @@
 # Category 5 `issue` debug-profile test cost and 120s producer-contract timeout on `concrete-kem-c12-mp-cat5/concrete`
 
-- **Kind:** decision
+- **Kind:** proposed correction
 - **Source:** `opt-kem-cat5-concrete` (`d4f66316`, `optimize` on `packages/concrete-kem-c12-mp-cat5/src/concrete` in `.agent/worktrees/impl-kem-c12-mp-cat5-concrete`, followed by `fix-kem-cat5-concrete-mod` `69c98983` and clean `chk-fix-kem-cat5-concrete-mod` `299c8d32` `8/8` checks):
 
   > ## Optimize Report — `packages/concrete-kem-c12-mp-cat5/src/concrete`
@@ -64,6 +64,43 @@
   >   2. Budget / timeout exceptions in `.agent/orchestrate/settings.json` and `.config/nextest.toml` for the 6 Category 5 `E93` / `E94` (`CD-08`, `CR-08`, `R01`, `R09`) tests listed in Section 2, **or**
   >   3. Releasing a proposed correction against `lattice-capability/{discrete_gaussian, mp12_trapdoor, ntt_ring}` for the algorithmic hotspots in Section 3.
 
-- **Blocks:** `packages/concrete-kem-c12-mp-cat5/src/concrete` (`concrete-kem-c12-mp-cat5/concrete`, worktree `.agent/worktrees/impl-kem-c12-mp-cat5-concrete`)
-- **Status:** `open`
-- **Resolution:** pending owner decision
+- **Blocks:** `packages/concrete-kem-c12-mp-cat5/src/concrete` (`concrete-kem-c12-mp-cat5/concrete`, worktree `.agent/worktrees/impl-kem-c12-mp-cat5-concrete`), `packages/lattice-capability/src/ntt_ring`, `packages/lattice-capability/src/mp12_trapdoor`
+- **Status:** `released`
+- **Resolution:** owner solution provided in `## Solution` (workspace `Cargo.toml` `[profile.test.package.lattice-capability]` and `[profile.test.package."*"]` `opt-level = 3`, plus CRT-NTT `signed_negacyclic_mul` and `signed_negacyclic_inner_product` in `lattice-capability/ntt_ring` and `signed_negacyclic_inner_product` in `lattice-capability/mp12_trapdoor`)
+
+## Problem
+
+Seven `concrete-kem-c12-mp-cat5/concrete` tests break the 30 s budget: six run 67 s to 114 s, and the producer-contract test is killed at the 120 s limit. All of them run Category 5 `issue`. The time comes from two things:
+- The test build compiles everything unoptimized. That includes the lattice arithmetic in `lattice-capability` and the third-party crates it uses: `tiny-keccak` (SHAKE256) and `subtle`.
+- `complete_sample_d` computes `R_0 · z` with 800 to 1,210 separate calls to `signed_negacyclic_mul` per `issue`. Each call is a direct O(d²) convolution: 65,536 checked `i128` multiply-adds. `ntt_ring` already has a 4-prime CRT-NTT whose range (product of the primes above 2^239) holds these exact integer results with a wide margin. The largest possible inner-product coefficient is below 2^140.
+
+## Solution
+
+**Build profile.** The workspace `Cargo.toml` gets `[profile.test.package.lattice-capability]` and `[profile.test.package."*"]`, each holding only `opt-level = 3`. Both are needed: the second covers only crates that are not workspace members, so it misses `lattice-capability`, and the first misses `tiny-keccak` and `subtle`. `debug-assertions` and `overflow-checks` stay on.
+
+**`lattice-capability/ntt_ring` computes exact signed products through the CRT-NTT.**
+- `signed_negacyclic_mul` takes its signed inputs into the four 60-bit CRT limbs. It multiplies them slot by slot, runs the inverse transform, and rebuilds each exact coefficient with Garner reconstruction before narrowing to `i64`.
+- A new capability method, `signed_negacyclic_inner_product`, computes Σ aᵢ·bᵢ the same way: one forward transform per input polynomial, slot-wise multiply-accumulate, one inverse transform.
+- The module documentation's description of the method and the condition of `BRANCH-SIGNED-MUL-OVERFLOW` change. The error fires at the lowest output index whose exact coefficient lies outside `(-i64::MAX)..=i64::MAX`. The new method gets matching branches.
+- The folder gets the builders, tests with `Covers:` tags, and a microbenchmark for each changed path.
+
+**`lattice-capability/mp12_trapdoor` uses the new method.** `complete_sample_d_from_seed_bytes` computes each row of `R_0 · z` with one `signed_negacyclic_inner_product` call. So `z` is transformed once per column instead of once per product. Its module documentation names the new dependency.
+
+**How it is carried out.** The owner-queue item holds these two `lattice-capability` changes as its proposed correction, with status `released`:
+1. The `correction` role writes the module-documentation changes for `ntt_ring` and `mp12_trapdoor`.
+2. The build view implements both folders against them.
+3. After those commits land, together with the `Cargo.toml` change, orchestrate re-measures `concrete-kem-c12-mp-cat5/concrete`.
+
+## Proof
+
+Orchestrate's measuring run proves the solution when:
+- all 16 `concrete::*` tests finish within 30 s and 512 MiB, with none stopped at the time limit or the memory cap, and every test and `Covers:` tag is still there;
+- every `ntt_ring` and `mp12_trapdoor` test still passes;
+- the new microbenchmarks show the speedup.
+
+## What stays as it is, because it is not redundant
+
+- **The Gaussian sampler.** CR-07 requires that its timing, memory access and SHAKE256 output length never depend on secrets. That is why it always runs 104 trials and scans all 320 buckets, which a cheaper access pattern would leak. Each rounding coefficient has its own center, so its weights cannot be reused.
+- **The Cholesky plan.** It is built once per `issue`, not repeated within one. Reusing it across calls would mean keeping trapdoor-derived matrices outside the secret's protected storage between calls. The only alternative is adding several megabytes of them to the issuance secret's versioned format.
+- **The two `issue` calls in the kem-port producer runner.** `Mint` and `Replacement` are separate delivery purposes, and each must be tested.
+- **No budget exceptions and no longer time limits.**
