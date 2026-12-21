@@ -14,9 +14,12 @@
 //!   fixed `4`-prime `60`-bit NTT-native CRT basis `(Q_0, Q_1, Q_2, Q_3)` with `Q_k ≡ 1 (mod 512)` (`∏ Q_k > 2^{239}`)
 //!   executes `7`-layer (`d = 256`, `128` degree-`2` quadratic slots) and `6`-layer (`d_{zkp} = 128`, `64` degree-`2`
 //!   quadratic slots) incomplete negacyclic NTT convolutions and module inner products in `O(d log d)` operations and
-//!   reconstructs exact integer convolutions via symmetric Garner mixed-radix CRT before reducing modulo `p`, whereas
-//!   NTT-native primes with `d | (p - 1)` (`68_719_464_449` and `137_438_949_889`) run the same incomplete negacyclic
-//!   NTT directly in single-limb `Z_p`.
+//!   reconstructs exact integer convolutions via symmetric Garner mixed-radix CRT before reducing modulo `p`, and holds
+//!   exact signed `R = Z[X]/(X^d + 1)` products (`signed_negacyclic_mul`) and `1..=MAX_MODULE_DIMENSION` (`m <= 256`)
+//!   signed module inner products (`signed_negacyclic_inner_product`, `∑_{i=0}^{m-1} a_i * b_i`) without modular wrap
+//!   across all admitted `SignedPolynomial` coefficients in `(-i64::MAX)..=i64::MAX` (`m * d * (i64::MAX)^2 < 2^{142} <
+//!   (∏ Q_k - 1) / 2`) ahead of narrowing to `i64`, whereas NTT-native primes with `d | (p - 1)` (`68_719_464_449` and
+//!   `137_438_949_889`) run the same incomplete negacyclic NTT directly in single-limb `Z_p`.
 //! - `62`-bit prime ceiling (`MAX_PRIME_MODULUS = (1 << 62) - 1`): capping single-limb prime moduli at `62` bits keeps
 //!   `a + b < 2^{63} < u64::MAX` for overflow-free checked `u64` addition ahead of constant-time conditional
 //!   subtraction, keeps `a * b < 2^{124} < u128::MAX` for checked `u128` modular reduction and composite `q = p * q_2`
@@ -30,9 +33,9 @@
 //!   `62`-bit `u64` prime `≡ 5 (mod 8)`.
 //!
 //! Requirements:
-//! - `CR-08`
+//! - `CR-08@v2`
 //! - `CR-09@v2`
-//! - `E93`
+//! - `E93@v2`
 //!
 //! Architectural surface and owned types:
 //! - Bounds and verified parameter-table prime constants (`E77`, `E93`, `E94`):
@@ -57,9 +60,9 @@
 //!   `TryFrom<&str> for CyclotomicDegree`), closed prime-splitting classification `ModulusSplittingKind`
 //!   (`FiveModEight`, `IncompleteNttNative`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with `ModulusSplittingKind::ALL` and
 //!   `ModulusSplittingKind::name(self) -> &'static str` (`"five_mod_eight"`, `"incomplete_ntt_native"`), and closed
-//!   signed-ring operation identifier `SignedRingOperation` (`Add`, `Sub`, `NegacyclicMul`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with
+//!   signed-ring operation identifier `SignedRingOperation` (`Add`, `Sub`, `NegacyclicMul`, `NegacyclicInnerProduct`; `Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`) with
 //!   `SignedRingOperation::ALL` and `SignedRingOperation::name(self) -> &'static str` (`"signed_add"`, `"signed_sub"`,
-//!   `"signed_negacyclic_mul"`).
+//!   `"signed_negacyclic_mul"`, `"signed_negacyclic_inner_product"`).
 //! - Validated prime ring descriptor `PrimeRingDescriptor` (private `degree`, `modulus`, `splitting_kind`,
 //!   `modulus_bits`, canonical primitive `4`th or `d`-th root and bit-reversed butterfly twiddle table, and `u128`
 //!   Barrett reduction constants, verified prime over `u64` via deterministic `{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}`
@@ -100,8 +103,15 @@
 //!   checked integer arithmetic and zero numeric `as` casts:
 //!   - `R_p` residue and automorphism algebra: `add_mod`, `sub_mod`, `neg_mod`, `scale_mod`, `conjugate_automorphism`
 //!     (`σ_{-1}(X) = -X^{d-1}`), `embed_signed`, and `center_lift` (`mod^± p` into `[-(p - 1)/2, (p - 1)/2]`);
-//!   - Exact `R = Z[X]/(X^d + 1)` integer ring algebra: `signed_add`, `signed_sub`, `signed_conjugate`, and
-//!     `signed_negacyclic_mul` (accumulated in checked `i128` and narrowed via `i64::try_from`);
+//!   - Exact `R = Z[X]/(X^d + 1)` integer ring algebra: `signed_add`, `signed_sub`, `signed_conjugate`,
+//!     `signed_negacyclic_mul` (lifting signed operands into the `4` fixed `60`-bit `Q_k ≡ 1 (mod 512)` CRT limbs,
+//!     multiplying quadratic slots, running the `4`-limb inverse transform, reconstructing exact signed integer
+//!     coefficients via symmetric Garner mixed-radix CRT, and narrowing to `i64` in `(-i64::MAX)..=i64::MAX`), and
+//!     `signed_negacyclic_inner_product` (`SignedNegacyclicInnerProductParams`, `SignedNegacyclicInnerProductPayload`,
+//!     `SignedNegacyclicInnerProductSuccessReturn`, `SignedNegacyclicInnerProductReturn`; evaluating
+//!     `∑_{i=0}^{m-1} lhs[i] * rhs[i]` across `1..=MAX_MODULE_DIMENSION` via one `4`-limb forward CRT-NTT per input
+//!     polynomial, slot-wise quadratic multiply-accumulate, one `4`-limb inverse CRT-NTT, symmetric Garner
+//!     mixed-radix reconstruction, and narrowing to `i64` in `(-i64::MAX)..=i64::MAX`);
 //!   - Incomplete negacyclic NTT/INTT (`7`-layer `128`-slot on `Primary256`; `6`-layer `64`-slot on `Subring128`):
 //!     `ntt_forward`, `ntt_inverse`, `ntt_add`, `ntt_pointwise_mul`, `ntt_inner_product`, and `multiply_polynomials`;
 //!   - Composite CRT (`q = p * q_2`, `p, q_2 ≡ 5 mod 8`) and `d_{zkp} = 128` subring + radix-`2^{18}` `uint64` split:
@@ -131,10 +141,13 @@
 //!   `SecretCoefficientOutOfBounds`, `EndianBoundary(EndianBoundaryError)`, and `SecretWrapper(SecretWrapperError)`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
 //!   - Owned-object `<Type>Overrides` (`Default`, hand-implemented without `T: Default` on generic structs) and
-//!     `build_*` builders for every owned struct, value object, params, payload, and success-return type (handing
-//!     borrowed references and generic capability handles ahead of `overrides` in field order), plus deterministic
-//!     `tiny-keccak` `SHAKE256`-seeded multi-sample ring and signed polynomial builders (`build_seeded_ring_polynomial`,
-//!     `build_seeded_signed_polynomial`).
+//!     `build_*` builders for every owned struct, value object, params, payload, and success-return type (including
+//!     `SignedNegacyclicInnerProductParamsOverrides`, `SignedNegacyclicInnerProductPayloadOverrides`,
+//!     `SignedNegacyclicInnerProductSuccessReturnOverrides`, `build_signed_negacyclic_inner_product_params`,
+//!     `build_signed_negacyclic_inner_product_payload`, and `build_signed_negacyclic_inner_product_success_return`,
+//!     handing borrowed references and generic capability handles ahead of `overrides` in field order), plus
+//!     deterministic `tiny-keccak` `SHAKE256`-seeded multi-sample ring and signed polynomial builders
+//!     (`build_seeded_ring_polynomial`, `build_seeded_signed_polynomial`).
 //!   - Reusable four-slot algebraic conformance runner `run_lattice_ring_conformance` generic over
 //!     `C: ILatticeRingCapability` (`LatticeRingConformanceReturn = Result<LatticeRingConformanceSuccessReturn, LatticeRingConformanceError>`)
 //!     over `LatticeRingConformanceDeps<'_, C>`, `LatticeRingConformanceParams`, `LatticeRingConformancePayload`,
@@ -147,9 +160,10 @@
 //! - External deterministic `criterion` microbenchmark `src/ntt_ring/bench.rs` (`[[bench]] name = "ntt_ring"`,
 //!   `harness = false`, `required-features = ["test-support"]`, never declared via `mod bench;` in `mod.rs` and
 //!   exercising only the public and `test-support` surface) measuring synchronous CPU and throughput across `Primary256`
-//!   `7`-layer incomplete negacyclic NTT/INTT, `C12-MP` `μ = 58` and `μ = 79` NTT inner products, `Subring128` `6`-layer
-//!   NTT/INTT and `3`-limb radix-`2^{18}` `uint64` decomposition, composite CRT Garner reconstruction, norm checks, and
-//!   `LittleEndianU64Coeffs`, bit-packed, and `SecretWrapper` polynomial packing (`E93`).
+//!   `7`-layer incomplete negacyclic NTT/INTT, `Primary256` `4`-limb CRT-NTT exact `signed_negacyclic_mul` and
+//!   `C12-MP` `w`-column `signed_negacyclic_inner_product`, `C12-MP` `μ = 58` and `μ = 79` NTT inner products,
+//!   `Subring128` `6`-layer NTT/INTT and `3`-limb radix-`2^{18}` `uint64` decomposition, composite CRT Garner
+//!   reconstruction, norm checks, and `LittleEndianU64Coeffs`, bit-packed, and `SecretWrapper` polynomial packing (`E93`).
 //!
 //! Branches (`CyclotomicDegree::name`, `degree`, `ntt_layers`, and `quadratic_slots`):
 //! - `BRANCH-DEGREE-METADATA`: Condition: any closed `CyclotomicDegree` variant (`Primary256` or `Subring128`) is queried for its canonical spelling, polynomial degree, incomplete NTT layer count, or quadratic slot count.
@@ -184,8 +198,8 @@
 //!   Outcome: returns the variant's canonical `&'static str` spelling.
 //!
 //! Branches (`SignedRingOperation::name`):
-//! - `BRANCH-SIGNED-OP-NAME`: Condition: any closed `SignedRingOperation` variant (`Add`, `Sub`, or `NegacyclicMul`) is queried for its canonical spelling.
-//!   Decision: exhaustive `match` maps `Add` to `"signed_add"`, `Sub` to `"signed_sub"`, and `NegacyclicMul` to `"signed_negacyclic_mul"`.
+//! - `BRANCH-SIGNED-OP-NAME@v2`: Condition: any closed `SignedRingOperation` variant (`Add`, `Sub`, `NegacyclicMul`, or `NegacyclicInnerProduct`) is queried for its canonical spelling.
+//!   Decision: exhaustive `match` maps `Add` to `"signed_add"`, `Sub` to `"signed_sub"`, `NegacyclicMul` to `"signed_negacyclic_mul"`, and `NegacyclicInnerProduct` to `"signed_negacyclic_inner_product"`.
 //!   Dependency: none.
 //!   Outcome: returns the variant's canonical `&'static str` spelling.
 //!
@@ -404,14 +418,36 @@
 //!   Decision: degree equality guard checks `lhs` then `rhs` and refuses mismatched degrees.
 //!   Dependency: `SignedPolynomial::degree`.
 //!   Outcome: returns `Err(LatticeRingError::DegreeMismatch { expected_degree, actual_degree })`.
-//! - `BRANCH-SIGNED-MUL-OVERFLOW`: Condition: degrees match, and at the lowest offending output `index` in `0..d` the checked `i128` negacyclic convolution accumulator overflows `i128` or falls outside `(-i64::MAX)..=i64::MAX` upon `i64::try_from`.
-//!   Decision: ascending output-index checked `i128` convolution halts at the lowest overflowing `index`.
-//!   Dependency: none.
+//! - `BRANCH-SIGNED-MUL-OVERFLOW@v2`: Condition: degrees match, and after lifting `payload.lhs` and `payload.rhs` into the `4` fixed `60`-bit `Q_k ≡ 1 (mod 512)` CRT limbs, multiplying `d / 2` quadratic slots, running the `4`-limb inverse transform, and reconstructing exact signed integer convolution coefficients via symmetric Garner mixed-radix CRT, the exact coefficient at the lowest offending output `index` in `0..d` lies outside `(-i64::MAX)..=i64::MAX`.
+//!   Decision: ascending output-index range check on the Garner-reconstructed exact integer convolution coefficients halts at the lowest `index` outside `(-i64::MAX)..=i64::MAX`, scrubbing temporary CRT-NTT buffers via `zeroize::Zeroize` before returning.
+//!   Dependency: `zeroize::Zeroize::zeroize`.
 //!   Outcome: returns `Err(LatticeRingError::SignedArithmeticOverflow { operation: SignedRingOperation::NegacyclicMul, index })`.
-//! - `BRANCH-SIGNED-MUL-SUCCESS`: Condition: degrees match and every negacyclic convolution coefficient in `Z[X]/(X^d + 1)` lies within `(-i64::MAX)..=i64::MAX`.
-//!   Decision: narrows exact `i128` negacyclic convolution coefficients via `i64::try_from` into `SignedPolynomial`.
-//!   Dependency: `SignedPolynomial::try_new`.
+//! - `BRANCH-SIGNED-MUL-SUCCESS@v2`: Condition: degrees match and every exact negacyclic convolution coefficient of `payload.lhs * payload.rhs` in `Z[X]/(X^d + 1)` lies within `(-i64::MAX)..=i64::MAX`.
+//!   Decision: lifts `payload.lhs` and `payload.rhs` into the `4` fixed `60`-bit `Q_k ≡ 1 (mod 512)` CRT limbs, executes the incomplete negacyclic forward NTT on each operand, multiplies all `d / 2` quadratic slots modulo `(X^2 - ζ_i)`, runs the `4`-limb inverse NTT, reconstructs exact signed integer coefficients via symmetric Garner mixed-radix CRT (`d * (i64::MAX)^2 < 2^{134} < (∏ Q_k - 1) / 2`), scrubs temporary CRT-NTT buffers via `zeroize::Zeroize`, and narrows each exact coefficient via `i64::try_from` into `SignedPolynomial`.
+//!   Dependency: `SignedPolynomial::try_new`, `zeroize::Zeroize::zeroize`.
 //!   Outcome: returns `Ok(SignedNegacyclicMulSuccessReturn { product })`.
+//!
+//! Branches (`LatticeRingEngine::signed_negacyclic_inner_product`):
+//! - `BRANCH-SIGNED-INNER-PRODUCT-DIMENSION-OUT-OF-BOUNDS`: Condition: `payload.lhs.is_empty()` or `payload.lhs.len() > MAX_MODULE_DIMENSION`.
+//!   Decision: module dimension guard refuses empty or over-limit vectors ahead of length and degree checks.
+//!   Dependency: none.
+//!   Outcome: returns `Err(LatticeRingError::ModuleDimensionOutOfBounds { min_dimension: 1, max_dimension: MAX_MODULE_DIMENSION, actual_dimension: payload.lhs.len() })`.
+//! - `BRANCH-SIGNED-INNER-PRODUCT-LENGTH-MISMATCH`: Condition: `payload.lhs.len()` lies within `1..=MAX_MODULE_DIMENSION` and `payload.lhs.len() != payload.rhs.len()`.
+//!   Decision: vector arity guard refuses unequal `lhs` and `rhs` slice lengths.
+//!   Dependency: none.
+//!   Outcome: returns `Err(LatticeRingError::VectorLengthMismatch { lhs_len: payload.lhs.len(), rhs_len: payload.rhs.len() })`.
+//! - `BRANCH-SIGNED-INNER-PRODUCT-DEGREE-MISMATCH`: Condition: `lhs` and `rhs` share length in `1..=MAX_MODULE_DIMENSION`, and at the lowest offending `index` `payload.lhs[index].degree() != params.degree` or `payload.rhs[index].degree() != params.degree`.
+//!   Decision: ascending scan checks `lhs[index]` then `rhs[index]` against `params.degree` and halts at the lowest mismatch.
+//!   Dependency: `SignedPolynomial::degree`.
+//!   Outcome: returns `Err(LatticeRingError::DegreeMismatch { expected_degree, actual_degree })`.
+//! - `BRANCH-SIGNED-INNER-PRODUCT-OVERFLOW`: Condition: `lhs` and `rhs` share length in `1..=MAX_MODULE_DIMENSION` with every element matching `params.degree`, and after transforming each input polynomial once across the `4` fixed `60`-bit `Q_k ≡ 1 (mod 512)` CRT limbs, multiply-accumulating all `m` `d / 2`-slot quadratic products, running one `4`-limb inverse transform, and reconstructing exact signed integer coefficients via symmetric Garner mixed-radix CRT, the exact coefficient at the lowest offending output `index` in `0..d` lies outside `(-i64::MAX)..=i64::MAX`.
+//!   Decision: ascending output-index range check on the Garner-reconstructed exact integer inner-product coefficients halts at the lowest `index` outside `(-i64::MAX)..=i64::MAX`, scrubbing temporary CRT-NTT buffers via `zeroize::Zeroize` before returning.
+//!   Dependency: `zeroize::Zeroize::zeroize`.
+//!   Outcome: returns `Err(LatticeRingError::SignedArithmeticOverflow { operation: SignedRingOperation::NegacyclicInnerProduct, index })`.
+//! - `BRANCH-SIGNED-INNER-PRODUCT-SUCCESS`: Condition: `lhs` and `rhs` share length in `1..=MAX_MODULE_DIMENSION` with every element matching `params.degree`, and every exact integer coefficient of `∑_{i=0}^{m-1} payload.lhs[i] * payload.rhs[i]` in `Z[X]/(X^d + 1)` lies within `(-i64::MAX)..=i64::MAX`.
+//!   Decision: lifts each `payload.lhs[i]` and `payload.rhs[i]` into the `4` fixed `60`-bit `Q_k ≡ 1 (mod 512)` CRT limbs and executes one incomplete negacyclic forward NTT per input polynomial, multiply-accumulates all `m` `d / 2`-slot quadratic products modulo `(X^2 - ζ_j)` across the `4` CRT limbs (`m * d * (i64::MAX)^2 < 2^{142} < (∏ Q_k - 1) / 2` with zero modular wrap), runs one `4`-limb inverse NTT, reconstructs exact signed integer coefficients via symmetric Garner mixed-radix CRT, scrubs temporary CRT-NTT buffers via `zeroize::Zeroize`, and narrows each exact coefficient via `i64::try_from` into `SignedPolynomial`.
+//!   Dependency: `SignedPolynomial::try_new`, `zeroize::Zeroize::zeroize`.
+//!   Outcome: returns `Ok(SignedNegacyclicInnerProductSuccessReturn { inner_product })`.
 //!
 //! Branches (`LatticeRingEngine::ntt_forward`):
 //! - `BRANCH-NTT-FORWARD-RING-MISMATCH`: Condition: `*payload.polynomial.ring() != params.ring`.
