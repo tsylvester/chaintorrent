@@ -1,37 +1,22 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
-   Doc-tests credential_store_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests pairing_stage_port
 
-running 29 tests
-test packages\credential-store-port\src\acceptance\interface.rs - acceptance::interface::CredentialStoreCompositionRefusal (line 49) ... ok
-test packages\credential-store-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::CredentialStoreReconcileError (line 189) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreDisposition (line 17) ... ok
-test packages\credential-store-port\src\reconcile\interface.rs - reconcile::interface::CredentialStoreReconcileOutcome (line 185) ... ok
-test packages\credential-store-port\src\acceptance\accept.rs - acceptance::accept::accept_credential_store (line 18) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreError (line 400) ... ok
-test packages\credential-store-port\src\reconcile\engine.rs - reconcile::engine::reconcile_credential_store (line 342) ... ok
-test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CredentialStoreOperationKind (line 147) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::CredentialStoreLeaseAuthority (line 55) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::CredentialStoreInvocationEnvelopeKind (line 16) ... ok
-test packages\credential-store-port\src\acceptance\accept.rs - acceptance::accept::accept_credential_store (line 272) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreOutputSlotForms (line 134) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::WrappingKeySlotId (line 37) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreRefusalDetail (line 187) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::SingleSlotIrreversibleOperationKind (line 102) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::CredentialStoreOutput (line 270) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreStagePlanParams (line 350) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreDeclaration (line 470) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::ICredentialStorePort (line 519) ... ok
-test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::WrappingKeyWidthClass (line 73) ... ok
-test packages\credential-store-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::CredentialStoreReconcileRecoveryClassification (line 138) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::CredentialStoreSlotSubject (line 172) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::CredentialStoreSlotInspection (line 402) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::CredentialStoreInput (line 47) ... ok
-test packages\credential-store-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::CredentialStoreReconcileResolution (line 33) ... ok
-test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CredentialStoreIdentifier (line 34) ... ok
-test packages\credential-store-port\src\acceptance\accept.rs - acceptance::accept::accept_credential_store (line 150) ... ok
-test packages\credential-store-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::CredentialStoreObservedConflictReason (line 83) ... ok
-test packages\credential-store-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::FencedCredentialStoreError (line 125) ... ok
+running 14 tests
+test packages\pairing-stage-port\src\declaration\interface_custody_and_error.rs - declaration::interface_custody_and_error::SingleUsePairingDecapsulationKey (line 41) ... ok
+test packages\pairing-stage-port\src\declaration\interface.rs - declaration::interface::PairingKemSuite (line 108) ... ok
+test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 244) ... ok
+test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStageDeclaration (line 448) ... ok
+test packages\pairing-stage-port\src\declaration\interface_forms.rs - declaration::interface_forms::PairingStagePlanParams (line 123) ... ok
+test packages\pairing-stage-port\src\error\interface_refusal.rs - error::interface_refusal::PairingStageRefusalDetail (line 36) ... ok
+test packages\pairing-stage-port\src\call\call_dispatch.rs - call::call_dispatch::invoke_pairing_stage (line 86) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageDisposition (line 42) ... ok
+test packages\pairing-stage-port\src\port\interface.rs - port::interface::PairwiseKemChallengeCiphertext (line 194) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingUnknownIdentifierError (line 267) ... ok
+test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 165) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageError (line 388) ... ok
+test packages\pairing-stage-port\src\port\interface.rs - port::interface::PairingOutputKind (line 52) ... ok
+test packages\pairing-stage-port\src\port\interface_inputs_outputs.rs - port::interface_inputs_outputs::PairingStageOutput (line 321) ... ok
 
-test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 1.72s; merged doctests compilation took 1.54s
+all doctests ran in 1.61s; merged doctests compilation took 1.44s

@@ -172,3 +172,87 @@
 //!   Decision: exhaustive `match` reports zero underlying error cause.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod call_dispatch;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_cases;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_eval;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_identifiers_and_errors;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_session_chain;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_shared;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_dispatch;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_identifiers_and_errors;
+#[cfg(test)]
+mod test_double;
+#[cfg(test)]
+mod test_double_outputs;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_producer_contract;
+
+pub use call_dispatch::invoke_pairing_stage;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_consumer::run_pairing_stage_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use contract_producer::run_pairing_stage_producer_contract;
+pub use interface::{
+    PairingStageCallDeps, PairingStageCallFn, PairingStageCallParams, PairingStageMemberMap,
+    PairingStagePortHandle,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use interface_contract::{
+    DEFAULT_PAIRING_CONTRACT_CASES, MAX_PAIRING_CONTRACT_CASES, MAX_PAIRING_REGRESSION_CASES,
+    MAX_PAIRING_SHRINK_STEPS, MIN_PAIRING_CONTRACT_CASES, PAIRING_CONTRACT_SEED_BYTES,
+    PairingConsumerContractCheck, PairingConsumerContractCheckAdmissionReturn,
+    PairingConsumerRegressionCase, PairingContractDomain, PairingContractDomainAdmissionReturn,
+    PairingContractValidationError, PairingMalformedProductSlot,
+    PairingMalformedProductSlotAdmissionReturn, PairingProducerContractCheck,
+    PairingProducerContractCheckAdmissionReturn, PairingProducerRegressionCase,
+    PairingStageConsumerContractError, PairingStageConsumerContractFn,
+    PairingStageConsumerContractFuture, PairingStageConsumerContractParams,
+    PairingStageConsumerContractPayload, PairingStageConsumerContractReturn,
+    PairingStageConsumerContractSuccessReturn, PairingStageProducerContractError,
+    PairingStageProducerContractFn, PairingStageProducerContractFuture,
+    PairingStageProducerContractParams, PairingStageProducerContractPayload,
+    PairingStageProducerContractReturn, PairingStageProducerContractSuccessReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    PairingConsumerRegressionCaseOverrides, PairingProducerRegressionCaseOverrides,
+    PairingStageCallDepsOverrides, PairingStageCallParamsOverrides,
+    PairingStageConsumerContractParamsOverrides, PairingStageConsumerContractPayloadOverrides,
+    PairingStageConsumerContractSuccessReturnOverrides,
+    PairingStageProducerContractParamsOverrides, PairingStageProducerContractPayloadOverrides,
+    PairingStageProducerContractSuccessReturnOverrides, build_pairing_consumer_regression_case,
+    build_pairing_producer_regression_case, build_pairing_stage_call_deps,
+    build_pairing_stage_call_params, build_pairing_stage_consumer_contract_params,
+    build_pairing_stage_consumer_contract_payload,
+    build_pairing_stage_consumer_contract_success_return,
+    build_pairing_stage_producer_contract_params, build_pairing_stage_producer_contract_payload,
+    build_pairing_stage_producer_contract_success_return, mock_invoke_pairing_stage,
+    mock_run_pairing_stage_consumer_contract, mock_run_pairing_stage_producer_contract,
+};

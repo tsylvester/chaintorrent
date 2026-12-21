@@ -1,154 +1,144 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
 ────────────
- Nextest run ID 0e368c87-8623-4a45-bfc8-cb4af2d808a6 with nextest profile: measure
-    Starting 145 tests across 1 binary
-        PASS [   0.089s] (  1/145) credential-store-port acceptance::test_wrapping_key_slots::missing_single_use_wrapping_key_slot_refused_for_key_consuming_operations
-        PASS [   0.139s] (  2/145) credential-store-port acceptance::test_admitted::resumable_transition_stages_admitted_with_expected_slot_states
-        PASS [   0.395s] (  3/145) credential-store-port acceptance::test_refusal_identifier::composition_refusal_identifier_returns_refusing_member_for_every_variant
-        PASS [   0.429s] (  4/145) credential-store-port acceptance::test_execution_scope::incompatible_execution_scope_refused_across_all_disallowed_pairs
-        PASS [   0.432s] (  5/145) credential-store-port declaration::test_plan_and_declaration::declaration_error_display_is_secret_free_and_implements_std_error
-        PASS [   0.433s] (  6/145) credential-store-port acceptance::test_refusal_and_mocks::composition_refusal_display_is_secret_free_and_uses_canonical_spellings
-        PASS [   0.434s] (  7/145) credential-store-port acceptance::test::missing_required_slot_relation_refused_in_ascending_canonical_order
-        PASS [   0.434s] (  8/145) credential-store-port acceptance::test_holder_and_slots::unsupported_wrapping_key_width_refused_when_absent_from_declaration
-        PASS [   0.450s] (  9/145) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_compensable_operations_without_both_saga_counterparts
-        PASS [   0.456s] ( 10/145) credential-store-port declaration::test_plan_and_declaration::declaration_new_cohesive_adapter_populates_all_cohesive_fields
-        PASS [   0.457s] ( 11/145) credential-store-port acceptance::test_finality_and_crash_repetition::unadmitted_crash_repetition_refused_for_irreversible_operations
-        PASS [   0.479s] ( 12/145) credential-store-port acceptance::test_holder_and_slots::unauthorized_holder_principal_refused_outside_allowlist
-        PASS [   0.510s] ( 13/145) credential-store-port declaration::test::unit_closed_sets_expose_canonical_distinct_spellings
-        PASS [   0.511s] ( 14/145) credential-store-port declaration::test::closed_sets_and_provenance_order_deterministically
-        PASS [   0.510s] ( 15/145) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_flag_finality_and_refusal_contradictions
-        PASS [   0.513s] ( 16/145) credential-store-port acceptance::test::unsupported_operation_refused_for_omitted_member_operation
-        PASS [   0.432s] ( 17/145) credential-store-port declaration::test_slots_and_scope::holder_scope_admits_boundary_limits_and_queries_membership_and_forms
-        PASS [   0.533s] ( 18/145) credential-store-port acceptance::test_mocks::acceptance_types_are_send_sync_static_and_input_bundles_order_deterministically
-        PASS [   0.535s] ( 19/145) credential-store-port acceptance::test_holder_and_slots::unaccepted_holder_principal_form_refused_for_disjoint_scope_forms
-        PASS [   0.535s] ( 20/145) credential-store-port acceptance::test_admitted::read_only_load_stage_admitted_without_saga_or_crash_repetition_or_unused_relations
-        PASS [   0.534s] ( 21/145) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_admits_cohesive_read_only_and_resumable_configurations
-        PASS [   0.538s] ( 22/145) credential-store-port acceptance::test_wrapping_key_slots::acceptance_refusal_precedence_respects_declared_check_order
-        PASS [   0.567s] ( 23/145) credential-store-port acceptance::test_wrapping_key_slots::wrapping_key_width_mismatch_refused_when_single_use_width_disagrees_with_plan
-        PASS [   0.567s] ( 24/145) credential-store-port declaration::test_plan_and_declaration::declaration_try_new_refuses_empty_required_sets
-        PASS [   0.567s] ( 25/145) credential-store-port acceptance::test_admitted::compensable_write_stages_admitted_with_inherited_width_and_provisional_state
-        PASS [   0.428s] ( 26/145) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_empty_and_oversized_namespaces
-        PASS [   0.588s] ( 27/145) credential-store-port declaration::test_slots_and_scope::distinct_wrapping_key_slot_pair_refuses_coincident_and_admits_distinct
-        PASS [   0.596s] ( 28/145) credential-store-port acceptance::test_refusal_and_mocks::composition_refusal_error_source_exposes_declaration_cause_and_none_for_local_variants
-        PASS [   0.597s] ( 29/145) credential-store-port acceptance::test_mocks::test_support_builders_and_function_mock_compose_mutually_admitted_defaults
-        PASS [   0.163s] ( 30/145) credential-store-port declaration::test_stage_plan::stage_plan_try_new_refuses_coincident_rotate_and_retire_slots
-        PASS [   0.181s] ( 31/145) credential-store-port declaration::test_slots_and_scope::wrapping_key_slot_id_refuses_zero_and_admits_nonzero
-        PASS [   0.157s] ( 32/145) credential-store-port declaration::test_width_and_operations::admit_secret_form_admits_256_and_512_bit_wrapping_keys
-        PASS [   0.614s] ( 33/145) credential-store-port declaration::test::unit_closed_sets_expose_contiguous_nonzero_tags
-        PASS [   0.218s] ( 34/145) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_empty_and_oversized_principal_allowlists
-        PASS [   0.185s] ( 35/145) credential-store-port declaration::test_slots_and_scope::holder_scope_refuses_invalid_namespace_bytes_at_earliest_offset
-        PASS [   0.614s] ( 36/145) credential-store-port acceptance::test_wrapping_key_forms::invalid_single_use_wrapping_key_forms_surface_declaration_error_unchanged
-        PASS [   0.617s] ( 37/145) credential-store-port acceptance::test_finality_and_crash_repetition::missing_compensable_saga_wiring_refused_for_store_and_rotate
-        PASS [   0.197s] ( 38/145) credential-store-port declaration::test_slots_and_scope::output_slot_forms_derive_exact_provenance_state_and_custody_for_all_operations
-        PASS [   0.658s] ( 39/145) credential-store-port acceptance::test_holder_and_slots::holder_principal_form_mismatch_refused_in_dual_form_scope
-        PASS [   0.200s] ( 40/145) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_all_memory_only_material_kinds
-        PASS [   0.158s] ( 41/145) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_unsupported_wrapping_key_byte_lengths
-        PASS [   0.670s] ( 42/145) credential-store-port acceptance::test_wrapping_key_slots::unexpected_single_use_wrapping_key_slot_refused_for_non_key_consuming_operations
-        PASS [   0.250s] ( 43/145) credential-store-port declaration::test_stage_plan::stage_plan_slot_transition_constructors_project_expected_primary_slots
-        PASS [   0.256s] ( 44/145) credential-store-port declaration::test_stage_plan::stage_plan_single_slot_constructors_and_projections_match_contract
-        PASS [   0.180s] ( 45/145) credential-store-port declaration::test_width_and_operations::finality_mode_and_crash_repetition_predicates_match_contract
-        PASS [   0.180s] ( 46/145) credential-store-port error::test::closed_identifiers_and_refusal_details_expose_canonical_spellings_and_tags
-        PASS [   0.202s] ( 47/145) credential-store-port declaration::test_width_and_operations::admit_single_use_form_refuses_public_single_use_material
-        PASS [   0.210s] ( 48/145) credential-store-port declaration::test_width_and_operations::operation_execution_scope_matrix_admits_and_refuses_exact_pairs
-        PASS [   0.246s] ( 49/145) credential-store-port declaration::test_width_and_operations::admit_single_use_form_refuses_asset_and_entitlement_scoped_secrets
-        PASS [   0.217s] ( 50/145) credential-store-port error::test::narrowed_dispositions_widen_infallibly_preserving_name
-        PASS [   0.246s] ( 51/145) credential-store-port error::test::closed_sets_follow_canonical_ord_all_and_tag_order
-        PASS [   0.269s] ( 52/145) credential-store-port error::test::disposition_into_narrowing_partitions_post_custody_variants
-        PASS [   0.240s] ( 53/145) credential-store-port error::test_error_construction::new_post_custody_member_source_seals_post_custody_state_without_wrappers
-        PASS [   0.246s] ( 54/145) credential-store-port error::test_error_construction::try_new_refuses_post_custody_disposition_on_pre_effect_refusal
-        PASS [   0.248s] ( 55/145) credential-store-port error::test_error_construction::new_pre_effect_refusal_widens_detail_and_preserves_wrappers
-        PASS [   0.274s] ( 56/145) credential-store-port error::test::pre_effect_dispositions_preserve_pre_effect_inputs
-        PASS [   0.284s] ( 57/145) credential-store-port error::test_error_construction::new_pre_effect_member_source_seals_typed_state_and_wrappers
-        PASS [   0.313s] ( 58/145) credential-store-port error::test::post_custody_dispositions_forbid_pre_effect_inputs
-        PASS [   0.284s] ( 59/145) credential-store-port error::test_error_construction::try_new_refuses_ambiguous_disposition_on_replayed_failure
-        PASS [   0.284s] ( 60/145) credential-store-port error::test_error_construction::new_replayed_failure_seals_settled_outcome_without_wrappers
-        PASS [   0.242s] ( 61/145) credential-store-port error::test_error_diagnostics_and_eq::error_outer_equality_rejects_any_outer_or_wrapper_difference
-        PASS [   0.368s] ( 62/145) credential-store-port declaration::test_width_and_operations::operation_kind_classifications_match_effect_finality_and_custody_contract
-        PASS [   0.306s] ( 63/145) credential-store-port error::test_error_construction::try_new_admits_all_valid_arm_combinations
-        PASS [   0.303s] ( 64/145) credential-store-port error::test_error_construction::try_new_refuses_unconsumed_inputs_on_post_custody_dispositions
-        PASS [   0.353s] ( 65/145) credential-store-port error::test::disposition_into_narrowing_partitions_pre_effect_variants
-        PASS [   0.297s] ( 66/145) credential-store-port error::test_error_diagnostics_and_eq::error_and_cause_debug_and_display_are_actionable_and_secret_free
-        PASS [   0.232s] ( 67/145) credential-store-port error::test_error_inspection_and_traits::member_source_downcast_returns_none_for_wrong_concrete_type
-        PASS [   0.317s] ( 68/145) credential-store-port error::test_error_construction::try_new_refuses_unconsumed_inputs_on_replayed_failure
-        PASS [   0.283s] ( 69/145) credential-store-port error::test_error_inspection_and_traits::inspect_cause_and_context_projects_all_four_arms
-        PASS [   0.420s] ( 70/145) credential-store-port declaration::test_width_and_operations::wrapping_key_width_projects_exact_lengths_and_descriptors
-        PASS [   0.240s] ( 71/145) credential-store-port error::test_error_inspection_and_traits::refusal_detail_arms_report_no_member_source
-        PASS [   0.172s] ( 72/145) credential-store-port error::test_refusal_detail::refusal_detail_widens_and_narrows_losslessly
-        PASS [   0.275s] ( 73/145) credential-store-port error::test_error_inspection_and_traits::member_source_downcast_hits_matching_concrete_type
-        PASS [   0.455s] ( 74/145) credential-store-port declaration::test_width_and_operations::admit_single_use_form_delegates_unscoped_secret_form_unchanged
-        PASS [   0.487s] ( 75/145) credential-store-port declaration::test_width_and_operations::admit_secret_form_refuses_non_wrapping_custody_protected_kinds
-        PASS [   0.209s] ( 76/145) credential-store-port error::test_refusal_detail::refusal_detail_and_mismatch_display_are_secret_free_and_actionable
-        PASS [   0.295s] ( 77/145) credential-store-port error::test_error_inspection_and_traits::into_unconsumed_inputs_moves_wrappers_out_on_pre_effect_arms
-        PASS [   0.308s] ( 78/145) credential-store-port error::test_error_inspection_and_traits::into_unconsumed_inputs_returns_empty_on_post_custody_and_replay_arms
-        PASS [   0.277s] ( 79/145) credential-store-port error::test_error_inspection_and_traits::recovery_action_maps_every_arm_and_refusal_detail_deterministically
-        PASS [   0.250s] ( 80/145) credential-store-port error::test_refusal_detail::receipt_form_mismatch_projects_expected_slot_and_slot_name
-        PASS [   0.336s] ( 81/145) credential-store-port error::test_error_diagnostics_and_eq::error_outer_equality_matches_across_opaque_sources_and_all_arms
-        PASS [   0.171s] ( 82/145) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_reports_emptiness_and_projects_descriptors
-        PASS [   0.191s] ( 83/145) credential-store-port port::test::closed_set_spellings_and_tags_match_canonical_tables
-        PASS [   0.445s] ( 84/145) credential-store-port error::test_error_construction::validation_error_display_is_secret_free_and_source_is_none
-        PASS [   0.226s] ( 85/145) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_debug_and_display_emit_only_form_descriptors
-        PASS [   0.199s] ( 86/145) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_test_equality_matches_identical_bundles
-        PASS [   0.177s] ( 87/145) credential-store-port port::test::slot_subject_projects_slots_and_operation_admission_exhaustively
-        PASS [   0.292s] ( 88/145) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_and_error_drop_delegate_zeroizing_cleanup
-        PASS [   0.197s] ( 89/145) credential-store-port port::test::closed_sets_and_parameterized_descriptors_order_canonically
-        PASS [   0.221s] ( 90/145) credential-store-port error::test_unconsumed_inputs::unconsumed_inputs_test_equality_rejects_divergent_bundles
-        PASS [   0.207s] ( 91/145) credential-store-port port::test::credential_store_port_trait_is_dyn_compatible_and_send_sync
-        PASS [   0.192s] ( 92/145) credential-store-port port::test::lease_authority_projects_kind_and_optional_fencing_token
-        PASS [   0.206s] ( 93/145) credential-store-port port::test_inspection_and_errors::port_validation_error_display_is_secret_free_and_source_is_none
-        PASS [   0.171s] ( 94/145) credential-store-port port::test_outputs::output_and_parts_test_equality_rejects_divergent_values
-        PASS [   0.246s] ( 95/145) credential-store-port port::test::narrowed_operation_kinds_widen_and_project_resulting_slot_state
-        PASS [   0.207s] ( 96/145) credential-store-port port::test_outputs::output_try_new_and_try_new_load_admit_valid_outputs_and_decompose_into_parts
-        PASS [   0.256s] ( 97/145) credential-store-port port::test_inspection_and_errors::slot_observation_absent_projects_no_effect_and_secret_free_display
-        PASS [   0.256s] ( 98/145) credential-store-port port::test_inspection_and_errors::slot_observation_occupied_compensated_removed_projects_reverted_fact
-        PASS [   0.211s] ( 99/145) credential-store-port port::test_receipts::slot_receipt_infallible_constructors_seal_invariants_and_render_secret_free_display
-        PASS [   0.221s] (100/145) credential-store-port port::test_outputs::output_infallible_irreversible_constructors_carry_no_secret_key
-        PASS [   0.216s] (101/145) credential-store-port port::test_outputs::output_verify_output_slot_forms_covers_all_five_mismatches_and_valid_pass
-        PASS [   0.262s] (102/145) credential-store-port port::test_inspection_and_errors::port_validation_error_into_receipt_form_mismatch_maps_all_ten_variants
-        PASS [   0.256s] (103/145) credential-store-port port::test_outputs::output_and_parts_debug_display_and_drop_are_secret_safe
-        PASS [   0.256s] (104/145) credential-store-port port::test_outputs::output_and_parts_test_equality_matches_identical_values
-        PASS [   0.233s] (105/145) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_custody_mode
-        PASS [   0.235s] (106/145) credential-store-port port::test_receipts::slot_receipt_try_new_admits_valid_irreversible_and_read_receipts
-        PASS [   0.261s] (107/145) credential-store-port port::test_outputs::output_try_new_and_try_new_load_reject_mismatched_secret_forms
-        PASS [   0.248s] (108/145) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_slot_subject_topology
-        PASS [   0.185s] (109/145) credential-store-port port::test_requests::input_new_projects_borrowed_fields_and_input_slot_forms
-        PASS [   0.285s] (110/145) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_resulting_slot_state
-        PASS [   0.287s] (111/145) credential-store-port port::test_requests::fresh_envelope_and_payload_project_forms_and_recover_unconsumed_key
-        PASS [   0.365s] (112/145) credential-store-port port::test_inspection_and_errors::slot_observation_occupied_persisted_states_project_counterparty_occupied
-        PASS [   0.205s] (113/145) credential-store-port reconcile::test::conflict_and_violation_projections_and_display_are_secret_free
-        PASS [   0.236s] (114/145) credential-store-port port::test_requests::request_types_debug_display_and_drop_are_secret_safe
-        PASS [   0.311s] (115/145) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_missing_fencing_token_on_irreversible_operation
-        PASS [   0.299s] (116/145) credential-store-port port::test_requests::input_into_parts_and_into_unconsumed_inputs_move_wrappers_intact
-        PASS [   0.233s] (117/145) credential-store-port port::test_requests::request_types_test_equality_rejects_divergent_values
-        PASS [   0.254s] (118/145) credential-store-port port::test_requests::request_types_test_equality_matches_identical_values
-        PASS [   0.266s] (119/145) credential-store-port port::test_requests::port_params_expected_output_slot_forms_matches_admitted_stage_derivation
-        PASS [   0.337s] (120/145) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_unexpected_fencing_token_on_read_operation
-        PASS [   0.258s] (121/145) credential-store-port reconcile::test::closed_set_enums_order_by_ascending_all_and_tags
-        PASS [   0.263s] (122/145) credential-store-port port::test_requests::resume_by_key_envelope_and_payload_project_none_and_recover_empty
-        PASS [   0.272s] (123/145) credential-store-port reconcile::test::closed_set_identifier_spellings_and_nonzero_tags_match_contract
-        PASS [   0.183s] (124/145) credential-store-port reconcile::test_inspect_and_conflicts::observed_conflicts_settle_data_only_facts_across_all_three_reasons
-        PASS [   0.201s] (125/145) credential-store-port reconcile::test_errors_and_traits::error_upstream_borrows_opaque_downcast_and_source_chain_match_contract
-        PASS [   0.183s] (126/145) credential-store-port reconcile::test_inspect_and_reexecute::emitted_output_verification_and_settle_errors_fail_closed
-        PASS [   0.199s] (127/145) credential-store-port reconcile::test_errors_and_traits::reconcile_error_and_outcome_validation_error_stay_strictly_under_128_bytes
-        PASS [   0.184s] (128/145) credential-store-port reconcile::test_outcome_and_mocks::reconcile_outcome_infallible_constructors_project_and_move_fields
-        PASS [   0.212s] (129/145) credential-store-port reconcile::test_inspect_and_conflicts::observed_already_applied_skips_invoke_and_settles_144_byte_witness
-        PASS [   0.210s] (130/145) credential-store-port reconcile::test_outcome_and_mocks::reconcile_outcome_formatting_and_test_equality_match_and_mismatch
-        PASS [   0.257s] (131/145) credential-store-port reconcile::test_errors_and_traits::error_recovery_secret_free_diagnostics_and_outer_equality_match_contract
-        PASS [   0.313s] (132/145) credential-store-port reconcile::test::reconcile_member_and_deps_debug_format_declaration_only
-        PASS [   0.281s] (133/145) credential-store-port reconcile::test_errors_and_traits::error_recovery_classification_maps_every_variant_and_inner_disposition
-        PASS [   0.167s] (134/145) credential-store-port reconcile::test_preflight_and_resume::preflight_timestamp_operation_and_scope_checks_fail_closed_before_store
-        PASS [   0.217s] (135/145) credential-store-port reconcile::test_inspect_and_reexecute::invoke_value_refusal_settles_no_effect_and_releases_while_transient_leaves_unsettled
-        PASS [   0.232s] (136/145) credential-store-port reconcile::test_inspect_and_reexecute::custodied_input_count_and_wrapper_conformance_violations_fail_closed
-        PASS [   0.238s] (137/145) credential-store-port reconcile::test_inspect_and_conflicts::inspect_slot_error_identity_mismatch_and_higher_fencing_token_fail_closed
-        PASS [   0.164s] (138/145) credential-store-port reconcile::test_preflight_and_resume::resume_stage_store_error_and_unexpected_output_fail_closed
-        PASS [   0.231s] (139/145) credential-store-port reconcile::test_outcome_and_mocks::reconcile_outcome_try_from_verified_output_enforces_all_invariants
-        PASS [   0.324s] (140/145) credential-store-port reconcile::test::recovery_classification_predicates_return_exact_booleans
-        PASS [   0.194s] (141/145) credential-store-port reconcile::test_preflight_and_resume::preflight_member_lookup_mismatch_and_acceptance_refusals_fail_closed
-        PASS [   0.152s] (142/145) credential-store-port reconcile::test_preflight_and_resume::settled_replay_validates_schema_and_reconstructs_outcomes_without_keystore_calls
-        PASS [   0.143s] (143/145) credential-store-port reconcile::test_preflight_and_resume::unsupported_outcome_record_version_surface_and_guard_are_verified
-        PASS [   0.223s] (144/145) credential-store-port reconcile::test_outcome_and_mocks::test_support_builders_and_function_mock_produce_valid_defaults
-        PASS [   0.155s] (145/145) credential-store-port reconcile::test_reexecute_and_settle::reexecuted_and_settled_success_covers_key_consuming_and_zero_custody_operations
+ Nextest run ID 800cc8ac-ee67-4c3a-849a-b1bc5ba7ab89 with nextest profile: measure
+    Starting 137 tests across 1 binary
+        PASS [   0.117s] (  1/137) pairing-stage-port acceptance::test::default_builders_admit_through_acceptance_fn_pointer_with_thread_safe_types
+        PASS [   0.369s] (  2/137) pairing-stage-port acceptance::test_input_slots_and_accept::pairwise_kem_suite_slot_mismatches_refuse_recipient_algebras_and_cross_suite_forms
+        PASS [   0.369s] (  3/137) pairing-stage-port acceptance::test_input_slots_and_accept::input_forms_session_and_wrap_bootstrap_arm_mismatches_are_refused
+        PASS [   0.372s] (  4/137) pairing-stage-port acceptance::test_input_slots_and_accept::identity_and_device_commitment_slot_mismatches_refuse_in_slot_order
+        PASS [   0.372s] (  5/137) pairing-stage-port acceptance::test_refusal_display_and_traits::all_35_composition_refusal_variants_display_canonical_spellings_and_report_no_source
+        PASS [   0.383s] (  6/137) pairing-stage-port call::test_call_dispatch::invoke_pairing_stage_dispatches_selected_member_success_with_telemetry
+        PASS [   0.405s] (  7/137) pairing-stage-port call::test_call_dispatch::invoke_pairing_stage_refuses_unselected_identifier_and_recovers_all_single_use_arms
+        PASS [   0.426s] (  8/137) pairing-stage-port call::test_call_dispatch::invoke_pairing_stage_surfaces_selected_member_opaque_error_unchanged_with_telemetry
+        PASS [   0.428s] (  9/137) pairing-stage-port acceptance::test_secret_slots_and_accept::holder_seed_export_is_forbidden_across_every_secret_and_single_use_slot
+        PASS [   0.431s] ( 10/137) pairing-stage-port call::test_producer_contract::producer_contract_refuses_vacuous_zero_admitted_combinations
+        PASS [   0.450s] ( 11/137) pairing-stage-port call::test_consumer_contract::consumer_contract_refuses_invalid_config_bounds_fail_closed
+        PASS [   0.454s] ( 12/137) pairing-stage-port acceptance::test_policy_and_declaration::plan_forms_unaccepted_by_declaration_refuse_in_exact_precedence_order
+        PASS [   0.461s] ( 13/137) pairing-stage-port acceptance::test_release_scope_and_tier::release_compatibility_set_and_credential_coverage_refusals_follow_exact_precedence
+        PASS [   0.466s] ( 14/137) pairing-stage-port call::test_contract_identifiers_and_errors::closed_contract_identifiers_order_spellings_and_admission_conform
+        PASS [   0.466s] ( 15/137) pairing-stage-port acceptance::test_input_slots_and_accept::bootstrap_prepare_principal_slot_mismatch_is_refused
+        PASS [   0.466s] ( 16/137) pairing-stage-port call::test_consumer_contract::consumer_contract_refuses_vacuous_zero_admitted_combinations
+        PASS [   0.364s] ( 17/137) pairing-stage-port declaration::test::closed_set_enums_satisfy_canonical_order_spelling_and_admission
+        PASS [   0.175s] ( 18/137) pairing-stage-port declaration::test::pairing_kem_suite_from_pairwise_envelope_algebra_admits_both_suites
+        PASS [   0.549s] ( 19/137) pairing-stage-port acceptance::test_secret_slots_and_accept::ephemeral_secret_single_use_presence_nonce_and_recipient_bundle_slots_refuse_invalid_forms
+        PASS [   0.180s] ( 20/137) pairing-stage-port declaration::test::pairing_kem_suite_pure_ml_kem_1024_projects_expected_descriptors
+        PASS [   0.566s] ( 21/137) pairing-stage-port acceptance::test_secret_slots_and_accept::valid_invocations_across_all_session_transforms_and_kem_suites_return_computed_output_forms
+        PASS [   0.197s] ( 22/137) pairing-stage-port declaration::test::pairing_kem_suite_hybrid_p384_projects_expected_descriptors
+        PASS [   0.147s] ( 23/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_classical_secret_form_on_chain_pq
+        PASS [   0.586s] ( 24/137) pairing-stage-port acceptance::test_policy_and_declaration::missing_wired_collaborator_refuses_lowest_ordered_first_ahead_of_policy
+        PASS [   0.588s] ( 25/137) pairing-stage-port acceptance::test_policy_and_declaration::cryptographic_and_replay_policy_violations_refuse_in_declared_order
+        PASS [   0.590s] ( 26/137) pairing-stage-port acceptance::test_release_scope_and_tier::execution_scope_and_single_use_commit_mode_refuse_forbidden_combinations
+        PASS [   0.590s] ( 27/137) pairing-stage-port call::test_contract_identifiers_and_errors::contract_errors_display_secret_free_and_delegate_error_source
+        PASS [   0.596s] ( 28/137) pairing-stage-port call::test_producer_contract::producer_contract_refuses_invalid_config_bounds_fail_closed
+        PASS [   0.169s] ( 29/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_incompatible_sas_and_commit_reveal_forms
+        PASS [   0.199s] ( 30/137) pairing-stage-port declaration::test_context_and_plan::plan_params_computes_deterministic_input_and_output_forms_for_every_session_step
+        PASS [   0.166s] ( 31/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_incompatible_session_and_commit_reveal_forms
+        PASS [   0.188s] ( 32/137) pairing-stage-port declaration::test_context_and_plan::plan_params_refuses_empty_synced_recipient_secret_forms
+        PASS [   0.623s] ( 33/137) pairing-stage-port acceptance::test_release_scope_and_tier::admission_settlement_tier_enforces_monotonic_finality_floors
+        PASS [   0.266s] ( 34/137) pairing-stage-port declaration::test::pairing_kem_suite_from_non_pairwise_envelope_algebra_refuses_all_recipient_algebras
+        PASS [   0.180s] ( 35/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_carriers_debug_and_display_emit_metadata_only_without_secret_bytes
+        PASS [   0.652s] ( 36/137) pairing-stage-port call::test_consumer_contract::consumer_contract_detects_erroneous_acceptance_of_negative_input
+        PASS [   0.661s] ( 37/137) pairing-stage-port call::test_call_dispatch::call_deps_debug_is_secret_free_and_call_params_orders_canonically
+        PASS [   0.175s] ( 38/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_consume_refuses_custody_and_grant_and_recovers_unconsumed_key
+        PASS [   0.663s] ( 39/137) pairing-stage-port call::test_producer_contract::producer_contract_passes_all_accepted_forms_and_replays_persisted_regressions
+        PASS [   0.287s] ( 40/137) pairing-stage-port declaration::test::parameterized_form_sums_preserve_declared_variant_and_field_order
+        PASS [   0.193s] ( 41/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_refuses_mismatched_session_guard_form
+        PASS [   0.190s] ( 42/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_refuses_mismatched_secret_key_form
+        PASS [   0.156s] ( 43/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_every_empty_accepted_set
+        PASS [   0.280s] ( 44/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_dk_try_new_and_consume_for_unwrap_succeeds_under_output_emission
+        PASS [   0.749s] ( 45/137) pairing-stage-port call::test_producer_contract::producer_contract_reports_call_failure_and_acceptance_refusal_with_minimized_regression
+        PASS [   0.749s] ( 46/137) pairing-stage-port call::test_consumer_contract::consumer_contract_detects_wrong_disposition_and_lost_or_corrupted_single_use_recovery
+        PASS [   0.176s] ( 47/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_unreachable_classical_secret_form_on_chain_pq_only
+        PASS [   0.164s] ( 48/137) pairing-stage-port declaration::test_descriptors_and_coverage::commit_reveal_requires_reveal_phase_matches_bootstrap_form
+        PASS [   0.178s] ( 49/137) pairing-stage-port declaration::test_descriptors_and_coverage::effect_and_failure_posture_report_non_irreversible_in_process_invariants
+        PASS [   0.177s] ( 50/137) pairing-stage-port declaration::test_descriptors_and_coverage::recipient_delivery_secret_form_projections_and_narrowing_round_trip
+        PASS [   0.189s] ( 51/137) pairing-stage-port declaration::test_descriptors_and_coverage::q17g_coverage_profiles_expand_exact_compatible_sets
+        PASS [   0.176s] ( 52/137) pairing-stage-port declaration::test_descriptors_and_coverage::sas_confirmation_presence_nonce_form_returns_32_byte_public_presence_descriptor
+        PASS [   0.246s] ( 53/137) pairing-stage-port declaration::test_declaration_and_error::declaration_error_display_and_source_cover_all_variants_and_thread_safety
+        PASS [   0.202s] ( 54/137) pairing-stage-port declaration::test_descriptors_and_coverage::recipient_delivery_secret_form_refuses_pairwise_ephemeral_forms
+        PASS [   0.358s] ( 55/137) pairing-stage-port declaration::test_custody_and_recovery::single_use_carriers_constant_time_equality_discriminates_arms_and_payloads
+        PASS [   0.227s] ( 56/137) pairing-stage-port declaration::test_descriptors_and_coverage::sas_confirmation_admits_commit_reveal_form_enforces_qr_presence_boundary
+        PASS [   0.216s] ( 57/137) pairing-stage-port declaration::test_descriptors_and_coverage::verified_admission_settlement_tier_narrows_confirmed_tiers_and_refuses_included
+        PASS [   0.222s] ( 58/137) pairing-stage-port declaration::test_descriptors_and_coverage::session_form_admits_commit_reveal_form_confines_challenge_step_to_commit_reveal
+        PASS [   0.282s] ( 59/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_missing_slot_relation_or_inner_collaborator
+        PASS [   0.220s] ( 60/137) pairing-stage-port declaration::test_transcript_context::synced_envelope_secret_slot_key_admits_non_zero_digest
+        PASS [   0.205s] ( 61/137) pairing-stage-port declaration::test_transcript_context::transcript_context_refuses_zero_admission_tx_digest
+        PASS [   0.214s] ( 62/137) pairing-stage-port declaration::test_transcript_context::transcript_context_admits_valid_binding_and_projects_principal_form
+        PASS [   0.330s] ( 63/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_non_ml_dsa_87_non_kmac256_and_non_intent_counter
+        PASS [   0.235s] ( 64/137) pairing-stage-port declaration::test_transcript_context::transcript_context_refuses_zero_explicit_session_nonce
+        PASS [   0.258s] ( 65/137) pairing-stage-port declaration::test_transcript_context::synced_envelope_secret_slot_key_refuses_zero_parameter_set_digest
+        PASS [   0.351s] ( 66/137) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_and_infallible_new_q17g_construct_matching_valid_declarations
+        PASS [   0.242s] ( 67/137) pairing-stage-port declaration::test_transcript_context::transcript_fingerprint_is_deterministic_and_binds_context_fields
+        PASS [   0.201s] ( 68/137) pairing-stage-port error::test::outer_equality_compares_non_opaque_fields_and_omits_opaque_member_sources
+        PASS [   0.243s] ( 69/137) pairing-stage-port declaration::test_transcript_context::transcript_fingerprint_surfaces_idempotency_error_on_empty_digest_key
+        PASS [   0.185s] ( 70/137) pairing-stage-port error::test_error::from_pre_effect_member_error_preserves_nested_opaque_source_and_refuses_wrong_type
+        PASS [   0.938s] ( 71/137) pairing-stage-port call::test_consumer_contract::consumer_contract_detects_false_rejection_of_accepted_input
+        PASS [   0.960s] ( 72/137) pairing-stage-port call::test_consumer_contract::consumer_contract_passes_all_accepted_boundary_unaccepted_and_malformed_checks
+        PASS [   0.344s] ( 73/137) pairing-stage-port declaration::test_descriptors_and_coverage::session_form_presence_coins_and_erasure_flags_match_q17g_contract
+        PASS [   0.192s] ( 74/137) pairing-stage-port error::test_error::into_parts_moves_all_five_components_intact
+        PASS [   0.229s] ( 75/137) pairing-stage-port error::test_error::from_post_custody_member_error_widens_disposition_and_fixes_none_supplied
+        PASS [   0.221s] ( 76/137) pairing-stage-port error::test_error::from_pre_effect_refusal_derives_xa04_metadata_and_reports_no_member_source
+        PASS [   0.313s] ( 77/137) pairing-stage-port error::test::error_types_satisfy_send_sync_static_and_fixture_covers_all_twenty_kinds
+        PASS [   0.167s] ( 78/137) pairing-stage-port error::test_identifiers::recoverable_inputs_kind_classifies_empty_and_populated_arms_non_consumingly
+        PASS [   0.248s] ( 79/137) pairing-stage-port error::test_diagnostics_and_equality::member_source_debug_and_display_render_opaque_classification_without_secret_leaks
+        PASS [   0.221s] ( 80/137) pairing-stage-port error::test_error::into_recoverable_single_use_inputs_returns_all_five_arms_intact_by_move
+        PASS [   0.205s] ( 81/137) pairing-stage-port error::test_identifiers::disposition_recovery_eligibility_narrowing_and_widening_partition_cleanly
+        PASS [   0.162s] ( 82/137) pairing-stage-port error::test_refusal::refusal_detail_enums_project_consistent_kind_and_xa04_metadata_across_all_twenty_variants
+        PASS [   0.360s] ( 83/137) pairing-stage-port error::test::constant_time_equality_checks_both_outer_fields_and_single_use_wrapper_bytes
+        PASS [   0.257s] ( 84/137) pairing-stage-port error::test_identifiers::closed_set_identifiers_spellings_and_boundary_admission_round_trip_and_fail_closed
+        PASS [   0.228s] ( 85/137) pairing-stage-port error::test_refusal::non_recoverable_refusal_details_forbid_recovery_and_round_trip_narrowing
+        PASS [   0.203s] ( 86/137) pairing-stage-port port::test::closed_identifiers_refuse_unknown_spellings_with_typed_domain
+        PASS [   0.173s] ( 87/137) pairing-stage-port port::test::port_trait_is_dyn_compatible_and_validation_error_display_and_source_match_contract
+        PASS [   0.172s] ( 88/137) pairing-stage-port port::test_artifacts::commit_reveal_artifact_refuses_zero_pre_commitment
+        PASS [   0.168s] ( 89/137) pairing-stage-port port::test_artifacts::commit_reveal_artifact_validates_projects_and_decomposes_into_parts
+        PASS [   0.208s] ( 90/137) pairing-stage-port port::test::closed_identifiers_round_trip_spellings_and_project_output_kind_slots
+        PASS [   0.229s] ( 91/137) pairing-stage-port error::test_refusal::pre_effect_refusal_details_admit_recovery_and_round_trip_narrowing
+        PASS [   0.180s] ( 92/137) pairing-stage-port port::test_artifacts::commit_reveal_artifact_refuses_invalid_token_forms
+        PASS [   0.241s] ( 93/137) pairing-stage-port error::test_identifiers::unknown_identifier_error_constructs_inspects_formats_and_reports_no_source
+        PASS [   0.156s] ( 94/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_zero_x_or_zero_y_coordinate
+        PASS [   0.163s] ( 95/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_validates_and_projects_suite_and_p384_key
+        PASS [   0.387s] ( 96/137) pairing-stage-port error::test::refusal_kind_maps_all_twenty_variants_to_xa04_capabilities_and_safe_actions
+        PASS [   0.344s] ( 97/137) pairing-stage-port error::test_identifiers::closed_set_identifiers_and_disposition_narrowing_preserve_canonical_ord
+        PASS [   0.230s] ( 98/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_non_uncompressed_sec1_tag
+        PASS [   0.372s] ( 99/137) pairing-stage-port error::test_error::from_settled_replay_or_claim_refusal_fixes_none_supplied_and_derives_custody_action
+        PASS [   0.409s] (100/137) pairing-stage-port error::test_diagnostics_and_equality::refusal_detail_debug_and_display_render_xa04_diagnostics_without_secret_leaks
+        PASS [   0.245s] (101/137) pairing-stage-port port::test_artifacts::hybrid_challenge_ciphertext_refuses_zero_mlkem_before_sec1_check
+        PASS [   0.201s] (102/137) pairing-stage-port port::test_artifacts::pure_mlkem_challenge_ciphertext_refuses_all_zero_bytes
+        PASS [   0.215s] (103/137) pairing-stage-port port::test_artifacts::pure_mlkem_challenge_ciphertext_validates_and_projects_suite
+        PASS [   0.205s] (104/137) pairing-stage-port port::test_artifacts::scanned_qr512_artifact_refuses_zero_commitment
+        PASS [   0.147s] (105/137) pairing-stage-port port::test_inputs_and_recovery::recover_reader_unwrap_moves_dk_pair_and_presence_nonce_intact
+        PASS [   0.185s] (106/137) pairing-stage-port port::test_inputs_and_recovery::recover_challenge_encapsulate_moves_hedged_wrap_coins_intact
+        PASS [   0.224s] (107/137) pairing-stage-port port::test_inputs_and_recovery::recover_qr_root_wrap_moves_coins_and_presence_nonce_intact
+        PASS [   0.262s] (108/137) pairing-stage-port port::test_diagnostics_and_equality::port_carriers_debug_and_display_never_leak_secret_or_nonce_bytes
+        PASS [   0.349s] (109/137) pairing-stage-port port::test::closed_sets_and_ordered_port_value_objects_follow_canonical_ord
+        PASS [   0.270s] (110/137) pairing-stage-port port::test_artifacts::scanned_qr512_artifact_validates_and_projects_commit_reveal_form
+        PASS [   0.184s] (111/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_challenge_ciphertext_suite_mismatch
+        PASS [   0.184s] (112/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_non_pq_root_commitment
+        PASS [   0.245s] (113/137) pairing-stage-port port::test_inputs_and_recovery::recover_commit_reveal_root_wrap_moves_all_three_single_use_wrappers_intact
+        PASS [   0.132s] (114/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_principal_chain_form_mismatch
+        PASS [   0.273s] (115/137) pairing-stage-port port::test_inputs_and_recovery::payload_into_pre_effect_refusal_error_preserves_disposition_detail_and_single_use_inputs
+        PASS [   0.272s] (116/137) pairing-stage-port port::test_inputs_and_recovery::recover_bootstrap_prepare_returns_none_supplied
+        PASS [   0.144s] (117/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_validates_and_exposes_accessors
+        PASS [   0.297s] (118/137) pairing-stage-port port::test_diagnostics_and_equality::port_carriers_test_ct_eq_and_partial_eq_distinguish_secret_and_arm_changes
+        PASS [   0.162s] (119/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_pairwise_ephemeral_key_and_malformed_digest
+        PASS [   0.139s] (120/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_incompatible_sas_and_commit_reveal_forms
+        PASS [   0.178s] (121/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_zero_verified_sas_digest
+        PASS [   0.155s] (122/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_zero_sas_transcript_digest
+        PASS [   0.170s] (123/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_mismatched_pairwise_envelope_suite
+        PASS [   0.154s] (124/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_validates_and_exposes_accessors
+        PASS [   0.279s] (125/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_admits_64_byte_derived_key_and_decomposes_into_parts
+        PASS [   0.281s] (126/137) pairing-stage-port port::test_inputs_and_recovery::stage_input_projects_session_commit_reveal_and_recovery_kind
+        PASS [   0.175s] (127/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_non_pq_root_commitment
+        PASS [   0.194s] (128/137) pairing-stage-port port::test_outputs_wrapped_synced::wrapped_secrets_output_refuses_empty_and_over_ceiling_slot_keys
+        PASS [   0.283s] (129/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_invalid_pre_established_session_key_forms
+        PASS [   0.279s] (130/137) pairing-stage-port port::test_outputs_bootstrap_challenge::prepared_bootstrap_output_refuses_mismatched_ephemeral_public_key_suite
+        PASS [   0.283s] (131/137) pairing-stage-port port::test_outputs_bootstrap_challenge::issued_challenge_output_refuses_zero_root_challenge_randomness
+        PASS [   0.283s] (132/137) pairing-stage-port port::test_outputs_bootstrap_challenge::prepared_bootstrap_output_validates_and_decomposes_into_parts
+        PASS [   0.262s] (133/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_empty_and_over_ceiling_bundles
+        PASS [   0.308s] (134/137) pairing-stage-port port::test_inputs_and_recovery::stage_input_projects_exact_received_input_forms_across_all_arms
+        PASS [   0.288s] (135/137) pairing-stage-port port::test_outputs_bootstrap_challenge::stage_output_projects_kind_session_form_and_output_slot_across_all_arms
+        PASS [   0.280s] (136/137) pairing-stage-port port::test_outputs_wrapped_synced::synced_secrets_output_refuses_credential_chain_and_slot_key_mismatches
+        PASS [   1.384s] (137/137) pairing-stage-port call::test_producer_contract::producer_contract_detects_output_kind_conformance_dk_pair_and_bundle_violations
 ────────────
-     Summary [   1.448s] 145 tests run: 145 passed, 0 skipped
+     Summary [   1.385s] 137 tests run: 137 passed, 0 skipped
