@@ -205,3 +205,87 @@
 //! Branches (`UnconsumedPaymentInputs::fmt` for `Debug` and `Display`, `PaymentDeclarationError::fmt` for `Display`, `PaymentDeclarationError::source`):
 //! - `BRANCH-UNCONSUMED-INPUTS-FORM-DESCRIPTOR-ONLY-FORMAT`: Condition: `UnconsumedPaymentInputs` is formatted via `std::fmt::Debug` or `std::fmt::Display`. Decision: emits only `self.signed_intent.form_descriptor()` without reading, summarizing, or printing raw intent or signature bytes. Dependency: `SignedIntentProduct::form_descriptor` and `std::fmt::Formatter`. Outcome: writes form-descriptor-only diagnostic output and returns `std::fmt::Result`.
 //! - `BRANCH-ERROR-DISPLAY-AND-SOURCE-SECRET-FREE`: Condition: any `PaymentDeclarationError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`. Decision: exhaustive `match` writes secret-free diagnostics from closed identifiers, form descriptors, and numeric bounds alone, and `source` returns `Some(inner)` solely on `DeploymentIdentity(inner)` and `None` on every other variant. Dependency: `std::fmt::Formatter` and closed identifier `name` methods. Outcome: writes secret-free diagnostic text (`std::fmt::Result`) and returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod calls_and_error;
+mod forms;
+mod identifiers;
+mod identifiers_policies;
+mod interface;
+mod interface_calls;
+mod interface_error;
+mod interface_forms;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_calls;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_receipts;
+mod plan_and_decl;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_calls_and_error;
+#[cfg(test)]
+mod test_forms;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_member_decl;
+#[cfg(test)]
+mod test_plan_and_decl;
+#[cfg(test)]
+mod test_values;
+mod values;
+
+pub use self::interface::{
+    CheckedPaymentAmount, CheckedPaymentAmountConstructorParams, CheckedPaymentAmountReturn,
+    CreatePaymentLockRequest, ExpiryRefundTrigger, ExpiryRefundTriggerAdmissionReturn,
+    MAX_ADMITTED_PAYMENT_ASSETS_PER_MEMBER, MAX_CALL_DEADLINE_MILLIS,
+    MAX_LOCK_EXPIRY_WINDOW_SECONDS, MIN_CALL_DEADLINE_MILLIS, MIN_LOCK_EXPIRY_WINDOW_SECONDS,
+    MIN_PAYMENT_AMOUNT_MINOR_UNITS, PAYMENT_KEYED_DIGEST_CUSTOMIZATION, PAYMENT_LOCK_ID_BYTES,
+    PaymentCallEnvelope, PaymentCallPayload, PaymentCrashRepetitionPolicy,
+    PaymentCrashRepetitionPolicyAdmissionReturn, PaymentDeclarationDomain,
+    PaymentDeclarationDomainAdmissionReturn, PaymentDeclarationError, PaymentExecutionContext,
+    PaymentFinalityMode, PaymentFinalityModeAdmissionReturn, PaymentFreshInput, PaymentFundingMode,
+    PaymentFundingModeAdmissionReturn, PaymentFundingValidationReturn, PaymentIdentifier,
+    PaymentIdentifierAdmissionReturn, PaymentInputFormDescriptor, PaymentInputFormValidationReturn,
+    PaymentLockId, PaymentLockIdConstructorParams, PaymentLockIdReturn, PaymentLockLifecycleState,
+    PaymentLockLifecycleStateAdmissionReturn, PaymentLockReceipt, PaymentLockStatusQuery,
+    PaymentLockStatusSnapshot, PaymentMemberDeclaration, PaymentMemberDeclarationValidationReturn,
+    PaymentOperationKind, PaymentOperationKindAdmissionReturn, PaymentOutputFormDescriptor,
+    PaymentOutputFormValidationReturn, PaymentPlanParams, PaymentPlanParamsValidationReturn,
+    PaymentRefundReceipt, PaymentReleaseReceipt, PaymentResumeByKeyRequest,
+    PaymentSettlementOutput, PublishedLockExpiryWindow, PublishedLockExpiryWindowConstructorParams,
+    PublishedLockExpiryWindowReturn, RefundPaymentOnExpiryRequest, ReleasePaymentOnDeliveryRequest,
+    RemainingPaymentBalanceReturn, UnconsumedPaymentInputs,
+    UnconsumedPaymentInputsConstructorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CheckedPaymentAmountConstructorParamsOverrides, PaymentLockIdConstructorParamsOverrides,
+    PaymentMemberDeclarationOverrides, PaymentPlanParamsOverrides,
+    PublishedLockExpiryWindowConstructorParamsOverrides,
+    UnconsumedPaymentInputsConstructorParamsOverrides, build_checked_payment_amount,
+    build_checked_payment_amount_constructor_params, build_payment_lock_id,
+    build_payment_lock_id_constructor_params, build_payment_member_declaration,
+    build_payment_plan_params, build_published_lock_expiry_window,
+    build_published_lock_expiry_window_constructor_params, build_unconsumed_payment_inputs,
+    build_unconsumed_payment_inputs_constructor_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_calls::{
+    CreatePaymentLockRequestOverrides, PaymentCallPayloadOverrides,
+    PaymentExecutionContextOverrides, PaymentResumeByKeyRequestOverrides,
+    RefundPaymentOnExpiryRequestOverrides, ReleasePaymentOnDeliveryRequestOverrides,
+    build_create_payment_lock_request, build_payment_call_payload, build_payment_execution_context,
+    build_payment_resume_by_key_request, build_refund_payment_on_expiry_request,
+    build_release_payment_on_delivery_request,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_receipts::{
+    PaymentLockReceiptOverrides, PaymentLockStatusQueryOverrides,
+    PaymentLockStatusSnapshotOverrides, PaymentRefundReceiptOverrides,
+    PaymentReleaseReceiptOverrides, build_payment_lock_receipt, build_payment_lock_status_query,
+    build_payment_lock_status_snapshot, build_payment_refund_receipt,
+    build_payment_release_receipt,
+};

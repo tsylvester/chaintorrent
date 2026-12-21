@@ -1,23 +1,31 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
 ────────────
- Nextest run ID 6233c3cd-29a7-42a5-a60b-cbda88cfc88a with nextest profile: measure
-    Starting 16 tests across 1 binary (167 tests skipped)
-        PASS [   0.219s] ( 1/16) credential-store-port port_substitute::test_adapter_managed::adapter_managed_store_handles_ambiguous_faults_replay_and_live_lease_conflict
-        PASS [   0.221s] ( 2/16) credential-store-port port_substitute::test_port_contract::subject_factory_and_clock_driver_cover_errors_readonly_seeding_and_advancement
-        PASS [   0.223s] ( 3/16) credential-store-port port_substitute::test_setup_and_control::setup_rejects_zero_timestamp_invalid_form_and_all_zero_seal_key
-        PASS [   0.242s] ( 4/16) credential-store-port port_substitute::test_load_and_caller_fenced::load_wrapping_key_and_caller_fenced_lifecycle_enforce_sealing_and_fencing
-        PASS [   0.264s] ( 5/16) credential-store-port port_substitute::test_port_contract::port_contract_runner_validates_params_surfaces_violations_and_passes_all_eight_checks
-        PASS [   0.266s] ( 6/16) credential-store-port port_substitute::test::closed_identifier_spellings_and_nonzero_tags_are_total_and_distinct
-        PASS [   0.270s] ( 7/16) credential-store-port port_substitute::test_adapter_managed::adapter_managed_slot_refusal_settles_no_effect_releases_key_once_and_replays_failure
-        PASS [   0.281s] ( 8/16) credential-store-port port_substitute::test_formatting_and_errors::debug_display_and_eq_never_leak_secret_bytes
-        PASS [   0.284s] ( 9/16) credential-store-port port_substitute::test::owned_error_enums_stay_strictly_under_128_bytes
-        PASS [   0.286s] (10/16) credential-store-port port_substitute::test_formatting_and_errors::error_source_delegates_strictly_on_wrapped_upstream_variants
-        PASS [   0.290s] (11/16) credential-store-port port_substitute::test_inspect_and_intake::inspect_slot_enforces_holder_scope_width_outer_states_and_absent_or_occupied
-        PASS [   0.290s] (12/16) credential-store-port port_substitute::test_setup_and_control::from_subject_factory_constructs_isolated_unconfined_substitute_and_accessors
-        PASS [   0.291s] (13/16) credential-store-port port_substitute::test_inspect_and_intake::invoke_pre_custody_intake_and_outer_faults_preserve_single_use_key_by_move
-        PASS [   0.292s] (14/16) credential-store-port port_substitute::test_setup_and_control::scope_transition_clock_and_snapshot_controls_enforce_invariants
-        PASS [   0.294s] (15/16) credential-store-port port_substitute::test_setup_and_control::setup_rejects_confined_scope_exceeding_declaration_and_store_wiring_mismatches
-        PASS [   0.309s] (16/16) credential-store-port port_substitute::test::closed_set_order_and_ordered_structs_follow_canonical_ord
+ Nextest run ID 52167c9a-6679-4db6-b6b4-e71c39b2c59b with nextest profile: measure
+    Starting 24 tests across 1 binary
+        PASS [   0.453s] ( 1/24) payment-port declaration::test_calls_and_error::payment_declaration_error_display_and_source_cover_every_variant
+        PASS [   0.468s] ( 2/24) payment-port declaration::test_forms::output_form_descriptor_validate_form_refuses_every_malformed_combination
+        PASS [   0.489s] ( 3/24) payment-port declaration::test_plan_and_decl::payment_plan_params_validate_admits_valid_and_refuses_each_violation
+        PASS [   0.506s] ( 4/24) payment-port declaration::test_values::published_lock_expiry_window_enforces_bounds_and_lapse_threshold
+        PASS [   0.529s] ( 5/24) payment-port declaration::test::closed_set_identifiers_satisfy_order_spelling_wire_code_and_admission_contracts
+        PASS [   0.529s] ( 6/24) payment-port declaration::test_member_decl::member_declaration_validate_checks_forms_finality_and_crash_policies
+        PASS [   0.537s] ( 7/24) payment-port declaration::test_forms::valid_input_and_output_form_descriptors_project_derive_and_validate
+        PASS [   0.542s] ( 8/24) payment-port declaration::test_values::payment_lock_id_refuses_all_zero_and_admits_nonzero_bytes64
+        PASS [   0.564s] ( 9/24) payment-port declaration::test_calls_and_error::settlement_output_projects_receipt_metadata_and_absent_snapshot_exposes_none_fields
+        PASS [   0.564s] (10/24) payment-port declaration::test_forms::input_form_descriptor_validate_form_refuses_every_malformed_combination
+        PASS [   0.569s] (11/24) payment-port declaration::test_values::checked_payment_amount_remaining_after_debit_admits_zero_and_traps_underflow
+        PASS [   0.573s] (12/24) payment-port declaration::test_identifiers::expiry_refund_trigger_and_lifecycle_state_classify_namespaces_and_terminality
+        PASS [   0.573s] (13/24) payment-port declaration::test_identifiers::payment_operation_kind_projects_finality_requirements_and_admitted_intent_actions
+        PASS [   0.573s] (14/24) payment-port declaration::test_values::checked_payment_amount_try_new_refuses_zero_and_admits_positive
+        PASS [   0.573s] (15/24) payment-port declaration::test_values::checked_payment_amount_checked_add_traps_overflow_and_returns_valid_sum
+        PASS [   0.574s] (16/24) payment-port declaration::test::parameterized_form_descriptors_order_deterministically_by_variant_and_fields
+        PASS [   0.574s] (17/24) payment-port declaration::test_identifiers::payment_funding_mode_enforces_nonzero_buyer_self_funded_settlement
+        PASS [   0.574s] (18/24) payment-port declaration::test_calls_and_error::unconsumed_payment_inputs_round_trips_by_move_and_formats_form_descriptor_only
+        PASS [   0.590s] (19/24) payment-port declaration::test_values::checked_payment_amount_checked_sub_handles_underflow_zero_and_positive_difference
+        PASS [   0.599s] (20/24) payment-port declaration::test_identifiers::payment_identifier_bijects_asset_kind_and_projects_caip19_form
+        PASS [   0.601s] (21/24) payment-port declaration::test_plan_and_decl::member_declaration_validate_checks_posture_empty_sets_and_bounds
+        PASS [   0.606s] (22/24) payment-port declaration::test_member_decl::member_declaration_validate_refuses_invalid_admitted_payment_assets
+        PASS [   0.610s] (23/24) payment-port declaration::test_calls_and_error::fresh_input_and_call_envelope_project_metadata_and_recover_unconsumed_inputs
+        PASS [   0.610s] (24/24) payment-port declaration::test_identifiers::payment_finality_mode_classifies_compensable_and_terminal_settlements
 ────────────
-     Summary [   0.310s] 16 tests run: 16 passed, 167 skipped
+     Summary [   0.611s] 24 tests run: 24 passed, 0 skipped
