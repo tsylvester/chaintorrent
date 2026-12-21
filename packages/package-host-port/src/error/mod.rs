@@ -214,3 +214,45 @@
 //!   Decision: compares `disposition` equality, compares `PackageHostErrorCause` by matching `MemberSource` on `member == other_member` while ignoring opaque `Box<dyn std::error::Error + Send + Sync + 'static>` sources and matching `RefusalDetail` on full `PackageHostRefusalDetail` equality (`MemberSource != RefusalDetail`), and under `#[cfg(any(test, feature = "test-support"))]` compares `unconsumed_single_use_inputs` via `BTreeMap` equality delegating to `SingleUseWrapper`'s constant-time equality over form descriptor and content.
 //!   Dependency: `PartialEq::eq` on `PackageHostDisposition`, `PackageHostIdentifier`, `PackageHostRefusalDetail`, and (`#[cfg(any(test, feature = "test-support"))]`) `SingleUseWrapper`.
 //!   Outcome: returns `true` when all non-opaque outer error fields and test-configuration single-use inputs match and `false` on any disposition, member, refusal-detail, or single-use input difference.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+mod interface_identifiers;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod package_host_error;
+mod refusal;
+#[cfg(test)]
+mod test_constructors_and_inspection;
+#[cfg(test)]
+mod test_dispositions_and_slots;
+#[cfg(test)]
+mod test_recovery_fmt_and_equality;
+#[cfg(test)]
+mod test_refusal_details;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use interface::SamplePackageHostMemberError;
+pub use interface::{
+    PackageHostAuthorityViolation, PackageHostDisposition, PackageHostDispositionNarrowing,
+    PackageHostError, PackageHostErrorCause, PackageHostErrorCauseRef,
+    PackageHostErrorConstructorParams, PackageHostErrorParts, PackageHostRefusalDetail,
+    PackageHostRefusalDetailNarrowing, PackageHostSlot, PackumentSynthesisFailureReason,
+    PostCustodyMemberErrorParams, PostCustodyPackageHostDisposition, PreEffectMemberErrorParams,
+    PreEffectPackageHostDisposition, PreEffectPackageHostRefusalDetail,
+    PreEffectRefusalErrorParams, ReplayedFailureErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    PackageHostErrorPartsOverrides, PostCustodyMemberErrorParamsOverrides,
+    PreEffectMemberErrorParamsOverrides, PreEffectRefusalErrorParamsOverrides,
+    ReplayedFailureErrorParamsOverrides, SamplePackageHostMemberErrorOverrides,
+    build_package_host_error, build_package_host_error_parts,
+    build_post_custody_member_error_params, build_post_custody_member_package_host_error,
+    build_pre_effect_member_error_params, build_pre_effect_member_package_host_error,
+    build_pre_effect_refusal_error_params, build_replayed_failure_error_params,
+    build_replayed_failure_package_host_error, build_sample_package_host_member_error,
+};

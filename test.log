@@ -1,22 +1,38 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling firewall-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-firewall-port-error\packages\firewall-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.29s
+   Compiling package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-package-host-error\packages\package-host-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.87s
 ────────────
- Nextest run ID 994bddb4-984d-4200-ba2c-53c592f1e179 with nextest profile: measure
-    Starting 14 tests across 1 binary (42 tests skipped)
-        PASS [   0.122s] ( 1/14) firewall-port error::test_recovery_and_formatting::outer_equality_matches_opaque_member_sources_and_rejects_outer_or_nonce_mismatches
-        PASS [   0.133s] ( 2/14) firewall-port error::test_error_constructors::try_new_matches_all_five_infallible_constructors_and_thread_safety_bounds
-        PASS [   0.149s] ( 3/14) firewall-port error::test_error_constructors::error_inspection_downcasts_member_sources_and_projects_refusal_details
-        PASS [   0.169s] ( 4/14) firewall-port error::test::receipt_slot_from_input_slot_preserves_variant_and_spelling_parity
-        PASS [   0.169s] ( 5/14) firewall-port error::test::refusal_detail_kind_widening_and_narrowing_preserve_non_replay_and_replayed_arms
-        PASS [   0.175s] ( 6/14) firewall-port error::test::disposition_narrowing_and_widening_partition_pre_effect_and_post_custody_states
-        PASS [   0.176s] ( 7/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_post_custody_dispositions
-        PASS [   0.178s] ( 8/14) firewall-port error::test::all_unit_and_parameterized_closed_sets_obey_order_spelling_and_admission_contracts
-        PASS [   0.180s] ( 9/14) firewall-port error::test::error_cause_inspection_downcasting_and_outer_equality_match_contract
-        PASS [   0.184s] (10/14) firewall-port error::test_error_constructors::try_new_refuses_unconsumed_presence_nonce_on_replayed_failure
-        PASS [   0.188s] (11/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_inspection_and_consuming_recovery_match_present_and_absent_states
-        PASS [   0.202s] (12/14) firewall-port error::test_error_constructors::recovery_action_classifies_every_refusal_kind_and_member_disposition
-        PASS [   0.208s] (13/14) firewall-port error::test_recovery_and_formatting::unconsumed_presence_keyed_digest_handles_absent_invalid_bounds_and_valid_digest
-        PASS [   0.222s] (14/14) firewall-port error::test_recovery_and_formatting::diagnostics_are_descriptor_only_secret_free_and_construction_error_source_is_none
+ Nextest run ID 95b43ead-07f0-46a3-9c2e-e7d9152e10ed with nextest profile: measure
+    Starting 30 tests across 1 binary (13 tests skipped)
+        PASS [   0.197s] ( 1/30) package-host-port error::test_recovery_fmt_and_equality::inspect_unconsumed_single_use_forms_preserves_slot_order_and_descriptors
+        PASS [   0.203s] ( 2/30) package-host-port error::test_dispositions_and_slots::authority_violation_maps_to_canonical_kind_names
+        PASS [   0.237s] ( 3/30) package-host-port error::test_constructors_and_inspection::downcast_member_source_returns_none_on_type_mismatch_or_refusal_detail
+        PASS [   0.246s] ( 4/30) package-host-port error::test_dispositions_and_slots::packument_failure_reason_maps_to_canonical_kind_names
+        PASS [   0.248s] ( 5/30) package-host-port error::test_constructors_and_inspection::inspect_member_source_exposes_member_and_borrowed_opaque_source
+        PASS [   0.256s] ( 6/30) package-host-port error::test_dispositions_and_slots::pre_effect_dispositions_admit_single_use_recovery
+        PASS [   0.258s] ( 7/30) package-host-port error::test_recovery_fmt_and_equality::display_and_debug_refusal_details_render_deterministic_competing_roots_secret_free
+        PASS [   0.259s] ( 8/30) package-host-port error::test_constructors_and_inspection::construct_post_custody_member_seals_empty_single_use_inputs
+        PASS [   0.258s] ( 9/30) package-host-port error::test_dispositions_and_slots::closed_sets_and_parameterized_identifiers_enforce_canonical_order
+        PASS [   0.266s] (10/30) package-host-port error::test_dispositions_and_slots::disposition_widening_and_narrowing_round_trip_losslessly
+        PASS [   0.273s] (11/30) package-host-port error::test_constructors_and_inspection::inspect_non_competing_refusals_return_detail_without_member_or_competing_roots
+        PASS [   0.276s] (12/30) package-host-port error::test_constructors_and_inspection::downcast_member_source_returns_some_on_exact_type_match
+        PASS [   0.279s] (13/30) package-host-port error::test_refusal_details::twelve_value_refusal_details_project_value_refusal_disposition
+        PASS [   0.281s] (14/30) package-host-port error::test_constructors_and_inspection::error_trait_source_returns_none_for_non_declaration_refusals
+        PASS [   0.287s] (15/30) package-host-port error::test_dispositions_and_slots::post_custody_dispositions_forbid_single_use_recovery
+        PASS [   0.288s] (16/30) package-host-port error::test_constructors_and_inspection::construct_pre_effect_refusal_derives_disposition_and_retains_single_use_inputs
+        PASS [   0.298s] (17/30) package-host-port error::test_refusal_details::refusal_details_map_to_distinct_canonical_detail_names
+        PASS [   0.313s] (18/30) package-host-port error::test_refusal_details::live_lease_conflict_projects_pre_effect_failure_disposition
+        PASS [   0.325s] (19/30) package-host-port error::test_recovery_fmt_and_equality::outer_equality_ignores_opaque_source_and_compares_test_single_use_wrappers
+        PASS [   0.339s] (20/30) package-host-port error::test_dispositions_and_slots::package_host_slot_maps_to_canonical_prefixed_names
+        PASS [   0.339s] (21/30) package-host-port error::test_refusal_details::replayed_failure_projects_settled_post_effect_failure_disposition
+        PASS [   0.342s] (22/30) package-host-port error::test_constructors_and_inspection::error_trait_source_preserves_declaration_error_and_nested_source_chain
+        PASS [   0.346s] (23/30) package-host-port error::test_refusal_details::refusal_detail_widening_and_narrowing_round_trip_losslessly
+        PASS [   0.348s] (24/30) package-host-port error::test_recovery_fmt_and_equality::extract_unconsumed_single_use_inputs_and_into_parts_move_wrappers_intact
+        PASS [   0.351s] (25/30) package-host-port error::test_constructors_and_inspection::construct_replayed_failure_assigns_settled_disposition_and_empty_inputs
+        PASS [   0.353s] (26/30) package-host-port error::test_constructors_and_inspection::error_trait_source_exposes_intact_member_error
+        PASS [   0.353s] (27/30) package-host-port error::test_constructors_and_inspection::inspect_competing_roots_refusal_exposes_competing_asset_roots
+        PASS [   0.366s] (28/30) package-host-port error::test_constructors_and_inspection::construct_pre_effect_member_preserves_disposition_source_and_single_use_inputs
+        PASS [   0.365s] (29/30) package-host-port error::test_recovery_fmt_and_equality::display_and_debug_member_source_are_secret_free_and_informative
+        PASS [   0.374s] (30/30) package-host-port error::test_dispositions_and_slots::dispositions_map_to_canonical_names_and_nonzero_wire_codes
 ────────────
-     Summary [   0.223s] 14 tests run: 14 passed, 42 skipped
+     Summary [   0.375s] 30 tests run: 30 passed, 13 skipped
