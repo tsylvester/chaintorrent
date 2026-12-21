@@ -166,3 +166,321 @@
 //!   Decision: accumulates executed check totals via checked `u32::checked_add` arithmetic (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `call_custody`, `CustodyError::into_unconsumed_inputs` from [`crate::error`], `SingleUseWrapper` from [`boundary_wrappers::single_use_wrapper`], and `arb_*` / `arb_malformed_*` generators across [`crate::declaration`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], and [`protocol_products::envelope_and_pop_forms`].
 //!   Outcome: returns `Ok(CustodyConsumerContractSuccessReturn)`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_boundary;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_cases;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_excluded;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_consumer_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_producer_verify;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_samples;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_traits;
+mod dispatch;
+mod dispatch_mapping;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_functions;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_call_invoke_and_output;
+#[cfg(test)]
+mod test_call_pre_invoke;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contract_types_and_mocks;
+#[cfg(test)]
+mod test_producer_contract;
+#[cfg(test)]
+mod test_support_port;
+#[cfg(test)]
+mod test_support_port_reads;
+#[cfg(test)]
+mod test_support_port_responses;
+
+use crate::port::CustodyCallFuture;
+
+pub use self::interface::{
+    CustodyCallDeps, CustodyCallFn, CustodyCallMember, CustodyCallParams, CustodyCallPayload,
+    CustodyCallReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_contract::{
+    CustodyConsumerCaseExpectation, CustodyConsumerContractCheck, CustodyConsumerContractDeps,
+    CustodyConsumerContractError, CustodyConsumerContractFn, CustodyConsumerContractFuture,
+    CustodyConsumerContractParams, CustodyConsumerContractPayload, CustodyConsumerContractReturn,
+    CustodyConsumerContractSuccessReturn, CustodyConsumerFailureSummary, CustodyConsumerSampleCase,
+    CustodyProducerContractCheck, CustodyProducerContractDeps, CustodyProducerContractError,
+    CustodyProducerContractFn, CustodyProducerContractFuture, CustodyProducerContractParams,
+    CustodyProducerContractPayload, CustodyProducerContractReturn,
+    CustodyProducerContractSuccessReturn, CustodyProducerFailureSummary, CustodyProducerSampleCase,
+    DEFAULT_CUSTODY_CONTRACT_SAMPLE_COUNT, MAX_CUSTODY_CONTRACT_SAMPLE_COUNT,
+    MIN_CUSTODY_CONTRACT_SAMPLE_COUNT,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CustodyCallDepsOverrides, CustodyCallMemberOverrides, CustodyCallParamsOverrides,
+    CustodyCallPayloadOverrides, CustodyConsumerContractDepsOverrides,
+    CustodyConsumerContractParamsOverrides, CustodyConsumerContractPayloadOverrides,
+    CustodyConsumerContractSuccessReturnOverrides, CustodyConsumerFailureSummaryOverrides,
+    CustodyConsumerSampleCaseOverrides, CustodyProducerContractDepsOverrides,
+    CustodyProducerContractParamsOverrides, CustodyProducerContractPayloadOverrides,
+    CustodyProducerContractSuccessReturnOverrides, CustodyProducerFailureSummaryOverrides,
+    CustodyProducerSampleCaseOverrides, build_custody_call_deps, build_custody_call_member,
+    build_custody_call_params, build_custody_call_payload, build_custody_consumer_contract_deps,
+    build_custody_consumer_contract_params, build_custody_consumer_contract_payload,
+    build_custody_consumer_contract_success_return, build_custody_consumer_failure_summary,
+    build_custody_consumer_sample_case, build_custody_producer_contract_deps,
+    build_custody_producer_contract_params, build_custody_producer_contract_payload,
+    build_custody_producer_contract_success_return, build_custody_producer_failure_summary,
+    build_custody_producer_sample_case, mock_call_custody, mock_run_custody_consumer_contract,
+    mock_run_custody_producer_contract,
+};
+
+/// Single `custody-port` family call entrypoint enforcing member selection, execution idempotency-key scope parity, pre-decode receipt acceptance, and post-invoke output form verification across `Fresh` and `ResumeByKey` envelopes (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-02, CR-07, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER
+/// // Contract: call_custody refuses an unselected CustodyIdentifier ahead of any port call and returns all unconsumed secret wrappers by move.
+/// // Arrange: an empty CustodyCallDeps map and a Fresh ProvisionRootAuthority payload carrying a HolderSeed SecretWrapper.
+/// // Act: invoke call_custody and poll the returned sendable future to completion.
+/// // Assert: returns Err(CustodyError) with ValueRefusal, UnselectedIdentifier(Keyring), and the moved HolderSeed SecretWrapper intact.
+/// use std::collections::BTreeMap;
+/// use std::future::Future;
+/// use std::pin::Pin;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, ExecutionIdempotencyScopeKind, IdempotencyScopeKind,
+///     STAGE_IDENTITY_DIGEST_BYTE_LENGTH, StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use boundary_wrappers::secret_wrapper::{
+///     SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+/// };
+/// use custody_port::call::{CustodyCallDeps, CustodyCallParams, CustodyCallPayload, call_custody};
+/// use custody_port::declaration::{
+///     CustodyBlobVersion, CustodyIdentifier, CustodyKdfProfile, CustodyStagePlanParams,
+///     CustodyStagePlanParamsInfallibleParams, CustodyUserPresenceMode,
+///     RoleAndFinalityScopedOperationPlan, RootOnlyCompensableOperation, WrappingKeyProtectionKind,
+/// };
+/// use custody_port::error::{CustodyDisposition, CustodyRefusalDetail};
+/// use custody_port::port::{
+///     CustodyFamilyInput, CustodyInvocationEnvelope, ProvisionRootAuthorityRequest,
+/// };
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
+/// };
+///
+/// // Arrange
+/// let deps = CustodyCallDeps {
+///     members: BTreeMap::new(),
+/// };
+/// let params = CustodyCallParams {
+///     identifier: CustodyIdentifier::Keyring,
+///     plan_params: CustodyStagePlanParams::new(CustodyStagePlanParamsInfallibleParams {
+///         operation_plan: RoleAndFinalityScopedOperationPlan::RootCompensable {
+///             operation: RootOnlyCompensableOperation::ProvisionRootAuthority,
+///             execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///         },
+///         expected_blob_version: CustodyBlobVersion::V1,
+///         wrapping_key_protection: WrappingKeyProtectionKind::OsNativeKeystore,
+///         kdf_profile: CustodyKdfProfile::Kmac256Sp800_185,
+///         user_presence_mode: CustodyUserPresenceMode::InteractiveDaemonConfirmation,
+///         admits_crash_repetition: false,
+///     }),
+/// };
+/// let idempotency_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let holder_seed = SecretWrapper::try_new(SecretWrapperConstructorParams {
+///     form_descriptor: SecretFormDescriptor::HolderSeed {
+///         declared_byte_length: 32,
+///     },
+///     secret_bytes: vec![0x33_u8; 32],
+/// })?;
+/// let payload = CustodyCallPayload {
+///     idempotency_key,
+///     envelope: CustodyInvocationEnvelope::Fresh(Box::new(
+///         CustodyFamilyInput::ProvisionRootAuthority(Box::new(ProvisionRootAuthorityRequest {
+///             holder_seed,
+///             identity_signing_secret: None,
+///             pq_anchor_secret: None,
+///             publisher_derivation_seed: None,
+///             principal_id_form: PrincipalIdFormDescriptor::EvmBytes20,
+///             signing_scheme: SignatureSchemeId::MlDsa87,
+///             handshake_commitment_form:
+///                 HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///             pq_anchor_commitment_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///         })),
+///     )),
+/// };
+///
+/// // Act
+/// let mut fut = call_custody(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let outcome = match Pin::as_mut(&mut fut).poll(&mut cx) {
+///     Poll::Ready(res) => res,
+///     Poll::Pending => return Err("ready call_custody future unexpectedly pending".into()),
+/// };
+///
+/// // Assert
+/// let err = match outcome {
+///     Ok(_) => return Err("expected UnselectedIdentifier refusal".into()),
+///     Err(err) => err,
+/// };
+/// assert_eq!(err.disposition(), CustodyDisposition::ValueRefusal);
+/// assert_eq!(err.member_identifier(), Some(CustodyIdentifier::Keyring));
+/// assert_eq!(
+///     err.operation_kind(),
+///     Some(custody_port::declaration::CustodyOperationKind::ProvisionRootAuthority)
+/// );
+/// assert_eq!(
+///     err.refusal_detail(),
+///     Some(&CustodyRefusalDetail::UnselectedIdentifier {
+///         identifier: CustodyIdentifier::Keyring,
+///     })
+/// );
+/// let unconsumed = err.into_unconsumed_inputs();
+/// assert_eq!(unconsumed.secrets().len(), 1);
+/// assert_eq!(unconsumed.secrets()[0].expose_secret_bytes(), &[0x33_u8; 32]);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn call_custody<'a>(
+    deps: &'a CustodyCallDeps,
+    params: CustodyCallParams,
+    payload: CustodyCallPayload,
+) -> CustodyCallFuture<'a> {
+    self::dispatch::call_custody_impl(deps, params, payload)
+}
+
+/// Reusable four-slot producer-contract runner verifying emitted output forms, blob header wire round-trips, protocol-product receipt decoding, and custody-protected material class (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-02, IW-04, IW-05, BRANCH-PRODUCER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// // Contract: run_custody_producer_contract fails closed with SampleCountOutOfBounds when sample_count == 0.
+/// // Arrange: empty CustodyProducerContractDeps and params carrying sample_count == 0.
+/// // Act: invoke run_custody_producer_contract and poll the returned future.
+/// // Assert: returns Err(CustodyProducerContractError::SampleCountOutOfBounds { actual_count: 0, min_count: 1, max_count: 64 }).
+/// use std::future::Future;
+/// use std::pin::Pin;
+/// use std::task::{Context, Poll, Waker};
+/// use custody_port::call::{
+///     CustodyProducerContractDepsOverrides, CustodyProducerContractError,
+///     CustodyProducerContractParamsOverrides, CustodyProducerContractPayloadOverrides,
+///     MAX_CUSTODY_CONTRACT_SAMPLE_COUNT, MIN_CUSTODY_CONTRACT_SAMPLE_COUNT,
+///     build_custody_producer_contract_deps, build_custody_producer_contract_params,
+///     build_custody_producer_contract_payload, run_custody_producer_contract,
+/// };
+///
+/// // Arrange
+/// let deps = build_custody_producer_contract_deps(CustodyProducerContractDepsOverrides::default());
+/// let params = build_custody_producer_contract_params(CustodyProducerContractParamsOverrides {
+///     sample_count: Some(0),
+///     ..Default::default()
+/// });
+/// let payload =
+///     build_custody_producer_contract_payload(CustodyProducerContractPayloadOverrides::default());
+///
+/// // Act
+/// let mut fut = run_custody_producer_contract(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let Poll::Ready(outcome) = Pin::as_mut(&mut fut).poll(&mut cx) else {
+///     return Err("ready producer contract future unexpectedly pending".into());
+/// };
+///
+/// // Assert
+/// assert_eq!(
+///     outcome,
+///     Err(CustodyProducerContractError::SampleCountOutOfBounds {
+///         actual_count: 0,
+///         min_count: MIN_CUSTODY_CONTRACT_SAMPLE_COUNT,
+///         max_count: MAX_CUSTODY_CONTRACT_SAMPLE_COUNT,
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[cfg(any(test, feature = "test-support"))]
+pub fn run_custody_producer_contract<'a>(
+    deps: &'a CustodyProducerContractDeps,
+    params: CustodyProducerContractParams,
+    payload: CustodyProducerContractPayload,
+) -> CustodyProducerContractFuture<'a> {
+    self::contract_producer::run_custody_producer_contract_impl(deps, params, payload)
+}
+
+/// Reusable four-slot consumer-contract runner verifying accepted valid forms, unaccepted descriptors, boundary thresholds, malformed encodings, and unconsumed wrapper recovery (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IW-02, IW-04, IW-05, BRANCH-CONSUMER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// // Contract: run_custody_consumer_contract fails closed with UnregisteredMember when identifier is absent from call_deps.
+/// // Arrange: empty CustodyConsumerContractDeps and valid sample_count == 1 for Keyring.
+/// // Act: invoke run_custody_consumer_contract and poll the returned future.
+/// // Assert: returns Err(CustodyConsumerContractError::UnregisteredMember { identifier: CustodyIdentifier::Keyring }).
+/// use std::future::Future;
+/// use std::pin::Pin;
+/// use std::task::{Context, Poll, Waker};
+/// use custody_port::call::{
+///     CustodyConsumerContractDepsOverrides, CustodyConsumerContractError,
+///     CustodyConsumerContractParamsOverrides, CustodyConsumerContractPayloadOverrides,
+///     build_custody_consumer_contract_deps, build_custody_consumer_contract_params,
+///     build_custody_consumer_contract_payload, run_custody_consumer_contract,
+/// };
+/// use custody_port::declaration::CustodyIdentifier;
+///
+/// // Arrange
+/// let deps = build_custody_consumer_contract_deps(CustodyConsumerContractDepsOverrides::default());
+/// let params = build_custody_consumer_contract_params(CustodyConsumerContractParamsOverrides {
+///     sample_count: Some(1),
+///     ..Default::default()
+/// });
+/// let payload =
+///     build_custody_consumer_contract_payload(CustodyConsumerContractPayloadOverrides::default());
+///
+/// // Act
+/// let mut fut = run_custody_consumer_contract(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let Poll::Ready(outcome) = Pin::as_mut(&mut fut).poll(&mut cx) else {
+///     return Err("ready consumer contract future unexpectedly pending".into());
+/// };
+///
+/// // Assert
+/// assert_eq!(
+///     outcome,
+///     Err(CustodyConsumerContractError::UnregisteredMember {
+///         identifier: CustodyIdentifier::Keyring,
+///     })
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[cfg(any(test, feature = "test-support"))]
+pub fn run_custody_consumer_contract<'a>(
+    deps: &'a CustodyConsumerContractDeps,
+    params: CustodyConsumerContractParams,
+    payload: CustodyConsumerContractPayload,
+) -> CustodyConsumerContractFuture<'a> {
+    self::contract_consumer::run_custody_consumer_contract_impl(deps, params, payload)
+}
