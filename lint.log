@@ -1,5 +1,5 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Checking platform-paths-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-platform-paths-sub\packages\platform-paths-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.23s
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.12s

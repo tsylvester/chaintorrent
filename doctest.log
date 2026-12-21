@@ -1,29 +1,21 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests platform_paths_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+   Doc-tests firewall_port
 
-running 21 tests
-test packages\platform-paths-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::PlatformPathsOutputForms (line 166) ... ok
-test packages\platform-paths-port\src\call\producer_contract.rs - call::producer_contract::run_platform_paths_producer_contract (line 38) ... ok
-test packages\platform-paths-port\src\declaration\interface_descriptors.rs - declaration::interface_descriptors::PlatformPathsMemberDeclaration (line 340) ... ok
-test packages\platform-paths-port\src\port\interface_products.rs - port::interface_products::HostTargetProduct (line 138) ... ok
-test packages\platform-paths-port\src\acceptance\mod.rs - acceptance::accept_platform_paths (line 162) ... ok
-test packages\platform-paths-port\src\port\interface_products.rs - port::interface_products::DiscoveredPlatformPaths (line 308) ... ok
-test packages\platform-paths-port\src\call\interface.rs - call::interface::PlatformPathsCallDeps (line 65) ... ok
-test packages\platform-paths-port\src\acceptance\interface.rs - acceptance::interface::PlatformPathsCompositionRefusal (line 38) ... ok
-test packages\platform-paths-port\src\port\interface_port.rs - port::interface_port::PlatformPathsDiscoveryInput (line 76) ... ok
-test packages\platform-paths-port\src\call\mod.rs - call::call_platform_paths (line 251) ... ok
-test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsRefusalDetail (line 185) ... ok
-test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsError (line 361) ... ok
-test packages\platform-paths-port\src\port_substitute\interface_identifiers.rs - port_substitute::interface_identifiers::PlatformPathsOuterRefusalScenario (line 128) ... ok
-test packages\platform-paths-port\src\port\interface_products.rs - port::interface_products::StoreRootDirectoryProduct (line 219) ... ok
-test packages\platform-paths-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::PlatformPathsIdentifier (line 71) ... ok
-test packages\platform-paths-port\src\port_substitute\interface_identifiers.rs - port_substitute::interface_identifiers::PlatformPathsSubstituteLayoutProfile (line 53) ... ok
-test packages\platform-paths-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::StoreRootKind (line 153) ... ok
-test packages\platform-paths-port\src\error\interface.rs - error::interface::PlatformPathsDisposition (line 61) ... ok
-test packages\platform-paths-port\src\call\consumer_contract.rs - call::consumer_contract::run_platform_paths_consumer_contract (line 340) ... ok
-test packages\platform-paths-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::PlatformPathsPortSubstitute (line 148) ... ok
-test packages\platform-paths-port\src\port_substitute\port_contract.rs - port_substitute::port_contract::run_platform_paths_port_contract (line 25) ... ok
+running 13 tests
+test packages\firewall-port\src\port\interface.rs - port::interface::FirewallPortParams (line 153) ... ok
+test packages\firewall-port\src\port\interface_io.rs - port::interface_io::FirewallPortPayload (line 88) ... ok
+test packages\firewall-port\src\acceptance\mod.rs - acceptance::admit_firewall_composition (line 336) ... ok
+test packages\firewall-port\src\error\interface.rs - error::interface::FirewallDisposition (line 29) ... ok
+test packages\firewall-port\src\port\interface_io.rs - port::interface_io::FirewallOutput (line 226) ... ok
+test packages\firewall-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirewallPortRange (line 189) ... ok
+test packages\firewall-port\src\acceptance\mod.rs - acceptance::admit_firewall_composition (line 193) ... ok
+test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallIdentifier (line 90) ... ok
+test packages\firewall-port\src\error\interface.rs - error::interface::FirewallError (line 249) ... ok
+test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallConsentPolicy (line 196) ... ok
+test packages\firewall-port\src\declaration\interface_types.rs - declaration::interface_types::FirewallPresenceNonce (line 44) ... ok
+test packages\firewall-port\src\acceptance\interface.rs - acceptance::interface::FirewallAcceptanceMode (line 56) ... ok
+test packages\firewall-port\src\port\interface.rs - port::interface::FirewallPortMappingStatus (line 68) ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 1.90s; merged doctests compilation took 1.54s
+all doctests ran in 1.71s; merged doctests compilation took 1.55s

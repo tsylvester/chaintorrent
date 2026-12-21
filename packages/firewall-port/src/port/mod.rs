@@ -239,3 +239,54 @@
 //! - `BRANCH-CONSTRUCTION-ERROR-SOURCE-NONE`: Condition: `self` is any local `FirewallPortConstructionError` variant originating in `firewall-port/port` queried via `std::error::Error::source`.
 //!   Decision: exhaustive `match` identifies zero lower error source. Dependency: none.
 //!   Outcome: returns `None`.
+
+mod error_fmt;
+mod identifiers;
+mod input_and_payload;
+mod interface;
+mod interface_io;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod output_and_error;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_digest_and_error;
+#[cfg(test)]
+mod test_input_and_payload;
+#[cfg(test)]
+mod test_output_and_error;
+#[cfg(test)]
+mod test_payload_admission;
+
+pub use self::interface::{
+    FIREWALL_OUTPUT_DIGEST_CUSTOMIZATION, FIREWALL_RULE_OUTCOME_CUSTODY_MODE,
+    FIREWALL_RULE_OUTCOME_SLOT_INDEX, FirewallAdmittedInvocation, FirewallAdmittedPayloadReturn,
+    FirewallCommittedInput, FirewallCommittedInputReturn, FirewallConsentTraceDisposition,
+    FirewallConsentTraceDispositionAdmissionReturn, FirewallInput, FirewallInputCommitError,
+    FirewallInputParts, FirewallInvocationEnvelope, FirewallInvocationEnvelopeKind,
+    FirewallInvocationEnvelopeKindAdmissionReturn, FirewallLeaseExecutionMode,
+    FirewallLeaseExecutionModeAdmissionReturn, FirewallOutput, FirewallOutputConformityReturn,
+    FirewallOutputConstructorParams, FirewallOutputDigestParams, FirewallOutputDigestReturn,
+    FirewallOutputReturn, FirewallOutputVerifyParams, FirewallPortConstructionError,
+    FirewallPortDomain, FirewallPortDomainAdmissionReturn, FirewallPortFuture,
+    FirewallPortInputFingerprintParams, FirewallPortLeaseContext, FirewallPortMappingStatus,
+    FirewallPortMappingStatusAdmissionReturn, FirewallPortParams,
+    FirewallPortParamsConstructorParams, FirewallPortParamsReturn, FirewallPortPayload,
+    FirewallPortReturn, FirewallStandardPortParams, IFirewallPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    FirewallAdmittedInvocationOverrides, FirewallCommittedInputOverrides,
+    FirewallInputCommitErrorOverrides, FirewallInputPartsOverrides,
+    FirewallOutputConstructorParamsOverrides, FirewallOutputDigestParamsOverrides,
+    FirewallOutputVerifyParamsOverrides, FirewallPortInputFingerprintParamsOverrides,
+    FirewallPortParamsConstructorParamsOverrides, FirewallPortPayloadOverrides,
+    FirewallStandardPortParamsOverrides, build_firewall_admitted_invocation,
+    build_firewall_committed_input, build_firewall_input, build_firewall_input_commit_error,
+    build_firewall_input_parts, build_firewall_output, build_firewall_output_constructor_params,
+    build_firewall_output_digest_params, build_firewall_output_verify_params,
+    build_firewall_port_input_fingerprint_params, build_firewall_port_params,
+    build_firewall_port_params_constructor_params, build_firewall_port_payload,
+    build_firewall_standard_port_params,
+};
