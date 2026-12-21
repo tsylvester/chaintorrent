@@ -34,5 +34,5 @@
   > - **Cross-referenced folder (`packages/custody-port/src/port_substitute`):** No edits required to `packages/custody-port/src/port_substitute/mod.rs`; receives cross-reference validation once `documentation: custody-port/call` lands and resumes `implement` once `node: custody-port/call` `@v2` revision lands.
 
 - **Blocks:** `packages/custody-port/src/call` (revision), `packages/custody-port/src/port_substitute` (`implement`)
-- **Status:** `open`
-- **Resolution:** pending owner setting status to `released`.
+- **Status:** `released`
+- **Resolution:** approved and released by owner to apply stateful lifecycle threading (`IW-02@v2`, `IW-04@v2`, `IW-05@v2`, `CR-07@v2` and `@v2` producer/consumer contract branch tags) to `packages/custody-port/src/call`.
