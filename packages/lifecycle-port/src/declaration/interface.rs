@@ -137,7 +137,7 @@ pub type LifecycleEncodingVersionAdmissionReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-IDENTIFIER-SPELLING, BRANCH-IDENTIFIER-ADMIT-KNOWN-NAME, BRANCH-IDENTIFIER-WIRE-CODE, BRANCH-IDENTIFIER-ADMIT-KNOWN-WIRE-CODE
 /// // Contract: LifecycleIdentifier maps all four OS lifecycle adapters to canonical spellings and nonzero wire codes 1..=4 that round-trip.
 /// // Arrange: LifecycleIdentifier::ALL.
 /// // Act: project name() and wire_code() and re-admit each variant through try_from_name and try_from_wire_code.

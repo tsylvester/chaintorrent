@@ -17,7 +17,7 @@ use super::mock::{
     build_lifecycle_member_declaration, build_lifecycle_member_declaration_boundary_params,
 };
 
-/// Covers: SI-06, IC-03, BRANCH-MEMBER-DECLARATION-NEW-AND-ACCESSORS, BRANCH-MEMBER-DECLARATION-TRY-NEW-EMPTY-SET-REFUSED, BRANCH-MEMBER-DECLARATION-TRY-NEW-FINALITY-OR-FORM-SET-REFUSED, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID, BRANCH-MEMBER-CRASH-REPETITION-LOOKUP
+/// Covers: SI-06@v2, IC-03@v2, BRANCH-MEMBER-DECLARATION-NEW-AND-ACCESSORS, BRANCH-MEMBER-DECLARATION-TRY-NEW-EMPTY-SET-REFUSED, BRANCH-MEMBER-DECLARATION-TRY-NEW-FINALITY-OR-FORM-SET-REFUSED, BRANCH-MEMBER-DECLARATION-TRY-NEW-VALID, BRANCH-MEMBER-CRASH-REPETITION-LOOKUP
 /// Contract: LifecycleMemberDeclaration::new expands closed admission sums cleanly with has_inner_family_selections == false, try_new enforces non-empty sets and consistency, and crash_repetition_for_operation distinguishes inspection, explicit crash-repeating, and default mutations.
 /// Arrange: verified member declaration with StartService in crash_repeating_primary_mutations plus invalid and valid boundary params.
 /// Act: query accessors, crash_repetition_for_operation, and try_new across empty-set, missing-saga, unadmitted-primary, bad-crash-repeat, inconsistent-form, and valid inputs.

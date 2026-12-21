@@ -232,141 +232,173 @@ pub(super) fn verify_outcome_valid(
 pub(super) fn replay_regression_case(
     case: &LifecycleDeclarationRegressionCase,
 ) -> Result<(), LifecycleFormConformanceError> {
-    match (&case.check, &case.sample) {
-        (
-            LifecycleFormConformanceCheck::CommandValidRoundTrip
-            | LifecycleFormConformanceCheck::CommandDeterministicReencode,
-            LifecycleProductSample::Command(product),
-        ) => verify_command_valid(product),
-        (
-            LifecycleFormConformanceCheck::CommandMalformedRejected,
-            LifecycleProductSample::Command(product),
-        ) => {
-            if product
-                .decode_receipt(LifecycleCommandProductReceiptParams {
-                    accepted_form: product.form_descriptor(),
-                })
-                .is_ok()
-            {
-                return Err(LifecycleFormConformanceError::malformed_accepted(
-                    case.check,
-                    case.clone(),
-                ));
+    match case.check {
+        LifecycleFormConformanceCheck::CommandValidRoundTrip
+        | LifecycleFormConformanceCheck::CommandDeterministicReencode => match &case.sample {
+            LifecycleProductSample::Command(product) => verify_command_valid(product),
+            LifecycleProductSample::Authorization { .. }
+            | LifecycleProductSample::RelatedPair { .. }
+            | LifecycleProductSample::Outcome(_) => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
+        LifecycleFormConformanceCheck::CommandMalformedRejected => match &case.sample {
+            LifecycleProductSample::Command(product) => {
+                if product
+                    .decode_receipt(LifecycleCommandProductReceiptParams {
+                        accepted_form: product.form_descriptor(),
+                    })
+                    .is_ok()
+                {
+                    return Err(LifecycleFormConformanceError::malformed_accepted(
+                        case.check,
+                        case.clone(),
+                    ));
+                }
+                Ok(())
             }
-            Ok(())
-        }
-        (
-            LifecycleFormConformanceCheck::AuthorizationValidRoundTrip
-            | LifecycleFormConformanceCheck::AuthorizationCommitRoundTrip,
+            LifecycleProductSample::Authorization { .. }
+            | LifecycleProductSample::RelatedPair { .. }
+            | LifecycleProductSample::Outcome(_) => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
+        LifecycleFormConformanceCheck::AuthorizationValidRoundTrip
+        | LifecycleFormConformanceCheck::AuthorizationCommitRoundTrip => match &case.sample {
             LifecycleProductSample::Authorization {
                 form_descriptor,
                 encoding,
-            },
-        ) => verify_authorization_valid(*form_descriptor, encoding),
-        (
-            LifecycleFormConformanceCheck::AuthorizationMalformedRejected,
+            } => verify_authorization_valid(*form_descriptor, encoding),
+            LifecycleProductSample::Command(_)
+            | LifecycleProductSample::RelatedPair { .. }
+            | LifecycleProductSample::Outcome(_) => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
+        LifecycleFormConformanceCheck::AuthorizationMalformedRejected => match &case.sample {
             LifecycleProductSample::Authorization {
                 form_descriptor,
                 encoding,
-            },
-        ) => {
-            let product = wrap_untrusted_single_use_lifecycle_authorization_bytes(
-                *form_descriptor,
-                encoding.clone(),
-            );
-            if product
-                .decode_receipt(LifecycleAuthorizationReceiptParams {
-                    accepted_form: *form_descriptor,
-                    expected_command: None,
-                })
-                .is_ok()
-            {
-                return Err(LifecycleFormConformanceError::malformed_accepted(
-                    case.check,
-                    case.clone(),
-                ));
+            } => {
+                let product = wrap_untrusted_single_use_lifecycle_authorization_bytes(
+                    *form_descriptor,
+                    encoding.clone(),
+                );
+                if product
+                    .decode_receipt(LifecycleAuthorizationReceiptParams {
+                        accepted_form: *form_descriptor,
+                        expected_command: None,
+                    })
+                    .is_ok()
+                {
+                    return Err(LifecycleFormConformanceError::malformed_accepted(
+                        case.check,
+                        case.clone(),
+                    ));
+                }
+                Ok(())
             }
-            Ok(())
-        }
-        (
-            LifecycleFormConformanceCheck::RelatedPairValidRoundTrip,
+            LifecycleProductSample::Command(_)
+            | LifecycleProductSample::RelatedPair { .. }
+            | LifecycleProductSample::Outcome(_) => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
+        LifecycleFormConformanceCheck::RelatedPairValidRoundTrip => match &case.sample {
             LifecycleProductSample::RelatedPair {
                 command,
                 authorization_form,
                 authorization_encoding,
-            },
-        ) => {
-            let auth = wrap_untrusted_single_use_lifecycle_authorization_bytes(
-                *authorization_form,
-                authorization_encoding.clone(),
-            );
-            auth.decode_receipt(LifecycleAuthorizationReceiptParams {
-                accepted_form: *authorization_form,
-                expected_command: Some(LifecycleExpectedCommandRelation {
-                    command,
-                    accepted_command_form: command.form_descriptor(),
-                }),
-            })
-            .map(|_| ())
-            .map_err(|error| {
-                LifecycleFormConformanceError::valid_sample_failed(case.check, case.clone(), error)
-            })
-        }
-        (
-            LifecycleFormConformanceCheck::RelatedPairMismatchRejected,
-            LifecycleProductSample::RelatedPair {
-                command,
-                authorization_form,
-                authorization_encoding,
-            },
-        ) => {
-            let auth = wrap_untrusted_single_use_lifecycle_authorization_bytes(
-                *authorization_form,
-                authorization_encoding.clone(),
-            );
-            if auth
-                .decode_receipt(LifecycleAuthorizationReceiptParams {
+            } => {
+                let auth = wrap_untrusted_single_use_lifecycle_authorization_bytes(
+                    *authorization_form,
+                    authorization_encoding.clone(),
+                );
+                auth.decode_receipt(LifecycleAuthorizationReceiptParams {
                     accepted_form: *authorization_form,
                     expected_command: Some(LifecycleExpectedCommandRelation {
                         command,
                         accepted_command_form: command.form_descriptor(),
                     }),
                 })
-                .is_ok()
-            {
-                return Err(LifecycleFormConformanceError::malformed_accepted(
-                    case.check,
-                    case.clone(),
-                ));
-            }
-            Ok(())
-        }
-        (
-            LifecycleFormConformanceCheck::OutcomeValidRoundTrip
-            | LifecycleFormConformanceCheck::OutcomeDeterministicReencode
-            | LifecycleFormConformanceCheck::OutcomeSettledSlotRoundTrip,
-            LifecycleProductSample::Outcome(product),
-        ) => verify_outcome_valid(product),
-        (
-            LifecycleFormConformanceCheck::OutcomeMalformedRejected,
-            LifecycleProductSample::Outcome(product),
-        ) => {
-            if product
-                .decode_receipt(LifecycleOutcomeProductReceiptParams {
-                    accepted_form: product.form_descriptor(),
+                .map(|_| ())
+                .map_err(|error| {
+                    LifecycleFormConformanceError::valid_sample_failed(
+                        case.check,
+                        case.clone(),
+                        error,
+                    )
                 })
-                .is_ok()
-            {
-                return Err(LifecycleFormConformanceError::malformed_accepted(
-                    case.check,
-                    case.clone(),
-                ));
             }
-            Ok(())
-        }
-        _ => Err(LifecycleFormConformanceError::incompatible_sample(
-            case.check,
-            case.clone(),
-        )),
+            LifecycleProductSample::Command(_)
+            | LifecycleProductSample::Authorization { .. }
+            | LifecycleProductSample::Outcome(_) => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
+        LifecycleFormConformanceCheck::RelatedPairMismatchRejected => match &case.sample {
+            LifecycleProductSample::RelatedPair {
+                command,
+                authorization_form,
+                authorization_encoding,
+            } => {
+                let auth = wrap_untrusted_single_use_lifecycle_authorization_bytes(
+                    *authorization_form,
+                    authorization_encoding.clone(),
+                );
+                if auth
+                    .decode_receipt(LifecycleAuthorizationReceiptParams {
+                        accepted_form: *authorization_form,
+                        expected_command: Some(LifecycleExpectedCommandRelation {
+                            command,
+                            accepted_command_form: command.form_descriptor(),
+                        }),
+                    })
+                    .is_ok()
+                {
+                    return Err(LifecycleFormConformanceError::malformed_accepted(
+                        case.check,
+                        case.clone(),
+                    ));
+                }
+                Ok(())
+            }
+            LifecycleProductSample::Command(_)
+            | LifecycleProductSample::Authorization { .. }
+            | LifecycleProductSample::Outcome(_) => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
+        LifecycleFormConformanceCheck::OutcomeValidRoundTrip
+        | LifecycleFormConformanceCheck::OutcomeDeterministicReencode
+        | LifecycleFormConformanceCheck::OutcomeSettledSlotRoundTrip => match &case.sample {
+            LifecycleProductSample::Outcome(product) => verify_outcome_valid(product),
+            LifecycleProductSample::Command(_)
+            | LifecycleProductSample::Authorization { .. }
+            | LifecycleProductSample::RelatedPair { .. } => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
+        LifecycleFormConformanceCheck::OutcomeMalformedRejected => match &case.sample {
+            LifecycleProductSample::Outcome(product) => {
+                if product
+                    .decode_receipt(LifecycleOutcomeProductReceiptParams {
+                        accepted_form: product.form_descriptor(),
+                    })
+                    .is_ok()
+                {
+                    return Err(LifecycleFormConformanceError::malformed_accepted(
+                        case.check,
+                        case.clone(),
+                    ));
+                }
+                Ok(())
+            }
+            LifecycleProductSample::Command(_)
+            | LifecycleProductSample::Authorization { .. }
+            | LifecycleProductSample::RelatedPair { .. } => Err(
+                LifecycleFormConformanceError::incompatible_sample(case.check, case.clone()),
+            ),
+        },
     }
 }

@@ -129,7 +129,7 @@ pub type LifecycleUnitNameTryNewReturn = Result<LifecycleUnitName, LifecycleDecl
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, BRANCH-UNIT-NAME-VALID-AND-PROJECTIONS, BRANCH-UNIT-NAME-INVALID
+/// // Covers: SI-06@v2, BRANCH-UNIT-NAME-VALID-AND-PROJECTIONS, BRANCH-UNIT-NAME-INVALID
 /// // Contract: LifecycleUnitName admits canonical ASCII unit names in 1..=64 bytes and refuses traversal sequences.
 /// // Arrange: valid "chaintorrent.daemon-v1" and invalid "bad..unit".
 /// // Act: call LifecycleUnitName::try_new on both candidates.

@@ -6,20 +6,24 @@ use boundary_wrappers::idempotency_primitives::{
     FencingToken, FencingTokenConstructorParamsOverrides, MIN_ISSUED_AT_UNIX_MILLIS,
     build_fencing_token,
 };
-use boundary_wrappers::secret_wrapper::SecretWrapper;
+use boundary_wrappers::secret_wrapper::{
+    SecretFormDescriptor, SecretWrapper, SecretWrapperConstructorParams,
+};
 use boundary_wrappers::single_use_wrapper::{
     MAX_SINGLE_USE_BYTE_LENGTH, PublicSingleUseMaterialKind, SingleUseCommitReceipt,
-    SingleUseCommitReceiptOverrides, SingleUseFormDescriptor, SingleUseMaterial, SingleUseWrapper,
-    SingleUseWrapperConstructorParams, build_single_use_commit_receipt,
+    SingleUseCommitReceiptOverrides, SingleUseFormDescriptor, SingleUseMaterial, SingleUseScope,
+    SingleUseWrapper, SingleUseWrapperConstructorParams, SingleUseWrapperError,
+    build_single_use_commit_receipt,
 };
 use protocol_products::deployment_identity::{
     CompatibilitySuiteId, CompatibilitySuiteIdConstructorParamsOverrides, PrincipalId,
     PrincipalIdConstructorParamsOverrides, build_compatibility_suite_id, build_principal_id,
 };
 use protocol_products::merkle_commitment::{
-    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind, MerkleRoot,
-    MerkleRootConstructorParams, MerkleRootForm, MerkleRootProduct,
-    MerkleRootProductConstructorParams, MerkleRootView,
+    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind,
+    MerkleRootConstructorParamsOverrides, MerkleRootForm, MerkleRootProduct,
+    MerkleRootProductConstructorParamsOverrides, MerkleRootView, build_merkle_root,
+    build_merkle_root_product,
 };
 
 use super::interface::{
@@ -27,6 +31,7 @@ use super::interface::{
     LifecycleLockScope, LifecycleOperationKind, LifecyclePrivilegeScope, LifecycleRestartPolicy,
     MIN_LIFECYCLE_DEADLINE_MILLIS, MIN_LIFECYCLE_LEASE_TTL_MILLIS,
 };
+use super::interface_error::LifecycleDeclarationError;
 use super::interface_forms::{
     LifecycleAuthorizationFormDescriptor, LifecycleCommandFormDescriptor,
     LifecycleOutcomeFormDescriptor, LifecycleUnitName,
@@ -36,31 +41,14 @@ use super::interface_products::{
     LifecycleCommandProductConstructorParams, LifecycleCommandProductReceiptParams,
     LifecycleCommandView, LifecycleExpectedCommandRelation, LifecycleLockCommandView,
     LifecycleOutcomeProduct, LifecycleProductKeyedDigestParams, LifecycleServiceCommandView,
-    SingleUseLifecycleAuthorizationCommitOutcome, SingleUseLifecycleAuthorizationConstructorParams,
-    SingleUseLifecycleAuthorizationProduct,
+    SingleUseLifecycleAuthorizationCommitError, SingleUseLifecycleAuthorizationCommitOutcome,
+    SingleUseLifecycleAuthorizationConstructorParams, SingleUseLifecycleAuthorizationProduct,
+    SingleUseLifecycleAuthorizationTryNewReturn,
 };
 use super::mock::{
     LifecycleAuthorizationFormDescriptorOverrides, LifecycleUnitNameConstructorParamsOverrides,
     build_lifecycle_authorization_form_descriptor, build_lifecycle_unit_name,
 };
-
-/// Builds a valid `PlaintextPublic` (`CtMerkle512_4kV1`) daemon binary commitment under `codec_kind`.
-#[must_use]
-pub(super) fn build_plaintext_public_binary_commitment(
-    codec_kind: MerkleCodecKind,
-    fill_byte: u8,
-) -> MerkleRootProduct {
-    let root = MerkleRoot::try_new(MerkleRootConstructorParams {
-        scheme_id: CommitmentSchemeId::CtMerkle512_4kV1,
-        bytes: [fill_byte; MERKLE_ROOT_BYTE_LENGTH],
-    })
-    .expect("non-zero CtMerkle512_4kV1 root bytes must be valid");
-    MerkleRootProduct::try_new(MerkleRootProductConstructorParams {
-        form: MerkleRootForm::PlaintextPublic { codec_kind },
-        view: MerkleRootView::PlaintextPublic { root },
-    })
-    .expect("PlaintextPublic MerkleRootProduct construction must succeed")
-}
 
 /// Optional field overrides for [`build_lifecycle_product_keyed_digest_params`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -197,7 +185,17 @@ pub fn build_lifecycle_service_command_view(
             build_compatibility_suite_id(CompatibilitySuiteIdConstructorParamsOverrides::default())
         }),
         binary_commitment: overrides.binary_commitment.unwrap_or_else(|| {
-            build_plaintext_public_binary_commitment(MerkleCodecKind::FieldFrame, 0x5A)
+            build_merkle_root_product(MerkleRootProductConstructorParamsOverrides {
+                form: Some(MerkleRootForm::PlaintextPublic {
+                    codec_kind: MerkleCodecKind::FieldFrame,
+                }),
+                view: Some(MerkleRootView::PlaintextPublic {
+                    root: build_merkle_root(MerkleRootConstructorParamsOverrides {
+                        scheme_id: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+                        bytes: Some([0x5A_u8; MERKLE_ROOT_BYTE_LENGTH]),
+                    }),
+                }),
+            })
         }),
         restart_policy: overrides
             .restart_policy
@@ -442,6 +440,38 @@ pub fn build_single_use_lifecycle_authorization_commit_outcome(
     }
 }
 
+/// Optional field overrides for [`build_single_use_lifecycle_authorization_commit_error`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct SingleUseLifecycleAuthorizationCommitErrorOverrides {
+    /// Optional replacement commit refusal reason.
+    pub reason: Option<LifecycleDeclarationError>,
+    /// Optional replacement unconsumed move-only authorization product.
+    pub unconsumed: Option<SingleUseLifecycleAuthorizationProduct>,
+}
+
+/// Builds a valid move-only [`SingleUseLifecycleAuthorizationCommitError`].
+#[must_use]
+pub fn build_single_use_lifecycle_authorization_commit_error(
+    overrides: SingleUseLifecycleAuthorizationCommitErrorOverrides,
+) -> SingleUseLifecycleAuthorizationCommitError {
+    let unconsumed = overrides.unconsumed.unwrap_or_else(|| {
+        build_single_use_lifecycle_authorization_product(
+            SingleUseLifecycleAuthorizationConstructorParamsOverrides::default(),
+        )
+    });
+    let reason = overrides
+        .reason
+        .unwrap_or(LifecycleDeclarationError::SingleUseWrapper(
+            SingleUseWrapperError::HolderAssistedGrantRefusedForScope {
+                scope: SingleUseScope::Unscoped,
+            },
+        ));
+    SingleUseLifecycleAuthorizationCommitError {
+        reason,
+        unconsumed: Box::new(unconsumed),
+    }
+}
+
 /// Wraps untrusted raw bytes under `form_descriptor` into [`LifecycleCommandProduct`] for fuzz and malformed-encoding receipt tests.
 #[must_use]
 pub fn wrap_untrusted_lifecycle_command_bytes(
@@ -496,4 +526,62 @@ pub fn wrap_untrusted_lifecycle_outcome_bytes(
         form_descriptor,
         encoding,
     }
+}
+
+/// Wraps untrusted raw bytes under custom `single_use_form_descriptor` into [`SingleUseLifecycleAuthorizationProduct`] without decoding the frame.
+pub fn try_wrap_untrusted_single_use_lifecycle_authorization_with_single_use_form(
+    form_descriptor: LifecycleAuthorizationFormDescriptor,
+    single_use_form_descriptor: SingleUseFormDescriptor,
+    raw_bytes: &[u8],
+) -> SingleUseLifecycleAuthorizationTryNewReturn {
+    let material = match single_use_form_descriptor {
+        SingleUseFormDescriptor::Unscoped { secret_form }
+        | SingleUseFormDescriptor::AssetScoped { secret_form }
+        | SingleUseFormDescriptor::EntitlementScoped { secret_form } => {
+            let secret = SecretWrapper::try_new(SecretWrapperConstructorParams {
+                form_descriptor: secret_form,
+                secret_bytes: raw_bytes.to_vec(),
+            })
+            .map_err(LifecycleDeclarationError::SecretWrapper)?;
+            SingleUseMaterial::Secret(secret)
+        }
+        SingleUseFormDescriptor::PublicUnscoped { .. } => {
+            SingleUseMaterial::Public(raw_bytes.to_vec())
+        }
+    };
+    let wrapper = SingleUseWrapper::try_new(SingleUseWrapperConstructorParams {
+        form_descriptor: single_use_form_descriptor,
+        material,
+    })
+    .map_err(LifecycleDeclarationError::SingleUseWrapper)?;
+    Ok(SingleUseLifecycleAuthorizationProduct {
+        form_descriptor,
+        wrapper,
+    })
+}
+
+/// Builds a deterministic `SecretCustodyClass::MemoryOnly` [`SingleUseLifecycleAuthorizationProduct`] carrying the canonical `V1` frame of `base_view`.
+#[must_use]
+pub fn build_memory_only_single_use_lifecycle_authorization_product(
+    base_view: &LifecycleAuthorizationView,
+) -> SingleUseLifecycleAuthorizationProduct {
+    let form = base_view.form_descriptor();
+    let valid = SingleUseLifecycleAuthorizationProduct::try_new(
+        SingleUseLifecycleAuthorizationConstructorParams {
+            form_descriptor: form,
+            view: base_view.clone(),
+        },
+    )
+    .expect("base_view must encode as a valid SingleUseLifecycleAuthorizationProduct");
+    let single_use_form = SingleUseFormDescriptor::Unscoped {
+        secret_form: SecretFormDescriptor::VerificationSecret {
+            declared_byte_length: form.encoded_byte_length(),
+        },
+    };
+    try_wrap_untrusted_single_use_lifecycle_authorization_with_single_use_form(
+        form,
+        single_use_form,
+        valid.encoded_bytes(),
+    )
+    .expect("canonical V1 authorization frame must wrap under VerificationSecret MemoryOnly form")
 }

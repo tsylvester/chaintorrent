@@ -1,25 +1,34 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-lattice-lnp22-ve-verifier\packages\lattice-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.73s
+   Compiling lifecycle-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lifecycle-port-decl\packages\lifecycle-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.99s
 ────────────
- Nextest run ID fd9b5988-b60d-4450-8aac-3bc8313b808c with nextest profile: measure
-    Starting 17 tests across 1 binary (168 tests skipped)
-        PASS [   0.120s] ( 1/17) lattice-capability lnp22_ve_verifier::test::verifier_error_display_and_source_cover_all_local_and_collaborator_variants
-        PASS [   0.191s] ( 2/17) lattice-capability lnp22_ve_verifier::test::closed_identifiers_metadata_ordering_and_boundary_parsing
-        PASS [   2.198s] ( 3/17) lattice-capability lnp22_ve_verifier::test::verified_delivery_receipt_try_new_admits_valid_pure_pq_and_alt_d_receipts
-        PASS [   2.265s] ( 4/17) lattice-capability lnp22_ve_verifier::test_prepare_and_decode::decode_proof_transcript_round_trips_and_refuses_every_wire_or_digest_defect
-        PASS [   2.379s] ( 5/17) lattice-capability lnp22_ve_verifier::test_verify_transcript_and_product::verify_refuses_parallel_repetition_context_overflow_purpose_mismatch_and_non_canonical_wire
-        PASS [   2.539s] ( 6/17) lattice-capability lnp22_ve_verifier::test::verified_delivery_receipt_try_new_refuses_every_invariant_violation
-        PASS [   2.548s] ( 7/17) lattice-capability lnp22_ve_verifier::test_prepare_and_decode::prepare_delivery_statement_refuses_parameter_mismatch_and_non_lattice_statement
-        PASS [   3.741s] ( 8/17) lattice-capability lnp22_ve_verifier::test_verify_tampers_and_product::verify_delivery_proof_product_refuses_context_overflow_wrong_form_and_alt_d_t3_mismatch
-        PASS [   3.764s] ( 9/17) lattice-capability lnp22_ve_verifier::test_verify_tampers_and_product::verify_unchained_transcript_catches_abdlop_garbage_qrom_chain_linear_and_challenge_tampers
-        PASS [   3.872s] (10/17) lattice-capability lnp22_ve_verifier::test_prepare_and_decode::verifier_engine_new_and_prepare_delivery_statement_succeed_across_pure_pq_and_alt_d
-        PASS [   3.892s] (11/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_detects_zero_samples_and_parallel_repetition_violation
-        PASS [   5.790s] (12/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat3_regime_a_laws
-        PASS [   8.244s] (13/17) lattice-capability lnp22_ve_verifier::test_verify_transcript_and_product::verify_transcript_and_product_accept_regime_b_planted_bezout_and_regime_a_alt_d
-        PASS [   9.774s] (14/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_replays_cauchy_schwarz_cat5_regime_a_alt_d_regression
-        PASS [  10.012s] (15/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat3_regime_b_laws
-        PASS [  15.032s] (16/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat5_regime_a_and_alt_d_laws
-        PASS [  16.535s] (17/17) lattice-capability lnp22_ve_verifier::test_conformance::verifier_conformance_passes_cat5_regime_b_and_alt_d_laws
+ Nextest run ID a8ab167a-e9bb-4475-9211-0e5f1ac141ad with nextest profile: measure
+    Starting 26 tests across 1 binary (63 tests skipped)
+        PASS [   0.122s] ( 1/26) lifecycle-port declaration::test_digest_error_conformance::keyed_digest_and_input_fingerprint_frame_products_and_enforce_bounds
+        PASS [   0.124s] ( 2/26) lifecycle-port declaration::test_test_support::try_wrap_authorization_with_single_use_form_refuses_secret_and_public_wrapper_errors
+        PASS [   0.169s] ( 3/26) lifecycle-port declaration::test_test_support::encoded_bytes_borrows_canonical_wrapped_and_sentinel_slices_without_consuming
+        PASS [   0.176s] ( 4/26) lifecycle-port declaration::test_products::command_product_round_trips_lock_and_service_commands
+        PASS [   0.180s] ( 5/26) lifecycle-port declaration::test_digest_error_conformance::declaration_error_display_is_secret_free_and_source_delegates_only_upstream_errors
+        PASS [   0.193s] ( 6/26) lifecycle-port declaration::test_auth_outcome::authorization_try_new_validates_descriptor_nonce_and_timestamp
+        PASS [   0.215s] ( 7/26) lifecycle-port declaration::test_wire_fixtures::build_out_of_bounds_wire_fixtures_emit_exact_fixed_order_refusals
+        PASS [   0.217s] ( 8/26) lifecycle-port declaration::test::all_closed_identifiers_round_trip_spellings_and_wire_codes_and_refuse_unknowns
+        PASS [   0.231s] ( 9/26) lifecycle-port declaration::test_stage_plan::stage_plan_params_computes_forms_and_enforces_boundary_invariants
+        PASS [   0.233s] (10/26) lifecycle-port declaration::test_digest_error_conformance::proptest_generators_and_form_conformance_runner_verify_valid_and_malformed_products
+        PASS [   0.239s] (11/26) lifecycle-port declaration::test_auth_outcome::authorization_decode_receipt_validates_standalone_and_relational_rules
+        PASS [   0.239s] (12/26) lifecycle-port declaration::test_declarations::form_descriptors_report_exact_metadata_lengths_and_inherited_fields
+        PASS [   0.239s] (13/26) lifecycle-port declaration::test::operation_projections_and_narrowing_partition_all_twelve_operations
+        PASS [   0.242s] (14/26) lifecycle-port declaration::test_test_support::try_wrap_authorization_with_single_use_form_admits_all_four_descriptor_variants
+        PASS [   0.245s] (15/26) lifecycle-port declaration::test_products::command_product_decode_receipt_refuses_framing_and_domain_corruptions
+        PASS [   0.252s] (16/26) lifecycle-port declaration::test_digest_error_conformance::family_input_projects_forms_renders_secret_free_debug_and_compares_in_tests
+        PASS [   0.253s] (17/26) lifecycle-port declaration::test_auth_outcome::authorization_commit_recovers_on_refusal_succeeds_on_custody_and_renders_descriptor_only
+        PASS [   0.257s] (18/26) lifecycle-port declaration::test_declarations::unit_name_validates_bounds_characters_and_traversal_sequences
+        PASS [   0.262s] (19/26) lifecycle-port declaration::test_declarations::finality_declaration_enforces_invariants_across_new_and_try_new
+        PASS [   0.264s] (20/26) lifecycle-port declaration::test_test_support::build_memory_only_authorization_preserves_canonical_v1_bytes_and_triggers_receipt_mismatch
+        PASS [   0.267s] (21/26) lifecycle-port declaration::test_auth_outcome::outcome_product_enforces_binary_commitment_rules_and_settled_slot_round_trip
+        PASS [   0.273s] (22/26) lifecycle-port declaration::test::closed_set_order_matches_all_and_deterministic_descriptor_ordering
+        PASS [   0.276s] (23/26) lifecycle-port declaration::test_products::command_product_try_new_refuses_form_mismatch_and_non_plaintext_binary_root
+        PASS [   0.278s] (24/26) lifecycle-port declaration::test_products::command_product_try_new_refuses_out_of_bounds_ttl_and_deadline
+        PASS [   0.280s] (25/26) lifecycle-port declaration::test::finality_mode_requires_saga_wiring_for_compensable_only
+        PASS [   0.285s] (26/26) lifecycle-port declaration::test_member_declaration::member_declaration_expands_sets_enforces_boundary_rules_and_resolves_crash_repetition
 ────────────
-     Summary [  16.536s] 17 tests run: 17 passed, 168 skipped
+     Summary [   0.286s] 26 tests run: 26 passed, 63 skipped

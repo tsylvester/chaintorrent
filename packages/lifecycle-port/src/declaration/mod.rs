@@ -412,7 +412,10 @@ mod mock_products;
 mod mock_proptest;
 #[cfg(any(test, feature = "test-support"))]
 mod mock_proptest_outcomes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_wire_fixtures;
 mod products;
+mod products_outcome;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -425,6 +428,12 @@ mod test_digest_error_conformance;
 mod test_member_declaration;
 #[cfg(test)]
 mod test_products;
+#[cfg(test)]
+mod test_stage_plan;
+#[cfg(test)]
+mod test_test_support;
+#[cfg(test)]
+mod test_wire_fixtures;
 mod wire_codec;
 mod wire_codec_auth_outcome;
 mod wire_digest;
@@ -548,16 +557,21 @@ pub use self::mock_products::{
     LifecycleCommandProductConstructorParamsOverrides,
     LifecycleCommandProductReceiptParamsOverrides, LifecycleExpectedCommandRelationOverrides,
     LifecycleLockCommandViewOverrides, LifecycleProductKeyedDigestParamsOverrides,
-    LifecycleServiceCommandViewOverrides, SingleUseLifecycleAuthorizationCommitOutcomeOverrides,
+    LifecycleServiceCommandViewOverrides, SingleUseLifecycleAuthorizationCommitErrorOverrides,
+    SingleUseLifecycleAuthorizationCommitOutcomeOverrides,
     SingleUseLifecycleAuthorizationConstructorParamsOverrides,
     build_lifecycle_authorization_receipt_params, build_lifecycle_authorization_view,
     build_lifecycle_command_product, build_lifecycle_command_product_constructor_params,
     build_lifecycle_command_product_receipt_params, build_lifecycle_expected_command_relation,
     build_lifecycle_lock_command_view, build_lifecycle_product_keyed_digest_params,
-    build_lifecycle_service_command_view, build_single_use_lifecycle_authorization_commit_outcome,
+    build_lifecycle_service_command_view,
+    build_memory_only_single_use_lifecycle_authorization_product,
+    build_single_use_lifecycle_authorization_commit_error,
+    build_single_use_lifecycle_authorization_commit_outcome,
     build_single_use_lifecycle_authorization_constructor_params,
-    build_single_use_lifecycle_authorization_product, wrap_untrusted_lifecycle_command_bytes,
-    wrap_untrusted_lifecycle_outcome_bytes,
+    build_single_use_lifecycle_authorization_product,
+    try_wrap_untrusted_single_use_lifecycle_authorization_with_single_use_form,
+    wrap_untrusted_lifecycle_command_bytes, wrap_untrusted_lifecycle_outcome_bytes,
     wrap_untrusted_single_use_lifecycle_authorization_bytes,
 };
 #[cfg(any(test, feature = "test-support"))]
@@ -566,4 +580,9 @@ pub use self::mock_proptest::{
     arb_lifecycle_outcome_product, arb_lifecycle_outcome_product_for_form,
     arb_related_lifecycle_input_pair, arb_single_use_lifecycle_authorization,
     arb_single_use_lifecycle_authorization_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_wire_fixtures::{
+    build_out_of_bounds_lifecycle_command_products,
+    build_out_of_bounds_single_use_lifecycle_authorizations,
 };

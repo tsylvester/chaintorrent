@@ -13,8 +13,8 @@ use super::interface::{
     LIFECYCLE_CONFIRMATION_NONCE_BYTES, LifecycleAuthorizationKind, LifecycleOperationKind,
     LifecycleServiceRegistrationState, MAX_LIFECYCLE_COMMAND_ENCODED_BYTES,
     MAX_LIFECYCLE_DEADLINE_MILLIS, MAX_LIFECYCLE_LEASE_TTL_MILLIS,
-    MAX_LIFECYCLE_OUTCOME_ENCODED_BYTES, MIN_LIFECYCLE_DEADLINE_MILLIS,
-    MIN_LIFECYCLE_LEASE_TTL_MILLIS,
+    MAX_LIFECYCLE_OUTCOME_ENCODED_BYTES, MAX_LIFECYCLE_UNIT_NAME_BYTES,
+    MIN_LIFECYCLE_DEADLINE_MILLIS, MIN_LIFECYCLE_LEASE_TTL_MILLIS,
 };
 use super::interface_forms::{
     LifecycleAuthorizationFormDescriptor, LifecycleCommandFormDescriptor,
@@ -36,12 +36,17 @@ use super::mock_proptest::{
 };
 use super::mock_proptest_outcomes::arb_lifecycle_outcome_product_for_form;
 
-/// Corrupts a valid encoded `LifecycleCommandProduct` frame deterministically according to `kind`.
-fn corrupt_command_frame(
-    form: LifecycleCommandFormDescriptor,
-    mut bytes: Vec<u8>,
-    kind: u8,
-) -> Vec<u8> {
+pub(super) struct CommandFrameOffsets {
+    pub(super) is_service: bool,
+    pub(super) principal_len: usize,
+    pub(super) unit_len_offset: usize,
+    pub(super) unit_slot_offset: usize,
+    pub(super) principal_offset: usize,
+    pub(super) token_offset: usize,
+    pub(super) duration_offset: usize,
+}
+
+pub(super) fn command_frame_offsets(form: LifecycleCommandFormDescriptor) -> CommandFrameOffsets {
     let is_service = matches!(form, LifecycleCommandFormDescriptor::DaemonService { .. });
     let principal_len = match form.principal_id_form() {
         PrincipalIdFormDescriptor::EvmBytes20 => EVM_PRINCIPAL_ID_BYTES,
@@ -49,7 +54,60 @@ fn corrupt_command_frame(
     };
     let unit_len_offset = if is_service { 10 } else { 6 };
     let unit_slot_offset = unit_len_offset + 1;
-    let principal_offset = unit_slot_offset + 64;
+    let principal_offset = unit_slot_offset + MAX_LIFECYCLE_UNIT_NAME_BYTES;
+    let total_len = form.encoded_byte_length();
+    CommandFrameOffsets {
+        is_service,
+        principal_len,
+        unit_len_offset,
+        unit_slot_offset,
+        principal_offset,
+        token_offset: total_len - 16,
+        duration_offset: total_len - 8,
+    }
+}
+
+pub(super) struct AuthorizationFrameOffsets {
+    pub(super) principal_len: usize,
+    pub(super) unit_len_offset: usize,
+    pub(super) unit_slot_offset: usize,
+    pub(super) principal_offset: usize,
+    pub(super) nonce_offset: usize,
+    pub(super) token_offset: usize,
+    pub(super) ts_offset: usize,
+}
+
+pub(super) fn authorization_frame_offsets(
+    form: LifecycleAuthorizationFormDescriptor,
+) -> AuthorizationFrameOffsets {
+    let principal_len = match form.principal_id_form {
+        PrincipalIdFormDescriptor::EvmBytes20 => EVM_PRINCIPAL_ID_BYTES,
+        PrincipalIdFormDescriptor::ProtocolBytes64 => BYTES64_IDENTIFIER_BYTES,
+    };
+    let unit_len_offset = 5;
+    let unit_slot_offset = 6;
+    let principal_offset = unit_slot_offset + MAX_LIFECYCLE_UNIT_NAME_BYTES;
+    let nonce_offset = principal_offset + principal_len;
+    let token_offset = nonce_offset + LIFECYCLE_CONFIRMATION_NONCE_BYTES;
+    let ts_offset = token_offset + 8;
+    AuthorizationFrameOffsets {
+        principal_len,
+        unit_len_offset,
+        unit_slot_offset,
+        principal_offset,
+        nonce_offset,
+        token_offset,
+        ts_offset,
+    }
+}
+
+/// Corrupts a valid encoded `LifecycleCommandProduct` frame deterministically according to `kind`.
+fn corrupt_command_frame(
+    form: LifecycleCommandFormDescriptor,
+    mut bytes: Vec<u8>,
+    kind: u8,
+) -> Vec<u8> {
+    let offsets = command_frame_offsets(form);
     match kind {
         0 => Vec::new(),
         1 => vec![0x01_u8; MAX_LIFECYCLE_COMMAND_ENCODED_BYTES + 1],
@@ -67,54 +125,56 @@ fn corrupt_command_frame(
         }
         5 => {
             // Non-canonical zero-right-padding in 64-byte unit name slot.
-            bytes[unit_len_offset] = 1_u8;
-            bytes[unit_slot_offset] = b'a';
-            bytes[unit_slot_offset + 1] = b'x';
+            bytes[offsets.unit_len_offset] = 1_u8;
+            bytes[offsets.unit_slot_offset] = b'a';
+            bytes[offsets.unit_slot_offset + 1] = b'x';
             bytes
         }
         6 => {
             // Invalid unit name containing "..".
-            bytes[unit_len_offset] = 4_u8;
-            bytes[unit_slot_offset..unit_slot_offset + 64].fill(0_u8);
-            bytes[unit_slot_offset..unit_slot_offset + 4].copy_from_slice(b"a..b");
+            bytes[offsets.unit_len_offset] = 4_u8;
+            bytes[offsets.unit_slot_offset
+                ..offsets.unit_slot_offset + MAX_LIFECYCLE_UNIT_NAME_BYTES]
+                .fill(0_u8);
+            bytes[offsets.unit_slot_offset..offsets.unit_slot_offset + 4].copy_from_slice(b"a..b");
             bytes
         }
         7 => {
             // All-zero principal bytes.
-            bytes[principal_offset..principal_offset + principal_len].fill(0_u8);
+            bytes[offsets.principal_offset..offsets.principal_offset + offsets.principal_len]
+                .fill(0_u8);
             bytes
         }
         8 => {
             // Zero fencing token (8 bytes before last 8-byte duration/deadline).
-            let token_offset = bytes.len() - 16;
-            bytes[token_offset..token_offset + 8].fill(0_u8);
+            bytes[offsets.token_offset..offsets.token_offset + 8].fill(0_u8);
             bytes
         }
         9 => {
             // Out-of-bounds lease TTL or operation deadline (below floor).
-            let dur_offset = bytes.len() - 8;
-            let low = if is_service {
+            let low = if offsets.is_service {
                 MIN_LIFECYCLE_DEADLINE_MILLIS - 1
             } else {
                 MIN_LIFECYCLE_LEASE_TTL_MILLIS - 1
             };
-            bytes[dur_offset..dur_offset + 8].copy_from_slice(&low.to_be_bytes());
+            bytes[offsets.duration_offset..offsets.duration_offset + 8]
+                .copy_from_slice(&low.to_be_bytes());
             bytes
         }
         10 => {
             // Out-of-bounds lease TTL or operation deadline (above ceiling).
-            let dur_offset = bytes.len() - 8;
-            let high = if is_service {
+            let high = if offsets.is_service {
                 MAX_LIFECYCLE_DEADLINE_MILLIS + 1
             } else {
                 MAX_LIFECYCLE_LEASE_TTL_MILLIS + 1
             };
-            bytes[dur_offset..dur_offset + 8].copy_from_slice(&high.to_be_bytes());
+            bytes[offsets.duration_offset..offsets.duration_offset + 8]
+                .copy_from_slice(&high.to_be_bytes());
             bytes
         }
         11 => {
             // Non-canonical boolean byte on DaemonService, or wrong target-kind operation on Lock.
-            if is_service {
+            if offsets.is_service {
                 bytes[9] = 2_u8;
             } else {
                 bytes[1] = LifecycleOperationKind::InstallService.wire_code();
@@ -147,16 +207,7 @@ fn corrupt_authorization_frame(
     mut bytes: Vec<u8>,
     kind: u8,
 ) -> Vec<u8> {
-    let principal_len = match form.principal_id_form {
-        PrincipalIdFormDescriptor::EvmBytes20 => EVM_PRINCIPAL_ID_BYTES,
-        PrincipalIdFormDescriptor::ProtocolBytes64 => BYTES64_IDENTIFIER_BYTES,
-    };
-    let unit_len_offset = 5;
-    let unit_slot_offset = 6;
-    let principal_offset = unit_slot_offset + 64;
-    let nonce_offset = principal_offset + principal_len;
-    let token_offset = nonce_offset + LIFECYCLE_CONFIRMATION_NONCE_BYTES;
-    let ts_offset = token_offset + 8;
+    let offsets = authorization_frame_offsets(form);
     match kind {
         0 => Vec::new(),
         1 => {
@@ -176,31 +227,35 @@ fn corrupt_authorization_frame(
             bytes
         }
         5 => {
-            bytes[unit_len_offset] = 1_u8;
-            bytes[unit_slot_offset] = b'a';
-            bytes[unit_slot_offset + 1] = b'z';
+            bytes[offsets.unit_len_offset] = 1_u8;
+            bytes[offsets.unit_slot_offset] = b'a';
+            bytes[offsets.unit_slot_offset + 1] = b'z';
             bytes
         }
         6 => {
-            bytes[unit_len_offset] = 3_u8;
-            bytes[unit_slot_offset..unit_slot_offset + 64].fill(0_u8);
-            bytes[unit_slot_offset..unit_slot_offset + 3].copy_from_slice(b"BAD");
+            bytes[offsets.unit_len_offset] = 3_u8;
+            bytes[offsets.unit_slot_offset
+                ..offsets.unit_slot_offset + MAX_LIFECYCLE_UNIT_NAME_BYTES]
+                .fill(0_u8);
+            bytes[offsets.unit_slot_offset..offsets.unit_slot_offset + 3].copy_from_slice(b"BAD");
             bytes
         }
         7 => {
-            bytes[principal_offset..principal_offset + principal_len].fill(0_u8);
+            bytes[offsets.principal_offset..offsets.principal_offset + offsets.principal_len]
+                .fill(0_u8);
             bytes
         }
         8 => {
-            bytes[nonce_offset..nonce_offset + LIFECYCLE_CONFIRMATION_NONCE_BYTES].fill(0_u8);
+            bytes[offsets.nonce_offset..offsets.nonce_offset + LIFECYCLE_CONFIRMATION_NONCE_BYTES]
+                .fill(0_u8);
             bytes
         }
         9 => {
-            bytes[token_offset..token_offset + 8].fill(0_u8);
+            bytes[offsets.token_offset..offsets.token_offset + 8].fill(0_u8);
             bytes
         }
         _ => {
-            bytes[ts_offset..ts_offset + 8].fill(0_u8);
+            bytes[offsets.ts_offset..offsets.ts_offset + 8].fill(0_u8);
             bytes
         }
     }

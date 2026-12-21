@@ -38,6 +38,16 @@ pub type LifecycleProductKeyedDigestReturn = Result<KeyedDigest, LifecycleDeclar
 pub type LifecycleProductInputFingerprintReturn =
     Result<InputFingerprint, LifecycleDeclarationError>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct CheckedTranscriptDimensions {
+    pub(super) context_len_u32: u32,
+    pub(super) encoding_len_u32: u32,
+    pub(super) capacity: usize,
+}
+
+pub(super) type CheckedTranscriptDimensionsReturn =
+    Result<CheckedTranscriptDimensions, LifecycleDeclarationError>;
+
 /// Decoded typed view for a single-instance lock [`LifecycleCommandProduct`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct LifecycleLockCommandView {
@@ -126,7 +136,7 @@ pub type LifecycleCommandProductDecodeReceiptReturn =
 /// # Examples
 ///
 /// ```
-/// // Covers: SI-06, IC-03, BRANCH-COMMAND-PRODUCT-ENCODE-VALID, BRANCH-COMMAND-PRODUCT-DECODE-VALID
+/// // Covers: SI-06@v2, IC-03@v2, BRANCH-COMMAND-PRODUCT-ENCODE-VALID, BRANCH-COMMAND-PRODUCT-DECODE-VALID
 /// // Contract: LifecycleCommandProduct::try_new and decode_receipt round-trip a SingleInstanceLock command view.
 /// // Arrange: a valid SingleInstanceLock LifecycleLockCommandView with EvmBytes20 principal and 1_000 ms lease TTL.
 /// // Act: encode via LifecycleCommandProduct::try_new and decode via decode_receipt.

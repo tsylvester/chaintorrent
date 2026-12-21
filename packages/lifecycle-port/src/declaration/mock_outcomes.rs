@@ -10,7 +10,12 @@ use protocol_products::deployment_identity::{
     CompatibilitySuiteId, CompatibilitySuiteIdConstructorParamsOverrides, PrincipalId,
     PrincipalIdConstructorParamsOverrides, build_compatibility_suite_id, build_principal_id,
 };
-use protocol_products::merkle_commitment::{MerkleCodecKind, MerkleRootProduct};
+use protocol_products::merkle_commitment::{
+    CommitmentSchemeId, MERKLE_ROOT_BYTE_LENGTH, MerkleCodecKind,
+    MerkleRootConstructorParamsOverrides, MerkleRootForm, MerkleRootProduct,
+    MerkleRootProductConstructorParamsOverrides, MerkleRootView, build_merkle_root,
+    build_merkle_root_product,
+};
 
 use super::interface::{
     LifecycleHostPlatform, LifecycleLockScope, LifecycleLockStatus, LifecyclePrivilegeScope,
@@ -28,7 +33,7 @@ use super::mock::{LifecycleUnitNameConstructorParamsOverrides, build_lifecycle_u
 use super::mock_products::{
     LifecycleCommandProductConstructorParamsOverrides,
     SingleUseLifecycleAuthorizationConstructorParamsOverrides, build_lifecycle_command_product,
-    build_plaintext_public_binary_commitment, build_single_use_lifecycle_authorization_product,
+    build_single_use_lifecycle_authorization_product,
 };
 
 /// Optional field overrides for [`build_lifecycle_lock_outcome_view`].
@@ -136,9 +141,18 @@ pub fn build_lifecycle_service_outcome_view(
         if registration_state == LifecycleServiceRegistrationState::NotInstalled {
             None
         } else {
-            Some(build_plaintext_public_binary_commitment(
-                binary_root_codec,
-                0x6B,
+            Some(build_merkle_root_product(
+                MerkleRootProductConstructorParamsOverrides {
+                    form: Some(MerkleRootForm::PlaintextPublic {
+                        codec_kind: binary_root_codec,
+                    }),
+                    view: Some(MerkleRootView::PlaintextPublic {
+                        root: build_merkle_root(MerkleRootConstructorParamsOverrides {
+                            scheme_id: Some(CommitmentSchemeId::CtMerkle512_4kV1),
+                            bytes: Some([0x6B_u8; MERKLE_ROOT_BYTE_LENGTH]),
+                        }),
+                    }),
+                },
             ))
         }
     });

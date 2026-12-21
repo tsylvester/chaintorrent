@@ -188,16 +188,24 @@ pub(super) fn encode_outcome_v1(
                         LifecycleDeclarationError::NotInstalledServiceCarriesBinaryCommitment,
                     );
                 }
-                (registration_state, None) => {
+                (
+                    registration_state @ (LifecycleServiceRegistrationState::InstalledDisabled
+                    | LifecycleServiceRegistrationState::InstalledEnabled
+                    | LifecycleServiceRegistrationState::ProvisionalPendingFinalize),
+                    None,
+                ) => {
                     return Err(
                         LifecycleDeclarationError::InstalledServiceMissingBinaryCommitment {
                             registration_state,
                         },
                     );
                 }
-                (_, Some(binary_commitment)) => {
-                    decode_plaintext_public_root_bytes(binary_commitment, binary_root_codec)?
-                }
+                (
+                    LifecycleServiceRegistrationState::InstalledDisabled
+                    | LifecycleServiceRegistrationState::InstalledEnabled
+                    | LifecycleServiceRegistrationState::ProvisionalPendingFinalize,
+                    Some(binary_commitment),
+                ) => decode_plaintext_public_root_bytes(binary_commitment, binary_root_codec)?,
             };
             out.push(LifecycleTargetKind::DaemonService.wire_code());
             out.push(host_platform.wire_code());

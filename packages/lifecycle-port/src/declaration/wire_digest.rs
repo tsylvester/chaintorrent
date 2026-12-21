@@ -11,6 +11,7 @@ use super::interface::{
 };
 use super::interface_error::LifecycleDeclarationError;
 use super::interface_products::{
+    CheckedTranscriptDimensions, CheckedTranscriptDimensionsReturn,
     LifecycleProductInputFingerprintReturn, LifecycleProductKeyedDigestParams,
     LifecycleProductKeyedDigestReturn,
 };
@@ -18,16 +19,6 @@ use super::interface_products::{
 pub(super) const COMMAND_PRODUCT_KIND_TAG: u8 = 1_u8;
 pub(super) const AUTHORIZATION_PRODUCT_KIND_TAG: u8 = 2_u8;
 pub(super) const OUTCOME_PRODUCT_KIND_TAG: u8 = 3_u8;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct CheckedTranscriptDimensions {
-    pub(super) context_len_u32: u32,
-    pub(super) encoding_len_u32: u32,
-    pub(super) capacity: usize,
-}
-
-pub(super) type CheckedTranscriptDimensionsReturn =
-    Result<CheckedTranscriptDimensions, LifecycleDeclarationError>;
 
 pub(super) fn checked_transcript_dimensions(
     context_bytes: usize,
