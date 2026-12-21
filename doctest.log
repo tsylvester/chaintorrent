@@ -1,13 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests custody_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+   Doc-tests ingest_port
 
 running 5 tests
-test packages\custody-port\src\call\mod.rs - call::run_custody_producer_contract (line 382) ... ok
-test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallPayload (line 99) ... ok
-test packages\custody-port\src\call\mod.rs - call::run_custody_consumer_contract (line 439) ... ok
-test packages\custody-port\src\call\mod.rs - call::call_custody (line 261) ... ok
-test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallParams (line 35) ... ok
+test packages\ingest-port\src\port_substitute\interface.rs - port_substitute::interface::IngestPortContractCheck (line 149) ... ok
+test packages\ingest-port\src\port_substitute\interface.rs - port_substitute::interface::InMemoryIngestPortSubstitute (line 384) ... ok
+test packages\ingest-port\src\port_substitute\contract.rs - port_substitute::contract::run_ingest_port_contract (line 26) ... ok
+test packages\ingest-port\src\port_substitute\interface.rs - port_substitute::interface::IngestSubstituteError (line 317) ... ok
+test packages\ingest-port\src\port_substitute\interface.rs - port_substitute::interface::IngestUpstreamFaultScenario (line 95) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.02s
 
-all doctests ran in 2.56s; merged doctests compilation took 2.34s
+all doctests ran in 2.17s; merged doctests compilation took 1.96s

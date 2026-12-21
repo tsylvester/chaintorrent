@@ -1,6 +1,6 @@
-//! Stateful in-memory `IIngestPort` substitute simulating upstream outages, corrupted tarballs, and `ECDSA P-256` release attestations alongside the reusable port-contract runner over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`crate::call`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], and [`protocol_products::key_commitment`].
+//! Stateful in-memory `IIngestPort` substitute simulating upstream outages, corrupted tarballs, and `ECDSA P-256` release attestations alongside the reusable port-contract runner over [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`crate::call`], [`package_host_port::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], and [`protocol_products::key_commitment`].
 //!
-//! This `test-support` port-verification folder sits at the top of `ingest-port` (`#[cfg(any(test, feature = "test-support"))]`) with zero concrete, adapter, vendor, or direct `package-host-port` dependencies and owns the stateful in-memory `IIngestPort` substitute (`InMemoryIngestPortSubstitute`) together with the reusable four-slot port-contract test runner (`run_ingest_port_contract`) executed against `InMemoryIngestPortSubstitute` in `ingest-port` and against `adapter-ingest-npm` over deterministic protocol fixtures and out-of-band live upstream registries (`FF-01`, `PC-02`, `LC08`, `S30`).
+//! This `test-support` port-verification folder sits at the top of `ingest-port` (`#[cfg(any(test, feature = "test-support"))]`) with zero concrete, adapter, or vendor dependencies and owns the stateful in-memory `IIngestPort` substitute (`InMemoryIngestPortSubstitute`) together with the reusable four-slot port-contract test runner (`run_ingest_port_contract`) executed against `InMemoryIngestPortSubstitute` in `ingest-port` and against `adapter-ingest-npm` over deterministic protocol fixtures and out-of-band live upstream registries (`FF-01`, `PC-02`, `LC08`, `S30`).
 //! Rationale: implementing `IIngestPort` directly on `InMemoryIngestPortSubstitute` without adding any mock variant to `IngestIdentifier` lets `concrete-first-finder-stage`, `concrete-resolution-stage`, `concrete-publish-stage`, and composition-root plan tests wire the substitute under `IngestIdentifier::Npm` as `Arc<dyn IIngestPort>` while keeping production member selection closed over real upstream sources.
 //! Rationale: running pre-decode `admit_ingest_composition` and `IngestPortPayload::validate_invocation` inside `InMemoryIngestPortSubstitute::invoke` before evaluating outer-edge service states or calling product `decode_receipt` functions mirrors the receipt boundary of real adapters so the substitute satisfies `run_ingest_producer_contract` and `run_ingest_consumer_contract` from [`crate::call`] directly alongside `run_ingest_port_contract`.
 //! Rationale: `InMemoryIngestPortSubstitute` guards all mutable service state behind one `std::sync::Mutex` acquired exclusively inside synchronous blocks (recovering poisoned guards via `PoisonError::into_inner` without `unwrap`, `expect`, or `panic!`) and drops the guard before constructing `IngestCallFuture`, keeping every returned future `Send` with zero lock guard held across `.await`.
@@ -39,7 +39,7 @@
 //!     - `transient_failure_sequence` is an ordered chronological queue of transient upstream failures consumed one per attempt in FIFO order (admitting repeated variants), while `hosted_tarballs` is an ordered duplicate-free catalog matched by `tarball.alias_key` and `tarball.canonical_tarball_url`.
 //!   - `IngestSubstituteSnapshot { pub service_state: IngestSubstituteServiceState, pub remaining_transient_failures: Vec<IngestTransientFailureKind>, pub hosted_tarball_count: usize, pub revoked_source_key_ids: BTreeSet<[u8; BYTES64_IDENTIFIER_BYTES]>, pub forged_signature_key_ids: BTreeSet<[u8; BYTES64_IDENTIFIER_BYTES]>, pub recorded_dead_roots: BTreeSet<CtMerkle512Root>, pub bound_escrow_deployments: BTreeMap<[u8; BYTES64_IDENTIFIER_BYTES], CtMerkle512Root>, pub total_invocations: u64, pub total_upstream_attempts: u64, pub last_admitted_execution_key: Option<ExecutionStageIdempotencyKey> }` (`Clone`, `Debug`, `PartialEq`, `Eq`) over `BYTES64_IDENTIFIER_BYTES` from [`protocol_products::deployment_identity`] and `ExecutionStageIdempotencyKey` from [`boundary_wrappers::idempotency_primitives`].
 //!   - `ApplyIngestSubstituteMutationParams {}` (`Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`) and closed mutation payload `IngestSubstituteMutation` (`Clone`, `Debug`, `PartialEq`, `Eq`):
-//!     - Variants: `SetServiceState { service_state: IngestSubstituteServiceState }`, `EnqueueTransientFailures { failures: Vec<IngestTransientFailureKind> }`, `ClearTransientFailures`, `UpsertHostedTarball { fixture: IngestSubstituteTarballFixture }`, `RemoveHostedTarballByRoot { asset_root: CtMerkle512Root }`, `RevokeSourceKey { source_key_id: [u8; BYTES64_IDENTIFIER_BYTES] }`, `MarkForgedSignatureKey { source_key_id: [u8; BYTES64_IDENTIFIER_BYTES] }`, and `RecordDeadRoot { dead_root: CtMerkle512Root }`.
+//!     - Variants: `SetServiceState { service_state: IngestSubstituteServiceState }`, `EnqueueTransientFailures { failures: Vec<IngestTransientFailureKind> }`, `ClearTransientFailures`, `UpsertHostedTarball { fixture: Box<IngestSubstituteTarballFixture> }`, `RemoveHostedTarballByRoot { asset_root: CtMerkle512Root }`, `RevokeSourceKey { source_key_id: [u8; BYTES64_IDENTIFIER_BYTES] }`, `MarkForgedSignatureKey { source_key_id: [u8; BYTES64_IDENTIFIER_BYTES] }`, and `RecordDeadRoot { dead_root: CtMerkle512Root }`.
 //!   - `IngestSubstituteError` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc` or `Rc` handles and zero raw secret bytes):
 //!     - Variants: `InvalidDeclaration(IngestCompositionRefusal)` over `IngestCompositionRefusal` from [`crate::acceptance`], `DuplicateHostedTarballAlias { duplicate_index: usize }`, `HostedTarballNamespaceMismatch { fixture_index: usize }`, `DeclarationEncoding(IngestDeclarationError)` over `IngestDeclarationError` from [`crate::declaration`], and `AllZeroSourceKeyIdentifier`.
 //!   - Named return aliases: `pub type InMemoryIngestPortSubstituteReturn = Result<InMemoryIngestPortSubstitute, IngestSubstituteError>;` and `pub type IngestSubstituteMutationReturn = Result<IngestSubstituteSnapshot, IngestSubstituteError>;`.
@@ -183,3 +183,51 @@
 //!   Decision: exhaustive `match` formats canonical `.name()` spellings (`IngestUpstreamFaultScenario::name`, `IngestOperationKind::name`, `IngestPortContractCheck::name`, `IngestOutputSlot::name`, `IngestDisposition::name`) and secret-free inner diagnostics with zero raw secret bytes, returning `Some(inner)` on `CorpusProductConstruction`, `ProducerContract`, `ConsumerContract`, `UnexpectedInvocationFailure`, and `WrongFailureClassification` (`Some(error.as_ref())` on `Box<IngestError>`) and `None` on local contract-violation variants.
 //!   Dependency: `IngestUpstreamFaultScenario::name`, `IngestPortContractCheck::name`, `IngestOperationKind::name`, `IngestOutputSlot::name`, `IngestDisposition::name`, and inner `Display` / `Error::source` implementations across [`crate::declaration`], [`crate::error`], and [`crate::call`].
 //!   Outcome: writes secret-free `Display` output returning `std::fmt::Result` and returns the intact `Option<&(dyn std::error::Error + 'static)>` source.
+
+mod contract;
+mod contract_scenarios;
+mod contract_verify;
+mod fmt;
+mod interface;
+mod invoke;
+mod invoke_ops;
+mod mock;
+mod substitute;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contract;
+#[cfg(test)]
+mod test_contract_violations;
+#[cfg(test)]
+mod test_invoke;
+#[cfg(test)]
+mod test_invoke_attestation_escrow;
+#[cfg(test)]
+mod test_invoke_tarball;
+#[cfg(test)]
+mod test_substitute;
+
+pub use contract::run_ingest_port_contract;
+pub use interface::{
+    ApplyIngestSubstituteMutationParams, InMemoryIngestPortSubstitute,
+    InMemoryIngestPortSubstituteConstructorParams, InMemoryIngestPortSubstituteReturn,
+    IngestPortContractCheck, IngestPortContractDeps, IngestPortContractError,
+    IngestPortContractFuture, IngestPortContractParams, IngestPortContractPayload,
+    IngestPortContractReturn, IngestPortContractSuccess, IngestSubstituteError,
+    IngestSubstituteMutation, IngestSubstituteMutationReturn, IngestSubstituteServiceState,
+    IngestSubstituteSnapshot, IngestSubstituteTarballBehavior, IngestSubstituteTarballFixture,
+    IngestUpstreamFaultScenario, RunIngestPortContractFn,
+};
+pub use mock::{
+    ApplyIngestSubstituteMutationParamsOverrides,
+    InMemoryIngestPortSubstituteConstructorParamsOverrides, IngestPortContractDepsOverrides,
+    IngestPortContractParamsOverrides, IngestPortContractPayloadOverrides,
+    IngestPortContractSuccessOverrides, IngestSubstituteSnapshotOverrides,
+    IngestSubstituteTarballFixtureOverrides, build_apply_ingest_substitute_mutation_params,
+    build_in_memory_ingest_port_substitute,
+    build_in_memory_ingest_port_substitute_constructor_params, build_ingest_port_contract_deps,
+    build_ingest_port_contract_params, build_ingest_port_contract_payload,
+    build_ingest_port_contract_success, build_ingest_substitute_snapshot,
+    build_ingest_substitute_tarball_fixture, mock_run_ingest_port_contract,
+};

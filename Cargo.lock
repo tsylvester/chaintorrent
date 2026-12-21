@@ -1824,7 +1824,6 @@ dependencies = [
  "package-host-port",
  "proptest",
  "protocol-products",
- "subtle",
  "tracing",
 ]
 
