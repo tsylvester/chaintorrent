@@ -1,2 +1,6 @@
     Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-package-host-accept\packages\package-host-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.20s
