@@ -1,2 +1,3 @@
-    Checking pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pairing-stage-error\packages\pairing-stage-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.46s
+    Blocking waiting for file lock on package cache
+    Checking firewall-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-firewall-port-port\packages\firewall-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.29s
