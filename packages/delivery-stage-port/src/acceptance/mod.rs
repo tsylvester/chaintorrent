@@ -1,0 +1,3 @@
+//! Delivery-stage `IdentityScope` (`CD-08` entitlement refusal), verifier-form, and finality ordering acceptance function (`IC-05`, `CD-01` to `CD-06`, `CD-08`, `LC-11`).
+//!
+//! Cross-references [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::credential_forms`], [`protocol_products::envelope_and_pop_forms`], [`protocol_products::delivery_statements`], [`protocol_products::intent_and_voucher_forms`], and [`protocol_products::compatibility_suite`].
