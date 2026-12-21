@@ -1,14 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests identity_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests package_host_port
 
-running 6 tests
-test packages\identity-port\src\declaration\interface_products.rs - declaration::interface_products::EscrowIdentityCommitmentProduct (line 230) ... ok
-test packages\identity-port\src\declaration\interface_products.rs - declaration::interface_products::PublisherAuthorityBindingProduct (line 83) ... ok
-test packages\identity-port\src\declaration\interface.rs - declaration::interface::IdentityIdentifier (line 194) ... ok
-test packages\identity-port\src\declaration\interface.rs - declaration::interface::IdentityCapabilityLayer (line 251) ... ok
-test packages\identity-port\src\declaration\interface_products.rs - declaration::interface_products::DidAnchorRecordProduct (line 335) ... ok
-test packages\identity-port\src\declaration\interface_error.rs - declaration::interface_error::IdentityDeclarationError (line 24) ... ok
+running 4 tests
+test packages\package-host-port\src\acceptance\interface.rs - acceptance::interface::PackageHostCompositionRefusal (line 156) ... ok
+test packages\package-host-port\src\acceptance\evaluate.rs - acceptance::evaluate::accept_package_host (line 13) ... ok
+test packages\package-host-port\src\acceptance\interface.rs - acceptance::interface::PackageHostCompositionRefusalReason (line 26) ... ok
+test packages\package-host-port\src\acceptance\interface.rs - acceptance::interface::PackageHostRejectedInputForm (line 114) ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.02s
 
-all doctests ran in 1.63s; merged doctests compilation took 1.50s
+all doctests ran in 1.86s; merged doctests compilation took 1.72s

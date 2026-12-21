@@ -1,35 +1,29 @@
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Compiling package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\xref-custody-sub\packages\package-host-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
 ────────────
- Nextest run ID 209537ae-313e-4d96-9e17-f571d554c481 with nextest profile: measure
-    Starting 27 tests across 1 binary
-        PASS [   0.336s] ( 1/27) identity-port declaration::test_did_anchor::did_anchor_record_try_new_refuses_form_digest_and_envelope_violations
-        PASS [   0.343s] ( 2/27) identity-port declaration::test::capability_layer_projects_custody_distinct_keys_and_reuse_guard
-        PASS [   0.391s] ( 3/27) identity-port declaration::test_publisher_binding::publisher_binding_try_new_propagates_upstream_decode_refusals
-        PASS [   0.408s] ( 4/27) identity-port declaration::test_escrow_commitment::escrow_decode_receipt_refuses_corrupt_frames_and_utf8_violations
-        PASS [   0.447s] ( 5/27) identity-port declaration::test_publisher_binding::publisher_binding_keyed_digest_validates_bounds_and_computes_deterministic_tag
-        PASS [   0.450s] ( 6/27) identity-port declaration::test_escrow_commitment::escrow_round_trips_all_forms_and_computes_keyed_digest
-        PASS [   0.451s] ( 7/27) identity-port declaration::test_member_decl_and_conformance::member_declaration_try_new_valid_exposes_all_getters
-        PASS [   0.458s] ( 8/27) identity-port declaration::test::conformance_check_and_parameterized_closed_sets_order_deterministically
-        PASS [   0.460s] ( 9/27) identity-port declaration::test_publisher_binding::publisher_binding_round_trips_all_four_form_descriptors
-        PASS [   0.469s] (10/27) identity-port declaration::test_member_decl_and_conformance::member_declaration_try_new_refuses_single_use_and_post_effect_refusal
-        PASS [   0.469s] (11/27) identity-port declaration::test_member_decl_and_conformance::member_declaration_try_new_refuses_empty_sets_and_missing_principal_form
-        PASS [   0.480s] (12/27) identity-port declaration::test_member_decl_and_conformance::member_declaration_try_new_enforces_posture_isolation_and_form_bounds
-        PASS [   0.488s] (13/27) identity-port declaration::test_escrow_commitment::escrow_try_new_propagates_upstream_decode_refusals
-        PASS [   0.489s] (14/27) identity-port declaration::test_member_decl_and_conformance::slot_and_port_envelopes_project_operations_and_slot_forms
-        PASS [   0.493s] (15/27) identity-port declaration::test_publisher_binding::publisher_binding_try_new_refuses_posture_chain_and_principal_mismatches
-        PASS [   0.496s] (16/27) identity-port declaration::test_did_anchor::did_anchor_record_round_trips_all_six_forms_and_computes_keyed_digest
-        PASS [   0.496s] (17/27) identity-port declaration::test_conformance::conformance_runner_passes_regression_replay_and_seeded_strategies
-        PASS [   0.497s] (18/27) identity-port declaration::test_did_anchor::did_anchor_record_try_new_refuses_digest_mismatch_and_upstream_errors
-        PASS [   0.499s] (19/27) identity-port declaration::test::form_descriptors_project_exact_chain_posture_did_and_escrow_invariants
-        PASS [   0.499s] (20/27) identity-port declaration::test_escrow_commitment::escrow_try_new_refuses_attestation_and_dead_root_lineage_violations
-        PASS [   0.501s] (21/27) identity-port declaration::test::wire_coded_closed_sets_enforce_order_spelling_and_wire_code_admissions
-        PASS [   0.501s] (22/27) identity-port declaration::test_publisher_binding::publisher_binding_try_new_refuses_handshake_envelope_digest_and_layer_violations
-        PASS [   0.506s] (23/27) identity-port declaration::test_did_anchor::did_anchor_record_decode_receipt_refuses_corrupt_frames_and_invariants
-        PASS [   0.507s] (24/27) identity-port declaration::test_publisher_binding::publisher_binding_decode_receipt_refuses_corrupt_frames_and_invariants
-        PASS [   0.510s] (25/27) identity-port declaration::test_error::identity_declaration_error_display_and_source_cover_all_variants
-        PASS [   0.515s] (26/27) identity-port declaration::test_escrow_commitment::escrow_try_new_refuses_posture_root_and_provenance_violations
-        PASS [   0.515s] (27/27) identity-port declaration::test_conformance::conformance_runner_detects_valid_decode_and_malformed_acceptance_violations
+ Nextest run ID 2e994a6d-cf9a-454d-9e55-f3671ff4dfdc with nextest profile: measure
+    Starting 21 tests across 1 binary (44 tests skipped)
+        PASS [   0.299s] ( 1/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_all_zero_and_mismatched_namespace_binding
+        PASS [   0.328s] ( 2/21) package-host-port acceptance::test_accepted_operations::accept_package_host_admits_resolve_client_evidence_alias_with_stage_execution_key
+        PASS [   0.332s] ( 3/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_slot_commitment_scheme_mismatch_alias_before_packument
+        PASS [   0.346s] ( 4/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_slot_evidence_policy_mismatch
+        PASS [   0.346s] ( 5/21) package-host-port acceptance::test_identifiers_and_refusals::refusal_reason_spellings_tags_and_known_name_admission_match_exact_table
+        PASS [   0.347s] ( 6/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_output_direction_form_descriptors_in_input_slots
+        PASS [   0.355s] ( 7/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_pre_parse_ceiling_below_min_and_above_max
+        PASS [   0.368s] ( 8/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_inner_collaborator_set_mismatch
+        PASS [   0.369s] ( 9/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_loopback_ceiling_mismatch
+        PASS [   0.373s] (10/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_secret_and_public_single_use_slot_bindings_in_ascending_order
+        PASS [   0.374s] (11/21) package-host-port acceptance::test_identifiers_and_refusals::closed_set_and_bundle_derived_ord_are_deterministic_and_ascending
+        PASS [   0.375s] (12/21) package-host-port acceptance::test_identifiers_and_refusals::composition_refusal_maps_reason_renders_secret_free_display_and_reports_none_source
+        PASS [   0.375s] (13/21) package-host-port acceptance::test_identifiers_and_refusals::rejected_input_form_projects_input_slot_and_delegates_wire_code
+        PASS [   0.377s] (14/21) package-host-port acceptance::test_accepted_operations::accept_package_host_admits_serve_loopback_request_pre_fold
+        PASS [   0.383s] (15/21) package-host-port acceptance::test_identifiers_and_refusals::refusal_reason_refuses_unknown_names_with_secret_free_error_and_none_source
+        PASS [   0.395s] (16/21) package-host-port acceptance::test_accepted_operations::accept_package_host_admits_synthesize_portable_packument_available_and_outage
+        PASS [   0.399s] (17/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_non_public_disclosure_or_non_ct_merkle_512_scheme
+        PASS [   0.400s] (18/21) package-host-port acceptance::test_identifiers_and_refusals::mock_accept_package_host_conforms_to_accept_package_host_fn_signature
+        PASS [   0.400s] (19/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_packument_availability_mismatch
+        PASS [   0.410s] (20/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_unadmitted_alias_evidence_policy
+        PASS [   0.413s] (21/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_saga_run_compensation_and_finalizer_key_scopes
 ────────────
-     Summary [   0.516s] 27 tests run: 27 passed, 0 skipped
+     Summary [   0.414s] 21 tests run: 21 passed, 44 skipped

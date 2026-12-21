@@ -38,7 +38,7 @@
 //!   - Direct family-acceptance return alias `pub type PackageHostAcceptanceReturn = Result<PackageHostAcceptedForms, PackageHostCompositionRefusal>;` (carrying zero per-function `*SuccessReturn` or `*ErrorReturn` wrapper), function-pointer alias `pub type AcceptPackageHostFn = for<'a> fn(&PackageHostAcceptanceDeps, PackageHostAcceptanceParams, PackageHostAcceptancePayload<'a>) -> PackageHostAcceptanceReturn;`, and primary entrypoint `pub fn accept_package_host(deps: &PackageHostAcceptanceDeps, params: PackageHostAcceptanceParams, payload: PackageHostAcceptancePayload<'_>) -> PackageHostAcceptanceReturn`.
 //!   - Direct workspace `tracing` instrumentation: `accept_package_host` runs inside a `tracing` span carrying `member = payload.declaration.identifier().name()`, `operation_kind = params.plan_params.operation_kind.name()`, and `execution_scope` (`"pre_fold"` when `payload.stage_idempotency_key` is `None`, or `key.scope_kind().name()` when `Some`), emitting a structured secret-free event recording `accepted = true` with canonical `active_input_slot.name()` and `active_output_slot.name()` spellings or `accepted = false` with `refusal.reason().name()`.
 //! - Behind `#[cfg(any(test, feature = "test-support"))]`:
-//!   - Owned-struct builders covering every struct in `interface.rs`: `build_package_host_acceptance_deps`, `PackageHostAcceptanceParamsOverrides` + `build_package_host_acceptance_params`, `PackageHostAcceptancePayloadOverrides` + `build_package_host_acceptance_payload` (taking the handed borrow `declaration: &'a PackageHostMemberDeclaration` ahead of `overrides`), `PackageHostAcceptedFormsOverrides` + `build_package_host_accepted_forms`, and `PackageHostUnknownRefusalReasonErrorOverrides` + `build_package_host_unknown_refusal_reason_error`, defaulting all plan, declaration, and slot-form fields through the builders of [`crate::declaration`].
+//!   - Owned-struct builders covering every struct in `interface.rs` and the standalone function mock: `PackageHostAcceptanceDepsOverrides` + `build_package_host_acceptance_deps`, `PackageHostAcceptanceParamsOverrides` + `build_package_host_acceptance_params`, `PackageHostAcceptancePayloadOverrides` + `build_package_host_acceptance_payload` (taking the handed borrow `declaration: &'a PackageHostMemberDeclaration` ahead of `overrides`), `PackageHostAcceptedFormsOverrides` + `build_package_host_accepted_forms`, `PackageHostUnknownRefusalReasonErrorOverrides` + `build_package_host_unknown_refusal_reason_error`, and `mock_accept_package_host` conforming to `AcceptPackageHostFn`, defaulting all plan, declaration, and slot-form fields through the builders of [`crate::declaration`].
 //!
 //! Branches (`PackageHostCompositionRefusalReason`, `PackageHostRejectedInputForm`, `PackageHostAcceptanceDeps`, `PackageHostAcceptanceParams`, and `PackageHostAcceptedForms` canonical `Ord` and `ALL` ordering):
 //! - `BRANCH-CLOSED-SET-ORDER`:
@@ -169,3 +169,41 @@
 //!   Decision: renders `self.unrecognized_name` in a secret-free unrecognized-spelling diagnostic message on `Display` and reports zero underlying error source on `Error::source`.
 //!   Dependency: `std::fmt::Formatter`.
 //!   Outcome: writes the diagnostic message returning `std::fmt::Result` on `Display` and returns `None` on `Error::source`.
+
+mod checks;
+mod error;
+mod evaluate;
+mod interface;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test_accepted_operations;
+#[cfg(test)]
+mod test_identifiers_and_refusals;
+#[cfg(test)]
+mod test_policy_refusals;
+#[cfg(test)]
+mod test_slots_and_acceptance;
+#[cfg(test)]
+mod test_telemetry_harness;
+
+pub use evaluate::accept_package_host;
+pub use interface::{
+    AcceptPackageHostFn, PackageHostAcceptanceDeps, PackageHostAcceptanceParams,
+    PackageHostAcceptancePayload, PackageHostAcceptanceReturn, PackageHostAcceptedForms,
+    PackageHostCompositionRefusal, PackageHostCompositionRefusalReason,
+    PackageHostRefusalReasonAdmissionReturn, PackageHostRejectedInputForm,
+    PackageHostUnknownRefusalReasonError,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    PackageHostAcceptanceDepsOverrides, PackageHostAcceptanceParamsOverrides,
+    PackageHostAcceptancePayloadOverrides, PackageHostAcceptedFormsOverrides,
+    PackageHostUnknownRefusalReasonErrorOverrides, build_package_host_acceptance_deps,
+    build_package_host_acceptance_params, build_package_host_acceptance_payload,
+    build_package_host_accepted_forms, build_package_host_unknown_refusal_reason_error,
+    mock_accept_package_host,
+};
