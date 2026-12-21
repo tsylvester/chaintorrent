@@ -1,21 +1,62 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests firewall_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Doc-tests operator_escalation_port
 
-running 13 tests
-test packages\firewall-port\src\port\interface.rs - port::interface::FirewallPortParams (line 153) ... ok
-test packages\firewall-port\src\port\interface_io.rs - port::interface_io::FirewallPortPayload (line 88) ... ok
-test packages\firewall-port\src\acceptance\mod.rs - acceptance::admit_firewall_composition (line 336) ... ok
-test packages\firewall-port\src\error\interface.rs - error::interface::FirewallDisposition (line 29) ... ok
-test packages\firewall-port\src\port\interface_io.rs - port::interface_io::FirewallOutput (line 226) ... ok
-test packages\firewall-port\src\declaration\interface_forms.rs - declaration::interface_forms::FirewallPortRange (line 189) ... ok
-test packages\firewall-port\src\acceptance\mod.rs - acceptance::admit_firewall_composition (line 193) ... ok
-test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallIdentifier (line 90) ... ok
-test packages\firewall-port\src\error\interface.rs - error::interface::FirewallError (line 249) ... ok
-test packages\firewall-port\src\declaration\interface.rs - declaration::interface::FirewallConsentPolicy (line 196) ... ok
-test packages\firewall-port\src\declaration\interface_types.rs - declaration::interface_types::FirewallPresenceNonce (line 44) ... ok
-test packages\firewall-port\src\acceptance\interface.rs - acceptance::interface::FirewallAcceptanceMode (line 56) ... ok
-test packages\firewall-port\src\port\interface.rs - port::interface::FirewallPortMappingStatus (line 68) ... ok
+running 54 tests
+test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::OperatorEscalationCompositionRefusal (line 166) ... ok
+test packages\operator-escalation-port\src\acceptance\mod.rs - acceptance::accept_operator_escalation (line 152) ... ok
+test packages\operator-escalation-port\src\call\interface.rs - call::interface::OperatorEscalationCallParams (line 49) ... ok
+test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::EscalationStageRepetitionPolicy (line 28) ... ok
+test packages\operator-escalation-port\src\declaration\interface_error.rs - declaration::interface_error::OperatorEscalationDeclarationError (line 88) ... ok
+test packages\operator-escalation-port\src\call\mod.rs - call::call_operator_escalation (line 168) ... ok
+test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::EscalationProtocolProfile (line 268) ... ok
+test packages\operator-escalation-port\src\call\interface.rs - call::interface::ProducerContractEnvelopeCoverage (line 143) ... ok
+test packages\operator-escalation-port\src\call\interface.rs - call::interface::ContractCaseKind (line 174) ... ok
+test packages\operator-escalation-port\src\acceptance\interface.rs - acceptance::interface::EscalationFinalityOrderContext (line 61) ... ok
+test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::OperatorEscalationIncidentKind (line 227) ... ok
+test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationAlertFormDescriptor (line 47) ... ok
+test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::OperatorEscalationIdentifier (line 150) ... ok
+test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::OperatorEscalationInnerDependencyKind (line 496) ... ok
+test packages\operator-escalation-port\src\declaration\interface.rs - declaration::interface::EscalatedDurableJobState (line 418) ... ok
+test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationMemberDeclaration (line 284) ... ok
+test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationReceiptFormDescriptor (line 106) ... ok
+test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationAlertProduct (line 209) ... ok
+test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationKeyedDigestReturn (line 99) ... ok
+test packages\operator-escalation-port\src\declaration\interface_forms_and_products.rs - declaration::interface_forms_and_products::OperatorEscalationTypedDeclarationParams (line 208) ... ok
+test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationDisposition (line 22) ... ok
+test packages\operator-escalation-port\src\declaration\interface_products.rs - declaration::interface_products::OperatorEscalationReceiptProduct (line 345) ... ok
+test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationError (line 398) ... ok
+test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationRefusalDetail (line 158) ... ok
+test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationErrorValidationError (line 287) ... ok
+test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationRefusalKind (line 104) ... ok
+test packages\operator-escalation-port\src\error\interface_infallible.rs - error::interface_infallible::OperatorEscalationErrorParams (line 156) ... ok
+test packages\operator-escalation-port\src\error\interface.rs - error::interface::OperatorEscalationErrorCause (line 226) ... ok
+test packages\operator-escalation-port\src\port\interface.rs - port::interface::IOperatorEscalationPort (line 185) ... ok
+test packages\operator-escalation-port\src\error\interface_infallible.rs - error::interface_infallible::OperatorEscalationTypedFailure (line 57) ... ok
+test packages\operator-escalation-port\src\error\interface_infallible.rs - error::interface_infallible::OperatorEscalationReplayDisposition (line 16) ... ok
+test packages\operator-escalation-port\src\port\interface.rs - port::interface::OperatorEscalationInput (line 19) ... ok
+test packages\operator-escalation-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::OperatorEscalationSubstituteSubjectFactory (line 113) ... ok
+test packages\operator-escalation-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::OperatorEscalationPortContractCheck (line 138) ... ok
+test packages\operator-escalation-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::OperatorEscalationPortContractFaultCoverage (line 102) ... ok
+test packages\operator-escalation-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::OperatorEscalationPortContractViolation (line 294) ... ok
+test packages\operator-escalation-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::OperatorEscalationSubstituteSetupError (line 186) ... ok
+test packages\operator-escalation-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::OperatorEscalationSubstituteState (line 51) ... ok
+test packages\operator-escalation-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::OperatorEscalationPortSubstitute (line 200) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::EscalationDigestKeyMaterial (line 268) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileMember (line 63) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileParams (line 143) ... ok
+test packages\operator-escalation-port\src\reconcile\interface.rs - reconcile::interface::OperatorEscalationReconcileRequest (line 343) ... ok
+test packages\operator-escalation-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_operator_escalation_port_contract (line 28) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::EscalationDescriptorConflictField (line 109) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::EscalationReconcileResolutionKind (line 67) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::OperatorEscalationAbsentSinkPolicy (line 7) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::OperatorEscalationReconcileMode (line 37) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_enums.rs - reconcile::interface_enums::ReconciledReceiptViolationKind (line 161) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::EscalationRecordReconcileOutcome (line 103) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileErrorReturn (line 339) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileProtocolError (line 214) ... ok
+test packages\operator-escalation-port\src\reconcile\interface_outcomes.rs - reconcile::interface_outcomes::OperatorEscalationReconcileSuccessReturn (line 176) ... ok
+test packages\operator-escalation-port\src\reconcile\mod.rs - reconcile::reconcile_operator_escalation (line 264) ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
-all doctests ran in 1.71s; merged doctests compilation took 1.55s
+all doctests ran in 2.86s; merged doctests compilation took 2.50s

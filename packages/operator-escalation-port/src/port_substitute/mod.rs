@@ -41,7 +41,7 @@
 //!     - `inspect_snapshot(&self, params: InspectEscalationSubstituteParams, payload: InspectEscalationSubstitutePayload) -> OperatorEscalationSubstituteSnapshot` (`InspectEscalationSubstituteParams { pub incident_kind_filter: Option<OperatorEscalationIncidentKind>, pub protocol_profile_filter: Option<EscalationProtocolProfile> }`, fieldless `InspectEscalationSubstitutePayload`, projecting deterministic `BTreeMap<StageIdempotencyKey, RecordedEscalatedIncident>` records matching optional filters alongside lease and observed-settlement counts with zero secret bytes).
 //!   - Emits direct workspace `tracing` spans (`"operator_escalation_substitute_escalate"` and `"operator_escalation_substitute_reconcile"`) carrying `run_key` (`idempotency_key.scope_kind().name()` and `idempotency_key.issued_at_unix_millis()`), `stage_id` (`expected_alert_form.name()`), and `member_id` (`declaration.identifier().name()`), structured secret-free outcome events (`duration_millis` via `u64::saturating_sub` plus canonical `.name()` spellings), and setting-named events (`"timing_policy.lease_duration_millis"` on lapsed leases or simulated in-flight timeouts and `"max_operator_escalation_alert_encoded_bytes"` on oversized alert intake).
 //! - Cohesive `dyn`-compatible port-contract subject harness, `OperatorEscalationSubstituteSubjectFactory`, reusable `run_operator_escalation_port_contract`, and `mock.rs` builders:
-//!   - `IOperatorEscalationPortContractController: Send + Sync` (`SharedOperatorEscalationPortContractController = Arc<dyn IOperatorEscalationPortContractController>`) declaring `fn transition_subject_state(&self, params: TransitionEscalationSubstituteStateParams, payload: TransitionEscalationSubstituteStatePayload) -> TransitionSubjectStateReturn` (`Result<EscalationSubstituteStateTransitioned, OperatorEscalationError>`) and `fn advance_subject_clock(&self, params: AdvanceEscalationSubstituteClockParams, payload: AdvanceEscalationSubstituteClockPayload) -> AdvanceSubjectClockReturn` (`Result<u64, OperatorEscalationError>`).
+//!   - `IOperatorEscalationPortContractController: Send + Sync` (`SharedOperatorEscalationPortContractController = Arc<dyn IOperatorEscalationPortContractController>`) declaring `fn transition_subject_state(&self, params: TransitionEscalationSubstituteStateParams, payload: TransitionEscalationSubstituteStatePayload) -> TransitionSubjectStateReturn` (`Result<EscalationSubstituteStateTransitioned, Box<OperatorEscalationError>>`) and `fn advance_subject_clock(&self, params: AdvanceEscalationSubstituteClockParams, payload: AdvanceEscalationSubstituteClockPayload) -> AdvanceSubjectClockReturn` (`Result<u64, Box<OperatorEscalationError>>`).
 //!   - `IOperatorEscalationPortContractSubjectFactory: Send + Sync` (`SharedOperatorEscalationPortContractSubjectFactory = Arc<dyn IOperatorEscalationPortContractSubjectFactory>`) declaring `fn prepare_port_contract_subject<'a>(&'a self, params: PrepareEscalationPortContractSubjectParams, payload: PrepareEscalationPortContractSubjectPayload) -> PrepareEscalationPortContractSubjectFuture<'a>` (`PrepareEscalationPortContractSubjectReturn = Result<PreparedEscalationPortContractSubject, OperatorEscalationError>` inside a boxed `Send` future):
 //!     Pairs `PrepareEscalationPortContractSubjectParams { pub declaration_override: Option<OperatorEscalationMemberDeclaration>, pub initial_unix_millis: u64 }` and fieldless `PrepareEscalationPortContractSubjectPayload` with `PreparedEscalationPortContractSubject { pub declaration: OperatorEscalationMemberDeclaration, pub port: OperatorEscalationPortHandle, pub digest_witness: EscalationDigestKeyMaterial, pub timing_policy: RetentionAndLeasePolicy, pub current_unix_millis: u64, pub fault_controller: Option<SharedOperatorEscalationPortContractController> }` (metadata-only `Debug`).
 //!   - `OperatorEscalationSubstituteSubjectFactory` (`Clone`, form-descriptor-only `Debug`, `PartialEq`, `Eq`, `Send + Sync + 'static`), constructed via `OperatorEscalationSubstituteSubjectFactory::try_new(params: OperatorEscalationSubstituteSubjectFactoryConstructorParams) -> OperatorEscalationSubstituteSubjectFactoryTryNewReturn` (`{ pub declaration: OperatorEscalationMemberDeclaration, pub default_initial_unix_millis: u64, pub timing_policy: RetentionAndLeasePolicy, pub digest_witness: EscalationDigestKeyMaterial, pub degraded_dependency: DegradedDependencyKind, pub recovery_action: OperatorRecoveryAction }`):
@@ -101,7 +101,7 @@
 //! - `BRANCH-VIRTUAL-CLOCK-OVERFLOW`: Condition: `current_unix_millis.checked_add(params.delta_millis)` returns `None` in `advance_virtual_clock` (or `IOperatorEscalationPortContractController::advance_subject_clock`).
 //!   Decision: refuses `u64` virtual-clock overflow without mutating `current_unix_millis`, wrapping `OperatorEscalationSubstituteMemberError::LeaseDeadlineArithmeticOverflow` inside `OperatorEscalationError::new` (`PreEffectFailure`) when invoked through `advance_subject_clock`.
 //!   Dependency: `u64::checked_add` and `OperatorEscalationError::new` in [`crate::error`].
-//!   Outcome: returns `Err(OperatorEscalationSubstituteControlError::VirtualClockOverflow { current_unix_millis, delta_millis: params.delta_millis })` from `advance_virtual_clock` and `Err(OperatorEscalationError)` (`PreEffectFailure`) from `advance_subject_clock`.
+//!   Outcome: returns `Err(OperatorEscalationSubstituteControlError::VirtualClockOverflow { current_unix_millis, delta_millis: params.delta_millis })` from `advance_virtual_clock` and `Err(Box<OperatorEscalationError>)` (`PreEffectFailure`) from `advance_subject_clock`.
 //! - `BRANCH-VIRTUAL-CLOCK-ADVANCE-SUCCESS`: Condition: `current_unix_millis.checked_add(params.delta_millis)` returns `Some(updated_unix_millis)` in `advance_virtual_clock` (or `advance_subject_clock`).
 //!   Decision: updates `current_unix_millis = updated_unix_millis` atomically under the single state mutex without wall-clock sleeps.
 //!   Dependency: `u64::checked_add` and `std::sync::Mutex::lock`.
@@ -218,3 +218,104 @@
 //!   Decision: derived `Ord` orders every closed-set `ALL` slice in strictly ascending declaration order and orders every ordered parameter and report struct lexicographically across its fields in declared order.
 //!   Dependency: `Ord::cmp`.
 //!   Outcome: returns deterministic `std::cmp::Ordering` with every `ALL` slice strictly ascending and `BTreeSet` iteration reproducing each `ALL` slice.
+
+mod contract_checks_dedup;
+mod contract_checks_faults;
+mod contract_checks_reconcile;
+mod contract_helpers;
+mod contract_reconcile_seed;
+mod contract_runner;
+mod escalate_incident;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod mock;
+mod mock_contract;
+mod port_helpers;
+mod reconcile_incident;
+mod setup_and_control;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_escalate;
+#[cfg(test)]
+mod test_escalate_leases_and_settlement;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_reconcile_incident;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use contract_runner::run_operator_escalation_port_contract;
+
+pub use interface::{
+    AdvanceEscalationSubstituteClockParams, AdvanceEscalationSubstituteClockPayload,
+    AdvanceEscalationSubstituteClockReturn, AdvanceSubjectClockReturn,
+    DEFAULT_PORT_CONTRACT_SAMPLES_PER_FORM, DEFAULT_SUBSTITUTE_DIGEST_SECRET_BYTES,
+    DEFAULT_SUBSTITUTE_LEASE_DURATION_MILLIS, DEFAULT_SUBSTITUTE_RETENTION_DURATION_MILLIS,
+    EscalationSubstituteClockAdvanced, EscalationSubstituteFromFactoryParams,
+    EscalationSubstituteStateTransitioned, IOperatorEscalationPortContractController,
+    IOperatorEscalationPortContractSubjectFactory, InspectEscalationSubstituteParams,
+    InspectEscalationSubstitutePayload, MAX_PORT_CONTRACT_SAMPLES_PER_FORM,
+    MIN_PORT_CONTRACT_SAMPLES_PER_FORM, OperatorEscalationPortContractCheck,
+    OperatorEscalationPortContractFaultCoverage, OperatorEscalationPortContractFuture,
+    OperatorEscalationPortContractReport, OperatorEscalationPortContractReturn,
+    OperatorEscalationPortContractRunnerDeps, OperatorEscalationPortContractRunnerParams,
+    OperatorEscalationPortContractRunnerPayload, OperatorEscalationPortContractViolation,
+    OperatorEscalationPortSubstitute, OperatorEscalationPortSubstituteConstructorParams,
+    OperatorEscalationPortSubstituteTryNewReturn, OperatorEscalationSubstituteControlError,
+    OperatorEscalationSubstituteMemberError, OperatorEscalationSubstituteSetupError,
+    OperatorEscalationSubstituteSnapshot, OperatorEscalationSubstituteState,
+    OperatorEscalationSubstituteSubjectFactory,
+    OperatorEscalationSubstituteSubjectFactoryConstructorParams,
+    OperatorEscalationSubstituteSubjectFactoryTryNewReturn,
+    PrepareEscalationPortContractSubjectFuture, PrepareEscalationPortContractSubjectParams,
+    PrepareEscalationPortContractSubjectPayload, PrepareEscalationPortContractSubjectReturn,
+    PreparedEscalationPortContractSubject, RecordedEscalatedIncident,
+    RunOperatorEscalationPortContractFn, SharedOperatorEscalationPortContractController,
+    SharedOperatorEscalationPortContractSubjectFactory, TransitionEscalationSubstituteStateParams,
+    TransitionEscalationSubstituteStatePayload, TransitionSubjectStateReturn,
+};
+pub use mock::{
+    AdvanceEscalationSubstituteClockParamsOverrides,
+    AdvanceEscalationSubstituteClockPayloadOverrides, EscalationSubstituteClockAdvancedOverrides,
+    EscalationSubstituteFromFactoryParamsOverrides, EscalationSubstituteStateTransitionedOverrides,
+    InspectEscalationSubstituteParamsOverrides, InspectEscalationSubstitutePayloadOverrides,
+    OperatorEscalationPortContractReportOverrides,
+    OperatorEscalationPortContractRunnerDepsOverrides,
+    OperatorEscalationPortContractRunnerParamsOverrides,
+    OperatorEscalationPortContractRunnerPayloadOverrides,
+    OperatorEscalationPortSubstituteConstructorParamsOverrides,
+    OperatorEscalationSubstituteSnapshotOverrides,
+    OperatorEscalationSubstituteSubjectFactoryConstructorParamsOverrides,
+    PrepareEscalationPortContractSubjectParamsOverrides,
+    PrepareEscalationPortContractSubjectPayloadOverrides,
+    PreparedEscalationPortContractSubjectOverrides, RecordedEscalatedIncidentOverrides,
+    TransitionEscalationSubstituteStateParamsOverrides,
+    TransitionEscalationSubstituteStatePayloadOverrides,
+    build_advance_escalation_substitute_clock_params,
+    build_advance_escalation_substitute_clock_payload, build_escalation_substitute_clock_advanced,
+    build_escalation_substitute_from_factory_params,
+    build_escalation_substitute_state_transitioned, build_inspect_escalation_substitute_params,
+    build_inspect_escalation_substitute_payload, build_operator_escalation_port_contract_report,
+    build_operator_escalation_port_contract_runner_deps,
+    build_operator_escalation_port_contract_runner_params,
+    build_operator_escalation_port_contract_runner_payload,
+    build_operator_escalation_port_substitute,
+    build_operator_escalation_port_substitute_constructor_params,
+    build_operator_escalation_substitute_snapshot,
+    build_operator_escalation_substitute_subject_factory,
+    build_operator_escalation_substitute_subject_factory_constructor_params,
+    build_prepare_escalation_port_contract_subject_params,
+    build_prepare_escalation_port_contract_subject_payload,
+    build_prepared_escalation_port_contract_subject, build_recorded_escalated_incident,
+    build_transition_escalation_substitute_state_params,
+    build_transition_escalation_substitute_state_payload,
+    mock_run_operator_escalation_port_contract,
+};
