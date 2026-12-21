@@ -177,3 +177,65 @@
 //! - `BRANCH-PORT-VALIDATION-ERROR-DISPLAY-AND-SOURCE`: Condition: any `CredentialStorePortValidationError` variant is formatted via `std::fmt::Display` or inspected via `std::error::Error::source`.
 //!   Decision: exhaustive `match` formats a secret-free diagnostic message from closed-set `name()` spellings, `SecretFormDescriptor` `Display` summaries, and `FencingToken` sequence numbers alone, and returns `None` from `Error::source`.
 //!   Dependency: `CredentialStoreOperationKind::name`, `CredentialStoreSlotSubjectKind::name`, `WrappingKeySlotLifecycleState::name`, `OutputSlotCustodyMode::name`, `PrincipalIdFormDescriptor::name`, `WrappingKeyWidthClass::name`, `SecretFormDescriptor::fmt`, and `FencingToken::fmt`. Outcome: writes a secret-free diagnostic message and returns `None` from `Error::source`.
+
+mod identifiers;
+mod inspection;
+mod interface;
+mod interface_identifiers;
+mod receipts_and_outputs;
+mod requests;
+
+pub use self::interface::{
+    CredentialStoreCallFuture, CredentialStoreInput, CredentialStoreInputParams,
+    CredentialStoreInputParts, CredentialStoreInvocationEnvelope,
+    CredentialStoreInvocationEnvelopeKind, CredentialStoreLeaseAuthority,
+    CredentialStoreLeaseAuthorityKind, CredentialStoreObservedSlot, CredentialStoreOutput,
+    CredentialStoreOutputConstructorParams, CredentialStoreOutputFormsCheckReturn,
+    CredentialStoreOutputParts, CredentialStoreOutputReturn, CredentialStorePortParams,
+    CredentialStorePortPayload, CredentialStorePortReturn, CredentialStorePortValidationError,
+    CredentialStoreSlotInspectFuture, CredentialStoreSlotInspectParams,
+    CredentialStoreSlotInspectPayload, CredentialStoreSlotInspectReturn,
+    CredentialStoreSlotInspection, CredentialStoreSlotInspectionParams,
+    CredentialStoreSlotObservation, CredentialStoreSlotPresence, CredentialStoreSlotReceipt,
+    CredentialStoreSlotReceiptConstructorParams, CredentialStoreSlotReceiptReturn,
+    CredentialStoreSlotSubject, CredentialStoreSlotSubjectKind, ICredentialStorePort,
+    LoadWrappingKeyReceiptParams, LoadedWrappingKeyOutputParams,
+    SingleSlotIrreversibleOperationKind, SingleSlotIrreversibleReceiptParams,
+    SlotTransitionOperationKind, SlotTransitionReceiptParams, VerifyOutputSlotFormsParams,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CredentialStoreInputParamsOverrides, CredentialStoreInputPartsOverrides,
+    CredentialStoreObservedSlotOverrides, CredentialStoreOutputConstructorParamsOverrides,
+    CredentialStoreOutputPartsOverrides, CredentialStorePortParamsOverrides,
+    CredentialStorePortPayloadOverrides, CredentialStoreSlotInspectParamsOverrides,
+    CredentialStoreSlotInspectPayloadOverrides, CredentialStoreSlotInspectionParamsOverrides,
+    CredentialStoreSlotReceiptConstructorParamsOverrides, LoadWrappingKeyReceiptParamsOverrides,
+    LoadedWrappingKeyOutputParamsOverrides, SingleSlotIrreversibleReceiptParamsOverrides,
+    SlotTransitionReceiptParamsOverrides, VerifyOutputSlotFormsParamsOverrides,
+    build_credential_store_input, build_credential_store_input_params,
+    build_credential_store_input_parts, build_credential_store_observed_slot,
+    build_credential_store_output, build_credential_store_output_constructor_params,
+    build_credential_store_output_parts, build_credential_store_port_params,
+    build_credential_store_port_payload, build_credential_store_slot_inspect_params,
+    build_credential_store_slot_inspect_payload, build_credential_store_slot_inspection,
+    build_credential_store_slot_inspection_params, build_credential_store_slot_receipt,
+    build_credential_store_slot_receipt_constructor_params, build_load_wrapping_key_receipt_params,
+    build_loaded_wrapping_key_output_params, build_single_slot_irreversible_receipt_params,
+    build_slot_transition_receipt_params, build_verify_output_slot_forms_params,
+};
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_inspection_and_errors;
+#[cfg(test)]
+mod test_outputs;
+#[cfg(test)]
+mod test_receipts;
+#[cfg(test)]
+mod test_requests;

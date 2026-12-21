@@ -1,36 +1,41 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling chain-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-chain-port-call\packages\chain-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.77s
+   Compiling credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-credential-store-port\packages\credential-store-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.69s
 ────────────
- Nextest run ID 93a662d4-98c9-46ad-8e75-fc48ea52fcb0 with nextest profile: measure
-    Starting 28 tests across 1 binary (109 tests skipped)
-        PASS [   0.183s] ( 1/28) chain-port call::test_common_gates::call_chain_refuses_operation_correlation_and_received_descriptor_mismatches
-        PASS [   0.191s] ( 2/28) chain-port call::test::input_envelope_and_output_projections_cover_all_post_admission_variants
-        PASS [   0.204s] ( 3/28) chain-port call::test::closed_set_enums_ordinals_and_call_params_order_strictly_ascending
-        PASS [   0.218s] ( 4/28) chain-port call::test_contract_runners::mock_call_chain_handles_all_thirteen_operations
-        PASS [   0.218s] ( 5/28) chain-port call::test_common_gates::call_chain_refuses_unselected_chain_or_endpoint_and_emits_telemetry
-        PASS [   0.218s] ( 6/28) chain-port call::test_core_ops::deployment_and_locators_success_and_decode_or_output_refusals
-        PASS [   0.224s] ( 7/28) chain-port call::test_contract_runners::sample_generators_and_persisted_regression_fixtures_cover_all_operations
-        PASS [   0.231s] ( 8/28) chain-port call::test_acceptance_and_adapter_err::call_chain_maps_pre_decode_acceptance_scope_and_form_refusals
-        PASS [   0.231s] ( 9/28) chain-port call::test_deps::call_deps_validation_projections_and_build_error_display
-        PASS [   0.244s] (10/28) chain-port call::test_acceptance_and_adapter_err::call_chain_surfaces_adapter_error_and_opaque_member_source_intact
-        PASS [   0.266s] (11/28) chain-port call::test_common_gates::call_chain_refuses_pre_fold_read_service_declaration
-        PASS [   0.280s] (12/28) chain-port call::test::closed_identifier_admissions_round_trip_and_refuse_unknowns
-        PASS [   0.287s] (13/28) chain-port call::test_core_ops::settlement_reference_and_inspect_tier_success_and_refusals
-        PASS [   0.294s] (14/28) chain-port call::test_extended_ops::account_and_envelope_keys_success_and_output_refusal
-        PASS [   0.300s] (15/28) chain-port call::test_extended_ops::grant_requests_batch_success_and_bounds_refusals
-        PASS [   0.301s] (16/28) chain-port call::test_core_ops::asset_supply_and_parameter_sets_success_scope_and_bounds_refusals
-        PASS [   0.308s] (17/28) chain-port call::test_contract_runners::consumer_contract_runner_preconditions_failures_pass_and_mock
-        PASS [   0.311s] (18/28) chain-port call::test_common_gates::call_chain_refuses_memory_only_borrowed_single_use_wrapper
-        PASS [   0.305s] (19/28) chain-port call::test_extended_ops::transitions_and_locks_success_scope_and_output_refusals
-        PASS [   0.314s] (20/28) chain-port call::test_core_ops::authorization_single_and_batch_success_scope_and_output_refusals
-        PASS [   0.318s] (21/28) chain-port call::test_contract_runners::producer_contract_runner_preconditions_failures_pass_and_mock
-        PASS [   0.327s] (22/28) chain-port call::test_common_gates::call_chain_refuses_resume_by_key_on_read_only_port
-        PASS [   0.322s] (23/28) chain-port call::test_proofs_archive_estimate::verify_state_and_event_proofs_success_and_scope_or_bounds_refusals
-        PASS [   0.324s] (24/28) chain-port call::test_deps::endpoint_ordinal_bounds_enforced_strictly
-        PASS [   0.327s] (25/28) chain-port call::test_proofs_archive_estimate::recover_archive_envelope_success_and_scope_or_source_refusals
-        PASS [   0.341s] (26/28) chain-port call::test_contract_runners::contract_failure_display_and_error_source_cover_all_variants
-        PASS [   0.336s] (27/28) chain-port call::test_proofs_archive_estimate::estimate_fee_and_resources_success_non_consuming_borrows_and_refusals
-        PASS [   0.364s] (28/28) chain-port call::test_deps::registered_endpoint_refuses_pre_fold_only_and_hides_port_in_debug
+ Nextest run ID 87d7b4f8-cbc2-4077-b683-4e8505757b82 with nextest profile: measure
+    Starting 33 tests across 1 binary (87 tests skipped)
+        PASS [   0.117s] ( 1/33) credential-store-port port::test_requests::port_params_expected_output_slot_forms_matches_admitted_stage_derivation
+        PASS [   0.195s] ( 2/33) credential-store-port port::test_receipts::slot_receipt_try_new_admits_valid_irreversible_and_read_receipts
+        PASS [   0.195s] ( 3/33) credential-store-port port::test_outputs::output_and_parts_test_equality_matches_identical_values
+        PASS [   0.195s] ( 4/33) credential-store-port port::test_inspection_and_errors::slot_observation_occupied_persisted_states_project_counterparty_occupied
+        PASS [   0.205s] ( 5/33) credential-store-port port::test_outputs::output_try_new_and_try_new_load_reject_mismatched_secret_forms
+        PASS [   0.221s] ( 6/33) credential-store-port port::test_inspection_and_errors::slot_observation_occupied_compensated_removed_projects_reverted_fact
+        PASS [   0.221s] ( 7/33) credential-store-port port::test::closed_sets_and_parameterized_descriptors_order_canonically
+        PASS [   0.221s] ( 8/33) credential-store-port port::test_inspection_and_errors::slot_observation_absent_projects_no_effect_and_secret_free_display
+        PASS [   0.236s] ( 9/33) credential-store-port port::test_outputs::output_and_parts_debug_display_and_drop_are_secret_safe
+        PASS [   0.236s] (10/33) credential-store-port port::test_requests::input_new_projects_borrowed_fields_and_input_slot_forms
+        PASS [   0.259s] (11/33) credential-store-port port::test_outputs::output_verify_output_slot_forms_covers_all_five_mismatches_and_valid_pass
+        PASS [   0.277s] (12/33) credential-store-port port::test::credential_store_port_trait_is_dyn_compatible_and_send_sync
+        PASS [   0.282s] (13/33) credential-store-port port::test_requests::input_into_parts_and_into_unconsumed_inputs_move_wrappers_intact
+        PASS [   0.289s] (14/33) credential-store-port port::test_receipts::slot_receipt_infallible_constructors_seal_invariants_and_render_secret_free_display
+        PASS [   0.289s] (15/33) credential-store-port port::test_inspection_and_errors::port_validation_error_into_receipt_form_mismatch_maps_all_ten_variants
+        PASS [   0.299s] (16/33) credential-store-port port::test_outputs::output_and_parts_test_equality_rejects_divergent_values
+        PASS [   0.301s] (17/33) credential-store-port port::test::narrowed_operation_kinds_widen_and_project_resulting_slot_state
+        PASS [   0.309s] (18/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_slot_subject_topology
+        PASS [   0.314s] (19/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_custody_mode
+        PASS [   0.314s] (20/33) credential-store-port port::test_requests::request_types_debug_display_and_drop_are_secret_safe
+        PASS [   0.321s] (21/33) credential-store-port port::test_requests::fresh_envelope_and_payload_project_forms_and_recover_unconsumed_key
+        PASS [   0.324s] (22/33) credential-store-port port::test_requests::request_types_test_equality_matches_identical_values
+        PASS [   0.325s] (23/33) credential-store-port port::test::slot_subject_projects_slots_and_operation_admission_exhaustively
+        PASS [   0.326s] (24/33) credential-store-port port::test_inspection_and_errors::port_validation_error_display_is_secret_free_and_source_is_none
+        PASS [   0.328s] (25/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_resulting_slot_state
+        PASS [   0.335s] (26/33) credential-store-port port::test::closed_set_spellings_and_tags_match_canonical_tables
+        PASS [   0.336s] (27/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_missing_fencing_token_on_irreversible_operation
+        PASS [   0.338s] (28/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_unexpected_fencing_token_on_read_operation
+        PASS [   0.338s] (29/33) credential-store-port port::test_outputs::output_infallible_irreversible_constructors_carry_no_secret_key
+        PASS [   0.343s] (30/33) credential-store-port port::test_outputs::output_try_new_and_try_new_load_admit_valid_outputs_and_decompose_into_parts
+        PASS [   0.344s] (31/33) credential-store-port port::test_requests::request_types_test_equality_rejects_divergent_values
+        PASS [   0.349s] (32/33) credential-store-port port::test::lease_authority_projects_kind_and_optional_fencing_token
+        PASS [   0.232s] (33/33) credential-store-port port::test_requests::resume_by_key_envelope_and_payload_project_none_and_recover_empty
 ────────────
-     Summary [   0.372s] 28 tests run: 28 passed, 109 skipped
+     Summary [   0.351s] 33 tests run: 33 passed, 87 skipped
