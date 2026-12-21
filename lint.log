@@ -1,2 +1,5 @@
-    Checking package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-package-host-error\packages\package-host-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.37s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Checking artifact-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-artifact-verifier-sub\packages\artifact-verifier-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.47s
