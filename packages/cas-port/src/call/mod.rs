@@ -121,3 +121,89 @@
 //!   Decision: counts every verified regression, descriptor-matrix, boundary, and shrinking `proptest` consumer case via checked `checked_add`.
 //!   Dependency: `call_cas`, `CasError::into_unconsumed_single_use_ticket` from [`crate::error`], `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`], `arb_deployment_id` and `arb_malformed_deployment_id` from [`protocol_products::deployment_identity`], and `arb_malformed_merkle_root_product`, `arb_malformed_merkle_outboard_product`, and `arb_malformed_merkle_verified_slice_product` from [`protocol_products::merkle_commitment`].
 //!   Outcome: returns `Ok(CasConsumerContractSuccessReturn { cases_verified })`.
+
+#[cfg(any(test, feature = "test-support"))]
+mod contract_types;
+mod dispatch;
+mod instrumentation;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_bounds;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_consumer_probes;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fixtures;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_function;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_checks;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_producer_contract;
+mod refusal_map;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_acceptance_finality_refusals;
+#[cfg(test)]
+mod test_acceptance_limit_refusals;
+#[cfg(test)]
+mod test_acceptance_refusals;
+#[cfg(test)]
+mod test_acceptance_slot_refusals;
+#[cfg(test)]
+mod test_consumer_contract;
+#[cfg(test)]
+mod test_contracts;
+#[cfg(test)]
+mod test_dispatch;
+#[cfg(test)]
+mod test_dispatch_resume;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_harness_ops;
+#[cfg(test)]
+mod test_refusals;
+#[cfg(test)]
+mod test_telemetry;
+
+pub use self::dispatch::call_cas;
+pub use self::interface::{CasCallDeps, CasCallFn, CasCallParams, CasRegisteredMember};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::{
+    CasConsumerContractCheck, CasConsumerContractDeps, CasConsumerContractError,
+    CasConsumerContractFn, CasConsumerContractParams, CasConsumerContractPayload,
+    CasConsumerContractReturn, CasConsumerContractSuccessReturn, CasConsumerRegressionCase,
+    CasConsumerRegressionExpectation, CasContractTicketSample, CasProducerContractCheck,
+    CasProducerContractDeps, CasProducerContractError, CasProducerContractFn,
+    CasProducerContractParams, CasProducerContractPayload, CasProducerContractReturn,
+    CasProducerContractSuccessReturn, CasProducerRegressionCase, CasVerifiedTarballFixture,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CasCallDepsOverrides, CasCallParamsOverrides, CasConsumerContractDepsOverrides,
+    CasConsumerContractParamsOverrides, CasConsumerContractPayloadOverrides,
+    CasConsumerContractSuccessReturnOverrides, CasConsumerRegressionCaseOverrides,
+    CasProducerContractDepsOverrides, CasProducerContractParamsOverrides,
+    CasProducerContractPayloadOverrides, CasProducerContractSuccessReturnOverrides,
+    CasProducerRegressionCaseOverrides, CasRegisteredMemberOverrides,
+    CasVerifiedTarballFixtureOverrides, build_cas_call_deps, build_cas_call_params,
+    build_cas_consumer_contract_deps, build_cas_consumer_contract_params,
+    build_cas_consumer_contract_payload, build_cas_consumer_contract_success_return,
+    build_cas_consumer_regression_case, build_cas_producer_contract_deps,
+    build_cas_producer_contract_params, build_cas_producer_contract_payload,
+    build_cas_producer_contract_success_return, build_cas_producer_regression_case,
+    build_cas_registered_member, build_cas_verified_tarball_fixture,
+    build_cas_verified_tarball_fixture_corpus, mock_call_cas, mock_run_cas_consumer_contract,
+    mock_run_cas_producer_contract,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_consumer_contract::run_cas_consumer_contract;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_producer_contract::run_cas_producer_contract;
