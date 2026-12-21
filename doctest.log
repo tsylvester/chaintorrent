@@ -1,13 +1,13 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests custody_port
+   Doc-tests credential_store_port
 
 running 5 tests
-test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallParams (line 35) ... ok
-test packages\custody-port\src\call\mod.rs - call::run_custody_producer_contract (line 397) ... ok
-test packages\custody-port\src\call\mod.rs - call::run_custody_consumer_contract (line 454) ... ok
-test packages\custody-port\src\call\mod.rs - call::call_custody (line 276) ... ok
-test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallPayload (line 99) ... ok
+test packages\credential-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CredentialStoreSubstituteSetupError (line 181) ... ok
+test packages\credential-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CredentialStorePortContractCheck (line 129) ... ok
+test packages\credential-store-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::CredentialStorePortSubstitute (line 88) ... ok
+test packages\credential-store-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CredentialStoreSubstituteState (line 74) ... ok
+test packages\credential-store-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_credential_store_port_contract (line 137) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.03s
 
-all doctests ran in 2.46s; merged doctests compilation took 2.16s
+all doctests ran in 2.14s; merged doctests compilation took 1.92s

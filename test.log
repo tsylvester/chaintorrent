@@ -1,35 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
 ────────────
- Nextest run ID 5f610c12-6499-4b72-8b3b-75f4032fc583 with nextest profile: measure
-    Starting 28 tests across 1 binary (114 tests skipped)
-        PASS [   0.151s] ( 1/28) custody-port call::test_call_pre_invoke::call_custody_refuses_unselected_identifier_and_recovers_unconsumed_wrappers
-        PASS [   0.415s] ( 2/28) custody-port call::test::custody_call_payload_projects_flags_and_moves_into_port_or_unconsumed
-        PASS [   0.436s] ( 3/28) custody-port call::test::custody_call_params_ord_is_deterministic_in_btree_set
-        PASS [   0.436s] ( 4/28) custody-port call::test_call_invoke_and_output::call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail
-        PASS [   0.441s] ( 5/28) custody-port call::test_contract_types_and_mocks::standalone_function_mocks_conform_to_production_function_pointer_types
-        PASS [   0.442s] ( 6/28) custody-port call::test_producer_contract::producer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
-        PASS [   0.461s] ( 7/28) custody-port call::test_consumer_contract::consumer_contract_halts_on_accepted_case_failure
-        PASS [   0.463s] ( 8/28) custody-port call::test_call_invoke_and_output::call_custody_admits_verified_fresh_and_resume_outputs_intact
-        PASS [   0.450s] ( 9/28) custody-port call::test_contract_types_and_mocks::contract_errors_display_secret_free_and_expose_callee_sources
-        PASS [   0.467s] (10/28) custody-port call::test_call_invoke_and_output::call_custody_propagates_port_error_and_opaque_member_source_intact
-        PASS [   0.467s] (11/28) custody-port call::test_contract_types_and_mocks::contract_closed_sets_and_ordered_records_have_canonical_order_and_spellings
-        PASS [   0.482s] (12/28) custody-port call::test_call_pre_invoke::call_custody_refuses_read_only_resume_by_key_before_port_invoke
-        PASS [   0.486s] (13/28) custody-port call::test_call_invoke_and_output::call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware_disposition
-        PASS [   0.478s] (14/28) custody-port call::test_consumer_contract::consumer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
-        PASS [   0.500s] (15/28) custody-port call::test_call_pre_invoke::call_custody_refuses_invalid_execution_idempotency_key_and_recovers_wrappers
-        PASS [   0.488s] (16/28) custody-port call::test_producer_contract::producer_contract_detects_output_conformance_failures
-        PASS [   0.492s] (17/28) custody-port call::test_producer_contract::producer_contract_halts_on_acceptance_or_call_failure_with_summary
-        PASS [   0.510s] (18/28) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_acceptance_violation_and_recovers_wrappers
-        PASS [   0.510s] (19/28) custody-port call::test_call_pre_invoke::call_custody_refuses_resume_by_key_when_plan_unaccepted_by_declaration
-        PASS [   0.495s] (20/28) custody-port call::test_stateful_contracts::producer_contract_satisfies_strict_stateful_port_lifecycle_and_distinct_keys
-        PASS [   0.516s] (21/28) custody-port call::test::call_member_deps_and_payload_debug_format_omit_raw_secret_bytes
-        PASS [   0.519s] (22/28) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_input_projection_violation_and_recovers_wrappers
-        PASS [   0.510s] (23/28) custody-port call::test_producer_contract::producer_contract_passes_all_checks_across_root_and_reader_declarations
-        PASS [   0.514s] (24/28) custody-port call::test_stateful_contracts::seeded_stateful_lifecycle_failure_halts_producer_and_consumer_with_intact_error
-        PASS [   0.576s] (25/28) custody-port call::test_consumer_contract::consumer_contract_detects_dropped_or_altered_unconsumed_wrappers_on_value_refusal
-        PASS [   0.672s] (26/28) custody-port call::test_consumer_contract::consumer_contract_passes_all_five_checks_across_root_and_reader_declarations
-        PASS [   0.701s] (27/28) custody-port call::test_stateful_contracts::consumer_contract_satisfies_strict_stateful_port_lifecycle_boundaries_and_distinct_keys
-        PASS [   0.780s] (28/28) custody-port call::test_consumer_contract::consumer_contract_detects_unexpected_success_or_wrong_disposition_on_refusal_cases
+ Nextest run ID 6233c3cd-29a7-42a5-a60b-cbda88cfc88a with nextest profile: measure
+    Starting 16 tests across 1 binary (167 tests skipped)
+        PASS [   0.219s] ( 1/16) credential-store-port port_substitute::test_adapter_managed::adapter_managed_store_handles_ambiguous_faults_replay_and_live_lease_conflict
+        PASS [   0.221s] ( 2/16) credential-store-port port_substitute::test_port_contract::subject_factory_and_clock_driver_cover_errors_readonly_seeding_and_advancement
+        PASS [   0.223s] ( 3/16) credential-store-port port_substitute::test_setup_and_control::setup_rejects_zero_timestamp_invalid_form_and_all_zero_seal_key
+        PASS [   0.242s] ( 4/16) credential-store-port port_substitute::test_load_and_caller_fenced::load_wrapping_key_and_caller_fenced_lifecycle_enforce_sealing_and_fencing
+        PASS [   0.264s] ( 5/16) credential-store-port port_substitute::test_port_contract::port_contract_runner_validates_params_surfaces_violations_and_passes_all_eight_checks
+        PASS [   0.266s] ( 6/16) credential-store-port port_substitute::test::closed_identifier_spellings_and_nonzero_tags_are_total_and_distinct
+        PASS [   0.270s] ( 7/16) credential-store-port port_substitute::test_adapter_managed::adapter_managed_slot_refusal_settles_no_effect_releases_key_once_and_replays_failure
+        PASS [   0.281s] ( 8/16) credential-store-port port_substitute::test_formatting_and_errors::debug_display_and_eq_never_leak_secret_bytes
+        PASS [   0.284s] ( 9/16) credential-store-port port_substitute::test::owned_error_enums_stay_strictly_under_128_bytes
+        PASS [   0.286s] (10/16) credential-store-port port_substitute::test_formatting_and_errors::error_source_delegates_strictly_on_wrapped_upstream_variants
+        PASS [   0.290s] (11/16) credential-store-port port_substitute::test_inspect_and_intake::inspect_slot_enforces_holder_scope_width_outer_states_and_absent_or_occupied
+        PASS [   0.290s] (12/16) credential-store-port port_substitute::test_setup_and_control::from_subject_factory_constructs_isolated_unconfined_substitute_and_accessors
+        PASS [   0.291s] (13/16) credential-store-port port_substitute::test_inspect_and_intake::invoke_pre_custody_intake_and_outer_faults_preserve_single_use_key_by_move
+        PASS [   0.292s] (14/16) credential-store-port port_substitute::test_setup_and_control::scope_transition_clock_and_snapshot_controls_enforce_invariants
+        PASS [   0.294s] (15/16) credential-store-port port_substitute::test_setup_and_control::setup_rejects_confined_scope_exceeding_declaration_and_store_wiring_mismatches
+        PASS [   0.309s] (16/16) credential-store-port port_substitute::test::closed_set_order_and_ordered_structs_follow_canonical_ord
 ────────────
-     Summary [   0.796s] 28 tests run: 28 passed, 114 skipped
+     Summary [   0.310s] 16 tests run: 16 passed, 167 skipped

@@ -236,3 +236,122 @@
 //!   Decision: accumulates total verified cases across all eight `CredentialStorePortContractCheck::ALL` checks via `u32::saturating_add` and records `subject.declaration.identifier()`.
 //!   Dependency: `run_credential_store_producer_contract`, `run_credential_store_consumer_contract`, and `call_credential_store` from [`crate::call`], `reconcile_credential_store` from [`crate::reconcile`], `ICredentialStorePort::{invoke, inspect_slot}` from [`crate::port`], `call_idempotency_store` from [`idempotency_store_port::call`], and `u32::saturating_add`.
 //!   Outcome: resolves to `Ok(CredentialStorePortContractReport { member_identifier, verified_check_count, cases_verified })`.
+
+mod adapter_managed;
+mod adapter_managed_settle;
+mod adapter_managed_store;
+mod contract_checks_fencing;
+mod contract_checks_lifecycle;
+mod contract_checks_observed_escalation;
+mod contract_checks_recovery;
+mod contract_checks_rotation_and_fence;
+mod contract_checks_scope;
+mod contract_helpers;
+mod contract_runner;
+mod error_display;
+mod factory_and_clock;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod mock;
+mod mock_contract;
+mod port_impl;
+mod port_intake;
+mod sealing;
+mod setup_and_control;
+mod slot_mutations;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_adapter_managed;
+#[cfg(test)]
+mod test_formatting_and_errors;
+#[cfg(test)]
+mod test_inspect_and_intake;
+#[cfg(test)]
+mod test_load_and_caller_fenced;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use contract_runner::run_credential_store_port_contract;
+pub use interface::{
+    AdvanceCredentialStoreContractClockParams, AdvanceCredentialStoreContractClockPayload,
+    AdvanceCredentialStoreContractClockReturn, AdvanceCredentialStoreSubstituteClockParams,
+    AdvanceCredentialStoreSubstituteClockPayload, AdvanceCredentialStoreSubstituteClockReturn,
+    CredentialStorePortContractCheck, CredentialStorePortContractError,
+    CredentialStorePortContractFn, CredentialStorePortContractFuture,
+    CredentialStorePortContractReport, CredentialStorePortContractReturn,
+    CredentialStorePortContractRunnerDeps, CredentialStorePortContractRunnerParams,
+    CredentialStorePortContractRunnerPayload, CredentialStorePortSubstitute,
+    CredentialStorePortSubstituteConstructorParams, CredentialStorePortSubstituteTryNewReturn,
+    CredentialStoreSubstituteClockAdvanced, CredentialStoreSubstituteControlError,
+    CredentialStoreSubstituteFromFactoryParams, CredentialStoreSubstituteMemberError,
+    CredentialStoreSubstituteSetupError, CredentialStoreSubstituteSnapshot,
+    CredentialStoreSubstituteState, CredentialStoreSubstituteStateTransitioned,
+    CredentialStoreSubstituteSubjectFactory,
+    CredentialStoreSubstituteSubjectFactoryConstructorParams,
+    CredentialStoreSubstituteSubjectFactoryTryNewReturn, ICredentialStorePortContractClock,
+    ICredentialStorePortContractSubjectFactory, InspectCredentialStoreSubstituteSnapshotParams,
+    InspectCredentialStoreSubstituteSnapshotPayload, MAX_CREDENTIAL_STORE_SUBSTITUTE_ERROR_BYTES,
+    MAX_PORT_CONTRACT_SAMPLE_COUNT, MIN_PORT_CONTRACT_SAMPLE_COUNT,
+    PrepareCredentialStoreContractSubjectParams, PrepareCredentialStoreContractSubjectPayload,
+    PrepareCredentialStoreContractSubjectReturn, PreparedCredentialStoreContractSubject,
+    SUBSTITUTE_KEYSTORE_AUTH_TAG_BYTES, SUBSTITUTE_KEYSTORE_MASTER_SEAL_KEY_BYTES,
+    SUBSTITUTE_KEYSTORE_STREAM_CUSTOMIZATION, SUBSTITUTE_KEYSTORE_TAG_CUSTOMIZATION,
+    SUBSTITUTE_STAGE_FINGERPRINT_CUSTOMIZATION, ScopeCredentialStoreSubstituteParams,
+    ScopeCredentialStoreSubstitutePayload, ScopeCredentialStoreSubstituteReturn,
+    SharedCredentialStorePortContractClock, SharedCredentialStorePortContractSubjectFactory,
+    TransitionCredentialStoreSubstituteStateParams,
+    TransitionCredentialStoreSubstituteStatePayload,
+};
+pub use mock::{
+    AdvanceCredentialStoreContractClockParamsOverrides,
+    AdvanceCredentialStoreContractClockPayloadOverrides,
+    AdvanceCredentialStoreSubstituteClockParamsOverrides,
+    AdvanceCredentialStoreSubstituteClockPayloadOverrides,
+    CredentialStorePortContractReportOverrides, CredentialStorePortContractRunnerDepsOverrides,
+    CredentialStorePortContractRunnerParamsOverrides,
+    CredentialStorePortContractRunnerPayloadOverrides,
+    CredentialStorePortSubstituteConstructorParamsOverrides,
+    CredentialStoreSubstituteClockAdvancedOverrides,
+    CredentialStoreSubstituteFromFactoryParamsOverrides,
+    CredentialStoreSubstituteSnapshotOverrides,
+    CredentialStoreSubstituteStateTransitionedOverrides,
+    CredentialStoreSubstituteSubjectFactoryConstructorParamsOverrides,
+    InspectCredentialStoreSubstituteSnapshotParamsOverrides,
+    InspectCredentialStoreSubstituteSnapshotPayloadOverrides,
+    PrepareCredentialStoreContractSubjectParamsOverrides,
+    PrepareCredentialStoreContractSubjectPayloadOverrides,
+    PreparedCredentialStoreContractSubjectOverrides, ScopeCredentialStoreSubstituteParamsOverrides,
+    ScopeCredentialStoreSubstitutePayloadOverrides,
+    TransitionCredentialStoreSubstituteStateParamsOverrides,
+    TransitionCredentialStoreSubstituteStatePayloadOverrides,
+    build_advance_credential_store_contract_clock_params,
+    build_advance_credential_store_contract_clock_payload,
+    build_advance_credential_store_substitute_clock_params,
+    build_advance_credential_store_substitute_clock_payload,
+    build_credential_store_port_contract_report, build_credential_store_port_contract_runner_deps,
+    build_credential_store_port_contract_runner_params,
+    build_credential_store_port_contract_runner_payload, build_credential_store_port_substitute,
+    build_credential_store_port_substitute_constructor_params,
+    build_credential_store_substitute_clock_advanced,
+    build_credential_store_substitute_from_factory_params,
+    build_credential_store_substitute_snapshot,
+    build_credential_store_substitute_state_transitioned,
+    build_credential_store_substitute_subject_factory,
+    build_credential_store_substitute_subject_factory_constructor_params,
+    build_inspect_credential_store_substitute_snapshot_params,
+    build_inspect_credential_store_substitute_snapshot_payload,
+    build_prepare_credential_store_contract_subject_params,
+    build_prepare_credential_store_contract_subject_payload,
+    build_prepared_credential_store_contract_subject,
+    build_scope_credential_store_substitute_params,
+    build_scope_credential_store_substitute_payload,
+    build_transition_credential_store_substitute_state_params,
+    build_transition_credential_store_substitute_state_payload,
+    mock_run_credential_store_port_contract,
+};
