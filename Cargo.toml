@@ -19,6 +19,7 @@ members = [
     "packages/consumption-stage-port",
     "packages/credential-store-port",
     "packages/custody-port",
+    "packages/delivery-stage-port",
     "packages/discovery-port",
     "packages/entropy-port",
     "packages/envelope-port",
