@@ -3,8 +3,7 @@
 #![allow(clippy::expect_used)]
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use proptest::strategy::{Strategy, ValueTree};
 use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
@@ -36,6 +35,7 @@ use super::test::{
     ConformantTestTransportPort, TestPortBehavior, drive_bounded_future,
     synthesize_locator_for_target,
 };
+use super::test_telemetry_harness::with_captured_call_telemetry;
 use super::{
     TransportCallDepsOverrides, TransportCallParamsOverrides, TransportCallPayloadOverrides,
     build_transport_call_deps, build_transport_call_params, build_transport_call_payload,
@@ -208,82 +208,11 @@ fn call_transport_refuses_emitted_output_conformance_and_request_binding_violati
     }
 } // call_transport_refuses_emitted_output_conformance_and_request_binding_violations
 
-struct RecordedTracingState {
-    span_names: Vec<&'static str>,
-    span_fields: Vec<(String, String)>,
-    event_fields: Vec<(String, String)>,
-}
-
-struct RecordingFieldVisitor<'a> {
-    fields: &'a mut Vec<(String, String)>,
-}
-
-impl tracing::field::Visit for RecordingFieldVisitor<'_> {
-    fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
-        self.fields
-            .push((field.name().to_owned(), format!("{value:?}")));
-    }
-
-    fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
-        self.fields
-            .push((field.name().to_owned(), value.to_owned()));
-    }
-
-    fn record_u64(&mut self, field: &tracing::field::Field, value: u64) {
-        self.fields
-            .push((field.name().to_owned(), value.to_string()));
-    }
-}
-
-struct RecordingCallSubscriber {
-    next_id: AtomicUsize,
-    state: Arc<Mutex<RecordedTracingState>>,
-}
-
-impl tracing::Subscriber for RecordingCallSubscriber {
-    fn enabled(&self, _metadata: &tracing::Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, span: &tracing::span::Attributes<'_>) -> tracing::span::Id {
-        let raw_id = self.next_id.fetch_add(1, Ordering::SeqCst).max(1);
-        let mut guard = self.state.lock().expect("tracing state mutex unpoisoned");
-        guard.span_names.push(span.metadata().name());
-        let mut visitor = RecordingFieldVisitor {
-            fields: &mut guard.span_fields,
-        };
-        span.record(&mut visitor);
-        tracing::span::Id::from_u64(u64::try_from(raw_id).unwrap_or(1))
-    }
-
-    fn record(&self, _span: &tracing::span::Id, values: &tracing::span::Record<'_>) {
-        let mut guard = self.state.lock().expect("tracing state mutex unpoisoned");
-        let mut visitor = RecordingFieldVisitor {
-            fields: &mut guard.span_fields,
-        };
-        values.record(&mut visitor);
-    }
-
-    fn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}
-
-    fn event(&self, event: &tracing::Event<'_>) {
-        let mut guard = self.state.lock().expect("tracing state mutex unpoisoned");
-        let mut visitor = RecordingFieldVisitor {
-            fields: &mut guard.event_fields,
-        };
-        event.record(&mut visitor);
-    }
-
-    fn enter(&self, _span: &tracing::span::Id) {}
-
-    fn exit(&self, _span: &tracing::span::Id) {}
-}
-
 /// Covers: SW-01@v2, BRANCH-CALL-DISPATCH-SUCCESS
 /// Contract: call_transport dispatches TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding to the selected ITransportPort inside a "transport_port.call" span, validates output receipt and request binding, and emits structured completion events.
-/// Arrange: populated TransportCallDeps with a conformant Rqbit test port, aligned stage plan parameters and envelopes for all three cohesive TransportOperationKind operations, and a scoped RecordingCallSubscriber.
-/// Act: invoke call_transport across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding inside the recording tracing subscriber.
-/// Assert: all three calls return Ok(output) whose form() equals computed_output_form() and passes validate_receipt, and the recorded spans name "transport_port.call" with member_identifier "rqbit", execution_scope, correlation_id, stage_identity_digest, and structured completion event elapsed duration.
+/// Arrange: populated TransportCallDeps with a conformant Rqbit test port, aligned stage plan parameters and envelopes for all three cohesive TransportOperationKind operations, and process-global thread-routed telemetry capture (`with_captured_call_telemetry`).
+/// Act: invoke call_transport across TranslateRootToLocator, AcquireVerifiedPieces, and StageVerifiedObjectForSeeding inside `with_captured_call_telemetry`.
+/// Assert: all three calls return Ok(output) whose form() equals computed_output_form() and passes validate_receipt, all three recorded spans name "transport_port.call" with member_identifier "rqbit", execution_scope "stage_execution", 64-char correlation_id, 128-char stage_identity_digest, and operation_kind matching each dispatched operation, and all three structured completion events record elapsed_micros, member_identifier "rqbit", operation_kind, and verified_output_operation.
 #[test]
 fn call_transport_dispatches_all_cohesive_operations_inside_structured_span() {
     // Arrange
@@ -336,25 +265,14 @@ fn call_transport_dispatches_all_cohesive_operations_inside_structured_span() {
     });
     let _ = build_transport_object_target_form(TransportObjectTargetFormOverrides::default());
 
-    let recorded = Arc::new(Mutex::new(RecordedTracingState {
-        span_names: Vec::new(),
-        span_fields: Vec::new(),
-        event_fields: Vec::new(),
-    }));
-    let subscriber = RecordingCallSubscriber {
-        next_id: AtomicUsize::new(1),
-        state: Arc::clone(&recorded),
-    };
-
     // Act
-    let (translate_res, acquire_res, seed_res) =
-        tracing::subscriber::with_default(subscriber, || {
-            (
-                drive_bounded_future(call_transport(&deps, translate_params, translate_payload)),
-                drive_bounded_future(call_transport(&deps, acquire_params, acquire_payload)),
-                drive_bounded_future(call_transport(&deps, seed_params, seed_payload)),
-            )
-        });
+    let ((translate_res, acquire_res, seed_res), captured) = with_captured_call_telemetry(|| {
+        (
+            drive_bounded_future(call_transport(&deps, translate_params, translate_payload)),
+            drive_bounded_future(call_transport(&deps, acquire_params, acquire_payload)),
+            drive_bounded_future(call_transport(&deps, seed_params, seed_payload)),
+        )
+    });
 
     // Assert
     let translate_out = translate_res.expect("TranslateRootToLocator succeeds");
@@ -388,38 +306,81 @@ fn call_transport_dispatches_all_cohesive_operations_inside_structured_span() {
             .is_ok()
     );
 
-    let state = recorded.lock().expect("tracing state mutex unpoisoned");
+    let expected_operations = [
+        "translate_root_to_locator",
+        "acquire_verified_pieces",
+        "stage_verified_object_for_seeding",
+    ];
+    let span_names: Vec<&str> = captured
+        .spans
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
     assert_eq!(
-        state.span_names,
+        span_names,
         vec![
             "transport_port.call",
             "transport_port.call",
             "transport_port.call",
         ]
     );
-    assert!(
-        state
-            .span_fields
-            .iter()
-            .any(|(k, v)| k == "member_identifier" && v == "rqbit")
-    );
-    assert!(
-        state
-            .span_fields
-            .iter()
-            .any(|(k, v)| k == "execution_scope" && v == "stage_execution")
-    );
-    assert!(state.span_fields.iter().any(|(k, _)| k == "correlation_id"));
-    assert!(
-        state
-            .span_fields
-            .iter()
-            .any(|(k, _)| k == "stage_identity_digest")
-    );
-    assert!(
-        state
-            .event_fields
-            .iter()
-            .any(|(k, _)| k == "elapsed_micros")
-    );
+    assert_eq!(captured.events.len(), expected_operations.len());
+    for ((_, span_fields), expected_operation) in captured.spans.iter().zip(expected_operations) {
+        assert_eq!(
+            span_fields
+                .strings
+                .get("member_identifier")
+                .map(String::as_str),
+            Some("rqbit")
+        );
+        assert_eq!(
+            span_fields
+                .strings
+                .get("execution_scope")
+                .map(String::as_str),
+            Some("stage_execution")
+        );
+        assert_eq!(
+            span_fields.strings.get("correlation_id").map(String::len),
+            Some(64)
+        );
+        assert_eq!(
+            span_fields
+                .strings
+                .get("stage_identity_digest")
+                .map(String::len),
+            Some(128)
+        );
+        assert_eq!(
+            span_fields
+                .strings
+                .get("operation_kind")
+                .map(String::as_str),
+            Some(expected_operation)
+        );
+    }
+    for (event_fields, expected_operation) in captured.events.iter().zip(expected_operations) {
+        assert!(event_fields.u64s.contains_key("elapsed_micros"));
+        assert_eq!(
+            event_fields
+                .strings
+                .get("member_identifier")
+                .map(String::as_str),
+            Some("rqbit")
+        );
+        assert_eq!(
+            event_fields
+                .strings
+                .get("operation_kind")
+                .map(String::as_str),
+            Some(expected_operation)
+        );
+        assert_eq!(
+            event_fields
+                .strings
+                .get("verified_output_operation")
+                .map(String::as_str),
+            Some(expected_operation)
+        );
+    }
 } // call_transport_dispatches_all_cohesive_operations_inside_structured_span

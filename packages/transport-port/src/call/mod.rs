@@ -160,6 +160,8 @@ mod test_consumer_contract;
 mod test_contract_identifiers;
 #[cfg(test)]
 mod test_producer_contract;
+#[cfg(test)]
+mod test_telemetry_harness;
 
 use std::fmt::{Debug, Formatter};
 use std::time::Instant;

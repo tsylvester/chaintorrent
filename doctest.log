@@ -1,12 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests seed_host_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests transport_port
 
-running 4 tests
-test packages\seed-host-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::SeedHostReconcileError (line 135) ... ok
-test packages\seed-host-port\src\reconcile\interface.rs - reconcile::interface::SeedHostReconcileRegisteredMember (line 62) ... ok
-test packages\seed-host-port\src\reconcile\engine.rs - reconcile::engine::reconcile_seed_host (line 89) ... ok
-test packages\seed-host-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::SeedHostReconcileFailureDisposition (line 45) ... ok
+running 3 tests
+test packages\transport-port\src\call\interface.rs - call::interface::TransportCallDeps (line 21) ... ok
+test packages\transport-port\src\call\interface.rs - call::interface::TransportCallParams (line 202) ... ok
+test packages\transport-port\src\call\interface_contract.rs - call::interface_contract::TransportContractPhase (line 38) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.01s
 
-all doctests ran in 2.55s; merged doctests compilation took 2.37s
+all doctests ran in 2.10s; merged doctests compilation took 1.85s

@@ -1,28 +1,26 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-seed-host-reconcile\packages\seed-host-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.48s
+   Compiling transport-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\tf-transport-port-call\packages\transport-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.04s
 ────────────
- Nextest run ID 16977122-b61c-4622-991e-6e25c730969e with nextest profile: measure
-    Starting 20 tests across 1 binary (87 tests skipped)
-        PASS [   0.149s] ( 1/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_read_only_seed_host_operations
-        PASS [   0.163s] ( 2/20) seed-host-port reconcile::test_error_recovery_and_formatting::reconcile_errors_implement_outer_equality_secret_free_formatting_and_source
-        PASS [   0.165s] ( 3/20) seed-host-port reconcile::test_error_surface::reconcile_error_classifies_every_variant_disposition_and_telemetry_projection
-        PASS [   0.168s] ( 4/20) seed-host-port reconcile::test_store_integrity_and_replay::reconcile_refuses_corrupted_reclaimed_in_flight_records_with_secret_free_summaries
-        PASS [   0.172s] ( 5/20) seed-host-port reconcile::test::success_return_projections_and_function_mock_align_both_variants
-        PASS [   0.195s] ( 6/20) seed-host-port reconcile::test_identifiers_and_types::params_and_payload_order_deterministically_in_btree_set
-        PASS [   0.197s] ( 7/20) seed-host-port reconcile::test_settled_replay::reconcile_returns_valid_settled_replay_and_refuses_corrupted_replay_records
-        PASS [   0.202s] ( 8/20) seed-host-port reconcile::test_identifiers_and_types::registered_member_and_deps_debug_format_declaration_only
-        PASS [   0.207s] ( 9/20) seed-host-port reconcile::test_identifiers_and_types::reconcile_identifiers_round_trip_names_wire_codes_and_order
-        PASS [   0.207s] (10/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_propagates_pre_store_acceptance_refusal_unchanged
-        PASS [   0.210s] (11/20) seed-host-port reconcile::test_port_and_output::reconcile_refuses_all_post_invoke_output_conformance_violations
-        PASS [   0.222s] (12/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_saga_run_scope_and_zero_start_timestamp
-        PASS [   0.222s] (13/20) seed-host-port reconcile::test_port_and_output::reconcile_propagates_seed_host_port_error_with_lease_context_and_ticket_recovery
-        PASS [   0.224s] (14/20) seed-host-port reconcile::test_store_errors::reconcile_propagates_store_call_errors_unchanged_without_invoking_seed_host
-        PASS [   0.225s] (15/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_absent_and_miskeyed_seed_host_ahead_of_store_and_port
-        PASS [   0.227s] (16/20) seed-host-port reconcile::test_identifiers_and_types::failure_disposition_escalates_only_on_unresolvable_escalation_required
-        PASS [   0.230s] (17/20) seed-host-port reconcile::test_in_flight_success::reconcile_completes_lapsed_in_flight_leases_across_custody_and_operation_variants
-        PASS [   0.232s] (18/20) seed-host-port reconcile::test::reconcile_entrypoint_and_public_types_satisfy_signature_and_thread_safety_bounds
-        PASS [   0.242s] (19/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_single_use_or_encrypted_outcome_slots_and_invalid_ticket_descriptors
-        PASS [   0.247s] (20/20) seed-host-port reconcile::test_error_recovery_and_formatting::reconcile_error_downcasts_opaque_sources_and_recovers_single_use_inputs
+ Nextest run ID cc6d60d7-e54e-48cc-87be-435bb7cbe538 with nextest profile: measure
+    Starting 18 tests across 1 binary (99 tests skipped)
+        PASS [   0.153s] ( 1/18) transport-port call::test_contract_identifiers::contract_identifiers_admit_known_spellings_and_wire_codes_and_refuse_unknowns
+        PASS [   0.159s] ( 2/18) transport-port call::test_producer_contract::run_transport_producer_contract_refuses_invalid_preconditions
+        PASS [   0.159s] ( 3/18) transport-port call::test_call_refusals::transport_call_params_orders_canonically_and_aligns_default_builders
+        PASS [   0.182s] ( 4/18) transport-port call::test_call_refusals::call_transport_refuses_emitted_output_envelope_form_mismatch
+        PASS [   0.204s] ( 5/18) transport-port call::test_telemetry_harness::call_transport_telemetry_remains_complete_and_thread_isolated_under_concurrent_unarmed_and_armed_threads
+        PASS [   0.208s] ( 6/18) transport-port call::test_call_refusals::call_transport_refuses_unselected_identifier_without_port_invocation
+        PASS [   0.209s] ( 7/18) transport-port call::test_contract_identifiers::contract_violation_formats_secret_free_diagnostics_and_preserves_cause_downcasting
+        PASS [   0.211s] ( 8/18) transport-port call::test_contract_identifiers::contract_identifiers_and_records_project_metadata_and_canonical_order
+        PASS [   0.212s] ( 9/18) transport-port call::test_call_refusals::call_transport_refuses_input_envelope_form_mismatch_ahead_of_port_invocation
+        PASS [   0.231s] (10/18) transport-port call::test::transport_call_deps_debug_renders_only_canonical_member_identifiers
+        PASS [   0.237s] (11/18) transport-port call::test_call_dispatch::call_transport_refuses_emitted_output_conformance_and_request_binding_violations
+        PASS [   0.243s] (12/18) transport-port call::test_call_refusals::call_transport_propagates_port_error_and_opaque_member_source_unchanged
+        PASS [   0.248s] (13/18) transport-port call::test_call_dispatch::call_transport_dispatches_all_cohesive_operations_inside_structured_span
+        PASS [   2.876s] (14/18) transport-port call::test_producer_contract::run_transport_producer_contract_surfaces_acceptance_fixture_dispatch_and_output_violations
+        PASS [   4.259s] (15/18) transport-port call::test_consumer_contract::run_transport_consumer_contract_refuses_preconditions_accepted_failures_and_bad_fingerprints
+        PASS [   7.451s] (16/18) transport-port call::test_consumer_contract::run_transport_consumer_contract_detects_accepted_invalid_payloads_and_wrong_dispositions
+        PASS [  14.736s] (17/18) transport-port call::test_consumer_contract::run_transport_consumer_contract_verifies_accepted_bounds_refusals_and_secret_fingerprints
+        PASS [  26.577s] (18/18) transport-port call::test_producer_contract::run_transport_producer_contract_verifies_admitted_forms_and_peer_seeding
 ────────────
-     Summary [   0.248s] 20 tests run: 20 passed, 87 skipped
+     Summary [  26.578s] 18 tests run: 18 passed, 99 skipped
