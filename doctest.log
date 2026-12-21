@@ -1,10 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests pairing_stage_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+   Doc-tests artifact_verifier_port
 
 running 2 tests
-test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 244) ... ok
-test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 165) ... ok
+test packages\artifact-verifier-port\src\call\deps.rs - call::deps::ArtifactVerifierCallDeps::try_new (line 257) ... ok
+test packages\artifact-verifier-port\src\call\mod.rs - call::call_artifact_verifier (line 295) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
 
-all doctests ran in 1.82s; merged doctests compilation took 1.69s
+all doctests ran in 2.04s; merged doctests compilation took 1.90s

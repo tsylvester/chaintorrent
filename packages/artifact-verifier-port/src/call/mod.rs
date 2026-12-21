@@ -201,6 +201,8 @@ mod test_harness_faults;
 mod test_producer_contract;
 #[cfg(test)]
 mod test_producer_contract_violations;
+#[cfg(test)]
+mod test_telemetry_harness;
 
 use tracing::Instrument as _;
 

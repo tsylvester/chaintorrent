@@ -1,23 +1,34 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pairing-stage-accept\packages\pairing-stage-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.56s
+   Compiling artifact-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\tf-artifact-verifier-call\packages\artifact-verifier-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.54s
 ────────────
- Nextest run ID 14f6036d-cb32-4d7a-afc4-19800bee816e with nextest profile: measure
-    Starting 15 tests across 1 binary (60 tests skipped)
-        PASS [   0.149s] ( 1/15) pairing-stage-port acceptance::test_secret_slots_and_accept::valid_invocations_across_all_session_transforms_and_kem_suites_return_computed_output_forms
-        PASS [   0.155s] ( 2/15) pairing-stage-port acceptance::test_policy_and_declaration::plan_forms_unaccepted_by_declaration_refuse_in_exact_precedence_order
-        PASS [   0.157s] ( 3/15) pairing-stage-port acceptance::test_release_scope_and_tier::execution_scope_and_single_use_commit_mode_refuse_forbidden_combinations
-        PASS [   0.171s] ( 4/15) pairing-stage-port acceptance::test_policy_and_declaration::missing_wired_collaborator_refuses_lowest_ordered_first_ahead_of_policy
-        PASS [   0.172s] ( 5/15) pairing-stage-port acceptance::test_release_scope_and_tier::release_compatibility_set_and_credential_coverage_refusals_follow_exact_precedence
-        PASS [   0.182s] ( 6/15) pairing-stage-port acceptance::test_refusal_display_and_traits::all_35_composition_refusal_variants_display_canonical_spellings_and_report_no_source
-        PASS [   0.184s] ( 7/15) pairing-stage-port acceptance::test_policy_and_declaration::cryptographic_and_replay_policy_violations_refuse_in_declared_order
-        PASS [   0.184s] ( 8/15) pairing-stage-port acceptance::test_input_slots_and_accept::input_forms_session_and_wrap_bootstrap_arm_mismatches_are_refused
-        PASS [   0.184s] ( 9/15) pairing-stage-port acceptance::test_input_slots_and_accept::identity_and_device_commitment_slot_mismatches_refuse_in_slot_order
-        PASS [   0.186s] (10/15) pairing-stage-port acceptance::test_secret_slots_and_accept::ephemeral_secret_single_use_presence_nonce_and_recipient_bundle_slots_refuse_invalid_forms
-        PASS [   0.190s] (11/15) pairing-stage-port acceptance::test_input_slots_and_accept::pairwise_kem_suite_slot_mismatches_refuse_recipient_algebras_and_cross_suite_forms
-        PASS [   0.195s] (12/15) pairing-stage-port acceptance::test_input_slots_and_accept::bootstrap_prepare_principal_slot_mismatch_is_refused
-        PASS [   0.201s] (13/15) pairing-stage-port acceptance::test_release_scope_and_tier::admission_settlement_tier_enforces_monotonic_finality_floors
-        PASS [   0.202s] (14/15) pairing-stage-port acceptance::test::default_builders_admit_through_acceptance_fn_pointer_with_thread_safe_types
-        PASS [   0.229s] (15/15) pairing-stage-port acceptance::test_secret_slots_and_accept::holder_seed_export_is_forbidden_across_every_secret_and_single_use_slot
+ Nextest run ID 5b3347e4-a9ba-4a06-9326-e3f55224df45 with nextest profile: measure
+    Starting 26 tests across 1 binary (80 tests skipped)
+        PASS [   0.163s] ( 1/26) artifact-verifier-port call::test_deps::call_deps_empty_and_single_member_expose_deterministic_lookups
+        PASS [   0.183s] ( 2/26) artifact-verifier-port call::test_producer_contract_violations::producer_contract_refuses_empty_case_list_and_unregistered_verifier
+        PASS [   0.198s] ( 3/26) artifact-verifier-port call::test::closed_sets_and_ordered_structs_follow_canonical_ascending_order
+        PASS [   0.202s] ( 4/26) artifact-verifier-port call::test_deps::call_deps_try_new_admits_empty_and_coherent_multi_member_maps
+        PASS [   0.209s] ( 5/26) artifact-verifier-port call::test_consumer_contract::consumer_contract_verifies_all_four_groups_and_recovers_all_tickets
+        PASS [   0.209s] ( 6/26) artifact-verifier-port call::test_consumer_contract_violations::consumer_contract_detects_unaccepted_form_success_and_wrong_error_slot
+        PASS [   0.215s] ( 7/26) artifact-verifier-port call::test_deps::call_deps_try_new_refuses_first_ascending_key_mismatch
+        PASS [   0.236s] ( 8/26) artifact-verifier-port call::test_consumer_contract_violations::consumer_contract_detects_refusal_disposition_ticket_recovery_and_overflow_violations
+        PASS [   0.239s] ( 9/26) artifact-verifier-port call::test_call_dispatch::call_propagates_port_error_and_member_source_unchanged
+        PASS [   0.258s] (10/26) artifact-verifier-port call::test_producer_contract::producer_contract_verifies_active_retired_anchor_and_ticket_cases
+        PASS [   0.267s] (11/26) artifact-verifier-port call::test_call_dispatch::call_emits_verified_attestation_across_send_async_yield
+        PASS [   0.271s] (12/26) artifact-verifier-port call::test_consumer_contract::consumer_contract_refuses_empty_groups_and_wraps_producer_failures
+        PASS [   0.271s] (13/26) artifact-verifier-port call::test_deps::registered_member_binds_declaration_and_port_accessors
+        PASS [   0.275s] (14/26) artifact-verifier-port call::test_fixtures::contract_case_and_call_payload_builders_produce_cross_slot_coherent_defaults
+        PASS [   0.276s] (15/26) artifact-verifier-port call::test_producer_contract::producer_contract_rejects_invalid_case_arrangement_before_calling_port
+        PASS [   0.279s] (16/26) artifact-verifier-port call::test_contract_diagnostics::local_contract_errors_format_canonical_names_and_return_no_source
+        PASS [   0.286s] (17/26) artifact-verifier-port call::test_deps_and_call::call_refuses_unaccepted_input_slot_ahead_of_port_dispatch
+        PASS [   0.287s] (18/26) artifact-verifier-port call::test_telemetry_harness::call_telemetry_remains_complete_and_thread_isolated_under_concurrent_unarmed_and_armed_threads
+        PASS [   0.296s] (19/26) artifact-verifier-port call::test_fixtures::standalone_function_mocks_match_function_pointer_signatures
+        PASS [   0.298s] (20/26) artifact-verifier-port call::test_contract_diagnostics::delegating_contract_errors_format_secret_free_and_expose_error_source
+        PASS [   0.299s] (21/26) artifact-verifier-port call::test_deps_and_call::call_refuses_stage_policy_mismatch_with_downcastable_composition_refusal
+        PASS [   0.299s] (22/26) artifact-verifier-port call::test_deps_and_call::call_refuses_unselected_identifier_and_preserves_single_use_ticket
+        PASS [   0.300s] (23/26) artifact-verifier-port call::test::debug_formatting_across_call_types_is_port_safe_and_secret_free
+        PASS [   0.315s] (24/26) artifact-verifier-port call::test::contract_identifiers_expose_distinct_canonical_snake_case_spellings
+        PASS [   0.317s] (25/26) artifact-verifier-port call::test_producer_contract_violations::producer_contract_detects_every_call_output_attestation_commit_and_overflow_violation
+        PASS [   0.317s] (26/26) artifact-verifier-port call::test_telemetry_harness::call_emits_secret_free_span_duration_and_refusal_detail_telemetry
 ────────────
-     Summary [   0.230s] 15 tests run: 15 passed, 60 skipped
+     Summary [   0.318s] 26 tests run: 26 passed, 80 skipped

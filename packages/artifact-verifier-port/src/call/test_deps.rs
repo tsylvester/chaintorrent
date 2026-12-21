@@ -65,8 +65,8 @@ fn registered_member_binds_declaration_and_port_accessors() {
 /// Covers: SI-04, S30, BRANCH-CALL-DEPS-EMPTY-AND-SINGLE-MEMBER
 /// Contract: `ArtifactVerifierCallDeps::empty` yields an empty table from `EmptyArtifactVerifierCallDepsParams` and `from_single_member` keys `params.member` under `params.member.identifier()`.
 /// Arrange: a built `EmptyArtifactVerifierCallDepsParams` and a built `Authenticode` `SingleArtifactVerifierMemberDepsParams`.
-/// Act: construct empty deps via `empty`, construct single-member deps via `from_single_member`, and inspect `get(...)` lookups.
-/// Assert: empty deps reports `len() == 0`, `is_empty() == true`, and `None` for every verifier; single-member deps reports `len() == 1`, `is_empty() == false`, `Some` for `Authenticode`, and `None` for `Sigstore`.
+/// Act: construct empty deps via `empty`, construct single-member deps via `from_single_member`, and inspect `get(...)` lookups across all verifiers on `empty` and `Authenticode`/`Sigstore` on `single`.
+/// Assert: empty deps reports `len() == 0`, `is_empty() == true`, `members().is_empty() == true`, and `None` for every verifier; single-member deps reports `len() == 1`, `is_empty() == false`, `Some` for `Authenticode`, and `None` for `Sigstore`.
 #[test]
 fn call_deps_empty_and_single_member_expose_deterministic_lookups() {
     // Arrange
@@ -98,7 +98,10 @@ fn call_deps_empty_and_single_member_expose_deterministic_lookups() {
     // Act
     let empty = ArtifactVerifierCallDeps::empty(empty_params);
     let single = ArtifactVerifierCallDeps::from_single_member(single_params);
-    let empty_sigstore = empty.get(ArtifactVerifierIdentifier::Sigstore);
+    let empty_lookups: Vec<_> = ArtifactVerifierIdentifier::ALL
+        .into_iter()
+        .map(|id| empty.get(id))
+        .collect();
     let single_auth = single.get(ArtifactVerifierIdentifier::Authenticode);
     let single_sig = single.get(ArtifactVerifierIdentifier::Sigstore);
 
@@ -106,7 +109,9 @@ fn call_deps_empty_and_single_member_expose_deterministic_lookups() {
     assert_eq!(empty.len(), 0);
     assert!(empty.is_empty());
     assert!(empty.members().is_empty());
-    assert!(empty_sigstore.is_none());
+    for lookup in empty_lookups {
+        assert!(lookup.is_none());
+    }
     assert_eq!(single.len(), 1);
     assert!(!single.is_empty());
     assert_eq!(
