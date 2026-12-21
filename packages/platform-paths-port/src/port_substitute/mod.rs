@@ -196,3 +196,76 @@
 //!   Decision: accumulates verified probe, isolation, outer-refusal, and transient-recovery counts via `usize::saturating_add` into `PlatformPathsPortContractReport` (`SI-03`, `SI-05`, `ST-02`).
 //!   Dependency: `run_platform_paths_producer_contract`, `run_platform_paths_consumer_contract`, and `call_platform_paths` from [`crate::call`], `accept_platform_paths` from [`crate::acceptance`], `IPlatformPathsPort::discover`, `DiscoveredPlatformPaths::decode_receipt`, and `DiscoveredPlatformPaths::keyed_digest` from [`crate::port`], `PlatformPathsError` accessors and `into_unconsumed_single_use_inputs` from [`crate::error`] over [`boundary_wrappers::single_use_wrapper`] and [`boundary_wrappers::secret_wrapper`], and `arb_principal_id_for_form` from [`protocol_products::deployment_identity`].
 //!   Outcome: returns `Ok(PlatformPathsPortContractReport)` inside `PlatformPathsPortContractFuture` with non-zero producer, consumer, repeatability, and principal-isolation counts (and `verified_outer_refusal_scenarios == 6` plus `verified_transient_recoveries == 1` under `CompleteDeterministic`).
+
+mod error_fmt;
+mod identifiers;
+mod identifiers_contract;
+mod interface;
+mod interface_contract;
+mod interface_identifiers;
+mod interface_substitute;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod port_contract;
+mod port_contract_faults;
+mod port_contract_isolation;
+mod port_contract_phases;
+mod substitute;
+mod substitute_discover;
+mod substitute_paths;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_display;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_identifiers_and_errors;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_substitute_discover;
+#[cfg(test)]
+mod test_substitute_discover_refusals;
+#[cfg(test)]
+mod test_substitute_lifecycle;
+
+pub use self::interface::{
+    MAX_SUBSTITUTE_RAW_PATH_OVERRIDE_BYTES, MAX_SUBSTITUTE_RECORDED_CALLS,
+    PlatformPathsOuterRefusalFixtureMap, PlatformPathsOuterRefusalScenario,
+    PlatformPathsOuterRefusalScenarioAdmissionReturn, PlatformPathsPortContractDeps,
+    PlatformPathsPortContractFn, PlatformPathsPortContractFuture, PlatformPathsPortContractParams,
+    PlatformPathsPortContractPayload, PlatformPathsPortContractReport,
+    PlatformPathsPortContractReturn, PlatformPathsPortContractStage,
+    PlatformPathsPortContractStageAdmissionReturn, PlatformPathsPortContractViolation,
+    PlatformPathsPortSubstitute, PlatformPathsPortSubstituteConstructorParams,
+    PlatformPathsPortSubstituteReturn, PlatformPathsPortVerificationMode,
+    PlatformPathsPortVerificationModeAdmissionReturn, PlatformPathsRepointedRootOverrideMap,
+    PlatformPathsSubstituteCallRecord, PlatformPathsSubstituteDomain,
+    PlatformPathsSubstituteDomainAdmissionReturn, PlatformPathsSubstituteError,
+    PlatformPathsSubstituteLayoutProfile, PlatformPathsSubstituteLayoutProfileAdmissionReturn,
+    PlatformPathsSubstituteLayoutSelection, PlatformPathsSubstituteMemberError,
+    PlatformPathsSubstituteServiceState, PlatformPathsSubstituteStateSnapshot,
+    PosixSubstituteLayoutKind, PosixSubstituteLayoutKindAdmissionReturn,
+    SUBSTITUTE_COMPACT_SLUG_FNV_OFFSET_BASIS, SUBSTITUTE_COMPACT_SLUG_FNV_PRIME,
+    SetRepointedStoreRootsParams, SetRepointedStoreRootsReturn, SubstituteContractDepsParams,
+    SubstituteContractDepsReturn, ValidatedPlatformPathsPortSubstituteParams,
+    WindowsSubstituteLayoutKind, WindowsSubstituteLayoutKindAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PlatformPathsPortContractDepsOverrides, PlatformPathsPortContractParamsOverrides,
+    PlatformPathsPortContractPayloadOverrides, PlatformPathsPortContractReportOverrides,
+    PlatformPathsPortSubstituteConstructorParamsOverrides,
+    PlatformPathsSubstituteCallRecordOverrides, PlatformPathsSubstituteLayoutSelectionOverrides,
+    PlatformPathsSubstituteStateSnapshotOverrides, SetRepointedStoreRootsParamsOverrides,
+    SubstituteContractDepsParamsOverrides, ValidatedPlatformPathsPortSubstituteParamsOverrides,
+    build_platform_paths_port_contract_deps, build_platform_paths_port_contract_params,
+    build_platform_paths_port_contract_payload, build_platform_paths_port_contract_report,
+    build_platform_paths_port_substitute, build_platform_paths_port_substitute_constructor_params,
+    build_platform_paths_substitute_call_record, build_platform_paths_substitute_layout_selection,
+    build_platform_paths_substitute_state_snapshot, build_set_repointed_store_roots_params,
+    build_substitute_contract_deps_params, build_validated_platform_paths_port_substitute_params,
+    mock_run_platform_paths_port_contract,
+};
+pub use self::port_contract::run_platform_paths_port_contract;

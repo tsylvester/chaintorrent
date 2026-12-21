@@ -1,44 +1,125 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
 ────────────
- Nextest run ID 39bddc0d-ff88-45b9-80be-33dfbdf75bbd with nextest profile: measure
-    Starting 37 tests across 1 binary (105 tests skipped)
-        PASS [   0.217s] ( 1/37) artifact-verifier-port port_substitute::test_substitute_lifecycle::apply_transition_refuses_zero_artifact_digest_without_mutating_state
-        PASS [   0.247s] ( 2/37) artifact-verifier-port port_substitute::test::member_error_new_binds_verifier_and_reason_infallibly
-        PASS [   0.247s] ( 3/37) artifact-verifier-port port_substitute::test_port_contract_diagnostics::port_contract_error_delegating_variants_format_display_and_return_some_source
-        PASS [   0.247s] ( 4/37) artifact-verifier-port port_substitute::test_port_contract_violations::port_contract_detects_revoked_and_forged_refusal_and_ticket_violations
-        PASS [   0.247s] ( 5/37) artifact-verifier-port port_substitute::test_port_contract_replay_violations::port_contract_detects_key_replay_and_conflict_violations
-        PASS [   0.254s] ( 6/37) artifact-verifier-port port_substitute::test_substitute_lifecycle::apply_transition_refuses_zero_and_backward_transparency_sequence
-        PASS [   0.281s] ( 7/37) artifact-verifier-port port_substitute::test_port_contract_violations::port_contract_detects_consumer_and_historical_rotated_key_violations
-        PASS [   0.296s] ( 8/37) artifact-verifier-port port_substitute::test_substitute_lifecycle::try_new_admits_valid_params_and_exposes_exact_initial_snapshot
-        PASS [   0.305s] ( 9/37) artifact-verifier-port port_substitute::test_substitute_lifecycle::try_new_refuses_out_of_range_key_bounds_and_zero_revocation_digest
-        PASS [   0.305s] (10/37) artifact-verifier-port port_substitute::test_port_contract_diagnostics::port_contract_error_local_variants_format_canonical_names_and_return_none_source
-        PASS [   0.309s] (11/37) artifact-verifier-port port_substitute::test_port_contract_refusals::port_contract_refuses_unregistered_verifiers_and_empty_case_groups
-        PASS [   0.308s] (12/37) artifact-verifier-port port_substitute::test_substitute_lifecycle::apply_transition_applies_all_valid_transitions_and_returns_updated_snapshot
-        PASS [   0.308s] (13/37) artifact-verifier-port port_substitute::test_substitute_mint::mint_signed_artifact_refuses_zero_signer_and_out_of_range_payload_lengths
-        PASS [   0.309s] (14/37) artifact-verifier-port port_substitute::test_port_contract_verifiers::port_contract_passes_for_authenticode_and_apple_notarization
-        PASS [   0.309s] (15/37) artifact-verifier-port port_substitute::test_substitute_diagnostics::substitute_errors_delegate_display_and_error_source_on_wrapped_causes
-        PASS [   0.316s] (16/37) artifact-verifier-port port_substitute::test_port_contract::port_contract_passes_for_sigstore_stateless_and_function_mock
-        PASS [   0.316s] (17/37) artifact-verifier-port port_substitute::test_port_contract_replay_violations::port_contract_detects_outer_edge_pre_effect_failure_violations
-        PASS [   0.316s] (18/37) artifact-verifier-port port_substitute::test::closed_sets_and_ordered_structs_follow_canonical_ascending_order
-        PASS [   0.319s] (19/37) artifact-verifier-port port_substitute::test_substitute_lifecycle::try_new_refuses_non_verification_secret_material
-        PASS [   0.323s] (20/37) artifact-verifier-port port_substitute::test_port_contract_refusals::port_contract_refuses_misarranged_historical_and_replay_fixtures
-        PASS [   0.339s] (21/37) artifact-verifier-port port_substitute::test_substitute_diagnostics::substitute_debug_is_secret_free_and_local_error_variants_return_none_source
-        PASS [   0.341s] (22/37) artifact-verifier-port port_substitute::test::substitute_closed_identifiers_map_to_distinct_canonical_spellings
-        PASS [   0.347s] (23/37) artifact-verifier-port port_substitute::test_substitute_mint::mint_signed_artifact_produces_deterministic_sealed_pairs_across_block_widths
-        PASS [   0.339s] (24/37) artifact-verifier-port port_substitute::test_verify_checks::verify_artifact_enforces_stage_byte_ceilings_ahead_of_seal_evaluation
-        PASS [   0.348s] (25/37) artifact-verifier-port port_substitute::test_substitute_lifecycle::try_new_refuses_zero_sequence_timestamp_and_tick_step
-        PASS [   0.351s] (26/37) artifact-verifier-port port_substitute::test_verify_artifact::verify_artifact_refuses_stage_policy_mismatch_with_composition_refusal_source
-        PASS [   0.352s] (27/37) artifact-verifier-port port_substitute::test_substitute_mint::mint_signed_artifact_surfaces_upstream_declaration_and_seal_errors
-        PASS [   0.355s] (28/37) artifact-verifier-port port_substitute::test_verify_artifact::verify_artifact_outer_edge_modes_return_pre_effect_failure_with_ticket_recovery
-        PASS [   0.355s] (29/37) artifact-verifier-port port_substitute::test_verify_emission::verify_artifact_emits_active_replayed_and_retired_historical_attestations
-        PASS [   0.360s] (30/37) artifact-verifier-port port_substitute::test_verify_emission::verify_artifact_guards_clock_overflow_before_consuming_ticket_or_recording_key
-        PASS [   0.159s] (31/37) artifact-verifier-port port_substitute::test_verify_forged_seals::verify_artifact_refuses_forged_signatures_tampered_digests_and_forged_provenance
-        PASS [   0.371s] (32/37) artifact-verifier-port port_substitute::test_verify_checks::verify_artifact_refuses_malformed_slot_encodings_with_value_refusal
-        PASS [   0.377s] (33/37) artifact-verifier-port port_substitute::test_verify_artifact::verify_artifact_refuses_unaccepted_slot_form_and_recovers_ticket
-        PASS [   0.148s] (34/37) artifact-verifier-port port_substitute::test_verify_key_tracking::verify_artifact_refuses_reused_execution_key_with_conflicting_fingerprint
-        PASS [   0.148s] (35/37) artifact-verifier-port port_substitute::test_verify_key_tracking::verify_artifact_enforces_tracked_execution_key_capacity_bound
-        PASS [   0.151s] (36/37) artifact-verifier-port port_substitute::test_verify_matrix_and_slots::verify_artifact_refuses_target_matrix_downgrade_and_cross_slot_mismatches
-        PASS [   0.164s] (37/37) artifact-verifier-port port_substitute::test_verify_trust_and_seals::verify_artifact_refuses_untrusted_revoked_expired_and_low_sequence_inputs
+ Nextest run ID 1f850c59-c3dd-4a4e-8d9c-cd4e5e5ad385 with nextest profile: measure
+    Starting 118 tests across 1 binary
+        PASS [   0.221s] (  1/118) platform-paths-port acceptance::test_refusals::refusal_violated_relation_attributes_path_syntax_relation
+        PASS [   0.253s] (  2/118) platform-paths-port call::test_producer_contract::producer_contract_detects_non_compliant_producers
+        PASS [   0.261s] (  3/118) platform-paths-port call::test::function_aliases_and_test_support_mocks_bind_cleanly
+        PASS [   0.290s] (  4/118) platform-paths-port acceptance::test::accept_platform_paths_refuses_incompatible_compositions
+        PASS [   0.290s] (  5/118) platform-paths-port acceptance::test_refusals::refusal_violated_relation_attributes_architecture_relation
+        PASS [   0.294s] (  6/118) platform-paths-port acceptance::test_refusals::refusal_member_extracts_identifier_for_all_variants
+        PASS [   0.298s] (  7/118) platform-paths-port declaration::test::closed_set_identifiers_and_descriptors_follow_canonical_ord_and_all_order
+        PASS [   0.312s] (  8/118) platform-paths-port acceptance::test::accept_platform_paths_admits_default_builders_and_matches_function_mock
+        PASS [   0.325s] (  9/118) platform-paths-port call::test_producer_contract::producer_contract_refuses_invalid_runner_inputs
+        PASS [   0.337s] ( 10/118) platform-paths-port call::test::call_params_and_payload_project_port_inputs
+        PASS [   0.347s] ( 11/118) platform-paths-port acceptance::test_refusals::refusal_failed_slot_returns_none_for_stage_and_plan_refusals
+        PASS [   0.354s] ( 12/118) platform-paths-port acceptance::test_refusals::refusal_violated_relation_returns_none_for_non_relation_refusals
+        PASS [   0.355s] ( 13/118) platform-paths-port call::test_dispatch::call_discovers_six_conformant_store_roots_across_members
+        PASS [   0.356s] ( 14/118) platform-paths-port call::test::registered_member_constructs_and_renders_metadata_only_debug
+        PASS [   0.359s] ( 15/118) platform-paths-port call::test_dispatch_refusals::call_refuses_all_input_slot_form_mismatches_without_invoking_port
+        PASS [   0.361s] ( 16/118) platform-paths-port call::test_dispatch::call_refuses_non_conformant_port_output_receipt
+        PASS [   0.361s] ( 17/118) platform-paths-port call::test_dispatch_refusals::call_refuses_unselected_identifier_before_port_dispatch
+        PASS [   0.364s] ( 18/118) platform-paths-port acceptance::test_refusals::refusal_failed_slot_attributes_holder_principal_input_slot
+        PASS [   0.365s] ( 19/118) platform-paths-port call::test_consumer_contract::consumer_contract_refuses_invalid_runner_inputs
+        PASS [   0.381s] ( 20/118) platform-paths-port acceptance::test_refusals::refusal_display_uses_canonical_names_and_error_source_is_none
+        PASS [   0.391s] ( 21/118) platform-paths-port acceptance::test_refusals::refusal_violated_relation_attributes_permission_scope_relation
+        PASS [   0.169s] ( 22/118) platform-paths-port declaration::test::identifier_spellings_and_wire_codes_match_canonical_tables
+        PASS [   0.400s] ( 23/118) platform-paths-port call::test_dispatch_refusals::call_refuses_all_stage_acceptance_failures_with_opaque_source
+        PASS [   0.404s] ( 24/118) platform-paths-port call::test::call_types_follow_canonical_declaration_order
+        PASS [   0.404s] ( 25/118) platform-paths-port call::test_producer_contract::producer_contract_verifies_all_accepted_combinations
+        PASS [   0.407s] ( 26/118) platform-paths-port call::test::call_deps_try_new_refuses_lowest_ordered_key_mismatch
+        PASS [   0.429s] ( 27/118) platform-paths-port call::test_consumer_contract::consumer_contract_verifies_narrowed_and_full_compliant_members
+        PASS [   0.176s] ( 28/118) platform-paths-port declaration::test::inherited_property_source_input_slot_maps_every_property_deterministically
+        PASS [   0.432s] ( 29/118) platform-paths-port call::test_dispatch::call_propagates_port_error_unchanged
+        PASS [   0.176s] ( 30/118) platform-paths-port declaration::test_descriptors::path_byte_limit_admits_in_range_values_and_extrema
+        PASS [   0.240s] ( 31/118) platform-paths-port declaration::test::store_root_persistence_class_distinguishes_durable_roots_from_temporary
+        PASS [   0.216s] ( 32/118) platform-paths-port declaration::test_descriptors::path_byte_limit_refuses_out_of_bounds_values
+        PASS [   0.515s] ( 33/118) platform-paths-port call::test_producer_contract::contract_stage_ordering_spelling_and_violation_display_source
+        PASS [   0.167s] ( 34/118) platform-paths-port declaration::test_member_declaration::declaration_error_display_and_source_cover_all_twenty_one_variants
+        PASS [   0.197s] ( 35/118) platform-paths-port declaration::test_descriptors::store_root_slot_spec_try_new_and_from_validated_construct_identical_specs
+        PASS [   0.174s] ( 36/118) platform-paths-port declaration::test_member_declaration::member_declaration_try_new_refuses_every_invalid_set_bound_and_flag
+        PASS [   0.251s] ( 37/118) platform-paths-port declaration::test::store_root_relocation_mode_classifies_migration_and_restart_requirements
+        PASS [   0.541s] ( 38/118) platform-paths-port acceptance::test::accept_platform_paths_admits_boundary_ceiling_and_is_member_independent
+        PASS [   0.215s] ( 39/118) platform-paths-port declaration::test_descriptors::store_root_slot_spec_try_new_refuses_out_of_bounds_path_bytes
+        PASS [   0.556s] ( 40/118) platform-paths-port call::test::call_deps_infallible_wiring_and_try_new_valid_preserve_alignment
+        PASS [   0.197s] ( 41/118) platform-paths-port declaration::test_output_forms::output_forms_try_new_refuses_descriptor_kind_mismatch
+        PASS [   0.176s] ( 42/118) platform-paths-port declaration::test_plan_and_declaration::call_bounds_refuses_empty_transient_failures_when_retries_enabled
+        PASS [   0.567s] ( 43/118) platform-paths-port call::test_consumer_contract::consumer_contract_detects_non_compliant_consumers
+        PASS [   0.570s] ( 44/118) platform-paths-port acceptance::test_refusals::refusal_failed_slot_attributes_host_target_input_slot
+        PASS [   0.223s] ( 45/118) platform-paths-port declaration::test_identifier_admissions::identifier_boundary_admissions_accept_canonical_values_and_refuse_unknowns
+        PASS [   0.232s] ( 46/118) platform-paths-port declaration::test_output_forms::output_forms_uniform_construct_and_try_new_produce_identical_validated_bundles
+        PASS [   0.343s] ( 47/118) platform-paths-port declaration::test_descriptors::host_target_form_descriptor_accessors_project_exact_fields
+        PASS [   0.267s] ( 48/118) platform-paths-port declaration::test_output_forms::output_forms_try_new_refuses_missing_store_root_in_canonical_order
+        PASS [   0.233s] ( 49/118) platform-paths-port declaration::test_plan_and_declaration::call_bounds_refuses_out_of_bounds_retry_backoff
+        PASS [   0.295s] ( 50/118) platform-paths-port declaration::test_member_declaration::member_declaration_from_validated_and_try_new_agree_and_expose_all_accessors
+        PASS [   0.265s] ( 51/118) platform-paths-port declaration::test_plan_and_declaration::plan_parameters_try_new_admits_valid_params_and_derives_slot_spec
+        PASS [   0.202s] ( 52/118) platform-paths-port error::test::identifier_spellings_and_wire_codes_match_canonical_tables
+        PASS [   0.322s] ( 53/118) platform-paths-port declaration::test_plan_and_declaration::call_bounds_refuses_out_of_bounds_deadlines
+        PASS [   0.206s] ( 54/118) platform-paths-port error::test_admissions::identifier_wire_code_admission_admits_declared_range_and_refuses_zero_and_out_of_range
+        PASS [   0.204s] ( 55/118) platform-paths-port error::test_error_inspection_and_fmt::display_debug_and_error_source_render_canonical_identifiers_without_leaking_secret_bytes
+        PASS [   0.320s] ( 56/118) platform-paths-port declaration::test_plan_and_declaration::call_bounds_refuses_retry_attempts_exceeding_maximum
+        PASS [   0.309s] ( 57/118) platform-paths-port declaration::test_plan_and_declaration::plan_parameters_try_new_refuses_out_of_bounds_path_bytes
+        PASS [   0.188s] ( 58/118) platform-paths-port error::test_error_lifecycle::infallible_refusal_detail_constructors_preserve_detail_and_optional_pre_effect_recovery
+        PASS [   0.191s] ( 59/118) platform-paths-port error::test_error_lifecycle::infallible_member_source_constructors_preserve_opaque_source_and_optional_pre_effect_recovery
+        PASS [   0.184s] ( 60/118) platform-paths-port error::test_error_lifecycle::try_new_refuses_single_use_recovery_on_non_recovery_dispositions_and_returns_wrappers_by_move
+        PASS [   0.354s] ( 61/118) platform-paths-port declaration::test_plan_and_declaration::call_bounds_refuses_inconsistent_zero_retry_configuration
+        PASS [   0.368s] ( 62/118) platform-paths-port declaration::test_plan_and_declaration::call_bounds_admits_valid_no_retry_and_retry_enabled_configurations
+        PASS [   0.418s] ( 63/118) platform-paths-port declaration::test_output_forms::output_forms_try_new_refuses_inconsistent_slot_spec_across_roots
+        PASS [   0.352s] ( 64/118) platform-paths-port error::test::closed_set_identifiers_and_parameterized_types_follow_canonical_ord_and_all_order
+        PASS [   0.247s] ( 65/118) platform-paths-port error::test_error_inspection_and_fmt::outer_equality_compares_all_non_opaque_fields_and_form_descriptor_sequences
+        PASS [   0.292s] ( 66/118) platform-paths-port error::test_admissions::identifier_name_admission_admits_canonical_spellings_and_refuses_unrecognized_text
+        PASS [   0.217s] ( 67/118) platform-paths-port port::test::host_target_view_projection_encode_and_valid_receipt_round_trip
+        PASS [   0.149s] ( 68/118) platform-paths-port port::test_discovered_paths::discovered_paths_try_new_refuses_missing_roots_and_slot_mismatches
+        PASS [   0.324s] ( 69/118) platform-paths-port error::test_error_inspection_and_fmt::inspection_and_downcasting_distinguish_member_source_hit_mismatch_and_refusal_detail
+        PASS [   0.341s] ( 70/118) platform-paths-port error::test::refusal_detail_narrowing_separates_non_replay_details_from_replayed_failure
+        PASS [   0.302s] ( 71/118) platform-paths-port error::test_error_lifecycle::try_new_refuses_single_use_recovery_on_replayed_failure_and_returns_wrappers_by_move
+        PASS [   0.331s] ( 72/118) platform-paths-port error::test_error_inspection_and_fmt::single_use_inspection_projects_secret_and_public_form_descriptors_and_extracts_by_move
+        PASS [   0.239s] ( 73/118) platform-paths-port port::test_discovered_paths::discovered_paths_enforces_posix_and_windows_non_coincidence
+        PASS [   0.172s] ( 74/118) platform-paths-port port::test_store_root::store_root_encode_validates_posix_and_windows_syntax_and_round_trips_valid
+        PASS [   0.264s] ( 75/118) platform-paths-port port::test_discovered_paths::discovered_paths_inspect_decode_receipt_and_proptest_conform
+        PASS [   0.197s] ( 76/118) platform-paths-port port::test_error_and_trait::product_error_non_mismatch_variants_box_as_opaque_member_sources_with_display_and_source
+        PASS [   0.298s] ( 77/118) platform-paths-port port::test::port_identifier_boundary_admissions_round_trip_valid_and_refuse_invalid
+        PASS [   0.361s] ( 78/118) platform-paths-port port::test::closed_set_identifiers_and_boundary_products_follow_canonical_order_and_spellings
+        PASS [   0.301s] ( 79/118) platform-paths-port port::test::persisted_regressions_and_seeded_host_target_proptest_conform
+        PASS [   0.232s] ( 80/118) platform-paths-port port::test_input_digest_and_error::keyed_digest_refuses_bounds_violations_and_separates_products
+        PASS [   0.234s] ( 81/118) platform-paths-port port::test_input_digest_and_error::discovery_input_envelope_payload_receipt_fingerprint_and_scope_checks
+        PASS [   0.237s] ( 82/118) platform-paths-port port::test_error_and_trait::product_error_slot_form_mismatches_convert_to_receipt_form_refusal
+        PASS [   0.219s] ( 83/118) platform-paths-port port::test_store_root_decode::store_root_decode_receipt_refuses_every_malformed_and_inheritance_violation
+        PASS [   0.288s] ( 84/118) platform-paths-port port::test_error_and_trait::platform_paths_port_trait_is_dyn_compatible_and_regression_builder_verifies
+        PASS [   0.269s] ( 85/118) platform-paths-port port_substitute::test::mock_builders_construct_syntax_aligned_defaults
+        PASS [   0.288s] ( 86/118) platform-paths-port port::test_store_root::store_root_view_projection_and_encode_form_empty_and_limit_refusals
+        PASS [   0.288s] ( 87/118) platform-paths-port port::test_store_root_decode::seeded_store_root_proptest_valid_and_malformed_generators_conform
+        PASS [   0.259s] ( 88/118) platform-paths-port port_substitute::test::port_contract_propagates_producer_and_consumer_contract_violations
+        PASS [   0.287s] ( 89/118) platform-paths-port port_substitute::test::discover_emits_exact_opaque_member_errors_across_all_five_outer_edge_states
+        PASS [   0.267s] ( 90/118) platform-paths-port port_substitute::test::port_contract_refuses_incomplete_deterministic_fixtures_fail_closed
+        PASS [   0.233s] ( 91/118) platform-paths-port port_substitute::test_identifiers_and_errors::ordered_composite_types_rank_deterministically_by_variant_and_field_order
+        PASS [   0.193s] ( 92/118) platform-paths-port port_substitute::test_substitute_discover::discover_handles_transient_retry_exhaustion_quota_decrement_and_unpermitted_class
+        PASS [   0.265s] ( 93/118) platform-paths-port port_substitute::test_identifiers_and_errors::layout_profiles_and_selection_align_exhaustively_with_path_syntax
+        PASS [   0.802s] ( 94/118) platform-paths-port declaration::test_descriptors::store_root_form_descriptor_for_kind_and_accessors_cover_all_six_roots
+        PASS [   0.755s] ( 95/118) platform-paths-port declaration::test_output_forms::output_forms_try_new_refuses_incomplete_output_field_inheritance
+        PASS [   0.188s] ( 96/118) platform-paths-port port_substitute::test_substitute_discover_refusals::discover_refuses_malformed_input_receipt_before_host_lookup
+        PASS [   0.342s] ( 97/118) platform-paths-port port_substitute::test::substitute_recovers_poisoned_mutex_without_panicking
+        PASS [   0.771s] ( 98/118) platform-paths-port declaration::test_output_forms::output_field_inheritance_resolves_input_slot_and_enumerates_all_eighteen_entries
+        PASS [   0.276s] ( 99/118) platform-paths-port port_substitute::test_identifiers_and_errors::outer_refusal_scenarios_map_to_exact_expected_error_metadata
+        PASS [   0.283s] (100/118) platform-paths-port port_substitute::test_port_contract::port_contract_detects_non_determinism_isolation_coincidence_and_probe_refusal
+        PASS [   0.227s] (101/118) platform-paths-port port_substitute::test_substitute_discover_refusals::discover_boxes_stage_acceptance_refusal_as_opaque_member_source_without_host_lookup
+        PASS [   0.688s] (102/118) platform-paths-port error::test::disposition_narrowing_partitions_pre_effect_and_non_recovery_subsets_losslessly
+        PASS [   0.194s] (103/118) platform-paths-port port_substitute::test_substitute_lifecycle::substitute_try_new_admits_syntax_aligned_config_with_boundary_length_override
+        PASS [   0.300s] (104/118) platform-paths-port port_substitute::test_port_contract::port_contract_detects_every_outer_refusal_and_transient_recovery_violation
+        PASS [   0.252s] (105/118) platform-paths-port port_substitute::test_substitute_discover::discover_synthesizes_all_layouts_compact_paths_transient_recovery_and_bounded_history
+        PASS [   0.185s] (106/118) platform-paths-port port_substitute::test_substitute_lifecycle::substitute_try_new_refuses_lowest_ordered_oversized_repointed_path_override
+        PASS [   0.217s] (107/118) platform-paths-port port_substitute::test_substitute_lifecycle::substitute_from_validated_inspects_debugs_and_converts_into_port_and_registered_member
+        PASS [   0.217s] (108/118) platform-paths-port port_substitute::test_substitute_lifecycle::substitute_try_new_refuses_layout_profile_path_syntax_mismatch
+        PASS [   0.631s] (109/118) platform-paths-port error::test_error_lifecycle::try_new_admits_empty_recovery_for_all_dispositions_and_pre_effect_non_replay_recovery
+        PASS [   0.626s] (110/118) platform-paths-port port::test::host_target_decode_receipt_refuses_every_malformed_class
+        PASS [   0.174s] (111/118) platform-paths-port port_substitute::test_substitute_lifecycle::try_contract_deps_for_profile_wires_complete_bundle_and_mock_runner_matches_fn_signature
+        PASS [   0.180s] (112/118) platform-paths-port port_substitute::test_substitute_lifecycle::try_contract_deps_for_profile_refuses_zero_retry_budget
+        PASS [   0.411s] (113/118) platform-paths-port port_substitute::test_error_display::substitute_and_contract_errors_format_canonical_display_and_exact_error_source
+        PASS [   0.390s] (114/118) platform-paths-port port_substitute::test_identifiers_and_errors::closed_set_identifiers_preserve_order_spellings_wire_codes_and_boundary_admissions
+        PASS [   0.311s] (115/118) platform-paths-port port_substitute::test_substitute_discover::discover_refuses_over_ceiling_and_coinciding_repointed_store_root_overrides
+        PASS [   0.263s] (116/118) platform-paths-port port_substitute::test_substitute_lifecycle::substitute_mutations_swap_state_preserve_on_oversized_override_and_clear_records
+        PASS [   0.294s] (117/118) platform-paths-port port_substitute::test_substitute_discover_refusals::discover_refuses_pre_decode_input_slot_form_mismatch_without_host_lookup_or_state_mutation
+        PASS [   0.915s] (118/118) platform-paths-port port_substitute::test_port_contract::port_contract_verifies_all_four_layout_profiles_and_live_host_mode
 ────────────
-     Summary [   0.411s] 37 tests run: 37 passed, 105 skipped
+     Summary [   1.792s] 118 tests run: 118 passed, 0 skipped
