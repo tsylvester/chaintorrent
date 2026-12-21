@@ -1,24 +1,32 @@
 info: experimental features enabled: wrapper-scripts
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.51s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
 ────────────
- Nextest run ID 021195ea-4646-4a9d-a465-f824dfa446e8 with nextest profile: measure
-    Starting 14 tests across 1 binary (134 tests skipped)
-        PASS [   0.162s] ( 1/14) cas-port port_substitute::test_invoke_commit_integrity::invoke_commit_refuses_ceiling_symlink_root_mismatch_and_incomplete_stream_fail_closed
-        PASS [   0.181s] ( 2/14) cas-port port_substitute::test_identifiers_setup_and_control::debug_display_and_error_source_omit_raw_secret_bytes_and_delegate_sources
-        PASS [   0.201s] ( 3/14) cas-port port_substitute::test_port_contract::port_contract_runner_refuses_invalid_preconditions
-        PASS [   0.214s] ( 4/14) cas-port port_substitute::test_invoke_outer_and_intake::invoke_outer_pre_custody_backend_offline_and_policy_denied_recover_ticket_and_emit_span
-        PASS [   0.221s] ( 5/14) cas-port port_substitute::test_setup_and_control::setup_validation_covers_zero_timestamp_lease_bounds_key_form_all_zero_and_valid
-        PASS [   0.223s] ( 6/14) cas-port port_substitute::test_invoke_lifecycle_and_policy::commit_finalize_compensate_serve_hit_cross_codec_and_policy_report_work_end_to_end
-        PASS [   0.225s] ( 7/14) cas-port port_substitute::test_invoke_quota_and_pins::quota_pressure_pin_protection_lru_eviction_and_non_reauthorizable_warnings_hold
-        PASS [   0.228s] ( 8/14) cas-port port_substitute::test_invoke_outer_and_intake::invoke_refuses_malformed_product_receipts_ahead_of_ticket_consumption
-        PASS [   0.228s] ( 9/14) cas-port port_substitute::test_setup_and_control::control_methods_and_subject_factory_clock_handle_valid_and_overflow_bounds
-        PASS [   0.228s] (10/14) cas-port port_substitute::test_invoke_outer_and_intake::invoke_refuses_invalid_context_pre_decode_and_acceptance_with_ticket_recovery
-        PASS [   0.242s] (11/14) cas-port port_substitute::test_identifiers_setup_and_control::closed_sets_and_ordered_structs_follow_strictly_ascending_ord_and_canonical_spellings
-        PASS [   0.245s] (12/14) cas-port port_substitute::test_invoke_fencing_and_faults::stage_key_fencing_live_lease_reclamation_and_post_custody_faults_hold
-        PASS [   0.374s] (13/14) cas-port port_substitute::test_port_contract::port_contract_runner_passes_all_seven_checks_against_substitute_subject_factory
-        PASS [   0.501s] (14/14) cas-port port_substitute::test_port_contract::port_contract_runner_surfaces_baseline_subject_clock_and_protocol_violations
+ Nextest run ID c5f57454-a66c-4627-a14e-755e747def24 with nextest profile: measure
+    Starting 25 tests across 1 binary (114 tests skipped)
+        PASS [   0.204s] ( 1/25) custody-port reconcile::test_port_errors::leaves_custody_unsettled_on_ambiguous_port_failure
+        PASS [   0.212s] ( 2/25) custody-port reconcile::test_types_and_errors::mock_reconcile_custody_implements_fn_signature_and_aligns_output_operation
+        PASS [   0.356s] ( 3/25) custody-port reconcile::test_types_and_errors::definitive_refusal_recovers_released_single_use_inputs_and_parts_by_move
+        PASS [   0.359s] ( 4/25) custody-port reconcile::test_store_and_port::refuses_reclaimed_deduplication_mismatch_and_retains_store_custody
+        PASS [   0.364s] ( 5/25) custody-port reconcile::test_types_and_errors::escalation_reason_all_and_reconcile_params_follow_canonical_ord
+        PASS [   0.364s] ( 6/25) custody-port reconcile::test_store_and_port::propagates_resume_store_error_without_invoking_custody_port
+        PASS [   0.372s] ( 7/25) custody-port reconcile::test_port_errors::settles_no_effect_observed_and_releases_single_use_inputs_on_pre_effect_failure
+        PASS [   0.383s] ( 8/25) custody-port reconcile::test_pre_dispatch::refuses_custody_acceptance_failure_ahead_of_store_call
+        PASS [   0.387s] ( 9/25) custody-port reconcile::test_pre_dispatch::refuses_execution_key_scope_mismatch
+        PASS [   0.391s] (10/25) custody-port reconcile::test_conformance_and_commit::propagates_commit_settlement_store_error_unchanged
+        PASS [   0.397s] (11/25) custody-port reconcile::test_pre_dispatch::refuses_read_only_custody_operation
+        PASS [   0.398s] (12/25) custody-port reconcile::test_port_errors::preserves_both_errors_when_settlement_store_fails_after_custody_error
+        PASS [   0.401s] (13/25) custody-port reconcile::test_commit_success::commits_verified_upgrade_finalize_and_recovery_then_replays
+        PASS [   0.406s] (14/25) custody-port reconcile::test_pre_dispatch::refuses_ineligible_or_mismatched_custodied_input_slots
+        PASS [   0.414s] (15/25) custody-port reconcile::test_conformance_and_commit::leaves_custody_unsettled_on_output_conformance_and_expectation_violations
+        PASS [   0.417s] (16/25) custody-port reconcile::test_error_sources::escalation_reasons_and_error_source_delegation_preserve_typed_downcasts
+        PASS [   0.430s] (17/25) custody-port reconcile::test_port_errors::settles_reverted_on_service_state_on_settled_post_effect_failure
+        PASS [   0.456s] (18/25) custody-port reconcile::test_types_and_errors::diagnostics_format_secret_free_and_support_test_equality
+        PASS [   0.463s] (19/25) custody-port reconcile::test_pre_dispatch::refuses_incompatible_expected_outcome_forms
+        PASS [   0.466s] (20/25) custody-port reconcile::test_pre_dispatch::refuses_unregistered_custody_member_identifier
+        PASS [   0.467s] (21/25) custody-port reconcile::test_port_errors::surfaces_custody_live_lease_conflict_without_settling_store
+        PASS [   0.469s] (22/25) custody-port reconcile::test_pre_dispatch::refuses_verification_expectation_operation_mismatch
+        PASS [   0.471s] (23/25) custody-port reconcile::test_pre_dispatch::refuses_zero_start_timestamp_ahead_of_member_lookup
+        PASS [   0.473s] (24/25) custody-port reconcile::test_store_and_port::refuses_unexpected_store_output_variant_on_resume_and_settle
+        PASS [   0.473s] (25/25) custody-port reconcile::test_store_and_port::returns_already_settled_replay_without_reinvoking_custody_port
 ────────────
-     Summary [   0.502s] 14 tests run: 14 passed, 134 skipped
+     Summary [   0.474s] 25 tests run: 25 passed, 114 skipped

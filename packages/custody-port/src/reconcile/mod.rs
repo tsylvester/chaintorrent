@@ -186,3 +186,218 @@
 //!   Decision: erases durable in-flight single-use input custody in [`idempotency_store_port::port`], commits the data-only `IdempotencyOutcomeRecord` under the fenced token, emits the structured success outcome `tracing` event inside `"custody_reconcile"`, and returns `CustodyReconciledCommitOutcome` holding `custody_output` and fencing and retention metadata (`XA-03`, `IW-02`, `IW-04`, `IW-05`).
 //!   Dependency: `ICustodyPort::invoke` and `CustodyFamilyOutput::project_output_form` from [`crate::port`], `CustodyBlobHeader::decode_wire` from [`crate::declaration`], `decode_receipt` across [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], and [`protocol_products::envelope_and_pop_forms`], `SettledOutputSlot::try_new` and `SettlementOutcomeEnvelope::try_new` from [`boundary_wrappers::idempotency_primitives`], `IdempotencyOutcomeRecord::try_new` from [`idempotency_store_port::declaration`], and `call_idempotency_store` from [`idempotency_store_port::call`].
 //!   Outcome: resolves to `Ok(CustodyReconcileSuccessReturn::ReconciledCommit(Box::new(CustodyReconciledCommitOutcome { .. })))`.
+
+mod conformance;
+mod diagnostics;
+mod dispatch;
+mod dispatch_validation;
+mod interface;
+mod interface_errors;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_outcomes;
+#[cfg(test)]
+mod test_commit_success;
+#[cfg(test)]
+mod test_conformance_and_commit;
+#[cfg(test)]
+mod test_error_sources;
+#[cfg(test)]
+mod test_port_errors;
+#[cfg(test)]
+mod test_pre_dispatch;
+#[cfg(test)]
+mod test_store_and_port;
+#[cfg(test)]
+mod test_support_ports;
+#[cfg(test)]
+mod test_types_and_errors;
+
+pub use self::interface::{
+    CustodyDefinitiveRefusalError, CustodyDefinitiveRefusalParts, CustodyEscalationReason,
+    CustodyOutputConformanceViolation, CustodyReconcileDeps, CustodyReconcileError,
+    CustodyReconcileFn, CustodyReconcileFuture, CustodyReconcileMember, CustodyReconcileMemberMap,
+    CustodyReconcileParams, CustodyReconcilePayload, CustodyReconcileReturn,
+    CustodyReconcileSlotRefusal, CustodyReconcileSuccessReturn,
+    CustodyReconcileVerificationExpectation, CustodyReconciledCommitOutcome,
+    CustodySettledPostEffectError, CustodySettledReplayOutcome, CustodySettlementStoreFailure,
+    CustodyUnresolvableCause, CustodyUnresolvableReconcileError,
+    FinalizeUpgradeReconcileExpectation, RootRecoveryReconcileExpectation, SharedCustodyPort,
+    UpgradeReconcileExpectation,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CustodyDefinitiveRefusalErrorOverrides, CustodyDefinitiveRefusalPartsOverrides,
+    CustodyReconcileDepsOverrides, CustodyReconcileMemberOverrides,
+    CustodyReconcileParamsOverrides, CustodyReconcilePayloadOverrides,
+    CustodyReconciledCommitOutcomeOverrides, CustodySettledPostEffectErrorOverrides,
+    CustodySettledReplayOutcomeOverrides, CustodySettlementStoreFailureOverrides,
+    CustodyUnresolvableReconcileErrorOverrides, FinalizeUpgradeReconcileExpectationOverrides,
+    RootRecoveryReconcileExpectationOverrides, UpgradeReconcileExpectationOverrides,
+    build_custody_definitive_refusal_error, build_custody_definitive_refusal_parts,
+    build_custody_reconcile_deps, build_custody_reconcile_member, build_custody_reconcile_params,
+    build_custody_reconcile_payload, build_custody_reconciled_commit_outcome,
+    build_custody_settled_post_effect_error, build_custody_settled_replay_outcome,
+    build_custody_settlement_store_failure, build_custody_unresolvable_reconcile_error,
+    build_finalize_upgrade_reconcile_expectation, build_root_recovery_reconcile_expectation,
+    build_upgrade_reconcile_expectation, mock_reconcile_custody,
+};
+
+/// Lapsed-lease custody upgrade, rotation, and recovery reconciliation entrypoint over [`idempotency_store_port::call`] and [`crate::port::ICustodyPort`] (`XA-03`, `IW-02`, `IW-04`, `IW-05`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-03, IW-02, BRANCH-RECONCILE-REFUSE-ZERO-START-TIMESTAMP, BRANCH-RECONCILE-REFUSE-UNSELECTED-CUSTODY-MEMBER
+/// // Contract: reconcile_custody refuses zero reconcile_started_at_unix_millis ahead of member lookup and refuses an unregistered CustodyIdentifier ahead of any store or custody port call.
+/// // Arrange: empty CustodyReconcileDeps, default ProvisionRootAuthority params, one payload with reconcile_started_at_unix_millis == 0, and one with nonzero start timestamp.
+/// // Act: invoke reconcile_custody on both payloads and poll the returned sendable futures.
+/// // Assert: the zero-timestamp call resolves to ZeroStartTimestamp and the nonzero call resolves to UnselectedCustodyMember { identifier: Keyring }.
+/// use std::collections::BTreeMap;
+/// use std::future::Future;
+/// use std::pin::Pin;
+/// use std::task::{Context, Poll, Waker};
+/// use boundary_wrappers::idempotency_primitives::{
+///     CORRELATION_ID_BYTE_LENGTH, ExecutionIdempotencyScopeKind, IdempotencyScopeKind,
+///     OutputSlotCustodyMode, STAGE_IDENTITY_DIGEST_BYTE_LENGTH, SettlementOutcomeRecordVersion,
+///     StageIdempotencyKey, StageIdempotencyKeyConstructorParams,
+/// };
+/// use custody_port::declaration::{
+///     CustodyBlobVersion, CustodyIdentifier, CustodyInputFormDescriptor, CustodyKdfProfile,
+///     CustodyStagePlanParams, CustodyStagePlanParamsInfallibleParams, CustodyUserPresenceMode,
+///     RoleAndFinalityScopedOperationPlan, RootOnlyCompensableOperation, WrappingKeyProtectionKind,
+/// };
+/// use custody_port::reconcile::{
+///     CustodyReconcileDeps, CustodyReconcileError, CustodyReconcileParams,
+///     CustodyReconcilePayload, CustodyReconcileVerificationExpectation, reconcile_custody,
+/// };
+/// use idempotency_store_port::call::{IdempotencyStoreCallDeps, IdempotencyStoreCallParams};
+/// use idempotency_store_port::declaration::{
+///     DerivedTablePlanParams, IdempotencyNamespace, IdempotencyNamespaceConstructorParams,
+///     IdempotencyOutcomeArmForm, IdempotencyOutcomeRecordForm,
+///     IdempotencyOutcomeRecordFormConstructorParams, IdempotencyRecordTableKind,
+///     IdempotencyStoreIdentifier, IdempotencyStoreOperationKind, IdempotencyStorePlanParams,
+///     OutcomeOutputSlotDeclaration, OutcomeOutputSlotDeclarationConstructorParams,
+///     RetentionAndLeasePolicy, RetentionAndLeasePolicyConstructorParams,
+/// };
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::key_commitment::{
+///     HandshakeKeyCommitmentFormDescriptor, PqKeyCommitmentFormDescriptor, SignatureSchemeId,
+/// };
+///
+/// // Arrange
+/// let deps = CustodyReconcileDeps {
+///     custody_members: BTreeMap::new(),
+///     idempotency_store: IdempotencyStoreCallDeps {
+///         members: BTreeMap::new(),
+///     },
+/// };
+/// let store_params = IdempotencyStoreCallParams {
+///     identifier: IdempotencyStoreIdentifier::Redb,
+///     plan_params: IdempotencyStorePlanParams::from_operations(DerivedTablePlanParams {
+///         namespace: IdempotencyNamespace::try_new(IdempotencyNamespaceConstructorParams {
+///             namespace: "stage.custody.reconcile".to_owned(),
+///         })?,
+///         timing_policy: RetentionAndLeasePolicy::try_new(
+///             RetentionAndLeasePolicyConstructorParams {
+///                 lease_duration_millis: 5_000,
+///                 retention_duration_millis: 60_000,
+///             },
+///         )?,
+///         primary_table: IdempotencyRecordTableKind::StageLeasesAndOutcomes,
+///         additional_tables: std::collections::BTreeSet::new(),
+///         primary_operation: IdempotencyStoreOperationKind::ResumeStageByKey,
+///         additional_operations: std::collections::BTreeSet::from([
+///             IdempotencyStoreOperationKind::SettleStageOutcome,
+///         ]),
+///     }),
+/// };
+/// let params = CustodyReconcileParams {
+///     custody_identifier: CustodyIdentifier::Keyring,
+///     custody_plan_params: CustodyStagePlanParams::new(CustodyStagePlanParamsInfallibleParams {
+///         operation_plan: RoleAndFinalityScopedOperationPlan::RootCompensable {
+///             operation: RootOnlyCompensableOperation::ProvisionRootAuthority,
+///             execution_scope: ExecutionIdempotencyScopeKind::StageExecution,
+///         },
+///         expected_blob_version: CustodyBlobVersion::V1,
+///         wrapping_key_protection: WrappingKeyProtectionKind::OsNativeKeystore,
+///         kdf_profile: CustodyKdfProfile::Kmac256Sp800_185,
+///         user_presence_mode: CustodyUserPresenceMode::InteractiveDaemonConfirmation,
+///         admits_crash_repetition: false,
+///     }),
+///     store_params,
+/// };
+/// let run_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::SagaRun,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x22_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let stage_key = StageIdempotencyKey::try_new(StageIdempotencyKeyConstructorParams {
+///     scope_kind: IdempotencyScopeKind::StageExecution,
+///     correlation_id: [0x11_u8; CORRELATION_ID_BYTE_LENGTH],
+///     stage_identity_digest: [0x33_u8; STAGE_IDENTITY_DIGEST_BYTE_LENGTH],
+///     issued_at_unix_millis: 1_700_000_000_000,
+/// })?;
+/// let expected_outcome_form = IdempotencyOutcomeRecordForm::try_new(
+///     IdempotencyOutcomeRecordFormConstructorParams {
+///         minimum_record_version: SettlementOutcomeRecordVersion::V1,
+///         arm_form: IdempotencyOutcomeArmForm::OutputProducts {
+///             output_slots: vec![OutcomeOutputSlotDeclaration::try_new(
+///                 OutcomeOutputSlotDeclarationConstructorParams {
+///                     slot_index: 0,
+///                     custody_mode: OutputSlotCustodyMode::PublicMultiUse,
+///                     single_use_custody_form: None,
+///                 },
+///             )?],
+///         },
+///     },
+/// )?;
+/// let make_payload = |started_at: u64| CustodyReconcilePayload {
+///     run_key,
+///     stage_key,
+///     reconcile_started_at_unix_millis: started_at,
+///     expected_input_form: CustodyInputFormDescriptor::ProvisionRootAuthority {
+///         blob_version: CustodyBlobVersion::V1,
+///         principal_id_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         handshake_commitment_form:
+///             HandshakeKeyCommitmentFormDescriptor::PostQuantumOrHybridHandshake,
+///         signing_scheme: SignatureSchemeId::MlDsa87,
+///         pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     },
+///     custodied_input_slots: Vec::new(),
+///     expected_fingerprint: None,
+///     expected_deduplication: None,
+///     expected_outcome_form: expected_outcome_form.clone(),
+///     verification_expectation: CustodyReconcileVerificationExpectation::Unconstrained,
+/// };
+///
+/// // Act
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let mut fut_zero = reconcile_custody(&deps, params.clone(), make_payload(0));
+/// let Poll::Ready(out_zero) = Pin::as_mut(&mut fut_zero).poll(&mut cx) else {
+///     return Err("ready reconcile future unexpectedly pending".into());
+/// };
+/// let mut fut_unselected = reconcile_custody(&deps, params, make_payload(1_700_000_010_000));
+/// let Poll::Ready(out_unselected) = Pin::as_mut(&mut fut_unselected).poll(&mut cx) else {
+///     return Err("ready reconcile future unexpectedly pending".into());
+/// };
+///
+/// // Assert
+/// assert!(matches!(out_zero, Err(CustodyReconcileError::ZeroStartTimestamp)));
+/// assert!(matches!(
+///     out_unselected,
+///     Err(CustodyReconcileError::UnselectedCustodyMember {
+///         identifier: CustodyIdentifier::Keyring,
+///     })
+/// ));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn reconcile_custody<'a>(
+    deps: &'a CustodyReconcileDeps,
+    params: CustodyReconcileParams,
+    payload: CustodyReconcilePayload,
+) -> CustodyReconcileFuture<'a> {
+    self::dispatch::reconcile_custody_impl(deps, params, payload)
+}

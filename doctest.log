@@ -1,12 +1,11 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests cas_port
+   Doc-tests custody_port
 
-running 4 tests
-test packages\cas-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::CasSubstituteState (line 46) ... ok
-test packages\cas-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::CasPortSubstitute (line 106) ... ok
-test packages\cas-port\src\port_substitute\interface_contract.rs - port_substitute::interface_contract::CasSubstituteSubjectFactory (line 101) ... ok
-test packages\cas-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_cas_port_contract (line 35) ... ok
+running 3 tests
+test packages\custody-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::CustodyEscalationReason (line 30) ... ok
+test packages\custody-port\src\reconcile\interface.rs - reconcile::interface::CustodyReconcileMember (line 58) ... ok
+test packages\custody-port\src\reconcile\mod.rs - reconcile::reconcile_custody (line 251) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.11s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
 
-all doctests ran in 2.88s; merged doctests compilation took 2.47s
+all doctests ran in 2.28s; merged doctests compilation took 2.06s
