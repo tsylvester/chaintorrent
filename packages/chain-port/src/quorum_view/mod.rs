@@ -1,4 +1,4 @@
-//! Lock-free-across-`await` 2-of-3 quorum view aggregation across configured classical-launch `Base` or post-quantum `Chain_PQ` endpoints at a common settlement reference within `τ_soft` freshness bounds over [`crate::ledger_views`], [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`crate::call`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::intent_and_voucher_forms`], [`protocol_products::compatibility_suite`], [`clock_port::declaration`], [`clock_port::error`], [`clock_port::port`], [`clock_port::acceptance`], and [`clock_port::call`].
+//! Lock-free-across-`await` 2-of-3 quorum view aggregation across configured classical-launch `Base` or post-quantum `Chain_PQ` endpoints at a common settlement reference within `τ_soft` freshness bounds over [`crate::ledger_views`], [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], [`crate::call`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::merkle_commitment`], [`protocol_products::key_commitment`], [`protocol_products::swarm_locators`], [`protocol_products::intent_and_voucher_forms`], [`protocol_products::compatibility_suite`], [`clock_port::declaration`], [`clock_port::error`], [`clock_port::port`], [`clock_port::acceptance`], and [`clock_port::call`].
 //!
 //! This family-port helper folder sits above [`crate::ledger_views`], [`crate::declaration`], [`crate::error`], [`crate::port`], [`crate::acceptance`], and [`crate::call`] and consumes [`clock_port::declaration`], [`clock_port::error`], [`clock_port::port`], [`clock_port::acceptance`], and [`clock_port::call`] with zero concrete, adapter, algebraic-capability, uninjected operating-system clock, or vendor RPC dependencies, owning the sole `2-of-3` quorum state, authorization, proof, and archive view entrypoint (`read_quorum_view`) consumed by `concrete-consumption-stage`, read-path and write-path stages, and composition roots.
 //! Routing every per-endpoint ledger query exclusively through `call_chain` from [`crate::call`] (`ChainCallDeps` keeping `Arc<dyn IChainPort>` handles private) and every `τ_soft` freshness evaluation exclusively through `call_clock` from [`clock_port::call`] ensures pre-decode slot acceptance (`accept_chain` from [`crate::acceptance`] and `accept_clock_forms` from [`clock_port::acceptance`]), holder least-authority `ChainAccessScope` and `ClockAuthorityScope` containment, and receipt-decoder conformance run uniformly across every configured endpoint without holding any `Mutex`, `RwLock`, or `RefCell` guard across an `.await` point.
@@ -21,7 +21,7 @@
 //!     - Exposes `const fn into_chain_operation(self) -> ChainOperation` and `const fn from_chain_operation(operation: ChainOperation) -> QuorumQueryKindAdmissionReturn` over [`crate::declaration`] (admitting the eleven reference-pinned read-only operations and refusing pre-fold `ReadServiceDeclaration` and borrow-only single-endpoint `EstimateFeeAndResources` with `QuorumViewValidationError::DisallowedNonQuorumOperation { operation }`), plus `const fn requires_chain_pq_proof_companion(self, chain: ChainIdentifier) -> bool` over [`crate::ledger_views`] (returning `true` when `chain.requires_ct_jmt_and_receipt_proofs()` holds on `ChainIdentifier::ChainPq` and `self` is one of the eight state, authorization, or archive view queries outside `SettlementHead`, `ReferenceTierInspection`, and `StateAndEventProofs`, and `false` otherwise).
 //!   - `QuorumEndpointDisposition` (`QuorumEndpointDispositionAdmissionReturn`; `AgreedAtReference` `"agreed_at_reference"` at `1_u8`, `LaggingBehindReference` `"lagging_behind_reference"` at `2_u8`, `TransportUnreachable` `"transport_unreachable"` at `3_u8`, `SupersededByReorg` `"superseded_by_reorg"` at `4_u8`, `InvalidHeaderProof` `"invalid_header_proof"` at `5_u8`, `DissentingViewAtReference` `"dissenting_view_at_reference"` at `6_u8`, `XA-06`).
 //! - Reference-selection, `Chain_PQ` header-proof companion, reference-bound query, and verified-output types (`Clone`, `Debug`, `PartialEq`, `Eq`):
-//!   - `QuorumReferenceSelection` (`Copy`, `PartialOrd`, `Ord`, `Hash`; `DiscoverCommonHead { target_tier: SettlementTierIdentifier }`, `PinnedCheckpoint { reference: SettlementReference }` over [`protocol_products::deployment_identity`] and [`crate::ledger_views`]), exposing `const fn mode(&self) -> QuorumReferenceMode`, `fn target_tier(&self) -> SettlementTierIdentifier` (projecting `target_tier` on `DiscoverCommonHead` and `reference.settlement_tier()` on `PinnedCheckpoint`), and `const fn pinned_reference(&self) -> Option<&SettlementReference>`.
+//!   - `QuorumReferenceSelection` (`PartialOrd`, `Ord`, `Hash`, omitting `Copy` because `544`-byte `SettlementReference` is boxed alongside `1`-byte `DiscoverCommonHead` to bound enum variant stack delta; `DiscoverCommonHead { target_tier: SettlementTierIdentifier }`, `PinnedCheckpoint { reference: Box<SettlementReference> }` over [`protocol_products::deployment_identity`] and [`crate::ledger_views`]), exposing `const fn mode(&self) -> QuorumReferenceMode`, `fn target_tier(&self) -> SettlementTierIdentifier` (projecting `target_tier` on `DiscoverCommonHead` and `reference.settlement_tier()` on `PinnedCheckpoint`), and `fn pinned_reference(&self) -> Option<&SettlementReference>`.
 //!   - `ChainPqProofCompanion { pub proof_plan_params: ChainStagePlanParams, pub proof_input_forms: ChainInputForms, pub state_slot_queries: Vec<StateProofSlotQuery>, pub event_log_queries: Vec<ReceiptEventFilterQuery>, pub supplied_proof_bundle: Option<VerifiedChainProofBundle> }` over [`crate::ledger_views`], [`crate::declaration`], and [`crate::port`], pairing `Chain_PQ` state, authorization, and archive views with `< 4 KiB` (`1..=MAX_CT_PROOF_PACKET_BYTES`, `< CT_PROOF_PACKET_EXCLUSIVE_CEILING_BYTES`) `CT-JMT-512` `ct_getProof` state proof and/or `receipts_root_64B` event-log proof verification against committed `SettlementHeaderRoots` (`XA-06`).
 //!   - `QuorumReadQuery` (eleven reference-pinned variants aligned bijectively with `QuorumQueryKind`, binding the discovered or pinned common `SettlementReference` into per-endpoint `ChainCallInput` frames during fan-out and exposing `const fn query_kind(&self) -> QuorumQueryKind` and `const fn operation(&self) -> ChainOperation`):
 //!     - Reference and zero-gas `BS36` authorization variants: `SettlementHead`, `ReferenceTierInspection`, `SingleAuthorization { attempt_context: AttemptContext }`, and `AuthorizationBatch { contexts: Vec<AttemptContext>, page_offset: u32, max_page_items: u16 }` over [`crate::ledger_views`] (evaluating `1..=MAX_AUTHORIZATION_BATCH_PAGE_ITEMS` uniform-chain items with zero-based integer-offset pagination via `AuthorizationEvaluationBatchRequest`).
@@ -187,3 +187,216 @@
     doc = "",
     doc = " Also cross-references the stateful chain and clock substitutes in [`crate::port_substitute`] and [`clock_port::port_substitute`]."
 )]
+
+mod error_fmt;
+mod fanout;
+mod fanout_head;
+mod fanout_helpers;
+mod freshness;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_fn;
+mod pre_fanout;
+mod pre_fanout_plans;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_convergence_and_proofs;
+#[cfg(test)]
+mod test_error_diagnostics_and_mock;
+#[cfg(test)]
+mod test_fixture;
+#[cfg(test)]
+mod test_fixture_helpers;
+#[cfg(test)]
+mod test_fixture_port;
+#[cfg(test)]
+mod test_freshness_and_success;
+#[cfg(test)]
+mod test_identifiers_and_errors;
+#[cfg(test)]
+mod test_pre_fanout;
+#[cfg(test)]
+mod test_pre_fanout_invariants;
+#[cfg(test)]
+mod test_success;
+#[cfg(test)]
+mod test_telemetry_harness;
+
+use tracing::Instrument;
+
+pub use interface::{
+    CHAIN_QUORUM_VIEW_SPAN_TARGET, ChainPqProofCompanion, MILLIS_PER_SECOND,
+    QuorumEndpointDisposition, QuorumEndpointDispositionAdmissionReturn, QuorumEndpointObservation,
+    QuorumFreshnessEvidence, QuorumQueryKind, QuorumQueryKindAdmissionReturn, QuorumReadQuery,
+    QuorumReferenceMode, QuorumReferenceModeAdmissionReturn, QuorumReferenceSelection,
+    QuorumVerifiedOutput, QuorumViewDomain, QuorumViewDomainAdmissionReturn, ReadQuorumViewDeps,
+    ReadQuorumViewFn, ReadQuorumViewFuture, ReadQuorumViewParams, ReadQuorumViewPayload,
+    ReadQuorumViewReturn, ReadQuorumViewSuccessReturn,
+};
+pub use interface_error::{
+    BackwardClockRegressionDetail, LicenseWindowClampedExpiredDetail, QuorumViewError,
+    QuorumViewValidationError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    BackwardClockRegressionDetailOverrides, ChainPqProofCompanionOverrides,
+    LicenseWindowClampedExpiredDetailOverrides, QuorumEndpointObservationOverrides,
+    QuorumFreshnessEvidenceOverrides, ReadQuorumViewDepsOverrides, ReadQuorumViewParamsOverrides,
+    ReadQuorumViewPayloadOverrides, ReadQuorumViewSuccessReturnOverrides,
+    build_backward_clock_regression_detail, build_chain_pq_proof_companion,
+    build_license_window_clamped_expired_detail, build_quorum_endpoint_observation,
+    build_quorum_freshness_evidence, build_read_quorum_view_deps, build_read_quorum_view_params,
+    build_read_quorum_view_payload, build_read_quorum_view_success_return, mock_read_quorum_view,
+};
+
+/// Executes a lock-free-across-`.await` `2`-of-`3` quorum view aggregation across configured `Base` or `Chain_PQ` RPC endpoints at a common canonical `SettlementReference` within `τ_soft` freshness bounds (`XA-06`, `BS36`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: XA-06, BS36, BRANCH-QUORUM-REQUEST-INVARIANT-OR-CLOCK-PLAN-REFUSAL
+/// // Contract: read_quorum_view refuses a missing StageIdempotencyKey on observation_context fail-closed before dispatching any chain or clock call.
+/// // Arrange: a minimal 1-endpoint ChainCallDeps and empty CallClockDeps paired with a ReadQuorumViewPayload whose observation_context carries stage_idempotency_key: None.
+/// // Act: poll read_quorum_view once with Waker::noop().
+/// // Assert: returns Err(QuorumViewError::Validation(Box::new(QuorumViewValidationError::MissingStageIdempotencyKey))).
+/// # #[cfg(feature = "test-support")]
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// use std::collections::BTreeMap;
+/// use std::future::{Future, ready};
+/// use std::pin::Pin;
+/// use std::sync::Arc;
+/// use std::task::{Context, Poll, Waker};
+/// use chain_port::call::{
+///     ChainCallDepsConstructorParamsOverrides, ChainRegisteredEndpointConstructorParamsOverrides,
+///     build_chain_call_deps, build_chain_registered_endpoint,
+/// };
+/// use chain_port::declaration::ChainOperation;
+/// use chain_port::error::{
+///     ChainError, ChainValidErrorParams, ChainValidFailureEnvelope,
+///     ServiceDeclarationRefusalOverrides, build_service_declaration_refusal,
+/// };
+/// use chain_port::ledger_views::{
+///     ChainIdentifier, ChainReadObservationContextOverrides,
+///     build_chain_read_observation_context,
+/// };
+/// use chain_port::port::{
+///     CurrentSettlementReferenceFuture, CurrentSettlementReferenceParams,
+///     CurrentSettlementReferencePayload, EstimateFeeAndResourcesFuture,
+///     EstimateFeeAndResourcesParams, EstimateFeeAndResourcesPayload,
+///     EvaluateAuthorizationBatchFuture, EvaluateAuthorizationBatchParams,
+///     EvaluateAuthorizationBatchPayload, EvaluateAuthorizationFuture,
+///     EvaluateAuthorizationParams, EvaluateAuthorizationPayload, IChainPort,
+///     InspectReferenceTierFuture, InspectReferenceTierParams, InspectReferenceTierPayload,
+///     ReadAccountAndEnvelopeKeysFuture, ReadAccountAndEnvelopeKeysParams,
+///     ReadAccountAndEnvelopeKeysPayload, ReadAssetSupplyAndParameterSetsFuture,
+///     ReadAssetSupplyAndParameterSetsParams, ReadAssetSupplyAndParameterSetsPayload,
+///     ReadDeploymentAndLocatorsFuture, ReadDeploymentAndLocatorsParams,
+///     ReadDeploymentAndLocatorsPayload, ReadEntitlementTransitionsAndLocksFuture,
+///     ReadEntitlementTransitionsAndLocksParams, ReadEntitlementTransitionsAndLocksPayload,
+///     ReadGrantRequestsBatchFuture, ReadGrantRequestsBatchParams, ReadGrantRequestsBatchPayload,
+///     ReadServiceDeclarationFuture, ReadServiceDeclarationParams, ReadServiceDeclarationPayload,
+///     RecoverArchiveEnvelopeFuture, RecoverArchiveEnvelopeParams, RecoverArchiveEnvelopePayload,
+///     VerifyStateAndEventProofsFuture, VerifyStateAndEventProofsParams,
+///     VerifyStateAndEventProofsPayload,
+/// };
+/// use chain_port::quorum_view::{
+///     QuorumViewError, QuorumViewValidationError, ReadQuorumViewDepsOverrides,
+///     ReadQuorumViewParamsOverrides, ReadQuorumViewPayloadOverrides, build_read_quorum_view_deps,
+///     build_read_quorum_view_params, build_read_quorum_view_payload, read_quorum_view,
+/// };
+/// use clock_port::call::{CallClockDepsOverrides, build_call_clock_deps};
+///
+/// struct UnusedPort;
+/// fn err(operation: ChainOperation) -> ChainError {
+///     ChainError::from_valid(ChainValidErrorParams {
+///         envelope: ChainValidFailureEnvelope::UnselectedMember {
+///             member: Some(ChainIdentifier::Base),
+///             operation,
+///             identifier: ChainIdentifier::Base,
+///             recovered_input: None,
+///         },
+///         observation_context: None,
+///     })
+/// }
+/// impl IChainPort for UnusedPort {
+///     fn read_service_declaration<'a>(&'a self, _p: ReadServiceDeclarationParams, _pl: ReadServiceDeclarationPayload) -> ReadServiceDeclarationFuture<'a> { Box::pin(ready(Err(build_service_declaration_refusal(ServiceDeclarationRefusalOverrides::default())))) }
+///     fn current_settlement_reference<'a>(&'a self, _p: CurrentSettlementReferenceParams, _pl: CurrentSettlementReferencePayload) -> CurrentSettlementReferenceFuture<'a> { Box::pin(ready(Err(err(ChainOperation::CurrentSettlementReference)))) }
+///     fn inspect_reference_tier<'a>(&'a self, _p: InspectReferenceTierParams, _pl: InspectReferenceTierPayload) -> InspectReferenceTierFuture<'a> { Box::pin(ready(Err(err(ChainOperation::InspectReferenceTier)))) }
+///     fn evaluate_authorization<'a>(&'a self, _p: EvaluateAuthorizationParams, _pl: EvaluateAuthorizationPayload) -> EvaluateAuthorizationFuture<'a> { Box::pin(ready(Err(err(ChainOperation::EvaluateAuthorization)))) }
+///     fn evaluate_authorization_batch<'a>(&'a self, _p: EvaluateAuthorizationBatchParams, _pl: EvaluateAuthorizationBatchPayload) -> EvaluateAuthorizationBatchFuture<'a> { Box::pin(ready(Err(err(ChainOperation::EvaluateAuthorizationBatch)))) }
+///     fn read_deployment_and_locators<'a>(&'a self, _p: ReadDeploymentAndLocatorsParams, _pl: ReadDeploymentAndLocatorsPayload) -> ReadDeploymentAndLocatorsFuture<'a> { Box::pin(ready(Err(err(ChainOperation::ReadDeploymentAndLocators)))) }
+///     fn read_asset_supply_and_parameter_sets<'a>(&'a self, _p: ReadAssetSupplyAndParameterSetsParams, _pl: ReadAssetSupplyAndParameterSetsPayload) -> ReadAssetSupplyAndParameterSetsFuture<'a> { Box::pin(ready(Err(err(ChainOperation::ReadAssetSupplyAndParameterSets)))) }
+///     fn read_entitlement_transitions_and_locks<'a>(&'a self, _p: ReadEntitlementTransitionsAndLocksParams, _pl: ReadEntitlementTransitionsAndLocksPayload) -> ReadEntitlementTransitionsAndLocksFuture<'a> { Box::pin(ready(Err(err(ChainOperation::ReadEntitlementTransitionsAndLocks)))) }
+///     fn read_grant_requests_batch<'a>(&'a self, _p: ReadGrantRequestsBatchParams, _pl: ReadGrantRequestsBatchPayload) -> ReadGrantRequestsBatchFuture<'a> { Box::pin(ready(Err(err(ChainOperation::ReadGrantRequestsBatch)))) }
+///     fn read_account_and_envelope_keys<'a>(&'a self, _p: ReadAccountAndEnvelopeKeysParams, _pl: ReadAccountAndEnvelopeKeysPayload) -> ReadAccountAndEnvelopeKeysFuture<'a> { Box::pin(ready(Err(err(ChainOperation::ReadAccountAndEnvelopeKeys)))) }
+///     fn verify_state_and_event_proofs<'a>(&'a self, _p: VerifyStateAndEventProofsParams, _pl: VerifyStateAndEventProofsPayload) -> VerifyStateAndEventProofsFuture<'a> { Box::pin(ready(Err(err(ChainOperation::VerifyStateAndEventProofs)))) }
+///     fn recover_archive_envelope<'a>(&'a self, _p: RecoverArchiveEnvelopeParams, _pl: RecoverArchiveEnvelopePayload) -> RecoverArchiveEnvelopeFuture<'a> { Box::pin(ready(Err(err(ChainOperation::RecoverArchiveEnvelope)))) }
+///     fn estimate_fee_and_resources<'a>(&'a self, _p: EstimateFeeAndResourcesParams, _pl: EstimateFeeAndResourcesPayload<'a>) -> EstimateFeeAndResourcesFuture<'a> { Box::pin(ready(Err(err(ChainOperation::EstimateFeeAndResources)))) }
+/// }
+///
+/// // Arrange
+/// let chain_deps = build_chain_call_deps(
+///     vec![build_chain_registered_endpoint(
+///         Arc::new(UnusedPort),
+///         ChainRegisteredEndpointConstructorParamsOverrides::default(),
+///     )],
+///     ChainCallDepsConstructorParamsOverrides,
+/// );
+/// let clock_deps = build_call_clock_deps(BTreeMap::new(), CallClockDepsOverrides::default());
+/// let deps = build_read_quorum_view_deps(chain_deps, clock_deps, ReadQuorumViewDepsOverrides::default());
+/// let params = build_read_quorum_view_params(ReadQuorumViewParamsOverrides::default());
+/// let payload = build_read_quorum_view_payload(ReadQuorumViewPayloadOverrides {
+///     observation_context: Some(build_chain_read_observation_context(
+///         ChainReadObservationContextOverrides {
+///             stage_idempotency_key: Some(None),
+///             ..ChainReadObservationContextOverrides::default()
+///         },
+///     )),
+///     ..ReadQuorumViewPayloadOverrides::default()
+/// });
+///
+/// // Act
+/// let mut fut = read_quorum_view(&deps, params, payload);
+/// let mut cx = Context::from_waker(Waker::noop());
+/// let polled = Pin::as_mut(&mut fut).poll(&mut cx);
+///
+/// // Assert
+/// assert_eq!(
+///     polled,
+///     Poll::Ready(Err(QuorumViewError::Validation(Box::new(
+///         QuorumViewValidationError::MissingStageIdempotencyKey
+///     ))))
+/// );
+/// # Ok(())
+/// # }
+/// # #[cfg(not(feature = "test-support"))]
+/// # fn main() {}
+/// ```
+pub fn read_quorum_view<'a>(
+    deps: &'a ReadQuorumViewDeps,
+    params: ReadQuorumViewParams,
+    payload: ReadQuorumViewPayload,
+) -> ReadQuorumViewFuture<'a> {
+    let timer = telemetry::TelemetryTimer::start();
+    let span = telemetry::build_quorum_view_span(&params, &payload);
+    Box::pin(
+        async move {
+            let outcome = async {
+                let pre = pre_fanout::validate_pre_fanout(deps, &params, &payload).await?;
+                let agreed = fanout::execute_quorum_fanout(deps, &params, &payload, &pre).await?;
+                freshness::verify_freshness_and_finalize(deps, &params, &payload, &pre, agreed)
+                    .await
+            }
+            .await;
+            telemetry::emit_quorum_view_outcome_event(timer.elapsed_micros(), &outcome);
+            outcome
+        }
+        .instrument(span),
+    )
+}
