@@ -31,7 +31,7 @@
 //!   - Inline finality, wiring, repetition, and scope variants: `FinalityModeMismatch { member: RedirectIdentifier, declared_finality: RedirectFinalityMode, requested_finality: RedirectFinalityMode }`, `MissingCompensationWiring { member: RedirectIdentifier, finality_mode: RedirectFinalityMode }`, `MissingFinalizerWiring { member: RedirectIdentifier, finality_mode: RedirectFinalityMode }`, `CrashRepetitionDisallowed { member: RedirectIdentifier, declared_mode: RedirectCrashRepetitionMode }`, and `DisallowedExecutionScope { member: RedirectIdentifier, operation: RedirectOperationKind, scope_kind: ExecutionIdempotencyScopeKind }`.
 //!   - Inline cross-slot scalar mismatch variants: `ScopeTargetScopeMismatch { member: RedirectIdentifier, relation: RedirectCrossSlotRelation, planned_scope: RedirectScope, input_scope: RedirectScope }`, `ScopeTargetBackupPolicyMismatch { member: RedirectIdentifier, relation: RedirectCrossSlotRelation, planned_backup_policy: RedirectBackupPolicy, input_backup_policy: RedirectBackupPolicy }`, `MissingPriorSnapshotForTransition { member: RedirectIdentifier, relation: RedirectCrossSlotRelation, operation: RedirectOperationKind }`, and `DisallowedPriorSnapshotLifecycle { member: RedirectIdentifier, operation: RedirectOperationKind, lifecycle_state: RedirectSnapshotLifecycleState }`.
 //!   - Boxed composite-state variants: `UnacceptedScope(Box<RedirectUnacceptedScope>)`, `UnacceptedBackupPolicy(Box<RedirectUnacceptedBackupPolicy>)`, `UnacceptedTargetBinding(Box<RedirectUnacceptedTargetBinding>)`, `UnacceptedPrincipalForm(Box<RedirectUnacceptedPrincipalForm>)`, `UnacceptedCommitmentScheme(Box<RedirectUnacceptedCommitmentScheme>)`, `UnacceptedMerkleCodec(Box<RedirectUnacceptedMerkleCodec>)`, `ConsentFormOperationDisallowed(Box<RedirectConsentOperationMismatch>)`, `PresenceNonceBoundsExceeded(Box<RedirectPresenceNonceBoundsMismatch>)`, `UnexpectedPriorSnapshotOnApply(Box<RedirectUnexpectedPriorSnapshot>)`, and `PriorSnapshotScopeTargetMismatch(Box<RedirectPriorSnapshotMismatch>)`.
-//! - Behind `#[cfg(any(test, feature = "test-support"))]`: `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for `RedirectAcceptanceDeps`, `RedirectAcceptanceParams<'a>` (taking handed `declaration: &'a RedirectMemberDeclaration` ahead of `RedirectAcceptanceParamsOverrides`), and every owned composite refusal-detail struct (`RedirectUnacceptedScope`, `RedirectUnacceptedBackupPolicy`, `RedirectUnacceptedTargetBinding`, `RedirectUnacceptedPrincipalForm`, `RedirectUnacceptedCommitmentScheme`, `RedirectUnacceptedMerkleCodec`, `RedirectConsentOperationMismatch`, `RedirectPresenceNonceBoundsMismatch`, `RedirectUnexpectedPriorSnapshot`, and `RedirectPriorSnapshotMismatch`), with zero enum builders on `RedirectRootFormSlot` or `RedirectCompositionRefusal`.
+//! - Behind `#[cfg(any(test, feature = "test-support"))]`: `<Type>Overrides` (`#[derive(Default)]`) and `build_<type>` builders for `RedirectAcceptanceDeps`, `RedirectAcceptanceParams<'a>` (taking handed `declaration: &'a RedirectMemberDeclaration` ahead of `RedirectAcceptanceParamsOverrides`), and every owned composite refusal-detail struct (`RedirectUnacceptedScope`, `RedirectUnacceptedBackupPolicy`, `RedirectUnacceptedTargetBinding`, `RedirectUnacceptedPrincipalForm`, `RedirectUnacceptedCommitmentScheme`, `RedirectUnacceptedMerkleCodec`, `RedirectConsentOperationMismatch`, `RedirectPresenceNonceBoundsMismatch`, `RedirectUnexpectedPriorSnapshot`, and `RedirectPriorSnapshotMismatch`), with zero enum builders on `RedirectRootFormSlot` or `RedirectCompositionRefusal`, plus `mock_accept_redirect` matching `RedirectAcceptanceFn` with zero extra parameters.
 //!
 //! Branches (`RedirectRootFormSlot` canonical `Ord`, `ALL`, `name`, and `tag`):
 //! - `BRANCH-ROOT-FORM-SLOT-ORDER-SPELLING-AND-TAG`: Condition: `RedirectRootFormSlot::ALL` (`[AppliedConfig, TargetDirectory]`) is inspected across adjacent pairs, `BTreeSet` insertion, `name()`, and `tag()`.
@@ -126,3 +126,174 @@
 //!   Decision: exhaustive `match` extracts the refusing `RedirectIdentifier`, formats a secret-free diagnostic message from canonical `.name()` spellings (`RedirectIdentifier::name`, `RedirectScope::name`, `RedirectBackupPolicy::name`, `RedirectOperationKind::name`, `RedirectFinalityMode::name`, `RedirectCrashRepetitionMode::name`, `RedirectTargetBindingKind::name`, `RedirectCrossSlotRelation::name`, `RedirectSnapshotLifecycleState::name`, `RedirectRootFormSlot::name`, `ExecutionIdempotencyScopeKind::name`, `PrincipalIdFormDescriptor::name`, `CommitmentSchemeId::name`, `MerkleCodecKind::name`, `SecretCustodyClass::name`, and `SingleUseFormDescriptor` `Display`) and numeric byte bounds without `Debug` formatting or raw secret bytes, returns `None` from `Error::source`, and keeps `std::mem::size_of::<RedirectCompositionRefusal>() < 128` bytes by boxing every composite-state variant payload.
 //!   Dependency: local and upstream closed-set `name()` methods, `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: returns the refusing `RedirectIdentifier`, writes a secret-free `Display` message, returns `None` from `Error::source`, and satisfies `std::mem::size_of::<RedirectCompositionRefusal>() < 128` bytes without lint suppression.
+
+mod checks;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_capability_refusals;
+#[cfg(test)]
+mod test_consent_and_snapshot_refusals;
+#[cfg(test)]
+mod test_plan_and_capability_refusals;
+
+use crate::declaration::{
+    RedirectInputSlotForms, RedirectOutputSlotForms, RedirectOutputSlotFormsParams,
+};
+
+pub use self::interface::{
+    RedirectAcceptanceDeps, RedirectAcceptanceFn, RedirectAcceptanceParams,
+    RedirectAcceptanceReturn, RedirectCompositionRefusal, RedirectConsentOperationMismatch,
+    RedirectPresenceNonceBoundsMismatch, RedirectPriorSnapshotMismatch, RedirectRootFormSlot,
+    RedirectUnacceptedBackupPolicy, RedirectUnacceptedCommitmentScheme,
+    RedirectUnacceptedMerkleCodec, RedirectUnacceptedPrincipalForm, RedirectUnacceptedScope,
+    RedirectUnacceptedTargetBinding, RedirectUnexpectedPriorSnapshot,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    RedirectAcceptanceDepsOverrides, RedirectAcceptanceParamsOverrides,
+    RedirectConsentOperationMismatchOverrides, RedirectPresenceNonceBoundsMismatchOverrides,
+    RedirectPriorSnapshotMismatchOverrides, RedirectUnacceptedBackupPolicyOverrides,
+    RedirectUnacceptedCommitmentSchemeOverrides, RedirectUnacceptedMerkleCodecOverrides,
+    RedirectUnacceptedPrincipalFormOverrides, RedirectUnacceptedScopeOverrides,
+    RedirectUnacceptedTargetBindingOverrides, RedirectUnexpectedPriorSnapshotOverrides,
+    build_redirect_acceptance_deps, build_redirect_acceptance_params,
+    build_redirect_consent_operation_mismatch, build_redirect_presence_nonce_bounds_mismatch,
+    build_redirect_prior_snapshot_mismatch, build_redirect_unaccepted_backup_policy,
+    build_redirect_unaccepted_commitment_scheme, build_redirect_unaccepted_merkle_codec,
+    build_redirect_unaccepted_principal_form, build_redirect_unaccepted_scope,
+    build_redirect_unaccepted_target_binding, build_redirect_unexpected_prior_snapshot,
+    mock_accept_redirect,
+};
+
+/// Validates redirect finality, saga wiring, execution-scope admission, capability sets, consent slots, and prior-snapshot relations, returning [`RedirectOutputSlotForms`] or [`RedirectCompositionRefusal`] directly (`IC-05`, `SI-07`, `IC-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, SI-07, IC-06, BRANCH-ACCEPT-VALID-EMIT-OUTPUT-FORMS
+/// // Contract: accept_redirect validates plan parameters and input slot forms against a borrowed RedirectMemberDeclaration and returns RedirectOutputSlotForms directly.
+/// // Arrange: default compensable declaration, BackupAndApply plan params, StageExecution scope, matching Project scope_target, PresenceConfirmed consent, and no prior_snapshot.
+/// // Act: call accept_redirect(&deps, params, payload).
+/// // Assert: returns Ok with ProvisionalApplied lifecycle_state and ScopeTarget snapshot inheritance.
+/// use std::collections::BTreeSet;
+///
+/// use boundary_wrappers::idempotency_primitives::ExecutionIdempotencyScopeKind;
+/// use protocol_products::deployment_identity::PrincipalIdFormDescriptor;
+/// use protocol_products::merkle_commitment::{CommitmentSchemeId, MerkleCodecKind};
+/// use redirect_port::acceptance::{
+///     RedirectAcceptanceDeps, RedirectAcceptanceParams, accept_redirect,
+/// };
+/// use redirect_port::declaration::{
+///     MAX_PRESENCE_CONFIRMATION_NONCE_BYTES, MIN_PRESENCE_CONFIRMATION_NONCE_BYTES,
+///     RedirectBackupPolicy, RedirectConsentSlotForm, RedirectCrashRepetitionMode,
+///     RedirectCrossSlotRelation, RedirectFinalityMode, RedirectIdentifier,
+///     RedirectInnerSelectionPosture, RedirectInputSlot, RedirectInputSlotForms,
+///     RedirectLoopbackPort, RedirectLoopbackPortConstructorParams, RedirectMemberDeclaration,
+///     RedirectMemberDeclarationParams, RedirectOperationKind, RedirectPresenceNonceLength,
+///     RedirectPresenceNonceLengthParams, RedirectPresentRootForm, RedirectScope, RedirectScopeForm,
+///     RedirectScopedBindingForm, RedirectSnapshotInheritedField, RedirectSnapshotLifecycleState,
+///     RedirectStagePlanParams, RedirectTargetBindingKind,
+/// };
+///
+/// // Arrange
+/// let declaration = RedirectMemberDeclaration::try_new(RedirectMemberDeclarationParams {
+///     identifier: RedirectIdentifier::Npm,
+///     accepted_scopes: RedirectScope::ALL.into_iter().collect::<BTreeSet<_>>(),
+///     accepted_target_bindings: RedirectTargetBindingKind::ALL.into_iter().collect(),
+///     accepted_backup_policies: RedirectBackupPolicy::ALL.into_iter().collect(),
+///     accepted_principal_forms: PrincipalIdFormDescriptor::ALL.into_iter().collect(),
+///     accepted_commitment_schemes: CommitmentSchemeId::ALL.into_iter().collect(),
+///     accepted_merkle_codecs: MerkleCodecKind::ALL.into_iter().collect(),
+///     accepted_operations: RedirectOperationKind::ALL.into_iter().collect(),
+///     required_relations: RedirectCrossSlotRelation::ALL.into_iter().collect(),
+///     min_presence_nonce_bytes: RedirectPresenceNonceLength::try_new(
+///         RedirectPresenceNonceLengthParams {
+///             declared_byte_length: MIN_PRESENCE_CONFIRMATION_NONCE_BYTES,
+///         },
+///     )?,
+///     max_presence_nonce_bytes: RedirectPresenceNonceLength::try_new(
+///         RedirectPresenceNonceLengthParams {
+///             declared_byte_length: MAX_PRESENCE_CONFIRMATION_NONCE_BYTES,
+///         },
+///     )?,
+///     inner_selection_posture: RedirectInnerSelectionPosture::None,
+///     performs_irreversible_effect: true,
+///     finality_mode: RedirectFinalityMode::Compensable,
+///     crash_repetition_mode: RedirectCrashRepetitionMode::IdempotentByRecordedIdentity,
+///     can_raise_post_admission_refusal: true,
+///     post_effect_refusal_possible: true,
+/// })?;
+/// let root_form = RedirectPresentRootForm::PlaintextPublicCtMerkle512 {
+///     codec_kind: MerkleCodecKind::FieldFrame,
+/// };
+/// let deps = RedirectAcceptanceDeps;
+/// let params = RedirectAcceptanceParams {
+///     declaration: &declaration,
+///     plan_params: RedirectStagePlanParams {
+///         operation: RedirectOperationKind::BackupAndApply,
+///         scope: RedirectScope::Project,
+///         backup_policy: RedirectBackupPolicy::FailClosedOnConfigDrift,
+///         finality_mode: RedirectFinalityMode::Compensable,
+///         compensation_wired: true,
+///         finalizer_wired: true,
+///         allow_crash_repetition: false,
+///         loopback_port: RedirectLoopbackPort::try_new(RedirectLoopbackPortConstructorParams {
+///             port: 4_873,
+///         })?,
+///     },
+///     execution_scope: Some(ExecutionIdempotencyScopeKind::StageExecution),
+/// };
+/// let payload = RedirectInputSlotForms {
+///     scope_target: RedirectScopeForm {
+///         member: RedirectIdentifier::Npm,
+///         scoped_binding: RedirectScopedBindingForm::Project {
+///             directory_root_form: root_form,
+///         },
+///         backup_policy: RedirectBackupPolicy::FailClosedOnConfigDrift,
+///         principal_form: PrincipalIdFormDescriptor::EvmBytes20,
+///         applied_config_root_form: root_form,
+///     },
+///     consent_nonce: RedirectConsentSlotForm::PresenceConfirmed {
+///         nonce_length: RedirectPresenceNonceLength::try_new(RedirectPresenceNonceLengthParams {
+///             declared_byte_length: 32,
+///         })?,
+///     },
+///     prior_snapshot: None,
+/// };
+///
+/// // Act
+/// let output = accept_redirect(&deps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(
+///     output.backup_snapshot_form.lifecycle_state,
+///     RedirectSnapshotLifecycleState::ProvisionalApplied
+/// );
+/// assert_eq!(
+///     output
+///         .snapshot_inheritance
+///         .get(&RedirectSnapshotInheritedField::ConfigRootForm),
+///     Some(&RedirectInputSlot::ScopeTarget)
+/// );
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn accept_redirect(
+    _deps: &RedirectAcceptanceDeps,
+    params: RedirectAcceptanceParams<'_>,
+    payload: RedirectInputSlotForms,
+) -> RedirectAcceptanceReturn {
+    self::checks::check_plan_wiring_and_execution_scope(params)?;
+    self::checks::check_scope_target_and_capabilities(params, payload.scope_target)?;
+    self::checks::check_consent_and_prior_snapshot(params, payload)?;
+    Ok(RedirectOutputSlotForms::from_validated_slots(
+        RedirectOutputSlotFormsParams {
+            operation: params.plan_params.operation,
+            scope_form: payload.scope_target,
+        },
+    ))
+}
