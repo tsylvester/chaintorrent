@@ -252,3 +252,86 @@
 //!   Decision: compares outer fields structurally, delegates `CasError` and `IdempotencyStoreError` comparisons to their outer `PartialEq` implementations (stopping at opaque member-source boundaries), and delegates `Option<SingleUseWrapper>` comparison to constant-time `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Dependency: `CasError::eq` from [`crate::error`], `IdempotencyStoreError::eq` from [`idempotency_store_port::error`], and `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `true` exclusively when outer variants, fields, and constant-time single-use wrapper descriptors and payload bytes match, and `false` otherwise.
+
+mod engine;
+mod error_diagnostics;
+mod error_impls;
+mod error_sub_diagnostics;
+mod identifiers;
+mod interface;
+mod interface_errors;
+mod interface_identifiers;
+mod observed_fact_codec;
+mod outcome_codec;
+mod outcome_codec_policy;
+mod projections;
+mod settlement;
+mod telemetry;
+mod validation;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_surface;
+#[cfg(test)]
+mod test_failure_settlement;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_observed_fact_codec;
+#[cfg(test)]
+mod test_outcome_codec;
+#[cfg(test)]
+mod test_outcome_decode_malformed;
+#[cfg(test)]
+mod test_pre_store_and_replay;
+#[cfg(test)]
+mod test_reclaimed_and_settlement;
+#[cfg(test)]
+mod test_reclaimed_violations;
+#[cfg(test)]
+mod test_seed;
+#[cfg(test)]
+mod test_settled_replay;
+
+pub use engine::reconcile_cas;
+
+pub use interface::{
+    CAS_RECONCILE_OUTCOME_ENCODING_VERSION_V1, CAS_RECONCILE_OUTCOME_SLOT_INDEX,
+    CasEncodedObservedFactBytes, CasObservedFactFrame, CasObservedFactFrameConstructorParams,
+    CasObservedFactFrameTryNewReturn, CasOutcomeSlotFrame, CasOutcomeSlotFrameConstructorParams,
+    CasOutcomeSlotFrameTryNewReturn, CasOutcomeSlotSource, CasReconcileAdmissionError,
+    CasReconcileCommittedReport, CasReconcileDeps, CasReconcileDomain,
+    CasReconcileDomainAdmissionReturn, CasReconcileError, CasReconcileErrorRecoverySplit,
+    CasReconcileExecutionPath, CasReconcileExecutionPathAdmissionReturn, CasReconcileFailureKind,
+    CasReconcileFailureKindAdmissionReturn, CasReconcileFn, CasReconcileFuture,
+    CasReconcileMemberMap, CasReconcileOutcomeCodecError, CasReconcileOutcomeEncodingVersion,
+    CasReconcileOutcomeEncodingVersionAdmissionReturn, CasReconcileParams, CasReconcilePayload,
+    CasReconcileRecordViolation, CasReconcileRegisteredMember, CasReconcileReplayReport,
+    CasReconcileRetryInputRefusal, CasReconcileRetryMode, CasReconcileRetryModeKind,
+    CasReconcileRetryModeKindAdmissionReturn, CasReconcileReturn, CasReconcileSettledFailure,
+    CasReconcileSuccessKind, CasReconcileSuccessKindAdmissionReturn, CasReconcileSuccessReturn,
+    CasReconcileUnresolvedCause, CasReconcileUnresolvedFailure, CasRootTargetedOperationKind,
+    CasValidObservedFactParams, MAX_CAS_RECONCILE_OBSERVED_FACT_BYTES,
+    MAX_CAS_RECONCILE_OUTCOME_SLOT_BYTES, MAX_CAS_RECONCILE_PINNED_PROJECTS, SharedCasPort,
+};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    CasObservedFactFrameConstructorParamsOverrides, CasObservedFactFrameOverrides,
+    CasOutcomeSlotFrameConstructorParamsOverrides, CasOutcomeSlotFrameOverrides,
+    CasReconcileCommittedReportOverrides, CasReconcileDepsOverrides,
+    CasReconcileErrorRecoverySplitOverrides, CasReconcileParamsOverrides,
+    CasReconcilePayloadOverrides, CasReconcileRegisteredMemberOverrides,
+    CasReconcileReplayReportOverrides, CasReconcileSettledFailureOverrides,
+    CasReconcileUnresolvedFailureOverrides, build_cas_observed_fact_frame,
+    build_cas_observed_fact_frame_constructor_params, build_cas_outcome_slot_frame,
+    build_cas_outcome_slot_frame_constructor_params, build_cas_reconcile_committed_report,
+    build_cas_reconcile_deps, build_cas_reconcile_error_recovery_split, build_cas_reconcile_params,
+    build_cas_reconcile_payload, build_cas_reconcile_registered_member,
+    build_cas_reconcile_replay_report, build_cas_reconcile_settled_failure,
+    build_cas_reconcile_unresolved_failure, mock_reconcile_cas,
+};
