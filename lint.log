@@ -1,2 +1,2 @@
-    Checking redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redirect-port-call\packages\redirect-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.86s
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s

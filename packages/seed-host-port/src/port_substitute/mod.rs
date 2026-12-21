@@ -297,3 +297,57 @@
 //!   Decision: accumulates verified check and case totals via `u16::saturating_add` and `u32::saturating_add` and records the subject's `SeedHostIdentifier` and `SeedHostPortContractProfile`.
 //!   Dependency: `ISeedHostPortContractSubjectFactory::prepare_port_contract_subject`, `ISeedHostPortContractSubjectFactory::materialize_subject_merkle_fixture`, `run_seed_host_producer_contract` and `run_seed_host_consumer_contract` from [`crate::call`], `call_seed_host` from [`crate::call`], `ISeedHostPort::invoke` from [`crate::port`], `reconcile_seed_host` from [`crate::reconcile`], `u16::saturating_add`, and `u32::saturating_add`.
 //!   Outcome: returns `SeedHostPortContractFuture` resolving to `Ok(SeedHostPortContractReport)`.
+
+mod contract_checks_challenge_and_lease;
+mod contract_checks_custody;
+mod contract_checks_saga;
+mod contract_helpers;
+mod contract_runner;
+mod control_resuming;
+mod error_formatting;
+mod harness_and_controllers;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_errors;
+mod interface_identifiers;
+mod interface_substitute;
+mod invoke;
+mod invoke_admissibility;
+mod invoke_crypto;
+mod invoke_intake;
+mod invoke_intake_pin;
+mod invoke_mutations;
+mod invoke_mutations_policy;
+mod invoke_queries;
+mod invoke_resume;
+mod invoke_store;
+mod invoke_store_settle;
+mod invoke_tracing;
+mod mock;
+mod mock_contract;
+mod mock_controls;
+mod setup_and_control;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_error_sources;
+#[cfg(test)]
+mod test_identifiers_and_errors;
+#[cfg(test)]
+mod test_invoke_custody_and_challenges;
+#[cfg(test)]
+mod test_invoke_lease_and_reconcile;
+#[cfg(test)]
+mod test_invoke_outer_and_lease;
+#[cfg(test)]
+mod test_invoke_policy_and_challenges;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_setup_and_control;
+
+pub use self::contract_runner::run_seed_host_port_contract;
+pub use self::interface::*;
+pub use self::mock::*;
