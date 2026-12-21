@@ -17,8 +17,9 @@ use crate::declaration::{
 };
 
 use super::{
-    CredentialStoreCauseView, CredentialStoreDisposition, CredentialStoreReceiptFormMismatch,
-    CredentialStoreRecoveryAction, CredentialStoreRefusalDetail, CredentialStoreUnconsumedInputs,
+    CredentialStoreCauseView, CredentialStoreDisposition, CredentialStoreError,
+    CredentialStoreReceiptFormMismatch, CredentialStoreRecoveryAction,
+    CredentialStoreRefusalDetail, CredentialStoreUnconsumedInputs,
     CredentialStoreUnconsumedInputsOverrides, PostCustodyCredentialStoreDisposition,
     PostCustodyMemberErrorParamsOverrides, PreEffectCredentialStoreDisposition,
     PreEffectCredentialStoreRefusalDetail, PreEffectMemberErrorParamsOverrides,
@@ -44,11 +45,11 @@ impl std::fmt::Display for AlternateMemberError {
 
 impl Error for AlternateMemberError {}
 
-/// Covers: IW-04, CR-07, XA-04, BRANCH-ERROR-INSPECT-CAUSE-AND-CONTEXT
-/// Contract: CredentialStoreError accessors project exact disposition, operation_kind, member_identifier, cause view, refusal_detail, and unconsumed wrapper form descriptors across all four private state arms.
-/// Arrange: one built CredentialStoreError for each of the four private arms (pre-effect member, post-custody member, pre-effect refusal, replayed failure).
-/// Act: query disposition, operation_kind, member_identifier, cause, refusal_detail, has_unconsumed_inputs, unconsumed_single_use_form, and unconsumed_secret_form on all four errors.
-/// Assert: every accessor matches the exact non-secret metadata and borrowed cause view for its arm.
+/// Covers: IW-04, CR-07, XA-04@v2, BRANCH-ERROR-INSPECT-CAUSE-AND-CONTEXT@v2
+/// Contract: CredentialStoreError accessors borrow &*self.state across all four boxed private state arms and project exact disposition, operation_kind, member_identifier, cause view, refusal_detail, and unconsumed wrapper form descriptors while remaining pointer-sized (< 128 bytes).
+/// Arrange: one built CredentialStoreError for each of the four boxed private arms (pre-effect member, post-custody member, pre-effect refusal, replayed failure).
+/// Act: measure size_of::<CredentialStoreError>() and query disposition, operation_kind, member_identifier, cause, refusal_detail, has_unconsumed_inputs, unconsumed_single_use_form, and unconsumed_secret_form on all four errors.
+/// Assert: size_of::<CredentialStoreError>() equals size_of::<usize>() and is < 128, and every accessor matches the exact non-secret metadata and borrowed cause view for its arm.
 #[test]
 fn inspect_cause_and_context_projects_all_four_arms() {
     // Arrange
@@ -74,6 +75,7 @@ fn inspect_cause_and_context_projects_all_four_arms() {
     };
 
     // Act
+    let error_size = std::mem::size_of::<CredentialStoreError>();
     let pre_member_cause_is_member = matches!(
         pre_member.cause(),
         CredentialStoreCauseView::MemberSource {
@@ -98,6 +100,8 @@ fn inspect_cause_and_context_projects_all_four_arms() {
     };
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size < 128);
     assert!(pre_member_cause_is_member);
     assert_eq!(
         pre_member.disposition(),
@@ -180,7 +184,7 @@ fn inspect_cause_and_context_projects_all_four_arms() {
     assert_eq!(replayed.unconsumed_secret_form(), None);
 } // inspect_cause_and_context_projects_all_four_arms
 
-/// Covers: IW-04, XA-04, BRANCH-ERROR-RECOVERY-ACTION-MAPPING
+/// Covers: IW-04, XA-04@v2, BRANCH-ERROR-RECOVERY-ACTION-MAPPING
 /// Contract: recovery_action() maps every state arm, disposition, and refusal detail to its deterministic safe CredentialStoreRecoveryAction.
 /// Arrange: exhaustive matrix of pre-effect member errors, post-custody member errors, pre-effect refusal details across both pre-effect dispositions, and replayed failures across all three settled dispositions.
 /// Act: evaluate recovery_action() on every case in the matrix.
@@ -284,7 +288,7 @@ fn recovery_action_maps_every_arm_and_refusal_detail_deterministically() {
     );
 } // recovery_action_maps_every_arm_and_refusal_detail_deterministically
 
-/// Covers: IW-04, XA-04, BRANCH-ERROR-MEMBER-SOURCE-DOWNCAST-HIT
+/// Covers: IW-04, XA-04@v2, BRANCH-ERROR-MEMBER-SOURCE-DOWNCAST-HIT
 /// Contract: member_source, Error::source, and member_source_as::<E> recover the exact concrete member error by reference across pre-effect and post-custody MemberSource arms.
 /// Arrange: pre-effect and post-custody CredentialStoreError instances carrying distinct SyntheticCredentialStoreMemberError values.
 /// Act: invoke member_source(), Error::source(), and member_source_as::<SyntheticCredentialStoreMemberError>() on both errors.
@@ -330,7 +334,7 @@ fn member_source_downcast_hits_matching_concrete_type() {
     assert_eq!(post_downcast, Some(&expected_post));
 } // member_source_downcast_hits_matching_concrete_type
 
-/// Covers: IW-04, XA-04, BRANCH-ERROR-MEMBER-SOURCE-DOWNCAST-WRONG-TYPE
+/// Covers: IW-04, XA-04@v2, BRANCH-ERROR-MEMBER-SOURCE-DOWNCAST-WRONG-TYPE
 /// Contract: member_source_as::<OtherError> returns None when the boxed opaque source has a different concrete type while member_source and Error::source still return Some.
 /// Arrange: pre-effect MemberSource CredentialStoreError carrying SyntheticCredentialStoreMemberError.
 /// Act: invoke member_source(), Error::source(), and member_source_as::<AlternateMemberError>().
@@ -353,7 +357,7 @@ fn member_source_downcast_returns_none_for_wrong_concrete_type() {
     assert!(has_std_source);
 } // member_source_downcast_returns_none_for_wrong_concrete_type
 
-/// Covers: IW-04, XA-04, BRANCH-ERROR-MEMBER-SOURCE-NONE-ON-REFUSAL-DETAIL
+/// Covers: IW-04, XA-04@v2, BRANCH-ERROR-MEMBER-SOURCE-NONE-ON-REFUSAL-DETAIL
 /// Contract: PreEffectRefusal and ReplayedFailure arms return None from member_source, Error::source, and member_source_as.
 /// Arrange: built PreEffectRefusal and ReplayedFailure CredentialStoreError instances.
 /// Act: invoke member_source(), Error::source(), and member_source_as::<SyntheticCredentialStoreMemberError>() on both.
@@ -389,8 +393,8 @@ fn refusal_detail_arms_report_no_member_source() {
     assert_eq!(replayed_results, (true, true, true));
 } // refusal_detail_arms_report_no_member_source
 
-/// Covers: IW-04, CR-07, BRANCH-ERROR-INTO-UNCONSUMED-PRE-EFFECT
-/// Contract: into_unconsumed_inputs moves out the caller's unconsumed SingleUseWrapper and SecretWrapper intact on both PreEffectMemberSource and PreEffectRefusal arms.
+/// Covers: IW-04, CR-07, BRANCH-ERROR-INTO-UNCONSUMED-PRE-EFFECT@v2
+/// Contract: into_unconsumed_inputs unboxes *self.state from Box<CredentialStoreErrorState> and moves out the caller's unconsumed SingleUseWrapper and SecretWrapper intact on both PreEffectMemberSource and PreEffectRefusal arms.
 /// Arrange: a PreEffectMemberSource error and a PreEffectRefusal error each holding distinct known wrapping-key bytes in single_use_wrapping_key and secret_material.
 /// Act: consume both errors via into_unconsumed_inputs().
 /// Assert: extracted bundles equal the original wrappers and expose the exact preserved secret bytes.
@@ -545,8 +549,8 @@ fn into_unconsumed_inputs_moves_wrappers_out_on_pre_effect_arms() {
     );
 } // into_unconsumed_inputs_moves_wrappers_out_on_pre_effect_arms
 
-/// Covers: IW-04, CR-07, BRANCH-ERROR-INTO-UNCONSUMED-EMPTY-ON-POST-CUSTODY-OR-REPLAY
-/// Contract: into_unconsumed_inputs returns CredentialStoreUnconsumedInputs::empty() on PostCustodyMemberSource and ReplayedFailure arms.
+/// Covers: IW-04, CR-07, BRANCH-ERROR-INTO-UNCONSUMED-EMPTY-ON-POST-CUSTODY-OR-REPLAY@v2
+/// Contract: into_unconsumed_inputs unboxes and drops *self.state from Box<CredentialStoreErrorState> and returns CredentialStoreUnconsumedInputs::empty() on PostCustodyMemberSource and ReplayedFailure arms.
 /// Arrange: built PostCustodyMemberSource and ReplayedFailure CredentialStoreError instances.
 /// Act: consume both errors via into_unconsumed_inputs().
 /// Assert: both return empty bundles with single_use_wrapping_key == None and secret_material == None.

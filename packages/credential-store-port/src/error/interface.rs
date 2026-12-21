@@ -185,7 +185,7 @@ pub enum PreEffectCredentialStoreRefusalDetail {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, XA-04, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-RECEIPT-MISMATCH-SLOT-PROJECTION, BRANCH-REFUSAL-DETAIL-WIDENING-AND-NARROWING, BRANCH-REFUSAL-DETAIL-DISPLAY-SECRET-FREE
+/// // Covers: IW-04, XA-04@v2, BRANCH-IDENTIFIER-SPELLING-AND-TAG, BRANCH-RECEIPT-MISMATCH-SLOT-PROJECTION, BRANCH-REFUSAL-DETAIL-WIDENING-AND-NARROWING, BRANCH-REFUSAL-DETAIL-DISPLAY-SECRET-FREE
 /// // Contract: PreEffectCredentialStoreRefusalDetail widens into CredentialStoreRefusalDetail, exposes canonical slot_name, kind_name, and secret-free Display, and narrows back losslessly.
 /// // Arrange: a HolderPrincipalInput receipt mismatch wrapped in PreEffectCredentialStoreRefusalDetail.
 /// // Act: project expected_slot().slot_name(), widen via into_refusal_detail(), read kind_name(), format via Display, and narrow via into_narrowing().
@@ -393,16 +393,16 @@ pub(super) enum CredentialStoreErrorState {
     },
 }
 
-/// Uniquely owned thread-safe family error for `credential-store-port` (`IW-04`, `CR-07`, `XA-04`).
+/// Uniquely owned thread-safe family error for `credential-store-port` (`IW-04`, `CR-07`, `XA-04@v2`).
 ///
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-04, CR-07, XA-04, BRANCH-ERROR-NEW-PRE-EFFECT-REFUSAL, BRANCH-ERROR-INSPECT-CAUSE-AND-CONTEXT, BRANCH-ERROR-RECOVERY-ACTION-MAPPING, BRANCH-ERROR-INTO-UNCONSUMED-PRE-EFFECT, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
-/// // Contract: CredentialStoreError::new_pre_effect_refusal projects disposition, refusal_detail, unconsumed-input presence, recovery_action, and secret-free Debug/Display, and moves unconsumed wrappers out intact via into_unconsumed_inputs.
+/// // Covers: IW-04, CR-07, XA-04@v2, BRANCH-ERROR-NEW-PRE-EFFECT-REFUSAL@v2, BRANCH-ERROR-INSPECT-CAUSE-AND-CONTEXT@v2, BRANCH-ERROR-RECOVERY-ACTION-MAPPING, BRANCH-ERROR-INTO-UNCONSUMED-PRE-EFFECT@v2, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
+/// // Contract: CredentialStoreError::new_pre_effect_refusal seals boxed state in a pointer-sized (< 128 bytes) CredentialStoreError, projects disposition, refusal_detail, unconsumed-input presence, recovery_action, and secret-free Debug/Display, and moves unconsumed wrappers out intact via into_unconsumed_inputs.
 /// // Arrange: a 256-bit wrapping-key SecretWrapper placed inside CredentialStoreUnconsumedInputs for a LiveLeaseConflict refusal.
-/// // Act: construct CredentialStoreError via new_pre_effect_refusal, inspect disposition(), refusal_detail(), has_unconsumed_inputs(), recovery_action(), Display, and Debug, then extract unconsumed wrappers via into_unconsumed_inputs().
-/// // Assert: disposition is PreEffectFailure, refusal_detail is LiveLeaseConflict, has_unconsumed_inputs is true, recovery_action is VerifyKeystoreAvailability, Display and Debug omit secret bytes, and into_unconsumed_inputs returns the secret bytes intact.
+/// // Act: construct CredentialStoreError via new_pre_effect_refusal, measure size_of::<CredentialStoreError>(), inspect disposition(), refusal_detail(), has_unconsumed_inputs(), recovery_action(), Display, and Debug, then extract unconsumed wrappers via into_unconsumed_inputs().
+/// // Assert: size_of::<CredentialStoreError>() equals size_of::<usize>() and is strictly < 128 bytes, disposition is PreEffectFailure, refusal_detail is LiveLeaseConflict, has_unconsumed_inputs is true, recovery_action is VerifyKeystoreAvailability, Display and Debug omit secret bytes, and into_unconsumed_inputs returns the secret bytes intact.
 /// use boundary_wrappers::secret_wrapper::{
 ///     SecretWrapper, SecretWrapperConstructorParams, SecretWrapperError,
 /// };
@@ -433,6 +433,7 @@ pub(super) enum CredentialStoreErrorState {
 ///     detail: PreEffectCredentialStoreRefusalDetail::LiveLeaseConflict,
 ///     unconsumed_inputs,
 /// });
+/// let error_size = std::mem::size_of::<CredentialStoreError>();
 /// let disposition = err.disposition();
 /// let is_live_lease = err.refusal_detail() == Some(&CredentialStoreRefusalDetail::LiveLeaseConflict);
 /// let has_inputs = err.has_unconsumed_inputs();
@@ -442,6 +443,8 @@ pub(super) enum CredentialStoreErrorState {
 /// let recovered = err.into_unconsumed_inputs();
 ///
 /// // Assert
+/// assert_eq!(error_size, std::mem::size_of::<usize>());
+/// assert!(error_size < 128);
 /// assert_eq!(disposition, CredentialStoreDisposition::PreEffectFailure);
 /// assert!(is_live_lease);
 /// assert!(has_inputs);
@@ -459,7 +462,7 @@ pub(super) enum CredentialStoreErrorState {
 /// Ok::<(), SecretWrapperError>(())
 /// ```
 pub struct CredentialStoreError {
-    pub(super) state: CredentialStoreErrorState,
+    pub(super) state: Box<CredentialStoreErrorState>,
 }
 
 /// Secret-free uniquely owned boundary validation error returned by [`CredentialStoreError::try_new`].

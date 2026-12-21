@@ -180,6 +180,8 @@ mod test_error_diagnostics_and_eq;
 #[cfg(test)]
 mod test_error_inspection_and_traits;
 #[cfg(test)]
+mod test_error_try_new;
+#[cfg(test)]
 mod test_refusal_detail;
 #[cfg(test)]
 mod test_unconsumed_inputs;
@@ -189,13 +191,13 @@ impl CredentialStoreError {
     #[must_use]
     pub fn new_pre_effect_member_source(params: PreEffectMemberErrorParams) -> Self {
         Self {
-            state: CredentialStoreErrorState::PreEffectMemberSource {
+            state: Box::new(CredentialStoreErrorState::PreEffectMemberSource {
                 disposition: params.disposition,
                 operation_kind: params.operation_kind,
                 member_identifier: params.member_identifier,
                 source: params.source,
                 unconsumed_inputs: params.unconsumed_inputs,
-            },
+            }),
         }
     }
 
@@ -203,12 +205,12 @@ impl CredentialStoreError {
     #[must_use]
     pub fn new_post_custody_member_source(params: PostCustodyMemberErrorParams) -> Self {
         Self {
-            state: CredentialStoreErrorState::PostCustodyMemberSource {
+            state: Box::new(CredentialStoreErrorState::PostCustodyMemberSource {
                 disposition: params.disposition,
                 operation_kind: params.operation_kind,
                 member_identifier: params.member_identifier,
                 source: params.source,
-            },
+            }),
         }
     }
 
@@ -216,12 +218,12 @@ impl CredentialStoreError {
     #[must_use]
     pub fn new_pre_effect_refusal(params: PreEffectRefusalErrorParams) -> Self {
         Self {
-            state: CredentialStoreErrorState::PreEffectRefusal {
+            state: Box::new(CredentialStoreErrorState::PreEffectRefusal {
                 disposition: params.disposition,
                 operation_kind: params.operation_kind,
                 detail: params.detail.into_refusal_detail(),
                 unconsumed_inputs: params.unconsumed_inputs,
-            },
+            }),
         }
     }
 
@@ -229,13 +231,13 @@ impl CredentialStoreError {
     #[must_use]
     pub fn new_replayed_failure(params: ReplayedFailureErrorParams) -> Self {
         Self {
-            state: CredentialStoreErrorState::ReplayedFailure {
+            state: Box::new(CredentialStoreErrorState::ReplayedFailure {
                 disposition: params.disposition,
                 operation_kind: params.operation_kind,
                 detail: CredentialStoreRefusalDetail::ReplayedFailure {
                     outcome: params.outcome,
                 },
-            },
+            }),
         }
     }
 
@@ -339,7 +341,7 @@ impl CredentialStoreError {
     /// Returns this error's widened concrete-independent [`CredentialStoreDisposition`].
     #[must_use]
     pub const fn disposition(&self) -> CredentialStoreDisposition {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource { disposition, .. }
             | CredentialStoreErrorState::PreEffectRefusal { disposition, .. } => {
                 disposition.into_disposition()
@@ -356,7 +358,7 @@ impl CredentialStoreError {
     /// Returns the [`CredentialStoreOperationKind`] during which this error occurred.
     #[must_use]
     pub const fn operation_kind(&self) -> CredentialStoreOperationKind {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource { operation_kind, .. }
             | CredentialStoreErrorState::PostCustodyMemberSource { operation_kind, .. }
             | CredentialStoreErrorState::PreEffectRefusal { operation_kind, .. }
@@ -367,7 +369,7 @@ impl CredentialStoreError {
     /// Returns `Some(member_identifier)` on member-source errors, or `None` on family-level refusal details.
     #[must_use]
     pub const fn member_identifier(&self) -> Option<CredentialStoreIdentifier> {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 member_identifier, ..
             }
@@ -382,7 +384,7 @@ impl CredentialStoreError {
     /// Borrows this error's closed cause as a [`CredentialStoreCauseView`].
     #[must_use]
     pub fn cause(&self) -> CredentialStoreCauseView<'_> {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 member_identifier,
                 source,
@@ -406,7 +408,7 @@ impl CredentialStoreError {
     /// Borrows the family-level [`CredentialStoreRefusalDetail`] in place on refusal-detail and replayed arms, or returns `None` on member-source arms.
     #[must_use]
     pub const fn refusal_detail(&self) -> Option<&CredentialStoreRefusalDetail> {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource { .. }
             | CredentialStoreErrorState::PostCustodyMemberSource { .. } => None,
             CredentialStoreErrorState::PreEffectRefusal { detail, .. }
@@ -417,7 +419,7 @@ impl CredentialStoreError {
     /// Borrows the opaque member error source on member-source arms, or returns `None` on refusal-detail and replayed arms.
     #[must_use]
     pub fn member_source(&self) -> Option<BorrowedCredentialStoreMemberError<'_>> {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource { source, .. }
             | CredentialStoreErrorState::PostCustodyMemberSource { source, .. } => Some(&**source),
             CredentialStoreErrorState::PreEffectRefusal { .. }
@@ -435,7 +437,7 @@ impl CredentialStoreError {
     /// Returns the deterministic safe [`CredentialStoreRecoveryAction`] for `XA-04` diagnostics.
     #[must_use]
     pub const fn recovery_action(&self) -> CredentialStoreRecoveryAction {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource { disposition, .. } => {
                 match disposition {
                     PreEffectCredentialStoreDisposition::ValueRefusal => {
@@ -479,7 +481,7 @@ impl CredentialStoreError {
     /// Reports whether this error holds at least one unconsumed secret or single-use wrapper.
     #[must_use]
     pub const fn has_unconsumed_inputs(&self) -> bool {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 unconsumed_inputs, ..
             }
@@ -494,7 +496,7 @@ impl CredentialStoreError {
     /// Projects the closed [`SingleUseFormDescriptor`] of any returned single-use wrapping key without consuming `self`.
     #[must_use]
     pub fn unconsumed_single_use_form(&self) -> Option<SingleUseFormDescriptor> {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 unconsumed_inputs, ..
             }
@@ -509,7 +511,7 @@ impl CredentialStoreError {
     /// Projects the closed [`SecretFormDescriptor`] of any returned secret material without consuming `self`.
     #[must_use]
     pub fn unconsumed_secret_form(&self) -> Option<SecretFormDescriptor> {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 unconsumed_inputs, ..
             }
@@ -524,7 +526,7 @@ impl CredentialStoreError {
     /// Consumes `self` by value and moves out any pre-effect unconsumed wrappers, or returns [`CredentialStoreUnconsumedInputs::empty`] on post-custody and replayed arms.
     #[must_use]
     pub fn into_unconsumed_inputs(self) -> CredentialStoreUnconsumedInputs {
-        match self.state {
+        match *self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 unconsumed_inputs, ..
             }

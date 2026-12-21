@@ -76,7 +76,7 @@ fn receipt_form_mismatch_projects_expected_slot_and_slot_name() {
     );
 } // receipt_form_mismatch_projects_expected_slot_and_slot_name
 
-/// Covers: IW-04, XA-04, BRANCH-REFUSAL-DETAIL-WIDENING-AND-NARROWING
+/// Covers: IW-04, XA-04@v2, BRANCH-REFUSAL-DETAIL-WIDENING-AND-NARROWING
 /// Contract: PreEffectCredentialStoreRefusalDetail widens infallibly into CredentialStoreRefusalDetail, and CredentialStoreRefusalDetail::into_narrowing partitions pre-effect details from ReplayedFailure outcomes.
 /// Arrange: all five PreEffectCredentialStoreRefusalDetail variants and one ReplayedFailure carrying a built ObservedSettlementOutcome.
 /// Act: widen every pre-effect variant via into_refusal_detail, then narrow all six CredentialStoreRefusalDetail variants via into_narrowing.
@@ -158,7 +158,7 @@ fn refusal_detail_widens_and_narrows_losslessly() {
     );
 } // refusal_detail_widens_and_narrows_losslessly
 
-/// Covers: IW-04, CR-07, XA-04, BRANCH-REFUSAL-DETAIL-DISPLAY-SECRET-FREE
+/// Covers: IW-04, CR-07, XA-04@v2, BRANCH-REFUSAL-DETAIL-DISPLAY-SECRET-FREE
 /// Contract: Display on CredentialStoreReceiptFormMismatch, PreEffectCredentialStoreRefusalDetail, and CredentialStoreRefusalDetail emits only slot spellings, descriptors, record metadata, and identifiers with zero raw payload bytes.
 /// Arrange: all four receipt mismatches (with Some and None descriptors), all five pre-effect refusal details, and a ReplayedFailure holding recognizable non-secret observed_fact_bytes sentinel text.
 /// Act: format every mismatch, pre-effect refusal detail, and full refusal detail through std::fmt::Display.

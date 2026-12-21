@@ -142,7 +142,7 @@ impl Debug for CredentialStoreCauseInput {
 impl Debug for CredentialStoreError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let empty = CredentialStoreUnconsumedInputs::empty();
-        let unconsumed_inputs = match &self.state {
+        let unconsumed_inputs = match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 unconsumed_inputs, ..
             }
@@ -168,7 +168,7 @@ impl Display for CredentialStoreError {
         let operation_name = self.operation_kind().name();
         let disposition_name = self.disposition().name();
         let recovery_name = self.recovery_action().name();
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 member_identifier,
                 source,
@@ -208,7 +208,7 @@ impl Display for CredentialStoreError {
 
 impl Error for CredentialStoreError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match &self.state {
+        match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource { source, .. }
             | CredentialStoreErrorState::PostCustodyMemberSource { source, .. } => Some(&**source),
             CredentialStoreErrorState::PreEffectRefusal { .. }
@@ -222,7 +222,7 @@ impl PartialEq for CredentialStoreError {
     fn eq(&self, other: &Self) -> bool {
         let metadata_eq = self.disposition() == other.disposition()
             && self.operation_kind() == other.operation_kind();
-        let cause_eq = match (&self.state, &other.state) {
+        let cause_eq = match (&*self.state, &*other.state) {
             (
                 CredentialStoreErrorState::PreEffectMemberSource {
                     member_identifier: lhs_id,
@@ -269,7 +269,7 @@ impl PartialEq for CredentialStoreError {
             ) => false,
         };
         let empty = CredentialStoreUnconsumedInputs::empty();
-        let lhs_unconsumed = match &self.state {
+        let lhs_unconsumed = match &*self.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 unconsumed_inputs, ..
             }
@@ -279,7 +279,7 @@ impl PartialEq for CredentialStoreError {
             CredentialStoreErrorState::PostCustodyMemberSource { .. }
             | CredentialStoreErrorState::ReplayedFailure { .. } => &empty,
         };
-        let rhs_unconsumed = match &other.state {
+        let rhs_unconsumed = match &*other.state {
             CredentialStoreErrorState::PreEffectMemberSource {
                 unconsumed_inputs, ..
             }

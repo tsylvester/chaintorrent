@@ -92,7 +92,7 @@ fn unconsumed_inputs_reports_emptiness_and_projects_descriptors() {
     );
 } // unconsumed_inputs_reports_emptiness_and_projects_descriptors
 
-/// Covers: CR-07, XA-04, BRANCH-UNCONSUMED-INPUTS-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY
+/// Covers: CR-07, XA-04@v2, BRANCH-UNCONSUMED-INPUTS-DEBUG-AND-DISPLAY-DESCRIPTOR-ONLY
 /// Contract: Debug and Display on CredentialStoreUnconsumedInputs render only form descriptors and never emit wrapped secret bytes.
 /// Arrange: an empty bundle and a populated bundle carrying distinctive ASCII sentinel bytes in both SingleUseWrapper and SecretWrapper.
 /// Act: format both bundles via Debug and Display.
@@ -154,11 +154,11 @@ fn unconsumed_inputs_debug_and_display_emit_only_form_descriptors() {
     }
 } // unconsumed_inputs_debug_and_display_emit_only_form_descriptors
 
-/// Covers: CR-07, BRANCH-UNCONSUMED-INPUTS-DROP-ZEROIZES
-/// Contract: CredentialStoreUnconsumedInputs and unextracted CredentialStoreError run automatic field drop delegating to SingleUseWrapper::drop and SecretWrapper::drop across normal scope exit, partial field move, and unwind.
-/// Arrange: populated CredentialStoreUnconsumedInputs for scope-exit drop, a second bundle for partial move of single_use_wrapping_key, and an unextracted CredentialStoreError dropped during a panic unwind.
-/// Act: verify Send + Sync + 'static and needs_drop invariants, drop standalone bundle, partially move single_use_wrapping_key while dropping remaining secret_material, and unwind a panicking closure holding an unextracted CredentialStoreError.
-/// Assert: needs_drop holds for all wrapper and error types, the partially moved single-use wrapper retains its exact bytes while the remaining field drops cleanly, and catch_unwind captures the unwind cleanly.
+/// Covers: CR-07, XA-04@v2, BRANCH-UNCONSUMED-INPUTS-DROP-ZEROIZES@v2
+/// Contract: CredentialStoreUnconsumedInputs and unextracted boxed CredentialStoreError run automatic field and Box<CredentialStoreErrorState> drop delegating to SingleUseWrapper::drop and SecretWrapper::drop across normal scope exit, partial field move, and unwind.
+/// Arrange: populated CredentialStoreUnconsumedInputs for scope-exit drop, a second bundle for partial move of single_use_wrapping_key, an unextracted boxed CredentialStoreError for scope-exit drop, and a second unextracted boxed CredentialStoreError dropped during a panic unwind.
+/// Act: verify Send + Sync + 'static, pointer-sized size_of::<CredentialStoreError>(), and needs_drop invariants, drop standalone bundle and scope-exit error, partially move single_use_wrapping_key while dropping remaining secret_material, and unwind a panicking closure holding an unextracted boxed CredentialStoreError.
+/// Assert: size_of::<CredentialStoreError>() equals size_of::<usize>() and is < 128, needs_drop holds for all wrapper and error types, the partially moved single-use wrapper retains its exact bytes while the remaining field drops cleanly, and catch_unwind captures the unwind cleanly.
 #[test]
 fn unconsumed_inputs_and_error_drop_delegate_zeroizing_cleanup() {
     // Arrange
@@ -184,11 +184,15 @@ fn unconsumed_inputs_and_error_drop_delegate_zeroizing_cleanup() {
             ))),
             ..Default::default()
         });
+    let scope_exit_error = build_pre_effect_member_credential_store_error(
+        PreEffectMemberErrorParamsOverrides::default(),
+    );
     let unextracted_error = build_pre_effect_member_credential_store_error(
         PreEffectMemberErrorParamsOverrides::default(),
     );
 
     // Act
+    let error_size = std::mem::size_of::<CredentialStoreError>();
     let needs_drop_wrappers = (
         std::mem::needs_drop::<SingleUseWrapper>(),
         std::mem::needs_drop::<SecretWrapper>(),
@@ -196,6 +200,7 @@ fn unconsumed_inputs_and_error_drop_delegate_zeroizing_cleanup() {
         std::mem::needs_drop::<CredentialStoreError>(),
     );
     drop(standalone);
+    drop(scope_exit_error);
     let moved_single_use = partial_bundle.single_use_wrapping_key;
     drop(partial_bundle.secret_material);
     let unwind_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
@@ -204,6 +209,8 @@ fn unconsumed_inputs_and_error_drop_delegate_zeroizing_cleanup() {
     }));
 
     // Assert
+    assert_eq!(error_size, std::mem::size_of::<usize>());
+    assert!(error_size < 128);
     assert_eq!(needs_drop_wrappers, (true, true, true, true));
     let recovered = moved_single_use.expect("partial move preserves single_use_wrapping_key");
     assert_eq!(recovered.expose_secret_bytes(), &[0x77_u8; 32]);

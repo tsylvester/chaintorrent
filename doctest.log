@@ -1,12 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
-   Doc-tests redirect_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+   Doc-tests credential_store_port
 
-running 4 tests
-test packages\redirect-port\src\reconcile\interface_settled.rs - reconcile::interface_settled::RedirectSettledOutput (line 118) ... ok
-test packages\redirect-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::RedirectOutcomeSlotVersion (line 33) ... ok
-test packages\redirect-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::RedirectReconcileError (line 61) ... ok
-test packages\redirect-port\src\reconcile\engine.rs - reconcile::engine::reconcile_redirect (line 170) ... ok
+running 5 tests
+test packages\credential-store-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::CredentialStoreReconcileError (line 189) ... ok
+test packages\credential-store-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::FencedCredentialStoreError (line 125) ... ok
+test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreDisposition (line 17) ... ok
+test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreError (line 400) ... ok
+test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreRefusalDetail (line 187) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.02s
 
-all doctests ran in 2.33s; merged doctests compilation took 2.15s
+all doctests ran in 2.22s; merged doctests compilation took 2.08s

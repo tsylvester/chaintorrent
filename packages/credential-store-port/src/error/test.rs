@@ -43,7 +43,7 @@ fn assert_strict_all_order_and_tags<T: Copy + Ord + std::fmt::Debug>(
     assert!(expected_len > 0);
 }
 
-/// Covers: IW-04, XA-04, BRANCH-CLOSED-SET-ORDER
+/// Covers: IW-04, XA-04@v2, BRANCH-CLOSED-SET-ORDER
 /// Contract: every unit closed set's ALL matches strictly ascending Ord, BTreeSet order, and nonzero tags 1..=N, and parameterized closed sets order deterministically by variant then fields.
 /// Arrange: ALL arrays for all five unit closed sets plus reversed variant slices for the four parameterized closed sets.
 /// Act: compare adjacent ALL pairs, collect into BTreeSet, and check ascending tags and sorted parameterized variants.
@@ -221,7 +221,7 @@ fn closed_sets_follow_canonical_ord_all_and_tag_order() {
     );
 } // closed_sets_follow_canonical_ord_all_and_tag_order
 
-/// Covers: IW-04, XA-04, BRANCH-IDENTIFIER-SPELLING-AND-TAG
+/// Covers: IW-04, XA-04@v2, BRANCH-IDENTIFIER-SPELLING-AND-TAG
 /// Contract: every closed disposition, recovery action, and refusal detail returns its canonical snake-case spelling and distinct nonzero u8 tag, preserving spelling agreement across narrowed disposition subsets.
 /// Arrange: ALL variants of all five unit closed sets plus all six CredentialStoreRefusalDetail variants.
 /// Act: read name() and tag() on every unit variant and kind_name() on every CredentialStoreRefusalDetail variant.

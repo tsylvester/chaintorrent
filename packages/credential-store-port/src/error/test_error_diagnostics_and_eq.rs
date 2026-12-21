@@ -41,7 +41,7 @@ impl std::fmt::Display for DistinctMemberSourceError {
 
 impl Error for DistinctMemberSourceError {}
 
-/// Covers: CR-07, XA-04, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
+/// Covers: CR-07, XA-04@v2, BRANCH-ERROR-DEBUG-AND-DISPLAY-SECRET-FREE
 /// Contract: Debug and Display on CredentialStoreError and Debug on CredentialStoreCauseInput render "credential_store_port", operation, disposition, member/refusal detail, recovery_action, and form-descriptor summaries with zero raw secret bytes.
 /// Arrange: all four CredentialStoreError arms (with unique ASCII sentinel bytes inside pre-effect unconsumed wrappers) plus both CredentialStoreCauseInput variants.
 /// Act: format all errors via Debug and Display and both cause inputs via Debug.
