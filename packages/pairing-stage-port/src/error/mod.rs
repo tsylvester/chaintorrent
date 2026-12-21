@@ -33,7 +33,7 @@
 //!   - Narrowed refusal-detail sums `PairingPreEffectRefusalDetail` (`Clone`, `Debug`, `PartialEq`, `Eq`, owning the `18` pre-effect recoverable variants) and `PairingNonRecoverableRefusalDetail` (`Clone`, `Debug`, `PartialEq`, `Eq`, owning `ReplayedFailure` and `AlreadyClaimedSingleUseOutput`), each exposing `fn into_refusal_detail(self) -> PairingStageRefusalDetail`, `const fn kind(&self) -> PairingRefusalKind`, `const fn failed_capability(&self) -> PairingFailedCapability`, and `const fn recovery_action(&self) -> PairingRecoveryAction`, paired with `PairingRefusalDetailNarrowing` (`PreEffectRecoverable(PairingPreEffectRefusalDetail)`, `NonRecoverableCustody(PairingNonRecoverableRefusalDetail)`).
 //!     Rationale: separating `ReplayedFailure` and `AlreadyClaimedSingleUseOutput` into `PairingNonRecoverableRefusalDetail` enforces at compile time that replayed or already-claimed outcomes yield `PairingRecoverableSingleUseInputs::NoneSupplied`, having already returned or erased single-use wrappers on initial settlement.
 //! - Uniquely owned thread-safe family error `PairingStageError` (omitting `Clone` and `Copy`, `Send + Sync + 'static`, zero `Arc`/`Rc`, zero raw secret bytes), opaque member-source carriers, infallible constructors, and single-use recovery extractors:
-//!   - Opaque cause carriers: `OpaquePairingMemberError` (`Box<dyn std::error::Error + Send + Sync + 'static>`), owned `PairingStageCause` (`MemberSource(OpaquePairingMemberError)`, `RefusalDetail(PairingStageRefusalDetail)`), borrowed view `PairingStageCauseRef<'a>` (`MemberSource(&'a (dyn std::error::Error + Send + Sync + 'static))`, `RefusalDetail(&'a PairingStageRefusalDetail)`), and move-only decomposed record `PairingStageErrorParts` (`{ pub disposition: PairingStageDisposition, pub failed_capability: PairingFailedCapability, pub recovery_action: PairingRecoveryAction, pub cause: PairingStageCause, pub recoverable_inputs: PairingRecoverableSingleUseInputs }`).
+//!   - Opaque cause carriers: `OpaquePairingMemberError` (`Box<dyn std::error::Error + Send + Sync + 'static>`), owned `PairingStageCause` (`MemberSource(OpaquePairingMemberError)`, `RefusalDetail(Box<PairingStageRefusalDetail>)`), borrowed view `PairingStageCauseRef<'a>` (`MemberSource(&'a (dyn std::error::Error + Send + Sync + 'static))`, `RefusalDetail(&'a PairingStageRefusalDetail)`), and move-only decomposed record `PairingStageErrorParts` (`{ pub disposition: PairingStageDisposition, pub failed_capability: PairingFailedCapability, pub recovery_action: PairingRecoveryAction, pub cause: PairingStageCause, pub recoverable_inputs: PairingRecoverableSingleUseInputs }`).
 //!   - Infallible constructors on `PairingStageError` (holding private `disposition`, `failed_capability`, `recovery_action`, `cause`, and `recoverable_inputs`, with zero runtime validation checks, `unwrap`, `expect`, or `panic!`, and zero defaulted fields):
 //!     - `PairingStageError::from_pre_effect_refusal(params: PairingPreEffectRefusalParams) -> Self` over `PairingPreEffectRefusalParams { pub disposition: PairingPreEffectDisposition, pub detail: PairingPreEffectRefusalDetail, pub recoverable_inputs: PairingRecoverableSingleUseInputs }`, deriving `failed_capability` and `recovery_action` from `params.detail.kind()` and widening `params.disposition` and `params.detail`.
 //!     - `PairingStageError::from_pre_effect_member_error(params: PairingPreEffectMemberErrorParams) -> Self` over `PairingPreEffectMemberErrorParams { pub disposition: PairingPreEffectDisposition, pub failed_capability: PairingFailedCapability, pub recovery_action: PairingRecoveryAction, pub member_source: OpaquePairingMemberError, pub recoverable_inputs: PairingRecoverableSingleUseInputs }`.
@@ -44,7 +44,7 @@
 //!   - Secret-free diagnostics, unconditional outer equality, and test-configuration constant-time equality:
 //!     - Form-descriptor-only `std::fmt::Debug` and `XA-04` `std::fmt::Display` formatting `disposition.name()`, `failed_capability.name()`, the secret-free refusal detail or member-source summary, `recoverable_inputs_kind().name()` together with `PairingRecoverableSingleUseInputs`'s form-descriptor-only `Display`, and `recovery_action.name()` without reading raw secret or nonce bytes or suggesting insecure bypasses.
 //!     - Unconditional `PartialEq` and `Eq` comparing `disposition`, `failed_capability`, `recovery_action`, outer `cause` (`MemberSource` matching `MemberSource` by omitting opaque sources, `RefusalDetail` comparing `PairingStageRefusalDetail`, and `MemberSource` differing from `RefusalDetail`), and `recoverable_inputs_kind()` (rationale: comparing the closed `PairingRecoverableInputsKind` rather than raw single-use wrapper bytes keeps `PartialEq` and `Eq` available in non-test builds for downstream concrete member errors carrying `PairingStageError` without exposing a production secret-byte equality oracle), plus `#[cfg(any(test, feature = "test-support"))]` `subtle::ConstantTimeEq` combining outer equality with `PairingRecoverableSingleUseInputs::ct_eq`.
-//! - Behind `#[cfg(any(test, feature = "test-support"))]`: deterministic secret-free opaque member fixture `SyntheticPairingMemberError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, `{ pub sequence: u32 }`) together with `Overrides` and `build_*` builders for every owned parameter struct and error object (`PairingUnknownIdentifierErrorParams`, `PairingUnknownIdentifierError`, `SyntheticPairingMemberError`, `PairingPreEffectRefusalParams`, `PairingStageError` via `build_pairing_stage_error`, `PairingPreEffectMemberErrorParams` and `build_pre_effect_member_pairing_stage_error`, `PairingPostCustodyMemberErrorParams` and `build_post_custody_member_pairing_stage_error`, and `PairingReplayOrClaimRefusalParams` and `build_replay_or_claim_pairing_stage_error`).
+//! - Behind `#[cfg(any(test, feature = "test-support"))]`: deterministic secret-free opaque member fixture `SyntheticPairingMemberError` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, `{ pub sequence: u32 }`) together with `Overrides` and `build_*` builders for every owned parameter struct, decomposed record, and error object (`PairingUnknownIdentifierErrorParams`, `PairingUnknownIdentifierError`, `SyntheticPairingMemberError`, `PairingPreEffectRefusalParams`, `PairingStageError` via `build_pairing_stage_error`, `PairingPreEffectMemberErrorParams` and `build_pre_effect_member_pairing_stage_error`, `PairingPostCustodyMemberErrorParams` and `build_post_custody_member_pairing_stage_error`, `PairingReplayOrClaimRefusalParams` and `build_replay_or_claim_pairing_stage_error`, and `PairingStageErrorParts` via `PairingStageErrorPartsOverrides` and `build_pairing_stage_error_parts`).
 //!
 //! Branches (canonical `Ord` and `ALL` ordering across all `8` closed-set identifiers and `PairingDispositionNarrowing`):
 //! - `BRANCH-CLOSED-SET-ORDER`:
@@ -117,3 +117,52 @@
 //! - `BRANCH-OUTER-EQUALITY-OMITS-OPAQUE-MEMBER-SOURCE`: Condition: two `PairingStageError` instances carry matching `disposition`, `failed_capability`, `recovery_action`, `recoverable_inputs_kind()`, and `PairingStageCause::MemberSource(_)` arms wrapping distinct opaque concrete member errors. Decision: treats two `MemberSource` arms as equal at the outer family-error boundary while comparing every non-opaque owned field. Dependency: `PairingStageError::recoverable_inputs_kind`. Outcome: `PartialEq::eq` returns `true`, leaving member-error comparison to typed `downcast_member_ref` recovery.
 //! - `BRANCH-OUTER-EQUALITY-MISMATCH`: Condition: two `PairingStageError` instances differ in `disposition`, `failed_capability`, `recovery_action`, `recoverable_inputs_kind()`, cause arm (`MemberSource` vs `RefusalDetail`), or `PairingStageRefusalDetail` payload. Decision: short-circuits outer equality to `false` on the differing non-opaque field or cause arm. Dependency: `PartialEq::eq` on `PairingStageRefusalDetail` and closed-set identifiers. Outcome: `PartialEq::eq` returns `false`.
 //! - `BRANCH-TEST-CONSTANT-TIME-EQUALITY`: Condition: under `#[cfg(any(test, feature = "test-support"))]`, two `PairingStageError` values are compared via `subtle::ConstantTimeEq::ct_eq`. Decision: evaluates outer non-opaque equality (`self == other`) together with `self.recoverable_inputs.ct_eq(&other.recoverable_inputs)` over carried single-use wrapper form descriptors and secret or nonce content. Dependency: `PairingStageError::eq` and `PairingRecoverableSingleUseInputs::ct_eq` from [`crate::declaration`]. Outcome: returns `Choice::from(1_u8)` when outer fields and single-use wrapper contents match and `Choice::from(0_u8)` when either outer fields or carried single-use wrapper bytes differ.
+
+mod diagnostics_and_equality;
+mod error_ops;
+mod identifiers;
+mod identifiers_refusal_and_recovery;
+mod interface;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_diagnostics_and_equality;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_identifiers;
+#[cfg(test)]
+mod test_refusal;
+
+pub use self::interface::{
+    OpaquePairingMemberError, PairingDispositionNarrowing, PairingErrorDomain,
+    PairingErrorDomainAdmissionReturn, PairingFailedCapability,
+    PairingFailedCapabilityAdmissionReturn, PairingNonRecoverableRefusalDetail,
+    PairingPostCustodyDisposition, PairingPostCustodyDispositionAdmissionReturn,
+    PairingPostCustodyMemberErrorParams, PairingPreEffectDisposition,
+    PairingPreEffectDispositionAdmissionReturn, PairingPreEffectMemberErrorParams,
+    PairingPreEffectRefusalDetail, PairingPreEffectRefusalParams, PairingRecoverableInputsKind,
+    PairingRecoverableInputsKindAdmissionReturn, PairingRecoveryAction,
+    PairingRecoveryActionAdmissionReturn, PairingRefusalDetailNarrowing, PairingRefusalKind,
+    PairingRefusalKindAdmissionReturn, PairingReplayOrClaimRefusalParams, PairingStageCause,
+    PairingStageCauseRef, PairingStageDisposition, PairingStageDispositionAdmissionReturn,
+    PairingStageError, PairingStageErrorParts, PairingStageRefusalDetail,
+    PairingUnknownIdentifierError, PairingUnknownIdentifierErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    PairingPostCustodyMemberErrorParamsOverrides, PairingPreEffectMemberErrorParamsOverrides,
+    PairingPreEffectRefusalParamsOverrides, PairingReplayOrClaimRefusalParamsOverrides,
+    PairingStageErrorPartsOverrides, PairingUnknownIdentifierErrorParamsOverrides,
+    SyntheticPairingMemberError, SyntheticPairingMemberErrorOverrides,
+    build_pairing_post_custody_member_error_params, build_pairing_pre_effect_member_error_params,
+    build_pairing_pre_effect_refusal_params, build_pairing_replay_or_claim_refusal_params,
+    build_pairing_stage_error, build_pairing_stage_error_parts,
+    build_pairing_unknown_identifier_error, build_pairing_unknown_identifier_error_params,
+    build_post_custody_member_pairing_stage_error, build_pre_effect_member_pairing_stage_error,
+    build_replay_or_claim_pairing_stage_error, build_synthetic_pairing_member_error,
+};

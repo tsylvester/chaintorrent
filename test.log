@@ -1,32 +1,35 @@
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Compiling pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pairing-stage-error\packages\pairing-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.48s
 ────────────
- Nextest run ID e86a84aa-783e-454c-84c5-5d7d8594c4b4 with nextest profile: measure
-    Starting 25 tests across 1 binary (80 tests skipped)
-        PASS [   4.032s] ( 1/25) artifact-verifier-port call::test_deps::call_deps_try_new_admits_empty_and_coherent_multi_member_maps
-        PASS [   4.033s] ( 2/25) artifact-verifier-port call::test::debug_formatting_across_call_types_is_port_safe_and_secret_free
-        PASS [   4.056s] ( 3/25) artifact-verifier-port call::test_producer_contract::producer_contract_rejects_invalid_case_arrangement_before_calling_port
-        PASS [   4.056s] ( 4/25) artifact-verifier-port call::test_deps_and_call::call_refuses_unselected_identifier_and_preserves_single_use_ticket
-        PASS [   4.056s] ( 5/25) artifact-verifier-port call::test_contract_diagnostics::delegating_contract_errors_format_secret_free_and_expose_error_source
-        PASS [   4.056s] ( 6/25) artifact-verifier-port call::test_consumer_contract::consumer_contract_refuses_empty_groups_and_wraps_producer_failures
-        PASS [   4.091s] ( 7/25) artifact-verifier-port call::test_consumer_contract::consumer_contract_verifies_all_four_groups_and_recovers_all_tickets
-        PASS [   4.092s] ( 8/25) artifact-verifier-port call::test_producer_contract_violations::producer_contract_detects_every_call_output_attestation_commit_and_overflow_violation
-        PASS [   4.110s] ( 9/25) artifact-verifier-port call::test_fixtures::contract_case_and_call_payload_builders_produce_cross_slot_coherent_defaults
-        PASS [   4.117s] (10/25) artifact-verifier-port call::test::closed_sets_and_ordered_structs_follow_canonical_ascending_order
-        PASS [   4.125s] (11/25) artifact-verifier-port call::test_call_dispatch::call_propagates_port_error_and_member_source_unchanged
-        PASS [   4.130s] (12/25) artifact-verifier-port call::test_deps::call_deps_empty_and_single_member_expose_deterministic_lookups
-        PASS [   4.131s] (13/25) artifact-verifier-port call::test_producer_contract_violations::producer_contract_refuses_empty_case_list_and_unregistered_verifier
-        PASS [   4.136s] (14/25) artifact-verifier-port call::test_deps_and_call::call_refuses_unaccepted_input_slot_ahead_of_port_dispatch
-        PASS [   4.150s] (15/25) artifact-verifier-port call::test_deps::registered_member_binds_declaration_and_port_accessors
-        PASS [   4.152s] (16/25) artifact-verifier-port call::test_consumer_contract_violations::consumer_contract_detects_refusal_disposition_ticket_recovery_and_overflow_violations
-        PASS [   4.159s] (17/25) artifact-verifier-port call::test::contract_identifiers_expose_distinct_canonical_snake_case_spellings
-        PASS [   4.167s] (18/25) artifact-verifier-port call::test_contract_diagnostics::local_contract_errors_format_canonical_names_and_return_no_source
-        PASS [   4.170s] (19/25) artifact-verifier-port call::test::call_emits_secret_free_span_duration_and_refusal_detail_telemetry
-        PASS [   4.170s] (20/25) artifact-verifier-port call::test_producer_contract::producer_contract_verifies_active_retired_anchor_and_ticket_cases
-        PASS [   4.171s] (21/25) artifact-verifier-port call::test_call_dispatch::call_emits_verified_attestation_across_send_async_yield
-        PASS [   4.172s] (22/25) artifact-verifier-port call::test_fixtures::standalone_function_mocks_match_function_pointer_signatures
-        PASS [   4.173s] (23/25) artifact-verifier-port call::test_deps_and_call::call_refuses_stage_policy_mismatch_with_downcastable_composition_refusal
-        PASS [   4.175s] (24/25) artifact-verifier-port call::test_consumer_contract_violations::consumer_contract_detects_unaccepted_form_success_and_wrong_error_slot
-        PASS [   4.179s] (25/25) artifact-verifier-port call::test_deps::call_deps_try_new_refuses_first_ascending_key_mismatch
+ Nextest run ID eb40a81c-02c7-4ff1-a2ca-0bf02a0a7571 with nextest profile: measure
+    Starting 26 tests across 1 binary (34 tests skipped)
+        PASS [   0.230s] ( 1/26) pairing-stage-port error::test_identifiers::recoverable_inputs_kind_classifies_empty_and_populated_arms_non_consumingly
+        PASS [   0.250s] ( 2/26) pairing-stage-port error::test_error::from_pre_effect_refusal_derives_xa04_metadata_and_reports_no_member_source
+        PASS [   0.251s] ( 3/26) pairing-stage-port error::test_error::from_pre_effect_member_error_preserves_nested_opaque_source_and_refuses_wrong_type
+        PASS [   0.253s] ( 4/26) pairing-stage-port error::test_diagnostics_and_equality::member_source_debug_and_display_render_opaque_classification_without_secret_leaks
+        PASS [   0.394s] ( 5/26) pairing-stage-port error::test_refusal::refusal_detail_enums_project_consistent_kind_and_xa04_metadata_across_all_twenty_variants
+        PASS [   0.395s] ( 6/26) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_non_ml_dsa_87_non_kmac256_and_non_intent_counter
+        PASS [   0.395s] ( 7/26) pairing-stage-port error::test_diagnostics_and_equality::refusal_detail_debug_and_display_render_xa04_diagnostics_without_secret_leaks
+        PASS [   0.395s] ( 8/26) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_every_empty_accepted_set
+        PASS [   0.397s] ( 9/26) pairing-stage-port error::test::error_types_satisfy_send_sync_static_and_fixture_covers_all_twenty_kinds
+        PASS [   0.400s] (10/26) pairing-stage-port error::test_identifiers::closed_set_identifiers_spellings_and_boundary_admission_round_trip_and_fail_closed
+        PASS [   0.400s] (11/26) pairing-stage-port error::test_refusal::non_recoverable_refusal_details_forbid_recovery_and_round_trip_narrowing
+        PASS [   0.401s] (12/26) pairing-stage-port error::test_error::from_settled_replay_or_claim_refusal_fixes_none_supplied_and_derives_custody_action
+        PASS [   0.402s] (13/26) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_missing_slot_relation_or_inner_collaborator
+        PASS [   0.402s] (14/26) pairing-stage-port declaration::test_declaration_and_error::declaration_error_display_and_source_cover_all_variants_and_thread_safety
+        PASS [   0.402s] (15/26) pairing-stage-port error::test_identifiers::disposition_recovery_eligibility_narrowing_and_widening_partition_cleanly
+        PASS [   0.402s] (16/26) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_refuses_unreachable_classical_secret_form_on_chain_pq_only
+        PASS [   0.402s] (17/26) pairing-stage-port error::test::outer_equality_compares_non_opaque_fields_and_omits_opaque_member_sources
+        PASS [   0.401s] (18/26) pairing-stage-port error::test_refusal::pre_effect_refusal_details_admit_recovery_and_round_trip_narrowing
+        PASS [   0.402s] (19/26) pairing-stage-port error::test_error::from_post_custody_member_error_widens_disposition_and_fixes_none_supplied
+        PASS [   0.402s] (20/26) pairing-stage-port error::test::constant_time_equality_checks_both_outer_fields_and_single_use_wrapper_bytes
+        PASS [   0.402s] (21/26) pairing-stage-port error::test_error::into_recoverable_single_use_inputs_returns_all_five_arms_intact_by_move
+        PASS [   0.402s] (22/26) pairing-stage-port error::test_identifiers::unknown_identifier_error_constructs_inspects_formats_and_reports_no_source
+        PASS [   0.403s] (23/26) pairing-stage-port error::test_identifiers::closed_set_identifiers_and_disposition_narrowing_preserve_canonical_ord
+        PASS [   0.403s] (24/26) pairing-stage-port error::test::refusal_kind_maps_all_twenty_variants_to_xa04_capabilities_and_safe_actions
+        PASS [   0.403s] (25/26) pairing-stage-port error::test_error::into_parts_moves_all_five_components_intact
+        PASS [   0.404s] (26/26) pairing-stage-port declaration::test_declaration_and_error::declaration_try_new_and_infallible_new_q17g_construct_matching_valid_declarations
 ────────────
-     Summary [   4.180s] 25 tests run: 25 passed, 80 skipped
+     Summary [   0.405s] 26 tests run: 26 passed, 34 skipped

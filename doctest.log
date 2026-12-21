@@ -1,10 +1,13 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-   Doc-tests artifact_verifier_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+   Doc-tests pairing_stage_port
 
-running 2 tests
-test packages\artifact-verifier-port\src\call\deps.rs - call::deps::ArtifactVerifierCallDeps::try_new (line 257) ... ok
-test packages\artifact-verifier-port\src\call\mod.rs - call::call_artifact_verifier (line 293) ... ok
+running 5 tests
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageDisposition (line 42) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingUnknownIdentifierError (line 267) ... ok
+test packages\pairing-stage-port\src\declaration\interface_custody_and_error.rs - declaration::interface_custody_and_error::SingleUsePairingDecapsulationKey (line 41) ... ok
+test packages\pairing-stage-port\src\error\interface.rs - error::interface::PairingStageError (line 388) ... ok
+test packages\pairing-stage-port\src\error\interface_refusal.rs - error::interface_refusal::PairingStageRefusalDetail (line 36) ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
 
-all doctests ran in 2.41s; merged doctests compilation took 2.25s
+all doctests ran in 6.52s; merged doctests compilation took 6.37s
