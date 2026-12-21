@@ -98,3 +98,321 @@
 //!   Decision: exhaustive `match` reports zero underlying callee error source because `IngestCompositionRefusal` originates directly in `ingest_port::acceptance`.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod checks;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal;
+mod slot_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_descriptors_and_admit;
+#[cfg(test)]
+mod test_policy_and_bounds;
+#[cfg(test)]
+mod test_relations_and_slots;
+
+use std::collections::BTreeSet;
+
+use boundary_wrappers::single_use_wrapper::SingleUseFormDescriptor;
+use package_host_port::declaration::PackageNamespaceIdentifier;
+use protocol_products::key_commitment::SignatureSchemeId;
+
+use crate::declaration::{IngestIdentifier, IngestInputSlot};
+
+use self::checks::{
+    admit_attestation_policy_and_schemes, admit_declaration_relations_inheritances_and_inners,
+    admit_execution_key, admit_least_authority_slots, admit_tarball_ceiling_and_call_budget,
+    admit_tls_and_option_c1, operation_slots,
+};
+use self::slot_checks::{admit_input_forms, compute_output_forms};
+
+pub use self::interface::{
+    AdmitIngestCompositionFn, IngestAcceptanceDeps, IngestAcceptanceInputForms,
+    IngestAcceptanceParams, IngestAcceptancePayload, IngestAcceptanceReturn,
+    IngestAcceptedComposition, IngestCompositionRefusal, IngestReceivedSlotForm,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    IngestAcceptanceDepsOverrides, IngestAcceptanceParamsOverrides,
+    IngestAcceptancePayloadOverrides, IngestAcceptedCompositionOverrides,
+    build_ingest_acceptance_deps, build_ingest_acceptance_params, build_ingest_acceptance_payload,
+    build_ingest_accepted_composition, mock_admit_ingest_composition,
+};
+
+impl IngestReceivedSlotForm {
+    /// Projects this received slot form onto its owning [`IngestInputSlot`].
+    #[must_use]
+    pub const fn slot(self) -> IngestInputSlot {
+        match self {
+            Self::TarballFetch(_) => IngestInputSlot::TarballFetchRequest,
+            Self::AttestationQuery(_) => IngestInputSlot::AttestationVerificationQuery,
+            Self::EscrowBinding(_) => IngestInputSlot::EscrowProvenanceBindingInput,
+        }
+    }
+
+    /// Projects this received slot form onto its carried [`IngestIdentifier`].
+    #[must_use]
+    pub const fn source_id(self) -> IngestIdentifier {
+        match self {
+            Self::TarballFetch(descriptor) => descriptor.source_id(),
+            Self::AttestationQuery(descriptor) => descriptor.source_id(),
+            Self::EscrowBinding(descriptor) => descriptor.source_id(),
+        }
+    }
+
+    /// Projects this received slot form onto its carried [`PackageNamespaceIdentifier`].
+    #[must_use]
+    pub const fn namespace(self) -> PackageNamespaceIdentifier {
+        match self {
+            Self::TarballFetch(descriptor) => descriptor.namespace(),
+            Self::AttestationQuery(descriptor) => descriptor.namespace(),
+            Self::EscrowBinding(descriptor) => descriptor.namespace(),
+        }
+    }
+
+    /// Always returns `None` because read-only public upstream ingest carries zero single-use custody slots.
+    #[must_use]
+    pub const fn single_use_form_descriptor(self) -> Option<SingleUseFormDescriptor> {
+        match self {
+            Self::TarballFetch(descriptor) => descriptor.single_use_form_descriptor(),
+            Self::AttestationQuery(descriptor) => descriptor.single_use_form_descriptor(),
+            Self::EscrowBinding(descriptor) => descriptor.single_use_form_descriptor(),
+        }
+    }
+}
+
+/// Pure deterministic family-acceptance and pre-decode receipt check for `ingest-port` (`IC-05`, `FF-01`, `PC-02`, `LC08`, `S30`).
+///
+/// Enforces least-authority zero single-use and zero secret-material isolation, narrows optional
+/// execution idempotency keys, checks attestation scheme policies (`EcdsaP256Only` / `EcdsaP256OrP384`),
+/// tarball ceiling and call-budget bounds, `0-RTT`-rejecting WebPKI TLS 1.3 and Option C1
+/// `CtMerkle512_4kV1` `Public` commitment rules, declaration relations/inheritances/inner selections,
+/// and `FullBundle` or `ActiveSlot` input descriptors before projecting output forms from declarations
+/// and plan parameters alone.
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, FF-01, PC-02, LC08, S30, BRANCH-ACCEPT-COMPOSITION-AND-COMPUTE-OUTPUT-FORMS, BRANCH-UNSUPPORTED-ATTESTATION-POLICY-OR-SIGNATURE-SCHEME
+/// // Contract: admit_ingest_composition admits a coherent EcdsaP256Only FetchUpstreamTarball bundle and refuses EcdsaP384 under EcdsaP256Only fail-closed.
+/// // Arrange: a valid npm IngestMemberDeclaration, FetchUpstreamTarball plan params, matching FullBundle, and one payload requesting EcdsaP256 vs another requesting EcdsaP384.
+/// // Act: call admit_ingest_composition twice with those payloads.
+/// // Assert: the EcdsaP256 call returns Ok with VerifiedUpstreamTarball active output slot and {EcdsaP256} admitted schemes, while the EcdsaP384 call returns Err(DisallowedAttestationSignatureScheme).
+/// use std::collections::{BTreeMap, BTreeSet};
+/// use ingest_port::acceptance::{
+///     IngestAcceptanceDeps, IngestAcceptanceInputForms, IngestAcceptanceParams,
+///     IngestAcceptancePayload, IngestCompositionRefusal, admit_ingest_composition,
+/// };
+/// use ingest_port::declaration::{
+///     EscrowAuthorityPosture, EscrowProvenanceFormDescriptor, IngestAttestationSchemePolicy,
+///     IngestCallBudget, IngestCallBudgetConstructorParams, IngestCrashRepetition,
+///     IngestCrossSlotRelation, IngestDeclarationError, IngestEffectPosture, IngestIdentifier,
+///     IngestInheritedProperty, IngestInnerSelection, IngestInputFormBundle, IngestInputSlot,
+///     IngestMemberDeclaration, IngestMemberDeclarationConstructorParams, IngestOperationKind,
+///     IngestOutputInheritance, IngestOutputSlot, IngestStagePlanParams,
+///     IngestTransientFailureKind, MAX_INGEST_DEADLINE_MILLIS, MAX_INGEST_RETRY_ATTEMPTS,
+///     MAX_UPSTREAM_TARBALL_CEILING_BYTES, MIN_INGEST_DEADLINE_MILLIS,
+///     MIN_UPSTREAM_TARBALL_CEILING_BYTES, ReleaseAttestationFormDescriptor,
+///     TarballMutabilityPosture, UpstreamTarballFormDescriptor, UpstreamTarballSizeCeiling,
+///     UpstreamTarballSizeCeilingConstructorParams,
+/// };
+/// use package_host_port::declaration::PackageNamespaceIdentifier;
+/// use protocol_products::deployment_identity::{
+///     DeploymentIdFormDescriptor, ParameterSetDigestFormDescriptor,
+/// };
+/// use protocol_products::key_commitment::{SignatureSchemeId, TlsProfileDescriptorFormDescriptor};
+/// use protocol_products::merkle_commitment::{CommitmentSchemeId, PlaintextRootDisclosureMode};
+///
+/// // Arrange
+/// let min_ceiling = UpstreamTarballSizeCeiling::try_new(
+///     UpstreamTarballSizeCeilingConstructorParams {
+///         max_bytes: MIN_UPSTREAM_TARBALL_CEILING_BYTES,
+///     },
+/// )?;
+/// let max_ceiling = UpstreamTarballSizeCeiling::try_new(
+///     UpstreamTarballSizeCeilingConstructorParams {
+///         max_bytes: MAX_UPSTREAM_TARBALL_CEILING_BYTES,
+///     },
+/// )?;
+/// let plan_ceiling = UpstreamTarballSizeCeiling::try_new(
+///     UpstreamTarballSizeCeilingConstructorParams { max_bytes: 8_192 },
+/// )?;
+/// let call_budget = IngestCallBudget::try_new(IngestCallBudgetConstructorParams {
+///     deadline_millis: 5_000,
+///     max_attempts: 2,
+///     base_backoff_millis: 100,
+/// })?;
+/// let declaration = IngestMemberDeclaration::try_new(IngestMemberDeclarationConstructorParams {
+///     identifier: IngestIdentifier::Npm,
+///     namespace: PackageNamespaceIdentifier::Npm,
+///     admitted_scheme_policies: BTreeSet::from([IngestAttestationSchemePolicy::EcdsaP256Only]),
+///     min_tarball_ceiling: min_ceiling,
+///     max_tarball_ceiling: max_ceiling,
+///     min_deadline_millis: MIN_INGEST_DEADLINE_MILLIS,
+///     max_deadline_millis: MAX_INGEST_DEADLINE_MILLIS,
+///     max_retry_attempts: MAX_INGEST_RETRY_ATTEMPTS,
+///     transient_retry_failures: IngestTransientFailureKind::ALL.into_iter().collect(),
+///     mutability_posture: TarballMutabilityPosture::ImmutableBytesRequired,
+///     accepted_tls_profile_forms: BTreeSet::from([
+///         TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
+///     ]),
+///     accepted_commitment_schemes: BTreeSet::from([CommitmentSchemeId::CtMerkle512_4kV1]),
+///     accepted_deployment_id_forms: BTreeSet::from([DeploymentIdFormDescriptor::CanonicalBytes64]),
+///     accepted_parameter_set_forms: BTreeSet::from([
+///         ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///     ]),
+///     authority_posture: EscrowAuthorityPosture::ZeroMaintainerCommitmentNoPublisherGrant,
+///     declared_single_use_slot_forms: IngestInputSlot::ALL
+///         .into_iter()
+///         .map(|slot| (slot, None))
+///         .collect(),
+///     output_inheritances: BTreeSet::from([IngestOutputInheritance {
+///         output_slot: IngestOutputSlot::VerifiedUpstreamTarball,
+///         property: IngestInheritedProperty::TarballCeiling,
+///         source_input_slot: IngestInputSlot::TarballFetchRequest,
+///     }]),
+///     cross_slot_relations: IngestCrossSlotRelation::ALL.into_iter().collect(),
+///     fixed_inner_selections: IngestInnerSelection::ALL.into_iter().collect(),
+///     effect_posture: IngestEffectPosture::ReadOnlyNonIrreversible,
+///     crash_repetition: IngestCrashRepetition::SafeReadOnlyRepeatable,
+///     can_raise_post_admission_refusal: true,
+/// })?;
+/// let plan_params = IngestStagePlanParams {
+///     operation_kind: IngestOperationKind::FetchUpstreamTarball,
+///     source_id: IngestIdentifier::Npm,
+///     namespace: PackageNamespaceIdentifier::Npm,
+///     scheme_policy: IngestAttestationSchemePolicy::EcdsaP256Only,
+///     tarball_ceiling: plan_ceiling,
+///     call_budget,
+///     mutability_posture: TarballMutabilityPosture::ImmutableBytesRequired,
+///     tls_profile_form: TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
+///     commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///     deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///     parameter_set_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///     authority_posture: EscrowAuthorityPosture::ZeroMaintainerCommitmentNoPublisherGrant,
+/// };
+/// let input_bundle = IngestInputFormBundle {
+///     tarball_fetch: UpstreamTarballFormDescriptor::FetchRequest {
+///         source_id: IngestIdentifier::Npm,
+///         namespace: PackageNamespaceIdentifier::Npm,
+///         tarball_ceiling: plan_ceiling,
+///         call_budget,
+///         mutability_posture: TarballMutabilityPosture::ImmutableBytesRequired,
+///         tls_profile_form: TlsProfileDescriptorFormDescriptor::WebPkiBrowserEndpoint,
+///     },
+///     attestation_query: ReleaseAttestationFormDescriptor::VerificationQuery {
+///         source_id: IngestIdentifier::Npm,
+///         namespace: PackageNamespaceIdentifier::Npm,
+///         scheme_policy: IngestAttestationSchemePolicy::EcdsaP256Only,
+///         commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///     },
+///     escrow_binding: EscrowProvenanceFormDescriptor::BindingInput {
+///         source_id: IngestIdentifier::Npm,
+///         namespace: PackageNamespaceIdentifier::Npm,
+///         scheme_policy: IngestAttestationSchemePolicy::EcdsaP256Only,
+///         commitment_scheme: CommitmentSchemeId::CtMerkle512_4kV1,
+///         deployment_id_form: DeploymentIdFormDescriptor::CanonicalBytes64,
+///         parameter_set_form: ParameterSetDigestFormDescriptor::CanonicalBytes64,
+///         authority_posture: EscrowAuthorityPosture::ZeroMaintainerCommitmentNoPublisherGrant,
+///     },
+/// };
+/// let deps = IngestAcceptanceDeps {};
+/// let params = IngestAcceptanceParams {
+///     declaration,
+///     plan_params,
+/// };
+/// let valid_payload = IngestAcceptancePayload {
+///     input_forms: IngestAcceptanceInputForms::FullBundle(input_bundle),
+///     plaintext_disclosure_mode: PlaintextRootDisclosureMode::Public,
+///     presented_single_use_slots: BTreeMap::new(),
+///     presented_secret_slots: BTreeMap::new(),
+///     execution_key: None,
+///     required_attestation_schemes: BTreeSet::from([SignatureSchemeId::EcdsaP256]),
+/// };
+/// let disallowed_payload = IngestAcceptancePayload {
+///     required_attestation_schemes: BTreeSet::from([SignatureSchemeId::EcdsaP384]),
+///     ..valid_payload.clone()
+/// };
+///
+/// // Act
+/// let accepted = admit_ingest_composition(&deps, params.clone(), valid_payload);
+/// let refused = admit_ingest_composition(&deps, params, disallowed_payload);
+///
+/// // Assert
+/// assert_eq!(
+///     accepted.as_ref().map(|c| c.active_output_slot),
+///     Ok(IngestOutputSlot::VerifiedUpstreamTarball)
+/// );
+/// assert_eq!(
+///     accepted.as_ref().map(|c| &c.admitted_signature_schemes),
+///     Ok(&BTreeSet::from([SignatureSchemeId::EcdsaP256]))
+/// );
+/// assert_eq!(
+///     refused,
+///     Err(IngestCompositionRefusal::DisallowedAttestationSignatureScheme {
+///         scheme_policy: IngestAttestationSchemePolicy::EcdsaP256Only,
+///         disallowed_scheme: SignatureSchemeId::EcdsaP384,
+///     })
+/// );
+/// # Ok::<(), IngestDeclarationError>(())
+/// ```
+pub fn admit_ingest_composition(
+    deps: &IngestAcceptanceDeps,
+    params: IngestAcceptanceParams,
+    payload: IngestAcceptancePayload,
+) -> IngestAcceptanceReturn {
+    let IngestAcceptanceDeps {} = *deps;
+    let declaration = &params.declaration;
+    let plan = params.plan_params;
+
+    admit_least_authority_slots(declaration, &payload)?;
+    let admitted_execution_key = admit_execution_key(declaration, payload.execution_key)?;
+    admit_attestation_policy_and_schemes(declaration, plan, &payload.required_attestation_schemes)?;
+    admit_tarball_ceiling_and_call_budget(declaration, plan)?;
+    admit_tls_and_option_c1(declaration, plan, payload.plaintext_disclosure_mode)?;
+
+    let (active_input_slot, active_output_slot) = operation_slots(plan.operation_kind);
+    admit_declaration_relations_inheritances_and_inners(
+        declaration,
+        plan,
+        active_input_slot,
+        active_output_slot,
+    )?;
+
+    let accepted_input_forms = admit_input_forms(plan, active_input_slot, payload.input_forms)?;
+    let output_forms = compute_output_forms(plan);
+    let admitted_signature_schemes: BTreeSet<SignatureSchemeId> = SignatureSchemeId::ALL
+        .into_iter()
+        .filter(|scheme| plan.scheme_policy.admits_signature_scheme(*scheme))
+        .collect();
+
+    Ok(IngestAcceptedComposition {
+        source_id: plan.source_id,
+        namespace: plan.namespace,
+        operation_kind: plan.operation_kind,
+        active_input_slot,
+        active_output_slot,
+        scheme_policy: plan.scheme_policy,
+        admitted_signature_schemes,
+        tarball_ceiling: plan.tarball_ceiling,
+        call_budget: plan.call_budget,
+        mutability_posture: plan.mutability_posture,
+        tls_profile_form: plan.tls_profile_form,
+        commitment_scheme: plan.commitment_scheme,
+        plaintext_disclosure_mode: payload.plaintext_disclosure_mode,
+        deployment_id_form: plan.deployment_id_form,
+        parameter_set_form: plan.parameter_set_form,
+        authority_posture: plan.authority_posture,
+        accepted_input_forms,
+        output_forms,
+        output_inheritances: declaration.output_inheritances().clone(),
+        cross_slot_relations: declaration.cross_slot_relations().clone(),
+        fixed_inner_selections: declaration.fixed_inner_selections().clone(),
+        effect_posture: declaration.effect_posture(),
+        crash_repetition: declaration.crash_repetition(),
+        admitted_execution_key,
+    })
+}

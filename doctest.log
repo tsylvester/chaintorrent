@@ -1,19 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
    Doc-tests ingest_port
 
-running 11 tests
-test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::UpstreamTarballSizeCeiling (line 29) ... ok
-test packages\ingest-port\src\declaration\interface_products.rs - declaration::interface_products::EscrowProvenanceProduct (line 300) ... ok
-test packages\ingest-port\src\error\interface_refusal.rs - error::interface_refusal::IngestRefusalDetail (line 26) ... ok
-test packages\ingest-port\src\port\interface.rs - port::interface::IIngestPort (line 339) ... ok
-test packages\ingest-port\src\port\interface.rs - port::interface::IngestPortValidationError (line 209) ... ok
-test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestAttestationSchemePolicy (line 157) ... ok
-test packages\ingest-port\src\port\interface.rs - port::interface::IngestPortParams (line 77) ... ok
-test packages\ingest-port\src\error\interface_identifiers.rs - error::interface_identifiers::IngestDisposition (line 27) ... ok
-test packages\ingest-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::IngestIdentifier (line 106) ... ok
-test packages\ingest-port\src\declaration\interface_values.rs - declaration::interface_values::AttestationStatementPreimage (line 161) ... ok
-test packages\ingest-port\src\error\interface_error.rs - error::interface_error::IngestError (line 215) ... ok
+running 3 tests
+test packages\ingest-port\src\acceptance\interface.rs - acceptance::interface::IngestCompositionRefusal (line 218) ... ok
+test packages\ingest-port\src\acceptance\mod.rs - acceptance::admit_ingest_composition (line 198) ... ok
+test packages\ingest-port\src\acceptance\interface.rs - acceptance::interface::IngestReceivedSlotForm (line 30) ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.02s
 
-all doctests ran in 2.18s; merged doctests compilation took 2.02s
+all doctests ran in 2.87s; merged doctests compilation took 2.68s

@@ -1,31 +1,22 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling ingest-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ingest-port-port\packages\ingest-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.25s
+   Compiling ingest-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-ingest-port-accept\packages\ingest-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.44s
 ────────────
- Nextest run ID 20e2d862-4dd6-4621-acb7-7b24f5da7495 with nextest profile: measure
-    Starting 23 tests across 1 binary (41 tests skipped)
-        PASS [   0.158s] ( 1/23) ingest-port port::test_error_and_trait::validation_error_display_is_canonical_secret_free_and_source_is_none
-        PASS [   0.169s] ( 2/23) ingest-port port::test_invocation::port_payload_admit_execution_scope_admits_stage_execution_and_inner_family_call
-        PASS [   0.172s] ( 3/23) ingest-port port::test::input_form_descriptor_projects_slots_operations_sources_and_request_direction
-        PASS [   0.185s] ( 4/23) ingest-port port::test_validation::ingest_input_verify_for_port_params_refuses_protocol_errors_and_mismatched_forms
-        PASS [   0.192s] ( 5/23) ingest-port port::test::output_form_descriptor_projects_slots_operations_sources_and_output_direction
-        PASS [   0.193s] ( 6/23) ingest-port port::test_params::port_params_validate_protocol_forms_refuses_non_ct_merkle_512_commitment_scheme
-        PASS [   0.204s] ( 7/23) ingest-port port::test_validation::ingest_output_verify_for_port_params_refuses_protocol_errors_and_mismatched_forms
-        PASS [   0.208s] ( 8/23) ingest-port port::test_products_and_fingerprint::boundary_fingerprint_delegates_deterministically_and_distinguishes_arms_contexts_and_secrets
-        PASS [   0.211s] ( 9/23) ingest-port port::test_invocation::port_payload_validate_invocation_admits_valid_invocations_across_operations
-        PASS [   0.218s] (10/23) ingest-port port::test_params::port_params_validate_protocol_forms_admits_valid_protocol_forms
-        PASS [   0.230s] (11/23) ingest-port port::test_validation::ingest_output_verify_for_port_params_admits_matching_outputs_across_operations
-        PASS [   0.236s] (12/23) ingest-port port::test_invocation::port_payload_validate_invocation_fails_closed_on_each_pre_decode_refusal
-        PASS [   0.239s] (13/23) ingest-port port::test_params::port_params_verify_attestation_scheme_admits_configured_schemes
-        PASS [   0.252s] (14/23) ingest-port port::test_products_and_fingerprint::boundary_fingerprint_surfaces_declaration_errors_for_overlong_context_and_empty_key
-        PASS [   0.260s] (15/23) ingest-port port::test_params::port_params_validate_protocol_forms_refuses_disallowed_tls_profile
-        PASS [   0.265s] (16/23) ingest-port port::test::closed_set_ordering_matches_variant_field_and_btreeset_iteration_order
-        PASS [   0.266s] (17/23) ingest-port port::test_validation::ingest_input_verify_for_port_params_admits_matching_inputs_across_operations
-        PASS [   0.273s] (18/23) ingest-port port::test_error_and_trait::ingest_port_trait_is_dyn_compatible_and_send_sync
-        PASS [   0.274s] (19/23) ingest-port port::test_invocation::port_payload_admit_execution_scope_refuses_saga_scopes
-        PASS [   0.275s] (20/23) ingest-port port::test_products_and_fingerprint::boundary_products_and_envelope_project_slots_operations_forms_and_inner_input
-        PASS [   0.277s] (21/23) ingest-port port::test_params::port_params_projects_expected_slots_forms_and_identity_descriptors
-        PASS [   0.282s] (22/23) ingest-port port::test_error_and_trait::validation_error_converts_infallibly_to_recoverable_detail_and_ingest_error
-        PASS [   0.283s] (23/23) ingest-port port::test_params::port_params_verify_attestation_scheme_refuses_disallowed_schemes
+ Nextest run ID dae079b7-aa85-4391-a22d-6fd0265ac8a5 with nextest profile: measure
+    Starting 14 tests across 1 binary (41 tests skipped)
+        PASS [   0.132s] ( 1/14) ingest-port acceptance::test_relations_and_slots::operation_slot_mismatch_and_output_arm_on_input_slot_are_refused
+        PASS [   0.134s] ( 2/14) ingest-port acceptance::test_policy_and_bounds::non_webpki_tls_non_public_disclosure_and_non_ct_merkle_512_plan_are_refused
+        PASS [   0.138s] ( 3/14) ingest-port acceptance::test_policy_and_bounds::disallowed_execution_idempotency_scopes_are_refused
+        PASS [   0.157s] ( 4/14) ingest-port acceptance::test::closed_set_and_record_types_order_deterministically_via_derived_ord
+        PASS [   0.209s] ( 5/14) ingest-port acceptance::test_policy_and_bounds::unsupported_attestation_policy_and_disallowed_signature_schemes_are_refused
+        PASS [   0.209s] ( 6/14) ingest-port acceptance::test_policy_and_bounds::least_authority_refuses_single_use_custody_and_secret_material_on_any_slot
+        PASS [   0.210s] ( 7/14) ingest-port acceptance::test::refusal_display_is_secret_free_and_error_source_is_none_for_every_variant
+        PASS [   0.209s] ( 8/14) ingest-port acceptance::test_descriptors_and_admit::valid_compositions_admit_full_bundle_and_active_slot_and_project_output_forms
+        PASS [   0.209s] ( 9/14) ingest-port acceptance::test_relations_and_slots::declaration_checks_enforce_operation_relations_and_inner_selections
+        PASS [   0.209s] (10/14) ingest-port acceptance::test_relations_and_slots::declaration_checks_enforce_output_inheritance_coverage_and_compatibility
+        PASS [   0.210s] (11/14) ingest-port acceptance::test_policy_and_bounds::tarball_ceiling_deadline_and_retry_budget_outside_declaration_are_refused
+        PASS [   0.210s] (12/14) ingest-port acceptance::test_descriptors_and_admit::input_slot_descriptor_field_mismatches_are_refused
+        PASS [   0.210s] (13/14) ingest-port acceptance::test::real_and_mock_acceptance_functions_conform_to_fn_pointer_and_match_defaults
+        PASS [   0.210s] (14/14) ingest-port acceptance::test::received_slot_form_projects_slot_source_namespace_and_none_single_use
 ────────────
-     Summary [   0.284s] 23 tests run: 23 passed, 41 skipped
+     Summary [   0.210s] 14 tests run: 14 passed, 41 skipped
