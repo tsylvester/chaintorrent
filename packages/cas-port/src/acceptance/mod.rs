@@ -182,3 +182,283 @@
 //!   Decision: exhaustive `match` with zero wildcard arms formats a secret-free diagnostic message from typed closed-set `.name()` spellings, form-descriptor summaries, and numeric bounds alone, and returns `None` from `std::error::Error::source` because composition refusals originate directly in `cas_port::acceptance` with zero lower error source.
 //!   Dependency: closed-set `.name()` methods from [`crate::declaration`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], and [`protocol_products::merkle_commitment`], plus `SecretFormDescriptor::fmt` from [`boundary_wrappers::secret_wrapper`] and `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: writes a secret-free diagnostic string and returns `std::fmt::Result`, or returns `None` from `std::error::Error::source`.
+
+mod interface;
+mod interface_refusal;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod operations;
+mod refusal_display;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_commit_and_pin;
+#[cfg(test)]
+mod test_display;
+#[cfg(test)]
+mod test_finality_and_scope;
+#[cfg(test)]
+mod test_operations_and_display;
+#[cfg(test)]
+mod test_slots_and_commit;
+mod validation;
+
+use crate::declaration::{CasOperationKind, CasPinOperationKind, CasPolicyOperationKind};
+
+use self::operations::{
+    accept_commit_artifact, accept_compensate_commit, accept_evict_or_inspect_policy,
+    accept_finalize_commit, accept_pin_or_unpin_project, accept_serve_hit,
+};
+use self::validation::{
+    validate_finality_and_scope, validate_policy_and_bounds, validate_single_use_ticket,
+};
+
+pub use self::interface::{
+    CasAcceptanceDeps, CasAcceptanceFn, CasAcceptanceParams, CasAcceptancePayload,
+    CasAcceptanceReturn, CasCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CasAcceptanceDepsOverrides, CasAcceptanceParamsOverrides, CasAcceptancePayloadOverrides,
+    build_cas_acceptance_deps, build_cas_acceptance_params, build_cas_acceptance_payload,
+    mock_accept_cas_forms,
+};
+
+/// Deterministically evaluates plaintext CAS member capabilities, stage policy guarantees, quota and tarball-ceiling bounds, finality and saga wiring, execution scope, single-use ticket rules, and per-operation slot-form alignment without reading payload bytes (`IC-05`, `PR-04`, `PR-05`, `PR-06`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, PR-04, PR-05, PR-06, BRANCH-ACCEPT-COMMIT-ARTIFACT, BRANCH-ACCEPT-SERVE-HIT
+/// // Contract: accept_cas_forms admits compliant CommitArtifact and ServeHit form requests and returns their exact CasOutputSlotForms bundles.
+/// // Arrange: cohesive Filesystem member declaration paired with valid CommitArtifact and ServeHit stage plans and input slot bundles.
+/// // Act: invoke accept_cas_forms for CommitArtifact and ServeHit.
+/// // Assert: CommitArtifact returns committed_root_form and cache_policy_report_form with exposes_eviction_warnings = true, and ServeHit returns served_tarball_form with LocalRetainedZeroRemoteZeroAuth and ZeroSymlinks.
+/// use std::collections::BTreeSet;
+///
+/// use boundary_wrappers::idempotency_primitives::{
+///     IdempotencyScopeKind, SettlementOutcomeRecordVersion,
+/// };
+/// use cas_port::acceptance::{
+///     CasAcceptanceDeps, CasAcceptanceParams, CasAcceptancePayload, CasCompositionRefusal,
+///     accept_cas_forms,
+/// };
+/// use cas_port::declaration::{
+///     CasAdmittedOutputFormsParams, CasCiphertextIsolationForm,
+///     CasCohesiveMemberDeclarationParams, CasCohesiveOperationTable, CasCommitOutputFormsParams,
+///     CasCommitProvenanceForm, CasCompensableRefusalProfile, CasCrashRepetitionBehavior,
+///     CasCrossSlotRelation, CasEvictionFormDescriptor, CasFinalityMode,
+///     CasHitAccessBoundaryForm, CasIdentifier, CasIndependentCiphertextGuarantee,
+///     CasInnerSelectionPolicy, CasInputSlotForms, CasLocalHitBoundaryGuarantee,
+///     CasMemberDeclaration, CasOperationKind, CasOutputSlotForms, CasPinFormDescriptor,
+///     CasPrimaryExecutionScopeProfile, CasPrimaryFinalityProfile,
+///     CasProvenanceAcceptanceProfile, CasPublicOutputCustodyGuarantee, CasQuotaFormDescriptor,
+///     CasQuotaMode, CasRootFormDescriptor, CasServeHitOutputFormsParams, CasStagePlanParams,
+///     CasSymlinkPolicyForm, CasTarballByteLimit, CasTarballLimitPreset,
+///     CasTarballLimitPresetParams, CasValidCompensationOperationParams,
+///     CasValidEvictionOperationParams, CasValidFinalizerOperationParams,
+///     CasValidPrimaryIrreversibleParams, CasValidReadOnlyOperationParams,
+///     CasZeroSymlinkGuarantee,
+/// };
+/// use protocol_products::merkle_commitment::{
+///     MerkleCodecKind, MerkleOutboardForm, MerkleRootForm, MerkleVerifiedSliceForm,
+/// };
+///
+/// // Arrange
+/// let primary_ops = CasValidPrimaryIrreversibleParams {
+///     execution_scope_profile: CasPrimaryExecutionScopeProfile::StageAndInnerFamilyCall,
+///     crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+///     finality_profile: CasPrimaryFinalityProfile::CompensableAndResumable {
+///         refusal_profile: CasCompensableRefusalProfile::PreEffectRefusalOnly,
+///     },
+/// };
+/// let declaration = CasMemberDeclaration::from_cohesive(CasCohesiveMemberDeclarationParams {
+///     identifier: CasIdentifier::Filesystem,
+///     primary_root_form: CasRootFormDescriptor::CtMerkle512PlaintextPublic {
+///         codec_kind: MerkleCodecKind::FieldFrame,
+///     },
+///     additional_root_forms: BTreeSet::new(),
+///     primary_pin_form: CasPinFormDescriptor::Unpinned,
+///     additional_pin_forms: BTreeSet::from([
+///         CasPinFormDescriptor::LiveProjectPinned,
+///         CasPinFormDescriptor::LiveProjectUnpin,
+///     ]),
+///     primary_quota_mode: CasQuotaMode::UnboundedRetention,
+///     additional_quota_modes: BTreeSet::from([CasQuotaMode::BoundedBytes]),
+///     primary_eviction_form: CasEvictionFormDescriptor::EvictUnpinnedLeastRecentlyUsedWithWarning,
+///     additional_eviction_forms: BTreeSet::new(),
+///     provenance_profile: CasProvenanceAcceptanceProfile::UpstreamOnly,
+///     symlink_guarantee: CasZeroSymlinkGuarantee::ZeroSymlinks,
+///     ciphertext_isolation_guarantee:
+///         CasIndependentCiphertextGuarantee::IndependentFromSeedHostObligations,
+///     hit_access_boundary_guarantee:
+///         CasLocalHitBoundaryGuarantee::LocalRetainedZeroRemoteZeroAuth,
+///     admits_public_single_use_input: true,
+///     max_tarball_byte_length: CasTarballByteLimit::from_preset(CasTarballLimitPresetParams {
+///         preset: CasTarballLimitPreset::Maximum1GiB,
+///     }),
+///     required_slot_relations: BTreeSet::from(CasCrossSlotRelation::ALL),
+///     inner_selection_policy: CasInnerSelectionPolicy::ProcessBoundaryLeafAdapter,
+///     outcome_record_version: SettlementOutcomeRecordVersion::V1,
+///     output_slot_custody_guarantee: CasPublicOutputCustodyGuarantee::PublicMultiUse,
+///     operations: CasCohesiveOperationTable {
+///         commit_artifact: primary_ops,
+///         finalize_commit: CasValidFinalizerOperationParams {
+///             crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+///             can_raise_post_admission_refusal: true,
+///         },
+///         compensate_commit: CasValidCompensationOperationParams {
+///             crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+///             can_raise_post_admission_refusal: true,
+///         },
+///         serve_hit: CasValidReadOnlyOperationParams {
+///             can_raise_post_admission_refusal: true,
+///         },
+///         pin_project: primary_ops,
+///         unpin_project: primary_ops,
+///         enforce_quota_eviction: CasValidEvictionOperationParams {
+///             execution_scope_profile: CasPrimaryExecutionScopeProfile::StageAndInnerFamilyCall,
+///             crash_repetition: CasCrashRepetitionBehavior::DeduplicatedByContentRootAndKey,
+///             can_raise_post_admission_refusal: true,
+///         },
+///         inspect_cache_policy: CasValidReadOnlyOperationParams {
+///             can_raise_post_admission_refusal: true,
+///         },
+///     },
+/// });
+/// let deps = CasAcceptanceDeps {};
+///
+/// // Act
+/// let commit_out = accept_cas_forms(
+///     &deps,
+///     CasAcceptanceParams {
+///         declaration: declaration.clone(),
+///         plan_params: CasStagePlanParams {
+///             operation: CasOperationKind::CommitArtifact,
+///             requested_finality: Some(CasFinalityMode::Compensable),
+///             finalizer_wired: true,
+///             compensation_wired: true,
+///             admit_crash_repetition: false,
+///             quota_form: CasQuotaFormDescriptor::UnboundedRetention,
+///             eviction_form: CasEvictionFormDescriptor::EvictUnpinnedLeastRecentlyUsedWithWarning,
+///             symlink_policy: CasSymlinkPolicyForm::ZeroSymlinks,
+///             ciphertext_isolation: CasCiphertextIsolationForm::IndependentFromSeedHostObligations,
+///             hit_access_boundary: CasHitAccessBoundaryForm::LocalRetainedZeroRemoteZeroAuth,
+///             declared_tarball_byte_ceiling: Some(67_108_864),
+///         },
+///     },
+///     CasAcceptancePayload {
+///         input_forms: CasInputSlotForms {
+///             target_root_form: Some(MerkleRootForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             }),
+///             tarball_outboard_form: Some(MerkleOutboardForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             }),
+///             tarball_verified_slice_form: Some(MerkleVerifiedSliceForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             }),
+///             commit_provenance_form: Some(CasCommitProvenanceForm::PublicUpstreamIngest),
+///             project_pin_form: Some(CasPinFormDescriptor::Unpinned),
+///             single_use_ticket_form: None,
+///         },
+///         requested_execution_scope: Some(IdempotencyScopeKind::StageExecution),
+///     },
+/// )?;
+/// let serve_out = accept_cas_forms(
+///     &deps,
+///     CasAcceptanceParams {
+///         declaration,
+///         plan_params: CasStagePlanParams {
+///             operation: CasOperationKind::ServeHit,
+///             requested_finality: None,
+///             finalizer_wired: false,
+///             compensation_wired: false,
+///             admit_crash_repetition: false,
+///             quota_form: CasQuotaFormDescriptor::UnboundedRetention,
+///             eviction_form: CasEvictionFormDescriptor::EvictUnpinnedLeastRecentlyUsedWithWarning,
+///             symlink_policy: CasSymlinkPolicyForm::ZeroSymlinks,
+///             ciphertext_isolation: CasCiphertextIsolationForm::IndependentFromSeedHostObligations,
+///             hit_access_boundary: CasHitAccessBoundaryForm::LocalRetainedZeroRemoteZeroAuth,
+///             declared_tarball_byte_ceiling: None,
+///         },
+///     },
+///     CasAcceptancePayload {
+///         input_forms: CasInputSlotForms {
+///             target_root_form: Some(MerkleRootForm::PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             }),
+///             tarball_outboard_form: None,
+///             tarball_verified_slice_form: None,
+///             commit_provenance_form: None,
+///             project_pin_form: None,
+///             single_use_ticket_form: None,
+///         },
+///         requested_execution_scope: None,
+///     },
+/// )?;
+///
+/// // Assert
+/// assert_eq!(
+///     commit_out,
+///     CasOutputSlotForms::from_admitted(CasAdmittedOutputFormsParams::Commit(
+///         CasCommitOutputFormsParams {
+///             root_form: CasRootFormDescriptor::CtMerkle512PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             },
+///             quota_mode: CasQuotaMode::UnboundedRetention,
+///             eviction_form: CasEvictionFormDescriptor::EvictUnpinnedLeastRecentlyUsedWithWarning,
+///             exposes_eviction_warnings: true,
+///         }
+///     ))
+/// );
+/// assert_eq!(
+///     serve_out,
+///     CasOutputSlotForms::from_admitted(CasAdmittedOutputFormsParams::ServeHit(
+///         CasServeHitOutputFormsParams {
+///             root_form: CasRootFormDescriptor::CtMerkle512PlaintextPublic {
+///                 codec_kind: MerkleCodecKind::FieldFrame,
+///             },
+///         }
+///     ))
+/// );
+/// # Ok::<(), CasCompositionRefusal>(())
+/// ```
+pub fn accept_cas_forms(
+    deps: &CasAcceptanceDeps,
+    params: CasAcceptanceParams,
+    payload: CasAcceptancePayload,
+) -> CasAcceptanceReturn {
+    let CasAcceptanceDeps {} = *deps;
+    validate_policy_and_bounds(&params)?;
+    validate_finality_and_scope(&params, payload.requested_execution_scope)?;
+    validate_single_use_ticket(&params, payload.input_forms.single_use_ticket_form)?;
+
+    let operation = params.plan_params.operation;
+    let input_forms = payload.input_forms;
+
+    match operation {
+        CasOperationKind::CommitArtifact => accept_commit_artifact(&params, input_forms),
+        CasOperationKind::FinalizeCommit => accept_finalize_commit(&params, input_forms),
+        CasOperationKind::CompensateCommit => accept_compensate_commit(&params, input_forms),
+        CasOperationKind::ServeHit => accept_serve_hit(&params, input_forms),
+        CasOperationKind::PinProject => {
+            accept_pin_or_unpin_project(&params, input_forms, CasPinOperationKind::PinProject)
+        }
+        CasOperationKind::UnpinProject => {
+            accept_pin_or_unpin_project(&params, input_forms, CasPinOperationKind::UnpinProject)
+        }
+        CasOperationKind::EnforceQuotaEviction => accept_evict_or_inspect_policy(
+            &params,
+            input_forms,
+            CasPolicyOperationKind::EnforceQuotaEviction,
+        ),
+        CasOperationKind::InspectCachePolicy => accept_evict_or_inspect_policy(
+            &params,
+            input_forms,
+            CasPolicyOperationKind::InspectCachePolicy,
+        ),
+    }
+}
+
+const _: CasAcceptanceFn = accept_cas_forms;

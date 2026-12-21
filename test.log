@@ -1,117 +1,42 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling ipc-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-ipc-port-sub\packages\ipc-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.16s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.69s
 ────────────
- Nextest run ID df83a3d0-f98e-46ef-ad80-2b67e28a0214 with nextest profile: measure
-    Starting 109 tests across 1 binary
-        PASS [   4.251s] (  1/109) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_tier_exceeding_caller_principal
-        PASS [   4.277s] (  2/109) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_missing_presence_slots_for_escalation
-        PASS [   4.318s] (  3/109) ipc-port call::test_consumer_contract::consumer_contract_refuses_every_invalid_fixture_and_wiring_precondition
-        PASS [   4.324s] (  4/109) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_tier_exceeding_plan_authority
-        PASS [   4.373s] (  5/109) ipc-port acceptance::test::accept_ipc_forms_refuses_outbound_direction_in_inbound_slot
-        PASS [   4.434s] (  6/109) ipc-port call::test_call_ipc::call_ipc_refuses_unselected_identifier_and_recovers_unconsumed_inputs
-        PASS [   4.469s] (  7/109) ipc-port acceptance::test_refusal_fmt::ipc_composition_refusal_display_is_secret_free_and_source_matches_declaration_only
-        PASS [   4.527s] (  8/109) ipc-port call::test_consumer_contract_violations::consumer_contract_detects_unaccepted_descriptor_and_bound_violations
-        PASS [   4.531s] (  9/109) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_presence_surface_and_ttl_violations
-        PASS [   4.540s] ( 10/109) ipc-port call::test::call_params_and_contract_records_preserve_canonical_total_order_and_fn_aliases
-        PASS [   4.603s] ( 11/109) ipc-port acceptance::test::accept_ipc_forms_refuses_when_no_plan_operation_matches_inbound_form
-        PASS [   4.813s] ( 12/109) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_unaccepted_presence_nonce_and_receipt_forms
-        PASS [   4.844s] ( 13/109) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_presence_principal_form_mismatch_checking_nonce_before_receipt
-        PASS [   4.909s] ( 14/109) ipc-port acceptance::test::accept_ipc_forms_refuses_lowest_ordered_unsupported_plan_operation
-        PASS [   4.915s] ( 15/109) ipc-port call::test::call_payload_into_port_payload_and_debug_preserve_custody_without_leaking_secrets
-        PASS [   4.943s] ( 16/109) ipc-port acceptance::test::accept_ipc_forms_refuses_unaccepted_caller_principal_form
-        PASS [   4.949s] ( 17/109) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_unexpected_presence_slots_without_escalation
-        PASS [   4.987s] ( 18/109) ipc-port call::test::call_deps_debug_renders_registered_member_keys_in_ascending_order
-        PASS [   5.020s] ( 19/109) ipc-port acceptance::test_presence_and_outbound::accept_ipc_forms_refuses_incompatible_inheritance_rules_in_ascending_order
-        PASS [   5.042s] ( 20/109) ipc-port call::test_call_ipc::call_ipc_propagates_member_refusal_and_opaque_member_source_unchanged
-        PASS [   5.164s] ( 21/109) ipc-port call::test_call_ipc::call_ipc_returns_non_presence_and_confirmed_presence_outputs_directly
-        PASS [   5.165s] ( 22/109) ipc-port acceptance::test_outbound_and_success::mock_and_real_accept_ipc_forms_conform_to_function_pointer_signature
-        PASS [   5.261s] ( 23/109) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_accepts_non_presence_requests_across_package_and_token_file_callers
-        PASS [   5.752s] ( 24/109) ipc-port call::test_call_ipc::call_ipc_refuses_zero_observed_timestamp_before_invoking_member
-        PASS [   5.818s] ( 25/109) ipc-port acceptance::test::accept_ipc_forms_refuses_member_identifier_mismatch
-        PASS [   6.336s] ( 26/109) ipc-port acceptance::test::accept_ipc_forms_surfaces_invalid_input_form_descriptors_in_slot_order
-        PASS [   6.370s] ( 27/109) ipc-port acceptance::test::accept_ipc_forms_refuses_inbound_frame_bound_mismatch
-        PASS [   6.416s] ( 28/109) ipc-port call::test_consumer_contract::consumer_contract_verifies_all_accepted_descriptor_bound_and_recovery_obligations
-        PASS [   6.851s] ( 29/109) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_accepts_local_presence_escalation_for_pq_token_file_principal
-        PASS [   4.260s] ( 30/109) ipc-port call::test_contract_types::contract_violation_display_and_error_source_cover_all_closed_variants
-        PASS [   4.350s] ( 31/109) ipc-port call::test_producer_contract::producer_contract_verifies_all_accepted_multi_tier_forms_deterministically
-        PASS [   4.249s] ( 32/109) ipc-port declaration::test_descriptors::endpoint_label_validates_length_alphabet_and_traversal
-        PASS [   4.523s] ( 33/109) ipc-port declaration::test::presence_receipt_regression_replay_and_seeded_form_conformance
-        PASS [   4.171s] ( 34/109) ipc-port declaration::test_identifiers::auth_mechanism_admission_and_secret_token_requirements
-        PASS [   4.752s] ( 35/109) ipc-port call::test_producer_contract_violations::producer_contract_detects_every_output_conformance_violation
-        PASS [   4.231s] ( 36/109) ipc-port declaration::test_frame_and_plan::frame_envelope_product_enforces_pre_parse_bounds_idempotency_and_fingerprint
-        PASS [   4.145s] ( 37/109) ipc-port declaration::test_identifiers::operation_identifier_classifies_all_thirty_four_operations
-        PASS [   4.405s] ( 38/109) ipc-port declaration::test_descriptors::pre_parse_frame_size_check_enforces_directional_bounds
-        PASS [   4.352s] ( 39/109) ipc-port declaration::test_identifiers::all_twelve_closed_set_identifiers_obey_order_and_admission_contracts
-        PASS [   4.257s] ( 40/109) ipc-port declaration::test_identifiers::parameterized_form_descriptors_order_deterministically
-        PASS [   4.234s] ( 41/109) ipc-port declaration::test_plan_and_declaration::member_declaration_enforces_side_effects_forms_relations_and_threats
-        PASS [   5.491s] ( 42/109) ipc-port call::test_contract_types::contract_fixture_payload_debug_omits_raw_secrets_and_compares_deterministically
-        PASS [   5.356s] ( 43/109) ipc-port declaration::test::frame_envelope_regression_replay_and_seeded_form_conformance
-        PASS [   5.454s] ( 44/109) ipc-port declaration::test::control_principal_regression_replay_and_seeded_form_conformance
-        PASS [  10.023s] ( 45/109) ipc-port acceptance::test::accept_ipc_forms_refuses_unaccepted_plan_frame_bound
-        PASS [   4.976s] ( 46/109) ipc-port declaration::test_plan_and_declaration::plan_parameters_validate_scope_presence_and_deadlines
-        PASS [   6.146s] ( 47/109) ipc-port call::test_producer_contract::producer_contract_refuses_every_invalid_fixture_and_wiring_precondition
-        PASS [   4.188s] ( 48/109) ipc-port declaration::test_presence_nonce::presence_nonce_try_new_refuses_all_invariant_violations
-        PASS [   5.834s] ( 49/109) ipc-port declaration::test_descriptors::frame_bound_descriptor_metadata_and_validation
-        PASS [   6.167s] ( 50/109) ipc-port declaration::test::presence_nonce_regression_replay_and_seeded_form_conformance
-        PASS [   5.753s] ( 51/109) ipc-port declaration::test_identifiers::caller_authority_tier_enforces_monotonic_privilege_order
-        PASS [  11.169s] ( 52/109) ipc-port call::test_consumer_contract_violations::consumer_contract_detects_value_refusal_disposition_and_recovery_violations
-        PASS [  11.449s] ( 53/109) ipc-port acceptance::test_outbound_and_success::accept_ipc_forms_refuses_outbound_matching_ceiling_inheritance_and_ambiguity_failures
-        PASS [   6.940s] ( 54/109) ipc-port declaration::test_descriptors::control_principal_form_descriptor_accessors_and_validation
-        PASS [   4.154s] ( 55/109) ipc-port error::test::disposition_recovery_and_narrowing_round_trip
-        PASS [   4.091s] ( 56/109) ipc-port error::test::refusal_detail_widening_and_narrowing_cover_all_variants
-        PASS [   4.144s] ( 57/109) ipc-port error::test_classification::classify_member_selection_and_principal_authentication
-        PASS [   4.193s] ( 58/109) ipc-port error::test_classification::classify_interactive_presence_confirmation_variants
-        PASS [   4.284s] ( 59/109) ipc-port error::test_construction_and_recovery::infallible_constructors_inspection_downcasting_and_extraction
-        PASS [   4.292s] ( 60/109) ipc-port error::test_construction_and_recovery::try_new_enforces_invariants_and_recovers_unconsumed_inputs
-        PASS [   4.217s] ( 61/109) ipc-port error::test_diagnostics_and_equality::diagnostics_are_secret_free_and_render_xa04_guidance
-        PASS [   4.373s] ( 62/109) ipc-port port::test::ipc_output_and_confirmed_presence_builders_distinguish_not_required_from_confirmed
-        PASS [   9.456s] ( 63/109) ipc-port declaration::test_plan_and_declaration::declaration_error_display_and_error_source_behave_cleanly
-        PASS [   4.264s] ( 64/109) ipc-port port::test_dispatch_presence::dyn_iipc_port_enforces_interactive_presence_expiry_rejection_and_single_use_commit
-        PASS [   4.089s] ( 65/109) ipc-port port_substitute::test_identifiers_and_errors::closed_set_identifiers_round_trip_and_refuse_invalid_inputs
-        PASS [   9.089s] ( 66/109) ipc-port declaration::test_presence_nonce::presence_nonce_commit_refuses_grant_mode_recovers_and_commits_once
-        PASS [  10.011s] ( 67/109) ipc-port declaration::test_descriptors::presence_and_frame_envelope_form_descriptors_validate_and_size
-        PASS [   5.990s] ( 68/109) ipc-port error::test_classification::classify_caller_authority_isolation_variants
-        PASS [   9.286s] ( 69/109) ipc-port declaration::test_presence_nonce::presence_nonce_decode_keyed_digest_and_form_only_formatting
-        PASS [   8.833s] ( 70/109) ipc-port declaration::test_presence_nonce::presence_nonce_decode_raw_bytes_reports_exact_wire_errors
-        PASS [   8.953s] ( 71/109) ipc-port declaration::test_receipt_and_principal::control_principal_product_enforces_least_authority_and_secret_isolation
-        PASS [   6.330s] ( 72/109) ipc-port error::test_classification::classify_idempotency_claim_once_and_adapter_execution
-        PASS [   8.782s] ( 73/109) ipc-port declaration::test_receipt_and_principal::presence_receipt_product_constructs_decodes_and_digests
-        PASS [   6.336s] ( 74/109) ipc-port error::test_construction_and_recovery::unconsumed_inputs_emptiness_and_form_projections
-        PASS [   5.817s] ( 75/109) ipc-port port::test::authority_bindings_and_port_params_order_monotonically_and_honor_overrides
-        PASS [   4.246s] ( 76/109) ipc-port port_substitute::test_identifiers_and_errors::substitute_errors_format_secret_free_display_and_exact_sources
-        PASS [   6.207s] ( 77/109) ipc-port error::test_diagnostics_and_equality::outer_equality_handles_member_source_and_refusal_detail_arms
-        PASS [   6.651s] ( 78/109) ipc-port port::test::ipc_input_and_payload_builders_align_defaults_and_redact_secret_and_nonce_debug
-        PASS [   6.100s] ( 79/109) ipc-port port::test_dispatch::dyn_iipc_port_isolates_package_callers_and_admits_read_only_queries
-        PASS [   6.073s] ( 80/109) ipc-port port::test_dispatch_refusals::dyn_iipc_port_refuses_form_operation_identity_and_fingerprint_mismatches_with_recovery
-        PASS [   6.751s] ( 81/109) ipc-port port::test_dispatch_refusals::dyn_iipc_port_surfaces_opaque_pre_effect_and_post_custody_member_sources_intact
-        PASS [   4.550s] ( 82/109) ipc-port port_substitute::test_port_contract::port_contract_runner_detects_outer_edge_and_fault_violations
-        PASS [   6.325s] ( 83/109) ipc-port port_substitute::test_identifiers_and_errors::closed_sets_and_consent_trace_mode_preserve_canonical_order
-        PASS [   8.373s] ( 84/109) ipc-port error::test_classification::classify_frame_boundary_refusals_and_declaration_errors
-        PASS [   4.190s] ( 85/109) ipc-port port_substitute::test_port_contract::port_contract_runner_propagates_producer_and_consumer_violations
-        PASS [   4.077s] ( 86/109) ipc-port port_substitute::test_port_contract::port_contract_runner_refuses_missing_scenario_or_unregistered_member
-        PASS [   9.097s] ( 87/109) ipc-port error::test::closed_set_identifiers_and_narrowing_sums_honor_order_and_admissions
-        PASS [   4.039s] ( 88/109) ipc-port port_substitute::test_substitute_config::try_new_refuses_invalid_or_mismatched_control_auth_tokens
-        PASS [   6.271s] ( 89/109) ipc-port port_substitute::test_identifiers_and_errors::contract_deps_debug_orders_scenario_keys_and_builders_compose
-        PASS [   4.033s] ( 90/109) ipc-port port_substitute::test_substitute_config::try_new_refuses_missing_declared_control_auth_token
-        PASS [   5.646s] ( 91/109) ipc-port port_substitute::test_port_contract::port_contract_runner_conforms_for_all_members_and_mock_matches_fn_type
-        PASS [   3.769s] ( 92/109) ipc-port port_substitute::test_substitute_config::try_new_refuses_oversized_response_payload_body
-        PASS [   5.014s] ( 93/109) ipc-port port_substitute::test_substitute_config::ledger_snapshot_refuses_poisoned_mutex_fail_closed
-        PASS [   3.781s] ( 94/109) ipc-port port_substitute::test_substitute_invoke::invoke_handles_outer_edge_transport_queue_and_deadline_states
-        PASS [   5.407s] ( 95/109) ipc-port port_substitute::test_port_contract::port_contract_runner_detects_presence_state_transition_violations
-        PASS [   3.889s] ( 96/109) ipc-port port_substitute::test_substitute_config::try_new_valid_exposes_accessors_snapshot_and_secret_free_debug
-        PASS [   8.502s] ( 97/109) ipc-port port::test::port_types_satisfy_send_sync_static_and_dyn_object_safety_bounds
-        PASS [   3.687s] ( 98/109) ipc-port port_substitute::test_substitute_invoke::invoke_refuses_zero_observed_timestamp_with_recovery
-        PASS [   3.642s] ( 99/109) ipc-port port_substitute::test_substitute_invoke_auth::invoke_enforces_operation_allowlist_authority_and_presence_slot_correspondence
-        PASS [   3.378s] (100/109) ipc-port port_substitute::test_substitute_invoke_presence::invoke_refuses_outbound_form_and_bound_failures_before_commit
-        PASS [   3.480s] (101/109) ipc-port port_substitute::test_substitute_invoke_presence::invoke_refuses_ledger_poison_and_counter_overflow_with_recovery
-        PASS [   4.527s] (102/109) ipc-port port_substitute::test_substitute_config::try_new_refuses_non_verification_secret_digest_key
-        PASS [   3.513s] (103/109) ipc-port port_substitute::test_substitute_invoke_presence::invoke_refuses_presence_binding_ttl_and_prompt_rejection_without_consuming_nonce
-        PASS [   4.242s] (104/109) ipc-port port_substitute::test_substitute_invoke::invoke_refuses_malformed_receipt_encoding_with_recovery
-        PASS [   3.786s] (105/109) ipc-port port_substitute::test_substitute_invoke_auth::invoke_refuses_principal_auth_and_mutating_key_or_fingerprint_mismatches
-        PASS [   4.215s] (106/109) ipc-port port_substitute::test_substitute_invoke::invoke_refuses_pre_decode_receipt_form_and_descriptor_mismatches
-        PASS [   4.179s] (107/109) ipc-port port_substitute::test_substitute_invoke::invoke_refuses_pre_parse_inbound_frame_bound_exceeded
-        PASS [   3.569s] (108/109) ipc-port port_substitute::test_substitute_invoke_settlement::invoke_confirms_presence_once_records_ledger_and_refuses_replay
-        PASS [   3.361s] (109/109) ipc-port port_substitute::test_substitute_invoke_settlement::invoke_handles_post_custody_fault_non_presence_consent_trace_and_cancel_safety
+ Nextest run ID a4264741-d792-48c9-a7f8-069c537ee46b with nextest profile: measure
+    Starting 35 tests across 1 binary (48 tests skipped)
+        PASS [   7.287s] ( 1/35) cas-port acceptance::test::default_builders_and_mock_accept_cas_forms_align_with_real_acceptance
+        PASS [   7.484s] ( 2/35) cas-port acceptance::test::accept_cas_forms_enforces_bounded_quota_against_effective_tarball_ceiling
+        PASS [   7.829s] ( 3/35) cas-port acceptance::test::accept_cas_forms_refuses_unaccepted_quota_mode
+        PASS [   7.963s] ( 4/35) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_out_of_bounds_public_single_use_ticket_lengths
+        PASS [   8.223s] ( 5/35) cas-port acceptance::test_commit_and_pin::validate_authorized_deployment_id_form_refuses_unadmitted_deployment_id_form
+        PASS [   8.223s] ( 6/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_enforces_crash_repetition_admission
+        PASS [   8.233s] ( 7/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_resumable_stage_wiring_compensable_handlers
+        PASS [   8.256s] ( 8/35) cas-port acceptance::test::accept_cas_forms_refuses_unaccepted_eviction_form
+        PASS [   8.281s] ( 9/35) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_finalize_commit_and_compensate_commit
+        PASS [   8.298s] (10/35) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_pin_and_unpin_project
+        PASS [   8.302s] (11/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_terminal_finality_on_irreversible_operations
+        PASS [   8.304s] (12/35) cas-port acceptance::test::accept_cas_forms_refuses_zero_declared_tarball_byte_ceiling
+        PASS [   8.446s] (13/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_resumable_when_operation_can_refuse_after_own_effect
+        PASS [   8.446s] (14/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_saga_wiring_on_read_only_operations
+        PASS [   8.573s] (15/35) cas-port acceptance::test_commit_and_pin::accept_cas_forms_refuses_commit_slot_mismatch_and_unaccepted_provenance
+        PASS [   8.596s] (16/35) cas-port acceptance::test::accept_cas_forms_refuses_hit_requiring_remote_or_authorization
+        PASS [   8.601s] (17/35) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_missing_required_input_slots_in_order
+        PASS [   8.608s] (18/35) cas-port acceptance::test::accept_cas_forms_refuses_declared_tarball_ceiling_above_protocol_max
+        PASS [   8.616s] (19/35) cas-port acceptance::test_commit_and_pin::accept_cas_forms_refuses_invalid_and_unaccepted_pin_forms
+        PASS [   8.618s] (20/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_finality_on_read_only_operations
+        PASS [   8.641s] (21/35) cas-port acceptance::test_commit_and_pin::accept_cas_forms_refuses_non_plaintext_public_and_unaccepted_root_forms
+        PASS [   8.641s] (22/35) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_commit_artifact_and_computes_eviction_warning_exposure
+        PASS [   8.703s] (23/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_disallowed_execution_scopes
+        PASS [   8.712s] (24/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_finality_outside_operation_admitted_set
+        PASS [   8.778s] (25/35) cas-port acceptance::test::accept_cas_forms_refuses_declared_tarball_ceiling_above_member_limit
+        PASS [   8.794s] (26/35) cas-port acceptance::test::accept_cas_forms_refuses_symlink_policy_violation_first
+        PASS [   8.849s] (27/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_compensable_stage_missing_saga_wiring
+        PASS [   8.871s] (28/35) cas-port acceptance::test_display::refusal_display_formats_all_variants_with_canonical_spellings_and_none_source
+        PASS [   8.903s] (29/35) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_enforce_quota_eviction_and_inspect_cache_policy
+        PASS [   8.932s] (30/35) cas-port acceptance::test_operations_and_display::accept_cas_forms_admits_serve_hit_without_remote_or_auth
+        PASS [   9.065s] (31/35) cas-port acceptance::test_finality_and_scope::accept_cas_forms_refuses_missing_finality_on_irreversible_operations
+        PASS [   9.175s] (32/35) cas-port acceptance::test::accept_cas_forms_refuses_ciphertext_store_coupling
+        PASS [   2.136s] (33/35) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_public_single_use_ticket_when_member_disables_it
+        PASS [   1.965s] (34/35) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_secret_single_use_tickets_ahead_of_slot_layout_checks
+        PASS [   1.779s] (35/35) cas-port acceptance::test_slots_and_commit::accept_cas_forms_refuses_unexpected_input_slots_in_deterministic_order
 ────────────
-     Summary [  19.311s] 109 tests run: 109 passed, 0 skipped
+     Summary [   9.609s] 35 tests run: 35 passed, 48 skipped
