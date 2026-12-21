@@ -1,34 +1,39 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling artifact-verifier-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\tf-artifact-verifier-call\packages\artifact-verifier-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.54s
+   Compiling redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redirect-port-error\packages\redirect-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.83s
 ────────────
- Nextest run ID 5b3347e4-a9ba-4a06-9326-e3f55224df45 with nextest profile: measure
-    Starting 26 tests across 1 binary (80 tests skipped)
-        PASS [   0.163s] ( 1/26) artifact-verifier-port call::test_deps::call_deps_empty_and_single_member_expose_deterministic_lookups
-        PASS [   0.183s] ( 2/26) artifact-verifier-port call::test_producer_contract_violations::producer_contract_refuses_empty_case_list_and_unregistered_verifier
-        PASS [   0.198s] ( 3/26) artifact-verifier-port call::test::closed_sets_and_ordered_structs_follow_canonical_ascending_order
-        PASS [   0.202s] ( 4/26) artifact-verifier-port call::test_deps::call_deps_try_new_admits_empty_and_coherent_multi_member_maps
-        PASS [   0.209s] ( 5/26) artifact-verifier-port call::test_consumer_contract::consumer_contract_verifies_all_four_groups_and_recovers_all_tickets
-        PASS [   0.209s] ( 6/26) artifact-verifier-port call::test_consumer_contract_violations::consumer_contract_detects_unaccepted_form_success_and_wrong_error_slot
-        PASS [   0.215s] ( 7/26) artifact-verifier-port call::test_deps::call_deps_try_new_refuses_first_ascending_key_mismatch
-        PASS [   0.236s] ( 8/26) artifact-verifier-port call::test_consumer_contract_violations::consumer_contract_detects_refusal_disposition_ticket_recovery_and_overflow_violations
-        PASS [   0.239s] ( 9/26) artifact-verifier-port call::test_call_dispatch::call_propagates_port_error_and_member_source_unchanged
-        PASS [   0.258s] (10/26) artifact-verifier-port call::test_producer_contract::producer_contract_verifies_active_retired_anchor_and_ticket_cases
-        PASS [   0.267s] (11/26) artifact-verifier-port call::test_call_dispatch::call_emits_verified_attestation_across_send_async_yield
-        PASS [   0.271s] (12/26) artifact-verifier-port call::test_consumer_contract::consumer_contract_refuses_empty_groups_and_wraps_producer_failures
-        PASS [   0.271s] (13/26) artifact-verifier-port call::test_deps::registered_member_binds_declaration_and_port_accessors
-        PASS [   0.275s] (14/26) artifact-verifier-port call::test_fixtures::contract_case_and_call_payload_builders_produce_cross_slot_coherent_defaults
-        PASS [   0.276s] (15/26) artifact-verifier-port call::test_producer_contract::producer_contract_rejects_invalid_case_arrangement_before_calling_port
-        PASS [   0.279s] (16/26) artifact-verifier-port call::test_contract_diagnostics::local_contract_errors_format_canonical_names_and_return_no_source
-        PASS [   0.286s] (17/26) artifact-verifier-port call::test_deps_and_call::call_refuses_unaccepted_input_slot_ahead_of_port_dispatch
-        PASS [   0.287s] (18/26) artifact-verifier-port call::test_telemetry_harness::call_telemetry_remains_complete_and_thread_isolated_under_concurrent_unarmed_and_armed_threads
-        PASS [   0.296s] (19/26) artifact-verifier-port call::test_fixtures::standalone_function_mocks_match_function_pointer_signatures
-        PASS [   0.298s] (20/26) artifact-verifier-port call::test_contract_diagnostics::delegating_contract_errors_format_secret_free_and_expose_error_source
-        PASS [   0.299s] (21/26) artifact-verifier-port call::test_deps_and_call::call_refuses_stage_policy_mismatch_with_downcastable_composition_refusal
-        PASS [   0.299s] (22/26) artifact-verifier-port call::test_deps_and_call::call_refuses_unselected_identifier_and_preserves_single_use_ticket
-        PASS [   0.300s] (23/26) artifact-verifier-port call::test::debug_formatting_across_call_types_is_port_safe_and_secret_free
-        PASS [   0.315s] (24/26) artifact-verifier-port call::test::contract_identifiers_expose_distinct_canonical_snake_case_spellings
-        PASS [   0.317s] (25/26) artifact-verifier-port call::test_producer_contract_violations::producer_contract_detects_every_call_output_attestation_commit_and_overflow_violation
-        PASS [   0.317s] (26/26) artifact-verifier-port call::test_telemetry_harness::call_emits_secret_free_span_duration_and_refusal_detail_telemetry
+ Nextest run ID 84e23b73-a5ab-46dd-bf16-6a0c22d37151 with nextest profile: measure
+    Starting 31 tests across 1 binary (16 tests skipped)
+        PASS [   0.136s] ( 1/31) redirect-port error::test_error_constructors::infallible_pre_effect_constructors_preserve_cause_and_single_use_wrapper
+        PASS [   0.164s] ( 2/31) redirect-port error::test::unit_closed_set_identifiers_round_trip_and_refuse_invalid_names_and_tags
+        PASS [   0.194s] ( 3/31) redirect-port declaration::test_input_output_error::execution_payload_validates_operation_scope_and_recovers_single_use
+        PASS [   0.314s] ( 4/31) redirect-port error::test_fmt_and_equality::error_trait_source_matches_member_declaration_and_none_contracts
+        PASS [   0.316s] ( 5/31) redirect-port error::test_refusal_and_cause::error_cause_member_source_inspects_and_downcasts_matching_type_only
+        PASS [   0.317s] ( 6/31) redirect-port declaration::test_output_and_error::declaration_error_display_and_source_cover_all_variants
+        PASS [   0.316s] ( 7/31) redirect-port error::test_refusal_and_cause::live_refusal_details_classify_project_widen_and_narrow
+        PASS [   0.317s] ( 8/31) redirect-port error::test_error_constructors::try_new_refuses_single_use_on_replayed_failure_ahead_of_disposition_check
+        PASS [   0.317s] ( 9/31) redirect-port error::test_refusal_and_cause::replayed_failure_refusal_detail_projects_outcome_and_narrows
+        PASS [   0.317s] (10/31) redirect-port error::test_error_constructors::infallible_post_custody_and_replay_constructors_forbid_single_use_attachment
+        PASS [   0.317s] (11/31) redirect-port error::test::receipt_slot_round_trips_input_slots_and_returns_none_for_non_input_slots
+        PASS [   0.317s] (12/31) redirect-port error::test_refusal_and_cause::error_cause_structural_equality_ignores_opaque_member_payload_and_compares_refusal_details
+        PASS [   1.995s] (13/31) redirect-port error::test::disposition_replay_partition_admits_settled_variants_and_rejects_unsettled_variants
+        PASS [   1.995s] (14/31) redirect-port error::test_error_constructors::try_new_refuses_non_replay_dispositions_for_replayed_failure
+        PASS [   1.994s] (15/31) redirect-port error::test_inspection_recovery_and_fmt::consuming_single_use_recovery_preserves_error_cause_and_moves_wrapper_once
+        PASS [   1.994s] (16/31) redirect-port error::test_fmt_and_equality::test_configuration_equality_checks_disposition_cause_and_single_use_bytes
+        PASS [   1.995s] (17/31) redirect-port error::test_inspection_recovery_and_fmt::redirect_error_delegates_disposition_cause_declaration_error_and_member_source
+        PASS [   1.996s] (18/31) redirect-port declaration::test_input_output_error::redirect_input_pre_commit_refusals_return_exact_errors_and_preserve_single_use
+        PASS [   1.996s] (19/31) redirect-port error::test_fmt_and_equality::debug_and_display_render_canonical_metadata_without_raw_payload_bytes
+        PASS [   1.996s] (20/31) redirect-port declaration::test_input_output_error::redirect_input_slot_forms_and_receipt_decode_succeed_without_consuming_consent
+        PASS [   1.996s] (21/31) redirect-port error::test_inspection_recovery_and_fmt::find_source_in_chain_returns_none_when_absent_past_depth_cap_or_cyclic
+        PASS [   1.995s] (22/31) redirect-port error::test_refusal_and_cause::error_cause_refusal_detail_reports_detail_and_none_for_member_source
+        PASS [   1.996s] (23/31) redirect-port declaration::test_input_output_error::input_fingerprint_is_deterministic_injective_non_consuming_and_checked
+        PASS [   1.996s] (24/31) redirect-port declaration::test_output_and_error::seeded_proptest_strategies_generate_receipt_conforming_samples
+        PASS [   1.996s] (25/31) redirect-port error::test::disposition_custody_partition_and_narrowed_widenings_round_trip
+        PASS [   1.996s] (26/31) redirect-port error::test_inspection_recovery_and_fmt::find_source_in_chain_recovers_declaration_upstream_and_max_depth_errors
+        PASS [   1.996s] (27/31) redirect-port error::test_error_constructors::try_new_admits_all_valid_combinations_matching_infallible_constructors
+        PASS [   1.996s] (28/31) redirect-port declaration::test_output_and_error::redirect_output_verify_receipt_enforces_operation_scope_and_snapshot
+        PASS [   1.996s] (29/31) redirect-port error::test_inspection_recovery_and_fmt::single_use_descriptor_inspection_projects_absent_public_and_secret_forms
+        PASS [   1.996s] (30/31) redirect-port error::test::closed_set_identifiers_and_narrowings_follow_ascending_ord_and_tag_order
+        PASS [   2.196s] (31/31) redirect-port error::test_error_constructors::try_new_refuses_single_use_on_post_custody_dispositions_and_preserves_wrapper
 ────────────
-     Summary [   0.318s] 26 tests run: 26 passed, 80 skipped
+     Summary [   2.196s] 31 tests run: 31 passed, 16 skipped

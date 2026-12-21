@@ -192,3 +192,55 @@
 //!   Decision: compares `disposition`, structural `RedirectErrorCause` equality, and `Option<SingleUseWrapper>` equality delegating to `SingleUseWrapper::eq` (constant-time comparison over `SingleUseFormDescriptor` and wrapped secret or public bytes).
 //!   Dependency: `RedirectErrorCause::eq` and `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `true` when disposition, non-opaque cause structure, and any unconsumed `SingleUseWrapper` form and payload bytes match identically, and `false` on any mismatch.
+
+mod dispositions;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_error;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod redirect_error;
+mod refusal_and_cause;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_constructors;
+#[cfg(test)]
+mod test_fmt_and_equality;
+#[cfg(test)]
+mod test_inspection_recovery_and_fmt;
+#[cfg(test)]
+mod test_refusal_and_cause;
+
+pub use self::interface::{
+    MAX_ERROR_SOURCE_CHAIN_DEPTH, RedirectDisposition, RedirectDispositionCustodyNarrowing,
+    RedirectDispositionReplayNarrowing, RedirectDispositionReturn, RedirectError,
+    RedirectErrorAdmissionError, RedirectErrorCause, RedirectErrorCauseKind,
+    RedirectErrorCauseKindReturn, RedirectErrorConstructorParams, RedirectErrorDomain,
+    RedirectErrorDomainReturn, RedirectErrorParts, RedirectErrorSingleUseSplit,
+    RedirectErrorTryNewReturn, RedirectErrorValidationError, RedirectLiveRefusalDetail,
+    RedirectOpaqueMemberError, RedirectPostCustodyDisposition,
+    RedirectPostCustodyDispositionReturn, RedirectPostCustodyMemberErrorParams,
+    RedirectPostCustodyRefusalDetailParams, RedirectPreEffectDisposition,
+    RedirectPreEffectDispositionReturn, RedirectPreEffectMemberErrorParams,
+    RedirectPreEffectRefusalDetailParams, RedirectReceiptSlot, RedirectReceiptSlotReturn,
+    RedirectRefusalDetail, RedirectRefusalDetailNarrowing, RedirectRefusalKind,
+    RedirectRefusalKindReturn, RedirectReplayDisposition, RedirectReplayDispositionReturn,
+    RedirectReplayedFailureParams, RedirectSingleUseCommitErrorParams,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    RedirectErrorConstructorParamsOverrides, RedirectErrorPartsOverrides,
+    RedirectErrorSingleUseSplitOverrides, RedirectPostCustodyMemberErrorParamsOverrides,
+    RedirectPostCustodyRefusalDetailParamsOverrides, RedirectPreEffectMemberErrorParamsOverrides,
+    RedirectPreEffectRefusalDetailParamsOverrides, RedirectReplayedFailureParamsOverrides,
+    RedirectSingleUseCommitErrorParamsOverrides, SampleRedirectMemberError,
+    SampleRedirectMemberErrorOverrides, build_redirect_error,
+    build_redirect_error_constructor_params, build_redirect_error_parts,
+    build_redirect_error_single_use_split, build_redirect_post_custody_member_error_params,
+    build_redirect_post_custody_refusal_detail_params,
+    build_redirect_pre_effect_member_error_params, build_redirect_pre_effect_refusal_detail_params,
+    build_redirect_replayed_failure_params, build_redirect_single_use_commit_error_params,
+    build_sample_redirect_member_error,
+};
