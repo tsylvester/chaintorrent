@@ -22,8 +22,8 @@
 //!   - `CustodyInvocationEnvelope` (move-only `!Clone`, `!Copy`, `Debug`, `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`, arms `Fresh(Box<CustodyFamilyInput>)` and `ResumeByKey`, boxing `CustodyFamilyInput` so `ResumeByKey` and `CustodyPortPayload` remain compact below Clippy's `large_enum_variant` ceiling while supporting key-only resume and lapsed-lease `reconcile` when single-use inputs are in store custody; exposes `const fn is_resume_by_key(&self) -> bool`, `operation_kind(&self) -> Option<CustodyOperationKind>`, and consuming `into_unconsumed_inputs(self) -> CustodyUnconsumedInputs`).
 //!   - `CustodyPortPayload` (move-only `!Clone`, `!Copy`, `Debug`, `#[cfg_attr(any(test, feature = "test-support"), derive(PartialEq, Eq))]`, `{ pub idempotency_key: StageIdempotencyKey, pub envelope: CustodyInvocationEnvelope }` over [`boundary_wrappers::idempotency_primitives`], exposing consuming `into_unconsumed_inputs(self) -> CustodyUnconsumedInputs`).
 //! - Form-projection parameter structs and two-arm return aliases bridging received and emitted product wrappers onto `CustodyInputFormDescriptor` and `CustodyOutputFormDescriptor` from [`crate::declaration`] ahead of receipt decoding:
-//!   - `CustodyInputFormProjectionParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `{ pub plan_params: CustodyStagePlanParams }`) and `CustodyInputFormProjectionReturn` (`Result<CustodyInputFormDescriptor, CustodyRefusalDetail>`).
-//!   - `CustodyOutputFormProjectionParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `{ pub plan_params: CustodyStagePlanParams }`) and `CustodyOutputFormProjectionReturn` (`Result<CustodyOutputFormDescriptor, CustodyRefusalDetail>`).
+//!   - `CustodyInputFormProjectionParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `{ pub plan_params: CustodyStagePlanParams }`) and `CustodyInputFormProjectionReturn` (`Result<CustodyInputFormDescriptor, Box<CustodyRefusalDetail>>`).
+//!   - `CustodyOutputFormProjectionParams` (`Clone`, `Copy`, `Debug`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `{ pub plan_params: CustodyStagePlanParams }`) and `CustodyOutputFormProjectionReturn` (`Result<CustodyOutputFormDescriptor, Box<CustodyRefusalDetail>>`).
 //! - Nested boundary sub-records and 1-to-1 `CustodyRecordKind` read query and read-view closed sums (excluding `DecryptedCredential`, `PieceGroupKey`, un-erased `C12-MP` setup `R_Z`, and `Q17g` pairwise `dk_pair` or coin `m` by construction per `IW-04`, `IW-05`, and `CR-07`):
 //!   - `ProvisionedRecipientEnvelopeKey` (`Clone`, `Debug`, `PartialEq`, `Eq`, `{ pub blob_header: CustodyBlobHeader, pub public_key: EnvelopePublicKeyProduct }` over [`crate::declaration`] and [`protocol_products::envelope_and_pop_forms`]).
 //!   - `HeldEnvelopeUpgradeTarget` (`Clone`, `Debug`, `PartialEq`, `Eq`, `{ pub entitlement_id: EntitlementId, pub interval_index: IntervalIndex, pub credential_form: CredentialForm, pub parameter_set_digest: ParameterSetDigest, pub envelope: EnvelopeProduct }` over [`protocol_products::deployment_identity`], [`protocol_products::credential_forms`], and [`protocol_products::envelope_and_pop_forms`]) for `IW-04` transient memory-only decryption verification before retiring old blobs.
@@ -76,26 +76,26 @@
 //! - `BRANCH-RECOVER-UNCONSUMED-EMPTY`: Condition: `into_unconsumed_inputs(self)` consumes `PersistEntitlementEnvelope`, `VerifyAndStageInPlaceUpgrade`, `FinalizeVerifiedUpgrade`, or `PurgeRevokedDeviceCustody` with `presence_confirmation_nonce: None`, `ReadCustodiedMaterial`, or `CustodyInvocationEnvelope::ResumeByKey`. Decision: maps the wrapper-free arm onto `CustodyUnconsumedSlotSet::Empty` (with `CustodyPortPayload::into_unconsumed_inputs` delegating directly to `self.envelope.into_unconsumed_inputs()`). Dependency: `CustodyUnconsumedInputs::new` from [`crate::error`]. Outcome: returns empty `CustodyUnconsumedInputs`.
 //!
 //! Branches (`CustodyFamilyInput::project_input_form`):
-//! - `BRANCH-PROJECT-INPUT-FORM-OPERATION-MISMATCH`: Condition: `self.operation_kind() != params.plan_params.operation_kind`. Decision: refuses mismatched request variant and admitted `CustodyStagePlanParams` operation kind ahead of slot-form assembly, attributing the first declared input slot of `params.plan_params.operation_kind.accepted_input_slots()` (or `CustodyInputSlot::BlobHeader` if empty). Dependency: `CustodyFamilyInput::operation_kind` and `CustodyOperationKind::accepted_input_slots` from [`crate::declaration`]. Outcome: returns `Err(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Input(input_slot), operation_kind: params.plan_params.operation_kind })`.
+//! - `BRANCH-PROJECT-INPUT-FORM-OPERATION-MISMATCH`: Condition: `self.operation_kind() != params.plan_params.operation_kind`. Decision: refuses mismatched request variant and admitted `CustodyStagePlanParams` operation kind ahead of slot-form assembly, attributing the first declared input slot of `params.plan_params.operation_kind.accepted_input_slots()` (or `CustodyInputSlot::BlobHeader` if empty). Dependency: `CustodyFamilyInput::operation_kind` and `CustodyOperationKind::accepted_input_slots` from [`crate::declaration`]. Outcome: returns `Err(Box::new(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Input(input_slot), operation_kind: params.plan_params.operation_kind }))`.
 //! - `BRANCH-PROJECT-INPUT-FORM-ROLE-CONFINEMENT-REFUSED`:
 //!   Condition: `self.operation_kind() == params.plan_params.operation_kind`, and `params.plan_params.device_role == DeviceRole::Reader` on a `Root`-only operation (`ProvisionRootAuthority`, `StoreErasedRzIssuanceSecret`, `RecoverRootFromHolderSeed`) or `ReadCustodiedMaterial` targeting a `Root`-only `CustodyRecordKind`, `VerifyAndStageInPlaceUpgrade`'s `upgrade_form` role disagrees with `params.plan_params.device_role`, or any supplied `CustodyBlobHeader` disagrees with `params.plan_params.device_role` or carries a `Root`-only record or derivation branch on `Reader`.
 //!   Decision: enforces `DeviceRole::Root` confinement of `holder_seed`, root authority keys, publisher derivation seeds, and `R_Z`-erased issuance secrets ahead of receipt decoding (`IW-04`, `IW-05`).
-//!   Dependency: `CustodyOperationKind::requires_root_role`, `DeviceRole::admits_record_kind`, and `CustodyDerivationBranch::requires_root_role` from [`crate::declaration`]. Outcome: returns `Err(CustodyRefusalDetail::RoleConfinementViolation { actual_role: params.plan_params.device_role, operation_kind: params.plan_params.operation_kind, record_kind, derivation_branch })`.
+//!   Dependency: `CustodyOperationKind::requires_root_role`, `DeviceRole::admits_record_kind`, and `CustodyDerivationBranch::requires_root_role` from [`crate::declaration`]. Outcome: returns `Err(Box::new(CustodyRefusalDetail::RoleConfinementViolation { actual_role: params.plan_params.device_role, operation_kind: params.plan_params.operation_kind, record_kind, derivation_branch }))`.
 //! - `BRANCH-PROJECT-INPUT-FORM-MEMORY-ONLY-SECRET-REFUSED`:
 //!   Condition: operation kind and device-role confinement hold, and any `SecretWrapper` in `HolderSeedMaterial` (`holder_seed`) or `SigningSecretMaterial` (`identity_signing_secret`, `pq_anchor_secret`, `publisher_derivation_seed`, `device_signing_secret`) has `form_descriptor().custody_class() == SecretCustodyClass::MemoryOnly` (or `accompanying_single_use` / `presence_confirmation_nonce` carries a secret-backed `MemoryOnly` `SingleUseFormDescriptor`).
 //!   Decision: refuses persistent custody projection for all memory-only secrets (`DecryptedCredential`, `PieceGroupKey`, `TrapdoorSetupIntermediate` un-erased `C12-MP` setup `R_Z`, `EphemeralPairingSecret` `Q17g` `dk_pair` and coin `m`, `ProtocolWitness`, `CipherState`, `VerificationSecret`, `DerivedKeyMaterial`, `EntropyDraw`) (`IW-04`, `IW-05`, `CR-07`).
-//!   Dependency: `SecretWrapper::form_descriptor`, `SecretFormDescriptor::custody_class` from [`boundary_wrappers::secret_wrapper`], and `SingleUseWrapper::form_descriptor` from [`boundary_wrappers::single_use_wrapper`]. Outcome: returns `Err(CustodyRefusalDetail::MemoryOnlySecretPersistenceForbidden { input_slot, secret_form })`.
+//!   Dependency: `SecretWrapper::form_descriptor`, `SecretFormDescriptor::custody_class` from [`boundary_wrappers::secret_wrapper`], and `SingleUseWrapper::form_descriptor` from [`boundary_wrappers::single_use_wrapper`]. Outcome: returns `Err(Box::new(CustodyRefusalDetail::MemoryOnlySecretPersistenceForbidden { input_slot, secret_form }))`.
 //! - `BRANCH-PROJECT-INPUT-FORM-PAIRWISE-ALGEBRA-REFUSED`:
 //!   Condition: operation kind, role confinement, and secret custody classes hold, and any `EnvelopeSecretKeyProduct` (`ProvisionDeviceAndEnvelopeSecrets`), `EnvelopePublicKeyProduct` (`VerifyAndStageInPlaceUpgrade`), or `EnvelopeProduct` (`PersistEntitlementEnvelope`, `VerifyAndStageInPlaceUpgrade`, `RecoverRootFromHolderSeed`) carries `EnvelopeAlgebraIdentifier::MlKem1024Pairwise` or `EnvelopeAlgebraIdentifier::MlKem1024P384Pairwise`.
 //!   Decision: refuses `Q17g` pairwise device-pairing `dk_pair` keys and pairwise secret-sync envelopes across every custody input slot (`IW-04`, `IW-05`, `CR-07`).
-//!   Dependency: `RecipientEnvelopeAlgebra::try_from_secret_key_form`, `RecipientEnvelopeAlgebra::try_from_envelope_algebra`, and `RecipientEnvelopeAlgebra::admit_entitlement_envelope_form` from [`crate::declaration`], plus `.form_descriptor()` from [`protocol_products::envelope_and_pop_forms`]. Outcome: returns `Err(CustodyRefusalDetail::PairwisePairingMaterialForbidden { algebra })`.
+//!   Dependency: `RecipientEnvelopeAlgebra::try_from_secret_key_form`, `RecipientEnvelopeAlgebra::try_from_envelope_algebra`, and `RecipientEnvelopeAlgebra::admit_entitlement_envelope_form` from [`crate::declaration`], plus `.form_descriptor()` from [`protocol_products::envelope_and_pop_forms`]. Outcome: returns `Err(Box::new(CustodyRefusalDetail::PairwisePairingMaterialForbidden { algebra }))`.
 //! - `BRANCH-PROJECT-INPUT-FORM-SLOT-OR-BOUND-REFUSED`:
 //!   Condition (slot material or single-use kind): secret custody classes and recipient delivery algebras hold, and a secret wrapper carries a `CustodyProtected` `SecretMaterialKind` disallowed for its slot (`WrappingKey` or non-`HolderSeed` in `holder_seed`, non-`IdentitySigningKey` in `identity_signing_secret`, non-`PostQuantumAnchorKey` in `pq_anchor_secret` or `device_signing_secret`, non-`PublisherDerivationSeed` in `publisher_derivation_seed`), or an optional single-use presence nonce is not `PublicSingleUseMaterialKind::PresenceConfirmationNonce`.
 //!   Condition (descriptor consistency or collection bound): duplicate `RecipientEnvelopeAlgebra` entries appear across `primary_envelope_secret` and `additional_envelope_secrets`, `StoreErasedRzIssuanceSecret` mismatches `credential_form` and `erased_rz_issuance_secret.form_descriptor().credential_form()`, `VerifyAndStageInPlaceUpgrade` mismatches `upgrade_form` against supplied expectations or held-envelope targets, `FinalizeVerifiedUpgrade` violates `source_blob_version.supports_upgrade_to(target_blob_version)`, or any `BTreeSet` / `BTreeMap` / `Vec` violates its non-empty or `MAX_CUSTODY_*` bound.
 //!   Decision: refuses mismatched slot material kinds, duplicate algebras, descriptor disagreements, version downgrades, or out-of-bounds collections before decoding private encodings (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `DeviceRole::admit_secret_form` and `CustodyBlobVersion::supports_upgrade_to` from [`crate::declaration`], `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`], `SingleUseFormDescriptor::public_material_kind` from [`boundary_wrappers::single_use_wrapper`], and product `.form_descriptor()` accessors.
-//!   Outcome: returns `Err(CustodyRefusalDetail::Declaration(CustodyDeclarationError::WrappingKeyManagedByCredentialStore))` on `WrappingKey`, or `Err(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Input(input_slot), operation_kind: params.plan_params.operation_kind })` on all other slot/bound mismatches.
-//! - `BRANCH-PROJECT-INPUT-FORM-DECLARATION-RELATION-REFUSED`: Condition: per-slot material kinds and collection bounds hold, and `CustodyRecordKind::admit_erased_rz_single_use_issuance` or `CustodyInputFormDescriptor::validate_slot_relations` rejects cross-slot relations (including disallowed handshake signing scheme or `ExplicitRotation` `Root` recovery lacking `SignatureSchemeId::MlDsa87` and `PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87`). Decision: surfaces `CustodyDeclarationError` intact inside `CustodyRefusalDetail::Declaration` (`IW-02`, `IW-04`, `IW-05`). Dependency: `CustodyRecordKind::admit_erased_rz_single_use_issuance` and `CustodyInputFormDescriptor::validate_slot_relations` from [`crate::declaration`]. Outcome: returns `Err(CustodyRefusalDetail::Declaration(declaration_error))`.
+//!   Outcome: returns `Err(Box::new(CustodyRefusalDetail::Declaration(CustodyDeclarationError::WrappingKeyManagedByCredentialStore)))` on `WrappingKey`, or `Err(Box::new(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Input(input_slot), operation_kind: params.plan_params.operation_kind }))` on all other slot/bound mismatches.
+//! - `BRANCH-PROJECT-INPUT-FORM-DECLARATION-RELATION-REFUSED`: Condition: per-slot material kinds and collection bounds hold, and `CustodyRecordKind::admit_erased_rz_single_use_issuance` or `CustodyInputFormDescriptor::validate_slot_relations` rejects cross-slot relations (including disallowed handshake signing scheme or `ExplicitRotation` `Root` recovery lacking `SignatureSchemeId::MlDsa87` and `PqKeyCommitmentFormDescriptor::RotationGuardedMlDsa87`). Decision: surfaces `CustodyDeclarationError` intact inside `CustodyRefusalDetail::Declaration` (`IW-02`, `IW-04`, `IW-05`). Dependency: `CustodyRecordKind::admit_erased_rz_single_use_issuance` and `CustodyInputFormDescriptor::validate_slot_relations` from [`crate::declaration`]. Outcome: returns `Err(Box::new(CustodyRefusalDetail::Declaration(declaration_error)))`.
 //! - `BRANCH-PROJECT-INPUT-FORM-VALID`: Condition: operation kind, role confinement, custody-protected secret classes, recipient delivery algebras, slot material kinds, collection bounds, and `CustodyInputFormDescriptor::validate_slot_relations` all hold. Decision: assembles the validated `CustodyInputFormDescriptor` for `self.operation_kind()` from the request's wrapper form descriptors and `params.plan_params`. Dependency: `CustodyInputFormDescriptor::validate_slot_relations` from [`crate::declaration`] and product `.form_descriptor()` accessors. Outcome: returns `Ok(CustodyInputFormDescriptor)`.
 //!
 //! Branches (`CustodyFamilyOutput::project_output_form`):
@@ -103,12 +103,12 @@
 //!   Condition: `self.operation_kind() != params.plan_params.operation_kind`, an emitted `device_role` or `CustodyBlobHeader` role disagrees with `params.plan_params.device_role`, or `DeviceRole::Reader` emits a `Root`-only `CustodyOperationKind`, `CustodyRecordKind`, or `CustodyDerivationBranch`.
 //!   Decision: refuses mismatched emitted operation kind or role-confinement violation on emitted headers and views (`IW-04`, `IW-05`).
 //!   Dependency: `CustodyFamilyOutput::operation_kind`, `CustodyOperationKind::requires_root_role`, `CustodyOperationKind::emitted_output_slots`, `DeviceRole::admits_record_kind`, and `CustodyDerivationBranch::requires_root_role` from [`crate::declaration`].
-//!   Outcome: returns `Err(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Output(output_slot), operation_kind: params.plan_params.operation_kind })` on operation mismatch, or `Err(CustodyRefusalDetail::RoleConfinementViolation { actual_role: params.plan_params.device_role, operation_kind: params.plan_params.operation_kind, record_kind, derivation_branch })` on role violation.
+//!   Outcome: returns `Err(Box::new(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Output(output_slot), operation_kind: params.plan_params.operation_kind }))` on operation mismatch, or `Err(Box::new(CustodyRefusalDetail::RoleConfinementViolation { actual_role: params.plan_params.device_role, operation_kind: params.plan_params.operation_kind, record_kind, derivation_branch }))` on role violation.
 //! - `BRANCH-PROJECT-OUTPUT-FORM-SECRET-PAIRWISE-OR-BOUND-REFUSED`:
 //!   Condition: operation kind and role confinement hold on `self`, and an emitted `CustodiedMaterialView` carries `SecretCustodyClass::MemoryOnly` or a `SecretMaterialKind` mismatching its `CustodyRecordKind`, an emitted `EnvelopePublicKeyProduct`, `EnvelopeSecretKeyProduct`, or `EnvelopeProduct` carries `MlKem1024Pairwise` or `MlKem1024P384Pairwise`, an emitted `CustodyBlobHeader` record kind or version disagrees with the response arm (`!source_blob_version.supports_upgrade_to(target_blob_version)` or `active_blob_version`), or any emitted `BTreeSet` / `BTreeMap` violates its non-empty or `MAX_CUSTODY_*` bound.
 //!   Decision: refuses memory-only secrets, `Q17g` pairwise pairing artifacts, inconsistent record headers, or out-of-bounds output collections (`IW-02`, `IW-04`, `IW-05`, `CR-07`).
 //!   Dependency: `SecretFormDescriptor::custody_class`, `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`], `RecipientEnvelopeAlgebra::try_from_envelope_algebra`, `RecipientEnvelopeAlgebra::try_from_secret_key_form`, `RecipientEnvelopeAlgebra::admit_entitlement_envelope_form`, `CustodyRecordKind::secret_material_kind`, and `CustodyBlobVersion::supports_upgrade_to` from [`crate::declaration`].
-//!   Outcome: returns `Err(CustodyRefusalDetail::MemoryOnlySecretPersistenceForbidden { .. })`, `Err(CustodyRefusalDetail::PairwisePairingMaterialForbidden { .. })`, or `Err(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Output(output_slot), operation_kind: params.plan_params.operation_kind })`.
+//!   Outcome: returns `Err(Box::new(CustodyRefusalDetail::MemoryOnlySecretPersistenceForbidden { .. }))`, `Err(Box::new(CustodyRefusalDetail::PairwisePairingMaterialForbidden { .. }))`, or `Err(Box::new(CustodyRefusalDetail::ReceiptFormRefusal { refused_slot: CustodyRefusedSlot::Output(output_slot), operation_kind: params.plan_params.operation_kind }))`.
 //! - `BRANCH-PROJECT-OUTPUT-FORM-VALID`: Condition: operation kind, role confinement, emitted blob headers, secret/envelope descriptors, and collection bounds all hold. Decision: constructs the canonical `CustodyOutputFormDescriptor` for `self.operation_kind()` from the emitted product descriptors and headers. Dependency: product `.form_descriptor()` accessors and `CustodyOutputFormDescriptor` from [`crate::declaration`]. Outcome: returns `Ok(CustodyOutputFormDescriptor)`.
 //!
 //! Branches (secret-free `Debug` formatting and test-configuration constant-time equality):
@@ -116,3 +116,84 @@
 //!   Condition: any secret- or single-use-bearing request, `CustodyFamilyInput`, `CustodyInvocationEnvelope`, `CustodyPortPayload`, `CustodiedIssuanceSecretMaterial`, `CustodiedMaterialView`, `ReadCustodiedMaterialResponse`, or `CustodyFamilyOutput` is formatted via `std::fmt::Debug` (and compared under `#[cfg(any(test, feature = "test-support"))]` `PartialEq::eq`).
 //!   Decision: renders closed identifiers, blob headers, and public product wrappers alongside `SecretWrapper`, `SingleUseWrapper`, `IssuanceSecretProduct`, and `EnvelopeSecretKeyProduct`'s form-descriptor-only `Debug` output without reading or emitting any raw secret byte (`CR-07`), and under test configuration compares wrapper fields via constant-time equality.
 //!   Dependency: `SecretWrapper::fmt` from [`boundary_wrappers::secret_wrapper`], `SingleUseWrapper::fmt` from [`boundary_wrappers::single_use_wrapper`], `IssuanceSecretProduct::fmt` from [`protocol_products::credential_forms`], and `EnvelopeSecretKeyProduct::fmt` from [`protocol_products::envelope_and_pop_forms`]. Outcome: writes secret-free form-descriptor diagnostic text and evaluates deterministic test equality.
+
+mod interface;
+mod interface_records;
+mod interface_requests;
+mod interface_responses;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_requests;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_responses;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_responses_lifecycle;
+mod project_input_form;
+mod project_output_form;
+mod project_output_read_and_lifecycle;
+mod projections_common;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_debug_and_port;
+#[cfg(test)]
+mod test_input_projection;
+#[cfg(test)]
+mod test_input_projection_guards;
+#[cfg(test)]
+mod test_output_projection;
+#[cfg(test)]
+mod test_output_projection_valid;
+#[cfg(test)]
+mod test_unconsumed_recovery;
+
+pub use self::interface::{
+    CustodiedIssuanceSecretMaterial, CustodiedMaterialView, CustodyCallFuture, CustodyFamilyInput,
+    CustodyFamilyOutput, CustodyInputFormProjectionParams, CustodyInputFormProjectionReturn,
+    CustodyInvocationEnvelope, CustodyOutputFormProjectionParams,
+    CustodyOutputFormProjectionReturn, CustodyPortParams, CustodyPortPayload, CustodyPortReturn,
+    CustodyReadQuery, FinalizeVerifiedUpgradeRequest, FinalizeVerifiedUpgradeResponse,
+    HeldEnvelopeUpgradeTarget, ICustodyPort, MAX_CUSTODY_ADDITIONAL_ENVELOPE_SECRETS,
+    MAX_CUSTODY_OPERATION_BLOB_HEADERS, MAX_CUSTODY_RECOVERY_ENVELOPES,
+    MAX_CUSTODY_UPGRADE_HELD_ENVELOPES, PersistEntitlementEnvelopeRequest,
+    PersistEntitlementEnvelopeResponse, ProvisionDeviceAndEnvelopeSecretsRequest,
+    ProvisionDeviceAndEnvelopeSecretsResponse, ProvisionRootAuthorityRequest,
+    ProvisionRootAuthorityResponse, ProvisionedRecipientEnvelopeKey,
+    PurgeRevokedDeviceCustodyRequest, PurgeRevokedDeviceCustodyResponse,
+    ReadCustodiedMaterialRequest, ReadCustodiedMaterialResponse, RecoverRootFromHolderSeedRequest,
+    RecoverRootFromHolderSeedResponse, RecoveredEntitlementEnvelope,
+    StoreErasedRzIssuanceSecretRequest, StoreErasedRzIssuanceSecretResponse,
+    VerifyAndStageInPlaceUpgradeRequest, VerifyAndStageInPlaceUpgradeResponse,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    CustodiedIssuanceSecretMaterialOverrides, CustodyInputFormProjectionParamsOverrides,
+    CustodyOutputFormProjectionParamsOverrides, CustodyPortParamsOverrides,
+    CustodyPortPayloadOverrides, FinalizeVerifiedUpgradeRequestOverrides,
+    FinalizeVerifiedUpgradeResponseOverrides, HeldEnvelopeUpgradeTargetOverrides,
+    PersistEntitlementEnvelopeRequestOverrides, PersistEntitlementEnvelopeResponseOverrides,
+    ProvisionDeviceAndEnvelopeSecretsRequestOverrides,
+    ProvisionDeviceAndEnvelopeSecretsResponseOverrides, ProvisionRootAuthorityRequestOverrides,
+    ProvisionRootAuthorityResponseOverrides, ProvisionedRecipientEnvelopeKeyOverrides,
+    PurgeRevokedDeviceCustodyRequestOverrides, PurgeRevokedDeviceCustodyResponseOverrides,
+    ReadCustodiedMaterialRequestOverrides, ReadCustodiedMaterialResponseOverrides,
+    RecoverRootFromHolderSeedRequestOverrides, RecoverRootFromHolderSeedResponseOverrides,
+    RecoveredEntitlementEnvelopeOverrides, StoreErasedRzIssuanceSecretRequestOverrides,
+    StoreErasedRzIssuanceSecretResponseOverrides, VerifyAndStageInPlaceUpgradeRequestOverrides,
+    VerifyAndStageInPlaceUpgradeResponseOverrides, build_custodied_issuance_secret_material,
+    build_custody_input_form_projection_params, build_custody_output_form_projection_params,
+    build_custody_port_params, build_custody_port_payload, build_finalize_verified_upgrade_request,
+    build_finalize_verified_upgrade_response, build_held_envelope_upgrade_target,
+    build_persist_entitlement_envelope_request, build_persist_entitlement_envelope_response,
+    build_provision_device_and_envelope_secrets_request,
+    build_provision_device_and_envelope_secrets_response, build_provision_root_authority_request,
+    build_provision_root_authority_response, build_provisioned_recipient_envelope_key,
+    build_purge_revoked_device_custody_request, build_purge_revoked_device_custody_response,
+    build_read_custodied_material_request, build_read_custodied_material_response,
+    build_recover_root_from_holder_seed_request, build_recover_root_from_holder_seed_response,
+    build_recovered_entitlement_envelope, build_store_erased_rz_issuance_secret_request,
+    build_store_erased_rz_issuance_secret_response,
+    build_verify_and_stage_in_place_upgrade_request,
+    build_verify_and_stage_in_place_upgrade_response,
+};

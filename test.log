@@ -1,20 +1,28 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling firewall-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-firewall-port-accept\packages\firewall-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.50s
+   Compiling custody-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-custody-port-port\packages\custody-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.94s
 ────────────
- Nextest run ID 9e982082-c187-49c7-8e66-cf9abb00b08b with nextest profile: measure
-    Starting 12 tests across 1 binary (44 tests skipped)
-        PASS [   0.089s] ( 1/12) firewall-port acceptance::test::admit_firewall_composition_narrows_or_preserves_admitted_interface_reachabilities_by_scope
-        PASS [   0.108s] ( 2/12) firewall-port acceptance::test_refusals::admit_firewall_composition_refuses_rule_and_plan_descriptor_mismatches
-        PASS [   0.114s] ( 3/12) firewall-port acceptance::test_refusal_display::composition_refusal_display_is_secret_free_and_error_source_is_none_for_every_variant
-        PASS [   0.116s] ( 4/12) firewall-port acceptance::test_finality_and_display::admit_firewall_composition_refuses_unsupported_finality_and_missing_companions
-        PASS [   0.119s] ( 5/12) firewall-port acceptance::test_refusals::admit_firewall_composition_refuses_disallowed_interface_reachability
-        PASS [   0.129s] ( 6/12) firewall-port acceptance::test::acceptance_mode_and_records_order_canonically_in_btreeset
-        PASS [   0.131s] ( 7/12) firewall-port acceptance::test_refusals::admit_firewall_composition_refuses_incompatible_execution_scope
-        PASS [   0.131s] ( 8/12) firewall-port acceptance::test::admit_firewall_composition_admits_valid_compensable_apply_fold_and_receipt_check
-        PASS [   0.132s] ( 9/12) firewall-port acceptance::test_finality_and_display::admit_firewall_composition_refuses_fold_saga_wiring_and_resumable_placement_violations
-        PASS [   0.135s] (10/12) firewall-port acceptance::test::admit_firewall_composition_admits_query_compensate_finalize_and_resumable_stages
-        PASS [   0.137s] (11/12) firewall-port acceptance::test_slot_and_port_refusals::admit_firewall_composition_refuses_port_privilege_envelope_and_span_violations
-        PASS [   0.146s] (12/12) firewall-port acceptance::test_slot_and_port_refusals::admit_firewall_composition_refuses_member_slot_cross_slot_and_single_use_violations
+ Nextest run ID 849cbbe2-4d29-4fb5-8fba-fab785cd4385 with nextest profile: measure
+    Starting 20 tests across 1 binary (29 tests skipped)
+        PASS [   0.111s] ( 1/20) custody-port port::test::port_and_projection_params_order_matches_stage_plan_params_and_bounds_hold
+        PASS [   0.128s] ( 2/20) custody-port port::test_input_projection_guards::project_input_form_refuses_memory_only_secrets_and_single_use_wrappers
+        PASS [   0.200s] ( 3/20) custody-port port::test_input_projection::project_input_form_refuses_operation_kind_mismatch
+        PASS [   0.219s] ( 4/20) custody-port port::test_debug_and_port::custody_port_trait_is_object_safe_send_sync_and_dispatches_send_future
+        PASS [   0.218s] ( 5/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_presence_confirmation_nonce_across_all_four_operations
+        PASS [   0.219s] ( 6/20) custody-port port::test_input_projection::project_input_form_refuses_role_confinement_violations
+        PASS [   0.219s] ( 7/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_returns_empty_for_wrapper_free_operations_and_resume_by_key
+        PASS [   0.219s] ( 8/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_device_and_envelope_secrets_by_move
+        PASS [   0.220s] ( 9/20) custody-port port::test::read_query_and_material_view_project_all_eight_record_kinds_and_headers
+        PASS [   0.220s] (10/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_holder_and_authority_secrets_by_move
+        PASS [   0.222s] (11/20) custody-port port::test_output_projection_valid::project_output_form_succeeds_across_all_nine_valid_operations
+        PASS [   0.222s] (12/20) custody-port port::test_output_projection::project_output_form_refuses_memory_only_pairwise_header_and_bound_violations
+        PASS [   0.223s] (13/20) custody-port port::test_input_projection::project_input_form_succeeds_across_all_nine_valid_operations
+        PASS [   0.223s] (14/20) custody-port port::test::input_output_and_invocation_envelope_project_operation_kinds
+        PASS [   0.229s] (15/20) custody-port port::test_output_projection::project_output_form_refuses_operation_mismatch_and_role_violations
+        PASS [   0.236s] (16/20) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_erased_rz_issuance_and_accompanying_single_use
+        PASS [   0.237s] (17/20) custody-port port::test_input_projection_guards::project_input_form_refuses_q17g_pairwise_algebras
+        PASS [   0.238s] (18/20) custody-port port::test_input_projection::project_input_form_surfaces_declaration_relation_errors_intact
+        PASS [   0.252s] (19/20) custody-port port::test_debug_and_port::secret_bearing_boundary_types_format_descriptor_only_debug_and_compare_under_test_eq
+        PASS [   0.255s] (20/20) custody-port port::test_input_projection_guards::project_input_form_refuses_slot_material_consistency_and_collection_bound_violations
 ────────────
-     Summary [   0.147s] 12 tests run: 12 passed, 44 skipped
+     Summary [   0.256s] 20 tests run: 20 passed, 29 skipped
