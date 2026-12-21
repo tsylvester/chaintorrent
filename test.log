@@ -1,41 +1,23 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-credential-store-port\packages\credential-store-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.69s
+   Compiling pairing-stage-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-pairing-stage-accept\packages\pairing-stage-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.56s
 ────────────
- Nextest run ID 87d7b4f8-cbc2-4077-b683-4e8505757b82 with nextest profile: measure
-    Starting 33 tests across 1 binary (87 tests skipped)
-        PASS [   0.117s] ( 1/33) credential-store-port port::test_requests::port_params_expected_output_slot_forms_matches_admitted_stage_derivation
-        PASS [   0.195s] ( 2/33) credential-store-port port::test_receipts::slot_receipt_try_new_admits_valid_irreversible_and_read_receipts
-        PASS [   0.195s] ( 3/33) credential-store-port port::test_outputs::output_and_parts_test_equality_matches_identical_values
-        PASS [   0.195s] ( 4/33) credential-store-port port::test_inspection_and_errors::slot_observation_occupied_persisted_states_project_counterparty_occupied
-        PASS [   0.205s] ( 5/33) credential-store-port port::test_outputs::output_try_new_and_try_new_load_reject_mismatched_secret_forms
-        PASS [   0.221s] ( 6/33) credential-store-port port::test_inspection_and_errors::slot_observation_occupied_compensated_removed_projects_reverted_fact
-        PASS [   0.221s] ( 7/33) credential-store-port port::test::closed_sets_and_parameterized_descriptors_order_canonically
-        PASS [   0.221s] ( 8/33) credential-store-port port::test_inspection_and_errors::slot_observation_absent_projects_no_effect_and_secret_free_display
-        PASS [   0.236s] ( 9/33) credential-store-port port::test_outputs::output_and_parts_debug_display_and_drop_are_secret_safe
-        PASS [   0.236s] (10/33) credential-store-port port::test_requests::input_new_projects_borrowed_fields_and_input_slot_forms
-        PASS [   0.259s] (11/33) credential-store-port port::test_outputs::output_verify_output_slot_forms_covers_all_five_mismatches_and_valid_pass
-        PASS [   0.277s] (12/33) credential-store-port port::test::credential_store_port_trait_is_dyn_compatible_and_send_sync
-        PASS [   0.282s] (13/33) credential-store-port port::test_requests::input_into_parts_and_into_unconsumed_inputs_move_wrappers_intact
-        PASS [   0.289s] (14/33) credential-store-port port::test_receipts::slot_receipt_infallible_constructors_seal_invariants_and_render_secret_free_display
-        PASS [   0.289s] (15/33) credential-store-port port::test_inspection_and_errors::port_validation_error_into_receipt_form_mismatch_maps_all_ten_variants
-        PASS [   0.299s] (16/33) credential-store-port port::test_outputs::output_and_parts_test_equality_rejects_divergent_values
-        PASS [   0.301s] (17/33) credential-store-port port::test::narrowed_operation_kinds_widen_and_project_resulting_slot_state
-        PASS [   0.309s] (18/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_slot_subject_topology
-        PASS [   0.314s] (19/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_custody_mode
-        PASS [   0.314s] (20/33) credential-store-port port::test_requests::request_types_debug_display_and_drop_are_secret_safe
-        PASS [   0.321s] (21/33) credential-store-port port::test_requests::fresh_envelope_and_payload_project_forms_and_recover_unconsumed_key
-        PASS [   0.324s] (22/33) credential-store-port port::test_requests::request_types_test_equality_matches_identical_values
-        PASS [   0.325s] (23/33) credential-store-port port::test::slot_subject_projects_slots_and_operation_admission_exhaustively
-        PASS [   0.326s] (24/33) credential-store-port port::test_inspection_and_errors::port_validation_error_display_is_secret_free_and_source_is_none
-        PASS [   0.328s] (25/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_mismatched_resulting_slot_state
-        PASS [   0.335s] (26/33) credential-store-port port::test::closed_set_spellings_and_tags_match_canonical_tables
-        PASS [   0.336s] (27/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_missing_fencing_token_on_irreversible_operation
-        PASS [   0.338s] (28/33) credential-store-port port::test_receipts::slot_receipt_try_new_rejects_unexpected_fencing_token_on_read_operation
-        PASS [   0.338s] (29/33) credential-store-port port::test_outputs::output_infallible_irreversible_constructors_carry_no_secret_key
-        PASS [   0.343s] (30/33) credential-store-port port::test_outputs::output_try_new_and_try_new_load_admit_valid_outputs_and_decompose_into_parts
-        PASS [   0.344s] (31/33) credential-store-port port::test_requests::request_types_test_equality_rejects_divergent_values
-        PASS [   0.349s] (32/33) credential-store-port port::test::lease_authority_projects_kind_and_optional_fencing_token
-        PASS [   0.232s] (33/33) credential-store-port port::test_requests::resume_by_key_envelope_and_payload_project_none_and_recover_empty
+ Nextest run ID 14f6036d-cb32-4d7a-afc4-19800bee816e with nextest profile: measure
+    Starting 15 tests across 1 binary (60 tests skipped)
+        PASS [   0.149s] ( 1/15) pairing-stage-port acceptance::test_secret_slots_and_accept::valid_invocations_across_all_session_transforms_and_kem_suites_return_computed_output_forms
+        PASS [   0.155s] ( 2/15) pairing-stage-port acceptance::test_policy_and_declaration::plan_forms_unaccepted_by_declaration_refuse_in_exact_precedence_order
+        PASS [   0.157s] ( 3/15) pairing-stage-port acceptance::test_release_scope_and_tier::execution_scope_and_single_use_commit_mode_refuse_forbidden_combinations
+        PASS [   0.171s] ( 4/15) pairing-stage-port acceptance::test_policy_and_declaration::missing_wired_collaborator_refuses_lowest_ordered_first_ahead_of_policy
+        PASS [   0.172s] ( 5/15) pairing-stage-port acceptance::test_release_scope_and_tier::release_compatibility_set_and_credential_coverage_refusals_follow_exact_precedence
+        PASS [   0.182s] ( 6/15) pairing-stage-port acceptance::test_refusal_display_and_traits::all_35_composition_refusal_variants_display_canonical_spellings_and_report_no_source
+        PASS [   0.184s] ( 7/15) pairing-stage-port acceptance::test_policy_and_declaration::cryptographic_and_replay_policy_violations_refuse_in_declared_order
+        PASS [   0.184s] ( 8/15) pairing-stage-port acceptance::test_input_slots_and_accept::input_forms_session_and_wrap_bootstrap_arm_mismatches_are_refused
+        PASS [   0.184s] ( 9/15) pairing-stage-port acceptance::test_input_slots_and_accept::identity_and_device_commitment_slot_mismatches_refuse_in_slot_order
+        PASS [   0.186s] (10/15) pairing-stage-port acceptance::test_secret_slots_and_accept::ephemeral_secret_single_use_presence_nonce_and_recipient_bundle_slots_refuse_invalid_forms
+        PASS [   0.190s] (11/15) pairing-stage-port acceptance::test_input_slots_and_accept::pairwise_kem_suite_slot_mismatches_refuse_recipient_algebras_and_cross_suite_forms
+        PASS [   0.195s] (12/15) pairing-stage-port acceptance::test_input_slots_and_accept::bootstrap_prepare_principal_slot_mismatch_is_refused
+        PASS [   0.201s] (13/15) pairing-stage-port acceptance::test_release_scope_and_tier::admission_settlement_tier_enforces_monotonic_finality_floors
+        PASS [   0.202s] (14/15) pairing-stage-port acceptance::test::default_builders_admit_through_acceptance_fn_pointer_with_thread_safe_types
+        PASS [   0.229s] (15/15) pairing-stage-port acceptance::test_secret_slots_and_accept::holder_seed_export_is_forbidden_across_every_secret_and_single_use_slot
 ────────────
-     Summary [   0.351s] 33 tests run: 33 passed, 87 skipped
+     Summary [   0.230s] 15 tests run: 15 passed, 60 skipped

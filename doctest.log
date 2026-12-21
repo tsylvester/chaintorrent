@@ -1,30 +1,10 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
-   Doc-tests credential_store_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+   Doc-tests pairing_stage_port
 
-running 22 tests
-test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::WrappingKeyWidthClass (line 73) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreOutputSlotForms (line 134) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::WrappingKeySlotId (line 37) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreStagePlanParams (line 350) ... ok
-test packages\credential-store-port\src\declaration\interface.rs - declaration::interface::CredentialStoreDeclaration (line 470) ... ok
-test packages\credential-store-port\src\acceptance\interface.rs - acceptance::interface::CredentialStoreCompositionRefusal (line 49) ... ok
-test packages\credential-store-port\src\acceptance\accept.rs - acceptance::accept::accept_credential_store (line 272) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::CredentialStoreOutput (line 270) ... ok
-test packages\credential-store-port\src\acceptance\accept.rs - acceptance::accept::accept_credential_store (line 150) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreDisposition (line 17) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreError (line 400) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::CredentialStoreSlotInspection (line 402) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::CredentialStoreInput (line 47) ... ok
-test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CredentialStoreIdentifier (line 34) ... ok
-test packages\credential-store-port\src\acceptance\accept.rs - acceptance::accept::accept_credential_store (line 18) ... ok
-test packages\credential-store-port\src\error\interface.rs - error::interface::CredentialStoreRefusalDetail (line 187) ... ok
-test packages\credential-store-port\src\port\interface.rs - port::interface::ICredentialStorePort (line 519) ... ok
-test packages\credential-store-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::CredentialStoreOperationKind (line 147) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::CredentialStoreInvocationEnvelopeKind (line 16) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::CredentialStoreLeaseAuthority (line 55) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::CredentialStoreSlotSubject (line 172) ... ok
-test packages\credential-store-port\src\port\interface_identifiers.rs - port::interface_identifiers::SingleSlotIrreversibleOperationKind (line 102) ... ok
+running 2 tests
+test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 244) ... ok
+test packages\pairing-stage-port\src\acceptance\mod.rs - acceptance::admit_pairing_stage_composition (line 165) ... ok
 
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
 
-all doctests ran in 2.17s; merged doctests compilation took 1.97s
+all doctests ran in 1.82s; merged doctests compilation took 1.69s

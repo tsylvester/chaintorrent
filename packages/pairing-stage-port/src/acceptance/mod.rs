@@ -26,7 +26,7 @@
 //!     - `pub admission_settlement_tier: SettlementTierIdentifier` from [`protocol_products::deployment_identity`] (rationale: checking the declared or receipt-observed chain finality tier against `VerifiedAdmissionSettlementTier` refuses unconfirmed `Included` device-admission transactions and sub-floor finality before syncing `envelope_secrets`); and
 //!     - `pub input_forms: PairingStageInputForms` from [`crate::declaration`] carrying the declared upstream output form descriptors in the DAG fold or the received boundary wrappers' pre-decode form descriptors on receipt.
 //!   - `pub type PairingStageAcceptanceReturn = Result<PairingStageOutputForms, PairingStageCompositionRefusal>;` and `pub type PairingStageAcceptanceFn = fn(&PairingStageAcceptanceDeps, PairingStageAcceptanceParams, PairingStageAcceptancePayload) -> PairingStageAcceptanceReturn;`, implemented by primary function `pub fn admit_pairing_stage_composition(deps: &PairingStageAcceptanceDeps, params: PairingStageAcceptanceParams, payload: PairingStageAcceptancePayload) -> PairingStageAcceptanceReturn`.
-//! - Behind `#[cfg(any(test, feature = "test-support"))]`: owned-object `Overrides` (`#[derive(Default)]`) and `build_*` builders (`PairingStageAcceptanceDepsOverrides`, `build_pairing_stage_acceptance_deps`, `PairingStageAcceptanceParamsOverrides`, `build_pairing_stage_acceptance_params`, `PairingStageAcceptancePayloadOverrides`, `build_pairing_stage_acceptance_payload`) composing `build_pairing_stage_declaration` and `build_pairing_stage_plan_params` from [`crate::declaration`] into a valid default acceptance invocation.
+//! - Behind `#[cfg(any(test, feature = "test-support"))]`: owned-object `Overrides` (`#[derive(Default)]`), `build_*` builders (`PairingStageAcceptanceDepsOverrides`, `build_pairing_stage_acceptance_deps`, `PairingStageAcceptanceParamsOverrides`, `build_pairing_stage_acceptance_params`, `PairingStageAcceptancePayloadOverrides`, `build_pairing_stage_acceptance_payload`), and standalone function mock `mock_admit_pairing_stage_composition` composing `build_pairing_stage_declaration`, `build_pairing_stage_plan_params`, and `build_prepared_bootstrap_output_forms` from [`crate::declaration`] into a valid default acceptance invocation.
 //! - Uniquely owned secret-free composition-refusal error `PairingStageCompositionRefusal` (`Clone`, `Debug`, `PartialEq`, `Eq`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding zero `Arc`/`Rc` handles and zero raw secret bytes):
 //!   - Collaborator and cryptographic-policy variants:
 //!     `MissingWiredInnerCollaborator { missing_collaborator: PairingInnerCollaborator }`, `NonMlDsa87DeviceSignerScheme { required_scheme: SignatureSchemeId, actual_scheme: SignatureSchemeId }`, `NonPostQuantumSessionKdf { required_kdf: SuiteKdfIdentifier, actual_kdf: SuiteKdfIdentifier }`, and `UnsupportedReplayKeyingMode { required_mode: ReplayKeyingModeIdentifier, actual_mode: ReplayKeyingModeIdentifier }`.
@@ -126,3 +126,218 @@
 //!   Decision: exhaustive `match` reports zero nested callee error cause because every composition refusal originates directly in `pairing_stage_port::acceptance`.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
+
+mod evaluate;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod refusal_fmt;
+mod slot_checks;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_input_slots_and_accept;
+#[cfg(test)]
+mod test_policy_and_declaration;
+#[cfg(test)]
+mod test_refusal_display_and_traits;
+#[cfg(test)]
+mod test_release_scope_and_tier;
+#[cfg(test)]
+mod test_secret_slots_and_accept;
+
+pub use interface::{
+    PairingStageAcceptanceDeps, PairingStageAcceptanceFn, PairingStageAcceptanceParams,
+    PairingStageAcceptancePayload, PairingStageAcceptanceReturn, PairingStageCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    PairingStageAcceptanceDepsOverrides, PairingStageAcceptanceParamsOverrides,
+    PairingStageAcceptancePayloadOverrides, build_pairing_stage_acceptance_deps,
+    build_pairing_stage_acceptance_params, build_pairing_stage_acceptance_payload,
+    mock_admit_pairing_stage_composition,
+};
+
+/// Evaluates `pairing-stage-port` composition admission strictly from static declarations, plan parameters, release/cryptographic policies, execution-scope/commit-mode posture, settlement-finality floors, and pre-decode input slot form descriptors (`IC-05`, `IW-05`, `XA-02`, `X33`).
+///
+/// # Examples
+///
+/// ```
+/// // Covers: IC-05, IW-05, XA-02, X33, BRANCH-ACCEPT-COMPUTED-OUTPUT-FORMS
+/// // Contract: admit_pairing_stage_composition admits an aligned Q17g plan and returns computed PairingStageOutputForms directly with non-empty input-slot inheritance.
+/// // Arrange: default Q17g declaration, PureMlKem1024 ConfirmAndWrap plan over ChainPq, all wired collaborators, ML-DSA-87 / KMAC256 / IntentCounter policy, StageExecution, OutputEmission, Hard tier, and expected_input_forms.
+/// // Act: invoke admit_pairing_stage_composition(&deps, params, payload).
+/// // Assert: returns Ok(PairingStageOutputForms::WrappedSecrets) matching plan_params.computed_output_forms() with non-empty inheritance.
+/// use std::collections::BTreeSet;
+///
+/// use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+/// use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
+/// use pairing_stage_port::acceptance::{
+///     PairingStageAcceptanceDeps, PairingStageAcceptanceParams, PairingStageAcceptancePayload,
+///     admit_pairing_stage_composition,
+/// };
+/// use pairing_stage_port::declaration::{
+///     PairingCommitRevealFormDescriptor, PairingInnerCollaborator, PairingKemSuite,
+///     PairingSasConfirmationFormDescriptor, PairingSessionFormDescriptor,
+///     PairingStageDeclaration, PairingStageOutputForms, PairingStagePlanParams,
+///     PairingStagePlanParamsConstructorParams, Q17gCommitRevealCoverage, Q17gDeclarationParams,
+///     Q17gKemSuiteCoverage, RecipientDeliverySecretForm, VerifiedAdmissionSettlementTier,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     ReleaseCompatibilitySetFormDescriptor, SuiteChainFormsIdentifier, SuiteKdfIdentifier,
+/// };
+/// use protocol_products::credential_forms::CredentialForm;
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::key_commitment::{
+///     PqKeyCommitmentFormDescriptor, ReplayKeyingModeIdentifier, SignatureSchemeId,
+/// };
+///
+/// // Arrange
+/// let declaration = PairingStageDeclaration::new_q17g(Q17gDeclarationParams {
+///     kem_suite_coverage: Q17gKemSuiteCoverage::BothTargetAndHybridFloor,
+///     commit_reveal_coverage: Q17gCommitRevealCoverage::BothQr512AndCommitThenReveal,
+///     chain_stage_coverage: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///     minimum_admission_tier: VerifiedAdmissionSettlementTier::Soft,
+/// });
+/// let plan_params = PairingStagePlanParams::try_new(PairingStagePlanParamsConstructorParams {
+///     kem_suite: PairingKemSuite::PureMlKem1024,
+///     commit_reveal_form: PairingCommitRevealFormDescriptor::PreEncapsulationCommitThenReveal,
+///     sas_confirmation_form:
+///         PairingSasConfirmationFormDescriptor::TranscriptSasInteractiveApproval,
+///     session_form: PairingSessionFormDescriptor::RootConfirmAndWrapSecrets,
+///     chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///     pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     minimum_admission_tier: VerifiedAdmissionSettlementTier::Hard,
+///     synced_recipient_secret_forms: BTreeSet::from([RecipientDeliverySecretForm::ModuleLweCat5]),
+/// })?;
+/// let expected = plan_params.computed_output_forms();
+/// let input_forms = plan_params.expected_input_forms();
+/// let params = PairingStageAcceptanceParams {
+///     declaration,
+///     plan_params,
+///     release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::PostQuantumOnly,
+///     wired_collaborators: BTreeSet::from(PairingInnerCollaborator::ALL),
+///     device_signer_scheme: SignatureSchemeId::MlDsa87,
+///     replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///     session_kdf: SuiteKdfIdentifier::Kmac256,
+///     required_credential_forms: BTreeSet::from([CredentialForm::C12MpCat5Asset]),
+/// };
+/// let payload = PairingStageAcceptancePayload {
+///     execution_scope: IdempotencyScopeKind::StageExecution,
+///     single_use_commit_mode: SingleUseCommitMode::OutputEmission,
+///     admission_settlement_tier: SettlementTierIdentifier::Hard,
+///     input_forms,
+/// };
+///
+/// // Act
+/// let result = admit_pairing_stage_composition(&PairingStageAcceptanceDeps, params, payload)?;
+///
+/// // Assert
+/// assert_eq!(result, expected);
+/// assert!(matches!(
+///     result,
+///     PairingStageOutputForms::WrappedSecrets(ref wrapped) if !wrapped.inheritance.is_empty()
+/// ));
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// ```
+/// // Covers: IW-05, BRANCH-HOLDER-SEED-EXPORT-REFUSED, BRANCH-REFUSAL-DISPLAY-SECRET-FREE, BRANCH-REFUSAL-ERROR-SOURCE-NONE
+/// // Contract: admit_pairing_stage_composition refuses raw holder_seed export on RootStaticHedgeSalt with a secret-free Display message and Error::source() == None.
+/// // Arrange: RootChallengeEncapsulate plan whose RootStaticHedgeSalt slot carries SecretFormDescriptor::HolderSeed.
+/// // Act: invoke admit_pairing_stage_composition and inspect Display and std::error::Error::source on the refusal.
+/// // Assert: returns Err(HolderSeedExportForbidden), Display contains "root_static_hedge_salt" and "holder_seed:custody_protected:64B", and Error::source() is None.
+/// use std::collections::BTreeSet;
+/// use std::error::Error;
+///
+/// use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+/// use boundary_wrappers::secret_wrapper::SecretFormDescriptor;
+/// use boundary_wrappers::single_use_wrapper::SingleUseCommitMode;
+/// use pairing_stage_port::acceptance::{
+///     PairingStageAcceptanceDeps, PairingStageAcceptanceParams, PairingStageAcceptancePayload,
+///     PairingStageCompositionRefusal, admit_pairing_stage_composition,
+/// };
+/// use pairing_stage_port::declaration::{
+///     PAIRING_COMMITMENT_BYTES, PairingCommitRevealFormDescriptor, PairingInnerCollaborator,
+///     PairingInputSlot, PairingKemSuite, PairingSasConfirmationFormDescriptor,
+///     PairingSessionFormDescriptor, PairingStageDeclaration, PairingStageInputForms,
+///     PairingStagePlanParams, PairingStagePlanParamsConstructorParams, Q17gCommitRevealCoverage,
+///     Q17gDeclarationParams, Q17gKemSuiteCoverage, RecipientDeliverySecretForm,
+///     VerifiedAdmissionSettlementTier,
+/// };
+/// use protocol_products::compatibility_suite::{
+///     ReleaseCompatibilitySetFormDescriptor, SuiteChainFormsIdentifier, SuiteKdfIdentifier,
+/// };
+/// use protocol_products::deployment_identity::SettlementTierIdentifier;
+/// use protocol_products::key_commitment::{
+///     PqKeyCommitmentFormDescriptor, ReplayKeyingModeIdentifier, SignatureSchemeId,
+/// };
+///
+/// // Arrange
+/// let declaration = PairingStageDeclaration::new_q17g(Q17gDeclarationParams {
+///     kem_suite_coverage: Q17gKemSuiteCoverage::BothTargetAndHybridFloor,
+///     commit_reveal_coverage: Q17gCommitRevealCoverage::BothQr512AndCommitThenReveal,
+///     chain_stage_coverage: ReleaseCompatibilitySetFormDescriptor::DualStage,
+///     minimum_admission_tier: VerifiedAdmissionSettlementTier::Soft,
+/// });
+/// let plan_params = PairingStagePlanParams::try_new(PairingStagePlanParamsConstructorParams {
+///     kem_suite: PairingKemSuite::PureMlKem1024,
+///     commit_reveal_form: PairingCommitRevealFormDescriptor::PreEncapsulationCommitThenReveal,
+///     sas_confirmation_form:
+///         PairingSasConfirmationFormDescriptor::TranscriptSasInteractiveApproval,
+///     session_form: PairingSessionFormDescriptor::RootChallengeEncapsulate,
+///     chain_forms: SuiteChainFormsIdentifier::ChainPq,
+///     pq_anchor_form: PqKeyCommitmentFormDescriptor::InitialMlDsa87Anchor,
+///     minimum_admission_tier: VerifiedAdmissionSettlementTier::Hard,
+///     synced_recipient_secret_forms: BTreeSet::from([RecipientDeliverySecretForm::ModuleLweCat5]),
+/// })?;
+/// let holder_seed = SecretFormDescriptor::HolderSeed {
+///     declared_byte_length: PAIRING_COMMITMENT_BYTES,
+/// };
+/// let mut input_forms = plan_params.expected_input_forms();
+/// if let PairingStageInputForms::ChallengeEncapsulate(ref mut challenge) = input_forms {
+///     challenge.root_static_hedge_salt_form = holder_seed;
+/// }
+/// let params = PairingStageAcceptanceParams {
+///     declaration,
+///     plan_params,
+///     release_compatibility_form: ReleaseCompatibilitySetFormDescriptor::DualStage,
+///     wired_collaborators: BTreeSet::from(PairingInnerCollaborator::ALL),
+///     device_signer_scheme: SignatureSchemeId::MlDsa87,
+///     replay_keying_mode: ReplayKeyingModeIdentifier::IntentCounter,
+///     session_kdf: SuiteKdfIdentifier::Kmac256,
+///     required_credential_forms: BTreeSet::new(),
+/// };
+/// let payload = PairingStageAcceptancePayload {
+///     execution_scope: IdempotencyScopeKind::StageExecution,
+///     single_use_commit_mode: SingleUseCommitMode::OutputEmission,
+///     admission_settlement_tier: SettlementTierIdentifier::Hard,
+///     input_forms,
+/// };
+///
+/// // Act
+/// let refusal = admit_pairing_stage_composition(&PairingStageAcceptanceDeps, params, payload)
+///     .err()
+///     .ok_or("expected holder_seed export refusal")?;
+/// let rendered = refusal.to_string();
+///
+/// // Assert
+/// assert_eq!(
+///     refusal,
+///     PairingStageCompositionRefusal::HolderSeedExportForbidden {
+///         slot: PairingInputSlot::RootStaticHedgeSalt,
+///         actual_form: holder_seed,
+///     }
+/// );
+/// assert!(rendered.contains("root_static_hedge_salt"));
+/// assert!(rendered.contains("holder_seed:custody_protected:64B"));
+/// assert!(refusal.source().is_none());
+/// Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn admit_pairing_stage_composition(
+    deps: &PairingStageAcceptanceDeps,
+    params: PairingStageAcceptanceParams,
+    payload: PairingStageAcceptancePayload,
+) -> PairingStageAcceptanceReturn {
+    evaluate::evaluate_pairing_stage_composition(deps, params, payload)
+}
