@@ -1,38 +1,38 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Compiling redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-redirect-reconcile\packages\redirect-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
 ────────────
- Nextest run ID 90885787-2553-42ec-9681-a550adc67c52 with nextest profile: measure
-    Starting 31 tests across 1 binary (13 tests skipped)
-        PASS [   0.393s] ( 1/31) package-host-port error::test_constructors_and_inspection::construct_pre_effect_refusal_derives_disposition_and_retains_single_use_inputs
-        PASS [   0.401s] ( 2/31) package-host-port error::test_recovery_fmt_and_equality::display_and_debug_member_source_are_secret_free_and_informative
-        PASS [   0.515s] ( 3/31) package-host-port error::test_constructors_and_inspection::inspect_non_competing_refusals_return_detail_without_member_or_competing_roots
-        PASS [   0.561s] ( 4/31) package-host-port error::test_recovery_fmt_and_equality::inspect_unconsumed_single_use_forms_preserves_slot_order_and_descriptors
-        PASS [   0.571s] ( 5/31) package-host-port error::test_downcast_and_error_source::downcast_member_source_returns_none_on_type_mismatch_or_refusal_detail
-        PASS [   0.580s] ( 6/31) package-host-port error::test_downcast_and_error_source::error_trait_source_preserves_declaration_error_and_nested_source_chain
-        PASS [   0.582s] ( 7/31) package-host-port error::test_dispositions_and_slots::post_custody_dispositions_forbid_single_use_recovery
-        PASS [   0.585s] ( 8/31) package-host-port error::test_constructors_and_inspection::construct_pre_effect_member_preserves_disposition_source_and_single_use_inputs
-        PASS [   0.585s] ( 9/31) package-host-port error::test_constructors_and_inspection::construct_post_custody_member_seals_empty_single_use_inputs
-        PASS [   0.586s] (10/31) package-host-port error::test_dispositions_and_slots::authority_violation_maps_to_canonical_kind_names
-        PASS [   0.585s] (11/31) package-host-port error::test_recovery_fmt_and_equality::extract_unconsumed_single_use_inputs_and_into_parts_move_wrappers_intact
-        PASS [   0.586s] (12/31) package-host-port error::test_refusal_details::replayed_failure_projects_settled_post_effect_failure_disposition
-        PASS [   0.587s] (13/31) package-host-port error::test_dispositions_and_slots::closed_sets_and_parameterized_identifiers_enforce_canonical_order
-        PASS [   0.587s] (14/31) package-host-port error::test_recovery_fmt_and_equality::dropping_unrecovered_error_drops_boxed_inner_and_single_use_inputs
-        PASS [   0.587s] (15/31) package-host-port error::test_constructors_and_inspection::inspect_member_source_exposes_member_and_borrowed_opaque_source
-        PASS [   0.588s] (16/31) package-host-port error::test_dispositions_and_slots::pre_effect_dispositions_admit_single_use_recovery
-        PASS [   0.588s] (17/31) package-host-port error::test_dispositions_and_slots::disposition_widening_and_narrowing_round_trip_losslessly
-        PASS [   0.588s] (18/31) package-host-port error::test_refusal_details::refusal_details_map_to_distinct_canonical_detail_names
-        PASS [   0.588s] (19/31) package-host-port error::test_refusal_details::twelve_value_refusal_details_project_value_refusal_disposition
-        PASS [   0.589s] (20/31) package-host-port error::test_downcast_and_error_source::downcast_member_source_returns_some_on_exact_type_match
-        PASS [   0.589s] (21/31) package-host-port error::test_constructors_and_inspection::inspect_competing_roots_refusal_exposes_competing_asset_roots
-        PASS [   0.588s] (22/31) package-host-port error::test_downcast_and_error_source::error_trait_source_returns_none_for_non_declaration_refusals
-        PASS [   0.589s] (23/31) package-host-port error::test_dispositions_and_slots::packument_failure_reason_maps_to_canonical_kind_names
-        PASS [   0.589s] (24/31) package-host-port error::test_refusal_details::refusal_detail_widening_and_narrowing_round_trip_losslessly
-        PASS [   0.589s] (25/31) package-host-port error::test_refusal_fmt::display_and_debug_refusal_details_render_deterministic_competing_roots_secret_free
-        PASS [   0.590s] (26/31) package-host-port error::test_dispositions_and_slots::package_host_slot_maps_to_canonical_prefixed_names
-        PASS [   0.609s] (27/31) package-host-port error::test_constructors_and_inspection::construct_replayed_failure_assigns_settled_disposition_and_empty_inputs
-        PASS [   0.608s] (28/31) package-host-port error::test_recovery_fmt_and_equality::outer_equality_ignores_opaque_source_and_compares_test_single_use_wrappers
-        PASS [   0.608s] (29/31) package-host-port error::test_downcast_and_error_source::error_trait_source_exposes_intact_member_error
-        PASS [   0.610s] (30/31) package-host-port error::test_refusal_details::live_lease_conflict_projects_pre_effect_failure_disposition
-        PASS [   0.617s] (31/31) package-host-port error::test_dispositions_and_slots::dispositions_map_to_canonical_names_and_nonzero_wire_codes
+ Nextest run ID 7053f617-4e13-49ee-9594-7d671fe6a141 with nextest profile: measure
+    Starting 30 tests across 1 binary (103 tests skipped)
+        PASS [   0.406s] ( 1/30) redirect-port reconcile::test_unapplied_reexecution::reconcile_reexecutes_unapplied_host_and_settles_or_surfaces_settle_error
+        PASS [   0.417s] ( 2/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_refuses_prior_snapshot_form_mismatch_before_store
+        PASS [   0.447s] ( 3/30) redirect-port reconcile::test::reconcile_entrypoint_signature_and_thread_safety_hold
+        PASS [   0.463s] ( 4/30) redirect-port reconcile::test_unapplied_reexecution::reconcile_propagates_non_value_invoke_errors_without_settling_store
+        PASS [   0.464s] ( 5/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_refuses_reclaimed_custody_slot_mismatch_and_emits_lease_event
+        PASS [   0.464s] ( 6/30) redirect-port reconcile::test_outcomes_and_errors::outcome_and_observed_state_inspect_project_and_recover
+        PASS [   0.482s] ( 7/30) redirect-port reconcile::test_reclaimed_and_settlement::reconcile_settles_observed_committed_output_and_surfaces_settle_errors
+        PASS [   0.483s] ( 8/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_refuses_corrupt_settled_replay_slot_bytes
+        PASS [   0.491s] ( 9/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_surfaces_pre_dispatch_acceptance_refusal_before_store
+        PASS [   0.497s] (10/30) redirect-port reconcile::test_outcomes_and_errors::debug_display_secret_free_equality_and_mock_surface
+        PASS [   0.513s] (11/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_refuses_invalid_observe_payload_receipts_before_store
+        PASS [   0.527s] (12/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_refuses_zero_start_timestamp_before_store
+        PASS [   0.531s] (13/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_replays_valid_settled_output_without_host_calls
+        PASS [   0.533s] (14/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_refuses_unselected_redirect_member_before_store
+        PASS [   0.534s] (15/30) redirect-port reconcile::test_reclaimed_and_settlement::reconcile_settles_observed_service_state_with_single_use_release_and_handles_settle_errors
+        PASS [   0.533s] (16/30) redirect-port reconcile::test_unapplied_reexecution::reconcile_refuses_non_conformant_reexecuted_output_without_settling_store
+        PASS [   0.538s] (17/30) redirect-port reconcile::test_settled_codec_errors::settled_output_try_new_refuses_invalid_inner_products_and_receipt_mismatch
+        PASS [   0.547s] (18/30) redirect-port reconcile::test_identifiers_and_codec::identifiers_round_trip_and_refuse_invalid_names_and_tags
+        PASS [   0.547s] (19/30) redirect-port reconcile::test_reclaimed_and_settlement::reconcile_refuses_non_conformant_observed_committed_output
+        PASS [   0.549s] (20/30) redirect-port reconcile::test_settled_codec_roundtrip::settled_output_codec_bounds_and_full_round_trip
+        PASS [   0.557s] (21/30) redirect-port reconcile::test_settled_codec_errors::settled_output_try_new_refuses_version_header_and_length_violations
+        PASS [   0.556s] (22/30) redirect-port reconcile::test_store_output_narrowing::store_output_narrowing_helpers_fail_closed_with_exact_unexpected_store_output
+        PASS [   0.557s] (23/30) redirect-port reconcile::test_unapplied_reexecution::reconcile_settles_unapplied_value_refusal_and_attaches_released_single_use
+        PASS [   0.560s] (24/30) redirect-port reconcile::test_outcomes_and_errors::reconcile_error_inspect_source_chain_and_single_use_recovery
+        PASS [   0.561s] (25/30) redirect-port reconcile::test_reclaimed_and_settlement::reconcile_propagates_observe_port_error_leaving_lease_unsettled
+        PASS [   0.565s] (26/30) redirect-port reconcile::test_pre_store_and_replay::reconcile_propagates_resume_store_error_with_opaque_source
+        PASS [   0.571s] (27/30) redirect-port reconcile::test_identifiers_and_codec::closed_set_order_and_tags_are_strictly_ascending
+        PASS [   0.578s] (28/30) redirect-port reconcile::test_store_output_narrowing::reconcile_fails_closed_on_unexpected_resume_store_output
+        PASS [   0.577s] (29/30) redirect-port reconcile::test_unapplied_reexecution::reconcile_preserves_both_errors_when_refusal_settlement_fails
+        PASS [   0.580s] (30/30) redirect-port reconcile::test_identifiers_and_codec::settled_output_try_new_refuses_bad_outcome_record_envelopes
 ────────────
-     Summary [   0.618s] 31 tests run: 31 passed, 13 skipped
+     Summary [   0.581s] 30 tests run: 30 passed, 103 skipped

@@ -212,3 +212,46 @@
 //!   Decision: erases any persisted in-flight single-use custody in [`idempotency_store_port::call`], commits the canonical `V1` `OutputProducts` outcome record under `resumed.active_fencing_token`, and emits the success outcome `tracing` event (`RedirectReconcileOutcomeKind::ReExecutedHostOutput`).
 //!   Dependency: `IRedirectPort::invoke`, `RedirectOutput::verify_receipt`, `RedirectSettledOutput::from_validated_output`, `RedirectSettledOutput::to_outcome_record`, and `call_idempotency_store`.
 //!   Outcome: resolves to `Ok(RedirectReconcileOutcome::ReExecutedHostOutput(Box::new(RedirectReconciledOutput { output, active_fencing_token: settled.settled_fencing_token, previous_lapsed_token: Some(resumed.previous_lapsed_token), settled_at_unix_millis: settled.settled_at_unix_millis, retention_expires_at_unix_millis: settled.retention_expires_at_unix_millis })))`.
+
+mod engine;
+mod engine_helpers;
+mod engine_reclaim;
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_errors;
+mod interface_identifiers;
+mod interface_settled;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod outcomes_and_errors;
+mod settled_codec;
+mod settled_codec_decode;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_identifiers_and_codec;
+#[cfg(test)]
+mod test_outcomes_and_errors;
+#[cfg(test)]
+mod test_pre_store_and_replay;
+#[cfg(test)]
+mod test_reclaimed_and_settlement;
+#[cfg(test)]
+mod test_settled_codec_errors;
+#[cfg(test)]
+mod test_settled_codec_roundtrip;
+#[cfg(test)]
+mod test_store_output_narrowing;
+#[cfg(test)]
+mod test_telemetry_capture;
+#[cfg(test)]
+mod test_unapplied_reexecution;
+
+pub use engine::reconcile_redirect;
+pub use interface::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::*;

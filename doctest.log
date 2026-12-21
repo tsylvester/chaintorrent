@@ -1,12 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
-   Doc-tests package_host_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests redirect_port
 
 running 4 tests
-test packages\package-host-port\src\error\interface_refusal.rs - error::interface_refusal::PackageHostRefusalDetail (line 99) ... ok
-test packages\package-host-port\src\error\interface_error.rs - error::interface_error::PackageHostError (line 111) ... ok
-test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostSlot (line 104) ... ok
-test packages\package-host-port\src\error\interface_identifiers.rs - error::interface_identifiers::PackageHostDisposition (line 15) ... ok
+test packages\redirect-port\src\reconcile\interface_settled.rs - reconcile::interface_settled::RedirectSettledOutput (line 118) ... ok
+test packages\redirect-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::RedirectOutcomeSlotVersion (line 33) ... ok
+test packages\redirect-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::RedirectReconcileError (line 61) ... ok
+test packages\redirect-port\src\reconcile\engine.rs - reconcile::engine::reconcile_redirect (line 170) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
 
-all doctests ran in 1.53s; merged doctests compilation took 1.39s
+all doctests ran in 2.33s; merged doctests compilation took 2.15s
