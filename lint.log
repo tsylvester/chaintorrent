@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lattice-ntt-ring\packages\lattice-capability)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.33s
+    Checking redirect-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-redirect-port-port\packages\redirect-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.24s
