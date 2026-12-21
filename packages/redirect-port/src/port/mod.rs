@@ -142,3 +142,39 @@
 //!   Decision: compares `disposition` (`RedirectPreEffectDisposition`) and `Option<SingleUseWrapper>` delegating to constant-time `SingleUseWrapper::eq` from [`boundary_wrappers::single_use_wrapper`].
 //!   Dependency: `RedirectPreEffectDisposition::eq` and `SingleUseWrapper::eq`.
 //!   Outcome: returns `true` when `disposition` and any unconsumed `SingleUseWrapper` form descriptor and payload bytes match identically, and `false` on any mismatch.
+
+mod error_fmt;
+mod identifiers;
+mod interface;
+mod interface_port;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_errors_and_port;
+#[cfg(test)]
+mod test_observation;
+#[cfg(test)]
+mod test_observe_and_observation;
+mod validation;
+
+pub use self::interface::{
+    RedirectObservationReceiptReturn, RedirectPortAdmissionError, RedirectPortDomain,
+    RedirectPortDomainReturn, RedirectSettlementObservation, RedirectSettlementObservationKind,
+    RedirectSettlementObservationKindReturn, RedirectValidatedObservationView,
+};
+pub use self::interface_port::{
+    IRedirectPort, RedirectObserveParams, RedirectObservePayload,
+    RedirectObservePayloadCheckReturn, RedirectPortCallFuture, RedirectPortCallReturn,
+    RedirectPortObserveFuture, RedirectPortObserveReturn, RedirectPortParams,
+    RedirectPortPayloadCheckReturn, RedirectPortPreEffectErrorParams, RedirectPortValidationError,
+    RedirectValidatedObserveView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    RedirectObserveParamsOverrides, RedirectObservePayloadOverrides, RedirectPortParamsOverrides,
+    RedirectPortPreEffectErrorParamsOverrides, RedirectValidatedObserveViewOverrides,
+    build_redirect_observe_params, build_redirect_observe_payload, build_redirect_port_params,
+    build_redirect_port_pre_effect_error_params, build_redirect_validated_observe_view,
+};
