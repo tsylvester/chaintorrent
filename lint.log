@@ -1,5 +1,2 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking identity-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\gen-identity-decl\packages\identity-port)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s
+    Checking credential-store-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\apply-corr-cred-store-error\packages\credential-store-port)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.49s
