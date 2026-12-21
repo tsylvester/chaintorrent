@@ -6,7 +6,7 @@
 //! Requirements:
 //! - `XA-01`
 //! - `XA-02`
-//! - `XA-04`
+//! - `XA-04@v2`
 //! - `PR-01`
 //! - `PR-02`
 //! - `PR-09`
@@ -38,7 +38,8 @@
 //!     - `ReplayedFailureErrorParams { pub outcome: ObservedSettlementOutcome }`.
 //!     - `PackageHostErrorConstructorParams` (`PreEffectMember(PreEffectMemberErrorParams)`, `PostCustodyMember(PostCustodyMemberErrorParams)`, `PreEffectRefusal(PreEffectRefusalErrorParams)`, `ReplayedFailure(ReplayedFailureErrorParams)`).
 //!   - Consuming decomposition record `PackageHostErrorParts { pub disposition: PackageHostDisposition, pub cause: PackageHostErrorCause, pub unconsumed_single_use_inputs: BTreeMap<PackageHostInputSlot, SingleUseWrapper> }` (`!Clone`, `!Copy`, `Debug`, `Display`, `Send + Sync + 'static`, plus `#[cfg(any(test, feature = "test-support"))]` `PartialEq` and `Eq`).
-//!   - `PackageHostError` (`!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding private `disposition: PackageHostDisposition`, `cause: PackageHostErrorCause`, and `unconsumed_single_use_inputs: BTreeMap<PackageHostInputSlot, SingleUseWrapper>`, zero `Arc`/`Rc` handles, zero raw secret bytes):
+//!   - `PackageHostError` (`!Clone`, `!Copy`, `Debug`, `Display`, `std::error::Error`, `Send + Sync + 'static`, holding uniquely owned boxed private storage `inner: Box<PackageHostErrorInner>` over private `PackageHostErrorInner { disposition: PackageHostDisposition, cause: PackageHostErrorCause, unconsumed_single_use_inputs: BTreeMap<PackageHostInputSlot, SingleUseWrapper> }`, `std::mem::size_of::<PackageHostError>() == std::mem::size_of::<usize>()`, strictly `< 128` bytes, zero `Arc`/`Rc` handles, zero raw secret bytes):
+//!     Heap-allocating `PackageHostErrorInner` inside uniquely owned `Box<PackageHostErrorInner>` keeps `PackageHostError` pointer-sized (`< 128` bytes) so every direct two-arm `Result<_, PackageHostError>` return across `package-host-port`, host package-host adapters, stage concretes, and `plan-orchestrator` satisfies `clippy::result_large_err` without per-function return wrappers, outer `Box<PackageHostError>` wrapping, source-level lint suppressions, or `Arc`/`Rc` reference sharing (`XA-04@v2`), while built-in `Box` place dereferencing (`&*self.inner` on shared borrows and `*self.inner` on consuming moves) preserves every `const fn` inspection signature (`disposition`, `member_identifier`, `refusal_detail`, `competing_roots`), by-value `SingleUseWrapper` move recovery, and drop-time `SingleUseWrapper` scrubbing.
 //!     - Infallible constructors: `from_pre_effect_member(params: PreEffectMemberErrorParams) -> Self`, `from_post_custody_member(params: PostCustodyMemberErrorParams) -> Self`, `from_pre_effect_refusal(params: PreEffectRefusalErrorParams) -> Self`, `from_replayed_failure(params: ReplayedFailureErrorParams) -> Self`, and `new(params: PackageHostErrorConstructorParams) -> Self`.
 //!     - Non-consuming inspection and typed reference recovery: `const fn disposition(&self) -> PackageHostDisposition`, `fn cause(&self) -> PackageHostErrorCauseRef<'_>`, `const fn member_identifier(&self) -> Option<PackageHostIdentifier>`, `const fn refusal_detail(&self) -> Option<&PackageHostRefusalDetail>`, `const fn competing_roots(&self) -> Option<&CompetingAssetRoots>`, `fn downcast_member_source<E: std::error::Error + 'static>(&self) -> Option<&E>`, `fn has_unconsumed_single_use_inputs(&self) -> bool`, `fn unconsumed_single_use_forms(&self) -> BTreeMap<PackageHostInputSlot, SingleUseFormDescriptor>`, and `std::error::Error::source(&self) -> Option<&(dyn std::error::Error + 'static)>` (returning `Some` on `MemberSource` and `RefusalDetail(Declaration(_))` and `None` on other data refusal details via trait upcasting with zero `as` casts).
 //!     - Consuming single-use move recovery: `fn into_unconsumed_single_use_inputs(self) -> BTreeMap<PackageHostInputSlot, SingleUseWrapper>` and `fn into_parts(self) -> PackageHostErrorParts`.
@@ -121,31 +122,31 @@
 //!   Outcome: returns the corresponding `PackageHostRefusalDetail` or `PackageHostRefusalDetailNarrowing` variant losslessly.
 //!
 //! Branches (`PackageHostError::from_pre_effect_member`, `PackageHostError::from_post_custody_member`, `PackageHostError::from_pre_effect_refusal`, `PackageHostError::from_replayed_failure`, and `PackageHostError::new`):
-//! - `BRANCH-CONSTRUCT-PRE-EFFECT-MEMBER`:
+//! - `BRANCH-CONSTRUCT-PRE-EFFECT-MEMBER@v2`:
 //!   Condition: `PackageHostError::from_pre_effect_member(params)` or `PackageHostError::new(PackageHostErrorConstructorParams::PreEffectMember(params))` is called with `PreEffectMemberErrorParams`.
-//!   Decision: widens `params.disposition` via `PreEffectPackageHostDisposition::into_disposition`, wraps `(params.member, params.source)` in `PackageHostErrorCause::MemberSource`, and moves `params.unconsumed_single_use_inputs` directly into private error custody.
+//!   Decision: widens `params.disposition` via `PreEffectPackageHostDisposition::into_disposition` and boxes `(params.disposition.into_disposition(), PackageHostErrorCause::MemberSource { member: params.member, source: params.source }, params.unconsumed_single_use_inputs)` inside uniquely owned `Box<PackageHostErrorInner>`.
 //!   Dependency: `PreEffectPackageHostDisposition::into_disposition`.
-//!   Outcome: returns `PackageHostError` holding `ValueRefusal` or `PreEffectFailure`, the uniquely owned opaque member source for `params.member`, and all moved `SingleUseWrapper` inputs.
-//! - `BRANCH-CONSTRUCT-POST-CUSTODY-MEMBER`:
+//!   Outcome: returns pointer-sized `PackageHostError` (`std::mem::size_of::<PackageHostError>() == std::mem::size_of::<usize>()` strictly below Clippy's `128`-byte `result_large_err` threshold) holding `ValueRefusal` or `PreEffectFailure`, the uniquely owned opaque member source for `params.member`, and all moved `SingleUseWrapper` inputs inside `Box<PackageHostErrorInner>`.
+//! - `BRANCH-CONSTRUCT-POST-CUSTODY-MEMBER@v2`:
 //!   Condition: `PackageHostError::from_post_custody_member(params)` or `PackageHostError::new(PackageHostErrorConstructorParams::PostCustodyMember(params))` is called with `PostCustodyMemberErrorParams`.
-//!   Decision: widens `params.disposition` via `PostCustodyPackageHostDisposition::into_disposition`, wraps `(params.member, params.source)` in `PackageHostErrorCause::MemberSource`, and initializes `unconsumed_single_use_inputs` to an empty `BTreeMap`.
+//!   Decision: widens `params.disposition` via `PostCustodyPackageHostDisposition::into_disposition` and boxes `(params.disposition.into_disposition(), PackageHostErrorCause::MemberSource { member: params.member, source: params.source }, BTreeMap::new())` inside uniquely owned `Box<PackageHostErrorInner>`.
 //!   Dependency: `PostCustodyPackageHostDisposition::into_disposition`.
-//!   Outcome: returns `PackageHostError` holding `SettledPostEffectFailure` or `AmbiguousInFlightFailure`, the uniquely owned opaque member source for `params.member`, and zero single-use wrappers.
-//! - `BRANCH-CONSTRUCT-PRE-EFFECT-REFUSAL`:
+//!   Outcome: returns pointer-sized `PackageHostError` (`std::mem::size_of::<PackageHostError>() == std::mem::size_of::<usize>()`) holding `SettledPostEffectFailure` or `AmbiguousInFlightFailure`, the uniquely owned opaque member source for `params.member`, and zero single-use wrappers inside `Box<PackageHostErrorInner>`.
+//! - `BRANCH-CONSTRUCT-PRE-EFFECT-REFUSAL@v2`:
 //!   Condition: `PackageHostError::from_pre_effect_refusal(params)` or `PackageHostError::new(PackageHostErrorConstructorParams::PreEffectRefusal(params))` is called with `PreEffectRefusalErrorParams`.
-//!   Decision: computes `disposition` from `params.detail.pre_effect_disposition().into_disposition()`, widens `params.detail` via `PreEffectPackageHostRefusalDetail::into_refusal_detail` into `PackageHostErrorCause::RefusalDetail`, and moves `params.unconsumed_single_use_inputs` directly into private error custody.
+//!   Decision: computes `disposition` from `params.detail.pre_effect_disposition().into_disposition()`, widens `params.detail` via `PreEffectPackageHostRefusalDetail::into_refusal_detail`, and boxes `(disposition, PackageHostErrorCause::RefusalDetail(params.detail.into_refusal_detail()), params.unconsumed_single_use_inputs)` inside uniquely owned `Box<PackageHostErrorInner>`.
 //!   Dependency: `PreEffectPackageHostRefusalDetail::pre_effect_disposition`, `PreEffectPackageHostDisposition::into_disposition`, and `PreEffectPackageHostRefusalDetail::into_refusal_detail`.
-//!   Outcome: returns `PackageHostError` pairing the refusal detail's exact pre-effect disposition with `PackageHostRefusalDetail` and all moved `SingleUseWrapper` inputs.
-//! - `BRANCH-CONSTRUCT-REPLAYED-FAILURE`:
+//!   Outcome: returns pointer-sized `PackageHostError` (`std::mem::size_of::<PackageHostError>() == std::mem::size_of::<usize>()`) pairing the refusal detail's exact pre-effect disposition with `PackageHostRefusalDetail` and all moved `SingleUseWrapper` inputs inside `Box<PackageHostErrorInner>`.
+//! - `BRANCH-CONSTRUCT-REPLAYED-FAILURE@v2`:
 //!   Condition: `PackageHostError::from_replayed_failure(params)` or `PackageHostError::new(PackageHostErrorConstructorParams::ReplayedFailure(params))` is called with `ReplayedFailureErrorParams { outcome }`.
-//!   Decision: assigns `PackageHostDisposition::SettledPostEffectFailure`, wraps `PackageHostRefusalDetail::ReplayedFailure { outcome }` in `PackageHostErrorCause::RefusalDetail`, and initializes `unconsumed_single_use_inputs` to an empty `BTreeMap`.
+//!   Decision: boxes `(PackageHostDisposition::SettledPostEffectFailure, PackageHostErrorCause::RefusalDetail(PackageHostRefusalDetail::ReplayedFailure { outcome }), BTreeMap::new())` inside uniquely owned `Box<PackageHostErrorInner>`.
 //!   Dependency: none.
-//!   Outcome: returns `PackageHostError` holding `SettledPostEffectFailure`, `ReplayedFailure { outcome }`, and zero single-use wrappers.
+//!   Outcome: returns pointer-sized `PackageHostError` (`std::mem::size_of::<PackageHostError>() == std::mem::size_of::<usize>()`) holding `SettledPostEffectFailure`, `ReplayedFailure { outcome }`, and zero single-use wrappers inside `Box<PackageHostErrorInner>`.
 //!
 //! Branches (`PackageHostError::disposition`, `PackageHostError::cause`, `PackageHostError::member_identifier`, `PackageHostError::refusal_detail`, `PackageHostError::competing_roots`, `PackageHostError::downcast_member_source`, and `std::error::Error::source`):
 //! - `BRANCH-INSPECT-CAUSE-MEMBER-SOURCE`:
 //!   Condition: `disposition`, `cause`, `member_identifier`, `refusal_detail`, or `competing_roots` is called on a `PackageHostError` whose cause is `PackageHostErrorCause::MemberSource { member, source }`.
-//!   Decision: exhaustive `match` returns `self.disposition`, `PackageHostErrorCauseRef::MemberSource { member, source: source.as_ref() }`, `Some(member)` from `member_identifier`, and `None` from `refusal_detail` and `competing_roots`.
+//!   Decision: exhaustive `match` over `&*self.inner` returns `self.inner.disposition`, `PackageHostErrorCauseRef::MemberSource { member, source: source.as_ref() }`, `Some(member)` from `member_identifier`, and `None` from `refusal_detail` and `competing_roots`.
 //!   Dependency: none.
 //!   Outcome: exposes the member identifier and borrowed opaque error trait object without leaking concrete types or cloning.
 //! - `BRANCH-INSPECT-CAUSE-COMPETING-ROOTS-REFUSAL`:
@@ -159,42 +160,42 @@
 //!   Dependency: none.
 //!   Outcome: exposes the family-level `PackageHostRefusalDetail` borrow with absent member identifier and absent competing-root set.
 //! - `BRANCH-DOWNCAST-MEMBER-SOURCE-MATCH`:
-//!   Condition: `PackageHostError::downcast_member_source::<E>(&self)` is called when `self.cause` is `MemberSource { source, .. }` and `source` wraps a member error of exact type `E`.
+//!   Condition: `PackageHostError::downcast_member_source::<E>(&self)` is called when `self.inner.cause` (via `&*self.inner`) is `MemberSource { source, .. }` and `source` wraps a member error of exact type `E`.
 //!   Decision: delegates to `source.downcast_ref::<E>()` without `as` casts.
 //!   Dependency: `<dyn std::error::Error + Send + Sync>::downcast_ref`.
 //!   Outcome: returns `Some(&E)` borrowing the intact member error.
 //! - `BRANCH-DOWNCAST-MEMBER-SOURCE-MISMATCH-OR-REFUSAL`:
-//!   Condition: `PackageHostError::downcast_member_source::<E>(&self)` is called when `self.cause` is `RefusalDetail(_)` or when `MemberSource` holds an error type distinct from `E`.
+//!   Condition: `PackageHostError::downcast_member_source::<E>(&self)` is called when `self.inner.cause` (via `&*self.inner`) is `RefusalDetail(_)` or when `MemberSource` holds an error type distinct from `E`.
 //!   Decision: returns `None` directly on `RefusalDetail` and delegates to `source.downcast_ref::<E>()` returning `None` on type mismatch.
 //!   Dependency: `<dyn std::error::Error + Send + Sync>::downcast_ref`.
 //!   Outcome: returns `None`.
 //! - `BRANCH-ERROR-TRAIT-SOURCE-MEMBER`:
-//!   Condition: `std::error::Error::source(&self)` is called when `self.cause` is `MemberSource { source, .. }`.
+//!   Condition: `std::error::Error::source(&self)` is called when `self.inner.cause` (via `&*self.inner`) is `MemberSource { source, .. }`.
 //!   Decision: borrows the inner trait object via trait upcasting coercion to `&(dyn std::error::Error + 'static)` with zero `as` casts.
 //!   Dependency: none.
 //!   Outcome: returns `Some(&(dyn std::error::Error + 'static))` pointing to the intact member error.
 //! - `BRANCH-ERROR-TRAIT-SOURCE-DECLARATION`:
-//!   Condition: `std::error::Error::source(&self)` is called when `self.cause` is `RefusalDetail(PackageHostRefusalDetail::Declaration(declaration_error))`.
+//!   Condition: `std::error::Error::source(&self)` is called when `self.inner.cause` (via `&*self.inner`) is `RefusalDetail(PackageHostRefusalDetail::Declaration(declaration_error))`.
 //!   Decision: borrows `declaration_error` as the underlying `std::error::Error` source without `as` casts.
 //!   Dependency: none.
 //!   Outcome: returns `Some(declaration_error)` preserving `PackageHostDeclarationError` and its inner source chain.
 //! - `BRANCH-ERROR-TRAIT-SOURCE-NONE`:
-//!   Condition: `std::error::Error::source(&self)` is called when `self.cause` is `RefusalDetail` holding any variant other than `Declaration`.
+//!   Condition: `std::error::Error::source(&self)` is called when `self.inner.cause` (via `&*self.inner`) is `RefusalDetail` holding any variant other than `Declaration`.
 //!   Decision: exhaustive `match` identifies that family-level data refusal details carry no nested `std::error::Error` object.
 //!   Dependency: none.
 //!   Outcome: returns `None`.
 //!
 //! Branches (`PackageHostError::has_unconsumed_single_use_inputs`, `PackageHostError::unconsumed_single_use_forms`, `PackageHostError::into_unconsumed_single_use_inputs`, and `PackageHostError::into_parts`):
-//! - `BRANCH-INSPECT-UNCONSUMED-SINGLE-USE-FORMS`:
+//! - `BRANCH-INSPECT-UNCONSUMED-SINGLE-USE-FORMS@v2`:
 //!   Condition: `has_unconsumed_single_use_inputs(&self)` or `unconsumed_single_use_forms(&self)` is called on `&PackageHostError`.
-//!   Decision: checks `!self.unconsumed_single_use_inputs.is_empty()` and projects each `(slot, wrapper)` entry in deterministic `BTreeMap` slot order to `(*slot, wrapper.form_descriptor())` without reading or copying private payload bytes.
+//!   Decision: borrows `unconsumed_single_use_inputs` through `&*self.inner`, checking `!self.inner.unconsumed_single_use_inputs.is_empty()` and projecting each `(slot, wrapper)` entry in deterministic `BTreeMap` slot order to `(*slot, wrapper.form_descriptor())` without reading or copying private payload bytes.
 //!   Dependency: `SingleUseWrapper::form_descriptor`.
 //!   Outcome: returns `bool` or the slot-ordered `BTreeMap<PackageHostInputSlot, SingleUseFormDescriptor>`.
-//! - `BRANCH-EXTRACT-UNCONSUMED-SINGLE-USE-INPUTS`:
+//! - `BRANCH-EXTRACT-UNCONSUMED-SINGLE-USE-INPUTS@v2`:
 //!   Condition: `into_unconsumed_single_use_inputs(self)` or `into_parts(self)` is called by value on `PackageHostError`.
-//!   Decision: consumes `self` and moves `unconsumed_single_use_inputs` (alongside `disposition` and `cause` inside `PackageHostErrorParts` on `into_parts`) out by value without cloning or dropping carried `SingleUseWrapper`s.
+//!   Decision: consumes `self` and unboxes `*self.inner` by value so carried `SingleUseWrapper`s in `unconsumed_single_use_inputs` (alongside `disposition` and `cause` inside `PackageHostErrorParts` on `into_parts`) move out intact without cloning or dropping, while dropping an unrecovered `PackageHostError` drops `Box<PackageHostErrorInner>` and scrubs carried `SingleUseWrapper` bytes in place.
 //!   Dependency: none.
-//!   Outcome: returns the moved `BTreeMap<PackageHostInputSlot, SingleUseWrapper>` or `PackageHostErrorParts`.
+//!   Outcome: returns the moved `BTreeMap<PackageHostInputSlot, SingleUseWrapper>` or `PackageHostErrorParts` with every carried `SingleUseWrapper` intact, or scrubs carried `SingleUseWrapper` bytes in place when dropped unrecovered.
 //!
 //! Branches (`std::fmt::Debug` and `std::fmt::Display` on `PreEffectPackageHostRefusalDetail`, `PackageHostRefusalDetail`, `PackageHostErrorCause`, `PackageHostErrorParts`, and `PackageHostError`):
 //! - `BRANCH-DISPLAY-AND-DEBUG-MEMBER-SOURCE-SECRET-FREE`:
