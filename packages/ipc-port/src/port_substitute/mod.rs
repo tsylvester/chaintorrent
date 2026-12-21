@@ -208,3 +208,50 @@
 //!   Decision: exhaustive `match` renders secret-free diagnostics using canonical `.name()` spellings, numeric bounds, and form descriptors alone (never raw `VerificationSecret` or `PresenceConfirmationNonce` bytes), while `source` returns `Some(inner)` for `ProducerContract`, `ConsumerContract`, `ScenarioFixtureEncoding`, and `RecoveredNonceFollowUpFailed` and `None` for all direct variants.
 //!   Dependency: closed-set `.name()` methods from [`crate::declaration`], [`crate::error`], and [`boundary_wrappers::secret_wrapper`], `IpcContractViolation::fmt` from [`crate::call`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` output or returns `Option<&(dyn std::error::Error + 'static)>`.
+
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod mock;
+mod port_contract;
+mod port_contract_presence;
+mod port_contract_scenarios;
+mod substitute_config;
+mod substitute_invoke;
+mod substitute_validate;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_identifiers_and_errors;
+#[cfg(test)]
+mod test_port_contract;
+#[cfg(test)]
+mod test_substitute_config;
+#[cfg(test)]
+mod test_substitute_invoke;
+#[cfg(test)]
+mod test_substitute_invoke_auth;
+#[cfg(test)]
+mod test_substitute_invoke_presence;
+#[cfg(test)]
+mod test_substitute_invoke_settlement;
+
+pub use self::interface::{
+    IpcConsentTraceMode, IpcConsentTraceRecord, IpcPortContractDeps, IpcPortContractFuture,
+    IpcPortContractReport, IpcPortContractReturn, IpcPortContractViolation, IpcPortSubstitute,
+    IpcPortSubstituteConstructorParams, IpcPortSubstituteReturn, IpcSubstituteConfigError,
+    IpcSubstituteDomain, IpcSubstituteDomainAdmissionReturn, IpcSubstituteFaultStage,
+    IpcSubstituteFaultStageAdmissionReturn, IpcSubstituteLedgerSnapshot,
+    IpcSubstituteLedgerSnapshotReturn, IpcSubstituteServiceState,
+    IpcSubstituteServiceStateAdmissionReturn, IpcSubstituteTransportError, RunIpcPortContractFn,
+};
+pub use self::mock::{
+    IpcConsentTraceRecordOverrides, IpcPortContractDepsOverrides, IpcPortContractReportOverrides,
+    IpcPortSubstituteConstructorParamsOverrides, IpcSubstituteLedgerSnapshotOverrides,
+    IpcSubstituteTransportErrorOverrides, build_ipc_consent_trace_record,
+    build_ipc_port_contract_deps, build_ipc_port_contract_report, build_ipc_port_substitute,
+    build_ipc_port_substitute_constructor_params, build_ipc_substitute_ledger_snapshot,
+    build_ipc_substitute_transport_error, mock_run_ipc_port_contract,
+};
+pub use self::port_contract::run_ipc_port_contract;
