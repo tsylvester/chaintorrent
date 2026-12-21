@@ -1,13 +1,12 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
-   Doc-tests lattice_capability
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+   Doc-tests seed_host_port
 
-running 5 tests
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12HintColumnKind (line 144) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12TrapdoorDistributionKind (line 76) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface.rs - mp12_trapdoor::interface::Mp12GadgetDescriptor (line 203) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface_error.rs - mp12_trapdoor::interface_error::Mp12TrapdoorError (line 23) ... ok
-test packages\lattice-capability\src\mp12_trapdoor\interface_ops.rs - mp12_trapdoor::interface_ops::Mp12TrapdoorEngine (line 46) ... ok
+running 4 tests
+test packages\seed-host-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::SeedHostReconcileError (line 135) ... ok
+test packages\seed-host-port\src\reconcile\interface.rs - reconcile::interface::SeedHostReconcileRegisteredMember (line 62) ... ok
+test packages\seed-host-port\src\reconcile\engine.rs - reconcile::engine::reconcile_seed_host (line 89) ... ok
+test packages\seed-host-port\src\reconcile\interface_identifiers.rs - reconcile::interface_identifiers::SeedHostReconcileFailureDisposition (line 45) ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.04s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
 
-all doctests ran in 2.48s; merged doctests compilation took 2.29s
+all doctests ran in 2.55s; merged doctests compilation took 2.37s

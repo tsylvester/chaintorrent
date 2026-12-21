@@ -173,3 +173,67 @@
 //!   Decision: compares outer error variants structurally (delegating `IdempotencyStore` and `SeedHostPort` arms to `IdempotencyStoreError::eq` and `SeedHostError::eq` across all build targets), formats canonical `name()` spellings and closed form descriptors alone with zero raw secret or single-use payload bytes, and returns `None` from `Error::source` on `UnselectedMember`, `Validation`, and `boundary_source: None` integrity/output errors while surfacing `Some(inner)` unchanged on `Acceptance`, `IdempotencyStore`, `SeedHostPort`, and `Some(boundary_error)` integrity/output errors.
 //!   Dependency: `IdempotencyStoreError` (`PartialEq`, `Display`, `Error::source`) from [`idempotency_store_port::error`], `SeedHostError` and `SeedHostBoundaryError` (`PartialEq`, `Display`, `Error::source`) from [`crate::error`], `SeedHostCompositionRefusal` (`PartialEq`, `Display`, `Error::source`) from [`crate::acceptance`], and `SingleUseFormDescriptor::fmt` from [`boundary_wrappers::single_use_wrapper`].
 //!   Outcome: returns `bool`, `std::fmt::Result`, or `Option<&(dyn std::error::Error + 'static)>`.
+
+mod engine;
+mod error_formatting;
+mod error_impls;
+mod identifiers;
+mod interface;
+mod interface_errors;
+mod interface_identifiers;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod output_conformance;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_error_recovery_and_formatting;
+#[cfg(test)]
+mod test_error_surface;
+#[cfg(test)]
+mod test_harness;
+#[cfg(test)]
+mod test_identifiers_and_types;
+#[cfg(test)]
+mod test_in_flight_success;
+#[cfg(test)]
+mod test_port_and_output;
+#[cfg(test)]
+mod test_pre_store_and_store_errors;
+#[cfg(test)]
+mod test_settled_replay;
+#[cfg(test)]
+mod test_store_errors;
+#[cfg(test)]
+mod test_store_integrity_and_replay;
+mod validation_and_store;
+
+pub use engine::reconcile_seed_host;
+pub use interface::{
+    ReconcileSeedHostFn, SeedHostReconcileDeps, SeedHostReconcileDomain,
+    SeedHostReconcileDomainAdmissionReturn, SeedHostReconcileError,
+    SeedHostReconcileErrorInstrumentationView, SeedHostReconcileErrorKind,
+    SeedHostReconcileErrorKindAdmissionReturn, SeedHostReconcileFailureDisposition,
+    SeedHostReconcileFailureDispositionAdmissionReturn, SeedHostReconcileFuture,
+    SeedHostReconcileMemberMap, SeedHostReconcileOutputViolation,
+    SeedHostReconcileOutputViolationKind, SeedHostReconcileOutputViolationKindAdmissionReturn,
+    SeedHostReconcileParams, SeedHostReconcilePayload, SeedHostReconcileRegisteredMember,
+    SeedHostReconcileResolutionKind, SeedHostReconcileResolutionKindAdmissionReturn,
+    SeedHostReconcileReturn, SeedHostReconcileSuccessReturn, SeedHostReconcileValidationError,
+    SeedHostReconciledInFlightRecord, SeedHostSettledReplayRecord,
+    SeedHostStoreRecordIntegrityError, SeedHostStoreRecordIntegrityKind,
+    SeedHostStoreRecordIntegrityKindAdmissionReturn, SharedSeedHostPort,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use mock::{
+    SeedHostReconcileDepsOverrides, SeedHostReconcileErrorInstrumentationViewOverrides,
+    SeedHostReconcileOutputViolationOverrides, SeedHostReconcileParamsOverrides,
+    SeedHostReconcilePayloadOverrides, SeedHostReconcileRegisteredMemberOverrides,
+    SeedHostReconciledInFlightRecordOverrides, SeedHostSettledReplayRecordOverrides,
+    SeedHostStoreRecordIntegrityErrorOverrides, build_seed_host_reconcile_deps,
+    build_seed_host_reconcile_error_instrumentation_view,
+    build_seed_host_reconcile_output_violation, build_seed_host_reconcile_params,
+    build_seed_host_reconcile_payload, build_seed_host_reconcile_registered_member,
+    build_seed_host_reconciled_in_flight_record, build_seed_host_settled_replay_record,
+    build_seed_host_store_record_integrity_error, mock_reconcile_seed_host,
+};

@@ -1,28 +1,28 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling lattice-capability v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\rev-lattice-ntt-ring\packages\lattice-capability)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.03s
+   Compiling seed-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\impl-seed-host-reconcile\packages\seed-host-port)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.48s
 ────────────
- Nextest run ID 185fee24-b3db-4e0a-b643-89ce1358ed74 with nextest profile: measure
-    Starting 20 tests across 1 binary (126 tests skipped)
-        PASS [   0.107s] ( 1/20) lattice-capability mp12_trapdoor::test::gadget_descriptor_try_new_validates_rank_base_and_extended_columns
-        PASS [   0.186s] ( 2/20) lattice-capability mp12_trapdoor::test_packing::trapdoor_secret_packing_unpacking_and_single_use_borrow_inspection_round_trip_and_refuse_malformed
-        PASS [   0.196s] ( 3/20) lattice-capability mp12_trapdoor::test::closed_sets_satisfy_canonical_ord_and_btreeset_ordering
-        PASS [   0.221s] ( 4/20) lattice-capability mp12_trapdoor::test_gentrap_and_hints::engine_new_and_expand_a_bar_prime_enforce_context_bounds_and_determinism
-        PASS [   0.236s] ( 5/20) lattice-capability mp12_trapdoor::test::spectral_ratio_bound_try_new_validates_bounds_and_canonicalizes_by_gcd
-        PASS [   0.231s] ( 6/20) lattice-capability mp12_trapdoor::test_gentrap_and_hints::gen_trap_and_verify_trapdoor_relation_enforce_bounds_faults_and_hnf_identity
-        PASS [   0.255s] ( 7/20) lattice-capability mp12_trapdoor::test::hint_column_kind_exposes_metadata_and_admits_or_refuses_boundary_names
-        PASS [   0.269s] ( 8/20) lattice-capability mp12_trapdoor::test_hints::hint_generation_erases_transient_rz_and_z_rand_buffers_only_observing_when_armed
-        PASS [   0.273s] ( 9/20) lattice-capability mp12_trapdoor::test::trapdoor_distribution_kind_and_descriptor_expose_metadata_and_admit_boundary_names
-        PASS [   0.277s] (10/20) lattice-capability mp12_trapdoor::test_containers_and_errors::trapdoor_secret_try_new_enforces_shapes_tail_ceiling_and_lowest_violation_index
-        PASS [   0.279s] (11/20) lattice-capability mp12_trapdoor::test_public_bundles::public_parity_matrix_try_new_validates_shapes_and_ring_alignment
-        PASS [   0.287s] (12/20) lattice-capability mp12_trapdoor::test_hints::hint_generation_and_verification_cover_erased_rz_and_planted_bezout_contracts
-        PASS [   0.308s] (13/20) lattice-capability mp12_trapdoor::test_sample_g::sample_g_enforces_smoothing_syndrome_bounds_and_reconstructs_across_all_regimes
-        PASS [   0.327s] (14/20) lattice-capability mp12_trapdoor::test_public_bundles::hint_bundles_try_new_validate_a1_columns_and_signed_polynomial_degrees
-        PASS [   0.857s] (15/20) lattice-capability mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_detects_law_operation_and_refusal_violations
-        PASS [   1.338s] (16/20) lattice-capability mp12_trapdoor::test_sampling_and_packing::single_use_perturbation_and_sample_d_recover_on_pre_effect_refusal_and_commit_on_success
-        PASS [   1.599s] (17/20) lattice-capability mp12_trapdoor::test_sample_g::online_and_direct_sample_d_use_signed_negacyclic_inner_product_per_row_and_recover_on_inner_product_failure
-        PASS [   1.675s] (18/20) lattice-capability mp12_trapdoor::test_containers_and_errors::perturbation_try_new_validates_widths_shapes_degrees_and_rings
-        PASS [   1.823s] (19/20) lattice-capability mp12_trapdoor::test_containers_and_errors::secret_containers_and_recovery_errors_redact_zeroize_compare_ct_and_recover_inputs
-        PASS [   3.528s] (20/20) lattice-capability mp12_trapdoor::test_conformance::run_mp12_trapdoor_conformance_succeeds_across_e93_and_e94_rings
+ Nextest run ID 16977122-b61c-4622-991e-6e25c730969e with nextest profile: measure
+    Starting 20 tests across 1 binary (87 tests skipped)
+        PASS [   0.149s] ( 1/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_read_only_seed_host_operations
+        PASS [   0.163s] ( 2/20) seed-host-port reconcile::test_error_recovery_and_formatting::reconcile_errors_implement_outer_equality_secret_free_formatting_and_source
+        PASS [   0.165s] ( 3/20) seed-host-port reconcile::test_error_surface::reconcile_error_classifies_every_variant_disposition_and_telemetry_projection
+        PASS [   0.168s] ( 4/20) seed-host-port reconcile::test_store_integrity_and_replay::reconcile_refuses_corrupted_reclaimed_in_flight_records_with_secret_free_summaries
+        PASS [   0.172s] ( 5/20) seed-host-port reconcile::test::success_return_projections_and_function_mock_align_both_variants
+        PASS [   0.195s] ( 6/20) seed-host-port reconcile::test_identifiers_and_types::params_and_payload_order_deterministically_in_btree_set
+        PASS [   0.197s] ( 7/20) seed-host-port reconcile::test_settled_replay::reconcile_returns_valid_settled_replay_and_refuses_corrupted_replay_records
+        PASS [   0.202s] ( 8/20) seed-host-port reconcile::test_identifiers_and_types::registered_member_and_deps_debug_format_declaration_only
+        PASS [   0.207s] ( 9/20) seed-host-port reconcile::test_identifiers_and_types::reconcile_identifiers_round_trip_names_wire_codes_and_order
+        PASS [   0.207s] (10/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_propagates_pre_store_acceptance_refusal_unchanged
+        PASS [   0.210s] (11/20) seed-host-port reconcile::test_port_and_output::reconcile_refuses_all_post_invoke_output_conformance_violations
+        PASS [   0.222s] (12/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_saga_run_scope_and_zero_start_timestamp
+        PASS [   0.222s] (13/20) seed-host-port reconcile::test_port_and_output::reconcile_propagates_seed_host_port_error_with_lease_context_and_ticket_recovery
+        PASS [   0.224s] (14/20) seed-host-port reconcile::test_store_errors::reconcile_propagates_store_call_errors_unchanged_without_invoking_seed_host
+        PASS [   0.225s] (15/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_absent_and_miskeyed_seed_host_ahead_of_store_and_port
+        PASS [   0.227s] (16/20) seed-host-port reconcile::test_identifiers_and_types::failure_disposition_escalates_only_on_unresolvable_escalation_required
+        PASS [   0.230s] (17/20) seed-host-port reconcile::test_in_flight_success::reconcile_completes_lapsed_in_flight_leases_across_custody_and_operation_variants
+        PASS [   0.232s] (18/20) seed-host-port reconcile::test::reconcile_entrypoint_and_public_types_satisfy_signature_and_thread_safety_bounds
+        PASS [   0.242s] (19/20) seed-host-port reconcile::test_pre_store_and_store_errors::reconcile_refuses_single_use_or_encrypted_outcome_slots_and_invalid_ticket_descriptors
+        PASS [   0.247s] (20/20) seed-host-port reconcile::test_error_recovery_and_formatting::reconcile_error_downcasts_opaque_sources_and_recovers_single_use_inputs
 ────────────
-     Summary [   3.538s] 20 tests run: 20 passed, 126 skipped
+     Summary [   0.248s] 20 tests run: 20 passed, 87 skipped
