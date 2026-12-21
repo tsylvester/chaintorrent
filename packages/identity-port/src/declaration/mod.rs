@@ -167,3 +167,150 @@
 //! Branches (`run_identity_declaration_conformance` under `#[cfg(any(test, feature = "test-support"))]`, four-slot signature):
 //! - `BRANCH-CONFORMANCE-REGRESSION-REPLAY-AND-SEEDED-VALID`: Condition: all persisted `IdentityDeclarationRegressionCase` fixtures replay cleanly and every seeded multi-sample valid instance across `PublisherAuthorityBindingProduct`, `EscrowIdentityCommitmentProduct`, and `DidAnchorRecordProduct` round-trips through `decode_receipt` and deterministically re-encodes to byte-identical encodings. Decision: replays persisted regression fixtures ahead of seeded strategies, verifies round-trip decode and deterministic re-encode for every closed form descriptor, and verifies empty/unsupported-version and malformed-encoding samples fail closed. Dependency: `decode_receipt` and `try_new` on all three owned products and `arb_*` / `arb_malformed_*` strategies. Outcome: returns `Ok(IdentityDeclarationConformanceSuccessReturn)` summarizing verified checks and sample counts.
 //! - `BRANCH-CONFORMANCE-VIOLATION-DETECTED`: Condition: any valid sample fails `decode_receipt` or re-encodes non-deterministically, or any empty, unsupported-version, or malformed-encoding sample is accepted by `decode_receipt`. Decision: captures the minimized failing `IdentityDeclarationRegressionCase` alongside its `IdentityDeclarationConformanceCheck`. Dependency: `decode_receipt` and `try_new` on all three owned products. Outcome: returns `Err(IdentityDeclarationConformanceError)` carrying the boxed minimized regression case.
+
+mod codec;
+mod codec_upstream;
+mod declaration_and_port;
+mod descriptors;
+mod error_fmt;
+mod identifiers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod interface_conformance;
+mod interface_error;
+mod interface_plan_and_port;
+mod interface_products;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_conformance_runner;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_malformed;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_plan_and_port;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_proptest;
+#[cfg(any(test, feature = "test-support"))]
+mod mock_requests;
+mod products_did;
+mod products_escrow;
+mod products_publisher;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_conformance;
+#[cfg(test)]
+mod test_did_anchor;
+#[cfg(test)]
+mod test_error;
+#[cfg(test)]
+mod test_escrow_commitment;
+#[cfg(test)]
+mod test_member_decl_and_conformance;
+#[cfg(test)]
+mod test_publisher_binding;
+
+pub use self::interface::{
+    DidAnchorRecordFormDescriptor, DidAnchorRecordFormDescriptorAdmissionReturn,
+    EscrowIdentityCommitmentFormDescriptor, EscrowIdentityCommitmentFormDescriptorAdmissionReturn,
+    IDENTITY_DECLARATION_KEYED_DIGEST_CUSTOMIZATION, IdentityCapabilityLayer,
+    IdentityCapabilityLayerAdmissionReturn, IdentityDeclarationDomain,
+    IdentityDeclarationDomainAdmissionReturn, IdentityDeclarationSetKind,
+    IdentityDeclarationSetKindAdmissionReturn, IdentityEncodingVersion,
+    IdentityEncodingVersionAdmissionReturn, IdentityFinalityMode,
+    IdentityFinalityModeAdmissionReturn, IdentityIdentifier, IdentityIdentifierAdmissionReturn,
+    IdentityOperationKind, IdentityOperationKindAdmissionReturn, IdentityOutputProperty,
+    IdentityOutputPropertyAdmissionReturn, IdentitySlotIdentifier,
+    IdentitySlotIdentifierAdmissionReturn, IdentitySlotRelation,
+    IdentitySlotRelationAdmissionReturn, MAX_DID_ANCHOR_RECORD_ENCODED_BYTES,
+    MAX_ESCROW_IDENTITY_COMMITMENT_ENCODED_BYTES, MAX_IDENTITY_DIGEST_CONTEXT_BYTES,
+    MAX_PUBLISHER_AUTHORITY_BINDING_ENCODED_BYTES, MAX_SOURCE_PROVENANCE_BYTES,
+    MIN_SOURCE_PROVENANCE_BYTES, PublisherAuthorityBindingFormDescriptor,
+    PublisherAuthorityBindingFormDescriptorAdmissionReturn,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface_conformance::{
+    DidAnchorRecordProductStrategy, EscrowIdentityCommitmentProductStrategy,
+    IdentityDeclarationConformanceCheck, IdentityDeclarationConformanceDeps,
+    IdentityDeclarationConformanceError, IdentityDeclarationConformanceFn,
+    IdentityDeclarationConformanceParams, IdentityDeclarationConformancePayload,
+    IdentityDeclarationConformanceReturn, IdentityDeclarationConformanceSuccessReturn,
+    IdentityDeclarationProductSample, IdentityDeclarationRegressionCase,
+    PublisherAuthorityBindingProductStrategy,
+};
+pub use self::interface_error::IdentityDeclarationError;
+pub use self::interface_plan_and_port::{
+    DidAnchorConstructionRequest, DidAnchorVerificationRequest, IdentityCallParams,
+    IdentityCallPayload, IdentityInputSlotForms, IdentityMemberDeclaration,
+    IdentityMemberDeclarationConstructorParams, IdentityMemberDeclarationReturn,
+    IdentityOutputFormInheritance, IdentityOutputSlotForms, IdentityPlanParams, IdentityPortInput,
+    IdentityPortOutput, IdentityPortParams, PublisherAuthorityBindingRequest,
+    ZeroMaintainerEscrowRequest,
+};
+pub use self::interface_products::{
+    DidAnchorRecordConstructorParams, DidAnchorRecordDecodeReceiptReturn, DidAnchorRecordProduct,
+    DidAnchorRecordReceiptParams, DidAnchorRecordTryNewReturn, DidAnchorRecordView,
+    EscrowIdentityCommitmentConstructorParams, EscrowIdentityCommitmentDecodeReceiptReturn,
+    EscrowIdentityCommitmentProduct, EscrowIdentityCommitmentReceiptParams,
+    EscrowIdentityCommitmentTryNewReturn, EscrowIdentityCommitmentView,
+    IdentityDeclarationKeyedDigestReturn, PublisherAuthorityBindingConstructorParams,
+    PublisherAuthorityBindingDecodeReceiptReturn, PublisherAuthorityBindingProduct,
+    PublisherAuthorityBindingReceiptParams, PublisherAuthorityBindingTryNewReturn,
+    PublisherAuthorityBindingView,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    DidAnchorRecordConstructorParamsOverrides, DidAnchorRecordReceiptParamsOverrides,
+    DidAnchorRecordViewOverrides, EscrowIdentityCommitmentConstructorParamsOverrides,
+    EscrowIdentityCommitmentReceiptParamsOverrides, EscrowIdentityCommitmentViewOverrides,
+    PublisherAuthorityBindingConstructorParamsOverrides,
+    PublisherAuthorityBindingReceiptParamsOverrides, PublisherAuthorityBindingViewOverrides,
+    build_did_anchor_record_constructor_params, build_did_anchor_record_product,
+    build_did_anchor_record_receipt_params, build_did_anchor_record_view,
+    build_escrow_identity_commitment_constructor_params, build_escrow_identity_commitment_product,
+    build_escrow_identity_commitment_receipt_params, build_escrow_identity_commitment_view,
+    build_publisher_authority_binding_constructor_params,
+    build_publisher_authority_binding_product, build_publisher_authority_binding_receipt_params,
+    build_publisher_authority_binding_view,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance::{
+    IdentityDeclarationConformanceDepsOverrides, IdentityDeclarationConformanceParamsOverrides,
+    IdentityDeclarationConformancePayloadOverrides,
+    IdentityDeclarationConformanceSuccessReturnOverrides,
+    IdentityDeclarationRegressionCaseOverrides, build_identity_declaration_conformance_deps,
+    build_identity_declaration_conformance_params, build_identity_declaration_conformance_payload,
+    build_identity_declaration_conformance_success_return,
+    build_identity_declaration_regression_case, mock_run_identity_declaration_conformance,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_conformance_runner::run_identity_declaration_conformance;
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_malformed::{
+    arb_malformed_did_anchor_record_product, arb_malformed_escrow_identity_commitment_product,
+    arb_malformed_publisher_authority_binding_product,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_plan_and_port::{
+    IdentityCallParamsOverrides, IdentityMemberDeclarationConstructorParamsOverrides,
+    IdentityOutputFormInheritanceOverrides, IdentityPlanParamsOverrides,
+    IdentityPortParamsOverrides, build_identity_call_params, build_identity_member_declaration,
+    build_identity_member_declaration_constructor_params, build_identity_output_form_inheritance,
+    build_identity_plan_params, build_identity_port_params,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_proptest::{
+    arb_did_anchor_record_product, arb_did_anchor_record_product_for_form,
+    arb_escrow_identity_commitment_product, arb_escrow_identity_commitment_product_for_form,
+    arb_publisher_authority_binding_product, arb_publisher_authority_binding_product_for_form,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock_requests::{
+    DidAnchorConstructionRequestOverrides, DidAnchorVerificationRequestOverrides,
+    IdentityCallPayloadOverrides, PublisherAuthorityBindingRequestOverrides,
+    ZeroMaintainerEscrowRequestOverrides, build_did_anchor_construction_request,
+    build_did_anchor_verification_request, build_identity_call_payload,
+    build_publisher_authority_binding_request, build_zero_maintainer_escrow_request,
+};
