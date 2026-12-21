@@ -193,3 +193,101 @@
 //!   Decision: exhaustive `match` returns `Some(inner)` on wrapped callee and inner-family error variants (`InvalidPrincipalReceipt` and `InvalidRuleProjection` on `FirewallSubstituteControlError`; `InvalidPrincipalReceipt`, `InvalidPresenceReceipt`, `OutcomeCodec`, `OutputConstruction`, and `IdempotencyStore` on `FirewallSubstituteMemberError`; `ProducerBaseline`, `ConsumerBaseline`, `SubjectPreparation`, `ClockAdvancement`, `UnexpectedFirewallError`, and `UnexpectedReconcileError` on `FirewallPortContractError`) and `None` on `FirewallSubstituteIdentifierError`, `FirewallSubstituteSetupError`, and all local simulation and check-assertion variants.
 //!   Dependency: none.
 //!   Outcome: returns `Option<&(dyn std::error::Error + 'static)>` preserving full error-source traversal and opaque member-error downcasting.
+
+mod contract_checks;
+mod contract_checks_fencing;
+mod contract_checks_reconcile;
+mod contract_helpers;
+mod contract_runner;
+mod error_fmt;
+mod identifiers_and_errors;
+mod interface;
+mod interface_contract;
+mod interface_identifiers_and_errors;
+mod interface_substitute;
+mod invoke;
+mod invoke_mutation;
+mod invoke_resume;
+mod invoke_rules;
+mod invoke_store;
+mod invoke_support;
+mod invoke_telemetry;
+mod mock;
+mod mock_contract;
+mod mock_control;
+mod setup_and_control;
+mod subject_factory;
+#[cfg(test)]
+mod test;
+
+pub use self::contract_runner::run_firewall_port_contract;
+
+pub use self::interface::{
+    AdvanceFirewallSubstituteClockParams, AdvanceFirewallSubstituteClockPayload,
+    AdvanceFirewallSubstituteClockReturn, FIREWALL_SUBSTITUTE_PRESENCE_DIGEST_SLOT_INDEX,
+    FIREWALL_SUBSTITUTE_RULE_DIGEST_SLOT_INDEX, FIREWALL_SUBSTITUTE_STORE_WRAPPING_KEY_BYTES,
+    FirewallClockFailureDetail, FirewallPortContractCheck,
+    FirewallPortContractCheckAdmissionReturn, FirewallPortContractDeps, FirewallPortContractError,
+    FirewallPortContractFailureDetail, FirewallPortContractFuture, FirewallPortContractParams,
+    FirewallPortContractPayload, FirewallPortContractReturn, FirewallPortContractSuccessReturn,
+    FirewallPortSubstitute, FirewallPortSubstituteConstructorParams,
+    FirewallPortSubstituteTryNewReturn, FirewallSubjectFailureDetail,
+    FirewallSubstituteClockAdvanced, FirewallSubstituteControlError, FirewallSubstituteDomain,
+    FirewallSubstituteDomainAdmissionReturn, FirewallSubstituteFromFactoryParams,
+    FirewallSubstituteIdentifierError, FirewallSubstituteMemberError,
+    FirewallSubstituteRuleSnapshot, FirewallSubstituteSetupError, FirewallSubstituteSnapshot,
+    FirewallSubstituteState, FirewallSubstituteStateAdmissionReturn,
+    FirewallSubstituteStateTransitioned, FirewallSubstituteSubjectFactory,
+    FirewallSubstituteSubjectFactoryConstructorParams,
+    FirewallSubstituteSubjectFactoryTryNewReturn, FirewallUnexpectedCallErrorDetail,
+    FirewallUnexpectedReconcileErrorDetail, IFirewallPortContractSubjectFactory,
+    InspectFirewallSubstituteSnapshotParams, InspectFirewallSubstituteSnapshotPayload,
+    OverrideSubstituteHandleStateParams, OverrideSubstituteHandleStatePayload,
+    PrepareFirewallContractSubjectFuture, PrepareFirewallContractSubjectParams,
+    PrepareFirewallContractSubjectPayload, PrepareFirewallContractSubjectReturn,
+    PreparedFirewallContractSubject, RunFirewallPortContractFn, SeedFirewallHostRuleParams,
+    SeedFirewallHostRulePayload, SeedFirewallHostRuleReturn,
+    SharedFirewallPortContractSubjectFactory, StageFirewallInFlightSpecParams,
+    StageFirewallInFlightSpecPayload, StageFirewallInFlightSpecReturn,
+    TransitionFirewallSubstituteStateParams, TransitionFirewallSubstituteStatePayload,
+};
+pub use self::mock::{
+    AdvanceFirewallSubstituteClockParamsOverrides, AdvanceFirewallSubstituteClockPayloadOverrides,
+    FirewallClockFailureDetailOverrides, FirewallPortContractDepsOverrides,
+    FirewallPortContractFailureDetailOverrides, FirewallPortContractParamsOverrides,
+    FirewallPortContractPayloadOverrides, FirewallPortContractSuccessReturnOverrides,
+    FirewallPortSubstituteConstructorParamsOverrides, FirewallSubjectFailureDetailOverrides,
+    FirewallSubstituteClockAdvancedOverrides, FirewallSubstituteFromFactoryParamsOverrides,
+    FirewallSubstituteRuleSnapshotOverrides, FirewallSubstituteSnapshotOverrides,
+    FirewallSubstituteStateTransitionedOverrides,
+    FirewallSubstituteSubjectFactoryConstructorParamsOverrides,
+    FirewallUnexpectedCallErrorDetailOverrides, FirewallUnexpectedReconcileErrorDetailOverrides,
+    InspectFirewallSubstituteSnapshotParamsOverrides,
+    InspectFirewallSubstituteSnapshotPayloadOverrides,
+    OverrideSubstituteHandleStateParamsOverrides, OverrideSubstituteHandleStatePayloadOverrides,
+    PrepareFirewallContractSubjectParamsOverrides, PrepareFirewallContractSubjectPayloadOverrides,
+    PreparedFirewallContractSubjectOverrides, SeedFirewallHostRuleParamsOverrides,
+    SeedFirewallHostRulePayloadOverrides, StageFirewallInFlightSpecParamsOverrides,
+    StageFirewallInFlightSpecPayloadOverrides, TransitionFirewallSubstituteStateParamsOverrides,
+    TransitionFirewallSubstituteStatePayloadOverrides,
+    build_advance_firewall_substitute_clock_params,
+    build_advance_firewall_substitute_clock_payload, build_firewall_clock_failure_detail,
+    build_firewall_port_contract_deps, build_firewall_port_contract_failure_detail,
+    build_firewall_port_contract_params, build_firewall_port_contract_payload,
+    build_firewall_port_contract_success_return, build_firewall_port_substitute,
+    build_firewall_port_substitute_constructor_params, build_firewall_subject_failure_detail,
+    build_firewall_substitute_clock_advanced, build_firewall_substitute_from_factory_params,
+    build_firewall_substitute_rule_snapshot, build_firewall_substitute_snapshot,
+    build_firewall_substitute_state_transitioned, build_firewall_substitute_subject_factory,
+    build_firewall_substitute_subject_factory_constructor_params,
+    build_firewall_unexpected_call_error_detail, build_firewall_unexpected_reconcile_error_detail,
+    build_inspect_firewall_substitute_snapshot_params,
+    build_inspect_firewall_substitute_snapshot_payload,
+    build_override_substitute_handle_state_params, build_override_substitute_handle_state_payload,
+    build_prepare_firewall_contract_subject_params,
+    build_prepare_firewall_contract_subject_payload, build_prepared_firewall_contract_subject,
+    build_seed_firewall_host_rule_params, build_seed_firewall_host_rule_payload,
+    build_stage_firewall_in_flight_spec_params, build_stage_firewall_in_flight_spec_payload,
+    build_transition_firewall_substitute_state_params,
+    build_transition_firewall_substitute_state_payload, mock_run_firewall_port_contract,
+};

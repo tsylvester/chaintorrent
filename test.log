@@ -1,34 +1,23 @@
+    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s
 ────────────
- Nextest run ID 4dc753e0-dc4d-4224-9f1f-86de34e906c2 with nextest profile: measure
-    Starting 27 tests across 1 binary (125 tests skipped)
-        PASS [   0.157s] ( 1/27) lifecycle-port port_substitute::test_identifiers_and_setup::debug_and_display_outputs_omit_raw_secret_bytes
-        PASS [   0.339s] ( 2/27) lifecycle-port port_substitute::test_invoke_mutations::invoke_executes_host_mutations_and_post_effect_faults
-        PASS [   0.433s] ( 3/27) lifecycle-port port_substitute::test_control_and_factory::transition_service_state_updates_state_and_clears_wedged_unit_on_healthy
-        PASS [   0.419s] ( 4/27) lifecycle-port port_substitute::test_subject_factory_harness::subject_factory_clock_and_fault_injector_conform_to_contract
-        PASS [   0.419s] ( 5/27) lifecycle-port port_substitute::test_identifiers_and_setup::closed_identifiers_and_instance_id_spellings_are_distinct_and_canonical
-        PASS [   0.451s] ( 6/27) lifecycle-port port_substitute::test_invoke_core::invoke_outer_pre_custody_states_return_unconsumed_authorization
-        PASS [   0.452s] ( 7/27) lifecycle-port port_substitute::test_identifiers_and_setup::error_source_delegates_strictly_on_wrapping_variants
-        PASS [   0.453s] ( 8/27) lifecycle-port port_substitute::test_setup_and_builders::setup_refuses_zero_timestamp_and_out_of_bounds_deadlines
-        PASS [   0.454s] ( 9/27) lifecycle-port port_substitute::test_invoke_faults_and_custody::invoke_handles_store_replay_custody_refusals_and_post_custody_crash
-        PASS [   0.474s] (10/27) lifecycle-port port_substitute::test_setup_and_builders::instance_id_constructors_enforce_nonzero_invariant
-        PASS [   0.478s] (11/27) lifecycle-port port_substitute::test_setup_and_builders::from_subject_factory_constructs_isolated_substitute
-        PASS [   0.479s] (12/27) lifecycle-port port_substitute::test_identifiers_and_setup::closed_sets_and_ordered_records_maintain_strict_total_order
-        PASS [   0.479s] (13/27) lifecycle-port port_substitute::test_control_and_factory::seed_host_service_state_validates_invariants_and_tracks_entries
-        PASS [   0.493s] (14/27) lifecycle-port port_substitute::test_control_and_factory::seed_host_lock_state_validates_invariants_and_snapshot_tracks_expiry
-        PASS [   0.479s] (15/27) lifecycle-port port_substitute::test_port_contract::port_contract_refuses_invalid_preconditions_and_missing_fault_injector
-        PASS [   0.479s] (16/27) lifecycle-port port_substitute::test_invoke_inspection::invoke_read_only_inspections_project_lock_and_service_states
-        PASS [   0.480s] (17/27) lifecycle-port port_substitute::test_invoke_core::invoke_refuses_invalid_scope_inspection_resume_and_receipt_errors
-        PASS [   0.484s] (18/27) lifecycle-port port_substitute::test_control_and_factory::virtual_clock_advances_in_lockstep_and_refuses_overflow
-        PASS [   0.490s] (19/27) lifecycle-port port_substitute::test_setup_and_builders::test_support_builders_and_function_mock_produce_valid_defaults
-        PASS [   0.492s] (20/27) lifecycle-port port_substitute::test_setup_and_builders::valid_setup_constructs_substitute_and_factory_with_accessors
-        PASS [   0.492s] (21/27) lifecycle-port port_substitute::test_setup_and_builders::setup_refuses_invalid_fingerprint_bounds_and_backing_store
-        PASS [   0.494s] (22/27) lifecycle-port port_substitute::test_invoke_conflicts::invoke_host_conflicts_settle_observed_outcomes_and_replay_failures
-        PASS [   0.504s] (23/27) lifecycle-port port_substitute::test_control_and_factory::spawn_peer_instance_increments_and_refuses_u64_max_overflow
-        PASS [   0.504s] (24/27) lifecycle-port port_substitute::test_port_contract::port_contract_surfaces_baseline_producer_or_consumer_failure
-        PASS [   0.510s] (25/27) lifecycle-port port_substitute::test_invoke_core::invoke_acceptance_refusals_preserve_slot_attribution_and_single_use_recovery
-        PASS [   0.713s] (26/27) lifecycle-port port_substitute::test_port_contract::port_contract_detects_protocol_and_clock_violations
-        PASS [   1.031s] (27/27) lifecycle-port port_substitute::test_port_contract::port_contract_passes_all_ten_checks_on_lifecycle_substitute
+ Nextest run ID d03e6930-e503-4a16-8713-302fb307dcc0 with nextest profile: measure
+    Starting 15 tests across 1 binary (110 tests skipped)
+        PASS [  11.259s] ( 1/15) firewall-port port_substitute::test::test_invoke_intake_and_query::invoke_refuses_composition_bounds_corrupt_receipts_and_daemon_unavailable_with_nonce_recovery
+        PASS [  11.259s] ( 2/15) firewall-port port_substitute::test::test_invoke_commits::invoke_commits_mutations_across_finality_modes_port_modes_and_reclaimed_leases
+        PASS [  11.260s] ( 3/15) firewall-port port_substitute::test::test_invoke_refusals::invoke_definitive_refusals_recover_nonce_under_standard_and_defer_under_reclaimed
+        PASS [  11.263s] ( 4/15) firewall-port port_substitute::test::test_subject_factory::subject_factory_prepares_isolated_subjects_and_drives_lockstep_clock
+        PASS [  11.264s] ( 5/15) firewall-port port_substitute::test::test_error_formatting::debug_and_display_emit_metadata_only_and_omit_raw_secret_bytes
+        PASS [  11.267s] ( 6/15) firewall-port port_substitute::test::test_error_formatting::error_source_delegation_and_footprints_hold_across_all_five_error_types
+        PASS [  11.267s] ( 7/15) firewall-port port_substitute::test::test_identifiers_and_errors::closed_sets_and_ordered_structs_maintain_strict_ascending_ord
+        PASS [  11.268s] ( 8/15) firewall-port port_substitute::test::test_invoke_store_and_reclaim::invoke_coordinates_store_replays_conflicts_and_reclaimed_lease_fencing
+        PASS [  11.268s] ( 9/15) firewall-port port_substitute::test::test_setup_and_control::control_clock_seeding_staging_and_snapshot_methods_enforce_invariants
+        PASS [  11.288s] (10/15) firewall-port port_substitute::test::test_invoke_intake_and_query::invoke_read_only_query_inspects_rules_without_store_calls
+        PASS [  11.311s] (11/15) firewall-port port_substitute::test::test_identifiers_and_errors::substitute_identifiers_round_trip_spellings_and_refuse_unknown_names
+        PASS [  11.324s] (12/15) firewall-port port_substitute::test::test_invoke_mutations_and_faults::invoke_handles_pre_mutation_post_mutation_and_rollback_failure_states
+        PASS [  11.659s] (13/15) firewall-port port_substitute::test::test_port_contract::port_contract_runner_reports_config_baseline_subject_clock_and_stateful_failures
+        PASS [  11.819s] (14/15) firewall-port port_substitute::test::test_port_contract::port_contract_runner_passes_all_six_checks_across_all_firewall_platforms
+        PASS [  11.825s] (15/15) firewall-port port_substitute::test::test_setup_and_control::setup_and_factory_constructors_enforce_all_invariants
 ────────────
-     Summary [   1.046s] 27 tests run: 27 passed, 125 skipped
+     Summary [  11.826s] 15 tests run: 15 passed, 110 skipped

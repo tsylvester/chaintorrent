@@ -1,12 +1,11 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
-   Doc-tests lifecycle_port
+   Doc-tests firewall_port
 
-running 4 tests
-test packages\lifecycle-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::LifecycleSubstituteState (line 31) ... ok
-test packages\lifecycle-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::LifecycleSubstituteInstanceId (line 157) ... ok
-test packages\lifecycle-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::LifecyclePortSubstitute (line 70) ... ok
-test packages\lifecycle-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_lifecycle_port_contract (line 36) ... ok
+running 3 tests
+test packages\firewall-port\src\port_substitute\interface_identifiers_and_errors.rs - port_substitute::interface_identifiers_and_errors::FirewallSubstituteState (line 50) ... ok
+test packages\firewall-port\src\port_substitute\interface_substitute.rs - port_substitute::interface_substitute::FirewallPortSubstitute (line 76) ... ok
+test packages\firewall-port\src\port_substitute\contract_runner.rs - port_substitute::contract_runner::run_firewall_port_contract (line 32) ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.32s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s
 
-all doctests ran in 2.92s; merged doctests compilation took 2.38s
+all doctests ran in 3.19s; merged doctests compilation took 2.88s
