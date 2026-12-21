@@ -115,14 +115,14 @@
 //!   Dependency: `SecretWrapper::form_descriptor` and `SecretFormDescriptor::material_kind` from [`boundary_wrappers::secret_wrapper`], and `C12MpCat5Error::into_kem_error` from [`crate::error`].
 //!   Outcome: resolves to `Err(KemError)` (`KemDisposition::ValueRefusal`, `&C12MpCat5Error` recoverable by reference carrying `C12MpCat5RefusalDetail::InputProductReceipt`).
 //! - `BRANCH-SETUP-INNER-COLLABORATOR-OR-TRAPDOOR-FAILURE`:
-//!   Condition: pre-decode `accept_kem_forms` (and `PublisherDerivationSeed` classification when `PublisherDerived`) passes on `setup`, and inner `accept_entropy` / `call_entropy` (`FreshEntropy`), inner `accept_hashing_forms` / `call_hashing` (`ExpandXof` on `PublisherDerived` or `DigestBytes64` on parameter-set digesting), `[MP12]` trapdoor/hint generation (`IC12MpKemCapability::setup` or `pack_public_parameters` / `pack_issuance_secret`), or output product framing fails.
+//!   Condition: pre-decode `accept_kem_forms` (and `PublisherDerivationSeed` classification when `PublisherDerived`) passes on `setup`, and inner `accept_entropy` / `call_entropy` (`FreshEntropy`), inner `accept_hashing_forms` / `call_hashing` (`ExpandXof` on `PublisherDerived` or `DigestBytes64` on parameter-set digesting), `[MP12]` trapdoor/hint generation (`IC12MpKemCapability::setup` or `pack_issuance_secret`), or output product framing fails.
 //!   Decision: scrubs transient secret seed and trapdoor buffers via `zeroize::Zeroize`, preserves inner `EntropyError` or `HashingError` unchanged inside `C12MpCat5ErrorOrigin` (`CR-08`) or classifies collaborator output-form, `TrapdoorGeneration`, or `OutputProductEncoding` failures in `C12MpCat5Error`, lifts into `KemError` via `C12MpCat5Error::into_kem_error(None)`, and emits a secret-free `tracing::warn!` outcome event.
-//!   Dependency: `accept_entropy` from [`entropy_port::acceptance`], `call_entropy` from [`entropy_port::call`], `accept_hashing_forms` from [`hashing_port::acceptance`], `call_hashing` from [`hashing_port::call`], `IC12MpKemCapability::{setup, pack_public_parameters, pack_issuance_secret}` from [`lattice_capability::c12_mp_kem`], `C12MpCat5Error::into_kem_error` from [`crate::error`], and `zeroize::Zeroize::zeroize`.
+//!   Dependency: `accept_entropy` from [`entropy_port::acceptance`], `call_entropy` from [`entropy_port::call`], `accept_hashing_forms` from [`hashing_port::acceptance`], `call_hashing` from [`hashing_port::call`], `IC12MpKemCapability::{setup, pack_issuance_secret}` from [`lattice_capability::c12_mp_kem`], `C12MpCat5Error::into_kem_error` from [`crate::error`], and `zeroize::Zeroize::zeroize`.
 //!   Outcome: resolves to `Err(KemError)` preserving `&C12MpCat5Error` (and any inner `EntropyError` or `HashingError`) recoverable by reference.
 //! - `BRANCH-SETUP-SUCCESS`:
 //!   Condition: `params.plan_params` passes `accept_kem_forms` (`KemOperation::Setup`, `IdentityScope::Asset`, `delivery_purpose: None`), seed acquisition (`FreshEntropy` `64`-byte `call_entropy` draw under `scoped_entropy_declaration` or `PublisherDerived` `64`-byte `call_hashing` `ExpandXof` over `PublisherDerivationSeed`), `IC12MpKemCapability::setup`, and `call_hashing` `DigestBytes64` all succeed.
 //!   Decision: generates `(A_0, T_0)` and 2-column kernel hints (`ErasedRzLinearHint` `z_pub = (z_top, 2, m_2)` immediately erasing `R_Z` on `SubgaussianFo` and `CauchySchwarz`, or `PlantedBezoutHint` `d_pub = (d_tilde, 1 + f * g, f)` immediately erasing `z_{rand}` and `g` on `PlantedBezoutNtt`), computes canonical `64`-byte `ParameterSetDigest` via `call_hashing` (`DigestBytes64` under `C12_MP_CAT5_PARAMSET_DIGEST_DOMAIN_TAG`), encodes `ParameterSetProduct` (`ParameterSetFormDescriptor::C12MpCat5Asset`), move-only custody-protected `IssuanceSecretProduct` (`IssuanceSecretFormDescriptor::C12MpCat5Asset` holding `T_0` alone), and `ParameterSetDigest` (`ParameterSetDigestFormDescriptor::CanonicalBytes64`), scrubs staging buffers, and emits a secret-free `tracing::info!` outcome event (`CD-08`, `CR-08`, `E93`, `E94`).
-//!   Dependency: `StageIdempotencyKey::derive_child` from [`boundary_wrappers::idempotency_primitives`], `SingleUseWrapper::try_new` from [`boundary_wrappers::single_use_wrapper`], `accept_entropy` and `call_entropy` across [`entropy_port::acceptance`] and [`entropy_port::call`], `accept_hashing_forms` and `call_hashing` across [`hashing_port::acceptance`] and [`hashing_port::call`], `IC12MpKemCapability::{setup, pack_public_parameters, pack_issuance_secret}` from [`lattice_capability::c12_mp_kem`], `ParameterSetDigest::try_new` from [`protocol_products::deployment_identity`], `{ParameterSetProduct, IssuanceSecretProduct}::try_new` from [`protocol_products::credential_forms`], `zeroize::Zeroize::zeroize`, and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Dependency: `StageIdempotencyKey::derive_child` from [`boundary_wrappers::idempotency_primitives`], `SingleUseWrapper::try_new` from [`boundary_wrappers::single_use_wrapper`], `accept_entropy` and `call_entropy` across [`entropy_port::acceptance`] and [`entropy_port::call`], `accept_hashing_forms` and `call_hashing` across [`hashing_port::acceptance`] and [`hashing_port::call`], `IC12MpKemCapability::{setup, pack_issuance_secret}` from [`lattice_capability::c12_mp_kem`], `ParameterSetDigest::try_new` from [`protocol_products::deployment_identity`], `{ParameterSetProduct, IssuanceSecretProduct}::try_new` from [`protocol_products::credential_forms`], `zeroize::Zeroize::zeroize`, and `tracing` span/event plus `tracing::Instrument::instrument`.
 //!   Outcome: resolves to `Ok(KemSetupOutput { parameter_set, issuance_secret, parameter_set_digest })` with `R_Z` (or `z_{rand}, g`) erased.
 //! - `BRANCH-ISSUE-PRE-DECODE-RECEIPT-REFUSAL`:
 //!   Condition: `IKemPort::issue(&self, params, payload)` receives `params.plan_params` or input product form descriptors failing pre-decode `accept_kem_forms` (`operation != KemOperation::Issue`, `delivery_purpose` outside `Some(DeliveryPurpose::Mint | DeliveryPurpose::Replacement)`, `identity_scope == IdentityScope::Entitlement` per `CD-08`, non-`C12MpCat5Asset` `parameter_set` or `issuance_secret` descriptor, or `KemIdentityBinding::EntitlementToken`).
@@ -194,7 +194,7 @@
 //! - `BRANCH-DECAPSULATE-RECEIPT-BINDING-CREDENTIAL-OR-FO-CAPSULE-REFUSAL`:
 //!   Condition: pre-decode `accept_kem_forms` passes on `decapsulate`, and `parameter_set.decode_receipt`, `identity_binding` `deployment_id.decode_receipt`, `credential.decode_receipt`, or `capsule.decode_receipt` fails (`InputProductReceipt`), `credential_view.parameter_set_digest` or `capsule_view.parameter_set_digest` fails constant-time `subtle::ConstantTimeEq` against `parameter_set_view.parameter_set_digest` (`CrossSlotBinding`), `unpack_public_parameters` or `DigestBytes64` parameter-set digest verification fails (`ParameterSetGeometry`), `unpack_credential_e_rest` / `check_credential` fails (`CredentialHeadReconstruction` or `CosetInvariantMismatch`), `unpack_capsule` fails (`FoDerandomizedNoiseBounds`), or `0`-byte `FO` deterministic re-encryption `check_capsule` / `decapsulate` rejects the capsule (`FoCapsuleReencryptionMismatch`).
 //!   Decision: enforces canonical slot receipts, cross-slot `ParameterSetDigest` agreement across `parameter_set`, `credential`, and `capsule`, `I_ν` `a_head` reconstruction and `R09` credential invariant validity, and constant-time `0`-byte `FO` deterministic `G_FO` re-encryption over `capsule_context` framing `(parameter_profile.tag(), parameter_set_digest_bytes, deployment_id_bytes)` before invoking `call_kdf`, scrubbing candidate `μ_hat` and credential intermediates via `zeroize::Zeroize` and lifting `C12MpCat5Error` into `KemError` (`KemDisposition::ValueRefusal`).
-//!   Dependency: `{ParameterSetProduct, CredentialProduct}::decode_receipt` from [`protocol_products::credential_forms`], `CapsuleProduct::decode_receipt` from [`protocol_products::capsule_and_key_forms`], `{DeploymentId, ParameterSetDigest}::decode_receipt` from [`protocol_products::deployment_identity`], `call_hashing` from [`hashing_port::call`], `IC12MpKemCapability::{unpack_public_parameters, unpack_credential_e_rest, unpack_capsule, check_credential, check_capsule, decapsulate}` from [`lattice_capability::c12_mp_kem`], `subtle::ConstantTimeEq::ct_eq`, `C12MpCat5Error::into_kem_error` from [`crate::error`], and `zeroize::Zeroize::zeroize`.
+//!   Dependency: `{ParameterSetProduct, CredentialProduct}::decode_receipt` from [`protocol_products::credential_forms`], `CapsuleProduct::decode_receipt` from [`protocol_products::capsule_and_key_forms`], `{DeploymentId, ParameterSetDigest}::decode_receipt` from [`protocol_products::deployment_identity`], `call_hashing` from [`hashing_port::call`], `IC12MpKemCapability::{unpack_public_parameters, unpack_credential_e_rest, unpack_capsule, decapsulate}` from [`lattice_capability::c12_mp_kem`], `subtle::ConstantTimeEq::ct_eq`, `C12MpCat5Error::into_kem_error` from [`crate::error`], and `zeroize::Zeroize::zeroize`.
 //!   Outcome: resolves to `Err(KemError)` (`KemDisposition::ValueRefusal`, `&C12MpCat5Error` recoverable by reference).
 //! - `BRANCH-DECAPSULATE-INNER-COLLABORATOR-OR-ENCODING-FAILURE`:
 //!   Condition: all input receipts, cross-slot digests, `check_credential`, and `0`-byte `FO` capsule verification pass on `decapsulate`, and `call_hashing` (`DigestBytes64` returning `Err(HashingError)`), `accept_kdf` / `call_kdf` (`KdfIdentifier::Kmac256`, `KemEncapsulatedKey` `"ct.kem.encaps.v1"`, `Bits512`), or `SingleUseEncapsulatedKeyProduct::try_new` fails.
@@ -204,5 +204,56 @@
 //! - `BRANCH-DECAPSULATE-SUCCESS`:
 //!   Condition: `params.plan_params` (`KemOperation::Decapsulate`, `IdentityScope::Asset`, `delivery_purpose: None`), all four input receipts, cross-slot `ParameterSetDigest` agreement, `I_ν` `a_head` reconstruction and `check_credential`, `0`-byte `FO` `check_capsule` / `decapsulate` re-encryption, and `call_kdf` (`KdfIdentifier::Kmac256`, `KemEncapsulatedKey` `"ct.kem.encaps.v1"`, `Bits512`) all succeed.
 //!   Decision: reconstructs `a_head = (u - A_{rest} * e_{rest}) mod^± p` from compact `e_{rest}`, verifies `0`-byte `FO` capsule consistency against `capsule_context` framing `(parameter_profile.tag(), parameter_set_digest_bytes, deployment_id_bytes)` without consuming multi-use `payload.input.credential`, derives the identical `64`-byte (`512`-bit) shared key material via `call_kdf` (`KdfKeyInput::SingleUseSecret`, `BoundedPublicTranscript(capsule_context)`) across every issued and multi-hop reissued credential (`R01`, `R09`), encodes move-only memory-only `SingleUseEncapsulatedKeyProduct` (`EncapsulatedKeyFormDescriptor::C12MpCat5Asset`), scrubs intermediates, and emits a secret-free `tracing::info!` outcome event (`CD-08`, `CR-08`, `R01`, `R09`, `E93`, `E94`).
-//!   Dependency: `StageIdempotencyKey::derive_child` from [`boundary_wrappers::idempotency_primitives`], `IC12MpKemCapability::{check_credential, check_capsule, decapsulate}` and `C12MpEncapsulatedKey::into_single_use_wrapper` from [`lattice_capability::c12_mp_kem`], `KdfPlanParams::try_new` from [`kdf_port::declaration`], `KdfInput` and `BoundedPublicTranscriptContext` from [`kdf_port::port`], `accept_kdf` and `call_kdf` across [`kdf_port::acceptance`] and [`kdf_port::call`], `SingleUseEncapsulatedKeyProduct::try_new` from [`protocol_products::capsule_and_key_forms`], `zeroize::Zeroize::zeroize`, and `tracing` span/event plus `tracing::Instrument::instrument`.
+//!   Dependency: `StageIdempotencyKey::derive_child` from [`boundary_wrappers::idempotency_primitives`], `IC12MpKemCapability::decapsulate` and `C12MpEncapsulatedKey::into_single_use_wrapper` from [`lattice_capability::c12_mp_kem`], `KdfPlanParams::try_new` from [`kdf_port::declaration`], `KdfInput` and `BoundedPublicTranscriptContext` from [`kdf_port::port`], `accept_kdf` and `call_kdf` across [`kdf_port::acceptance`] and [`kdf_port::call`], `SingleUseEncapsulatedKeyProduct::try_new` from [`protocol_products::capsule_and_key_forms`], `zeroize::Zeroize::zeroize`, and `tracing` span/event plus `tracing::Instrument::instrument`.
 //!   Outcome: resolves to `Ok(KemDecapsulateOutput { encapsulated_key })`.
+
+mod collaborators;
+mod constructor;
+mod encaps_decaps;
+mod hashing_helpers;
+mod interface;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+mod profile;
+mod reissue_and_kem;
+mod setup_and_issue;
+mod setup_ops;
+mod telemetry;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_contracts_and_telemetry;
+#[cfg(test)]
+mod test_encaps_decaps;
+#[cfg(test)]
+mod test_profile_and_constructor;
+#[cfg(test)]
+mod test_profiles_e93_e94;
+#[cfg(test)]
+mod test_reissue_and_kem;
+#[cfg(test)]
+mod test_setup;
+#[cfg(test)]
+mod test_setup_and_issue;
+
+#[cfg(any(test, feature = "test-support"))]
+pub use self::interface::C12MpCat5ParameterProfileStrategy;
+pub use self::interface::{
+    C12_MP_CAT5_CANONICAL_PROFILE, C12_MP_CAT5_CAPSULE_XOF_DOMAIN_TAG,
+    C12_MP_CAT5_CHILD_ENTROPY_ENCAPS_LABEL, C12_MP_CAT5_CHILD_ENTROPY_ISSUE_LABEL,
+    C12_MP_CAT5_CHILD_ENTROPY_REISSUE_LABEL, C12_MP_CAT5_CHILD_ENTROPY_SETUP_LABEL,
+    C12_MP_CAT5_CHILD_HASHING_ENCAPS_XOF_LABEL, C12_MP_CAT5_CHILD_HASHING_PARAM_DIGEST_LABEL,
+    C12_MP_CAT5_CHILD_HASHING_SETUP_XOF_LABEL, C12_MP_CAT5_CHILD_KDF_DECAPS_LABEL,
+    C12_MP_CAT5_CHILD_KDF_ENCAPS_LABEL, C12_MP_CAT5_ENCAPSULATE_SAMPLER_DOMAIN_TAG,
+    C12_MP_CAT5_ISSUE_SAMPLER_DOMAIN_TAG, C12_MP_CAT5_ISSUE_SEED_BYTES, C12_MP_CAT5_OP_SPAN_NAME,
+    C12_MP_CAT5_PARAMSET_DIGEST_DOMAIN_TAG, C12_MP_CAT5_REISSUE_SAMPLER_DOMAIN_TAG,
+    C12_MP_CAT5_REISSUE_SEED_BYTES, C12_MP_CAT5_SETUP_SAMPLER_DOMAIN_TAG,
+    C12_MP_CAT5_SETUP_SEED_BYTES, C12_MP_CAT5_SETUP_XOF_DOMAIN_TAG, C12MpCat5Kem,
+    C12MpCat5KemConstructReturn, C12MpCat5KemConstructorParams, C12MpCat5ParameterProfile,
+    C12MpCat5ParameterProfileAdmissionReturn, C12MpCat5ProfileAdmissionError,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    C12MpCat5KemConstructorParamsOverrides, arb_c12_mp_cat5_parameter_profile,
+    build_c12_mp_cat5_kem, build_c12_mp_cat5_kem_constructor_params,
+};
