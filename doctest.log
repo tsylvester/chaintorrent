@@ -1,25 +1,23 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
-   Doc-tests custody_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+   Doc-tests wallet_port
 
-running 17 tests
-test packages\custody-port\src\call\mod.rs - call::run_custody_producer_contract (line 380) ... ok
-test packages\custody-port\src\port\interface.rs - port::interface::CustodyPortParams (line 196) ... ok
-test packages\custody-port\src\error\interface_identifiers.rs - error::interface_identifiers::CustodyDisposition (line 40) ... ok
-test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::RecipientEnvelopeAlgebra (line 247) ... ok
-test packages\custody-port\src\call\mod.rs - call::call_custody (line 259) ... ok
-test packages\custody-port\src\declaration\interface_forms.rs - declaration::interface_forms::CustodyBlobHeader (line 88) ... ok
-test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallPayload (line 99) ... ok
-test packages\custody-port\src\port\interface_records.rs - port::interface_records::CustodyReadQuery (line 74) ... ok
-test packages\custody-port\src\call\interface.rs - call::interface::CustodyCallParams (line 35) ... ok
-test packages\custody-port\src\acceptance\mod.rs - acceptance::accept_custody (line 136) ... ok
-test packages\custody-port\src\call\mod.rs - call::run_custody_consumer_contract (line 437) ... ok
-test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyError (line 263) ... ok
-test packages\custody-port\src\port\interface_responses.rs - port::interface_responses::CustodyFamilyOutput (line 194) ... ok
-test packages\custody-port\src\declaration\interface_identifiers.rs - declaration::interface_identifiers::DeviceRole (line 78) ... ok
-test packages\custody-port\src\port\interface_requests.rs - port::interface_requests::CustodyFamilyInput (line 200) ... ok
-test packages\custody-port\src\port\interface.rs - port::interface::ICustodyPort (line 77) ... ok
-test packages\custody-port\src\error\interface_error.rs - error::interface_error::CustodyUnconsumedInputs (line 98) ... ok
+running 15 tests
+test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 405) ... ok
+test packages\wallet-port\src\port\mock.rs - port::mock::build_wallet_port_params (line 21) ... ok
+test packages\wallet-port\src\port\interface.rs - port::interface::WalletPortPayload (line 139) ... ok
+test packages\wallet-port\src\port\interface.rs - port::interface::WalletPortParams (line 9) ... ok
+test packages\wallet-port\src\error\interface_identifiers.rs - error::interface_identifiers::WalletDisposition (line 31) ... ok
+test packages\wallet-port\src\error\interface_refusal.rs - error::interface_refusal::WalletRefusalDetail (line 181) ... ok
+test packages\wallet-port\src\declaration\interface.rs - declaration::interface::WalletIdentifier (line 187) ... ok
+test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletError (line 292) ... ok
+test packages\wallet-port\src\port\mock.rs - port::mock::build_wallet_port_payload (line 94) ... ok
+test packages\wallet-port\src\declaration\interface_account_scope.rs - declaration::interface_account_scope::Caip10AccountId (line 43) ... ok
+test packages\wallet-port\src\port\interface_trait.rs - port::interface_trait::IWalletPort (line 21) ... ok
+test packages\wallet-port\src\error\interface_error.rs - error::interface_error::WalletErrorInvariantError (line 116) ... ok
+test packages\wallet-port\src\declaration\interface_products.rs - declaration::interface_products::WalletSessionBinding (line 87) ... ok
+test packages\wallet-port\src\declaration\interface_products.rs - declaration::interface_products::WalletSigningRequest (line 245) ... ok
+test packages\wallet-port\src\declaration\interface.rs - declaration::interface::WalletCustodyIsolationPosture (line 264) ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-all doctests ran in 2.07s; merged doctests compilation took 1.82s
+all doctests ran in 2.25s; merged doctests compilation took 2.07s

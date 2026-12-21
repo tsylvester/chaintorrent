@@ -1,122 +1,49 @@
-    Blocking waiting for file lock on package cache
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
 ────────────
- Nextest run ID 900ee13f-22b3-4d0e-b076-5c47952c99c2 with nextest profile: measure
-    Starting 114 tests across 1 binary
-        PASS [   0.073s] (  1/114) custody-port acceptance::test_plan_refusals::refuses_device_role_mismatch
-        PASS [   0.111s] (  2/114) custody-port acceptance::test_capability_refusals::refuses_unsupported_recipient_envelope_algebra_across_forms_and_slot_observations
-        PASS [   0.150s] (  3/114) custody-port acceptance::test::builders_and_function_mock_conform_to_custody_acceptance_fn
-        PASS [   0.237s] (  4/114) custody-port acceptance::test_accept_operations::accepts_store_erased_rz_issuance_secret_for_asset_and_entitlement_suites
-        PASS [   0.374s] (  5/114) custody-port acceptance::test_plan_and_slot_refusals::refuses_unexpected_slot_descriptors_on_disallowed_operations
-        PASS [   0.408s] (  6/114) custody-port acceptance::test_accept_operations::accepts_purge_revoked_device_custody_with_no_emitted_blob
-        PASS [   0.407s] (  7/114) custody-port acceptance::test_plan_and_slot_refusals::refuses_crash_repetition_admission_on_read_only_operation
-        PASS [   0.407s] (  8/114) custody-port acceptance::test_plan_and_slot_refusals::refuses_idempotency_scope_mismatch_across_irreversible_and_read_only_stages
-        PASS [   0.425s] (  9/114) custody-port acceptance::test_accept_operations::accepts_recover_root_from_holder_seed_for_preserve_and_explicit_rotation
-        PASS [   0.425s] ( 10/114) custody-port acceptance::test_accept_operations::accepts_verify_and_stage_in_place_upgrade_on_root_and_reader
-        PASS [   0.426s] ( 11/114) custody-port acceptance::test_slot_refusals::refuses_invalid_single_use_issuance_custody_or_scope
-        PASS [   0.452s] ( 12/114) custody-port acceptance::test_accept_operations::accepts_read_custodied_material_on_root_and_reader
-        PASS [   0.459s] ( 13/114) custody-port acceptance::test_plan_and_slot_refusals::refuses_unadmitted_crash_repetition_on_irreversible_operation
-        PASS [   0.313s] ( 14/114) custody-port acceptance::test_slot_refusals::refuses_secret_byte_length_out_of_bounds
-        PASS [   0.390s] ( 15/114) custody-port acceptance::test_slot_refusals::refuses_memory_only_wrapping_key_and_root_only_secrets_on_reader
-        PASS [   0.464s] ( 16/114) custody-port acceptance::test_plan_refusals::refuses_unsupported_user_presence_mode
-        PASS [   0.469s] ( 17/114) custody-port acceptance::test::refusal_display_formats_all_variants_without_secrets
-        PASS [   0.469s] ( 18/114) custody-port acceptance::test_plan_refusals::refuses_operation_kind_mismatch
-        PASS [   0.469s] ( 19/114) custody-port acceptance::test_plan_and_slot_refusals::propagates_input_slot_relations_declaration_refusals_intact
-        PASS [   0.478s] ( 20/114) custody-port acceptance::test_capability_refusals::refuses_unsupported_pq_anchor_form
-        PASS [   0.481s] ( 21/114) custody-port acceptance::test_capability_refusals::refuses_wrapping_protection_and_kdf_mismatches_on_upgrade_form
-        PASS [   0.484s] ( 22/114) custody-port acceptance::test_plan_refusals::refuses_unsupported_operation
-        PASS [   0.486s] ( 23/114) custody-port acceptance::test_plan_refusals::refuses_unsupported_wrapping_protection
-        PASS [   0.495s] ( 24/114) custody-port acceptance::test_accept_operations::accepts_provision_root_authority_with_secret_slots_and_matching_scope
-        PASS [   0.261s] ( 25/114) custody-port acceptance::test_slot_refusals::refuses_single_use_byte_length_out_of_bounds
-        PASS [   0.506s] ( 26/114) custody-port acceptance::test::refusal_source_delegates_declaration_and_returns_none_for_local_variants
-        PASS [   0.506s] ( 27/114) custody-port acceptance::test_capability_refusals::refuses_unsupported_principal_id_form
-        PASS [   0.506s] ( 28/114) custody-port acceptance::test_accept_operations::accepts_finalize_verified_upgrade_under_resumable_finality
-        PASS [   0.506s] ( 29/114) custody-port acceptance::test_plan_refusals::refuses_unsupported_kdf_profile
-        PASS [   0.506s] ( 30/114) custody-port acceptance::test_capability_refusals::refuses_unsupported_handshake_commitment_form
-        PASS [   0.509s] ( 31/114) custody-port acceptance::test_accept_operations::accepts_persist_entitlement_envelope_and_narrows_credential_form
-        PASS [   0.517s] ( 32/114) custody-port acceptance::test_plan_refusals::refuses_unsupported_device_role
-        PASS [   0.418s] ( 33/114) custody-port acceptance::test_slot_refusals::refuses_pairwise_envelope_secret_key_forms
-        PASS [   0.554s] ( 34/114) custody-port acceptance::test_accept_operations::accepts_provision_device_and_envelope_secrets_on_reader
-        PASS [   0.570s] ( 35/114) custody-port acceptance::test_capability_refusals::refuses_unsupported_signing_scheme_on_root_and_device_provisioning
-        PASS [   0.570s] ( 36/114) custody-port acceptance::test::acceptance_records_order_deterministically_in_btreeset
-        PASS [   0.210s] ( 37/114) custody-port acceptance::test_suite_and_recovery_refusals::refuses_publisher_seed_across_all_requesting_operations_when_unsupported
-        PASS [   0.161s] ( 38/114) custody-port call::test::custody_call_payload_projects_flags_and_moves_into_port_or_unconsumed
-        PASS [   0.134s] ( 39/114) custody-port call::test_call_invoke_and_output::call_custody_admits_verified_fresh_and_resume_outputs_intact
-        PASS [   0.184s] ( 40/114) custody-port acceptance::test_suite_and_recovery_refusals::refuses_unsupported_recovery_mode
-        PASS [   0.169s] ( 41/114) custody-port call::test::call_member_deps_and_payload_debug_format_omit_raw_secret_bytes
-        PASS [   0.178s] ( 42/114) custody-port call::test::custody_call_params_ord_is_deterministic_in_btree_set
-        PASS [   0.147s] ( 43/114) custody-port call::test_call_invoke_and_output::call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail
-        PASS [   0.147s] ( 44/114) custody-port call::test_call_invoke_and_output::call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware_disposition
-        PASS [   0.228s] ( 45/114) custody-port acceptance::test_suite_and_recovery_refusals::refuses_unsupported_issuance_secret_form
-        PASS [   0.228s] ( 46/114) custody-port acceptance::test_suite_and_recovery_refusals::refuses_unsupported_upgrade_verification_suite_on_upgrade_and_entitlement_persist
-        PASS [   0.247s] ( 47/114) custody-port call::test_call_pre_invoke::call_custody_refuses_read_only_resume_by_key_before_port_invoke
-        PASS [   0.257s] ( 48/114) custody-port call::test_call_invoke_and_output::call_custody_propagates_port_error_and_opaque_member_source_intact
-        PASS [   0.256s] ( 49/114) custody-port call::test_call_pre_invoke::call_custody_refuses_invalid_execution_idempotency_key_and_recovers_wrappers
-        PASS [   0.257s] ( 50/114) custody-port call::test_contract_types_and_mocks::standalone_function_mocks_conform_to_production_function_pointer_types
-        PASS [   0.324s] ( 51/114) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_acceptance_violation_and_recovers_wrappers
-        PASS [   0.309s] ( 52/114) custody-port call::test_call_pre_invoke::call_custody_refuses_unselected_identifier_and_recovers_unconsumed_wrappers
-        PASS [   0.287s] ( 53/114) custody-port call::test_contract_types_and_mocks::contract_errors_display_secret_free_and_expose_callee_sources
-        PASS [   0.211s] ( 54/114) custody-port declaration::test_header_and_forms::custody_blob_header_decode_wire_enforces_bounds_version_tags_and_invariants
-        PASS [   0.248s] ( 55/114) custody-port declaration::test::wire_coded_identifiers_enforce_ascending_order_and_boundary_admissions
-        PASS [   0.299s] ( 56/114) custody-port call::test_producer_contract::producer_contract_detects_output_conformance_failures
-        PASS [   0.308s] ( 57/114) custody-port call::test_producer_contract::producer_contract_halts_on_acceptance_or_call_failure_with_summary
-        PASS [   0.324s] ( 58/114) custody-port call::test_consumer_contract::consumer_contract_halts_on_accepted_case_failure
-        PASS [   0.311s] ( 59/114) custody-port call::test_contract_types_and_mocks::contract_closed_sets_and_ordered_records_have_canonical_order_and_spellings
-        PASS [   0.236s] ( 60/114) custody-port declaration::test_header_and_forms::custody_blob_header_construction_validation_and_encoding_enforce_invariants
-        PASS [   0.269s] ( 61/114) custody-port declaration::test_decl_error_conformance::custody_member_declaration_enforces_capabilities_topology_and_role_confinement
-        PASS [   0.336s] ( 62/114) custody-port declaration::test_decl_error_conformance::conformance_runner_replays_regressions_and_reports_pass_and_failure
-        PASS [   0.377s] ( 63/114) custody-port call::test_producer_contract::producer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
-        PASS [   0.338s] ( 64/114) custody-port declaration::test_decl_error_conformance::custody_declaration_error_display_is_secret_free_and_source_is_none
-        PASS [   0.190s] ( 65/114) custody-port declaration::test_role_and_issuance::role_confinement_and_record_branch_projections_hold_exhaustively
-        PASS [   0.284s] ( 66/114) custody-port declaration::test_role_and_issuance::admit_secret_form_enforces_custody_class_and_role_confinement
-        PASS [   0.354s] ( 67/114) custody-port declaration::test_header_and_forms::recipient_algebra_handshake_pair_and_version_progression_contracts_hold
-        PASS [   0.354s] ( 68/114) custody-port declaration::test_header_and_forms::recovery_finality_repetition_and_operation_profiles_are_canonical
-        PASS [   0.313s] ( 69/114) custody-port declaration::test_role_and_issuance::admit_erased_rz_single_use_issuance_enforces_role_scope_and_material_kind
-        PASS [   0.341s] ( 70/114) custody-port declaration::test_plan_decl_and_conformance::input_and_output_form_descriptors_enforce_slot_relations_and_inheritance
-        PASS [   0.194s] ( 71/114) custody-port error::test::disposition_recovery_gating_and_narrowing_are_bijective
-        PASS [   0.368s] ( 72/114) custody-port declaration::test_header_and_forms::upgrade_verification_form_descriptor_validates_and_projects_held_suites
-        PASS [   0.368s] ( 73/114) custody-port declaration::test_plan_decl_and_conformance::custody_stage_plan_params_enforce_role_and_finality_wiring
-        PASS [   0.457s] ( 74/114) custody-port call::test_producer_contract::producer_contract_passes_all_checks_across_root_and_reader_declarations
-        PASS [   0.260s] ( 75/114) custody-port error::test::construction_error_display_and_source_cover_all_variants
-        PASS [   0.482s] ( 76/114) custody-port call::test_consumer_contract::consumer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
-        PASS [   0.275s] ( 77/114) custody-port declaration::test_role_and_issuance::non_wire_coded_sets_and_parameterized_records_order_deterministically
-        PASS [   0.525s] ( 78/114) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_input_projection_violation_and_recovers_wrappers
-        PASS [   0.173s] ( 79/114) custody-port error::test_refusal_and_unconsumed::unconsumed_inputs_diagnostics_emit_only_descriptors_and_equality_checks_content
-        PASS [   0.198s] ( 80/114) custody-port error::test_custody_error_recovery::custody_error_outer_equality_and_secret_free_diagnostics
-        PASS [   0.201s] ( 81/114) custody-port error::test_custody_error_recovery::custody_error_downcasting_and_std_error_source_cover_all_arms
-        PASS [   0.185s] ( 82/114) custody-port error::test_custody_error_recovery::custody_error_recovers_unconsumed_inputs_and_parts_by_value
-        PASS [   0.205s] ( 83/114) custody-port error::test_custody_error::custody_error_try_new_enforces_disposition_and_replay_invariants
-        PASS [   0.185s] ( 84/114) custody-port error::test_refusal_and_unconsumed::role_confinement_violation_splits_failed_capability_by_record_kind
-        PASS [   0.186s] ( 85/114) custody-port error::test_refusal_and_unconsumed::refusal_detail_projections_and_narrowing_cover_all_seventeen_variants
-        PASS [   0.513s] ( 86/114) custody-port call::test_consumer_contract::consumer_contract_passes_all_five_checks_across_root_and_reader_declarations
-        PASS [   0.223s] ( 87/114) custody-port error::test::wire_coded_identifiers_enforce_ascending_order_and_boundary_admissions
-        PASS [   0.241s] ( 88/114) custody-port error::test::parameterized_closed_sums_sort_deterministically
-        PASS [   0.552s] ( 89/114) custody-port call::test_call_pre_invoke::call_custody_refuses_resume_by_key_when_plan_unaccepted_by_declaration
-        PASS [   0.165s] ( 90/114) custody-port port::test::port_and_projection_params_order_matches_stage_plan_params_and_bounds_hold
-        PASS [   0.167s] ( 91/114) custody-port error::test_unconsumed_bounds::unconsumed_inputs_try_new_enforces_exact_slot_ceilings
-        PASS [   0.166s] ( 92/114) custody-port port::test::input_output_and_invocation_envelope_project_operation_kinds
-        PASS [   0.163s] ( 93/114) custody-port port::test::read_query_and_material_view_project_all_eight_record_kinds_and_headers
-        PASS [   0.227s] ( 94/114) custody-port error::test_unconsumed_bounds::unconsumed_inputs_infallible_new_and_into_parts_cover_all_slot_sets
-        PASS [   0.287s] ( 95/114) custody-port error::test_custody_error::custody_error_infallible_new_covers_all_five_specs_and_metadata_inspection
-        PASS [   0.181s] ( 96/114) custody-port port::test_debug_and_port::custody_port_trait_is_object_safe_send_sync_and_dispatches_send_future
-        PASS [   0.628s] ( 97/114) custody-port call::test_consumer_contract::consumer_contract_detects_dropped_or_altered_unconsumed_wrappers_on_value_refusal
-        PASS [   0.170s] ( 98/114) custody-port port::test_input_projection::project_input_form_refuses_operation_kind_mismatch
-        PASS [   0.173s] ( 99/114) custody-port port::test_input_projection::project_input_form_succeeds_across_all_nine_valid_operations
-        PASS [   0.154s] (100/114) custody-port port::test_input_projection_guards::project_input_form_refuses_memory_only_secrets_and_single_use_wrappers
-        PASS [   0.179s] (101/114) custody-port port::test_input_projection::project_input_form_refuses_role_confinement_violations
-        PASS [   0.177s] (102/114) custody-port port::test_input_projection::project_input_form_surfaces_declaration_relation_errors_intact
-        PASS [   0.170s] (103/114) custody-port port::test_output_projection::project_output_form_refuses_memory_only_pairwise_header_and_bound_violations
-        PASS [   0.163s] (104/114) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_erased_rz_issuance_and_accompanying_single_use
-        PASS [   0.216s] (105/114) custody-port port::test_debug_and_port::secret_bearing_boundary_types_format_descriptor_only_debug_and_compare_under_test_eq
-        PASS [   0.159s] (106/114) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_presence_confirmation_nonce_across_all_four_operations
-        PASS [   0.172s] (107/114) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_device_and_envelope_secrets_by_move
-        PASS [   0.194s] (108/114) custody-port port::test_input_projection_guards::project_input_form_refuses_q17g_pairwise_algebras
-        PASS [   0.181s] (109/114) custody-port port::test_output_projection::project_output_form_refuses_operation_mismatch_and_role_violations
-        PASS [   0.172s] (110/114) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_recovers_holder_and_authority_secrets_by_move
-        PASS [   0.184s] (111/114) custody-port port::test_output_projection_valid::project_output_form_succeeds_across_all_nine_valid_operations
-        PASS [   0.173s] (112/114) custody-port port::test_unconsumed_recovery::into_unconsumed_inputs_returns_empty_for_wrapper_free_operations_and_resume_by_key
-        PASS [   0.714s] (113/114) custody-port call::test_consumer_contract::consumer_contract_detects_unexpected_success_or_wrong_disposition_on_refusal_cases
-        PASS [   0.226s] (114/114) custody-port port::test_input_projection_guards::project_input_form_refuses_slot_material_consistency_and_collection_bound_violations
+ Nextest run ID 485becdf-d1f9-4640-a4f2-17d5b12294e2 with nextest profile: measure
+    Starting 42 tests across 1 binary
+        PASS [   0.150s] ( 1/42) wallet-port declaration::test_policies::wallet_member_namespace_scoping_and_form_projections_match_bs32
+        PASS [   0.408s] ( 2/42) wallet-port declaration::test_member_declaration::member_declaration_enforces_coherence_isolation_and_canonical_profiles
+        PASS [   0.433s] ( 3/42) wallet-port error::test_construction::try_new_admits_all_valid_disposition_cause_and_ticket_combinations
+        PASS [   0.463s] ( 4/42) wallet-port error::test_construction::try_new_refuses_single_use_ticket_on_post_custody_dispositions_and_preserves_ticket
+        PASS [   0.482s] ( 5/42) wallet-port declaration::test::closed_sets_order_and_round_trip_names_and_wire_codes
+        PASS [   0.484s] ( 6/42) wallet-port declaration::test_signing_request::signing_request_try_new_refuses_invalid_fields_and_disallowed_schemes
+        PASS [   0.484s] ( 7/42) wallet-port declaration::test_account_scope::caip10_parse_refuses_malformed_inputs_and_narrows_valid_accounts
+        PASS [   0.483s] ( 8/42) wallet-port error::test_diagnostics::diagnostics_display_and_debug_render_closed_identifiers_without_leaking_ticket_bytes
+        PASS [   0.491s] ( 9/42) wallet-port error::test::refusal_detail_widening_and_narrowing_partition_all_live_and_replayed_arms
+        PASS [   0.493s] (10/42) wallet-port declaration::test_policies::signer_scheme_authority_guards_chainpq_and_rotation_while_admitting_base_actions
+        PASS [   0.493s] (11/42) wallet-port declaration::test_products::session_binding_try_new_enforces_bs32_and_commitment_invariants
+        PASS [   0.496s] (12/42) wallet-port declaration::test_account_scope::call_bounds_enforces_limits_namespace_floor_and_raw_rpc_admission
+        PASS [   0.495s] (13/42) wallet-port declaration::test_policies::custody_isolation_posture_refuses_all_custody_and_crypto_secrets_and_admits_verification_secret
+        PASS [   0.509s] (14/42) wallet-port error::test::closed_set_identifiers_and_ordered_refusal_sums_maintain_strict_canonical_order
+        PASS [   0.511s] (15/42) wallet-port declaration::test_ordering::ordered_sums_and_scope_records_order_by_variant_and_single_field
+        PASS [   0.515s] (16/42) wallet-port error::test::disposition_narrowing_widening_and_operation_capability_mapping_are_exact
+        PASS [   0.527s] (17/42) wallet-port declaration::test_access_scope::access_scope_enforces_bounds_namespace_coherence_and_subscope_containment
+        PASS [   0.528s] (18/42) wallet-port error::test_identifiers::closed_identifiers_refuse_unknown_and_non_canonical_names
+        PASS [   0.527s] (19/42) wallet-port error::test_diagnostics::std_error_source_chain_links_member_declaration_and_invariant_errors_only
+        PASS [   0.385s] (20/42) wallet-port error::test_identifiers::closed_identifiers_spell_and_admit_all_known_canonical_names
+        PASS [   0.537s] (21/42) wallet-port error::test_construction::infallible_constructors_and_mock_builders_preserve_invariants_and_bounds
+        PASS [   0.537s] (22/42) wallet-port error::test_construction::try_new_refuses_replayed_failure_with_ticket_or_unsettled_disposition
+        PASS [   0.540s] (23/42) wallet-port declaration::test_input_plan_declaration::wallet_input_and_output_enforce_isolation_fingerprinting_and_form_projection
+        PASS [   0.540s] (24/42) wallet-port declaration::test_access_scope::execution_context_refuses_saga_run_key_and_admits_narrowed_execution_key
+        PASS [   0.555s] (25/42) wallet-port declaration::test_input_plan_declaration::stage_plan_params_enforces_bs32_floors_and_projects_output_forms
+        PASS [   0.554s] (26/42) wallet-port declaration::test_signing_request::signing_request_decode_chunk_digest_and_signed_intent_assembly_match_contract
+        PASS [   0.559s] (27/42) wallet-port declaration::test_ordering_records::ordered_form_plan_and_declaration_records_order_by_single_field
+        PASS [   0.564s] (28/42) wallet-port declaration::test_conformance::declaration_conformance_runner_reports_failing_check_and_reduced_sample
+        PASS [   0.576s] (29/42) wallet-port declaration::test_member_declaration::declaration_error_display_is_secret_free_and_source_delegates_exclusively_to_upstream_errors
+        PASS [   0.176s] (30/42) wallet-port error::test_inspection_and_recovery::consuming_recovery_moves_single_use_ticket_and_parts_out_intact
+        PASS [   0.591s] (31/42) wallet-port declaration::test_products::session_binding_decode_and_keyed_digest_enforce_framing_and_bounds
+        PASS [   0.607s] (32/42) wallet-port declaration::test_policies::policy_gates_effect_posture_and_canonical_inheritance_rules_match_contract
+        PASS [   0.611s] (33/42) wallet-port declaration::test_account_scope::caip10_try_new_enforces_width_receipt_and_formats_canonical_lowercase
+        PASS [   0.184s] (34/42) wallet-port error::test_inspection_and_recovery::non_consuming_getters_project_metadata_refusal_detail_and_ticket_form
+        PASS [   0.157s] (35/42) wallet-port error::test_inspection_and_recovery::opaque_member_source_borrows_and_downcasts_exact_dynamic_type_only
+        PASS [   0.154s] (36/42) wallet-port error::test_inspection_and_recovery::outer_equality_ignores_opaque_member_sources_and_distinguishes_metadata_and_ticket_bytes
+        PASS [   0.154s] (37/42) wallet-port port::test::port_builders_produce_valid_defaults_and_apply_field_overrides_verbatim
+        PASS [   0.158s] (38/42) wallet-port port::test_dispatch_and_recovery::iwallet_port_dynamic_dispatch_across_ref_box_arc_and_btreemap_table_for_base_and_chain_pq
+        PASS [   0.159s] (39/42) wallet-port port::test::wallet_port_types_satisfy_send_sync_static_ordering_and_secret_safe_debug
+        PASS [   0.152s] (40/42) wallet-port port::test_recovery::iwallet_port_recovers_presence_ticket_on_user_rejection_and_opaque_pre_effect_member_error
+        PASS [   0.154s] (41/42) wallet-port port::test_recovery::iwallet_port_enforces_secret_isolation_and_namespace_scoping_recovering_unconsumed_ticket
+        PASS [   0.798s] (42/42) wallet-port declaration::test_conformance::declaration_conformance_runner_passes_regressions_and_seeded_samples
 ────────────
-     Summary [   1.202s] 114 tests run: 114 passed, 0 skipped
+     Summary [   0.799s] 42 tests run: 42 passed, 0 skipped

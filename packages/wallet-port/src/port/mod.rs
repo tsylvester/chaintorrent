@@ -33,3 +33,22 @@
 //!     - `WalletPortParamsOverrides` (`Clone`, `Debug`, `Default`, `PartialEq`, `Eq`; `{ pub plan_params: Option<WalletStagePlanParams> }`) and `build_wallet_port_params(overrides: WalletPortParamsOverrides) -> WalletPortParams`, defaulting `plan_params` via `build_wallet_stage_plan_params(Default::default())` from [`crate::declaration`].
 //!     - `WalletPortPayloadOverrides` (`!Clone`, `!Copy`, `Debug`, `Default`, `PartialEq`, `Eq`, `Send + Sync + 'static`; `{ pub execution_context: Option<WalletExecutionContext>, pub envelope: Option<WalletInvocationEnvelope> }`) and `build_wallet_port_payload(overrides: WalletPortPayloadOverrides) -> WalletPortPayload`, defaulting `execution_context` via `build_wallet_execution_context(Default::default())` and `envelope` via `WalletInvocationEnvelope::Fresh(build_wallet_input(Default::default()))` from [`crate::declaration`].
 //! - Obligation surface: because this exported entry folder holds only types and the `IWalletPort` trait interface with zero standalone or associated production functions, it declares no branch contract and proves `IW-07` and `BS32` through `Covers:`-tagged executable `///` documentation examples on its public surface supplemented by `Covers:`-tagged in-folder unit tests in `test.rs`.
+
+mod interface;
+mod interface_trait;
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_dispatch_and_recovery;
+#[cfg(test)]
+mod test_recovery;
+
+pub use self::interface::{WalletInvocationEnvelope, WalletPortParams, WalletPortPayload};
+pub use self::interface_trait::{IWalletPort, WalletPortCallFuture, WalletPortCallReturn};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    WalletPortParamsOverrides, WalletPortPayloadOverrides, build_wallet_port_params,
+    build_wallet_port_payload,
+};
