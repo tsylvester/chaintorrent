@@ -95,7 +95,7 @@ impl ConfigurableTestCustodyPort {
     }
 }
 
-fn check_inputs_decodable(
+pub(super) fn check_inputs_decodable(
     input: &CustodyFamilyInput,
     mode: TestPortMode,
 ) -> Result<(), Box<PreCustodyRefusalDetail>> {

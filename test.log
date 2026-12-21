@@ -1,29 +1,35 @@
 info: experimental features enabled: wrapper-scripts
-   Compiling package-host-port v0.1.0 (I:\Coding\ChainTorrent\.agent\worktrees\xref-custody-sub\packages\package-host-port)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
 ────────────
- Nextest run ID 2e994a6d-cf9a-454d-9e55-f3671ff4dfdc with nextest profile: measure
-    Starting 21 tests across 1 binary (44 tests skipped)
-        PASS [   0.299s] ( 1/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_all_zero_and_mismatched_namespace_binding
-        PASS [   0.328s] ( 2/21) package-host-port acceptance::test_accepted_operations::accept_package_host_admits_resolve_client_evidence_alias_with_stage_execution_key
-        PASS [   0.332s] ( 3/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_slot_commitment_scheme_mismatch_alias_before_packument
-        PASS [   0.346s] ( 4/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_slot_evidence_policy_mismatch
-        PASS [   0.346s] ( 5/21) package-host-port acceptance::test_identifiers_and_refusals::refusal_reason_spellings_tags_and_known_name_admission_match_exact_table
-        PASS [   0.347s] ( 6/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_output_direction_form_descriptors_in_input_slots
-        PASS [   0.355s] ( 7/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_pre_parse_ceiling_below_min_and_above_max
-        PASS [   0.368s] ( 8/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_inner_collaborator_set_mismatch
-        PASS [   0.369s] ( 9/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_loopback_ceiling_mismatch
-        PASS [   0.373s] (10/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_secret_and_public_single_use_slot_bindings_in_ascending_order
-        PASS [   0.374s] (11/21) package-host-port acceptance::test_identifiers_and_refusals::closed_set_and_bundle_derived_ord_are_deterministic_and_ascending
-        PASS [   0.375s] (12/21) package-host-port acceptance::test_identifiers_and_refusals::composition_refusal_maps_reason_renders_secret_free_display_and_reports_none_source
-        PASS [   0.375s] (13/21) package-host-port acceptance::test_identifiers_and_refusals::rejected_input_form_projects_input_slot_and_delegates_wire_code
-        PASS [   0.377s] (14/21) package-host-port acceptance::test_accepted_operations::accept_package_host_admits_serve_loopback_request_pre_fold
-        PASS [   0.383s] (15/21) package-host-port acceptance::test_identifiers_and_refusals::refusal_reason_refuses_unknown_names_with_secret_free_error_and_none_source
-        PASS [   0.395s] (16/21) package-host-port acceptance::test_accepted_operations::accept_package_host_admits_synthesize_portable_packument_available_and_outage
-        PASS [   0.399s] (17/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_non_public_disclosure_or_non_ct_merkle_512_scheme
-        PASS [   0.400s] (18/21) package-host-port acceptance::test_identifiers_and_refusals::mock_accept_package_host_conforms_to_accept_package_host_fn_signature
-        PASS [   0.400s] (19/21) package-host-port acceptance::test_slots_and_acceptance::accept_package_host_refuses_packument_availability_mismatch
-        PASS [   0.410s] (20/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_unadmitted_alias_evidence_policy
-        PASS [   0.413s] (21/21) package-host-port acceptance::test_policy_refusals::accept_package_host_refuses_saga_run_compensation_and_finalizer_key_scopes
+ Nextest run ID 5f610c12-6499-4b72-8b3b-75f4032fc583 with nextest profile: measure
+    Starting 28 tests across 1 binary (114 tests skipped)
+        PASS [   0.151s] ( 1/28) custody-port call::test_call_pre_invoke::call_custody_refuses_unselected_identifier_and_recovers_unconsumed_wrappers
+        PASS [   0.415s] ( 2/28) custody-port call::test::custody_call_payload_projects_flags_and_moves_into_port_or_unconsumed
+        PASS [   0.436s] ( 3/28) custody-port call::test::custody_call_params_ord_is_deterministic_in_btree_set
+        PASS [   0.436s] ( 4/28) custody-port call::test_call_invoke_and_output::call_custody_emits_required_span_keys_duration_and_secret_free_refusal_detail
+        PASS [   0.441s] ( 5/28) custody-port call::test_contract_types_and_mocks::standalone_function_mocks_conform_to_production_function_pointer_types
+        PASS [   0.442s] ( 6/28) custody-port call::test_producer_contract::producer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
+        PASS [   0.461s] ( 7/28) custody-port call::test_consumer_contract::consumer_contract_halts_on_accepted_case_failure
+        PASS [   0.463s] ( 8/28) custody-port call::test_call_invoke_and_output::call_custody_admits_verified_fresh_and_resume_outputs_intact
+        PASS [   0.450s] ( 9/28) custody-port call::test_contract_types_and_mocks::contract_errors_display_secret_free_and_expose_callee_sources
+        PASS [   0.467s] (10/28) custody-port call::test_call_invoke_and_output::call_custody_propagates_port_error_and_opaque_member_source_intact
+        PASS [   0.467s] (11/28) custody-port call::test_contract_types_and_mocks::contract_closed_sets_and_ordered_records_have_canonical_order_and_spellings
+        PASS [   0.482s] (12/28) custody-port call::test_call_pre_invoke::call_custody_refuses_read_only_resume_by_key_before_port_invoke
+        PASS [   0.486s] (13/28) custody-port call::test_call_invoke_and_output::call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware_disposition
+        PASS [   0.478s] (14/28) custody-port call::test_consumer_contract::consumer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
+        PASS [   0.500s] (15/28) custody-port call::test_call_pre_invoke::call_custody_refuses_invalid_execution_idempotency_key_and_recovers_wrappers
+        PASS [   0.488s] (16/28) custody-port call::test_producer_contract::producer_contract_detects_output_conformance_failures
+        PASS [   0.492s] (17/28) custody-port call::test_producer_contract::producer_contract_halts_on_acceptance_or_call_failure_with_summary
+        PASS [   0.510s] (18/28) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_acceptance_violation_and_recovers_wrappers
+        PASS [   0.510s] (19/28) custody-port call::test_call_pre_invoke::call_custody_refuses_resume_by_key_when_plan_unaccepted_by_declaration
+        PASS [   0.495s] (20/28) custody-port call::test_stateful_contracts::producer_contract_satisfies_strict_stateful_port_lifecycle_and_distinct_keys
+        PASS [   0.516s] (21/28) custody-port call::test::call_member_deps_and_payload_debug_format_omit_raw_secret_bytes
+        PASS [   0.519s] (22/28) custody-port call::test_call_pre_invoke::call_custody_refuses_fresh_input_projection_violation_and_recovers_wrappers
+        PASS [   0.510s] (23/28) custody-port call::test_producer_contract::producer_contract_passes_all_checks_across_root_and_reader_declarations
+        PASS [   0.514s] (24/28) custody-port call::test_stateful_contracts::seeded_stateful_lifecycle_failure_halts_producer_and_consumer_with_intact_error
+        PASS [   0.576s] (25/28) custody-port call::test_consumer_contract::consumer_contract_detects_dropped_or_altered_unconsumed_wrappers_on_value_refusal
+        PASS [   0.672s] (26/28) custody-port call::test_consumer_contract::consumer_contract_passes_all_five_checks_across_root_and_reader_declarations
+        PASS [   0.701s] (27/28) custody-port call::test_stateful_contracts::consumer_contract_satisfies_strict_stateful_port_lifecycle_boundaries_and_distinct_keys
+        PASS [   0.780s] (28/28) custody-port call::test_consumer_contract::consumer_contract_detects_unexpected_success_or_wrong_disposition_on_refusal_cases
 ────────────
-     Summary [   0.414s] 21 tests run: 21 passed, 44 skipped
+     Summary [   0.796s] 28 tests run: 28 passed, 114 skipped

@@ -40,7 +40,7 @@ use super::mock::{
 };
 use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode, poll_ready};
 
-/// Covers: IW-02, CR-07, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER
+/// Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER
 /// Contract: call_custody refuses an unregistered CustodyIdentifier with ValueRefusal + UnselectedIdentifier ahead of any port call and returns all unconsumed wrappers intact.
 /// Arrange: an empty CustodyCallDeps registry and a Fresh ProvisionRootAuthority payload carrying a HolderSeed SecretWrapper.
 /// Act: invoke call_custody and inspect the whole returned CustodyError and moved CustodyUnconsumedInputs.
@@ -112,7 +112,7 @@ fn call_custody_refuses_unselected_identifier_and_recovers_unconsumed_wrappers()
     assert_eq!(err.into_unconsumed_inputs(), expected_unconsumed);
 } // call_custody_refuses_unselected_identifier_and_recovers_unconsumed_wrappers
 
-/// Covers: IW-02, CR-07, BRANCH-CALL-REFUSE-INVALID-EXECUTION-IDEMPOTENCY-KEY
+/// Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-REFUSE-INVALID-EXECUTION-IDEMPOTENCY-KEY
 /// Contract: call_custody refuses SagaRun or scope-mismatched idempotency keys ahead of receipt projection or port invocation across irreversible and read-only operations.
 /// Arrange: a registered Keyring member, an irreversible ProvisionRootAuthority call with SagaRun key, and a ReadCustodiedMaterial call with SagaCompensation key.
 /// Act: invoke call_custody on both invalid keys.
@@ -233,7 +233,7 @@ fn call_custody_refuses_invalid_execution_idempotency_key_and_recovers_wrappers(
     assert_eq!(port.invoke_count(), 0);
 } // call_custody_refuses_invalid_execution_idempotency_key_and_recovers_wrappers
 
-/// Covers: IW-02, CR-07, BRANCH-CALL-REFUSE-READ-ONLY-RESUME-BY-KEY
+/// Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-REFUSE-READ-ONLY-RESUME-BY-KEY
 /// Contract: call_custody refuses ResumeByKey on ReadCustodiedMaterial with ValueRefusal + MissingInFlightResumeRecord ahead of port invocation.
 /// Arrange: a registered Keyring member, Root ReadCustodiedMaterial params, and a StageExecution ResumeByKey payload.
 /// Act: invoke call_custody.
@@ -284,7 +284,7 @@ fn call_custody_refuses_read_only_resume_by_key_before_port_invoke() {
     assert_eq!(port.invoke_count(), 0);
 } // call_custody_refuses_read_only_resume_by_key_before_port_invoke
 
-/// Covers: IW-02, IW-05, BRANCH-CALL-REFUSE-RESUME-PLAN-UNACCEPTED-BY-DECLARATION
+/// Covers: IW-02@v2, IW-05@v2, BRANCH-CALL-REFUSE-RESUME-PLAN-UNACCEPTED-BY-DECLARATION
 /// Contract: call_custody enforces member-declaration plan admission (operation, role, protection, KDF, user presence, crash repetition) on irreversible ResumeByKey envelopes ahead of port invocation.
 /// Arrange: a ReaderOnly member declaration requiring MayRepeatRequiresPlanAdmission, and two ResumeByKey plans: one for unsupported Root ProvisionRootAuthority and one with unadmitted crash repetition.
 /// Act: invoke call_custody on both ResumeByKey envelopes.
@@ -397,7 +397,7 @@ fn call_custody_refuses_resume_by_key_when_plan_unaccepted_by_declaration() {
     assert_eq!(port.invoke_count(), 0);
 } // call_custody_refuses_resume_by_key_when_plan_unaccepted_by_declaration
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CALL-REFUSE-FRESH-INPUT-FORM-PROJECTION
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-REFUSE-FRESH-INPUT-FORM-PROJECTION
 /// Contract: call_custody refuses MemoryOnly secret persistence during project_input_form ahead of accept_custody and port invoke, preserving the exact MemoryOnlySecretPersistenceForbidden detail and moving all wrappers back intact.
 /// Arrange: a Fresh ProvisionRootAuthority request carrying a MemoryOnly DecryptedCredential wrapper in holder_seed.
 /// Act: invoke call_custody.
@@ -475,7 +475,7 @@ fn call_custody_refuses_fresh_input_projection_violation_and_recovers_wrappers()
     assert_eq!(port.invoke_count(), 0);
 } // call_custody_refuses_fresh_input_projection_violation_and_recovers_wrappers
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CALL-REFUSE-FRESH-ACCEPTANCE
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-REFUSE-FRESH-ACCEPTANCE
 /// Contract: call_custody runs accept_custody after project_input_form and maps unsupported capability refusals to ValueRefusal + ReceiptFormRefusal while recovering all unconsumed wrappers by move.
 /// Arrange: a declaration supporting only EvmBytes20 principal IDs and a Fresh ProvisionRootAuthority request requesting ProtocolBytes64.
 /// Act: invoke call_custody.

@@ -35,12 +35,12 @@ use crate::port::{
 use super::contract_consumer_cases::{
     distinct_parameter_set_digest, make_presence_nonce, single_use_only_unconsumed,
 };
+use super::contract_lifecycle::DistinctStageKeyGenerator;
 use super::contract_samples::{
     new_seeded_runner, pick_from_set, pick_handshake_and_scheme, sample_value,
 };
 use super::contract_traits::{
-    deterministic_stage_key, empty_unconsumed, extract_envelope_digest, extract_issuance_digest,
-    plan_params_for_declaration,
+    empty_unconsumed, extract_envelope_digest, extract_issuance_digest, plan_params_for_declaration,
 };
 use super::interface::{CustodyCallParams, CustodyCallPayload};
 use super::interface_contract::{
@@ -53,6 +53,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
     seed: u64,
     sample_count: u32,
     runner: &mut TestRunner,
+    key_gen: &mut DistinctStageKeyGenerator,
 ) -> Vec<CustodyConsumerSampleCase> {
     let mut cases = Vec::new();
     let mut idx = 0_u32;
@@ -112,11 +113,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(700),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::PersistEntitlementEnvelope(Box::new(
                                 PersistEntitlementEnvelopeRequest {
@@ -157,11 +154,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                             plan_params: plan,
                         },
                         payload: CustodyCallPayload {
-                            idempotency_key: deterministic_stage_key(
-                                seed,
-                                u64::from(case_index).saturating_add(710),
-                                IdempotencyScopeKind::StageExecution,
-                            ),
+                            idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                             envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                                 CustodyFamilyInput::PersistEntitlementEnvelope(Box::new(
                                     PersistEntitlementEnvelopeRequest {
@@ -201,11 +194,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                             plan_params: plan,
                         },
                         payload: CustodyCallPayload {
-                            idempotency_key: deterministic_stage_key(
-                                seed,
-                                u64::from(case_index).saturating_add(720),
-                                IdempotencyScopeKind::StageExecution,
-                            ),
+                            idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                             envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                                 CustodyFamilyInput::PersistEntitlementEnvelope(Box::new(
                                     PersistEntitlementEnvelopeRequest {
@@ -279,11 +268,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(810),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::StoreErasedRzIssuanceSecret(Box::new(
                                 StoreErasedRzIssuanceSecretRequest {
@@ -337,11 +322,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(860),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::StoreErasedRzIssuanceSecret(Box::new(
                                 StoreErasedRzIssuanceSecretRequest {
@@ -398,11 +379,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(890),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::StoreErasedRzIssuanceSecret(Box::new(
                                 StoreErasedRzIssuanceSecretRequest {
@@ -461,11 +438,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(920),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::ProvisionDeviceAndEnvelopeSecrets(Box::new(
                                 ProvisionDeviceAndEnvelopeSecretsRequest {
@@ -506,11 +479,7 @@ pub(super) fn build_malformed_and_mismatch_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(950),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::ProvisionDeviceAndEnvelopeSecrets(Box::new(
                                 ProvisionDeviceAndEnvelopeSecretsRequest {

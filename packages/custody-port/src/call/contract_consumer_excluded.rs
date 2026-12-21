@@ -24,9 +24,10 @@ use crate::port::{
     StoreErasedRzIssuanceSecretRequest,
 };
 
+use super::contract_lifecycle::DistinctStageKeyGenerator;
 use super::contract_samples::{new_seeded_runner, pick_handshake_and_scheme, sample_value};
 use super::contract_traits::{
-    deterministic_stage_key, empty_unconsumed, extract_issuance_digest, plan_params_for_declaration,
+    empty_unconsumed, extract_issuance_digest, plan_params_for_declaration,
 };
 use super::interface::{CustodyCallParams, CustodyCallPayload};
 use super::interface_contract::{
@@ -38,6 +39,7 @@ pub(super) fn build_declaration_excluded_cases(
     identifier: CustodyIdentifier,
     seed: u64,
     runner: &mut TestRunner,
+    key_gen: &mut DistinctStageKeyGenerator,
     start_index: u32,
 ) -> Vec<CustodyConsumerSampleCase> {
     let mut cases = Vec::new();
@@ -72,11 +74,7 @@ pub(super) fn build_declaration_excluded_cases(
                     plan_params: read_plan,
                 },
                 payload: CustodyCallPayload {
-                    idempotency_key: deterministic_stage_key(
-                        seed,
-                        u64::from(case_index).saturating_add(520),
-                        IdempotencyScopeKind::StageExecution,
-                    ),
+                    idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                     envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                         CustodyFamilyInput::ReadCustodiedMaterial(Box::new(
                             ReadCustodiedMaterialRequest {
@@ -133,11 +131,7 @@ pub(super) fn build_declaration_excluded_cases(
                         plan_params: dev_plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(540),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::ProvisionDeviceAndEnvelopeSecrets(Box::new(
                                 ProvisionDeviceAndEnvelopeSecretsRequest {
@@ -209,11 +203,7 @@ pub(super) fn build_declaration_excluded_cases(
                         plan_params: iss_plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(560),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::StoreErasedRzIssuanceSecret(Box::new(
                                 StoreErasedRzIssuanceSecretRequest {

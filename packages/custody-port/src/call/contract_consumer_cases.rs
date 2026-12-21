@@ -31,13 +31,12 @@ use crate::port::{
 };
 
 use super::contract_consumer_excluded::build_declaration_excluded_cases;
+use super::contract_lifecycle::DistinctStageKeyGenerator;
 use super::contract_samples::{
     build_valid_fresh_input, make_secret, new_seeded_runner, pick_handshake_and_scheme,
     sample_value,
 };
-use super::contract_traits::{
-    deterministic_stage_key, empty_unconsumed, plan_params_for_declaration,
-};
+use super::contract_traits::{empty_unconsumed, plan_params_for_declaration};
 use super::interface::{CustodyCallParams, CustodyCallPayload};
 use super::interface_contract::{
     CustodyConsumerCaseExpectation, CustodyConsumerContractCheck, CustodyConsumerSampleCase,
@@ -95,6 +94,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
     identifier: CustodyIdentifier,
     seed: u64,
     runner: &mut TestRunner,
+    key_gen: &mut DistinctStageKeyGenerator,
 ) -> Vec<CustodyConsumerSampleCase> {
     let mut cases = Vec::new();
     let mut idx = 0_u32;
@@ -176,11 +176,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(100),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::ProvisionRootAuthority(Box::new(
                                 ProvisionRootAuthorityRequest {
@@ -243,11 +239,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(200),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::ProvisionDeviceAndEnvelopeSecrets(Box::new(
                                 ProvisionDeviceAndEnvelopeSecretsRequest {
@@ -311,11 +303,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
                         plan_params: plan,
                     },
                     payload: CustodyCallPayload {
-                        idempotency_key: deterministic_stage_key(
-                            seed,
-                            u64::from(case_index).saturating_add(300),
-                            IdempotencyScopeKind::StageExecution,
-                        ),
+                        idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                         envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                             CustodyFamilyInput::PersistEntitlementEnvelope(Box::new(
                                 PersistEntitlementEnvelopeRequest {
@@ -356,11 +344,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
                     plan_params: reader_read_plan,
                 },
                 payload: CustodyCallPayload {
-                    idempotency_key: deterministic_stage_key(
-                        seed,
-                        u64::from(case_index).saturating_add(400),
-                        IdempotencyScopeKind::StageExecution,
-                    ),
+                    idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                     envelope: CustodyInvocationEnvelope::Fresh(Box::new(
                         CustodyFamilyInput::ReadCustodiedMaterial(Box::new(
                             ReadCustodiedMaterialRequest {
@@ -392,11 +376,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
                     plan_params: read_plan,
                 },
                 payload: CustodyCallPayload {
-                    idempotency_key: deterministic_stage_key(
-                        seed,
-                        u64::from(case_index).saturating_add(450),
-                        IdempotencyScopeKind::StageExecution,
-                    ),
+                    idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                     envelope: CustodyInvocationEnvelope::ResumeByKey,
                 },
                 expected_unconsumed_inputs: empty_unconsumed(),
@@ -428,11 +408,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
                     plan_params: plan,
                 },
                 payload: CustodyCallPayload {
-                    idempotency_key: deterministic_stage_key(
-                        seed,
-                        u64::from(case_index).saturating_add(500),
-                        IdempotencyScopeKind::SagaRun,
-                    ),
+                    idempotency_key: key_gen.next_key(IdempotencyScopeKind::SagaRun),
                     envelope: CustodyInvocationEnvelope::Fresh(Box::new(live_in)),
                 },
                 expected_unconsumed_inputs: twin_in.into_unconsumed_inputs(),
@@ -445,6 +421,7 @@ pub(super) fn build_unaccepted_descriptor_cases(
         identifier,
         seed,
         runner,
+        key_gen,
         idx,
     ));
 

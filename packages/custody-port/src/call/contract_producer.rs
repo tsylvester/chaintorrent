@@ -1,7 +1,9 @@
 //! Reusable four-slot producer-contract runner [`run_custody_producer_contract_impl`] verifying output forms, blob header wire round-trips, protocol-product receipt decoding, and custody-protected material class for [`super`].
 
+use std::collections::BTreeSet;
+
 use boundary_wrappers::idempotency_primitives::{
-    ExecutionIdempotencyScopeKind, IdempotencyScopeKind,
+    ExecutionIdempotencyScopeKind, IdempotencyScopeKind, StageIdempotencyKey,
 };
 
 use crate::acceptance::{
@@ -11,15 +13,16 @@ use crate::declaration::{
     CustodyMemberDeclaration, CustodyOperationKind, CustodyOutputFormDescriptor, DeviceRole,
 };
 use crate::port::{
-    CustodyInputFormProjectionParams, CustodyInvocationEnvelope, CustodyOutputFormProjectionParams,
+    CustodyFamilyOutput, CustodyInputFormProjectionParams, CustodyInvocationEnvelope,
+    CustodyOutputFormProjectionParams,
 };
 
 use super::call_custody;
+use super::contract_lifecycle::{ActiveRoleCustodyState, DistinctStageKeyGenerator, LifecycleStep};
+use super::contract_lifecycle_builders::build_stateful_step_input;
 use super::contract_producer_verify::{failure_summary, verify_output_products_and_custody};
-use super::contract_samples::{build_valid_fresh_input, new_seeded_runner};
-use super::contract_traits::{
-    checked_increment_u32, deterministic_stage_key, plan_params_for_declaration,
-};
+use super::contract_samples::new_seeded_runner;
+use super::contract_traits::{checked_increment_u32, plan_params_for_declaration};
 use super::dispatch_mapping::extract_acceptance_observations;
 use super::interface::{CustodyCallDeps, CustodyCallParams, CustodyCallPayload};
 use super::interface_contract::{
@@ -29,23 +32,11 @@ use super::interface_contract::{
     MAX_CUSTODY_CONTRACT_SAMPLE_COUNT, MIN_CUSTODY_CONTRACT_SAMPLE_COUNT,
 };
 
-const PRODUCER_LIFECYCLE_ORDER: [CustodyOperationKind; 9] = [
-    CustodyOperationKind::ProvisionRootAuthority,
-    CustodyOperationKind::ProvisionDeviceAndEnvelopeSecrets,
-    CustodyOperationKind::StoreErasedRzIssuanceSecret,
-    CustodyOperationKind::PersistEntitlementEnvelope,
-    CustodyOperationKind::ReadCustodiedMaterial,
-    CustodyOperationKind::VerifyAndStageInPlaceUpgrade,
-    CustodyOperationKind::FinalizeVerifiedUpgrade,
-    CustodyOperationKind::RecoverRootFromHolderSeed,
-    CustodyOperationKind::PurgeRevokedDeviceCustody,
-];
-
 async fn execute_and_verify_producer_case(
     call_deps: &CustodyCallDeps,
     declaration: &CustodyMemberDeclaration,
     case: CustodyProducerSampleCase,
-) -> Result<(), CustodyProducerContractError> {
+) -> Result<CustodyFamilyOutput, CustodyProducerContractError> {
     let identifier = case.params.identifier;
     let plan = case.params.plan_params;
     let case_index = case.case_index;
@@ -123,7 +114,8 @@ async fn execute_and_verify_producer_case(
         }
     }
 
-    verify_output_products_and_custody(&output, identifier, plan, case_index)
+    verify_output_products_and_custody(&output, identifier, plan, case_index)?;
+    Ok(output)
 }
 
 pub(super) fn run_custody_producer_contract_impl<'a>(
@@ -154,19 +146,29 @@ pub(super) fn run_custody_producer_contract_impl<'a>(
         }
         let declaration = member.declaration.clone();
 
+        let reserved_keys: BTreeSet<StageIdempotencyKey> = payload
+            .regression_cases
+            .iter()
+            .chain(payload.supplemental_valid_cases.iter())
+            .map(|c| c.payload.idempotency_key)
+            .collect();
+        let mut key_gen = DistinctStageKeyGenerator::new(params.seed, reserved_keys);
+
         let mut replayed_regression_count = 0_u32;
         let mut supplemental_case_count = 0_u32;
         let mut generated_sample_count = 0_u32;
         let mut verified_output_count = 0_u32;
 
         for case in payload.regression_cases {
-            execute_and_verify_producer_case(&deps.call_deps, &declaration, case).await?;
+            let _output =
+                execute_and_verify_producer_case(&deps.call_deps, &declaration, case).await?;
             checked_increment_u32(&mut replayed_regression_count);
             checked_increment_u32(&mut verified_output_count);
         }
 
         for case in payload.supplemental_valid_cases {
-            execute_and_verify_producer_case(&deps.call_deps, &declaration, case).await?;
+            let _output =
+                execute_and_verify_producer_case(&deps.call_deps, &declaration, case).await?;
             checked_increment_u32(&mut supplemental_case_count);
             checked_increment_u32(&mut verified_output_count);
         }
@@ -180,24 +182,41 @@ pub(super) fn run_custody_producer_contract_impl<'a>(
         let mut step = 0_usize;
 
         for pass_index in 0..params.sample_count {
+            let pass_offset = usize::try_from(pass_index).unwrap_or(0_usize);
             for &role in &roles {
-                for op in PRODUCER_LIFECYCLE_ORDER {
+                let mut state = ActiveRoleCustodyState::default();
+                for lifecycle_step in LifecycleStep::ORDER {
+                    let op = lifecycle_step.operation_kind();
                     if !declaration.supported_operations().contains(&op) {
                         continue;
                     }
                     if role == DeviceRole::Reader && op.requires_root_role() {
                         continue;
                     }
+                    if lifecycle_step == LifecycleStep::PreRecoveryPurge
+                        && (role != DeviceRole::Root
+                            || !declaration
+                                .supported_operations()
+                                .contains(&CustodyOperationKind::RecoverRootFromHolderSeed)
+                            || !state.has_active_custody())
+                    {
+                        continue;
+                    }
                     let Some(plan_params) = plan_params_for_declaration(&declaration, op, role)
                     else {
                         continue;
                     };
-                    let Some(input) =
-                        build_valid_fresh_input(&declaration, plan_params, step, &mut runner)
-                    else {
+                    let sample_step = step.saturating_add(pass_offset);
+                    let Some((input, pending_ctx)) = build_stateful_step_input(
+                        &declaration,
+                        plan_params,
+                        lifecycle_step,
+                        &state,
+                        sample_step,
+                        &mut runner,
+                    ) else {
                         continue;
                     };
-                    let step_u64 = u64::try_from(step).unwrap_or(0_u64).saturating_add(1_u64);
                     let case = CustodyProducerSampleCase {
                         case_index: pass_index,
                         params: CustodyCallParams {
@@ -205,15 +224,14 @@ pub(super) fn run_custody_producer_contract_impl<'a>(
                             plan_params,
                         },
                         payload: CustodyCallPayload {
-                            idempotency_key: deterministic_stage_key(
-                                params.seed,
-                                step_u64,
-                                IdempotencyScopeKind::StageExecution,
-                            ),
+                            idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                             envelope: CustodyInvocationEnvelope::Fresh(Box::new(input)),
                         },
                     };
-                    execute_and_verify_producer_case(&deps.call_deps, &declaration, case).await?;
+                    let output =
+                        execute_and_verify_producer_case(&deps.call_deps, &declaration, case)
+                            .await?;
+                    state.record_output(&output, pending_ctx);
                     checked_increment_u32(&mut generated_sample_count);
                     checked_increment_u32(&mut verified_output_count);
                     step = step.saturating_add(1_usize);

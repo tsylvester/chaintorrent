@@ -1,18 +1,22 @@
 //! Reusable four-slot consumer-contract runner [`run_custody_consumer_contract_impl`] verifying accepted forms, unaccepted descriptors, boundary thresholds, malformed encodings, and unconsumed wrapper recovery for [`super`].
 
-use boundary_wrappers::idempotency_primitives::IdempotencyScopeKind;
+use std::collections::BTreeSet;
+
+use boundary_wrappers::idempotency_primitives::{IdempotencyScopeKind, StageIdempotencyKey};
 
 use crate::declaration::{CustodyOperationKind, DeviceRole};
 use crate::error::CustodyDisposition;
-use crate::port::CustodyInvocationEnvelope;
+use crate::port::{CustodyFamilyOutput, CustodyInvocationEnvelope};
 
 use super::call_custody;
-use super::contract_consumer_boundary::build_boundary_threshold_cases;
+use super::contract_consumer_boundary::{BoundaryCheckContext, run_boundary_threshold_checks};
 use super::contract_consumer_cases::build_unaccepted_descriptor_cases;
 use super::contract_consumer_malformed::build_malformed_and_mismatch_cases;
-use super::contract_samples::{build_valid_fresh_input, new_seeded_runner};
+use super::contract_lifecycle::{ActiveRoleCustodyState, DistinctStageKeyGenerator, LifecycleStep};
+use super::contract_lifecycle_builders::build_stateful_step_input;
+use super::contract_samples::new_seeded_runner;
 use super::contract_traits::{
-    checked_increment_u32, deterministic_stage_key, empty_unconsumed, plan_params_for_declaration,
+    checked_increment_u32, empty_unconsumed, plan_params_for_declaration,
 };
 use super::interface::{CustodyCallDeps, CustodyCallParams, CustodyCallPayload};
 use super::interface_contract::{
@@ -23,22 +27,10 @@ use super::interface_contract::{
     MIN_CUSTODY_CONTRACT_SAMPLE_COUNT,
 };
 
-const CONSUMER_LIFECYCLE_ORDER: [CustodyOperationKind; 9] = [
-    CustodyOperationKind::ProvisionRootAuthority,
-    CustodyOperationKind::ProvisionDeviceAndEnvelopeSecrets,
-    CustodyOperationKind::StoreErasedRzIssuanceSecret,
-    CustodyOperationKind::PersistEntitlementEnvelope,
-    CustodyOperationKind::ReadCustodiedMaterial,
-    CustodyOperationKind::VerifyAndStageInPlaceUpgrade,
-    CustodyOperationKind::FinalizeVerifiedUpgrade,
-    CustodyOperationKind::RecoverRootFromHolderSeed,
-    CustodyOperationKind::PurgeRevokedDeviceCustody,
-];
-
-async fn execute_consumer_case(
+pub(super) async fn execute_consumer_case(
     call_deps: &CustodyCallDeps,
     case: CustodyConsumerSampleCase,
-) -> Result<(), CustodyConsumerContractError> {
+) -> Result<Option<CustodyFamilyOutput>, CustodyConsumerContractError> {
     let summary = CustodyConsumerFailureSummary {
         check: case.check,
         identifier: case.params.identifier,
@@ -49,7 +41,7 @@ async fn execute_consumer_case(
     let outcome = call_custody(call_deps, case.params, case.payload).await;
     match case.expectation {
         CustodyConsumerCaseExpectation::AcceptValid => match outcome {
-            Ok(_) => Ok(()),
+            Ok(output) => Ok(Some(output)),
             Err(source) => {
                 Err(CustodyConsumerContractError::AcceptedCaseFailed { summary, source })
             }
@@ -76,7 +68,7 @@ async fn execute_consumer_case(
                         actual_inputs: Box::new(actual_inputs),
                     });
                 }
-                Ok(())
+                Ok(None)
             }
         },
     }
@@ -110,20 +102,27 @@ pub(super) fn run_custody_consumer_contract_impl<'a>(
         }
         let declaration = member.declaration.clone();
 
+        let reserved_keys: BTreeSet<StageIdempotencyKey> = payload
+            .regression_cases
+            .iter()
+            .chain(payload.supplemental_cases.iter())
+            .map(|c| c.payload.idempotency_key)
+            .collect();
+        let mut key_gen = DistinctStageKeyGenerator::new(params.seed, reserved_keys);
+
         let mut replayed_regression_count = 0_u32;
         let mut supplemental_case_count = 0_u32;
         let mut accepted_case_count = 0_u32;
         let mut refused_descriptor_count = 0_u32;
-        let mut boundary_check_count = 0_u32;
         let mut malformed_refusal_count = 0_u32;
 
         for case in payload.regression_cases {
-            execute_consumer_case(&deps.call_deps, case).await?;
+            let _output = execute_consumer_case(&deps.call_deps, case).await?;
             checked_increment_u32(&mut replayed_regression_count);
         }
 
         for case in payload.supplemental_cases {
-            execute_consumer_case(&deps.call_deps, case).await?;
+            let _output = execute_consumer_case(&deps.call_deps, case).await?;
             checked_increment_u32(&mut supplemental_case_count);
         }
 
@@ -136,24 +135,41 @@ pub(super) fn run_custody_consumer_contract_impl<'a>(
         let mut step = 0_usize;
 
         for pass_index in 0..params.sample_count {
+            let pass_offset = usize::try_from(pass_index).unwrap_or(0_usize);
             for &role in &roles {
-                for op in CONSUMER_LIFECYCLE_ORDER {
+                let mut state = ActiveRoleCustodyState::default();
+                for lifecycle_step in LifecycleStep::ORDER {
+                    let op = lifecycle_step.operation_kind();
                     if !declaration.supported_operations().contains(&op) {
                         continue;
                     }
                     if role == DeviceRole::Reader && op.requires_root_role() {
                         continue;
                     }
+                    if lifecycle_step == LifecycleStep::PreRecoveryPurge
+                        && (role != DeviceRole::Root
+                            || !declaration
+                                .supported_operations()
+                                .contains(&CustodyOperationKind::RecoverRootFromHolderSeed)
+                            || !state.has_active_custody())
+                    {
+                        continue;
+                    }
                     let Some(plan_params) = plan_params_for_declaration(&declaration, op, role)
                     else {
                         continue;
                     };
-                    let Some(input) =
-                        build_valid_fresh_input(&declaration, plan_params, step, &mut runner)
-                    else {
+                    let sample_step = step.saturating_add(pass_offset);
+                    let Some((input, pending_ctx)) = build_stateful_step_input(
+                        &declaration,
+                        plan_params,
+                        lifecycle_step,
+                        &state,
+                        sample_step,
+                        &mut runner,
+                    ) else {
                         continue;
                     };
-                    let step_u64 = u64::try_from(step).unwrap_or(0_u64).saturating_add(1_u64);
                     let case = CustodyConsumerSampleCase {
                         case_index: pass_index,
                         check: CustodyConsumerContractCheck::AcceptedInputSucceeds,
@@ -163,16 +179,14 @@ pub(super) fn run_custody_consumer_contract_impl<'a>(
                             plan_params,
                         },
                         payload: CustodyCallPayload {
-                            idempotency_key: deterministic_stage_key(
-                                params.seed,
-                                step_u64,
-                                IdempotencyScopeKind::StageExecution,
-                            ),
+                            idempotency_key: key_gen.next_key(IdempotencyScopeKind::StageExecution),
                             envelope: CustodyInvocationEnvelope::Fresh(Box::new(input)),
                         },
                         expected_unconsumed_inputs: empty_unconsumed(),
                     };
-                    execute_consumer_case(&deps.call_deps, case).await?;
+                    if let Some(output) = execute_consumer_case(&deps.call_deps, case).await? {
+                        state.record_output(&output, pending_ctx);
+                    }
                     checked_increment_u32(&mut accepted_case_count);
                     step = step.saturating_add(1_usize);
                 }
@@ -184,22 +198,24 @@ pub(super) fn run_custody_consumer_contract_impl<'a>(
             params.identifier,
             params.seed,
             &mut runner,
+            &mut key_gen,
         );
         for case in unaccepted_cases {
-            execute_consumer_case(&deps.call_deps, case).await?;
+            let _output = execute_consumer_case(&deps.call_deps, case).await?;
             checked_increment_u32(&mut refused_descriptor_count);
         }
 
-        let boundary_cases = build_boundary_threshold_cases(
-            &declaration,
-            params.identifier,
-            params.seed,
+        let boundary_check_count = run_boundary_threshold_checks(
+            BoundaryCheckContext {
+                call_deps: &deps.call_deps,
+                declaration: &declaration,
+                identifier: params.identifier,
+                seed: params.seed,
+            },
             &mut runner,
-        );
-        for case in boundary_cases {
-            execute_consumer_case(&deps.call_deps, case).await?;
-            checked_increment_u32(&mut boundary_check_count);
-        }
+            &mut key_gen,
+        )
+        .await?;
 
         let malformed_cases = build_malformed_and_mismatch_cases(
             &declaration,
@@ -207,9 +223,10 @@ pub(super) fn run_custody_consumer_contract_impl<'a>(
             params.seed,
             params.sample_count,
             &mut runner,
+            &mut key_gen,
         );
         for case in malformed_cases {
-            execute_consumer_case(&deps.call_deps, case).await?;
+            let _output = execute_consumer_case(&deps.call_deps, case).await?;
             checked_increment_u32(&mut malformed_refusal_count);
         }
 

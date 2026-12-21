@@ -33,7 +33,7 @@ pub struct CustodyCallDeps {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, BRANCH-CALL-PARAMS-ORDER
+/// // Covers: IW-02@v2, BRANCH-CALL-PARAMS-ORDER
 /// // Contract: CustodyCallParams inherits deterministic canonical Ord ordering by identifier then plan_params in BTreeSet.
 /// // Arrange: Root and Reader ReadCustodiedMaterial CustodyCallParams instances for CustodyIdentifier::Keyring.
 /// // Act: insert both into a BTreeSet and collect ordered iteration.
@@ -97,7 +97,7 @@ pub struct CustodyCallParams {
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, IW-04, CR-07, BRANCH-CALL-PAYLOAD-PROJECTIONS-AND-CONVERSIONS, BRANCH-CALL-DIAGNOSTIC-DEBUG-SECRET-FREE
+/// // Covers: IW-02@v2, IW-04@v2, CR-07@v2, BRANCH-CALL-PAYLOAD-PROJECTIONS-AND-CONVERSIONS, BRANCH-CALL-DIAGNOSTIC-DEBUG-SECRET-FREE
 /// // Contract: CustodyCallPayload delegates resume/operation projections, formats secret-free Debug diagnostics, and recovers all unconsumed wrappers by move via into_unconsumed_inputs.
 /// // Arrange: a Fresh ProvisionRootAuthority CustodyCallPayload carrying a HolderSeed SecretWrapper with marker bytes.
 /// // Act: inspect is_resume_by_key(), operation_kind(), format Debug, and consume via into_unconsumed_inputs().

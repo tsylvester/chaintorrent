@@ -34,7 +34,7 @@ use super::mock::{
 use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode, poll_ready};
 use super::test_telemetry_harness::TelemetryCaptureGuard;
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CALL-PROPAGATE-PORT-ERROR-INTACT
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-PROPAGATE-PORT-ERROR-INTACT
 /// Contract: call_custody propagates Err(port_error) unchanged, preserving whole outer CustodyError equality, downcast_member_source::<SampleCustodyMemberError>(), and moved unconsumed wrappers.
 /// Arrange: a registered member port configured with TestPortMode::OpaquePreEffectMemberError { generation: 4242 } and a Fresh ProvisionRootAuthority call.
 /// Act: invoke call_custody and inspect the whole returned error, downcast opaque source, and moved unconsumed inputs.
@@ -103,7 +103,7 @@ fn call_custody_propagates_port_error_and_opaque_member_source_intact() {
     assert_eq!(err.into_unconsumed_inputs(), expected_unconsumed);
 } // call_custody_propagates_port_error_and_opaque_member_source_intact
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CALL-REFUSE-MALFORMED-OR-MISMATCHED-EMITTED-OUTPUT
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-REFUSE-MALFORMED-OR-MISMATCHED-EMITTED-OUTPUT
 /// Contract: call_custody refuses malformed or contract-drifted port outputs fail-closed, using ValueRefusal on read-only ReadCustodiedMaterial and SettledPostEffectFailure on irreversible Fresh and ResumeByKey operations with empty unconsumed inputs.
 /// Arrange: (1) MalformedWrongOutputVariant port on ReadCustodiedMaterial, (2) MismatchedOutputPrincipalForm port on Fresh ProvisionRootAuthority, (3) MalformedWrongOutputVariant port on ResumeByKey FinalizeVerifiedUpgrade.
 /// Act: invoke call_custody on all three cases.
@@ -243,7 +243,7 @@ fn call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware
     assert!(err_resume.into_unconsumed_inputs().is_empty());
 } // call_custody_refuses_malformed_or_mismatched_emitted_output_with_effect_aware_disposition
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
 /// Contract: call_custody admits conforming CustodyFamilyOutput on both Fresh and ResumeByKey envelopes when pre-invoke and post-invoke verification pass.
 /// Arrange: a Conforming ConfigurableTestCustodyPort registered under Keyring, one Fresh ProvisionRootAuthority call, and one ResumeByKey PurgeRevokedDeviceCustody call.
 /// Act: invoke call_custody on both envelopes.
@@ -296,7 +296,7 @@ fn call_custody_admits_verified_fresh_and_resume_outputs_intact() {
     assert_eq!(port.invoke_count(), 2);
 } // call_custody_admits_verified_fresh_and_resume_outputs_intact
 
-/// Covers: IW-02, CR-07, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
+/// Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER, BRANCH-CALL-FRESH-AND-RESUME-SUCCESS
 /// Contract: call_custody runs inside a span carrying run_key, stage_identifier, and member_identifier, and emits secret-free structured outcome events carrying duration_micros and, on error, disposition and refusal_detail.
 /// Arrange: an unregistered-member call carrying secret marker bytes and a registered Conforming Fresh call.
 /// Act: arm the process-global thread-routed telemetry capture guard, execute both call_custody futures, and finish capture.

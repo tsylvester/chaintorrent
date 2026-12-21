@@ -181,6 +181,12 @@ mod contract_consumer_excluded;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_consumer_malformed;
 #[cfg(any(test, feature = "test-support"))]
+mod contract_lifecycle;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_lifecycle_builders;
+#[cfg(any(test, feature = "test-support"))]
+mod contract_lifecycle_upgrade;
+#[cfg(any(test, feature = "test-support"))]
 mod contract_producer;
 #[cfg(any(test, feature = "test-support"))]
 mod contract_producer_verify;
@@ -209,6 +215,12 @@ mod test_consumer_contract;
 mod test_contract_types_and_mocks;
 #[cfg(test)]
 mod test_producer_contract;
+#[cfg(test)]
+mod test_stateful_contracts;
+#[cfg(test)]
+mod test_stateful_port;
+#[cfg(test)]
+mod test_stateful_port_lifecycle;
 #[cfg(test)]
 mod test_support_port;
 #[cfg(test)]
@@ -262,7 +274,7 @@ pub use self::mock::{
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, CR-07, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER
+/// // Covers: IW-02@v2, CR-07@v2, BRANCH-CALL-REFUSE-UNSELECTED-IDENTIFIER
 /// // Contract: call_custody refuses an unselected CustodyIdentifier ahead of any port call and returns all unconsumed secret wrappers by move.
 /// // Arrange: an empty CustodyCallDeps map and a Fresh ProvisionRootAuthority payload carrying a HolderSeed SecretWrapper.
 /// // Act: invoke call_custody and poll the returned sendable future to completion.
@@ -383,7 +395,7 @@ pub fn call_custody<'a>(
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, IW-04, IW-05, BRANCH-PRODUCER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// // Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-PRODUCER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
 /// // Contract: run_custody_producer_contract fails closed with SampleCountOutOfBounds when sample_count == 0.
 /// // Arrange: empty CustodyProducerContractDeps and params carrying sample_count == 0.
 /// // Act: invoke run_custody_producer_contract and poll the returned future.
@@ -440,7 +452,7 @@ pub fn run_custody_producer_contract<'a>(
 /// # Examples
 ///
 /// ```
-/// // Covers: IW-02, IW-04, IW-05, BRANCH-CONSUMER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// // Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-CONSUMER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
 /// // Contract: run_custody_consumer_contract fails closed with UnregisteredMember when identifier is absent from call_deps.
 /// // Arrange: empty CustodyConsumerContractDeps and valid sample_count == 1 for Keyring.
 /// // Act: invoke run_custody_consumer_contract and poll the returned future.

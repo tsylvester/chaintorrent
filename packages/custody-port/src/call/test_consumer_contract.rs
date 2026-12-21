@@ -39,7 +39,7 @@ use super::mock::{
 use super::run_custody_consumer_contract;
 use super::test_support_port::{ConfigurableTestCustodyPort, TestPortMode, poll_ready};
 
-/// Covers: IW-02, IW-04, IW-05, BRANCH-CONSUMER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-CONSUMER-CONTRACT-REFUSE-INVALID-BOUNDS-OR-MEMBER
 /// Contract: run_custody_consumer_contract refuses sample_count == 0, sample_count > 64, and unregistered member identifiers ahead of replay and generation.
 /// Arrange: empty CustodyCallDeps and params with sample_count = 0, sample_count = 65, and valid sample_count = 1.
 /// Act: invoke run_custody_consumer_contract on each case.
@@ -104,7 +104,7 @@ fn consumer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member(
     );
 } // consumer_contract_refuses_out_of_bounds_sample_count_and_unregistered_member
 
-/// Covers: IW-02, IW-04, IW-05, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILURE
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, BRANCH-CONSUMER-CONTRACT-ACCEPTED-CASE-FAILURE@v2
 /// Contract: run_custody_consumer_contract halts immediately with AcceptedCaseFailed when an AcceptValid case returns Err from call_custody.
 /// Arrange: a port configured with OpaquePreEffectMemberError { generation: 88 } and an AcceptValid regression case at case_index 11.
 /// Act: run run_custody_consumer_contract.
@@ -206,7 +206,7 @@ fn consumer_contract_halts_on_accepted_case_failure() {
     assert_eq!(source.into_unconsumed_inputs(), expected_unconsumed);
 } // consumer_contract_halts_on_accepted_case_failure
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CONSUMER-CONTRACT-REFUSAL-CASE-UNEXPECTED-SUCCESS-OR-DISPOSITION
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CONSUMER-CONTRACT-REFUSAL-CASE-UNEXPECTED-SUCCESS-OR-DISPOSITION
 /// Contract: run_custody_consumer_contract returns RefusalCaseSucceeded when a refusal case returns Ok, and UnexpectedFailureDisposition when a refusal case fails outside CustodyDisposition::ValueRefusal.
 /// Arrange: (1) a port with AcceptMalformedEnvelope; (2) a port with WrongDispositionOnMalformed.
 /// Act: run run_custody_consumer_contract on both ports with sample_count = 1.
@@ -334,7 +334,7 @@ fn consumer_contract_detects_unexpected_success_or_wrong_disposition_on_refusal_
     assert_eq!(source.into_unconsumed_inputs(), expected_nonce_unconsumed);
 } // consumer_contract_detects_unexpected_success_or_wrong_disposition_on_refusal_cases
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CONSUMER-CONTRACT-UNCONSUMED-RECOVERY-MISMATCH
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CONSUMER-CONTRACT-UNCONSUMED-RECOVERY-MISMATCH
 /// Contract: run_custody_consumer_contract returns UnconsumedInputsMismatch when a ValueRefusal drops or alters unconsumed secret or single-use wrappers.
 /// Arrange: a port configured with DropUnconsumedOnValueRefusal.
 /// Act: run run_custody_consumer_contract with sample_count = 1.
@@ -397,11 +397,11 @@ fn consumer_contract_detects_dropped_or_altered_unconsumed_wrappers_on_value_ref
     assert_eq!(err_drop, expected_err);
 } // consumer_contract_detects_dropped_or_altered_unconsumed_wrappers_on_value_refusal
 
-/// Covers: IW-02, IW-04, IW-05, CR-07, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS
-/// Contract: run_custody_consumer_contract verifies regression cases, supplemental cases, accepted forms, unaccepted descriptors, boundary thresholds, malformed encodings, cross-slot mismatches, and unconsumed wrapper recovery.
+/// Covers: IW-02@v2, IW-04@v2, IW-05@v2, CR-07@v2, BRANCH-CONSUMER-CONTRACT-ALL-CHECKS-PASS@v2
+/// Contract: run_custody_consumer_contract verifies regression cases, supplemental cases, stateful lifecycle accepted forms, unaccepted descriptors, stateful boundary thresholds, malformed encodings, cross-slot mismatches, and unconsumed wrapper recovery.
 /// Arrange: (1) Conforming port under full RootAndPairedReaders declaration with 1 regression + 1 supplemental case and sample_count = 2; (2) Conforming port under ReaderOnly declaration with sample_count = 1.
 /// Act: execute run_custody_consumer_contract on both setups.
-/// Assert: both succeed with exact regression/supplemental counts and strictly positive accepted, refused_descriptor, boundary_check, and malformed_refusal counts.
+/// Assert: both succeed with exact regression, supplemental, accepted (32 on RootAndPairedReaders; 6 on ReaderOnly), boundary (14 on RootAndPairedReaders; 10 on ReaderOnly), and strictly positive refused_descriptor and malformed_refusal counts.
 #[test]
 fn consumer_contract_passes_all_five_checks_across_root_and_reader_declarations() {
     // Arrange
@@ -486,14 +486,14 @@ fn consumer_contract_passes_all_five_checks_across_root_and_reader_declarations(
     // Assert
     assert_eq!(root_ret.replayed_regression_count, 1);
     assert_eq!(root_ret.supplemental_case_count, 1);
-    assert_eq!(root_ret.accepted_case_count, 30);
+    assert_eq!(root_ret.accepted_case_count, 32);
     assert!(root_ret.refused_descriptor_count >= 17);
-    assert_eq!(root_ret.boundary_check_count, 9);
+    assert_eq!(root_ret.boundary_check_count, 14);
     assert!(root_ret.malformed_refusal_count > 0);
     assert_eq!(reader_ret.replayed_regression_count, 0);
     assert_eq!(reader_ret.supplemental_case_count, 0);
     assert_eq!(reader_ret.accepted_case_count, 6);
     assert!(reader_ret.refused_descriptor_count >= 7);
-    assert_eq!(reader_ret.boundary_check_count, 7);
+    assert_eq!(reader_ret.boundary_check_count, 10);
     assert!(reader_ret.malformed_refusal_count > 0);
 } // consumer_contract_passes_all_five_checks_across_root_and_reader_declarations
