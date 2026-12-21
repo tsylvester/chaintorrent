@@ -123,3 +123,39 @@
 //!   Decision: exhaustive `match` formats secret-free diagnostic text from canonical `<Identifier>::name` spellings, `CAIP-2`/`CAIP-10` account identifiers, bounds, and form descriptors alone (zero raw secret bytes) and returns `None` from `std::error::Error::source` across all local composition-refusal variants.
 //!   Dependency: `WalletAcceptanceRefusalKind::name`, `<ClosedSet>::name` across [`crate::declaration`], [`boundary_wrappers::secret_wrapper`], [`boundary_wrappers::single_use_wrapper`], [`boundary_wrappers::idempotency_primitives`], [`protocol_products::deployment_identity`], [`protocol_products::key_commitment`], and [`protocol_products::intent_and_voucher_forms`], and `std::fmt::Formatter::write_fmt`.
 //!   Outcome: writes secret-free `Display` text and returns `None` on `std::error::Error::source`.
+
+mod checks;
+mod evaluate;
+mod interface;
+mod refusal;
+
+#[cfg(any(test, feature = "test-support"))]
+mod mock;
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_admitted;
+#[cfg(test)]
+mod test_isolation_and_admitted;
+#[cfg(test)]
+mod test_refusal_diagnostics;
+#[cfg(test)]
+mod test_refusal_display;
+#[cfg(test)]
+mod test_scope_and_bounds;
+#[cfg(test)]
+mod test_slot_refusals;
+
+pub use self::evaluate::accept_wallet_forms;
+pub use self::interface::{
+    AcceptWalletFormsDeps, AcceptWalletFormsFn, AcceptWalletFormsParams, AcceptWalletFormsPayload,
+    AcceptWalletFormsReturn, WalletAcceptanceRefusalKind,
+    WalletAcceptanceRefusalKindAdmissionReturn, WalletCompositionRefusal,
+};
+#[cfg(any(test, feature = "test-support"))]
+pub use self::mock::{
+    AcceptWalletFormsDepsOverrides, AcceptWalletFormsParamsOverrides,
+    AcceptWalletFormsPayloadOverrides, build_accept_wallet_forms_deps,
+    build_accept_wallet_forms_params, build_accept_wallet_forms_payload, mock_accept_wallet_forms,
+};

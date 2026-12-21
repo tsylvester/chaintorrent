@@ -1,32 +1,26 @@
 info: experimental features enabled: wrapper-scripts
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
 ────────────
- Nextest run ID c5f57454-a66c-4627-a14e-755e747def24 with nextest profile: measure
-    Starting 25 tests across 1 binary (114 tests skipped)
-        PASS [   0.204s] ( 1/25) custody-port reconcile::test_port_errors::leaves_custody_unsettled_on_ambiguous_port_failure
-        PASS [   0.212s] ( 2/25) custody-port reconcile::test_types_and_errors::mock_reconcile_custody_implements_fn_signature_and_aligns_output_operation
-        PASS [   0.356s] ( 3/25) custody-port reconcile::test_types_and_errors::definitive_refusal_recovers_released_single_use_inputs_and_parts_by_move
-        PASS [   0.359s] ( 4/25) custody-port reconcile::test_store_and_port::refuses_reclaimed_deduplication_mismatch_and_retains_store_custody
-        PASS [   0.364s] ( 5/25) custody-port reconcile::test_types_and_errors::escalation_reason_all_and_reconcile_params_follow_canonical_ord
-        PASS [   0.364s] ( 6/25) custody-port reconcile::test_store_and_port::propagates_resume_store_error_without_invoking_custody_port
-        PASS [   0.372s] ( 7/25) custody-port reconcile::test_port_errors::settles_no_effect_observed_and_releases_single_use_inputs_on_pre_effect_failure
-        PASS [   0.383s] ( 8/25) custody-port reconcile::test_pre_dispatch::refuses_custody_acceptance_failure_ahead_of_store_call
-        PASS [   0.387s] ( 9/25) custody-port reconcile::test_pre_dispatch::refuses_execution_key_scope_mismatch
-        PASS [   0.391s] (10/25) custody-port reconcile::test_conformance_and_commit::propagates_commit_settlement_store_error_unchanged
-        PASS [   0.397s] (11/25) custody-port reconcile::test_pre_dispatch::refuses_read_only_custody_operation
-        PASS [   0.398s] (12/25) custody-port reconcile::test_port_errors::preserves_both_errors_when_settlement_store_fails_after_custody_error
-        PASS [   0.401s] (13/25) custody-port reconcile::test_commit_success::commits_verified_upgrade_finalize_and_recovery_then_replays
-        PASS [   0.406s] (14/25) custody-port reconcile::test_pre_dispatch::refuses_ineligible_or_mismatched_custodied_input_slots
-        PASS [   0.414s] (15/25) custody-port reconcile::test_conformance_and_commit::leaves_custody_unsettled_on_output_conformance_and_expectation_violations
-        PASS [   0.417s] (16/25) custody-port reconcile::test_error_sources::escalation_reasons_and_error_source_delegation_preserve_typed_downcasts
-        PASS [   0.430s] (17/25) custody-port reconcile::test_port_errors::settles_reverted_on_service_state_on_settled_post_effect_failure
-        PASS [   0.456s] (18/25) custody-port reconcile::test_types_and_errors::diagnostics_format_secret_free_and_support_test_equality
-        PASS [   0.463s] (19/25) custody-port reconcile::test_pre_dispatch::refuses_incompatible_expected_outcome_forms
-        PASS [   0.466s] (20/25) custody-port reconcile::test_pre_dispatch::refuses_unregistered_custody_member_identifier
-        PASS [   0.467s] (21/25) custody-port reconcile::test_port_errors::surfaces_custody_live_lease_conflict_without_settling_store
-        PASS [   0.469s] (22/25) custody-port reconcile::test_pre_dispatch::refuses_verification_expectation_operation_mismatch
-        PASS [   0.471s] (23/25) custody-port reconcile::test_pre_dispatch::refuses_zero_start_timestamp_ahead_of_member_lookup
-        PASS [   0.473s] (24/25) custody-port reconcile::test_store_and_port::refuses_unexpected_store_output_variant_on_resume_and_settle
-        PASS [   0.473s] (25/25) custody-port reconcile::test_store_and_port::returns_already_settled_replay_without_reinvoking_custody_port
+ Nextest run ID 39da3061-9789-4400-9577-21cc80653948 with nextest profile: measure
+    Starting 19 tests across 1 binary (42 tests skipped)
+        PASS [   0.251s] ( 1/19) wallet-port acceptance::test_admitted::admits_valid_inspect_active_session_across_base_and_chain_pq
+        PASS [   0.258s] ( 2/19) wallet-port acceptance::test_slot_refusals::refuses_mismatched_session_slot_form
+        PASS [   0.280s] ( 3/19) wallet-port acceptance::test_admitted::admits_valid_sign_explicit_nonce_intent_across_base_and_chain_pq
+        PASS [   0.283s] ( 4/19) wallet-port acceptance::test_isolation_and_admitted::refuses_incomplete_declaration_cross_slot_relations_and_inheritance_rules
+        PASS [   0.285s] ( 5/19) wallet-port acceptance::test::refusal_kind_and_acceptance_inputs_preserve_canonical_ordering
+        PASS [   0.292s] ( 6/19) wallet-port acceptance::test::refusal_kind_refuses_unknown_names_and_wire_codes
+        PASS [   0.293s] ( 7/19) wallet-port acceptance::test_refusal_display::refusal_display_is_canonical_secret_free_and_error_source_is_none
+        PASS [   0.299s] ( 8/19) wallet-port acceptance::test_scope_and_bounds::refuses_unaccepted_operation_and_input_operation_mismatch
+        PASS [   0.302s] ( 9/19) wallet-port acceptance::test_slot_refusals::refuses_unsupported_signing_scheme_and_incompatible_signer_commitment
+        PASS [   0.304s] (10/19) wallet-port acceptance::test_scope_and_bounds::refuses_unsupported_member_namespace_and_plan_session_member_mismatch
+        PASS [   0.305s] (11/19) wallet-port acceptance::test_slot_refusals::refuses_unsatisfied_pq_anchor_policy_and_unaccepted_pq_anchor_form
+        PASS [   0.309s] (12/19) wallet-port acceptance::test::refusal_kind_spellings_and_wire_codes_round_trip
+        PASS [   0.312s] (13/19) wallet-port acceptance::test_isolation_and_admitted::refuses_forbidden_secret_material_and_disallowed_session_auth_secret
+        PASS [   0.315s] (14/19) wallet-port acceptance::test_scope_and_bounds::refuses_holder_access_scope_and_call_bounds_violations
+        PASS [   0.320s] (15/19) wallet-port acceptance::test_refusal_diagnostics::refusal_classification_and_input_slot_projections_cover_all_28_variants
+        PASS [   0.321s] (16/19) wallet-port acceptance::test_isolation_and_admitted::refuses_secret_policy_violating_and_unaccepted_presence_tickets
+        PASS [   0.321s] (17/19) wallet-port acceptance::test_scope_and_bounds::refuses_saga_run_compensation_and_finalizer_execution_scopes
+        PASS [   0.326s] (18/19) wallet-port acceptance::test_slot_refusals::refuses_unexpected_missing_and_mismatched_signing_request_slot
+        PASS [   0.330s] (19/19) wallet-port acceptance::test::default_builders_and_mock_function_conform_to_acceptance_signature
 ────────────
-     Summary [   0.474s] 25 tests run: 25 passed, 114 skipped
+     Summary [   0.331s] 19 tests run: 19 passed, 42 skipped

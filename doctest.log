@@ -1,11 +1,11 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
-   Doc-tests custody_port
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.69s
+   Doc-tests wallet_port
 
 running 3 tests
-test packages\custody-port\src\reconcile\interface_errors.rs - reconcile::interface_errors::CustodyEscalationReason (line 30) ... ok
-test packages\custody-port\src\reconcile\interface.rs - reconcile::interface::CustodyReconcileMember (line 58) ... ok
-test packages\custody-port\src\reconcile\mod.rs - reconcile::reconcile_custody (line 251) ... ok
+test packages\wallet-port\src\acceptance\interface.rs - acceptance::interface::WalletAcceptanceRefusalKind (line 29) ... ok
+test packages\wallet-port\src\acceptance\interface.rs - acceptance::interface::WalletCompositionRefusal (line 148) ... ok
+test packages\wallet-port\src\acceptance\evaluate.rs - acceptance::evaluate::accept_wallet_forms (line 17) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s
 
-all doctests ran in 2.28s; merged doctests compilation took 2.06s
+all doctests ran in 3.03s; merged doctests compilation took 2.86s
